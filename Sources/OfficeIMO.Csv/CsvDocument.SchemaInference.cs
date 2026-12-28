@@ -238,8 +238,7 @@ public sealed partial class CsvDocument
 
             if (_canBoolean)
             {
-                _canBoolean = value.Equals("true", StringComparison.OrdinalIgnoreCase) ||
-                    value.Equals("false", StringComparison.OrdinalIgnoreCase);
+                _canBoolean = bool.TryParse(value, out _);
             }
 
             if (_canDateTime)

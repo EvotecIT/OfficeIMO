@@ -9,6 +9,59 @@ namespace OfficeIMO.Tests;
 
 public sealed partial class HtmlRenderingTests {
     [Fact]
+    public void HtmlMathMl_SmashedContentIsDrawnWithoutMakingItsLineTaller() {
+        const string fraction = "<mfrac><mi>a</mi><mfrac><mi>b</mi><mi>c</mi></mfrac></mfrac>";
+        (double Next, HtmlRenderDrawing Math) Place(string content) {
+            HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
+                "<body style='margin:0'><p style='margin:40px 0 0'>before <math><mi>x</mi>" + content + "</math></p><p style='margin:0'>next</p></body>",
+                new HtmlRenderOptions { ViewportWidth = 400D, ViewportHeight = 300D });
+            HtmlRenderVisual[] scene = EnumerateMathMlScene(rendered.Pages[0].Visuals).ToArray();
+            return (scene.OfType<HtmlRenderText>().Single(text => text.Text == "next").Y, Assert.Single(scene.OfType<HtmlRenderDrawing>()));
+        }
+
+        var plain = Place(string.Empty);
+        var smashed = Place("<mpadded height='0' depth='0'>" + fraction + "</mpadded>");
+        var tall = Place(fraction);
+
+        Assert.True(tall.Next > plain.Next + 5D);
+        Assert.Equal(plain.Next, smashed.Next, 6);
+        Assert.Equal(tall.Math.Height, smashed.Math.Height, 6);
+        // The letter beside it stays on its baseline.
+        static double Baseline(HtmlRenderDrawing math) => math.Drawing.Elements.OfType<OfficeDrawingText>().Where(text => text.Text == "x").Select(text => math.Y + text.Y + text.Font.Size + text.BaselineOffset).Single();
+        Assert.Equal(Baseline(plain.Math), Baseline(smashed.Math), 6);
+    }
+
+    [Theory]
+    [InlineData("margin:40px 0 0", "")]
+    [InlineData("margin:40px 0 0", "border:1px solid white;border-radius:3px")]
+    [InlineData("margin:40px 0 0;overflow:hidden;padding:40px 0", "")]
+    public void HtmlMathMl_SmashedContentKeepsItsWholeInk(string paragraph, string math) {
+        const string fraction = "<mfrac><mi>a</mi><mfrac><mi>b</mi><mi>c</mi></mfrac></mfrac>";
+        const string smash = "<mpadded height='0' depth='0'>" + fraction + "</mpadded>";
+        static string Html(string paragraph, string math, string content) =>
+            "<body style='margin:0;font-size:40px'><p style='" + paragraph + "'>x <math style='" + math + "'><mi>x</mi>" + content + "</math></p></body>";
+        static int Ink(string html) => Darkness(OfficeDrawingRasterRenderer.Render(HtmlRenderTestDriver.Render(html,
+            new HtmlRenderOptions { ViewportWidth = 300D, ViewportHeight = 300D, BackgroundColor = OfficeColor.White }).Pages[0].CreateDrawing(), scale: 2D));
+        static int PdfInk(string html) {
+            var options = new HtmlPdfExportOptions { PageSize = new OfficePageSize(OfficeLength.Inches(4D), OfficeLength.Inches(4D)), Margins = HtmlRenderMargins.All(0D), BackgroundColor = OfficeColor.White };
+            return Darkness(OfficeDrawingRasterRenderer.Render(PdfCore.PdfPageImageRenderer.RenderPage(HtmlConversionDocument.Parse(html).ToPdf(options).ToBytes()), scale: 2D));
+        }
+        // The darkness of a thin line stays the same wherever it falls between the pixels.
+        static int Darkness(OfficeRasterImage raster) {
+            int ink = 0;
+            for (int y = 0; y < raster.Height; y++) for (int x = 0; x < raster.Width; x++) if (raster.GetPixel(x, y) is { A: > 0 } pixel) ink += (255 - pixel.R) * pixel.A / 255;
+            return ink;
+        }
+
+        string tall = Html(paragraph, math, fraction), smashed = Html(paragraph, math, smash), hidden = Html(paragraph, math + ";overflow:hidden", smash);
+        foreach (Func<string, int> ink in new Func<string, int>[] { Ink, PdfInk }) {
+            int expected = ink(tall);
+            Assert.InRange(ink(smashed), (int)(expected * 0.96D), (int)(expected * 1.04D));
+            Assert.True(ink(hidden) < expected * 0.9D, "The element's own overflow still clips.");
+        }
+    }
+
+    [Fact]
     public void HtmlMathMl_InlineScopedTextSharesItsNeighborsPaintedBaseline() {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
             "<body style='margin:0;font:20px ScopedMath;line-height:24px'><p style='margin:0'>"

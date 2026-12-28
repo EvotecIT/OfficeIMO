@@ -251,7 +251,10 @@ public partial class CsvSaveOptions : OfficeOutputOptions
         _ = OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
         if (!Enum.IsDefined(typeof(CsvFormulaInjectionPolicy), FormulaInjectionPolicy)) throw new ArgumentOutOfRangeException(nameof(FormulaInjectionPolicy));
         if (!Enum.IsDefined(typeof(CsvQuoteMode), QuoteMode)) throw new ArgumentOutOfRangeException(nameof(QuoteMode));
-        _ = ResolvedQuoteMode;
+        // The null marker is written without escapes, so refuse one that no field can hold before writing any row.
+        if (ResolvedQuoteMode == CsvWriter.BackslashEscapedQuoteMode && NullValue is { } marker &&
+            (marker.IndexOfAny(new[] { '\r', '\n' }) >= 0 || marker.IndexOf(CsvWriter.GetDelimiterText(this), StringComparison.Ordinal) >= 0))
+            throw new ArgumentException("NullValue cannot contain the delimiter or a line break with backslash escapes.", nameof(NullValue));
     }
 
     /// <summary>The validated copy one save or writer works on.</summary>

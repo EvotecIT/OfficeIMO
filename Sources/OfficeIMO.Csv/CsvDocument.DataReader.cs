@@ -431,6 +431,9 @@ public sealed partial class CsvDocument
             throw new ArgumentOutOfRangeException(nameof(options), "Schema sample size must be greater than zero.");
         }
 
+        // This read starts the source over and reports the records that finding the header skipped.
+        if (!ownParseErrors && _mode == CsvLoadMode.Stream) _streamingSource?.Options.ParseErrors?.Clear();
+
         if (options.Schema is null &&
             _schema is null &&
             options.InferSchema &&
@@ -668,6 +671,9 @@ public sealed partial class CsvDocument
                 return true;
             }
 
+            int reportedErrors = options.ParseErrors?.Count ?? 0;
+            var utf8Rows = rows as CsvParser.CsvUtf8StreamDataReaderRowSource;
+            if (options.HasHeaderRow) utf8Rows?.HoldProgress();
             if (!rows.Read())
             {
                 rows.Dispose();
@@ -698,11 +704,14 @@ public sealed partial class CsvDocument
 
             if (ShouldUseGeneralDataReaderForFirstHeaderRecord(firstRecord, options))
             {
+                // The general parser reads the input again and reports the same errors and progress.
+                options.ParseErrors?.RemoveRange(reportedErrors, options.ParseErrors.Count - reportedErrors);
                 rows.Dispose();
                 dataReader = null;
                 return false;
             }
 
+            utf8Rows?.ReleaseProgress();
             IReadOnlyList<string> header = NormalizeParsedHeader(firstRecord, options);
             rows.SetSourceColumnCount(header.Count);
             CsvDataColumnProjection[] columns = CreateDataReaderColumns(header, options);

@@ -10,6 +10,9 @@ public sealed partial class CsvDocument
     {
         if (options.Mode != CsvLoadMode.InMemory || options.DetectDelimiter || options.NormalizeQuotes ||
             !CanUseUtf8StreamDataReader(options) ||
+            // A strict decoder refuses the whole input, including skipped comments and records, which only the
+            // general parser decodes.
+            options.Encoding?.DecoderFallback is DecoderExceptionFallback ||
             (options.HasHeaderRow && options.Headers is null && options.SkipInitialRecords != 0))
         {
             return false;
@@ -48,16 +51,18 @@ public sealed partial class CsvDocument
             return true;
         }
 
+        rows.HoldProgress();
         if (!rows.Read()) return true;
         var first = new string[rows.FieldCount];
         for (int index = 0; index < first.Length; index++) first[index] = rows.GetString(index);
         if (ShouldUseGeneralDataReaderForFirstHeaderRecord(first, options))
         {
-            // The general parser reads the input again and reports the same errors.
+            // The general parser reads the input again and reports the same errors and progress.
             options.ParseErrors?.RemoveRange(reportedErrors, options.ParseErrors.Count - reportedErrors);
             return false;
         }
 
+        rows.ReleaseProgress();
         IReadOnlyList<string> header = NormalizeParsedHeader(first, options);
         AssignHeader(AppendStaticColumnsToHeader(header, options));
         AddUtf8Rows(rows, header.Count, options);

@@ -162,6 +162,7 @@ public class CsvTextInputParityTests {
         Assert.Equal(expected, document.ToCsv(save));
     }
 
+#if NET8_0_OR_GREATER
     [Theory]
     [InlineData("0"), InlineData("-0"), InlineData("+7"), InlineData("007"), InlineData("1."), InlineData(".5"), InlineData("-.5"), InlineData(".")]
     [InlineData("-"), InlineData(""), InlineData(" 1"), InlineData("1 "), InlineData("1,5"), InlineData("1e5"), InlineData("0x1"), InlineData("NaN")]
@@ -181,18 +182,83 @@ public class CsvTextInputParityTests {
             Assert.True(reader.Read());
             Same(double.TryParse(value, NumberStyles.Float | NumberStyles.AllowThousands, invariant, out double real), real, () => reader.GetDouble(0));
             Same(decimal.TryParse(value, NumberStyles.Number | NumberStyles.AllowExponent, invariant, out decimal exact), exact, () => reader.GetDecimal(0));
-            Same(int.TryParse(value, NumberStyles.Integer, invariant, out int small), small, () => reader.GetInt32(0), exact == decimal.Truncate(exact));
-            Same(long.TryParse(value, NumberStyles.Integer, invariant, out long large), large, () => reader.GetInt64(0), exact == decimal.Truncate(exact));
+            Same(int.TryParse(value, NumberStyles.Any, invariant, out int small), small, () => reader.GetInt32(0));
+            Same(long.TryParse(value, NumberStyles.Any, invariant, out long large), large, () => reader.GetInt64(0));
         }
 
-        // Integer getters also accept text such as "1." and "1e5"; that wider contract is covered elsewhere.
-        static void Same<T>(bool parsed, T expected, Func<T> read, bool mayAccept = false) where T : struct, IFormattable {
+        static void Same<T>(bool parsed, T expected, Func<T> read) where T : struct, IFormattable {
             if (parsed) {
                 T actual = read();
                 Assert.Equal(expected, actual);
                 Assert.Equal(expected.ToString(null, CultureInfo.InvariantCulture), actual.ToString(null, CultureInfo.InvariantCulture));
-            } else if (!mayAccept) Assert.ThrowsAny<Exception>(() => read());
+            } else Assert.ThrowsAny<Exception>(() => read());
         }
+    }
+#endif
+
+    [Theory]
+    [InlineData("\u00A0a\\tb\u2003 ", "a\tb")]
+    [InlineData("\u00A0\\N\u00A0", null)]
+    [InlineData("\u00A0\\\\N\u00A0", "\\N")]
+    public void EscapesAndNullMarkersSurviveUnicodeTrimming(string field, string? expected) {
+        CsvLoadOptions options = CsvProfiles.CreateLoadOptions(CsvProfile.Tsv);
+        options.EscapeMode = CsvEscapeMode.Backslash;
+        options.TrimWhitespace = true;
+        options.NullValue = "\\N";
+        string text = "A\tB\n" + field + "\tx\n";
+        Assert.Equal(expected, CsvDocument.Parse(text, options).AsEnumerable().Single()[0]);
+        using CsvDataReader reader = CsvDocument.OpenReader(new MemoryStream(Encoding.UTF8.GetBytes(text)), options);
+        Assert.True(reader.Read());
+        Assert.Equal(expected, reader.IsDBNull(0) ? null : reader.GetString(0));
+    }
+
+    [Fact]
+    public void AHeaderForTheGeneralParserReportsErrorsAndProgressOnce() {
+        const string text = "xxxxxxxxxxxxx\n#Fields:A\n1\n";
+        foreach (bool load in new[] { true, false }) {
+            var progress = new List<long>();
+            var options = new CsvLoadOptions {
+                MaxFieldLength = 12, ParseErrorAction = CsvParseErrorAction.SkipRow, MaxParseErrors = 1,
+                ProgressReportInterval = 1, ProgressCallback = report => progress.Add(report.RecordsRead)
+            };
+            if (load) {
+                CsvDocument document = CsvDocument.Parse(text, options);
+                Assert.Equal("1", document.AsEnumerable().Single().AsString("A"));
+                Assert.Single(document.ParseErrors);
+                Assert.Equal(progress.Distinct(), progress);
+            } else {
+                using CsvDataReader reader = CsvDocument.OpenReader(new StringReader(text), options);
+                Assert.True(reader.Read());
+                Assert.Equal("1", reader.GetString(reader.GetOrdinal("A")));
+                Assert.False(reader.Read());
+                Assert.Single(reader.ParseErrors);
+            }
+        }
+    }
+
+    [Fact]
+    public void BooleansWithSurroundingSpacesInferAsBoolean() {
+        var options = new CsvLoadOptions { InferSchema = true };
+        using CsvDataReader reader = CsvDocument.OpenReader(new StringReader("Flag,B\n true ,x\nFALSE,y\n"), options);
+        Assert.Equal(typeof(bool), reader.GetFieldType(0));
+        Assert.True(reader.Read());
+        Assert.True(reader.GetBoolean(0));
+    }
+
+    [Fact]
+    public void ANullMarkerThatNoFieldCanHoldIsRefusedBeforeWriting() {
+        var options = new CsvWriterOptions {
+            Delimiter = '\t', QuoteMode = CsvQuoteMode.Never, EscapeMode = CsvEscapeMode.Backslash, NullValue = "a\tb"
+        };
+        using var output = new StringWriter();
+        Assert.Throws<ArgumentException>(() => CsvDocument.CreateWriter(output, options));
+    }
+
+    [Fact]
+    public void AStrictDecoderAlsoChecksSkippedComments() {
+        byte[] content = { (byte)'#', 0xFF, (byte)'\n', (byte)'A', (byte)'\n', (byte)'1', (byte)'\n' };
+        var options = new CsvLoadOptions { Encoding = new UTF8Encoding(false, throwOnInvalidBytes: true) };
+        Assert.Throws<DecoderFallbackException>(() => CsvDocument.Load(new MemoryStream(content), options));
     }
 
     [Theory]

@@ -138,7 +138,7 @@ internal static partial class CsvParser
             _visitor.Complete(fieldCount, _options.ColumnCountMismatchPolicy, isAscii, mayHaveEscapes: _batchEscapes);
             if (_stringCache is { } stringCache) _visitor.InternFields(stringCache);
             _emittedRecordCount++;
-            ReportProgress(_options, _emittedRecordCount, lineNumber);
+            ReportRecord(lineNumber);
             _currentPhysicalLineNumber = lineNumber;
             _currentPhysicalEndLineNumber = lineNumber;
             return true;

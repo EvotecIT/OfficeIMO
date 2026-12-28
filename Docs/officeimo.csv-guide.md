@@ -225,6 +225,7 @@ rows.Save("import.txt", copy);
 Set `NullValue = @"\N"` on both option objects for PostgreSQL's null marker. With backslash
 escapes the marker is compared before escapes are decoded and written without them, so `\N`
 is null and `\\N` is the text `\N`. Without `NullValue`, both read as the text `\N`.
+Files written by OfficeIMO.Csv 4.1 or earlier with these options hold `\\N` for null, which now reads as text.
 `QuoteParsingMode = CsvQuoteParsingMode.None` and `QuoteMode = CsvQuoteMode.Never`
 apply the same no-quoting rule to other delimiters. Path defaults apply only when
 no options are passed; content-based delimiter detection for `.csv` files is unchanged.
@@ -822,8 +823,9 @@ By default these values read back unchanged, whatever the culture. Null is the e
 Set `DateTimeFormat` (for example `"G"`) when people read the file and fractional seconds
 do not matter. An empty field reads back as null for typed columns and as empty text for
 string columns, as `Import-Csv` does. To keep null and empty text apart, write and read
-with the same `NullValue`, such as `\N`; text equal to the marker reads back as null, except with
-backslash escapes, which keep the two apart.
+with the same `NullValue`, such as `\N`; text equal to the marker reads back as null. With
+backslash escapes, a marker that contains a backslash, such as `\N`, stays apart from the same text;
+a plain marker such as `NULL` does not.
 
 CSV output supports null tokens, date/time formatting, UTC conversion, append, no-clobber checks, compression, quoting, encoding, and formula escaping. Formula escaping applies to text and configured text tokens; typed negative numeric values remain numeric:
 

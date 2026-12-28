@@ -37,6 +37,8 @@ internal static partial class CsvParser
         // TSV-style dialects: quotes are ordinary data, so every line break ends a record.
         private readonly bool _quotesAreData;
         private readonly bool _decodesBackslash;
+        private bool _holdsProgress;
+        private int? _heldProgressLine;
         // All bits when quotes delimit fields; zero when they are data, which empties every quote mask.
         private readonly ulong _quoteMask;
         private readonly bool _trim;
@@ -145,6 +147,22 @@ internal static partial class CsvParser
                 stream.Dispose();
                 throw;
             }
+        }
+
+        /// <summary>Keeps the first record's progress until the header is accepted; a rejected header is read again.</summary>
+        internal void HoldProgress() => _holdsProgress = true;
+
+        internal void ReleaseProgress()
+        {
+            _holdsProgress = false;
+            if (_heldProgressLine is { } lineNumber) ReportProgress(_options, _emittedRecordCount, lineNumber);
+            _heldProgressLine = null;
+        }
+
+        private void ReportRecord(int lineNumber)
+        {
+            if (_holdsProgress) _heldProgressLine = lineNumber;
+            else ReportProgress(_options, _emittedRecordCount, lineNumber);
         }
 
         internal int FieldCount => _fallback?.FieldCount ?? _visitor.FieldCount;
@@ -1192,12 +1210,31 @@ internal static partial class CsvParser
             while (end > start && IsAsciiWhiteSpace(buffer[end - 1])) end--;
             if (start < end && HasNonAsciiWhiteSpaceEdge(start, end))
             {
+                if (_quotesAreData)
+                {
+                    // The bytes stay in place, so escapes and the null marker are still read from the raw text.
+                    TrimWhiteSpace(ref start, ref end);
+                    _visitor.VisitFieldRange(fieldIndex, start, end - start);
+                    return;
+                }
+
                 // Non-ASCII whitespace at an edge: trim the decoded text exactly as string.Trim does.
                 _visitor.VisitMaterializedField(fieldIndex, _encoding.GetString(buffer, start, end - start).Trim());
                 return;
             }
 
             _visitor.VisitFieldRange(fieldIndex, start, end - start);
+        }
+
+        /// <summary>Trims the bytes of every character that <see cref="string.Trim()"/> removes.</summary>
+        private void TrimWhiteSpace(ref int start, ref int end)
+        {
+            while (start < end &&
+                Rune.DecodeFromUtf8(_buffer.AsSpan(start, end - start), out Rune first, out int length) == OperationStatus.Done &&
+                Rune.IsWhiteSpace(first)) start += length;
+            while (start < end &&
+                Rune.DecodeLastFromUtf8(_buffer.AsSpan(start, end - start), out Rune last, out int length) == OperationStatus.Done &&
+                Rune.IsWhiteSpace(last)) end -= length;
         }
 
         /// <summary>Whether non-empty ASCII-trimmed text starts or ends with non-ASCII whitespace, which only decoded text can trim.</summary>
@@ -1555,7 +1592,7 @@ internal static partial class CsvParser
                 mayHaveEscapes: _decodesBackslash || !scan.NoEscapedQuotes);
             if (_stringCache is { } stringCache) _visitor.InternFields(stringCache);
             _emittedRecordCount++;
-            ReportProgress(_options, _emittedRecordCount, recordLineNumber);
+            ReportRecord(recordLineNumber);
             int endLineNumber = recordLineNumber + scan.LineBreaks;
             _currentPhysicalLineNumber = recordLineNumber;
             _currentPhysicalEndLineNumber = endLineNumber;

@@ -39,9 +39,9 @@ internal sealed partial class OfficeOpenTypeKerning {
                     case 4:
                     case 5:
                     case 6:
-                        if (_indicMarks == null || _attachments == null || !OfficeSoutheastAsianProfiles.UsesManagedPositioning(_scripts[index]))
+                        if (!AttachesMarks(_scripts[index]))
                             throw new InvalidDataException("Unsupported active GPOS mark attachment.");
-                        matched = _indicMarks.TryApplyAt(_tokens, _attachments, index, effectiveType, subtable,
+                        matched = _marks!.TryApplyAt(_tokens, _attachments!, index, effectiveType, subtable,
                             flags, markSet, _currentLookup);
                         if (matched) {
                             OfficeOpenTypeGlyphPositioning previous = _positions[index];
@@ -196,11 +196,15 @@ internal sealed partial class OfficeOpenTypeKerning {
         private int NextIncluded(int index, int step, ushort flags, int markSet, string script, int inputEnd) {
             for (int next = index + step; next >= 0 && next <= inputEnd; next += step) {
                 _budget.Charge();
-                if (_scripts[next] != script) return -1;
+                if (IsRunBoundary(index, next)) return -1;
                 if (!IsPositioningGlyphIgnored(next, script, flags, markSet)) return next;
             }
             return -1;
         }
+
+        // Glyphs of another script or direction are laid out separately and never adjust each other.
+        private bool IsRunBoundary(int first, int second) => _scripts[first] != _scripts[second]
+            || _rightToLeft != null && _rightToLeft[first] != _rightToLeft[second];
 
         // Join controls select forms during substitution. Positioning still
         // considers the neighbors across the retained, zero-width control.

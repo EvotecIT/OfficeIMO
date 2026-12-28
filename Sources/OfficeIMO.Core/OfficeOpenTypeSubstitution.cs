@@ -6,7 +6,11 @@ internal sealed partial class OfficeOpenTypeSubstitution {
     private const int MaximumLookupRecords = 4096;
     private const int MaximumSubtablesPerLookup = 256;
     private const int MaximumCoverageGlyphs = 65535;
-    private const int MaxOperations = 1_000_000;
+    // Fonts with many contextual rules, such as Naskh book faces, need several hundred steps for each character.
+    private const int MaxOperations = 4_000_000;
+    private const int MaximumGlyphs = 1_000_000;
+    // Inserting or removing a glyph moves the following ones as one block copy.
+    private const int MovedGlyphsPerOperation = 16;
 
     private readonly OfficeOpenTypeReader _reader;
     private readonly int _table;
@@ -33,14 +37,17 @@ internal sealed partial class OfficeOpenTypeSubstitution {
     }
 
     private sealed class LatinDefaultLookupCache {
-        internal LatinDefaultLookupCache(OfficeTextFeatureSettings settings, KeyValuePair<int, int>[]? lookups, bool filtersMarks) {
+        internal LatinDefaultLookupCache(OfficeTextFeatureSettings settings, LatinDefaultLookup[]? lookups, bool filtersMarks) {
             Settings = settings; Lookups = lookups; FiltersMarks = filtersMarks;
         }
         internal OfficeTextFeatureSettings Settings { get; }
-        internal KeyValuePair<int, int>[]? Lookups { get; }
+        internal LatinDefaultLookup[]? Lookups { get; }
         /// <summary>Whether a selected lookup skips marks, so runs containing a mark must decline.</summary>
         internal bool FiltersMarks { get; }
     }
+
+    /// <summary>One selected lookup, its feature value and whether it skips base glyphs or ligatures.</summary>
+    private readonly record struct LatinDefaultLookup(int Index, int Value, bool Filtered);
 
     internal static OfficeOpenTypeSubstitution? TryCreate(byte[] data) {
         try {
@@ -88,7 +95,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         int lookupIndex,
         int featureValue,
         System.Threading.CancellationToken cancellationToken,
-        ref int operations, LookupView? view = null, int sourceLimit = int.MaxValue) {
+        ref int operations, GlyphSkipping? skipping = null, int sourceLimit = int.MaxValue) {
         Ensure(_lookupList, 2);
         int lookupCount = _reader.ReadUInt16(_lookupList);
         if (lookupCount > MaximumLookupRecords || lookupIndex < 0 || lookupIndex >= lookupCount) return;
@@ -109,16 +116,15 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             firstSubtable = Relative(firstSubtable, (int)relative, 2);
         }
         if (effectiveType == 8) {
-            ApplyReverseChaining(glyphs, firstSubtable, cancellationToken, ref operations, sourceLimit, view);
+            ApplyReverseChaining(glyphs, firstSubtable, cancellationToken, ref operations, sourceLimit, skipping);
             return;
         }
         for (int glyphIndex = 0; glyphIndex < glyphs.Count;) {
             cancellationToken.ThrowIfCancellationRequested();
             int advance = glyphs[glyphIndex].TextIndex < sourceLimit
-                ? ApplyLookupAt(glyphs, glyphIndex, lookupIndex, featureValue, cancellationToken, ref operations, 0, view: view) : 0;
-            glyphIndex = advance > 0 && view != null
-                ? view.RefreshVisibility(Math.Min(glyphIndex + advance, glyphs.Count) - 1, after: true, cancellationToken, ref operations)
-                : glyphIndex + Math.Max(1, advance);
+                && (skipping == null || !skipping.Ignores(glyphs[glyphIndex], ref operations))
+                ? ApplyLookupAt(glyphs, glyphIndex, lookupIndex, featureValue, cancellationToken, ref operations, 0, skipping: skipping) : 0;
+            glyphIndex += Math.Max(1, advance);
         }
     }
 
@@ -168,7 +174,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             throw new InvalidDataException("A selected GSUB replacement lies outside the usable glyph range.");
     }
 
-    private bool ApplyLigature(List<GlyphToken> glyphs, int index, int subtable, ContextSlots? slots, LookupView? view, ref int operations) {
+    private bool ApplyLigature(List<GlyphToken> glyphs, int index, int subtable, ContextSlots? slots, GlyphSkipping? skipping, ref int operations) {
         Ensure(subtable, 6);
         if (_reader.ReadUInt16(subtable) != 1) return false;
         int coverage = Relative(subtable, _reader.ReadUInt16(subtable + 2), 4);
@@ -182,6 +188,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         Ensure(set + 2, checked(ligatureCount * 2));
         int bestLigature = 0;
         int bestComponentCount = 0;
+        List<int>? matched = null;
         for (int ligatureIndex = 0; ligatureIndex < ligatureCount; ligatureIndex++) {
             ChargeOperations(ref operations, 1);
             int ligature = Relative(set, _reader.ReadUInt16(set + 2 + ligatureIndex * 2), 4);
@@ -193,7 +200,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             bool matches = true;
             for (int component = 1; component < componentCount; component++) {
                 ChargeOperations(ref operations, 1);
-                if (glyphs[index + component].GlyphId != _reader.ReadUInt16(ligature + 4 + (component - 1) * 2)) {
+                int position = GlyphAt(glyphs, index, component, 1, skipping, ref matched, ref operations);
+                if (position < 0 || glyphs[position].GlyphId != _reader.ReadUInt16(ligature + 4 + (component - 1) * 2)) {
                     matches = false;
                     break;
                 }
@@ -207,25 +215,26 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             }
         }
         if (bestComponentCount == 0) return false;
+        int[] components = InputPositions(glyphs, index, bestComponentCount, skipping, ref matched, ref operations);
         int unicodeLength = 0;
         for (int component = 0; component < bestComponentCount; component++) {
-            int length = glyphs[index + component].UnicodeText.Length;
+            int length = glyphs[components[component]].UnicodeText.Length;
             ChargeOperations(ref operations, length);
             unicodeLength += length;
         }
         var unicodeBuilder = new System.Text.StringBuilder(unicodeLength);
-        for (int component = 0; component < bestComponentCount; component++) unicodeBuilder.Append(glyphs[index + component].UnicodeText);
+        for (int component = 0; component < bestComponentCount; component++) unicodeBuilder.Append(glyphs[components[component]].UnicodeText);
         GlyphToken first = glyphs[index];
         GlyphToken source = first;
         int clusterStart = first.ClusterStart;
-        List<int>? componentStarts = view == null ? null : new List<int>();
+        List<int>? componentStarts = skipping == null ? null : new List<int>();
         for (int component = 0; componentStarts == null && component < bestComponentCount; component++) {
-            GlyphToken token = glyphs[index + component];
+            GlyphToken token = glyphs[components[component]];
             if (token.LigatureComponentTextIndexes != null || OfficeTextElements.IsJoiningScriptScalar(token.Scalar)
                 || OfficeTextElements.ContainsCombiningMark(token.UnicodeText)) { componentStarts = new List<int>(); break; }
         }
         for (int component = 0; component < bestComponentCount; component++) {
-            GlyphToken token = glyphs[index + component];
+            GlyphToken token = glyphs[components[component]];
             clusterStart = Math.Min(clusterStart, token.ClusterStart);
             if (source.UnicodeText.Length == 0 && token.UnicodeText.Length > 0) source = token;
         }
@@ -233,23 +242,30 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         // family sequence, paints that emoji: it takes the first visible component's scalar.
         int scalar = source.Scalar;
         for (int component = 0; component < bestComponentCount && OfficeManagedTextShaper.IsNonPaintingControl(scalar); component++) {
-            int candidate = glyphs[index + component].Scalar;
+            int candidate = glyphs[components[component]].Scalar;
             if (!OfficeManagedTextShaper.IsNonPaintingControl(candidate)) scalar = candidate;
         }
         // Ordinary Latin ligatures keep their allocation profile. Explicit association
         // is needed only for script/mark-aware multi-base constructions.
         object? association = componentStarts == null ? first.LigatureIdentity
-            : ClassifyLigatureInputs(glyphs, index, bestComponentCount, componentStarts, ref operations);
+            : ClassifyLigatureInputs(glyphs, components, componentStarts, ref operations);
         glyphs[index] = new GlyphToken(bestLigature, unicodeBuilder.ToString(), source.TextIndex, scalar,
             isUnicodeContinuation: unicodeLength == 0, clusterStart: clusterStart,
             ligatureComponentTextIndexes: componentStarts?.ToArray(), ligatureIdentity: association,
             ligatureComponent: association != null && !ReferenceEquals(association, first.LigatureIdentity) ? 0 : first.LigatureComponent,
             lookupOrder: first.LookupOrder, lookupIdentity: first.LookupIdentity);
-        if (view == null) RemapUnfilteredLigatureMarks(glyphs, index, bestComponentCount, ref operations);
-        else view.AssociateSkippedMarks(index, bestComponentCount, ref operations);
-        glyphs.RemoveRange(index + 1, bestComponentCount - 1);
-        slots?.Replace(index, bestComponentCount, 1, ref operations);
-        view?.Replace(index, bestComponentCount, 1, ref operations);
+        if (skipping == null) RemapUnfilteredLigatureMarks(glyphs, index, bestComponentCount, ref operations);
+        else AssociateSkippedMarks(glyphs, components, skipping, ref operations);
+        if (components[bestComponentCount - 1] == index + bestComponentCount - 1) {
+            glyphs.RemoveRange(index + 1, bestComponentCount - 1);
+            slots?.Replace(index, bestComponentCount, 1, ref operations);
+            return true;
+        }
+        for (int component = bestComponentCount - 1; component > 0; component--) {
+            ChargeOperations(ref operations, 1 + (glyphs.Count - components[component]) / MovedGlyphsPerOperation);
+            glyphs.RemoveAt(components[component]);
+            slots?.Replace(components[component], 1, 0, ref operations);
+        }
         return true;
     }
 
@@ -281,12 +297,17 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         }
         if (format == 2) {
             Ensure(coverage + 4, checked(count * 6));
-            for (int rangeIndex = 0; rangeIndex < count; rangeIndex++) {
+            // Ranges are ordered by glyph ID, as the individual glyphs of format 1 are.
+            int low = 0;
+            int high = count - 1;
+            while (low <= high) {
                 ChargeOperations(ref operations, 1);
-                int range = coverage + 4 + rangeIndex * 6;
+                int middle = low + (high - low) / 2;
+                int range = coverage + 4 + middle * 6;
                 int start = _reader.ReadUInt16(range);
-                int end = _reader.ReadUInt16(range + 2);
-                if (glyphId >= start && glyphId <= end) return checked(_reader.ReadUInt16(range + 4) + glyphId - start);
+                if (glyphId < start) high = middle - 1;
+                else if (glyphId > _reader.ReadUInt16(range + 2)) low = middle + 1;
+                else return checked(_reader.ReadUInt16(range + 4) + glyphId - start);
             }
         }
         return -1;
