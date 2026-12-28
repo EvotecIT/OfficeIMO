@@ -97,6 +97,8 @@ namespace OfficeIMO.Excel {
                     Commit();
                 }
 
+                // Every written cell passes the methods below, so they are compiled optimized from the first call.
+                [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
                 private void WriteStyle(in ExcelBufferedCell cell, uint style, int column) {
                     if (style != 0U) {
                         Append(" s=\""u8);
@@ -114,6 +116,7 @@ namespace OfficeIMO.Excel {
                     if (attribute != null) _position += Encoding.UTF8.GetBytes(attribute, _bytes.AsSpan(_position));
                 }
 
+                [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
                 private void WriteValue(in ExcelBufferedCell cell) {
                     switch (cell.Kind) {
                         case ExcelBufferedCellKind.Text:
@@ -147,6 +150,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
+                [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
                 private void WriteText(string text) {
                     if (_sharedStrings != null && _sharedStrings.TryGetIndex(text, out int index)) {
                         Append(" t=\"s\"><v>"u8);
@@ -228,6 +232,7 @@ namespace OfficeIMO.Excel {
             internal static int GetUtf8InlineTextBytes(int length) => length * 5 + 64;
 
             /// <summary>Writes text <see cref="IsPlainUtf8Text"/> accepts as an inline string, after the cell's reference and style.</summary>
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
             internal static int WriteUtf8InlineText(Span<byte> output, ReadOnlySpan<char> text) {
                 if (text.IsEmpty) {
                     " t=\"inlineStr\"><is><t/></is></c>"u8.CopyTo(output);
