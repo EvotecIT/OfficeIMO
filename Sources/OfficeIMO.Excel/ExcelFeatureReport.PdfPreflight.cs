@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static void AddUnrenderedDrawingShapes(ExcelSheet sheet, string sheetName, ref int count, List<string> details) {
-            IReadOnlyList<ExcelWorksheetDrawingObjectInfo> drawings = ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet);
+            IReadOnlyList<ExcelWorksheetDrawingObjectInfo> drawings = ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet, drawsSmartArt: true);
             if (drawings.Count == 0) {
                 return;
             }

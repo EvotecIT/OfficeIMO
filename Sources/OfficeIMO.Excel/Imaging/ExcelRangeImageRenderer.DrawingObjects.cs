@@ -14,7 +14,8 @@ namespace OfficeIMO.Excel {
             AddTextAutoFitUnsupportedDiagnostic(drawingObject, diagnostics);
             AddTextVerticalOrientationUnsupportedDiagnostic(drawingObject, diagnostics);
             double scale = options.Scale;
-            DrawingObjectScene scene = CreateOfficeDrawing(drawingObject, scale);
+            DrawingObjectScene scene = CreateOfficeDrawing(drawingObject, scale,
+                drawingObject.SmartArt == null ? null : OfficeDrawingTextLayout.CreateMetrics(options.Fonts).MeasureText);
             ExcelImageExportOptions nestedOptions = options.Clone();
             nestedOptions.Scale = 1D;
             OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(
@@ -59,7 +60,8 @@ namespace OfficeIMO.Excel {
             double scale = options.Scale;
             double x = drawingObject.X * scale;
             double y = drawingObject.Y * scale;
-            DrawingObjectScene scene = CreateOfficeDrawing(drawingObject, scale);
+            DrawingObjectScene scene = CreateOfficeDrawing(drawingObject, scale,
+                drawingObject.SmartArt == null ? null : OfficeDrawingTextLayout.CreateMetrics(options.Fonts).MeasureText);
             builder.AppendNestedSvg(
                 x - scene.OffsetX,
                 y - scene.OffsetY,
@@ -74,7 +76,13 @@ namespace OfficeIMO.Excel {
                     cancellationToken)));
         }
 
-        internal static DrawingObjectScene CreateOfficeDrawing(ExcelVisualDrawingObject drawingObject, double scale) {
+        /// <param name="drawingObject">The object to draw.</param>
+        /// <param name="scale">The units of the drawing for one pixel of the object.</param>
+        /// <param name="measureText">Measures text as the output will, to keep room for every line of a SmartArt diagram.</param>
+        internal static DrawingObjectScene CreateOfficeDrawing(ExcelVisualDrawingObject drawingObject, double scale,
+            Func<string?, double, string?, OfficeFontStyle, double>? measureText = null) {
+            if (drawingObject.SmartArt is { } diagram) return CreateSmartArtDrawing(drawingObject, diagram, scale,
+                measureText ?? OfficeDrawingTextLayout.CreateMetrics((OfficeFontFaceCollection?)null).MeasureText);
             double width = Math.Max(1D, drawingObject.Width * scale);
             double height = Math.Max(1D, drawingObject.Height * scale);
             OfficeShape shape = CreateOfficeShape(drawingObject, width, height);

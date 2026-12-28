@@ -11,6 +11,13 @@ namespace OfficeIMO.Excel {
             if ((item.HorizontalFlip || item.VerticalFlip) &&
                 OfficeShapePresets.TryCreate(item.ShapePresetName, shape.Width, shape.Height, out OfficeShape? original) && original != null)
                 shape = original;
+            var frame = new OfficeImageFrameTransform(item.RotationDegrees, x + shape.Width / 2, y + shape.Height / 2,
+                item.HorizontalFlip, item.VerticalFlip);
+            AddClippedPaint(drawing, shape, paint, x, y, scale, frame);
+        }
+
+        private static void AddClippedPaint(OfficeDrawing drawing, OfficeShape shape, OfficeShapeFill paint, double x, double y, double scale,
+            OfficeImageFrameTransform frame) {
             if (!OfficeSvgDrawingReader.TryCreateShapeClipPath(shape, out OfficeClipPath? clip) || clip == null) return;
             var surface = new OfficeDrawing(shape.Width, shape.Height);
             var area = new OfficeImagePlacement(0, 0, surface.Width, surface.Height);
@@ -37,8 +44,6 @@ namespace OfficeIMO.Excel {
             surface.AddImage(bytes, type, new OfficeImageProjection(area), new OfficeDrawingImageOptions {
                 Interpolate = paint.Kind == OfficeShapeFillKind.Picture, Opacity = paint.Opacity ?? 1D
             });
-            var frame = new OfficeImageFrameTransform(item.RotationDegrees, x + surface.Width / 2, y + surface.Height / 2,
-                item.HorizontalFlip, item.VerticalFlip);
             drawing.AddClippedDrawing(surface, x, y, clip, frame);
         }
 

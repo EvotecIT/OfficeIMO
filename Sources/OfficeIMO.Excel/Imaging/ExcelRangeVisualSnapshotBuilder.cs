@@ -485,7 +485,7 @@ namespace OfficeIMO.Excel {
                 return drawingObjects;
             }
 
-            foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet, leavesOutHidden: !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns))) {
+            foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet, leavesOutHidden: !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns), drawsSmartArt: true)) {
                 if (!drawing.IncludedIn(options)) continue;
                 if (!drawing.IsRenderable) {
                     ReportUnsupportedDrawingObject(sheet, drawing, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, diagnostics);
@@ -540,6 +540,12 @@ namespace OfficeIMO.Excel {
                         "Drawing picture omitted because " + (reason ?? "its bytes could not be read within the remaining source-image budget") + ".",
                         GetDrawingDiagnosticSource(sheet, drawing)));
                     continue;
+                }
+                foreach (string omission in drawing.SmartArt?.Omissions ?? Array.Empty<string>()) {
+                    diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(OfficeDiagnosticSeverity.Warning,
+                        ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported,
+                        "Part of a worksheet SmartArt diagram was omitted: " + omission + ".",
+                        GetDrawingDiagnosticSource(sheet, drawing)));
                 }
                 drawingObjects.Add(drawing.ToVisual(x, y, width, height, GetDrawingDiagnosticSource(sheet, drawing)));
             }

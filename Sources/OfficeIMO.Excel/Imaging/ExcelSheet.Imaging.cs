@@ -622,7 +622,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (options.Includes(ExcelImageExportContent.DrawingObjects) || options.Includes(ExcelImageExportContent.Images)) {
-                foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this, leavesOutHidden: hiddenCells != null)) {
+                foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this, leavesOutHidden: hiddenCells != null, drawsSmartArt: true)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (!drawing.IncludedIn(options) || !drawing.IsRenderable || drawing.HiddenAt.HasValue) continue;
                     if (drawing.Absolute is { } origin) {

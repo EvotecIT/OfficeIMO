@@ -325,7 +325,7 @@ namespace OfficeIMO.Excel.Utilities {
         }
 
         /// <summary>Replaces a theme reference such as +mj-lt with the family the workbook theme names.</summary>
-        private static string? ResolveThemeFontFamily(string? family, ExcelPartRef workbookPart) {
+        internal static string? ResolveThemeFontFamily(string? family, ExcelPartRef workbookPart) {
             if (family == null || !family.StartsWith("+", StringComparison.Ordinal)) return family;
             OfficeXmlNode fonts = workbookPart.Theme.Root.Child(A, "themeElements").Child(A, "fontScheme");
             OfficeXmlNode collection = family.StartsWith("+mj-", StringComparison.OrdinalIgnoreCase) ? fonts.Child(A, "majorFont")
