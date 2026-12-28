@@ -57,6 +57,8 @@ public sealed partial class TableBlock {
     }
 
     private IReadOnlyList<TableRow> GetOrBuildBodyRows() {
+        // Binding the document creates the rows without writing their text.
+        KeepRowTexts();
         return _cachedBodyRows ??= CreateBodyRows(RowCells);
     }
 
@@ -82,6 +84,11 @@ public sealed partial class TableBlock {
         for (int rowIndex = 0; rowIndex < Rows.Count; rowIndex++) {
             var row = Rows[rowIndex];
             hash = MixSignature(hash, row == null ? ulong.MaxValue : (ulong)row.Count);
+            if (row is TableCellTextRow cellTexts) {
+                hash = MixSignature(hash, cellTexts.ContentId);
+                continue;
+            }
+
             for (int cellIndex = 0; row != null && cellIndex < row.Count; cellIndex++) hash = MixSignature(hash, HashText(row[cellIndex]));
         }
 

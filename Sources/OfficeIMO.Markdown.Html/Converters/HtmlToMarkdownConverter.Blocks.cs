@@ -203,12 +203,18 @@ internal sealed partial class HtmlToMarkdownConverter {
             return false;
         }
 
+        // A few children without elements of their own are read again in less time than an answer is kept.
+        bool isShort = HasFewLeafChildren(element);
+        if (isShort && TryFindBlockChildWithoutSearch(element, context, out bool hasBlockChild)) {
+            return hasBlockChild;
+        }
+
         var cache = context.BlockDescendantCache;
         if (cache.TryGetValue(element, out bool cached)) {
             return cached;
         }
 
-        if (TryFindBlockChildWithoutSearch(element, context, out bool hasBlockChild)) {
+        if (!isShort && TryFindBlockChildWithoutSearch(element, context, out hasBlockChild)) {
             cache[element] = hasBlockChild;
             return hasBlockChild;
         }
@@ -280,6 +286,21 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         return decided;
+    }
+
+    private static bool HasFewLeafChildren(IElement element) {
+        var childNodes = element.ChildNodes;
+        if (childNodes.Length > 8) {
+            return false;
+        }
+
+        for (int i = 0; i < childNodes.Length; i++) {
+            if (childNodes[i] is IElement child && HasElementChild(child)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool HasElementChild(IElement element) {
