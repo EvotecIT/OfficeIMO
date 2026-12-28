@@ -1,6 +1,7 @@
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
 using OfficeIMO.Pdf;
+using OfficeIMO.TestAssets;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -72,6 +73,57 @@ public sealed class HtmlPdfContentBlockTests {
         string all = string.Concat(pages);
         for (int row = 1; row <= 90; row++) Assert.Equal(2, all.Split(new[] { $"Row-{row:000}" }, StringSplitOptions.None).Length);
         AssertInOrder(pages[pages.Length - 1], "Row-090", "After the table");
+    }
+
+    [Fact]
+    public void HtmlContinuesInTheWidthOfTheNextColumn() {
+        string lines = string.Concat(Enumerable.Range(1, 160).Select(_ => "<p><a href='https://example.com/line'>one two three four five six</a></p>"));
+        var columns = new PdfMultiColumnOptions {
+            ColumnDefinitions = new[] { new PdfFlowColumn(PdfColumnWidth.Relative(3)), new PdfFlowColumn(PdfColumnWidth.Relative(1)) }
+        };
+        // Page settings and limits of a PDF file have no meaning here and are ignored.
+        var options = new HtmlPdfExportOptions { PdfOptions = new PdfCreateOptions { PageWidth = OfficeLength.Points(100), MaxGeneratedOutputBytes = 10 } };
+        byte[] pdf = PdfDocument.Create(document => document.Content(content => content.Columns(column => column.Html(lines, options), columns))).ToBytes();
+
+        IReadOnlyList<PdfLogicalLinkAnnotation> links = PdfDocumentReadResult.Load(pdf).GetLinksByUri("https://example.com/line");
+        var page = new PdfCreateOptions();
+        double left = page.MarginLeft.ToPoints(), right = (page.PageWidth - page.MarginRight).ToPoints();
+        Assert.All(links, link => Assert.InRange(link.X2, left, right + 1D));
+        Assert.Contains(links, link => link.PageNumber == 1 && link.X1 > left + (right - left) / 2D);
+        Assert.Contains(links, link => link.PageNumber == 2 && Math.Abs(link.X1 - left) < 1D);
+        double[] distances = links.GroupBy(link => (link.PageNumber, Second: link.X1 > left + (right - left) / 2D)).Select(column => {
+            double[] tops = column.Select(link => link.Y1).OrderBy(top => top).ToArray();
+            return Math.Round(tops.Zip(tops.Skip(1), (lower, upper) => upper - lower).Max(), 1);
+        }).ToArray();
+        Assert.Single(distances.Distinct());
+    }
+
+    [Fact]
+    public void HtmlUsesAFontThatOnlyItsColumnWidthSelects() {
+        string font = Convert.ToBase64String(ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B'));
+        string html = "<style>@font-face{font-family:Narrow;src:url(data:font/ttf;base64," + font + ")}"
+            + "@media (max-width:400px){p{font-family:Narrow}}</style><p>ABAB</p>";
+        byte[] pdf = PdfDocument.Create(document => document.Content(content => content.Row(row => {
+            row.Column(PdfColumnWidth.Relative(1), left => left.Html(html));
+            row.Column(PdfColumnWidth.Relative(1), right => right.Html(html));
+        }).Html(html))).ToBytes();
+
+        string?[] fonts = Assert.Single(PdfReadDocument.Open(pdf).Pages).GetTextSpans()
+            .Where(span => span.Text.Contains('A')).OrderByDescending(span => span.Y).Select(span => span.BaseFont).ToArray();
+        Assert.Equal(3, fonts.Length);
+        Assert.Contains("EmbeddedFont", fonts[0], StringComparison.Ordinal);
+        Assert.Equal(fonts[0], fonts[1]);
+        Assert.NotEqual(fonts[0], fonts[2]);
+    }
+
+    [Fact]
+    public void FieldsWithTheSameNameInTwoPiecesOfHtmlStaySeparate() {
+        const string Html = "<input name='customer' value='A'>"
+            + "<input type='radio' name='size' value='s'><input type='radio' name='size' value='l' checked>";
+        byte[] pdf = PdfDocument.Create(document => document.Content(content => content.Html(Html).Html(Html))).ToBytes();
+
+        Assert.Equal(new[] { "customer", "customer-2", "size", "size-2" },
+            PdfInspector.Inspect(pdf).FormFields.Select(field => field.Name!).OrderBy(name => name, StringComparer.Ordinal));
     }
 
     [Fact]

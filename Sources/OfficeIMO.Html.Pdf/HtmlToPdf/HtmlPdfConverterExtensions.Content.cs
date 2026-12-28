@@ -22,8 +22,12 @@ public static partial class HtmlPdfConverterExtensions {
     /// fonts registered by name come from the PDF document. Headings join the outline when the document creates one from its headings.
     /// </para>
     /// <para>
-    /// What the HTML cannot keep is passed to <c>OnReport</c> and is part of the report of each save. With
-    /// <c>LossPolicy</c> set to <c>Fail</c> it throws <see cref="HtmlConversionException"/> instead.
+    /// <c>OnReport</c> gets what the HTML cannot keep at the full width of the page. The report of each save has what it could not keep in
+    /// its place, such as a box wider than its column. With
+    /// <c>LossPolicy</c> set to <c>Fail</c> this method throws <see cref="HtmlConversionException"/> instead of calling <c>OnReport</c>.
+    /// </para>
+    /// <para>
+    /// Form fields keep their names. A name that the document uses already gets a number, for example <c>customer-2</c>.
     /// </para>
     /// </remarks>
     public static PdfContentBuilder Html(this PdfContentBuilder content, string html, HtmlPdfExportOptions? options = null) {

@@ -11,17 +11,23 @@ internal sealed class PagedFlowBlock : IPdfBlock {
 internal abstract class PdfPagedFlow {
     /// <summary>
     /// Lays the content out from <paramref name="startOffset"/> below the top of the first frame.
-    /// The last value of <paramref name="frameHeights"/> repeats for all later frames.
+    /// The last <paramref name="repeating"/> of the <paramref name="frames"/> repeat for the rest of the content.
     /// </summary>
-    internal abstract PdfPagedFlowLayout Layout(double width, double startOffset, IReadOnlyList<double> frameHeights,
+    internal abstract PdfPagedFlowLayout Layout(double startOffset, IReadOnlyList<PdfPagedFlowFrame> frames, int repeating,
         System.Threading.CancellationToken cancellationToken);
 
     /// <summary>The painted items of the first layout, for checks of the text and its fonts.</summary>
     internal abstract IReadOnlyList<PdfCanvasItem> PreflightItems { get; }
 
+    /// <summary>Makes the fonts of the layouts available to the page that paints them.</summary>
+    internal abstract void AddFontsTo(PdfCreateOptions options);
+
     /// <summary>What the layouts used by an output have to report.</summary>
     internal abstract void AddDiagnostics(PdfPagedFlowLayout layout, PdfCreateOptions options);
 }
+
+/// <summary>The space one page or column offers.</summary>
+internal readonly record struct PdfPagedFlowFrame(double Width, double Height);
 
 /// <param name="Fragments">One entry for each frame. The first can be empty when nothing fits in the rest of its frame.</param>
 /// <param name="FirstPieceHeight">Height of the smallest piece the content can start with.</param>

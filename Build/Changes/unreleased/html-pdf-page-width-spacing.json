@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5035,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "Paragraphs keep their distance when HTML whose body has no margin continues on pages of another width. The space between them was doubled there."
+}

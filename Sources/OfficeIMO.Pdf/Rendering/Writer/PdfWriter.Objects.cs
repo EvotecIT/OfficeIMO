@@ -310,6 +310,8 @@ internal static partial class PdfWriter {
         public double Y2 { get; set; }
         public FormFieldAnnotationKind Kind { get; set; }
         public string Name { get; set; } = string.Empty;
+        /// <summary>Placed content that the name belongs to, or null for a field of the document.</summary>
+        public object? NameScope { get; set; }
         public string Value { get; set; } = string.Empty;
         public string? AppearanceValue { get; set; }
         public PdfFormFieldStyle? AppearanceStyle { get; set; }

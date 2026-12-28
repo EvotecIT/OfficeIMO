@@ -134,7 +134,9 @@ report.Save("report.pdf");
 
 It works wherever the PDF takes content: on a page, in a `Row` column, in `Columns` or in an `Element`. The HTML takes the width of that place without being scaled, starts below the content before it and continues on the next pages, with table headers repeated. Text stays selectable, links and anchors work, and headings join the outline and the tags when the document has them.
 
-The page belongs to the PDF document, so `@page` rules, body margins, fixed elements and running headers of the HTML don't apply. Pass `HtmlPdfExportOptions` for resources, limits, fallback fonts and the loss policy. Its page settings are ignored. As with `ToPdf()`, images from the web aren't downloaded, and what can't be kept is passed to `OnReport`. It's also in the report of `Save`. HTML that is wider than its place, such as a box with a fixed width, is reported as `HtmlRenderPrintFitOverflowUnresolved`.
+The page belongs to the PDF document, so `@page` rules, body margins, fixed elements and running headers of the HTML don't apply. Pass `HtmlPdfExportOptions` for resources, limits, fallback fonts and the loss policy. Its page settings are ignored. As with `ToPdf()`, images from the web aren't downloaded. `OnReport` gets what can't be kept at the full page width, and the report of `Save` has what couldn't be kept in the actual place. HTML that is wider than its place, such as a box with a fixed width, is reported as `HtmlRenderPrintFitOverflowUnresolved`.
+
+Form fields stay interactive. When two pieces of HTML use the same field name, the second one gets a number, for example `customer-2`.
 
 To resolve relative links and images, pass a parsed `HtmlConversionDocument` or set `BaseUri` in the options.
 

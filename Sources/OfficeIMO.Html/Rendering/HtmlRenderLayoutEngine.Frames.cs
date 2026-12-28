@@ -125,6 +125,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         options.Margins = HtmlRenderMargins.All(0D);
         options.HonorCssPageRules = false;
         options.AutoFitWidePrintRoot = false;
+        options.FlowPlacement = null;
         options.PrintFitContentWidth = null;
         options.PrintFitScale = null;
         options.ClipContinuousSurfaceToViewport = false;

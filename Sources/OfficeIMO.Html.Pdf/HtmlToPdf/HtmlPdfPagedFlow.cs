@@ -16,7 +16,7 @@ internal sealed class HtmlPdfPagedFlow : PdfCore.PdfPagedFlow {
     private readonly string _prefix;
     private readonly HtmlPdfRenderedConverter.PdfImageResourceCache _images;
     private readonly Dictionary<(Uri Uri, HtmlResourceKind Kind), HtmlResolvedResource?> _resources = new();
-    private readonly List<(double Width, double StartOffset, double[] FrameHeights, HtmlPdfPagedFlowLayout Layout)> _layouts = new();
+    private readonly List<(double StartOffset, PdfCore.PdfPagedFlowFrame[] Frames, int Repeating, HtmlPdfPagedFlowLayout Layout)> _layouts = new();
     private readonly object _gate = new();
 
     /// <param name="document">Parsed HTML.</param>
@@ -25,7 +25,7 @@ internal sealed class HtmlPdfPagedFlow : PdfCore.PdfPagedFlow {
     /// <param name="number">Number of this content in the PDF document.</param>
     internal HtmlPdfPagedFlow(HtmlConversionDocument document, HtmlPdfExportOptions? options, PdfCore.PdfCreateOptions host, int number) {
         _document = document;
-        _options = HtmlPdfExportOptions.CreateEffective(options);
+        _options = (options ?? new HtmlPdfExportOptions()).Clone();
         _prefix = "html-" + number.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":";
         _createOutline = host.CreateOutlineFromHeadings;
         _options.PdfOptions = CreateHostOptions(_options.PdfOptions, host);
@@ -38,14 +38,18 @@ internal sealed class HtmlPdfPagedFlow : PdfCore.PdfPagedFlow {
         _options.PrintLayoutWidthCssPixels = null;
         _options.Profile = null;
         _options.PageSet = null;
-        _images = new HtmlPdfRenderedConverter.PdfImageResourceCache(_options);
-        // Laying out once at full page width finds the fonts and reports what the HTML cannot keep.
         double pageHeight = Math.Max(1D, (host.PageHeight - host.MarginTop - host.MarginBottom).ToPoints());
         double pageWidth = Math.Max(1D, (host.PageWidth - host.MarginLeft - host.MarginRight).ToPoints());
-        var first = (HtmlPdfPagedFlowLayout)Layout(pageWidth, 0D, new[] { pageHeight }, CancellationToken.None);
+        var page = new[] { new PdfCore.PdfPagedFlowFrame(pageWidth, pageHeight) };
+        // Settings of the page are not used here, so they are not checked either.
+        _options.FlowPlacement = CreatePlacement(0D, page, 1);
+        _options.Validate();
+        _images = new HtmlPdfRenderedConverter.PdfImageResourceCache(_options);
+        // Laying out once at full page width finds the fonts and reports what the HTML cannot keep.
+        var first = (HtmlPdfPagedFlowLayout)Layout(0D, page, 1, CancellationToken.None);
         Report = first.Report;
         PreflightItems = first.Fragments.SelectMany(fragment => fragment.Items).ToArray();
-        _fonts.AddMissingNamedFontFamiliesTo(host);
+        AddFontsTo(host);
     }
 
     /// <summary>What the conversion found at full page width.</summary>
@@ -53,23 +57,27 @@ internal sealed class HtmlPdfPagedFlow : PdfCore.PdfPagedFlow {
 
     internal override IReadOnlyList<PdfCore.PdfCanvasItem> PreflightItems { get; }
 
-    internal override PdfCore.PdfPagedFlowLayout Layout(double width, double startOffset, IReadOnlyList<double> frameHeights,
+    internal override void AddFontsTo(PdfCore.PdfCreateOptions options) {
+        lock (_gate) _fonts.AddMissingNamedFontFamiliesTo(options);
+    }
+
+    internal override PdfCore.PdfPagedFlowLayout Layout(double startOffset, IReadOnlyList<PdfCore.PdfPagedFlowFrame> frames, int repeating,
         CancellationToken cancellationToken) {
         lock (_gate) {
             foreach (var known in _layouts) {
-                if (known.Width == width && known.StartOffset == startOffset && known.FrameHeights.SequenceEqual(frameHeights)) return known.Layout;
+                if (known.StartOffset == startOffset && known.Repeating == repeating && known.Frames.SequenceEqual(frames)) return known.Layout;
             }
-            var placement = new HtmlRenderFlowPlacement(ToCss(width), ToCss(startOffset), frameHeights.Select(ToCss).ToArray());
+            HtmlRenderFlowPlacement placement = CreatePlacement(startOffset, frames, repeating);
             HtmlPdfExportOptions options = _options.Clone();
             options.FlowPlacement = placement;
-            options.CssMediaWidthOverride = placement.Width;
+            options.CssMediaWidthOverride = placement.FrameWidth(1);
             options.CssMediaHeightOverride = placement.FrameHeight(1);
             // Findings belong to this content first; AddDiagnostics hands them to the output that uses the layout.
             using var isolated = new PdfCore.PdfOutputDiagnosticScope(collects: false);
             HtmlPdfPagedFlowLayout layout = HtmlPdfRenderedConverter.LayOutFlow(_document, options, _fonts, _images,
                 _prefix, _createOutline, ReuseResources, cancellationToken);
             if (_layouts.Count == MaximumRetainedLayouts) _layouts.RemoveAt(0);
-            _layouts.Add((width, startOffset, frameHeights.ToArray(), layout));
+            _layouts.Add((startOffset, frames.ToArray(), repeating, layout));
             return layout;
         }
     }
@@ -80,6 +88,9 @@ internal sealed class HtmlPdfPagedFlow : PdfCore.PdfPagedFlow {
             options.AddContentDiagnostic(new PdfCore.PdfConversionWarning(warning.Converter, warning.Code, warning.Source,
                 warning.Message, warning.Severity, OfficeConversionLossKind.None, details: warning.Details));
     }
+
+    private static HtmlRenderFlowPlacement CreatePlacement(double startOffset, IReadOnlyList<PdfCore.PdfPagedFlowFrame> frames, int repeating) =>
+        new(ToCss(startOffset), frames.Select(frame => (ToCss(frame.Width), ToCss(frame.Height))).ToArray(), repeating);
 
     private static double ToCss(double points) => points / HtmlPdfRenderedConverter.PointsPerCssPixel;
 

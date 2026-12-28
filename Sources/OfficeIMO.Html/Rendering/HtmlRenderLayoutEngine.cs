@@ -216,8 +216,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool UsesPageAreaViewport => _options.Mode == HtmlRenderMode.Paged
         && (_options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Browser || _options.FlowPlacement != null);
     private double CssViewportWidth => UsesPageAreaViewport ? _activePageGeometry.ContentWidth : ActiveSurfaceWidth;
-    private double CssViewportHeight => UsesPageAreaViewport ? _activePageGeometry.ContentHeight
+    private double CssViewportHeight => UsesPageAreaViewport ? PageAreaViewportHeight(_activePageGeometry)
         : _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D;
+
+    /// <summary>Frames in another document differ in height, for example below a taller header, without being another viewport.</summary>
+    private double PageAreaViewportHeight(HtmlCssPageGeometry geometry) => _options.FlowPlacement?.FrameHeight(1) ?? geometry.ContentHeight;
 
     private double ActiveSurfaceWidth => _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Width : _options.ViewportWidth;
     private HtmlRenderMargins ActiveMargins => _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Margins : _options.Margins;
@@ -905,7 +908,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, geometry.ContentWidth);
         HtmlRenderBoxStyle style = _styleResolver.Resolve(block.OwnerElement, geometry.ContentWidth, rootStyle);
-        return LayoutElement(block.OwnerElement, geometry.ContentWidth, style, rootStyle, 1);
+        HtmlRenderFlowBlock reflowed = LayoutElement(block.OwnerElement, geometry.ContentWidth, style, rootStyle, 1);
+        // The margin that the block shares with the one before it was already taken off.
+        return block.LeadingFlowAdjustment > 0D && block.HasCollapsibleMargins && reflowed.HasCollapsibleMargins
+            ? reflowed.AdjustLeadingFlowSpace(block.LeadingFlowAdjustment - reflowed.LeadingFlowAdjustment) : reflowed;
     }
 
     private bool RequiresPageRelayout(HtmlRenderFlowBlock block, HtmlCssPageGeometry geometry) =>
@@ -915,7 +921,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private bool MatchesCssViewport(HtmlRenderFlowBlock block, HtmlCssPageGeometry geometry) =>
         Math.Abs(block.LayoutViewportWidth - (UsesPageAreaViewport ? geometry.ContentWidth : geometry.Width)) <= 0.0001D
-        && Math.Abs(block.LayoutViewportHeight - (UsesPageAreaViewport ? geometry.ContentHeight : geometry.Height)) <= 0.0001D;
+        && Math.Abs(block.LayoutViewportHeight - (UsesPageAreaViewport ? PageAreaViewportHeight(geometry) : geometry.Height)) <= 0.0001D;
 
     private static bool IsGeometryIndependentAssignmentMarker(HtmlRenderFlowBlock block) =>
         block.Height <= 0.0001D
