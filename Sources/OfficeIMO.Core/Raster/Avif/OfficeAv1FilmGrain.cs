@@ -69,6 +69,10 @@ internal static partial class OfficeAv1FilmGrain {
     /// <summary>Adds the noise to the samples in place, one stripe of 32 luma rows after another.</summary>
     internal static void Apply(OfficeAv1ReconstructedFrame frame, Parameters grain, bool identityMatrix, OfficeRasterDecodeOptions options) {
         int planes = frame.PlaneCount;
+        if (grain.ChromaFromLuma && grain.RestrictedRange && !grain.Applies(0)) {
+            // Chroma scaled from luma without any luma points gets no noise, but it is still limited to the restricted range.
+            for (int plane = 1; plane < planes; plane++) RestrictRange(frame, plane, identityMatrix);
+        }
         long working = 0;
         for (int plane = 0; plane < planes; plane++) working += 2L * sizeof(short) * StripeRows * frame.Width;
         if (options.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes - frame.StorageBytes - working)
@@ -213,6 +217,12 @@ internal static partial class OfficeAv1FilmGrain {
                 samples[at + x] = (ushort)Clip(original + Round2(scaling[index] * noise[noiseAt + x], shift), minimum, maximum);
             }
         }
+    }
+
+    private static void RestrictRange(OfficeAv1ReconstructedFrame frame, int plane, bool identityMatrix) {
+        int depthShift = frame.BitDepth - 8, minimum = 16 << depthShift, maximum = (identityMatrix ? 235 : 240) << depthShift;
+        ushort[] samples = frame.Samples(plane);
+        for (int i = 0; i < samples.Length; i++) samples[i] = (ushort)Clip(samples[i], minimum, maximum);
     }
 
     private static int NextRandom(ref int state, int bits) {

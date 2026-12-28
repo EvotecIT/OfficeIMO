@@ -82,7 +82,8 @@ internal static partial class PdfWriter {
                 CancellationToken = cancellationToken, MaxRasterPixels = 16_000_000L,
                 ThrowOnImageDecodeFailure = true, LimitRasterPaintWork = true, DiagnosticSink = diagnostics
             });
-            colorNote = diagnostics.Find(item => OfficeRasterDecodeInfo.IsColorNote(item.Message))?.Message;
+            string notes = string.Join(" ", diagnostics.Select(item => item.Message).Where(OfficeRasterDecodeInfo.IsColorNote).Distinct());
+            colorNote = notes.Length == 0 ? null : notes;
             return png;
         }
 

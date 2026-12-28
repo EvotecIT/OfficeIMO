@@ -54,6 +54,60 @@ public sealed class DrawingEmbeddedProfileTests {
     }
 
     [Fact]
+    public void EveryFrameOfAnAnimatedWebpUsesTheProfile() {
+        byte[] profile = Profile("icc-dci-p3-matrix.icc");
+        var second = new OfficeRasterImage(Width, Height, OfficeColor.FromRgb(20, 180, 90));
+        byte[] encoded = new OfficeRasterFrames(new[] { new OfficeRasterFrame(Picture(), TimeSpan.FromMilliseconds(100)), new OfficeRasterFrame(second, TimeSpan.FromMilliseconds(100)) })
+            .ToBytes(OfficeImageExportFormat.Webp, new OfficeRasterEncodingOptions { Metadata = new OfficeImageMetadata { IccProfile = profile } });
+
+        Assert.True(OfficeRasterImageDecoder.TryDecodeFrames(encoded, out OfficeRasterFrames? frames));
+
+        AssertClose(Converted(Picture(), profile), frames![0].Image, 1);
+        AssertClose(Converted(second, profile), frames[1].Image, 1);
+    }
+
+    [Fact]
+    public void RgbProfileOfCmykSamplesIsNotAppliedAndReported() {
+        byte[] jpeg = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "JpegArithmeticColor", "b12-c0-p0-s0-a0-q90.jpg"));
+        byte[] profile = Profile("icc-dci-p3-matrix.icc");
+        byte[] segment = Encoding.ASCII.GetBytes("ICC_PROFILE\0\u0001\u0001").Concat(profile).ToArray();
+        byte[] header = { 0xFF, 0xE2, (byte)((segment.Length + 2) >> 8), (byte)(segment.Length + 2) };
+        byte[] tagged = jpeg.Take(2).Concat(header).Concat(segment).Concat(jpeg.Skip(2)).ToArray();
+        Assert.True(OfficeRasterImageDecoder.TryDecode(jpeg, out OfficeRasterImage? untagged));
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(tagged, null, out OfficeRasterImage? shown, out OfficeRasterDecodeInfo info));
+
+        Assert.Equal(OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage, info.ColorNote);
+        Assert.Equal(untagged!.PixelBuffer, shown!.PixelBuffer);
+    }
+
+    [Fact]
+    public void JpegXrProfileIsAppliedToTheSourceSamples() {
+        byte[] original = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "JpegXr", "extended-f16-3c-spatial-q0-alpha0.jxr"));
+        byte[] profile = Profile("icc-dci-p3-matrix.icc");
+        Assert.True(OfficeIccColorProfile.TryCreate(profile, out OfficeIccColorProfile? source));
+        Assert.True(OfficeIccRasterConverter.TryDecodeToSrgb(original, source!, new OfficeRasterDecodeOptions(), out OfficeRasterImage? expected));
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(WithJpegXrProfile(original, profile), null, out OfficeRasterImage? shown, out OfficeRasterDecodeInfo info));
+
+        Assert.Null(info.ColorNote);
+        Assert.Equal(expected!.PixelBuffer, shown!.PixelBuffer);
+    }
+
+    [Fact]
+    public void SvgReportsAProfileItLosesOnlyWhenThePictureIsWrittenAnew() {
+        byte[] encoded = Encode(OfficeImageExportFormat.Png, Profile("littlecms-cmyk-lut.icc"));
+        Assert.Empty(Notes("image/png"));
+        Assert.Equal(OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage, Assert.Single(Notes("image/tiff")).Message);
+
+        List<OfficeDiagnostic> Notes(string contentType) {
+            var diagnostics = new List<OfficeDiagnostic>();
+            Assert.True(OfficeSvgImageRenderer.TryCreateNearestDataUri(contentType, encoded, new OfficeRasterImageFallbackCodec(null, diagnostics), int.MaxValue, default, out _));
+            return diagnostics;
+        }
+    }
+
+    [Fact]
     public void AvifProfileReplacesTheCodePointsAndAnUnusableOneIsReported() {
         byte[] original = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "Avif", "avif-opaque.avif"));
         byte[] profile = Profile("icc-dci-p3-matrix.icc");
@@ -79,6 +133,18 @@ public sealed class DrawingEmbeddedProfileTests {
         foreach (string type in new[] { "meta", "iprp", "ipco" }) Add(result, Tag(result, type) - 4, growth);
         Add(result, Tag(result, "iloc") + 4 + 14, growth);
         return result;
+    }
+
+    /// <summary>Appends a copy of the directory that also names the profile.</summary>
+    private static byte[] WithJpegXrProfile(byte[] jxr, byte[] profile) {
+        byte[] padded = jxr.Concat(new byte[jxr.Length % 2]).ToArray();
+        int directory = BitConverter.ToInt32(padded, 4), count = BitConverter.ToUInt16(padded, directory), start = padded.Length;
+        int profileOffset = start + 2 + (count + 1) * 12 + 4;
+        var entries = Enumerable.Range(0, count).Select(index => padded.Skip(directory + 2 + index * 12).Take(12).ToArray()).ToList();
+        entries.Add(new byte[] { 0x73, 0x87, 7, 0 }.Concat(BitConverter.GetBytes(profile.Length)).Concat(BitConverter.GetBytes(profileOffset)).ToArray());
+        BitConverter.GetBytes(start).CopyTo(padded, 4);
+        return padded.Concat(BitConverter.GetBytes((ushort)entries.Count)).Concat(entries.OrderBy(entry => BitConverter.ToUInt16(entry, 0)).SelectMany(entry => entry))
+            .Concat(new byte[4]).Concat(profile).ToArray();
     }
 
     private static void Add(byte[] bytes, int offset, int growth) => Number(Read(bytes, offset) + growth).CopyTo(bytes, offset);

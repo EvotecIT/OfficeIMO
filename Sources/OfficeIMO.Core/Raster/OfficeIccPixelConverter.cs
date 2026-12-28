@@ -8,8 +8,11 @@ namespace OfficeIMO.Drawing;
 internal sealed class OfficeIccPixelConverter {
     internal const int MaximumProfileBytes = 4 * 1024 * 1024;
 
-    /// <summary>Upper bound of the memory a parsed profile and the conversion tables take, per profile byte and in total.</summary>
-    private const int ParsedBytesPerProfileByte = 33, TableBytes = 1 << 20;
+    /// <summary>
+    /// Upper bound of the memory a parsed profile and the conversion tables take, per profile byte and in total. Six transforms can
+    /// share the bytes of one table and hold each as a double; the tables include the recent colors of <see cref="ConvertColors"/>.
+    /// </summary>
+    private const int ParsedBytesPerProfileByte = 49, TableBytes = 1 << 20;
 
     private const int TableSteps = 4096;
     private static readonly double[] SrgbByRoot = CreateSrgbTable();
@@ -17,6 +20,8 @@ internal sealed class OfficeIccPixelConverter {
     private readonly OfficeIccColorProfile _profile;
     private readonly double[]?[] _curves = new double[3][];
     private readonly double[] _matrix = new double[9];
+    // Neighbouring pixels repeat colors, so a small table of recent results saves most conversions.
+    private int[]? _recentKeys, _recentColors;
 
     private OfficeIccPixelConverter(OfficeIccColorProfile profile) {
         _profile = profile;
@@ -32,7 +37,10 @@ internal sealed class OfficeIccPixelConverter {
     /// <summary>True when samples of any depth can be converted.</summary>
     internal bool HasMatrix => _profile.HasMatrixInput;
 
-    /// <summary>True when the profile describes sRGB itself, where converting would only cost time and rounding.</summary>
+    /// <summary>
+    /// True when a matrix or gray profile describes sRGB itself, where converting would only cost time and rounding.
+    /// Samples cannot prove that for a table-based profile, so those always convert.
+    /// </summary>
     internal bool IsSrgb { get; private set; }
 
     /// <summary>Returns null when the profile is damaged, unsupported or describes neither RGB nor gray.</summary>
@@ -48,12 +56,21 @@ internal sealed class OfficeIccPixelConverter {
 
     /// <summary>Converts the pixels in place.</summary>
     /// <returns>Null, or the reason to report when the pixels keep their colors because the profile cannot be applied.</returns>
-    internal static string? Apply(OfficeRasterImage image, OfficeDeepSamples? deep, byte[]? profileBytes, long retainedBytes, CancellationToken cancellationToken) {
-        long working = retainedBytes + image.PixelBuffer.LongLength + (deep?.Rgba?.LongLength ?? 0L) * sizeof(ushort) + GetWorkingBytes(profileBytes);
-        if (working > OfficeRasterGuards.MaxDecodedBytes || Create(profileBytes) is not { } converter ||
-            converter.IsGray && !HasOnlyGrayPixels(image.PixelBuffer, cancellationToken)) return OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage;
-        converter.Convert(image, deep, cancellationToken);
-        return null;
+    internal static string? Apply(OfficeRasterImage image, OfficeDeepSamples? deep, byte[]? profileBytes, long retainedBytes, CancellationToken cancellationToken) =>
+        Apply(new[] { image }, deep, profileBytes, retainedBytes, cancellationToken);
+
+    /// <summary>Converts the frames of one picture in place, all of which stay in memory.</summary>
+    /// <returns>Null, or the reason to report when a frame keeps its colors because the profile cannot be applied.</returns>
+    internal static string? Apply(OfficeRasterImage[] frames, OfficeDeepSamples? deep, byte[]? profileBytes, long retainedBytes, CancellationToken cancellationToken) {
+        long working = retainedBytes + (deep?.Rgba?.LongLength ?? 0L) * sizeof(ushort) + GetWorkingBytes(profileBytes);
+        foreach (OfficeRasterImage frame in frames) working += frame.PixelBuffer.LongLength;
+        if (working > OfficeRasterGuards.MaxDecodedBytes || Create(profileBytes) is not { } converter) return OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage;
+        string? note = null;
+        foreach (OfficeRasterImage frame in frames) {
+            if (converter.IsGray && !HasOnlyGrayPixels(frame.PixelBuffer, cancellationToken)) note = OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage;
+            else converter.Convert(frame, deep, cancellationToken);
+        }
+        return note;
     }
 
     /// <summary>Converts samples from 0 to 1 with a matrix or gray profile. Gray is read from <paramref name="r"/>.</summary>
@@ -119,26 +136,25 @@ internal sealed class OfficeIccPixelConverter {
 
     private void ConvertColors(byte[] pixels, CancellationToken cancellationToken) {
         var components = new double[3];
-        // Neighbouring pixels repeat colors, so a small table of recent results saves most conversions.
-        var keys = new int[1 << 16];
-        var colors = new OfficeColor[1 << 16];
+        int[] keys = _recentKeys ??= new int[1 << 16], colors = _recentColors ??= new int[1 << 16];
         for (int offset = 0; offset < pixels.Length; offset += 4) {
             if ((offset & 0xFFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
             int key = pixels[offset] << 16 | pixels[offset + 1] << 8 | pixels[offset + 2];
             int slot = (int)((uint)(key * -1640531527) >> 16);
             if (keys[slot] != key + 1) {
                 components[0] = pixels[offset] / 255D; components[1] = pixels[offset + 1] / 255D; components[2] = pixels[offset + 2] / 255D;
-                if (!TryConvert(components, out colors[slot])) colors[slot] = OfficeColor.FromRgb(pixels[offset], pixels[offset + 1], pixels[offset + 2]);
+                colors[slot] = TryConvert(components, out OfficeColor color) ? color.R << 16 | color.G << 8 | color.B : key;
                 keys[slot] = key + 1;
             }
-            pixels[offset] = colors[slot].R; pixels[offset + 1] = colors[slot].G; pixels[offset + 2] = colors[slot].B;
+            int converted = colors[slot];
+            pixels[offset] = (byte)(converted >> 16); pixels[offset + 1] = (byte)(converted >> 8); pixels[offset + 2] = (byte)converted;
         }
     }
 
     /// <summary>Returns false when the profile cannot convert ordinary colors.</summary>
     private bool TryCompareWithSrgb() {
         var components = new double[3];
-        IsSrgb = true;
+        IsSrgb = HasMatrix;
         for (int sample = 0; sample < 125 + 3 * 256; sample++) {
             // Mixed colors check how the channels combine, then every level of each channel checks its whole curve.
             int red = sample / 25 * 255 / 4, green = sample / 5 % 5 * 255 / 4, blue = sample % 5 * 255 / 4;

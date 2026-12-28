@@ -124,7 +124,7 @@ public sealed class HeicCompositionTests {
         var codec = new RejectingCodec();
         if (svg) {
             Assert.False(OfficeSvgImageRenderer.TryDecodeRasterForSvg(source, null, codec,
-                CancellationToken.None, out _, out _));
+                CancellationToken.None, out _, out _, out _));
         } else {
             var scene = new OfficeDrawing(3, 2);
             scene.AddImage(source, "application/octet-stream", new OfficeImageProjection(new OfficeImagePlacement(0, 0, 3, 2)));

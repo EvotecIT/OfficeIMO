@@ -98,8 +98,7 @@ internal static partial class OfficeRasterImageDecoder {
             return false;
         }
         var result = new OfficeRasterFrame[count];
-        string? colorNote = null;
-        for (int index = 0; index < count; index++) colorNote ??= ApplyEmbeddedColorProfile(bytes, info.Format, options, ref images[index]);
+        string? colorNote = ApplyEmbeddedColorProfile(bytes, info.Format, options, images);
         for (int index = 0; index < count; index++) result[index] = new OfficeRasterFrame(images[index], container.Frames[index].Duration);
         frames = new OfficeRasterFrames(result, container.PlayCount);
         info = new OfficeRasterDecodeInfo(info.Format, count, 0, true, null, container) { DecodedAllFrames = true, ColorNote = colorNote };

@@ -105,6 +105,20 @@ public sealed class DrawingAvifDerivedItemTests {
         Assert.True(OfficeRasterImageDecoder.TryDecode(WithColorOfSecondTile(gridHasColor: true, primaries: 12, transfer: 16), out var actual));
         Assert.Equal(expected!.GetPixels(), actual!.GetPixels());
 
+        // A profile on the tiles replaces their primaries and transfer functions, as long as it can be used.
+        byte[] usable = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "IccColorCorpus", "icc-dci-p3-matrix.icc"));
+        Assert.True(OfficeRasterImageDecoder.TryDecode(WithTileProfile(WithColorOfSecondTile(false, 1, 13), usable), out expected));
+        byte[] mixed = WithTileProfile(WithColorOfSecondTile(false, 12, 16), usable);
+        Assert.True(OfficeRasterImageDecoder.TryDecode(mixed, out actual));
+        Assert.Equal(expected!.GetPixels(), actual!.GetPixels());
+        Assert.True(OfficeRasterImageDecoder.TryDecode(WithTileProfile(WithColorOfSecondTile(false, 1, 13), new byte[200]), out _));
+        Assert.False(OfficeRasterImageDecoder.TryDecode(WithTileProfile(WithColorOfSecondTile(false, 12, 16), new byte[200]), out _));
+
+        // The tiles share one copy of it.
+        Assert.True(OfficeAvifContainerReader.TryRead(mixed, new OfficeRasterDecodeOptions(), out var container));
+        Assert.Equal(usable, container!.Color.Tiles![0].IccProfile);
+        Assert.All(container.Color.Tiles, tile => Assert.Same(container.Color.Tiles[0].IccProfile, tile.IccProfile));
+
         static byte[] WithColorOfSecondTile(bool gridHasColor, byte primaries, byte transfer) {
             byte[] bytes = Read("grid-crop-turned.avif");
             bytes[Find(bytes, "auxl")] = (byte)'x'; // Leaves the transparency out, so its type can make room for a second color.
@@ -120,6 +134,21 @@ public sealed class DrawingAvifDerivedItemTests {
             return bytes;
         }
 
+        // Puts the profile in the place of the bit depths that all color tiles refer to, and moves the picture data accordingly.
+        static byte[] WithTileProfile(byte[] bytes, byte[] profile) {
+            bytes[Find(bytes, "ipma") + 4 + 12] = 0; // The grid itself keeps no reference.
+            int depths = 625, length = 16, growth = 12 + profile.Length - length;
+            Assert.Equal("pixi", System.Text.Encoding.ASCII.GetString(bytes, depths + 4, 4));
+            byte[] result = bytes.Take(depths).Concat(Number(12 + profile.Length)).Concat(System.Text.Encoding.ASCII.GetBytes("colrprof")).Concat(profile).Concat(bytes.Skip(depths + length)).ToArray();
+            foreach (string type in new[] { "meta", "iprp", "ipco" }) Add(result, Find(result, type) - 4, growth);
+            for (int item = 0, entry = Find(result, "iloc") + 12; item < 10; item++, entry += 16)
+                if (result[entry + 3] == 0) Add(result, entry + 8, growth); // Data in the item data box stays where it is.
+            return result;
+        }
+
+        static byte[] Number(int value) => new[] { (byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value };
+        static void Add(byte[] bytes, int offset, int growth) =>
+            Number((bytes[offset] << 24 | bytes[offset + 1] << 16 | bytes[offset + 2] << 8 | bytes[offset + 3]) + growth).CopyTo(bytes, offset);
         static int Find(byte[] bytes, string box) => bytes.AsSpan().IndexOf(System.Text.Encoding.ASCII.GetBytes(box));
     }
 

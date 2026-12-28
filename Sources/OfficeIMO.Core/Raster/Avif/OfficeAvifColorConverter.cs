@@ -16,9 +16,10 @@ internal static partial class OfficeAvifColorConverter {
     /// <param name="presentation">Crop and orientation.</param>
     /// <param name="iccProfile">The ICC profile of the picture, if any.</param>
     /// <param name="colorNote">What to report when the colors are only approximated, otherwise null.</param>
+    /// <param name="mixedColors">True when parts of the picture have different primaries or transfer functions, which only a profile can replace.</param>
     internal static OfficeRasterImage Compose(OfficeAv1ReconstructedFrame frame, OfficeAvifColorDescription color,
         OfficeAv1ReconstructedFrame? alpha, OfficeRasterDecodeOptions options, int chromaSamplePosition,
-        OfficeAvifPresentation? presentation, byte[]? iccProfile, out string? colorNote) {
+        OfficeAvifPresentation? presentation, byte[]? iccProfile, out string? colorNote, bool mixedColors = false) {
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
         if(frame.BitDepth is not (8 or 10 or 12) || (alpha!=null && alpha.BitDepth!=frame.BitDepth))
             throw new FormatException("Invalid or inconsistent AVIF composition bit depth.");
@@ -60,6 +61,7 @@ internal static partial class OfficeAvifColorConverter {
             options.RetainedManagedBytes + storage + OfficeIccPixelConverter.GetWorkingBytes(iccProfile) <= OfficeRasterGuards.MaxDecodedBytes
                 ? OfficeIccPixelConverter.Create(iccProfile) : null;
         if (profile is { IsGray: true } && frame.PlaneCount != 1) profile = null;
+        if (mixedColors && profile == null) throw new FormatException("AVIF grid tiles have different color descriptions.");
         bool hdr = profile == null && OfficeCodedColorConverter.IsHdr(color.Transfer);
         colorNote = hdr ? OfficeRasterDecodeInfo.HdrToneMappedMessage
             : iccProfile != null && profile == null ? OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage : null;

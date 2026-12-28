@@ -29,6 +29,13 @@ public sealed class DrawingAvifFilmGrainTests {
         Assert.NotEqual(smooth.PixelBuffer, shown!.PixelBuffer);
     }
 
+    [Fact]
+    public void ChromaScaledFromLumaWithoutPointsIsStillLimitedToTheRestrictedRange() {
+        var frame = new OfficeAv1ReconstructedFrame(2, 2, 2, 2, 8, new[] { new ushort[] { 0, 255, 0, 255 }, new ushort[] { 0 }, new ushort[] { 255 } });
+        OfficeAv1FilmGrain.Apply(frame, new OfficeAv1FilmGrain.Parameters { ChromaFromLuma = true, RestrictedRange = true, ScalingShift = 8 }, false, new OfficeRasterDecodeOptions());
+        Assert.Equal(new byte[] { 0, 255, 0, 255, 16, 240 }, Samples(frame));
+    }
+
     private static byte[] Samples(OfficeAv1ReconstructedFrame frame) {
         var result = new List<byte>();
         for (int plane = 0; plane < frame.PlaneCount; plane++) {

@@ -15,13 +15,13 @@ internal static class OfficeAvifCodec {
         try {
             var colorItem = container!.Color;
             var retained = options.WithAdditionalRetainedManagedBytes(bytes.LongLength);
-            var color = DecodePicture(bytes, colorItem, options, out var sequence, out var description, out byte[]? iccProfile);
+            var color = DecodePicture(bytes, colorItem, options, out var sequence, out var description, out byte[]? iccProfile, out bool mixedColors);
             OfficeAv1ReconstructedFrame? alpha = null;
             if (container.Alpha != null)
-                alpha = DecodePicture(bytes, container.Alpha, options.WithAdditionalRetainedManagedBytes(color.StorageBytes), out _, out _, out _);
+                alpha = DecodePicture(bytes, container.Alpha, options.WithAdditionalRetainedManagedBytes(color.StorageBytes), out _, out _, out _, out _);
             try {
                 image = OfficeAvifColorConverter.Compose(color, description, alpha, retained, sequence.ChromaSamplePosition,
-                    colorItem.Presentation, iccProfile, out colorNote);
+                    colorItem.Presentation, iccProfile, out colorNote, mixedColors);
             } catch (NotSupportedException) {
                 // Both selected items are validated and all composition bounds passed.
                 // Only an unsupported color conversion may reach the trusted codec.
@@ -39,8 +39,9 @@ internal static class OfficeAvifCodec {
     /// <summary>Decodes one coded picture, or the tiles of a grid one after another into planes of the whole picture.</summary>
     private static OfficeAv1ReconstructedFrame DecodePicture(byte[] bytes, OfficeAvifImageItem item,
         OfficeRasterDecodeOptions options, out OfficeAv1StillSequence sequence, out OfficeAvifColorDescription description,
-        out byte[]? iccProfile) {
+        out byte[]? iccProfile, out bool mixedColors) {
         iccProfile = item.IccProfile;
+        mixedColors = false;
         if (item.Tiles == null) {
             OfficeAv1ReconstructedFrame single = DecodeItem(bytes, item, options, out sequence);
             description = item.ColorDescription ?? sequence.Color;
@@ -63,19 +64,19 @@ internal static class OfficeAvifCodec {
             OfficeAv1ReconstructedFrame decoded = DecodeItem(bytes, tile, tileOptions, out var parsed);
             first ??= parsed;
             // The planes are converted together, so every tile has to mean the same by its samples.
-            // Without a description of the whole grid, that includes the primaries and the transfer function.
+            // Without a description of the whole grid, that includes the primaries and the transfer function, unless a profile replaces them.
             OfficeAvifColorDescription own = item.ColorDescription ?? tile.ColorDescription ?? parsed.Color;
             shared ??= own;
             // A tile's profile counts only when the grid has no color property of its own.
             bool sameProfile = true;
             if (!item.IsAlpha && item.ColorDescription == null && item.IccProfile == null) {
                 if (i == 0) iccProfile = tile.IccProfile;
-                else sameProfile = iccProfile == null ? tile.IccProfile == null : tile.IccProfile != null && iccProfile.AsSpan().SequenceEqual(tile.IccProfile);
+                else sameProfile = ReferenceEquals(iccProfile, tile.IccProfile); // The reader keeps equal profiles as one array.
             }
             if (!sameProfile || parsed.Color.Matrix != first.Color.Matrix || parsed.Color.FullRange != first.Color.FullRange ||
-                own.Matrix != shared.Matrix || own.FullRange != shared.FullRange ||
-                (!item.IsAlpha && (own.Primaries != shared.Primaries || own.Transfer != shared.Transfer)))
+                own.Matrix != shared.Matrix || own.FullRange != shared.FullRange)
                 throw new FormatException("AVIF grid tiles have different color descriptions.");
+            mixedColors |= !item.IsAlpha && (own.Primaries != shared.Primaries || own.Transfer != shared.Transfer);
             decoded.CopyTo(picture, i % item.TileColumns * tile.Width, i / item.TileColumns * tile.Height);
         }
         sequence = first!;

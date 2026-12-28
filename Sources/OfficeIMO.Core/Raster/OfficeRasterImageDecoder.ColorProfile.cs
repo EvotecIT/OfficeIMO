@@ -1,11 +1,11 @@
 namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeRasterImageDecoder {
-    /// <summary>Converts the pixels of a PNG, JPEG, WebP, TIFF or JPEG XR picture from its embedded ICC profile to sRGB. Other formats only report the profile.</summary>
+    /// <summary>Converts the pixels of a PNG, JPEG, WebP, TIFF or JPEG XR picture from its embedded ICC profile to sRGB. GIF and BMP only report it, and a JPEG 2000 picture with one is not decoded here.</summary>
     /// <returns>Null, or the reason to report when the picture has a profile that cannot be applied.</returns>
     internal static string? ApplyEmbeddedColorProfile(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options, ref OfficeRasterImage image) {
         if (options.KeepSourceColors) return null;
-        if (format is OfficeImageFormat.Gif or OfficeImageFormat.Bmp or OfficeImageFormat.Jpeg2000)
+        if (format is OfficeImageFormat.Gif or OfficeImageFormat.Bmp)
             return (OfficeImageMetadataInspector.Inspect(bytes, format, options.RetainedManagedBytes + image.PixelBuffer.LongLength, options.CancellationToken).Kinds &
                 OfficeImageMetadataKinds.Icc) != 0 ? OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage : null;
         if (format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Webp or
@@ -14,15 +14,38 @@ internal static partial class OfficeRasterImageDecoder {
             options.CancellationToken, out bool hasProfile, options.FrameIndex);
         if (!hasProfile) return null;
         long retained = options.RetainedManagedBytes + bytes.LongLength;
-        if (profile is { Length: > 20 } && profile[16] == 'C' && profile[17] == 'M' && profile[18] == 'Y' && profile[19] == 'K') {
-            // The decoded pixels are already an approximation of the inks, so the picture is decoded again through its profile.
-            if (!OfficeIccColorProfile.TryCreate(profile, out OfficeIccColorProfile? inks) || inks == null ||
-                !OfficeIccRasterConverter.TryDecodeToSrgb(bytes, inks, options.WithAdditionalRetainedManagedBytes(image.PixelBuffer.LongLength), out OfficeRasterImage? converted) ||
-                converted == null || converted.Width != image.Width || converted.Height != image.Height) return OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage;
-            image = converted;
-            if (options.DeepSamples != null) options.DeepSamples.Rgba = null;
-            return null;
+        bool inks = profile is { Length: > 20 } && profile[16] == 'C' && profile[17] == 'M' && profile[18] == 'Y' && profile[19] == 'K';
+        if (!inks && format != OfficeImageFormat.JpegXr) {
+            return HoldsInks(bytes, format, options) ? OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage
+                : OfficeIccPixelConverter.Apply(image, options.DeepSamples, profile, retained, options.CancellationToken);
         }
-        return OfficeIccPixelConverter.Apply(image, options.DeepSamples, profile, retained, options.CancellationToken);
+        // The decoded pixels are already an approximation of the inks, or of JPEG XR samples beyond the range of a byte,
+        // so the picture is decoded again through its profile.
+        if (retained + image.PixelBuffer.LongLength + OfficeIccPixelConverter.GetWorkingBytes(profile) > OfficeRasterGuards.MaxDecodedBytes ||
+            profile == null || !OfficeIccColorProfile.TryCreate(profile, out OfficeIccColorProfile? source) || source == null) return OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage;
+        if (!inks && OfficeJpegXrDecoder.ReadContainer(bytes, options.CancellationToken).BitDepth < 3 && OfficeIccPixelConverter.Create(profile) is { IsSrgb: true }) return null;
+        if (!OfficeIccRasterConverter.TryDecodeToSrgb(bytes, source, options.WithAdditionalRetainedManagedBytes(image.PixelBuffer.LongLength), out OfficeRasterImage? converted) ||
+            converted == null || converted.Width != image.Width || converted.Height != image.Height) return OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage;
+        image = converted;
+        if (options.DeepSamples != null) options.DeepSamples.Rgba = null;
+        return null;
+    }
+
+    /// <summary>Converts all frames of an animated WebP, which share one profile. An animated GIF only reports its profile.</summary>
+    private static string? ApplyEmbeddedColorProfile(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options, OfficeRasterImage[] frames) {
+        if (format != OfficeImageFormat.Webp) return ApplyEmbeddedColorProfile(bytes, format, options, ref frames[0]);
+        if (options.KeepSourceColors) return null;
+        byte[]? profile = OfficeImageMetadataInspector.ReadIccProfile(bytes, format, OfficeIccPixelConverter.MaximumProfileBytes, options.CancellationToken, out bool hasProfile);
+        return hasProfile ? OfficeIccPixelConverter.Apply(frames, null, profile, options.RetainedManagedBytes + bytes.LongLength, options.CancellationToken) : null;
+    }
+
+    /// <summary>True for a CMYK JPEG or TIFF page, whose decoded pixels are no RGB or gray samples of the file.</summary>
+    private static bool HoldsInks(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options) {
+        if (format == OfficeImageFormat.Jpeg)
+            return OfficeImageReader.TryIdentifyByContent(bytes, null, options.CancellationToken, out OfficeImageInfo info) && info.JpegComponentCount == 4;
+        const int photometricInterpretation = 262, separated = 5;
+        return format == OfficeImageFormat.Tiff &&
+            OfficeTiffCodec.TryFindTag(bytes, photometricInterpretation, options.FrameIndex, options.CancellationToken, out int type, out int count, out int offset) &&
+            type == 3 && count == 1 && (bytes[0] == (byte)'I' ? bytes[offset] | bytes[offset + 1] << 8 : bytes[offset] << 8 | bytes[offset + 1]) == separated;
     }
 }

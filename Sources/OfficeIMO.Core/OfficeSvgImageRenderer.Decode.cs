@@ -2,9 +2,11 @@ namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeSvgImageRenderer {
     /// <summary>Uses inspected source pixels before considering a final SVG placeholder or custom-format codec.</summary>
+    /// <remarks>A color note concerns the decoded pixels only, so the caller reports it when it writes them instead of the original file.</remarks>
     internal static bool TryDecodeRasterForSvg(byte[] bytes, string? contentType,
-        IOfficeRasterImageCodec? imageCodec, CancellationToken cancellationToken, out OfficeRasterImage? raster, out bool useDecodedPayload) {
+        IOfficeRasterImageCodec? imageCodec, CancellationToken cancellationToken, out OfficeRasterImage? raster, out bool useDecodedPayload, out string? colorNote) {
         useDecodedPayload = true;
+        colorNote = null;
         var fallback = imageCodec as OfficeRasterImageFallbackCodec;
         var options = new OfficeRasterDecodeOptions {
             ImageCodec = fallback != null ? fallback.SourceCodec : imageCodec,
@@ -16,9 +18,7 @@ internal static partial class OfficeSvgImageRenderer {
             useDecodedPayload = info.Format is OfficeImageFormat.Heic or OfficeImageFormat.Emf or OfficeImageFormat.Wmf || info.UsedCallerCodec || info.AnimationDiscarded || info.FramesOrPagesDiscarded;
             // AVIF and HEIC are never embedded as they are, so the SVG always gets the tone-mapped pixels.
             if (info.OmittedContent != null) fallback?.AddMetafileOmissionDiagnostic(info.OmittedContent);
-            // PNG, JPEG and WebP files are mostly embedded with their profile, which the viewer applies.
-            if (info.ColorNote is string note && (useDecodedPayload || info.Format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Webp)))
-                fallback?.AddColorNoteDiagnostic(note);
+            colorNote = info.ColorNote;
             return true;
         }
         cancellationToken.ThrowIfCancellationRequested();
