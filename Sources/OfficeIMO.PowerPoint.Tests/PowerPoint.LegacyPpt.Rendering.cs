@@ -129,6 +129,65 @@ public sealed class PowerPointLegacyPptRenderingTests {
         });
     }
 
+    [Theory]
+    [InlineData(1588, 1587, 3175)]
+    [InlineData(800, 800, 1588)]
+    public void AcceptedLossRoundsMarginAndIndentTogether(int margin, int indent, int firstLine) {
+        using PowerPointDocument created = PowerPointDocument.Create();
+        PowerPointTextBox box = created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("First", OfficeLength.Points(50D),
+            OfficeLength.Points(100D), OfficeLength.Points(500D), OfficeLength.Points(200D));
+        box.AddParagraph("Second");
+        foreach (PowerPointParagraph paragraph in box.Paragraphs) {
+            paragraph.IndentStart = OfficeLength.Emus(margin);
+            paragraph.FirstLineIndent = OfficeLength.Emus(indent);
+        }
+        // The format has no right margin, so only this paragraph is simplified further.
+        box.Paragraphs[1].PropertiesElement.SetInt32Attribute("marR", 12700);
+
+        byte[] saved = created.ToBytes(new PowerPointSaveOptions {
+            Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report
+        });
+        using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(saved));
+        Assert.All(Assert.Single(reopened.Slides[0].TextBoxes).Paragraphs, paragraph => Assert.Equal(firstLine / 12700D,
+            paragraph.IndentStart!.Value.ToPoints() + paragraph.FirstLineIndent!.Value.ToPoints(), 0.001D));
+    }
+
+    [Fact]
+    public void TitleAndBodyWithoutPositionsKeepTheirStyleInAnyOrder() {
+        byte[] binary;
+        using (PowerPointDocument created = PowerPointDocument.Create()) {
+            foreach (bool titleFirst in new[] { true, false }) {
+                PowerPointSlide slide = created.AddSlide(PowerPointSlideLayoutType.Text);
+                foreach (bool isTitle in new[] { titleFirst, !titleFirst }) {
+                    PowerPointTextBox box = slide.AddTextBox(isTitle ? "Title" : "Body", OfficeLength.Points(50D),
+                        OfficeLength.Points(isTitle ? 30D : 150D), OfficeLength.Points(500D), OfficeLength.Points(100D));
+                    box.PlaceholderType = isTitle ? PowerPointPlaceholderType.Title : PowerPointPlaceholderType.Body;
+                    box.PlaceholderIndex = isTitle ? 0U : 1U;
+                }
+            }
+            binary = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+        }
+        // Current PowerPoint saves the title (13) and body (14) of a slide without their position.
+        byte[] header = { 0x00, 0x00, 0xC3, 0x0B, 0x08, 0x00, 0x00, 0x00 };
+        int changed = 0;
+        for (int offset = 0; offset + 16 <= binary.Length; offset++) {
+            if (!binary.AsSpan(offset, 8).SequenceEqual(header) || binary[offset + 12] is not (13 or 14)) continue;
+            binary.AsSpan(offset + 8, 4).Fill(0xFF);
+            changed++;
+        }
+        Assert.Equal(4, changed);
+
+        using PowerPointDocument imported = PowerPointDocument.Load(new MemoryStream(binary));
+        foreach (string text in new[] { "Title", "Body" }) {
+            PowerPointTextSpanInfo[] spans = imported.Slides.Select(slide => Find(slide.CreateVisualSnapshot(), text)).ToArray();
+            Assert.Equal((spans[0].X, spans[0].Y, spans[0].FontSize), (spans[1].X, spans[1].Y, spans[1].FontSize));
+        }
+        Assert.All(imported.Slides, slide => {
+            uint index = slide.GetPlaceholder(PowerPointPlaceholderType.Title)!.PlaceholderIndex!.Value;
+            Assert.NotNull(slide.GetLayoutPlaceholder(PowerPointPlaceholderType.Title, index));
+        });
+    }
+
     private static byte[] CreateGroupedBoxes(bool emus) {
         byte[] binary;
         using (PowerPointDocument created = PowerPointDocument.Create()) {

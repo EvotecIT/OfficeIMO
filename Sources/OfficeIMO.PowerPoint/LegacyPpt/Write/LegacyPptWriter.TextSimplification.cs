@@ -139,9 +139,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                          Math.Min(4, Math.Max(0, paragraph.Child(A, "pPr").Int("lvl") ?? 0))).ToList()) {
                 OfficeXmlNode first = level.Select(paragraph => paragraph.Child(A, "pPr")).FirstOrDefault(StatesIndent);
                 if (first.IsNone) continue;
-                (int margin, int indent) = ResolveIndentPair(first, textBox, Math.Max(0, first.Int("lvl") ?? 0));
-                int left = ToWholeMasterUnits(margin);
-                int relative = ToWholeMasterUnits((long)margin + indent) - left;
+                (int margin, int indent) = ResolveIndentPair(first, textBox, level.Key);
+                // The margin, the indent and their sum each have to fit the field that holds them.
+                int marginUnits = ToMasterUnits(margin, short.MinValue, short.MaxValue);
+                int left = ToEmus(marginUnits);
+                int relative = ToEmus(ToMasterUnits((long)margin + indent - left,
+                    short.MinValue - Math.Min(0, marginUnits), short.MaxValue - Math.Max(0, marginUnits)));
                 foreach (OfficeXmlNode paragraph in level) {
                     OfficeXmlNode properties = paragraph.Child(A, "pPr");
                     if (properties.IsNone) properties = paragraph.InsertBefore(paragraph.CreateElement(A, "pPr"), paragraph.FirstChild);
@@ -151,8 +154,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
         }
 
-        private static int ToWholeMasterUnits(long emus) => (int)Math.Round(Math.Min(short.MaxValue, Math.Max(short.MinValue,
-            Math.Round(emus / 1587.5D, MidpointRounding.AwayFromZero))) * 1587.5D, MidpointRounding.AwayFromZero);
+        private static int ToMasterUnits(long emus, int minimum, int maximum) =>
+            (int)Math.Min(maximum, Math.Max(minimum, Math.Round(emus / 1587.5D, MidpointRounding.AwayFromZero)));
+
+        private static int ToEmus(int masterUnits) => (int)Math.Round(masterUnits * 1587.5D, MidpointRounding.AwayFromZero);
 
         private static void SimplifyParagraph(OfficeXmlNode properties, LegacyPptWriterFontCatalog fonts,
             Func<OfficeXmlNode, OfficeColor?> resolveColor, Dictionary<string, string> ruler) {

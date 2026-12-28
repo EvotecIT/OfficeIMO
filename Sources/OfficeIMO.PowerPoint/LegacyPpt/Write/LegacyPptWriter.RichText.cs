@@ -504,19 +504,16 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     }
                     leftMargins[level] = value;
                 }
-                if (properties.Int("indent") is int indent) {
-                    // A margin from the master can lie between two binary units, which is no fault of this paragraph.
-                    bool representable = properties.Int("marL") is int ownMargin
-                        ? TryToFirstLinePosition(ownMargin, indent, exact: true, out _)
-                        : TryToMasterInt16(indent, out _);
-                    if (!representable) {
-                        reason = OutOfRangeIndentReason;
-                        return false;
-                    }
-                }
                 // A plain paragraph takes the ruler of its neighbors, so a heading above a list can still be saved.
                 if (StatesIndent(properties)) {
                     (int Margin, int Indent) pair = ResolveIndentPair(properties, textBox, level);
+                    // A margin from the master can lie between two binary units, which is no fault of this paragraph.
+                    if (properties.Int("indent") is int indent
+                        && !TryToFirstLinePosition(pair.Margin, pair.Indent, exact: true, out _)
+                        && (properties.Int("marL").HasValue || !TryToMasterInt16(indent, out _))) {
+                        reason = OutOfRangeIndentReason;
+                        return false;
+                    }
                     if (indentPairs.TryGetValue(level, out (int Margin, int Indent) existing) && existing != pair) {
                         reason = "Paragraphs at one level use different margins or first-line indents, but share one binary text ruler.";
                         return false;

@@ -107,7 +107,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     or LegacyPptPlaceholderKind.CenterTitle or LegacyPptPlaceholderKind.Subtitle)) return null;
             int position = 0;
             while (!_slidePlaceholderPositions.Add(position)) position++;
-            return new LegacyPptPlaceholder(position, kind, (LegacyPptPlaceholderSize)size);
+            return new LegacyPptPlaceholder(position, kind, (LegacyPptPlaceholderSize)size, isPositionAssigned: true);
         }
     }
 }
