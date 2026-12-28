@@ -130,10 +130,13 @@ internal static partial class LatexToMarkdownConverter {
                 || !int.TryParse(command.GetRequiredArgument(0)!.Content.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int count)) break;
             if (command.Name == "multicolumn" && count > 0 && cell.ColumnSpan == 1) {
                 cell.ColumnSpan = count;
-                cell.Alignment = command.GetRequiredArgument(1)!.Content.Replace("|", string.Empty).Trim() switch {
+                string format = command.GetRequiredArgument(1)!.Content;
+                if (format.Trim() is not ("l" or "c" or "r")) AddCellFormatDiagnostic(command, diagnostics);
+                cell.Alignment = format.Replace("|", string.Empty).Trim() switch {
                     "l" => OfficeAlignment.Left, "c" => OfficeAlignment.Center, "r" => OfficeAlignment.Right, _ => null
                 };
             } else if (command.Name == "multirow" && count != 0 && cell.RowSpan == 1) {
+                if (command.GetRequiredArgument(1)!.Content.Trim() != "*") AddCellFormatDiagnostic(command, diagnostics);
                 if (count > 0) cell.RowSpan = count;
                 else if (count < -1) diagnostics.Add(new LatexMarkdownConversionDiagnostic(
                     "LATEXMD216", LatexMarkdownConversionOutcome.Simplified, "table-spans",
@@ -150,6 +153,11 @@ internal static partial class LatexToMarkdownConverter {
         return cell;
     }
 
+    private static void AddCellFormatDiagnostic(LatexCommand command, List<LatexMarkdownConversionDiagnostic> diagnostics) =>
+        diagnostics.Add(new LatexMarkdownConversionDiagnostic(
+            "LATEXMD215", LatexMarkdownConversionOutcome.Simplified, "table-columns",
+            "The widths, modifiers or vertical rules of a merged cell are not represented by Markdown tables.", command.GetRequiredArgument(1)!.ContentSpan));
+
     private static void SkipRuleArgument(string text, ref int start, int end, char opening, char closing) {
         if (start >= end || text[start] != opening) return;
         int close = text.IndexOf(closing, start, end - start);
@@ -160,7 +168,13 @@ internal static partial class LatexToMarkdownConverter {
     private static int CountHeaderRows(ProjectedCell[][] rows) {
         if (rows.Length < 2 || !IsHeaderRow(rows[0])) return 0;
         int count = 1;
-        while (count < rows.Length && !rows[count][0].FollowsRule && IsHeaderRow(rows[count])) count++;
+        // The first row that no merged cell of the rows above reaches. A blank row before it belongs to them.
+        long coveredUntil = rows[0].Max(static cell => cell.RowSpan);
+        while (count < rows.Length && !rows[count][0].FollowsRule &&
+            (IsHeaderRow(rows[count]) || count < coveredUntil && rows[count].All(static cell => cell.IsBlank))) {
+            foreach (ProjectedCell cell in rows[count]) coveredUntil = Math.Max(coveredUntil, (long)count + cell.RowSpan);
+            count++;
+        }
         return count < rows.Length && rows[count][0].FollowsRule ? count : 1;
 
         static bool IsHeaderRow(ProjectedCell[] row) => row.Any(static cell => cell.IsBold) && row.All(static cell => cell.IsBold || cell.IsBlank);
@@ -177,11 +191,11 @@ internal static partial class LatexToMarkdownConverter {
             foreach (ProjectedCell cell in rows[rowIndex]) {
                 int end = rowIndex >= headerRows ? rows.Length : rowIndex == 0 ? 1 : headerRows;
                 for (int offset = 0; offset < cell.ColumnSpan; offset++) end = Math.Min(end, nextContent[cell.Column + offset]);
-                int declared = (int)Math.Min(cell.RowSpan, (long)rows.Length - rowIndex);
+                int declared = cell.RowSpan;
                 cell.RowSpan = Math.Min(declared, end - rowIndex);
                 if (cell.RowSpan < declared) diagnostics.Add(new LatexMarkdownConversionDiagnostic(
                     "LATEXMD216", LatexMarkdownConversionOutcome.Simplified, "table-spans",
-                    "A merged cell was shortened because it starts in the header or reaches over a row with content in the same column.", cell.Content));
+                    "A merged cell was shortened because it starts in the header, reaches over a row with content in the same column or is taller than the table.", cell.Content));
             }
             foreach (ProjectedCell cell in rows[rowIndex]) {
                 if (cell.IsBlank && cell.RowSpan == 1) continue;

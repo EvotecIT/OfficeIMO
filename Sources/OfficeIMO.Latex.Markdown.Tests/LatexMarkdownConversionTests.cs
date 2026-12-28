@@ -149,6 +149,36 @@ public sealed class LatexMarkdownConversionTests {
     }
 
     [Fact]
+    public void LatexHeaderKeepsRowsThatMergedCellsCover() {
+        const string source = "\\documentclass{article}\n\\begin{document}\n\\begin{tabular}{ll}\n\\textbf{A} & \\textbf{B} \\\\\n" +
+            "\\multirow{2}{*}{\\textbf{C}} & \\multirow{2}{*}{\\textbf{D}} \\\\\n & \\\\\n\\hline\nx & \\multirow{2}{*}{y} \\\\\n\\end{tabular}\n\\end{document}\n";
+
+        MarkdownDocument markdown = LatexDocument.Parse(source).ToMarkdown(null, out OfficeIMO.OfficeConversionReport report);
+
+        TableBlock table = Assert.Single(markdown.Blocks.OfType<TableBlock>());
+        string head = ((IMarkdownBlock)table).RenderHtml().Split(new[] { "</thead>" }, StringSplitOptions.None)[0];
+        Assert.Equal(3, head.Split(new[] { "<tr>" }, StringSplitOptions.None).Length - 1);
+        Assert.Equal(2, table.RowCells[0][0].RowSpan);
+        // The last row has no row below it that its merged cell could cover.
+        Assert.Equal(1, table.RowCells[2][1].RowSpan);
+        Assert.Single(report.Diagnostics, static finding => finding.Code == "LATEXMD216");
+    }
+
+    [Theory]
+    [InlineData("\\multicolumn{2}{c}{wide}", 0)]
+    [InlineData("\\multicolumn{2}{|c|}{wide}", 1)]
+    [InlineData("\\multicolumn{2}{p{3cm}}{wide}", 1)]
+    [InlineData("\\multicolumn{2}{l}{\\multirow{2}{3cm}{wide}}", 1)]
+    public void MergedCellFormatsThatMarkdownCannotHold_AreReported(string cell, int losses) {
+        string source = "\\documentclass{article}\n\\begin{document}\n\\begin{tabular}{ll}\n\\textbf{A} & \\textbf{B} \\\\\n" + cell + " \\\\\n & \\\\\n\\end{tabular}\n\\end{document}\n";
+
+        MarkdownDocument markdown = LatexDocument.Parse(source).ToMarkdown(null, out OfficeIMO.OfficeConversionReport report);
+
+        Assert.Equal(2, markdown.Blocks.OfType<TableBlock>().Single().RowCells[0][0].ColumnSpan);
+        Assert.Equal(losses, report.Diagnostics.Count(static finding => finding.Code == "LATEXMD215"));
+    }
+
+    [Fact]
     public void UnsupportedMarkdown_IsVisibleInVerbatimAndDiagnosed() {
         MarkdownDocument document = MarkdownDocument.Create();
         document.AddHorizontalRule();
