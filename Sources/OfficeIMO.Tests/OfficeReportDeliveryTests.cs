@@ -19,6 +19,10 @@ namespace OfficeIMO.Tests;
 
 /// <summary>When a conversion hands its report to <see cref="OfficeOutputOptions.OnReport"/>.</summary>
 public sealed class OfficeReportDeliveryTests {
+    // An export reports a loss when a font is not installed, so the documents name one that the tests supply.
+    private const string FontFamily = "OfficeIMO Baseline Sans";
+    private static readonly byte[] FontData = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "OfficeIMOBaselineSans-Regular.ttf"));
+
     [Fact]
     public void TextParsingPassesTheInputWarningAndItsLocationToTheCaller() {
         var reports = new List<OfficeConversionReport>();
@@ -82,9 +86,10 @@ public sealed class OfficeReportDeliveryTests {
     [Fact]
     public async Task OnlyCallsThatReturnTheValueAloneDeliverTheReport() {
         using WordDocument document = WordDocument.Create();
+        document.Settings.FontFamily = FontFamily;
         document.AddParagraph("Nothing here is lost");
         var reports = new List<OfficeConversionReport>();
-        var pdf = new WordPdfExportOptions { OnReport = reports.Add };
+        var pdf = new WordPdfExportOptions { OnReport = reports.Add, PdfOptions = new PdfCreateOptions().FontFamily(FontFamily, FontData) };
         var word = new WordSaveOptions { OnReport = reports.Add };
 
         using (document.ToPdf(pdf)) { }
@@ -105,12 +110,17 @@ public sealed class OfficeReportDeliveryTests {
     public void TextFormsAndInsertedContentDeliverOneReportPerCall() {
         var reports = new List<OfficeConversionReport>();
         using WordDocument word = WordDocument.Create();
+        word.Settings.FontFamily = FontFamily;
         word.AddParagraph("Page");
         using ExcelDocument book = ExcelDocument.Create();
-        book.AddSheet("Data").Cell(1, 1).Value(1);
+        book.AddSheet("Data").Cell(1, 1).Value(1).FontFamily(FontFamily);
         OpmlDocument outline = OpmlDocument.Parse("<opml version=\"2.0\"><head/><body><outline text=\"A\"/></body></opml>");
         MarkdownDocument markdown = MarkdownDocument.Create();
         markdown.AddHeading("Title", 1);
+        var excelImages = new ExcelImageExportOptions { OnReport = reports.Add };
+        excelImages.Fonts.Add(FontFamily, FontData);
+        var wordImages = new WordImageExportOptions { OnReport = reports.Add };
+        wordImages.Fonts.Add(FontFamily, FontData);
         var calls = new Action[] {
             () => AsciiDocDocument.Parse("= Title").ToAsciiDoc(new AsciiDocSaveOptions { OnReport = reports.Add }),
             () => AsciiDocDocument.Parse("= Title").ToBytes(new AsciiDocSaveOptions { OnReport = reports.Add }),
@@ -124,8 +134,8 @@ public sealed class OfficeReportDeliveryTests {
             () => markdown.ToHtmlParts(new MarkdownHtmlExportOptions { OnReport = reports.Add }),
             () => new OfficeDrawing(10, 10).ToRasterImage(new OfficeImageExportOptions { OnReport = reports.Add }),
             () => new OfficeDrawing(10, 10).ToImage(new OfficeImageExportOptions { OnReport = reports.Add }),
-            () => book.ToImages(new ExcelImageExportOptions { OnReport = reports.Add }),
-            () => word.ToImages(new WordImageExportOptions { OnReport = reports.Add }),
+            () => book.ToImages(excelImages),
+            () => word.ToImages(wordImages),
             () => word.AddHtml("<p>Added</p>", new HtmlWordExportOptions { OnReport = reports.Add }),
             () => word.ExportFlatOpc(new WordSaveOptions { OnReport = reports.Add }),
             () => { foreach (var _ in OfficeIMO.Word.Markdown.WordMarkdownExtractionExtensions.ExtractMarkdownChunks(word, new() { OnReport = reports.Add })) { } },
