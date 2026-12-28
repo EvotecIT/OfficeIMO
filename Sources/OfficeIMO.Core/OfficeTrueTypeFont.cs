@@ -353,6 +353,10 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             tableLengths[tag] = length;
         }
 
+        if (directoryOffset == 0 && !tables.ContainsKey("glyf") && tables.ContainsKey("CBDT")) {
+            byte[] complete = AddOutlinesToBitmapOnlyFont(data);
+            return ReferenceEquals(complete, data) ? null : LoadOrNull(complete, 0, collectionIndex, variationModel);
+        }
         foreach (var required in new[] { "cmap", "glyf", "head", "hhea", "hmtx", "loca", "maxp" }) if (!tables.ContainsKey(required)) return null;
         // Advance-width reads must stay inside the declared tables, including fonts
         // whose directory is valid but whose long horizontal metrics are truncated.

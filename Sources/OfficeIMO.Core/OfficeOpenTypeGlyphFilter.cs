@@ -28,12 +28,21 @@ internal sealed class OfficeOpenTypeGlyphFilter {
             or ArgumentOutOfRangeException or IndexOutOfRangeException) { return null; }
     }
 
+    /// <summary>Whether the font says which glyphs are bases, ligatures and marks.</summary>
+    internal bool HasGlyphClasses => _classes != 0;
+
     /// <summary>Uses Unicode categories only when the font supplies no glyph-class definition.</summary>
     internal int GetGlyphClass(int glyphId, int scalar, bool isLigature, Action charge) {
         if ((uint)glyphId > ushort.MaxValue) throw new InvalidDataException("OpenType glyph is out of range.");
         if (_classes != 0) return Class(_classes, glyphId, charge);
         if (IsUnicodeMark(scalar)) return 3;
         return isLigature ? 2 : 1;
+    }
+
+    /// <summary>Whether the font treats the glyph as a mark; a mark character counts when the font leaves its glyph unclassified.</summary>
+    internal bool IsMark(OfficeOpenTypeSubstitution.GlyphToken token, Action charge) {
+        int glyphClass = GetGlyphClass(token.GlyphId, token.Scalar, token.LigatureComponentTextIndexes?.Count > 1, charge);
+        return glyphClass == 3 || glyphClass == 0 && IsUnicodeMark(token.Scalar);
     }
 
     /// <summary>Applies the lookup flags that filter glyphs from matching.</summary>

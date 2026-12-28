@@ -101,11 +101,16 @@ internal sealed partial class OfficeOpenTypeSubstitution {
                 or System.Globalization.UnicodeCategory.SpacingCombiningMark or System.Globalization.UnicodeCategory.EnclosingMark);
         }
 
-        internal bool HasJoiningControl(GlyphToken before, GlyphToken after) {
+        /// <summary>Whether the source between two glyphs holds a control that separates them for substitutions.</summary>
+        internal bool HasSegmentingControl(int before, int after, bool arabic) {
             Charge();
-            if (before.TextIndex < 0 || after.TextIndex > Source.Length || after.TextIndex < before.TextIndex)
-                throw new InvalidDataException("GSUB source positions are not in logical order.");
-            return _joiningControls != null && _joiningControls[after.TextIndex] != _joiningControls[before.TextIndex];
+            if (after > Source.Length) throw new InvalidDataException("GSUB source positions are not in logical order.");
+            if (_joiningControls == null || after <= before || _joiningControls[after] == _joiningControls[before]) return false;
+            for (int index = before; index < after; index++) {
+                Charge();
+                if (IsSegmentingControl(Source[index], arabic)) return true;
+            }
+            return false;
         }
     }
 

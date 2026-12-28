@@ -4,8 +4,8 @@ internal static partial class ManagedTextShapingTestAssets {
     internal static byte[] CreateFontWithCommonSubstitution(bool unsupported, bool microSign = false, bool blankSpace = false) {
         byte[] gsub = CreateMultipleGsub(scriptTag: "latn");
         WriteUInt16(gsub, 74, 0);
-        // IgnoreLigatures is outside the managed Latin subset; a marks-only flag is not.
-        if (unsupported) WriteUInt16(gsub, 32, 4);
+        // Multiple substitution has only format 1.
+        if (unsupported) WriteUInt16(gsub, 38, 2);
         WriteUInt16(gsub, 52, (ushort)(microSign ? 6 : 2));
         return CreateFontFromCmap(CreateDistinctFormat12Cmap(new[] { 32, (int)',', (int)'1', (int)'A', (int)'B', 0x00B5, 0x03B1, 0x03B2, 0x0410, 0x0411 }), glyphCount: 12, gsub: gsub,
             blankGlyphIds: blankSpace ? new[] { 1 } : null);
@@ -173,8 +173,8 @@ internal static partial class ManagedTextShapingTestAssets {
         for (int index = 0; index < coverage.Length; index++) WriteUInt16(data, 16 + index * 2, coverage[index]);
         return data;
     }
-    internal static byte[] CreateFontWithRequiredLigature(string featureTag, int first = 'f', int second = 'i', ushort flags = 0) {
-        byte[] gsub = CreateLigatureGsub(featureTag, 1, 2, 3, "latn", flags);
+    internal static byte[] CreateFontWithRequiredLigature(string featureTag, int first = 'f', int second = 'i', ushort subtableFormat = 1) {
+        byte[] gsub = CreateLigatureGsub(featureTag, 1, 2, 3, "latn", subtableFormat: subtableFormat);
         WriteUInt16(gsub, 76, 0);
         return CreateFontFromCmap(CreateFormat12Cmap(first, 1, second, 2, 32, 4), glyphCount: 5, gsub: gsub);
     }
