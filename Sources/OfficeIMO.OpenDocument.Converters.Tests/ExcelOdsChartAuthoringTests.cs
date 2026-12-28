@@ -63,6 +63,10 @@ public sealed class ExcelOdsChartAuthoringTests {
     [InlineData(OfficeChartType.AreaStacked100, "chart:area")]
     [InlineData(OfficeChartType.Radar, "chart:radar")]
     [InlineData(OfficeChartType.Scatter, "chart:scatter")]
+    [InlineData(OfficeChartType.Column3DClustered, "chart:bar")]
+    [InlineData(OfficeChartType.Bar3DStacked, "chart:bar")]
+    [InlineData(OfficeChartType.Line3D, "chart:line")]
+    [InlineData(OfficeChartType.Area3DStacked100, "chart:area")]
     public void ChartsOfManySeriesAndOtherKindsComeBackFromOds(OfficeChartType type, string chartClass) {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Summary");
@@ -173,8 +177,8 @@ public sealed class ExcelOdsChartAuthoringTests {
             using ExcelDocument imported = ExcelDocument.Load(path);
             OdfConversionResult<OdsDocument> result = imported.ConvertToOdsWithEvidence();
             Assert.Empty(result.Value.GetSheet("Summary")!.Charts);
-            Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "charts" &&
-                mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
+            Assert.Equal(2, result.Report.Mappings.Where(mapping => mapping is { Feature: "charts", Status: OdfConversionMappingStatus.Unsupported })
+                .Sum(mapping => mapping.Count));
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
@@ -235,25 +239,78 @@ public sealed class ExcelOdsChartAuthoringTests {
         }
     }
 
-    [Fact]
-    public void MixedSeriesAndSecondaryAxisRemainExplicitLoss() {
-        using ExcelDocument source = ExcelDocument.Create();
-        ExcelSheet sheet = source.AddSheet("Summary");
-        sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Jan", "Feb" }, new[] {
-            new OfficeSeries("Sales", new[] { 10d, 20d }) {
-                ChartType = OfficeChartType.ColumnClustered,
-                AxisGroup = OfficeChartAxisGroup.Primary
-            },
-            new OfficeSeries("Trend", new[] { 12d, 22d }) {
-                ChartType = OfficeChartType.Line,
-                AxisGroup = OfficeChartAxisGroup.Secondary
-            }
-        }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered, OfficeChartType.Line, OfficeChartAxisGroup.Secondary)]
+    [InlineData(OfficeChartType.ColumnStacked, OfficeChartType.Line, OfficeChartAxisGroup.Primary)]
+    [InlineData(OfficeChartType.ColumnClustered, OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Secondary)]
+    [InlineData(OfficeChartType.BarStacked, OfficeChartType.BarClustered, OfficeChartAxisGroup.Secondary)]
+    [InlineData(OfficeChartType.AreaStacked, OfficeChartType.Line, OfficeChartAxisGroup.Secondary)]
+    [InlineData(OfficeChartType.Line, OfficeChartType.Area, OfficeChartAxisGroup.Primary)]
+    public void CombinedChartsKeepTheirKindsAndAxes(OfficeChartType type, OfficeChartType last, OfficeChartAxisGroup axis) {
+        using ExcelDocument source = CreateCombinedChart(type, last, axis);
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
+        Assert.DoesNotContain(result.Report.Mappings, mapping => mapping is { Feature: "charts", Status: OdfConversionMappingStatus.Unsupported });
+        OdsDocument reopened = OdsDocument.Load(new MemoryStream(result.Value.ToBytes()));
+        Assert.True(reopened.Validate().IsValid);
 
+        using ExcelDocument back = reopened.ToExcel();
+        using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(back.ToBytes()));
+        Assert.Empty(saved.ValidateDocument());
+        ExcelChart converted = Assert.Single(saved["Summary"].Charts);
+        Assert.True(converted.TryGetChartData(out OfficeChartData actual));
+        Assert.Equal(new[] { type, type, last }, actual.Series.Select(series => series.ChartType ?? converted.ChartType));
+        Assert.Equal(new[] { OfficeChartAxisGroup.Primary, OfficeChartAxisGroup.Primary, axis }, actual.Series.Select(series => series.AxisGroup));
+        Assert.Equal(new[] { 1d, 2d, 3d, 4d, 500d, 600d }, actual.Series.SelectMany(series => series.Values));
+    }
+
+    [Theory]
+    [InlineData(OfficeChartType.ColumnStacked100, OfficeChartType.Line)]
+    [InlineData(OfficeChartType.ColumnClustered, OfficeChartType.LineStacked100)]
+    public void CombinedChartsStackedInDifferentWaysAreReported(OfficeChartType type, OfficeChartType last) {
+        using ExcelDocument source = CreateCombinedChart(type, last, OfficeChartAxisGroup.Primary);
         OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Empty(result.Value.GetSheet("Summary")!.Charts);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "charts" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
+        OdfConversionMapping mapping = Assert.Single(result.Report.Mappings, item => item is { Feature: "charts", Status: OdfConversionMappingStatus.Unsupported });
+        Assert.Contains("stacking", mapping.Message, StringComparison.Ordinal);
+    }
+
+    private static ExcelDocument CreateCombinedChart(OfficeChartType type, OfficeChartType last, OfficeChartAxisGroup axis) {
+        ExcelDocument source = ExcelDocument.Create();
+        source.AddSheet("Summary").AddChart(type, new OfficeChartData(new[] { "Jan", "Feb" }, new[] {
+            new OfficeSeries("Tea", new[] { 1d, 2d }) { ChartType = type },
+            new OfficeSeries("Coffee", new[] { 3d, 4d }) { ChartType = type },
+            new OfficeSeries("Total", new[] { 500d, 600d }) { ChartType = last, AxisGroup = axis }
+        }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
+        return source;
+    }
+
+    [Fact]
+    public void DepthAndShapeOfThreeDimensionalColumnsRoundTrip() {
+        using ExcelDocument source = ExcelDocument.Create();
+        source.AddSheet("Summary").AddChart(OfficeChartType.Column3DClustered, new OfficeChartData(new[] { "Jan", "Feb" }, new[] {
+            new OfficeSeries("Tea", new[] { 1d, 2d }), new OfficeSeries("Coffee", new[] { 3d, 4d })
+        }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
+        using var stream = new MemoryStream();
+        byte[] bytes = source.ToBytes();
+        stream.Write(bytes, 0, bytes.Length);
+        using (SpreadsheetDocument package = SpreadsheetDocument.Open(stream, true)) {
+            C.Bar3DChart bars = FindBars(package);
+            bars.GetFirstChild<C.BarGrouping>()!.Val = C.BarGroupingValues.Standard;
+            bars.GetFirstChild<C.Shape>()!.Val = C.ShapeValues.Cylinder;
+        }
+        using ExcelDocument deep = ExcelDocument.Load(new MemoryStream(stream.ToArray()));
+
+        OdsDocument ods = OdsDocument.Load(new MemoryStream(deep.ToOds().ToBytes()));
+        Assert.True(Assert.Single(ods.GetSheet("Summary")!.Charts).IsThreeDimensional);
+        using ExcelDocument back = ods.ToExcel();
+        using SpreadsheetDocument saved = SpreadsheetDocument.Open(new MemoryStream(back.ToBytes()), false);
+        C.Bar3DChart result = FindBars(saved);
+        Assert.Equal(C.BarGroupingValues.Standard, result.GetFirstChild<C.BarGrouping>()!.Val!.Value);
+        Assert.Equal(C.ShapeValues.Cylinder, result.GetFirstChild<C.Shape>()!.Val!.Value);
+
+        static C.Bar3DChart FindBars(SpreadsheetDocument package) => package.WorkbookPart!.WorksheetParts
+            .SelectMany(part => part.DrawingsPart?.ChartParts ?? Enumerable.Empty<ChartPart>())
+            .Single().ChartSpace!.Descendants<C.Bar3DChart>().Single();
     }
 
     [Fact]

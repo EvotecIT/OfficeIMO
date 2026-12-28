@@ -13,6 +13,15 @@ namespace OfficeIMO.Tests
             "Documents", "ExcelPivotCorpus", "filtered-blank-conformance.xlsx");
 
         [Fact]
+        public void Test_PivotPageFilterReportsTheItemExcelSelected() {
+            // The first product of the source is A, while the filter shows the blank one.
+            using var blank = ExcelDocument.Load(PivotFilteredBlankOraclePath);
+            Assert.Equal(string.Empty, Assert.Single(blank.GetSheet("Filtered").GetPivotTables()).Fields.Single(field => field.FieldName == "Product").SelectedItem);
+            using var named = ExcelDocument.Load(PivotFilteredOraclePath);
+            Assert.Equal("B", Assert.Single(named.GetSheet("Filtered").GetPivotTables()).Fields.Single(field => field.FieldName == "Product").SelectedItem);
+        }
+
+        [Fact]
         public void Test_PivotFilteredMaterialization_MatchesExcelViewAndLookupsAfterReopen() {
             string output = Path.Combine(_directoryWithFiles, "Filtered.Materialized.xlsx");
             using var oracle = ExcelDocumentReader.Open(PivotFilteredOraclePath);

@@ -4,19 +4,25 @@ namespace OfficeIMO.OpenDocument;
 
 public sealed partial class OdsSheet {
     /// <summary>
-    /// Adds a bounded chart linked to existing ODS cells and anchored in this sheet. Native authoring supports flat column, bar, line and
-    /// area charts with their stacked and percentage forms, and radar, scatter, pie and doughnut charts; other chart types throw
+    /// Adds a bounded chart linked to existing ODS cells and anchored in this sheet. Native authoring supports column, bar, line, area and
+    /// pie charts in their flat and three-dimensional forms, stacked ones included, and radar, scatter and doughnut charts; other chart types throw
     /// <see cref="NotSupportedException"/>. A scatter chart takes its X values from <paramref name="categoriesAddress"/>.
     /// </summary>
     public OdsChart AddChart(OfficeChartType type, string categoriesAddress,
         IReadOnlyList<OdsChartSeries> series, long anchorRow, long anchorColumn,
-        OfficeRect bounds, string? title = null, string? name = null) {
+        OfficeRect bounds, string? title = null, string? name = null) =>
+        AddChart(type, categoriesAddress, series, anchorRow, anchorColumn, bounds, title, name,
+            deep: type is OfficeChartType.Line3D or OfficeChartType.Area3D, solidType: null);
+
+    internal OdsChart AddChart(OfficeChartType type, string categoriesAddress,
+        IReadOnlyList<OdsChartSeries> series, long anchorRow, long anchorColumn,
+        OfficeRect bounds, string? title, string? name, bool deep, string? solidType) {
         if (!IsSupportedChartType(type)) throw new NotSupportedException($"ODS chart authoring does not support {type} charts.");
         ArgumentOutOfRangeException.ThrowIfNegative(anchorRow);
         ArgumentOutOfRangeException.ThrowIfNegative(anchorColumn);
         if (series == null || series.Count < 1 || series.Count > OdsChart.MaximumSeries)
             throw new ArgumentException("A chart requires one to 256 series.", nameof(series));
-        if (type == OfficeChartType.Pie && series.Count != 1)
+        if (type is OfficeChartType.Pie or OfficeChartType.Pie3D && series.Count != 1)
             throw new ArgumentException("A pie chart requires one series.", nameof(series));
         int pointCount = ValidateChartRange(categoriesAddress, nameof(categoriesAddress), singleCell: false);
         foreach (OdsChartSeries item in series) {
@@ -26,7 +32,7 @@ public sealed partial class OdsSheet {
             if (item.LabelAddress != null) ValidateChartRange(item.LabelAddress, nameof(series), singleCell: true);
             if (item.PointStyles != null && item.PointStyles.Count != pointCount)
                 throw new ArgumentException("Point-style count must match the category count.", nameof(series));
-            if (!TakesPointStyles(type) && item.PointStyles?.Any(OdsChartPointStyles.HasAppearanceOverride) == true)
+            if (!TakesPointStyles(item.Kind ?? type) && item.PointStyles?.Any(OdsChartPointStyles.HasAppearanceOverride) == true)
                 throw new NotSupportedException("Native point styles are supported on columns, bars and slices.");
             if (pointCount > OdsChartPointStyles.MaximumPoints && item.PointStyles?.Any(OdsChartPointStyles.HasAppearanceOverride) == true)
                 throw new NotSupportedException("Native point styles are supported on series of up to 4096 points.");
@@ -48,31 +54,27 @@ public sealed partial class OdsSheet {
         string directory;
         do { directory = "Object " + ordinal++.ToString(CultureInfo.InvariantCulture) + "/"; }
         while (occupiedDirectories.Contains(directory));
-        string chartClass = type switch {
-            OfficeChartType.Line or OfficeChartType.LineStacked or OfficeChartType.LineStacked100 => "chart:line",
-            OfficeChartType.Area or OfficeChartType.AreaStacked or OfficeChartType.AreaStacked100 => "chart:area",
-            OfficeChartType.Radar => "chart:radar",
-            OfficeChartType.Scatter => "chart:scatter",
-            OfficeChartType.Pie => "chart:circle",
-            OfficeChartType.Doughnut => "chart:ring",
-            _ => "chart:bar"
-        };
+        string chartClass = GetChartClass(type);
+        bool radial = type is OfficeChartType.Pie or OfficeChartType.Pie3D or OfficeChartType.Doughnut;
+        bool hasSecondaryAxis = series.Any(static item => item.IsSecondary);
         string chartName = string.IsNullOrWhiteSpace(name) ? "Chart " + (ordinal - 1).ToString(CultureInfo.InvariantCulture) : name!;
         XNamespace chart = OdfNamespaces.Chart;
-        XElement plot = new XElement(chart + "plot-area",
-            new XElement(chart + "axis", new XAttribute(chart + "dimension", "x"),
-                new XAttribute(chart + "name", "primary-x"),
+        XElement Axis(string dimension, string axisName, string styleName, XElement? categories = null) =>
+            new XElement(chart + "axis", new XAttribute(chart + "dimension", dimension),
+                new XAttribute(chart + "name", axisName), new XAttribute(chart + "style-name", styleName), categories);
+        XElement plot = new XElement(chart + "plot-area", new XAttribute(chart + "style-name", "PlotStyle"),
+            Axis("x", "primary-x", "AxisStyle",
                 type == OfficeChartType.Scatter ? null
                     : new XElement(chart + "categories", new XAttribute(OdfNamespaces.Table + "cell-range-address", categoriesAddress))),
-            new XElement(chart + "axis", new XAttribute(chart + "dimension", "y"),
-                new XAttribute(chart + "name", "primary-y")));
+            Axis("y", "primary-y", radial ? "SliceAxisStyle" : "AxisStyle"),
+            hasSecondaryAxis ? Axis("y", "secondary-y", "SecondaryAxisStyle") : null);
         var pointStyleDefinitions = new List<XElement>();
         var hatchDefinitions = new List<XElement>();
         for (int seriesIndex = 0; seriesIndex < series.Count; seriesIndex++) {
             OdsChartSeries item = series[seriesIndex];
             var output = new XElement(chart + "series",
                 new XAttribute(chart + "values-cell-range-address", item.ValuesAddress),
-                new XAttribute(chart + "class", type == OfficeChartType.Doughnut ? "chart:circle" : chartClass));
+                new XAttribute(chart + "class", type == OfficeChartType.Doughnut ? "chart:circle" : item.Kind.HasValue ? GetChartClass(item.Kind.Value) : chartClass));
             // Calc keeps authored data-point styles only when their series has a chart style.
             if (item.PointStyles?.Any(OdsChartPointStyles.HasAppearanceOverride) == true) {
                 string seriesStyleName = "ChartSeries" + seriesIndex.ToString(CultureInfo.InvariantCulture);
@@ -92,8 +94,7 @@ public sealed partial class OdsSheet {
                     new XElement(OdfNamespaces.Style + "chart-properties", new XAttribute(chart + "symbol-type", item.ShowsSymbols ? "automatic" : "none")),
                     item.ConnectsPoints ? null : new XElement(OdfNamespaces.Style + "graphic-properties", new XAttribute(OdfNamespaces.Draw + "stroke", "none"))));
             }
-            if (type is not (OfficeChartType.Pie or OfficeChartType.Doughnut))
-                output.SetAttributeValue(chart + "attached-axis", "primary-y");
+            if (!radial) output.SetAttributeValue(chart + "attached-axis", item.IsSecondary ? "secondary-y" : "primary-y");
             if (item.LabelAddress != null)
                 output.SetAttributeValue(chart + "label-cell-address", item.LabelAddress);
             OdsChartPointStyles.Write(item.PointStyles, pointCount, seriesIndex,
@@ -115,23 +116,37 @@ public sealed partial class OdsSheet {
         OdfXmlCodec.AddStandardNamespaces(root);
         root.SetAttributeValue(XNamespace.Xmlns + "chart", chart.NamespaceName);
         root.SetAttributeValue(OdfNamespaces.Office + "version", _document.Version.ToToken());
-        var properties = new XElement(OdfNamespaces.Style + "chart-properties",
-            new XAttribute(chart + "stacked", type is OfficeChartType.ColumnStacked or OfficeChartType.BarStacked
-                or OfficeChartType.LineStacked or OfficeChartType.AreaStacked ? "true" : "false"),
-            new XAttribute(chart + "percentage", type is OfficeChartType.ColumnStacked100 or OfficeChartType.BarStacked100
-                or OfficeChartType.LineStacked100 or OfficeChartType.AreaStacked100 ? "true" : "false"),
-            new XAttribute(chart + "three-dimensional", "false"));
-        if (chartClass == "chart:bar")
-            properties.SetAttributeValue(chart + "vertical", type is OfficeChartType.BarClustered or OfficeChartType.BarStacked
-                or OfficeChartType.BarStacked100 ? "true" : "false");
+        bool stacked = type is OfficeChartType.ColumnStacked or OfficeChartType.BarStacked or OfficeChartType.LineStacked or OfficeChartType.AreaStacked
+            or OfficeChartType.Column3DStacked or OfficeChartType.Bar3DStacked or OfficeChartType.Area3DStacked;
+        bool percentage = type is OfficeChartType.ColumnStacked100 or OfficeChartType.BarStacked100 or OfficeChartType.LineStacked100
+            or OfficeChartType.AreaStacked100 or OfficeChartType.Column3DStacked100 or OfficeChartType.Bar3DStacked100 or OfficeChartType.Area3DStacked100;
+        XElement PlotProperties() => new XElement(OdfNamespaces.Style + "chart-properties",
+            new XAttribute(chart + "stacked", stacked ? "true" : "false"),
+            new XAttribute(chart + "percentage", percentage ? "true" : "false"),
+            new XAttribute(chart + "three-dimensional", IsThreeDimensional(type) ? "true" : "false"),
+            deep ? new XAttribute(chart + "deep", "true") : null,
+            solidType == null ? null : new XAttribute(chart + "solid-type", solidType),
+            // Bars of the second axis stand in front of the others, as they do in Excel.
+            hasSecondaryAxis ? new XAttribute(chart + "group-bars-per-axis", "true") : null,
+            chartClass != "chart:bar" ? null : new XAttribute(chart + "vertical", type is OfficeChartType.BarClustered or OfficeChartType.BarStacked
+                or OfficeChartType.BarStacked100 or OfficeChartType.Bar3DClustered or OfficeChartType.Bar3DStacked or OfficeChartType.Bar3DStacked100
+                    ? "true" : "false"));
+        XElement ChartStyle(string styleName, params object?[] content) => new XElement(OdfNamespaces.Style + "style",
+            new XAttribute(OdfNamespaces.Style + "name", styleName), new XAttribute(OdfNamespaces.Style + "family", "chart"), content);
+        XElement AxisStyle(string styleName, params object?[] more) => ChartStyle(styleName,
+            new XElement(OdfNamespaces.Style + "chart-properties", new XAttribute(chart + "display-label", radial ? "false" : "true"), more));
         root.Add(new XElement(OdfNamespaces.Office + "automatic-styles",
-            new XElement(OdfNamespaces.Style + "style",
-                new XAttribute(OdfNamespaces.Style + "name", "ChartStyle"),
-                new XAttribute(OdfNamespaces.Style + "family", "chart"), properties,
+            ChartStyle("ChartStyle", PlotProperties(),
                 new XElement(OdfNamespaces.Style + "graphic-properties",
                     new XAttribute(OdfNamespaces.Draw + "fill", "solid"),
                     new XAttribute(OdfNamespaces.Draw + "fill-color", "#FFFFFF"),
                     new XAttribute(OdfNamespaces.Draw + "stroke", "none"))),
+            // Stacking and depth are settings of the plot area, not of the whole chart.
+            ChartStyle("PlotStyle", PlotProperties()),
+            AxisStyle("AxisStyle"),
+            // Slices run against the clock unless the direction of their axis is reversed.
+            radial ? AxisStyle("SliceAxisStyle", new XAttribute(chart + "reverse-direction", "true")) : null,
+            hasSecondaryAxis ? AxisStyle("SecondaryAxisStyle", new XAttribute(chart + "axis-position", "end")) : null,
             pointStyleDefinitions),
             new XElement(OdfNamespaces.Office + "body",
                 new XElement(OdfNamespaces.Office + "chart", chartElement)));
@@ -184,11 +199,26 @@ public sealed partial class OdsSheet {
         return checked((int)count);
     }
 
-    internal static bool IsSupportedChartType(OfficeChartType type) => type is >= OfficeChartType.ColumnClustered and <= OfficeChartType.Doughnut;
+    internal static bool IsSupportedChartType(OfficeChartType type) =>
+        type is >= OfficeChartType.ColumnClustered and <= OfficeChartType.Doughnut || IsThreeDimensional(type);
+
+    internal static bool IsThreeDimensional(OfficeChartType type) => type is >= OfficeChartType.Column3DClustered and <= OfficeChartType.Pie3D;
+
+    internal static string GetChartClass(OfficeChartType type) => type switch {
+        OfficeChartType.Line or OfficeChartType.LineStacked or OfficeChartType.LineStacked100 or OfficeChartType.Line3D => "chart:line",
+        OfficeChartType.Area or OfficeChartType.AreaStacked or OfficeChartType.AreaStacked100
+            or OfficeChartType.Area3D or OfficeChartType.Area3DStacked or OfficeChartType.Area3DStacked100 => "chart:area",
+        OfficeChartType.Radar => "chart:radar",
+        OfficeChartType.Scatter => "chart:scatter",
+        OfficeChartType.Pie or OfficeChartType.Pie3D => "chart:circle",
+        OfficeChartType.Doughnut => "chart:ring",
+        _ => "chart:bar"
+    };
 
     /// <summary>Whether the points of a chart have an area of their own. Points of lines show a look only with a symbol.</summary>
     internal static bool TakesPointStyles(OfficeChartType type) => type is (>= OfficeChartType.ColumnClustered and <= OfficeChartType.BarStacked100)
-        or OfficeChartType.Pie or OfficeChartType.Doughnut;
+        or (>= OfficeChartType.Column3DClustered and <= OfficeChartType.Bar3DStacked100)
+        or OfficeChartType.Pie or OfficeChartType.Pie3D or OfficeChartType.Doughnut;
 
     /// <summary>Most points of one series, the limit that Excel had for a long time.</summary>
     internal const int MaximumChartPoints = 32000;

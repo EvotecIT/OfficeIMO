@@ -823,38 +823,84 @@ public sealed class ExcelOdsDataPilotConversionTests {
             mapping => mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
     }
 
-    [Fact]
-    public void ExcelValuesAxisSentinelRemainsExplicitLoss() {
+    [Theory]
+    [InlineData("filtered")]
+    [InlineData("numeric-group-filter")]
+    [InlineData("date-group-filter")]
+    [InlineData("date-group-values-middle")]
+    [InlineData("date-quarter-column")]
+    public void PivotsSavedByExcelComeBackFromOds(string name) {
+        using ExcelDocument source = ExcelDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ExcelPivotCorpus", name + "-conformance.xlsx"));
+        ExcelPivotTableInfo[] expected = source.Sheets.SelectMany(sheet => sheet.GetPivotTables()).ToArray();
+        Assert.NotEmpty(expected);
+
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
+        Assert.DoesNotContain(conversion.Report.ForFeature("pivot-tables"), mapping => mapping.Status == OdfConversionMappingStatus.Unsupported);
+        OdsDocument reopened = OdsDocument.Load(new MemoryStream(conversion.Value.ToBytes()));
+        Assert.True(reopened.Validate().IsValid);
+        using ExcelDocument back = reopened.ToExcel();
+        using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(back.ToBytes()));
+        Assert.Empty(saved.ValidateDocument());
+        ExcelPivotTableInfo[] actual = saved.Sheets.SelectMany(sheet => sheet.GetPivotTables()).ToArray();
+        Assert.Equal(expected.Select(DescribePivot), actual.Select(DescribePivot));
+    }
+
+    // The names of generated date levels are left out, because Excel and this library name them differently.
+    private static string DescribePivot(ExcelPivotTableInfo pivot) => string.Join("|", pivot.Name, pivot.SourceSheet, pivot.SourceRange,
+        pivot.RowFields.Count, pivot.ColumnFields.Count, string.Join(",", pivot.PageFields),
+        string.Join(",", pivot.DataFields.Select(field => field.FieldName + ":" + field.Function)), pivot.ValuesAxis, pivot.ValuesAxisPosition,
+        string.Join(",", pivot.Fields.Where(field => field.HiddenItems.Count > 0 || field.SelectedItem != null)
+            .Select(field => string.Join("/", field.HiddenItems) + "=" + field.SelectedItem)),
+        string.Join(",", pivot.Groupings.Select(group => (group.GroupBy ?? ExcelPivotGroupBy.Range) + ":" + group.StartNumber + ":" + group.EndNumber
+            + ":" + group.StartDate + ":" + group.EndDate).OrderBy(text => text, StringComparer.Ordinal)));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SeveralPivotValuesAndPageFiltersRoundTrip(bool valuesOnRows) {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).Value("Region");
-        sheet.Cell(1, 2).Value("Sales");
-        sheet.Cell(2, 1).Value("North");
-        sheet.Cell(2, 2).Value(10d);
-        sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions {
-            Name = "SalesPivot",
-            RowFields = new[] { "Region" },
-            DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) }
-        });
-        byte[] bytes = source.ToBytes();
-        using (var stream = new MemoryStream()) {
-            stream.Write(bytes, 0, bytes.Length);
-            using (SpreadsheetDocument package = SpreadsheetDocument.Open(stream, true)) {
-                var definition = package.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single().PivotTableDefinition!;
-                definition.RowFields!.AppendChild(new DocumentFormat.OpenXml.Spreadsheet.Field { Index = -2 });
-                definition.RowFields.Count = 2;
-                definition.Save();
-            }
-            bytes = stream.ToArray();
+        object[][] rows = {
+            new object[] { "Region", "Product", "Channel", "Sales" }, new object[] { "North", "Tea", "Web", 10d },
+            new object[] { "South", "Coffee", "Shop", 20d }, new object[] { "West", "Tea", "Shop", 30d }
+        };
+        for (int row = 0; row < rows.Length; row++) {
+            for (int column = 0; column < 4; column++) sheet.Cell(row + 1, column + 1).Value(rows[row][column]);
         }
-        using ExcelDocument imported = ExcelDocument.Load(new MemoryStream(bytes));
-        Assert.Contains("Field-1", imported.Sheets.Single().GetPivotTables().Single().RowFields);
-        Assert.True(imported.Sheets.Single().GetPivotTables().Single().HasValuesAxisField);
+        sheet.AddPivotTable("A1:D4", "F4", options: new ExcelPivotTableOptions {
+            Name = "Sales by region",
+            RowFields = new[] { "Region" },
+            PageFields = new[] { "Product", "Channel" },
+            DataOnRows = valuesOnRows,
+            ShowRowGrandTotals = false,
+            FieldOptions = new[] { new ExcelPivotFieldOptions("Region", hiddenItems: new[] { "West" }), new ExcelPivotFieldOptions("Product", selectedItem: "Tea") },
+            DataFields = new[] {
+                new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum), new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Average)
+            }
+        });
 
-        OdfConversionResult<OdsDocument> conversion = imported.ConvertToOdsWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
+        Assert.DoesNotContain(conversion.Report.ForFeature("pivot-tables"), mapping => mapping.Status == OdfConversionMappingStatus.Unsupported);
+        OdsDocument reopened = OdsDocument.Load(new MemoryStream(conversion.Value.ToBytes()));
+        Assert.True(reopened.Validate().IsValid);
+        using ExcelDocument back = reopened.ToExcel();
+        ExcelPivotTableInfo pivot = Assert.Single(back["Data"].GetPivotTables());
+        Assert.Equal(DescribePivot(Assert.Single(sheet.GetPivotTables())), DescribePivot(pivot));
+        Assert.Equal(new[] { "Region" }, pivot.RowSourceFields);
+        Assert.Equal(new[] { "Product", "Channel" }, pivot.PageFields);
+        Assert.Equal("Tea", pivot.Fields.Single(field => field.FieldName == "Product").SelectedItem);
+        Assert.Equal(new[] { "West" }, pivot.Fields.Single(field => field.FieldName == "Region").HiddenItems);
+        Assert.False(pivot.RowGrandTotals);
+    }
+
+    [Theory]
+    [InlineData("pivot-filter-label")]
+    [InlineData("manual-group")]
+    public void PivotFiltersAndHandPickedGroupsAreReported(string name) {
+        using ExcelDocument source = ExcelDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ExcelPivotCorpus", name + "-conformance.xlsx"));
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         Assert.Empty(conversion.Value.DataPilotTables);
-        Assert.Contains(conversion.Report.ForFeature("pivot-tables"),
-            mapping => mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
+        Assert.Contains(conversion.Report.ForFeature("pivot-tables"), mapping => mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Message != null);
     }
 
     [Fact]

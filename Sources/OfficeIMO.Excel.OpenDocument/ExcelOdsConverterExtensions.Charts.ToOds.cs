@@ -10,7 +10,7 @@ public static partial class ExcelOdsConverterExtensions {
         ExcelOdsExportOptions options,
         Dictionary<string, HashSet<(int Row, int Column)>> convertedCellsBySheet,
         ref long materializedCells, ref bool truncated, out int sourceChartFrames,
-        out int unsupportedRadialGeometry, ref int replacedTexts) {
+        out int unsupportedRadialGeometry, Dictionary<string, int> omitted, ref int replacedTexts) {
         int converted = 0;
         sourceChartFrames = 0;
         unsupportedRadialGeometry = 0;
@@ -23,26 +23,29 @@ public static partial class ExcelOdsConverterExtensions {
             if (targetSheet == null || !convertedCellsBySheet.TryGetValue(sourceSheet.Name,
                     out HashSet<(int Row, int Column)>? anchorCells)) continue;
             foreach (ExcelChart chart in charts) {
+                void Omit(string reason) => omitted[reason] = omitted.TryGetValue(reason, out int count) ? count + 1 : 1;
                 try {
-                    OfficeChartType type = default;
-                    if (chart.IsPivotChart || chart.HasAbsoluteAnchor
-                        || !OdsSheet.IsSupportedChartType(type = chart.ChartType)
-                        || chart.GetSourceDataRange(OdsChart.MaximumSeries, (OdsChart.MaximumSeries + 1L) * OdsSheet.MaximumChartPoints) is not ExcelChartDataRange range
+                    if (chart.IsPivotChart) { Omit(ChartPivotReason); continue; }
+                    if (chart.HasAbsoluteAnchor) { Omit(ChartPlacementReason); continue; }
+                    OfficeChartType type = chart.ChartType;
+                    if (chart.CombinesUntypedKinds) { Omit(ChartKindsReason); continue; }
+                    if (!OdsSheet.IsSupportedChartType(type)) { Omit(ChartTypeReason); continue; }
+                    if (chart.GetSourceDataRange(OdsChart.MaximumSeries, (OdsChart.MaximumSeries + 1L) * OdsSheet.MaximumChartPoints) is not ExcelChartDataRange range
                         || !range.HasHeaderRow
                         || range.CategoryCount < 1 || range.CategoryCount > OdsSheet.MaximumChartPoints
                         || range.SeriesCount < 1 || range.SeriesCount > OdsChart.MaximumSeries
-                        || type == OfficeChartType.Pie && range.SeriesCount != 1
+                        || type is OfficeChartType.Pie or OfficeChartType.Pie3D && range.SeriesCount != 1
                         || !chart.HasCanonicalWorksheetReferences(range)
                         || source.Sheets.FirstOrDefault(sheet => string.Equals(sheet.Name, range.SheetName,
                             StringComparison.OrdinalIgnoreCase)) is not ExcelSheet dataSourceSheet
                         || !convertedCellsBySheet.TryGetValue(dataSourceSheet.Name,
                             out HashSet<(int Row, int Column)>? dataCells)
-                        || target.GetSheet(dataSourceSheet.Name) is not OdsSheet dataSheet) continue;
+                        || target.GetSheet(dataSourceSheet.Name) is not OdsSheet dataSheet) { Omit(ChartSourceReason); continue; }
                     long chartCells = (range.CategoryCount + 1L) * (range.SeriesCount + 1);
                     if (chartCells > chartCellsLeft) { truncated = true; continue; }
-                    if (!HasChartSourceCoordinates(range, dataCells)) continue;
+                    if (!HasChartSourceCoordinates(range, dataCells)) { Omit(ChartSourceReason); continue; }
                     chartCellsLeft -= chartCells;
-                    if (!chart.TryGetSnapshot(out ExcelChartInfo snapshot)) continue;
+                    if (!chart.TryGetSnapshot(out ExcelChartInfo snapshot)) { Omit(ChartUnreadableReason); continue; }
                     if ((type == OfficeChartType.Pie || type == OfficeChartType.Doughnut) &&
                         (snapshot.RadialLayout.FirstSliceAngleDegrees != OfficeChartRadialLayout.Default.FirstSliceAngleDegrees ||
                          type == OfficeChartType.Doughnut && snapshot.RadialLayout.DoughnutHolePercent !=
@@ -50,26 +53,36 @@ public static partial class ExcelOdsConverterExtensions {
                         unsupportedRadialGeometry++;
                         continue;
                     }
-                    if (snapshot.SourceData.Categories.Count != range.CategoryCount
-                        || snapshot.SourceData.Series.Count != range.SeriesCount
-                        || !OdsSheet.TakesPointStyles(type) && snapshot.SourceData.Series.Any(series =>
-                            series.PointStyles?.Any(style => style != null) == true)
-                        || snapshot.SourceData.Series.Any(series =>
-                            series.ChartType.HasValue && series.ChartType.Value != chart.ChartType
-                            || series.AxisGroup != OfficeChartAxisGroup.Primary
-                            || series.PointExplosions?.Any(offset => offset != 0) == true)
-                        || snapshot.RowIndex < 1 || snapshot.ColumnIndex < 1
+                    IReadOnlyList<ExcelChartSeries> sourceSeries = snapshot.SourceData.Series;
+                    if (snapshot.SourceData.Categories.Count != range.CategoryCount || sourceSeries.Count != range.SeriesCount) {
+                        Omit(ChartSourceReason);
+                        continue;
+                    }
+                    if (PlanCombinedChart(type, sourceSeries, out OfficeChartType plotType,
+                        out (OfficeChartType? Kind, bool Secondary)[] plan) is string combination) { Omit(combination); continue; }
+                    ExcelChartDepthForm depth = chart.ReadDepthForm();
+                    if (depth.BarShape == null || Enumerable.Range(0, plan.Length).Any(index =>
+                            !OdsSheet.TakesPointStyles(plan[index].Kind ?? plotType) && sourceSeries[index].PointStyles?.Any(static style => style != null) == true
+                            || sourceSeries[index].PointExplosions?.Any(static offset => offset != 0) == true)) {
+                        Omit(ChartAppearanceReason);
+                        continue;
+                    }
+                    if (snapshot.RowIndex < 1 || snapshot.ColumnIndex < 1
                         || snapshot.RowIndex > options.MaxRows || snapshot.ColumnIndex > options.MaxColumns
                         || snapshot.OffsetX.ToPixels() < 0 || snapshot.OffsetY.ToPixels() < 0
                         || snapshot.Width.ToPixels() < 1 || snapshot.Height.ToPixels() < 1
                         || snapshot.Width.ToPixels() > 2000 || snapshot.Height.ToPixels() > 2000
-                        || snapshot.Title?.Length > 32767
-                        || !HasAllChartSourceCells(range, dataCells, dataSheet, snapshot.SourceData, type == OfficeChartType.Scatter)) continue;
+                        || targetSheet.Cell(snapshot.RowIndex - 1L, snapshot.ColumnIndex - 1L).IsCovered) { Omit(ChartPlacementReason); continue; }
+                    if (snapshot.Title?.Length > 32767) { Omit(ChartUnreadableReason); continue; }
+                    if (!HasAllChartSourceCells(range, dataCells, dataSheet, snapshot.SourceData, type == OfficeChartType.Scatter)) {
+                        Omit(ChartSourceReason);
+                        continue;
+                    }
                     var series = new OdsChartSeries[range.SeriesCount];
                     bool valid = true;
                     for (int index = 0; index < series.Length; index++) {
-                        if (snapshot.SourceData.Series[index].Values.Count != range.CategoryCount ||
-                            snapshot.SourceData.Series[index].Values.Any(number => double.IsNaN(number) || double.IsInfinity(number))) {
+                        if (sourceSeries[index].Values.Count != range.CategoryCount ||
+                            sourceSeries[index].Values.Any(number => double.IsNaN(number) || double.IsInfinity(number))) {
                             valid = false;
                             break;
                         }
@@ -79,26 +92,25 @@ public static partial class ExcelOdsConverterExtensions {
                             range.SeriesNameCellA1(index), dataSourceSheet.Name);
                         if (values.Length == 0 || label.Length == 0) { valid = false; break; }
                         series[index] = new OdsChartSeries(values, label)
-                            .WithPointStyles(OdsSheet.TakesPointStyles(type) ? snapshot.SourceData.Series[index].PointStyles : null)
-                            .WithLines(snapshot.SourceData.Series[index].ConnectLine != false, snapshot.SourceData.Series[index].ShowMarkers != false);
+                            .WithPointStyles(OdsSheet.TakesPointStyles(plan[index].Kind ?? plotType) ? sourceSeries[index].PointStyles : null)
+                            .WithLines(sourceSeries[index].ConnectLine != false, sourceSeries[index].ShowMarkers != false)
+                            .WithKind(plan[index].Kind, plan[index].Secondary);
                     }
-                    if (!valid) continue;
+                    if (!valid) { Omit(ChartSourceReason); continue; }
                     string categories = SpreadsheetAddressConverter.ExcelRangeToOpenAddress(
                         range.CategoriesRangeA1, dataSourceSheet.Name);
-                    if (categories.Length == 0) continue;
+                    if (categories.Length == 0) { Omit(ChartSourceReason); continue; }
                     var coordinate = (snapshot.RowIndex, snapshot.ColumnIndex);
                     if (!anchorCells.Contains(coordinate) && materializedCells >= options.MaxCells) {
                         truncated = true;
                         continue;
                     }
-                    if (targetSheet.Cell(snapshot.RowIndex - 1L, snapshot.ColumnIndex - 1L).IsCovered)
-                        continue;
                     string? title = OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(snapshot.Title);
                     string? name = OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(snapshot.Name);
-                    targetSheet.AddChart(type, categories, series,
+                    targetSheet.AddChart(plotType, categories, series,
                         snapshot.RowIndex - 1L, snapshot.ColumnIndex - 1L,
                         new OfficeRect(snapshot.OffsetX, snapshot.OffsetY, snapshot.Width, snapshot.Height),
-                        title, name);
+                        title, name, depth.IsDeep, ToOdfSolidType(depth.BarShape));
                     if (!string.Equals(title, snapshot.Title, StringComparison.Ordinal)) replacedTexts++;
                     if (!string.Equals(name, snapshot.Name, StringComparison.Ordinal)) replacedTexts++;
                     if (anchorCells.Add(coordinate)) materializedCells++;
@@ -107,6 +119,7 @@ public static partial class ExcelOdsConverterExtensions {
                     InvalidCastException or ArgumentException or KeyNotFoundException or InvalidDataException or System.Xml.XmlException) {
                     // A malformed drawing relationship or chart part is an unsupported chart,
                     // not a failure of the whole workbook conversion.
+                    Omit(ChartUnreadableReason);
                 }
             }
         }
