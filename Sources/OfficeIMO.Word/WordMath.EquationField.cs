@@ -64,6 +64,8 @@ namespace OfficeIMO.Word {
                     builder.Append(EscapeEquationFieldLiteral(ReadCharacterOrDefault(element, "chr", "\u0302")));
                     builder.Append(')');
                     return;
+                case "phant" when IsHiddenPhantom(element):
+                    return;
                 case "bar":
                     builder.Append("\\x");
                     builder.Append(string.Equals(ReadCharacter(element, "pos").Value, "bot", StringComparison.OrdinalIgnoreCase)

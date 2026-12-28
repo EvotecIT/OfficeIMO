@@ -80,7 +80,15 @@ public static partial class OfficeMathMarkup {
             if (content.Length != value.Length)
                 text.Value = new string('\u00A0', value.Length - start.Length) + content + new string('\u00A0', start.Length - content.Length);
         }
-        foreach (XElement box in root.Descendants(MathMlNamespace + "menclose")) box.SetAttributeValue("style", "border:1px solid;padding:0.2em");
+        foreach (XElement box in root.Descendants(MathMlNamespace + "menclose")) {
+            OfficeMathForms.TryReadNotation((string?)box.Attribute("notation"), out bool frame, out bool rising, out bool falling);
+            // The middle of a gradient to a corner joins the two other corners.
+            var strikes = new List<string>();
+            foreach (string corner in new[] { rising ? "right" : "", falling ? "left" : "" }.Where(corner => corner.Length > 0)) {
+                strikes.Add("linear-gradient(to bottom " + corner + ",transparent calc(50% - 0.04em),currentColor calc(50% - 0.04em),currentColor calc(50% + 0.04em),transparent calc(50% + 0.04em))");
+            }
+            box.SetAttributeValue("style", frame ? "border:1px solid;padding:0.2em" : "background:" + string.Join(",", strikes));
+        }
         foreach (XElement table in root.Descendants(MathMlNamespace + "mtable")) {
             string[]? columns = ((string?)table.Attribute("columnalign"))?.Split(' ');
             if (columns == null) continue;
@@ -247,9 +255,15 @@ public static partial class OfficeMathMarkup {
                 return new XElement(MathMlNamespace + "munder", new XAttribute("accentunder", "true"),
                     ToMathMlElement(expression.Children[0]), OperatorMathMl(expression, "_"));
             case OfficeMathKind.Box:
-                return new XElement(MathMlNamespace + "menclose", new XAttribute("notation", "box"), ToMathMlElement(expression.Children[0]));
+                return Element("menclose", new XAttribute("notation", OfficeMathForms.BoxStrikes(expression.LayoutHint) switch {
+                    (true, false) => "updiagonalstrike", (false, true) => "downdiagonalstrike", (true, true) => "updiagonalstrike downdiagonalstrike", _ => "box"
+                }), ToMathMlElement(expression.Children[0]));
             case OfficeMathKind.Phantom:
-                return Element("mphantom", ToMathMlElement(expression.Children[0]));
+                OfficeMathPhantomForm form = OfficeMathForms.PhantomForm(expression);
+                XElement content = ToMathMlElement(expression.Children[0]);
+                if (!form.Visible) content = Element("mphantom", content);
+                return expression.LayoutHint == OfficeMathLayoutHint.None ? content : Element("mpadded", form.ZeroWidth ? new XAttribute("width", "0") : null,
+                    form.ZeroAscent ? new XAttribute("height", "0") : null, form.ZeroDescent ? new XAttribute("depth", "0") : null, content);
             case OfficeMathKind.Stack:
             case OfficeMathKind.StretchStack:
                 return StackMathMl(expression);

@@ -41,9 +41,9 @@ public enum OfficeMathKind {
     Overbar = 16,
     /// <summary>A bar placed below content.</summary>
     Underbar = 17,
-    /// <summary>Content enclosed by a box.</summary>
+    /// <summary>Content enclosed by a box, or crossed out.</summary>
     Box = 18,
-    /// <summary>Invisible content that retains its layout space.</summary>
+    /// <summary>Invisible content that retains its layout space, or content that takes only part of its space.</summary>
     Phantom = 19,
     /// <summary>A base with left-side subscript and superscript.</summary>
     LeftSubSuperscript = 20,
@@ -84,7 +84,23 @@ internal enum OfficeMathLayoutHint {
     /// <summary>The operator is spaced as a relation, whatever its character is.</summary>
     RelationOperator = 9,
     /// <summary>The operator is spaced as a separator, whatever its character is.</summary>
-    SeparatorOperator = 10
+    SeparatorOperator = 10,
+    /// <summary>The box is a line from the lower left to the upper right corner of its content instead of a frame.</summary>
+    RisingStrike = 11,
+    /// <summary>The box is a line from the upper left to the lower right corner of its content instead of a frame.</summary>
+    FallingStrike = 12,
+    /// <summary>The box is both diagonal lines instead of a frame.</summary>
+    CrossedStrikes = 13,
+    /// <summary>The phantom takes only the width of its content.</summary>
+    HorizontalPhantom = 14,
+    /// <summary>The phantom takes only the height and depth of its content.</summary>
+    VerticalPhantom = 15,
+    /// <summary>The phantom shows its content, which takes no height and depth.</summary>
+    Smash = 16,
+    /// <summary>The phantom shows its content, which takes no height.</summary>
+    SmashTop = 17,
+    /// <summary>The phantom shows its content, which takes no depth.</summary>
+    SmashBottom = 18
 }
 
 /// <summary>An immutable node in a reusable mathematical expression tree.</summary>
@@ -223,7 +239,7 @@ public sealed class OfficeMathExpression : IEquatable<OfficeMathExpression> {
             case OfficeMathKind.Underbar:
                 return "underbar(" + _children[0].ToPlainText() + ")";
             case OfficeMathKind.Box:
-                return "[" + _children[0].ToPlainText() + "]";
+                return LayoutHint == OfficeMathLayoutHint.None ? "[" + _children[0].ToPlainText() + "]" : "cancel(" + _children[0].ToPlainText() + ")";
             case OfficeMathKind.Phantom:
                 return _children[0].ToPlainText();
             case OfficeMathKind.Stack:

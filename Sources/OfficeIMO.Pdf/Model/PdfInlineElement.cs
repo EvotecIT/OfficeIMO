@@ -198,8 +198,9 @@ public sealed class PdfInlineImage : PdfInlineElement {
         double width = Width.ToPoints();
         if (_drawing == null || !(maxWidth > 0D) || width <= maxWidth + 0.001D) return this;
         double scale = maxWidth / width;
-        return new PdfInlineImage(_drawing, global::OfficeIMO.OfficeLength.Points(maxWidth),
-            global::OfficeIMO.OfficeLength.Points(Height.ToPoints() * scale), AltText,
+        var margin = FrameMargin;
+        return new PdfInlineImage(_drawing, global::OfficeIMO.OfficeLength.Points(maxWidth - (margin.Left + margin.Right) * scale),
+            global::OfficeIMO.OfficeLength.Points((Height.ToPoints() - margin.Top - margin.Bottom) * scale), AltText,
             global::OfficeIMO.OfficeLength.Points(BaselineOffset.ToPoints() * scale)) {
             AllowFrameOverflow = AllowFrameOverflow,
             ClipToParagraphFragment = ClipToParagraphFragment,
@@ -209,7 +210,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
             HangingSpace = HangingSpace * scale,
             SpaceAbove = SpaceAbove * scale,
             LeadingBelow = LeadingBelow * scale
-        };
+        }.WithFrameMargin(margin.Left * scale, margin.Top * scale, margin.Right * scale, margin.Bottom * scale);
     }
 }
 
