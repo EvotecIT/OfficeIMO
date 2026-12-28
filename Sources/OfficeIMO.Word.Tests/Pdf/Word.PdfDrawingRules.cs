@@ -160,18 +160,19 @@ public partial class Word {
         Assert.All(expected.Zip(drawn, (word, own) => Math.Abs(word - own)), difference => Assert.InRange(difference, 0, 3));
     }
 
-    // The threshold sees the gray that a translucent white makes on black, not the white and the black.
+    // An effect sees the gray that a translucent color makes on black, not the color and the black.
     [Theory]
-    [InlineData("<rect x=\"30\" width=\"30\" height=\"40\" fill=\"#FFFFFF\" fill-opacity=\"0.75\"/><rect width=\"30\" height=\"40\" fill=\"#FFFFFF\" fill-opacity=\"0.25\"/>", 0, 255)]
-    [InlineData("<defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"#000000\"/><stop offset=\"1\" stop-color=\"#FFFFFF\"/></linearGradient></defs><rect width=\"60\" height=\"40\" fill=\"url(#g)\"/>", 0, 255)]
-    public void SaveAsPdf_AppliesTheThresholdOfAPictureToItsFinishedColors(string shapes, int left, int right) {
+    [InlineData("<a:biLevel thresh=\"50000\"/>", "<rect x=\"30\" width=\"30\" height=\"40\" fill=\"#FFFFFF\" fill-opacity=\"0.75\"/><rect width=\"30\" height=\"40\" fill=\"#FFFFFF\" fill-opacity=\"0.25\"/>", 0, 255)]
+    [InlineData("<a:biLevel thresh=\"50000\"/>", "<defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"#000000\"/><stop offset=\"1\" stop-color=\"#FFFFFF\"/></linearGradient></defs><rect width=\"60\" height=\"40\" fill=\"url(#g)\"/>", 0, 255)]
+    [InlineData("<a:lum contrast=\"50000\"/>", "<rect width=\"60\" height=\"40\" fill=\"#C0C0C0\" fill-opacity=\"0.5\"/>", 63, 67)]
+    public void SaveAsPdf_AppliesTheEffectOfAPictureToItsFinishedColors(string effect, string shapes, int left, int right) {
         using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40\" viewBox=\"0 0 60 40\">" +
             "<rect width=\"60\" height=\"40\" fill=\"#000000\"/>" + shapes + "</svg>"));
         using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" +
-            Regex.Replace(drawing, "(<a:blip [^>]*?)>", "$1><a:biLevel thresh=\"50000\"/>") + "</w:r></w:p>", vector: source);
+            Regex.Replace(drawing, "(<a:blip [^>]*?)>", "$1>" + effect) + "</w:r></w:p>", vector: source);
         OfficeRasterImage page = RenderDrawingRulePage(document);
 
-        // The second picture is black up to its middle and white after it.
+        // Under the threshold, both pictures are black up to their middle and white after it.
         Assert.InRange(page.GetPixel((72 + 28) * 4, (72 + 20) * 4).G, left, left + 3);
         Assert.InRange(page.GetPixel((72 + 33) * 4, (72 + 20) * 4).G, right - 3, right);
     }
