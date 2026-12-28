@@ -15,13 +15,14 @@ namespace OfficeIMO.Excel {
             private bool _canonicalTextHasNonSimpleBytes;
 
             private static SearchValues<byte> CreateNonCanonicalAsciiBytes() {
-                Span<byte> bytes = stackalloc byte[256];
+                // Runs once: a stack buffer beside a loop would make the JIT optimize this method on first use.
+                var bytes = new byte[256];
                 int count = 0;
                 for (int value = 0; value <= 255; value++) {
                     if (value >= 128 || value < 32 && value is not 9 and not 10 and not 13
                         || value is '&' or ']' or 13) bytes[count++] = (byte)value;
                 }
-                return SearchValues.Create(bytes.Slice(0, count));
+                return SearchValues.Create(bytes.AsSpan(0, count));
             }
 
             /// <summary>

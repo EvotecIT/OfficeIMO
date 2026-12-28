@@ -55,4 +55,9 @@ public sealed partial class PdfCreateOptions {
             if (_namedFontFamilies == null || !_namedFontFamilies.TryGetValue(entry.Key, out var family) || !ReferenceEquals(family, entry.Value)) return false;
         return true;
     }
+
+    /// <summary>What decides which font measures a run and with which shaping; equal values mean the same choice.</summary>
+    internal (long Fonts, long Embedded, long Named, object? Fallbacks, object? Shaping, string? Language) GetMeasurementFontStamp() =>
+        (_fontConfigurationAssignmentVersion, _embeddedFonts?.Stamp ?? 0, _namedFontFamilies?.Stamp ?? 0, _embeddedFontFallbacks,
+            _textShapingProvider, EffectiveTextShapingLanguage);
 }

@@ -46,9 +46,15 @@ internal static class PstPropertyValueWriter {
             case MapiPropertyType.Boolean:
                 return 1;
             default:
-                return EncodeVariable(property, codePage).LongLength;
+                return GetVariableLength(property, codePage);
         }
     }
+
+    /// <summary>Returns the length of <see cref="EncodeVariable"/> without encoding a text.</summary>
+    internal static long GetVariableLength(MapiProperty property, int codePage) =>
+        property.RawData == null && property.PropertyType == MapiPropertyType.Unicode && property.Value is string text
+            ? checked(Encoding.Unicode.GetByteCount(text) + 2)
+            : EncodeVariable(property, codePage).LongLength;
 
     /// <summary>Encodes a value. The result can be the array the property holds, so it must not be changed.</summary>
     internal static byte[] EncodeVariable(MapiProperty property, int codePage) {
@@ -152,8 +158,8 @@ internal static class PstPropertyValueWriter {
     }
 
     private static long ToFileTime(object? value) {
-        if (value is DateTimeOffset offset) return offset.UtcDateTime.ToFileTimeUtc();
-        if (value is DateTime dateTime) return dateTime.ToUniversalTime().ToFileTimeUtc();
+        if (value is DateTimeOffset offset) return EmailFileTime.FromUtc(offset.UtcDateTime);
+        if (value is DateTime dateTime) return EmailFileTime.FromUtc(dateTime.ToUniversalTime());
         if (value == null) return 0;
         return Convert.ToInt64(value, CultureInfo.InvariantCulture);
     }

@@ -10,14 +10,22 @@ internal sealed class OfficeZipMemberReadStream : Stream {
     private readonly Stream _reader;
     private readonly long _length;
     private readonly uint _expectedCrc;
+    private readonly bool _validates;
     private uint _crc = OfficeCrc32.Begin();
     private long _position;
     private bool _valid;
     private bool _disposed;
 
-    internal OfficeZipMemberReadStream(Stream compressed, OfficeArchiveSafety.ZipCentralDirectoryRecord record) {
+    /// <param name="compressed">The stored bytes of the member.</param>
+    /// <param name="record">The member's central directory record.</param>
+    /// <param name="validateWhileReading">Checks the Deflate framing while decoding, for members read in pieces;
+    /// otherwise a second pass checks it at the end.</param>
+    internal OfficeZipMemberReadStream(Stream compressed, OfficeArchiveSafety.ZipCentralDirectoryRecord record, bool validateWhileReading = false) {
         _compressed = compressed;
-        _reader = record.CompressionMethod == 0 ? compressed : new DeflateStream(compressed, CompressionMode.Decompress, leaveOpen: true);
+        _validates = validateWhileReading;
+        _reader = record.CompressionMethod == 0 ? compressed
+            : validateWhileReading ? OfficeDeflateStreamValidator.OpenInflateStream(compressed, record.UncompressedSize, CancellationToken.None)
+            : new DeflateStream(compressed, CompressionMode.Decompress, leaveOpen: true);
         _length = record.UncompressedSize;
         _expectedCrc = record.Crc32;
     }
@@ -106,7 +114,7 @@ internal sealed class OfficeZipMemberReadStream : Stream {
         _position += read;
         if (count == 0 || _position != _length || _valid) return;
         if (_reader.ReadByte() != -1) throw new InvalidDataException("A package member inflates past its declared length.");
-        if (!ReferenceEquals(_reader, _compressed)) {
+        if (!_validates && !ReferenceEquals(_reader, _compressed)) {
             _compressed.Position = 0;
             bool exact = _compressed is MemoryStream memory && memory.TryGetBuffer(out ArraySegment<byte> segment)
                 ? OfficeDeflateStreamValidator.TryValidateExact(segment.Array!, segment.Offset, segment.Count, _length)

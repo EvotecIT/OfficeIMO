@@ -9,7 +9,8 @@ internal static partial class MimeWriter {
         return header == null ? Array.Empty<byte>() : Encoding.UTF8.GetBytes(string.Concat(header, "\r\n"));
     }
 
-    private static void WriteEnvelopeHeaders(Stream output, EmailDocument document, EmailSaveOptions options) {
+    private static void WriteEnvelopeHeaders(Stream output, EmailDocument document, EmailSaveOptions options,
+        IReadOnlyList<EmailHeader>? headers = null) {
         string? subject = FormatSubjectHeader(document.Subject);
         if (subject != null) WriteLine(output, subject);
         if (options.RequirePortableMailboxAddresses) {
@@ -56,7 +57,7 @@ internal static partial class MimeWriter {
         var projectedMetadataNames = new HashSet<string>(
             projectedMetadataHeaders.Select(header => header.Name), StringComparer.OrdinalIgnoreCase);
         bool hasArcSignature = EmailTransportIntegrity.HasArcSignature(document.Headers);
-        foreach (EmailHeader header in document.Headers) {
+        foreach (EmailHeader header in headers ?? document.Headers) {
             if (projectedMetadataNames.Contains(header.Name) || conversationHeaders.Contains(header.Name) ||
                 EmailTransportIntegrity.ShouldOmit(header.Name, hasArcSignature, options, writesMime: true)) continue;
             if (options.RequirePortableMailboxAddresses && MimeMessageMetadataProjection.IsReceiptHeader(header.Name)) {

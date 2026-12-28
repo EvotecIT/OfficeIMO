@@ -78,7 +78,7 @@ internal sealed class YamlScanContext {
     public int CancelCountdown = CancelInterval;
     public const int CancelInterval = 512;
 
-    /// <summary>Absolute offset before which the current <see cref="YamlReader.Read"/> no longer needs the text, or -1.</summary>
+    /// <summary>Absolute offset before which the current or waiting event no longer needs the text, or -1.</summary>
     public int RetainMark = -1;
 
     /// <summary>

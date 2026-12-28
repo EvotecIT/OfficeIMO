@@ -12,6 +12,8 @@ namespace OfficeIMO.Excel {
             _entries = source._entries;
             _archiveEntryCount = source._archiveEntryCount;
             _sharedEntryIndex = true;
+            _zipCoordinates = source._zipCoordinates;
+            _checkedZipCoordinates = source._checkedZipCoordinates;
             AllowsPipelining = allowPipelining;
             _openSiblingStream = source._openSiblingStream;
         }
@@ -37,14 +39,15 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Reads one independently bounded payload, retaining BCL entry reads for unsupported ZIP layouts.</summary>
-        private Stream OpenEntry(ZipArchiveEntry entry, CancellationToken cancellationToken) {
-            if (!_sharedEntryIndex) return entry.Open();
+        private Stream OpenEntry(PartEntry entry, CancellationToken cancellationToken) {
+            if (entry.Archived != null && !_sharedEntryIndex) return entry.Archived.Open();
             if (TryGetZipCoordinates(entry, cancellationToken, out var record)) {
                 try {
                     long payload = OfficeArchiveSafety.ValidateEntryPayload(_stream, record);
                     var window = new SeekableReadWindowStream(_stream, payload, record.CompressedSize);
                     if (record.CompressionMethod == 0) return window;
                     try {
+                        if (!_sharedEntryIndex) return new DeclaredLengthInflateStream(window, record.UncompressedSize);
                         // The caller consumes the entire part and checks both its exact expanded
                         // length and EOF, just as it does for the corresponding ZipArchive stream.
                         return new DeflateStream(window, CompressionMode.Decompress);
@@ -64,27 +67,18 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Uses the canonical ZIP scanner and matches the selected member without re-parsing a second BCL entry index.</summary>
-        private bool TryGetZipCoordinates(ZipArchiveEntry entry, CancellationToken cancellationToken,
+        private bool TryGetZipCoordinates(PartEntry entry, CancellationToken cancellationToken,
             out OfficeArchiveSafety.ZipCentralDirectoryRecord selected) {
             selected = default;
             if (!_stream.CanSeek) return false;
-            foreach (char character in entry.FullName) if (character > 127) return false;
-            if (!_checkedZipCoordinates) {
-                long position = _stream.Position;
-                try {
-                    _stream.Position = 0;
-                    var records = new List<OfficeArchiveSafety.ZipCentralDirectoryRecord>();
-                    var scan = OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(
-                        _stream, _stream.Length, _archiveEntryCount, records, cancellationToken);
-                    if (scan.IsValid && !scan.LimitExceeded && scan.EntryCount == _archiveEntryCount)
-                        _zipCoordinates = records;
-                    _checkedZipCoordinates = true;
-                } catch (InvalidDataException) {
-                    _checkedZipCoordinates = true;
-                } finally {
-                    _stream.Position = position;
-                }
+            // The scan that built the index already proved this record's name, flags and sizes.
+            if (entry.Scanned is { } scanned) {
+                cancellationToken.ThrowIfCancellationRequested();
+                selected = scanned;
+                return true;
             }
+            foreach (char character in entry.FullName) if (character > 127) return false;
+            if (!_checkedZipCoordinates) LoadZipCoordinates(cancellationToken);
             if (_zipCoordinates == null) return false;
             byte[] name = Encoding.ASCII.GetBytes(entry.FullName);
             bool found = false;
@@ -104,6 +98,24 @@ namespace OfficeIMO.Excel {
             }
             return found && OfficeArchiveSafety.HasSupportedZipFlags(selected.SupportFlags, selected.CompressionMethod)
                 && selected.CompressedSize == entry.CompressedLength && selected.UncompressedSize == entry.Length;
+        }
+
+        private void LoadZipCoordinates(CancellationToken cancellationToken) {
+            long position = _stream.Position;
+            try {
+                _stream.Position = 0;
+                var records = new List<OfficeArchiveSafety.ZipCentralDirectoryRecord>();
+                var scan = OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(
+                    _stream, _stream.Length, _archiveEntryCount, records, cancellationToken);
+                if (scan.IsValid && !scan.LimitExceeded
+                    && (_archiveEntryCount == int.MaxValue || scan.EntryCount == _archiveEntryCount))
+                    _zipCoordinates = records;
+                _checkedZipCoordinates = true;
+            } catch (InvalidDataException) {
+                _checkedZipCoordinates = true;
+            } finally {
+                _stream.Position = position;
+            }
         }
     }
 }

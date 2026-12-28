@@ -115,7 +115,7 @@ internal static class MimeDateParser {
         int next = 4;
         if (parts.Length > next && !TryParseZone(parts, ref next, out offset, out unknownZone)) return false;
         if (whole) {
-            // "MET DST" names one zone.
+            // "GMT DST" says nothing more than "GMT".
             if (next < parts.Length && parts[next].Equals("DST", StringComparison.OrdinalIgnoreCase)) next++;
             if (next < parts.Length) return false;
         }
@@ -203,9 +203,34 @@ internal static class MimeDateParser {
             case "MST":
             case "PDT": offset = TimeSpan.FromHours(-7); break;
             case "PST": offset = TimeSpan.FromHours(-8); break;
+            // RFC 5322 reads only names whose meaning is not known as UTC. These stand for one offset. Names that several
+            // zones use, such as IST and BST, are left out.
+            case "HST": offset = TimeSpan.FromHours(-10); break;
+            case "AKST": offset = TimeSpan.FromHours(-9); break;
+            case "AKDT": offset = TimeSpan.FromHours(-8); break;
+            case "WET": break;
+            case "WEST":
+            case "CET":
+            case "MET": offset = TimeSpan.FromHours(1); break;
+            case "CEST":
+            case "MEST":
+            case "EET": offset = TimeSpan.FromHours(2); break;
+            case "EEST": offset = TimeSpan.FromHours(3); break;
+            case "HKT": offset = TimeSpan.FromHours(8); break;
+            case "JST":
+            case "KST": offset = TimeSpan.FromHours(9); break;
+            case "AEST": offset = TimeSpan.FromHours(10); break;
+            case "AEDT": offset = TimeSpan.FromHours(11); break;
+            case "NZST": offset = TimeSpan.FromHours(12); break;
+            case "NZDT": offset = TimeSpan.FromHours(13); break;
             // The military letters, whose sign RFC 822 had backwards, and any other zone name are
             // equivalent to -0000: the time is UTC, and the local zone is unknown.
             default: unknown = true; break;
+        }
+        // Older Unix systems write "MET DST" for the summer time of a zone.
+        if (index < parts.Length && parts[index].Equals("DST", StringComparison.OrdinalIgnoreCase)) {
+            index++;
+            if (value is "WET" or "CET" or "MET" or "EET") offset += TimeSpan.FromHours(1);
         }
         return true;
     }

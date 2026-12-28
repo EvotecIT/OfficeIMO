@@ -119,6 +119,8 @@ internal sealed partial class ThunderbirdMailboxMigration {
                 "The output preserves the readable message and records source content or state loss in the manifest.",
                 OfficeDiagnosticSeverity.Warning, "item/" + reference.Id.Value);
         }
+        // The status header holds these. The deletion state is reported above.
+        document.MailboxStateHeldByTarget = new[] { "Flagged", "Answered", "Forwarded", "Deleted" };
         ThunderbirdMboxStatus.RemoveHeaders(document);
         // A PST text body remains message content even when the item also projects a vCard or calendar part.
         if (document.Body.Text != null) document.MimeHasMessageBody = true;

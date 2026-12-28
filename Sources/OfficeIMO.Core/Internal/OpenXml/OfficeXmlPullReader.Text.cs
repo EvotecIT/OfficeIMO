@@ -69,7 +69,7 @@ internal sealed partial class OfficeXmlPullReader {
         try {
             return StrictUtf8.GetString(_data, start, length);
         } catch (DecoderFallbackException exception) {
-            throw new System.Xml.XmlException("The Open XML part is not valid UTF-8.", exception);
+            throw InvalidUtf8(exception);
         }
     }
 
@@ -275,7 +275,7 @@ internal sealed class OfficeCharBuffer {
         try {
             Length += StrictUtf8.GetChars(data, start, count, _chars, Length);
         } catch (DecoderFallbackException exception) {
-            throw new System.Xml.XmlException("The Open XML part is not valid UTF-8.", exception);
+            throw OfficeXmlPullReader.InvalidUtf8(exception);
         }
     }
 

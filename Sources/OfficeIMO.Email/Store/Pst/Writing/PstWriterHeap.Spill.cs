@@ -2,16 +2,16 @@ namespace OfficeIMO.Email.Store;
 
 internal sealed partial class PstWriterHeap {
     private const int InMemoryBlockLimit = 64;
-    private readonly string? _spillPath;
+    private readonly Func<string>? _createSpillPath;
     private FileStream? _spill;
 
     private void CompleteBlock(HeapBlock block) {
-        if (_spillPath == null || block.Index < InMemoryBlockLimit - 1) {
+        if (_createSpillPath == null || block.Index < InMemoryBlockLimit - 1) {
             _completedBlocks.Add(block);
             return;
         }
         if (_spill == null) {
-            _spill = new FileStream(_spillPath, FileMode.CreateNew, FileAccess.ReadWrite,
+            _spill = new FileStream(_createSpillPath(), FileMode.CreateNew, FileAccess.ReadWrite,
                 FileShare.None, 64 * 1024, FileOptions.DeleteOnClose);
             // The table writer patches the TCINFO and row-index header in block zero.
             for (int index = 1; index < _completedBlocks.Count; index++) {

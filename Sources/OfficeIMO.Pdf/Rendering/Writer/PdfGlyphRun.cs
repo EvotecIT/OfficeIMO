@@ -268,6 +268,10 @@ internal readonly struct PdfGlyphInfo {
     public PdfGlyphInfo(int glyphId, string unicodeText, int textIndex, int nominalWidth1000, int advanceWidth1000, int advanceHeight1000, int offsetX1000, int offsetY1000, int? logicalClusterStart = null)
         : this(glyphId, unicodeText, unicodeText != null && unicodeText.Length > 0 ? char.ConvertToUtf32(unicodeText, 0) : 0, textIndex, nominalWidth1000, advanceWidth1000, advanceHeight1000, offsetX1000, offsetY1000, logicalClusterStart) { }
 
+    /// <summary>The nominal glyph of one character, placed on the baseline.</summary>
+    internal static PdfGlyphInfo ForPlainCharacter(int glyphId, string character, int textIndex, int nominalWidth1000, int advanceWidth1000) =>
+        new(glyphId, character, character[0], textIndex, nominalWidth1000, advanceWidth1000, 0, 0, 0);
+
     private PdfGlyphInfo(int glyphId, string unicodeText, int unicodeScalar, int textIndex, int nominalWidth1000, int advanceWidth1000, int advanceHeight1000, int offsetX1000, int offsetY1000, int? logicalClusterStart = null) {
         GlyphId = glyphId;
         UnicodeText = unicodeText ?? string.Empty;

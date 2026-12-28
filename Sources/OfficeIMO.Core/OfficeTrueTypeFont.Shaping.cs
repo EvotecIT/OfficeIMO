@@ -45,6 +45,10 @@ public sealed partial class OfficeTrueTypeFont {
         IReadOnlyList<int> scalars,
         System.Threading.CancellationToken cancellationToken = default) => _kerning.PositionRun(glyphs, scalars, cancellationToken);
 
+    /// <summary>The adjustment <see cref="PositionGlyphRun"/> gives a pair, when it depends on no other pair of the run.</summary>
+    internal bool TryGetIndependentPairAdvance(int leftGlyphId, int rightGlyphId, int leftScalar, int rightScalar, out int advance) =>
+        _kerning.TryGetIndependentPairAdvance((ushort)leftGlyphId, (ushort)rightGlyphId, leftScalar, rightScalar, out advance);
+
     /// <summary>Positions logical substituted tokens before bidi reordering, declining unsupported active GPOS.</summary>
     internal bool TryPositionGlyphRun(IReadOnlyList<OfficeOpenTypeSubstitution.GlyphToken> logicalTokens,
         string? language, System.Threading.CancellationToken cancellationToken,

@@ -12,6 +12,14 @@ public sealed partial class OfficeManagedTextShapingProvider {
         return key == null ? new LatinFont(request) : LatinFonts.GetValue(key, _ => new LatinFont(request));
     }
 
+    /// <summary>The per-character answers of default Latin shaping for a TrueType font; null when it cannot be shaped here.</summary>
+    internal static OfficePlainLatinShaping? TryCreatePlainLatinShaping(string fontName, byte[] fontData, int unitsPerEm) {
+        var request = new OfficeTextShapingRequest(" ", fontName, fontData, false, unitsPerEm, OfficeTextDirection.Auto, null, default,
+            fontCollectionIndex: null, variationCoordinates: null, cloneFontData: false, applyDefaultLatinLigatures: true);
+        LatinFont? latin = ResolveLatinFont(request);
+        return latin?.Font is OfficeTrueTypeFont font ? new OfficePlainLatinShaping(font, latin.Substitution) : null;
+    }
+
     private static IOfficeFontProgram? LoadShapingFont(OfficeTextShapingRequest request) {
         // Internal HTML/raster requests carry the selected built-in instance.
         // Retain its canonical coordinates rather than recreating it from the

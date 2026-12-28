@@ -10,8 +10,6 @@ namespace OfficeIMO.Excel {
         internal const int MaximumCachedUtf8ItemBytes = ExcelUtf8TextCache.MaximumCachedItemBytes;
         internal const int MaximumIndexedPartBytes = 64 * 1024 * 1024;
         private const int MaximumRetainedRunTextCapacity = 64 * 1024;
-        private static readonly XmlReaderSettings SharedStringXmlReaderSettings = CreateSharedStringXmlReaderSettings();
-        private static readonly XmlReaderSettings SharedStringWhitespaceXmlReaderSettings = CreateSharedStringWhitespaceXmlReaderSettings();
 
         private readonly ExcelPartRef _workbook;
         private readonly Func<Stream>? _openPartStream;
@@ -122,9 +120,7 @@ namespace OfficeIMO.Excel {
                         return nativeItems;
                     }
 
-                    if (_reportMalformedXml) throw new XmlException("The shared-string part has no shared-string table.");
-                    throw new XlsxTabularFastPathNotSupportedException(
-                        "The shared-string table requires the general workbook reader.");
+                    throw MissingTable(_reportMalformedXml);
                 } finally {
                     stream?.Dispose();
                 }
@@ -132,6 +128,10 @@ namespace OfficeIMO.Excel {
 
             return LoadItemsFromPackage();
         }
+
+        private static Exception MissingTable(bool reportMalformedXml) => reportMalformedXml
+            ? new XmlException("The shared-string part has no shared-string table.")
+            : new XlsxTabularFastPathNotSupportedException("The shared-string table requires the general workbook reader.");
 
         private List<string> LoadItemsFromPackage() {
             ExcelPartRef part = _workbook.FindWorkbookPart(ExcelReadWorkbookParts.SharedStrings);
@@ -168,7 +168,7 @@ namespace OfficeIMO.Excel {
 
             try {
                 using var reader = XmlReader.Create(stream, OpenXmlReadNameTable.WithSchemaNames(
-                    _keepUnmarkedWhitespace ? SharedStringWhitespaceXmlReaderSettings : SharedStringXmlReaderSettings));
+                    _keepUnmarkedWhitespace ? XmlSettings.KeepWhitespace : XmlSettings.Default));
                 int nodesRead = 0;
                 int tableDepth = -1;
                 while (reader.Read()) {
@@ -224,6 +224,12 @@ namespace OfficeIMO.Excel {
                 items = null!;
                 return false;
             }
+        }
+
+        // Created only when a table needs the XML reader, which most do not.
+        private static class XmlSettings {
+            internal static readonly XmlReaderSettings Default = CreateSharedStringXmlReaderSettings();
+            internal static readonly XmlReaderSettings KeepWhitespace = CreateSharedStringWhitespaceXmlReaderSettings();
         }
 
         private static XmlReaderSettings CreateSharedStringWhitespaceXmlReaderSettings() {

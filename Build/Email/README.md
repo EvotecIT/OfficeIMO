@@ -108,7 +108,8 @@ $env:OFFICEIMO_EMAIL_CORPUS_ROOT = 'D:/samples'   # MimeKit and MSGReader checko
 ./Build/Email/Compare-EmailParsers.ps1 -EnronPath D:/samples/enron_mail_20150507.tar.gz -Full -UpdatePage
 ```
 
-It needs Python 3.10 or later. Without `EnronPath` only the MimeKit and MSGReader samples are read. The Enron archive
+It needs Python 3.10 or later. Without `EnronPath` only the MimeKit and MSGReader samples are read, and
+`-UpdatePage` keeps the Enron numbers that the page has. The Enron archive
 comes from [Carnegie Mellon University](https://www.cs.cmu.edu/~enron/) (443 MB) and has to match the hash in the
 producer catalog. It is read without unpacking it. It holds mail of real people, who did not choose to publish it: keep the
 archive and `differences.jsonl` local, and never copy a message into a test, an issue or a page.
