@@ -30,8 +30,9 @@ internal static partial class TextContentParser {
             }
             if (highest - lowest <= 0.0001D) continue;
             for (int member = first; member <= last; member++) {
-                double offset = line - Rise(member).Across;
-                if (Math.Abs(offset) > 0.0001D) spans[member].SetLogicalLayoutBaselineOffset(offset, -Rise(member).Along);
+                (double risenAlong, double risenAcross) = Rise(member);
+                double offset = line - risenAcross;
+                if (Math.Abs(offset) > 0.0001D || Math.Abs(risenAlong) > 0.0001D) spans[member].SetLogicalLayoutBaselineOffset(offset, -risenAlong);
             }
         }
 

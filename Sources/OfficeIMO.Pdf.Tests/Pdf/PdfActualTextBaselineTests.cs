@@ -39,6 +39,15 @@ public sealed class PdfActualTextBaselineTests {
     }
 
     [Fact]
+    public void SlantedWordWhoseLettersAreAllRaisedKeepsItsOrder() {
+        byte[] bytes = CreateArabicPage("BT /F1 20 Tf 1 0 3 1 20 100 Tm 10 Ts <05> Tj 11 Ts <03> Tj ET");
+
+        Assert.Equal("مد", PdfReadDocument.Open(bytes).ExtractText().Trim());
+        using var loaded = PdfDocument.Load(bytes);
+        Assert.Equal("مد", loaded.Read().Text.Trim());
+    }
+
+    [Fact]
     public void NarrowAlefOverItsLamDoesNotSeparateTheLetterBeside() {
         byte[] bytes = CreateArabicPage("BT /F1 20 Tf 1 0 0 1 20 100 Tm <03> Tj [<01> 520 <02>] TJ <03> Tj ET");
 
