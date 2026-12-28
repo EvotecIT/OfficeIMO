@@ -10,6 +10,8 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData("rows", 6D, 3D)]
     [InlineData("header", 6D, 3D)]
     [InlineData("split", 6D, 3D)]
+    // The split row is one merged cell.
+    [InlineData("split merged", 6D, 3D)]
     [InlineData("nested", 6D, 3D)]
     // Merged cells, one of which starts in the row that opens the second page.
     [InlineData("merged", 6D, 3D)]
@@ -24,7 +26,8 @@ public sealed partial class WordPdfWordLayoutTests {
         static string Side(string side, int size) => $"<w:{side} w:val=\"single\" w:sz=\"{size}\" w:space=\"0\" w:color=\"000000\"/>";
         string borders = "<w:tblBorders>" + Side("top", 24) + Side("bottom", 48) + Side("insideH", 4) + "</w:tblBorders>";
         string? own = kind == "cells" ? "<w:tcBorders>" + Side("top", 12) + Side("bottom", 12) + "</w:tcBorders>" : null;
-        string rows = kind == "split" ? Row(Cell(300D, Exact("FIRST", 20D))) + Row(Cell(300D, Lines("L", 50)))
+        string rows = kind == "split merged" ? Row(Cell(150D, Exact("FIRST", 20D)) + Cell(150D, Exact("", 20D))) + Row(Cell(300D, Lines("L", 50), "<w:gridSpan w:val=\"2\"/>"))
+            : kind == "split" ? Row(Cell(300D, Exact("FIRST", 20D))) + Row(Cell(300D, Lines("L", 50)))
             : string.Concat(Enumerable.Range(1, 50).Select(row => Row(Cell(300D, Exact("R" + row, exact ? 40D : 20D), own), exact ? 24D : 0D)));
         if (kind == "merged") rows = string.Concat(Enumerable.Range(1, 50).Select(row => Row(Cell(200D, Exact("R" + row, 20D)) +
             Cell(100D, Exact("", 20D), row % 2 == 0 ? "<w:vMerge w:val=\"restart\"/>" : row > 1 ? "<w:vMerge/>" : null))));

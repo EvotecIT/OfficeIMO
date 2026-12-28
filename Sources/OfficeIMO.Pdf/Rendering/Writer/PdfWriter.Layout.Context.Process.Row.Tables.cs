@@ -376,7 +376,7 @@ internal static partial class PdfWriter {
                         TryGetTableCellLayoutAtColumn(cells, borderColumn, out TableCellLayout borderCell) &&
                         (borderColumn >= rowFillSkips.Length || !rowFillSkips[borderColumn]) &&
                         HasRenderableCellBorder(cellBorder)) {
-                        int span = wholeRowSegment || cellBorder.HasHiddenSegments ? borderCell.ColumnSpan : 1;
+                        int span = borderCell.ColumnSpan;
                         double borderHeight = rowHeight;
                         double borderBottom = rowBottom;
                         if (wholeRowSegment) {
