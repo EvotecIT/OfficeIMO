@@ -75,15 +75,46 @@ public sealed class PdfTextQualityReviewRegressionTests {
             static span => span.HasActualText && span.Text.IndexOf('\u05D1') >= 0);
     }
 
-    [Fact]
-    public void RightToLeftReplacementTextKeepsWordsThatThePaintRunsTogether() {
-        const string painted = "\u05D0\u05D1\u05D2\u05D3";
-        byte[] data = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs((painted + " ").Select(character => (int)character).ToArray());
+    [Theory]
+    [InlineData("\u05D0\u05D1 \u05D2\u05D3", "\u05D0\u05D1\u05D2\u05D3", false, true)]
+    [InlineData("\u05D0\u05D1,\u05D2\u05D3", "\u05D0\u05D1\u05D2\u05D3,", false, true)]
+    [InlineData("\u05D0\u05D1, \u05D2\u05D3 (42)", "\u05D0\u05D1, \u05D2\u05D3 (42)", false, false)]
+    [InlineData("\u05D0\u05D1 (Word 4.1) \u05D2\u05D3", "\u05D0\u05D1 (Word 4.1) \u05D2\u05D3", false, true)]
+    // The caller chose where this text is extracted.
+    [InlineData("\u05D0\u05D1", "\u05D0\u05D1", true, true)]
+    public void RightToLeftReplacementTextIsLeftOutOnlyWhereThePaintReadsTheSame(string text, string painted, bool positioned, bool replaced) {
+        byte[] data = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs((painted + " ").Distinct().Select(character => (int)character).ToArray());
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Bidi", data)))
-            .Canvas(canvas => canvas.ActualText("\u05D0\u05D1 \u05D2\u05D3", OfficeLength.Points(40), OfficeLength.Points(60), OfficeLength.Points(80), OfficeLength.Points(16),
-                paint => paint.Text(painted, OfficeLength.Points(40), OfficeLength.Points(60), OfficeLength.Points(80), OfficeLength.Points(20)))).ToBytes();
+            .Canvas(canvas => {
+                if (positioned) canvas.ActualText(text, OfficeLength.Points(40), OfficeLength.Points(60), OfficeLength.Points(80), OfficeLength.Points(16), Paint);
+                else canvas.ActualText(text, Paint);
+            }).ToBytes();
 
-        Assert.Equal("\u05D0\u05D1 \u05D2\u05D3", PdfReadDocument.Open(pdf).ExtractText().Trim());
+        Assert.Equal(text, PdfReadDocument.Open(pdf).ExtractText().Trim());
+        Assert.Equal(replaced, PdfReadDocument.Open(pdf).Pages[0].GetTextSpans().Any(static span => span.HasActualText));
+
+        void Paint(PdfPageCanvas canvas) => canvas.Text(painted, OfficeLength.Points(40), OfficeLength.Points(60), OfficeLength.Points(200), OfficeLength.Points(20));
+    }
+
+    [Fact]
+    public void ADirectionStartsWithTheWholeClusterWhereTheOrderTurns() {
+        // A Latin letter, then a pointed Hebrew letter painted after its mark, then the letter before it.
+        PdfGlyphInfo[] glyphs = {
+            new(1, "a", 0, 500), new(2, "\u05B8", 3, 0, 0, 0, 0, 0, logicalClusterStart: 2), new(3, "\u05D1", 2, 500), new(4, "\u05D0", 1, 500)
+        };
+
+        Assert.Equal(1, PdfGlyphClusters.EndOfDirection(glyphs, 0));
+        Assert.Equal(glyphs.Length, PdfGlyphClusters.EndOfDirection(glyphs, 1));
+    }
+
+    [Fact]
+    public void PaintedBracketsAreMirroredBesideAReplacementTextWithBrackets() {
+        var line = new StringBuilder();
+        List<(int Start, int End)>? replaced = null;
+        PdfTextDirectionAnalysis.AppendLineText(line, "\u05D0) \u05D1 (\u05D2", replaced: true, ref replaced);
+        PdfTextDirectionAnalysis.AppendLineText(line, " )\u05D3(", replaced: false, ref replaced);
+
+        Assert.Equal("\u05D0) \u05D1 (\u05D2 (\u05D3)", PdfTextDirectionAnalysis.RestoreBrackets(line.ToString(), replaced));
     }
 
     [Fact]

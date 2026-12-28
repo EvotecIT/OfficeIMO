@@ -116,6 +116,17 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Equal(logical, PdfTextDirectionAnalysis.RestoreNumberPunctuation(painted));
 
     [Fact]
+    public void RightToLeftLettersPlacedOneByOneCountAsOneWord() {
+        // Three Latin words, an Arabic word whose font does not join its letters, painted from its first letter on, and a Hebrew word.
+        var direction = new PdfTextDirectionAnalysis.PaintedDirection();
+        direction.Add(new PdfTextSpan("one two three", "F1", 12, 30, 700, 70));
+        for (int index = 0; index < 4; index++) direction.Add(new PdfTextSpan("\u0633\u0644\u0627\u0645".Substring(index, 1), "F1", 12, 130 - index * 6, 700, 6));
+        for (int index = 0; index < 2; index++) direction.Add(new PdfTextSpan("\u05D1\u05D0".Substring(index, 1), "F1", 12, 145 + index * 6, 700, 6));
+
+        Assert.Equal(PdfReadingDirection.LeftToRight, direction.Resolve(PdfReadingDirection.RightToLeft));
+    }
+
+    [Fact]
     public void SupplementaryRightToLeftLettersCountAsTheEndsOfALine() {
         // Phoenician words around one Latin word, painted from left to right.
         // .NET Framework does not know the letters of scripts added to Unicode later, such as Adlam.

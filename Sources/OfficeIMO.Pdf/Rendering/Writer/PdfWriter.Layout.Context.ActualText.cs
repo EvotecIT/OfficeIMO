@@ -79,37 +79,26 @@ internal static partial class PdfWriter {
 
         private static bool PaintsRightToLeftText(PdfCanvasActualTextItem item) {
             if (!PdfExternalTextShaper.ContainsRightToLeftCharacter(item.Text)) return false;
+            // Only a replacement text can carry a position of its own. A number beside Latin words can belong to either direction.
+            if (item.IsCallerText && (item.HasPosition || item.Text.Any(char.IsDigit) &&
+                item.Text.Any(static character => char.IsLetter(character) && !PdfExternalTextShaper.ContainsRightToLeftCharacter(character.ToString())))) return false;
             var painted = new List<(double X, double Y, string Text)>();
             if (!TryAddPaintedText(item.Items, painted)) return false;
             return painted.Count > 0 && painted.All(fragment => Math.Abs(fragment.Y - painted[0].Y) < MaximumLineOffset) &&
-                GetSortedLetters(string.Concat(painted.Select(static fragment => fragment.Text))) == GetSortedLetters(item.Text) &&
-                HasSameWords(painted, item.Text) &&
-                PdfTextDirectionAnalysis.ReadsAsPainted(painted.Select(static fragment => (fragment.X, fragment.Text)), item.Text);
+                (item.IsCallerText || GetSortedLetters(string.Concat(painted.Select(static fragment => fragment.Text))) == GetSortedLetters(item.Text)) &&
+                PdfTextDirectionAnalysis.ReadsAsPainted(painted.Select(static fragment => (fragment.X, fragment.Text)), item.Text, exact: item.IsCallerText);
+        }
+
+        // Painted fragments come in another order, and can hold joined letters and mirrored brackets.
+        private static string GetSortedLetters(string text) {
+            char[] letters = PdfTextDirectionAnalysis.NormalizeArabicForms(text)
+                .Where(static character => !char.IsWhiteSpace(character) && char.GetUnicodeCategory(character) != UnicodeCategory.Format)
+                .Select(static character => OfficeBidiMirroring.Mirror(character) is var mirrored && mirrored < character ? mirrored : character).ToArray();
+            Array.Sort(letters);
+            return new string(letters);
         }
 
         private const double MaximumLineOffset = 1D;
-
-        // Words can be painted in pieces, but a piece with letters of two words, or with a space inside a word, reads differently.
-        private static bool HasSameWords(IEnumerable<(double X, double Y, string Text)> painted, string text) {
-            string[] words = SplitWords(text);
-            int spaces = 0;
-            foreach ((_, _, string fragment) in painted) {
-                string[] pieces = SplitWords(fragment);
-                spaces += Math.Max(0, pieces.Length - 1);
-                if (spaces > words.Length - 1 || Array.Exists(pieces, piece => !Array.Exists(words, word => ContainsLetters(word, piece)))) return false;
-            }
-            return true;
-        }
-
-        private static string[] SplitWords(string text) =>
-            text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Select(GetSortedLetters).Where(static word => word.Length != 0).ToArray();
-
-        // Both are sorted. A piece can be in painted order.
-        private static bool ContainsLetters(string word, string piece) {
-            int found = 0;
-            foreach (char letter in word) if (found < piece.Length && letter == piece[found]) found++;
-            return found == piece.Length;
-        }
 
         private static bool TryAddPaintedText(IReadOnlyList<PdfCanvasItem> items, List<(double X, double Y, string Text)> painted) {
             foreach (PdfCanvasItem item in items) {
@@ -132,15 +121,6 @@ internal static partial class PdfWriter {
                 }
             }
             return true;
-        }
-
-        // Painted fragments come in another order, and can hold joined letters and mirrored brackets.
-        private static string GetSortedLetters(string text) {
-            char[] letters = PdfTextDirectionAnalysis.NormalizeArabicForms(text)
-                .Where(static character => !char.IsWhiteSpace(character) && char.GetUnicodeCategory(character) != System.Globalization.UnicodeCategory.Format)
-                .Select(static character => OfficeBidiMirroring.Mirror(character) is var mirrored && mirrored < character ? mirrored : character).ToArray();
-            Array.Sort(letters);
-            return new string(letters);
         }
     }
 }

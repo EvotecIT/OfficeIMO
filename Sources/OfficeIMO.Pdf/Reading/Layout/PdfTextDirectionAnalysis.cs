@@ -145,26 +145,37 @@ internal static class PdfTextDirectionAnalysis {
         return number.Length > 1 && number[0] is '-' or '+' or '\u2212' && char.IsDigit(number[1]);
     }
 
-    /// <summary>Whether a replacement text has brackets, which already are in reading order.</summary>
-    internal static bool HasReplacedBrackets(PdfTextSpan span) => span.HasActualText && span.Text.IndexOfAny(s_brackets) >= 0;
+    /// <summary>
+    /// Appends text to a line. The brackets of a replacement text already are in reading order, so
+    /// <see cref="RestoreBrackets"/> leaves such <paramref name="ranges"/> alone.
+    /// </summary>
+    internal static void AppendLineText(System.Text.StringBuilder line, string text, bool replaced, ref List<(int Start, int End)>? ranges) {
+        if (replaced && text.IndexOfAny(s_brackets) >= 0) (ranges ??= new List<(int, int)>()).Add((line.Length, line.Length + text.Length));
+        line.Append(text);
+    }
 
     /// <summary>
     /// Mirrors the brackets of right-to-left text that name their painted shape: such a pair closes before it opens in
     /// the logical text of its line.
     /// </summary>
-    internal static string RestoreBrackets(string line) {
+    internal static string RestoreBrackets(string line, List<(int Start, int End)>? replaced = null) {
         if (line.IndexOfAny(s_closingBrackets) < 0 || !OfficeTextElements.ContainsRightToLeft(line)) return line;
         char[]? restored = null;
         (int first, int last) = FindRightToLeft(line);
-        for (int index = 0, open = 0, painted = -1; index < line.Length; index++) {
+        for (int index = 0, open = 0, painted = -1, range = 0; index < line.Length; index++) {
+            if (replaced != null && range < replaced.Count && index == replaced[range].Start) {
+                index = replaced[range++].End - 1;
+                continue;
+            }
             char character = line[index];
             if (character is ')' or ']' or '}') {
                 if (open > 0) open--;
                 else if (painted < 0) painted = index;
             } else if (character is '(' or '[' or '{') {
                 // A pair in a left-to-right phrase of the line is not mirrored: right-to-left letters are in the pair or on both sides.
+                // A number has no direction of its own, so letters on one side are enough.
                 if (painted >= 0 && line[painted] == OfficeBidiMirroring.Mirror(character) &&
-                    (first < painted && last > index || OfficeTextElements.ContainsRightToLeft(line.Substring(painted, index - painted)))) {
+                    (first < painted && last > index || ReadsWithRightToLeft(line, painted, index, first < painted || last > index))) {
                     restored ??= line.ToCharArray();
                     restored[painted] = character;
                     restored[index] = line[painted];
@@ -173,6 +184,11 @@ internal static class PdfTextDirectionAnalysis {
             }
         }
         return restored == null ? line : new string(restored);
+    }
+
+    private static bool ReadsWithRightToLeft(string line, int start, int end, bool besideRightToLeft) {
+        string content = line.Substring(start, end - start);
+        return OfficeTextElements.ContainsRightToLeft(content) || besideRightToLeft && !content.Any(char.IsLetter);
     }
 
     // The first and the last right-to-left character.
@@ -191,24 +207,59 @@ internal static class PdfTextDirectionAnalysis {
 
     /// <summary>
     /// Whether a line reads as written from its painted fragments alone. In "Left SHALOM 42", with right-to-left capitals, the
-    /// number is painted before the word, exactly as in "Left 42 SHALOM"; such a line needs a replacement text.
+    /// number is painted before the word, exactly as in "Left 42 SHALOM"; such a line needs a replacement text. With
+    /// <paramref name="exact"/>, for a text that comes from the caller, punctuation and word boundaries have to agree too.
     /// </summary>
-    internal static bool ReadsAsPainted(IEnumerable<(double X, string Text)> line, string text) {
-        var fragments = new List<(string Text, bool RightToLeft)>();
-        foreach ((_, string fragment) in line.OrderBy(static item => item.X)) AddPaintedFragments(fragments, fragment);
-        (string Text, bool RightToLeft)[] letters = fragments.Where(static fragment => fragment.Text.Any(char.IsLetter)).ToArray();
-        if (letters.Length == 0) return true;
+    internal static bool ReadsAsPainted(IEnumerable<(double X, string Text)> line, string text, bool exact = false) {
+        var fragments = new List<(string Text, bool RightToLeft, int Run)>();
+        int run = 0;
+        foreach ((_, string fragment) in line.OrderBy(static item => item.X)) AddPaintedFragments(fragments, fragment, run++);
+        (string Text, bool RightToLeft, int Run)[] letters = fragments.Where(static fragment => fragment.Text.Any(char.IsLetter)).ToArray();
+        if (letters.Length == 0) return !exact;
         bool sameEnds = letters[0].RightToLeft == letters[letters.Length - 1].RightToLeft;
         OfficeTextDirection direction = !sameEnds ? GetDominantDirection(text)
             : letters[0].RightToLeft ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight;
-        return KeepLettersAndDigits(string.Concat(RestoreLogicalFragmentOrder(fragments, static fragment => fragment.Text, ToReadingDirection(direction))
-            .Select(static fragment => fragment.Text))) == KeepLettersAndDigits(text);
+        (string Text, bool RightToLeft, int Run)[] read = RestoreLogicalFragmentOrder(fragments, static fragment => fragment.Text, ToReadingDirection(direction));
+        return exact ? HasSameText(read, text) : KeepLettersAndDigits(string.Concat(read.Select(static fragment => fragment.Text))) == KeepLettersAndDigits(text);
+    }
+
+    // Runs can be painted apart where the text has a space, but a space inside a run has to be in the text, and the other way around.
+    private static bool HasSameText(IEnumerable<(string Text, bool RightToLeft, int Run)> pieces, string text) {
+        text = Normalize(text).Trim();
+        int position = 0, previousRun = -1;
+        foreach ((string painted, _, int run) in pieces) {
+            string piece = Normalize(painted);
+            for (int index = 0; index < piece.Length; index++) {
+                bool space = piece[index] == ' ';
+                if (index == 0 && !space && run != previousRun && position < text.Length && text[position] == ' ') position++;
+                // The space after one piece can be painted again before the next one, or at an end of the line.
+                if (space && (index == 0 || index == piece.Length - 1) && (position == 0 || position == text.Length || text[position - 1] == ' ')) continue;
+                if (position == text.Length || text[position] != piece[index]) return false;
+                position++;
+            }
+            previousRun = run;
+        }
+        return position == text.Length;
+
+        // Painted text can hold joined letters and mirrored brackets.
+        static string Normalize(string value) {
+            var kept = new System.Text.StringBuilder(value.Length);
+            foreach (char character in NormalizeArabicForms(value)) {
+                if (char.IsWhiteSpace(character)) {
+                    if (kept.Length == 0 || kept[kept.Length - 1] != ' ') kept.Append(' ');
+                } else if (char.GetUnicodeCategory(character) != System.Globalization.UnicodeCategory.Format) {
+                    char mirrored = OfficeBidiMirroring.Mirror(character);
+                    kept.Append(mirrored < character ? mirrored : character);
+                }
+            }
+            return kept.ToString();
+        }
     }
 
     // Adds the pieces of one direction, from left to right.
-    private static void AddPaintedFragments(List<(string Text, bool RightToLeft)> fragments, string text) {
+    private static void AddPaintedFragments(List<(string Text, bool RightToLeft, int Run)> fragments, string text, int run) {
         if (!OfficeTextElements.ContainsRightToLeft(text)) {
-            fragments.Add((text, false));
+            fragments.Add((text, false, run));
             return;
         }
         int[] scalars = OfficeUnicodeBidi.ToScalars(text, out _);
@@ -218,7 +269,7 @@ internal static class PdfTextDirectionAnalysis {
             byte level = levels[order[start]];
             for (end = start + 1; end < order.Length && levels[order[end]] == level;) end++;
             string piece = string.Concat(order.Skip(start).Take(end - start).OrderBy(static index => index).Select(index => char.ConvertFromUtf32(scalars[index])));
-            fragments.Add((piece, (level & 1) == 1));
+            fragments.Add((piece, (level & 1) == 1, run));
         }
     }
 
@@ -284,8 +335,8 @@ internal static class PdfTextDirectionAnalysis {
 
         internal void Add(PdfTextSpan span) {
             FindEnds(span);
-            // Glyphs placed one by one still make one word.
-            if (_previous is not { } before || before.LogicalTrailingSpace || span.LogicalLeadingSpace || !Continues(before, span, 0.1D)) _word = OfficeTextDirection.Auto;
+            // Glyphs placed one by one still make one word, in whichever order they come.
+            if (_previous is not { } before || before.LogicalTrailingSpace || span.LogicalLeadingSpace || !Touches(before, span)) _word = OfficeTextDirection.Auto;
             _previous = span;
             CountWords(span.Text, ref _word, out int leftToRight, out int rightToLeft, out bool hasRightToLeft);
             _leftToRight += leftToRight;
@@ -333,6 +384,12 @@ internal static class PdfTextDirectionAnalysis {
             return CompareSourceOrder(previous, span) <= 0 && previous.PaintOrder <= span.PaintOrder &&
                 Math.Abs(previous.RotationDegrees - span.RotationDegrees) <= 0.5D &&
                 FollowsOnBaseline(previous, span, size, gap);
+        }
+
+        private static bool Touches(PdfTextSpan previous, PdfTextSpan span) {
+            double size = Math.Max(previous.FontSize, span.FontSize);
+            return Math.Abs(previous.RotationDegrees - span.RotationDegrees) <= 0.5D &&
+                (FollowsOnBaseline(previous, span, size, 0.1D) || FollowsOnBaseline(span, previous, size, 0.1D));
         }
 
         private static bool FollowsOnBaseline(PdfTextSpan previous, PdfTextSpan span, double size, double gap) {

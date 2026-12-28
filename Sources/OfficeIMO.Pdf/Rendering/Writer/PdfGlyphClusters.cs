@@ -60,10 +60,13 @@ internal static class PdfGlyphClusters {
             if (sign != 0) break;
             sign = step;
         }
-        // The glyph where the order turns belongs with the letters of its own direction.
-        if (index < glyphs.Count && index - 1 > start &&
-            PdfExternalTextShaper.ContainsRightToLeftCharacter(glyphs[index - 1].UnicodeText) != sign < 0) index--;
-        return index;
+        if (index == glyphs.Count) return index;
+        // The cluster where the order turns belongs with the letters of its own direction.
+        int turn = index - 1;
+        bool rightToLeft = PdfExternalTextShaper.ContainsRightToLeftCharacter(glyphs[turn].UnicodeText);
+        while (turn > start && glyphs[turn - 1].LogicalClusterStart == glyphs[turn].LogicalClusterStart)
+            rightToLeft |= PdfExternalTextShaper.ContainsRightToLeftCharacter(glyphs[--turn].UnicodeText);
+        return turn > start && rightToLeft != sign < 0 ? turn : index;
     }
 
     /// <summary>Finds the end of one source cluster among glyphs for which <see cref="ReadRightToLeft"/> holds.</summary>

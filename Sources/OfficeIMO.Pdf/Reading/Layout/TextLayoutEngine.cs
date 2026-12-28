@@ -438,6 +438,7 @@ internal static partial class TextLayoutEngine {
         double minimumSpaceEm = GetMinimumSpaceEm(textSpans, coordinates);
         StringBuilder text = t_lineText ?? new StringBuilder();
         t_lineText = null;
+        List<(int Start, int End)>? replaced = null;
         for (int i = 0; i < textSpans.Count; i++) {
             var s = textSpans[i];
             string logicalText = PdfTextDirectionAnalysis.GetLogicalText(s, direction);
@@ -492,7 +493,7 @@ internal static partial class TextLayoutEngine {
                     continue;
                 }
             }
-            text.Append(logicalText);
+            PdfTextDirectionAnalysis.AppendLineText(text, logicalText, s.HasActualText, ref replaced);
             // if leader followed by number, ensure a single space
             if (IsLeaderRun(s.Text) && i + 1 < textSpans.Count && ContainsDigit(textSpans[i + 1].Text)) {
                 if (text.Length > 0 && text[text.Length - 1] != ' ') text.Append(' ');
@@ -501,7 +502,7 @@ internal static partial class TextLayoutEngine {
         string outText = text.ToString();
         text.Clear();
         if (text.Capacity <= MaximumCachedLineTextCapacity) t_lineText = text;
-        return NormalizeLineText(textSpans.Any(PdfTextDirectionAnalysis.HasReplacedBrackets) ? outText : PdfTextDirectionAnalysis.RestoreBrackets(outText));
+        return NormalizeLineText(PdfTextDirectionAnalysis.RestoreBrackets(outText, replaced));
     }
 
     // Keep word boundaries in text. Geometric grouping owns gap decisions.
