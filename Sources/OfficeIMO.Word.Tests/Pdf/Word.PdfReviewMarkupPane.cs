@@ -190,6 +190,30 @@ public partial class Word {
     }
 
     [Theory]
+    // The range ends before the text of the next paragraph, between two paragraphs, or after that text.
+    [InlineData("<w:p>{start}<w:r><w:t>First</w:t></w:r></w:p><w:p>{end}{mark}<w:r><w:t>Second</w:t></w:r></w:p>", true, false)]
+    [InlineData("<w:p>{start}<w:r><w:t>First</w:t></w:r></w:p>{end}<w:p>{mark}<w:r><w:t>Second</w:t></w:r></w:p>", true, false)]
+    [InlineData("<w:p>{start}<w:r><w:t>First</w:t></w:r></w:p><w:p><w:r><w:t>Second</w:t></w:r>{end}{mark}</w:p>", true, true)]
+    [InlineData("<w:p>{start}<w:r><w:t>First</w:t></w:r>{end}{mark}</w:p><w:p><w:r><w:t>Second</w:t></w:r></w:p>", true, true)]
+    // Without its reference mark a comment has no balloon in either edition.
+    [InlineData("<w:p>{start}<w:r><w:t>First</w:t></w:r>{end}</w:p>", false, false)]
+    public void SaveAsPdf_DrawsTheBalloonsThatEachWordEditionDraws(string body, bool onWindows, bool onMac) {
+        body = body.Replace("{start}", "<w:commentRangeStart w:id=\"1\"/>").Replace("{end}", "<w:commentRangeEnd w:id=\"1\"/>")
+            .Replace("{mark}", "<w:r><w:commentReference w:id=\"1\"/></w:r>");
+        const string comments = "<w:comments " + ReviewMarkupWordNamespaces + "><w:comment w:id=\"1\" w:author=\"Anna Smith\" w:initials=\"AS\">" +
+            "<w:p><w:r><w:t>Remark</w:t></w:r></w:p></w:comment></w:comments>";
+        using WordDocument document = LoadReviewMarkupDocument(body, comments);
+
+        bool Shows(WordPdfWordEdition edition) {
+            using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup, WordEdition = edition }, out _);
+            using PdfPigDocument read = PdfPigDocument.Open(pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+            return read.GetPages().SelectMany(page => page.GetWords()).Any(word => word.Text == "Remark");
+        }
+        Assert.Equal(onWindows, Shows(WordPdfWordEdition.WordForWindows));
+        Assert.Equal(onMac, Shows(WordPdfWordEdition.WordForMac));
+    }
+
+    [Theory]
     [InlineData(WordPdfMarkupView.AllMarkup)]
     [InlineData(WordPdfMarkupView.Inline)]
     [InlineData(WordPdfMarkupView.Final)]
