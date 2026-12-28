@@ -188,6 +188,25 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(10D, letters.First(letter => letter.Value == "A").Width, 1);
     }
 
+    // A numbering level can take the font of its label from the theme, whatever font the text of the paragraph has.
+    [Fact]
+    public void ListLabelsUseTheThemeFontOfTheirLevel() {
+        using WordDocument document = WordDocument.Create();
+        document.Theme.MinorFont = "Wide Face";
+        WordList list = document.AddList(WordListStyle.Numbered);
+        list.AddItem("A").EditRun(run => run.RunProperties = new W.RunProperties(new W.RunFonts { Ascii = "Thin Face", HighAnsi = "Thin Face" }, new W.FontSize { Val = "40" }));
+        WordPartXml.EditNumbering(document, numbering => {
+            foreach (W.Level level in numbering.Descendants<W.Level>()) level.NumberingSymbolRunProperties = new W.NumberingSymbolRunProperties(
+                new W.RunFonts { AsciiTheme = W.ThemeFontValues.MinorHighAnsi, HighAnsiTheme = W.ThemeFontValues.MinorHighAnsi }, new W.FontSize { Val = "40" });
+        });
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Wide Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, 'A', '1', '.')));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Thin Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, 'A', '1', '.')));
+        using PdfPigDocument pdf = Export(document, options);
+        Assert.Equal(20D, pdf.GetPage(1).Letters.First(letter => letter.Value == "1").Width, 1);
+        Assert.Equal(10D, pdf.GetPage(1).Letters.First(letter => letter.Value == "A").Width, 1);
+    }
+
     // Numbers in circles go up to 20; Word writes larger ones without a circle.
     [Fact]
     public void ListLabelsUseNumbersInCircles() {
