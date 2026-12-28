@@ -6,8 +6,9 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class Word {
+    // The outer field shows its value in place of the fields in its result, so those are not read however many there are.
     [Fact]
-    public void HeaderFieldsRejectAggregateNestedResultScans() {
+    public void HeaderFieldWithManyFieldsInItsResultShowsItsValueOnce() {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.AddParagraph("BODY");
         WordParagraph paragraph = document.PageSetup.Header.AddParagraph();
@@ -19,6 +20,21 @@ public partial class Word {
         for (int index = 0; index < 230; index++) {
             paragraph.Edit(p => p.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End })));
         }
+
+        using var pdf = OpenJoinedParagraphPdf(document);
+        Assert.Equal(new[] { "1", "BODY" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
+    [Fact]
+    public void HeaderFieldsRejectResultsBeyondTheScanLimit() {
+        using WordDocument document = CreateJoinedParagraphDocument();
+        document.AddParagraph("BODY");
+        document.PageSetup.Header.AddParagraph().Edit(p => {
+            p.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }), new W.Run(new W.FieldCode(" PAGE ")),
+                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }));
+            for (int index = 0; index < 33_000; index++) p.Append(new W.Run(new W.NoBreakHyphen()));
+            p.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
+        });
 
         InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
             document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());

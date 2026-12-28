@@ -181,6 +181,8 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData("<w:del {0}><w:r><w:delText>Typed</w:delText></w:r></w:del>", "Property", false)]
     [InlineData("<w:ins {0}><w:r><w:t>Property</w:t></w:r></w:ins>", "Property", true)]
     [InlineData("<w:customXmlDelRangeEnd w:id=\"8\"/><w:del {0}><w:r><w:delText>Typed</w:delText></w:r></w:del>", "Typed", true)]
+    [InlineData("<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:zz=\"urn:unknown\"><mc:Choice Requires=\"zz\"><w:del {0}><w:r><w:delText>Typed</w:delText></w:r></w:del></mc:Choice><mc:Fallback><w:del {0}><w:r><w:delText>Typed</w:delText></w:r></w:del></mc:Fallback></mc:AlternateContent>", "Property", false)]
+    [InlineData("<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:zz=\"urn:unknown\"><mc:Choice Requires=\"zz\"><w:ins {0}><w:r><w:t>Property</w:t></w:r></w:ins></mc:Choice><mc:Fallback><w:ins {0}><w:r><w:t>Property</w:t></w:r></w:ins></mc:Fallback></mc:AlternateContent>", "Property", true)]
     public void SaveAsPdf_BoundControlShowsThePropertyUnlessItsTextIsTheSame(string content, string expected, bool tracked) {
         content = content.Replace("{0}", "w:id=\"9\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"");
         foreach (string place in new[] { "line", "block", "cell" }) {

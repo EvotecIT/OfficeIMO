@@ -50,6 +50,29 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal("HEADING TAIL HEADING", string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)));
     }
 
+    // The value of a header field takes the place of the whole result, also of a field in it and of the text after that one.
+    [Theory]
+    [InlineData("STYLEREF 1")]
+    [InlineData("PAGE")]
+    public void SaveAsPdf_HeaderFieldReplacesAStoredResultWithAFieldInIt(string field) {
+        string result = "OLD</w:t></w:r>" + FieldRuns("QUOTE INNER", "INNER") + "<w:r><w:t>REST";
+        using PdfPigDocument pdf = Render("<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>1</w:t></w:r></w:p>",
+            "<w:p>" + FieldRuns(field, result) + "<w:r><w:t xml:space=\"preserve\"> END</w:t></w:r></w:p>");
+        Assert.Equal(new[] { "1", "END", "1" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
+    // A shape beside the last line of a header stands where it does without the field, whose stored text is shorter than the heading.
+    [Fact]
+    public void SaveAsPdf_LineRelativeShapeInAHeaderCountsTheTextThatAFieldShows() {
+        string heading = string.Join(" ", Enumerable.Repeat("HEADING", 20));
+        double Top(string text) {
+            using PdfPigDocument pdf = Render("<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>" + heading + "</w:t></w:r></w:p>",
+                "<w:p>" + text + "<w:r>" + LineRelativeRectangle() + "</w:r></w:p>");
+            return RedPath(pdf).GetBoundingRectangle()!.Value.Top;
+        }
+        Assert.Equal(Top("<w:r><w:t>" + heading + "</w:t></w:r>"), Top(FieldRuns("STYLEREF 1", "X")), 1);
+    }
+
     // What stands beside a page or heading field in a header is drawn as in a paragraph without such a field.
     [Theory]
     [InlineData("form", "SECOND")]
@@ -120,6 +143,26 @@ public sealed partial class WordPdfWordLayoutTests {
                 (page == 12 ? "<w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/>" : "") + "<w:r><w:t>TEXT</w:t></w:r></w:p>")));
         Assert.Equal(12, pdf.NumberOfPages);
         Assert.Equal(new[] { "SEE", expected, "END", "SEE", expected, "END" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
+    // The number takes the place of the whole result, whatever that holds and however it is stored. A text box has fields of its own.
+    [Theory]
+    [InlineData("", "<w:r><w:rPr><w:b/></w:rPr><w:t>1</w:t></w:r><w:r><w:t>9</w:t></w:r>")]
+    [InlineData("", "<w:r><w:t>1</w:t><w:noBreakHyphen/><w:t>9</w:t></w:r>")]
+    [InlineData("", "<w:r><w:t>1</w:t></w:r><w:fldSimple w:instr=\"PAGEREF target\"><w:r><w:t>9</w:t></w:r></w:fldSimple>")]
+    [InlineData("", "<w:hyperlink w:anchor=\"target\"><w:r><w:t>9</w:t></w:r></w:hyperlink>")]
+    [InlineData("<w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t202\" style=\"position:absolute;margin-left:200pt;margin-top:0;width:80pt;height:30pt;z-index:1\"><v:textbox><w:txbxContent>" +
+        "<w:p><w:r><w:t>BOX</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r>", "<w:r><w:t>9</w:t></w:r>")]
+    public void SaveAsPdf_PageReferenceReplacesItsWholeResult(string code, string result) {
+        static string Mark(string type) => "<w:r><w:fldChar w:fldCharType=\"" + type + "\"/></w:r>";
+        foreach (string field in new[] {
+            Mark("begin") + code + "<w:r><w:instrText xml:space=\"preserve\"> PAGEREF target </w:instrText></w:r>" + Mark("separate") + result + Mark("end"),
+            "<w:fldSimple w:instr=\"PAGEREF target\">" + result + "</w:fldSimple>"
+        }) {
+            using PdfPigDocument pdf = Render("<w:p><w:r><w:t xml:space=\"preserve\">SEE </w:t></w:r>" + field + "<w:r><w:t xml:space=\"preserve\"> END</w:t></w:r></w:p>" +
+                "<w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/><w:r><w:t>TEXT</w:t></w:r></w:p>");
+            Assert.Equal(new[] { "SEE", "2", "END" }, pdf.GetPage(1).GetWords().Select(word => word.Text).Where(word => word != "BOX"));
+        }
     }
 
     // A page reference in a tracked change shows the page of its bookmark too. A deleted one, or one that was moved away, keeps the number it had.

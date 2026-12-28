@@ -13,8 +13,8 @@ namespace OfficeIMO.Word.Pdf {
             int depth = 1;
             bool hasCachedText = false;
             OfficeXmlNode endingRun = default;
-            for (OfficeXmlNode element = NextNativeHeaderFooterFieldElement(separator, story); element.Exists;
-                 element = NextNativeHeaderFooterFieldElement(element, story)) {
+            for (OfficeXmlNode element = NextNativeStoryElement(separator, story, ShowsNativeRevisionMarkup); element.Exists;
+                 element = NextNativeStoryElement(element, story, ShowsNativeRevisionMarkup)) {
                 if (++scannedElements > MaxNativeHeaderFooterFieldScanElements)
                     throw new System.IO.InvalidDataException("Header or footer field results exceed the supported scan limit.");
                 // Field markup the package holds untyped, inside unknown markup, isn't part of the field.
@@ -59,17 +59,19 @@ namespace OfficeIMO.Word.Pdf {
             var code = new StringBuilder();
             int depth = 1;
             int scannedElements = 0;
-            for (OfficeXmlNode element = NextNativeHeaderFooterFieldElement(begin, story); element.Exists && element != paragraph;
-                 element = NextNativeHeaderFooterFieldElement(element, story)) {
+            for (OfficeXmlNode element = NextNativeStoryElement(begin, story, ShowsNativeRevisionMarkup); element.Exists && element != paragraph;
+                 element = NextNativeStoryElement(element, story, ShowsNativeRevisionMarkup)) {
                 if (++scannedElements > MaxNativeHeaderFooterFieldScanElements)
                     throw new System.IO.InvalidDataException("Header or footer field instructions exceed the supported scan limit.");
                 // Field markup the package holds untyped, inside unknown markup, isn't part of the field.
                 if (!element.IsModelElement()) continue;
                 if (element.IsW("fldChar")) {
                     string? type = element.WAttr("fldCharType");
-                    if (type == "begin" && ++depth > MaxNativeHeaderFooterFieldDepth)
-                        throw new System.IO.InvalidDataException("Header or footer fields exceed the supported nesting limit.");
-                    else if (type == "end" && --depth == 0) break;
+                    if (type == "begin") {
+                        if (depth == 1) code.Append(NativeNestedFieldSign);
+                        if (++depth > MaxNativeHeaderFooterFieldDepth)
+                            throw new System.IO.InvalidDataException("Header or footer fields exceed the supported nesting limit.");
+                    } else if (type == "end" && --depth == 0) break;
                     else if (depth == 1 && type == "separate") break;
                 } else if (depth == 1 && (element.IsW("instrText") || element.IsW("delInstrText"))) code.Append(element.InnerText);
             }
@@ -83,17 +85,6 @@ namespace OfficeIMO.Word.Pdf {
                 last = ancestor;
             }
             return last.Exists ? last : element;
-        }
-
-        private static OfficeXmlNode NextNativeHeaderFooterFieldElement(OfficeXmlNode element, OfficeXmlNode story) {
-            // Stay within this story and mirror the visible-run reader's revision exclusions.
-            bool omittedRevision = (element.IsW("del") || element.IsW("moveFrom")) && GetNativeVisibleRevisionContainer(element).IsNone;
-            if (!(element.IsW("txbxContent") || omittedRevision) && element.FirstChild.Exists)
-                return element.FirstChild;
-            for (OfficeXmlNode current = element; current.Exists && current != story; current = current.Parent) {
-                if (current.NextSibling is { Exists: true } next) return next;
-            }
-            return default;
         }
     }
 }

@@ -205,16 +205,8 @@ namespace OfficeIMO.Word.Pdf {
         private static bool TryGetNativeReplacingPropertyValue(WordDocument document, OfficeXmlNode control, out string? value) {
             OfficeXmlNode content = control.WChild("sdtContent");
             return TryGetNativeBoundPropertyValue(document, control, out value) && !content.WChild("customXmlDelRangeEnd").Exists &&
-                !HasSameNativeText(value!, string.Concat(content.DescendantElements(WordXml.W, "t")
-                    .Where(text => !IsNativeTextBoxText(text, control) && !text.Ancestors().TakeWhile(ancestor => ancestor != control).Any(IsNativeRemovedContent))
-                    .Select(text => text.InnerText)));
+                !HasSameNativeText(value!, string.Concat(EnumerateNativeStoryContent(content, removed: false).Where(node => node.IsW("t")).Select(text => text.InnerText)));
         }
-
-        private static bool IsNativeRemovedContent(OfficeXmlNode node) => node.IsW("del") || node.IsW("moveFrom");
-
-        /// <summary>Whether text belongs to a text box anchored in the block, and not to the block's own paragraphs.</summary>
-        private static bool IsNativeTextBoxText(OfficeXmlNode text, OfficeXmlNode block) =>
-            text.Ancestors().TakeWhile(ancestor => ancestor != block).Any(ancestor => ancestor.LocalName == "txbxContent");
 
         /// <summary>
         /// Writes the current value of a document property into the paragraph of each block bound to it, whose stored text can be
@@ -233,18 +225,18 @@ namespace OfficeIMO.Word.Pdf {
                         string.Equals(block.WChild("sdtPr").WChild("alias").WVal()?.Trim(), "Date", StringComparison.OrdinalIgnoreCase) ||
                         !content.WChild("p").Exists || !content.Elements().All(child => child.IsW("p") || child.IsW("tcPr"))) continue;
                     // A control inside it would draw the value of its own property beside this one.
-                    if (content.DescendantElements(WordXml.W, "sdt").Any(control => !IsNativeTextBoxText(control, content) &&
-                            TryGetNativeBoundPropertyValue(snapshot, control, out _))) continue;
-                    List<OfficeXmlNode> texts = content.DescendantElements(WordXml.W, "t").Where(text => !text.Elements().Any() && !IsNativeTextBoxText(text, content)).ToList();
+                    List<OfficeXmlNode> nodes = EnumerateNativeStoryContent(content, removed: true).ToList();
+                    if (nodes.Any(node => node.IsW("sdt") && TryGetNativeBoundPropertyValue(snapshot, node, out _))) continue;
+                    List<OfficeXmlNode> texts = nodes.Where(node => node.IsW("t") && !node.Elements().Any()).ToList();
                     // The value must be drawn, and takes the formatting of text without a tracked change if there is any. A field draws its own result.
                     // Without such a run the value is drawn as plain text.
-                    HashSet<OfficeXmlNode> results = FindNativeFieldResultTexts(content);
-                    List<OfficeXmlNode> drawn = texts.Where(text => !results.Contains(text) && IsNativeSelectedBranchContent(text, content) && !IsNativeHiddenRunContent(snapshot, text) &&
+                    HashSet<OfficeXmlNode> results = FindNativeFieldResultTexts(content, nodes);
+                    List<OfficeXmlNode> drawn = texts.Where(text => !results.Contains(text) && !IsNativeHiddenRunContent(snapshot, text) &&
                         !text.Ancestors().TakeWhile(ancestor => ancestor != content).Any(IsNativeRemovedContent)).ToList();
                     OfficeXmlNode target = drawn.OrderBy(text => text.Ancestors().TakeWhile(ancestor => ancestor != content).Any(ancestor => ancestor.IsTrackedChangeContainer())).FirstOrDefault();
                     // Where all text is deleted, the value takes the place of the first deletion.
-                    OfficeXmlNode removed = target.Exists || results.Count > 0 ? default : content.DescendantElements().FirstOrDefault(node =>
-                        IsNativeRemovedContent(node) && node.IsTrackedChangeContainer() && !IsNativeTextBoxText(node, content) && node.HasDescendant(WordXml.W, "delText"));
+                    OfficeXmlNode removed = target.Exists || results.Count > 0 ? default : nodes.FirstOrDefault(node =>
+                        IsNativeRemovedContent(node) && node.IsTrackedChangeContainer() && node.HasDescendant(WordXml.W, "delText"));
                     if (removed.Exists) {
                         OfficeXmlNode shown = CreateNativeResolvedSdtRun(removed.Parent, block, value!);
                         removed.Parent.InsertBefore(shown, removed);
@@ -252,7 +244,7 @@ namespace OfficeIMO.Word.Pdf {
                     }
                     if (target.IsNone) continue;
                     foreach (OfficeXmlNode text in texts) text.SetInnerText(text == target ? value! : string.Empty);
-                    foreach (OfficeXmlNode change in content.DescendantElements().Where(node => node.IsTrackedChangeContainer() && !IsNativeTextBoxText(node, content)).Reverse().ToList()) {
+                    foreach (OfficeXmlNode change in nodes.Where(node => node.IsTrackedChangeContainer()).Reverse()) {
                         if (!IsNativeRemovedContent(change))
                             foreach (OfficeXmlNode child in change.Elements().ToList()) { child.Remove(); change.Parent.InsertBefore(child, change); }
                         change.Remove();
@@ -267,12 +259,12 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        private static HashSet<OfficeXmlNode> FindNativeFieldResultTexts(OfficeXmlNode content) {
+        private static HashSet<OfficeXmlNode> FindNativeFieldResultTexts(OfficeXmlNode content, IReadOnlyList<OfficeXmlNode> nodes) {
             var results = new HashSet<OfficeXmlNode>();
             int depth = 0;
-            foreach (OfficeXmlNode node in content.DescendantElements()) {
+            foreach (OfficeXmlNode node in nodes) {
                 if (node.IsW("fldChar")) depth = Math.Max(0, depth + (node.WAttr("fldCharType") switch { "begin" => 1, "end" => -1, _ => 0 }));
-                else if (node.IsW("t") && (depth > 0 || node.Ancestor(WordXml.W, "fldSimple").Exists)) results.Add(node);
+                else if (node.IsW("t") && (depth > 0 || node.Ancestors().TakeWhile(ancestor => ancestor != content).Any(ancestor => ancestor.IsW("fldSimple")))) results.Add(node);
             }
             return results;
         }
