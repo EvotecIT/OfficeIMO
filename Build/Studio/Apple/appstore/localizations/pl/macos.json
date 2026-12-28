@@ -1,6 +1,6 @@
 {
   "appId": "6818096229",
-  "versionString": "1.0",
+  "versionString": "1.1",
   "platform": "macOS",
   "locale": "pl",
   "metadata": {
@@ -8,7 +8,8 @@
     "keywords": "edycja,adnotacje,formularze,skan,ocr,łączenie,dzielenie,hasło,docx,xlsx,pptx,anonimizacja",
     "promotionalText": "Otwieraj dokumenty prosto z Findera, porządkuj strony i zapisuj kopie PDF zabezpieczone hasłem.",
     "marketingUrl": "https://officeimo.com/studio/",
-    "supportUrl": "https://github.com/EvotecIT/OfficeIMO/issues"
+    "supportUrl": "https://github.com/EvotecIT/OfficeIMO/issues",
+    "whatsNew": "• Opcja „Oczyść przed udostępnieniem” pokazuje nazwiska, komentarze, śledzone zmiany, ukrytą zawartość i szczegóły zdjęć. Wybierz, co usunąć z osobnej kopii pliku.\n• „Ciemne strony” i „Tryb tekstowy” ułatwiają czytanie długich dokumentów.\n• Po ponownym otwarciu dokumentu wrócisz do tej samej strony i tego samego powiększenia.\n• W sekcji „Wszystkie narzędzia” możesz konwertować, łączyć, porównywać, kompresować i dzielić pliki, numerować strony oraz dodawać znaki wodne.\n• Twórz faktury, listy i inne dokumenty z szablonów.\n• Po odrzuceniu kopii odzyskiwania znów można wypełniać formularze. Wyniki wyszukiwania tekstu do utajnienia pokazują całe słowa, nawet gdy plik PDF określa położenie każdej litery osobno."
   },
   "useReleaseVersion": true
 }

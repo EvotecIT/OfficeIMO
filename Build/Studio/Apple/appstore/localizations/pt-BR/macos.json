@@ -1,6 +1,6 @@
 {
   "appId": "6818096229",
-  "versionString": "1.0",
+  "versionString": "1.1",
   "platform": "macOS",
   "locale": "pt-BR",
   "metadata": {
@@ -8,7 +8,8 @@
     "keywords": "editar,anotação,formulário,extrair texto,ocr,juntar,dividir,senha,docx,xlsx,pptx,tarja",
     "promotionalText": "Abra documentos pelo Finder, reorganize páginas e salve cópias em PDF protegidas por senha.",
     "marketingUrl": "https://officeimo.com/studio/",
-    "supportUrl": "https://github.com/EvotecIT/OfficeIMO/issues"
+    "supportUrl": "https://github.com/EvotecIT/OfficeIMO/issues",
+    "whatsNew": "• “Limpar antes de compartilhar” mostra nomes, comentários, alterações controladas, conteúdo oculto e detalhes das fotos. Escolha o que remover de uma cópia separada.\n• “Páginas escuras” e “Modo de texto” facilitam a leitura de documentos longos.\n• Ao reabrir um documento, você volta à mesma página e ao mesmo nível de zoom.\n• Em “Todas as ferramentas”, você pode converter, combinar, comparar, compactar ou dividir arquivos, numerar páginas e adicionar marcas-d’água.\n• Crie faturas, cartas e outros documentos a partir de modelos.\n• Agora você pode preencher formulários depois de descartar uma cópia de recuperação. Os resultados da busca por texto a ocultar mostram as palavras inteiras, mesmo quando o PDF posiciona cada letra separadamente."
   },
   "useReleaseVersion": true
 }

@@ -1,6 +1,6 @@
 {
   "appId": "6818096229",
-  "versionString": "1.0",
+  "versionString": "1.1",
   "platform": "macOS",
   "locale": "es-ES",
   "metadata": {
@@ -8,7 +8,8 @@
     "keywords": "visor,formulario,rellenar,extraer texto,ocr,convertir,subrayar,contraseña,unir,docx,xlsx,pptx",
     "promotionalText": "Anota tus PDF, rellena formularios y reordena páginas en el Mac. Convierte archivos compatibles a PDF y busca texto en tus escaneos con OCR.",
     "marketingUrl": "https://officeimo.com/studio/",
-    "supportUrl": "https://github.com/EvotecIT/OfficeIMO/issues"
+    "supportUrl": "https://github.com/EvotecIT/OfficeIMO/issues",
+    "whatsNew": "• «Limpiar antes de compartir» muestra nombres, comentarios, cambios registrados, contenido oculto y detalles de las fotos. Elige qué quieres eliminar de una copia independiente.\n• «Páginas oscuras» y «Modo de texto» facilitan la lectura de documentos largos.\n• Al volver a abrir un documento, recuperas la página y el nivel de zoom que usaste por última vez.\n• En «Todas las herramientas» puedes convertir, combinar, comparar, comprimir o dividir archivos, numerar páginas y añadir marcas de agua.\n• Crea facturas, cartas y otros documentos a partir de plantillas.\n• Ya puedes rellenar formularios después de descartar una copia de recuperación. Los resultados de la búsqueda de texto para censurar muestran palabras completas aunque el PDF coloque cada letra por separado."
   },
   "useReleaseVersion": true
 }
