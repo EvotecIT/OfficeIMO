@@ -339,7 +339,9 @@ internal sealed partial class HtmlToMarkdownConverter {
         ReadOnlySpan<char> label = text.Data.AsSpan().TrimEnd();
         ReadOnlySpan<char> address = href.AsSpan().TrimEnd();
         return label.Length > 0 && address.Length > 0
-            && char.ToUpperInvariant(label[label.Length - 1]) == char.ToUpperInvariant(address[address.Length - 1]);
+            // Half of a surrogate pair has no case of its own, so the full comparison decides.
+            && (char.IsSurrogate(label[label.Length - 1])
+                || char.ToUpperInvariant(label[label.Length - 1]) == char.ToUpperInvariant(address[address.Length - 1]));
     }
 
     private static bool TryConvertSmartHrefToPlainText(string label, string href, out string plainText) {
