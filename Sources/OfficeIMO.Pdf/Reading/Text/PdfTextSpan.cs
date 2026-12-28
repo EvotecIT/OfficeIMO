@@ -46,7 +46,7 @@ public sealed partial class PdfTextSpan {
         internal IReadOnlyList<int>? VisualGlyphLengths;
         internal PdfPartlyMappedText? PartlyMappedText;
         internal double[]? LeadingTrimmedCharacterBoundaries;
-        internal double[]? SpacedPaintedGlyphCenters;
+        internal PdfSpacedGlyphCenters? SpacedPaintedGlyphCenters;
         internal double RotationDegrees;
         internal IReadOnlyList<int>? EmbeddedLineBreakCounts;
         // Set when the text-to-page translation is not the span origin, such as for raised or offset text.
@@ -150,7 +150,7 @@ public sealed partial class PdfTextSpan {
         get => _rare?.LeadingTrimmedCharacterBoundaries;
         set { if (value != null || _rare != null) Rare.LeadingTrimmedCharacterBoundaries = value; }
     }
-    internal double[]? SpacedPaintedGlyphCenters {
+    internal PdfSpacedGlyphCenters? SpacedPaintedGlyphCenters {
         get => _rare?.SpacedPaintedGlyphCenters;
         set { if (value != null || _rare != null) Rare.SpacedPaintedGlyphCenters = value; }
     }

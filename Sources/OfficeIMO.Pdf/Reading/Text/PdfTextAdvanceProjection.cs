@@ -142,3 +142,29 @@ internal static class PdfTextAdvanceProjection {
 
     private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 }
+
+/// <summary>The painted glyph centers of a spaced or kerned run. Only links read them, so they are measured on first use.</summary>
+internal sealed class PdfSpacedGlyphCenters {
+    private readonly string _painted;
+    private readonly string _logical;
+    private readonly IReadOnlyList<double> _advances;
+    private readonly IReadOnlyList<int> _lengths;
+    private readonly IReadOnlyList<double> _widths;
+    private readonly double _direction;
+    private readonly bool _hasActualText;
+
+    internal PdfSpacedGlyphCenters(string painted, string logical, IReadOnlyList<double> advances, IReadOnlyList<int> lengths,
+        IReadOnlyList<double> widths, double direction, bool hasActualText) {
+        _painted = painted;
+        _logical = logical;
+        _advances = advances;
+        _lengths = lengths;
+        _widths = widths;
+        _direction = direction;
+        _hasActualText = hasActualText;
+    }
+
+    /// <summary>One center for each character of the text, or null when the glyphs do not match it.</summary>
+    internal double[]? Values => PdfTextAdvanceProjection.GetSpacedPaintedGlyphCenters(
+        _painted, _logical, _advances, _lengths, _widths, _direction, _hasActualText);
+}

@@ -153,7 +153,7 @@ internal static class PdfLogicalInlineText {
                 boundaries = span.LeadingTrimmedCharacterBoundaries ?? Array.Empty<double>();
                 measured = boundaries.Length == spanText.Length + 1;
             }
-            double[]? paintedCenters = exactLinkBoundaries ? span.SpacedPaintedGlyphCenters : null;
+            double[]? paintedCenters = exactLinkBoundaries ? span.SpacedPaintedGlyphCenters?.Values : null;
             if (exactLinkBoundaries && paintedCenters is null) {
                 bool singleCharacter = spanText.Length == 1 || spanText.Length == 2 && char.IsSurrogatePair(spanText, 0);
                 if (!span.CanLocateGlyphsByAggregateAdvance || !measured && (!singleCharacter || !(span.Advance > 0D))) continue;
