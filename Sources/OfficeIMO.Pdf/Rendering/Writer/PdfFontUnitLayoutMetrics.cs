@@ -33,6 +33,10 @@ internal sealed class PdfFontUnitLayoutMetrics {
         return advance * 1000D / reader.UnitsPerEm;
     }
 
+    /// <summary>The glyph's nominal advance in thousandths of the font size, or null without a readable font.</summary>
+    internal double? GetNominalWidth1000(int glyphId) =>
+        _reader.Value is { } reader && glyphId >= 0 && glyphId < reader.GlyphCount ? reader.AdvanceWidth(glyphId) * 1000D / reader.UnitsPerEm : null;
+
     internal static double ScaleAdvance(int advance, double horizontalScaling) =>
         horizontalScaling == 100D ? advance : Math.Truncate(advance * horizontalScaling / 100D);
 }

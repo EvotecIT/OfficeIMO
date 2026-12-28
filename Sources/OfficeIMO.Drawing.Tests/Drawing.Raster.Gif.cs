@@ -211,6 +211,21 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void OfficeRasterImageDecoder_KeepsTransparentGifPixelsWhenTheBackgroundNamesAnotherColor() {
+            byte[] gif = CreateIndexedGif(2, 1, new[] { OfficeColor.Black, OfficeColor.Red, OfficeColor.White }, new byte[] { 1, 2 });
+            const int imageDescriptorOffset = 25;
+            byte[] transparentWhite = gif.Take(imageDescriptorOffset)
+                .Concat(new byte[] { 0x21, 0xF9, 0x04, 0x01, 0x00, 0x00, 0x02, 0x00 })
+                .Concat(gif.Skip(imageDescriptorOffset))
+                .ToArray();
+
+            Assert.True(OfficeRasterImageDecoder.TryDecode(transparentWhite, out OfficeRasterImage? image));
+
+            Assert.Equal(OfficeColor.Red, image!.GetPixel(0, 0));
+            Assert.Equal(0, image.GetPixel(1, 0).A);
+        }
+
+        [Fact]
         public void OfficeDrawingRasterRenderer_PaintsDecodedGifImages() {
             byte[] gif = CreateSinglePixelGif();
             OfficeDrawing drawing = new OfficeDrawing(20, 16);

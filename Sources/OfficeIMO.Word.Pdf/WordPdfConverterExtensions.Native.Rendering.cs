@@ -327,10 +327,8 @@ namespace OfficeIMO.Word.Pdf {
             if (RenderNativeDocumentStartSpacing(pdf, paragraph, style.SpacingBefore.GetValueOrDefault().ToPoints())) {
                 KeepNativeAnchorsAboveLeadingSpace(style, style.SpacingBefore.GetValueOrDefault().ToPoints());
                 style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
-            } else if (style.AnchoredCanvas != null && pdf is NativeSpacingCollapseFlow preserving &&
-                preserving.EmitPreservedSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints()) is double preserved) {
-                KeepNativeAnchorsAboveLeadingSpace(style, preserved);
-                style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
+            } else {
+                KeepNativeAnchorsAbovePreservedSpacing(pdf, style);
             }
             global::OfficeIMO.OfficeColor? headingColor = GetNativeHeadingColor(headingLevel, defaultColor);
             PdfCore.PdfHorizontalRuleStyle? topBorderRuleStyle = CreateNativeTopBorderRuleStyle(paragraph, style);
@@ -382,7 +380,6 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             if (panelStyle != null) {
-                paragraphStyle = JoinNativeAdjacentParagraphShading(nextParagraph, paragraphStyle, panelStyle, nativeDefaults);
                 double? markerColumnWidth = inlineListMarker
                     ? ResolveNativeInlineListMarkerColumnWidth(paragraph, marker!.Value.Marker, paragraphStyle, nativeDefaults, nativeFontMap)
                     : null;
@@ -971,7 +968,8 @@ namespace OfficeIMO.Word.Pdf {
                 AddNativeText(builder, content, paragraph, tabStops, ref tabIndex, nativeDefaults, nativeFontMap);
             }
 
-            builder.ReplaceRunsFrom(bodyRunStart, added => StateNativeTextDirections(paragraph, ApplyNativeEastAsianSpacing(paragraph, added, nativeDefaults, nativeFontMap)));
+            builder.ReplaceRunsFrom(bodyRunStart, added => StateNativeTextDirections(paragraph, ApplyNativeEastAsianSpacing(paragraph,
+                AddNativePictureLineMarks(added, paragraph, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap), nativeDefaults, nativeFontMap)));
             builder.AddRuns(CreateNativeNoteReferenceRuns(paragraph, paragraphFootnoteNumbers, footnoteNumbersById,
                 nativeDefaults, nativeFontMap, emittedNoteTokens: emittedNoteTokens));
             // Inspect emitted content rather than a wrapper's first-run text.
@@ -1302,6 +1300,7 @@ namespace OfficeIMO.Word.Pdf {
                 ApplySpacingBeforeAtTop = style.ApplySpacingBeforeAtTop,
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(style.GetSpacingAfter(style.GetLeading(style.GetFontSize(level)))),
                 ClipSpacingAfterAtFrameEnd = true,
+                JoinsPrevious = HasNativeMatchingBorderNeighbor(paragraph, borders, next: false),
                 KeepWithNext = style.KeepWithNext
             };
             style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
@@ -1445,7 +1444,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (IsNativeHiddenTextRun(run, paragraphStyleFallback)) return;
                 foreach (OfficeXmlNode child in run.EffectiveRunContentNodes()) {
                     if (child.IsW("ptab")) {
-                        builder.AddRuns(new[] { CreateNativePositionalTab(child, paragraphStyleFallback, nativeDefaults) });
+                        builder.AddRuns(new[] { CreateNativePositionalTab(child, run, paragraphStyleFallback, nativeDefaults, nativeFontMap) });
                     } else {
                         WordParagraph view = CreateNativeRunContentView(run, new[] { child });
                         AddNativeRun(builder, view.GetTextWithNonTextBreakReplacement('\n'), view, paragraphStyleFallback, tabStops, ref tabIndex,

@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf", "OfficeIMO.Word"],
+  "description": "Word to PDF export places more tables, lists and framed paragraphs where Word does. Frames with shading or borders keep their place, text boxes no longer change the height of their paragraph, lowered text and pictures followed by a line break take the height Word gives them, and missing fonts such as Helvetica Neue Medium or Arial-BoldMT are drawn with the fonts Word uses. Tracked text in a content control bound to a document property is shown as typed, and a numbering level that names a style no longer numbers paragraphs whose style has no numbering of its own."
+}

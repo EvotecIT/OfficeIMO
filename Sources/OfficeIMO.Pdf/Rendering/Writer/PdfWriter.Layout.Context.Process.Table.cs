@@ -70,6 +70,7 @@ internal static partial class PdfWriter {
             style = preparedPairedStyle ?? PreparePairedTableBorders(tb, style);
             StringBuilder? pairedBorders = deferredPairedBorders;
             var collapsedBorders = style.CollapseHorizontalCellBorders ? new CollapsedTableBorders() : null;
+            using TableLineScope lines = CollectTableLines();
             double contentWidth = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
             PreparedTableGeometry initialGeometry = PrepareTableGeometry(tb, style, contentWidth, logicalTopBoundary, logicalBottomBoundary);
             style = initialGeometry.Style;
@@ -746,9 +747,11 @@ internal static partial class PdfWriter {
 
             void FlushPairedBorders() {
                 collapsedBorders?.Flush(sb);
-                if (pairedBorders == null) return;
-                sb.Append(pairedBorders);
-                pairedBorders.Clear();
+                if (pairedBorders != null) {
+                    sb.Append(pairedBorders);
+                    pairedBorders.Clear();
+                }
+                FlushTableLines();
             }
 
             // With physical, the first advance goes to the next page rather than the next column, as an explicit

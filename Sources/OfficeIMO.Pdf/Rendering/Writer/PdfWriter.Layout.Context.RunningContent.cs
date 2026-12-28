@@ -195,7 +195,7 @@ internal static partial class PdfWriter {
             blocks.SelectMany(PdfFootnoteTraversal.Descendants).Any(block => block is FlowBlock { Options.Occurrence: PdfFlowOccurrence.SkipOnce });
 
         private static double GetRunningContentExclusion(PdfRunningContent? content, double height, double physicalMargin) =>
-            content == null || (height <= 0D && !content.ReserveDistanceWhenEmpty) ? physicalMargin
+            content == null || content.OverlapsBody || (height <= 0D && !content.ReserveDistanceWhenEmpty) ? physicalMargin
                 : Math.Max(physicalMargin, content.DistanceFromEdge + height + content.BodyGap);
 
         private double MeasureRunningContentFirstBodyHeight(PdfCreateOptions source, out double? footerOverlapHeight, out bool allowsExactOverflow) {

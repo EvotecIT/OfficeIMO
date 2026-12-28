@@ -100,4 +100,7 @@ public sealed class PdfTextRunDefaults {
 
     /// <summary>Whether the font of new text runs adds no East Asian leading to their line box.</summary>
     internal bool OmitsEastAsianLeading { get; set; }
+
+    /// <summary>The effects drawn with new text runs, or null for none.</summary>
+    internal PdfRunEffects? Effects { get; set; }
 }

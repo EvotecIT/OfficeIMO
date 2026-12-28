@@ -69,10 +69,15 @@ namespace OfficeIMO.Word.Pdf {
             public IEnumerable<string> GetLatinSubstitutes(string familyName, PdfCore.PdfCreateOptions options) {
                 if (PdfCore.PdfStandardFontMapper.TryMapFontFamily(OfficeFontFamilyParser.Quote(familyName), out _)) return Array.Empty<string>();
                 IReadOnlyList<string> candidates = _latinSubstitutes.TryGetValue(NormalizeNativeFontFamily(familyName), out IReadOnlyList<string>? substitutes) ? substitutes
-                    : NativeKnownFontSubstitutes.TryGetValue(familyName.Trim(), out string[]? known) ? known : NativeUndescribedFontSubstitutes;
+                    : GetNativeKnownSubstitutes(familyName) ?? NativeUndescribedFontSubstitutes;
                 return UsesInstalledFonts ? candidates
                     : candidates.Where(candidate => options.TryResolveNamedOfficeFontFamily(OfficeFontFamilyParser.Quote(candidate), out _));
             }
+
+            /// <summary>Whether Word draws the font's characters beyond the ANSI set with Calibri. It does so once the font table lists the font.</summary>
+            public bool DrawsOnlyAnsi(string? familyName) => UsesInstalledFonts &&
+                string.Equals(familyName?.Trim(), NativeAnsiOnlyFont, StringComparison.OrdinalIgnoreCase) &&
+                _latinSubstitutes.ContainsKey(NormalizeNativeFontFamily(NativeAnsiOnlyFont));
 
             /// <summary>The installed fonts Word draws a missing font with, from the character set its font-table entry declares.</summary>
             public IReadOnlyList<string> GetFontTableSubstitutes(string familyName) =>

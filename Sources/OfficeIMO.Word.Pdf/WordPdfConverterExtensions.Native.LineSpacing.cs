@@ -99,8 +99,18 @@ namespace OfficeIMO.Word.Pdf {
         private static bool IsNativeParagraphMetricBearingRun(WordParagraph run, WordParagraph paragraph, bool noteContent) =>
             !run.IsImage && !IsNativeHiddenTextRun(run, paragraph) &&
             // A no-break space is text of its own, so its font sizes the line like a letter's.
-            (run.Text?.Any(character => character == '\u00A0' || !char.IsWhiteSpace(character)) == true || noteContent &&
+            (run.Text?.Any(character => character == '\u00A0' || !char.IsWhiteSpace(character)) == true && HasNativeTextOutsideDrawings(run) || noteContent &&
                 run.EffectiveRunContentNodes().Any(child => child.IsW("separator") || child.IsW("continuationSeparator")));
+
+        // The text of a run with a text box is the text of the box, which has lines of its own.
+        private static bool HasNativeTextOutsideDrawings(WordParagraph run) {
+            bool drawing = false;
+            foreach (OfficeXmlNode node in run.EffectiveRunContentNodes()) {
+                if (node.IsW("t") || node.IsW("delText") || node.IsW("sym")) return true;
+                drawing |= node.IsW("drawing") || node.IsW("pict") || node.IsW("object");
+            }
+            return !drawing;
+        }
 
         // A paragraph mark or a large run on another line must not impose a
         // paragraph-wide minimum on every content line. Runs retain their own sizes.

@@ -489,11 +489,12 @@ internal static class OfficeGifReader {
         }
     }
 
+    // Encoders leave the background at the first color. A picture with a transparent color shows what is behind it, never that color.
     private static OfficeColor ResolveCanvasBackground(OfficeColor[]? globalColorTable, int backgroundColorIndex, int transparentIndex) {
         if (globalColorTable == null ||
             backgroundColorIndex < 0 ||
             backgroundColorIndex >= globalColorTable.Length ||
-            backgroundColorIndex == transparentIndex) {
+            transparentIndex >= 0) {
             return OfficeColor.Transparent;
         }
 

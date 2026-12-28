@@ -130,7 +130,7 @@ internal static partial class PdfWriter {
                 bool rounded = isTop ? tl || tr : bl || br;
                 if (!rounded) {
                     DrawCellHBorder(output, side, start, end, edgeY, isTop ? -1D : 1D, artifact,
-                        start == x ? left : null, end == x2 ? right : null, grid: grid);
+                        start == x ? left : null, end == x2 ? right : null, grid: grid, frameEdge: collapsedBorders.PaintsFrameEdge);
                     return;
                 }
                 bool partial = start > x || end < x2;

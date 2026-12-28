@@ -1,0 +1,138 @@
+using OfficeIMO.Drawing;
+using OfficeIMO.Pdf;
+using OfficeIMO.Word;
+using UglyToad.PdfPig.Core;
+using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+
+namespace OfficeIMO.Tests;
+
+// Pictures of older documents, pictures in text boxes, and drawings of headers, footers and paragraphs that run over pages.
+public sealed partial class WordPdfWordLayoutTests {
+    // A picture of 20 by 30 points.
+    private static string VmlPicture(string position = "", string crop = "", string parent = "pict") =>
+        $"<w:{parent}><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t75\" style=\"{position}width:20pt;height:30pt\"><v:imagedata r:id=\"{{image}}\" {crop}/></v:shape></w:{parent}>";
+
+    private static string PictureFill(string shape, string color) =>
+        shape.Replace($"<a:solidFill><a:srgbClr val=\"{color}\"/></a:solidFill>", "<a:blipFill><a:blip r:embed=\"{image}\"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>");
+
+    private static PdfRectangle PictureBox(PdfPigDocument pdf, int page = 1) => Assert.Single(pdf.GetPage(page).GetImages()).BoundingBox;
+
+    // The picture is painted twice as wide as its frame, which hides the half that is cropped.
+    [Theory]
+    [InlineData("")]
+    [InlineData("position:absolute;margin-left:50pt;margin-top:10pt;")]
+    public void SaveAsPdf_CropsAnOlderPicture(string position) {
+        using PdfPigDocument pdf = Render(Paragraph("TEXT", 240, VmlPicture(position, "cropleft=\"32768f\"")));
+        PdfRectangle picture = PictureBox(pdf);
+        Assert.Equal(40D, picture.Width, 0.1D);
+        Assert.Equal(Margin + (position.Length == 0 ? 0D : 50D) + 20D, picture.Right, 0.1D);
+    }
+
+    // The stored picture of an embedded object floats like any other older picture.
+    [Theory]
+    [InlineData("pict")]
+    [InlineData("object")]
+    public void SaveAsPdf_PlacesAnOlderPictureOfAHeaderAtItsPosition(string parent) {
+        using PdfPigDocument pdf = Render(Paragraph("BODY", 240), Paragraph("HEAD", 240, VmlPicture("position:absolute;margin-left:300pt;margin-top:5pt;", parent: parent)));
+        PdfRectangle picture = PictureBox(pdf);
+        Assert.Equal(Margin + 300D, picture.Left, 0.1D);
+        Assert.Equal(PageHeight - 25D, picture.Top, 0.1D);
+    }
+
+    // An exact line is lower than its picture. In the first line of a text box the picture is cut there, and it reaches over the lines above a later one.
+    [Theory]
+    [InlineData(false, 16D)]
+    [InlineData(true, 40D)]
+    public void SaveAsPdf_PictureOfATextBoxReachesOverTheLinesAboveIt(bool lines, double height) {
+        string content = (lines ? Line(Exact20, null) + Line(Exact20, null) : null) + Line(Exact20, null, InlinePicture(0D));
+        using WordDocument document = Load(Paragraph("BODY", 240, AnchoredShape(1, 0, 100D, "FFFFFF", content, "t")));
+        OfficeRasterImage page = OfficeRasterImageDecoder.Decode(PdfPageImageRenderer.RenderPageAsPng(
+            document.ToPdf(new() { IncludePageNumbers = false }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }), 1, 2D));
+        int rows = Enumerable.Range(0, page.Height).Count(y => page.GetPixel(2 * 250, y) is { R: > 200, G: < 50 });
+        Assert.Equal(height, rows / 2D, 1D);
+    }
+
+    // The box stands 200 by 150 points into the page, and its text 7.2 by 3.6 points into the box.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_PlacesAPictureInATextBoxOfAHeader(bool footer) {
+        string story = Paragraph("STORY", 240, AnchoredShape(1, 0, 60D, "FFFFFF", Paragraph("BOX", 240, VmlPicture()), "t"));
+        using PdfPigDocument pdf = Render(Paragraph("BODY", 240), footer ? null : story, footer ? story : null);
+        PdfRectangle picture = PictureBox(pdf);
+        Assert.Equal(207.2D, picture.Left, 0.1D);
+        Assert.Equal(PageHeight - 153.6D, picture.Top, 0.1D);
+        Assert.Equal(227.2D, Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "BOX").BoundingBox.Left, 1D);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_FillsATextBoxOfAHeaderWithItsPicture(bool inBody) {
+        string story = Paragraph("STORY", 240, PictureFill(AnchoredShape(1, 0, 60D, "FFFFFF", Paragraph("BOX", 240), "t"), "FFFFFF"));
+        using PdfPigDocument pdf = inBody ? Render(story) : Render(Paragraph("BODY", 240), story);
+        PdfRectangle picture = PictureBox(pdf);
+        Assert.Equal(200D, picture.Left, 0.1D);
+        Assert.Equal(200D, picture.Width, 0.1D);
+        Assert.Equal(PageHeight - 150D, picture.Top, 0.1D);
+        Assert.Equal(60D, picture.Height, 0.1D);
+        Assert.Equal(207.2D, Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "BOX").BoundingBox.Left, 1D);
+    }
+
+    // A box in the line of a footer is as high as it is stored, and its page number stands in it.
+    [Fact]
+    public void SaveAsPdf_PlacesATextBoxInTheLineOfAFooter() {
+        string number = Paragraph(null, 240).Replace("</w:p>", "<w:r><w:t>NUMBER</w:t></w:r><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>9</w:t></w:r></w:fldSimple></w:p>");
+        using PdfPigDocument pdf = Render(Paragraph("BODY", 240), footer: Paragraph(null, 240, Inline(0D, Shape(0, 100D, BoxHeight, "<a:noFill/>", "<a:noFill/>", number, "t"))));
+        var word = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "NUMBER1");
+        Assert.Equal(Margin + 7.2D, word.BoundingBox.Left, 1D);
+        Assert.InRange(word.Letters[0].StartBaseLine.Y, 20D + BoxHeight - 3.6D - 14D, 20D + BoxHeight - 3.6D - 7D);
+    }
+
+    // The first paragraph of a header keeps the space before it. What it anchors counts from above that space, with a text
+    // box beside the picture or without.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_DrawingOfAHeaderCountsFromAboveTheSpaceOfItsParagraph(bool box) {
+        string content = AnchoredPicture(40D, 8D, 200D, 5D, "<wp:wrapNone/>", 0) + (box ? "</w:r><w:r>" + AnchoredShape(2, 0, 60D, "FFFFFF", Paragraph("BOX", 240), "t") : null);
+        using PdfPigDocument pdf = Render(Paragraph("BODY", 240), Paragraph("HEAD", 240, content).Replace("w:before=\"0\"", "w:before=\"200\""));
+        Assert.Equal(PageHeight - 25D, PictureBox(pdf).Top, 0.1D);
+    }
+
+    // The page holds 38 lines of 20 points. A drawing belongs to the page of the line with its anchor, not to the one where the paragraph starts.
+    [Theory]
+    [InlineData(30, 1)]
+    [InlineData(42, 2)]
+    public void SaveAsPdf_PaintsADrawingOnThePageOfItsAnchor(int lines, int page) {
+        string text = string.Concat(Enumerable.Range(1, 50).Select(line => (line == lines ? $"<w:r>{AnchoredPicture(40D, 8D, 200D, 0D, "<wp:wrapNone/>", 0).Replace("relativeFrom=\"paragraph\"", "relativeFrom=\"page\"")}</w:r>" : null) +
+            $"<w:r><w:t>L{line}</w:t></w:r><w:r><w:br/></w:r>"));
+        using PdfPigDocument pdf = Render($"<w:p><w:pPr>{Exact20}</w:pPr>{text}</w:p>");
+        Assert.Contains(pdf.GetPage(page).GetWords(), word => word.Text == "L" + lines);
+        Assert.Equal(page == 1 ? 1 : 0, pdf.GetPage(1).NumberOfImages);
+        Assert.Equal(page == 2 ? 1 : 0, pdf.GetPage(2).NumberOfImages);
+    }
+
+    // The shadow is a picture of the text, which is found once.
+    [Theory]
+    [InlineData(0D)]
+    [InlineData(4D)]
+    public void SaveAsPdf_PaintsTheShadowOfText(double blur) {
+        string shadow = $"<w14:shadow xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" w14:blurRad=\"{Emus(blur)}\" w14:dist=\"{Emus(6D)}\" w14:dir=\"2700000\" w14:sx=\"100000\" w14:sy=\"100000\" " +
+            "w14:kx=\"0\" w14:ky=\"0\" w14:algn=\"tl\"><w14:srgbClr w14:val=\"FF0000\"/></w14:shadow>";
+        byte[] Bytes(string effect) => RenderBytes(Paragraph(null, 240, $"<w:rPr>{PlainArial}<w:sz w:val=\"72\"/>{effect}</w:rPr><w:t>IIII</w:t>"));
+        (int Count, double Left) Red(byte[] bytes) {
+            OfficeRasterImage page = OfficeRasterImageDecoder.Decode(PdfPageImageRenderer.RenderPageAsPng(bytes, 1, 2D));
+            var red = Enumerable.Range(0, 200).SelectMany(x => Enumerable.Range(0, 200), (x, y) => (X: x, Color: page.GetPixel(x, y)))
+                .Where(pixel => pixel.Color.R > pixel.Color.G + 40 && pixel.Color.R > 150).Select(pixel => pixel.X).ToArray();
+            return (red.Length, red.Length == 0 ? 0D : red.Min() / 2D);
+        }
+        byte[] shadowed = Bytes(shadow);
+        Assert.Equal(0, Red(Bytes(string.Empty)).Count);
+        Assert.True(Red(shadowed).Count > 50);
+        using PdfPigDocument pdf = PdfPigDocument.Open(shadowed);
+        Assert.Equal("IIII", Assert.Single(pdf.GetPage(1).GetWords()).Text);
+        Assert.InRange(Red(shadowed).Left, Margin + 1D, Margin + 12D);
+    }
+}

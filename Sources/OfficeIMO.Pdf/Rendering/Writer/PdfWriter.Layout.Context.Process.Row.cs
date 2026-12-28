@@ -430,6 +430,8 @@ internal static partial class PdfWriter {
                             RecordFlowPlacement(yCol);
                             pageDirty = true;
                             var listFont = ChooseNormal(currentOpts.DefaultFont);
+                            double spaceBelow = line + take == lines.Count && listItem.SpacingAfter <= remain - hsum ? listItem.SpacingAfter : 0D;
+                            SetParagraphSpacing(sliceLines, spacingBefore, spaceBelow);
                             double baselineY = FirstTextBaselineFromTop(listFont, listItem.Size, yCol);
                             int? listElementIndex = line == 0 || listItem.StructureElement == null
                                 ? EnsurePageStructureContainer("L", ref columnListStructureElementIndexes[ci], ref columnListStructurePages[ci])
@@ -483,7 +485,8 @@ internal static partial class PdfWriter {
                                 ? RegisterTextStructureElement("LBody", listItemElementIndex)
                                 : RegisterTextStructureElement("LBody", listItem.StructureElement);
                             WriteRichParagraph(sb, new RichParagraphBlock(listItem.Runs, listItem.TextAlignment, listItem.Color, listItem.TextStyle).InheritRightToLeft(listItem.IsRightToLeft), sliceLines, sliceHeights, currentOpts, baselineY, listItem.Size, leading, currentPage!.Annotations, xCol + listItem.TextXOffset, listItem.TextWidth, structureType: "LBody", markedContentId: bodyMarkedContentId, structurePage: currentPage,
-                                hasFollowingParagraphLines: line + take < lines.Count, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
+                                hasFollowingParagraphLines: line + take < lines.Count, paragraphSpacingAfter: spaceBelow, paragraphSpacingBefore: spacingBefore,
+                                suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
                             MarkRichFonts(listItem.Runs);
                             yCol -= hsum;
                             remain -= hsum;

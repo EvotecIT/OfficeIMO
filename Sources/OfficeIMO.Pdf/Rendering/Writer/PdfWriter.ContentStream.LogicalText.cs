@@ -19,11 +19,12 @@ internal sealed partial class ContentStreamBuilder {
     }
 
     private void TrackTextMatrix(double a, double b, double c, double d, double e, double f) {
+        bool onGrid = T._positionKnown && a == T._textA && b == T._textB && c == T._textC && d == T._textD && f == T._textF && TryContinueGrid(e);
         T._hasTextMatrix = true;
         T._positionKnown = true;
         T._textA = a; T._textB = b; T._textC = c; T._textD = d;
         T._textE = T._lineE = e; T._textF = T._lineF = f;
-        T._penOffset = 0D; T._onGrid = false;
+        T._penOffset = 0D; T._onGrid = onGrid;
     }
 
     private void AdvanceTrackedText(double advance) {

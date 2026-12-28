@@ -46,6 +46,29 @@ internal sealed class PdfColorGlyphArt {
         return path.ToString();
     }
 
+    /// <summary>Leaves out the points of a contour that lie within a distance of the straight line between their neighbours, and rounds the others.</summary>
+    internal static List<OfficePoint> Thin(List<OfficePoint> contour, double tolerance) {
+        var kept = new List<OfficePoint>();
+        void Keep(OfficePoint point) => kept.Add(new OfficePoint(OfficeRounding.Round(point.X, 0), OfficeRounding.Round(point.Y, 0)));
+        for (int start = 0; start < contour.Count;) {
+            Keep(contour[start]);
+            int end = start + 1;
+            while (end + 1 < contour.Count && IsStraight(start, end + 1)) end++;
+            start = end;
+        }
+        return kept;
+
+        bool IsStraight(int from, int to) {
+            double x = contour[to].X - contour[from].X, y = contour[to].Y - contour[from].Y, length = Math.Sqrt(x * x + y * y);
+            for (int index = from + 1; index < to; index++) {
+                double dx = contour[index].X - contour[from].X, dy = contour[index].Y - contour[from].Y;
+                double distance = length < 0.001D ? Math.Sqrt(dx * dx + dy * dy) : Math.Abs(dx * y - dy * x) / length;
+                if (distance > tolerance || dx * x + dy * y < 0D) return false;
+            }
+            return true;
+        }
+    }
+
     private static string Number(double value) => OfficeRounding.Round(value, 2).ToString("0.##", CultureInfo.InvariantCulture);
 }
 
@@ -160,9 +183,23 @@ internal sealed partial class ContentStreamBuilder {
     private StringBuilder AppendRgb(OfficeColor color) =>
         _sb.Append(F(color.R / 255D)).Append(' ').Append(F(color.G / 255D)).Append(' ').Append(F(color.B / 255D));
 
+    /// <summary>Where each glyph painted as a shape is repeated, relative to its own place, or null to paint it once.</summary>
+    internal IReadOnlyList<OfficePoint>? GlyphArtCopies { get; set; }
+
+    /// <summary>Paints the outlines of text as shapes at the end of the text object, without any text that a reader could find.</summary>
+    internal ContentStreamBuilder PaintGlyphOutlines(PdfTextShowCommand outlines, double fontSize, double textRise) {
+        SyncTextState();
+        TryQueueColorGlyphArt(outlines, fontSize, textRise);
+        return this;
+    }
+
     private void FlushDeferredGlyphArt() {
         if (_deferredGlyphArt == null || _deferredGlyphArt.Count == 0) return;
         foreach (DeferredGlyphArt item in _deferredGlyphArt) {
+            if (GlyphArtCopies != null) {
+                PaintGlyphCopies(item, GlyphArtCopies);
+                continue;
+            }
             if (item.Art.Picture != null) {
                 if (item.Art.Picture(item.Fill) is not { } bitmap || bitmap.Drawing is { Elements.Count: 0 }) continue;
                 double c = bitmap.Drawing == null ? item.UprightC : item.C, e = bitmap.Drawing == null ? item.UprightE : item.E;
@@ -204,5 +241,23 @@ internal sealed partial class ContentStreamBuilder {
             _sb.Append("Q\n");
         }
         _deferredGlyphArt.Clear();
+    }
+
+    private void PaintGlyphCopies(DeferredGlyphArt item, IReadOnlyList<OfficePoint> copies) {
+        string path = item.Art.Layers[0].Path;
+        if (path.Length == 0) return;
+        double alpha = item.Fill.A / 255D * (1D - _colorGlyphAlphaComplement);
+        string? alphaState = alpha < 1D ? _colorGlyphPage?.AlphaState(alpha) : null;
+        // The copies of one glyph stand together, so that their equal outlines compress well.
+        foreach (OfficePoint copy in copies) {
+            _sb.Append("q\n").AppendPrecise(item.A).Append(' ').AppendPrecise(item.B).Append(' ')
+                .AppendPrecise(item.C).Append(' ').AppendPrecise(item.D).Append(' ')
+                .AppendPrecise(item.E + copy.X).Append(' ').AppendPrecise(item.F + copy.Y).Append(" cm\n");
+            if (alphaState != null) _sb.Append('/').Append(alphaState).Append(" gs\n");
+            AppendRgb(item.Fill).Append(" rg\n");
+            if (item.SyntheticBoldStroke > 0D)
+                AppendRgb(item.Fill).Append(" RG\n").AppendPrecise(item.SyntheticBoldStroke).Append(" w\n1 j\n[] 0 d\n");
+            _sb.Append(path).Append(item.SyntheticBoldStroke > 0D ? "B\nQ\n" : "f\nQ\n");
+        }
     }
 }

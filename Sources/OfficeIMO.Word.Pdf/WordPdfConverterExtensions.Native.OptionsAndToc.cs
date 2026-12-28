@@ -722,12 +722,15 @@ namespace OfficeIMO.Word.Pdf {
             IReadOnlyList<string> alternates = nativeFontMap.GetDeclaredFontAlternates(sourceFamily)
                 .Concat(nativeFontMap.GetFontTableSubstitutes(sourceFamily))
                 .Concat(nativeFontMap.GetLatinSubstitutes(sourceFamily, pdfOptions)).ToArray();
-            IReadOnlyList<string> listedFamilies = OfficeFontFamilyParser.Parse(sourceFamily, allowSemicolonSeparators: true);
+            // A PostScript name stands for its family, even where the face it names is installed.
+            string? postScriptFamily = GetNativePostScriptFamily(sourceFamily);
+            IReadOnlyList<string> listedFamilies = postScriptFamily != null ? new[] { postScriptFamily, sourceFamily }
+                : OfficeFontFamilyParser.Parse(sourceFamily, allowSemicolonSeparators: true);
             if (alternates.Count == 0 && listedFamilies.Count == 1 &&
                 string.Equals(listedFamilies[0], sourceFamily, StringComparison.Ordinal)) return false;
             // A registered family may itself contain delimiters. Only consider the legacy
             // list interpretation after the complete literal name has proved unavailable.
-            foreach (string candidate in new[] { sourceFamily }.Concat(listedFamilies).Concat(alternates)
+            foreach (string candidate in new[] { postScriptFamily ?? sourceFamily }.Concat(listedFamilies).Concat(alternates)
                          .Distinct(StringComparer.OrdinalIgnoreCase)) {
                 string quoted = OfficeFontFamilyParser.Quote(candidate);
                 // An explicitly listed source candidate retains the existing list diagnostics.

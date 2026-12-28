@@ -183,13 +183,21 @@ internal static partial class PdfWriter {
                                 (start, end) => AppendPageTextDecorationLine(sb, cursorX + start, cursorX + end,
                                     underlineY, thickness, decorationColor, OfficeIMO.OfficeTextDecorationStyle.Single));
                         } else {
-                            AppendPageTextDecorationLine(sb, cursorX, cursorX + width, underlineY, thickness, decorationColor, run.UnderlineStyle);
+                            AppendMeasuredDecoration(underline: true, offset, thickness, run.UnderlineStyle);
                         }
                     }
                     if (run.Strikethrough) {
                         (double offset, double thickness) = MeasureTextRule(runFont, namedFont, effectiveFontSize, underline: false, options,
                             effectiveFontSize * 0.28D, decorationWidth);
-                        AppendPageTextDecorationLine(sb, cursorX, cursorX + width, baselines[lineIndex] + textRise + offset, thickness, decorationColor, run.StrikethroughStyle);
+                        AppendMeasuredDecoration(underline: false, offset, thickness, run.StrikethroughStyle);
+                    }
+
+                    void AppendMeasuredDecoration(bool underline, double offset, double thickness, OfficeIMO.OfficeTextDecorationStyle style) {
+                        List<TextRule>? rules = null;
+                        AddTextRule(ref rules, cursorX, cursorX + width, baselines[lineIndex] + textRise, offset, thickness, runFont, namedFont, effectiveFontSize,
+                            underline, options, decorationColor, style);
+                        if (rules == null) return;
+                        foreach (TextRule rule in rules) AppendPageTextDecorationLine(sb, rule.X1, rule.X2, rule.Y, rule.Thickness, rule.Color, rule.Style);
                     }
                 }
 

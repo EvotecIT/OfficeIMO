@@ -22,9 +22,9 @@ public partial class Word {
         "<w:comment w:id=\"" + id + "\" w:author=\"Anna Smith\" w:initials=\"AS\">" +
         string.Concat(text.Split('|').Select(line => "<w:p><w:pPr>" + properties + "</w:pPr><w:r><w:t>" + line + "</w:t></w:r></w:p>")) + "</w:comment>";
 
-    private static PdfPigDocument RenderBalloons(string body, string comments, WordPdfWordEdition edition = WordPdfWordEdition.WordForWindows, string? section = null) {
+    private static PdfPigDocument RenderBalloons(string body, string comments, WordPdfWordEdition edition = WordPdfWordEdition.WordForWindows, string? section = null, bool? exact = null) {
         using WordDocument document = LoadReviewMarkupDocument(body, "<w:comments " + ReviewMarkupWordNamespaces + ">" + comments + "</w:comments>", sectionXml: section);
-        return PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup, WordEdition = edition })
+        return PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup, WordEdition = edition, UseExactPlacement = exact })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
@@ -42,6 +42,66 @@ public partial class Word {
         var pane = pdf.GetPage(1).Paths.Select(path => path.GetBoundingRectangle()).Where(box => box.HasValue).Select(box => box!.Value).OrderByDescending(box => box.Height).First();
         Assert.Equal(top, height - pane.Top, 0.05D);
         Assert.Equal(paneWidth, pane.Width, 0.1D);
+    }
+
+    // Word for Windows keeps the thinnest line it has at every page scale; Word for Mac shrinks the line with the page.
+    [Theory]
+    [InlineData(WordPdfWordEdition.WordForWindows, .14D, .14D)]
+    [InlineData(WordPdfWordEdition.WordForMac, .179D, .538D)]
+    public void SaveAsPdf_DashesTheLineToABalloonLikeWord(WordPdfWordEdition edition, double width, double dash) {
+        using PdfPigDocument pdf = RenderBalloons(BalloonParagraph(CommentStart, BalloonRun("Reviewed"), CommentEnd, CommentMark), BalloonComment(1, "Check"), edition);
+
+        // The line is written before the page is shrunk. The pane is as high as the page, so its height gives the scale.
+        double scale = pdf.GetPage(1).Paths.Max(path => path.GetBoundingRectangle()?.Height ?? 0D) / pdf.GetPage(1).Height;
+        Assert.InRange(scale, .7D, .8D);
+        var dashed = pdf.GetPage(1).Paths.Where(path => path.LineDashPattern is { } pattern && pattern.Array.Count > 0).ToList();
+        Assert.NotEmpty(dashed);
+        Assert.All(dashed, path => {
+            Assert.Equal(width, (double)path.LineWidth * scale, .002D);
+            Assert.All(path.LineDashPattern!.Value.Array, length => Assert.Equal(dash, (double)length * scale, .004D));
+        });
+    }
+
+    private const string BalloonLine = "<w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr>";
+    private const string BalloonArial = "<w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\"/><w:sz w:val=\"20\"/>";
+
+    // Word lays out the page and its balloons at full size and shrinks them to 455/600. Each position, font size and letter's width is
+    // rounded to 0.024 points after that. The numbers are those of Word's own PDF.
+    [Fact]
+    public void SaveAsPdf_RoundsAShrunkPageAfterItIsScaled() {
+        using PdfPigDocument pdf = RenderBalloons(
+            BalloonParagraph(BalloonLine, CommentStart, BalloonRun("A" + new string('m', 30) + "B", BalloonArial), CommentEnd, CommentMark) +
+            BalloonParagraph(BalloonLine, BalloonRun("C", BalloonArial)) + BalloonParagraph(BalloonLine, BalloonRun("D", BalloonArial + "<w:u w:val=\"single\"/>")),
+            BalloonComment(1, "Check"), exact: false);
+
+        var page = pdf.GetPage(1);
+        var letters = page.Letters.ToList();
+        var end = letters[letters.FindIndex(letter => letter.Value == "m") + 30];
+        var next = letters.First(letter => letter.Value == "C");
+        var balloon = Assert.Single(page.GetWords(), word => word.Text == "Check").Letters[0];
+        Assert.Equal("B", end.Value);
+        Assert.Equal(7.54D, end.PointSize, 2);
+        Assert.Equal(6.82D, balloon.PointSize, 2);
+        Assert.Equal(249.09D, end.StartBaseLine.X, 0.02D);
+        Assert.Equal(157.13D, page.Height - end.StartBaseLine.Y, 0.006D);
+        Assert.Equal(165.86D, page.Height - next.StartBaseLine.Y, 0.006D);
+        Assert.Equal(159.12D, page.Height - balloon.StartBaseLine.Y, 0.006D);
+        double start = letters.First(letter => letter.Value == "D").StartBaseLine.X;
+        var underline = Assert.Single(page.Paths, path => path.IsStroked && path.GetBoundingRectangle() is { } box && Math.Abs(box.Left - start) < 0.1D && box.Width is > 5D and < 6D);
+        Assert.Equal(175.594D, page.Height - underline.GetBoundingRectangle()!.Value.Top, 0.02D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_StacksBalloonsAtTheDistanceWordKeeps() {
+        const string Times = "<w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/></w:rPr>";
+        int[] ids = Enumerable.Range(1, 15).ToArray();
+        using PdfPigDocument pdf = RenderBalloons(
+            BalloonParagraph(new[] { BalloonLine }.Concat(ids.Select(id => $"<w:commentRangeStart w:id=\"{id}\"/>" + BalloonRun("x", BalloonArial) +
+                $"<w:commentRangeEnd w:id=\"{id}\"/><w:r><w:commentReference w:id=\"{id}\"/></w:r>")).ToArray()),
+            string.Concat(ids.Select(id => $"<w:comment w:id=\"{id}\" w:author=\"Anna Smith\" w:initials=\"AS\"><w:p>" +
+                BalloonLine.Replace("</w:pPr>", Times + "</w:pPr>") + $"<w:r>{Times}<w:t>Note{(char)('A' + id - 1)}</w:t></w:r></w:p></w:comment>")), exact: false);
+
+        Assert.Equal(341.33D - 159.12D, BalloonBaseline(pdf, "NoteA") - BalloonBaseline(pdf, "NoteO"), 0.1D);
     }
 
     [Theory]

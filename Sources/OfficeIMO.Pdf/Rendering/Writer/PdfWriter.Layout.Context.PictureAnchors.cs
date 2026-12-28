@@ -83,11 +83,12 @@ internal static partial class PdfWriter {
             // The content that this picture pushed down takes its anchor along, but not the picture.
             if (position.ParagraphY && pictureAnchors.Displacements.TryGetValue(key, out var displacement) && displacement.Page == PicturePage)
                 top += displacement.Distance;
-            // Word keeps a body picture that text wraps around on the page: it does not rise above the page with its paragraph,
-            // pass its sides or reach below the text area, or in Word 2010 and earlier layout below the page.
+            // Word keeps a body picture that text wraps around in the height of the text area, or in Word 2010 and earlier layout
+            // of the page, and between the sides of the page. One too tall for that starts at the top.
             if (!isRunningContent && position.ParagraphY && item.Exclusion != null && paragraphCanvasLeft == null) {
-                top = Math.Max(top, height + (currentOpts.UsesWord2010PictureLayout ? 0D : currentOpts.MarginBottom.ToPoints()));
-                top = Math.Min(top, currentOpts.PageHeight.ToPoints());
+                bool wholePage = currentOpts.UsesWord2010PictureLayout;
+                top = Math.Max(top, height + (wholePage ? 0D : currentOpts.MarginBottom.ToPoints()));
+                top = Math.Min(top, currentOpts.PageHeight.ToPoints() - (wholePage ? 0D : currentOpts.MarginTop.ToPoints()));
                 x = Math.Max(0D, Math.Min(x, currentOpts.PageWidth.ToPoints() - width));
             }
             return new PictureAnchorPlacement(key, PicturePage,

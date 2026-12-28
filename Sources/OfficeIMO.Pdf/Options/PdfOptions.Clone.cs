@@ -27,6 +27,7 @@ public sealed partial class PdfCreateOptions {
             PageBackgroundImage = _pageBackgroundImage?.Clone(),
             PageBackgroundShapes = ClonePageBackgroundShapes(_pageBackgroundShapes),
             PageOverlay = PageOverlay,
+            PageOverlayScale = PageOverlayScale,
             _marginLeft = _marginLeft,
             _marginRight = _marginRight,
             MirrorMargins = MirrorMargins,

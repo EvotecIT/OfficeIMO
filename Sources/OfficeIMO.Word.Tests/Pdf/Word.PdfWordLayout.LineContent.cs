@@ -1,0 +1,140 @@
+using OfficeIMO.Pdf;
+using OfficeIMO.TestAssets;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+
+namespace OfficeIMO.Tests;
+
+// What the objects, marks and moved text of a line do to its height, and paragraphs placed in frames.
+public sealed partial class WordPdfWordLayoutTests {
+    // A frame keeps its place when its paragraph has shading or a border, and the text around it is not pushed down.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void SaveAsPdf_ShadedOrBorderedFrameStandsAtItsPlace(bool shaded, bool bordered) {
+        string look = (bordered ? Box() : string.Empty) + (shaded ? Shade("FFFF00") : string.Empty);
+        using PdfPigDocument pdf = Render(Line("<w:framePr w:w=\"2000\" w:h=\"1200\" w:hRule=\"exact\" w:wrap=\"around\" w:vAnchor=\"page\" w:hAnchor=\"page\" w:x=\"6000\" w:y=\"6000\"/>" +
+            look + Exact20, "FRAMED") + Line(Exact20, "BODY"));
+        Assert.Equal(300D, Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "FRAMED").BoundingBox.Left, 1.5D);
+        // The top border and its distance, 6 points together, lie inside the frame.
+        Assert.Equal(PageHeight - 300D - (bordered ? 6D : 0D) - 16D, Baseline(pdf, "FRAMED"), 1);
+        Assert.Equal(PageHeight - Margin - 16D, Baseline(pdf, "BODY"), 1);
+        // The shading fills the height of the frame, below its only line too.
+        if (shaded) Assert.Equal(60D, Assert.Single(Painted(pdf, 1, 1D, 1D, 0D)).Height, 0.1D);
+        else Assert.NotEmpty(Painted(pdf, 1, 0D, 0D, 1D));
+    }
+
+    // The line of a paragraph that only anchors a text box has the font of the paragraph mark. The text of the box is not its text.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_ParagraphWithOnlyATextBoxHasTheLineOfItsMark(bool header) {
+        double Next(string anchor) {
+            string paragraph = "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"360\" w:lineRule=\"auto\"/><w:rPr><w:rFonts w:ascii=\"Tall Face\" w:hAnsi=\"Tall Face\"/><w:sz w:val=\"40\"/></w:rPr></w:pPr>" + anchor + "</w:p>";
+            string story = paragraph + Line(Exact20, "NEXT");
+            using WordDocument document = header ? Load(Paragraph("BODY", 240), story) : Load(story);
+            var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+            foreach ((string name, short ascent) in new[] { ("Tall Face", (short)1500), ("Low Face", (short)700) })
+                options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(name, ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(ascent, -300, 0, 300, Enumerable.Range(32, 95).ToArray())));
+            using PdfPigDocument pdf = Export(document, options);
+            return Baseline(pdf, "NEXT");
+        }
+        const string font = "<w:rPr><w:rFonts w:ascii=\"Low Face\" w:hAnsi=\"Low Face\"/><w:sz w:val=\"20\"/></w:rPr>";
+        string box = "<w:r>" + font + AnchoredShape(7, 0, 60D, "FFFFFF", $"<w:p><w:r>{font}<w:t>BOX</w:t></w:r></w:p>", "t") + "</w:r>";
+        Assert.Equal(Next(string.Empty), Next(box), 0.1D);
+    }
+
+    // A header or footer that is too tall moves the text down or up, except when the margin is negative.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_NegativeMarginLetsATallHeaderOrFooterOverlapTheText(bool top) {
+        double Body(double height, double margin) {
+            string story = Line($"<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"{Twips(height)}\" w:lineRule=\"exact\"/>", "STORY");
+            using WordDocument document = Load(string.Concat(Enumerable.Range(1, 60).Select(line => Line(Exact20, "L" + line))), top ? story : null, top ? null : story);
+            if (top) document.Sections[0].PageSetup.Margins.Top = OfficeLength.Points(margin);
+            else document.Sections[0].PageSetup.Margins.Bottom = OfficeLength.Points(margin);
+            using PdfPigDocument pdf = Export(document);
+            return top ? Baseline(pdf, "L1") : pdf.GetPage(1).GetWords().Count(word => word.Text.StartsWith("L", StringComparison.Ordinal));
+        }
+        Assert.Equal(Body(20D, -72D), Body(200D, -72D));
+        Assert.NotEqual(Body(20D, 72D), Body(200D, 72D));
+    }
+
+    // A line break after a picture ends a line like the last one of a paragraph: the break's own font doesn't count.
+    [Fact]
+    public void SaveAsPdf_LineBreakAfterAPictureAddsNoHeight() {
+        double Next(string content) {
+            using PdfPigDocument pdf = Render(Paragraph("TOP", 240) + content);
+            return Baseline(pdf, "TOP") - Baseline(pdf, "NEXT");
+        }
+        double paragraphs = Next(Paragraph(null, 360, InlinePicture(0D)) + Paragraph("NEXT", 360));
+        Assert.Equal(paragraphs, Next(Paragraph("NEXT", 360, InlinePicture(0D) + "</w:r><w:r><w:rPr><w:sz w:val=\"80\"/></w:rPr><w:br/>")), 0.15D);
+    }
+
+    // The effect extent of a shape in the line of text keeps the same room as that of a picture.
+    [Theory]
+    [InlineData("")]
+    [InlineData("</w:r><w:r><w:t>beside</w:t>")]
+    public void SaveAsPdf_InlineShapeKeepsTheRoomOfItsEffects(string text) {
+        double Next(string content) {
+            using PdfPigDocument pdf = Render(Paragraph("TOP", 240) + Paragraph(null, 240, content + text) + Paragraph("NEXT", 240));
+            return Baseline(pdf, "TOP") - Baseline(pdf, "NEXT");
+        }
+        Assert.Equal(Next(InlinePicture(10D)), Next(Inline(10D, Shape(0, 100D, BoxHeight, "<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:noFill/>", null, "t"))), 0.15D);
+    }
+
+    // Spacing below single takes from the top of the line. Text lowered by 6 points takes a sixth of that from the cut.
+    [Fact]
+    public void SaveAsPdf_LoweredTextMovesTheBaselineOfACompressedLine() {
+        double Text(int position) {
+            using PdfPigDocument pdf = Render(Paragraph("TEXT", 200, $"<w:rPr><w:position w:val=\"{position}\"/></w:rPr><w:t xml:space=\"preserve\">low </w:t>"));
+            return Baseline(pdf, "TEXT");
+        }
+        Assert.Equal(1D, Text(0) - Text(-12), 0.05D);
+    }
+
+    // The mark of an empty paragraph in a cell counts, whatever the cell says, when the paragraph has any border property.
+    [Theory]
+    [InlineData("w:val=\"none\" w:sz=\"0\" w:space=\"0\"", 30D)]
+    [InlineData("w:val=\"nil\"", 0D)]
+    [InlineData("w:val=\"none\" w:sz=\"0\" w:space=\"4\"", 0D)]
+    public void SaveAsPdf_HiddenEndMarkOfAParagraphWithABorderPropertyKeepsItsLine(string border, double hidden) {
+        double Next(string properties) {
+            string empty = Line($"<w:pBdr><w:left {border} w:color=\"auto\"/></w:pBdr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"600\" w:lineRule=\"exact\"/>", null);
+            using PdfPigDocument pdf = Render(Table(200D, Row(Cell(200D, Exact("CELL", 20D) + empty, properties))) + Exact("AFTER", 20D));
+            return Baseline(pdf, "AFTER");
+        }
+        Assert.Equal(hidden, Next("<w:hideMark/>") - Next(string.Empty), 0.1D);
+    }
+
+    // A content control bound to a property shows its tracked text as typed, not the value of the property.
+    [Theory]
+    [InlineData("ins", "t")]
+    [InlineData("del", "delText")]
+    public void SaveAsPdf_TrackedTextInABoundControlIsShown(string change, string text) {
+        using WordDocument document = Load("<w:p><w:sdt><w:sdtPr><w:alias w:val=\"Title\"/><w:dataBinding w:xpath=\"/ns1:coreProperties[1]/ns0:title[1]\" w:storeItemID=\"{6C3C8BC8-F283-45AE-878A-BAB7291924A1}\"/></w:sdtPr><w:sdtContent>" +
+            $"<w:{change} w:id=\"9\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:{text}>Typed</w:{text}></w:r></w:{change}></w:sdtContent></w:sdt></w:p>");
+        document.Properties.Title = "Property";
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, Markup = WordPdfMarkupView.Inline })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Equal(new[] { "Typed" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
+    // A table that follows the text has nothing to align with, so its alignment is a small distance and replaces tblpY.
+    [Theory]
+    [InlineData("top", -4)]
+    [InlineData("center", -8)]
+    [InlineData("bottom", -12)]
+    [InlineData("inside", -16)]
+    [InlineData("outside", -20)]
+    public void SaveAsPdf_AlignedTableInTheTextIsMovedByItsAlignment(string alignment, int twips) {
+        double CellTop(string position) {
+            using PdfPigDocument pdf = Render(Exact("ONE", 20D) + Table(100D, Row(Cell(100D, Exact("CELL", 20D))), $"<w:tblpPr w:vertAnchor=\"text\" w:horzAnchor=\"margin\" {position}/>") + Exact("TWO", 20D));
+            return Baseline(pdf, "CELL");
+        }
+        Assert.Equal(CellTop($"w:tblpY=\"{twips}\""), CellTop($"w:tblpY=\"400\" w:tblpYSpec=\"{alignment}\""), 0.01D);
+    }
+}

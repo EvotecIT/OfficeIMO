@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf", "OfficeIMO.Word"],
+  "description": "Word to PDF export places text, table borders and shading where Word's own PDF has them: text keeps to whole printer steps across fonts and long runs, columns, cells and centred or right-aligned lines start on the step Word chooses, paragraph spacing and exact, multiple and mixed-font line heights round the way Word rounds them, and pages have the size Word gives them, including paper sizes stored with a fraction. Pages that Word for Windows shrinks to make room for comments keep the same accuracy: their text, underlines, change bars and comment balloons are rounded after they are scaled, stacked balloons keep Word's distance, and space set between characters is rounded by itself."
+}

@@ -1,0 +1,271 @@
+using System.IO.Compression;
+using System.Text.RegularExpressions;
+using OfficeIMO.Drawing;
+using OfficeIMO.Pdf;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>How the PDF export paints lines, fills and pictures where Word documents share or combine them.</summary>
+public partial class Word {
+    private const string DrawingRuleSpacing = "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/>";
+
+    /// <summary>Loads a document whose body holds a red picture of 60 by 40 points wherever the body asks for its drawing.</summary>
+    private static WordDocument LoadPictureRuleDocument(Func<string, string> body, WordCompatibilityMode? mode = null) {
+        var package = new MemoryStream();
+        using (WordDocument source = WordDocument.Create()) {
+            using var picture = new MemoryStream(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(6, 4, OfficeColor.Red), OfficeImageExportFormat.Png));
+            source.AddParagraph().AddImage(picture, OfficeLength.Points(60D), OfficeLength.Points(40D), new WordImageOptions { FileName = "red.png" });
+            if (mode is { } value) source.CompatibilitySettings.CompatibilityMode = value;
+            source.Save(package);
+        }
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            string xml = ReadReviewMarkupEntry(archive, "word/document.xml");
+            Match drawing = Regex.Match(xml, "<w:drawing.*?</w:drawing>", RegexOptions.Singleline);
+            Match paragraph = Regex.Match(xml, "<w:p[ >](?:(?!</w:p>).)*<w:drawing.*?</w:p>", RegexOptions.Singleline);
+            Assert.True(drawing.Success && paragraph.Success);
+            ReplaceReviewMarkupEntry(archive, "word/document.xml",
+                xml.Substring(0, paragraph.Index) + body(drawing.Value) + xml.Substring(paragraph.Index + paragraph.Length));
+        }
+        package.Position = 0;
+        return WordDocument.Load(package);
+    }
+
+    // Lines and pictures stand on the pixels of the printer Word measures with, so these tests keep that placement.
+    private static WordPdfExportOptions DrawingRuleOptions() => new() {
+        IncludePageNumbers = false, Markup = WordPdfMarkupView.Inline, WordEdition = WordPdfWordEdition.WordForWindows, UseExactPlacement = false
+    };
+
+    /// <summary>Draws the first page with four pixels to the point.</summary>
+    private static OfficeRasterImage RenderDrawingRulePage(WordDocument document) =>
+        OfficeRasterImageDecoder.Decode(PdfPageImageRenderer.RenderPageAsPng(
+            document.ToPdf(DrawingRuleOptions())
+                .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }), 1, 4D));
+
+    private static (int Left, int Top, int Right, int Bottom) FindColor(OfficeRasterImage page, Func<OfficeColor, bool> match) {
+        int left = int.MaxValue, top = int.MaxValue, right = -1, bottom = -1;
+        for (int y = 0; y < page.Height; y++)
+            for (int x = 0; x < page.Width; x++) {
+                if (!match(page.GetPixel(x, y))) continue;
+                left = Math.Min(left, x); right = Math.Max(right, x + 1);
+                top = Math.Min(top, y); bottom = Math.Max(bottom, y + 1);
+            }
+        Assert.True(right >= 0, "The page shows nothing in this colour.");
+        return (left, top, right, bottom);
+    }
+
+    private static bool IsRed(OfficeColor color) => color.R > 230 && color.G < 40 && color.B < 40;
+    private static bool IsBlue(OfficeColor color) => color.B > 200 && color.R < 60 && color.G < 60;
+    private static bool IsYellow(OfficeColor color) => color.R > 200 && color.G > 200 && color.B < 60;
+
+    [Theory]
+    [InlineData(OfficeImageExportFormat.Jpeg, "red.jpg")]
+    [InlineData(OfficeImageExportFormat.Tiff, "red.tiff")]
+    public void SaveAsPdf_ShowsAPictureWhoseColorProfileCannotBeUsed(OfficeImageExportFormat format, string name) {
+        // A profile that has a header and no colors.
+        var profile = new byte[132];
+        profile[3] = 132;
+        "acsp"u8.CopyTo(profile.AsSpan(36));
+        byte[] encoded = OfficeImageMetadata.Apply(
+            OfficeRasterImageEncoder.Encode(new OfficeRasterImage(16, 16, OfficeColor.Red), format), new OfficeImageMetadata { IccProfile = profile });
+        using WordDocument document = WordDocument.Create();
+        using (var picture = new MemoryStream(encoded))
+            document.AddParagraph().AddImage(picture, OfficeLength.Points(60D), OfficeLength.Points(40D), new WordImageOptions { FileName = name });
+
+        var drawn = FindColor(RenderDrawingRulePage(document), IsRed);
+
+        Assert.InRange(drawn.Right - drawn.Left, 238, 242);
+    }
+
+    [Fact]
+    public void SaveAsPdf_DrawsEachLineOfATableOnce() {
+        using WordDocument document = WordDocument.Create();
+        WordTable table = document.AddTable(3, 3, WordTableStyle.TableGrid);
+        for (int row = 0; row < 3; row++)
+            for (int column = 0; column < 3; column++) table.Rows[row].Cells[column].Paragraphs[0].Text = "Cell";
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(DrawingRuleOptions()).ToBytes());
+
+        var lines = pdf.GetPage(1).Paths.Where(path => path.IsStroked || path.IsFilled)
+            .Select(path => path.GetBoundingRectangle()!.Value).ToArray();
+        Assert.NotEmpty(lines);
+        // A line may cross another one or meet its end, but nothing is painted along a line that is already there.
+        for (int first = 0; first < lines.Length; first++)
+            for (int second = first + 1; second < lines.Length; second++) {
+                double across = Math.Min(lines[first].Right, lines[second].Right) - Math.Max(lines[first].Left, lines[second].Left);
+                double down = Math.Min(lines[first].Top, lines[second].Top) - Math.Max(lines[first].Bottom, lines[second].Bottom);
+                Assert.False(across > 2D && down > -.1D || down > 2D && across > -.1D, $"{lines[first]} and {lines[second]} are painted on each other.");
+            }
+    }
+
+    // Two cells give their common edge different lines, and Word shows only one of them.
+    [Theory]
+    [InlineData("dashed", 24, "single", 4)]
+    [InlineData("dotted", 24, "dashed", 4)]
+    [InlineData("single", 4, "double", 4)]
+    [InlineData("single", 4, "single", 12)]
+    public void SaveAsPdf_ShowsOnlyTheStrongerLineOfASharedCellEdge(string hidden, int hiddenSize, string shown, int shownSize) {
+        static string Row(string leftCell, string rightCell) {
+            static string Cell(string border) => "<w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/><w:tcBorders>" + border + "</w:tcBorders></w:tcPr><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc>";
+            return "<w:tr>" + Cell("<w:right " + leftCell + "/>") + Cell("<w:left " + rightCell + "/>") + "</w:tr>";
+        }
+        string weak = $"w:val=\"{hidden}\" w:sz=\"{hiddenSize}\" w:space=\"0\" w:color=\"FF0000\"", strong = $"w:val=\"{shown}\" w:sz=\"{shownSize}\" w:space=\"0\" w:color=\"0000FF\"";
+        using WordDocument document = LoadReviewMarkupDocument("<w:tbl><w:tblPr><w:tblW w:w=\"4000\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr>" +
+            "<w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid>" + Row(weak, strong) + Row(strong, weak) + "</w:tbl><w:p/>");
+        string commands = PdfOperatorSearchText.From(document.ToPdf(DrawingRuleOptions()).ToBytes());
+
+        Assert.Matches(@"(?m)^0 0 1 (rg|RG)\s*$", commands);
+        Assert.DoesNotMatch(@"(?m)^1 0 0 (rg|RG)\s*$", commands);
+    }
+
+    [Theory]
+    [InlineData("<a:lum bright=\"70000\" contrast=\"-70000\"/>", 255, 217, 217)]
+    [InlineData("<a:grayscl/>", 54, 54, 54)]
+    public void SaveAsPdf_AppliesThePictureEffectsWordStores(string effect, int red, int green, int blue) {
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" +
+            Regex.Replace(drawing, "(<a:blip [^>]*?)(?:/>|>.*?</a:blip>)", "$1>" + effect + "</a:blip>", RegexOptions.Singleline) + "</w:r></w:p>");
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        OfficeColor color = page.GetPixel((72 + 30) * 4, (72 + 20) * 4);
+
+        Assert.InRange(color.R, red - 12, red + 12);
+        Assert.InRange(color.G, green - 12, green + 12);
+        Assert.InRange(color.B, blue - 12, blue + 12);
+    }
+
+    // Since Word 2013 a picture that text runs around does not rise into the top margin with its paragraph.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2013, "wrapSquare wrapText=\"bothSides\"", 72)]
+    [InlineData(WordCompatibilityMode.Word2010, "wrapSquare wrapText=\"bothSides\"", 52)]
+    [InlineData(WordCompatibilityMode.Word2013, "wrapNone", 52)]
+    public void SaveAsPdf_KeepsAWrappedPictureBelowTheTopMargin(WordCompatibilityMode mode, string wrap, int top) {
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:pPr>" + DrawingRuleSpacing + "</w:pPr><w:r>" +
+            Regex.Replace(drawing, "<wp:inline[^>]*>", "<wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">" +
+                "<wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>1270000</wp:posOffset></wp:positionH>" +
+                "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>-254000</wp:posOffset></wp:positionV>")
+                .Replace("</wp:inline>", "</wp:anchor>").Replace("<wp:docPr", "<wp:" + wrap + "/><wp:docPr") +
+            "</w:r><w:r><w:t>Text</w:t></w:r></w:p>", mode);
+
+        Assert.InRange(FindColor(RenderDrawingRulePage(document), IsRed).Top / 4D, top - .5D, top + .5D);
+    }
+
+    // The strike of deleted text runs near the bottom of a picture, so Word adds a bar through the middle of a deleted one.
+    // An older VML picture has only the strike, and through its middle.
+    [Theory]
+    [InlineData(true, false, 5, 8, true)]
+    [InlineData(false, false, 0, 0, true)]
+    [InlineData(true, true, 1, 4, false)]
+    public void SaveAsPdf_CrossesOutADeletedPicture(bool deleted, bool vml, int minimum, int maximum, bool struckLikeText) {
+        using WordDocument document = LoadPictureRuleDocument(drawing => {
+            string picture = vml ? DrawingRuleVmlPicture(drawing) : drawing;
+            return "<w:p>" + (deleted ? "<w:del w:id=\"5\" w:author=\"Reviewer\" w:date=\"2026-12-03T21:09:00Z\"><w:r>" + picture + "</w:r></w:del>"
+                : "<w:r><w:rPr><w:strike/></w:rPr>" + picture + "</w:r>") + "</w:p>";
+        });
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        (int left, int top, int right, int bottom) = FindColor(page, IsRed);
+        int middle = Enumerable.Range(-8, 17).Count(offset => !IsRed(page.GetPixel((left + right) / 2, (top + bottom) / 2 + offset)));
+
+        Assert.InRange(middle, minimum, maximum);
+        Assert.Equal(struckLikeText, Enumerable.Range(1, 32).Any(offset => !IsRed(page.GetPixel((left + right) / 2, bottom - offset))));
+    }
+
+    private static string DrawingRuleVmlPicture(string drawing, string attributes = "") =>
+        "<w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\">" +
+        "<v:shape id=\"picture\" type=\"#_x0000_t75\" style=\"width:60pt;height:40pt\" " + attributes + "><v:imagedata r:id=\"" +
+        Regex.Match(drawing, "r:embed=\"([^\"]+)\"").Groups[1].Value + "\"/></v:shape></w:pict>";
+
+    [Fact]
+    public void SaveAsPdf_DrawsTheLineOfAPictureAroundIt() {
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:pPr><w:spacing w:before=\"400\"/></w:pPr><w:r>" +
+            Regex.Replace(drawing, "(<pic:spPr.*?</a:prstGeom>).*?</pic:spPr>",
+                "$1<a:ln w=\"38100\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:ln></pic:spPr>", RegexOptions.Singleline) + "</w:r></w:p>");
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        var picture = FindColor(page, IsRed);
+        var line = FindColor(page, IsBlue);
+
+        // The line of 3 points leaves the whole picture visible.
+        Assert.InRange(picture.Right - picture.Left, 238, 242);
+        Assert.InRange(picture.Left - line.Left, 10, 14);
+        Assert.InRange(line.Right - picture.Right, 10, 14);
+        Assert.InRange(picture.Top - line.Top, 10, 14);
+        Assert.InRange(line.Bottom - picture.Bottom, 10, 14);
+    }
+
+    // The space between neighbours belongs to the paragraph that asks for it, whatever their colours are.
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("<w:pStyle w:val=\"Heading1\"/>", "")]
+    [InlineData("", "<w:pBdr><w:left w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:color=\"000000\"/><w:right w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:color=\"000000\"/></w:pBdr>")]
+    public void SaveAsPdf_ShadedParagraphsMeetWithoutAGap(string style, string borders) {
+        string Paragraph(string fill, string text) => "<w:p><w:pPr>" + style + borders + "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"" + fill + "\"/>" +
+            "<w:spacing w:before=\"300\" w:after=\"200\"/></w:pPr><w:r><w:t>" + text + "</w:t></w:r></w:p>";
+        using WordDocument document = LoadReviewMarkupDocument(Paragraph("FFFF00", "First") + Paragraph("0000FF", "Second") + "<w:p/>");
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        var first = FindColor(page, IsYellow);
+        var second = FindColor(page, IsBlue);
+
+        Assert.InRange(second.Top - first.Bottom, 0, 1);
+        // The first one takes its 10 points after, the second one the 5 points its space before is larger.
+        Assert.InRange((second.Bottom - second.Top - (first.Bottom - first.Top)) / 4D, -5.5D, -4.5D);
+    }
+
+    // A break after the picture, and border colours without a border, keep the picture a character of its line.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_IndentsAPictureThatStartsItsParagraph(bool vml) {
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:pPr><w:ind w:firstLine=\"480\"/></w:pPr><w:r>" + (vml
+            ? DrawingRuleVmlPicture(drawing, "o:bordertopcolor=\"this\"") + "</w:r></w:p>"
+            : drawing + "</w:r><w:r><w:br w:type=\"page\"/></w:r></w:p><w:p><w:r><w:t>Next</w:t></w:r></w:p>"));
+
+        Assert.InRange(FindColor(RenderDrawingRulePage(document), IsRed).Left / 4D, 95.5D, 96.5D);
+    }
+
+    /// <summary>The rules under or through the text of a one-line document, from top to bottom.</summary>
+    private static (double Top, double Bottom, double Left)[] ReadTextRules(string properties, string content = "<w:t>Text</w:t>") {
+        using WordDocument document = LoadReviewMarkupDocument("<w:p><w:r><w:rPr>" + properties + "<w:sz w:val=\"40\"/></w:rPr>" + content + "</w:r></w:p>");
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(DrawingRuleOptions()).ToBytes());
+        return pdf.GetPage(1).Paths.Where(path => path.IsStroked).Select(path => (Box: path.GetBoundingRectangle()!.Value, Width: (double)path.LineWidth))
+            .Select(rule => (Math.Round(792D - rule.Box.Bottom - rule.Width / 2D, 2), Math.Round(792D - rule.Box.Bottom + rule.Width / 2D, 2), rule.Box.Left))
+            .OrderBy(rule => rule.Item1).ToArray();
+    }
+
+    // Word splits a double underline into two thinner lines, and sets the lines of a double strike around the single one.
+    [Fact]
+    public void SaveAsPdf_DrawsDoubleTextLinesLikeWord() {
+        var underline = Assert.Single(ReadTextRules("<w:u w:val=\"single\"/>"));
+        var underlines = ReadTextRules("<w:u w:val=\"double\"/>");
+        var strike = Assert.Single(ReadTextRules("<w:strike/>"));
+        var strikes = ReadTextRules("<w:dstrike/>");
+        double Thickness((double Top, double Bottom, double Left) rule) => rule.Bottom - rule.Top;
+
+        Assert.Equal(2, underlines.Length);
+        Assert.All(underlines, rule => Assert.InRange(Thickness(rule), Thickness(underline) / 2D - .02D, Thickness(underline) / 2D + .14D));
+        Assert.InRange(underlines[1].Top - underlines[0].Bottom, .94D, 1.7D);
+        Assert.True(underlines[0].Top < underline.Top && underlines[1].Bottom >= underline.Bottom - .02D);
+
+        Assert.Equal(2, strikes.Length);
+        Assert.All(strikes, rule => Assert.Equal(Thickness(strike), Thickness(rule), .02D));
+        Assert.Equal(strike.Top, strikes[0].Bottom, .02D);
+        Assert.Equal(strike.Bottom, strikes[1].Top, .02D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_UnderlinesATabThatMovesBelowAPicture() {
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:pPr><w:ind w:right=\"8100\"/></w:pPr><w:r><w:rPr><w:u w:val=\"single\"/></w:rPr>" + drawing + "<w:tab/></w:r></w:p>");
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(DrawingRuleOptions()).ToBytes());
+
+        var rules = pdf.GetPage(1).Paths.Where(path => path.IsStroked).Select(path => path.GetBoundingRectangle()!.Value).OrderByDescending(rule => rule.Bottom).ToList();
+        Assert.Equal(2, rules.Count);
+        Assert.Equal(60D, rules[0].Width, .2D);
+        Assert.Equal(36D, rules[1].Width, .2D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_UnderlinesAPositionalTab() {
+        var rule = Assert.Single(ReadTextRules("<w:u w:val=\"single\"/>", "<w:ptab w:relativeTo=\"margin\" w:alignment=\"center\" w:leader=\"none\"/><w:t>Text</w:t>"));
+
+        Assert.Equal(72D, rule.Left, .2D);
+    }
+}

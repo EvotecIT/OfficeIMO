@@ -94,19 +94,19 @@ namespace OfficeIMO.Word.Pdf {
                 style.BottomBorder = CreateNativePanelBorder(borders.Bottom);
                 style.LeftBorder = CreateNativePanelBorder(borders.Left);
                 if (style.TopBorder is { } top) {
-                    top.Offset = global::OfficeIMO.OfficeLength.Points(-top.Width.ToPoints() / 2D);
+                    top.Offset = global::OfficeIMO.OfficeLength.Points(-GetNativeBorderThickness(borders.Top) / 2D);
                     style.TopBorder = top;
                 }
                 if (style.BottomBorder is { } bottom) {
-                    bottom.Offset = global::OfficeIMO.OfficeLength.Points(-bottom.Width.ToPoints() / 2D);
+                    bottom.Offset = global::OfficeIMO.OfficeLength.Points(-GetNativeBorderThickness(borders.Bottom) / 2D);
                     style.BottomBorder = bottom;
                 }
                 if (style.LeftBorder is { } left) {
-                    left.Offset = global::OfficeIMO.OfficeLength.Points(NativeParagraphBorderHorizontalGapPoints + Math.Min(borders.Left.Space ?? 0D, MaxNativeParagraphBorderSpacingPoints) + left.Width.ToPoints() / 2D);
+                    left.Offset = global::OfficeIMO.OfficeLength.Points(NativeParagraphBorderHorizontalGapPoints + Math.Min(borders.Left.Space ?? 0D, MaxNativeParagraphBorderSpacingPoints) + GetNativeBorderThickness(borders.Left) / 2D);
                     style.LeftBorder = left;
                 }
                 if (style.RightBorder is { } right) {
-                    right.Offset = global::OfficeIMO.OfficeLength.Points(NativeParagraphBorderHorizontalGapPoints + Math.Min(borders.Right.Space ?? 0D, MaxNativeParagraphBorderSpacingPoints) + right.Width.ToPoints() / 2D);
+                    right.Offset = global::OfficeIMO.OfficeLength.Points(NativeParagraphBorderHorizontalGapPoints + Math.Min(borders.Right.Space ?? 0D, MaxNativeParagraphBorderSpacingPoints) + GetNativeBorderThickness(borders.Right) / 2D);
                     style.RightBorder = right;
                 }
             }
@@ -191,20 +191,34 @@ namespace OfficeIMO.Word.Pdf {
 
         // The thin line of a thick and thin border, and the small gap beside it, keep this width at every border size.
         private const double NativeThinBorderLinePoints = 0.75D;
+        // So does the thicker of the thin lines beside a large gap.
+        private const double NativeLargeGapBorderLinePoints = 1.5D;
 
         /// <summary>
-        /// The widths of a border's lines and of the gaps between them, from the top down. Word names a thick and thin
-        /// border from the bottom up, for a top border as for a bottom one.
+        /// The widths of a border's lines and of the gaps between them, from the top down or from the left. Word names a thick and
+        /// thin border from the bottom up, for a top border as for a bottom one. Null for a border of one line.
         /// </summary>
-        private static double[] GetNativeBorderStrokes(NativeParagraphBorderSide border) {
-            double width = (border.Size ?? 4U) / 8D;
-            return border.Style switch {
+        private static double[]? GetNativeCompoundBorderStrokes(string? style, uint? size) {
+            double width = (size ?? 4U) / 8D, half = width / 2D;
+            const double thin = NativeThinBorderLinePoints, large = NativeLargeGapBorderLinePoints;
+            return style switch {
                 "double" => new[] { width, width, width },
-                "thinThickSmallGap" => new[] { width, NativeThinBorderLinePoints, NativeThinBorderLinePoints },
-                "thickThinSmallGap" => new[] { NativeThinBorderLinePoints, NativeThinBorderLinePoints, width },
-                _ => new[] { width }
+                "triple" => new[] { width, width, width, width, width },
+                "thinThickSmallGap" => new[] { width, thin, thin },
+                "thickThinSmallGap" => new[] { thin, thin, width },
+                "thinThickThinSmallGap" => new[] { thin, thin, width, thin, thin },
+                "thinThickMediumGap" => new[] { width, half, half },
+                "thickThinMediumGap" => new[] { half, half, width },
+                "thinThickThinMediumGap" => new[] { half, half, width, half, half },
+                "thinThickLargeGap" => new[] { large, width, thin },
+                "thickThinLargeGap" => new[] { thin, width, large },
+                "thinThickThinLargeGap" => new[] { thin, width, large, width, thin },
+                _ => null
             };
         }
+
+        private static double[] GetNativeBorderStrokes(NativeParagraphBorderSide border) =>
+            GetNativeCompoundBorderStrokes(border.Style, border.Size) ?? new[] { (border.Size ?? 4U) / 8D };
 
         private static double GetNativeBorderThickness(NativeParagraphBorderSide border) => GetNativeBorderStrokes(border).Sum();
 
@@ -219,11 +233,17 @@ namespace OfficeIMO.Word.Pdf {
             first.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             first.KeepWithNext = true;
             flow.HR(style: first);
-            PdfCore.PdfHorizontalRuleStyle second = style.Clone();
-            second.LeadingOffset = 0D;
-            second.SpacingBefore = global::OfficeIMO.OfficeLength.Points(strokes[1]);
-            second.Thickness = global::OfficeIMO.OfficeLength.Points(strokes[2]);
-            flow.HR(style: second);
+            for (int index = 2; index < strokes.Length; index += 2) {
+                PdfCore.PdfHorizontalRuleStyle next = style.Clone();
+                next.LeadingOffset = 0D;
+                next.SpacingBefore = global::OfficeIMO.OfficeLength.Points(strokes[index - 1]);
+                next.Thickness = global::OfficeIMO.OfficeLength.Points(strokes[index]);
+                if (index < strokes.Length - 1) {
+                    next.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                    next.KeepWithNext = true;
+                }
+                flow.HR(style: next);
+            }
         }
 
         private static void RenderNativeParagraphBottomBorder(INativePdfFlow flow, PdfCore.PdfHorizontalRuleStyle style, WordParagraph paragraph) {
@@ -305,7 +325,8 @@ namespace OfficeIMO.Word.Pdf {
 
             return new PdfCore.PdfPanelBorder {
                 Color = ParseNativeColor(NormalizeNativeBorderColor(border.ColorHex)) ?? global::OfficeIMO.OfficeColor.Black,
-                Width = global::OfficeIMO.OfficeLength.Points((border.Size ?? 4U) / 8D)
+                Width = global::OfficeIMO.OfficeLength.Points((border.Size ?? 4U) / 8D),
+                Strokes = GetNativeCompoundBorderStrokes(border.Style, border.Size)
             };
         }
 

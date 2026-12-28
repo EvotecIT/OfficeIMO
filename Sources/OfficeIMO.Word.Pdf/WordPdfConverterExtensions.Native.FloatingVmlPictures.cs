@@ -12,12 +12,17 @@ public static partial class WordPdfConverterExtensions {
         return IsNativeFloatingVmlPicture(shape) ? shape : default;
     }
 
-    /// <summary>A legacy picture that is positioned freely instead of standing in the text.</summary>
+    /// <summary>A setting of a legacy picture that is drawn or changes nothing on the page: its source, its crop and its colors.</summary>
+    private static bool IsNativeVmlPictureSetting(OfficeXmlAttribute attribute) => attribute.LocalName is "id" or "title" or "href" or
+        "cropleft" or "croptop" or "cropright" or "cropbottom" or "gain" or "blacklevel" or "gamma" or "grayscale" or "bilevel";
+
+    /// <summary>A legacy picture, or the picture of an embedded object, that is positioned freely instead of standing in the text.</summary>
     private static bool IsNativeFloatingVmlPicture(OfficeXmlNode shape) {
-        if (shape.IsNone || !shape.Is(WordXml.V, "shape") || !shape.Parent.IsW("pict") || shape.Attr("type") != "#_x0000_t75" ||
+        if (shape.IsNone || !shape.Is(WordXml.V, "shape") || !(shape.Parent.IsW("pict") || shape.Parent.IsW("object")) || shape.Attr("type") != "#_x0000_t75" ||
             shape.Ancestor(WordXml.V, "group").Exists || shape.Ancestor(WordXml.Mc, "AlternateContent").Exists ||
             shape.Ancestor(WordXml.W, "txbxContent").Exists ||
             shape.Elements(WordXml.V, "imagedata").Count() != 1 ||
+            !shape.Child(WordXml.V, "imagedata").Attributes().All(IsNativeVmlPictureSetting) ||
             IsNativeVmlHidden(shape)) return false;
         Dictionary<string, string> style = ParseNativeVmlStyle(shape.Attr("style"));
         return style.TryGetValue("position", out string? position) && position == "absolute" &&

@@ -1057,18 +1057,19 @@ internal static partial class PdfWriter {
                     ? ReplaceInlineEffectGroupTokens(ReplaceInlineImageDrawTokens(layout.ReadContent(overlayHandle), page.Images),
                         page.EffectGroups, page.EffectGroups.Count, effectIndexes)
                     : null;
+                if (overlayContent != null) {
+                    if (contentStr.Length > 0 && contentStr[contentStr.Length - 1] != '\n') contentStr += "\n";
+                    contentStr += overlayContent;
+                }
                 if (page.ContentTransform is { } contentTransform) {
-                    // The page's own content is scaled into place; the overlay is drawn at paper size over it.
-                    var scaled = new StringBuilder(contentStr.Length + 64 + (overlayContent?.Length ?? 0));
+                    // The page and the overlay drawn over it are scaled into place together.
+                    var scaled = new StringBuilder(contentStr.Length + 64);
                     ContentStreamBuilder.AppendGraphicsSave(scaled);
                     ContentStreamBuilder.AppendGraphicsTransform(scaled, contentTransform);
                     scaled.Append(contentStr);
                     if (contentStr.Length > 0 && contentStr[contentStr.Length - 1] != '\n') scaled.Append('\n');
                     ContentStreamBuilder.AppendGraphicsRestore(scaled);
-                    if (overlayContent != null) scaled.Append(overlayContent);
                     contentStr = scaled.ToString();
-                } else if (overlayContent != null) {
-                    contentStr += overlayContent;
                 }
                 if (flattenVisualAnnotations) {
                     contentStr += BuildFlattenedVisualAnnotationContent(
@@ -1424,7 +1425,8 @@ internal static partial class PdfWriter {
                         .Distinct()
                         .Select(definition => ("/" + definition.ResourceName, optionalContentGroupIds[definition]))
                         .ToList(),
-                    printProductionPageBoxes: pageOpts.PrintProductionPageBoxesSnapshot));
+                    printProductionPageBoxes: pageOpts.PrintProductionPageBoxesSnapshot,
+                    placement: pageOpts.TextPlacement));
             pageIds.Add(pageId);
         }
 
@@ -2258,6 +2260,8 @@ internal static partial class PdfWriter {
     private static void AddImageWatermark(LayoutResult.Page page, PdfCreateOptions options, PdfImageWatermark watermark) {
         double x = (options.PageWidth.ToPoints() - watermark.Width.ToPoints()) / 2D;
         double y = (options.PageHeight.ToPoints() - watermark.Height.ToPoints()) / 2D;
+        if (watermark.CenteredBetweenMargins.Across) x += (options.MarginLeft.ToPoints() - options.MarginRight.ToPoints()) / 2D;
+        if (watermark.CenteredBetweenMargins.Down) y += (options.MarginBottom.ToPoints() - options.MarginTop.ToPoints()) / 2D;
         bool flatten = options.WritesOpaqueArtwork && watermark.ImageInfo.Format != OfficeImageFormat.Svg;
         string? stateName = watermark.Opacity < 1D && !flatten
             ? EnsureHeaderFooterGraphicsState(page, watermark.Opacity, watermark.Opacity)

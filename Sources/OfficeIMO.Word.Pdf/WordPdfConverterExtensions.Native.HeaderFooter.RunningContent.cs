@@ -84,7 +84,8 @@ public static partial class WordPdfConverterExtensions {
                     source.Descendants(WordXml.W, "pict").All(picture => IsNativePlacedRunningTextBoxFallback(picture) ||
                         IsNativeRunningVmlPicture(picture) || IsNativeRunningFloatingVmlPicture(picture, section, options, margins) || IsNativeHeaderWatermarkPicture(picture) || IsNativeRunningFloatingShapeFallback(picture) || IsNativeRunningInlineShapeFallback(picture) ||
                         placedGroups && IsNativeShapeGroupFallback(picture)) &&
-                    source.Descendants(WordXml.W, "object").All(IsNativeRunningVmlPicture) &&
+                    source.Descendants(WordXml.W, "object").All(embedded => IsNativeRunningVmlPicture(embedded) ||
+                        IsNativeRunningFloatingVmlPicture(embedded, section, options, margins)) &&
                     source.Descendants(WordXml.Mc, "AlternateContent").All(alternate => IsNativePlacedRunningTextBoxAlternate(alternate) ||
                         IsNativeRunningInlineShapeAlternate(alternate) ||
                         IsNativeRunningFloatingShapeAlternate(alternate) && alternate.Elements(WordXml.Mc, "Choice")
@@ -303,7 +304,8 @@ public static partial class WordPdfConverterExtensions {
         WordPdfExportOptions? options, global::OfficeIMO.OfficeInsets margins) {
         OfficeXmlNode[] shapes = picture.Elements(WordXml.V, "shape").ToArray();
         return shapes.Length == 1 && IsNativeFloatingVmlPicture(shapes[0]) &&
-            picture.Elements().All(child => child.Is(WordXml.V, "shapetype") || child == shapes[0]) &&
+            picture.Elements().All(child => child.Is(WordXml.V, "shapetype") || child == shapes[0] ||
+                picture.IsW("object") && child.LocalName == "OLEObject") &&
             TryReadNativeFloatingPictureLayout(shapes[0], out WordDrawingLayoutInfo layout) &&
             TryResolveNativeAnchoredImageSource(section._document, shapes[0], section, GetNativePageSize(section, options), margins,
                 layout.WidthPoints, layout.HeightPoints, out _, out _, out _, out _);
@@ -385,6 +387,10 @@ public static partial class WordPdfConverterExtensions {
                     section.DocumentOddEvenSettingEnabled ? section.ResolveEvenFooter() : null }.Any(RequiresNativeRunningStory))
                 page.Options.AllowRunningContentTextFallback(isHeader: false);
         } else ConfigureNativeImplicitRunningStories(page, section, options, fontMap, listMarkers, defaults, isFooter: true);
+        if (options?.EffectiveMargins != null) return;
+        // A negative margin fixes the body edge, so the running story never pushes it.
+        if (section.PageSetup.Margins.Top.GetValueOrDefault().ToPoints() < 0D) page.Options.OverlapBodyWithRunningContent(isHeader: true);
+        if (section.PageSetup.Margins.Bottom.GetValueOrDefault().ToPoints() < 0D) page.Options.OverlapBodyWithRunningContent(isHeader: false);
     }
 
     private static Func<PdfCore.PdfRunningContentContext, Action<PdfCore.PdfContentBuilder>> CreateNativeRunningStory(

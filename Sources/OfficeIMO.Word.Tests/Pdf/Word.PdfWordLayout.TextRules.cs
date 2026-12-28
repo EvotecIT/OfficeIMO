@@ -60,14 +60,15 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(moved, Baseline(plain, "START") - Baseline(pdf, "START"), 1);
     }
 
-    // A picture that floats in a cell of the header stands 10 points right of the cell's text and 5 below its top, in both picture formats.
+    // A picture that floats in a cell of the header stands 10 points right of the cell's text and 5 below its top, whatever holds it.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SaveAsPdf_PictureFloatsInACellOfTheHeader(bool legacy) {
-        string picture = legacy
-            ? "<w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t75\" style=\"position:absolute;margin-left:10pt;margin-top:5pt;width:40pt;height:30pt;z-index:1;" +
-                "mso-position-horizontal-relative:text;mso-position-vertical-relative:text\"><v:imagedata r:id=\"{image}\" gain=\"105703f\"/></v:shape></w:pict>"
+    [InlineData("drawing")]
+    [InlineData("pict")]
+    [InlineData("object")]
+    public void SaveAsPdf_PictureFloatsInACellOfTheHeader(string holder) {
+        string picture = holder != "drawing"
+            ? "<w:" + holder + "><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t75\" style=\"position:absolute;margin-left:10pt;margin-top:5pt;width:40pt;height:30pt;z-index:1;" +
+                "mso-position-horizontal-relative:text;mso-position-vertical-relative:text\"><v:imagedata r:id=\"{image}\" gain=\"105703f\"/></v:shape></w:" + holder + ">"
             : AnchoredPicture(40D, 30D, 10D, 5D, "<wp:wrapNone/>", 0, "column");
         using PdfPigDocument pdf = Render(Paragraph("BODY", 240),
             Table(300D, Row(Cell(300D, Exact("HEAD", 20D) + Exact("ANCHOR", 20D, content: "<w:r>" + picture + "</w:r>")))) + Exact("END", 20D));
@@ -124,22 +125,6 @@ public sealed partial class WordPdfWordLayoutTests {
     private static string FormField(string code, string state, string stored) => "<w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:enabled/>" + state + "</w:ffData></w:fldChar></w:r>" +
         "<w:r><w:instrText xml:space=\"preserve\"> " + code + " </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r>" + stored +
         "</w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
-
-    // The label of a list item and the gap after it stand inside the text's line box, so lowered text still makes the line taller.
-    [Fact]
-    public void SaveAsPdf_LoweredTextMakesTheLineOfAListItemTaller() {
-        static double Distance(int position) {
-            using WordDocument document = WordDocument.Create();
-            WordList list = document.AddList(WordListStyle.Numbered);
-            WordParagraph first = list.AddItem("ONE");
-            list.AddItem("TWO");
-            first.EditRun(run => (run.RunProperties ??= new W.RunProperties()).Position = new W.Position { Val = position.ToString(System.Globalization.CultureInfo.InvariantCulture) });
-            using PdfPigDocument pdf = Export(document);
-            double label = pdf.GetPage(1).GetWords().First(word => word.Text.StartsWith("1", StringComparison.Ordinal)).Letters[0].StartBaseLine.Y;
-            return label - Baseline(pdf, "TWO");
-        }
-        Assert.Equal(6D, Distance(-12) - Distance(0), 1);
-    }
 
     // A picture in a line of text stands on the raised or lowered baseline of its run, and the line makes room for it on that side.
     [Theory]

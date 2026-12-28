@@ -16,17 +16,23 @@ internal static class PdfPageDictionaryBuilder {
         int? structParents = null,
         bool useStructureTabOrder = false,
         IReadOnlyList<(string Name, int Id)>? properties = null,
-        PdfPrintProductionPageBoxes? printProductionPageBoxes = null) {
+        PdfPrintProductionPageBoxes? printProductionPageBoxes = null,
+        PdfTextPlacement? placement = null) {
         ValidatePositiveFinite(pageWidth, nameof(pageWidth));
         ValidatePositiveFinite(pageHeight, nameof(pageHeight));
-        string serializedPageWidth = FormatNumber(pageWidth);
+        // A page laid out for a device has that device's size. Its content is placed from the top, so the difference is at the bottom.
+        bool deviceSize = placement != null && printProductionPageBoxes == null;
+        string serializedPageBottom = deviceSize ? FormatNumber(pageHeight - placement!.GetPageLength(pageHeight)) : "0";
+        string serializedPageWidth = FormatNumber(deviceSize ? placement!.GetPageLength(pageWidth) : pageWidth);
         string serializedPageHeight = FormatNumber(pageHeight);
-        ValidateSerializedBox("MediaBox", "0", "0", serializedPageWidth, serializedPageHeight);
+        ValidateSerializedBox("MediaBox", "0", serializedPageBottom, serializedPageWidth, serializedPageHeight);
 
         var sb = new StringBuilder();
         sb.Append("<< /Type /Page /Parent ")
             .Append(PdfSyntaxEscaper.IndirectReference(parentPagesId))
-            .Append(" /MediaBox [0 0 ")
+            .Append(" /MediaBox [0 ")
+            .Append(serializedPageBottom)
+            .Append(' ')
             .Append(serializedPageWidth)
             .Append(' ')
             .Append(serializedPageHeight)

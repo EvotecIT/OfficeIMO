@@ -4,8 +4,18 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
+        // The mark of a paragraph that has any border property, "nil" borders included, keeps its line. "none" without a size
+        // and distance is the same as no border.
         private static bool HasNativeHiddenCellMark(WordTableCell cell) =>
-            cell.Node().WChild("tcPr").WChild("hideMark") is { Exists: true } mark && mark.IsOn();
+            cell.Node().WChild("tcPr").WChild("hideMark") is { Exists: true } mark && mark.IsOn() &&
+            (cell.Paragraphs.LastOrDefault() is not { } paragraph || !HasNativeParagraphBorderProperty(GetNativeEffectiveParagraphBorders(paragraph)));
+
+        private static bool HasNativeParagraphBorderProperty(NativeParagraphBorders borders) {
+            return IsSet(borders.Top) || IsSet(borders.Right) || IsSet(borders.Bottom) || IsSet(borders.Left) || IsSet(borders.Between);
+
+            static bool IsSet(NativeParagraphBorderSide side) =>
+                side.Style != null && side.Style != "none" || side.Size > 0U || side.Space > 0U;
+        }
 
         private static PdfCore.PdfCellPadding? ReadNativeTableRowVerticalMarginExceptions(WordTableRow row) {
             OfficeXmlNode margins = row.Node().WChild("tblPrEx").WChild("tblCellMar");

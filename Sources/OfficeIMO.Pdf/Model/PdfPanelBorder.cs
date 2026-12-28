@@ -32,6 +32,16 @@ public sealed class PdfPanelBorder {
     /// <summary>Distance from the stroke center to each of the two lines of a double border.</summary>
     internal double PairOffset => LineStyle == PdfCellBorderLineStyle.TwoLine ? PdfCellBorderSide.DoubleTrackGap(Width.ToPoints()) / 2D : 0D;
 
+    /// <summary>The widths of a compound line's strokes and of the gaps between them, from the top down or from the left, in place of the line style.</summary>
+    internal double[]? Strokes { get; set; }
+
+    /// <summary>The strokes and gaps of the border, also for a single line and for the default double line.</summary>
+    internal double[] GetStrokes() {
+        if (Strokes != null) return Strokes;
+        double width = Width.ToPoints();
+        return LineStyle == PdfCellBorderLineStyle.TwoLine ? new[] { width, PairOffset * 2D - width, width } : new[] { width };
+    }
+
     /// <summary>
     /// Distance in points from the panel boundary to this border's stroke center.
     /// Positive values move the stroke outward; negative values move it inward.
@@ -53,6 +63,7 @@ public sealed class PdfPanelBorder {
         Width = Width,
         DashStyle = DashStyle,
         LineStyle = LineStyle,
+        Strokes = Strokes,
         Offset = Offset
     };
 }

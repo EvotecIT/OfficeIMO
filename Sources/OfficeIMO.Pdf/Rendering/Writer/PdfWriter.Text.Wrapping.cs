@@ -531,6 +531,7 @@ internal static partial class PdfWriter {
         // Marks where the run just wrapped starts and gives its segments its hyphenation, line break rules and stated direction.
         void RetainRunProvenance() {
             if (PdfTextRun.HasLayoutAnchorEdges(currentRunAnchor)) KeepRunAnchorEdges();
+            if (options?.TextPlacement is { WholeAdvances: true } && currentTextRun is { Text.Length: > PdfTextPlacement.RunBlockLength } run) MarkRunBlocks(run.Text);
             bool started = false;
             for (int line = runStartLine; line < lines.Count; line++) {
                 for (int index = line == runStartLine ? runStartSegment : 0; index < lines[line].Count; index++) {
@@ -543,6 +544,26 @@ internal static partial class PdfWriter {
                     segment.Embedding ??= currentRunEmbedding;
                     segment.IsLabel |= currentRunIsLabel;
                     segment.LineBreakRules ??= currentRunBreakRules;
+                }
+            }
+        }
+
+        // Finds the segments in which the next blocks of a long run start, following the run's text from segment to segment.
+        void MarkRunBlocks(string text) {
+            int position = 0, block = PdfTextPlacement.RunBlockLength;
+            for (int line = runStartLine; line < lines.Count; line++) {
+                for (int index = line == runStartLine ? runStartSegment : 0; index < lines[line].Count; index++) {
+                    RichSeg segment = lines[line][index];
+                    if (segment.Text.Length == 0) continue;
+                    while (position < text.Length && char.IsWhiteSpace(text[position])) position++;
+                    // Text that is not painted as it was written has no known place in the run.
+                    if (string.CompareOrdinal(text, position, segment.Text, 0, segment.Text.Length) != 0) return;
+                    int end = position + segment.Text.Length;
+                    if (block < end) {
+                        segment.BlockStart = Math.Max(0, block - position);
+                        while (block < end) block += PdfTextPlacement.RunBlockLength;
+                    }
+                    position = end;
                 }
             }
         }
@@ -1036,6 +1057,11 @@ internal static partial class PdfWriter {
             spacesBeforeBreak = null;
         }
 
+        // A line of pictures that already holds the paragraph mark's metrics: a break that ends it adds none of its own.
+        bool IsMarkedPictureLine(List<RichSeg> line) =>
+            line.Any(segment => segment.InlineElement is PdfInlineImage) &&
+            line.Any(segment => segment.IsLineBoxStrut && !segment.ContributesLineBoxDescent) && !line.Any(IsLineTextSegment);
+
         // Numbering labels and their suffixes are not document text here: a break after a
         // list number still sets that line's height, as in Word. Raised or lowered text is
         // measured at its script size, smaller than the full-size line box Word gives it, so a
@@ -1131,7 +1157,7 @@ internal static partial class PdfWriter {
                     (pendingLeadingTabStop is { } stop ? stop.Position.ToPoints() - CurrentLineOriginOffset()
                         : lineWidth + CalculateDefaultTabAdvance(lineWidth, 0D, tabStopWidth, DefaultTabCursor())) > CurrentMaxWidth() + RichTextWidthTolerance) {
                     StartNewLine();
-                    ResetPendingLeading();
+                    ResolvePendingLeadingTabForCurrentLine(0D, 0D, string.Empty, fontForRun, runFontSize, baseline);
                     currentRunContributesDescent = true;
                     GetRichRunLineMetrics(fontForRun, currentRunNamedFont, runLineBoxSize, baseline, options, lineSpacing,
                         out currentRunAscent, out currentRunDescent);
@@ -1844,11 +1870,13 @@ internal static partial class PdfWriter {
                 if (hadNewline) {
                     oversizedWordContinuation = false;
                     // The break's own font sizes and frames only a line it leaves empty.
-                    if (!HasLineText(lines[lines.Count - 1])) {
+                    bool endsPictureLine = IsMarkedPictureLine(lines[lines.Count - 1]);
+                    if (!endsPictureLine && !HasLineText(lines[lines.Count - 1])) {
                         PrepareLineFrame(RunLineHeight(runLineBoxSize));
                         RegisterLineHeight(runLineBoxSize);
                     }
-                    MarkCurrentLineHardBreak(CreateRichLineBreakSegment(run, fontForRun, runFontSize, currentRunNamedFont));
+                    MarkCurrentLineHardBreak(CreateRichLineBreakSegment(run, fontForRun, runFontSize, currentRunNamedFont,
+                        contributesLineBoxDescent: !endsPictureLine));
                     rowComposition?.StartRowBelowFloats(run.FloatClearance);
                     StartNewLine(forceRow: true);
                     ResetPendingLeading();

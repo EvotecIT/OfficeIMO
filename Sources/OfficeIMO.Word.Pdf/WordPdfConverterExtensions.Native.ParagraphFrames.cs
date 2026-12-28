@@ -145,16 +145,12 @@ public static partial class WordPdfConverterExtensions {
         }));
     }
 
-    /// <summary>White paragraph shading shows nothing on a page, so it doesn't keep a paragraph out of its frame.</summary>
-    private static bool HasNativeVisibleFrameShading(WordParagraph paragraph) =>
-        GetNativeEffectiveParagraphShadingFill(paragraph) is { } fill && !string.Equals(fill, "FFFFFF", StringComparison.OrdinalIgnoreCase);
-
     /// <summary>
     /// Frames are placed for paragraphs directly in the body or in a header or footer whose
     /// content the frame projection draws in full: text, fields, inline pictures and form
     /// controls. Frames in table cells, notes, text boxes and multi-column sections, frames that
-    /// start a page or hold a page or column break, body headings, and frames with paragraph
-    /// shading, borders, charts, SmartArt, shapes, text boxes, floating pictures, embedded
+    /// start a page or hold a page or column break, body headings, and frames with
+    /// charts, SmartArt, shapes, text boxes, floating pictures, embedded
     /// objects, equations, note references or page-number fields in the body keep the
     /// ordinary-paragraph rendering, which already draws those. A drop cap is a frame at the
     /// start of the following paragraph: the text beside it wraps for the cap's lines, and a
@@ -171,8 +167,7 @@ public static partial class WordPdfConverterExtensions {
         if (source.DescendantElements(WordXml.W, "br").Any(IsNativeFlowBreak))
             return false;
         if (!IsNativeFrameContextSupported(paragraph)) return false;
-        if (HasNativePageBreakBefore(paragraph) || HasNativeVisibleFrameShading(paragraph) ||
-            HasNativeFrameParagraphBorders(paragraph) || GetNativeRuns(paragraph).Any(run => run.Chart != null) ||
+        if (HasNativePageBreakBefore(paragraph) || GetNativeRuns(paragraph).Any(run => run.Chart != null) ||
             HasNativeFrameUnsupportedContent(source, inBody)) return false;
         // A framed heading keeps the heading route, which also owns its outline entry, unless its frame has a place of its own.
         if (inBody && GetHeadingLevel(paragraph) > 0 && !IsNativePagePlacedFrame(ResolveNativeParagraphFrame(paragraph))) return false;
@@ -333,14 +328,6 @@ public static partial class WordPdfConverterExtensions {
         }
     }
 
-    private static bool HasNativeFrameParagraphBorders(WordParagraph paragraph) {
-        NativeParagraphBorders borders = MergeNativeParagraphBorders(GetNativeParagraphStyleDefaults(paragraph).Borders,
-            paragraph.Node().WChild("pPr").WChild("pBdr"));
-        static bool Visible(NativeParagraphBorderSide side) => !side.IsEmpty &&
-            side.Style != "none" && side.Style != "nil";
-        return Visible(borders.Top) || Visible(borders.Bottom) || Visible(borders.Left) || Visible(borders.Right) || Visible(borders.Between);
-    }
-
     private static readonly string[] NativeFrameAttributes = {
         "dropCap", "lines", "w", "h", "hRule", "hSpace", "vSpace", "wrap", "hAnchor", "vAnchor", "x", "xAlign", "y", "yAlign", "anchorLock"
     };
@@ -425,7 +412,8 @@ public static partial class WordPdfConverterExtensions {
             OfficeXmlNode copiedFrame = properties.WChild("framePr");
             if (copiedFrame.Exists) copiedFrame.Remove();
             // A floating frame ends at its last line: the final space after is outside it, unless text continues below.
-            if (i == paragraphs.Count - 1 && !clearsBothSides) {
+            // A box around the text holds that space instead.
+            if (i == paragraphs.Count - 1 && !clearsBothSides && !HasNativeParagraphBorder(GetNativeEffectiveParagraphBorders(paragraphs[i]))) {
                 OfficeXmlNode spacing = properties.WChild("spacing");
                 if (spacing.IsNone) spacing = properties.InsertOrdered(properties.CreateElement(WordXml.W, "spacing"), WPPrView.Order);
                 spacing.SetAttribute(WordXml.W, "after", "0");

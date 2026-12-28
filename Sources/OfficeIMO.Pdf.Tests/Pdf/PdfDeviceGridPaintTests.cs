@@ -109,6 +109,8 @@ namespace OfficeIMO.Tests.Pdf {
         private sealed class GridPinner(PdfTextPlacement? placement = null) : IPdfGlyphTextPinner {
             public PdfTextPlacement? TextPlacement => placement ?? Grid;
 
+            public double GetDesignWidth1000(int glyphId, int encodedWidth) => encodedWidth;
+
             public bool TryResolveCode(int glyphId, string unicodeText, out int code) {
                 code = glyphId;
                 return true;

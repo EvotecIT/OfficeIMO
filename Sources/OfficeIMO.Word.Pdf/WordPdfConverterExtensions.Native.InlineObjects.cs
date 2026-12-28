@@ -58,10 +58,18 @@ namespace OfficeIMO.Word.Pdf {
         private static IEnumerable<OfficeXmlNode> EnumerateNativeInlineGroups(WordParagraph run) =>
             run.EffectiveRunContentNodes().Where(node => node.IsW("drawing") && node.Child(Wp, "inline").Exists && IsNativeShapeGroupDrawing(node));
 
-        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, OfficeXmlNode node, NativeInlineObjectLine line = default) =>
-            PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing,
+        /// <summary>
+        /// Places a drawing in its line of text. Like an inline picture, it stands on its bottom effect extent, raised or lowered
+        /// with its run, and the other extents keep the text around it clear.
+        /// </summary>
+        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, OfficeXmlNode node, NativeInlineObjectLine line = default) {
+            OfficeXmlNode inline = node.Child(Wp, "inline");
+            double top = GetNativeInlineEffectExtent(inline, "t"), bottom = GetNativeInlineEffectExtent(inline, "b");
+            return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing,
                 global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height),
-                null, global::OfficeIMO.OfficeLength.Points(ReadNativeInlinePosition(node))) { SpaceAbove = Math.Max(0D, line.Height - drawing.Height), LeadingBelow = line.Leading });
+                null, global::OfficeIMO.OfficeLength.Points(bottom + ReadNativeInlinePosition(node))) { SpaceAbove = Math.Max(0D, line.Height - drawing.Height - top - bottom), LeadingBelow = line.Leading }
+                .WithFrameMargin(GetNativeInlineEffectExtent(inline, "l"), top, GetNativeInlineEffectExtent(inline, "r"), 0D));
+        }
 
         /// <summary>
         /// The node that identifies a shape placed in line with text: the <c>w:drawing</c> of an inline DrawingML

@@ -43,7 +43,7 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static bool IsNativeCellFloatingDrawing(WordDocument document, OfficeXmlNode drawing, out PdfCore.PdfCellAnchor? anchor) {
         anchor = null;
-        if (drawing.IsW("pict")) {
+        if (drawing.IsW("pict") || drawing.IsW("object")) {
             OfficeXmlNode shape = drawing.Child(WordXml.V, "shape");
             return IsNativeFloatingVmlPicture(shape) && TryReadNativeDrawingLayout(document, shape, out _, out anchor) && anchor != null;
         }
@@ -121,8 +121,8 @@ public static partial class WordPdfConverterExtensions {
     private static bool FloatsInNativeCell(WordDocument document, OfficeXmlNode drawing) {
         OfficeXmlNode cell = GetNativeDrawingOwner(drawing, "tc");
         OfficeXmlNode table = cell.IsNone ? cell : cell.Ancestor(WordXml.W, "tbl");
-        return table.Exists &&
-            (table.Ancestor(WordXml.W, "body").Exists || table.Ancestor(WordXml.W, "hdr").Exists || table.Ancestor(WordXml.W, "ftr").Exists) && cell.WChild("tcPr").WChild("textDirection").IsNone && IsNativeCellFloatingDrawing(document, drawing, out _);
+        return table.Exists && table.Ancestors().Any(story => story.IsW("body") || story.IsW("hdr") || story.IsW("ftr")) &&
+            cell.WChild("tcPr").WChild("textDirection").IsNone && IsNativeCellFloatingDrawing(document, drawing, out _);
     }
 
     /// <summary>Adds a drawing to the ones its paragraph floats, to be placed when the size of the cell is known.</summary>

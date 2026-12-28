@@ -115,6 +115,12 @@ public sealed class PdfImageStyle {
     /// </summary>
     public OfficeIMO.Drawing.OfficeShadow? Shadow { get; set; }
 
+    /// <summary>A line around the visible picture area, outside it, or null for none. It takes no room in the layout.</summary>
+    internal PdfImageOutline? Outline { get; set; }
+
+    /// <summary>Draws the shadow only for a picture without transparent parts, whose shadow has the form of its frame.</summary>
+    internal bool ShadowNeedsOpaquePicture { get; set; }
+
     /// <summary>Creates a copy of this image style.</summary>
     public PdfImageStyle Clone() {
         return new PdfImageStyle {
@@ -130,7 +136,9 @@ public sealed class PdfImageStyle {
             HorizontalFlip = HorizontalFlip,
             VerticalFlip = VerticalFlip,
             AltText = AltText,
-            Shadow = Shadow
+            Shadow = Shadow,
+            Outline = Outline,
+            ShadowNeedsOpaquePicture = ShadowNeedsOpaquePicture
         };
     }
 

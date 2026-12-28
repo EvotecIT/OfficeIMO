@@ -3,8 +3,9 @@ namespace OfficeIMO.Pdf;
 internal sealed partial class ContentStreamBuilder {
     // A glyph at its layout position is moved there once the pen is more than this many steps away, so most need no adjustment.
     private const double GridPenTolerance = 0.35D;
-    // Glyphs that advance by whole steps let the font's widths drift this far, in thousandths of the font size, first.
-    private const double GridDriftTolerance = 3D + 1E-6D;
+    // Glyphs that advance by whole steps let the font's widths drift this far, as a share of the font size, first. The device
+    // adds up the drift in single precision, which decides the many widths that end exactly there.
+    private const float GridDriftTolerance = 0.003F;
     private const double GridStartTolerance = 0.1D;
     // The painted line may run this many steps ahead of or behind the layout before a glyph takes up the difference.
     private const double GridLayoutTolerance = 1.5D;
@@ -12,6 +13,7 @@ internal sealed partial class ContentStreamBuilder {
     private const double GridMeasure = 1024D;
     // Smaller same-line moves restate the layout position between runs rather than move the text.
     private const double MaximumGridRestatement = 0.02D;
+    private double _gridOrigin;
 
     /// <summary>
     /// Paints glyphs the way a layout made for a fixed-resolution device does: the font size and every advance are whole
@@ -25,7 +27,7 @@ internal sealed partial class ContentStreamBuilder {
             if (glyph.OffsetY1000 != 0 || glyph.AdvanceWidth1000 < 0) return false;
         }
         double unit = placement.Unit;
-        double painted = placement.SnapLength(fontSize);
+        double device = placement.SnapLength(fontSize), painted = placement.GetWrittenFontSize(device);
         UsePaintedFontSize(painted);
 
         double scale = T._textScale;
@@ -35,7 +37,7 @@ internal sealed partial class ContentStreamBuilder {
         double pen = layout + T._penOffset;
         double measure = placement.AdvanceScale / unit;
         if (!T._onGrid || Math.Abs(T._gridPosition - T._gridStart - (layout - T._gridStartLayout) * measure) > GridLayoutTolerance + 1D) {
-            T._gridPosition = T._gridStart = placement.GetGridLine(layout);
+            T._gridPosition = T._gridStart = placement.GetColumn(layout, _gridOrigin);
             T._gridStartLayout = layout;
             T._gridPlacement = placement;
             T._onGrid = false;
@@ -63,10 +65,11 @@ internal sealed partial class ContentStreamBuilder {
             open = true;
             for (int glyphIndex = clusterStart; glyphIndex < index; glyphIndex++) {
                 PdfGlyphInfo glyph = glyphs[glyphIndex];
-                double extra = T._textCharacterSpacing * scale + command.GetJustificationAdvance(glyphIndex)
-                    + (command.TrackingBoundaries != null && command.TrackingBoundaries[glyphIndex] ? tracking : 0D);
-                double layoutEnd = layout + glyph.AdvanceWidth1000 * fontSize / 1000D * scale + extra;
-                double steps = Math.Round((glyph.AdvanceWidth1000 * painted / 1000D * scale + extra) / unit);
+                double spacing = T._textCharacterSpacing * scale + (command.TrackingBoundaries != null && command.TrackingBoundaries[glyphIndex] ? tracking : 0D);
+                double justification = command.GetJustificationAdvance(glyphIndex);
+                double width1000 = command.Pinner.GetDesignWidth1000(glyph.GlyphId, glyph.NominalWidth1000) + glyph.AdvanceWidth1000 - glyph.NominalWidth1000;
+                double layoutEnd = layout + width1000 * fontSize / 1000D * scale + spacing + justification;
+                double steps = placement.GetAdvanceSteps(width1000 * device / 1000D * scale + justification) + placement.GetSpacingSteps(spacing);
                 double measured = (layoutEnd - T._gridStartLayout) * measure;
                 if (measured > GridMeasure) {
                     MoveGridPosition(T._gridStart + Math.Floor((layout - T._gridStartLayout) * measure + 0.5D) - T._gridPosition);
@@ -80,15 +83,16 @@ internal sealed partial class ContentStreamBuilder {
                 }
                 // A run and a hyphen each start exactly on the grid again, and so does the text after the hyphen.
                 bool hyphen = glyph.UnicodeText == "-";
-                if (placement.WholeAdvances && (T._gridRestart || hyphen)) {
+                if (placement.WholeAdvances && (T._gridRestart || hyphen || glyph.TextIndex >= T._gridBlockStart)) {
                     continues = false;
+                    if (glyph.TextIndex >= T._gridBlockStart) T._gridBlockStart = int.MaxValue;
                     tolerance = GridStartTolerance * unit;
                 }
                 T._gridRestart = hyphen;
                 double offset = glyph.OffsetX1000 * fontSize / 1000D * scale, adjustment = 0D;
                 if (continues && placement.WholeAdvances) {
-                    double drift = (T._gridDrift * unit - offset) * 1000D / painted / scale;
-                    if (Math.Abs(drift) > GridDriftTolerance) adjustment = TakeGridDrift(drift, offset / unit);
+                    double drift = T._gridDrift - offset / unit, em = painted * scale / unit;
+                    if (Math.Abs((float)drift) > (float)(GridDriftTolerance * (float)em)) adjustment = TakeGridDrift(drift * 1000D / em, offset / unit);
                 } else {
                     double target = (placement.WholeAdvances ? placement.GetX(T._gridPosition, placement.PageWidth) : layout) + offset;
                     if (Math.Abs(target - pen) > tolerance) adjustment = Math.Round((pen - target) * 1000D / painted / scale);
@@ -105,7 +109,9 @@ internal sealed partial class ContentStreamBuilder {
                 pen += advance;
                 layout = layoutEnd;
                 T._gridPosition += steps;
-                T._gridDrift += advance / unit - steps;
+                float width = (float)((float)(glyph.NominalWidth1000 / 1000F) * (float)(painted * scale / unit) + (float)(T._textCharacterSpacing * scale / unit));
+                T._gridDrift = (float)((float)T._gridDrift + (float)(width - (float)placement.GetWrittenSteps(steps)));
+                T._gridSteps = steps;
             }
             if (marked) {
                 CloseShow();
@@ -116,17 +122,29 @@ internal sealed partial class ContentStreamBuilder {
         }
         if (open) CloseShow();
         T._textE = layout;
+        T._gridBlockStart = int.MaxValue;
         T._penOffset = pen - layout;
         T._gridAfterSpace = limit > start && glyphs[limit - 1].UnicodeText == " ";
         return true;
     }
 
+    /// <summary>Has positions on the device grid count from the left edge of the text column or table cell of the text that follows.</summary>
+    public ContentStreamBuilder GridOrigin(double x) {
+        _gridOrigin = x;
+        return this;
+    }
+
     /// <summary>Has the next glyph start exactly on its grid position, as the first one of a source run does.</summary>
     public void RestartGlyphGrid() => T._gridRestart = true;
 
+    /// <summary>Has the glyph of the character at <paramref name="textIndex"/> in the next text start exactly on its grid position.</summary>
+    public void RestartGlyphGridAt(int textIndex) => T._gridBlockStart = textIndex;
+
+    // Widens or narrows the last glyph's advance.
     private void MoveGridPosition(double steps) {
         T._gridPosition += steps;
-        T._gridDrift -= steps;
+        T._gridDrift -= T._gridPlacement!.GetWrittenSteps(T._gridSteps + steps) - T._gridPlacement.GetWrittenSteps(T._gridSteps);
+        T._gridSteps += steps;
     }
 
     /// <summary>
@@ -136,6 +154,18 @@ internal sealed partial class ContentStreamBuilder {
     private double TakeGridDrift(double drift, double remaining = 0D) {
         T._gridDrift = remaining;
         return Math.Truncate(drift + 0.5D);
+    }
+
+    /// <summary>Has text that goes on where the last glyphs end, in another font for example, keep their place on the grid.</summary>
+    private bool TryContinueGrid(double e) {
+        if (!T._onGrid || T._gridPlacement is not { WholeAdvances: true } placement) return false;
+        double move = e - T._textE;
+        if (Math.Abs(move) >= MaximumGridRestatement) {
+            if (!T._gridAfterSpace || Math.Abs(move) > T._paintedFontSize) return false;
+            T._gridPosition += Math.Floor(move / placement.Unit + 0.5D);
+        }
+        RestartGlyphGrid();
+        return true;
     }
 
     /// <summary>Widens or narrows the space just written by whole steps, as justification does, and keeps the text on its grid.</summary>

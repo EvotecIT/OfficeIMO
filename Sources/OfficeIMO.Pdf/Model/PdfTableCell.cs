@@ -305,6 +305,9 @@ internal sealed record PdfTableCellParagraphFrame {
     /// <summary>The shading and side borders also cover the paragraph's space below, down to the paragraph after it.</summary>
     internal bool JoinsNext { get; init; }
 
+    /// <summary>The cell stands for a text frame: its last paragraph reaches down to the bottom of the cell, and the shading isn't cut at the sides.</summary>
+    internal bool IsTextFrame { get; init; }
+
     /// <summary>How far the frame starts before the lines painted with it, because of a hanging line painted in an earlier frame.</summary>
     internal double Hanging { get; init; }
 

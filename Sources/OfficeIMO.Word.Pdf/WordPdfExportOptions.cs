@@ -142,6 +142,9 @@ namespace OfficeIMO.Word.Pdf {
         internal HashSet<OfficeXmlNode> DiagnosedWrappedImageClippingElements { get; } = new();
         internal HashSet<OfficeXmlNode> DiagnosedSvgFallbackImages { get; } = new();
         internal HashSet<OfficeXmlNode> DiagnosedPlaceholderImages { get; } = new();
+        internal HashSet<OfficeXmlNode> DiagnosedImageEffects { get; } = new();
+        /// <summary>Pictures whose color effects were already applied in this export, by the element that holds the effects.</summary>
+        internal Dictionary<OfficeXmlNode, (byte[] Source, byte[] Result)> RecoloredImages { get; } = new();
 
         /// <summary>
         /// Determines whether generated page numbers are rendered when the Word source has no page-number field. Defaults to false.

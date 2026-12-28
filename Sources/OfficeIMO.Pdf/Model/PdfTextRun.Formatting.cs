@@ -102,6 +102,7 @@ public sealed partial class PdfTextRun {
         Embedding = defaults.Embedding;
         if (defaults.EffectReach != default) ScriptLineBox = ScriptLineBox.WithEffectReach(Text, defaults.EffectReach.Above, defaults.EffectReach.Below);
         if (defaults.OmitsEastAsianLeading) ScriptLineBox = ScriptLineBox with { OmitsEastAsianLeading = true };
+        Effects = defaults.Effects;
         return this;
     }
 

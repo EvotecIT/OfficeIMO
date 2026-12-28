@@ -156,11 +156,14 @@ namespace OfficeIMO.Word.Pdf {
                 return null;
             }
 
+            double[]? strokes = GetNativeCompoundBorderStrokes(borderStyle, size);
             return new PdfCore.PdfCellBorderSide {
                 Color = ParseNativeColor(NormalizeNativeBorderColor(color)) ?? global::OfficeIMO.OfficeColor.Black,
                 Width = global::OfficeIMO.OfficeLength.Points((size ?? 4U) / 8D),
                 DashStyle = ToNativeBorderDashStyle(borderStyle),
-                LineStyle = ToNativeBorderLineStyle(borderStyle),
+                LineStyle = strokes == null ? PdfCore.PdfCellBorderLineStyle.Standard : PdfCore.PdfCellBorderLineStyle.TwoLine,
+                Strokes = strokes,
+                StyleRank = GetNativeBorderStyleRank(borderStyle),
                 MinimumPairGap = 0D
             };
         }
@@ -190,10 +193,15 @@ namespace OfficeIMO.Word.Pdf {
             return OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid;
         }
 
-        private static PdfCore.PdfCellBorderLineStyle ToNativeBorderLineStyle(string? borderStyle) =>
-            borderStyle == "double"
-                ? PdfCore.PdfCellBorderLineStyle.TwoLine
-                : PdfCore.PdfCellBorderLineStyle.Standard;
+        /// <summary>The order in which Word prefers line styles of the same width on an edge two cells share.</summary>
+        private static int GetNativeBorderStyleRank(string? borderStyle) => borderStyle switch {
+            "dotted" => PdfCore.PdfCellBorderSide.DottedRank,
+            "dashed" => PdfCore.PdfCellBorderSide.DashedRank,
+            "single" => PdfCore.PdfCellBorderSide.SingleRank,
+            "thick" => PdfCore.PdfCellBorderSide.ThickRank,
+            "double" => PdfCore.PdfCellBorderSide.DoubleRank,
+            _ => PdfCore.PdfCellBorderSide.DoubleRank + 1
+        };
 
         private static string GetNativeCellText(WordTableCell cell) =>
             GetNativeCellText(cell, null);
@@ -732,7 +740,8 @@ namespace OfficeIMO.Word.Pdf {
                 result.Add(mark);
             }
             return StateNativeTextDirections(paragraph, ApplyNativeEastAsianSpacing(paragraph,
-                ApplyNativeCharacterGrid(paragraph, result, nativeDefaults, tableStyleDefaults, offGrid.Runs), nativeDefaults, nativeFontMap, tableStyleDefaults));
+                ApplyNativeCharacterGrid(paragraph, AddNativePictureLineMarks(result, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap), nativeDefaults, tableStyleDefaults, offGrid.Runs),
+                nativeDefaults, nativeFontMap, tableStyleDefaults));
         }
 
         private static void AddNativeCellRun(List<PdfCore.PdfTextRun> target, WordParagraph run, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, IReadOnlyList<WordTabStop> tabStops, ref int tabIndex) {
@@ -740,7 +749,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (IsNativeHiddenTextRun(run)) return;
                 foreach (OfficeXmlNode child in run.EffectiveRunContentNodes()) {
                     if (child.IsW("ptab")) {
-                        target.Add(CreateNativePositionalTab(child, run, nativeDefaults, tableStyleDefaults));
+                        target.Add(CreateNativePositionalTab(child, run, run, nativeDefaults, nativeFontMap, tableStyleDefaults));
                     } else {
                         WordParagraph view = CreateNativeRunContentView(run, new[] { child });
                         AddNativeCellRun(target, view.GetTextWithNonTextBreakReplacement('\n'), view, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);

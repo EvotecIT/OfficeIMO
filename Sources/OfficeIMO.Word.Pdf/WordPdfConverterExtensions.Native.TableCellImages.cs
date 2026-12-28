@@ -57,8 +57,13 @@ namespace OfficeIMO.Word.Pdf {
         private static List<PdfCore.PdfTextRun> StyleNativeInlinePictures(IEnumerable<PdfCore.PdfTextRun> pictures, WordParagraph run,
             NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
             PdfCore.PdfTextRun style = CreateNativeCellTextRun(string.Empty, run, tableStyleDefaults, nativeDefaults, nativeFontMap);
+            // Word crosses a VML picture out like text, but through its middle. A deleted DrawingML picture has the strike where
+            // text has it and a bar through its middle.
+            OfficeXmlNode node = run.RunNode();
+            PdfCore.PdfInlineImageStrike strike = !node.Descendants(WordXml.W, "drawing").Any() ? PdfCore.PdfInlineImageStrike.Middle
+                : IsNativeDeletedRevisionRun(node) ? PdfCore.PdfInlineImageStrike.TextAndBar : PdfCore.PdfInlineImageStrike.Text;
             return pictures.Select(picture => picture.InlineElement is PdfCore.PdfInlineImage image
-                ? PdfCore.PdfTextRun.Inline(image, style).WithLayoutAnchor(style.LayoutAnchor) : picture).ToList();
+                ? PdfCore.PdfTextRun.Inline(image.WithStrike(strike), style).WithLayoutAnchor(style.LayoutAnchor) : picture).ToList();
         }
 
         private static bool TryCreateNativeCellInlineImage(WordImage image, out PdfCore.PdfTextRun? run, WordPdfExportOptions? options = null,
