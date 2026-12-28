@@ -368,7 +368,7 @@ namespace OfficeIMO.Tests {
                 UnsupportedContent = OfficeUnsupportedContentMode.Keep
             }).ToMarkdown();
 
-            Assert.Contains("x=1", markdown, StringComparison.Ordinal);
+            Assert.Contains("x = 1", markdown, StringComparison.Ordinal);
             Assert.Contains("Boxed\u2011Text", markdown, StringComparison.Ordinal);
             Assert.DoesNotContain("Moved", markdown, StringComparison.Ordinal);
         }
@@ -422,12 +422,12 @@ namespace OfficeIMO.Tests {
             string markdown = ((doc.ToMarkdown().ToMarkdown()));
 
             Assert.Equal(2, markdown.Split(new[] { "```math" }, StringSplitOptions.None).Length - 1);
-            Assert.Contains("x=1", markdown, StringComparison.Ordinal);
-            Assert.Contains("y=2", markdown, StringComparison.Ordinal);
+            Assert.Contains("x = 1", markdown, StringComparison.Ordinal);
+            Assert.Contains("y = 2", markdown, StringComparison.Ordinal);
             int before = markdown.IndexOf("before", StringComparison.Ordinal);
-            int firstEquation = markdown.IndexOf("x=1", StringComparison.Ordinal);
+            int firstEquation = markdown.IndexOf("x = 1", StringComparison.Ordinal);
             int between = markdown.IndexOf("between", StringComparison.Ordinal);
-            int secondEquation = markdown.IndexOf("y=2", StringComparison.Ordinal);
+            int secondEquation = markdown.IndexOf("y = 2", StringComparison.Ordinal);
             int after = markdown.IndexOf("after", StringComparison.Ordinal);
             Assert.True(
                 before >= 0 && before < firstEquation && firstEquation < between && between < secondEquation && secondEquation < after,
@@ -553,7 +553,7 @@ namespace OfficeIMO.Tests {
                         new SdtProperties(new SdtId { Val = 2078 }),
                         new SdtContentRun(
                             new Run(new Text("wrapped-prefix ")),
-                            new M.OfficeMath(new M.Run(new M.Text("nested-math-value"))),
+                            new M.OfficeMath(new M.Run(new M.Text("nestedMathValue"))),
                             new Run(new Text(" wrapped-suffix"))))) {
                     Id = relationship.Id
                 });
@@ -567,7 +567,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("```math", markdown, StringComparison.Ordinal);
             Assert.Equal(1, markdown.Split(new[] { "wrapped-prefix" }, StringSplitOptions.None).Length - 1);
             Assert.Equal(1, markdown.Split(new[] { "wrapped-suffix" }, StringSplitOptions.None).Length - 1);
-            Assert.Equal(1, markdown.Split(new[] { "nested-math-value" }, StringSplitOptions.None).Length - 1);
+            Assert.Equal(1, markdown.Split(new[] { "nestedMathValue" }, StringSplitOptions.None).Length - 1);
         }
 
         [Fact]
@@ -603,7 +603,7 @@ namespace OfficeIMO.Tests {
                 Run displayRun = Assert.Single(content.Elements<Run>());
                 displayRun.Remove();
                 content.Append(
-                    new M.OfficeMath(new M.Run(new M.Text("selected-equation"))),
+                    new M.OfficeMath(new M.Run(new M.Text("selectedEquation"))),
                     displayRun);
             });
 
@@ -611,9 +611,9 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains("```math", markdown, StringComparison.Ordinal);
             Assert.Equal(1, markdown.Split(new[] { "Selected" }, StringSplitOptions.None).Length - 1);
-            Assert.Equal(1, markdown.Split(new[] { "selected-equation" }, StringSplitOptions.None).Length - 1);
+            Assert.Equal(1, markdown.Split(new[] { "selectedEquation" }, StringSplitOptions.None).Length - 1);
             int prefix = markdown.IndexOf("Choice:", StringComparison.Ordinal);
-            int equation = markdown.IndexOf("selected-equation", StringComparison.Ordinal);
+            int equation = markdown.IndexOf("selectedEquation", StringComparison.Ordinal);
             int selected = markdown.IndexOf("Selected", StringComparison.Ordinal);
             Assert.True(prefix >= 0 && prefix < equation && equation < selected, markdown);
         }
@@ -635,13 +635,13 @@ namespace OfficeIMO.Tests {
             paragraph.AddPictureControl(imagePath, alias: "Equation picture", tag: "EquationPicture");
             using var doc = WordPackageFixture.Edit(source, package =>
                 WordPackageFixture.Body(package).Descendants<SdtRun>().Single().SdtContentRun!.Append(
-                    new M.OfficeMath(new M.Run(new M.Text("picture-equation")))));
+                    new M.OfficeMath(new M.Run(new M.Text("pictureEquation")))));
 
             string markdown = ((doc.ToMarkdown().ToMarkdown()));
 
             Assert.Contains("data:image/png;base64", markdown, StringComparison.Ordinal);
             Assert.Contains("```math", markdown, StringComparison.Ordinal);
-            Assert.Equal(1, markdown.Split(new[] { "picture-equation" }, StringSplitOptions.None).Length - 1);
+            Assert.Equal(1, markdown.Split(new[] { "pictureEquation" }, StringSplitOptions.None).Length - 1);
         }
 
         [Fact]
@@ -710,7 +710,7 @@ namespace OfficeIMO.Tests {
             }).ToMarkdown()));
 
             Assert.Contains("```math", markdown, StringComparison.Ordinal);
-            Assert.Contains("x=1", markdown, StringComparison.Ordinal);
+            Assert.Contains("x = 1", markdown, StringComparison.Ordinal);
             Assert.Contains("Unsupported Word content: shape", markdown, StringComparison.Ordinal);
         }
 

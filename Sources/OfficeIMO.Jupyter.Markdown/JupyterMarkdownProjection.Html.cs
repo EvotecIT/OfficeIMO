@@ -67,7 +67,8 @@ internal sealed partial class JupyterMarkdownProjection {
         };
         if (authored) {
             export.ElementBlockConverters.Add(new MarkdownHtmlBlockConverter("notebook-math", "Notebook math",
-                static context => ReadMath(context.Element) is { IsDisplay: true } math ? new IMarkdownBlock[] { new MathBlock(math.Source) } : null));
+                static context => ReadMath(context.Element) is { IsDisplay: true } math 
+                    ? new IMarkdownBlock[] { new MathBlock(math.Source) { IsEnvironment = IsMathEnvironment(context.Element.TextContent) } } : null));
             export.InlineElementConverters.Add(new MarkdownHtmlInlineConverter("notebook-math", "Notebook math",
                 static context => ReadMath(context.Element) is { } math ? new IMarkdownInline[] { math } : null));
         } else {
@@ -150,10 +151,11 @@ internal sealed partial class JupyterMarkdownProjection {
         }
     }
 
-    // The Markdown renderer writes math as an element of the class "math" with TeX delimiters around the source.
+    // The Markdown renderer writes math as an element of the class "math" with TeX delimiters around the source, which an environment doesn't need.
     private static MathInline? ReadMath(OfficeIMO.Html.Dom.HtmlElement element) {
         if (!element.ClassList.Contains("math")) return null;
         string text = element.TextContent;
+        if (IsMathEnvironment(text)) return new MathInline(text, isDisplay: true);
         if (text.Length < 4 || text[0] != '\\') return null;
         string source = text.Substring(2, text.Length - 4);
         return text[1] switch {
@@ -162,4 +164,6 @@ internal sealed partial class JupyterMarkdownProjection {
             _ => null
         };
     }
+
+    private static bool IsMathEnvironment(string text) => text.StartsWith("\\begin{", StringComparison.Ordinal);
 }

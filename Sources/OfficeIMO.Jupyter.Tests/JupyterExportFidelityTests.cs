@@ -71,6 +71,19 @@ public sealed class JupyterExportFidelityTests {
     }
 
     [Fact]
+    public void MathBesideHtmlInAMarkdownCellStaysMath() {
+        const string environment = "\\begin{align}\na &= b\\ \\\\\nc &= d\n\\end{align}";
+        string source = "Inline $x_i$ and <b>bold</b>\n\n<div>\n\n" + environment + "\n\n$$\\frac{a}{b}$$\n\n</div>";
+        using JupyterDocument notebook = JupyterDocument.Load(Encoding.UTF8.GetBytes(
+            """{"cells":[{"cell_type":"markdown","metadata":{},"source":""" + System.Text.Json.JsonSerializer.Serialize(source) + """}],"metadata":{},"nbformat":4,"nbformat_minor":4}"""));
+
+        string markdown = Markdown(notebook).Replace("\r\n", "\n");
+        Assert.Contains("$x_i$ and **bold**", markdown, StringComparison.Ordinal);
+        Assert.Contains("\n\n" + environment + "\n\n", markdown, StringComparison.Ordinal);
+        Assert.Equal(3, notebook.ToHtml().Split(new[] { "<math" }, StringSplitOptions.None).Length - 1);
+    }
+
+    [Fact]
     public void UntrustedHtmlKeepsItsTextAndNothingActive() {
         using JupyterDocument notebook = LoadAuthored("untrusted-html.ipynb");
         OfficeConversionReport report = null!;
