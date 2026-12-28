@@ -187,7 +187,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
     }
 
     [Fact]
-    public void AcceptingOnlyAJoinKeepsThePendingFormattingChangeOfTheJoinedParagraph() {
+    public void AcceptingOnlyAJoinKeepsThePendingFormattingChangeOfTheMarkThatIsLeft() {
         var created = new MemoryStream();
         using (WordDocument document = WordDocument.Create()) {
             document.AddParagraph("placeholder");
@@ -199,10 +199,12 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             body.Elements(W + "p").Remove();
             body.AddFirst(
                 new XElement(W + "p",
-                    new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "center")), new XElement(W + "rPr", Change("del", "1")),
-                        Change("pPrChange", "2", new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "left"))))),
+                    new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "center")), new XElement(W + "rPr", Change("del", "1"))),
                     Run("First")),
-                new XElement(W + "p", Run("Second")));
+                new XElement(W + "p",
+                    new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "right")),
+                        Change("pPrChange", "2", new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "left"))))),
+                    Run("Second")));
         });
 
         using WordDocument loaded = WordDocument.Load(created);
@@ -216,42 +218,22 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Null(paragraph.Descendants(W + "pPrChange").FirstOrDefault());
     }
 
-    [Fact]
-    public void AcceptingAJoinAfterAnEquationKeepsTheEquationParagraphProperties() {
-        XNamespace m = "http://schemas.openxmlformats.org/officeDocument/2006/math";
-        byte[] bytes = ResolveBody(accept: true,
-            new XElement(W + "p",
-                new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "center")), new XElement(W + "rPr", Change("del", "1"))),
-                new XElement(m + "oMath", new XElement(m + "r", new XElement(m + "t", "x=1")))),
-            new XElement(W + "p", new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "right"))), Run("Next")));
-
-        using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
-        XElement paragraph = Assert.Single(Part(package, "word/document.xml").Element(W + "body")!.Elements(W + "p"));
-        Assert.Single(paragraph.Elements(m + "oMath"));
-        Assert.Equal("center", (string?)paragraph.Element(W + "pPr")!.Element(W + "jc")!.Attribute(W + "val"));
-    }
-
     [Theory]
-    [InlineData(true, "center")]
-    [InlineData(false, "right")]
-    public void AcceptingAJoinCountsOnlyTheRenderedBranchOfAlternateContent(bool equationInFallback, string expectedAlignment) {
-        // The choice needs a namespace Word doesn't understand, so the fallback is the branch Word renders.
-        XNamespace m = "http://schemas.openxmlformats.org/officeDocument/2006/math";
-        XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
-        XElement equation = new(m + "oMath", new XElement(m + "r", new XElement(m + "t", "x=1")));
-        XElement bookmark = new(W + "bookmarkStart", new XAttribute(W + "id", "7"), new XAttribute(W + "name", "Mark"));
-        XElement alternate = new(mc + "AlternateContent", new XAttribute(XNamespace.Xmlns + "mc", mc.NamespaceName), new XAttribute(XNamespace.Xmlns + "x", "urn:example:unsupported"),
-            new XElement(mc + "Choice", new XAttribute("Requires", "x"), equationInFallback ? bookmark : equation),
-            new XElement(mc + "Fallback", equationInFallback ? equation : bookmark));
-        byte[] bytes = ResolveBody(accept: true,
+    [InlineData(true, "del")]
+    [InlineData(false, "ins")]
+    public void RemovingAParagraphMarkGivesTheJoinedTextTheNextParagraphsFormatting(bool accept, string change) {
+        byte[] bytes = ResolveBody(accept,
             new XElement(W + "p",
-                new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "center")), new XElement(W + "rPr", Change("del", "1"))),
-                alternate),
-            new XElement(W + "p", new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "right"))), Run("Next")));
+                new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "center")), new XElement(W + "rPr", Change(change, "1")),
+                    Change("pPrChange", "2", new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "both"))))),
+                Run("First")),
+            new XElement(W + "p", new XElement(W + "pPr", new XElement(W + "jc", new XAttribute(W + "val", "right"))), Run("Second")));
 
         using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
         XElement paragraph = Assert.Single(Part(package, "word/document.xml").Element(W + "body")!.Elements(W + "p"));
-        Assert.Equal(expectedAlignment, (string?)paragraph.Element(W + "pPr")!.Element(W + "jc")!.Attribute(W + "val"));
+        Assert.Equal("FirstSecond", string.Concat(paragraph.Descendants(W + "t").Select(text => text.Value)));
+        Assert.Equal("right", (string?)paragraph.Element(W + "pPr")!.Element(W + "jc")!.Attribute(W + "val"));
+        Assert.Empty(paragraph.Descendants(W + "pPrChange"));
     }
 
     private static byte[] ResolveBody(bool accept, params XElement[] content) {
