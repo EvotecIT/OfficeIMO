@@ -83,6 +83,34 @@ public sealed partial class WordPdfWordLayoutTests {
         }
     }
 
+    // Cells give the four lines around the middle of the table. Whichever of them are missing, one of the others fills the whole place where they meet.
+    [Theory]
+    [InlineData("", "000000 48", "FF0000 48", "FF0000 48", "000000")]
+    [InlineData("", "BFBFBF 48", "FF0000 48", "FF0000 48", "FF0000")]
+    [InlineData("000000 48", "", "0000FF 48", "FF0000 48", "000000")]
+    [InlineData("", "0000FF 48", "", "000000 48", "0000FF")]
+    [InlineData("0000FF 48", "", "000000 48", "", "0000FF")]
+    [InlineData("000000 48", "FF0000 48", "0000FF 48", "", "000000")]
+    [InlineData("000000 48", "FF0000 48", "BFBFBF 48", "BFBFBF 48", "FF0000")]
+    [InlineData("BFBFBF 48", "000000 16", "0000FF 48", "FF0000 16", "BFBFBF")]
+    [InlineData("BFBFBF 48", "000000 16", "BFBFBF 16", "BFBFBF 16", "000000")]
+    public void SaveAsPdf_OneLineFillsThePlaceWhereCellBordersMeet(string left, string right, string up, string down, string shown) {
+        static string Side(string name, string line) => line.Length == 0 ? "" : $"<w:{name} w:val=\"single\" w:sz=\"{line.Substring(7)}\" w:space=\"0\" w:color=\"{line.Substring(0, 6)}\"/>";
+        static string Box(params string[] sides) => Cell(100D, Exact("", 30D), "<w:tcBorders>" + string.Concat(sides) + "</w:tcBorders>");
+        OfficeRasterImage page = DrawPage(Table(200D, Row(Box(Side("bottom", left), Side("right", up)) + Box()) + Row(Box(Side("right", down)) + Box(Side("top", right)))), exact: false);
+        // Where the lines are, seen halfway along each of them.
+        int[] columns = Painted(page.Width, step => page.GetPixel(step, 50 * 4)).Concat(Painted(page.Width, step => page.GetPixel(step, 88 * 4))).ToArray();
+        int[] rows = Painted(page.Height, step => page.GetPixel(86 * 4, step)).Concat(Painted(page.Height, step => page.GetPixel(186 * 4, step))).ToArray();
+        foreach (int column in new[] { columns.Min() + 1, columns.Max() - 1 })
+            foreach (int row in new[] { rows.Min() + 1, rows.Max() - 1 }) {
+                OfficeColor color = page.GetPixel(column, row);
+                Assert.Equal(shown, $"{color.R:X2}{color.G:X2}{color.B:X2}");
+            }
+
+        static IEnumerable<int> Painted(int length, Func<int, OfficeColor> pixel) =>
+            Enumerable.Range(0, length).Where(step => pixel(step).G < 200 || pixel(step).R < 200);
+    }
+
     // The lines of a page border meet at its outer corner and none of them reaches past it.
     [Theory]
     [InlineData("single", new[] { 3D })]
