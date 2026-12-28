@@ -106,7 +106,7 @@ namespace OfficeIMO.Word.Pdf {
         private static bool HasNativeTextOutsideDrawings(WordParagraph run) {
             bool drawing = false;
             foreach (OfficeXmlNode node in run.EffectiveRunContentNodes()) {
-                if (node.IsW("t") || node.IsW("delText") || node.IsW("sym")) return true;
+                if (node.IsW("t") || node.IsW("delText") || node.IsW("sym") || node.IsW("noBreakHyphen") || node.IsW("softHyphen")) return true;
                 drawing |= node.IsW("drawing") || node.IsW("pict") || node.IsW("object");
             }
             return !drawing;

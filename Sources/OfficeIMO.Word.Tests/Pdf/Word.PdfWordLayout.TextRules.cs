@@ -266,6 +266,30 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal("FIRST", pdf.GetPage(1).Text.Trim());
     }
 
+    // The state of a form field that a tracked change added or removed has the color of its author, like other text.
+    [Theory]
+    [InlineData("ins")]
+    [InlineData("del")]
+    public void SaveAsPdf_DropDownFieldInATrackedChangeShowsItsMarkup(string change) {
+        using WordDocument document = Load("<w:p><w:" + change + " w:id=\"1\" w:author=\"A\" w:date=\"2024-01-01T00:00:00Z\">" +
+            FormField("FORMDROPDOWN", "<w:ddList><w:listEntry w:val=\"FIRST\"/></w:ddList>", "<w:t>STORED</w:t>") + "</w:" + change + "></w:p><w:p><w:r><w:t>PLAIN</w:t></w:r></w:p>");
+        using PdfPigDocument pdf = Export(document, markup: WordPdfMarkupView.Inline);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        Assert.Equal(new[] { "FIRST", "PLAIN" }, words.Select(word => word.Text));
+        Assert.All(words[0].Letters, letter => Assert.NotEqual(words[1].Letters[0].Color.ToRGBValues(), letter.Color.ToRGBValues()));
+    }
+
+    // A hyphen that keeps its words together sizes its line as a letter does, also beside a drawing.
+    [Fact]
+    public void SaveAsPdf_NoBreakHyphenBesideADrawingIsTextOfItsLine() {
+        double After(string text) {
+            using PdfPigDocument pdf = Render("<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/><w:rPr><w:sz w:val=\"80\"/></w:rPr></w:pPr><w:r><w:rPr><w:sz w:val=\"16\"/></w:rPr>" +
+                AnchoredShape("rect", 20D, 4D) + text + "</w:r></w:p>" + Exact("AFTER", 20D));
+            return Baseline(pdf, "AFTER");
+        }
+        Assert.Equal(After("<w:t>-</w:t>"), After("<w:noBreakHyphen/>"), 1);
+    }
+
     [Fact]
     public void SaveAsPdf_CheckBoxFieldIgnoresAStoredResult() {
         using PdfPigDocument pdf = Render("<w:p>" + FormField("FORMCHECKBOX", "<w:checkBox><w:sizeAuto/><w:default w:val=\"1\"/></w:checkBox>", "<w:t>STORED</w:t>") +
