@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
             try {
                 for (int read = 0; read < 120; read++) {
                     held.Add(ExcelArrayPool.RentInts(indexedRows));
-                    using var reader = ExcelDocument.OpenReader(new MemoryStream(file.ToArray()), new ExcelReaderOptions { HasHeaderRow = false });
+                    using var reader = ExcelDocument.OpenReader(new MemoryStream(file.ToArray()), new ExcelReaderOptions { HasHeaderRow = false, ValidateWorksheetBeforeFirstRow = true });
                     int row = 0;
                     while (reader.Read()) Assert.Equal(++row, reader.GetInt32(0));
                     Assert.Equal(rows, row);
