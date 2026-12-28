@@ -225,6 +225,17 @@ public sealed partial class WordPdfWordLayoutTests {
         static string ExactSpacing(int before) => $"<w:spacing w:before=\"{before}\" w:after=\"0\" w:line=\"240\" w:lineRule=\"exact\"/>";
     }
 
+    // 7.5, 13.5 and 19.5 points are 62.5, 112.5 and 162.5 steps, and Word paints the larger size.
+    [Theory]
+    [InlineData(15, 7.56D)]
+    [InlineData(27, 13.56D)]
+    [InlineData(39, 19.56D)]
+    public void FontSizesHalfwayBetweenTwoStepsRoundUp(int halfPoints, double size) {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText("E", halfPoints)), 1440);
+
+        Assert.Equal(size, Assert.Single(pdf.GetPage(1).Letters).FontSize, 3);
+    }
+
     // The blocks are those of the run, wherever its words, its lines and the changes of direction in it fall, and whatever run follows.
     [Theory]
     [InlineData("", 256, "A", "")]

@@ -27,7 +27,7 @@ internal sealed partial class ContentStreamBuilder {
             if (glyph.OffsetY1000 != 0 || glyph.AdvanceWidth1000 < 0) return false;
         }
         double unit = placement.Unit;
-        double device = placement.SnapLength(fontSize), painted = placement.GetWrittenFontSize(device);
+        double device = placement.GetDeviceSize(fontSize), painted = placement.GetWrittenFontSize(device);
         UsePaintedFontSize(painted);
 
         double scale = T._textScale;

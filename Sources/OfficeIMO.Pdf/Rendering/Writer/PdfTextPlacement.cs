@@ -70,8 +70,8 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
     internal double GetColumn(double x, double origin) =>
         WholeAdvances ? GetGridLine(origin) + GetGridLine(x - origin) : GetGridLine(x);
 
-    /// <summary>The page size the device has for a layout's page: whole steps.</summary>
-    internal double GetPageLength(double length) => Math.Max(1D, GetGridLine(length)) * Unit;
+    /// <summary>Returns the size the device gives a page or a font: whole steps.</summary>
+    internal double GetDeviceSize(double length) => Math.Max(1D, GetGridLine(length)) * Unit;
 
     /// <summary>Returns where a vertical grid line is written on a page of the given width, before the page is shrunk.</summary>
     internal double GetX(double gridLine, double pageWidth) => WrittenUnit > 0D ? WriteDigits(GetWrittenDistance(gridLine, 0D, pageWidth)) / PageScale : gridLine * Unit;
@@ -82,7 +82,7 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
     /// </summary>
     internal double GetY(double gridLine, double pageHeight) {
         if (WrittenUnit <= 0D) return pageHeight - gridLine * Unit;
-        double devicePage = GetPageLength(pageHeight);
+        double devicePage = GetDeviceSize(pageHeight);
         double below = WriteDigits(devicePage - GetWrittenDistance(gridLine, PageTop, pageHeight)) - devicePage;
         return (below + PageTop) / PageScale + pageHeight;
     }
@@ -91,7 +91,7 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
     internal double GetWrittenGridLine(double y, double pageHeight) => WrittenUnit > 0D
         ? GetGridLine((((pageHeight - y) * PageScale + PageTop) / GetStretch(pageHeight) - PageTop) / PageScale) : GetGridLine(pageHeight - y);
 
-    private double GetStretch(double pageExtent) => 1D + WrittenStretch / GetPageLength(pageExtent);
+    private double GetStretch(double pageExtent) => 1D + WrittenStretch / GetDeviceSize(pageExtent);
 
     // The page is written 0.04 mm larger than it is. A position is rounded to a sixteenth of the written unit first and then to a whole one.
     private double GetWrittenDistance(double gridLine, double pageStart, double pageExtent) {
