@@ -125,4 +125,26 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(page == 1 ? 1 : 0, pdf.GetPage(1).NumberOfImages);
         Assert.Equal(page == 2 ? 1 : 0, pdf.GetPage(2).NumberOfImages);
     }
+
+    // The shadow is a picture of the text, which is found once.
+    [Theory]
+    [InlineData(0D)]
+    [InlineData(4D)]
+    public void SaveAsPdf_PaintsTheShadowOfText(double blur) {
+        string shadow = $"<w14:shadow xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" w14:blurRad=\"{Emus(blur)}\" w14:dist=\"{Emus(6D)}\" w14:dir=\"2700000\" w14:sx=\"100000\" w14:sy=\"100000\" " +
+            "w14:kx=\"0\" w14:ky=\"0\" w14:algn=\"tl\"><w14:srgbClr w14:val=\"FF0000\"/></w14:shadow>";
+        byte[] Bytes(string effect) => RenderBytes(Paragraph(null, 240, $"<w:rPr>{PlainArial}<w:sz w:val=\"72\"/>{effect}</w:rPr><w:t>IIII</w:t>"));
+        (int Count, double Left) Red(byte[] bytes) {
+            OfficeRasterImage page = OfficeRasterImageDecoder.Decode(PdfPageImageRenderer.RenderPageAsPng(bytes, 1, 2D));
+            var red = Enumerable.Range(0, 200).SelectMany(x => Enumerable.Range(0, 200), (x, y) => (X: x, Color: page.GetPixel(x, y)))
+                .Where(pixel => pixel.Color.R > pixel.Color.G + 40 && pixel.Color.R > 150).Select(pixel => pixel.X).ToArray();
+            return (red.Length, red.Length == 0 ? 0D : red.Min() / 2D);
+        }
+        byte[] shadowed = Bytes(shadow);
+        Assert.Equal(0, Red(Bytes(string.Empty)).Count);
+        Assert.True(Red(shadowed).Count > 50);
+        using PdfPigDocument pdf = PdfPigDocument.Open(shadowed);
+        Assert.Equal("IIII", Assert.Single(pdf.GetPage(1).GetWords()).Text);
+        Assert.InRange(Red(shadowed).Left, Margin + 1D, Margin + 12D);
+    }
 }

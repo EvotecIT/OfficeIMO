@@ -70,8 +70,12 @@ namespace OfficeIMO.Word.Pdf {
                 // w:position raises or lowers the glyphs without changing the line box.
                 if (run.InlineElement == null) {
                     run.BaselineShift = Position ?? 0D;
-                    if (Shadow?.ResolveReach(run.FontSize?.ToPoints() ?? defaultFontSize) is { } reach)
-                        run.ScriptLineBox = run.ScriptLineBox.WithEffectReach(run.Text, reach.Above, reach.Below);
+                    if (Shadow is { } shadow) {
+                        double shadowFontSize = run.FontSize?.ToPoints() ?? defaultFontSize;
+                        (double above, double below) = shadow.ResolveReach(shadowFontSize);
+                        run.ScriptLineBox = run.ScriptLineBox.WithEffectReach(run.Text, above, below);
+                        run.Effects = shadow.CreateEffects(shadowFontSize);
+                    }
                     if (Hyphenation != null) run.Hyphenation = Hyphenation;
                     if (LineBreakRules != null) run.LineBreakRules = LineBreakRules;
                     if (RightToLeft == true) run.Embedding = new PdfCore.PdfTextEmbedding(true, false);
@@ -80,17 +84,23 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        /// <summary>The soft shadow of Office text effects: its blur and how far it falls below the text, in points.</summary>
-        private readonly record struct NativeTextShadow(double Blur, double Drop) {
+        /// <summary>The soft shadow of Office text effects: its blur, how far it falls below and right of the text, in points, and its color.</summary>
+        private readonly record struct NativeTextShadow(double Blur, double Drop, double Shift, OfficeColor? Color) {
             /// <summary>
             /// How far the shadow makes the font's line box reach up and down. Word draws a shadow at its stated size only under
             /// 72-point text and a smaller one under smaller text, and counts it as a part of the text it falls from.
             /// The curve follows heights measured in Word at twelve font sizes; Word does not document its own.
             /// </summary>
             public (double Above, double Below) ResolveReach(double fontSize) {
-                double scale = fontSize > 0D ? Math.Pow(fontSize / 72D, 0.69D) : 0D;
+                double scale = ResolveScale(fontSize);
                 return (Math.Max(0D, Blur - Drop) * scale, Math.Max(0D, Blur + Drop) * scale);
             }
+
+            private static double ResolveScale(double fontSize) => fontSize > 0D ? Math.Pow(fontSize / 72D, 0.69D) : 0D;
+
+            /// <summary>The painted shadow, which Word makes smaller under smaller text by the same curve.</summary>
+            public PdfCore.PdfRunEffects? CreateEffects(double fontSize) => Color is not { A: > 0 } color ? null
+                : new PdfCore.PdfRunEffects { SoftShadow = new PdfCore.PdfRunSoftShadow(Shift * ResolveScale(fontSize), Drop * ResolveScale(fontSize), Blur * ResolveScale(fontSize), color) };
         }
 
         private static NativeTextShadow? ReadNativeTextShadow(OfficeXmlNode properties) {
@@ -99,8 +109,32 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode shadow = properties.Elements(WordXml.W14, "shadow").LastOrDefault();
             if (shadow.IsNone) return null;
             double angle = (WordXml.ParseInt64(shadow.Attr(WordXml.W14, "dir")) ?? 0L) % 21600000L / 60000D * Math.PI / 180D;
-            return new NativeTextShadow(Points(shadow.Attr(WordXml.W14, "blurRad"), 100D),
-                Points(shadow.Attr(WordXml.W14, "dist"), 200D) * Math.Sin(angle));
+            double distance = Points(shadow.Attr(WordXml.W14, "dist"), 200D);
+            return new NativeTextShadow(Points(shadow.Attr(WordXml.W14, "blurRad"), 100D), distance * Math.Sin(angle), distance * Math.Cos(angle),
+                ReadNativeTextEffectColor(shadow));
+        }
+
+        /// <summary>The color of an Office text effect. Its alpha states how transparent the effect is, unlike that of a drawing.</summary>
+        private static OfficeColor? ReadNativeTextEffectColor(OfficeXmlNode effect) {
+            OfficeXmlNode source = effect.Child(WordXml.W14, "srgbClr");
+            OfficeColor color;
+            if (source.Exists) {
+                if (OfficeDrawingColorTransforms.ParseRgb(source.Attr(WordXml.W14, "val")) is not { } stated) return null;
+                color = stated;
+            } else {
+                source = effect.Child(WordXml.W14, "schemeClr");
+                if (source.IsNone || source.Attr(WordXml.W14, "val") is not { } scheme ||
+                    !GetNativeDrawingThemeColors(effect).TryGetValue(scheme, out color)) return null;
+            }
+            var transforms = new OfficeDrawingColorTransforms(color);
+            double opacity = 1D;
+            foreach (OfficeXmlNode transform in source.Children()) {
+                string? value = transform.Attr(WordXml.W14, "val");
+                if (transform.LocalName == "alpha") opacity = 1D - Math.Max(0D, Math.Min(100000D, WordXml.ParseInt64(value) ?? 0L)) / 100000D;
+                else transforms.Apply(transform.LocalName, value);
+            }
+            OfficeColor result = transforms.Result;
+            return OfficeColor.FromRgba(result.R, result.G, result.B, (byte)Math.Round(opacity * 255D));
         }
 
         private static string? ReadNativeLigatureSetting(OfficeXmlNode properties) {
