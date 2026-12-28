@@ -1,0 +1,13 @@
+{
+  "kind": "fixed",
+  "pr": 5030,
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Pdf.Word",
+    "OfficeIMO.OpenDocument.Converters",
+    "OfficeIMO.Reader.Pdf",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Converting a PDF to Word, ODT or Markdown keeps numbered body text near the top or bottom of each page in the body, instead of moving it to the page header or footer. Headers and footers with page numbers, dates or chapter numbers are still recognized."
+}
