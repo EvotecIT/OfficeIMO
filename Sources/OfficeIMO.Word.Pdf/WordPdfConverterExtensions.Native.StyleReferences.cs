@@ -197,19 +197,40 @@ public static partial class WordPdfConverterExtensions {
                     default: return null;
                 }
             }
-            int page = context.DocumentPageNumber - 1;
-            int? found = page < pages.Count ? Find(pages[page], last) : null;
-            for (int before = Math.Min(page, pages.Count) - 1; found == null && before >= 0; before--) found = Find(pages[before], last: true);
-            for (int after = page + 1; found == null && after < pages.Count; after++) found = Find(pages[after], last: false);
-            return found is { } index ? format(_texts[index].Text) : null;
-
-            int? Find(IReadOnlyList<int> marks, bool last) {
-                for (int position = 0; position < marks.Count; position++) {
-                    int mark = marks[last ? marks.Count - 1 - position : position];
-                    if (mark < _texts.Count && _texts[mark].Style == style) return mark;
-                }
-                return null;
+            if (!IndexPages(pages).TryGetValue(style, out List<StyledPage>? styled)) return null;
+            int page = context.DocumentPageNumber - 1, position = 0;
+            // The first page with the style that is not before this one.
+            for (int end = styled.Count; position < end;) {
+                int middle = (position + end) / 2;
+                if (styled[middle].Page < page) position = middle + 1;
+                else end = middle;
             }
+            int found = position < styled.Count && styled[position].Page == page ? last ? styled[position].Last : styled[position].First
+                : position > 0 ? styled[position - 1].Last : styled[position].First;
+            return format(_texts[found].Text);
+        }
+
+        /// <summary>The first and the last text of a style on a page.</summary>
+        private readonly record struct StyledPage(int Page, int First, int Last);
+
+        private IReadOnlyList<IReadOnlyList<int>>? _indexedPages;
+        private readonly Dictionary<string, List<StyledPage>> _pagesByStyle = new(StringComparer.Ordinal);
+
+        /// <summary>The pages that hold text of each style, in order. The pages of one layout pass are read once for all its fields.</summary>
+        private Dictionary<string, List<StyledPage>> IndexPages(IReadOnlyList<IReadOnlyList<int>> pages) {
+            if (ReferenceEquals(pages, _indexedPages)) return _pagesByStyle;
+            _pagesByStyle.Clear();
+            for (int page = 0; page < pages.Count; page++) {
+                foreach (int mark in pages[page]) {
+                    if (mark >= _texts.Count) continue;
+                    string style = _texts[mark].Style;
+                    if (!_pagesByStyle.TryGetValue(style, out List<StyledPage>? styled)) _pagesByStyle.Add(style, styled = new List<StyledPage>());
+                    if (styled.Count > 0 && styled[styled.Count - 1] is var known && known.Page == page) styled[styled.Count - 1] = known with { Last = mark };
+                    else styled.Add(new StyledPage(page, mark, mark));
+                }
+            }
+            _indexedPages = pages;
+            return _pagesByStyle;
         }
     }
 
