@@ -82,6 +82,18 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(20D, starts[2] - starts[1], 1);
     }
 
+    // Two opening marks that closed up touch each other, so the line takes the room before the first one. A closing mark leaves the room before the
+    // opening one after it, which can give that up as well. These are the positions of Word's own PDF.
+    [Theory]
+    [InlineData("\u300C\u300C", 162, 12D, 10D)]
+    [InlineData("\u300C\u300C", 180, 10D, 10D)]
+    [InlineData("\u3002\u300C", 162, 20D, 2D)]
+    [InlineData("\u3002\u300C", 180, 20D, 0D)]
+    public void ClosedUpMarksGiveUpOnlyTheRoomTheyHave(string marks, int width, double before, double between) {
+        double[] line = FirstLine(Letters("\u6F22\u6F22\u6F22" + marks + new string('\u6F22', 14), true, null, justified: (width + 20, true, false), modern: true, kerned: true)).ToArray();
+        Assert.Equal((before, between), (Math.Round(line[3] - line[2], 1), Math.Round(line[4] - line[3], 1)));
+    }
+
     // Windows thickens a font without a bold face and widens each letter by a unit of the em square, here 1/256 of 20 points.
     [Theory]
     [InlineData(256, 20D * 257D / 256D)]

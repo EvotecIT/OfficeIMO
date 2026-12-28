@@ -57,17 +57,20 @@ internal static partial class PdfWriter {
     private static int CountCompressibleMarks(string text, bool followsCharacter) =>
         text.Count(IsCompressibleMark) - (!followsCharacter && text.Length > 0 && OpeningMarks.Contains(text[0]) ? 1 : 0);
 
-    /// <summary>Whether the segments before an index end with a character, and not with a space, a tab or an object.</summary>
+    /// <summary>An opening mark that closed up with the one after it: it keeps the room before it and leaves none between the two.</summary>
+    private static bool IsClosedUpOpeningMark(RichSeg segment) => Permits(segment, PdfPunctuationFit.Narrowed) && OpeningMarks.Contains(segment.Text[0]);
+
+    /// <summary>Whether the segments before an index end with a character that leaves room for an opening mark, and not with a space, a tab or an object.</summary>
     private static bool EndsWithCharacter(IReadOnlyList<RichSeg> line, int end) {
         for (int index = end - 1; index >= 0; index--) {
             if (line[index].InlineElement != null) return false;
-            if (line[index].Text.Length > 0) return true;
+            if (line[index].Text.Length > 0) return !IsClosedUpOpeningMark(line[index]);
             if (line[index].LeadingSpace) return false;
         }
         return false;
     }
 
-    private static double MarkCompression(IReadOnlyList<RichSeg> line, int index) => Permits(line[index], PdfPunctuationFit.Narrowed) ? 0D :
+    private static double MarkCompression(IReadOnlyList<RichSeg> line, int index) => Permits(line[index], PdfPunctuationFit.Narrowed) && !IsClosedUpOpeningMark(line[index]) ? 0D :
         CountCompressibleMarks(line[index].Text, !line[index].LeadingSpace && EndsWithCharacter(line, index)) * MarkCompression(line[index]);
 
     /// <summary>Whether a segment ends with the space Word adds where East Asian and Latin text meet.</summary>
