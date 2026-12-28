@@ -422,18 +422,25 @@ namespace OfficeIMO.PowerPoint {
             private readonly double _scaleX;
             private readonly double _scaleY;
             private readonly bool _hasTransformedAncestor;
+            private readonly double _originX, _originY;
 
             internal PowerPointShapeBoundsMapping(double offsetX, double offsetY,
                 double scaleX, double scaleY,
-                bool hasTransformedAncestor = false) {
+                bool hasTransformedAncestor = false, double originX = 0D, double originY = 0D) {
                 _offsetX = offsetX;
                 _offsetY = offsetY;
                 _scaleX = scaleX;
                 _scaleY = scaleY;
                 _hasTransformedAncestor = hasTransformedAncestor;
+                _originX = originX;
+                _originY = originY;
             }
 
             internal bool HasTransformedAncestor => _hasTransformedAncestor;
+
+            /// <summary>Where the drawing of a group begins on the slide.</summary>
+            internal double OriginX => _originX;
+            internal double OriginY => _originY;
 
             internal double MapX(double value) => _offsetX + (value * _scaleX);
 
@@ -453,7 +460,7 @@ namespace OfficeIMO.PowerPoint {
 
             internal PowerPointShapeBoundsMapping WithTransformedAncestor(bool value) =>
                 new PowerPointShapeBoundsMapping(_offsetX, _offsetY, _scaleX,
-                    _scaleY, _hasTransformedAncestor || value);
+                    _scaleY, _hasTransformedAncestor || value, _originX, _originY);
 
             internal PowerPointShapeBoundsMapping Compose(PowerPointShapeBoundsMapping child) =>
                 new PowerPointShapeBoundsMapping(
@@ -461,7 +468,7 @@ namespace OfficeIMO.PowerPoint {
                     _offsetY + (child._offsetY * _scaleY),
                     _scaleX * child._scaleX,
                     _scaleY * child._scaleY,
-                    _hasTransformedAncestor || child._hasTransformedAncestor);
+                    _hasTransformedAncestor || child._hasTransformedAncestor, _originX, _originY);
         }
     }
 }

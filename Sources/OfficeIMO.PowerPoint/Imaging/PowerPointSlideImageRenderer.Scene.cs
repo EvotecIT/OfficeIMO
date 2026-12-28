@@ -84,7 +84,7 @@ internal static partial class PowerPointSlideImageRenderer {
                     var local = new OfficeDrawing(width + 0.000001D, height + 0.000001D).ApplyImageExportOptions(options);
                     local.Fonts.AddRange(drawing.Fonts);
                     var placement = new PowerPointShapeBoundsMapping(mapping.MapX(0) - x, mapping.MapY(0) - y,
-                        mapping.MapWidth(1), mapping.MapHeight(1), mapping.HasTransformedAncestor);
+                        mapping.MapWidth(1), mapping.MapHeight(1), mapping.HasTransformedAncestor, mapping.OriginX + x, mapping.OriginY + y);
                     AddSlideContent(new[] { shape }, local, diagnostics, placement, colorScheme, options, imageBudget, groupDepth, token);
                     drawing.AddDrawingForClippedRendering(local, x, y, null);
                     continue;

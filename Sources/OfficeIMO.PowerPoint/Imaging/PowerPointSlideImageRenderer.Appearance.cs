@@ -16,8 +16,9 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="reason">Why the outline is not drawn, when the result is null.</param>
         /// <param name="picture">What fills the outline over the fill of the shape, for pictures.</param>
         /// <param name="text">The placed text, which casts a shadow too when the fill of the shape lets it through.</param>
+        /// <param name="placed">What the shape turns with, when that is not the shape itself.</param>
         internal static OfficeDrawing? CreateShapeDrawing(PowerPointShape shape, double width, double height, PowerPointShapePaintContext context,
-            out string? reason, OfficeDrawing? picture = null, OfficeDrawing? text = null) {
+            out string? reason, OfficeDrawing? picture = null, OfficeDrawing? text = null, PowerPointShape? placed = null) {
             if (!TryCreateShapeGeometry(shape, width, height, context, out OfficePresetGeometry? geometry, out reason)) return null;
 
             double frameWidth = Math.Max(width, 0.01D), frameHeight = Math.Max(height, 0.01D);
@@ -46,7 +47,9 @@ namespace OfficeIMO.PowerPoint {
 
             if (shape.HasBevelForExport())
                 AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, "Rendered a PowerPoint shape flat, without its bevel or depth.", OfficeConversionLossKind.Approximation);
-            var frame = new OfficeImageFrameTransform(shape.Rotation ?? 0D, width / 2D, height / 2D, shape.HorizontalFlip == true, shape.VerticalFlip == true);
+            // The preview of an embedded object turns with the frame of the object.
+            placed ??= shape;
+            var frame = new OfficeImageFrameTransform(placed.Rotation ?? 0D, width / 2D, height / 2D, placed.HorizontalFlip == true, placed.VerticalFlip == true);
             OfficeXmlNode effects = shape.EffectsForExport(out OfficeXmlNode placeholder);
             var result = new OfficeDrawing(frameWidth, frameHeight);
             if (picture == null && body.Elements.Count == 1 && body.Elements[0] is OfficeDrawingShape { Shape: var only }) {
@@ -63,7 +66,7 @@ namespace OfficeIMO.PowerPoint {
 
             bool textCastsEffects = text != null && picture == null && fill.IsTranslucent;
             if (body.Elements.Count > 0 || textCastsEffects)
-                AddDrawingEffects(result, body, textCastsEffects ? text : null, effects, placeholder, shape, width, height, shape.Rotation ?? 0D, context);
+                AddDrawingEffects(result, body, textCastsEffects ? text : null, effects, placeholder, shape, width, height, frame.RotationDegrees, context);
             return result;
 
             static bool HasPaint(OfficeShape candidate) => candidate.FillColor.HasValue || candidate.FillGradient != null || candidate.FillRadialGradient != null || HasLine(candidate);
@@ -119,10 +122,17 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Where the text of a shape goes in its frame, before the text is turned with the shape.</summary>
-        private static (double X, double Y, double Width, double Height) ResolveTextArea(PowerPointShape shape, double width, double height, double scaleX, double scaleY) {
+        private static (double X, double Y, double Width, double Height) ResolveTextArea(PowerPointShape shape, double width, double height, double scaleX, double scaleY,
+            out bool singleLine) {
             var context = new PowerPointShapePaintContext(new List<OfficeDiagnostic>(), _ => null) { ScaleX = scaleX, ScaleY = scaleY };
-            return TryCreateShapeGeometry(shape, width, height, context, out OfficePresetGeometry? geometry, out _)
-                ? geometry!.TextArea : (0D, 0D, width, height);
+            singleLine = false;
+            if (!TryCreateShapeGeometry(shape, width, height, context, out OfficePresetGeometry? geometry, out _)) return (0D, 0D, width, height);
+            var area = geometry!.TextArea;
+            if (area.Width > 0.001D && area.Height > 0.001D) return area;
+            // Where the outline leaves no room for text, such as the shaft of an arrow set to zero, PowerPoint uses the whole frame.
+            // It does not wrap the text when only the width is missing.
+            singleLine = area.Height > 0.001D;
+            return (0D, 0D, width, height);
         }
 
         private static void ApplyVectorFill(OfficeShape target, OfficePresetPart part, ShapeFill fill) {

@@ -2609,6 +2609,22 @@ public partial class DrawingTests {
     }
 
     [Theory]
+    [InlineData("borderCallout1", 4)]
+    [InlineData("borderCallout2", 6)]
+    public void TheLeaderOfACalloutKeepsItsEnds(string preset, int count) {
+        double[] places = { 0.5D, 0.1D, 0.5D, 0.3D, 0.5D, 0.8D };
+        if (count == 4) places[3] = 0.8D;
+        var adjustments = Enumerable.Range(0, count).ToDictionary(index => "adj" + (index + 1), index => (long)Math.Round(places[index] * 100000D));
+        Assert.True(OfficeShapePresets.TryCreate(preset, 100D, 100D, adjustments, out OfficeShape? shape));
+        shape!.StrokeColor = OfficeColor.Red;
+        shape.StrokeWidth = 1D;
+        shape.StrokeEndMarker = new OfficeLineMarker(OfficeLineMarkerKind.Triangle, 10D, 10D);
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(new OfficeDrawing(100D, 100D).AddShapeForRendering(shape));
+        Assert.True(raster.GetPixel(72, 52).A > 0);
+        Assert.Equal(0, raster.GetPixel(18, 52).A);
+    }
+
+    [Theory]
     [InlineData("quadArrow")]
     [InlineData("leftUpArrow")]
     [InlineData("leftRightUpArrow")]

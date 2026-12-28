@@ -9,6 +9,7 @@ Open work for exporting and converting presentations. The [PowerPoint support ma
 - **Text effects**: Draw the outline, gradient, shadow and glow of letters, and curved text, which are reported and drawn as plain text today.
 - **Picture colors**: Apply the recoloring of pictures, such as grayscale, duotone, brightness and contrast.
 - **Remaining preset shapes**: Draw curved and circular arrows, ribbons, scrolls, gears and the icons of action buttons. They are reported today: text boxes and pictures show in a rectangle, other shapes are left out.
+- **Transparent pictures on shaded shapes**: Leave the transparent areas of a picture fill clear on the darker and lighter sides of cubes, cans and similar shapes, which are shaded as a whole today.
 - **Two-color gradients**: Ease gradients between two colors as PowerPoint does, instead of changing the color evenly.
 - **PPT rendering like PPTX**: Give PPT files the same PDF and image output as PPTX by closing gaps in the shared model. A corpus check compares page count and text with a natively saved PPTX and names the features PPT cannot carry.
 

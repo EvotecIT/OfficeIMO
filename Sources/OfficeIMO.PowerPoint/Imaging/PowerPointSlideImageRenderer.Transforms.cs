@@ -26,7 +26,7 @@ internal static partial class PowerPointSlideImageRenderer {
         if (TryGetBounds(groupShape, drawing, diagnostics, mapping, out double left, out double top, out double width, out double height)) {
             var groupDrawing = new OfficeDrawing(Math.Max(1D, drawing.Width - left), Math.Max(1D, drawing.Height - top));
             groupDrawing.Fonts.AddRange(drawing.Fonts);
-            PowerPointShapeBoundsMapping localChildMapping = CreateGroupLocalChildMapping(transform, mapping, frameTransform.HasTransform);
+            PowerPointShapeBoundsMapping localChildMapping = CreateGroupLocalChildMapping(transform, mapping, frameTransform.HasTransform, left, top);
             AddSlideContent(groupShape.OwnerSlide.GetGroupChildren(groupShape, shown: true), groupDrawing, diagnostics,
                 localChildMapping, colorScheme, options, imageBudget, groupDepth + 1, token);
 
@@ -98,7 +98,7 @@ internal static partial class PowerPointSlideImageRenderer {
     }
 
     private static PowerPointShapeBoundsMapping CreateGroupLocalChildMapping(OfficeXmlNode transform,
-        PowerPointShapeBoundsMapping parentMapping, bool hasTransform) {
+        PowerPointShapeBoundsMapping parentMapping, bool hasTransform, double left, double top) {
         bool hasTransformedAncestor = parentMapping.HasTransformedAncestor || hasTransform;
         if (!PowerPointGroupGeometry.TryGetChildMapping(transform, out var child)) {
             return parentMapping.WithTransformedAncestor(hasTransformedAncestor);
@@ -109,7 +109,7 @@ internal static partial class PowerPointSlideImageRenderer {
             parentMapping.MapHeight(child.OffsetY),
             parentMapping.MapWidth(child.ScaleX),
             parentMapping.MapHeight(child.ScaleY),
-            hasTransformedAncestor);
+            hasTransformedAncestor, parentMapping.OriginX + left, parentMapping.OriginY + top);
     }
 
     private static bool HasUnsupportedTransform(PowerPointShape shape) {

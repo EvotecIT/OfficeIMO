@@ -357,13 +357,13 @@ public static partial class PowerPointPdfConverterExtensions {
                 if (!PdfCore.PdfDocument.TryPrepareImageKeepingSvg(imageBytes, options.CancellationToken, out byte[] prepared, out OfficeImageInfo? info, out string? invalid) || info == null)
                     throw new NotSupportedException(invalid);
                 OfficeImagePlacement placement = OfficeImagePlacement.Fit(info.Width, info.Height, 0D, 0D, width, height, crop.HasCrop ? OfficeImageFit.Stretch : options.PictureFit);
-                OfficeDrawing? drawing = PptCore.PowerPointSlideImageRenderer.CreatePictureDrawing(picture, prepared, null, placement, width, height, context, null, out string? reason);
+                OfficeDrawing? drawing = PptCore.PowerPointSlideImageRenderer.CreatePictureDrawing(picture, prepared, null, placement, width, height, context, null, out string? reason, frame);
                 if (drawing == null) throw new NotSupportedException(reason);
                 RenderShapeDrawing(canvas, drawing, x, y, string.IsNullOrWhiteSpace(frame.AltText) ? null : frame.AltText);
                 if (linkUri != null) {
                     void Link(PdfCore.PdfPageCanvas target) =>
                         target.DrawingForClippedRendering(new OfficeDrawing(width, height).AddHyperlink(linkUri, 0D, 0D, width, height, frame.AltText), x, y, width, height);
-                    var turn = new OfficeImageFrameTransform(picture.Rotation ?? 0D, x + width / 2D, y + height / 2D);
+                    var turn = new OfficeImageFrameTransform(frame.Rotation ?? 0D, x + width / 2D, y + height / 2D);
                     if (turn.HasTransform) canvas.Effect(turn.CreateDestinationTransform(), 1D, Link);
                     else Link(canvas);
                 }

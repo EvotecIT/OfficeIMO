@@ -53,8 +53,9 @@ namespace OfficeIMO.PowerPoint {
             double marginBottom = TextInset(textBox, "bIns", PowerPointTextDefaults.DefaultVerticalInsetPoints);
             // Text turns with its shape but never reads backwards: one flip in the shape and its groups together is undone here.
             bool mirrored = IsMirrored(textBox);
-            var area = ResolveTextArea(textBox, width, height, scaleX, scaleY);
+            var area = ResolveTextArea(textBox, width, height, scaleX, scaleY, out bool singleLine);
             double areaLeft = mirrored ? width - area.X - area.Width : area.X;
+            bool wrap = !singleLine && PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(textBox, "wrap") != "none";
             if (marginLeft + marginRight >= area.Width || marginTop + marginBottom >= area.Height) {
                 double horizontalScale = Math.Min(1D, area.Width * 0.99D / Math.Max(0.01D, marginLeft + marginRight));
                 double verticalScale = Math.Min(1D, area.Height * 0.99D / Math.Max(0.01D, marginTop + marginBottom));
@@ -66,12 +67,11 @@ namespace OfficeIMO.PowerPoint {
             }
             double textWidth = area.Width - marginLeft - marginRight;
             double textHeight = area.Height - marginTop - marginBottom;
-            double insetTop = marginTop, insetBottom = marginBottom;
+            double insetLeft = marginLeft, insetRight = marginRight, insetTop = marginTop, insetBottom = marginBottom;
             marginLeft += areaLeft;
             marginRight += width - areaLeft - area.Width;
             marginTop += area.Y;
             marginBottom += height - area.Y - area.Height;
-            bool wrap = PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(textBox, "wrap") != "none";
             List<PowerPointParagraph> paragraphs = textBox.Paragraphs.ToList();
             PowerPointEffectiveParagraphStyle[] styles = ResolveParagraphStyles(textBox, paragraphs);
             OfficeXmlNode autoFit = PowerPointEffectiveRunStyleResolver.ResolveAutoFit(textBox, out bool inheritedAutoFit);
@@ -110,12 +110,24 @@ namespace OfficeIMO.PowerPoint {
             bool growsShape = textBox.TextAutoFit == PowerPointTextAutoFit.Shape;
             if (growsShape) {
                 // The text area of a shape such as an ellipse is a share of its height, so it gains less than the shape grows.
-                double needed = insetTop + Math.Max(flowHeight, paintedBottom) + insetBottom, share = 1D;
-                for (int step = 0; step < 8 && needed - area.Height > 0.001D && share > 0.01D; step++) {
-                    double grow = (needed - area.Height) / share, before = area.Height;
+                // One such as a rounded rectangle becomes narrower too, and its text can then need more lines.
+                double share = 1D;
+                for (int step = 0; step < 8 && share > 0.01D; step++) {
+                    double missing = insetTop + Math.Max(flowHeight, paintedBottom) + insetBottom - area.Height;
+                    if (missing <= 0.001D) break;
+                    double grow = missing / share, before = area.Height;
                     height += grow;
-                    area = ResolveTextArea(textBox, width, height, scaleX, scaleY);
+                    area = ResolveTextArea(textBox, width, height, scaleX, scaleY, out _);
                     share = (area.Height - before) / grow;
+                    double remaining = area.Width - insetLeft - insetRight;
+                    if (Math.Abs(remaining - textWidth) <= 0.001D || remaining <= 0D) continue;
+                    textWidth = remaining;
+                    areaLeft = mirrored ? width - area.X - area.Width : area.X;
+                    marginLeft = insetLeft + areaLeft;
+                    marginRight = insetRight + width - areaLeft - area.Width;
+                    measured = Measure(fontScale);
+                    flowHeight = measured.Sum(paragraph => paragraph.TotalHeight);
+                    paintedBottom = TextBoxPaintedBottom(measured);
                 }
                 marginTop = insetTop + area.Y;
                 marginBottom = insetBottom + height - area.Y - area.Height;

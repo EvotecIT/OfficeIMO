@@ -140,6 +140,57 @@ public sealed class PowerPointTextFittingRegressionTests {
         Assert.InRange(frame.Shape.Height, drawing.Height - 0.01D, drawing.Height + 0.01D);
     }
 
+    [Theory]
+    [InlineData("upArrow", false)] // no width: one line
+    [InlineData("rightArrow", true)] // no height: wrapped in the whole frame
+    public void TextOfAnArrowWithoutAShaftIsCenteredInItsFrame(string preset, bool wraps) {
+        using var presentation = PowerPointDocument.Create(new MemoryStream());
+        var box = presentation.AddSlide().AddTextShape(OfficePresetShapeType.Rectangle, "Hello wide world with some more words that need several lines",
+            OfficeIMO.OfficeLength.Points(300), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(150), OfficeIMO.OfficeLength.Points(180));
+        box.FontFamily = "Helvetica";
+        box.FontSize = global::OfficeIMO.OfficeLength.Points(14);
+        using var stream = new MemoryStream();
+        presentation.Save(stream);
+        using (var archive = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            var entry = archive.GetEntry("ppt/slides/slide1.xml")!;
+            string xml;
+            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+            entry.Delete();
+            string changed = System.Text.RegularExpressions.Regex.Replace(xml, "<a:prstGeom prst=\"rect\">.*?</a:prstGeom>",
+                "<a:prstGeom prst=\"" + preset + "\"><a:avLst><a:gd name=\"adj1\" fmla=\"val 0\"/><a:gd name=\"adj2\" fmla=\"val 50000\"/></a:avLst></a:prstGeom>");
+            changed = System.Text.RegularExpressions.Regex.Replace(changed, "<a:bodyPr[^>]*/>|<a:bodyPr[^>]*>.*?</a:bodyPr>", "<a:bodyPr anchor=\"ctr\"/>");
+            changed = changed.Replace("<a:p><a:r>", "<a:p><a:pPr algn=\"ctr\"/><a:r>");
+            Assert.Contains("algn=\"ctr\"", changed, StringComparison.Ordinal);
+            Assert.Contains(preset, changed, StringComparison.Ordinal);
+            using var writer = new StreamWriter(archive.CreateEntry("ppt/slides/slide1.xml").Open());
+            writer.Write(changed);
+        }
+        stream.Position = 0;
+        using var loaded = PowerPointDocument.Load(stream);
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(loaded.ConvertToPdfWithEvidence().ToBytes());
+        var page = pdf.GetPage(1);
+        var letters = page.Letters.Where(letter => letter.Value.Trim().Length > 0).ToList();
+        Assert.Equal(wraps, letters.Select(letter => Math.Round(letter.StartBaseLine.Y)).Distinct().Count() > 1);
+        Assert.InRange((letters.Min(letter => letter.StartBaseLine.X) + letters.Max(letter => letter.EndBaseLine.X)) / 2D, 372D, 378D);
+        Assert.InRange((double)page.Height - letters.Average(letter => letter.StartBaseLine.Y), 185D, 200D);
+    }
+
+    [Fact]
+    public void ShapeFitMovesTextInwardsWhenTheCornersGrow() {
+        using var presentation = PowerPointDocument.Create(new MemoryStream());
+        var box = presentation.AddSlide().AddTextShape(OfficePresetShapeType.RoundRectangle, "FIRST SECOND THIRD FOURTH FIFTH SIXTH", OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(15));
+        box.FontFamily = "Helvetica";
+        box.FontSize = global::OfficeIMO.OfficeLength.Points(24);
+        box.TextMarginLeft = box.TextMarginRight = box.TextMarginTop = box.TextMarginBottom = global::OfficeIMO.OfficeLength.Points(0);
+        box.TextAutoFit = PowerPointTextAutoFit.Shape;
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(presentation.ConvertToPdfWithEvidence().ToBytes());
+
+        // The corners take 0.16667 of the shorter side, now the width, and text keeps clear of 0.29289 of that.
+        Assert.InRange(pdf.GetPage(1).Letters.Min(letter => letter.StartBaseLine.X), 20D + 120D * 0.16667D * 0.29289D - 0.01D, 26.1D);
+    }
+
     [Fact]
     public void ShapeFitGrowsTheNativePdfEllipseFrameAfterTextMeasurement() {
         using var presentation = PowerPointDocument.Create(new MemoryStream());

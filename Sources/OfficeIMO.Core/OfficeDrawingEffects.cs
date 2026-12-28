@@ -84,32 +84,91 @@ internal static class OfficeDrawingEffects {
         return true;
     }
 
-    /// <summary>Takes the highest value within a round reach, or for a negative reach the lowest one.</summary>
+    /// <summary>
+    /// Grows the covered area by a round reach, or shrinks it by a negative one. The time does not depend on the reach:
+    /// every pixel takes the opacity of the nearest covered one, as far as the distance to it allows.
+    /// </summary>
     private static byte[] Spread(byte[] source, int width, int height, double reach, CancellationToken cancellationToken) {
-        bool grow = reach > 0D;
-        reach = Math.Abs(reach);
-        int rows = (int)reach;
+        if (reach > 0D) return Grow(source, width, height, reach, cancellationToken);
+        byte[] uncovered = Array.ConvertAll(source, value => (byte)(255 - value));
+        return Array.ConvertAll(Grow(uncovered, width, height, -reach, cancellationToken), value => (byte)(255 - value));
+    }
+
+    private static byte[] Grow(byte[] source, int width, int height, double reach, CancellationToken cancellationToken) {
+        // An edge pixel is partly covered by content whose opacity its neighbours show.
+        byte[] inside = HighestNeighbour(source, width, height);
+        var highest = new int[OpacityLevels];
+        foreach (byte value in inside) if (value > 0) highest[value * OpacityLevels / 256] = Math.Max(highest[value * OpacityLevels / 256], value);
         var result = (byte[])source.Clone();
-        for (int dy = -rows; dy <= rows; dy++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            int columns = (int)Math.Sqrt(reach * reach - dy * dy);
-            for (int y = 0; y < height; y++) {
-                int from = y + dy;
-                for (int x = 0; x < width; x++) {
-                    byte value = result[y * width + x];
-                    if (from < 0 || from >= height) {
-                        if (!grow) result[y * width + x] = 0;
-                        continue;
-                    }
-                    for (int sx = Math.Max(0, x - columns), end = Math.Min(width - 1, x + columns); sx <= end; sx++) {
-                        byte near = source[from * width + sx];
-                        if (grow ? near > value : near < value) value = near;
-                    }
-                    result[y * width + x] = value;
-                }
-            }
+        // Where opacities differ, the strongest one within the reach counts, so each level grows from all pixels at least as opaque.
+        for (int level = 0; level < OpacityLevels; level++) {
+            if (highest[level] == 0) continue;
+            int lowest = Math.Max(1, (level * 256 + OpacityLevels - 1) / OpacityLevels);
+            GrowLevel(source, inside, result, width, height, reach, lowest, highest[level], cancellationToken);
         }
         return result;
+    }
+
+    private const int OpacityLevels = 8;
+
+    private static byte[] HighestNeighbour(byte[] source, int width, int height) {
+        var rows = new byte[source.Length];
+        var result = new byte[source.Length];
+        for (int i = 0; i < source.Length; i++) {
+            int x = i % width;
+            rows[i] = Math.Max(source[i], Math.Max(x > 0 ? source[i - 1] : (byte)0, x < width - 1 ? source[i + 1] : (byte)0));
+        }
+        for (int i = 0; i < source.Length; i++)
+            result[i] = Math.Max(rows[i], Math.Max(i >= width ? rows[i - width] : (byte)0, i < source.Length - width ? rows[i + width] : (byte)0));
+        return result;
+    }
+
+    /// <summary>
+    /// Finds the nearest pixel of a level for each pixel, first within its column and then, as the lowest of the parabolas the
+    /// columns give, within its row. The distance and the coverage of that pixel give the coverage at the new edge.
+    /// </summary>
+    private static void GrowLevel(byte[] source, byte[] inside, byte[] result, int width, int height, double reach, int lowest, int opacity, CancellationToken cancellationToken) {
+        const int none = -1;
+        var nearestRow = new int[source.Length];
+        bool IsSite(int index) => source[index] > 0 && inside[index] >= lowest;
+        for (int x = 0; x < width; x++) {
+            int row = none;
+            for (int y = 0, i = x; y < height; y++, i += width) nearestRow[i] = IsSite(i) ? row = y : row;
+            row = none;
+            for (int y = height - 1, i = (height - 1) * width + x; y >= 0; y--, i -= width) {
+                if (nearestRow[i] == y) row = y;
+                else if (row != none && (nearestRow[i] == none || row - y < y - nearestRow[i])) nearestRow[i] = row;
+            }
+        }
+
+        var column = new int[width];
+        var from = new double[width + 1];
+        for (int y = 0, start = 0; y < height; y++, start += width) {
+            cancellationToken.ThrowIfCancellationRequested();
+            double Rise(int x) { double rise = nearestRow[start + x] - y; return rise * rise; }
+            int last = -1;
+            for (int x = 0; x < width; x++) {
+                if (nearestRow[start + x] == none) continue;
+                double meet = double.NegativeInfinity;
+                while (last >= 0) {
+                    int other = column[last];
+                    meet = (Rise(x) + (double)x * x - Rise(other) - (double)other * other) / (2D * (x - other));
+                    if (meet > from[last]) break;
+                    last--;
+                    meet = double.NegativeInfinity;
+                }
+                column[++last] = x;
+                from[last] = meet;
+            }
+            if (last < 0) continue;
+            for (int x = 0, k = 0; x < width; x++) {
+                while (k < last && from[k + 1] < x) k++;
+                double run = x - column[k], distance = Math.Sqrt(run * run + Rise(column[k]));
+                double share = Math.Min(1D, source[nearestRow[start + column[k]] * width + column[k]] / (double)opacity);
+                double covered = Math.Min(1D, reach + share - distance);
+                if (covered > 0D) result[start + x] = Math.Max(result[start + x], (byte)Math.Round(opacity * covered));
+            }
+        }
     }
 
     /// <summary>A rectangle that holds what the drawing paints, or null when it paints nothing.</summary>

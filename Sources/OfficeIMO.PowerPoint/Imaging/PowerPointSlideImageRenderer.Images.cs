@@ -31,7 +31,7 @@ internal static partial class PowerPointSlideImageRenderer {
         if (HasPictureAppearance(picture)) {
             // The shape carries the turn and the crop is part of what fills it.
             PowerPointShapePaintContext context = CreatePaintContext(left, top, diagnostics, mapping, imageBudget, token);
-            OfficeDrawing? content = CreatePictureDrawing(picture, bytes, picture.ContentType, new OfficeImagePlacement(0D, 0D, width, height), width, height, context, DescribeShape(frame), out string? reason);
+            OfficeDrawing? content = CreatePictureDrawing(picture, bytes, picture.ContentType, new OfficeImagePlacement(0D, 0D, width, height), width, height, context, DescribeShape(frame), out string? reason, frame);
             if (content != null) drawing.AddDrawingForClippedRendering(content, left, top, null);
             else AddUnsupportedShapeDiagnostic(diagnostics, frame, "Skipped a PowerPoint picture because " + reason + ".");
             return;
@@ -65,13 +65,13 @@ internal static partial class PowerPointSlideImageRenderer {
 
     /// <summary>Draws a picture inside its outline, with its line and effects.</summary>
     internal static OfficeDrawing? CreatePictureDrawing(PowerPointImage picture, byte[] bytes, string? contentType, OfficeImagePlacement placement,
-        double width, double height, PowerPointShapePaintContext context, string? altText, out string? reason) {
+        double width, double height, PowerPointShapePaintContext context, string? altText, out string? reason, PowerPointShape? frame = null) {
         ReportPictureRecolor(PictureBlip(picture), picture, context);
         var image = new OfficeDrawing(placement.Width, placement.Height);
         image.AddImage(bytes, contentType, new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, placement.Width, placement.Height), picture.GetCrop()),
             new OfficeDrawingImageOptions { AltText = altText, Opacity = ResolvePictureOpacity(PictureBlip(picture)) });
         var content = new OfficeDrawing(width, height).AddDrawingForClippedRendering(image, placement.X, placement.Y, null);
-        return CreateShapeDrawing(picture, width, height, context, out reason, picture: content);
+        return CreateShapeDrawing(picture, width, height, context, out reason, picture: content, placed: frame);
     }
 
     /// <summary>Reports the recoloring of a picture that is exported as it is stored.</summary>

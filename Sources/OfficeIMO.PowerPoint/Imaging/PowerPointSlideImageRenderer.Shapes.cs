@@ -19,7 +19,7 @@ internal static partial class PowerPointSlideImageRenderer {
     private static PowerPointShapePaintContext CreatePaintContext(double left, double top, List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping,
         PowerPointEmbeddedImageReadBudget imageBudget, CancellationToken token) =>
         new(diagnostics, imageBudget.Read) {
-            X = left, Y = top, ScaleX = mapping.MapHorizontalLength(1D), ScaleY = mapping.MapVerticalLength(1D),
+            X = mapping.OriginX + left, Y = mapping.OriginY + top, ScaleX = mapping.MapHorizontalLength(1D), ScaleY = mapping.MapVerticalLength(1D),
             HasTransformedAncestor = mapping.HasTransformedAncestor, CancellationToken = token
         };
 
@@ -50,7 +50,7 @@ internal static partial class PowerPointSlideImageRenderer {
         OfficeImageFrameTransform turn = PowerPointGroupGeometry.CreateFrameTransform(transform, 0D, 0D, width, height);
         var mapping = PowerPointGroupGeometry.TryGetChildMapping(transform, out var child) && child.Width > 0D && child.Height > 0D
             ? new PowerPointShapeBoundsMapping(child.OffsetX * width / child.Width, child.OffsetY * height / child.Height,
-                child.ScaleX * width / child.Width, child.ScaleY * height / child.Height, turn.HasTransform || context.HasTransformedAncestor)
+                child.ScaleX * width / child.Width, child.ScaleY * height / child.Height, turn.HasTransform || context.HasTransformedAncestor, context.X, context.Y)
             : PowerPointShapeBoundsMapping.Identity;
         // The content reports its own gaps when it is drawn.
         var content = new OfficeDrawing(width, height);

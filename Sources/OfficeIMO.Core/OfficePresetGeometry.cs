@@ -142,8 +142,8 @@ internal sealed class OfficePresetPen {
         foreach (var part in _parts) if (part.Commands.Count > 0)
             parts.Add(new OfficePresetPart(parts.Count == 0 && _simple != null ? _simple : ToShape(part.Commands), part.Fill, part.Stroked));
         if (parts.Count == 1) return new OfficePresetGeometry(parts[0].Shape, parts, text);
-        // One path for all parts fills everything they cover: they turn the same way, and lines without a fill run back on themselves.
-        OfficeShape outline = ToShape(_parts.SelectMany(part => part.Fill == OfficePresetPartFill.None ? Retrace(part.Commands)
+        // One path for all parts fills everything they cover: they turn the same way, and lines without a fill enclose nothing.
+        OfficeShape outline = ToShape(_parts.SelectMany(part => part.Fill == OfficePresetPartFill.None ? WithoutArea(part.Commands)
             : SignedArea(part.Commands) < 0D ? Reverse(part.Commands) : part.Commands).ToList());
         outline.FillRule = OfficeFillRule.NonZero;
         return new OfficePresetGeometry(outline, parts, text);
@@ -179,11 +179,21 @@ internal sealed class OfficePresetPen {
         return result;
     }
 
-    private static List<OfficePathCommand> Retrace(List<OfficePathCommand> commands) {
+    /// <summary>
+    /// Straight lines become one figure each, which keeps the ends that arrowheads are placed at. Curves run back on themselves.
+    /// </summary>
+    private static List<OfficePathCommand> WithoutArea(List<OfficePathCommand> commands) {
         var result = new List<OfficePathCommand>(commands.Count * 2);
         foreach (var figure in Figures(commands)) {
             if (figure.Closed) figure.Segments.Add(OfficePathCommand.LineTo(figure.Start));
             result.Add(OfficePathCommand.MoveTo(figure.Start));
+            if (figure.Segments.TrueForAll(segment => segment.Kind == OfficePathCommandKind.LineTo)) {
+                for (int i = 0; i < figure.Segments.Count; i++) {
+                    if (i > 0) result.Add(OfficePathCommand.MoveTo(figure.Segments[i - 1].Point));
+                    result.Add(figure.Segments[i]);
+                }
+                continue;
+            }
             result.AddRange(figure.Segments);
             result.AddRange(Backwards(figure.Start, figure.Segments));
         }
