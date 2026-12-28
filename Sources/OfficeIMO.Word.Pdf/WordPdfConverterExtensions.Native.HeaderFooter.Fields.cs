@@ -57,7 +57,20 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
+            if (element.IsW("br")) {
+                if (state.CollectingFieldCode || state.SkippingFieldResult || state.FormFieldDepth > 0) return;
+                builder.AppendLine();
+                state.SerializedRuns?.Add((WordConverterNodes.CreateDetachedRun(state.Paragraph.Node()), Environment.NewLine, false, element, null));
+                return;
+            }
+
             if (element.IsW("sdt")) {
+                if (!state.CollectingFieldCode && !state.SkippingFieldResult && state.FormFieldDepth == 0 && IsNativeSimpleTextContentControl(element) &&
+                    !element.HasDescendant(WordXml.W, "fldChar") && TryGetNativeReplacingPropertyValue(state.Paragraph._document, element, out string? value)) {
+                    OfficeXmlNode valueRun = CreateNativeResolvedSdtRun(state.Paragraph.Node(), element, value!);
+                    AppendNativeHeaderFooterRunText(valueRun, builder, state, ref pageNumberStyle, ref hasConflictingStyles, ref hasFieldToken);
+                    return;
+                }
                 foreach (OfficeXmlNode child in element.WChild("sdtContent").Elements()) {
                     AppendNativeHeaderFooterElementText(child, builder, state, ref pageNumberStyle, ref hasConflictingStyles, ref hasFieldToken);
                 }
@@ -66,7 +79,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             if (element.IsW("fldSimple")) {
-                if (state.CollectingFieldCode || state.SkippingFieldResult) return;
+                if (state.CollectingFieldCode || state.SkippingFieldResult || state.FormFieldDepth > 0) return;
                 string fieldCode = element.WAttr("instr") ?? string.Empty;
                 if (TryGetNativeHeaderFooterFieldToken(state, fieldCode, out string? token, out PdfCore.PdfPageNumberStyle? style)) {
                     hasFieldToken = true;
@@ -96,6 +109,19 @@ namespace OfficeIMO.Word.Pdf {
             foreach (OfficeXmlNode child in run.Elements()) {
                 if (child.IsW("fldChar")) {
                     string? fieldCharType = child.WAttr("fldCharType");
+                    if (state.FormFieldDepth > 0) {
+                        if (fieldCharType == "begin") state.FormFieldDepth++;
+                        else if (fieldCharType == "end") state.FormFieldDepth--;
+                        continue;
+                    }
+                    // A legacy form field shows its state, whatever result it stores.
+                    if (!state.CollectingFieldCode && !state.SkippingFieldResult && GetNativeLegacyFormFieldText(child) is { } formState) {
+                        state.FormFieldDepth = 1;
+                        if (hidden) continue;
+                        builder.Append(formState);
+                        state.SerializedRuns?.Add((run, formState, false, WordConverterNodes.CreateDetachedPreservedText(formState, run), null));
+                        continue;
+                    }
                     // A field in the code of another one, such as a condition, shows nothing of its own.
                     if (state.CollectingFieldCode && (state.CodeFieldDepth > 0 || fieldCharType == "begin")) {
                         if (fieldCharType == "begin") state.CodeFieldDepth++;
@@ -147,7 +173,7 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
-                if (state.CollectingFieldCode || state.SkippingFieldResult) {
+                if (state.CollectingFieldCode || state.SkippingFieldResult || state.FormFieldDepth > 0) {
                     // A recognized field token is emitted at its separator. Cached text is skipped.
                     continue;
                 }
@@ -160,7 +186,10 @@ namespace OfficeIMO.Word.Pdf {
                 }
 
                 if (hidden) continue;
-                if (child.IsW("t")) {
+                if (child.IsW("ruby")) {
+                    foreach ((OfficeXmlNode baseRun, _) in EnumerateNativeRubyBaseRuns(child.WChild("rubyBase"), default))
+                        AppendNativeHeaderFooterRunText(baseRun, builder, state, ref pageNumberStyle, ref hasConflictingStyles, ref hasFieldToken);
+                } else if (child.IsW("t")) {
                     string sourceText = WordXml.VisibleText(child);
                     string visibleText = ApplyNativeTextTransform(sourceText, sourceRun, state.Paragraph);
                     builder.Append(visibleText);
@@ -326,6 +355,8 @@ namespace OfficeIMO.Word.Pdf {
                 Context == null ? token : FormatNativeRunningPageTokens(token, Context, style);
             /// <summary>How many fields are open inside the code of the current one.</summary>
             public int CodeFieldDepth { get; set; }
+            /// <summary>How many fields are open, counted from a legacy form field that shows its state in place of its result.</summary>
+            public int FormFieldDepth { get; set; }
             public int FieldScanWork;
             public List<(OfficeXmlNode Run, string Text, bool IsField, OfficeXmlNode SourceChild, PdfCore.PdfPageNumberStyle? FieldStyle)>? SerializedRuns { get; set; }
             public StringBuilder FieldCode { get; } = new StringBuilder();
