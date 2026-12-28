@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using System.Text;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
 using OfficeIMO.Pdf;
@@ -147,6 +149,26 @@ public sealed class HtmlPdfContentBlockTests {
 
         Assert.ThrowsAny<OfficeConversionException>(() => document.ToBytes());
         Assert.NotEmpty(document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FontsOfTheSameNameStayApart(bool declared) {
+        (string Html, HtmlPdfExportOptions Options) Create(params int[] scalars) {
+            byte[] font = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(scalars);
+            var options = new HtmlPdfExportOptions();
+            if (!declared) options.Fonts.Add("Brand", font);
+            return ((declared ? "<style>@font-face{font-family:Brand;src:url(data:font/ttf;base64," + Convert.ToBase64String(font) + ")}</style>" : "")
+                + "<p style='font-family:Brand'>A</p>", options);
+        }
+        // The same glyph number is a different letter in each font.
+        var first = Create('A', 'B');
+        var second = Create('0', 'A');
+        byte[] pdf = PdfDocument.Create(document => document.Content(content => content
+            .Html(first.Html, first.Options).Html(second.Html, second.Options).Html(first.Html, first.Options))).ToBytes();
+
+        Assert.Equal(2, Regex.Matches(Encoding.ASCII.GetString(pdf), "/FontFile2 ").Count);
     }
 
     [Fact]

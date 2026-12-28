@@ -26,6 +26,9 @@ internal sealed class HtmlRenderFontFaceUsage {
     /// <summary>Whether the document's own rules supplied a usable face for the family.</summary>
     internal bool Declares(string family) => _declared.Contains(family);
 
+    /// <summary>Treats a family that came with the options like one of the document's own rules.</summary>
+    internal void Declare(string family) => _declared.Add(family);
+
     internal bool DeclaresFamilies => _declared.Count > 0;
 
     /// <summary>Whether the document supplied a face that the generic <c>math</c> family can select.</summary>

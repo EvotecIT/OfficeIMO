@@ -41,10 +41,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>
-    /// Gives the fonts that the HTML declares names of their own, so they stay apart from fonts of the same name in the
-    /// document around it.
+    /// Gives the fonts that the HTML declares or that come with its options names of their own, so they stay apart from
+    /// fonts of the same name in the document around it.
     /// </summary>
-    internal static HtmlRenderDocument NameDeclaredFonts(HtmlRenderDocument rendered, HtmlRenderFontFaceUsage usage, CancellationToken cancellationToken) {
+    internal static HtmlRenderDocument NameOwnFonts(HtmlRenderDocument rendered, HtmlRenderFontFaceUsage usage, OfficeFontFaceCollection supplied,
+        CancellationToken cancellationToken) {
+        foreach (OfficeFontFace face in supplied.Faces) usage.Declare(face.FamilyName);
         if (!usage.DeclaresFamilies) return rendered;
         var fonts = new HtmlRenderFrameFonts(new OfficeFontFaceCollection(), parentUsage: null, rendered.Fonts, usage);
         return fonts.ChangesNames ? rendered.WithFonts(fonts.Fonts,
