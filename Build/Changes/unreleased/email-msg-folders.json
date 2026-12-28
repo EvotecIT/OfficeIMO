@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "`EmailStore.Open` on a folder also reads its Outlook MSG and OFT files, alone or mixed with EML and EMLX files, so a folder of saved messages can be listed, searched and converted to PST, mbox, Maildir or a Zimbra archive. A damaged file is reported as one failed item."
+}
