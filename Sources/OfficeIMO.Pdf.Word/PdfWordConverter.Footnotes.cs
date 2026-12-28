@@ -238,13 +238,7 @@ namespace OfficeIMO.Pdf.Word {
         private static IReadOnlyList<PdfCore.PdfLogicalInlineSegment> TrimMark(IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments, string mark,
             IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines) {
             string text = string.Concat(segments.Select(static segment => segment.Text));
-            int skip = text.Length - text.TrimStart().Length;
-            if (string.CompareOrdinal(text, skip, mark, 0, mark.Length) == 0 &&
-                (text.Length == skip + mark.Length || !char.IsLetterOrDigit(text[skip + mark.Length]) ||
-                 PdfCore.PdfTaggedNoteSource.StartsWithLabel(lines, mark))) {
-                skip += mark.Length;
-                while (skip < text.Length && (char.IsWhiteSpace(text[skip]) || text[skip] is '.' or ')')) skip++;
-            }
+            int skip = PdfCore.PdfTaggedNoteSource.FindLabelEnd(text, lines, mark);
             var result = new List<PdfCore.PdfLogicalInlineSegment>(segments.Count);
             foreach (PdfCore.PdfLogicalInlineSegment segment in segments) {
                 int cut = Math.Min(skip, segment.Text.Length);

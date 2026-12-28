@@ -261,11 +261,24 @@ internal sealed class PdfTaggedNoteSource {
         return rightToLeft ? center > mark.XEnd : center < mark.XStart;
     }
 
+    /// <summary>Returns where the text of a note starts after its printed mark, or 0 when the text does not start with the mark.</summary>
+    internal static int FindLabelEnd(string text, IReadOnlyList<PdfLogicalTextBlock> lines, string mark) {
+        int end = text.Length - text.TrimStart().Length;
+        if (string.CompareOrdinal(text, end, mark, 0, mark.Length) != 0) return 0;
+        end += mark.Length;
+        // "1999", "1.5" and "1-2" also start with "1", so there the page has to show that the mark is a label.
+        if (char.IsLetterOrDigit(mark[mark.Length - 1]) && end < text.Length && !char.IsWhiteSpace(text[end]) &&
+            (text[end] is not ('.' or ')') || end + 1 < text.Length && char.IsDigit(text[end + 1])) &&
+            !StartsWithLabel(lines, mark)) return 0;
+        while (end < text.Length && (char.IsWhiteSpace(text[end]) || text[end] is '.' or ')')) end++;
+        return end;
+    }
+
     /// <summary>
     /// Tells whether the note prints its mark as a label right against its text: raised, smaller or with a gap. A run that
     /// ends after the mark is not enough, since it can also be the first digit of "1999".
     /// </summary>
-    internal static bool StartsWithLabel(IReadOnlyList<PdfLogicalTextBlock> lines, string mark) {
+    private static bool StartsWithLabel(IReadOnlyList<PdfLogicalTextBlock> lines, string mark) {
         PdfTextSpan[] spans = lines[0].Spans.Where(static span => !string.IsNullOrWhiteSpace(span.Text)).Take(2).ToArray();
         if (spans.Length == 0 || spans[0].Text.Trim() != mark) return false;
         if (spans.Length == 1) return true;

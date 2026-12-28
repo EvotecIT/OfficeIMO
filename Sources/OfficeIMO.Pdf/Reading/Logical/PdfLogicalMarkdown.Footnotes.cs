@@ -201,7 +201,7 @@ public static partial class PdfLogicalMarkdownExtensions {
             // A page selected twice prints its notes twice; one definition is enough.
             if (note.Body.Any(other => other.Page < pageIndex && other.PageNumber == item.PageNumber)) return false;
             List<InlineReplacement>? cut = null;
-            int markEnd = item == note.Lead ? FindMarkEnd(item, note.Mark) : 0;
+            int markEnd = item == note.Lead ? PdfTaggedNoteSource.FindLabelEnd(text, item.Lines, note.Mark) : 0;
             if (markEnd > 0) cut = new List<InlineReplacement> { new(0, markEnd, string.Empty) };
             string markdown = RenderInline(text, item.Lines, inlineLinks, includeEmphasis: includeEmphasis, replacements: cut);
             if (markdown.Length == 0) return false;
@@ -223,17 +223,6 @@ public static partial class PdfLogicalMarkdownExtensions {
         }
 
         private static string RemoveSpaces(string text) => string.Concat(text.Where(static ch => !char.IsWhiteSpace(ch)));
-
-        private static int FindMarkEnd(Item item, string mark) {
-            string text = item.Text;
-            int end = text.Length - text.TrimStart().Length;
-            if (string.CompareOrdinal(text, end, mark, 0, mark.Length) != 0) return 0;
-            if (text.Length > end + mark.Length && char.IsLetterOrDigit(mark[mark.Length - 1]) && char.IsLetterOrDigit(text[end + mark.Length]) &&
-                !PdfTaggedNoteSource.StartsWithLabel(item.Lines, mark)) return 0;
-            end += mark.Length;
-            while (end < text.Length && (char.IsWhiteSpace(text[end]) || text[end] is '.' or ')')) end++;
-            return end;
-        }
 
         private static bool ContinuesSentence(string before, string after) {
             before = before.TrimEnd();
