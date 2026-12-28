@@ -483,6 +483,9 @@ namespace OfficeIMO.Word.Pdf {
                 fallback = (fallbackColor, style.BorderWidth.ToPoints());
                 tableBorders = CreateNativeFallbackTableBorders(fallbackColor, fallback.Value.Width);
             }
+            // A table with one line for all its borders closes and opens with that line anyway.
+            if ((border == null || rowBorderExceptions) && fallback == null && tableBorders.HasChildren())
+                style.BreakBorders = CreateNativeTableBreakBorders(table, tableBorders, rowBorderExceptions);
             // One grid for the whole table would also draw around the columns that a row leaves out.
             bool perCell = rowBorderExceptions || border != null && HasNativeRowWithoutAllColumns(TableLayoutCache.GetLayout(table));
             if (border != null && !perCell) {
@@ -636,7 +639,7 @@ namespace OfficeIMO.Word.Pdf {
                 int firstColumn = logicalColumn, endColumn = GetNativeTableRowEndColumn(layout, rowIndex);
                 OfficeXmlNode rowBorders = borders;
                 if (rowBorderExceptions && row.Count > 0) {
-                    OfficeXmlNode exceptions = row[0].Node().Ancestor(WordXml.W, "tr").WChild("tblPrEx").WChild("tblBorders");
+                    OfficeXmlNode exceptions = GetNativeTableRowBorderExceptions(row[0]);
                     if (exceptions.HasChildren())
                         rowBorders = MergeNativeTableBorders(borders, ResolveNativeTableBorderColors(exceptions, table.Document));
                 }

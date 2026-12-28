@@ -66,10 +66,13 @@ internal sealed class ContainerBlock : IPdfBlock {
         };
         if (frame.ReserveCellBorderOutsets) {
             var outsets = PdfWriter.MeasureTableCellBorderFlowOutsets(table);
-            FrameTableTopOutsets = outsets.Tops;
+            PdfTableBreakBorders? breaks = source.BreakBorders;
+            FrameTableTopOutsets = breaks == null ? outsets.Tops
+                : outsets.Tops.Select((top, row) => row == 0 ? top : breaks.TopOutsets[row]).ToArray();
             double first = outsets.Tops.Length == 0 ? 0D : outsets.Tops[0];
             double last = outsets.Bottoms.Length == 0 ? 0D : outsets.Bottoms[outsets.Bottoms.Length - 1];
-            double bottomReservation = outsets.Bottoms.Length == 0 ? 0D : frame.StaysOnPage ? last : outsets.Bottoms.Max();
+            double bottomReservation = outsets.Bottoms.Length == 0 ? 0D : frame.StaysOnPage ? last
+                : breaks != null ? Math.Max(last, breaks.BottomRoom) : outsets.Bottoms.Max();
             Style.PaddingTopOverride = first;
             Style.ContinuationPaddingTopOverride = first;
             Style.PaddingBottomOverride = last;

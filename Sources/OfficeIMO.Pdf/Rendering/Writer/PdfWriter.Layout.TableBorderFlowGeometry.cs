@@ -31,8 +31,18 @@ internal static partial class PdfWriter {
         return (tops, bottoms);
     }
 
-    /// <summary>Omits incoming paint clearance from a neighbour on the preceding page.</summary>
+    /// <summary>The borders a cell is painted with on the current page.</summary>
+    private static PdfCellBorder? GetTableCellBorder(PdfTableStyle style, int row, int column) {
+        if (style.CellBorders == null || !style.CellBorders.TryGetValue((row, column), out PdfCellBorder? border)) return null;
+        return style.BreakRow == row ? style.BreakBorders!.Open(border, row) : border;
+    }
+
+    /// <summary>Opens the frame of the table on a new page, or omits incoming paint clearance from a neighbour on the preceding page.</summary>
     private static PdfTableStyle PrepareTableBorderContinuation(TableBlock table, PdfTableStyle prepared, int rowIndex) {
+        if (prepared.BreakBorders != null) {
+            bool repeatsHeader = GetTableRepeatHeaderRowCount(prepared) > 0 && rowIndex >= prepared.HeaderRowCount;
+            return prepared.WithBreakRow(rowIndex > 0 && rowIndex < table.Rows.Count && !repeatsHeader ? rowIndex : null);
+        }
         PdfTableStyle? authored = table.Style;
         if (authored?.CellPaddingFromBorderInterior != true || authored.Position != null || !authored.ConsumesVerticalFlow ||
             GetTableRepeatHeaderRowCount(authored) > 0 || rowIndex <= 0 || rowIndex >= table.Rows.Count)
