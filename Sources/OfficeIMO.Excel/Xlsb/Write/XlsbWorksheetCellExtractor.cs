@@ -262,7 +262,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             if (XlsbWorkbookMarkup.ReadBoolean(cell.Formula, "ca") == true && !unchanged) { formulaPayload = (byte[])formulaPayload.Clone(); formulaPayload[0] |= 2; }
-            if (cell.Value.IsNone && cell.InlineString.IsNone) {
+            // A value element without text or a type is no result either.
+            if (cell.InlineString.IsNone && (cell.Value.IsNone || cell.DataType is null or "n" && string.IsNullOrWhiteSpace(cell.Value.InnerText))) {
                 formulaPayload = (byte[])formulaPayload.Clone(); formulaPayload[0] |= 2;
                 return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.FormulaText, string.Empty, formulaPayload);
             }

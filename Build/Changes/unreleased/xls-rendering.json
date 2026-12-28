@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "PDF pages and images of .xls workbooks look like those of the same .xlsx: the default font, default column widths, normal view and chart fonts are kept, also when saving to .xls. Formulas saved to .xls or .xlsb without a result are calculated in PDF export.",
+  "pr": 5092
+}

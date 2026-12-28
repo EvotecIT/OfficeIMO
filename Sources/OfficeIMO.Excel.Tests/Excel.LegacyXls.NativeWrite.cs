@@ -875,6 +875,52 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyXls_PageLayoutRecordWithTheViewSwitchedOffIsANormalView() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("View");
+            sheet.Cell(1, 1).Value("Normal view");
+            sheet.View.Kind = ExcelWorksheetViewKind.PageLayout;
+            byte[] xls = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+            // Excel writes this record for every worksheet, with the first bit of its last field cleared for a normal view.
+            int record = xls.AsSpan().IndexOf(new byte[] { 0x8b, 0x08, 0x10, 0x00, 0x8b, 0x08 });
+            Assert.True(record > 0);
+            xls[record + 4 + 14] &= 0xfe;
+
+            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xls));
+
+            Assert.Equal(ExcelWorksheetViewKind.Normal, loaded.Sheets.Single().View.Kind);
+        }
+
+        [Theory]
+        [InlineData(ExcelFileFormat.Xls)]
+        [InlineData(ExcelFileFormat.Xlsb)]
+        public void FormulasSavedWithoutAResultAreCalculatedForDrawingAndEmptyResultsAreKept(ExcelFileFormat format) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Formulas");
+            sheet.Cell(1, 1).Value(20d);
+            sheet.CellFormula(2, 1, "A1+1");
+            sheet.CellFormula(3, 1, "A2*2");
+            sheet.CellFormula(4, 1, "NA()");
+            sheet.SetArrayFormula("A5:A5", "SUM(A1:A1)");
+
+            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = format })));
+            var (values, unsupported) = loaded.Sheets.Single().EvaluateUncachedFormulaDisplayValues(1, 1, 10, 10);
+
+            Assert.Empty(unsupported);
+            Assert.Equal(21d, values[(2, 1)]);
+            Assert.Equal(42d, values[(3, 1)]);
+            Assert.Equal("#N/A", values[(4, 1)]);
+            Assert.Equal(20d, values[(5, 1)]);
+
+            using ExcelDocument empty = ExcelDocument.Create();
+            ExcelSheet calculated = empty.AddSheet("Empty");
+            calculated.CellFormula(1, 1, "\"\"");
+            empty.Calculate();
+            using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(empty.ToBytes(new ExcelSaveOptions { Format = format })));
+            Assert.Empty(reloaded.Sheets.Single().EvaluateUncachedFormulaDisplayValues(1, 1, 10, 10).Values);
+        }
+
+        [Fact]
         public void LegacyXls_NativeSave_BlocksManualRowPageBreaksOutsideBiff8LimitsBeforeWriting() {
             AssertNativeXlsSaveNotSupportedAfterPackageEdit("manual row page breaks outside BIFF8 worksheet limits", (document, sheet) => {
                 sheet.Cell(1, 1).Value("Out-of-range row break");

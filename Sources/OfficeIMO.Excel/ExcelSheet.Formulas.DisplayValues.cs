@@ -11,8 +11,10 @@ namespace OfficeIMO.Excel {
             int firstRow, int firstColumn, int lastRow, int lastColumn) {
             var values = new Dictionary<(int Row, int Column), object?>();
             var unsupported = new List<string>();
-            EvaluateUncachedFormulaCells(firstRow, firstColumn, lastRow, lastColumn, writeCache: false, (row, column, reference, _, result) => {
+            EvaluateUncachedFormulaCells(firstRow, firstColumn, lastRow, lastColumn, writeCache: false, (row, column, reference, cell, result) => {
                 if (result == null) {
+                    // An empty result that can't be calculated stays as it was stored.
+                    if (cell.HasValue) return;
                     values[(row, column)] = null;
                     unsupported.Add(reference);
                     return;
@@ -41,13 +43,18 @@ namespace OfficeIMO.Excel {
             MaterializePendingDirectCellValues();
             Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
                 var candidates = new List<(ExcelFormulaCell Cell, int Row, int Column, string Reference)>();
+                ISet<(int Row, int Column)>? withoutResult = writeCache ? null : _excelDocument.FindFormulasWithoutResult(Name);
                 foreach (ExcelFormulaCell cell in EnumerateFormulaCells()) {
-                    if (cell.HasValue || cell.HasInlineString) continue;
+                    if (cell.HasInlineString) continue;
+                    // An empty text is a result, unless the file marks it as missing. An empty number is none.
+                    bool emptyText = cell.HasValue && cell.ValueType is ExcelCellValueType.String or ExcelCellValueType.SharedString;
+                    if (cell.HasValue && (writeCache || emptyText && withoutResult == null || !string.IsNullOrEmpty(cell.ValueText))) continue;
                     string? reference = cell.Reference;
                     if (reference == null || !TryParseCellReference(reference, out int row, out int column) ||
                         row < firstRow || row > lastRow || column < firstColumn || column > lastColumn) {
                         continue;
                     }
+                    if (emptyText && !withoutResult!.Contains((row, column))) continue;
 
                     candidates.Add((cell, row, column, reference));
                 }

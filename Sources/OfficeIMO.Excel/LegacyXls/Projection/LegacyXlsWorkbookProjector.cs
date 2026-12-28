@@ -22,6 +22,10 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 document.DateSystem = workbook.Uses1904DateSystem
                     ? ExcelDateSystem.NineteenFour
                     : ExcelDateSystem.NineteenHundred;
+                // Column widths count digits of this font, so it comes before the worksheets.
+                if (workbook.Fonts.Count != 0) {
+                    document.EditWorkbookStyles(styles => styles.SetLegacyDefaultFont(workbook));
+                }
                 if (workbook.Worksheets.Count == 0 && workbook.ChartSheets.Count == 0) {
                     document.AddSheet("Sheet1");
                 }
@@ -414,8 +418,10 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     currentSheet.SetImportedDataTable(dataTable);
                 }
 
-                if (legacySheet.DefaultColumnWidth is double defaultWidth) {
+                if (legacySheet.ExactDefaultColumnWidth is double defaultWidth) {
                     currentSheet.SetDefaultColumnWidthExact(defaultWidth, save: false);
+                } else if (legacySheet.BaseColumnWidth is ushort characters) {
+                    currentSheet.SetImportedBaseColumnWidth(characters);
                 }
 
                 // COLINFO records describe column ranges. Each uncovered part of a range becomes one column
