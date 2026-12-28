@@ -112,7 +112,7 @@ internal static class PstWriterSpaceBound {
             if (property == null || PstTableContextWriter.IsStoredInRow(property.PropertyType)) continue;
             long length;
             try {
-                length = PstPropertyValueWriter.EncodeVariable(property, 65001).LongLength;
+                length = PstPropertyValueWriter.GetVariableLength(property, 65001);
             } catch (Exception exception) when (exception is ArgumentException ||
                 exception is InvalidCastException || exception is FormatException ||
                 exception is OverflowException || exception is NotSupportedException ||

@@ -6,9 +6,7 @@ namespace OfficeIMO.Email.Store;
 internal sealed class PstWriterTableRow {
     internal PstWriterTableRow(uint rowId, IEnumerable<MapiProperty> properties) {
         RowId = rowId;
-        Properties = properties == null
-            ? Array.Empty<MapiProperty>()
-            : properties.Where(item => item != null).ToArray();
+        Properties = properties as IReadOnlyList<MapiProperty> ?? properties?.ToArray() ?? Array.Empty<MapiProperty>();
     }
 
     internal uint RowId { get; }
@@ -39,7 +37,7 @@ internal static class PstTableContextWriter {
         }
         int rowsPerFullBlock = MaximumBlockPayload / rowSize;
 
-        using var heap = new PstWriterHeap(0x7C, file.CreateTemporaryIndexPath("table-heap"));
+        using var heap = new PstWriterHeap(0x7C, () => file.CreateTemporaryIndexPath("table-heap"));
         var info = new byte[22 + columns.Length * 8];
         uint infoHid = heap.Add(info);
         var rowIndexHeader = new byte[8];
