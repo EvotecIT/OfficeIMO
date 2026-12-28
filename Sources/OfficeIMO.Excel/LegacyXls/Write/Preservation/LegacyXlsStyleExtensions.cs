@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.LegacyXls.Biff;
 using System.Globalization;
 
 namespace OfficeIMO.Excel.LegacyXls.Write;
@@ -11,6 +12,11 @@ internal sealed class LegacyXlsExtendedColors {
 
     /// <summary>The XFExt property of the color being resolved; null for a color that has no such record, as in rich text.</summary>
     internal ushort? Property { get; set; }
+
+    internal int Count => _colors.Count;
+
+    /// <summary>Drops the colors noted after the first <paramref name="count"/>, as for a font that is not used after all.</summary>
+    internal void RemoveFrom(int count) => _colors.RemoveRange(count, _colors.Count - count);
 
     internal bool TryAdd(string argb) {
         if (Property is not ushort property) return false;
@@ -50,7 +56,29 @@ internal static class LegacyXlsStyleExtensions {
     internal const byte ExtendedFormatFlag = 0x02;
     internal const int ExtendedFormatFlagOffset = 17;
 
+    /// <summary>The fewest XFExt records that can follow the checksum, by the XFS rule of the Globals Substream in MS-XLS.</summary>
+    internal const int MinimumExtensions = 16;
+
     private static readonly uint[] ChecksumTable = CreateChecksumTable();
+
+    /// <summary>
+    /// Whether the XFExt records of a workbook still describe its formats, so the checksum can be renewed. A program that
+    /// doesn't know these records can change the formats and leave the checksum, and Excel then ignores the records. A
+    /// checksum that matches the first formats only is that of a workbook to which formats were added at the end.
+    /// </summary>
+    internal static bool CanExtend(IEnumerable<BiffRecord> records) {
+        byte[]? checksum = null;
+        bool extended = false;
+        var formats = new List<byte[]>();
+        foreach (BiffRecord record in records) {
+            if (record.Type == 0x00e0) formats.Add(record.Payload);
+            else if (record.Type == ChecksumRecord) checksum = record.Payload;
+            else if (record.Type == ExtensionRecord) extended = true;
+        }
+        if (checksum == null) return !extended;
+        return checksum.Length >= 20 && BiffRecordReader.ReadUInt16(checksum, 14) <= formats.Count
+            && BuildChecksum(formats.Take(BiffRecordReader.ReadUInt16(checksum, 14))).Skip(14).SequenceEqual(checksum.Skip(14).Take(6));
+    }
 
     internal static byte[] BuildExtension(ushort formatIndex, byte[] properties) {
         var payload = new byte[18 + properties.Length];

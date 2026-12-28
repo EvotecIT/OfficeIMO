@@ -8,10 +8,10 @@ using System.Text;
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal sealed partial class LegacyXlsFontTable {
         // Existing records are retained verbatim; this table reserves their indices for newly encoded cells.
-        internal static LegacyXlsFontTable CreatePreserving(ExcelDocument document, LegacyXlsWorkbook source) {
+        internal static LegacyXlsFontTable CreatePreserving(ExcelDocument document, LegacyXlsWorkbook source, IReadOnlyList<BiffRecord> records) {
             var table = new LegacyXlsFontTable(LegacyXlsThemeColorResolver.Create(document), false) {
                 _stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document)),
-                ExtendedColors = new LegacyXlsExtendedColors()
+                ExtendedColors = LegacyXlsStyleExtensions.CanExtend(records) ? new LegacyXlsExtendedColors() : null
             };
             foreach (var font in source.Fonts) {
                 var key = new FontKey(font.Name ?? "Calibri", ToTwips(font.Size ?? 11), font.ColorIndex,

@@ -164,11 +164,18 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
             else if (_records[i].Type == LegacyXlsStyleExtensions.ChecksumRecord) checksum = i;
             else if (_records[i].Type == LegacyXlsStyleExtensions.ExtensionRecord) lastExtension = i;
         }
-        if (checksum < 0 && encoding.StyleExtensions.Count == 0) return;
+        if (checksum < 0 && encoding.StyleExtensions.Count == 0 || !LegacyXlsStyleExtensions.CanExtend(_records.Take(globalsEnd))) return;
         byte[] payload = LegacyXlsStyleExtensions.BuildChecksum(formats.Concat(encoding.Styles));
         if (checksum >= 0) layout.Replace[checksum] = new[] { new OutputRecord(checksum, LegacyXlsStyleExtensions.ChecksumRecord, payload) };
         else layout.InsertBefore(lastFormat + 1, layout.New(LegacyXlsStyleExtensions.ChecksumRecord, payload));
         int before = Math.Max(lastExtension, Math.Max(checksum, lastFormat)) + 1;
+        if (lastExtension < 0 && encoding.StyleExtensions.Count != 0) {
+            // A new block needs more records than there may be new colors. The others extend existing formats by nothing.
+            int missing = Math.Min(LegacyXlsStyleExtensions.MinimumExtensions - encoding.StyleExtensions.Count, formats.Count);
+            for (int index = 0; index < missing; index++) {
+                layout.InsertBefore(before, layout.New(LegacyXlsStyleExtensions.ExtensionRecord, LegacyXlsStyleExtensions.BuildExtension((ushort)index, new byte[2])));
+            }
+        }
         foreach (byte[] extension in encoding.StyleExtensions) layout.InsertBefore(before, layout.New(LegacyXlsStyleExtensions.ExtensionRecord, extension));
     }
 

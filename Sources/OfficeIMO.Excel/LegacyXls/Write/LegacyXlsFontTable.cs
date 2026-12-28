@@ -68,7 +68,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode format = Item("cellXfs", "xf", style);
             uint? font = format.UInt32Attribute("fontId")
                 ?? Item("cellStyleXfs", "xf", format.UInt32Attribute("xfId")).UInt32Attribute("fontId");
-            if (!TryGetFontIndex(Item("fonts", "font", font), out ushort index, out _)) index = 0;
+            // The same font as the cell format has, also when its color is the closest one of a full palette.
+            if (!TryGetCellFormatFontIndex(Item("fonts", "font", font), keepColor: false, out ushort index, out _)) index = 0;
             _cellFontIndexes.Add(style, index);
             return index;
         }
@@ -80,12 +81,19 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         internal LegacyXlsExtendedColors? ExtendedColors { get; private init; }
 
         /// <summary>The font of a cell format, whose color can be kept in the format's XFExt record.</summary>
-        internal bool TryGetCellFormatFontIndex(OfficeXmlNode font, out ushort fontIndex, out string? reason) {
-            if (ExtendedColors != null) ExtendedColors.Property = 0x000d;
+        internal bool TryGetCellFormatFontIndex(OfficeXmlNode font, out ushort fontIndex, out string? reason) =>
+            TryGetCellFormatFontIndex(font, keepColor: true, out fontIndex, out reason);
+
+        private bool TryGetCellFormatFontIndex(OfficeXmlNode font, bool keepColor, out ushort fontIndex, out string? reason) {
+            if (ExtendedColors == null) return TryGetFontIndex(font, out fontIndex, out reason);
+            int count = ExtendedColors.Count;
+            bool found = false;
+            ExtendedColors.Property = 0x000d;
             try {
-                return TryGetFontIndex(font, out fontIndex, out reason);
+                return found = TryGetFontIndex(font, out fontIndex, out reason);
             } finally {
-                if (ExtendedColors != null) ExtendedColors.Property = null;
+                ExtendedColors.Property = null;
+                if (!found || !keepColor) ExtendedColors.RemoveFrom(count);
             }
         }
 
