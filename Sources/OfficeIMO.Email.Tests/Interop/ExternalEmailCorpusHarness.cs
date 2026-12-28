@@ -349,8 +349,8 @@ internal static class ExternalEmailCorpusHarness {
     }
 
     /// <summary>
-    /// Writes EML, which is refused for exactly two reasons. Signed mail is then written without its signatures. Outlook
-    /// mail with a sender or recipient that has no SMTP address cannot be written as EML, and the result is null.
+    /// Writes EML. Signed mail is written without its signatures, which the report names. Outlook mail with a sender or
+    /// recipient that has no SMTP address cannot be written as EML, and the result is null.
     /// </summary>
     private static byte[]? WriteEml(EmailDocument document) {
         const string SignatureInvalidated = "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED";
@@ -362,12 +362,7 @@ internal static class ExternalEmailCorpusHarness {
         byte[] eml = Writer.ToBytes(document, EmailFileFormat.Eml, out EmailSaveReport report);
         string[] errors = Errors(report);
         if (isSigned) {
-            Check(errors.Contains(SignatureInvalidated), "Signed mail was written again without a refusal.");
-            eml = new EmailDocumentWriter(new EmailSaveOptions {
-                LossPolicy = OfficeLossPolicy.Report,
-                SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
-            }).ToBytes(document, EmailFileFormat.Eml, out report);
-            errors = Errors(report);
+            Check(report.NativeDiagnostics.Any(diagnostic => diagnostic.Code == SignatureInvalidated), "Signed mail was written again without a report.");
         }
         if (errors.Length == 0) {
             Check(!isSigned || !HasTransportSignature(Reader.ReadDocument(eml).Document), "An invalidated signature was kept.");

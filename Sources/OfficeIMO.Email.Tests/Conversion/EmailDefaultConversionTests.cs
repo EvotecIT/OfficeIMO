@@ -61,12 +61,13 @@ public sealed class EmailDefaultConversionTests {
     }
 
     [Theory]
-    [InlineData(EmailFileFormat.Eml, true)]
-    [InlineData(EmailFileFormat.Emlx, false)]
-    [InlineData(EmailFileFormat.OutlookMsg, false)]
-    public void A_follow_up_flag_is_reported_when_the_format_has_no_place_for_it(EmailFileFormat format, bool lost) {
+    [InlineData(EmailFileFormat.Eml, OutlookFollowUpStatus.Flagged, false)]
+    [InlineData(EmailFileFormat.Eml, OutlookFollowUpStatus.Complete, true)]
+    [InlineData(EmailFileFormat.Emlx, OutlookFollowUpStatus.Flagged, false)]
+    [InlineData(EmailFileFormat.OutlookMsg, OutlookFollowUpStatus.Flagged, false)]
+    public void A_follow_up_flag_is_reported_when_the_format_has_no_place_for_it(EmailFileFormat format, OutlookFollowUpStatus status, bool lost) {
         EmailDocument document = Message();
-        document.MessageMetadata.FollowUp.Status = OutlookFollowUpStatus.Flagged;
+        document.MessageMetadata.FollowUp.Status = status;
 
         EmailSaveReport report = document.Save(new MemoryStream(), new EmailSaveOptions { Format = format });
 

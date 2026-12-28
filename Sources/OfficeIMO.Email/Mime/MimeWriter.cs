@@ -59,13 +59,18 @@ internal static partial class MimeWriter {
         }
     }
 
+    /// <param name="output">Destination.</param>
+    /// <param name="document">Message to write.</param>
+    /// <param name="options">Writer settings.</param>
+    /// <param name="diagnostics">Receives what could not be kept.</param>
+    /// <param name="headers">The headers to write instead of those of the message, or null.</param>
     internal static void Write(Stream output, EmailDocument document,
-        EmailSaveOptions options, IList<EmailDiagnostic> diagnostics) {
+        EmailSaveOptions options, IList<EmailDiagnostic> diagnostics, IReadOnlyList<EmailHeader>? headers = null) {
         if (output == null || !output.CanWrite) {
             throw new ArgumentException("MIME output requires a writable stream.", nameof(output));
         }
         using var state = new MimeWriterState(options, diagnostics);
-        WriteMessage(output, document, state, 0);
+        WriteMessage(output, document, state, 0, headers);
     }
 
     internal static byte[] WriteTransportHeaders(EmailDocument document, EmailSaveOptions options) {
@@ -88,10 +93,11 @@ internal static partial class MimeWriter {
         }
     }
 
-    private static void WriteMessage(Stream output, EmailDocument document, MimeWriterState state, int depth) {
+    private static void WriteMessage(Stream output, EmailDocument document, MimeWriterState state, int depth,
+        IReadOnlyList<EmailHeader>? headers = null) {
         state.Enter(document, depth);
         try {
-            WriteEnvelopeHeaders(output, document, state.Options);
+            WriteEnvelopeHeaders(output, document, state.Options, headers);
             WriteLine(output, "MIME-Version: 1.0");
             WriteContent(output, document, state, depth, true);
         } finally {

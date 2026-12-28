@@ -119,7 +119,7 @@ npm --prefix OfficeIMO.JavaScript --script-shell pwsh test
 dotnet run --project Build/BrowserExports/OfficeIMO.Browser.Interop.csproj -c Release -- --validate-directory "$evidence/node-workbooks"
 ```
 
-`OFFICEIMO_JS_EVIDENCE_DIR` optionally retains the ordinary C# test's generated corpus beneath a caller-owned evidence directory. Without it, the test uses and deletes a unique temporary directory. Browser reports record engine/version, layer assertions, workbooks, CSV counts, worker/limit coverage and runtime errors. Example screenshots capture wide/compact states; screenshots complement the download assertions.
+`OFFICEIMO_JS_EVIDENCE_DIR` optionally retains the ordinary C# test's generated corpus beneath a caller-owned evidence directory. Without it, the test uses and deletes a unique temporary directory. Browser reports record engine/version, layer assertions, workbooks, CSV counts, worker/limit coverage and runtime errors. Example screenshots capture wide/compact states; screenshots complement the download assertions, and `--no-screenshots` leaves them out where nobody looks at them. `--ordinary-output` builds the runner into the projects' own `bin` and `obj` folders, so that later commands can use `--no-build`.
 
 Host-dependent measurements stay explicit. Comparison runs require the native baseline and at least one OfficeIMO lane; select `-Qualification` for OfficeIMO-only measurements:
 

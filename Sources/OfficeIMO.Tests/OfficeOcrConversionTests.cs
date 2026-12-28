@@ -50,7 +50,9 @@ public sealed class OfficeOcrConversionTests {
     [Fact]
     public async Task HtmlTextAndSavesStopAtTheSameOutputLimit() {
         PdfOcrMergeResult recognized = await RecognizeTableAsync();
-        using PdfDocument document = PdfDocument.Create(builder => builder.Content(content => content.Paragraph(paragraph => paragraph.AddText("Limit \u017c"))));
+        string font = Path.Combine(AppContext.BaseDirectory, "Fixtures", "OfficeIMOBaselineSans-Regular.ttf");
+        using PdfDocument document = PdfDocument.Create(builder => builder.Content(content => content.Paragraph(paragraph => paragraph.AddText("Limit \u017c"))),
+            new PdfCreateOptions().FontFamily("OfficeIMO Baseline Sans", font));
         (Func<PdfHtmlExportOptions?, string> Text, Action<Stream, PdfHtmlExportOptions?> Save)[] sources = {
             (options => recognized.ToHtml(options), (stream, options) => recognized.SaveAsHtml(stream, options)),
             (options => document.ToHtml(options), (stream, options) => document.SaveAsHtml(stream, options))

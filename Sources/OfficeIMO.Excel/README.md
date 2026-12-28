@@ -50,7 +50,7 @@ record Order(string Customer, string Region, decimal Total, double Margin);
 - **Calculate formulas** with a built-in engine, including typed errors, lookups, reference-valued `INDEX` and `XLOOKUP`, and named scalar and array expressions, and keep the cached results Excel shows.
 - **Tables, pivot tables, slicers, sparklines and charts** as native, editable Excel objects.
 - **Read rows back as objects** with `RowsAs<T>`, or stream a sheet forward-only through `ExcelDocument.OpenReader`, a `DbDataReader`.
-- **Stream large exports** with `ExcelDocument.CreateWriter`, which writes XLSX, XLSB or XLS row by row from an `IEnumerable<T>`, `IAsyncEnumerable<T>`, `DataTable` or `IDataReader`. Loading, saving and streaming can report progress.
+- **Stream large exports** with `ExcelDocument.CreateWriter`, which writes XLSX, XLSB or XLS row by row from an `IEnumerable<T>`, `IAsyncEnumerable<T>`, `DataTable` or `IDataReader`. A row callback can write formulas to XLSX with `WriteFormula`. Loading, saving and streaming can report progress.
 - **Report sheets** with `sheet.Report()`: titles, KPI rows, sections, lists and tables for workbooks people read rather than filter.
 - **Templates, protection, links, images, printing and VBA projects**, preserved and editable. Templates accept your own value formatters.
 - **Validate** a workbook against a chosen Office version with `ValidateDocument`.

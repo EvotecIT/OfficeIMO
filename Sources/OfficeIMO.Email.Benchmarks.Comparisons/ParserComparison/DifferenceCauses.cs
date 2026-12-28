@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Email.Benchmarks.Comparisons.ParserComparison;
@@ -79,15 +80,25 @@ internal static class DifferenceCauses {
             @"raw-koi8r-header", value => value.Field == "subject"),
 
         // Differences that show in the values themselves.
+        new("text-after-files", Verdict.OfficeIMO, "Text after a picture or a file",
+            "The message goes on after a picture, or a mailing list added its footer as a part of its own. OfficeIMO shows all of it as the text of the message, as mail programs do. The body properties of the other two end at the first part, and the rest is among the parts they list.",
+            value => value.Agreement == Agreement.OfficeIMOAlone && value.Field switch {
+                "text" => value.OfficeIMO.StartsWith(value.MimeKit.TrimEnd('\r', '\n'), StringComparison.Ordinal) && value.OfficeIMO.Length > value.MimeKit.Length,
+                "part types" or "attachment content" => OnlyLacksText(value.OfficeIMO, value.MimeKit),
+                _ => false
+            }),
+        new("windows-1252", Verdict.Others, "Windows characters in ISO-8859-1 text",
+            "Mail that names ISO-8859-1 often has quotation marks, dashes and euro signs from Windows-1252, at places where ISO-8859-1 has control characters. OfficeIMO shows them, as browsers do. The other two give the control characters.",
+            value => value.Agreement == Agreement.OfficeIMOAlone && value.Field is "text" or "html" && HasWindowsCharacters(value.OfficeIMO, value.MimeKit)),
         new("folded-white-space", Verdict.Others, "Tab or several spaces where a long line was folded",
             "RFC 5322 section 2.2.3 only removes the line break, so the white space after it stays, as MimeKit and Python keep it. OfficeIMO writes one space, because many programs put a tab in place of the space at which they broke the line. Two spaces that the sender typed become one when the line was broken there.",
             value => value.Agreement is Agreement.OfficeIMOAlone or Agreement.NoneAgree && value.Field == "subject" && SameWords(value.OfficeIMO, value.MimeKit)),
         new("trailing-space", Verdict.OfficeIMO, "Space after the subject",
             "Python keeps a space at the end of the line.",
             value => value.Agreement == Agreement.PythonAlone && value.Field == "subject" && SameWords(value.OfficeIMO, value.Python)),
-        new("named-zone", Verdict.Open, "Zones such as JST",
-            "RFC 5322 section 4.3 says to read a zone name it does not list as UTC with an unknown zone. OfficeIMO and Python do, and OfficeIMO reports it. MimeKit knows JST as +0900, which is what the sender meant.",
-            value => value.Agreement == Agreement.MimeKitAlone && value.Field is "date" or "date zone" && value.MimeKit is not ""),
+        new("named-zone", Verdict.OfficeIMO, "Zones such as JST",
+            "RFC 5322 section 4.3 reads a zone name as UTC only when its meaning is not known. JST is always +0900, which OfficeIMO and MimeKit know. Python gives UTC, so the time is nine hours off.",
+            value => value.Agreement == Agreement.PythonAlone && value.Field is "date" or "date zone" && value.Python is not ""),
         new("address-dots", Verdict.OfficeIMO, "Addresses such as `a..lee@example.com`",
             "RFC 5322 does not allow two dots in a row or a dot at the start, but old mail has such addresses. MimeKit leaves them out of the recipients; OfficeIMO and Python keep them.",
             // The names of such addresses are missing with them, so they need no look of their own.
@@ -136,6 +147,17 @@ internal static class DifferenceCauses {
     }
 
     private static bool SameWords(string first, string second) => WhiteSpace.Replace(first, " ").Trim() == WhiteSpace.Replace(second, " ").Trim();
+
+    // Parts are listed one to a line, starting with their type.
+    private static bool OnlyLacksText(string fewer, string more) {
+        List<string> missing = more.Split('\n').ToList();
+        return fewer.Split('\n').All(part => part.Length == 0 || missing.Remove(part))
+            && missing.Count > 0 && missing.All(part => part.StartsWith("text/plain", StringComparison.Ordinal) || part.StartsWith("text/html", StringComparison.Ordinal));
+    }
+
+    private static bool HasWindowsCharacters(string windows, string latin) => windows.Length == latin.Length && windows != latin
+        && windows.Zip(latin).All(pair => pair.First == pair.Second
+            || pair.Second is >= '\x80' and <= '\x9F' && Encoding.GetEncoding(1252).GetChars([(byte)pair.Second])[0] == pair.First);
 
     private static string Unquoted(string addresses) => addresses.Replace("\"", "").Replace("\\", "");
 

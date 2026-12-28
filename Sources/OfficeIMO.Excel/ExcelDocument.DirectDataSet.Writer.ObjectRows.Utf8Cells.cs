@@ -6,8 +6,6 @@ using OfficeIMO.SharedSource.IO;
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         public sealed partial class ExcelTabularRowWriter {
-            // Text up to this length is escaped straight into the UTF-8 buffer; its worst case stays well inside it.
-            private const int Utf8TextLimit = 4096;
             // Room for a number or date cell after its start tag, the longest being a 17-digit double with exponent.
             private const int Utf8NumberBytes = 48;
             // On .NET 8 and later, cells go straight into the worksheet's UTF-8 buffer instead of through characters.
@@ -75,47 +73,18 @@ namespace OfficeIMO.Excel {
             }
 
             /// <summary>
-            /// Writes printable ASCII text as an inline string. Other text (controls, non-ASCII, underscores that may
-            /// need x-string escaping), shared strings and long values return false for the character path.
+            /// Writes text as an inline string. Text <see cref="DirectDataSetWorkbookWriter.IsPlainUtf8Text"/> declines, shared
+            /// strings and long values return false for the character path.
             /// </summary>
             private bool TryWriteUtf8Text(string? value) {
                 if (value == null) {
                     WriteUtf8Cell(null, " t=\"str\"><v/></c>"u8);
                     return true;
                 }
-                if (_sharedStrings != null || value.Length > Utf8TextLimit) return false;
-                ReadOnlySpan<char> text = value.AsSpan();
-                if (text.IndexOfAnyExcept(PrintableAscii) >= 0 || text.IndexOf('_') >= 0) return false;
-                if (text.IsEmpty) {
-                    WriteUtf8Cell(null, " t=\"inlineStr\"><is><t/></is></c>"u8);
-                    return true;
-                }
-                // Each character takes at most five bytes, as &amp;, plus 56 bytes of markup.
-                byte[] buffer = BeginUtf8Cell(null, text.Length * 5 + 64, out int start, out int position);
-                Span<byte> output = buffer.AsSpan();
-                " t=\"inlineStr\"><is><t"u8.CopyTo(output.Slice(position));
-                position += 21;
-                if (text[0] == ' ' || text[text.Length - 1] == ' ') {
-                    " xml:space=\"preserve\""u8.CopyTo(output.Slice(position));
-                    position += 21;
-                }
-                output[position++] = (byte)'>';
-                while (!text.IsEmpty) {
-                    int special = text.IndexOfAny('&', '<', '>');
-                    ReadOnlySpan<char> plain = special < 0 ? text : text.Slice(0, special);
-                    position += Encoding.UTF8.GetBytes(plain, output.Slice(position));
-                    if (special < 0) break;
-                    ReadOnlySpan<byte> entity = text[special] switch {
-                        '&' => "&amp;"u8,
-                        '<' => "&lt;"u8,
-                        _ => "&gt;"u8
-                    };
-                    entity.CopyTo(output.Slice(position));
-                    position += entity.Length;
-                    text = text.Slice(special + 1);
-                }
-                "</t></is></c>"u8.CopyTo(output.Slice(position));
-                position += 13;
+                if (_sharedStrings != null || value.Length > DirectDataSetWorkbookWriter.Utf8TextLimit) return false;
+                if (!DirectDataSetWorkbookWriter.IsPlainUtf8Text(value)) return false;
+                byte[] buffer = BeginUtf8Cell(null, DirectDataSetWorkbookWriter.GetUtf8InlineTextBytes(value.Length), out int start, out int position);
+                position += DirectDataSetWorkbookWriter.WriteUtf8InlineText(buffer.AsSpan(position), value);
                 _utf8!.CommitUtf8(position - start);
                 return true;
             }

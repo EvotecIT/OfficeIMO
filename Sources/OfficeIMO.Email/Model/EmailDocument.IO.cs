@@ -160,6 +160,7 @@ public sealed partial class EmailDocument : IOfficeDocument {
         try {
             options.OnReport?.Invoke(new EmailLoadReport(result));
             EmailDocument document = GetDocumentOrThrow(result, filePath);
+            ApplyMailboxState(document);
             document._contentResources = result.DetachResources();
             return document;
         } finally {
@@ -170,9 +171,15 @@ public sealed partial class EmailDocument : IOfficeDocument {
     /// <summary>Returns the message of a finished read, associated with its file and owning the read's temporary content files.</summary>
     internal static EmailDocument TakeOver(EmailReadResult result, string filePath) {
         EmailDocument document = result.Document;
+        ApplyMailboxState(document);
         document.FilePath = Path.GetFullPath(filePath);
         document._contentResources = result.DetachResources();
         return document;
+    }
+
+    // A message file has no other place for these flags. A mailbox that keeps them elsewhere reads its messages itself.
+    private static void ApplyMailboxState(EmailDocument document) {
+        if (document.Format == EmailFileFormat.Eml) MboxStatusFlags.ApplyFromHeaders(document);
     }
 
     private static EmailStoreReadResult ReadEmlxStream(EmailStoreReaderOptions storeOptions, Stream stream, EmailLoadOptions options,

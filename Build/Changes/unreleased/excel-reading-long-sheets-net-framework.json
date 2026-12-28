@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Reading a worksheet with more than 4,096 rows on .NET Framework no longer fails with `IndexOutOfRangeException` when the program has many workbooks or readers open, or left them undisposed. .NET 8 and later were not affected.",
+  "pr": 5064
+}

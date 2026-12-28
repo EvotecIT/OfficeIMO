@@ -78,6 +78,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                             _kinds[slot] = (byte)ExcelDirectTabularValueKind.Boolean;
                             _payloads[slot] = cell.Bits != 0L ? 1UL : 0UL;
                             break;
+                        case ExcelBufferedCellKind.Formula:
+                            return false;
                         case ExcelBufferedCellKind.Value:
                             ExcelDirectTabularValue value = ExcelDirectTabularValue.Normalize(cell.Reference, preserveMissingValues: true);
                             switch (value.Kind) {

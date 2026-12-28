@@ -4,7 +4,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("jet4.mdb")]
         [InlineData("ace12.accdb")]
         public void DaoParameterQueryCanBeRenamedReplacedAndRemovedWithoutRewritingItsSibling(string file) {
-            using var db = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", file));
+            using var db = AccessDocument.Load(AccessTestFiles.Get(file));
             var query = db.Queries["ContactsByGroup"];
             var original = query.NativeRecords.Select(r => r.NativeBytes.ToBytes()).ToArray();
             var fields = db.Tables["Contacts"].Columns;
@@ -688,7 +688,7 @@ namespace OfficeIMO.Access.Tests {
 
         private static MemoryStream DesktopDatabase(string fixture) {
             var input = new MemoryStream();
-            using (var file = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "DesktopOracle", fixture)))
+            using (var file = File.OpenRead(AccessTestFiles.Get(Path.Combine("DesktopOracle", fixture))))
             using (var compressed = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress))
                 compressed.CopyTo(input);
             input.Position = 0;

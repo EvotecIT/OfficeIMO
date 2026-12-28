@@ -1353,6 +1353,19 @@ namespace OfficeIMO.Excel {
                 return written;
             }
 
+            /// <summary>
+            /// The rows every index array has room for. Arrays rented with one length can differ: once a size runs out,
+            /// the shared pool of .NET Framework hands out the next larger one for some rents and the exact one for others.
+            /// </summary>
+            private int GetIndexedRowCapacity() {
+                int rows = _rowIndexes!.Length;
+                if (_unknownRowExtent) rows = Math.Min(rows, Math.Min(_rowContentStarts!.Length, _rowContentEnds!.Length));
+                int cells = Math.Min(_valueStarts!.Length, Math.Min(_valueLengths!.Length, _cellKinds!.Length));
+                if (_formulaStarts != null) cells = Math.Min(cells, Math.Min(_formulaStarts.Length, _formulaLengths!.Length));
+                if (_decodedTags != null) cells = Math.Min(cells, Math.Min(_decodedTags.Length, _decodedValues!.Length));
+                return Math.Min(rows, cells / _fieldCount);
+            }
+
             private void EnsureRowCapacity(int required) {
                 if (_unknownRowExtent && !UsesCellWindow && (long)required * _fieldCount > RegularIndexedCellBudget) {
                     if ((long)required * _fieldCount > IndexedCellBudget()) PromoteProvisionalIndexToWindow();
@@ -1362,7 +1375,7 @@ namespace OfficeIMO.Excel {
                     EnsureWindowRowCapacity(required);
                     return;
                 }
-                int currentCapacity = Math.Min(_rowIndexes!.Length, _valueStarts!.Length / _fieldCount);
+                int currentCapacity = GetIndexedRowCapacity();
                 if (required <= currentCapacity) {
                     return;
                 }

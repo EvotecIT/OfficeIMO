@@ -72,7 +72,7 @@ namespace OfficeIMO.Excel {
                     ExcelBufferedCell cell = buffer.GetCell(cellIndex);
                     if (cell.Kind == ExcelBufferedCellKind.Blank
                         || cell.Kind == ExcelBufferedCellKind.StyleOnly
-                        || cell.Reference is DirectFormulaCellValue) {
+                        || cell.Kind == ExcelBufferedCellKind.Formula) {
                         continue;
                     }
 

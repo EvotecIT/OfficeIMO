@@ -318,7 +318,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            private static void WriteFormulaCellValue(TextWriter writer, string formula, bool calculateCell = false) {
+            internal static void WriteFormulaCellValue(TextWriter writer, string formula, bool calculateCell = false) {
                 writer.Write(calculateCell ? "><f ca=\"1\">" : "><f>");
                 WriteEscaped(writer, formula);
                 writer.Write("</f></c>");
