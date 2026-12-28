@@ -137,9 +137,12 @@ namespace OfficeIMO.Excel.Utilities {
             OfficeColor color = ExcelDrawingShapeReader.ResolveColor(
                 ExcelDrawingShapeReader.GetStyleColor(shape.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "spPr"), "fontRef"), workbookPart) ?? OfficeColor.Black;
             bool keepsOuterSpacing = body.Child(A, "bodyPr").BooleanAttribute("spcFirstLastPara") == true;
+            // The scale that Office stored when it fitted the text. Fonts of a drawing need a size above zero.
+            double fontScale = Math.Min(1D, Math.Max(0.001D, ReadStoredFontScale(shape) ?? 1D));
+            double lineReduction = Math.Max(0D, ReadFit(shape, "lnSpcReduction") ?? 0D);
             var result = new List<ExcelSmartArtParagraph>(paragraphs.Count);
             for (int index = 0; index < paragraphs.Count; index++) {
-                ExcelSmartArtParagraph paragraph = Read(paragraphs[index], font, color, workbookPart);
+                ExcelSmartArtParagraph paragraph = Read(paragraphs[index], font, color, fontScale, lineReduction, workbookPart);
                 if (!keepsOuterSpacing && index == 0) paragraph._before = 0D;
                 if (!keepsOuterSpacing && index == paragraphs.Count - 1) paragraph._after = 0D;
                 result.Add(paragraph);
@@ -147,7 +150,14 @@ namespace OfficeIMO.Excel.Utilities {
             return result;
         }
 
-        private static ExcelSmartArtParagraph Read(OfficeXmlNode source, string font, OfficeColor color, ExcelPartRef workbookPart) {
+        /// <summary>The share of their size that the letters of a shape are stored to show at, or null when none is stored.</summary>
+        internal static double? ReadStoredFontScale(OfficeXmlNode shape) => ReadFit(shape, "fontScale");
+
+        private static double? ReadFit(OfficeXmlNode shape, string name) =>
+            OfficeDrawingColorTransforms.TryReadValue(shape.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "txBody").Child(A, "bodyPr")
+                .Child(A, "normAutofit").Attribute(name), out double share) ? share : null;
+
+        private static ExcelSmartArtParagraph Read(OfficeXmlNode source, string font, OfficeColor color, double fontScale, double lineReduction, ExcelPartRef workbookPart) {
             var paragraph = new ExcelSmartArtParagraph();
             // The paragraph's own properties, then those of its list level.
             OfficeXmlNode properties = source.Child(A, "pPr"), level = ExcelDrawingShapeReader.GetListLevel(source);
@@ -183,7 +193,7 @@ namespace OfficeIMO.Excel.Utilities {
             paragraph._after = Spacing(Inherited("spcAft"));
             OfficeXmlNode line = Inherited("lnSpc");
             paragraph._lineSpacing = Points(line) is { } exact and > 0D ? OfficeLineSpacing.Exact(OfficeLength.Points(exact))
-                : OfficeLineSpacing.Multiple(SingleLineFactor * Math.Max(0.01D, Percent(line) ?? 1D));
+                : OfficeLineSpacing.Multiple(SingleLineFactor * Math.Max(0.01D, (Percent(line) ?? 1D) - lineReduction));
             return paragraph;
 
             OfficeXmlNode Inherited(string name) => properties.Child(A, name) is { Exists: true } own ? own : level.Child(A, name);
@@ -196,7 +206,7 @@ namespace OfficeIMO.Excel.Utilities {
 
             OfficeRichTextRun CreateRun(OfficeXmlNode format, string text) {
                 ExcelRichTextRun run = ExcelDrawingShapeReader.ReadInheritedRun(format, source, workbookPart);
-                return new OfficeRichTextRun(text, run.FontSize ?? OfficeLength.Points(DefaultFontSize), IsHidden(format) ? OfficeColor.Transparent : run.Color ?? color,
+                return new OfficeRichTextRun(text, OfficeLength.Points((run.FontSize?.ToPoints() ?? DefaultFontSize) * fontScale), IsHidden(format) ? OfficeColor.Transparent : run.Color ?? color,
                     run.Bold, run.Italic, run.Underline, run.FontFamily ?? font, run.Strikethrough);
             }
 

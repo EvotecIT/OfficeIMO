@@ -129,6 +129,22 @@ public sealed class ExcelSmartArtDrawingTests {
     }
 
     [Fact]
+    public void StoredTextScaleAndHiddenShape_AreKept() {
+        using ExcelDocument document = Load(CreateWorkbook(drawing: xml => {
+            string scaled = Regex.Replace(xml, "<a:normAutofit[^>]*/>|<a:noAutofit/>", "<a:normAutofit fontScale=\"50000\" lnSpcReduction=\"20000\"/>");
+            return Regex.Replace(scaled, "<dsp:sp [^>]*>(?:(?!</dsp:sp>).)*<a:t>Represent</a:t>", shape => Replace(shape.Value, "<dsp:cNvPr ", "<dsp:cNvPr hidden=\"1\" "), RegexOptions.Singleline);
+        }));
+
+        OfficeImageExportResult svg = Export(document, OfficeImageExportFormat.Svg);
+        string markup = System.Text.Encoding.UTF8.GetString(svg.Bytes);
+        // The text is stored in 22 points, which are 29.333 pixels.
+        Assert.Contains("font-size=\"14.667\"", markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("font-size=\"29.333\"", markup, StringComparison.Ordinal);
+        Assert.Contains("Discover", SvgText(svg), StringComparison.Ordinal);
+        Assert.DoesNotContain("Represent", SvgText(svg), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TurnedFrame_TurnsTheDiagram() {
         using ExcelDocument document = Load(CreateWorkbook(rotation: 10800000, drawing: xml => Replace(xml, "prst=\"roundRect\"", "prst=\"ellipse\"")));
 

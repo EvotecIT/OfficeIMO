@@ -177,7 +177,9 @@ namespace OfficeIMO.Excel {
             List<OfficeRichTextParagraph> paragraphs = shape.Paragraphs.Select(paragraph => paragraph.ToRichText(PixelsPerPoint * scale)).ToList();
             // Text that is too tall shrinks when its shape asks for that. Other text keeps its anchor and shows past its frame, as Office draws it.
             var layout = OfficeDrawingTextLayout.CreateParagraphs(paragraphs, textWidth, double.MaxValue, measureText, info.TextWrap);
-            double shownHeight = info.TextShrinkToFit ? textHeight : Math.Max(textHeight, layout.Height + 0.01D);
+            // A stored scale is the size Office drew the text in, so that text is not fitted again.
+            bool shrinks = info.TextShrinkToFit && ExcelSmartArtParagraph.ReadStoredFontScale(info.Source) == null;
+            double shownHeight = shrinks ? textHeight : Math.Max(textHeight, layout.Height + 0.01D);
             double offset = info.TextVerticalAlignment switch {
                 OfficeTextVerticalAlignment.Center => (textHeight - shownHeight) / 2D,
                 OfficeTextVerticalAlignment.Bottom => textHeight - shownHeight,
@@ -185,7 +187,7 @@ namespace OfficeIMO.Excel {
             };
             var text = new OfficeDrawing(textWidth, shownHeight);
             text.AddRichTextParagraphsCore(paragraphs, 0D, 0D, textWidth, shownHeight, info.TextVerticalAlignment, info.TextWrap,
-                padding: null, info.TextShrinkToFit);
+                padding: null, shrinks);
             // Text that does not wrap can be wider than its frame on either side.
             double overhang = Math.Max(0D, layout.Width - textWidth);
             double boxX = turn == 0D ? left : centerX - textWidth / 2D, boxY = (turn == 0D ? top : centerY - textHeight / 2D) + offset;

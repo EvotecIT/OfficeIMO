@@ -127,6 +127,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 string localName = drawing.LocalNameOf(child);
                 if (localName is "sp" or "grpSp" && ++count > MaximumShapes)
                     throw new InvalidDataException("The SmartArt cached drawing exceeds the supported shape count.");
+                if (IsHidden(drawing, child)) continue;
                 if (localName == "sp") {
                     AppendShape(output, target, drawing, child, colors, ref nextId);
                 } else if (localName == "grpSp") {
@@ -139,6 +140,12 @@ namespace OfficeIMO.OpenXml.Internal {
                     output.Append(target, nested);
                 }
             }
+        }
+
+        private static bool IsHidden(OfficeXmlTree drawing, int shape) {
+            int names = FirstChildNamed(drawing, shape, drawing.LocalNameOf(shape) == "grpSp" ? "nvGrpSpPr" : "nvSpPr");
+            int properties = names == OfficeXmlTree.NoNode ? OfficeXmlTree.NoNode : FirstChildNamed(drawing, names, "cNvPr");
+            return properties != OfficeXmlTree.NoNode && new OfficeXmlNode(drawing, properties).BooleanAttribute("hidden") == true;
         }
 
         private void AppendShape(OfficeXmlTree output, int target, OfficeXmlTree drawing, int source, Colors colors,
