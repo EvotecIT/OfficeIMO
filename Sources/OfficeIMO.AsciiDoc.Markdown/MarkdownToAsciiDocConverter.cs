@@ -141,7 +141,7 @@ internal static class MarkdownToAsciiDocConverter {
         List<MarkdownAsciiDocConversionDiagnostic> diagnostics,
         ref bool documentTitleWritten) {
         TableRow[] rows = source.EnumerateRows().ToArray();
-        IReadOnlyList<IReadOnlyList<TableBlock.PlacedCell>>? placedRows = source.PlaceMergedCells();
+        IReadOnlyList<IReadOnlyList<TableBlock.PlacedCell>>? placedRows = source.PlaceMergedCells()?.ToArray();
         int columns = placedRows != null ? placedRows[0].Sum(static cell => cell.ColumnSpan)
             : rows.Length == 0
             ? 1

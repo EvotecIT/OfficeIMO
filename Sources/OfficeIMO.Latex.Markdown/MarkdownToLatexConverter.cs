@@ -184,7 +184,7 @@ internal static class MarkdownToLatexConverter {
         ConversionState state,
         List<LatexMarkdownConversionDiagnostic> diagnostics) {
         TableRow[] rows = source.EnumerateRows().ToArray();
-        IReadOnlyList<IReadOnlyList<TableBlock.PlacedCell>>? placedRows = source.PlaceMergedCells();
+        IReadOnlyList<IReadOnlyList<TableBlock.PlacedCell>>? placedRows = source.PlaceMergedCells()?.ToArray();
         int columns = placedRows != null ? placedRows[0].Sum(static cell => cell.ColumnSpan)
             : rows.Length == 0
             ? 1

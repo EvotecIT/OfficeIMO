@@ -78,7 +78,7 @@ internal static class LatexProjectedText {
                 var rows = new List<IReadOnlyList<LatexTextSegment>>();
                 string? caption = table.Attributes.Attributes.FirstOrDefault(static pair => pair.Key == "caption").Value;
                 if (!string.IsNullOrWhiteSpace(caption)) rows.Add(Plain(caption!));
-                if (table.PlaceMergedCells() is { } placedRows) {
+                if (table.PlaceMergedCells()?.ToArray() is { } placedRows) {
                     int columns = placedRows[0].Sum(static cell => cell.ColumnSpan);
                     foreach (IReadOnlyList<TableBlock.PlacedCell> placedRow in placedRows) {
                         // Columns that a merged cell covers stay empty, so that the other values keep their columns.

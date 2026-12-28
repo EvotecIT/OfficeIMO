@@ -763,6 +763,37 @@ public sealed class AdfContractTests {
     }
 
     [Fact]
+    public void MergedTableCells_AreNotMovedToAnEarlierTableWithTheSameText() {
+        static AdfNode Row(params AdfNode[] cells) => new AdfNode("tableRow", cells);
+        static AdfNode Body() => Row(TableCell("tableCell", "1"), TableCell("tableCell", "2"));
+        var document = AdfDocument.Create();
+        document.AddContent(new AdfNode("table", new[] { Row(TableCell("tableHeader", "A"), new AdfNode("tableHeader", new[] { new AdfNode("paragraph") })), Body() }));
+        document.AddContent(new AdfNode("extension"));
+        document.AddContent(new AdfNode("table", new[] { Row(TableCell("tableHeader", "A").SetAttribute("colspan", 2)), Body() }));
+
+        AdfConverted<MarkdownDocument> result = AdfCapture.ToMarkdownDocument(document, new AdfMarkdownExportOptions {
+            ExtensionResolver = static _ => MarkdownDocument.Parse("| A | |\n| --- | --- |\n| 1 | 2 |\n")
+        });
+
+        Assert.Equal(new[] { 1, 1, 2 }, result.Value.DescendantsOfType<TableBlock>().Select(static table => table.HeaderCells[0].ColumnSpan));
+    }
+
+    [Theory]
+    [InlineData(4095, 0)]
+    [InlineData(4096, 1)]
+    public void CellsBesideAVeryWideMergedCellAreKept(int columnSpan, int flattened) {
+        var document = AdfDocument.Create();
+        document.AddContent(new AdfNode("table", new[] {
+            new AdfNode("tableRow", new[] { TableCell("tableHeader", "A").SetAttribute("colspan", columnSpan), TableCell("tableHeader", "Beside") }),
+            new AdfNode("tableRow", new[] { TableCell("tableCell", "1") }) }));
+
+        AdfConverted<MarkdownDocument> result = AdfCapture.ToMarkdownDocument(document);
+
+        Assert.Contains("Beside", result.Value.ToMarkdown(), StringComparison.Ordinal);
+        Assert.Equal(flattened, result.Report.NativeDiagnostics.Count(static item => item.Code == "ADF_TABLE_MERGED_CELLS_FLATTENED"));
+    }
+
+    [Fact]
     public void MergedTableCells_ThatReachBelowTheTableAreReported() {
         var document = AdfDocument.Create();
         document.AddContent(new AdfNode("table", new[] {

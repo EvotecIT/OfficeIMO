@@ -23,18 +23,19 @@ public sealed partial class TableBlock {
     /// <summary>
     /// Lists the cells of a table with merged cells for formats that write each row cell by cell, header row first. Columns that a
     /// merged cell covers are left out, columns without content get an empty cell, and a merged cell stays inside the table and
-    /// clear of its neighbors. Returns <see langword="null"/> when <see cref="LayOutMergedCells"/> does.
+    /// clear of its neighbors. Returns <see langword="null"/> when <see cref="LayOutMergedCells"/> does. The rows are placed while
+    /// they are read, so that a writer with a limit can stop at a table that has far more columns than cells.
     /// </summary>
-    internal IReadOnlyList<IReadOnlyList<PlacedCell>>? PlaceMergedCells() {
-        if (LayOutMergedCells() is not { } layout) return null;
+    internal IEnumerable<IReadOnlyList<PlacedCell>>? PlaceMergedCells() => LayOutMergedCells() is { } layout ? PlaceRows(layout) : null;
+
+    private IEnumerable<IReadOnlyList<PlacedCell>> PlaceRows(IReadOnlyList<int[]> layout) {
         int headerOffset = Headers.Count > 0 ? 1 : 0;
-        var rows = new List<PlacedCell>[layout.Count];
         // Per column, the first row that no cell from above covers.
         var coveredUntil = new int[layout.Count == 0 ? 0 : layout[0].Length];
-        for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
+        for (int rowIndex = 0; rowIndex < layout.Count; rowIndex++) {
             int[] columns = layout[rowIndex];
             IReadOnlyList<TableCell>? source = rowIndex < headerOffset ? StructuredHeaders : StructuredRows != null && rowIndex - headerOffset < StructuredRows.Count ? StructuredRows[rowIndex - headerOffset] : null;
-            var row = rows[rowIndex] = new List<PlacedCell>();
+            var row = new List<PlacedCell>();
             for (int column = 0; column < columns.Length;) {
                 if (coveredUntil[column] > rowIndex) {
                     column++;
@@ -44,14 +45,14 @@ public sealed partial class TableBlock {
                 TableCell? cell = columns[column] < 0 ? null : source![columns[column]];
                 int columnSpan = 1;
                 while (columnSpan < (cell?.ColumnSpan ?? 1) && column + columnSpan < columns.Length && coveredUntil[column + columnSpan] <= rowIndex) columnSpan++;
-                int rowSpan = Math.Min(cell?.RowSpan ?? 1, rows.Length - rowIndex);
+                int rowSpan = Math.Min(cell?.RowSpan ?? 1, layout.Count - rowIndex);
                 row.Add(new PlacedCell(cell, columns[column], column, columnSpan, rowSpan));
                 for (int offset = 0; offset < columnSpan; offset++) coveredUntil[column + offset] = rowIndex + rowSpan;
                 column += columnSpan;
             }
-        }
 
-        return rows;
+            yield return row;
+        }
     }
 
     /// <summary>A cell of <see cref="PlaceMergedCells"/>.</summary>

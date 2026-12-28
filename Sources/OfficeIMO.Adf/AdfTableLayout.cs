@@ -83,17 +83,28 @@ internal sealed class AdfTableLayout {
         }
     }
 
-    /// <summary>Whether <paramref name="table"/> was parsed from <see cref="Text"/> and not from other content, such as a resolver's.</summary>
-    internal bool IsSourceOf(TableBlock table, ref TableBlock? parsed) {
-        if (table.Headers.Count != ColumnCount || table.Rows.Count != Rows.Count - 1) return false;
-        parsed ??= MarkdownDocument.Parse(Text, new MarkdownLoadOptions { MaxInputCharacters = Text.Length }).Blocks.OfType<TableBlock>().FirstOrDefault();
-        return parsed != null && table.Headers.SequenceEqual(parsed.Headers) && table.Rows.Count == parsed.Rows.Count
-            && table.Rows.Zip(parsed.Rows, static (left, right) => left.SequenceEqual(right)).All(static equal => equal);
+    /// <summary>Stands for Markdown text from elsewhere, whose tables must not be taken for those of the document.</summary>
+    internal static AdfTableLayout ForText(string path, string text) => new AdfTableLayout(path, Array.Empty<List<Cell>>(), 0, 1, false) { Text = text };
+
+    /// <summary>The keys of the tables that <see cref="Text"/> is read as.</summary>
+    internal IEnumerable<string> GetTableKeys(AdfProcessingOptions limits) =>
+        MarkdownDocument.Parse(Text, new MarkdownLoadOptions { MaxInputCharacters = Math.Max(1, Text.Length), MaxNestingDepth = limits.MaxDepth })
+            .DescendantsOfType<TableBlock>().Select(GetKey);
+
+    /// <summary>The texts of all cells. Tables with the same key stand in the document in the order of their sources.</summary>
+    internal static string GetKey(TableBlock table) {
+        var key = new System.Text.StringBuilder();
+        foreach (IReadOnlyList<string> row in table.Rows.Prepend(table.Headers)) {
+            foreach (string text in row) key.Append(text).Append('\0');
+            key.Append('\n');
+        }
+        return key.ToString();
     }
 
     /// <summary>Restores merged cells and header rows in the table parsed from this layout's text, unless its shape differs.</summary>
     internal bool TryApply(TableBlock table) {
-        if (table.Headers.Count != ColumnCount || table.Rows.Count != Rows.Count - 1) return false;
+        // The Markdown model places no cells beyond its column limit, so they stay in a plain table.
+        if (ColumnCount > TableBlock.MaxEffectiveColumnCount || table.Headers.Count != ColumnCount || table.Rows.Count != Rows.Count - 1) return false;
         foreach (IReadOnlyList<string> texts in table.Rows) {
             if (texts.Count != ColumnCount) return false;
         }

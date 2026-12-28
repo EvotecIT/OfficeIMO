@@ -41,7 +41,7 @@ internal static partial class LatexToMarkdownConverter {
             var cells = new List<TableCell>();
             foreach (ProjectedCell sourceCell in rows[rowIndex]) {
                 context.CheckCancellation();
-                if (sourceCell.IsBlank && coveredUntil.Skip(sourceCell.Column).Take(sourceCell.ColumnSpan).Any(end => end > rowIndex)) {
+                if (sourceCell.IsBlank && IsCovered(sourceCell, rowIndex)) {
                     // The empty cells that a tabular row has below a merged cell belong to that cell.
                     for (int offset = 0; offset < sourceCell.ColumnSpan; offset++) {
                         if (coveredUntil[sourceCell.Column + offset] <= rowIndex) AddCell(new InlineSequence(), 1, 1, null);
@@ -69,6 +69,12 @@ internal static partial class LatexToMarkdownConverter {
                     ColumnSpan = columnSpan, RowSpan = rowSpan, Alignment = alignment
                 });
             }
+        }
+        bool IsCovered(ProjectedCell cell, int rowIndex) {
+            for (int offset = 0; offset < cell.ColumnSpan; offset++) {
+                if (coveredUntil[cell.Column + offset] > rowIndex) return true;
+            }
+            return false;
         }
         target.AdditionalHeaderRowCount = Math.Max(0, headerRows - 1);
         target.SetStructuredCells(structuredHeaders, structuredRows, target.ComputeContentSignature());
@@ -113,7 +119,7 @@ internal static partial class LatexToMarkdownConverter {
         string text = context.Document.Source.Text;
         int start = span.Start.Offset, end = span.End.Offset;
         while (true) {
-            while (start < end && char.IsWhiteSpace(text[start])) start++;
+            start = SkipBlank(text, start, end);
             while (end > start && char.IsWhiteSpace(text[end - 1])) end--;
             LatexCommand? command = start == end ? null : context.InlineCandidates(start, end).FirstOrDefault()?.Command;
             if (command == null || command.Syntax.StartOffset != start) break;
@@ -126,7 +132,7 @@ internal static partial class LatexToMarkdownConverter {
                 }
                 continue;
             }
-            if (command.Syntax.EndOffset != end || command.GetRequiredArgument(2) is not { } content
+            if (SkipBlank(text, command.Syntax.EndOffset, end) != end || command.GetRequiredArgument(2) is not { } content
                 || !int.TryParse(command.GetRequiredArgument(0)!.Content.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int count)) break;
             if (command.Name == "multicolumn" && count > 0 && cell.ColumnSpan == 1) {
                 cell.ColumnSpan = count;
@@ -136,7 +142,8 @@ internal static partial class LatexToMarkdownConverter {
                     "l" => OfficeAlignment.Left, "c" => OfficeAlignment.Center, "r" => OfficeAlignment.Right, _ => null
                 };
             } else if (command.Name == "multirow" && count != 0 && cell.RowSpan == 1) {
-                if (command.GetRequiredArgument(1)!.Content.Trim() != "*") AddCellFormatDiagnostic(command, diagnostics);
+                if (command.GetRequiredArgument(1)!.Content.Trim() != "*"
+                    || command.Arguments.Any(static argument => argument.IsOptional && argument.Content.Trim() != "c")) AddCellFormatDiagnostic(command, diagnostics);
                 if (count > 0) cell.RowSpan = count;
                 else if (count < -1) diagnostics.Add(new LatexMarkdownConversionDiagnostic(
                     "LATEXMD216", LatexMarkdownConversionOutcome.Simplified, "table-spans",
@@ -158,9 +165,22 @@ internal static partial class LatexToMarkdownConverter {
             "LATEXMD215", LatexMarkdownConversionOutcome.Simplified, "table-columns",
             "The widths, modifiers or vertical rules of a merged cell are not represented by Markdown tables.", command.GetRequiredArgument(1)!.ContentSpan));
 
+    // Skips whitespace and comments.
+    private static int SkipBlank(string text, int start, int end) {
+        while (start < end && (char.IsWhiteSpace(text[start]) || text[start] == '%')) {
+            if (text[start] == '%') {
+                while (start < end && text[start] is not ('\r' or '\n')) start++;
+            } else {
+                start++;
+            }
+        }
+        return start;
+    }
+
     private static void SkipRuleArgument(string text, ref int start, int end, char opening, char closing) {
         if (start >= end || text[start] != opening) return;
-        int close = text.IndexOf(closing, start, end - start);
+        // The argument is a column range or a trim, so a longer search only repeats work.
+        int close = text.IndexOf(closing, start, Math.Min(end - start, 256));
         if (close >= 0) start = close + 1;
     }
 

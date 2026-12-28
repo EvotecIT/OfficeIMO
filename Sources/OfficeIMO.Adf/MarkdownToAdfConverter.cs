@@ -4,12 +4,14 @@ namespace OfficeIMO.Adf;
 
 internal sealed class MarkdownToAdfConverter {
     private readonly Func<string, string>? _localIdFactory;
+    private readonly AdfProcessingOptions _limits;
     private string _identityRoot = string.Empty;
     private readonly List<(AdfNode Node, string Path)> _taskIdentities = new List<(AdfNode, string)>();
     private readonly HashSet<string> _localIds = new HashSet<string>(StringComparer.Ordinal);
 
     private MarkdownToAdfConverter(AdfConversionOptions options) {
         _localIdFactory = options.LocalIdFactory;
+        _limits = options.Limits;
     }
 
     internal static AdfDocument Convert(MarkdownDocument source, List<AdfConversionDiagnostic> diagnostics, AdfConversionOptions options) {
@@ -177,12 +179,17 @@ internal sealed class MarkdownToAdfConverter {
             int headerOffset = table.Headers.Count > 0 ? 1 : 0;
             IReadOnlyList<InlineSequence> headerInlines = table.HeaderInlines;
             IReadOnlyList<IReadOnlyList<InlineSequence>> rowInlines = table.RowInlines;
-            for (int row = 0; row < placedRows.Count; row++) {
+            int row = 0;
+            long nodes = 0;
+            foreach (IReadOnlyList<TableBlock.PlacedCell> placedRow in placedRows) {
+                _limits.CancellationToken.ThrowIfCancellationRequested();
+                // Each cell is written with a paragraph. The columns below a wide merged cell can need far more of them than the source has.
+                if ((nodes += placedRow.Count * 2L) > _limits.MaxNodes) throw AdfGraphGuard.Limit("MaxNodes", _limits.MaxNodes);
                 bool isHeaderRow = row < headerOffset;
                 IReadOnlyList<InlineSequence> inlines = isHeaderRow ? headerInlines : rowInlines[row - headerOffset];
                 string rowPath = path + (isHeaderRow ? ".header" : ".rows[" + (row - headerOffset) + "]");
                 var rowNode = new AdfNode("tableRow");
-                foreach (TableBlock.PlacedCell placed in placedRows[row]) {
+                foreach (TableBlock.PlacedCell placed in placedRow) {
                     var cell = new AdfNode(row < table.HeaderRowCount ? "tableHeader" : "tableCell");
                     if (placed.ColumnSpan > 1) cell.SetAttribute("colspan", placed.ColumnSpan);
                     if (placed.RowSpan > 1) cell.SetAttribute("rowspan", placed.RowSpan);
@@ -192,6 +199,7 @@ internal sealed class MarkdownToAdfConverter {
                     rowNode.AddContent(cell);
                 }
                 result.AddContent(rowNode);
+                row++;
             }
             return result;
         }

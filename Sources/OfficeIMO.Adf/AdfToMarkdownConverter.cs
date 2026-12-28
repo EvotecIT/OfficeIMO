@@ -116,7 +116,9 @@ internal static class AdfToMarkdownConverter {
                 if ((node.Type == "extension" || node.Type == "bodiedExtension") && options.ExtensionResolver != null && options.ExtensionResolver(node) is MarkdownDocument projection) {
                     AdfGraphGuard.CheckMarkdown(projection, options.Limits);
                     diagnostics.Add(Warning("ADF_EXTENSION_RESOLVED", path, "A caller-provided resolver projected extension content; native extension metadata has no Markdown representation."));
-                    builder.Append(projection.ToMarkdown());
+                    string projected = projection.ToMarkdown();
+                    builder.Append(projected);
+                    if (options.OpenTables == 0) options.TableLayouts.Add(AdfTableLayout.ForText(path, projected));
                     break;
                 }
                 diagnostics.Add(Warning("ADF_UNSUPPORTED_NODE", path, "ADF node '" + node.Type + "' is retained in the ADF model but has no exact Markdown projection."));
@@ -197,10 +199,9 @@ internal static class AdfToMarkdownConverter {
         for (int row = 1; row < rows.Count; row++) {
             builder.AppendLine();
             AppendTableRow(builder, layout, row, path, options, diagnostics);
-            if (builder.Length > options.Limits.MaxOutputCharacters) throw AdfGraphGuard.Limit("MaxOutputCharacters");
         }
         options.OpenTables--;
-        if (layout.NeedsModel && !layout.IsNested) layout.Text = builder.ToString(textStart, builder.Length - textStart);
+        if (!layout.IsNested) layout.Text = builder.ToString(textStart, builder.Length - textStart);
     }
 
     private static void AppendTableRow(StringBuilder builder, AdfTableLayout layout, int row, string path, AdfConversionOptions options, List<AdfConversionDiagnostic> diagnostics) {
@@ -211,6 +212,7 @@ internal static class AdfToMarkdownConverter {
             string value = cell.Node == null ? string.Empty
                 : RenderCell(cell.Node, cell.IsShortened, path + ".content[" + row + "].content[" + cell.Index + "]", options, diagnostics);
             builder.Append(' ').Append(value.Replace("\r", " ").Replace("\n", "<br/>")).Append(" |");
+            if (builder.Length > options.Limits.MaxOutputCharacters) throw AdfGraphGuard.Limit("MaxOutputCharacters", options.Limits.MaxOutputCharacters);
             column++;
         }
         for (; column < layout.ColumnCount; column++) builder.Append("  |");

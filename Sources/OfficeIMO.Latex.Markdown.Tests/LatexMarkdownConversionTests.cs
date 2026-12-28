@@ -169,6 +169,8 @@ public sealed class LatexMarkdownConversionTests {
     [InlineData("\\multicolumn{2}{|c|}{wide}", 1)]
     [InlineData("\\multicolumn{2}{p{3cm}}{wide}", 1)]
     [InlineData("\\multicolumn{2}{l}{\\multirow{2}{3cm}{wide}}", 1)]
+    [InlineData("\\multicolumn{2}{l}{\\multirow[c]{2}{*}{wide}}", 0)]
+    [InlineData("\\multicolumn{2}{l}{\\multirow{2}{*}[5pt]{wide}}", 1)]
     public void MergedCellFormatsThatMarkdownCannotHold_AreReported(string cell, int losses) {
         string source = "\\documentclass{article}\n\\begin{document}\n\\begin{tabular}{ll}\n\\textbf{A} & \\textbf{B} \\\\\n" + cell + " \\\\\n & \\\\\n\\end{tabular}\n\\end{document}\n";
 
@@ -176,6 +178,18 @@ public sealed class LatexMarkdownConversionTests {
 
         Assert.Equal(2, markdown.Blocks.OfType<TableBlock>().Single().RowCells[0][0].ColumnSpan);
         Assert.Equal(losses, report.Diagnostics.Count(static finding => finding.Code == "LATEXMD215"));
+    }
+
+    [Fact]
+    public void CommentsInACoveredCellAreNotContent() {
+        const string source = "\\documentclass{article}\n\\begin{document}\n\\begin{tabular}{ll}\n\\textbf{A} & \\textbf{B} \\\\\n" +
+            "% the merged cell\n\\multirow{2}{*}{x} % ends here\n & y \\\\\n% covered\n & z \\\\\n\\end{tabular}\n\\end{document}\n";
+
+        TableBlock table = Assert.Single(LatexDocument.Parse(source).ToMarkdown(null).Blocks.OfType<TableBlock>());
+
+        Assert.Equal(2, table.RowCells[0][0].RowSpan);
+        Assert.Equal(new[] { "x", "y" }, table.Rows[0]);
+        Assert.Equal(new[] { "z" }, table.Rows[1]);
     }
 
     [Fact]
