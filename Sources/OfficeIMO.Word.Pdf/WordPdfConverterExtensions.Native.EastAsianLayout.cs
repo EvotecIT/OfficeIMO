@@ -28,7 +28,7 @@ namespace OfficeIMO.Word.Pdf {
         /// marks: a run without one reads left-to-right, whatever its letters.
         /// </summary>
         private static List<PdfCore.PdfTextRun> StateNativeTextDirections(WordParagraph paragraph, List<PdfCore.PdfTextRun> runs) {
-            runs = JoinNativeArabicLetters(runs);
+            runs = JoinNativeEmoji(JoinNativeArabicLetters(runs));
             bool rightToLeft = IsNativeBiDiParagraph(paragraph);
             if (!rightToLeft && !runs.Any(run => run.Embedding.HasValue)) return runs;
             foreach (PdfCore.PdfTextRun run in runs)
@@ -52,6 +52,32 @@ namespace OfficeIMO.Word.Pdf {
             }
             return joined ?? runs;
         }
+
+        /// <summary>
+        /// An emoji that a joiner builds from several characters is one glyph in the font of its first character, also when editing
+        /// split it into runs of different fonts.
+        /// </summary>
+        private static List<PdfCore.PdfTextRun> JoinNativeEmoji(List<PdfCore.PdfTextRun> runs) {
+            const char joiner = '\u200D';
+            List<PdfCore.PdfTextRun>? joined = null;
+            for (int index = 1; index < runs.Count; index++) {
+                PdfCore.PdfTextRun previous = (joined ?? runs)[index - 1], run = (joined ?? runs)[index];
+                if (previous.InlineElement != null || run.InlineElement != null || run.Text.Length < 2 || run.Text[0] != joiner || !EndsInEmoji(previous.Text)) continue;
+                int end = 0;
+                while (end + 1 < run.Text.Length && run.Text[end] == joiner) {
+                    end += char.IsHighSurrogate(run.Text[end + 1]) && end + 2 < run.Text.Length ? 3 : 2;
+                    if (end + 1 < run.Text.Length && run.Text[end] == '\uD83C' && run.Text[end + 1] is >= '\uDFFB' and <= '\uDFFF') end += 2;
+                    if (end < run.Text.Length && run.Text[end] == '\uFE0F') end++;
+                }
+                joined ??= new List<PdfCore.PdfTextRun>(runs);
+                joined[index - 1] = WithNativeCellText(previous, previous.Text + run.Text.Substring(0, end));
+                joined[index] = WithNativeCellText(run, run.Text.Substring(end));
+            }
+            return joined ?? runs;
+        }
+
+        private static bool EndsInEmoji(string text) => text.Length > 1 && (text[text.Length - 1] == '\uFE0F' ||
+            char.IsLowSurrogate(text[text.Length - 1]) && text[text.Length - 2] is '\uD83C' or '\uD83D' or '\uD83E');
 
         /// <summary>Adds the space of autoSpaceDE (letters) and autoSpaceDN (digits) where East Asian and Latin text meet.</summary>
         private static List<PdfCore.PdfTextRun> ApplyNativeEastAsianSpacing(WordParagraph paragraph, List<PdfCore.PdfTextRun> runs,
