@@ -200,7 +200,8 @@ public sealed class McpProtocolTests {
                 "officeimo_search",
                 "officeimo_search_email",
                 "officeimo_sign_pdf",
-                "officeimo_split_pdf"
+                "officeimo_split_pdf",
+                "officeimo_view_page"
             },
             tools.Select(tool => tool.Name).OrderBy(name => name, StringComparer.Ordinal).ToArray());
         Assert.Contains("untrusted data", client.ServerInstructions, StringComparison.Ordinal);
