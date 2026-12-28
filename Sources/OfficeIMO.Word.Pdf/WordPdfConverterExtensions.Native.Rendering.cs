@@ -924,8 +924,8 @@ namespace OfficeIMO.Word.Pdf {
                         continue;
                     }
                     List<PdfCore.PdfTextRun>? objectsAfterText = null;
-                    if (TryGetNativeInlineObject(inlineImages, run, out List<PdfCore.PdfTextRun> inlineObjects)) {
-                        inlineObjects = StyleNativeInlinePictures(inlineObjects, run, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap, drawnObjects: true);
+                    if (TryGetNativeInlineObject(inlineImages, run, out List<(OfficeXmlNode Node, PdfCore.PdfTextRun Object)> found)) {
+                        List<PdfCore.PdfTextRun> inlineObjects = StyleNativeInlinePictures(found, run, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap, drawnObjects: true);
                         if (!string.IsNullOrEmpty(run.Text) && IsNativeRunTextBeforeDrawing(run)) objectsAfterText = inlineObjects;
                         else builder.AddRuns(inlineObjects);
                         if (string.IsNullOrEmpty(run.Text)) continue;
@@ -934,7 +934,7 @@ namespace OfficeIMO.Word.Pdf {
                         if (inlineImages != null) {
                             foreach (WordImage image in run.EnumerateImages())
                                 if (inlineImages.TryGetValue(image.OccurrenceNode(), out PdfCore.PdfTextRun? inline))
-                                    builder.AddRuns(StyleNativeInlinePictures(new[] { inline }, run, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap));
+                                    builder.AddRuns(StyleNativeInlinePictures(new[] { (image.OccurrenceNode(), inline) }, run, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap));
                         }
                         continue;
                     }

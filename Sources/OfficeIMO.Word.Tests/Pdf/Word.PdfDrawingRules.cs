@@ -220,6 +220,34 @@ public partial class Word {
         Assert.Equal(struckLikeText, Enumerable.Range(1, 32).Any(offset => !IsRed(page.GetPixel((left + right) / 2, bottom - offset))));
     }
 
+    // Only a deleted chart has a bar through its middle, not the shape before it in the same run.
+    [Fact]
+    public void SaveAsPdf_CrossesOutOnlyTheChartOfARunWithAShape() {
+        using var package = new MemoryStream();
+        using (WordDocument source = WordDocument.Create()) {
+            source.AddChart(OfficeIMO.OfficeChartType.Pie, new OfficeIMO.OfficeChartData(new[] { "A", "B" }, new[] { new OfficeIMO.OfficeSeries("Values", new[] { 4D, 2D }) }),
+                new WordChartOptions { Width = OfficeLength.Points(250D), Height = OfficeLength.Points(160D) });
+            source.Save(package);
+        }
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            string xml = ReadReviewMarkupEntry(archive, "word/document.xml");
+            Match chart = Regex.Match(xml, "<w:drawing.*?</w:drawing>", RegexOptions.Singleline);
+            Match paragraph = Regex.Match(xml, "<w:p[ >](?:(?!</w:p>).)*<w:drawing.*?</w:p>", RegexOptions.Singleline);
+            const string shape = "<w:drawing><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"508000\" cy=\"508000\"/><wp:docPr id=\"77\" name=\"Shape\"/>" +
+                "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:cNvSpPr/><wps:spPr>" +
+                "<a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"508000\" cy=\"508000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FFFF00\"/></a:solidFill></wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing>";
+            ReplaceReviewMarkupEntry(archive, "word/document.xml", xml.Substring(0, paragraph.Index) + "<w:p><w:r><w:t>X</w:t></w:r><w:del w:id=\"5\" w:author=\"Reviewer\" w:date=\"2026-12-03T21:09:00Z\"><w:r>" +
+                shape + chart.Value + "</w:r></w:del></w:p>" + xml.Substring(paragraph.Index + paragraph.Length));
+        }
+        package.Position = 0;
+        using WordDocument document = WordDocument.Load(package);
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        (int left, int top, int right, int bottom) = FindColor(page, IsYellow);
+
+        Assert.InRange(left / 4D, 72D, 85D);
+        Assert.All(Enumerable.Range(-8, 17), offset => Assert.True(IsYellow(page.GetPixel((left + right) / 2, (top + bottom) / 2 + offset))));
+    }
+
     // The line and the shadow of a cropped picture stay around the part that is shown when it is mirrored.
     [Theory]
     [InlineData("flipH=\"1\"")]
