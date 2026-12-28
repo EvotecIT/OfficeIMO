@@ -111,6 +111,24 @@ public sealed class ExcelSmartArtDrawingTests {
     }
 
     [Fact]
+    public void HiddenTextAndNumberedParagraph_AreNotDrawnAsPlainText() {
+        // The list level hides the text of the first box and numbers it.
+        using ExcelDocument document = Load(CreateWorkbook(drawing: xml => {
+            string plain = Regex.Replace(xml, "<a:pPr.*?</a:pPr>", string.Empty, RegexOptions.Singleline);
+            return Replace(plain, "<a:lstStyle/>", "<a:lstStyle><a:lvl1pPr><a:buAutoNum type=\"arabicPeriod\"/><a:defRPr><a:noFill/></a:defRPr></a:lvl1pPr></a:lstStyle>");
+        }));
+
+        OfficeImageExportResult png = Export(document, OfficeImageExportFormat.Png);
+        Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
+        Assert.True(OfficeRasterImageDecoder.TryDecode(png.Bytes, out OfficeRasterImage? image));
+        // Nothing but the fill shows in the middle of the first box, where its text is.
+        for (int y = 150; y < 210; y++) {
+            for (int x = 20; x < 134; x++) Assert.Equal(Accent, image!.GetPixel(x, y));
+        }
+        Assert.Single(document.ConvertToPdfWithEvidence(Canvas()).Warnings, warning => warning.Code == "worksheet-smart-art");
+    }
+
+    [Fact]
     public void TurnedFrame_TurnsTheDiagram() {
         using ExcelDocument document = Load(CreateWorkbook(rotation: 10800000, drawing: xml => Replace(xml, "prst=\"roundRect\"", "prst=\"ellipse\"")));
 

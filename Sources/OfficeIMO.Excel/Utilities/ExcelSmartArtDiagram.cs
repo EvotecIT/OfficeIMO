@@ -172,7 +172,9 @@ namespace OfficeIMO.Excel.Utilities {
             paragraph._continuation = Math.Max(0D, margin);
             paragraph._first = Math.Max(0D, margin + indent);
             bool ownBullet = properties.Child(A, "buNone").Exists || properties.Child(A, "buChar").Exists || properties.Child(A, "buAutoNum").Exists || properties.Child(A, "buBlip").Exists;
-            if (hasText && (ownBullet ? properties : level).Child(A, "buChar").Attribute("char") is { Length: > 0 } bullet) {
+            OfficeXmlNode bulleted = ownBullet ? properties : level;
+            paragraph.LosesLabel = hasText && (bulleted.Child(A, "buAutoNum").Exists || bulleted.Child(A, "buBlip").Exists);
+            if (hasText && bulleted.Child(A, "buChar").Attribute("char") is { Length: > 0 } bullet) {
                 // The private characters of symbol fonts have no meaning in the font of the text.
                 paragraph._bullet = bullet[0] is >= '\uE000' and <= '\uF8FF' ? "\u2022" : bullet;
             }
@@ -194,8 +196,17 @@ namespace OfficeIMO.Excel.Utilities {
 
             OfficeRichTextRun CreateRun(OfficeXmlNode format, string text) {
                 ExcelRichTextRun run = ExcelDrawingShapeReader.ReadInheritedRun(format, source, workbookPart);
-                return new OfficeRichTextRun(text, run.FontSize ?? OfficeLength.Points(DefaultFontSize), run.Color ?? color,
+                return new OfficeRichTextRun(text, run.FontSize ?? OfficeLength.Points(DefaultFontSize), IsHidden(format) ? OfficeColor.Transparent : run.Color ?? color,
                     run.Bold, run.Italic, run.Underline, run.FontFamily ?? font, run.Strikethrough);
+            }
+
+            // Text without a fill keeps its space. The nearest properties that name a fill decide.
+            bool IsHidden(OfficeXmlNode format) {
+                foreach (OfficeXmlNode candidate in new[] { format, properties.Child(A, "defRPr"), level.Child(A, "defRPr") }) {
+                    if (candidate.Child(A, "noFill").Exists) return true;
+                    if (candidate.Child(A, "solidFill").Exists || candidate.Child(A, "gradFill").Exists) return false;
+                }
+                return false;
             }
         }
 
@@ -215,6 +226,9 @@ namespace OfficeIMO.Excel.Utilities {
         }
 
         internal string Text => string.Concat(_runs.Select(static run => run.Text));
+
+        /// <summary>Whether the paragraph has an automatic number or a picture bullet, which is not drawn.</summary>
+        internal bool LosesLabel { get; private set; }
 
         internal IEnumerable<string?> FontFamilies => _runs.Select(static run => run.FontFamily);
 

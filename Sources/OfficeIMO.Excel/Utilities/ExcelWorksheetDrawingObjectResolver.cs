@@ -356,6 +356,7 @@ namespace OfficeIMO.Excel.Utilities {
                         reason = "its text exceeds the limits of drawn text";
                     } else {
                         shapes.Add(new ExcelSmartArtDiagram.Shape(member, place.X, place.Y, place.Width, place.Height, paragraphs));
+                        if (paragraphs.Any(static paragraph => paragraph.LosesLabel)) omissions.Add(member.Name + ": automatic numbers and picture bullets are not supported");
                         continue;
                     }
                 }
