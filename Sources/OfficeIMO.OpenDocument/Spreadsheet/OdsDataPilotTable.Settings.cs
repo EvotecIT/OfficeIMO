@@ -79,6 +79,9 @@ public sealed partial class OdsDataPilotTable {
         }
     }
 
+    internal static bool? ReadBoolean(XElement element, string name) =>
+        OdfBoolean.TryParseXml((string?)element.Attribute(OdfNamespaces.Table + name), out bool value) ? value : null;
+
     private static bool HasUnreadFieldSettings(XElement element) {
         if (HasOtherAttributes(element, OdfNamespaces.Table + "source-field-name", OdfNamespaces.Table + "orientation",
                 OdfNamespaces.Table + "function", OdfNamespaces.Table + "selected-page",
@@ -87,7 +90,7 @@ public sealed partial class OdsDataPilotTable {
             if (child.Name == OdfNamespaces.Table + "data-pilot-field-reference"
                 || child.Name == OdfNamespaces.Table + "data-pilot-groups") continue;
             if (child.Name != OdfNamespaces.Table + "data-pilot-level"
-                || (string?)child.Attribute(OdfNamespaces.Table + "show-empty") == "true") return true;
+                || ReadBoolean(child, "show-empty") == true) return true;
             foreach (XElement setting in child.Elements()) {
                 if (setting.Name == OdfNamespaces.Table + "data-pilot-subtotals") {
                     if (setting.Elements().Any(item => (string?)item.Attribute(OdfNamespaces.Table + "function") != "auto")) return true;
@@ -95,7 +98,7 @@ public sealed partial class OdsDataPilotTable {
                     if ((string?)setting.Attribute(OdfNamespaces.Table + "order") == "descending"
                         || (string?)setting.Attribute(OdfNamespaces.Table + "sort-mode") == "data") return true;
                 } else if (setting.Name == OdfNamespaces.Table + "data-pilot-display-info") {
-                    if ((string?)setting.Attribute(OdfNamespaces.Table + "enabled") != "false") return true;
+                    if (ReadBoolean(setting, "enabled") != false) return true;
                 } else if (setting.Name != OdfNamespaces.Table + "data-pilot-members"
                     && setting.Name != OdfNamespaces.Table + "data-pilot-layout-info") return true;
             }
@@ -105,7 +108,7 @@ public sealed partial class OdsDataPilotTable {
 }
 
 public sealed partial class OdsDataPilotField {
-    internal bool IsDataLayout => (string?)Element.Attribute(OdfNamespaces.Table + "is-data-layout-field") == "true";
+    internal bool IsDataLayout => OdsDataPilotTable.ReadBoolean(Element, "is-data-layout-field") == true;
 
     /// <summary>Reads the selection, display and grouping of the field; null when a value is missing or malformed.</summary>
     internal OdsDataPilotFieldSettings? ReadSettings() {
@@ -116,7 +119,7 @@ public sealed partial class OdsDataPilotField {
             HiddenMembers = Element.Elements(OdfNamespaces.Table + "data-pilot-level")
                 .Elements(OdfNamespaces.Table + "data-pilot-members")
                 .Elements(OdfNamespaces.Table + "data-pilot-member")
-                .Where(member => (string?)member.Attribute(OdfNamespaces.Table + "display") == "false")
+                .Where(member => OdsDataPilotTable.ReadBoolean(member, "display") == false)
                 .Select(member => (string?)member.Attribute(OdfNamespaces.Table + "name") ?? string.Empty).ToList()
         };
         XElement? reference = Element.Element(OdfNamespaces.Table + "data-pilot-field-reference");

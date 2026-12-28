@@ -958,6 +958,9 @@ public sealed class ExcelOdsDataPilotConversionTests {
         OdsDataPilotTable pivot = source.AddDataPilotTable("Sales", "Data.A1:Data.B4", "Data.D1:Data.E5");
         pivot.AppendField("Item", "row", null, new OdsDataPilotFieldSettings { HiddenMembers = new[] { hidden } });
         pivot.AppendField("Sales", "data", "sum");
+        // Both forms of an XML boolean mean the same.
+        source.Package.GetXml("content.xml").Descendants(OdfNamespaces.Table + "data-pilot-member").Single()
+            .SetAttributeValue(OdfNamespaces.Table + "display", "0");
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument result = conversion.Value;

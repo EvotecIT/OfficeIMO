@@ -237,7 +237,6 @@ namespace OfficeIMO.Excel {
 
                 int sourceRecordCount = Math.Max(0, r2 - r1);
                 bool effectiveSavePivotCacheRecords = options?.SaveSourceData == true;
-                var cacheDefPart = workbook.AddNewPart(ExcelPartKind.PivotCacheDefinition);
                 var cacheDef = new PivotXml.PivotCacheDefinition {
                     CacheSource = new PivotXml.CacheSource {
                         Type = PivotXml.SourceValues.Worksheet,
@@ -295,27 +294,9 @@ namespace OfficeIMO.Excel {
                 }
                 ReportPivotTiming("AddPivotTable.BuildCacheFields");
 
-                ReportPivotTiming("AddPivotTable.SaveCacheDefinition");
-                var cacheRecordsPart = cacheDefPart.AddNewPart(ExcelPartKind.PivotCacheRecords);
-                cacheDef.Id = cacheDefPart.GetIdOfPart(cacheRecordsPart);
-                cacheDefPart.WritePivotXml(cacheDef);
-                if (!effectiveSavePivotCacheRecords) {
-                    cacheRecordsPart.WritePivotXml(new PivotXml.PivotCacheRecords { Count = 0U });
-                } else if (canUseDeferredPivotValues) {
-                    WritePivotCacheRecords(
-                        cacheRecordsPart,
-                        deferredPivotSource!,
-                        headers.Count,
-                        r1 + 1,
-                        r2,
-                        c1,
-                        fieldValueMap,
-                        sourceSharedItemRequirements,
-                        generatedGroupingFields,
-                        generatedFieldValueMap,
-                        calculatedFieldList.Count);
-                } else {
-                    cacheRecordsPart.WritePivotXml(sourceSheet.BuildPivotCacheRecords(
+                PivotXml.PivotCacheRecords? cacheRecords = !effectiveSavePivotCacheRecords ? new PivotXml.PivotCacheRecords { Count = 0U }
+                    : canUseDeferredPivotValues ? null
+                    : sourceSheet.BuildPivotCacheRecords(
                         headers.Count,
                         r1 + 1,
                         r2,
@@ -325,22 +306,11 @@ namespace OfficeIMO.Excel {
                         sourceSharedItemRequirements,
                         generatedGroupingFields,
                         generatedFieldValueMap,
-                        calculatedFieldList.Count));
-                }
-                ReportPivotTiming("AddPivotTable.BuildAndSaveCacheRecords");
-
-                OfficeXmlNode pivotCaches = root.Child(spreadsheet, "pivotCaches");
-                if (pivotCaches.IsNone) pivotCaches = root.Append(root.CreateElement(spreadsheet, "pivotCaches"));
-                OfficeXmlNode cacheEntry = pivotCaches.Append(pivotCaches.CreateElement(spreadsheet, "pivotCache"));
-                cacheEntry.SetUInt32Attribute("cacheId", cacheId);
-                cacheEntry.SetAttribute(OfficeXmlNamespaces.Relationships, "id", workbook.GetIdOfPart(cacheDefPart));
-
+                        calculatedFieldList.Count);
                 ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
                 string pivotName = EnsureUniquePivotTableName(name, worksheet.PartsOfKind(ExcelPartKind.Pivot)
                     .Select(part => part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Name)
                     .Where(existing => !string.IsNullOrWhiteSpace(existing)).Select(existing => existing!));
-                ExcelPartRef pivotPart = worksheet.AddNewPart(ExcelPartKind.Pivot);
-                pivotPart.AddRelatedPart(cacheDefPart);
 
                 var pivotFields = new PivotXml.PivotFields { Count = (uint)allFields.Count };
                 PivotXml.CacheField[] cacheFieldsForItems = cacheDef.CacheFields!.Elements<PivotXml.CacheField>().ToArray();
@@ -489,6 +459,39 @@ namespace OfficeIMO.Excel {
                 if (customListSort.HasValue) pivotDefinition.CustomListSort = customListSort.Value;
                 if (options?.EnableDrill.HasValue == true) pivotDefinition.EnableDrill = options.EnableDrill.Value;
 
+                // Everything that can refuse the pivot has run by now, so a refused one leaves no part behind.
+                cacheDef.Write(Stream.Null);
+                pivotDefinition.Write(Stream.Null);
+                var cacheDefPart = workbook.AddNewPart(ExcelPartKind.PivotCacheDefinition);
+                var cacheRecordsPart = cacheDefPart.AddNewPart(ExcelPartKind.PivotCacheRecords);
+                cacheDef.Id = cacheDefPart.GetIdOfPart(cacheRecordsPart);
+                cacheDefPart.WritePivotXml(cacheDef);
+                if (cacheRecords != null) {
+                    cacheRecordsPart.WritePivotXml(cacheRecords);
+                } else {
+                    WritePivotCacheRecords(
+                        cacheRecordsPart,
+                        deferredPivotSource!,
+                        headers.Count,
+                        r1 + 1,
+                        r2,
+                        c1,
+                        fieldValueMap,
+                        sourceSharedItemRequirements,
+                        generatedGroupingFields,
+                        generatedFieldValueMap,
+                        calculatedFieldList.Count);
+                }
+                ReportPivotTiming("AddPivotTable.BuildAndSaveCacheRecords");
+
+                OfficeXmlNode pivotCaches = root.Child(spreadsheet, "pivotCaches");
+                if (pivotCaches.IsNone) pivotCaches = root.Append(root.CreateElement(spreadsheet, "pivotCaches"));
+                OfficeXmlNode cacheEntry = pivotCaches.Append(pivotCaches.CreateElement(spreadsheet, "pivotCache"));
+                cacheEntry.SetUInt32Attribute("cacheId", cacheId);
+                cacheEntry.SetAttribute(OfficeXmlNamespaces.Relationships, "id", workbook.GetIdOfPart(cacheDefPart));
+
+                ExcelPartRef pivotPart = worksheet.AddNewPart(ExcelPartKind.Pivot);
+                pivotPart.AddRelatedPart(cacheDefPart);
                 pivotPart.WritePivotXml(pivotDefinition);
                 string pivotRelationship = worksheet.GetIdOfPart(pivotPart)!;
                 created = new ExcelPivotTable(this,

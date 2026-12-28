@@ -72,13 +72,6 @@ public static partial class ExcelOdsConverterExtensions {
                         || snapshot.OffsetX.ToPixels() < 0 || snapshot.OffsetY.ToPixels() < 0
                         || snapshot.Width.ToPixels() < 1 || snapshot.Height.ToPixels() < 1
                         || snapshot.Width.ToPixels() > 2000 || snapshot.Height.ToPixels() > 2000) { Omit(ChartPlacementReason); continue; }
-                    // Looking at the anchor creates its cell, so the limit comes first.
-                    var coordinate = (snapshot.RowIndex, snapshot.ColumnIndex);
-                    if (!anchorCells.Contains(coordinate) && materializedCells >= options.MaxCells) {
-                        truncated = true;
-                        continue;
-                    }
-                    if (targetSheet.Cell(snapshot.RowIndex - 1L, snapshot.ColumnIndex - 1L).IsCovered) { Omit(ChartPlacementReason); continue; }
                     if (snapshot.Title?.Length > 32767) { Omit(ChartUnreadableReason); continue; }
                     if (!HasAllChartSourceCells(range, dataCells, dataSheet, snapshot.SourceData, type == OfficeChartType.Scatter)) {
                         Omit(ChartSourceReason);
@@ -108,6 +101,15 @@ public static partial class ExcelOdsConverterExtensions {
                     if (categories.Length == 0) { Omit(ChartSourceReason); continue; }
                     string? title = OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(snapshot.Title);
                     string? name = OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(snapshot.Name);
+                    // Looking at the anchor creates its cell, so this comes after the checks of the chart.
+                    var coordinate = (snapshot.RowIndex, snapshot.ColumnIndex);
+                    if (!anchorCells.Contains(coordinate) && materializedCells >= options.MaxCells) {
+                        truncated = true;
+                        continue;
+                    }
+                    OdsCell anchor = targetSheet.Cell(snapshot.RowIndex - 1L, snapshot.ColumnIndex - 1L);
+                    if (anchorCells.Add(coordinate)) materializedCells++;
+                    if (anchor.IsCovered) { Omit(ChartPlacementReason); continue; }
                     targetSheet.AddChart(plotType, categories, series,
                         snapshot.RowIndex - 1L, snapshot.ColumnIndex - 1L,
                         new OfficeRect(snapshot.OffsetX, snapshot.OffsetY, snapshot.Width, snapshot.Height),
@@ -115,7 +117,6 @@ public static partial class ExcelOdsConverterExtensions {
                     if (depth.BarShape is "coneToMax" or "pyramidToMax") changedBarShapes++;
                     if (!string.Equals(title, snapshot.Title, StringComparison.Ordinal)) replacedTexts++;
                     if (!string.Equals(name, snapshot.Name, StringComparison.Ordinal)) replacedTexts++;
-                    if (anchorCells.Add(coordinate)) materializedCells++;
                     converted++;
                 } catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or
                     InvalidCastException or ArgumentException or KeyNotFoundException or InvalidDataException or System.Xml.XmlException) {

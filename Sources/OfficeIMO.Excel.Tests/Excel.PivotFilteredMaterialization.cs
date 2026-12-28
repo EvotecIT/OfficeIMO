@@ -21,6 +21,28 @@ namespace OfficeIMO.Tests
             Assert.Equal("B", Assert.Single(named.GetSheet("Filtered").GetPivotTables()).Fields.Single(field => field.FieldName == "Product").SelectedItem);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Test_RefusedPivotLeavesNoPartsBehind(bool unwritableCaption) {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(2, 1).Value("North");
+            sheet.Cell(2, 2).Value(10d);
+            Assert.ThrowsAny<ArgumentException>(() => sheet.AddPivotTable("A1:B2", "D1", new ExcelPivotTableOptions {
+                RowFields = new[] { "Region" },
+                RowHeaderCaption = unwritableCaption ? "Bad\u0001" : null,
+                FieldOptions = unwritableCaption ? null : new[] { new ExcelPivotFieldOptions("Region", hiddenItems: new[] { "West" }) }
+            }));
+
+            using var package = new System.IO.Compression.ZipArchive(new MemoryStream(document.ToBytes()));
+            Assert.DoesNotContain(package.Entries, entry => entry.FullName.Contains("pivot", StringComparison.OrdinalIgnoreCase));
+            using var workbook = new StreamReader(package.GetEntry("xl/workbook.xml")!.Open());
+            Assert.DoesNotContain("pivotCache", workbook.ReadToEnd());
+        }
+
         [Fact]
         public void Test_PivotFilteredMaterialization_MatchesExcelViewAndLookupsAfterReopen() {
             string output = Path.Combine(_directoryWithFiles, "Filtered.Materialized.xlsx");
