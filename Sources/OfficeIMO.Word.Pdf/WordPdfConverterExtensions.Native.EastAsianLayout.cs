@@ -47,7 +47,7 @@ namespace OfficeIMO.Word.Pdf {
                 for (end = start + 1; end < runs.Count && Connects(runs[end - 1], runs[end]); end++) { }
                 if (end - start > 1) {
                     joined ??= runs.GetRange(0, start);
-                    joined.Add(WithNativeCellText(runs[start], string.Concat(runs.Skip(start).Take(end - start).Select(run => run.Text))));
+                    joined.Add(runs[start].WithText(string.Concat(runs.Skip(start).Take(end - start).Select(run => run.Text))));
                 } else joined?.Add(runs[start]);
             }
             return joined ?? runs;
@@ -70,8 +70,8 @@ namespace OfficeIMO.Word.Pdf {
                     if (end < run.Text.Length && run.Text[end] == '\uFE0F') end++;
                 }
                 joined ??= new List<PdfCore.PdfTextRun>(runs);
-                joined[index - 1] = WithNativeCellText(previous, previous.Text + run.Text.Substring(0, end));
-                joined[index] = WithNativeCellText(run, run.Text.Substring(end));
+                joined[index - 1] = previous.WithText(previous.Text + run.Text.Substring(0, end));
+                joined[index] = run.WithText(run.Text.Substring(end));
             }
             return joined ?? runs;
         }

@@ -135,4 +135,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal("IIII", Assert.Single(pdf.GetPage(1).GetWords()).Text);
         Assert.InRange(Red(shadowed).Left, Margin + 1D, Margin + 12D);
     }
+
+    // Text beside other text of the same font in a table cell has its own shadow or none.
+    [Fact]
+    public void SaveAsPdf_ShadowInATableCellStaysWithItsRun() {
+        string shadow = $"<w14:shadow xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" w14:blurRad=\"0\" w14:dist=\"{Emus(6D)}\" w14:dir=\"2700000\" w14:sx=\"100000\" w14:sy=\"100000\" " +
+            "w14:kx=\"0\" w14:ky=\"0\" w14:algn=\"tl\"><w14:srgbClr w14:val=\"FF0000\"/></w14:shadow>";
+        string Run(string effect) => $"<w:r><w:rPr>{PlainArial}<w:sz w:val=\"72\"/>{effect}</w:rPr><w:t>IIII</w:t></w:r>";
+        int ShadowWidth(string runs) {
+            OfficeRasterImage page = OfficeRasterImageDecoder.Decode(PdfPageImageRenderer.RenderPageAsPng(RenderBytes(Table(300D, Row(Cell(300D, "<w:p>" + runs + "</w:p>")))), 1, 1D));
+            int[] red = Enumerable.Range(0, page.Width).Where(x => Enumerable.Range(0, 200).Any(y => page.GetPixel(x, y) is var color && color.R > color.G + 40 && color.R > 150)).ToArray();
+            return red.Max() - red.Min();
+        }
+        int expected = ShadowWidth(Run(shadow));
+        Assert.InRange(ShadowWidth(Run(shadow) + Run(string.Empty)), expected - 1, expected + 1);
+        Assert.InRange(ShadowWidth(Run(string.Empty) + Run(shadow)), expected - 1, expected + 1);
+    }
 }

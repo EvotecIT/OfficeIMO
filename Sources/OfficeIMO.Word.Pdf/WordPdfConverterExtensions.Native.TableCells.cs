@@ -854,25 +854,8 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             PdfCore.PdfTextRun previous = target[target.Count - 1];
-            target[target.Count - 1] = WithNativeCellText(previous, previous.Text + run.Text);
+            target[target.Count - 1] = previous.WithText(previous.Text + run.Text);
         }
-
-        /// <summary>The run with other text; for runs that <see cref="CanMergeNativeCellTextRuns"/> accepts.</summary>
-        private static PdfCore.PdfTextRun WithNativeCellText(PdfCore.PdfTextRun source, string text) =>
-            CopyNativeTextSpacing(source, new PdfCore.PdfTextRun(
-                text,
-                bold: source.Bold,
-                underline: source.Underline,
-                color: source.Color,
-                italic: source.Italic,
-                strikethrough: source.Strikethrough,
-                fontSize: source.FontSize,
-                standardFont: source.StandardFont,
-                baseline: source.Baseline,
-                backgroundColor: source.BackgroundColor,
-                fontFamily: source.FontFamily,
-                underlineStyle: source.UnderlineStyle,
-                strikethroughStyle: source.StrikethroughStyle));
 
         private static bool CanMergeNativeCellTextRuns(PdfCore.PdfTextRun left, PdfCore.PdfTextRun right) =>
             left.InlineElement == null && right.InlineElement == null &&
@@ -880,6 +863,7 @@ namespace OfficeIMO.Word.Pdf {
             string.Equals(left.LayoutAnchor, right.LayoutAnchor, StringComparison.Ordinal) &&
             left.LinkUri == null &&
             left.FootnoteReference == null && right.FootnoteReference == null &&
+            !left.ShowsPageNumber && !right.ShowsPageNumber &&
             left.LinkDestinationName == null &&
             right.LinkUri == null &&
             right.LinkDestinationName == null &&
@@ -904,6 +888,8 @@ namespace OfficeIMO.Word.Pdf {
             left.LineBreakRules == right.LineBreakRules &&
             left.Embedding == right.Embedding &&
             left.IsLabel == right.IsLabel &&
+            left.ScriptLineBox == right.ScriptLineBox &&
+            Equals(left.Effects, right.Effects) &&
             left.HorizontalTextScaling == right.HorizontalTextScaling &&
             (left.CharacterSpacing.ToPoints()) == (right.CharacterSpacing.ToPoints()) &&
             left.FeatureSettings.Equals(right.FeatureSettings) &&

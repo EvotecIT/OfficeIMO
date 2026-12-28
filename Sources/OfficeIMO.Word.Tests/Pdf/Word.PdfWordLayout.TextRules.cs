@@ -31,18 +31,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(expected, pdf.GetPages().Select(page => page.GetWords().OrderByDescending(word => word.BoundingBox.Bottom).First().Text));
     }
 
-    // A page reference shows where its bookmark stands in the PDF, in the body and in a table, whatever number it stores.
+    // A page reference shows where its bookmark stands in the PDF, in the body and in a table, whatever number it stores and also
+    // between text of the same formatting.
     [Theory]
     [InlineData("PAGEREF target \\h", "12")]
     [InlineData("PAGEREF target \\* roman", "xii")]
     [InlineData("PAGEREF missing \\h", "STORED")]
     public void SaveAsPdf_PageReferenceShowsThePageOfItsBookmark(string field, string expected) {
-        string reference = "<w:p>" + FieldRuns(field, "STORED") + "</w:p>";
+        string reference = "<w:p><w:r><w:t xml:space=\"preserve\">SEE </w:t></w:r>" + FieldRuns(field, "STORED") + "<w:r><w:t xml:space=\"preserve\"> END</w:t></w:r></w:p>";
         using PdfPigDocument pdf = Render(reference + Table(200D, Row(Cell(200D, reference))) +
             string.Concat(Enumerable.Range(2, 11).Select(page => "<w:p><w:pPr><w:pageBreakBefore/></w:pPr>" +
                 (page == 12 ? "<w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/>" : "") + "<w:r><w:t>TEXT</w:t></w:r></w:p>")));
         Assert.Equal(12, pdf.NumberOfPages);
-        Assert.Equal(new[] { expected, expected }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+        Assert.Equal(new[] { "SEE", expected, "END", "SEE", expected, "END" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
     // The picture reaches from 61 to 121 points, over the second line of 20 points. Up to Word 2010 layout, lines that stay together
@@ -122,6 +123,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.InRange(pdf.GetPage(1).Letters.Single(letter => letter.Value == "F").StartBaseLine.X, Margin + 15D, Margin + 30D);
     }
 
+    // The marks of a form field can share a run with the text around the field or with the marks of another one.
+    [Theory]
+    [InlineData("</w:r><w:r>")]
+    [InlineData("")]
+    public void SaveAsPdf_FormFieldKeepsTheTextThatSharesARunWithItsMarks(string split) {
+        string field = "<w:fldChar w:fldCharType=\"begin\"><w:ffData><w:enabled/><w:ddList><w:listEntry w:val=\"FIRST\"/></w:ddList></w:ffData></w:fldChar>" +
+            split + "<w:instrText xml:space=\"preserve\"> FORMDROPDOWN </w:instrText><w:fldChar w:fldCharType=\"separate\"/>" + split + "<w:t>STORED</w:t>" + split + "<w:fldChar w:fldCharType=\"end\"/>";
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:t xml:space=\"preserve\">BEFORE </w:t>" + field + "<w:t xml:space=\"preserve\"> BETWEEN </w:t>" + field + field +
+            "<w:t xml:space=\"preserve\"> AFTER</w:t></w:r></w:p>");
+        Assert.Equal(new[] { "BEFORE", "FIRST", "BETWEEN", "FIRSTFIRST", "AFTER" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
     private static string FormField(string code, string state, string stored) => "<w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:enabled/>" + state + "</w:ffData></w:fldChar></w:r>" +
         "<w:r><w:instrText xml:space=\"preserve\"> " + code + " </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r>" + stored +
         "</w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
@@ -184,18 +197,25 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(15D, Baseline(pdf.GetPage(2), "CCC") - Baseline(pdf.GetPage(2), "DDD"), 1);
     }
 
-    // A joiner makes one emoji of several characters. When editing split it into two runs, its font is that of the first one.
-    [Fact]
-    public void SaveAsPdf_EmojiSplitIntoRunsKeepsTheFontOfItsFirstCharacter() {
+    // A joiner makes one emoji of several characters. When editing split it into two runs, its font is that of the first one. A link
+    // on the runs covers all of their text.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_EmojiSplitIntoRunsKeepsTheFontOfItsFirstCharacter(bool linked) {
         static string Letter(string font, string text) => $"<w:r><w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\" w:eastAsia=\"{font}\" w:cs=\"{font}\"/><w:sz w:val=\"40\"/></w:rPr><w:t>{text}</w:t></w:r>";
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Emoji Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', 0x1F9B8, 0x200D, 0x2642, 0xFE0F)));
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Text Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, blankSpace: true, ' ', 'A', 0x200D, 0x2642, 0xFE0F)));
-        using WordDocument document = Load("<w:p>" + Letter("Emoji Face", "\U0001F9B8") + Letter("Text Face", "\u200D\u2642\uFE0FA") + "</w:p>");
+        string runs = Letter("Emoji Face", "\U0001F9B8") + Letter("Text Face", "\u200D\u2642\uFE0FA");
+        using WordDocument document = Load("<w:p><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/>" +
+            (linked ? "<w:hyperlink w:anchor=\"target\">" + runs + "</w:hyperlink>" : runs) + "</w:p>");
         using PdfPigDocument pdf = Export(document, options);
         var letters = pdf.GetPage(1).Letters;
         Assert.Equal(20D, letters.First(letter => letter.Value.Contains('\u2642')).Width, 1);
         Assert.Equal(10D, letters.First(letter => letter.Value == "A").Width, 1);
+        var links = pdf.GetPage(1).GetAnnotations().Where(annotation => annotation.Type == UglyToad.PdfPig.Annotations.AnnotationType.Link).ToList();
+        Assert.Equal(linked ? letters.First(letter => letter.Value == "A").EndBaseLine.X - letters[0].StartBaseLine.X : 0D, links.Sum(link => link.Rectangle.Width), 1);
     }
 
     // A numbering level can take the font of its label from the theme, whatever font the text of the paragraph has.

@@ -618,15 +618,10 @@ namespace OfficeIMO.Word.Pdf {
                 OfficeXmlNode element = frame.Next;
                 OfficeXmlNode nested = default;
                 OfficeXmlNode nestedHyperlink = frame.Hyperlink;
-                if (element.IsW("r")) {
-                    bool visibleBeforeRun = fieldVisibility.IsVisible && formFieldDepth == 0;
+                if (element.IsW("r") && (formFieldDepth > 0 || element.WElements("fldChar").Any(IsNativeRenderedLegacyFormField))) {
+                    AddNativeLegacyFormFieldRuns(runs, paragraph, element, frame.Hyperlink, fieldVisibility, ref formFieldDepth, markupRunSources);
+                } else if (element.IsW("r")) {
                     OfficeXmlNode visibleRun = fieldVisibility.GetVisibleRunNode(element, out var visibleSourceChildren);
-                    if (formFieldDepth > 0) visibleRun = default;
-                    foreach (OfficeXmlNode mark in element.WElements("fldChar")) {
-                        string? type = mark.WAttr("fldCharType");
-                        if (type == "begin" && (formFieldDepth > 0 || visibleBeforeRun && GetNativeLegacyFormFieldText(mark) != null)) formFieldDepth++;
-                        else if (type == "end" && formFieldDepth > 0) formFieldDepth--;
-                    }
                     bool ruby = visibleRun == element && element.WChild("ruby").Exists;
                     OfficeXmlNode markupRun = visibleRun.IsNone || ruby ? element : ApplyNativeTrackedChangeMarkup(element);
                     if (ruby)
@@ -637,7 +632,6 @@ namespace OfficeIMO.Word.Pdf {
                     } else if (visibleRun.Exists)
                         AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, element, frame.Hyperlink,
                             visibleRun == element ? default : visibleRun, visibleSourceChildren));
-                    if (visibleBeforeRun) AddNativeLegacyFormFieldRun(runs, paragraph, element, frame.Hyperlink);
                 } else if (element.IsW("br")) {
                     // Some producers write a break beside the runs instead of inside one. Word still breaks there.
                     if (!fieldVisibility.IsVisible) continue;

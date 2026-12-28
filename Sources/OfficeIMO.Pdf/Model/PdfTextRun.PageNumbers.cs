@@ -43,6 +43,9 @@ public sealed partial class PdfTextRun {
         set { if (_rare != null || value != null) EditRare().PageNumber = value; }
     }
 
+    /// <summary>Whether the text of this run is a page number that the layout fills in.</summary>
+    internal bool ShowsPageNumber => PageNumber != null;
+
     /// <summary>Returns a copy of this run that shows a page number in place of its text.</summary>
     internal PdfTextRun WithPageNumber(PdfPageNumberText number) {
         var copy = (PdfTextRun)MemberwiseClone();
