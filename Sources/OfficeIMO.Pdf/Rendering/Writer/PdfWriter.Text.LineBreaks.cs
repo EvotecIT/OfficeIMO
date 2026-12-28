@@ -193,14 +193,14 @@ internal static partial class PdfWriter {
         return candidates;
     }
 
-    // Two East Asian characters, or one beside a mark both scripts share.
+    // Two East Asian characters, or one beside a mark both scripts share, a letter or a digit.
     private static bool BreaksBetweenEastAsianMarks(string text, int index) {
         char before = text[index - 1], after = text[index];
         return !char.IsLowSurrogate(after) && (IsEastAsianText(before) || IsEastAsianText(after)) &&
-            (IsEastAsianText(before) || IsSharedMark(before)) && (IsEastAsianText(after) || IsSharedMark(after)) &&
+            (IsEastAsianText(before) || IsShared(before)) && (IsEastAsianText(after) || IsShared(after)) &&
             CharUnicodeInfo.GetUnicodeCategory(after) is not (UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark or UnicodeCategory.SpacingCombiningMark);
 
-        static bool IsSharedMark(char value) => value is '%' or '\u00B0' or '\u00B7' or '\u2014' or '\u2018' or '\u2019' or '\u201C' or '\u201D' or
+        static bool IsShared(char value) => char.IsLetterOrDigit(value) || value is '%' or '\u00B0' or '\u00B7' or '\u2014' or '\u2018' or '\u2019' or '\u201C' or '\u201D' or
             '\u2025' or '\u2026' or '\u2103';
     }
 

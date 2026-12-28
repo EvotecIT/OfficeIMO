@@ -92,6 +92,13 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(advance, (starts[10] - starts[0]) / 10D, 2);
     }
 
+    // Without rules for its language, a line also breaks between a full-width mark and a letter or digit.
+    [Theory]
+    [InlineData("AAA\u3002AAA", 80, 4)]
+    [InlineData("AAA\u3002AAA", 60, 3)]
+    public void LinesBreakBetweenLettersAndFullWidthMarksOfOtherLanguages(string text, int width, int characters) =>
+        Assert.Equal(characters, FirstLine(Letters(text, true, null, justified: (width, false, false), left: true, mode: "15", language: "en-US")).Count);
+
     // Up to Word 2007 an unspaced stretch of ideographs is one word without an East Asian default font, so it starts on the next line.
     [Theory]
     [InlineData(true, null, true)]
