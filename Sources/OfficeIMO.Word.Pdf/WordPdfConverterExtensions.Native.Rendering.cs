@@ -417,7 +417,8 @@ namespace OfficeIMO.Word.Pdf {
             WordParagraph paragraph,
             PdfCore.PdfParagraphStyle style,
             NativeDocumentDefaults nativeDefaults,
-            NativeFontMap nativeFontMap) {
+            NativeFontMap nativeFontMap,
+            bool drawsPanel = true) {
             if (!ShouldRenderNativeEmptyParagraphLineBox(paragraph)) {
                 // A hidden mark contributes neither a line nor its paragraph spacing.
                 return;
@@ -427,7 +428,7 @@ namespace OfficeIMO.Word.Pdf {
 
             // A boxed or shaded empty paragraph paints its panel around the mark's line, and joins the border
             // group of matching paragraphs around it instead of breaking the group's box.
-            if (DrawsNativeEmptyParagraphPanel(paragraph) && CreateNativeParagraphPanelStyle(paragraph, style) is { } panelStyle) {
+            if (drawsPanel && DrawsNativeEmptyParagraphPanel(paragraph) && CreateNativeParagraphPanelStyle(paragraph, style) is { } panelStyle) {
                 PdfCore.PdfParagraphStyle panelParagraphStyle = style.Clone();
                 panelParagraphStyle.IndentStart -= panelStyle.LeftInset;
                 panelParagraphStyle.IndentEnd -= panelStyle.RightInset;

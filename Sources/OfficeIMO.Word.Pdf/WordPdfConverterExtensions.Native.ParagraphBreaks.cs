@@ -84,7 +84,8 @@ public static partial class WordPdfConverterExtensions {
             }
             // A page break that starts its paragraph stands on a line of its own. Without room for that line, Word
             // 2013 and later layouts move it and its break to the next page, which stays blank; older ones let the
-            // break hang below the page. An aligned page positions the line with its text in every layout.
+            // break hang below the page. An aligned page positions the line with its text in every layout. The borders and
+            // the fill of the paragraph start after the break.
             bool breakLine = breakType == "page" && before == null && !continues &&
                 (UsesModernNativeWordLayout(paragraph._document) || IsNativeVerticallyAligned(paragraph));
             if (breakLine) {
@@ -92,7 +93,7 @@ public static partial class WordPdfConverterExtensions {
                 breakStyle.KeepWithNext = false;
                 if (after != null || splitsMark || ShouldSuppressNativeContextualSpacingAfter(paragraph, nextParagraph))
                     breakStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                RenderNativeEmptyParagraph(pdf, paragraph, breakStyle, nativeDefaults, nativeFontMap);
+                RenderNativeEmptyParagraph(pdf, paragraph, breakStyle, nativeDefaults, nativeFontMap, drawsPanel: false);
             }
             // Between two breaks the borders and the fill of the paragraph go on around an empty line. Only its last part closes the box.
             if (breakType == "page" && before == null && continues && DrawsNativeEmptyParagraphPanel(part)) {

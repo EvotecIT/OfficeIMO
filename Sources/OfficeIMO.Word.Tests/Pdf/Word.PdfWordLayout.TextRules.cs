@@ -266,6 +266,15 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { 1, 1 }, new[] { 1, 2 }.Select(page => HorizontalRules(pdf.GetPage(page))));
     }
 
+    // A page break that starts its paragraph has no box around it; the box starts with the text on the next page.
+    [Fact]
+    public void SaveAsPdf_PageBreakAtTheStartOfABoxedParagraphStandsOutsideItsBox() {
+        using WordDocument document = Load(Line("", "AAA") + Boxed("<w:r><w:br w:type=\"page\"/><w:t>BBB</w:t></w:r>"));
+        document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2013;
+        using PdfPigDocument pdf = Export(document);
+        Assert.Equal(new[] { 0, 2 }, new[] { 1, 2 }.Select(page => HorizontalRules(pdf.GetPage(page))));
+    }
+
     private static string Boxed(string runs) => "<w:p><w:pPr><w:pBdr>" + string.Concat(new[] { "top", "left", "bottom", "right" }.Select(side =>
         $"<w:{side} w:val=\"single\" w:sz=\"8\" w:space=\"4\"/>")) + "</w:pBdr><w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr>" + runs + "</w:p>";
 
