@@ -1138,9 +1138,14 @@ internal static partial class CsvParser
 
     private static string PrepareParsedField(string value, CsvParsingSettings options, int lineNumber, bool quotedField, CsvStringCache? stringCache)
     {
+        string? nullMarker = null;
         if (options.DecodesBackslashEscapes)
         {
-            value = CsvBackslashEscapes.Decode(value);
+            nullMarker = options.NullValue;
+            // CsvParsingSettings.IsNullMarker recognizes the marker by its instance.
+            value = nullMarker is not null && string.Equals(value, nullMarker, StringComparison.Ordinal)
+                ? nullMarker
+                : CsvBackslashEscapes.Decode(value);
         }
 
         if (HasFieldLengthLimits(options) && value.Length > GetFieldLengthLimit(options, quotedField))
@@ -1153,7 +1158,10 @@ internal static partial class CsvParser
             value = NormalizeSmartQuotes(value);
         }
 
-        return ReuseFieldString(value, stringCache);
+        // Sharing strings would merge the marker with text that decodes to the same characters.
+        return nullMarker is not null && string.Equals(value, nullMarker, StringComparison.Ordinal)
+            ? value
+            : ReuseFieldString(value, stringCache);
     }
 
     private static string NormalizeSmartQuotes(string value)

@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "SharpZipLib",
+  "packages": [{ "id": "SharpZipLib", "version": "1.4.2" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": "Reads and writes ZIP, gzip, bzip2 and tar files",
+  "link": "https://github.com/icsharpcode/SharpZipLib"
+}

@@ -182,7 +182,7 @@ public static partial class PowerPointPdfConverterExtensions {
 
         PptCore.PowerPointSlideBackground background;
         try {
-            background = slide.GetBackground(options.ImageBudget.GetNextReadLimit);
+            background = slide.GetBackground(options.ImageBudget.GetNextReadLimit, (bytes, effects) => options.ImageBudget.Recolor(bytes, effects, options.CancellationToken));
             options.ImageBudget.Consume(background.ImageByteLength);
         } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException ||
             exception is InvalidDataException invalid && OfficeIMO.Core.Internal.OfficeStreamReader.IsSizeLimitException(invalid)) {
@@ -214,6 +214,7 @@ public static partial class PowerPointPdfConverterExtensions {
                     global::OfficeIMO.OfficeLength.Points(pageHeight),
                     style: imageStyle,
                     altText: "PowerPoint slide background");
+                WarnAboutStoredColors();
                 return;
             } catch (Exception ex) {
                 AddWarning(options, slideNumber, "unsupported-slide-background-image", "Used a white fallback because the PowerPoint slide background image could not be embedded as a PDF image: " + ex.Message, lossKind: OfficeConversionLossKind.Omission);
@@ -238,6 +239,7 @@ public static partial class PowerPointPdfConverterExtensions {
                             style: new PdfCore.PdfImageStyle { Fit = OfficeImageFit.Stretch }, altText: "PowerPoint slide background");
                     }
                 });
+                WarnAboutStoredColors();
             } catch (Exception ex) {
                 AddWarning(options, slideNumber, "unsupported-slide-background-image", "Used a white fallback because the PowerPoint slide background image could not be embedded as a PDF image: " + ex.Message, lossKind: OfficeConversionLossKind.Omission);
             }
@@ -247,6 +249,12 @@ public static partial class PowerPointPdfConverterExtensions {
         }
 
         RenderFallbackBackground(canvas, pageWidth, pageHeight);
+
+        void WarnAboutStoredColors() {
+            if (background.KeepsStoredColors)
+                AddWarning(options, slideNumber, PptCore.PowerPointImageExportDiagnosticCodes.UnsupportedSlideBackground,
+                    "Rendered the picture of a PowerPoint slide background without some of its color changes.", lossKind: OfficeConversionLossKind.Approximation);
+        }
     }
 
     private static void RenderFallbackBackground(PdfCore.PdfPageCanvas canvas, double pageWidth, double pageHeight) {
@@ -335,7 +343,12 @@ public static partial class PowerPointPdfConverterExtensions {
             }
             string? destination = ResolveSlideLinkDestination(hyperlink, slideNumber, options, "picture");
 
-            byte[] imageBytes = picture.GetImageBytes(options.ImageBudget.Read);
+            var diagnostics = new List<OfficeDiagnostic>();
+            PptCore.PowerPointShapePaintContext context = CreatePaintContext(picture, x, y, diagnostics, options);
+            byte[] storedBytes = picture.GetImageBytes(options.ImageBudget.Read);
+            byte[]? raster = null;
+            byte[] imageBytes = PptCore.PowerPointSlideImageRenderer.RecolorPicture(picture, storedBytes, context,
+                () => raster = PptCore.PowerPointSlideImageRenderer.ReadRasterFallback(picture, options.ImageBudget));
             // An SVG picture is parsed once here and drawn as vectors. One the PDF writer cannot draw
             // still exports through its raster fallback, read within what remains of the conversion's image budget.
             // A damaged SVG part that no longer identifies as SVG takes the fallback too.
@@ -343,16 +356,18 @@ public static partial class PowerPointPdfConverterExtensions {
             if (PdfCore.PdfDocument.IsSvgImage(imageBytes, out _) &&
                 PdfCore.PdfDocument.TryPrepareImageKeepingSvg(imageBytes, default, out byte[] svg, out _, out svgReason)) {
                 imageBytes = svg;
-            } else if (picture.TryGetRasterFallback(options.ImageBudget.Read, out byte[] fallback)) {
-                imageBytes = fallback;
+            } else if (ReferenceEquals(imageBytes, storedBytes) && (raster != null || picture.TryGetRasterFallback(options.ImageBudget.Read, out raster))) {
+                imageBytes = raster;
                 AddWarning(options, slideNumber, OfficeDiagnosticCodes.SvgImageRasterFallback,
                     "A PowerPoint SVG picture could not be drawn as vectors, so its stored raster fallback was exported. " + svgReason,
+                    lossKind: OfficeConversionLossKind.Approximation);
+            } else if (raster != null && !ReferenceEquals(imageBytes, storedBytes)) {
+                AddWarning(options, slideNumber, OfficeDiagnosticCodes.SvgImageRasterFallback,
+                    "A recolored PowerPoint SVG picture was exported from its stored raster fallback.",
                     lossKind: OfficeConversionLossKind.Approximation);
             }
             AddPowerPointImageAspectRatioDiagnostic(options, slideNumber, imageBytes, crop, style.Fit, x, y, width, height);
 
-            var diagnostics = new List<OfficeDiagnostic>();
-            PptCore.PowerPointShapePaintContext context = CreatePaintContext(picture, x, y, diagnostics, options);
             if (PptCore.PowerPointSlideImageRenderer.HasPictureAppearance(picture)) {
                 if (!PdfCore.PdfDocument.TryPrepareImageKeepingSvg(imageBytes, options.CancellationToken, out byte[] prepared, out OfficeImageInfo? info, out string? invalid) || info == null)
                     throw new NotSupportedException(invalid);
@@ -371,7 +386,6 @@ public static partial class PowerPointPdfConverterExtensions {
                 if (destination != null) RenderSlideLinkFrame(canvas, picture, destination, x, y, width, height);
                 return;
             }
-            PptCore.PowerPointSlideImageRenderer.ReportPictureRecolor(picture, context);
             AddShapeDiagnostics(diagnostics, slideNumber, options);
 
             canvas.Image(
@@ -429,7 +443,7 @@ public static partial class PowerPointPdfConverterExtensions {
     private static PptCore.PowerPointShapePaintContext CreatePaintContext(PptCore.PowerPointShape shape, double x, double y, List<OfficeDiagnostic> diagnostics, PowerPointPdfExportOptions options) =>
         PptCore.PowerPointSlideImageRenderer.CreatePaintContext(shape, x, y, diagnostics, part => {
             return PdfCore.PdfDocument.TryPrepareImageKeepingSvg(options.ImageBudget.Read(part), options.CancellationToken, out byte[] prepared, out _, out _) ? prepared : null;
-        }, options.CancellationToken);
+        }, options.CancellationToken, options.ImageBudget.Recolor);
 
     private static void AddShapeDiagnostics(List<OfficeDiagnostic> diagnostics, int slideNumber, PowerPointPdfExportOptions options) {
         foreach (OfficeDiagnostic diagnostic in diagnostics)

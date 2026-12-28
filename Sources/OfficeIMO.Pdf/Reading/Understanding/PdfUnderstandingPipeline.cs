@@ -281,7 +281,9 @@ internal sealed partial class PdfUnderstandingPipeline {
         using PdfReadPage.DecodedContentReuseScope contentReuse = page.ReuseDecodedContent(sharePageOperations);
         PdfUnderstandingPageContext context = CreateContext(page, pageNumber, cancellationToken);
         context.SkipPaintedBorders = skipPaintedBorders;
-        return RunPage(context, cancellationToken);
+        PdfUnderstandingPageResult result = RunPage(context, cancellationToken);
+        page.PrepareOptionalContentUsage(cancellationToken);
+        return result;
     }
 
     internal PdfUnderstandingPageResult RunInspectionPage(PdfReadPage page, int pageNumber, bool recoverDecodableText,

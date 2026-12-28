@@ -109,6 +109,7 @@
   <ItemGroup>
     <None Include="..\OfficeIMO.TestAssets\Images\**" Link="Images\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.TestAssets\EnglishLayout\*-scan.png;..\OfficeIMO.TestAssets\EnglishLayout\*-provider.tsv;..\OfficeIMO.TestAssets\EnglishLayout\manifest.json" Link="EnglishLayout\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\OfficeIMO.TestAssets\Documents\WordPageFootnotes\richnote-two-notes-one-page.microsoft-word.pdf;..\OfficeIMO.TestAssets\Documents\WordPageFootnoteSeparators\continuation-notice-compat15-short-note.microsoft-word.pdf" Link="Footnotes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.TestAssets\ScanQuality\phototest-skew.pdf" Link="ScanQuality\phototest-skew.pdf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.TestAssets\MultilingualLayout\*-native.pdf;..\OfficeIMO.TestAssets\MultilingualLayout\manifest.json" Link="MultilingualLayout\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

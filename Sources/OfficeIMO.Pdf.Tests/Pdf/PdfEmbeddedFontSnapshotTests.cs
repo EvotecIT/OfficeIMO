@@ -83,6 +83,19 @@ public sealed class PdfEmbeddedFontSnapshotTests {
     }
 
     [Fact]
+    public void SameRegularFaceComparesContentAfterAnEqualFaceIsRemembered() {
+        byte[] face = { 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+        byte[] different = (byte[])face.Clone();
+        different[11] = 1;
+        var family = new PdfEmbeddedFontFamily("Remembered face", face);
+
+        Assert.True(family.HasSameRegularFace(face));
+        Assert.False(family.HasSameRegularFace(different));
+        Assert.True(family.HasSameRegularFace((byte[])face.Clone()));
+        Assert.True(family.HasSameRegularFace(face));
+    }
+
+    [Fact]
     public void SnapshotReuseDoesNotRetainCallerBytesOrTheirParsedFont() {
         WeakReference[] owners = CreateReleasedOwners();
         for (int attempt = 0; attempt < 10 && owners.Any(owner => owner.IsAlive); attempt++) {

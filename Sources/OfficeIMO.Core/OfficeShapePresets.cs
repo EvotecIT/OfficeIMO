@@ -42,7 +42,8 @@ internal static partial class OfficeShapePresets {
         }
         if (!HasArea(width, height)) return false;
         var pen = new OfficePresetPen(width, height, scaleX, scaleY, horizontalFlip, verticalFlip, adjustments ?? NoAdjustments);
-        if (!DrawBasic(name, pen) && !DrawArrow(name, pen) && !DrawFlowchart(name, pen) && !DrawConnector(name, pen) && !DrawCallout(name, pen)) return false;
+        if (!DrawBasic(name, pen) && !DrawArrow(name, pen) && !DrawFlowchart(name, pen) && !DrawConnector(name, pen) && !DrawCallout(name, pen)
+            && !DrawCurved(name, pen) && !DrawActionButton(name, pen)) return false;
         geometry = pen.Finish();
         return true;
     }

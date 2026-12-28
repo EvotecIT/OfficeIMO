@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Archives.Compression;
 
 /// <summary>Decodes Zstandard frames (RFC 8878) from a stream into a destination stream.</summary>
@@ -53,6 +55,13 @@ internal sealed partial class ZstandardDecoder {
     private long _blockOffset;
     // Where the block being decoded starts in the history.
     private int _blockStart;
+    // Whether the history is the destination's own buffer, which then takes exactly the declared content.
+    private bool _direct;
+    // TAR content of up to this many bytes stays in the history, as one array that needn't be copied into the destination.
+    private int _keepLimit;
+    private bool _keeping;
+    // How much of the destination's own buffer holds complete blocks.
+    private int _published;
 
     private ZstandardDecoder(Stream source, Stream destination, ZstandardDecoderSettings settings) {
         _source = source;
@@ -63,6 +72,18 @@ internal sealed partial class ZstandardDecoder {
     internal static ZstandardDecodeResult Decode(Stream source, Stream destination, ZstandardDecoderSettings settings) =>
         new ZstandardDecoder(source, destination, settings).DecodeAndRelease();
 
+    /// <summary>Decodes a stream that is expected to hold a TAR. When it is one frame of at most <paramref name="keepLimit"/>
+    /// bytes that starts with a TAR header, it is returned in <paramref name="kept"/> and nothing is written to
+    /// <paramref name="destination"/>; <paramref name="kept"/> has no array otherwise.</summary>
+    internal static ZstandardDecodeResult DecodeTar(Stream source, Stream destination, ZstandardDecoderSettings settings,
+        int keepLimit, out ArraySegment<byte> kept) {
+        var decoder = new ZstandardDecoder(source, destination, settings) { _keepLimit = keepLimit };
+        kept = default;
+        ZstandardDecodeResult result = decoder.DecodeAndRelease();
+        if (decoder._keeping) kept = new ArraySegment<byte>(decoder._history, 0, decoder._position);
+        return result;
+    }
+
     private ZstandardDecodeResult DecodeAndRelease() {
         bool completed = false;
         try {
@@ -70,11 +91,25 @@ internal sealed partial class ZstandardDecoder {
             completed = true;
             return result;
         } finally {
-            // A failed block can have written past the last complete one, so then everything is cleared.
-            ReleaseHistory(completed ? Math.Max(_historyUsed, _position) + Slack : int.MaxValue);
+            // A failed block can have been decoded in full without being published.
+            if (_direct) ClearBehindContent(completed ? Slack : _blockMaximum + Slack);
+            // Members share the array, so it holds little more than the content.
+            if (completed && _keeping && (_historyRented || _position < _history.Length / 4 * 3)) {
+                byte[] content = ArchiveBuffers.Allocate(_position);
+                Buffer.BlockCopy(_history, 0, content, 0, _position);
+                ReleaseHistory(_position + Slack);
+                _history = content;
+            } else if (!completed || !_keeping) {
+                // A failed block can have written past the last complete one, so then everything is cleared.
+                ReleaseHistory(completed ? Math.Max(_historyUsed, _position) + Slack : int.MaxValue);
+            }
             ReleaseSequenceEntries();
         }
     }
+
+    /// <summary>Clears what decoding left behind the content in the destination's own buffer. Copies run up to
+    /// <see cref="Slack"/> bytes past the end of a block.</summary>
+    private void ClearBehindContent(int count) => Array.Clear(_history, _published, Math.Min(_history.Length - _published, count));
 
     private static byte[] AllocateHistory(int size, out bool rented) {
         rented = size <= LargestPooledHistory;
@@ -240,7 +275,11 @@ internal sealed partial class ZstandardDecoder {
             int input = type == 1 ? 1 : size;
             Charge(0, Math.Max(4096, (long)input + (type == 2 ? _blockMaximum : size)));
             // Raw and RLE blocks know their output size; only a compressed block needs room for the block maximum.
-            EnsureRoom(type == 2 ? _blockMaximum : size);
+            if (_direct) {
+                if (type != 2 && size > _historySize - _position) throw TooMuchContent();
+            } else {
+                EnsureRoom(type == 2 ? _blockMaximum : size);
+            }
             int start = _position;
             switch (type) {
                 case 0:
@@ -293,8 +332,21 @@ internal sealed partial class ZstandardDecoder {
         // charged before the history is allocated, so a refused frame allocates nothing.
         if (content.Length > 0) Charge(0, content.Length);
         int initial = (int)Math.Min(_capacity, content.Length + 2L * MaxBlockSize);
+        if (_keeping) StopKeeping();
+        if (_direct) {
+            ClearBehindContent(Slack);
+            _direct = false;
+            _history = Array.Empty<byte>();
+            _historySize = _position = 0;
+        }
         _historyUsed = Math.Max(_historyUsed, _position);
-        if (_historySize < initial) {
+        if (contentSize > 0 && content.Length == 0 && DestinationBuffer(contentSize) is { } own) {
+            ReleaseHistory(_historyUsed + Slack);
+            _direct = true;
+            _history = own;
+            _historySize = (int)contentSize;
+            _historyUsed = _published = 0;
+        } else if (_historySize < initial) {
             ReleaseHistory(_historyUsed + Slack);
             _history = AllocateHistory(initial, out _historyRented);
             _historySize = initial;
@@ -318,6 +370,16 @@ internal sealed partial class ZstandardDecoder {
         }
     }
 
+    /// <summary>The destination's own buffer when it is empty memory that already has room for <paramref name="count"/> bytes.
+    /// Decoding into it saves a second copy of the content. A buffer that the source is still read from doesn't qualify.</summary>
+    private byte[]? DestinationBuffer(long count) =>
+        _destination.GetType() == typeof(MemoryStream) && _destination is MemoryStream { CanWrite: true, Length: 0, Position: 0 } memory
+            && count <= memory.Capacity && memory.TryGetBuffer(out ArraySegment<byte> buffer) && buffer.Array!.Length == memory.Capacity
+            && !ArchiveBuffers.IsReadBy(_source, buffer.Array) ? buffer.Array : null;
+
+    private OfficeInvalidFileException TooMuchContent() =>
+        Corrupt(_blockOffset, $"no more than the declared {_contentSize} bytes of frame content");
+
     private void CheckBlockSize(int size, long blockOffset) {
         if (size > _blockMaximum) throw Corrupt(blockOffset, $"a block of at most {_blockMaximum} bytes");
     }
@@ -326,6 +388,19 @@ internal sealed partial class ZstandardDecoder {
     /// last window of output stays addressable.</summary>
     private void EnsureRoom(int needed) {
         if (_historySize - _position >= needed) return;
+        if (_keeping) {
+            // Input that was admitted already bounds how much is likely to come, unlike a declared size alone.
+            long expected = Math.Min(_contentSize >= 0 ? _contentSize : LargestContent(), 16 * _source.Length);
+            long room = Math.Min(Math.Max(2L * _historySize, expected), _keepLimit) + needed;
+            Charge(0, _position);
+            byte[] larger = ArchiveBuffers.Allocate((int)room);
+            Buffer.BlockCopy(_history, 0, larger, 0, _position);
+            ReleaseHistory(_position + Slack);
+            _history = larger;
+            _historySize = larger.Length;
+            _historyUsed = 0;
+            return;
+        }
         if (_historySize < _capacity) {
             long grown = Math.Min(_capacity, Math.Max(4L * _historySize, (long)_position + needed));
             // Growing copies the whole buffer, so the copy is charged as work first. Growing fourfold keeps the copies well below the output.
@@ -345,8 +420,28 @@ internal sealed partial class ZstandardDecoder {
         _historyUsed = Math.Max(_historyUsed, _position);
         _position = keep;
         // Only a frame that outgrows its declared content can run out of history capacity.
-        if (_historySize - _position < needed)
-            throw Corrupt(_blockOffset, $"no more than the declared {_contentSize} bytes of frame content");
+        if (_historySize - _position < needed) throw TooMuchContent();
+    }
+
+    /// <summary>The most content that the frame can have, from the headers of the block being decoded and of those that follow.
+    /// Encoders fill their blocks, so this is close to the size of a frame that doesn't declare one.</summary>
+    private long LargestContent() {
+        long start = _source.Position, next = start, content = _position;
+        var header = new byte[3];
+        Buffer.BlockCopy(_small, 0, header, 0, 3);
+        try {
+            for (int blocks = 0; blocks < 4096 && content < _keepLimit; blocks++) {
+                int value = header[0] | header[1] << 8 | header[2] << 16;
+                int type = (value >> 1) & 3, size = value >> 3;
+                content += type == 2 ? _blockMaximum : size;
+                next += type == 1 ? 1 : size;
+                if ((value & 1) != 0 || next > _source.Length - 3) break;
+                _source.Position = next;
+                if (_source.Read(header, 0, 3) != 3) break;
+                next += 3;
+            }
+        } finally { _source.Position = start; }
+        return content;
     }
 
     /// <summary>Charges work and output, observing cancellation first, so a cancelled decode never spends budget or
@@ -362,15 +457,18 @@ internal sealed partial class ZstandardDecoder {
         int produced = _position - start;
         if (produced > _settings.MaximumOutput - _total - _frameProduced)
             throw ArchiveLimits.Exceeded(_settings.OutputLimitName, _settings.MaximumOutput);
-        if (_contentSize >= 0 && produced > _contentSize - _frameProduced)
-            throw Corrupt(_blockOffset, $"no more than the declared {_contentSize} bytes of frame content");
+        if (_contentSize >= 0 && produced > _contentSize - _frameProduced) throw TooMuchContent();
         Charge(produced, 0);
         _settings.CancellationToken.ThrowIfCancellationRequested();
         _settings.Select?.Invoke(produced);
         // Selecting can wait on a shared budget; a cancellation that arrived meanwhile stops the block before it is written.
         _settings.CancellationToken.ThrowIfCancellationRequested();
         if (produced > 0) {
-            _destination.Write(_history, start, produced);
+            if (_keepLimit > 0 && _total + _frameProduced == 0)
+                _keeping = start == 0 && _contentSize <= _keepLimit && produced >= OfficeTarFormat.Block && OfficeTarFormat.IsHeader(_history, produced);
+            if (!_keeping) _destination.Write(_history, start, produced);
+            else if (_position > _keepLimit) StopKeeping();
+            _published = _position;
             // Only frames that carry a content checksum need the digest.
             if (_hasChecksum) _checksum.Append(_history, start, produced);
             // The destination can request cancellation as it writes; report that before any frame-level check.
@@ -379,10 +477,21 @@ internal sealed partial class ZstandardDecoder {
         _frameProduced += produced;
     }
 
+    /// <summary>Writes the kept content to the destination, which then receives every later block as usual.</summary>
+    private void StopKeeping() {
+        _keeping = false;
+        _destination.Write(_history, 0, _position);
+    }
+
+    /// <summary>What is wrong with a block that has more content than fits.</summary>
+    private OfficeInvalidFileException TooMuchInBlock(long offset, int limit) => limit - _blockStart < _blockMaximum
+        ? TooMuchContent() : Corrupt(offset, $"a block that expands to at most {_blockMaximum} bytes");
+
     private void DecodeCompressedBlock(int size, long offset) {
         int literalCount = DecodeLiterals(size, offset, out int position);
-        int blockStart = _position;
-        int limit = blockStart + _blockMaximum;
+        _blockStart = _position;
+        int limit = _position + _blockMaximum;
+        if (_direct) limit = Math.Min(limit, _historySize);
         if (position >= size) throw Corrupt(offset + position, "the sequences section header");
         int sequenceCount = _block[position++];
         if (sequenceCount >= 128) {
@@ -398,7 +507,7 @@ internal sealed partial class ZstandardDecoder {
         // Zero can also be written in two bytes (0x80 0x00); either way the block is its literals alone.
         if (sequenceCount == 0) {
             if (position != size) throw Corrupt(offset + position, "the end of a block without sequences");
-            if (literalCount > limit - _position) throw Corrupt(offset, $"a block that expands to at most {_blockMaximum} bytes");
+            if (literalCount > limit - _position) throw TooMuchInBlock(offset, limit);
             Buffer.BlockCopy(_literals, 0, _history, _position, literalCount);
             _position += literalCount;
             return;
@@ -548,7 +657,6 @@ internal sealed partial class ZstandardDecoder {
         int matchState = (int)bits.Read(matchLengths.AccuracyLog);
         byte[] history = _history;
         int blockStart = _position;
-        _blockStart = blockStart;
         int literal = 0;
         int sequence = ExecutePlainSequences(count, position, literalCount, limit, ref literalState, ref offsetState, ref matchState, ref literal);
         for (; sequence < count; sequence++) {
@@ -568,8 +676,7 @@ internal sealed partial class ZstandardDecoder {
             long matchOffset = ResolveOffset(offsetValue, literalLength);
             if (literalLength > literalCount - literal)
                 throw Corrupt(offset + position, "literal lengths within the block's literals");
-            if ((long)literalLength + matchLength > limit - _position)
-                throw Corrupt(offset, $"a block that expands to at most {_blockMaximum} bytes");
+            if ((long)literalLength + matchLength > limit - _position) throw TooMuchInBlock(offset, limit);
             Buffer.BlockCopy(_literals, literal, history, _position, literalLength);
             literal += literalLength;
             _position += literalLength;
@@ -582,7 +689,7 @@ internal sealed partial class ZstandardDecoder {
         }
         if (bits.Remaining != 0) throw Corrupt(offset + position, $"a sequence stream holding exactly {count} sequences");
         int rest = literalCount - literal;
-        if (rest > limit - _position) throw Corrupt(offset, $"a block that expands to at most {_blockMaximum} bytes");
+        if (rest > limit - _position) throw TooMuchInBlock(offset, limit);
         Buffer.BlockCopy(_literals, literal, history, _position, rest);
         _position += rest;
     }

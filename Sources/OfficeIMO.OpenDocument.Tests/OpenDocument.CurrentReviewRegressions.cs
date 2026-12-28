@@ -567,8 +567,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
 
         OdsDataStyle localized = Assert.Single(OdsDocument.Load(stream).DataStyles);
 
-        Assert.False(localized.TryGetExcelNumberFormatCode(out _));
-        Assert.Throws<InvalidOperationException>(() => localized.ToExcelNumberFormatCode());
+        Assert.Equal("[$-415]mmmm", localized.ToExcelNumberFormatCode());
     }
 
     [Theory]

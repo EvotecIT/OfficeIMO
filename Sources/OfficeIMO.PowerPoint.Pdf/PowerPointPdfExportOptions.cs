@@ -88,6 +88,7 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
     internal CancellationToken CancellationToken { get; set; }
     internal Func<string?, double, string?, DrawingCore.OfficeFontStyle, double>? NativeTextMeasure { get; set; }
     internal string? NativeTextDefaultFontFamily { get; set; }
+    internal PdfCore.PdfWriter.DrawingEffectFonts? NativeTextEffectFonts { get; set; }
     internal HashSet<string> SlideLinkDestinations { get; private set; } = new(StringComparer.Ordinal);
 
     private PdfCore.PdfCreateOptions _pdfOptions = new PdfCore.PdfCreateOptions();
@@ -255,6 +256,7 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
             SelectedSlides = SelectedSlides == null ? null : new HashSet<PowerPointSlide>(SelectedSlides),
             NativeTextMeasure = NativeTextMeasure,
             NativeTextDefaultFontFamily = NativeTextDefaultFontFamily,
+            NativeTextEffectFonts = NativeTextEffectFonts,
             Content = Content,
             PageLayout = PageLayout,
             HandoutSlidesPerPage = HandoutSlidesPerPage,

@@ -1,13 +1,31 @@
 using System.Globalization;
 using OfficeIMO.Drawing;
-using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 
-namespace OfficeIMO.PowerPoint {
-    internal static partial class PowerPointSlideImageRenderer {
+namespace OfficeIMO.OpenXml.Internal {
+    /// <summary>Reads the outline of a DrawingML shape: its freeform paths, or the adjustments of its preset.</summary>
+    internal static class OfficeDrawingGeometryReader {
+        private const int D = OfficeXmlNamespaces.DrawingML;
         private const double DrawingMlAngleUnitsPerDegree = 60000D;
 
+        /// <summary>The adjustment values of a preset (<c>a:avLst</c>) by name.</summary>
+        internal static IReadOnlyDictionary<string, long> ReadAdjustmentValues(OfficeXmlNode list) {
+            var values = new Dictionary<string, long>(StringComparer.Ordinal);
+            foreach (OfficeXmlNode guide in list.Children(D, "gd")) {
+                if (guide.Attribute("name") is { Length: > 0 } name && TryParseGuideValue(guide.Attribute("fmla"), out long value)) values[name] = value;
+            }
+            return values;
+        }
+
+        private static bool TryParseGuideValue(string? formula, out long value) {
+            value = 0;
+            string text = formula?.Trim() ?? string.Empty;
+            return text.StartsWith("val ", StringComparison.Ordinal)
+                && long.TryParse(text.Substring(4).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
+        }
+
         /// <summary>Resolves the paths of a freeform shape, with their fill tones, and the area of its text.</summary>
-        private static bool TryCreateCustomGeometry(OfficeXmlNode customGeometry, double width, double height, double scaleX, double scaleY,
+        internal static bool TryCreateCustomGeometry(OfficeXmlNode customGeometry, double width, double height, double scaleX, double scaleY,
             out OfficePresetGeometry? geometry) {
             geometry = null;
             var parts = new List<OfficePresetPart>();
@@ -43,7 +61,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>The text rectangle of a freeform shape. Its guides are lengths in the size the shape has before groups stretch it.</summary>
         private static (double X, double Y, double Width, double Height) ResolveCustomTextArea(OfficeXmlNode customGeometry, double width, double height, double scaleX, double scaleY) {
             OfficeXmlNode rectangle = customGeometry.Child(D, "rect");
-            double unitX = PowerPointUnits.ToPoints(1L) * scaleX, unitY = PowerPointUnits.ToPoints(1L) * scaleY;
+            double unitX = OfficeLength.Emus(1L).ToPoints() * scaleX, unitY = OfficeLength.Emus(1L).ToPoints() * scaleY;
             if (!rectangle.IsNone && TryCreateCustomGeometryGuideContext(customGeometry, (long)Math.Round(width / unitX), (long)Math.Round(height / unitY), out Dictionary<string, double>? guides)
                 && TryResolveCustomGeometryCoordinate(rectangle.Attribute("l"), guides!, out double left) && TryResolveCustomGeometryCoordinate(rectangle.Attribute("t"), guides!, out double top)
                 && TryResolveCustomGeometryCoordinate(rectangle.Attribute("r"), guides!, out double right) && TryResolveCustomGeometryCoordinate(rectangle.Attribute("b"), guides!, out double bottom)

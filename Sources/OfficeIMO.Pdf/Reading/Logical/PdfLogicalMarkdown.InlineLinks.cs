@@ -36,7 +36,7 @@ public static partial class PdfLogicalMarkdownExtensions {
         }
 
         // A source run and the index in the rendered text of each of its characters (-1 for whitespace).
-        private readonly struct AlignedSpan {
+        internal readonly struct AlignedSpan {
             internal AlignedSpan(PdfTextSpan span, int[] textIndexes) {
                 Span = span;
                 TextIndexes = textIndexes;
@@ -178,7 +178,7 @@ public static partial class PdfLogicalMarkdownExtensions {
 
         // Walks the runs in line order and finds each one in the text after the previous run, ignoring whitespace
         // differences, so every painted character maps to its own occurrence in the rendered text.
-        private static List<AlignedSpan> AlignRuns(string text, IReadOnlyList<PdfLogicalTextBlock> lines) {
+        internal static List<AlignedSpan> AlignRuns(string text, IReadOnlyList<PdfLogicalTextBlock> lines) {
             var result = new List<AlignedSpan>();
             int cursor = 0;
             foreach (PdfLogicalTextBlock line in lines) {

@@ -8,5 +8,7 @@
   },
   "licenseSource": "package",
   "restriction": "open",
-  "reason": "MIT."
+  "reason": "MIT.",
+  "about": "Reads Outlook MSG and EML files",
+  "link": "https://github.com/Sicos1977/MSGReader"
 }

@@ -232,13 +232,15 @@ internal static class PdfImagePlacementImportPolicy {
     /// payload, with any JPEG EXIF orientation neutralized because the placement matrix alone positions PDF image
     /// samples. With a crop the pixels are decoded, cut to the clip and written as PNG, so the output never carries
     /// pixels the PDF hides. False means the payload could not be prepared and the image must be omitted.
+    /// Without <paramref name="copy"/> the bytes can be shared with the image and must only be read.
     /// </summary>
     internal static bool TryGetVisibleImagePayload(
         PdfLogicalImage image,
         PdfImagePlacementImportAssessment assessment,
         out byte[] bytes,
         out string mimeType,
-        out string fileExtension) {
+        out string fileExtension,
+        bool copy = true) {
         Guard.NotNull(image, nameof(image));
         PdfExtractedImage source = image.SourceImage;
         PdfImagePlacementCrop? crop = assessment.Crop;
@@ -246,7 +248,8 @@ internal static class PdfImagePlacementImportPolicy {
             mimeType = source.ContentType ?? string.Empty;
             fileExtension = source.FileExtension ?? string.Empty;
             try {
-                bytes = (byte[])source.GetDrawingBytes(CancellationToken.None).Clone();
+                bytes = source.GetDrawingBytes(CancellationToken.None);
+                if (copy) bytes = (byte[])bytes.Clone();
             } catch (NotSupportedException) {
                 bytes = Array.Empty<byte>();
             }

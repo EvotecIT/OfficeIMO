@@ -46,7 +46,7 @@ struct OfficeIMOStudioApp: App {
 
         // Word, Excel, PowerPoint and other documents open read-only, as their PDF conversion.
         DocumentGroup(viewing: ViewerDocument.self) { configuration in
-            ViewerWindow(document: configuration.document)
+            ViewerWindow(document: configuration.document, fileURL: configuration.fileURL)
         }
         #if os(macOS)
         .defaultSize(width: 980, height: 820)
@@ -55,6 +55,11 @@ struct OfficeIMOStudioApp: App {
         #if os(macOS)
         WindowGroup("Project Schedules", id: "project-workbench") { ProjectWorkbench() }
             .defaultSize(width: 720, height: 640)
+            .defaultLaunchBehavior(.suppressed)
+            .restorationBehavior(.disabled)
+
+        WindowGroup("Clean Before Sharing", id: ShareCleaner.id) { ShareCleaner() }
+            .defaultSize(width: 520, height: 680)
             .defaultLaunchBehavior(.suppressed)
             .restorationBehavior(.disabled)
 
@@ -99,6 +104,7 @@ struct StudioCommands: Commands {
             Button("Project Schedules") { openWindow(id: "project-workbench") }
             Button("New PDF from Images…") { ScanSources.newDocumentFromImageFiles(newDocument) }
             Button("Convert…") { ConversionSources.convert(newDocument) }
+            Button("Clean Before Sharing…") { openWindow(id: ShareCleaner.id) }
             Button("Combine Files…") { ConversionSources.newDocumentFromFiles(newDocument) }
             Button("Try a Sample PDF") { SampleDocument.open(newDocument) }
         }
@@ -148,6 +154,7 @@ struct StudioCommands: Commands {
                     ForEach(ReadingLayout.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.inline)
+                if let session { ReadingCommands(session: session) }
                 Button("Rotate View Left") { session?.rotateView(clockwise: false) }
                 Button("Rotate View Right") { session?.rotateView(clockwise: true) }
                 Divider()

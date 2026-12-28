@@ -78,15 +78,7 @@ namespace OfficeIMO.PowerPoint {
         /// list, meaning PowerPoint's defaults apply.
         /// </summary>
         public IReadOnlyDictionary<string, long> AdjustmentValues {
-            get => ReadAdjustmentValues(AdjustmentList(create: false));
-        }
-
-        internal static IReadOnlyDictionary<string, long> ReadAdjustmentValues(OfficeXmlNode list) {
-            var values = new Dictionary<string, long>(StringComparer.Ordinal);
-            foreach (OfficeXmlNode guide in list.Children(GeometryDrawing, "gd")) {
-                if (guide.Attribute("name") is { Length: > 0 } name && TryParseGuideValue(guide.Attribute("fmla"), out long value)) values[name] = value;
-            }
-            return values;
+            get => OfficeDrawingGeometryReader.ReadAdjustmentValues(AdjustmentList(create: false));
         }
 
         /// <summary>Sets one adjustment value of a preset shape, or removes it when <paramref name="value"/> is null.</summary>
@@ -120,13 +112,6 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode list = preset.Child(GeometryDrawing, "avLst");
             if (list.IsNone && create) list = preset.Append(preset.CreateElement(GeometryDrawing, "avLst"));
             return list;
-        }
-
-        private static bool TryParseGuideValue(string? formula, out long value) {
-            value = 0;
-            string text = formula?.Trim() ?? string.Empty;
-            return text.StartsWith("val ", StringComparison.Ordinal)
-                && long.TryParse(text.Substring(4).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
         }
 
         private static OfficeShape ReadCustomGeometry(OfficeXmlNode custom, long shapeWidth, long shapeHeight) {

@@ -58,6 +58,8 @@ The desktop app for Windows and Linux and the native apps for Mac, iPad and iPho
 - **Native window behavior**: Check title bars, full screen, focus, Windows keyboard shortcuts, and GNOME and KDE dialogs and fonts on X11 or Wayland.
 - **Screens at every size**: Automate rendered checks of every main screen across window sizes, display scaling, monitor changes, light, dark and high contrast, long translations and keyboard use. Fix the defects they find.
 - **Movable panes**: Evaluate docking the sidebar and more layout choices when users ask for them.
+- **Dark pages and Text Mode on Windows and Linux**: Show pages light on dark for reading, and the text alone in a chosen size, as the Mac, iPad and iPhone apps do.
+- **Pictures on dark pages**: Keep photos in their own colors when the page around them is shown dark.
 
 ## Speed and large documents
 

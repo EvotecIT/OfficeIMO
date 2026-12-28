@@ -427,6 +427,12 @@ internal static class OfficeTextElements {
         IsInRange(scalar, 0x1E900, 0x1E95F) ||
         IsInRange(scalar, 0x1EE00, 0x1EEFF));
 
+    /// <summary>
+    /// Whether the character is written with several scripts although its block is Arabic: comma, semicolon,
+    /// question mark and tatweel (Unicode script Common). It takes the script of the text before it.
+    /// </summary>
+    internal static bool IsSharedArabicPunctuation(int scalar) => scalar is 0x060C or 0x061B or 0x061F or 0x0640;
+
     internal static bool IsJoiningScriptScalar(int scalar) =>
         IsInRange(scalar, 0x0600, 0x08FF)
         || IsInRange(scalar, 0xFB50, 0xFDFF)

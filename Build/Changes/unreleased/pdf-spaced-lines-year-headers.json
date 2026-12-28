@@ -1,0 +1,13 @@
+{
+  "kind": "fixed",
+  "pr": 5061,
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Pdf.Word",
+    "OfficeIMO.Pdf.Excel",
+    "OfficeIMO.Reader.Pdf",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Reading a PDF finds the spaces in lines that some publishing programs set with letter spacing taken back inside each word, and keeps years printed above a statistical table as its header. Public documents with text between the rows of a number table can be read again."
+}

@@ -32,6 +32,13 @@ internal static partial class OfficeDrawingRasterRenderer {
                 OfficeTransform frame = group.FrameTransform?.CreateDestinationTransform() ?? OfficeTransform.Identity;
                 OfficeTransform inner = OfficeTransform.Translate(group.X + group.ContentOffsetX, group.Y + group.ContentOffsetY).Then(frame).Then(placement);
                 if (!TryCollectTextOutlines(canvas.WithDrawingTextProfile(group.InnerDrawing), group.InnerDrawing, inner, commands)) return false;
+            } else if (element is OfficeDrawingRichText rich) {
+                bool complete = true;
+                canvas.CaptureTextOutlines(() => RenderRichText(canvas, rich, TextClipScale), contours => {
+                    if (contours == null) complete = false;
+                    else complete &= TryAppendContours(contours, placement, commands);
+                });
+                if (!complete) return false;
             } else if (element is not OfficeDrawingText text || !TryCollectTextOutlines(canvas, text, placement, commands)) {
                 return false;
             }

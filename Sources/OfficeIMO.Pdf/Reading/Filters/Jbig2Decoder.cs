@@ -332,6 +332,17 @@ internal static partial class Jbig2Decoder {
                 int slot = pixels[index].At;
                 offsets[index] = slot >= 0 && 2 * slot + 1 < at.Length ? (at[2 * slot], at[2 * slot + 1]) : (pixels[index].X, pixels[index].Y);
             }
+            // One pixel further, a context pixel whose right neighbour is in the context too takes that neighbour's value.
+            // Only the others are read again, as is a neighbour that was not decoded yet.
+            int shifted = 0;
+            var entering = new List<(int X, int Y, int Bit)>();
+            for (int index = 0; index < offsets.Length; index++) {
+                int bit = offsets.Length - 1 - index;
+                if (bit > 0 && offsets[index + 1].X == offsets[index].X + 1 && offsets[index + 1].Y == offsets[index].Y &&
+                    (offsets[index].Y < 0 || offsets[index].Y == 0 && offsets[index + 1].X < 0)) shifted |= 1 << bit;
+                else entering.Add((offsets[index].X, offsets[index].Y, bit));
+            }
+            (int X, int Y, int Bit)[] read = entering.ToArray();
             bool lineTypical = false;
             for (int y = 0; y < height; y++) {
                 _cancellationToken.ThrowIfCancellationRequested();
@@ -342,11 +353,13 @@ internal static partial class Jbig2Decoder {
                         continue;
                     }
                 }
+                int context = 0;
+                for (int index = 0; index < offsets.Length; index++) context = (context << 1) | region.Get(offsets[index].X - 1, y + offsets[index].Y);
                 for (int x = 0; x < width; x++) {
                     if ((x & 1023) == 0) _cancellationToken.ThrowIfCancellationRequested();
+                    context = (context << 1) & shifted;
+                    foreach ((int X, int Y, int Bit) pixel in read) context |= region.Get(x + pixel.X, y + pixel.Y) << pixel.Bit;
                     if (skip != null && skip.Get(x, y) != 0) continue;
-                    int context = 0;
-                    for (int index = 0; index < offsets.Length; index++) context = (context << 1) | region.Get(x + offsets[index].X, y + offsets[index].Y);
                     if (decoder.Decode(contexts, context) != 0) region.Set(x, y, 1);
                 }
             }

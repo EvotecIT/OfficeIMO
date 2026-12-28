@@ -25,6 +25,8 @@ Build with `-p:EnableNotebookCompetitors=true` to include the isolated MIT-licen
 NuGet comparisons. Their exact source revisions appear in the run metadata.
 The pinned packages are restored only for that project and explicit build option.
 The ordinary project build remains sufficient for an OfficeIMO-only run.
+The comparisons for [officeimo.com/benchmarks](https://officeimo.com/benchmarks/) are in
+[OfficeIMO.Jupyter.Benchmarks.Comparisons](../OfficeIMO.Jupyter.Benchmarks.Comparisons/README.md).
 
 Python 3.10+ is used for input generation and verification. Use a dedicated
 Python environment for reference runs and point `-PythonPath` at its interpreter.

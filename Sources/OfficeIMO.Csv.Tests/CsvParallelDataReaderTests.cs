@@ -225,7 +225,8 @@ public sealed class CsvParallelDataReaderTests
                 Progress = new SyncProgress<CsvProgress>(progress => recordsReported = checked((int)progress.RecordsRead)) });
 
         Assert.True(reader.Read());
-        Assert.InRange(recordsReported, 1, 16);
+        // The header and at most two batches.
+        Assert.InRange(recordsReported, 1, 17);
         Assert.Equal(1, reader.GetInt32(0));
     }
 

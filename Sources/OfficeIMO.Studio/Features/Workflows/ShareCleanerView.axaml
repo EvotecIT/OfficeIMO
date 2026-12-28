@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:OfficeIMO.Studio.Infrastructure.Localization" xmlns:workflow="using:OfficeIMO.Studio.Features.Workflows"
+             x:Class="OfficeIMO.Studio.Features.Workflows.ShareCleanerView" x:DataType="workflow:ShareCleanerViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Choice" x:DataType="workflow:ShareCleanerItem">
+      <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanRemove}" AutomationProperties.Name="{Binding Title}"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,4">
+        <StackPanel Spacing="2">
+          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Classes="muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Examples}" IsVisible="{Binding !!Examples}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                     FontSize="{StaticResource StudioSecondaryFontSize}" />
+        </StackPanel>
+      </CheckBox>
+    </DataTemplate>
+  </UserControl.Resources>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,16" MaxWidth="900" Spacing="{StaticResource StudioSpaceM}">
+      <StackPanel Classes="pageHeading">
+        <TextBlock Classes="pageTitle" Text="{loc:Loc Commands.CleanForSharing.Title}" />
+        <TextBlock Classes="muted" Text="{loc:Loc Share.Intro}" TextWrapping="Wrap" />
+      </StackPanel>
+      <WrapPanel>
+        <Button Classes="tool" Content="{loc:Loc Share.Open}" Command="{Binding OpenCommand}" Margin="0,0,8,8" />
+        <Button Classes="primary" Content="{loc:Loc Share.Save}" Command="{Binding SaveCopyCommand}" IsVisible="{Binding Loaded}" Margin="0,0,8,8" />
+        <Button Content="{loc:Loc Common.Cancel}" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" Margin="0,0,8,8" />
+      </WrapPanel>
+      <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+      <TextBlock Text="{Binding Status}" IsVisible="{Binding !!Status}" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+      <SelectableTextBlock Text="{Binding Details}" IsVisible="{Binding !!Details}" TextWrapping="Wrap" />
+      <TextBlock Classes="sectionTitle" Text="{Binding FileName}" IsVisible="{Binding Loaded}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FileName}" />
+      <Border Classes="card" Padding="16" IsVisible="{Binding NothingFound}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{loc:Loc Share.Nothing}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Classes="muted" Text="{loc:Loc Share.NothingDetail}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+      <Border Classes="card" Padding="16" IsVisible="{Binding HasUsual}" IsEnabled="{Binding CanEdit}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{loc:Loc Share.Usual}" FontWeight="SemiBold" />
+          <TextBlock Classes="muted" Text="{loc:Loc Share.UsualDetail}" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding Usual}" ItemTemplate="{StaticResource Choice}" />
+        </StackPanel>
+      </Border>
+      <Border Classes="card" Padding="16" IsVisible="{Binding HasOthers}" IsEnabled="{Binding CanEdit}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="{loc:Loc Share.Others}" FontWeight="SemiBold" />
+          <TextBlock Classes="muted" Text="{loc:Loc Share.OthersDetail}" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding Others}" ItemTemplate="{StaticResource Choice}" />
+        </StackPanel>
+      </Border>
+      <TextBlock Classes="muted" Text="{loc:Loc Share.WholeFile}" IsVisible="{Binding HasWholeFileCredentials}" TextWrapping="Wrap" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

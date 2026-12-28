@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "Microsoft.DotNet.Interactive.Documents",
+  "packages": [{ "id": "Microsoft.DotNet.Interactive.Documents", "version": "1.0.0-beta.26120.1" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": "Reads and writes notebooks for .NET Interactive",
+  "link": "https://github.com/dotnet/interactive"
+}

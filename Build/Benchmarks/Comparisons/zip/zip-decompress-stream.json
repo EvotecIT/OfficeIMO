@@ -1,0 +1,45 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "decompress",
+  "title": "Stream decompression",
+  "page": {
+    "title": "Decompress data",
+    "task": "read",
+    "work": "Decompresses 4 MB in memory and verifies its checksum. Brotli data has no checksum.",
+    "values": {
+      "Codec": { "GZip": "gzip", "Zstandard": "Zstandard", "BZip2": "bzip2", "Xz": "xz", "Brotli": "Brotli" },
+      "Content": { "Text": "plain text", "Json": "JSON" }
+    },
+    "why": "waiting"
+  },
+  "libraries": ["OfficeIMO", "System.IO.Compression", "SharpCompress", "SharpZipLib", "ZstdSharp", "OneCompress", "Meziantou.Framework.Compression"],
+  "project": "Sources/OfficeIMO.Archives.Benchmarks/OfficeIMO.Archives.Benchmarks.csproj",
+  "filter": "*.DecompressBenchmarks*",
+  "suite": "OfficeIMO.Archives.Decompress",
+  "methods": {
+    "SystemIOCompression": { "library": "System.IO.Compression", "case": "Default" },
+    "Meziantou": { "library": "Meziantou.Framework.Compression", "case": "Default" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "SystemIOCompression", "SharpCompress", "SharpZipLib", "OneCompress"],
+      "parameters": { "Codec": ["GZip"], "Content": ["Text", "Json"] }
+    },
+    {
+      "methods": ["OfficeIMO", "ZstdSharp", "OneCompress"],
+      "parameters": { "Codec": ["Zstandard"], "Content": ["Text", "Json"] }
+    },
+    {
+      "methods": ["OfficeIMO", "SharpCompress", "SharpZipLib", "OneCompress", "Meziantou"],
+      "parameters": { "Codec": ["BZip2"], "Content": ["Text", "Json"] }
+    },
+    {
+      "methods": ["OfficeIMO", "SharpCompress", "OneCompress", "Meziantou"],
+      "parameters": { "Codec": ["Xz"], "Content": ["Text", "Json"] }
+    },
+    {
+      "methods": ["OfficeIMO", "SystemIOCompression", "OneCompress"],
+      "parameters": { "Codec": ["Brotli"], "Content": ["Text", "Json"] }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "A matrix inside separate brackets, such as a colored matrix in black brackets, is drawn as wide as a matrix with brackets of its own."
+}

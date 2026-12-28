@@ -33,7 +33,7 @@ internal static partial class PdfWriter {
             int footerStart = rows - style.FooterRowCount;
             double[] columnWidths = ResolveCanvasTableColumnWidths(style, columns, item.Width, columnGap);
             double[] rowHeights = ResolveCanvasTableRowHeights(style, rows, item.Height, rowGap);
-            System.Collections.Generic.List<TableCellLayout>[] cellLayoutsByRow = GetTableCellLayoutsByRow(table, columns);
+            System.Collections.Generic.List<TableCellLayout>[] cellLayoutsByRow = GetTableCellLayoutCache(table, columns).ByRow;
             var rowFontSizes = new double[rows];
             var rowFontSizeScales = new double[rows];
             var rowLeadings = new double[rows];
@@ -212,6 +212,8 @@ internal static partial class PdfWriter {
             }
 
             DrawDebugCanvasItemBox(item.X, bottomY, item.Width, item.Height);
+            // The next page has its own table, so the cells' layouts need not stay until the document is written.
+            table.WriterCellLayouts = null;
         }
 
         private static void ValidateCanvasTableStyle(PdfTableStyle style, int rows, int columns) {
@@ -341,6 +343,11 @@ internal static partial class PdfWriter {
             }
         }
 
+        // Kept out of the cell painter, so only a cell with objects allocates their closures.
+        private Action<PageImage> CanvasTableImageWriter(TableCellContentFrame? clip) => image => WriteTableCellViewportImage(image, clip);
+        private Action<PageImage, OfficeIMO.Drawing.OfficeShadow?> CanvasTableImageShadowWriter(TableCellContentFrame? clip) =>
+            (image, shadow) => DrawImageShadow(image, shadow, onCanvas: true, clip);
+
         private void RenderCanvasTableCellText(PdfCanvasTableItem item, PdfTableStyle style, TableCellLayout cell, int rowIndex, int columnIndex, bool rowIsHeader, bool rowIsFooter, bool rowUsesBold, double cellX, double cellTop, double cellBottom, double cellWidth, double cellHeight, double fontSize, double leading, double runFontSizeScale, double cellYFromTop) {
             string headerScope = GetTableCellHeaderScope(style, rowIndex, columnIndex, rowIsHeader);
             bool cellIsHeader = headerScope.Length != 0;
@@ -370,7 +377,7 @@ internal static partial class PdfWriter {
             double padBottom = GetTableCellPaddingBottom(style, rowIndex, columnIndex);
             double innerWidth = Math.Max(1D, contentFrame.Width - padLeft - padRight);
             double availableHeight = Math.Max(0D, contentFrame.Height - padTop - padBottom);
-            var lines = CreateTableCellTextLayout(cell, innerWidth, cellFont, fontSize, leading, currentOpts, runFontSizeScale, style.MinimumShrinkFontSize?.ToPoints() ?? 6D, style.AutoFitWidthUsesContentMinimum, cancellationToken: cancellationToken);
+            TableCellTextLayout lines = TableTextLayouts.Create(cell, innerWidth, cellFont, fontSize, leading, runFontSizeScale, style.MinimumShrinkFontSize?.ToPoints() ?? 6D, style.AutoFitWidthUsesContentMinimum);
             int lineCount = Math.Max(1, lines.LineCount);
             double contentHeight = MeasureTableCellContentHeight(cell, lines, 0, lineCount, leading, innerWidth);
             if (contentHeight > availableHeight + 0.01D) {
@@ -398,11 +405,14 @@ internal static partial class PdfWriter {
                 assessPageBounds: item.RotationAngle == 0D);
 
             double firstBaseline = contentFrame.Top - padTop - verticalOffset - lines.TopSpacing - GetAscenderForOptions(cellFont, fontSize, currentOpts) + style.RowBaselineOffset.ToPoints();
-            var visibleLines = SliceTableCellLines(lines, 0, lineCount);
-            var visibleHeights = SliceTableCellLineHeights(lines, 0, lineCount, leading);
-            var visibleAlignments = SliceTableCellLineAlignments(lines, 0, lineCount);
-            var visibleXOffsets = SliceTableCellLineXOffsets(lines, 0, lineCount);
-            var visibleWidths = SliceTableCellLineWidths(lines, 0, lineCount, innerWidth);
+            // As in flow tables, only dropping viewport lines needs copies of the laid-out lists.
+            bool omitsLines = cell.Viewport != null || style.PreservesPartialLinesInRow(rowIndex);
+            bool wholeCell = !omitsLines && IsWholeTableCellSlice(lines, 0, lineCount);
+            var visibleLines = wholeCell ? lines.Lines : SliceTableCellLines(lines, 0, lineCount);
+            var visibleHeights = wholeCell ? lines.LineHeights : SliceTableCellLineHeights(lines, 0, lineCount, leading);
+            var visibleAlignments = wholeCell ? lines.LineAlignments : SliceTableCellLineAlignments(lines, 0, lineCount);
+            var visibleXOffsets = wholeCell ? lines.LineXOffsets : SliceTableCellLineXOffsets(lines, 0, lineCount);
+            var visibleWidths = wholeCell ? lines.LineWidths : SliceTableCellLineWidths(lines, 0, lineCount, innerWidth);
             string? linkUri = cell.LinkUri;
             string? linkDestinationName = cell.LinkDestinationName;
             string? linkContents = cell.LinkContents;
@@ -415,7 +425,7 @@ internal static partial class PdfWriter {
             var paragraph = RichParagraphBlock.ForSnapshot(StripRunLinksWhenCellLinked(cell.Runs, linkUri, linkDestinationName), MapTableCellAlignment(alignment), textColor);
             TableCellContentFrame inkClip = GetTableCellInkClipFrame(style, rowIndex, columnIndex, cellX, cellTop, cellWidth, cellHeight);
             if (cell.Viewport == null)
-                ReportFullyClippedFrameLine("table-cell-content-clipped", "PdfTableCell[" + rowIndex + "," + columnIndex + "]",
+                ReportFullyClippedFrameLine("table-cell-content-clipped", PaintDiagnosticSource.TableCell(rowIndex, columnIndex),
                     visibleLines, visibleHeights, firstBaseline, fontSize, leading, cellFont,
                     inkClip.Top - inkClip.Height - textClipBleed, inkClip.Height + textClipBleed * 2D,
                     cellX, cellTop, cellWidth, cellHeight);
@@ -425,7 +435,7 @@ internal static partial class PdfWriter {
                     inkClip.Width + 2D * textClipBleed, inkClip.Height + 2D * textClipBleed),
                 alignments: visibleAlignments, offsets: visibleXOffsets, widths: visibleWidths, baselineFont: cellFont,
                 localTransform: CreateCanvasRotationTransform(item.X, currentOpts.PageHeight.ToPoints() - item.Y - item.Height, item.Width, item.Height, item.RotationAngle));
-            if (cell.Viewport != null || style.PreservesPartialLinesInRow(rowIndex))
+            if (omitsLines)
                 OmitInvisibleTableCellViewportLines(visibleLines, visibleHeights, visibleAlignments, visibleXOffsets, visibleWidths,
                     paragraph.Alignment, firstBaseline, contentFrame.Left + padLeft, innerWidth,
                     inkClip.Left, inkClip.Top - inkClip.Height, inkClip.Width, inkClip.Height, leading, fontSize, currentOpts, cellFont);
@@ -435,7 +445,13 @@ internal static partial class PdfWriter {
                 headerScope,
                 cell.ColumnSpan,
                 cell.RowSpan);
-            WriteClippedRichParagraph(
+            if (CanWriteRichLinesDirectly(paragraph, visibleLines, markedContentId))
+                WriteClippedRichLinesDirectly(sb, _directLineClip ??= new ContentStreamBuilder(sb), _directLineText ??= new ContentStreamBuilder(sb),
+                    paragraph, visibleLines, visibleHeights, currentOpts, firstBaseline, fontSize, leading,
+                    inkClip.Left - textClipBleed, inkClip.Top - inkClip.Height - textClipBleed,
+                    inkClip.Width + (textClipBleed * 2D), inkClip.Height + (textClipBleed * 2D),
+                    contentFrame.Left + padLeft, innerWidth, visibleAlignments, visibleXOffsets, visibleWidths, cellFont);
+            else WriteClippedRichParagraph(
                 sb,
                 paragraph,
                 visibleLines,
@@ -457,7 +473,7 @@ internal static partial class PdfWriter {
                 lineAlignments: visibleAlignments,
                 lineXOffsets: visibleXOffsets,
                 lineWidths: visibleWidths, baselineFont: cellFont, barClipFrame: inkClip, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
-            MarkRichFonts(cell.Runs, forceBold: rowUsesBold);
+            MarkRichFonts(cell.Runs, ref lines.FontUse, forceBold: rowUsesBold);
             AddTableCellNamedDestinationName(cell.NamedDestinationName, cellTop, markedContentId);
             if (cell.Images.Count > 0 || cell.CheckBoxes.Count > 0 || cell.FormFields.Count > 0) {
                 if (CanRenderTableCellCheckBoxInline(cell, lines, 0, lineCount)) {
@@ -473,8 +489,7 @@ internal static partial class PdfWriter {
                         contentFrame.Left + padLeft,
                         innerWidth,
                         formFieldTop,
-                        pageImage => WriteTableCellViewportImage(pageImage, clip), clip,
-                        (pageImage, shadow) => DrawImageShadow(pageImage, shadow, onCanvas: true, clip));
+                        CanvasTableImageWriter(clip), clip, CanvasTableImageShadowWriter(clip));
                 }
             }
 

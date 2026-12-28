@@ -1,7 +1,7 @@
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private static bool TryFindLookupPosition(FormulaArgumentValue lookupValue,
+        private bool TryFindLookupPosition(FormulaArgumentValue lookupValue,
             IReadOnlyList<FormulaArgumentValue> values, int matchMode, int searchMode,
             out int position, out FormulaArgumentValue failure, bool sortedApproximate = false) {
             if (matchMode == 3)
@@ -24,6 +24,12 @@ namespace OfficeIMO.Excel {
                 && (lookupValue.Text.IndexOf('*') >= 0 || lookupValue.Text.IndexOf('?') >= 0 || lookupValue.Text.IndexOf('~') >= 0)
                 ? lookupValue.Text
                 : null;
+            if (wildcard == null && searchMode == 1 && (matchMode == 0 || matchMode == 2) && !sortedApproximate
+                && values is FormulaLookupSource source && _formulaCalculationContext is { IsDisposed: false } context
+                && source.TryGetValueIndex(context, out FormulaValueIndex known) && known.TryFindFirst(lookupValue, out int first)) {
+                position = first + 1;
+                return first >= 0;
+            }
             // The last stored position stands for every later one. A search from the end, or for the last match, means the end.
             int stored = values is FormulaLookupSource { Columns: 1 } vector ? vector.StoredRows : values.Count;
             int lastPosition = sortedApproximate || searchMode == -1 ? values.Count : stored;

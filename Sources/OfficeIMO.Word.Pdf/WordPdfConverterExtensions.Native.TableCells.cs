@@ -878,6 +878,8 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool CanMergeNativeCellTextRuns(PdfCore.PdfTextRun left, PdfCore.PdfTextRun right) =>
             left.InlineElement == null && right.InlineElement == null &&
+            // A strut, such as the one after an equation, paints no text.
+            !left.IsLineBoxStrut && !right.IsLineBoxStrut &&
             ReferenceEquals(left.FormField, right.FormField) &&
             string.Equals(left.LayoutAnchor, right.LayoutAnchor, StringComparison.Ordinal) &&
             left.LinkUri == null &&

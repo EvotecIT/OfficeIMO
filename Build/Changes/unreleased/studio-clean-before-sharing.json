@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO Studio"],
+  "description": "Studio lists the names, comments, hidden content and photo details in Word, Excel, PowerPoint, PDF and image files, and saves a checked copy without the ones you choose. It works on Windows, Linux, Mac, iPad and iPhone.",
+  "pr": 5036
+}

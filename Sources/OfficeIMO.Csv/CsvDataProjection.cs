@@ -254,7 +254,7 @@ internal static partial class CsvDataProjectionConverter
                 }
 
                 break;
-            case CsvDataConversionKind.Double when OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Any, culture, out double doubleValue):
+            case CsvDataConversionKind.Double when TryParseDouble(text, culture, out double doubleValue):
                 converted = doubleValue;
                 return true;
             case CsvDataConversionKind.Decimal:
@@ -355,8 +355,16 @@ internal static partial class CsvDataProjectionConverter
         }
     }
 
+#if !NET8_0_OR_GREATER
+    private static bool TryParseDouble(string text, CultureInfo culture, out double value) =>
+        OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Any, culture, out value);
+#endif
+
     internal static bool TryParseInvariantInt32(string text, out int value)
     {
+#if NET8_0_OR_GREATER
+        return CsvInvariantNumber.TryParse(text.AsSpan(), out value);
+#else
         value = 0;
         if (text.Length == 0)
         {
@@ -402,10 +410,14 @@ internal static partial class CsvDataProjectionConverter
 
         value = negative ? -result : result;
         return true;
+#endif
     }
 
     internal static bool TryParseInvariantDecimal(string text, out decimal value)
     {
+#if NET8_0_OR_GREATER
+        return CsvInvariantNumber.TryParse(text.AsSpan(), out value);
+#else
         value = 0m;
         if (text.Length == 0)
         {
@@ -489,6 +501,7 @@ internal static partial class CsvDataProjectionConverter
         }
 
         return true;
+#endif
     }
 
     private static bool TryParseTwoDigits(string text, int offset, out int value)

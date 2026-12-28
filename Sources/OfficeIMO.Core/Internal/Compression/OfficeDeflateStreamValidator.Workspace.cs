@@ -15,37 +15,38 @@ namespace OfficeIMO.Core.Internal {
         }
 
         /// <summary>Owns only integer Huffman metadata until its block has been fully decoded.</summary>
+        /// <remarks>One idle workspace is kept with its arrays: an archive of small files needs one per file, and taking each
+        /// array from the shared pool cost more than decoding such a file.</remarks>
         private sealed class DeflateWorkspace : IDisposable {
-            private readonly int[][] _arrays;
+            private static DeflateWorkspace? s_idle;
+            private readonly int[]?[] _arrays = new int[24][];
             private int _count;
-            private int _highWater;
 
-            internal DeflateWorkspace() {
-                _arrays = ArrayPool<int[]>.Shared.Rent(24);
-                Array.Clear(_arrays, 0, _arrays.Length);
-            }
+            private DeflateWorkspace() { }
+
+            internal static DeflateWorkspace Rent() => Interlocked.Exchange(ref s_idle, null) ?? new DeflateWorkspace();
 
             internal int[] RentCleared(int length) {
-                if (_count == 24) throw new InvalidOperationException("The Huffman workspace is full.");
-                int[]? buffer = _count < _highWater ? _arrays[_count] : null;
+                if (_count == _arrays.Length) throw new InvalidOperationException("The Huffman workspace is full.");
+                int[]? buffer = _arrays[_count];
                 if (buffer == null || buffer.Length < length) {
-                    if (buffer != null) ArrayPool<int>.Shared.Return(buffer);
-                    buffer = ArrayPool<int>.Shared.Rent(Math.Max(1, length));
-                    _arrays[_count] = buffer;
+                    // Rounded up, so that slightly larger tables of a later block fit too.
+                    int capacity = 16;
+                    while (capacity < length) capacity <<= 1;
+                    _arrays[_count] = buffer = new int[capacity];
+                } else {
+                    Array.Clear(buffer, 0, length);
                 }
-                Array.Clear(buffer, 0, length);
                 _count++;
-                _highWater = Math.Max(_highWater, _count);
                 return buffer;
             }
 
             internal void Reset() => _count = 0;
 
-            // Every table is cleared when it is rented, so the tables go back as they are.
+            // Every table is cleared when it is rented, so the tables are kept as they are. No one may use the workspace afterwards.
             public void Dispose() {
-                for (int index = 0; index < _highWater; index++)
-                    ArrayPool<int>.Shared.Return(_arrays[index]);
-                ArrayPool<int[]>.Shared.Return(_arrays, clearArray: true);
+                _count = 0;
+                Volatile.Write(ref s_idle, this);
             }
         }
     }

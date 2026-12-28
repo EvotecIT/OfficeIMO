@@ -60,7 +60,7 @@ namespace OfficeIMO.Excel {
                 var channel = new RowBatchChannel();
                 producer._batchSink = channel;
                 var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                Task task = Task.Run(() => producer.RunRowBatchProducer(channel, stop.Token), CancellationToken.None);
+                Task task = ExcelBackgroundWork.StartRequired(() => producer.RunRowBatchProducer(channel, stop.Token));
                 bool started;
                 RowBatchRange range;
                 try {
@@ -241,13 +241,13 @@ namespace OfficeIMO.Excel {
                 internal RowBatchXmlCheck(ExcelUtf8RangeRowSource owner, OpenXmlPackagePartBufferReader parts, Stream part, CancellationToken ct) {
                     _parts = parts;
                     var counting = new CountingStream(part, this);
-                    _task = Task.Run(() => {
+                    _task = ExcelBackgroundWork.StartRequired(() => {
                         try {
                             return owner.ValidateWorksheetXmlStream(counting, ct);
                         } finally {
                             counting.Dispose();
                         }
-                    }, CancellationToken.None);
+                    });
                 }
 
                 internal bool IsCompleted => _task.IsCompleted;
@@ -429,7 +429,7 @@ namespace OfficeIMO.Excel {
                 internal bool HasFormulas;
                 internal bool HasNonSimpleText;
 
-                internal void Reset(int fieldCount, int rows) {
+                internal void Reset(int fieldCount, int rows, int bytes) {
                     int cells = rows * fieldCount;
                     if (ValueStarts.Length < cells) {
                         ReturnCells();
@@ -441,7 +441,7 @@ namespace OfficeIMO.Excel {
                         if (RowIndexes.Length != 0) ArrayPool<int>.Shared.Return(RowIndexes);
                         RowIndexes = ArrayPool<int>.Shared.Rent(rows);
                     }
-                    if (Bytes.Length == 0) Bytes = ArrayPool<byte>.Shared.Rent(1024 * 1024);
+                    if (Bytes.Length == 0) Bytes = ArrayPool<byte>.Shared.Rent(bytes);
                     ByteLength = 0;
                     Count = 0;
                     HasFormulas = false;
@@ -501,6 +501,9 @@ namespace OfficeIMO.Excel {
                 /// the row limit; a single larger row still forms a batch of its own.
                 /// </summary>
                 internal const int MaximumBatchBytes = 4 * 1024 * 1024;
+                // Row bytes to start with; a batch whose rows are longer grows its own storage.
+                private const int FirstBatchBytes = 1024 * 1024;
+                private const int LaterBatchBytes = 256 * 1024;
                 private readonly object _gate = new();
                 private readonly Queue<RowBatch> _ready = new();
                 private readonly Stack<RowBatch> _free = new();
@@ -549,19 +552,18 @@ namespace OfficeIMO.Excel {
                     Buffer.BlockCopy(producer._buffer!, start, batch.Bytes, batch.ByteLength, length);
                     int delta = batch.ByteLength - start;
                     int target = batch.Count * fields;
-                    int[] starts = producer._valueStarts!;
-                    int[] lengths = producer._valueLengths!;
-                    byte[] kinds = producer._cellKinds!;
-                    for (int ordinal = 0; ordinal < fields; ordinal++) {
-                        int source = rowOffset + ordinal;
-                        int valueLength = lengths[source];
-                        batch.ValueLengths[target + ordinal] = valueLength;
-                        // Shared-string cells keep their table index; missing values keep their sentinel.
-                        batch.ValueStarts[target + ordinal] = valueLength >= 0 ? starts[source] + delta : starts[source];
-                        batch.CellKinds[target + ordinal] = kinds[source];
+                    ReadOnlySpan<int> starts = producer._valueStarts.AsSpan(rowOffset, fields);
+                    ReadOnlySpan<int> lengths = producer._valueLengths.AsSpan(rowOffset, fields);
+                    lengths.CopyTo(batch.ValueLengths.AsSpan(target, fields));
+                    producer._cellKinds.AsSpan(rowOffset, fields).CopyTo(batch.CellKinds.AsSpan(target, fields));
+                    Span<int> batchStarts = batch.ValueStarts.AsSpan(target, fields);
+                    for (int ordinal = 0; ordinal < batchStarts.Length; ordinal++) {
+                        // Shared-string cells keep their table index and missing values their sentinel; both have a
+                        // negative length, whose sign bits clear the delta.
+                        batchStarts[ordinal] = starts[ordinal] + (delta & ~(lengths[ordinal] >> 31));
                     }
                     if (producer._formulaStarts != null) {
-                        batch.EnsureFormulas(fields, _batchRows);
+                        batch.EnsureFormulas(fields, FillingRowLimit);
                         for (int ordinal = 0; ordinal < fields; ordinal++) {
                             int source = rowOffset + ordinal;
                             int formulaLength = producer._formulaLengths![source];
@@ -575,7 +577,7 @@ namespace OfficeIMO.Excel {
 #endif
                     batch.RowIndexes[batch.Count++] = rowIndex;
                     batch.ByteLength += length;
-                    if (batch.Count == _batchRows || _handedOver && batch.Count == LaterRowBatchRows
+                    if (batch.Count == FillingRowLimit
                         || batch.ByteLength >= MaximumBatchBytes) Flush();
                 }
 
@@ -591,20 +593,26 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
+                // The first batch holds more rows than later ones, so only its storage is sized for them.
+                private int FillingRowLimit => _handedOver ? Math.Min(_batchRows, LaterRowBatchRows) : _batchRows;
+
+                private void ResetForFilling(RowBatch batch) =>
+                    batch.Reset(_fieldCount, FillingRowLimit, _handedOver ? LaterBatchBytes : FirstBatchBytes);
+
                 private RowBatch TakeFree() {
                     lock (_gate) {
                         while (true) {
                             if (_canceled) throw new OperationCanceledException();
                             if (_free.Count > 0) {
                                 RowBatch batch = _free.Pop();
-                                batch.Reset(_fieldCount, _batchRows);
+                                ResetForFilling(batch);
                                 return batch;
                             }
                             if (_created < MaximumBatches) {
                                 _created++;
                                 var batch = new RowBatch();
                                 _all.Add(batch);
-                                batch.Reset(_fieldCount, _batchRows);
+                                ResetForFilling(batch);
                                 return batch;
                             }
                             Monitor.Wait(_gate, 20);

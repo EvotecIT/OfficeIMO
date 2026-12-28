@@ -39,6 +39,7 @@ namespace OfficeIMO.Excel {
             internal void ForgetRanges() {
                 Ranges.Clear();
                 _searches.Clear();
+                _lineSearches.Clear();
                 _rememberedCells = 0;
             }
 
@@ -48,6 +49,17 @@ namespace OfficeIMO.Excel {
             /// <summary>The index of a kept range, whose values are final for the pass and hold no unresolved formula.</summary>
             internal bool TryGetValueIndex(FormulaArgumentValue[] values, out FormulaValueIndex index) =>
                 _searches.TryGetValue(values, out index!);
+
+            // The same for one row or column of a kept range.
+            private readonly Dictionary<(FormulaArgumentValue[] Values, int Offset, int Stride, int Count), FormulaValueIndex> _lineSearches = new();
+
+            internal bool TryGetValueIndex(FormulaArgumentValue[] values, int offset, int stride, int count, out FormulaValueIndex index) {
+                if (!_searches.TryGetValue(values, out index!)) return false;
+                if (offset == 0 && stride == 1 && count == values.Length) return true;
+                var key = (values, offset, stride, count);
+                if (!_lineSearches.TryGetValue(key, out index!)) _lineSearches.Add(key, index = new FormulaValueIndex(values, offset, stride, count));
+                return true;
+            }
 
             private SharedStringCache? _sharedStrings;
             private long _sharedStringMutationVersion;

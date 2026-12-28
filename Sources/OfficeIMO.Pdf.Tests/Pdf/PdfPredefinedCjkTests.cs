@@ -169,6 +169,7 @@ namespace OfficeIMO.Tests.Pdf {
 
         [Theory]
         [InlineData("<D800> Tj", true, true)]
+        [InlineData("3 Tc [<D800> 250 <D800> 250 <D800>] TJ 0 Tc", true, true)]
         [InlineData("<30> Tj", true, false)]
         [InlineData("<004130> Tj", true, false)]
         [InlineData("[<00> 10 <41>] TJ", false, false)]

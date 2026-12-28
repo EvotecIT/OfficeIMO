@@ -55,6 +55,7 @@ public static class StudioConverters {
         "Home" => "IconHome",
         "Tools" => "IconTools",
         "Settings" => "IconSettings",
+        "CleanForSharing" => "IconEye",
         "Provenance" => "IconHash",
         "Invoices" => "IconInvoice",
         "PublishBook" => "IconBook",

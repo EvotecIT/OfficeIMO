@@ -147,6 +147,17 @@ internal static class StreamCodecs {
             ? sourceName.Substring(0, sourceName.Length - suffix.Length) : "content";
     }
 
+    /// <summary>Decodes a Zstandard stream like <see cref="Decompress"/>, but returns TAR content that fits in memory in
+    /// <paramref name="kept"/> instead of writing it.</summary>
+    /// <returns>Whether every frame carried a checksum.</returns>
+    internal static bool DecompressZstandardTar(Stream source, Stream destination, long maximumOutput, int memoryLimit, ArchiveLimits limits,
+        ArchiveBlockBudget budget, CancellationToken token, out ArraySegment<byte> kept) =>
+        ZstandardDecoder.DecodeTar(source, destination, ZstandardSettings(maximumOutput, limits, budget, token),
+            memoryLimit, out kept).Checksummed;
+
+    private static ZstandardDecoderSettings ZstandardSettings(long maximumOutput, ArchiveLimits limits, ArchiveBlockBudget budget,
+        CancellationToken token) => new(maximumOutput, nameof(ArchiveExtractionOptions.MaxExpandedBytes), limits.Window, budget, null, null, token);
+
     /// <summary>Decodes a wrapper once into bounded staging and returns its charged work and optional gzip header.</summary>
     /// <remarks>The other codecs write each block as it decodes; <paramref name="keepDamagedPrefix"/> makes gzip do the
     /// same for a damaged member, for recovery.</remarks>
@@ -161,8 +172,7 @@ internal static class StreamCodecs {
                     keepDamagedPrefix: keepDamagedPrefix);
                 break;
             case StreamCodec.Zstandard:
-                checksummed = ZstandardDecoder.Decode(source, destination, new ZstandardDecoderSettings(maximumOutput, limitName, limits.Window,
-                    budget, null, null, token)).Checksummed;
+                checksummed = ZstandardDecoder.Decode(source, destination, ZstandardSettings(maximumOutput, limits, budget, token)).Checksummed;
                 break;
             case StreamCodec.Xz:
                 checksummed = XzDecoder.Decode(source, destination,

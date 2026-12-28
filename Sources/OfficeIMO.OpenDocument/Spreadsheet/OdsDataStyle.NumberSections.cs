@@ -8,16 +8,19 @@ public sealed partial class OdsDataStyle {
     private static readonly Regex MapCondition = new Regex(
         @"^\s*value\(\)\s*(<=|>=|!=|<|>|=)\s*(-?\d+(?:\.\d+)?)\s*$", RegexOptions.CultureInvariant);
 
+    // The ASCII, Arabic, small and full-width signs. Excel only knows the first one.
+    private static readonly char[] PercentSigns = { '%', '\u066A', '\uFE6A', '\uFF05' };
+
     private static readonly Dictionary<string, string> ExcelColors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
         ["#000000"] = "[Black]", ["#0000ff"] = "[Blue]", ["#00ffff"] = "[Cyan]", ["#00ff00"] = "[Green]",
         ["#ff00ff"] = "[Magenta]", ["#ff0000"] = "[Red]", ["#ffffff"] = "[White]", ["#ffff00"] = "[Yellow]"
     };
 
     /// <summary>Writes a style and the styles it applies under conditions as the sections of one Excel format.</summary>
-    private static bool TryBuildSections(XElement style, OdfStyleRepository styles, out string formatCode) {
+    private static bool TryBuildSections(XElement style, OdfStyleRepository styles, out string formatCode, ref bool changesPercentSign) {
         formatCode = string.Empty;
         XElement[] maps = style.Elements(OdfNamespaces.Style + "map").ToArray();
-        if (!TryBuildSection(style, allowNoNumber: maps.Length > 0, out string otherwise)) return false;
+        if (!TryBuildSection(style, allowNoNumber: maps.Length > 0, out string otherwise, ref changesPercentSign)) return false;
         if (maps.Length == 0) {
             formatCode = otherwise;
             return true;
@@ -31,7 +34,7 @@ public sealed partial class OdsDataStyle {
             string? name = (string?)map.Attribute(OdfNamespaces.Style + "apply-style-name");
             XElement? applied = name == null || style.Parent == null ? null : styles.FindDataStyle(style.Parent, name) ?? styles.FindCommonDataStyleElement(name);
             if (!match.Success || applied == null || applied.Elements(OdfNamespaces.Style + "map").Any()
-                || !TryBuildSection(applied, allowNoNumber: true, out string code)) return false;
+                || !TryBuildSection(applied, allowNoNumber: true, out string code, ref changesPercentSign)) return false;
             sections.Add((match.Groups[1].Value, match.Groups[2].Value, code));
         }
         string conditions = string.Join(" ", sections.Select(static section => section.Operator + section.Operand));
@@ -48,7 +51,7 @@ public sealed partial class OdsDataStyle {
         return formatCode.Length <= MaxExcelNumberFormatCodeLength;
     }
 
-    private static bool TryBuildSection(XElement style, bool allowNoNumber, out string code) {
+    private static bool TryBuildSection(XElement style, bool allowNoNumber, out string code, ref bool changesPercentSign) {
         code = string.Empty;
         bool isPercentage = style.Name == OdfNamespaces.Number + "percentage-style";
         bool isText = style.Name == OdfNamespaces.Number + "text-style";
@@ -56,6 +59,7 @@ public sealed partial class OdsDataStyle {
             && style.Name != OdfNamespaces.Number + "currency-style") return false;
         var builder = new StringBuilder();
         bool wroteNumber = false, wrotePercent = false;
+        int numberEnd = 0;
         foreach (XElement child in style.Elements()) {
             if (child.Name == OdfNamespaces.Style + "map") continue;
             if (child.Name == OdfNamespaces.Style + "text-properties") {
@@ -63,16 +67,19 @@ public sealed partial class OdsDataStyle {
                 if (color == null) continue;
                 if (!ExcelColors.TryGetValue(color, out string? excelColor) || excelColor.Length > MaxExcelNumberFormatCodeLength - builder.Length) return false;
                 builder.Insert(0, excelColor);
+                numberEnd += excelColor.Length;
             } else if (child.Name == OdfNamespaces.Number + "currency-symbol"
                 || child.Name == OdfNamespaces.Number + "text" || child.Name == OdfNamespaces.LoExt + "text") {
                 string text = child.Value;
-                int percent = isPercentage && !wrotePercent ? text.IndexOf('%') : -1;
+                int percent = isPercentage && !wrotePercent ? text.IndexOfAny(PercentSigns) : -1;
                 if (percent < 0) {
                     if (!TryAppendExcelLiteral(builder, text)) return false;
                 } else {
                     if (!TryAppendExcelLiteral(builder, text.Substring(0, percent)) || !TryAppend(builder, "%")
                         || !TryAppendExcelLiteral(builder, text.Substring(percent + 1))) return false;
                     wrotePercent = true;
+                    // Excel knows one percent sign only.
+                    changesPercentSign |= text[percent] != '%';
                 }
             } else if (child.Name == OdfNamespaces.Number + "fill-character" || child.Name == OdfNamespaces.LoExt + "fill-character") {
                 if (child.Value.Length != 1 || !TryAppend(builder, "*" + child.Value)) return false;
@@ -81,11 +88,16 @@ public sealed partial class OdsDataStyle {
             } else if (!isText && !wroteNumber && TryBuildNumber(child, isPercentage || style.Name == OdfNamespaces.Number + "currency-style", out string number)) {
                 if (!TryAppend(builder, number)) return false;
                 wroteNumber = true;
+                numberEnd = builder.Length;
             } else return false;
         }
         if (!wroteNumber && !isText && !allowNoNumber) return false;
-        // Excel's percent sign also scales the value, so a percentage without one cannot be written.
-        if (isPercentage && wroteNumber && !wrotePercent) return false;
+        // Excel shows the value as a percentage only with a sign, and without it 25 percent would read 0.25.
+        if (isPercentage && wroteNumber && !wrotePercent) {
+            if (builder.Length >= MaxExcelNumberFormatCodeLength) return false;
+            builder.Insert(numberEnd, '%');
+            changesPercentSign = true;
+        }
         code = builder.ToString();
         return true;
     }

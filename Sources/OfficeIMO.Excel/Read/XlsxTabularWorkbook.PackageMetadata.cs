@@ -229,8 +229,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Reads an unprefixed attribute, returning a shared constant for a well-known value.</summary>
         private static string? GetKnownAttribute(OfficeXmlPullReader reader, string localName) {
             for (int index = 0; index < reader.AttributeCount; index++) {
-                if (reader.GetAttributeNamespace(index, out _) != OfficeXmlNamespaces.None
-                    || !string.Equals(reader.GetAttributeLocalName(index), localName, StringComparison.Ordinal)) continue;
+                if (!ExcelReaderPackage.IsUnqualifiedAttribute(reader, index, localName)) continue;
                 reader.GetAttributeRawValue(index, out int start, out int length);
                 ReadOnlySpan<byte> raw = reader.Data.AsSpan(start, length);
                 for (int known = 0; known < KnownMetadataValueBytes.Length; known++) {

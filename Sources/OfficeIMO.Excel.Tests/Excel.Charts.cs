@@ -2419,6 +2419,24 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
+        public void Test_ExcelCharts_MissingValuesClearTheirCells() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(2, 2).Value(5d);
+            sheet.Cell(3, 2).Formula("IF(1=1,\"\",1)");
+
+            sheet.WriteChartData(new OfficeChartData(new[] { "A", "B", "C" }, new[] { new OfficeSeries("Sales", new[] { double.NaN, double.NaN, 3d }) }));
+
+            using var file = new MemoryStream();
+            document.Save(file);
+            file.Position = 0;
+            using ExcelDocument loaded = ExcelDocument.Load(file);
+            Assert.Null(loaded["Data"].Cell(2, 2).GetValue<double?>());
+            Assert.False(loaded["Data"].HasFormulaCell(3, 2));
+            Assert.Equal(3d, loaded["Data"].Cell(4, 2).GetValue<double>());
+        }
+
+        [Fact]
         public void Test_ExcelCharts_HorizontalSnapshotReadsNonAdjacentValueRowFromSeriesFormula() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelCharts.HorizontalNonAdjacentValues.xlsx");
 

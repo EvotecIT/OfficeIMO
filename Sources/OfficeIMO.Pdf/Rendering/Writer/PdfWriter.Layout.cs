@@ -68,7 +68,22 @@ internal static partial class PdfWriter {
     }
     private sealed class ColTable : ColItem { public PreparedFlowTableRows PreparedRows = null!; public TableSpanFlow SpanFlow = null!; public int PendingSpanTailRow = -1; public TableBlock Block = null!; public PdfTableStyle Style = null!; public int Columns; public double[] ColumnWidths = null!; public TableCellTextLayout[][] RowLines = null!; public int[] RowLineCounts = null!; public double[] RowHeights = null!; public double[] RowLeadings = null!; public double[] RowSizes = null!; public double[] RowRunFontSizeScales = null!; public bool[] RowBold = null!; public double Width; public double Size; public int HeaderRowCount; public int RepeatHeaderRowCount; public int FooterStartRowIndex; public System.Collections.Generic.IReadOnlyList<PdfTextRun>? CaptionRuns; public System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>>? CaptionLines; public System.Collections.Generic.List<double>? CaptionLineHeights; public double CaptionLeading; public double CaptionHeight; public ColTable() { Kind = "T"; } }
     private sealed class TableColumnLayout { public double[] Widths = null!; public double Width; }
+    /// <summary>The fonts a list of runs paints with under one set of page options.</summary>
+    private sealed class RichFontUse {
+        internal RichFontUse(PdfCreateOptions options) => Options = options;
+
+        internal PdfCreateOptions Options { get; }
+        // A paragraph uses a few fonts at most, so a short list is searched instead of hashed.
+        internal List<(PdfStandardFont Font, PdfNamedFontFace? Named)> Fonts { get; } = new(1);
+        internal bool HasBold { get; set; }
+        internal bool HasItalic { get; set; }
+        internal bool HasBoldItalic { get; set; }
+    }
+
     private sealed class TableCellTextLayout {
+        // The fonts of the cell's runs, once something painted them, for cells that share this layout.
+        public RichFontUse? FontUse;
+
         public TableCellTextLayout(System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> lines, System.Collections.Generic.List<double> lineHeights, System.Collections.Generic.List<OfficeAlignment?>? lineAlignments = null, System.Collections.Generic.List<double>? lineXOffsets = null, System.Collections.Generic.List<double>? lineWidths = null, double topSpacing = 0D, System.Collections.Generic.List<double>? lineBoxHeights = null, System.Collections.Generic.List<TableCellParagraphRange>? paragraphRanges = null) {
             Lines = lines;
             LineHeights = lineHeights;

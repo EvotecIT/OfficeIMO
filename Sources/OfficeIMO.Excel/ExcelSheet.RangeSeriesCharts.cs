@@ -29,4 +29,29 @@ public partial class ExcelSheet {
         return PlaceChart(() => AddChartInternal(shape, row, column, width, height, type, data, options?.Title, preserveDeferredDataSetCandidate: true,
             nativeSeriesNames: rangeSeries.ResolveNames(data), rangeSeries: rangeSeries), options);
     }
+
+    /// <summary>Adds a bubble chart whose numbers are stored on the hidden chart data sheet. A missing number (NaN) is an empty cell.</summary>
+    internal ExcelChart AddBubbleChart(IReadOnlyList<(string Name, double[] X, double[] Y, double[] Sizes)> series, ExcelChartOptions options) {
+        ExcelSheet dataSheet = _excelDocument.GetOrCreateChartDataSheet();
+        int points = series.Max(static item => item.Sizes.Length);
+        int headerRow = _excelDocument.ReserveChartDataStartRow(dataSheet, points + 1);
+        var cells = new List<(int Row, int Column, object Value)>();
+        var ranges = new ExcelChartSeriesRange[series.Count];
+        for (int index = 0; index < ranges.Length; index++) {
+            (string name, double[] x, double[] y, double[] sizes) = series[index];
+            int column = index * 3 + 1;
+            cells.Add((headerRow, column + 1, name));
+            string Write(int offset, double[] numbers) {
+                for (int point = 0; point < numbers.Length; point++)
+                    if (!double.IsNaN(numbers[point])) cells.Add((headerRow + 1 + point, column + offset, numbers[point]));
+                return ExcelChartUtils.BuildSheetQualifiedRange(dataSheet.Name,
+                    ExcelChartUtils.BuildRangeA1(headerRow + 1, column + offset, headerRow + numbers.Length, column + offset));
+            }
+            ranges[index] = new ExcelChartSeriesRange(name, Write(0, x), Write(1, y), Write(2, sizes)) {
+                NameCellA1 = ExcelChartUtils.BuildSheetQualifiedRange(dataSheet.Name, ExcelA1.CellReference(headerRow, column + 1))
+            };
+        }
+        dataSheet.SetValues(cells.OrderBy(static cell => cell.Row).ThenBy(static cell => cell.Column));
+        return AddSeriesRangesChart(OfficeChartType.Bubble, ranges, options);
+    }
 }

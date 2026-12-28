@@ -51,6 +51,11 @@ final class FormController: NSObject, UIGestureRecognizerDelegate, UITextFieldDe
         return session.pendingSignature != nil || session.formField(at: point, page: page) != nil
     }
 
+    func hasField(under gesture: UIGestureRecognizer) -> Bool {
+        guard session.canFillForms, let (page, point) = pagePoint(gesture) else { return false }
+        return session.formField(at: point, page: page) != nil
+    }
+
     @objc private func tapped(_ gesture: UITapGestureRecognizer) {
         if session.pendingSignature != nil, let (page, point) = pagePoint(gesture) {
             finish(commit: true)
