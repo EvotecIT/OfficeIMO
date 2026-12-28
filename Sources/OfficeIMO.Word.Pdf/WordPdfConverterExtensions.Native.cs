@@ -214,7 +214,7 @@ namespace OfficeIMO.Word.Pdf {
         private static PdfCore.PdfDocument CreateOfficeIMOPdfDocument(WordDocument document, WordPdfExportOptions? options) {
             CancellationToken cancellationToken = options?.CancellationToken ?? CancellationToken.None;
             cancellationToken.ThrowIfCancellationRequested();
-            ResetNativeStyleLookupCache(document);
+            ResetNativeStyleLookupCache(document, options);
             OfficeDocumentProperties properties = document.Properties;
             var nativeFontMap = new NativeFontMap(options?.Report, document);
             Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> resolvedMarkers =
@@ -421,7 +421,8 @@ namespace OfficeIMO.Word.Pdf {
 
             // The lookup cache is conversion-scoped. Releasing it here preserves the pre-existing
             // post-conversion behavior and prevents disposed document state from being reused.
-            ResetNativeStyleLookupCache(document);
+            // Headers and footers are drawn later.
+            ResetNativeStyleLookupCache(document, options);
             cancellationToken.ThrowIfCancellationRequested();
             if (options != null) {
                 ReportNativeLinearEquations(document, options, nativeFontMap);

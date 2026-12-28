@@ -49,13 +49,14 @@ public static partial class WordPdfConverterExtensions {
     }
 
     // Text reaches into the page margin only from a page's single column, and no further than the narrowest margin.
-    private static double GetNativeTabRoomInMargin(WordParagraph paragraph) {
-        if (paragraph.Node().Ancestors().Any(node => node.IsW("tc") || node.IsW("txbxContent")) ||
-            GetNativeStyleLookupCache(paragraph._document) is not { } cache) return 0D;
-        return cache.TabRoomInMargin ??= paragraph._document.Sections.Select(section =>
-            HasNativeTextColumns(section) ? 0D : Math.Max(0D, section.PageSetup.Margins.Right.GetValueOrDefault().ToPoints()))
+    private static double GetNativeTabRoomInMargin(WordParagraph paragraph) =>
+        paragraph.Node().Ancestors().Any(node => node.IsW("tc") || node.IsW("txbxContent")) ? 0D
+            : GetNativeStyleLookupCache(paragraph._document)?.TabRoomInMargin ?? 0D;
+
+    /// <summary>The narrowest right margin of the sections as they are exported. On facing pages Word lets text reach past the page there.</summary>
+    private static double MeasureNativeTabRoomInMargin(WordDocument document, WordPdfExportOptions? options) =>
+        document.Sections.Select(section => HasNativeTextColumns(section) ? 0D : GetNativeMargins(section, options, (0D, 0D)).Right.ToPoints())
             .DefaultIfEmpty(0D).Min();
-    }
 
     private static void RefreshNativeParagraphTabStops(WordParagraph paragraph, PdfCore.PdfParagraphStyle style) {
         style.ClearTabStops();

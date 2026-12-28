@@ -21,7 +21,7 @@ namespace OfficeIMO.Word.Pdf {
             internal string? HyperlinkStyleId { get; }
             internal Dictionary<OfficeXmlNode, bool> NumberingOverrides { get; } = new();
             internal HashSet<OfficeXmlNode>? TableOfContentsLinks { get; set; }
-            internal double? TabRoomInMargin { get; set; }
+            internal double TabRoomInMargin { get; set; }
             internal bool DefinesNormalTable => DefaultTableStyleId != null || TableStyles.ContainsKey("TableNormal");
             private int _indexedStyleCount;
             private int _cachedStyleReferenceCount;
@@ -107,8 +107,10 @@ namespace OfficeIMO.Word.Pdf {
                 current => new NativeStyleLookupCache(WordStyleCatalog.For(current)));
         }
 
-        private static void ResetNativeStyleLookupCache(WordDocument document) =>
+        private static void ResetNativeStyleLookupCache(WordDocument document, WordPdfExportOptions? options) {
             NativeStyleLookupCaches.Remove(document);
+            if (GetNativeStyleLookupCache(document) is { } cache) cache.TabRoomInMargin = MeasureNativeTabRoomInMargin(document, options);
+        }
 
         // Matches the style type text case-insensitively, as the loaded-DOM type checks read it.
         private static bool IsNativeStyleType(WordStyleDefinitionsReader.StyleDefinition style, string type) =>
