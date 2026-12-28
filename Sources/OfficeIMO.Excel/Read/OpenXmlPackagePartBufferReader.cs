@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel {
         private readonly int _archiveEntryCount;
         private readonly bool _sharedEntryIndex;
         private readonly object _prefetchSync = new object();
-        private Task<PrefetchedPartBuffer?>? _prefetchTask;
+        private ExcelBackgroundWork<PrefetchedPartBuffer?>? _prefetchTask;
         private CancellationTokenSource? _prefetchCancellation;
         private string? _prefetchPartName;
         private bool _disposed;
@@ -138,7 +138,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            Task<PrefetchedPartBuffer?>? prefetchTask = null;
+            ExcelBackgroundWork<PrefetchedPartBuffer?>? prefetchTask = null;
             CancellationTokenSource? prefetchCancellation = null;
             lock (_prefetchSync) {
                 if (string.Equals(_prefetchPartName, normalizedPartName, StringComparison.OrdinalIgnoreCase)) {
@@ -153,7 +153,7 @@ namespace OfficeIMO.Excel {
             PrefetchedPartBuffer? prefetched;
             if (prefetchTask != null) {
                 try {
-                    prefetched = prefetchTask.GetAwaiter().GetResult();
+                    prefetched = prefetchTask.GetResult();
                 } finally {
                     prefetchCancellation?.Dispose();
                 }
@@ -193,9 +193,8 @@ namespace OfficeIMO.Excel {
                 var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 _prefetchCancellation = linked;
                 _prefetchPartName = normalizedPartName;
-                _prefetchTask = Task.Run(
-                    () => ReadPart(entry, normalizedPartName, linked.Token, acceptPrefix),
-                    CancellationToken.None);
+                _prefetchTask = new ExcelBackgroundWork<PrefetchedPartBuffer?>(
+                    () => ReadPart(entry, normalizedPartName, linked.Token, acceptPrefix));
             }
         }
 
@@ -209,7 +208,7 @@ namespace OfficeIMO.Excel {
             lock (_prefetchSync) {
                 if (_disposed || _prefetchTask != null) return false;
                 _prefetchPartName = normalizedPartName;
-                _prefetchTask = Task.FromResult<PrefetchedPartBuffer?>(new PrefetchedPartBuffer(buffer, length, validatedIndexedXml));
+                _prefetchTask = ExcelBackgroundWork<PrefetchedPartBuffer?>.FromResult(new PrefetchedPartBuffer(buffer, length, validatedIndexedXml));
                 return true;
             }
         }
@@ -481,7 +480,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
             _disposed = true;
-            Task<PrefetchedPartBuffer?>? prefetchTask;
+            ExcelBackgroundWork<PrefetchedPartBuffer?>? prefetchTask;
             CancellationTokenSource? prefetchCancellation;
             lock (_prefetchSync) {
                 prefetchTask = _prefetchTask;
@@ -492,7 +491,7 @@ namespace OfficeIMO.Excel {
             }
             prefetchCancellation?.Cancel();
             try {
-                prefetchTask?.GetAwaiter().GetResult()?.Dispose();
+                prefetchTask?.Join()?.Dispose();
             } catch {
                 // Disposal observes unconsumed canceled or faulted prefetch work.
             } finally {

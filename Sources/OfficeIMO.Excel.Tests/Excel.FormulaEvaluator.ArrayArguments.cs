@@ -62,6 +62,58 @@ public sealed class ExcelArrayArgumentTests {
         Assert.Equal(expected, Read(sheet, 3, 13));
     }
 
+    // The expected values are the results Excel stored for these arguments. A1:B1 holds 1 and 11.
+    [Theory]
+    [InlineData("NETWORKDAYS.INTL(43831,45292,A1:B1)", "1044,1253")]
+    [InlineData("WORKDAY.INTL(43831,45292,A1:B1)", "107239,96672")]
+    [InlineData("ROUND(NORMSDIST({0;-0.1;0.7}),12)", "0.5;0.460172162723;0.758036347777")]
+    [InlineData("ROUND(CHIDIST({5,3,4},3),12)", "0.171797144297,0.391625176271,0.261464129949")]
+    [InlineData("ROUND(DISC(32000,43232,13567,0.01,{0;1;2}),6)", "-44116.30747;-44118.083133;-43483.942308")]
+    [InlineData("ROUND(DOLLARDE(1.2345,{1,2,3}),10)", "1.2345,2.1725,1.7816666667")]
+    [InlineData("FVSCHEDULE({7.8,9},{1,2})", "46.8,54")]
+    // Functions that came from an add-in take calculated arrays, but not a range of several cells.
+    [InlineData("DELTA(A1:B1,1)", "#VALUE!")]
+    [InlineData("DELTA(A1:B1+0,1)", "1,0")]
+    [InlineData("IMSEC(A1:B1)", "#VALUE!")]
+    [InlineData("INDEX({2,3;4,5},{3;2;1})", "#REF!;4;2")]
+    [InlineData("INDEX({1,2,3},1,0,1)", "1,2,3")]
+    [InlineData("INDEX({1,2,3},1,0,2)", "#REF!")]
+    [InlineData("SORT({#VALUE!;1;\"b\";#DIV/0!;#N/A;#NAME?;#REF!;#NULL!;TRUE;FALSE;#NUM!})",
+        "1;b;FALSE;TRUE;#NULL!;#DIV/0!;#VALUE!;#REF!;#NAME?;#NUM!;#N/A")]
+    [InlineData("SORT({1;#N/A;2;#NUM!},1,-1)", "#N/A;#NUM!;2;1")]
+    [InlineData("FILTER({1;2},{\"a\";\"b\"})", "#VALUE!")]
+    [InlineData("NPV(-1,1,2)", "#DIV/0!")]
+    [InlineData("NPV(NA(),1)", "#N/A")]
+    public void Array_argument_gives_the_values_Excel_stores(string formula, string expected) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Arrays");
+        sheet.Cell(1, 1).Value(1);
+        sheet.Cell(1, 2).Value(11);
+        sheet.SetDynamicArrayFormula("D3", formula);
+        document.Calculate();
+        Assert.Equal(expected.Replace("FALSE", "0").Replace("TRUE", "1"), Read(sheet, 3, 4, rows: 12));
+    }
+
+    // No workbook shows what Excel returns here, so the stored value stays.
+    [Theory]
+    [InlineData("INDEX(A2:C6,{1;2},0)")]
+    [InlineData("COMBINA(C2:C6,2)")]
+    public void Array_argument_with_an_unknown_result_stays_uncalculated(string formula) {
+        using ExcelDocument document = CreateOrders(out ExcelSheet sheet);
+        sheet.SetDynamicArrayFormula("M1", formula);
+        document.Calculate();
+        Assert.False(sheet.TryGetCachedFormulaValue(1, 13, out _));
+    }
+
+    [Fact]
+    public void Index_over_plain_cells_of_another_sheet_stays_uncalculated() {
+        using ExcelDocument document = CreateOrders(out _);
+        ExcelSheet sheet = document.AddSheet("Other");
+        sheet.SetArrayFormula("D1:D2", "INDEX(Orders!A2:C6,{1;2},0)");
+        document.Calculate();
+        Assert.False(sheet.TryGetCachedFormulaValue(1, 4, out _));
+    }
+
     [Theory]
     [InlineData("IFERROR(VSTACK(1/0,CELL(\"contents\",A1)),0)")]
     [InlineData("IFERROR(EDATE(C2:C6,CELL(\"contents\",A1)),0)")]

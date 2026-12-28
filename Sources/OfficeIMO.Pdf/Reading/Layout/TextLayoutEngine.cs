@@ -427,7 +427,7 @@ internal static partial class TextLayoutEngine {
             spans.Sort(static (left, right) => left.X.CompareTo(right.X));
             break;
         }
-        List<PdfTextSpan> visualOrder = OrderAlongBaseline(spans, coordinates);
+        List<PdfTextSpan> visualOrder = KeepPaintedOrderOfOverlappingLetters(OrderAlongBaseline(spans, coordinates), coordinates);
         // Left-to-right text without right-to-left fragments keeps its visual order, so it is read in place.
         IReadOnlyList<PdfTextSpan> textSpans = options?.ReadingDirection == PdfReadingDirection.LeftToRight ||
             direction != PdfReadingDirection.RightToLeft &&
@@ -511,6 +511,22 @@ internal static partial class TextLayoutEngine {
         text.Clear();
         if (text.Capacity <= MaximumCachedLineTextCapacity) t_lineText = text;
         return NormalizeLineText(PdfTextDirectionAnalysis.RestoreBrackets(outText, replaced));
+    }
+
+    // The alef of a lam-alef can start a hair to the right of the lam that it leans over, though it is painted first and read last.
+    private static List<PdfTextSpan> KeepPaintedOrderOfOverlappingLetters(List<PdfTextSpan> spans, PdfTextBaselineCoordinates coordinates) {
+        List<PdfTextSpan>? ordered = null;
+        for (int index = 1; index < spans.Count; index++) {
+            PdfTextSpan left = spans[index - 1], right = spans[index];
+            bool rightPaintedFirst = right.PaintOrder == left.PaintOrder ? right.RunId < left.RunId : right.PaintOrder < left.PaintOrder;
+            if (!rightPaintedFirst ||
+                coordinates.Along(right) - coordinates.Along(left) > left.LogicalLayoutAdvance * 0.1D || left.LogicalLayoutAdvance <= right.LogicalLayoutAdvance ||
+                !OfficeTextElements.ContainsRightToLeft(left.Text) || !OfficeTextElements.ContainsRightToLeft(right.Text)) continue;
+            ordered ??= new List<PdfTextSpan>(spans);
+            (ordered[index - 1], ordered[index]) = (right, left);
+            index++;
+        }
+        return ordered ?? spans;
     }
 
     // Keep word boundaries in text. Geometric grouping owns gap decisions.

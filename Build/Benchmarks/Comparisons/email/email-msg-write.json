@@ -4,6 +4,12 @@
   "title": "Outlook MSG writing",
   "page": {
     "title": "Write an Outlook MSG file",
+    "task": "write",
+    "work": "Turns one prepared message with text, HTML and attachments into an MSG file in memory.",
+    "values": {
+      "Scale": { "Small": "one 4 KB attachment", "Normal": "four 32 KB attachments" }
+    },
+    "note": "OneMail and Meziantou.Framework.Email start from a message already converted to Outlook's properties, while OfficeIMO does that conversion during the timed call.",
     "why": "waiting"
   },
   "libraries": ["OfficeIMO", "OneMail", "Meziantou.Framework.Email"],

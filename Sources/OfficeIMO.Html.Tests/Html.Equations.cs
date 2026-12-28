@@ -429,13 +429,14 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void HtmlToWord_ImportsUnlabeledStructuredMathMlAsEditableOmml() {
-            const string html = "<p>Formula: <math><mfrac><mi>a</mi><mi>b</mi></mfrac></math></p>";
+            const string html = "<p>Formula: <math><mfrac><mi>a</mi><mi>b</mi></mfrac><menclose notation='box updiagonalstrike'><mi>c</mi></menclose>"
+                + "<mphantom><mi>d</mi></mphantom><mpadded height='0' depth='0'><mi>e</mi></mpadded></math></p>";
 
             using WordDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
             WordEquation equation = Assert.Single(document.Equations);
             Assert.Equal(WordEquationRepresentation.Omml, equation.Representation);
-            Assert.Equal("\\frac{a}{b}", equation.ToLatex());
+            Assert.Equal(@"\frac{a}{b} \cancel{\boxed{c}} \phantom{d} \smash{e}", equation.ToLatex());
             Assert.Contains("<mfrac>", equation.ToMathMl(), StringComparison.Ordinal);
             Assert.Empty(document.ValidateDocument());
         }

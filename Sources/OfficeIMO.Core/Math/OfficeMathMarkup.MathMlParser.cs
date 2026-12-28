@@ -61,7 +61,7 @@ public static partial class OfficeMathMarkup {
                         operatorForm: OfficeMathOperatorSpacing.NormalizeForm((string?)element.Attribute("form")),
                         operatorLeftSpace: left, operatorRightSpace: right).WithLayoutHint(operatorClass);
                 case "mfrac":
-                    if ((string?)element.Attribute("linethickness") is "0" or "0px" or "0pt" or "0em") {
+                    if (OfficeMathForms.IsZeroLength((string?)element.Attribute("linethickness"))) {
                         return OfficeMath.Fraction(ParseRequired(children, 0, name), ParseRequired(children, 1, name)).WithLayoutHint(OfficeMathLayoutHint.NoBar);
                     }
                     return string.Equals((string?)element.Attribute("bevelled"), "true", StringComparison.OrdinalIgnoreCase)
@@ -92,7 +92,13 @@ public static partial class OfficeMathMarkup {
                     }
                     return OfficeMath.Delimited(fencedContent, open, close);
                 case "mtable": return ParseMathMlTable(element);
-                case "menclose": return OfficeMath.Box(CollapseRow(children.Select(ParseMathMlElement)));
+                case "menclose":
+                    OfficeMathExpression enclosed = CollapseRow(children.Select(ParseMathMlElement));
+                    return OfficeMathForms.TryReadNotation((string?)element.Attribute("notation"), out bool frame, out bool rising, out bool falling)
+                        ? OfficeMathForms.Box(enclosed, frame, rising, falling) : OfficeMath.Box(enclosed);
+                case "mpadded":
+                    return OfficeMathForms.Phantom(CollapseRow(children.Select(ParseMathMlElement)),
+                        OfficeMathForms.ReadPadding(attribute => (string?)element.Attribute(attribute), hidden: false, out _));
                 case "mphantom": return OfficeMath.Phantom(CollapseRow(children.Select(ParseMathMlElement)));
                 case "mover": return ParseOverUnder(children, over: true, both: false, element);
                 case "munder": return ParseOverUnder(children, over: false, both: false, element);

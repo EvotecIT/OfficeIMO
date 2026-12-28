@@ -1,0 +1,9 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Emoji fonts that hold only pictures, such as the CBDT releases of Noto Color Emoji, load for text in PDFs and images.",
+  "pr": 5052
+}

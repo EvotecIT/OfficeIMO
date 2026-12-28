@@ -185,7 +185,8 @@ internal static partial class TextContentParser {
             return true;
         }
 
-        internal void ReplaceInvisibleAnchor(List<PdfTextSpan> owner, PdfTextSpan paint) {
+        /// <summary>Puts the visible paint in the place of its anchor and returns that index.</summary>
+        internal int ReplaceInvisibleAnchor(List<PdfTextSpan> owner, PdfTextSpan paint) {
             if (!ReferenceEquals(owner, L._invisibleAnchorOwner))
                 throw new InvalidOperationException("ActualText geometry must belong to the current content stream.");
             // Geometry promotion spans multiple text objects and keeps a separate
@@ -193,6 +194,7 @@ internal static partial class TextContentParser {
             // that replacement or preserve graphics state consumed later.
             owner[L._invisibleAnchorIndex] = paint.WithCanRestamp(false);
             L._invisibleAnchorOwner = null;
+            return L._invisibleAnchorIndex;
         }
     }
 }

@@ -8,5 +8,7 @@
   },
   "licenseSource": "runtime",
   "restriction": "open",
-  "reason": "Part of the .NET runtime."
+  "reason": "Part of the .NET runtime.",
+  "about": "ZIP, gzip and Brotli support built into .NET",
+  "link": "https://learn.microsoft.com/dotnet/api/system.io.compression"
 }

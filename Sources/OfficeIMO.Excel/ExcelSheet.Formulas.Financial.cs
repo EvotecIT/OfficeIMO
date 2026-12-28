@@ -154,9 +154,11 @@ namespace OfficeIMO.Excel {
 
         private bool TryEvaluateNpv(IReadOnlyList<string> tokens, out double result) {
             result = 0;
-            if (tokens.Count < 2 || tokens.Contains(string.Empty) || !TryEvaluateFormulaOrNumeric(tokens[0], out double rate) || 1d + rate == 0d) {
+            if (tokens.Count < 2 || tokens.Contains(string.Empty)
+                || !TryFinancialScalar(tokens[0], out double rate, out FormulaArgumentValue rateError, leaveNumberText: true)) {
                 return false;
             }
+            if (rateError.IsError) return FailFormula(rateError.ErrorCode!);
 
             int period = 1;
             int remainingCellBudget = MaxResolvedFormulaRangeCells;
@@ -175,6 +177,8 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
+                // Without a discount factor there is only an error to find in the remaining values.
+                if (rate == -1d) continue;
                 foreach (double value in values) {
                     double divisor = Math.Pow(1d + rate, period);
                     if (!IsFinite(divisor) || Math.Abs(divisor) < double.Epsilon) {
@@ -186,7 +190,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            return IsFinite(result);
+            return rate == -1d ? FailFormula("#DIV/0!") : IsFinite(result);
         }
 
         private static bool TryGetPaymentType(IReadOnlyList<double> numbers, int index, out int type) {

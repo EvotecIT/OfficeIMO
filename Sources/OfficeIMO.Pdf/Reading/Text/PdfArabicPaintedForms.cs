@@ -136,7 +136,7 @@ internal static class PdfArabicPaintedForms {
         span.RestampFontSize > 0D && !double.IsNaN(span.RestampFontSize) && !double.IsInfinity(span.RestampFontSize)
             ? span.RestampFontSize : span.FontSize;
 
-    private static bool IsArabicLetterOrForm(char value) =>
+    internal static bool IsArabicLetterOrForm(char value) =>
         IsBaseLetter(value) || value >= '\uFB50' && value <= '\uFBFF' || value >= '\uFE80' && value <= '\uFEFC';
 
     // Core letters and the extended letters the shaper covers (Persian, Urdu and related scripts).

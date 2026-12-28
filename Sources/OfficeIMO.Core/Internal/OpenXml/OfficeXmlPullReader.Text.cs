@@ -27,6 +27,13 @@ internal sealed partial class OfficeXmlPullReader {
     /// <summary>The undecoded bytes after the current node, for recognizing simple content before it is read.</summary>
     internal ReadOnlySpan<byte> Remaining => new(_data, _position, _end - _position);
 
+    /// <summary>Where <see cref="Remaining"/> starts in the data.</summary>
+    internal int RemainingStart => _position;
+
+    /// <summary>Moves past the first <paramref name="count"/> bytes of <see cref="Remaining"/>, which the caller has read
+    /// as complete, well-formed child elements of the current parent.</summary>
+    internal void SkipElements(int count) => _position += count;
+
     /// <summary>Returns the decoded text of the current text node.</summary>
     internal string GetText() {
         if (!_textNeedsDecoding) return Decode(_textStart, _textLength);

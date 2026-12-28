@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Fonts with contextual rules that call further ligature or context rules, such as Amiri and Aref Ruqaa, shape in PDFs and images without the HarfBuzz package. Latin ligatures work beside Arabic in the same font, and long Arabic paragraphs no longer fall back to unshaped text.",
+  "pr": 5052
+}
