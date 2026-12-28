@@ -7792,5 +7792,5 @@ Option 2</value>
   <data name="Share.Kind.ai-labels.Title" xml:space="preserve"><value>KI-Kennzeichnung</value></data>
   <data name="Share.Kind.ai-labels.Detail" xml:space="preserve"><value>Gibt an, dass der Inhalt mit KI erstellt oder geändert wurde.</value></data>
   <data name="Share.Kind.source-labels.Title" xml:space="preserve"><value>Herkunftskennzeichnung</value></data>
-  <data name="Share.Kind.source-labels.Detail" xml:space="preserve"><value>Gibt an, wie der Inhalt ohne KI entstanden ist. Sie bleibt immer erhalten.</value></data>
+  <data name="Share.Kind.source-labels.Detail" xml:space="preserve"><value>Gibt an, wie der Inhalt ohne KI entstanden ist. Sie lässt sich nicht einzeln entfernen.</value></data>
 </root>

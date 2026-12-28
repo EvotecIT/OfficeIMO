@@ -24101,42 +24101,42 @@
         }
       }
     },
-    "Says how the content was made, without AI. It always stays." : {
+    "Says how the content was made, without AI. It can’t be removed on its own." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gibt an, wie der Inhalt ohne KI entstanden ist. Sie bleibt immer erhalten."
+            "value" : "Gibt an, wie der Inhalt ohne KI entstanden ist. Sie lässt sich nicht einzeln entfernen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Indica cómo se creó el contenido, sin IA. Siempre se queda."
+            "value" : "Indica cómo se creó el contenido, sin IA. No se puede quitar por separado."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Indique comment le contenu a été créé, sans IA. Elle reste toujours."
+            "value" : "Indique comment le contenu a été créé, sans IA. Elle ne peut pas être supprimée séparément."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Indica come è stato creato il contenuto, senza IA. Resta sempre."
+            "value" : "Indica come è stato creato il contenuto, senza IA. Non può essere rimossa da sola."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Informuje, jak powstała zawartość, bez AI. Zawsze zostaje."
+            "value" : "Informuje, jak powstała zawartość, bez AI. Nie można jej usunąć osobno."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Indica como o conteúdo foi criado, sem IA. Sempre fica."
+            "value" : "Indica como o conteúdo foi criado, sem IA. Não pode ser removido separadamente."
           }
         }
       }

@@ -129,13 +129,15 @@ final class StudioFlowTests: XCTestCase {
         pick("Quarterly Sales, xlsx")
         let edit = app.buttons["Edit as PDF"]
         XCTAssertTrue(edit.waitForExistence(timeout: 30), app.debugDescription)
-        edit.tap()
-        let pages = app.descendants(matching: .any)[StudioAccessibilityID.pages].firstMatch
-        XCTAssertTrue(pages.waitForExistence(timeout: 15), app.debugDescription)
         // The document stays in sight until the PDF is there, and the other way round.
         let handover = app.descendants(matching: .any)[StudioAccessibilityID.handover].firstMatch
+        edit.tap()
+        XCTAssertTrue(handover.waitForExistence(timeout: 5), app.debugDescription)
+        let pages = app.descendants(matching: .any)[StudioAccessibilityID.pages].firstMatch
+        XCTAssertTrue(pages.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertTrue(handover.waitForNonExistence(timeout: 10), app.debugDescription)
         app.navigationBars.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(handover.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(edit.waitForExistence(timeout: 30), app.debugDescription)
         XCTAssertTrue(handover.waitForNonExistence(timeout: 10), app.debugDescription)
         snap("document-again")

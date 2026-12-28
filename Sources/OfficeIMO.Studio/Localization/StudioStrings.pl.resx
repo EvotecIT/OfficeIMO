@@ -7792,5 +7792,5 @@ Opcja 2</value>
   <data name="Share.Kind.ai-labels.Title" xml:space="preserve"><value>Oznaczenie AI</value></data>
   <data name="Share.Kind.ai-labels.Detail" xml:space="preserve"><value>Informuje, że zawartość utworzono lub zmieniono za pomocą AI.</value></data>
   <data name="Share.Kind.source-labels.Title" xml:space="preserve"><value>Oznaczenie pochodzenia</value></data>
-  <data name="Share.Kind.source-labels.Detail" xml:space="preserve"><value>Informuje, jak powstała zawartość, bez AI. Zawsze zostaje.</value></data>
+  <data name="Share.Kind.source-labels.Detail" xml:space="preserve"><value>Informuje, jak powstała zawartość, bez AI. Nie można jej usunąć osobno.</value></data>
 </root>

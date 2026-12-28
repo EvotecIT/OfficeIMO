@@ -229,7 +229,7 @@ private struct ShareKind {
         case "bookmarks": ("Bookmarks", "The list readers use to move around the document.")
         case "content-credentials": ("Content Credentials", "A record of how the content was made or edited.")
         case "ai-labels": ("AI Label", "Says the content was made or changed with AI.")
-        case "source-labels": ("Origin Label", "Says how the content was made, without AI. It always stays.")
+        case "source-labels": ("Origin Label", "Says how the content was made, without AI. It can’t be removed on its own.")
         default: ("Other Hidden Data", "Found by the document engine.")
         }
     }
