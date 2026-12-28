@@ -130,6 +130,7 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
 
     /// The point of the pages held still while the bars come and go: a place in the window and what is there.
     private var heldPlace: (window: CGPoint, content: CGFloat)?
+    private var holding: Task<Void, Never>?
     private var barsHidden = false
 
     func barsChange(hidden: Bool) {
@@ -138,8 +139,10 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
         guard let window else { return }
         let point = CGPoint(x: window.bounds.midX, y: window.bounds.midY)
         heldPlace = (point, convert(point, from: nil).y)
-        Task { [weak self] in
+        holding?.cancel()
+        holding = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(700))
+            guard !Task.isCancelled else { return }
             self?.heldPlace = nil
         }
     }

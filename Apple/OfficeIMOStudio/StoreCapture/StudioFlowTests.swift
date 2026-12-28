@@ -322,7 +322,9 @@ final class StudioFlowTests: XCTestCase {
     }
 
     func testDrawingIsSavedWhenBackClosesTheDocument() throws {
-        let folder = try XCTUnwrap(ProcessInfo.processInfo.environment["STUDIO_SAMPLES_FOLDER"], "The folder with the samples")
+        guard let folder = ProcessInfo.processInfo.environment["STUDIO_SAMPLES_FOLDER"] else {
+            throw XCTSkip("STUDIO_SAMPLES_FOLDER names the folder with the samples, to compare the saved file.")
+        }
         let file = URL(fileURLWithPath: "\(folder)/Travel Guide.pdf")
         let before = try Data(contentsOf: file)
         start("open")
@@ -334,6 +336,9 @@ final class StudioFlowTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.45))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.55)))
         snap("drawn")
+        let undo = app.buttons["Undo"].firstMatch
+        let canUndo = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: undo)
+        XCTAssertEqual(XCTWaiter().wait(for: [canUndo], timeout: 5), .completed, "A stroke cannot be undone.")
         let back = app.navigationBars["Travel Guide"].buttons["Back"].firstMatch
         back.tap()
         Thread.sleep(forTimeInterval: 1)

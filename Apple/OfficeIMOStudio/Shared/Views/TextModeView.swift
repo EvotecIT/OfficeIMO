@@ -18,12 +18,17 @@ struct TextModeView: View {
             .background(paper, ignoresSafeAreaEdges: .all)
             .environment(\.colorScheme, session.darkPages ? .dark : colorScheme)
             .task(id: session.revision) {
+                failure = nil
                 do {
                     let read = try await session.readText()
                     top = read.firstPart(onPage: session.currentPage)?.id
                     text = read
                 } catch is CancellationError {
-                } catch { failure = error.localizedDescription }
+                } catch {
+                    // The text of an earlier revision is out of date.
+                    text = nil
+                    failure = error.localizedDescription
+                }
             }
             .onChange(of: top) { _, part in
                 guard let part, let page = text?.parts.first(where: { $0.id == part })?.page, page != session.currentPage else { return }

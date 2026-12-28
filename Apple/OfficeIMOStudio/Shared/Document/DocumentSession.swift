@@ -315,7 +315,9 @@ final class DocumentSession {
             && searchResult == nil && !isSearchFocused
     }
 
-    func toggleFullScreen() { isFullScreen = !isFullScreen && isJustReading }
+    /// VoiceOver and Switch Control reach the bars' buttons, and have no tap on the page to bring them back with.
+    var needsBars = false { didSet { if needsBars { isFullScreen = false } } }
+    func toggleFullScreen() { isFullScreen = !isFullScreen && isJustReading && !needsBars }
     func leaveFullScreen() { isFullScreen = false }
 
     func zoom(_ kind: CanvasRequest.Kind) {
@@ -507,8 +509,9 @@ final class DocumentSession {
         addMarkup([request], name: String(localized: "Add Note"))
     }
 
-    var canUndoEdit: Bool { !isWorking && (markupUndoManager?.canUndo == true || facts?.canUndo == true) }
-    var canRedoEdit: Bool { !isWorking && (markupUndoManager?.canRedo == true || facts?.canRedo == true) }
+    // The canvas's own undo manager cannot be observed, so both follow the drawing's version.
+    var canUndoEdit: Bool { pendingDrawingVersion >= 0 && !isWorking && (markupUndoManager?.canUndo == true || facts?.canUndo == true) }
+    var canRedoEdit: Bool { pendingDrawingVersion >= 0 && !isWorking && (markupUndoManager?.canRedo == true || facts?.canRedo == true) }
 
     /// Undo acts on the pending drawing first, then on the document, as ⌘Z does from the canvas.
     func undoEdit() {

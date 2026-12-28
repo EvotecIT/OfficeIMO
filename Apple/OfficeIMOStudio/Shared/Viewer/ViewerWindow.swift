@@ -139,6 +139,11 @@ final class ViewerPlace {
         Task { [weak view] in
             guard let view, let page = view.document?.page(at: start.page - 1) else { return }
             let box = page.bounds(for: .cropBox)
+            // A zoom that was chosen, rather than the width of the window.
+            if abs(start.zoom - 1) > 0.02, view.scaleFactorForSizeToFit > 0 {
+                view.autoScales = false
+                view.scaleFactor = min(max(view.scaleFactorForSizeToFit * start.zoom, view.minScaleFactor), view.maxScaleFactor)
+            }
             view.go(to: PDFDestination(page: page, at: CGPoint(x: box.minX, y: box.maxY - max(start.y, 0) * box.height)))
         }
     }
@@ -147,7 +152,8 @@ final class ViewerPlace {
         guard let view, view.window != nil, let document = view.document, let destination = view.currentDestination,
               let page = destination.page else { return last }
         let box = page.bounds(for: .cropBox)
-        var place = ReadingPlace(page: document.index(for: page) + 1)
+        let fit = view.scaleFactorForSizeToFit
+        var place = ReadingPlace(page: document.index(for: page) + 1, zoom: fit > 0 ? view.scaleFactor / fit : 1)
         place.y = min(max((box.maxY - destination.point.y) / max(box.height, 1), 0), 1)
         last = place
         return place

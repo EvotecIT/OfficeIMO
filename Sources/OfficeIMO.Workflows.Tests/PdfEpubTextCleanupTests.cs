@@ -40,6 +40,32 @@ public sealed class PdfEpubTextCleanupTests {
     }
 
     [Fact]
+    public void ReadingFlowAddsNoWayBackFromAFootnote() {
+        using PdfDocument document = NewDocument();
+        document.Paragraph(p => p.AddText("The crew logged the depths¹ at dawn."))
+            .Canvas(canvas => Text(canvas, "1 Measured at low tide.", 601, 8));
+
+        IReadOnlyList<PdfReadingBlock> blocks = PdfEpubConversion.ReadFlow(PdfDocument.Load(document.ToBytes()), (_, _) => null, default);
+
+        PdfReadingBlock note = Assert.Single(blocks, block => block.Kind == PdfReadingBlock.Footnote);
+        Assert.EndsWith("Measured at low tide.", string.Concat(note.Text!.Select(run => run.Text)).TrimEnd());
+    }
+
+    [Theory]
+    [InlineData("(c)", "(d)", "c.", "d.")]
+    [InlineData("(B)", "(C)", "B.", "C.")]
+    [InlineData("4.", "5.", "4.", "5.")]
+    public void ReadingFlowKeepsTheNumberingOfAList(string first, string second, string firstShown, string secondShown) {
+        using PdfDocument document = PdfDocument.Create();
+        document.AddParagraph("The crew follows these steps at every station.");
+        document.AddList(new[] { new PdfListItem("Lower the line", marker: first), new PdfListItem("Read the mark", marker: second) });
+
+        IReadOnlyList<PdfReadingBlock> blocks = PdfEpubConversion.ReadFlow(PdfDocument.Load(document.ToBytes()), (_, _) => null, default);
+
+        Assert.Equal([firstShown, secondShown], blocks.Where(block => block.Kind == PdfReadingBlock.ListItem).Select(block => block.Marker));
+    }
+
+    [Fact]
     public async Task LineBreakJoinDoesNotEditAnotherParagraphWithTheSameText() {
         byte[] pdf = Page(canvas => {
             Text(canvas, "An international crew joined the survey.", 74);

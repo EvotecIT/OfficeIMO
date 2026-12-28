@@ -56,6 +56,21 @@ public sealed class StudioShareSnapshotTests {
     }
 
     [Fact]
+    public void An_origin_label_on_a_pdf_is_not_a_credential_for_the_whole_file() {
+        const string xmp = "<x:xmpmeta xmlns:x='adobe:ns:meta/'><rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>" +
+            "<rdf:Description rdf:about='' xmlns:Iptc4xmpExt='http://iptc.org/std/Iptc4xmpExt/2008-02-29/'><Iptc4xmpExt:DigitalSourceType>" +
+            "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia</Iptc4xmpExt:DigitalSourceType></rdf:Description></rdf:RDF></x:xmpmeta>";
+        string pdf = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R /Metadata 4 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>\nendobj\n" +
+            $"4 0 obj\n<< /Type /Metadata /Subtype /XML /Length {xmp.Length} >>\nstream\n{xmp}\nendstream\nendobj\ntrailer\n<< /Root 1 0 R /Size 5 >>\n%%EOF";
+
+        StudioShareSnapshot file = StudioShareSnapshot.Inspect(Encoding.ASCII.GetBytes(pdf), "Poster.pdf", default);
+
+        Assert.Equal(1, Item(file, "ai-labels").Count);
+        Assert.False(file.HasWholeFileCredentials);
+    }
+
+    [Fact]
     public void An_author_already_called_Author_counts_as_kept_when_people_were_not_chosen() {
         StudioShareSnapshot file = StudioShareSnapshot.Inspect(CommentedLetter("Author"), "Letter.docx", default);
         int people = Item(file, "people").Count;

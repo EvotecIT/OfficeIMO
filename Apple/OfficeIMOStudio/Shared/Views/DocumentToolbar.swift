@@ -223,7 +223,7 @@ struct DocumentToolbar: ToolbarContent {
             Section {
                 ReadingCommands(session: session)
                 Button("Full Screen", systemImage: "arrow.up.left.and.arrow.down.right") { session.toggleFullScreen() }
-                    .disabled(!session.isJustReading)
+                    .disabled(!session.isJustReading || session.needsBars)
             }
             Picker("Reading Layout", selection: $session.readingLayout) {
                 ForEach(ReadingLayout.allCases) { Label($0.title, systemImage: $0.systemImage).tag($0) }

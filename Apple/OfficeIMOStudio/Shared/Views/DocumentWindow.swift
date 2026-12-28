@@ -16,6 +16,10 @@ struct DocumentWindow: View {
     @State private var noteText = ""
     @State private var importPassword = ""
     @Environment(\.undoManager) private var undoManager
+    #if os(iOS)
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
+    #endif
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
@@ -300,6 +304,7 @@ struct DocumentWindow: View {
             .statusBarHidden(session.isFullScreen)
             .persistentSystemOverlays(session.isFullScreen ? .hidden : .automatic)
             .animation(.default, value: session.isFullScreen)
+            .onChange(of: voiceOver || switchControl, initial: true) { _, needed in session.needsBars = needed }
             .onChange(of: session.isJustReading) { _, reading in if !reading { session.leaveFullScreen() } }
             #endif
     }

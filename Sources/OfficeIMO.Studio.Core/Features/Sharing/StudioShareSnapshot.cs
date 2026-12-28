@@ -73,7 +73,7 @@ internal sealed record StudioShareSnapshot(byte[] Bytes, string FileName, string
                 findings.Select(static finding => finding.Value).OfType<string>().Distinct(StringComparer.Ordinal).Take(MaxExamples).ToArray()));
         }
         return new StudioShareSnapshot(bytes, fileName, report.Format, items.ToArray(), report.Findings.Any(static finding =>
-            finding.Kind == OfficeHiddenDataKinds.Provenance && finding.Scope == OfficeHiddenDataScope.Package));
+            IsCredential(finding) && finding.Scope == OfficeHiddenDataScope.Package));
     }
 
     /// <summary>Makes a copy without the named categories and inspects that copy again, so what is reported as removed is really gone.</summary>

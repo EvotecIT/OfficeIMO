@@ -1,3 +1,4 @@
+using OfficeIMO.Core;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Dom;
 using OfficeIMO.Html.Pdf;
@@ -57,7 +58,7 @@ internal static partial class PdfEpubConversion {
         } else if (name is "ul" or "ol") {
             int number = int.TryParse(element.GetAttribute("start"), out int start) ? start : 1;
             foreach (HtmlElement item in element.Children.Where(child => child.LocalName == "li")) {
-                AddText(blocks, item, page, PdfReadingBlock.ListItem, depth, name == "ol" ? number.ToString(System.Globalization.CultureInfo.InvariantCulture) + "." : "•");
+                AddText(blocks, item, page, PdfReadingBlock.ListItem, depth, name == "ol" ? ListLabel(number, element.GetAttribute("type")) : "•");
                 number++;
                 foreach (HtmlElement nested in item.Children.Where(child => child.LocalName is "ul" or "ol"))
                     AddBlocks(blocks, nested, page, depth + 1, imagePrefix);
@@ -84,6 +85,16 @@ internal static partial class PdfEpubConversion {
         }
     }
 
+    private static string ListLabel(int number, string? type) => (number < 1
+        ? number.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        : OfficeNumberFormatter.Format(number, type switch {
+            "a" => OfficeNumberStyle.LowerLetter,
+            "A" => OfficeNumberStyle.UpperLetter,
+            "i" => OfficeNumberStyle.LowerRoman,
+            "I" => OfficeNumberStyle.UpperRoman,
+            _ => OfficeNumberStyle.Decimal
+        })) + ".";
+
     private static void AddText(List<PdfReadingBlock> blocks, HtmlElement element, int page, string kind, int level, string? marker) {
         var runs = new List<PdfReadingRun>();
         AddRuns(runs, element, bold: false, italic: false, link: null);
@@ -97,7 +108,8 @@ internal static partial class PdfEpubConversion {
                 string text = Collapse(node.TextContent);
                 if (runs.Count == 0 || runs[runs.Count - 1].Text.EndsWith(" ", StringComparison.Ordinal)) text = text.TrimStart(' ');
                 if (text.Length > 0) runs.Add(new PdfReadingRun(text, bold, italic, link));
-            } else if (node is HtmlElement child && child.LocalName is not ("ul" or "ol")) {
+            } else if (node is HtmlElement child && child.LocalName is not ("ul" or "ol")
+                && child.GetAttribute("role") != "doc-backlink") { // The clean-up adds the way back from a footnote for books.
                 string? target = child.LocalName == "a" && child.GetAttribute("href") is { } href && IsWebLink(href) ? href : link;
                 AddRuns(runs, child, bold || child.LocalName is "strong" or "b", italic || child.LocalName is "em" or "i", target);
             }
