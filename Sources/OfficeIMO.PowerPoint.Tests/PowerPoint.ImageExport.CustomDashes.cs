@@ -43,9 +43,8 @@ namespace OfficeIMO.Tests {
             using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
             Assert.Empty(saved.ValidateWithSchema());
             var savedLine = Assert.Single(saved.Slides[0].Shapes);
-            var paint = OfficeShape.Line(0, 0, 280, 0);
             var diagnostics = new List<OfficeDiagnostic>();
-            PowerPointSlideImageRenderer.ApplyShapeAppearanceForExport(paint, savedLine, diagnostics);
+            OfficeShape paint = Assert.Single(PowerPointPackageFixture.DrawShape(savedLine, 280, 0, diagnostics).Shapes).Shape;
             Assert.Empty(diagnostics);
             if (source == "PresetOverride") Assert.Empty(paint.StrokeDashArray);
             else Assert.Equal(new[] { 2D, 6D, 4D, 8D }, paint.StrokeDashArray);

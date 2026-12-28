@@ -16,9 +16,8 @@ public static partial class PowerPointPdfConverterExtensions {
             else content(canvas);
         }
         Paint(target => {
-            bool renderedGeometry = options.Includes(PowerPointPdfContent.AutoShapes) && RenderTextBoxGeometry(
-                target, textBox, x, y, drawing.Width, drawing.Height, slideNumber, options);
-            if (!renderedGeometry) RenderTextBoxFrame(target, textBox, x, y, drawing.Width, drawing.Height, slideNumber, options);
+            if (RenderShapeOutline(target, textBox, x, y, drawing.Width, drawing.Height, slideNumber, options, drawing) is { } reason)
+                AddWarning(options, slideNumber, "unsupported-custom-geometry", "Skipped the outline of a PowerPoint text shape because " + reason + ".", lossKind: OfficeConversionLossKind.Omission);
         });
         foreach (OfficeDiagnostic diagnostic in diagnostics) {
             string code = diagnostic.Code switch {
@@ -46,15 +45,4 @@ public static partial class PowerPointPdfConverterExtensions {
         // Retain finite overflow coordinates without enlarging or rescaling that frame.
         if (drawing.Elements.Count > 0) Paint(target => target.DrawingForClippedRendering(drawing, x, y, drawing.Width, drawing.Height));
     }
-
-    private static void RenderTextBoxFrame(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointTextBox textBox, double x, double y, double width, double height,
-        int slideNumber, PowerPointPdfExportOptions options) {
-        OfficeShape frame = OfficeShape.Rectangle(width, height);
-        ApplyShapeAppearance(textBox, frame, slideNumber, options);
-        if (!frame.FillColor.HasValue && frame.FillGradient == null && frame.FillRadialGradient == null
-            && !frame.StrokeColor.HasValue) return;
-        PptCore.PowerPointSlideImageRenderer.ApplyShapeTransformForExport(frame, textBox, width, height);
-        canvas.Shape(frame, global::OfficeIMO.OfficeLength.Points(x), global::OfficeIMO.OfficeLength.Points(y));
-    }
-
 }

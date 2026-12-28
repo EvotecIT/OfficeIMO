@@ -230,7 +230,8 @@ public sealed class PowerPointPdfSlideLinkTests {
         PdfCore.PdfLinkAnnotation original = Assert.Single(PdfCore.PdfInspector.Inspect(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report })).LinkAnnotations);
         group.Rotation = 30; group.HorizontalFlip = true;
         PdfCore.PdfLinkAnnotation actual = Assert.Single(PdfCore.PdfInspector.Inspect(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report })).LinkAnnotations);
-        OfficeTransform matrix = new OfficeImageFrameTransform(30, 140, 80, true, false).CreateDestinationTransform();
+        // The text turns with its group but is not mirrored.
+        OfficeTransform matrix = new OfficeImageFrameTransform(30, 140, 80).CreateDestinationTransform();
         OfficePoint[] corners = new[] { new OfficePoint(original.X1, 220 - original.Y1),
             new OfficePoint(original.X1, 220 - original.Y2), new OfficePoint(original.X2, 220 - original.Y1),
             new OfficePoint(original.X2, 220 - original.Y2) }.Select(matrix.TransformPoint).ToArray();

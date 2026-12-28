@@ -52,9 +52,8 @@ public class PowerPointPdfThemeColorTests {
         Assert.Equal(OfficeColor.FromRgb(26, 56, 86), line.ResolveOutlineColorForExport());
         nativeLine.ShapeProperties.GetFirstChild<A.Outline>()!.Append(new A.HeadEnd { Type = A.LineEndValues.Triangle });
         PowerPointPackageFixture.WriteShapeMarkup(line, nativeLine);
-        OfficeShape lineAppearance = OfficeShape.Line(0, 0, 130, 0);
         var lineDiagnostics = new List<OfficeDiagnostic>();
-        PowerPointSlideImageRenderer.ApplyShapeAppearanceForExport(lineAppearance, line, lineDiagnostics);
+        OfficeShape lineAppearance = Assert.Single(PowerPointPackageFixture.DrawShape(line, 130, 0, lineDiagnostics).Shapes).Shape;
         Assert.Empty(lineDiagnostics);
         Assert.NotNull(lineAppearance.StrokeStartMarker);
         Assert.Equal(OfficeLineMarkerKind.Triangle, lineAppearance.StrokeStartMarker!.Kind);
@@ -361,58 +360,22 @@ public class PowerPointPdfThemeColorTests {
             }));
         PowerPointPackageFixture.WriteFormatScheme(slide, format);
         PowerPointPackageFixture.WriteShapeMarkup(source, native);
-        OfficeShape appearance = OfficeShape.Rectangle(80, 60);
         var diagnostics = new List<OfficeDiagnostic>();
-        PowerPointSlideImageRenderer.ApplyShapeAppearanceForExport(appearance, source, diagnostics);
+        OfficeDrawing drawing = PowerPointPackageFixture.DrawShape(source, 80, 60, diagnostics);
         Assert.Empty(diagnostics);
-        Assert.NotNull(appearance.FillGradient);
+        // The glow and the shadow show through the transparent end of the fill, so they are painted below the shape.
+        Assert.Equal(2, drawing.Images.Count);
+        OfficeShape appearance = Assert.Single(drawing.Shapes).Shape;
         // A transparent placeholder stop must not suppress the matrix's fixed-color stop.
         Assert.Equal(OfficeColor.FromRgba(56, 86, 116, 0), appearance.FillGradient!.Stops[0].Color);
         Assert.Equal(OfficeColor.FromRgb(160, 80, 40), appearance.FillGradient.Stops[1].Color);
         Assert.Equal(2D, appearance.StrokeWidth);
-        Assert.NotNull(appearance.Glow);
-        Assert.NotNull(appearance.Shadow);
-        Assert.Equal(OfficeColor.FromRgb(80, 120, 160), appearance.Glow!.Color);
-        Assert.Equal(OfficeColor.FromRgb(80, 120, 160), appearance.Shadow!.Color);
         var options = new PowerPointPdfExportOptions();
         var result = presentation.ConvertToPdfWithEvidence(options);
         string pdf = PdfOperatorSearchText.From(result.ToBytes());
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == PowerPointImageExportDiagnosticCodes.UnsupportedShape);
         Assert.Contains("/ShadingType 2", pdf, StringComparison.Ordinal);
         Assert.Contains(" sh", pdf, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void PdfThemeColors_ReportUnsupportedMatrixPatternAndPathGradient(bool pattern) {
-        using PowerPointDocument presentation = PowerPointDocument.Create();
-        PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
-        PowerPointTextBox frame = slide.AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(60));
-        Shape native = PowerPointPackageFixture.ReadShapeMarkup(frame);
-        SetFill(native, null);
-        OpenXmlElement fill;
-        if (pattern) {
-            fill = new A.PatternFill(new A.ForegroundColor(new A.RgbColorModelHex { Val = "FF0000" }),
-                new A.BackgroundColor(new A.RgbColorModelHex { Val = "FFFFFF" }));
-            fill.SetAttribute(new OpenXmlAttribute("prst", string.Empty, "pct50"));
-        } else {
-            fill = new A.GradientFill(new A.GradientStopList(
-                new A.GradientStop(new A.RgbColorModelHex { Val = "FF0000" }) { Position = 0 },
-                new A.GradientStop(new A.RgbColorModelHex { Val = "0000FF" }) { Position = 100000 }),
-                new A.PathGradientFill { Path = A.PathShadeValues.Rectangle });
-        }
-        A.FormatScheme format = PowerPointPackageFixture.ReadFormatScheme(slide);
-        A.FillStyleList fills = format.GetFirstChild<A.FillStyleList>()!;
-        fills.ReplaceChild(fill, fills.ChildElements[0]);
-        native.ShapeStyle = Style(1U, new A.RgbColorModelHex { Val = "FF0000" });
-        PowerPointPackageFixture.WriteFormatScheme(slide, format);
-        PowerPointPackageFixture.WriteShapeMarkup(frame, native);
-        var options = new PowerPointPdfExportOptions();
-        var result = presentation.ConvertToPdfWithEvidence(options);
-        result.ToBytes();
-        Assert.Contains(result.Warnings, warning => warning.Code == PowerPointImageExportDiagnosticCodes.UnsupportedShape
-            && warning.LossKind == OfficeConversionLossKind.Omission);
     }
 
     private static ShapeStyle Style(uint fillIndex, OpenXmlElement fillColor, uint lineIndex = 0U,

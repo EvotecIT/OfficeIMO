@@ -90,7 +90,7 @@ public class PowerPointAppearanceWithoutSdkTests {
 
     private static string Describe(PowerPointShape shape) => string.Join(";",
         shape.FillColor, shape.FillOpacity, shape.StrokeColor, shape.StrokeOpacity, shape.StrokeWidth?.ToEmus(), shape.StrokeDashStyle,
-        shape.Rotation, shape.HorizontalFlip, shape.VerticalFlip, shape.ResolveFillColorForExport(), shape.ResolveOutlineColorForExport(), shape.UnsupportedFillKindForExport);
+        shape.Rotation, shape.HorizontalFlip, shape.VerticalFlip, shape.ResolveFillColorForExport(), shape.ResolveOutlineColorForExport());
 
     private static byte[] CreateDeck() {
         using var presentation = PowerPointDocument.Create();

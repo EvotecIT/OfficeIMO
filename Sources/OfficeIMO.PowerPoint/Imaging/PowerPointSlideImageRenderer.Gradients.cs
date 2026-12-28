@@ -3,184 +3,94 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
     internal static partial class PowerPointSlideImageRenderer {
-        private enum ShapeFillGradientProjection {
-            None,
-            Applied,
-            Unsupported
-        }
+        /// <summary>Resolves a gradient over an area, which is the frame of the shape or that of the group whose fill it shows.</summary>
+        /// <param name="gradient">The gradient fill.</param>
+        /// <param name="placeholder">Style color a theme gradient refers to.</param>
+        /// <param name="shape">Shape that shows it.</param>
+        /// <param name="area">Area of the gradient in the frame of the shape.</param>
+        /// <param name="width">Width of the frame.</param>
+        /// <param name="height">Height of the frame.</param>
+        /// <param name="context">Surroundings of the shape.</param>
+        /// <param name="rasterPaths">Whether a gradient from an inner rectangle may be drawn as an image. A line needs a vector gradient.</param>
+        private static ShapeFill ResolveGradient(OfficeXmlNode gradient, OfficeXmlNode placeholder, PowerPointShape shape,
+            (double X, double Y, double Width, double Height) area, double width, double height, PowerPointShapePaintContext context, bool rasterPaths) {
+            ShapeFill fill = default;
+            if (!TryResolveGradientStops(gradient, shape.OwnerSlide == null ? default : GetSlideColorScheme(shape.OwnerSlide), placeholder,
+                    GetSlideColorMap(shape.OwnerSlide), out IReadOnlyList<OfficeGradientStop>? stops)) return fill;
 
-        private static ShapeFillGradientProjection ApplyShapeFillGradient(
-            OfficeShape target,
-            PowerPointShape source,
-            OfficeXmlNode colorScheme,
-            bool hasTransformedAncestor) {
-            ShapeFillGradientProjection projection = TryCreateShapeFillGradient(
-                source,
-                colorScheme,
-                target.Width,
-                target.Height,
-                hasTransformedAncestor,
-                out OfficeLinearGradient? linear,
-                out OfficeRadialGradient? radial,
-                out OfficeColor fallback);
-            if (projection != ShapeFillGradientProjection.Applied) {
-                return projection;
-            }
-
-            target.FillColor = fallback;
-            target.FillGradient = linear;
-            target.FillRadialGradient = radial;
-            return ShapeFillGradientProjection.Applied;
-        }
-
-        private static ShapeFillGradientProjection TryCreateShapeFillGradient(
-            PowerPointShape source,
-            OfficeXmlNode colorScheme,
-            double width,
-            double height,
-            bool hasTransformedAncestor,
-            out OfficeLinearGradient? linear,
-            out OfficeRadialGradient? radial,
-            out OfficeColor fallback) {
-            linear = null;
-            radial = null;
-            fallback = default;
-            if (!TryGetShapeFillGradient(source, out OfficeXmlNode gradient,
-                    out OfficeXmlNode placeholderColor)) {
-                return ShapeFillGradientProjection.None;
-            }
-            if (!TryResolveGradientStops(gradient, colorScheme, placeholderColor, GetSlideColorMap(source.OwnerSlide),
-                    out IReadOnlyList<OfficeGradientStop>? stops)) {
-                return ShapeFillGradientProjection.Unsupported;
-            }
-
-            fallback = stops![0].Color;
-            bool? rotateWithShape = gradient.BooleanAttribute("rotWithShape");
-            OfficeXmlNode linearFill = gradient.Child(D, "lin");
-            if (!linearFill.IsNone) {
-                double angle = (linearFill.Int32Attribute("ang") ?? 0) / 60000D;
-                if (rotateWithShape == false) {
-                    if (hasTransformedAncestor) {
-                        return ShapeFillGradientProjection.Unsupported;
-                    }
-                    var frameTransform = new OfficeImageFrameTransform(
-                        source.Rotation ?? 0D,
-                        width / 2D,
-                        height / 2D,
-                        source.HorizontalFlip == true,
-                        source.VerticalFlip == true);
-                    linear = OfficeLinearGradient.FromTransformedAngle(stops,
-                        angle, width, height,
-                        frameTransform.CreateDestinationTransform());
-                } else {
-                    linear = OfficeLinearGradient.FromAngle(stops, angle);
-                }
-                return ShapeFillGradientProjection.Applied;
-            }
-
+            fill.Color = stops![0].Color;
+            fill.Stops = stops;
+            bool keepsDirection = gradient.BooleanAttribute("rotWithShape") == false;
             OfficeXmlNode path = gradient.Child(D, "path");
-            if (!path.IsNone
-                && path.Attribute("path") == "circle"
-                && path.Child(D, "fillToRect").IsNone
-                && !hasTransformedAncestor
-                && CanProjectCenteredRadialGradient(source, width, height,
-                    rotateWithShape != false)) {
-                radial = new OfficeRadialGradient(
-                    0.5D, 0.5D, 0D,
-                    0.5D, 0.5D, 0.5D,
-                    stops);
-                return ShapeFillGradientProjection.Applied;
-            }
-
-            return ShapeFillGradientProjection.Unsupported;
-        }
-
-        private static bool CanProjectCenteredRadialGradient(PowerPointShape source,
-            double width, double height, bool rotateWithShape) {
-            if (Math.Abs(width - height) < 0.000001D) {
-                return true;
-            }
-            double rotation = NormalizeGradientRotation(source.Rotation ?? 0D);
-            double interval = rotateWithShape ? 90D : 180D;
-            return Math.Abs(rotation / interval
-                - Math.Round(rotation / interval)) < 0.000001D;
-        }
-
-        private static double NormalizeGradientRotation(double degrees) {
-            double normalized = degrees % 360D;
-            return normalized < 0D ? normalized + 360D : normalized;
-        }
-
-        private static bool TryGetShapeFillGradient(PowerPointShape source,
-            out OfficeXmlNode gradient,
-            out OfficeXmlNode placeholderColor) {
-            placeholderColor = default;
-            OfficeXmlNode properties = GetShapePropertiesElement(source);
-            gradient = properties.Child(D, "gradFill");
-            if (!gradient.IsNone) {
-                return true;
-            }
-            if (!properties.IsNone && HasExplicitShapeFill(properties)) {
-                return false;
-            }
-
-            OfficeXmlNode fillReference = GetShapeStyleElement(source).Child(D, "fillRef");
-            uint? index = fillReference.UInt32Attribute("idx");
-            OfficeXmlNode formatScheme = source.OwnerSlide == null
-                ? default
-                : GetSlideFormatScheme(source.OwnerSlide);
-            OfficeXmlNode themeFill = ResolveThemeShapeFill(formatScheme, index);
-            gradient = themeFill.Is(D, "gradFill") ? themeFill : themeFill.Child(D, "gradFill");
-            if (gradient.IsNone) {
-                return false;
-            }
-
-            placeholderColor = fillReference;
-            return true;
-        }
-
-        /// <summary>The <c>p:style</c> of a shape or connector, or none for other elements.</summary>
-        private static OfficeXmlNode GetShapeStyleElement(PowerPointShape source) {
-            OfficeXmlNode element = source.XmlElement;
-            return element.Is(Pml, "sp") || element.Is(Pml, "cxnSp") ? element.Child(Pml, "style") : default;
-        }
-
-        private static bool HasExplicitShapeFill(OfficeXmlNode properties) {
-            foreach (OfficeXmlNode child in properties.Children()) {
-                if (child.NamespaceId == D && child.LocalName is "noFill" or "solidFill" or "gradFill" or "blipFill" or "pattFill" or "grpFill") {
-                    return true;
+            if (path.IsNone) {
+                double angle = (gradient.Child(D, "lin").Int32Attribute("ang") ?? 0) / 60000D;
+                var frame = new OfficeImageFrameTransform(shape.Rotation ?? 0D, width / 2D, height / 2D, shape.HorizontalFlip == true, shape.VerticalFlip == true);
+                if (keepsDirection && !context.HasTransformedAncestor) {
+                    fill.Linear = OfficeLinearGradient.FromTransformedAngle(stops, angle, width, height, frame.CreateDestinationTransform());
+                } else {
+                    if (keepsDirection) ReportTurnedGradient();
+                    fill.Linear = OfficeLinearGradient.FromAngle(stops, angle);
                 }
+            } else {
+                if (keepsDirection && (context.HasTransformedAncestor || Math.Abs((shape.Rotation ?? 0D) % 180D) > 0.001D)) ReportTurnedGradient();
+                OfficeXmlNode focus = path.Child(D, "fillToRect");
+                double left = Share("l"), top = Share("t"), right = Share("r"), bottom = Share("b");
+                double centerX = Math.Max(0D, Math.Min(1D, (left + 1D - right) / 2D)), centerY = Math.Max(0D, Math.Min(1D, (top + 1D - bottom) / 2D));
+                bool ellipse = path.Attribute("path") == "shape" && shape.GeometryPropertiesForExport().Child(D, "prstGeom").Attribute("prst") == "ellipse";
+                if (ellipse || path.Attribute("path") == "circle" || !rasterPaths) {
+                    // Circles grow until they reach the farthest corner, or the edge of an ellipse.
+                    double reachX = Math.Max(centerX, 1D - centerX), reachY = Math.Max(centerY, 1D - centerY);
+                    fill.Radial = new OfficeRadialGradient(centerX, centerY, 0D, centerX, centerY, ellipse ? Math.Max(reachX, reachY) : Math.Sqrt(reachX * reachX + reachY * reachY), stops);
+                } else {
+                    fill = default;
+                    fill.Stops = stops;
+                    fill.Painted = Place(CreateRectangularGradient(stops, left, top, right, bottom, area.Width, area.Height), area, width, height);
+                    return fill;
+                }
+
+                double Share(string name) => (OfficeDrawingColorTransforms.ParsePercentage(focus.Attribute(name)) ?? 0) / 100000D;
             }
-            return false;
+
+            if (rasterPaths && (area.X != 0D || area.Y != 0D || area.Width != width || area.Height != height)) {
+                OfficeShape whole = OfficeShape.Rectangle(area.Width, area.Height);
+                whole.StrokeWidth = 0D;
+                whole.FillColor = fill.Color;
+                whole.FillGradient = fill.Linear;
+                whole.FillRadialGradient = fill.Radial;
+                fill = default;
+                fill.Stops = stops;
+                fill.Painted = Place(new OfficeDrawing(area.Width, area.Height).AddShape(whole, 0D, 0D), area, width, height);
+            }
+            return fill;
+
+            void ReportTurnedGradient() => AddUnsupportedShapeDiagnostic(context.Diagnostics, shape,
+                "Rendered a PowerPoint gradient turned with its shape instead of keeping its own direction.", OfficeConversionLossKind.Approximation);
         }
 
-        private static OfficeXmlNode ResolveThemeShapeFill(OfficeXmlNode formatScheme,
-            uint? index) {
-            if (formatScheme.IsNone || !index.HasValue) {
-                return default;
+        /// <summary>Draws a gradient that runs from an inner rectangle to the edges, which no vector gradient describes.</summary>
+        private static OfficeDrawing CreateRectangularGradient(IReadOnlyList<OfficeGradientStop> stops, double left, double top, double right, double bottom, double width, double height) {
+            const int size = 256;
+            var image = new OfficeRasterImage(size, size);
+            for (int y = 0; y < size; y++) {
+                double down = Distance((y + 0.5D) / size, top, bottom);
+                for (int x = 0; x < size; x++) image.SetPixel(x, y, ColorAt(Math.Max(down, Distance((x + 0.5D) / size, left, right))));
             }
-            if (index.Value >= 1001U) {
-                return ChildAt(formatScheme.Child(D, "bgFillStyleLst"), index.Value - 1001U);
-            }
-            if (index.Value < 1U) return default;
-            return ChildAt(formatScheme.Child(D, "fillStyleLst"), index.Value - 1U);
-        }
+            return CreateImageDrawing(image.ToBytes(OfficeImageExportFormat.Png), "image/png", width, height);
 
-        private static OfficeXmlNode ResolveThemeShapeLine(
-            OfficeXmlNode formatScheme, uint? index) {
-            if (formatScheme.IsNone || !index.HasValue || index.Value < 1U) {
-                return default;
-            }
-            return ChildAt(formatScheme.Child(D, "lnStyleLst"), index.Value - 1U);
-        }
+            static double Distance(double position, double before, double after) =>
+                position < before ? (before - position) / before : position > 1D - after ? (position - 1D + after) / after : 0D;
 
-        /// <summary>The child element at a zero-based position, or none past the last child.</summary>
-        private static OfficeXmlNode ChildAt(OfficeXmlNode parent, uint position) {
-            uint current = 0U;
-            foreach (OfficeXmlNode child in parent.Children()) {
-                if (current++ == position) return child;
+            OfficeColor ColorAt(double position) {
+                for (int i = 1; i < stops.Count; i++) {
+                    if (position > stops[i].Offset && i < stops.Count - 1) continue;
+                    double span = stops[i].Offset - stops[i - 1].Offset;
+                    double share = span <= 0D ? 1D : Math.Max(0D, Math.Min(1D, (position - stops[i - 1].Offset) / span));
+                    OfficeColor from = stops[i - 1].Color, to = stops[i].Color;
+                    byte Mix(byte a, byte b) => (byte)Math.Round(a + (b - a) * share);
+                    return OfficeColor.FromRgba(Mix(from.R, to.R), Mix(from.G, to.G), Mix(from.B, to.B), Mix(from.A, to.A));
+                }
+                return stops[stops.Count - 1].Color;
             }
-            return default;
         }
 
         private static bool TryResolveGradientStops(OfficeXmlNode gradient,

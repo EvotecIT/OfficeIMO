@@ -243,6 +243,15 @@ internal static partial class OfficeStrokeGeometry {
         }
         if (smallest == double.MaxValue || smallest >= minimum) return pattern;
 
+        double cycle = 0D;
+        for (int index = 0; index < pattern.Count; index++) cycle += pattern[index];
+        if (IsFinite(cycle) && cycle >= 4D * minimum * pattern.Count) {
+            // Round or square caps turn a dash without length into a dot, so only that dash grows, not the gaps around it.
+            var raised = new double[pattern.Count];
+            for (int index = 0; index < pattern.Count; index++) raised[index] = pattern[index] > 0D ? Math.Max(pattern[index], minimum) : pattern[index];
+            return raised;
+        }
+
         double scale = minimum / smallest;
         var normalized = new double[pattern.Count];
         for (int index = 0; index < pattern.Count; index++) {

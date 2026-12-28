@@ -5,8 +5,11 @@ Open work for exporting and converting presentations. The [PowerPoint support ma
 ## PDF and image export
 
 - **SmartArt**: Draw SmartArt closer to PowerPoint when the file has no current stored drawing.
-- **Inherited autofit**: Apply text autofit settings that a shape inherits from its layout or master.
-- **Shapes and effects**: Draw grouped and uncommon shapes, shadows, transparency and advanced effects closer to PowerPoint, checked against PowerPoint-produced pages. Static output doesn't play animation or media.
+- **Reflections and bevels**: Draw the reflections, bevels and compound lines of shapes, which are reported today, checked against PowerPoint-produced pages.
+- **Text effects**: Draw the outline, gradient, shadow and glow of letters, and curved text, which are reported and drawn as plain text today.
+- **Picture colors**: Apply the recoloring of pictures, such as grayscale, duotone, brightness and contrast.
+- **Remaining preset shapes**: Draw curved and circular arrows, ribbons, scrolls, gears and the icons of action buttons. They are reported and drawn as a rectangle today.
+- **Two-color gradients**: Ease gradients between two colors as PowerPoint does, instead of changing the color evenly.
 - **PPT rendering like PPTX**: Give PPT files the same PDF and image output as PPTX by closing gaps in the shared model. A corpus check compares page count and text with a natively saved PPTX and names the features PPT cannot carry.
 
 ## OpenDocument conversion

@@ -4,23 +4,28 @@ using OfficeIMO.PowerPoint.OpenXml;
 namespace OfficeIMO.PowerPoint {
     internal static partial class PowerPointEffectiveRunStyleResolver {
         private static OfficeXmlNode ShapePlaceholder(OfficeXmlNode shape) =>
-            shape.Is(Presentation, "sp")
-                ? shape.Child(Presentation, "nvSpPr").Child(Presentation, "nvPr").Child(Presentation, "ph")
+            shape.Is(Presentation, "sp") ? shape.Child(Presentation, "nvSpPr").Child(Presentation, "nvPr").Child(Presentation, "ph")
+                : shape.Is(Presentation, "pic") ? shape.Child(Presentation, "nvPicPr").Child(Presentation, "nvPr").Child(Presentation, "ph")
                 : default;
 
         /// <summary>Enumerates local, layout and master placeholder shapes in native inheritance order.</summary>
         private static IEnumerable<OfficeXmlNode> EnumeratePlaceholderShapes(OfficeXmlNode shape, PowerPointPartRef layout) {
-            if (!shape.Is(Presentation, "sp")) yield break;
-            yield return shape;
+            if (!shape.Is(Presentation, "sp")) return Array.Empty<OfficeXmlNode>();
+            return new[] { shape }.Concat(EnumerateInheritedPlaceholders(shape, layout).Select(inherited => inherited.Shape));
+        }
+
+        /// <summary>The layout and master placeholders a shape or picture follows, with the part each belongs to.</summary>
+        internal static IEnumerable<(OfficeXmlNode Shape, PowerPointPartRef Owner)> EnumerateInheritedPlaceholders(OfficeXmlNode shape, PowerPointPartRef layout) {
             OfficeXmlNode placeholder = ShapePlaceholder(shape);
             if (placeholder.IsNone || layout.IsNone) yield break;
             OfficeXmlNode layoutShape = FindPlaceholderShape(layout, placeholder, matchIndex: true);
-            if (layoutShape.Exists && layoutShape != shape) yield return layoutShape;
+            if (layoutShape.Exists && layoutShape != shape) yield return (layoutShape, layout);
 
             OfficeXmlNode masterPlaceholder = ShapePlaceholder(layoutShape);
-            OfficeXmlNode masterShape = FindPlaceholderShape(layout.RelatedPart(PowerPointPartRef.SlideMasterRelationshipType),
+            PowerPointPartRef master = layout.RelatedPart(PowerPointPartRef.SlideMasterRelationshipType);
+            OfficeXmlNode masterShape = FindPlaceholderShape(master,
                 masterPlaceholder.Exists ? masterPlaceholder : placeholder, matchIndex: false);
-            if (masterShape.Exists && masterShape != shape) yield return masterShape;
+            if (masterShape.Exists && masterShape != shape) yield return (masterShape, master);
         }
 
         private static void AddPlaceholderDefaults(List<OfficeXmlNode> sources, OfficeXmlNode shape, int level) {

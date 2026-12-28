@@ -1,0 +1,13 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Pdf",
+    "OfficeIMO.PowerPoint.Html",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.Pdf"
+  ],
+  "description": "Slides look closer to PowerPoint in images, PDF and HTML: pattern and picture fills, picture frames, more gradients, shadows, glows, soft edges, stored shape adjustments, and the look and autofit that shapes take from their group, theme and layout. Text in mirrored and stretched groups stays readable and keeps its size. Effects that are left out, such as reflections and bevels, are reported. Preset shapes in Excel and Word exports have the outlines Office draws too."
+}

@@ -17,6 +17,7 @@ public static partial class PowerPointPdfConverterExtensions {
         var frame = new OfficeImageFrameTransform(transform.Int32Attribute("rot") / 60000D ?? 0D,
             groupX + groupWidth / 2D, groupY + groupHeight / 2D,
             transform.BooleanAttribute("flipH") == true, transform.BooleanAttribute("flipV") == true);
+        RenderGroupEffects(canvas, groupShape, groupX, groupY, groupWidth, groupHeight, slideNumber, options, groupDepth);
         if (frame.HasTransform) {
             canvas.Effect(frame.CreateDestinationTransform(), 1D, target =>
                 RenderGroupChildren(target, groupShape, groupX, groupY, groupWidth, groupHeight,
@@ -25,6 +26,20 @@ public static partial class PowerPointPdfConverterExtensions {
             RenderGroupChildren(canvas, groupShape, groupX, groupY, groupWidth, groupHeight,
                 slideNumber, pageWidth, pageHeight, options, warnInvalidBounds, groupDepth);
         }
+    }
+
+    /// <summary>Draws the shadow and glow a group casts as a whole below its content.</summary>
+    private static void RenderGroupEffects(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointGroupShape groupShape, double x, double y, double width, double height,
+        int slideNumber, PowerPointPdfExportOptions options, int groupDepth) {
+        if (width <= 0D || height <= 0D) return;
+        var diagnostics = new List<OfficeDiagnostic>();
+        long remaining = options.MaxTotalEmbeddedImageBytes - options.EmbeddedImageBytesRead;
+        var imageOptions = new PptCore.PowerPointImageExportOptions { MaxGroupShapeDepth = options.MaxGroupShapeDepth };
+        OfficeDrawing? effects = PptCore.PowerPointSlideImageRenderer.CreateGroupEffectsDrawing(groupShape, width, height,
+            CreatePaintContext(groupShape, x, y, diagnostics, options), imageOptions,
+            new PptCore.PowerPointSlideImageRenderer.PowerPointEmbeddedImageReadBudget(options.MaxEmbeddedImageBytes, Math.Max(0L, remaining)), groupDepth);
+        if (effects != null) canvas.DrawingForClippedRendering(effects, x, y, width, height);
+        AddShapeDiagnostics(diagnostics, slideNumber, options);
     }
 
     private static void RenderGroupChildren(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointGroupShape groupShape,

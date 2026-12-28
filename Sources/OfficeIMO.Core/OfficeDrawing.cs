@@ -609,6 +609,14 @@ public sealed partial class OfficeDrawing {
         return AddDrawingCore(drawing, x, y, frameTransform, allowOverflow: false);
     }
 
+    /// <summary>Adds a shape at the origin without a copy. Its geometry, line and effects can lie beyond the drawing.</summary>
+    internal OfficeDrawing AddShapeForRendering(OfficeShape shape) {
+        var item = new OfficeDrawingShape(shape, 0D, 0D, useShapeSnapshot: true);
+        _shapes.Add(item);
+        _elements.Add(item);
+        return this;
+    }
+
     internal OfficeDrawing AddDrawingForClippedRendering(OfficeDrawing drawing, double x, double y, OfficeImageFrameTransform? frameTransform) {
         return AddDrawingCore(drawing, x, y, frameTransform, allowOverflow: true);
     }
@@ -722,6 +730,26 @@ public sealed partial class OfficeDrawing {
         }
     }
 
+    /// <summary>
+    /// Adds the turn and mirroring of a frame to content that may have its own. The content's box moves to where the frame
+    /// takes its centre, because two turns around different points, or a mirroring undone by another, have no other shared form.
+    /// </summary>
+    private static void NestTurn(OfficeImageFrameTransform frame, double width, double height, ref double x, ref double y,
+        ref double rotation, ref double centerX, ref double centerY, ref bool flipHorizontal, ref bool flipVertical) {
+        if (rotation == 0D && !flipHorizontal && !flipVertical) {
+            (rotation, centerX, centerY) = (frame.RotationDegrees, frame.CenterX, frame.CenterY);
+            (flipHorizontal, flipVertical) = (frame.FlipHorizontal, frame.FlipVertical);
+            return;
+        }
+        var own = new OfficeImageFrameTransform(rotation, centerX, centerY, flipHorizontal, flipVertical);
+        OfficePoint center = own.CreateDestinationTransform().Then(frame.CreateDestinationTransform())
+            .TransformPoint(new OfficePoint(x + width / 2D, y + height / 2D));
+        (x, y, centerX, centerY) = (center.X - width / 2D, center.Y - height / 2D, center.X, center.Y);
+        rotation = frame.RotationDegrees + (frame.FlipHorizontal != frame.FlipVertical ? -rotation : rotation);
+        flipHorizontal ^= frame.FlipHorizontal;
+        flipVertical ^= frame.FlipVertical;
+    }
+
     private void AddNestedText(OfficeDrawingText text, double offsetX, double offsetY, OfficeImageFrameTransform? frameTransform, bool allowOverflow) {
         double x = offsetX + text.X;
         double y = offsetY + text.Y;
@@ -732,11 +760,7 @@ public sealed partial class OfficeDrawing {
         bool flipVertical = text.FlipVertical;
         if (frameTransform.HasValue && frameTransform.Value.HasTransform) {
             OfficeImageFrameTransform frame = frameTransform.Value;
-            rotationDegrees += frame.RotationDegrees;
-            rotationCenterX = frame.CenterX;
-            rotationCenterY = frame.CenterY;
-            flipHorizontal ^= frame.FlipHorizontal;
-            flipVertical ^= frame.FlipVertical;
+            NestTurn(frame, text.Width, text.Height, ref x, ref y, ref rotationDegrees, ref rotationCenterX, ref rotationCenterY, ref flipHorizontal, ref flipVertical);
         }
 
         var item = new OfficeDrawingText(
@@ -794,11 +818,7 @@ public sealed partial class OfficeDrawing {
         bool flipVertical = richText.FlipVertical;
         if (frameTransform.HasValue && frameTransform.Value.HasTransform) {
             OfficeImageFrameTransform frame = frameTransform.Value;
-            rotationDegrees += frame.RotationDegrees;
-            rotationCenterX = frame.CenterX;
-            rotationCenterY = frame.CenterY;
-            flipHorizontal ^= frame.FlipHorizontal;
-            flipVertical ^= frame.FlipVertical;
+            NestTurn(frame, richText.Width, richText.Height, ref x, ref y, ref rotationDegrees, ref rotationCenterX, ref rotationCenterY, ref flipHorizontal, ref flipVertical);
         }
 
         var item = new OfficeDrawingRichText(
@@ -833,14 +853,11 @@ public sealed partial class OfficeDrawing {
         OfficeImageProjection projection = image.Projection.Translate(offsetX, offsetY);
         if (frameTransform.HasValue && frameTransform.Value.HasTransform) {
             OfficeImageFrameTransform frame = frameTransform.Value;
-            projection = new OfficeImageProjection(
-                new OfficeImagePlacement(projection.X, projection.Y, projection.Width, projection.Height),
-                projection.SourceCrop,
-                projection.RotationDegrees + frame.RotationDegrees,
-                frame.CenterX,
-                frame.CenterY,
-                projection.FlipHorizontal ^ frame.FlipHorizontal,
-                projection.FlipVertical ^ frame.FlipVertical);
+            double x = projection.X, y = projection.Y, rotation = projection.RotationDegrees, centerX = projection.RotationCenterX, centerY = projection.RotationCenterY;
+            bool flipHorizontal = projection.FlipHorizontal, flipVertical = projection.FlipVertical;
+            NestTurn(frame, projection.Width, projection.Height, ref x, ref y, ref rotation, ref centerX, ref centerY, ref flipHorizontal, ref flipVertical);
+            projection = new OfficeImageProjection(new OfficeImagePlacement(x, y, projection.Width, projection.Height), projection.SourceCrop,
+                rotation, centerX, centerY, flipHorizontal, flipVertical);
         }
 
         if (allowOverflow) {

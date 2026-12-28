@@ -8,13 +8,11 @@ namespace OfficeIMO.PowerPoint {
             Func<string?, double, string?, OfficeFontStyle, double> measure, string? defaultFontFamily = null,
             CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!textBox.TryGetExportBoundsPoints(out double left, out double top, out double sourceWidth, out double sourceHeight))
+            if (!textBox.TryGetExportBoundsPoints(out _, out _, out _, out _))
                 throw new ArgumentException("The text box has no renderable bounds.", nameof(textBox));
-            double scaleX = width / sourceWidth;
-            double scaleY = height / sourceHeight;
-            var mapping = new PowerPointShapeBoundsMapping(-left * scaleX, -top * scaleY, scaleX, scaleY);
             OfficeXmlNode colors = textBox.OwnerSlide == null ? default : GetSlideColorScheme(textBox.OwnerSlide);
-            return CreateFittedTextBoxDrawing(textBox, width, height, diagnostics, mapping, colors, measure, defaultFontFamily, cancellationToken);
+            PowerPointShapePaintContext context = CreatePaintContext(textBox, 0D, 0D, diagnostics, _ => null, cancellationToken);
+            return CreateFittedTextBoxDrawing(textBox, width, height, diagnostics, colors, measure, defaultFontFamily, cancellationToken, context.ScaleX, context.ScaleY);
         }
 
         private static string ResolveTextBoxFallbackFont(PowerPointTextBox textBox, string? defaultFontFamily) =>
@@ -33,6 +31,17 @@ namespace OfficeIMO.PowerPoint {
                 "powerpoint-character-spacing-approximated",
                 "Shared text rendering uses default character spacing; authored spacing is retained in the presentation.",
                 DescribeShape(textBox), OfficeConversionLossKind.Approximation));
+        }
+
+        private static void ReportTextEffects(PowerPointTextBox textBox, List<OfficeDiagnostic> diagnostics) {
+            string? warp = textBox.XmlElement.Child(Pml, "txBody").Child(D, "bodyPr").Child(D, "prstTxWarp").Attribute("prst");
+            if (warp != null && warp != "textNoShape")
+                diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning, "powerpoint-text-warp-approximated",
+                    "Rendered curved or stretched PowerPoint text on straight lines.", DescribeShape(textBox), OfficeConversionLossKind.Approximation));
+            if (textBox.Paragraphs.Any(paragraph => paragraph.Runs.Any(run => !string.IsNullOrWhiteSpace(run.Text)
+                && PowerPointEffectiveRunStyleResolver.HasTextEffectsForExport(run, paragraph, textBox))))
+                diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning, "powerpoint-text-effects-approximated",
+                    "Rendered PowerPoint text in one color, without its outline, gradient, shadow or other effects.", DescribeShape(textBox), OfficeConversionLossKind.Approximation));
         }
 
         private static IEnumerable<OfficeRichTextRun> CreateEffectiveTextRuns(string text, PowerPointTextRun? run,

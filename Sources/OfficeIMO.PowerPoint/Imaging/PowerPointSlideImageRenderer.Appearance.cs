@@ -1,0 +1,331 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
+
+namespace OfficeIMO.PowerPoint {
+    internal static partial class PowerPointSlideImageRenderer {
+        /// <summary>
+        /// Draws the outline of a shape with its fill, line and effects around its frame of the given size, turned and mirrored.
+        /// Images and PDF both place the result at the upper left corner of the frame. Content can lie beyond the frame.
+        /// </summary>
+        /// <param name="shape">The shape, text box, connector or picture.</param>
+        /// <param name="width">Width of the frame in points.</param>
+        /// <param name="height">Height of the frame in points.</param>
+        /// <param name="context">Surroundings of the shape.</param>
+        /// <param name="reason">Why the outline is not drawn, when the result is null.</param>
+        /// <param name="picture">What fills the outline over the fill of the shape, for pictures.</param>
+        /// <param name="text">The placed text, which casts a shadow too when the fill of the shape lets it through.</param>
+        internal static OfficeDrawing? CreateShapeDrawing(PowerPointShape shape, double width, double height, PowerPointShapePaintContext context,
+            out string? reason, OfficeDrawing? picture = null, OfficeDrawing? text = null) {
+            if (!TryCreateShapeGeometry(shape, width, height, context, out OfficePresetGeometry? geometry, out reason)) return null;
+
+            double frameWidth = Math.Max(width, 0.01D), frameHeight = Math.Max(height, 0.01D);
+            ShapeFill fill = geometry!.Parts.Any(part => part.Fill != OfficePresetPartFill.None) ? ResolveShapeFill(shape, frameWidth, frameHeight, context) : default;
+            var body = new OfficeDrawing(frameWidth, frameHeight);
+            foreach (OfficePresetPart part in geometry.Parts) {
+                OfficeClipPath? clip = null;
+                bool filled = part.Fill != OfficePresetPartFill.None && part.Shape.Kind != OfficeShapeKind.Line;
+                if (filled && (fill.Painted != null || picture != null) && !OfficeSvgDrawingReader.TryCreateShapeClipPath(part.Shape, out clip)) clip = null;
+                OfficeShape vector = part.Shape.Clone();
+                vector.StrokeWidth = 0D;
+                if (filled) ApplyVectorFill(vector, part, fill);
+                if (clip != null) {
+                    if (HasPaint(vector)) body.AddShapeForRendering(vector);
+                    if (fill.Painted != null) body.AddClippedDrawingForRendering(fill.Painted, 0D, 0D, clip, 0D, 0D);
+                    if (picture != null) body.AddClippedDrawingForRendering(picture, 0D, 0D, clip, 0D, 0D);
+                    vector = part.Shape.Clone();
+                    vector.StrokeWidth = 0D;
+                    // The parts of a picture or pattern fill differ by black or white laid over them.
+                    if (part.Fill != OfficePresetPartFill.Normal) vector.FillColor = part.Veil;
+                }
+                if (part.Stroked && picture == null) ApplyShapeLine(vector, shape, frameWidth, frameHeight, context);
+                if (HasPaint(vector)) body.AddShapeForRendering(vector);
+            }
+            if (picture != null) AddPictureLine(body, shape, frameWidth, frameHeight, context);
+
+            if (shape.HasBevelForExport())
+                AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, "Rendered a PowerPoint shape flat, without its bevel or depth.", OfficeConversionLossKind.Approximation);
+            var frame = new OfficeImageFrameTransform(shape.Rotation ?? 0D, width / 2D, height / 2D, shape.HorizontalFlip == true, shape.VerticalFlip == true);
+            OfficeXmlNode effects = shape.EffectsForExport(out OfficeXmlNode placeholder);
+            var result = new OfficeDrawing(frameWidth, frameHeight);
+            if (picture == null && body.Elements.Count == 1 && body.Elements[0] is OfficeDrawingShape { Shape: var only }) {
+                if (frame.HasTransform) only.Transform = frame.CreateDestinationTransform();
+                if (TryApplyShapeEffects(only, effects, placeholder, shape, context)) {
+                    result.AddShapeForRendering(only);
+                    return result;
+                }
+            } else if (frame.HasTransform && body.Elements.Count > 0) {
+                var turned = new OfficeDrawing(frameWidth, frameHeight);
+                turned.AddDrawingForClippedRendering(body, 0D, 0D, frame);
+                body = turned;
+            }
+
+            bool textCastsEffects = text != null && picture == null && fill.IsTranslucent;
+            if (body.Elements.Count > 0 || textCastsEffects)
+                AddDrawingEffects(result, body, textCastsEffects ? text : null, effects, placeholder, shape, width, height, shape.Rotation ?? 0D, context);
+            return result;
+
+            static bool HasPaint(OfficeShape candidate) => candidate.FillColor.HasValue || candidate.FillGradient != null || candidate.FillRadialGradient != null || HasLine(candidate);
+        }
+
+        /// <summary>Draws the line of a picture. It lies around the picture, not half over it as the line of a shape does.</summary>
+        private static void AddPictureLine(OfficeDrawing body, PowerPointShape shape, double width, double height, PowerPointShapePaintContext context) {
+            OfficeShape measured = OfficeShape.Rectangle(width, height);
+            measured.StrokeWidth = 0D;
+            ApplyShapeLine(measured, shape, width, height, context);
+            double grow = measured.StrokeWidth;
+            if (!HasLine(measured) || !TryCreateShapeGeometry(shape, width + grow, height + grow, context, out OfficePresetGeometry? around, out _)) return;
+            foreach (OfficePresetPart part in around!.Parts) {
+                if (!part.Stroked) continue;
+                OfficeShape line = part.Shape.Clone();
+                line.StrokeWidth = 0D;
+                // What cannot be drawn was reported when the line was measured.
+                ApplyShapeLine(line, shape, width + grow, height + grow, new PowerPointShapePaintContext(new List<OfficeDiagnostic>(), context.ReadImage));
+                line.Transform = OfficeTransform.Translate(-grow / 2D, -grow / 2D);
+                body.AddShapeForRendering(line);
+            }
+        }
+
+        private static bool HasLine(OfficeShape shape) =>
+            shape.StrokeWidth > 0D && (shape.StrokeColor.HasValue || shape.StrokeGradient != null || shape.StrokeRadialGradient != null);
+
+        /// <summary>The preset or custom outline of a shape, with the parts it is made of and the area of its text.</summary>
+        private static bool TryCreateShapeGeometry(PowerPointShape shape, double width, double height, PowerPointShapePaintContext context,
+            out OfficePresetGeometry? geometry, out string? reason) {
+            geometry = null;
+            reason = null;
+            OfficeXmlNode properties = shape.GeometryPropertiesForExport();
+            OfficeXmlNode custom = properties.Child(D, "custGeom");
+            if (!custom.IsNone) {
+                if (width > 0D && height > 0D && TryCreateCustomGeometry(custom, width, height, context.ScaleX, context.ScaleY, out geometry)) return true;
+                reason = "its custom geometry has paths, guides or formulas that are not supported";
+                return false;
+            }
+
+            string? preset = properties.Child(D, "prstGeom").Attribute("prst");
+            if (string.IsNullOrEmpty(preset)) preset = shape is PowerPointConnector ? "line" : "rect";
+            // A bent or curved connector between aligned ends has no extent on one axis and is a straight line.
+            if ((width <= 0D || height <= 0D) && preset!.Contains("Connector")) preset = "line";
+            if (OfficeShapePresets.TryCreateGeometry(preset, width, height, PowerPointAutoShape.ReadAdjustmentValues(properties.Child(D, "prstGeom").Child(D, "avLst")),
+                    out geometry, context.ScaleX, context.ScaleY)) return true;
+            if (shape is PowerPointTextBox or PowerPointImage && width > 0D && height > 0D) {
+                AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, "Rendered a rectangular frame because the PowerPoint preset geometry '" + preset + "' is not supported.",
+                    OfficeConversionLossKind.Approximation);
+                return OfficeShapePresets.TryCreateGeometry("rect", width, height, null, out geometry);
+            }
+            reason = "its preset geometry '" + preset + "' is not supported";
+            return false;
+        }
+
+        /// <summary>Where the text of a shape goes in its frame, before the text is turned with the shape.</summary>
+        private static (double X, double Y, double Width, double Height) ResolveTextArea(PowerPointShape shape, double width, double height, double scaleX, double scaleY) {
+            var context = new PowerPointShapePaintContext(new List<OfficeDiagnostic>(), _ => null) { ScaleX = scaleX, ScaleY = scaleY };
+            return TryCreateShapeGeometry(shape, width, height, context, out OfficePresetGeometry? geometry, out _)
+                ? geometry!.TextArea : (0D, 0D, width, height);
+        }
+
+        private static void ApplyVectorFill(OfficeShape target, OfficePresetPart part, ShapeFill fill) {
+            if (fill.Color is not { } color) return;
+            target.FillColor = part.Tone(color);
+            target.FillGradient = fill.Linear;
+            target.FillRadialGradient = fill.Radial;
+            if (part.Fill == OfficePresetPartFill.Normal || fill.Stops is not { } stops) return;
+            List<OfficeGradientStop> toned = stops.Select(stop => new OfficeGradientStop(stop.Offset, part.Tone(stop.Color))).ToList();
+            if (fill.Linear is { } linear) target.FillGradient = new OfficeLinearGradient(linear.StartX, linear.StartY, linear.EndX, linear.EndY, toned);
+            if (fill.Radial is { } radial) target.FillRadialGradient = new OfficeRadialGradient(radial.StartX, radial.StartY, radial.StartRadius, radial.EndX, radial.EndY, radial.EndRadius, toned);
+        }
+
+        private static void ApplyShapeLine(OfficeShape target, PowerPointShape source, double width, double height, PowerPointShapePaintContext context) {
+            OfficeXmlNode paint = source.OutlinePaintForExport(out OfficeXmlNode placeholder);
+            OfficeXmlNode gradient = paint.Child(D, "gradFill");
+            if (gradient.IsNone) {
+                OfficeColor? color = source.ResolveOutlineColorForExport();
+                if (color is not { A: > 0 }) {
+                    if (!paint.Child(D, "pattFill").IsNone)
+                        AddUnsupportedShapeDiagnostic(context.Diagnostics, source, "Skipped a PowerPoint pattern line that is not supported by the shared Drawing renderer.");
+                    return;
+                }
+                target.StrokeColor = color;
+            } else {
+                ShapeFill line = ResolveGradient(gradient, placeholder, source, (0D, 0D, width, height), width, height, context, rasterPaths: false);
+                if (line.Stops == null) {
+                    AddUnsupportedShapeDiagnostic(context.Diagnostics, source, "Skipped a PowerPoint gradient line without usable colors.");
+                    return;
+                }
+                target.StrokeColor = line.Color;
+                target.StrokeGradient = line.Linear;
+                target.StrokeRadialGradient = line.Radial;
+            }
+
+            List<OfficeXmlNode> outlines = source.OutlinesForExport().ToList();
+            // A group stretches the shape but not the width of its line.
+            target.StrokeWidth = ResolveOutlineWidth(outlines);
+            ApplyStrokeLineCapAndJoin(target, outlines);
+            ApplyStrokeDash(target, source, outlines, context.Diagnostics);
+            ApplyLineMarkers(target, outlines);
+            if (outlines.Select(outline => outline.Attribute("cmpd")).FirstOrDefault(value => value != null) is not (null or "sng"))
+                AddUnsupportedShapeDiagnostic(context.Diagnostics, source, "Rendered a PowerPoint compound line as one solid line.", OfficeConversionLossKind.Approximation);
+        }
+
+        /// <summary>The fill of a shape: a color or gradient of its outline, or a drawing as large as the frame that shows inside the outline.</summary>
+        private struct ShapeFill {
+            internal OfficeColor? Color;
+            internal OfficeLinearGradient? Linear;
+            internal OfficeRadialGradient? Radial;
+            internal IReadOnlyList<OfficeGradientStop>? Stops;
+            internal OfficeDrawing? Painted;
+
+            internal bool IsEmpty => Color == null && Painted == null;
+
+            /// <summary>Whether the text shows in the shadow of its shape.</summary>
+            internal bool IsTranslucent => Painted == null && Color is not { A: 255 } || Stops?.Any(stop => stop.Color.A < 255) == true;
+        }
+
+        private static ShapeFill ResolveShapeFill(PowerPointShape shape, double width, double height, PowerPointShapePaintContext context) {
+            OfficeXmlNode fill = shape.FillForExport(out PowerPointPartRef owner, out OfficeXmlNode group, out OfficeXmlNode placeholder);
+            if (fill.IsNone || fill.Is(D, "noFill")) return default;
+
+            // The members of a group that take its fill show their part of one fill over the whole group.
+            var area = (X: 0D, Y: 0D, Width: width, Height: height);
+            if (!group.IsNone && !fill.Is(D, "solidFill")) area = ResolveGroupFillArea(shape, group, width, height);
+            ShapeFill result = default;
+            switch (fill.LocalName) {
+                case "solidFill":
+                    if (shape.ResolveFillColorForExport() is { A: > 0 } color) result.Color = color;
+                    return result;
+                case "gradFill":
+                    result = ResolveGradient(fill, placeholder, shape, area, width, height, context, rasterPaths: true);
+                    if (result.IsEmpty) AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, "Skipped a PowerPoint shape gradient without usable colors.");
+                    return result;
+                case "pattFill":
+                    result.Painted = CreatePatternFill(fill, placeholder, shape, width, height, context);
+                    return result;
+                case "blipFill":
+                    if (CreatePictureFill(fill, owner, shape, area, context) is { } picture) result.Painted = Place(picture, area, width, height);
+                    return result;
+                default:
+                    AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, "Skipped a PowerPoint group fill because the group has no fill.", OfficeConversionLossKind.None);
+                    return result;
+            }
+        }
+
+        private static OfficeDrawing Place(OfficeDrawing content, (double X, double Y, double Width, double Height) area, double width, double height) {
+            if (area.X == 0D && area.Y == 0D && area.Width == width && area.Height == height) return content;
+            return new OfficeDrawing(width, height).AddDrawingForClippedRendering(content, area.X, area.Y, null);
+        }
+
+        /// <summary>The frame of a group in the coordinates of one of its members.</summary>
+        private static (double X, double Y, double Width, double Height) ResolveGroupFillArea(PowerPointShape shape, OfficeXmlNode group, double width, double height) {
+            var area = (X: 0D, Y: 0D, Width: width, Height: height);
+            if (!shape.TryGetExportBoundsPoints(out double x, out double y, out double ownWidth, out double ownHeight) || ownWidth <= 0D || ownHeight <= 0D) return area;
+            double groupWidth = 0D, groupHeight = 0D;
+            for (OfficeXmlNode node = shape.XmlElement.Parent; !node.IsNone; node = node.Parent) {
+                if (!node.Is(Pml, "grpSp")) continue;
+                OfficeXmlNode transform = PowerPointGroupGeometry.FindTransform(node);
+                if (!PowerPointGroupGeometry.TryGetChildMapping(transform, out var map)) return area;
+                (x, y, ownWidth, ownHeight) = (x * map.ScaleX + map.OffsetX, y * map.ScaleY + map.OffsetY, ownWidth * map.ScaleX, ownHeight * map.ScaleY);
+                (groupWidth, groupHeight) = (map.Width, map.Height);
+                if (node == group) break;
+                if (!PowerPointGroupGeometry.TryGetOrigin(transform, out double left, out double top)) return area;
+                x += left;
+                y += top;
+            }
+            if (!(groupWidth > 0D && groupHeight > 0D)) return area;
+            double scaleX = width / ownWidth, scaleY = height / ownHeight;
+            return (-x * scaleX, -y * scaleY, groupWidth * scaleX, groupHeight * scaleY);
+        }
+
+        /// <summary>Draws the 8 by 8 pixel tiles of a pattern at one pixel for each point, aligned to the slide as PowerPoint does.</summary>
+        private static OfficeDrawing? CreatePatternFill(OfficeXmlNode fill, OfficeXmlNode placeholder, PowerPointShape shape, double width, double height, PowerPointShapePaintContext context) {
+            OfficeXmlNode colors = shape.OwnerSlide == null ? default : GetSlideColorScheme(shape.OwnerSlide), map = GetSlideColorMap(shape.OwnerSlide);
+            OfficeColor foreground = OfficeXmlThemeColors.ResolveColor(fill.Child(D, "fgClr"), colors, placeholder, map) ?? OfficeColor.Black;
+            OfficeColor background = OfficeXmlThemeColors.ResolveColor(fill.Child(D, "bgClr"), colors, placeholder, map) ?? OfficeColor.White;
+            if (!PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(fill.Attribute("prst") ?? "pct5", out OfficePresetPatternType pattern)) pattern = OfficePresetPatternType.Percent5;
+            double left = Math.Floor(context.X), top = Math.Floor(context.Y);
+            double columns = Math.Ceiling(context.X - left + width), rows = Math.Ceiling(context.Y - top + height);
+            if (columns * rows > OfficeBlurredShapeEffect.MaxRasterPixels) {
+                AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, "Skipped a PowerPoint pattern fill because the shape is too large.");
+                return null;
+            }
+            var image = new OfficeRasterImage((int)columns, (int)rows);
+            int startX = (int)(((long)left % 8 + 8) % 8), startY = (int)(((long)top % 8 + 8) % 8);
+            for (int y = 0; y < image.Height; y++)
+                for (int x = 0; x < image.Width; x++)
+                    image.SetPixel(x, y, OfficePresetPatterns.IsForeground(pattern, startX + x, startY + y) ? foreground : background);
+            return new OfficeDrawing(width, height).AddDrawingForClippedRendering(CreateImageDrawing(image.ToBytes(OfficeImageExportFormat.Png), "image/png",
+                columns, rows, interpolate: false), left - context.X, top - context.Y, null);
+        }
+
+        private static OfficeDrawing CreateImageDrawing(byte[] bytes, string? contentType, double width, double height, bool interpolate = true, double opacity = 1D,
+            OfficeImageSourceCrop crop = default, bool flipHorizontal = false, bool flipVertical = false) =>
+            new OfficeDrawing(width, height).AddImage(bytes, contentType, new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, width, height), crop, 0D,
+                width / 2D, height / 2D, flipHorizontal, flipVertical), new OfficeDrawingImageOptions { Interpolate = interpolate, Opacity = opacity, Decorative = true });
+
+        /// <summary>Draws a picture fill, stretched over the area or repeated in it. The result is relative to the area.</summary>
+        private static OfficeDrawing? CreatePictureFill(OfficeXmlNode fill, PowerPointPartRef owner, PowerPointShape shape,
+            (double X, double Y, double Width, double Height) area, PowerPointShapePaintContext context) {
+            OfficeXmlNode blip = fill.Child(D, "blip");
+            byte[]? bytes = null;
+            if (blip.Attribute(OfficeXmlNamespaces.Relationships, "embed") is { Length: > 0 } id && owner.TryGetRelationship(id, out PowerPointRelationship relationship)
+                && !relationship.TargetPart.IsNone) {
+                try {
+                    bytes = context.ReadImage(relationship.TargetPart);
+                } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or InvalidDataException) {
+                    bytes = null;
+                }
+            }
+            if (bytes == null || !OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo info) || info.Width <= 0 || info.Height <= 0) {
+                AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, "Skipped a PowerPoint picture fill because its image could not be read.");
+                return null;
+            }
+
+            ReportPictureRecolor(blip, shape, context);
+            double opacity = ResolvePictureOpacity(blip);
+            OfficeXmlNode source = fill.Child(D, "srcRect"), tile = fill.Child(D, "tile");
+            OfficeImageSourceCrop crop = OfficeImageSourceCrop.FromClampedFractions(Fraction(source, "l"), Fraction(source, "t"), Fraction(source, "r"), Fraction(source, "b"));
+            var result = new OfficeDrawing(area.Width, area.Height);
+            if (tile.IsNone) {
+                OfficeXmlNode inset = fill.Child(D, "stretch").Child(D, "fillRect");
+                double left = Fraction(inset, "l"), top = Fraction(inset, "t"), shareX = 1D - left - Fraction(inset, "r"), shareY = 1D - top - Fraction(inset, "b");
+                if (shareX <= 0D || shareY <= 0D) return null;
+                return result.AddDrawingForClippedRendering(CreateImageDrawing(bytes, info.ContentType, area.Width * shareX, area.Height * shareY, opacity: opacity, crop: crop),
+                    area.Width * left, area.Height * top, null);
+            }
+
+            double dpi = fill.Int32Attribute("dpi") ?? 0;
+            var tiles = new PowerPointBackgroundTiles(bytes, info.ContentType,
+                info.Width * (1D - crop.Left - crop.Right) * 72D / (dpi > 0D ? dpi : info.DpiX) * (tile.Int32Attribute("sx") ?? 100000) / 100000D,
+                info.Height * (1D - crop.Top - crop.Bottom) * 72D / (dpi > 0D ? dpi : info.DpiY) * (tile.Int32Attribute("sy") ?? 100000) / 100000D,
+                tile.Attribute("algn"), PowerPointUnits.ToPoints(tile.Int64Attribute("tx") ?? 0L), PowerPointUnits.ToPoints(tile.Int64Attribute("ty") ?? 0L));
+            if (tiles.Place(area.Width, area.Height) is not { } corners) {
+                AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, "Skipped a PowerPoint picture fill because it repeats too many small tiles.");
+                return null;
+            }
+            string flip = tile.Attribute("flip") ?? "none";
+            (double firstX, double firstY) = PowerPointBackgroundTiles.Anchor(tiles.Alignment, area.Width - tiles.Width, area.Height - tiles.Height);
+            var variants = new OfficeDrawing?[4];
+            foreach (OfficePoint corner in corners) {
+                bool flipX = flip is "x" or "xy" && IsOdd((corner.X - firstX - tiles.OffsetX) / tiles.Width), flipY = flip is "y" or "xy" && IsOdd((corner.Y - firstY - tiles.OffsetY) / tiles.Height);
+                OfficeDrawing single = variants[(flipX ? 1 : 0) + (flipY ? 2 : 0)] ??= CreateImageDrawing(bytes, info.ContentType, tiles.Width, tiles.Height, opacity: opacity,
+                    crop: crop, flipHorizontal: flipX, flipVertical: flipY);
+                result.AddDrawingForClippedRendering(single, corner.X, corner.Y, null);
+            }
+            return result;
+
+            static double Fraction(OfficeXmlNode node, string name) => (OfficeDrawingColorTransforms.ParsePercentage(node.Attribute(name)) ?? 0) / 100000D;
+            static bool IsOdd(double position) => ((long)Math.Round(position) & 1L) != 0L;
+        }
+
+        private static double ResolvePictureOpacity(OfficeXmlNode blip) =>
+            Math.Max(0D, Math.Min(1D, (OfficeDrawingColorTransforms.ParsePercentage(blip.Child(D, "alphaModFix").Attribute("amt")) ?? 100000) / 100000D));
+
+        private static void ReportPictureRecolor(OfficeXmlNode blip, PowerPointShape shape, PowerPointShapePaintContext context) {
+            foreach (OfficeXmlNode effect in blip.Children()) {
+                if (effect.NamespaceId != D || effect.LocalName is "alphaModFix" or "extLst") continue;
+                AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, "Rendered a PowerPoint picture in its own colors, without its '" + effect.LocalName + "' recoloring.",
+                    OfficeConversionLossKind.Approximation);
+            }
+        }
+    }
+}

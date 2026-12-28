@@ -9,13 +9,8 @@ namespace OfficeIMO.PowerPoint {
             PowerPointParagraph? paragraph, PowerPointTextBox textBox) {
             OfficeXmlNode[] shapes = EnumerateTextColorShapes(textBox).ToArray();
             OfficeXmlNode fontReference = FirstFontReference(shapes);
-            OfficeXmlNode paragraphProperties = paragraph?.PropertiesElement ?? default;
-            int level = ParagraphLevel(paragraphProperties);
-            var sources = new List<OfficeXmlNode>(4);
-            if (run?.PropertiesElement is { Exists: true } runProperties) sources.Add(runProperties);
-            if (paragraphProperties.Child(Drawing, "defRPr") is { Exists: true } defaults) sources.Add(defaults);
-            sources.AddRange(FindDefaultRunProperties(TextBoxListStyle(textBox), level));
-            for (int index = 1; index < shapes.Length; index++) AddPlaceholderDefaults(sources, shapes[index], level);
+            int level = ParagraphLevel(paragraph?.PropertiesElement ?? default);
+            List<OfficeXmlNode> sources = RunPropertySources(run, paragraph, textBox, shapes, level);
 
             PowerPointThemeScope scope = PowerPointThemeScope.For(TextBoxSlide(textBox));
             OfficeColor? color = ResolveTextSourceColors(sources, scope, fontReference);
@@ -30,6 +25,34 @@ namespace OfficeIMO.PowerPoint {
             return ResolveTextSourceColors(sources, scope, fontReference);
         }
 
+        /// <summary>
+        /// Whether text has a gradient, picture or pattern as its color, or an outline, shadow or other effect, from its own
+        /// properties, its shape or the layout and master. Exports draw it in one color without them.
+        /// </summary>
+        internal static bool HasTextEffectsForExport(PowerPointTextRun run, PowerPointParagraph paragraph, PowerPointTextBox textBox) {
+            OfficeXmlNode[] shapes = EnumerateTextColorShapes(textBox).ToArray();
+            List<OfficeXmlNode> sources = RunPropertySources(run, paragraph, textBox, shapes, ParagraphLevel(paragraph.PropertiesElement));
+            OfficeXmlNode fill = sources.Select(source => FirstOf(source, "solidFill", "noFill", "gradFill", "blipFill", "pattFill")).FirstOrDefault(child => child.Exists);
+            OfficeXmlNode line = sources.Select(source => source.Child(Drawing, "ln")).FirstOrDefault(child => child.Exists);
+            OfficeXmlNode effects = sources.Select(source => source.Child(Drawing, "effectLst")).FirstOrDefault(child => child.Exists);
+            return fill.Exists && fill.LocalName is not ("solidFill" or "noFill")
+                || FirstOf(line, "solidFill", "gradFill", "pattFill").Exists
+                || effects.Exists && effects.FirstChild.Exists;
+
+            static OfficeXmlNode FirstOf(OfficeXmlNode parent, params string[] names) =>
+                names.Select(name => parent.Child(Drawing, name)).FirstOrDefault(child => child.Exists);
+        }
+
+        private static List<OfficeXmlNode> RunPropertySources(PowerPointTextRun? run, PowerPointParagraph? paragraph,
+            PowerPointTextBox textBox, OfficeXmlNode[] shapes, int level) {
+            var sources = new List<OfficeXmlNode>(4);
+            if (run?.PropertiesElement is { Exists: true } runProperties) sources.Add(runProperties);
+            if ((paragraph?.PropertiesElement ?? default).Child(Drawing, "defRPr") is { Exists: true } defaults) sources.Add(defaults);
+            sources.AddRange(FindDefaultRunProperties(TextBoxListStyle(textBox), level));
+            for (int index = 1; index < shapes.Length; index++) AddPlaceholderDefaults(sources, shapes[index], level);
+            return sources;
+        }
+
         /// <summary>Resolves a direct text color choice, such as a highlight, with the same theme context.</summary>
         internal static OfficeColor? ResolveTextColorElementForExport(OfficeXmlNode source, PowerPointTextBox textBox) {
             if (source.IsNone) return null;
@@ -42,6 +65,9 @@ namespace OfficeIMO.PowerPoint {
             PowerPointThemeScope scope, OfficeXmlNode fontReference) {
             for (int index = 0; index < sources.Count; index++) {
                 OfficeXmlNode fill = sources[index].Child(Drawing, "solidFill");
+                // One color stands for a gradient, and the outline for letters that have nothing else.
+                if (fill.IsNone) fill = sources[index].Child(Drawing, "gradFill").Child(Drawing, "gsLst").Child(Drawing, "gs");
+                if (fill.IsNone && sources[index].Child(Drawing, "noFill").Exists) fill = sources[index].Child(Drawing, "ln").Child(Drawing, "solidFill");
                 if (fill.IsNone) continue;
                 OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveColor(fill, scope.ColorScheme, fontReference, scope.ColorMap);
                 if (color.HasValue) return color;

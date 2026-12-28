@@ -13,6 +13,11 @@ using P = DocumentFormat.OpenXml.Presentation;
 namespace OfficeIMO.Tests;
 
 internal static class PowerPointPackageFixture {
+    /// <summary>What exports draw for the outline of a shape at the given size.</summary>
+    internal static OfficeIMO.Drawing.OfficeDrawing DrawShape(PowerPointShape shape, double width, double height, List<OfficeDiagnostic> diagnostics) =>
+        PowerPointSlideImageRenderer.CreateShapeDrawing(shape, width, height,
+            PowerPointSlideImageRenderer.CreatePaintContext(shape, 0D, 0D, diagnostics, _ => null, default), out _)!;
+
     internal static void WriteBytes(Stream stream, byte[] bytes) => stream.Write(bytes, 0, bytes.Length);
 
     internal static PresentationDocument Open(PowerPointDocument document) =>

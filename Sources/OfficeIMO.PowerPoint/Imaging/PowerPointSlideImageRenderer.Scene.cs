@@ -94,7 +94,7 @@ internal static partial class PowerPointSlideImageRenderer {
             if (shape is PowerPointGroupShape groupShape) {
                 AddGroupShape(drawing, groupShape, diagnostics, mapping, colorScheme, options, imageBudget, groupDepth, token);
             } else if (shape is PowerPointImage picture) {
-                AddImage(drawing, picture, diagnostics, mapping, imageBudget);
+                AddImage(drawing, picture, diagnostics, mapping, imageBudget, token: token);
             } else if (shape is PowerPointMedia media) {
                 AddImage(drawing, media.PosterImage, diagnostics, mapping, imageBudget);
             } else if (shape is PowerPointTable table) {
@@ -109,11 +109,11 @@ internal static partial class PowerPointSlideImageRenderer {
                     AddSmartArt(drawing, smartArt, diagnostics, mapping, cachedDrawingFailure);
                 }
             } else if (shape is PowerPointTextBox textBox) {
-                AddTextBox(drawing, textBox, diagnostics, mapping, colorScheme, cancellationToken: token);
+                AddTextBox(drawing, textBox, diagnostics, mapping, colorScheme, imageBudget, token);
             } else if (shape is PowerPointAutoShape autoShape) {
-                AddAutoShape(drawing, autoShape, diagnostics, mapping, colorScheme);
+                AddAutoShape(drawing, autoShape, diagnostics, mapping, imageBudget, token);
             } else if (shape is PowerPointConnector connectionShape) {
-                AddAutoShape(drawing, connectionShape, diagnostics, mapping, colorScheme);
+                AddAutoShape(drawing, connectionShape, diagnostics, mapping, imageBudget, token);
             } else if (shape is PowerPointEmbeddedObject embedded) {
                 if (embedded.PreviewPicture is { } preview) AddImage(drawing, preview, diagnostics, mapping, imageBudget, embedded);
                 else AddUnsupportedShapeDiagnostic(diagnostics, shape, "Skipped a PowerPoint OLE object because the file has no picture of it.");

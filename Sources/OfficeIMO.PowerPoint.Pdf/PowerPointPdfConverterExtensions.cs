@@ -353,6 +353,23 @@ public static partial class PowerPointPdfConverterExtensions {
             }
             AddPowerPointImageAspectRatioDiagnostic(options, slideNumber, imageBytes, crop, style.Fit, x, y, width, height);
 
+            var diagnostics = new List<OfficeDiagnostic>();
+            PptCore.PowerPointShapePaintContext context = CreatePaintContext(picture, x, y, diagnostics, options);
+            if (PptCore.PowerPointSlideImageRenderer.HasPictureAppearance(picture)) {
+                if (!PdfCore.PdfDocument.TryPrepareImageKeepingSvg(imageBytes, options.CancellationToken, out byte[] prepared, out OfficeImageInfo? info, out string? invalid) || info == null)
+                    throw new NotSupportedException(invalid);
+                OfficeImagePlacement placement = OfficeImagePlacement.Fit(info.Width, info.Height, 0D, 0D, width, height, crop.HasCrop ? OfficeImageFit.Stretch : options.PictureFit);
+                OfficeDrawing? drawing = PptCore.PowerPointSlideImageRenderer.CreatePictureDrawing(picture, prepared, null, placement, width, height, context, null, out string? reason);
+                if (drawing == null) throw new NotSupportedException(reason);
+                RenderShapeDrawing(canvas, drawing, x, y, string.IsNullOrWhiteSpace(frame.AltText) ? null : frame.AltText);
+                if (linkUri != null) canvas.DrawingForClippedRendering(new OfficeDrawing(width, height).AddHyperlink(linkUri, 0D, 0D, width, height, frame.AltText), x, y, width, height);
+                AddShapeDiagnostics(diagnostics, slideNumber, options);
+                if (destination != null) RenderSlideLinkFrame(canvas, picture, destination, x, y, width, height);
+                return;
+            }
+            PptCore.PowerPointSlideImageRenderer.ReportPictureRecolor(picture, context);
+            AddShapeDiagnostics(diagnostics, slideNumber, options);
+
             canvas.Image(
                 imageBytes,
                 global::OfficeIMO.OfficeLength.Points(x),
@@ -383,75 +400,49 @@ public static partial class PowerPointPdfConverterExtensions {
         }
     }
 
-    private static void RenderAutoShape(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointAutoShape autoShape, double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options) {
-        if (!autoShape.ShapeType.HasValue) {
-            if (!RenderCustomGeometry(canvas, autoShape, x, y, width, height, out string? reason)) {
-                AddLayoutWarning(options, slideNumber,
-                    "unsupported-custom-geometry",
-                    "Skipped a PowerPoint custom-geometry shape: " + reason,
-                    PdfCore.PdfLayoutDiagnosticKind.SkippedContent,
-                    "PowerPointCustomGeometry",
-                    "The custom geometry could not be projected through the shared Drawing renderer.",
-                    x, y, width, height);
-            }
-            return;
-        }
-        OfficeShape? shape = CreateOfficeShape(autoShape, autoShape.ShapeType, width, height);
-        if (shape == null) {
-            AddWarning(options, slideNumber, "unsupported-auto-shape", "Skipped unsupported PowerPoint auto-shape type '" + GetShapePresetName(autoShape.ShapeType) + "'.", lossKind: OfficeConversionLossKind.Omission);
-            return;
-        }
-
-        ApplyShapeAppearance(autoShape, shape, slideNumber, options);
-        PptCore.PowerPointSlideImageRenderer.ApplyShapeTransformForExport(shape, autoShape, width, height);
-        canvas.Shape(shape, global::OfficeIMO.OfficeLength.Points(x), global::OfficeIMO.OfficeLength.Points(y));
-    }
-
-    private static bool RenderTextBoxGeometry(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointTextBox textBox, double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options) {
-        OfficePresetShapeType? type = textBox.ShapeType;
-        if (!type.HasValue) return RenderCustomGeometry(canvas, textBox, x, y, width, height, out _);
-        if (type == OfficePresetShapeType.Rectangle) {
-            return false;
-        }
-
-        OfficeShape? shape = CreateOfficeShape(textBox, type, width, height);
-        if (shape == null) {
-            return false;
-        }
-
-        ApplyShapeAppearance(textBox, shape, slideNumber, options);
-        PptCore.PowerPointSlideImageRenderer.ApplyShapeTransformForExport(shape, textBox, width, height);
-        canvas.Shape(shape, global::OfficeIMO.OfficeLength.Points(x), global::OfficeIMO.OfficeLength.Points(y));
-        return true;
-    }
-
-    private static bool RenderCustomGeometry(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointShape shape, double x, double y, double width, double height, out string? reason) {
-        if (!PptCore.PowerPointSlideImageRenderer.TryCreateCustomGeometryDrawing(shape, width, height, out OfficeDrawing? drawing, out reason) || drawing == null) return false;
-        // Freeform points may lie outside the shape's frame. PowerPoint draws them there.
-        canvas.DrawingForClippedRendering(drawing, x, y, width, height,
-            style: new PdfCore.PdfDrawingStyle { AltText = string.IsNullOrWhiteSpace(shape.Name) ? "PowerPoint custom geometry" : shape.Name });
-        return true;
-    }
-
-    private static OfficeShape? CreateOfficeShape(PptCore.PowerPointShape source, OfficePresetShapeType? type, double width, double height) {
-        return type.HasValue &&
-               PptCore.PowerPointSlideImageRenderer.TryCreatePresetForExport(source, GetShapePresetName(type), width, height, out OfficeShape? shape)
-            ? shape
-            : null;
-    }
-
-    private static string? GetShapePresetName(OfficePresetShapeType? type) {
-        if (!type.HasValue) return null;
-        return type.Value == OfficePresetShapeType.Line || type.Value == OfficePresetShapeType.StraightConnector1
-            ? "line" : type.Value.ToOpenXmlToken();
-    }
-
-    private static void ApplyShapeAppearance(PptCore.PowerPointShape source, OfficeShape target,
-        int slideNumber, PowerPointPdfExportOptions options) {
+    /// <summary>Draws the outline of a shape with its fill, line and effects. Returns the reason when it cannot be drawn.</summary>
+    private static string? RenderShapeOutline(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointShape shape, double x, double y, double width, double height,
+        int slideNumber, PowerPointPdfExportOptions options, OfficeDrawing? text = null) {
         var diagnostics = new List<OfficeDiagnostic>();
-        PptCore.PowerPointSlideImageRenderer.ApplyShapeAppearanceForExport(target, source, diagnostics);
-        foreach (OfficeDiagnostic diagnostic in diagnostics) {
-            AddWarning(options, slideNumber, diagnostic.Code, diagnostic.Message, lossKind: diagnostic.LossKind);
+        OfficeDrawing? drawing = PptCore.PowerPointSlideImageRenderer.CreateShapeDrawing(shape, width, height,
+            CreatePaintContext(shape, x, y, diagnostics, options), out string? reason, text: text);
+        AddShapeDiagnostics(diagnostics, slideNumber, options);
+        if (drawing == null) return reason;
+        RenderShapeDrawing(canvas, drawing, x, y, shape.ContainsCustomGeometry ? string.IsNullOrWhiteSpace(shape.Name) ? "PowerPoint custom geometry" : shape.Name : null);
+        return null;
+    }
+
+    private static void RenderShapeDrawing(PdfCore.PdfPageCanvas canvas, OfficeDrawing drawing, double x, double y, string? altText) {
+        if (drawing.Elements.Count == 0) return;
+        if (altText == null && drawing.Elements.Count == 1 && drawing.Elements[0] is OfficeDrawingShape { X: 0D, Y: 0D } single) {
+            canvas.Shape(single.Shape, OfficeLength.Points(x), OfficeLength.Points(y));
+            return;
+        }
+        // Shadows and freeform points may lie outside the frame. PowerPoint draws them there.
+        canvas.DrawingForClippedRendering(drawing, x, y, drawing.Width, drawing.Height, style: new PdfCore.PdfDrawingStyle { AltText = altText });
+    }
+
+    private static PptCore.PowerPointShapePaintContext CreatePaintContext(PptCore.PowerPointShape shape, double x, double y, List<OfficeDiagnostic> diagnostics, PowerPointPdfExportOptions options) =>
+        PptCore.PowerPointSlideImageRenderer.CreatePaintContext(shape, x, y, diagnostics, part => {
+            byte[] bytes = part.ReadBytes(GetImageReadLimit(options));
+            options.EmbeddedImageBytesRead += bytes.Length;
+            return PdfCore.PdfDocument.TryPrepareImageKeepingSvg(bytes, options.CancellationToken, out byte[] prepared, out _, out _) ? prepared : null;
+        }, options.CancellationToken);
+
+    private static void AddShapeDiagnostics(List<OfficeDiagnostic> diagnostics, int slideNumber, PowerPointPdfExportOptions options) {
+        foreach (OfficeDiagnostic diagnostic in diagnostics) AddWarning(options, slideNumber, diagnostic.Code, diagnostic.Message, lossKind: diagnostic.LossKind);
+    }
+
+    private static void RenderAutoShape(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointShape shape, double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options) {
+        if (RenderShapeOutline(canvas, shape, x, y, width, height, slideNumber, options) is not { } reason) return;
+        if (shape.ContainsCustomGeometry) {
+            AddLayoutWarning(options, slideNumber, "unsupported-custom-geometry", "Skipped a PowerPoint custom-geometry shape because " + reason + ".",
+                PdfCore.PdfLayoutDiagnosticKind.SkippedContent, "PowerPointCustomGeometry", "The custom geometry could not be projected through the shared Drawing renderer.",
+                x, y, width, height);
+        } else {
+            bool connector = shape is PptCore.PowerPointConnector;
+            AddWarning(options, slideNumber, connector ? "unsupported-connector" : "unsupported-auto-shape",
+                "Skipped a PowerPoint " + (connector ? "connector" : "auto shape") + " because " + reason + ".", lossKind: OfficeConversionLossKind.Omission);
         }
     }
 

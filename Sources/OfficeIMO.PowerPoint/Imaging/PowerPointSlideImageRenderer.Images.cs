@@ -7,7 +7,7 @@ namespace OfficeIMO.PowerPoint;
 internal static partial class PowerPointSlideImageRenderer {
     private static void AddImage(OfficeDrawing drawing, PowerPointImage picture,
         List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping,
-        PowerPointEmbeddedImageReadBudget imageBudget, PowerPointShape? frame = null) {
+        PowerPointEmbeddedImageReadBudget imageBudget, PowerPointShape? frame = null, CancellationToken token = default) {
         // The preview of an embedded object fills the frame of the object.
         frame ??= picture;
         if (!TryGetBounds(frame, drawing, diagnostics, mapping, out double left, out double top, out double width, out double height)) {
@@ -30,6 +30,15 @@ internal static partial class PowerPointSlideImageRenderer {
         }
 
         OfficeImageSourceCrop crop = picture.GetCrop();
+        if (HasPictureAppearance(picture)) {
+            // The shape carries the turn and the crop is part of what fills it.
+            PowerPointShapePaintContext context = CreatePaintContext(left, top, diagnostics, mapping, imageBudget, token);
+            OfficeDrawing? content = CreatePictureDrawing(picture, bytes, picture.ContentType, new OfficeImagePlacement(0D, 0D, width, height), width, height, context, DescribeShape(frame), out string? reason);
+            if (content != null) drawing.AddDrawingForClippedRendering(content, left, top, null);
+            else AddUnsupportedShapeDiagnostic(diagnostics, frame, "Skipped a PowerPoint picture because " + reason + ".");
+            return;
+        }
+        ReportPictureRecolor(PictureBlip(picture), picture, CreatePaintContext(left, top, diagnostics, mapping, imageBudget, token));
         OfficeImageProjection projection = CreateImageProjection(
             left,
             top,
@@ -44,6 +53,31 @@ internal static partial class PowerPointSlideImageRenderer {
             frame.VerticalFlip == true);
         TryAddImage(drawing, bytes, picture.ContentType, projection, DescribeShape(frame), diagnostics, frame);
     }
+
+    private static OfficeXmlNode PictureBlip(PowerPointImage picture) => picture.XmlElement.Child(Pml, "blipFill").Child(D, "blip");
+
+    /// <summary>Whether a picture shows more than its image in a rectangle: another outline, a fill, a line, an effect or transparency.</summary>
+    internal static bool HasPictureAppearance(PowerPointImage picture) {
+        if (!picture.XmlElement.Is(Pml, "pic")) return false;
+        OfficeXmlNode geometry = picture.GeometryPropertiesForExport();
+        OfficeXmlNode effects = picture.EffectsForExport(out _);
+        return !geometry.Child(D, "custGeom").IsNone || geometry.Child(D, "prstGeom").Attribute("prst") is not (null or "rect")
+            || !effects.IsNone && !effects.FirstChild.IsNone || HasVisibleFrame(picture) || ResolvePictureOpacity(PictureBlip(picture)) < 1D;
+    }
+
+    /// <summary>Draws a picture inside its outline, with its line and effects.</summary>
+    internal static OfficeDrawing? CreatePictureDrawing(PowerPointImage picture, byte[] bytes, string? contentType, OfficeImagePlacement placement,
+        double width, double height, PowerPointShapePaintContext context, string? altText, out string? reason) {
+        ReportPictureRecolor(PictureBlip(picture), picture, context);
+        var image = new OfficeDrawing(placement.Width, placement.Height);
+        image.AddImage(bytes, contentType, new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, placement.Width, placement.Height), picture.GetCrop()),
+            new OfficeDrawingImageOptions { AltText = altText, Opacity = ResolvePictureOpacity(PictureBlip(picture)) });
+        var content = new OfficeDrawing(width, height).AddDrawingForClippedRendering(image, placement.X, placement.Y, null);
+        return CreateShapeDrawing(picture, width, height, context, out reason, picture: content);
+    }
+
+    /// <summary>Reports the recoloring of a picture that is exported as it is stored.</summary>
+    internal static void ReportPictureRecolor(PowerPointImage picture, PowerPointShapePaintContext context) => ReportPictureRecolor(PictureBlip(picture), picture, context);
 
     private static OfficeImageProjection CreateImageProjection(
         double left,

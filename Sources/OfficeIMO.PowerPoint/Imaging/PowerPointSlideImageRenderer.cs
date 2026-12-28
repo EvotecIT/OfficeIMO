@@ -36,95 +36,37 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeXmlNode GetSlideColorMap(PowerPointPartRef slide) =>
             slide.IsNone ? default : PowerPointThemeScope.For(slide).ColorMap;
 
-        /// <summary>Projects the existing shared shape appearance for preset and text-frame export.</summary>
-        internal static void ApplyShapeAppearanceForExport(OfficeShape target, PowerPointShape source,
-            List<OfficeDiagnostic> diagnostics) {
-            bool transformedAncestor = false;
-            for (OfficeXmlNode ancestor = source.XmlElement.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
-                if (!ancestor.Is(Pml, "grpSp")) continue;
-                OfficeXmlNode transform = ancestor.Child(Pml, "grpSpPr").Child(D, "xfrm");
-                if (!transform.IsNone && ((transform.Int32Attribute("rot") ?? 0) != 0 || transform.BooleanAttribute("flipH") == true
-                        || transform.BooleanAttribute("flipV") == true)) {
-                    transformedAncestor = true;
-                    break;
-                }
+        private static double ResolveOutlineWidth(IReadOnlyList<OfficeXmlNode> outlines) {
+            foreach (OfficeXmlNode outline in outlines) {
+                if (outline.Int32Attribute("w") is int width) return width / 12700D;
             }
-            ApplyShapeStyle(target, source, source.OwnerSlide == null ? default : GetSlideColorScheme(source.OwnerSlide),
-                PowerPointShapeBoundsMapping.Identity.WithTransformedAncestor(transformedAncestor), diagnostics);
-            if (source.UnsupportedFillKindForExport is { } fillKind) {
-                AddUnsupportedShapeDiagnostic(diagnostics, source,
-                    "Skipped a PowerPoint " + fillKind + " fill that is not supported by the shared Drawing renderer.");
-            }
+            return 0.75D;
         }
 
-        private static void ApplyShapeStyle(OfficeShape target, PowerPointShape source,
-            OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping,
-            List<OfficeDiagnostic> diagnostics) {
-            ShapeFillGradientProjection gradientProjection = ApplyShapeFillGradient(
-                target, source, colorScheme, mapping.HasTransformedAncestor);
-            if (gradientProjection == ShapeFillGradientProjection.Unsupported) {
-                AddUnsupportedShapeDiagnostic(diagnostics, source,
-                    "Skipped a PowerPoint shape gradient that cannot be represented faithfully by the shared Drawing renderer.");
-            } else if (gradientProjection == ShapeFillGradientProjection.None
-                && TryResolveShapeFillColor(source, colorScheme, out OfficeColor fill)) {
-                target.FillColor = fill;
+        /// <summary>The first child with this name in the outlines a shape looks through, or none.</summary>
+        private static OfficeXmlNode OutlineChild(IReadOnlyList<OfficeXmlNode> outlines, string name) {
+            foreach (OfficeXmlNode outline in outlines) {
+                OfficeXmlNode child = outline.Child(D, name);
+                if (!child.IsNone) return child;
             }
-
-            if (TryResolveShapeOutlineColor(source, colorScheme, out OfficeColor stroke)) {
-                OfficeXmlNode localOutline = GetLocalShapeOutline(source);
-                OfficeXmlNode themeOutline = GetThemeShapeOutline(source);
-                target.StrokeColor = stroke;
-                long? widthEmus = localOutline.Int32Attribute("w")
-                    ?? themeOutline.Int32Attribute("w");
-                double widthPoints = widthEmus.HasValue
-                    ? widthEmus.Value / 12700D
-                    : 1D;
-                // Group extents scale shape coordinates; the existing slide export contract
-                // retains authored outline widths for shapes and connectors.
-                target.StrokeWidth = widthPoints;
-                ApplyStrokeDash(target, source, localOutline, themeOutline, diagnostics);
-                ApplyStrokeLineCapAndJoin(target, localOutline, themeOutline);
-                ApplyLineMarkers(target, localOutline, themeOutline);
-            } else {
-                target.StrokeWidth = 0D;
-            }
-
-            ApplyShapeEffects(target, source, colorScheme, mapping);
-        }
-
-        private static OfficeXmlNode GetLocalShapeOutline(PowerPointShape source) =>
-            GetShapePropertiesElement(source).Child(D, "ln");
-
-        private static OfficeXmlNode GetThemeShapeOutline(PowerPointShape source) {
-            OfficeXmlNode lineReference = GetShapeStyleElement(source).Child(D, "lnRef");
-            OfficeXmlNode formatScheme = source.OwnerSlide == null
-                ? default
-                : GetSlideFormatScheme(source.OwnerSlide);
-            OfficeXmlNode themeLine = ResolveThemeShapeLine(formatScheme,
-                lineReference.UInt32Attribute("idx"));
-            return themeLine.Is(D, "ln") ? themeLine : themeLine.Child(D, "ln");
-        }
-
-        private static bool TryResolveShapeFillColor(PowerPointShape source, OfficeXmlNode colorScheme, out OfficeColor color) {
-            OfficeColor? resolved = source.ResolveFillColorForExport();
-            color = resolved.GetValueOrDefault();
-            return resolved.HasValue;
-        }
-
-        private static bool TryResolveShapeOutlineColor(PowerPointShape source, OfficeXmlNode colorScheme, out OfficeColor color) {
-            OfficeColor? resolved = source.ResolveOutlineColorForExport();
-            color = resolved.GetValueOrDefault();
-            return resolved.HasValue;
+            return default;
         }
 
         /// <summary>Converts DrawingML dash percentages to exact lengths in the authored stroke width.</summary>
         private static void ApplyStrokeDash(OfficeShape target, PowerPointShape source,
-            OfficeXmlNode localOutline, OfficeXmlNode themeOutline, List<OfficeDiagnostic> diagnostics) {
-            OfficeXmlNode outline = !localOutline.Child(D, "prstDash").IsNone
-                || !localOutline.Child(D, "custDash").IsNone ? localOutline : themeOutline;
+            IReadOnlyList<OfficeXmlNode> outlines, List<OfficeDiagnostic> diagnostics) {
+            OfficeXmlNode outline = outlines.FirstOrDefault(candidate => !candidate.Child(D, "prstDash").IsNone || !candidate.Child(D, "custDash").IsNone);
             target.StrokeDashStyle = MapDash(outline.Child(D, "prstDash").Attribute("val"));
             OfficeXmlNode custom = outline.Child(D, "custDash");
-            if (custom.IsNone || target.StrokeWidth <= 0D) return;
+            if (target.StrokeWidth <= 0D) return;
+            if (custom.IsNone) {
+                if (PresetDashLengths(outline.Child(D, "prstDash").Attribute("val")) is { } lengths) {
+                    // Round and square ends are part of the dash, not added to it.
+                    double ends = target.StrokeLineCap is null or OfficeStrokeLineCap.Butt ? 0D : 1D;
+                    target.StrokeDashArray(lengths.Select((length, index) => Math.Max(0.001D, length + (index % 2 == 0 ? -ends : ends)) * target.StrokeWidth).ToList());
+                }
+                return;
+            }
 
             var pattern = new List<double>();
             foreach (OfficeXmlNode stop in custom.Children(D, "ds")) {
@@ -140,16 +82,27 @@ namespace OfficeIMO.PowerPoint {
             target.StrokeDashArray(pattern);
         }
 
-        private static void ApplyStrokeLineCapAndJoin(OfficeShape target,
-            OfficeXmlNode localOutline, OfficeXmlNode themeOutline) {
-            target.StrokeLineCap = MapLineCap(localOutline.Attribute("cap"))
-                ?? MapLineCap(themeOutline.Attribute("cap"));
-            target.StrokeLineJoin = localOutline.IsNone
-                ? null
-                : MapLineJoin(localOutline);
-            target.StrokeLineJoin ??= themeOutline.IsNone
-                ? null
-                : MapLineJoin(themeOutline);
+        /// <summary>Dashes and gaps in line widths, or null for a solid line.</summary>
+        private static double[]? PresetDashLengths(string? dash) => dash switch {
+            "dot" => new[] { 1D, 3D },
+            "sysDot" => new[] { 1D, 1D },
+            "dash" => new[] { 4D, 3D },
+            "sysDash" => new[] { 3D, 1D },
+            "lgDash" => new[] { 8D, 3D },
+            "dashDot" => new[] { 4D, 3D, 1D, 3D },
+            "sysDashDot" => new[] { 3D, 1D, 1D, 1D },
+            "lgDashDot" => new[] { 8D, 3D, 1D, 3D },
+            "sysDashDotDot" => new[] { 3D, 1D, 1D, 1D, 1D, 1D },
+            "lgDashDotDot" => new[] { 8D, 3D, 1D, 3D, 1D, 3D },
+            _ => null
+        };
+
+        private static void ApplyStrokeLineCapAndJoin(OfficeShape target, IReadOnlyList<OfficeXmlNode> outlines) {
+            foreach (OfficeXmlNode outline in outlines) {
+                target.StrokeLineCap ??= MapLineCap(outline.Attribute("cap"));
+                target.StrokeLineJoin ??= MapLineJoin(outline);
+            }
+            target.StrokeLineJoin ??= OfficeStrokeLineJoin.Round;
         }
 
         // DrawingML ST_LineCap tokens.
@@ -176,36 +129,19 @@ namespace OfficeIMO.PowerPoint {
             return null;
         }
 
-        private static void ApplyLineMarkers(OfficeShape target,
-            OfficeXmlNode localOutline, OfficeXmlNode themeOutline) {
-            if (target.Kind != OfficeShapeKind.Line && target.Kind != OfficeShapeKind.Path) {
-                return;
-            }
+        private static void ApplyLineMarkers(OfficeShape target, IReadOnlyList<OfficeXmlNode> outlines) {
+            // A closed outline has no ends.
+            if (target.Kind != OfficeShapeKind.Line
+                && (target.Kind != OfficeShapeKind.Path || target.PathCommands.Any(command => command.Kind == OfficePathCommandKind.Close))) return;
 
-            OfficeXmlNode headEnd = localOutline.Child(D, "headEnd");
-            if (headEnd.IsNone) headEnd = themeOutline.Child(D, "headEnd");
-            OfficeXmlNode tailEnd = localOutline.Child(D, "tailEnd");
-            if (tailEnd.IsNone) tailEnd = themeOutline.Child(D, "tailEnd");
+            OfficeXmlNode headEnd = OutlineChild(outlines, "headEnd");
+            OfficeXmlNode tailEnd = OutlineChild(outlines, "tailEnd");
             target.StrokeStartMarker = MapLineMarker(headEnd.Attribute("type"), headEnd.Attribute("w"), headEnd.Attribute("len"), target.StrokeWidth);
             target.StrokeEndMarker = MapLineMarker(tailEnd.Attribute("type"), tailEnd.Attribute("w"), tailEnd.Attribute("len"), target.StrokeWidth);
         }
 
-        private static OfficeLineMarker? MapLineMarker(string? type, string? width, string? length, double strokeWidth) {
-            OfficeLineMarkerKind kind = MapLineMarkerKind(type);
-            if (kind == OfficeLineMarkerKind.None) {
-                return null;
-            }
-
-            double markerWidth = Math.Max(1D, strokeWidth * MapLineMarkerWidthFactor(width));
-            double markerLength = Math.Max(1D, strokeWidth * MapLineMarkerLengthFactor(length));
-            return new OfficeLineMarker(kind, markerWidth, markerLength);
-        }
-
-        /// <summary>The <c>p:spPr</c> of a shape or connector, or none for other elements.</summary>
-        private static OfficeXmlNode GetShapePropertiesElement(PowerPointShape shape) {
-            OfficeXmlNode element = shape.XmlElement;
-            return element.Is(Pml, "sp") || element.Is(Pml, "cxnSp") ? element.Child(Pml, "spPr") : default;
-        }
+        private static OfficeLineMarker? MapLineMarker(string? type, string? width, string? length, double strokeWidth) =>
+            OfficeLineMarker.CreateOfficeLineEnd(MapLineMarkerKind(type), MapLineEndSize(width), MapLineEndSize(length), strokeWidth);
 
         // DrawingML ST_LineEndType, ST_LineEndWidth and ST_LineEndLength tokens.
         private static OfficeLineMarkerKind MapLineMarkerKind(string? type) => type switch {
@@ -217,33 +153,7 @@ namespace OfficeIMO.PowerPoint {
             _ => OfficeLineMarkerKind.None
         };
 
-        private static double MapLineMarkerWidthFactor(string? width) => width switch {
-            "sm" => 3D,
-            "lg" => 6D,
-            _ => 4.5D
-        };
-
-        private static double MapLineMarkerLengthFactor(string? length) => length switch {
-            "sm" => 4D,
-            "lg" => 8D,
-            _ => 6D
-        };
-
-        /// <summary>Applies the native shape frame to the composed geometry and paint.</summary>
-        internal static void ApplyShapeTransformForExport(OfficeShape target, PowerPointShape source, double width, double height) {
-            double rotation = source.Rotation ?? 0D;
-            bool flipHorizontal = source.HorizontalFlip == true;
-            bool flipVertical = source.VerticalFlip == true;
-            var transform = new OfficeImageFrameTransform(
-                rotation,
-                width / 2D,
-                height / 2D,
-                flipHorizontal,
-                flipVertical);
-            if (transform.HasTransform) {
-                target.Transform = transform.CreateDestinationTransform();
-            }
-        }
+        private static int MapLineEndSize(string? size) => size switch { "sm" => 0, "lg" => 2, _ => 1 };
 
         private static bool ShouldRenderRichText(IReadOnlyList<OfficeRichTextRun> richRuns) =>
             richRuns.Count > 1 ||

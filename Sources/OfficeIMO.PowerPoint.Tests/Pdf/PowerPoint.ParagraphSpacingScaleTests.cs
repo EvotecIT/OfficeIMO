@@ -10,10 +10,10 @@ public sealed class PowerPointParagraphSpacingScaleTests {
     [Theory]
     [InlineData("spcPct", 100000)]
     [InlineData("spcPts", 2400)]
-    public void GroupScaleAppliesOnceToParagraphSpacing(string kind, int value) {
+    public void ParagraphSpacingKeepsItsSizeInAStretchedGroup(string kind, int value) {
         double plain = LineDistance(kind, value, scale: 1);
         Assert.InRange(plain, 47.9D, 48.1D); // One 24 pt line and 24 pt of spacing, both for 20 pt text.
-        Assert.InRange(LineDistance(kind, value, scale: 2), 2D * plain - 0.2D, 2D * plain + 0.2D);
+        Assert.Equal(plain, LineDistance(kind, value, scale: 2), 3);
     }
 
     [Fact]

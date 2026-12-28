@@ -23,42 +23,25 @@ internal static partial class PowerPointSlideImageRenderer {
 
         OfficeXmlNode transform = PowerPointGroupGeometry.FindTransform(groupShape.XmlElement);
         OfficeImageFrameTransform frameTransform = PowerPointGroupGeometry.CreateFrameTransform(transform, 0D, 0D, 0D, 0D);
-        if (frameTransform.HasTransform) {
-            if (!TryGetBounds(groupShape, drawing, diagnostics, mapping, out double left, out double top, out double width, out double height)) {
-                return;
-            }
-
+        if (TryGetBounds(groupShape, drawing, diagnostics, mapping, out double left, out double top, out double width, out double height)) {
             var groupDrawing = new OfficeDrawing(Math.Max(1D, drawing.Width - left), Math.Max(1D, drawing.Height - top));
             groupDrawing.Fonts.AddRange(drawing.Fonts);
-            PowerPointShapeBoundsMapping localChildMapping = CreateGroupLocalChildMapping(transform, mapping, hasTransform: true);
+            PowerPointShapeBoundsMapping localChildMapping = CreateGroupLocalChildMapping(transform, mapping, frameTransform.HasTransform);
             AddSlideContent(groupShape.OwnerSlide.GetGroupChildren(groupShape, shown: true), groupDrawing, diagnostics,
                 localChildMapping, colorScheme, options, imageBudget, groupDepth + 1, token);
 
-            try {
-                OfficeImageFrameTransform groupFrameTransform = PowerPointGroupGeometry.CreateFrameTransform(transform, left, top, width, height);
-                if (RequiresGroupClip(groupDrawing, width, height)) {
-                    drawing.AddClippedDrawing(groupDrawing, left, top, OfficeClipPath.Rectangle(width, height), groupFrameTransform);
-                } else {
-                    drawing.AddDrawing(groupDrawing, left, top, groupFrameTransform);
-                }
-            } catch (ArgumentOutOfRangeException) {
-                AddUnsupportedShapeDiagnostic(diagnostics, groupShape, "Skipped a PowerPoint group shape because its transformed Drawing content would exceed the slide canvas.");
+            OfficeXmlNode effects = groupShape.XmlElement.Child(Pml, "grpSpPr").Child(D, "effectLst");
+            OfficeImageFrameTransform turn = PowerPointGroupGeometry.CreateFrameTransform(transform, 0D, 0D, width, height);
+            if (effects.IsNone || effects.FirstChild.IsNone) {
+                drawing.AddDrawingForClippedRendering(groupDrawing, left, top, PowerPointGroupGeometry.CreateFrameTransform(transform, left, top, width, height));
+                return;
             }
-
-            return;
-        }
-
-        if (TryGetBounds(groupShape, drawing, diagnostics, mapping, out double clipLeft, out double clipTop, out double clipWidth, out double clipHeight)) {
-            var groupDrawing = new OfficeDrawing(Math.Max(1D, drawing.Width - clipLeft), Math.Max(1D, drawing.Height - clipTop));
-            groupDrawing.Fonts.AddRange(drawing.Fonts);
-            PowerPointShapeBoundsMapping localChildMapping = CreateGroupLocalChildMapping(transform, mapping, hasTransform: false);
-            AddSlideContent(groupShape.OwnerSlide.GetGroupChildren(groupShape, shown: true), groupDrawing, diagnostics,
-                localChildMapping, colorScheme, options, imageBudget, groupDepth + 1, token);
-            if (RequiresGroupClip(groupDrawing, clipWidth, clipHeight)) {
-                drawing.AddClippedDrawing(groupDrawing, clipLeft, clipTop, OfficeClipPath.Rectangle(clipWidth, clipHeight));
-            } else {
-                drawing.AddDrawing(groupDrawing, clipLeft, clipTop);
-            }
+            var turned = new OfficeDrawing(width, height);
+            turned.AddDrawingForClippedRendering(groupDrawing, 0D, 0D, turn);
+            var result = new OfficeDrawing(width, height);
+            AddDrawingEffects(result, turned, null, effects, default, groupShape, width, height, turn.RotationDegrees,
+                CreatePaintContext(left, top, diagnostics, mapping, imageBudget, token));
+            drawing.AddDrawingForClippedRendering(result, left, top, null);
             return;
         }
 
@@ -67,52 +50,7 @@ internal static partial class PowerPointSlideImageRenderer {
             childMapping, colorScheme, options, imageBudget, groupDepth + 1, token);
     }
 
-    private static bool RequiresGroupClip(OfficeDrawing groupDrawing, double width, double height) {
-        for (int i = 0; i < groupDrawing.Elements.Count; i++) {
-            OfficeDrawingElement element = groupDrawing.Elements[i];
-            if (element is OfficeDrawingShape shape) {
-                if (shape.X < 0D || shape.Y < 0D || shape.X + shape.Shape.Width > width || shape.Y + shape.Shape.Height > height) {
-                    return true;
-                }
-            } else if (element is OfficeDrawingText text) {
-                if (text.X < 0D || text.Y < 0D || text.X + text.Width > width || text.Y + text.Height > height) {
-                    return true;
-                }
-            } else if (element is OfficeDrawingRichText richText) {
-                if (richText.X < 0D || richText.Y < 0D || richText.X + richText.Width > width || richText.Y + richText.Height > height) {
-                    return true;
-                }
-            } else if (element is OfficeDrawingImage image) {
-                (double left, double top, double right, double bottom) = image.Projection.GetDestinationBounds();
-                if (left < 0D || top < 0D || right > width || bottom > height) {
-                    return true;
-                }
-            } else if (element is OfficeDrawingGroup group) {
-                if (group.X < 0D || group.Y < 0D || group.X + group.ClipPath.Width > width || group.Y + group.ClipPath.Height > height) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private static void ApplyShapeTransform(OfficeShape target, PowerPointShape source, double width, double height) {
-        double rotation = source.Rotation ?? 0D;
-        bool flipHorizontal = source.HorizontalFlip == true;
-        bool flipVertical = source.VerticalFlip == true;
-        var transform = new OfficeImageFrameTransform(
-            rotation,
-            width / 2D,
-            height / 2D,
-            flipHorizontal,
-            flipVertical);
-        if (transform.HasTransform) {
-            target.Transform = transform.CreateDestinationTransform();
-        }
-    }
-
-    private static bool TryGetBounds(PowerPointShape shape, OfficeDrawing drawing, List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping, out double left, out double top, out double width, out double height) {
+    private static bool TryGetBounds(PowerPointShape shape, OfficeDrawing drawing, List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping, out double left, out double top, out double width, out double height, bool allowLine = false) {
         if (!shape.TryGetExportBoundsPoints(out left, out top, out width, out height)) {
             diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                 OfficeDiagnosticCodes.InvalidShapeBounds,
@@ -132,8 +70,8 @@ internal static partial class PowerPointSlideImageRenderer {
         if (left + width > drawing.Width && left + width < drawing.Width + Rounding) width = drawing.Width - left;
         if (top + height > drawing.Height && top + height < drawing.Height + Rounding) height = drawing.Height - top;
 
-        if (width <= 0D ||
-            height <= 0D ||
+        if (width < 0D || height < 0D ||
+            (allowLine ? width == 0D && height == 0D : width == 0D || height == 0D) ||
             left < 0D ||
             top < 0D ||
             left + width > drawing.Width ||

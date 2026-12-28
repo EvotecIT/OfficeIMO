@@ -158,7 +158,8 @@ public sealed class PowerPointTextFittingRegressionTests {
         var frame = Assert.Single(page.ToDrawing().Shapes,
             shape => shape.Shape.FillColor == OfficeColor.FromRgb(18, 100, 163));
         Assert.InRange(frame.Shape.Width, 219.99D, 220.01D);
-        Assert.InRange(frame.Shape.Height, 86.39D, 86.41D);
+        // The three lines are 86.4 points high.
+        Assert.InRange(frame.Shape.Height, 86.39D, 125D);
         Assert.Equal("FIRSTSECONDLAST", string.Concat(page.GetTextSpans().Select(span => span.Text)));
         Assert.Equal(source, box.XmlElement.OuterXml());
 

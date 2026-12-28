@@ -24,14 +24,14 @@ public sealed class PowerPointConnectorDiagramExportTests {
         ("themed box fill", 190, 160, true),
         ("rotated label fill", 22, 125, true),
         ("vertical connector stroke", 380, 200, true),
-        ("vertical connector head arrow", 388, 128, true),
+        ("vertical connector head arrow", 387, 116, true),
         ("vertical connector plain tail", 388, 290, false),
         ("double connector stroke", 180, 330, true),
-        ("double connector start arrow", 84, 338, true),
-        ("double connector end arrow", 276, 338, true),
+        ("double connector start arrow", 76, 337, true),
+        ("double connector end arrow", 284, 337, true),
         ("group box fill", 540, 150, true),
         ("group connector stroke", 540, 265, true),
-        ("group connector head arrow", 547, 246, true)
+        ("group connector head arrow", 547, 236, true)
     };
 
     [Fact]

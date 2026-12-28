@@ -32,11 +32,12 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Applies DrawingML fitting before placement. Fixed frames retain overflowing
         /// paragraphs; shape fitting grows only the exported frame, without editing the deck.
+        /// Text keeps its size and margins in a group that is stretched, as PowerPoint draws it.
         /// </summary>
         private static OfficeDrawing CreateFittedTextBoxDrawing(PowerPointTextBox textBox, double width, double height,
-            List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping, OfficeXmlNode colors,
+            List<OfficeDiagnostic> diagnostics, OfficeXmlNode colors,
             Func<string?, double, string?, OfficeFontStyle, double> measure, string? defaultFontFamily,
-            CancellationToken cancellationToken = default) {
+            CancellationToken cancellationToken = default, double scaleX = 1D, double scaleY = 1D) {
             cancellationToken.ThrowIfCancellationRequested();
             if (string.IsNullOrEmpty(ResolvePowerPointDisplayText(textBox))) return new OfficeDrawing(width, height);
 
@@ -44,27 +45,38 @@ namespace OfficeIMO.PowerPoint {
             AddSmallCapsApproximationDiagnosticIfNeeded(textBox, diagnostics);
             AddWavyDoubleUnderlineApproximationDiagnosticIfNeeded(textBox, diagnostics);
             AddBaselineApproximationDiagnosticIfNeeded(textBox, diagnostics);
+            ReportTextEffects(textBox, diagnostics);
 
-            double marginLeft = mapping.MapHorizontalLength(TextInset(textBox, "lIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints));
-            double marginRight = mapping.MapHorizontalLength(TextInset(textBox, "rIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints));
-            double marginTop = mapping.MapVerticalLength(TextInset(textBox, "tIns", PowerPointTextDefaults.DefaultVerticalInsetPoints));
-            double marginBottom = mapping.MapVerticalLength(TextInset(textBox, "bIns", PowerPointTextDefaults.DefaultVerticalInsetPoints));
-            if (marginLeft + marginRight >= width || marginTop + marginBottom >= height) {
-                double horizontalScale = Math.Min(1D, width * 0.99D / Math.Max(0.01D, marginLeft + marginRight));
-                double verticalScale = Math.Min(1D, height * 0.99D / Math.Max(0.01D, marginTop + marginBottom));
+            double marginLeft = TextInset(textBox, "lIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints);
+            double marginRight = TextInset(textBox, "rIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints);
+            double marginTop = TextInset(textBox, "tIns", PowerPointTextDefaults.DefaultVerticalInsetPoints);
+            double marginBottom = TextInset(textBox, "bIns", PowerPointTextDefaults.DefaultVerticalInsetPoints);
+            // Text turns with its shape but never reads backwards: one flip in the shape and its groups together is undone here.
+            bool mirrored = IsMirrored(textBox);
+            var area = ResolveTextArea(textBox, width, height, scaleX, scaleY);
+            double areaLeft = mirrored ? width - area.X - area.Width : area.X;
+            if (marginLeft + marginRight >= area.Width || marginTop + marginBottom >= area.Height) {
+                double horizontalScale = Math.Min(1D, area.Width * 0.99D / Math.Max(0.01D, marginLeft + marginRight));
+                double verticalScale = Math.Min(1D, area.Height * 0.99D / Math.Max(0.01D, marginTop + marginBottom));
                 marginLeft *= horizontalScale; marginRight *= horizontalScale;
                 marginTop *= verticalScale; marginBottom *= verticalScale;
                 diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                     "powerpoint-text-padding", "Reduced PowerPoint text box margins because they leave no renderable text area.",
                     DescribeShape(textBox), OfficeConversionLossKind.Approximation));
             }
-            double textWidth = width - marginLeft - marginRight;
-            double textHeight = height - marginTop - marginBottom;
+            double textWidth = area.Width - marginLeft - marginRight;
+            double textHeight = area.Height - marginTop - marginBottom;
+            marginLeft += areaLeft;
+            marginRight += width - areaLeft - area.Width;
+            marginTop += area.Y;
+            marginBottom += height - area.Y - area.Height;
             bool wrap = PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(textBox, "wrap") != "none";
             List<PowerPointParagraph> paragraphs = textBox.Paragraphs.ToList();
             PowerPointEffectiveParagraphStyle[] styles = ResolveParagraphStyles(textBox, paragraphs);
-            PowerPointTextAutoFitOptions? options = textBox.TextAutoFit == PowerPointTextAutoFit.Normal
-                ? textBox.TextAutoFitOptions : null;
+            OfficeXmlNode autoFit = PowerPointEffectiveRunStyleResolver.ResolveAutoFit(textBox, out bool inheritedAutoFit);
+            bool shrinks = autoFit.Is(D, "normAutofit");
+            PowerPointTextAutoFitOptions? options = shrinks
+                ? PowerPointTextAutoFitOptions.FromOpenXmlValues(autoFit.Int32Attribute("fontScale"), autoFit.Int32Attribute("lnSpcReduction")) : null;
             double fontScale = options?.FontScalePercent / 100D ?? 1D;
             double reduction = options?.LineSpaceReductionPercent / 100D ?? 0D;
             // Drawing fonts must remain positive, including an authored zero scale.
@@ -80,10 +92,11 @@ namespace OfficeIMO.PowerPoint {
                 return measure(text, size, family, style);
             }
             List<PowerPointParagraphDrawing> Measure(double scale) => CreateTextBoxParagraphDrawings(textBox, paragraphs,
-                new PowerPointParagraphNumberingState(), textWidth, mapping, colors, MeasureText, defaultFontFamily,
+                new PowerPointParagraphNumberingState(), textWidth, PowerPointShapeBoundsMapping.Identity, colors, MeasureText, defaultFontFamily,
                 scale, reduction, wrap, cancellationToken, styles);
             List<PowerPointParagraphDrawing> measured = Measure(fontScale);
-            if (textBox.TextAutoFit == PowerPointTextAutoFit.Normal && options?.FontScalePercent == null) {
+            // PowerPoint shows text at its full size until it has stored a scale. Only a shape's own setting asks for one here.
+            if (shrinks && !inheritedAutoFit && options?.FontScalePercent == null) {
                 double maximumFontSize = measured.Max(paragraph => paragraph.RichRuns.Count == 0
                     ? paragraph.Font.Size : paragraph.RichRuns.Max(run => run.FontSize.ToPoints()));
                 fontScale = OfficeTextLayoutEngine.ResolveFrameFitScale(Math.Min(1D, 1D / maximumFontSize),
@@ -116,8 +129,15 @@ namespace OfficeIMO.PowerPoint {
             }
 
             var drawing = new OfficeDrawing(width, height);
-            double currentY = marginTop + ResolveTextBoxVerticalOffset(TextAnchor(textBox), textHeight, flowHeight);
+            // Text that is too tall keeps its anchor, so centered text grows past both edges.
+            double currentY = marginTop + TextAnchor(textBox) switch {
+                OfficeTextVerticalAlignment.Center => (textHeight - flowHeight) / 2D,
+                OfficeTextVerticalAlignment.Bottom => textHeight - flowHeight,
+                _ => 0D
+            };
             double centerX = width / 2D, centerY = height / 2D;
+            var frameTransform = new OfficeImageFrameTransform(textBox.Rotation ?? 0D, centerX, centerY,
+                textBox.HorizontalFlip == true != mirrored, textBox.VerticalFlip == true);
             foreach (PowerPointParagraphDrawing paragraph in measured) {
                 cancellationToken.ThrowIfCancellationRequested();
                 currentY += paragraph.SpaceBefore;
@@ -141,12 +161,21 @@ namespace OfficeIMO.PowerPoint {
                     }
                     // Flatten rather than wrap in a shape-sized clip; overflow stays visible on the slide.
                     drawing.AddDrawingForClippedRendering(content, marginLeft, currentY,
-                        new OfficeImageFrameTransform(textBox.Rotation ?? 0D, centerX, centerY,
-                            textBox.HorizontalFlip == true, textBox.VerticalFlip == true));
+                        frameTransform);
                 }
                 currentY += paragraph.Height + paragraph.SpaceAfter;
             }
             return drawing;
+        }
+
+        private static bool IsMirrored(PowerPointShape shape) {
+            bool mirrored = shape.HorizontalFlip == true != (shape.VerticalFlip == true);
+            for (OfficeXmlNode group = shape.XmlElement.Parent; !group.IsNone; group = group.Parent) {
+                if (!group.Is(Pml, "grpSp")) continue;
+                OfficeXmlNode transform = PowerPointGroupGeometry.FindTransform(group);
+                mirrored ^= transform.BooleanAttribute("flipH") == true != (transform.BooleanAttribute("flipV") == true);
+            }
+            return mirrored;
         }
 
         // Body settings the shape leaves out come from its layout or master placeholder.

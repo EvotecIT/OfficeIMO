@@ -22,6 +22,18 @@ namespace OfficeIMO.PowerPoint {
             return sources;
         }
 
+        /// <summary>The autofit choice (<c>noAutofit</c>, <c>normAutofit</c> or <c>spAutoFit</c>) of the shape, or of the layout or master placeholder it follows.</summary>
+        internal static OfficeXmlNode ResolveAutoFit(PowerPointTextBox textBox, out bool inherited) {
+            inherited = false;
+            foreach (OfficeXmlNode shape in EnumerateTextColorShapes(textBox)) {
+                foreach (OfficeXmlNode child in shape.Child(Presentation, "txBody").Child(Drawing, "bodyPr").Children()) {
+                    if (child.NamespaceId == Drawing && child.LocalName is "noAutofit" or "normAutofit" or "spAutoFit") return child;
+                }
+                inherited = true;
+            }
+            return default;
+        }
+
         /// <summary>Reads a text body setting from the shape, or from the layout or master placeholder it follows.</summary>
         internal static string? ResolveBodyAttribute(PowerPointTextBox textBox, string attribute) {
             foreach (OfficeXmlNode shape in EnumerateTextColorShapes(textBox)) {

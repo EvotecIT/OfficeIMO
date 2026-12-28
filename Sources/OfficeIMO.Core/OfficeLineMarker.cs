@@ -53,4 +53,32 @@ public sealed class OfficeLineMarker {
             throw new ArgumentOutOfRangeException(paramName, "Line marker dimensions must be finite positive numbers.");
         }
     }
+
+    /// <summary>
+    /// A line end in the proportions of Word and PowerPoint, for sizes from 0 (small) to 2 (large). A solid head is 2, 3 or 5
+    /// line widths wide and long, of a line that is at least two points wide. Its tip lies on the end of the line, which stops
+    /// inside the head; a diamond or an oval is centered on the end. The open head is stroked with the line's own width, and the
+    /// outer point of its miter lies on the end of the line.
+    /// </summary>
+    internal static OfficeLineMarker? CreateOfficeLineEnd(OfficeLineMarkerKind kind, int widthSize, int lengthSize, double lineWidth) {
+        const double minimumBasis = 2D;
+        if (kind == OfficeLineMarkerKind.None || lineWidth <= 0D) return null;
+        double basis = Math.Max(lineWidth, minimumBasis);
+        if (kind == OfficeLineMarkerKind.Arrow) {
+            double openWidth = basis * (widthSize == 0 ? 2.5D : widthSize == 1 ? 3.5D : 5D);
+            double openLength = basis * (lengthSize == 0 ? 2D : lengthSize == 1 ? 3D : 4.5D);
+            double miter = lineWidth / 2D * Math.Sqrt(openLength * openLength + openWidth * openWidth / 4D) / (openWidth / 2D);
+            return new OfficeLineMarker(kind, openWidth, openLength) { TipOffset = -miter, LineInset = miter, RoundCaps = true };
+        }
+        double width = basis * GetFactor(widthSize), length = basis * GetFactor(lengthSize);
+        return kind switch {
+            OfficeLineMarkerKind.Triangle => new OfficeLineMarker(kind, width, length) { LineInset = length - basis / 2D },
+            OfficeLineMarkerKind.Stealth => new OfficeLineMarker(kind, width, length) {
+                NotchLength = basis * (lengthSize + 1), LineInset = basis * (lengthSize + 1)
+            },
+            _ => new OfficeLineMarker(kind, width, length) { TipOffset = length / 2D }
+        };
+
+        static double GetFactor(int size) => size == 0 ? 2D : size == 1 ? 3D : 5D;
+    }
 }
