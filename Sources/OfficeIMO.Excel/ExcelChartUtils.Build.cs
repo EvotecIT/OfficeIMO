@@ -855,7 +855,12 @@ namespace OfficeIMO.Excel {
 
             string name = string.IsNullOrWhiteSpace(seriesRange.Name) ? $"Series {seriesIndex + 1}" : seriesRange.Name;
             OfficeXmlNode element = NewSeries(chart, seriesIndex);
-            element.Append(CreateSeriesTextLiteral(element, name));
+            if (seriesRange.NameCellA1 == null) element.Append(CreateSeriesTextLiteral(element, name));
+            else {
+                OfficeXmlNode text = element.New(C, "tx");
+                text.Append(CreateSingleStringReference(text, EnsureSheetQualifiedRange(defaultSheetName, seriesRange.NameCellA1), name));
+                element.Append(text);
+            }
             element.Append(CreateNumberRangeSource(element, "xVal", seriesRange.XRangeA1, defaultSheetName));
             element.Append(CreateNumberRangeSource(element, "yVal", seriesRange.YRangeA1, defaultSheetName));
             element.Append(CreateNumberRangeSource(element, "bubbleSize", seriesRange.BubbleSizeRangeA1!, defaultSheetName));

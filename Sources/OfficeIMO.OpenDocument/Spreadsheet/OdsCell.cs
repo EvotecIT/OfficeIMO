@@ -50,6 +50,9 @@ public sealed class OdsCell {
         get => ResolveReference(style => style.DataStyleName);
         set { EnsureStyle().DataStyleName = value; }
     }
+    /// <summary>Language tag of the cell text through the cell style.</summary>
+    internal string? LanguageTag => ResolveReference(static style => style.Element.Element(OdfNamespaces.Style + "text-properties") is { } text
+        ? OdsDataStyle.ReadLanguage(text, OdfNamespaces.Fo, OdfNamespaces.Style) : null);
     /// <summary>Referenced content validation rule.</summary>
     public string? ValidationName {
         get => (string?)_element.Attribute(OdfNamespaces.Table + "content-validation-name");
@@ -473,6 +476,7 @@ public sealed class OdsCellRun {
         ? _inheritedStyleName : _inheritedStyleResolver());
     /// <summary>Referenced prototype number or date style.</summary>
     public string? NumberFormatName => Cell.NumberFormatName;
+    internal string? LanguageTag => Cell.LanguageTag;
     /// <summary>Referenced prototype validation rule.</summary>
     public string? ValidationName => Cell.ValidationName;
     /// <summary>The annotation attached to the prototype cell, when present.</summary>

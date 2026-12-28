@@ -114,11 +114,11 @@ public static partial class ExcelOdsConverterExtensions {
         _ => null
     };
 
-    private const string ChartKindsReason = "Combinations of columns, lines and areas become ODF charts with their second axis. Combinations with horizontal bars, scatter, pie, radar, bubble or three-dimensional series are not translated.";
+    private const string ChartKindsReason = "Combinations of columns, lines and areas become ODF charts with their second axis. Combinations with horizontal bars, scatter, pie, radar, stock, bubble or three-dimensional series are not translated.";
     private const string ChartStackingReason = "ODF has one stacking setting for a whole chart. Combined charts whose series are stacked in different ways are not translated.";
-    private const string ChartTypeReason = "Excel charts of a kind that ODF does not have, such as treemap or pie of pie, and bubble, stock and surface charts are not translated.";
+    private const string ChartTypeReason = "Excel charts of a kind that ODF does not have, such as treemap or pie of pie, and surface charts are not translated.";
     private const string ChartPivotReason = "Charts of a pivot table are not translated.";
-    private const string ChartSourceReason = "Charts are translated when their categories, names and numbers lie next to each other in one converted sheet. Charts with other sources, names typed into the chart, or empty or nonnumeric cells are not translated.";
+    private const string ChartSourceReason = "Charts are translated when their categories, names and numbers lie next to each other in one converted sheet. Charts with other sources, names typed into the chart, or text among the numbers are not translated.";
     private const string ChartAppearanceReason = "Charts with styled line points, pulled-out slices or bars of different shapes are not translated.";
     private const string ChartPlacementReason = "Charts without a cell anchor, inside merged cells or larger than 2000 pixels are not translated.";
     private const string ChartUnreadableReason = "Charts whose drawing, data or settings cannot be read are not translated.";

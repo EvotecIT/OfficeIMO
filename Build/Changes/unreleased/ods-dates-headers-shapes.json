@@ -1,0 +1,12 @@
+{
+  "kind": "fixed",
+  "pr": 5046,
+  "packages": [
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.OpenDocument.Ods.Pdf",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "ODS files keep date languages, percentages without a percent sign, file names in headers and turned shapes in Excel files, PDF files and images. Excel workbooks keep their built-in number formats, such as `0.00` and `h:mm`, the parts and language of their dates, and the hidden state of columns and rows without a size in ODS."
+}
