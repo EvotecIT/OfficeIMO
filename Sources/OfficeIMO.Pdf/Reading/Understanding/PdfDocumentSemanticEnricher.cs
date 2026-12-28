@@ -191,6 +191,9 @@ internal static partial class PdfDocumentSemanticEnricher {
         }
     }
 
+    // How far the left side of running text can differ between pages, as a part of the page width.
+    private const double MaximumPageEdgeShift = 0.08D;
+
     private static void ApplyRepeatedPageEdgeEvidence(
         PdfReadDocument document,
         int[] pageNumbers,
@@ -319,8 +322,10 @@ internal static partial class PdfDocumentSemanticEnricher {
     private static bool HasRunningNumbers(IReadOnlyList<PageEdgeCandidate> candidates, List<int> indexes, PdfUnderstandingWorkBudget workBudget) {
         string first = candidates[indexes[0]].ExactSignature;
         if (indexes.TrueForAll(index => candidates[index].ExactSignature == first)) return true;
-        var texts = indexes.Select(index => candidates[index]).OrderBy(static candidate => candidate.PageNumber)
-            .Select(static candidate => (Candidate: candidate, Numbers: ReadNumbers(candidate.ExactSignature))).ToList();
+        bool hasHeading = indexes.Exists(index => candidates[index].IsHeading);
+        // A page can be read twice, and can have the same text twice.
+        var texts = indexes.Select(index => (candidates[index].PageNumber, Text: candidates[index].ExactSignature)).Distinct().OrderBy(static text => text.PageNumber)
+            .Select(static text => (text.PageNumber, Numbers: ReadNumbers(text.Text))).ToList();
         int count = texts[0].Numbers.Count;
         if (texts.Exists(text => text.Numbers.Count != count)) return false;
         bool followsPage = false;
@@ -330,15 +335,28 @@ internal static partial class PdfDocumentSemanticEnricher {
             for (int index = 1; index < texts.Count; index++) {
                 decimal change = texts[index].Numbers[position] - texts[index - 1].Numbers[position];
                 if (change != 0M) changes++;
-                if (change == texts[index].Candidate.PageNumber - texts[index - 1].Candidate.PageNumber) steps++;
+                if (change == texts[index].PageNumber - texts[index - 1].PageNumber) steps++;
             }
             if (changes * 2 < texts.Count) continue;
-            if (followsPage || texts.Exists(static text => text.Candidate.IsHeading)) return false;
+            if (followsPage || hasHeading) return false;
             // The numbering can start again in between.
             if (steps * 2 < texts.Count - 1) return false;
             followsPage = true;
         }
         return true;
+    }
+
+    // Texts at the left and at the right of the page can each have numbers of their own.
+    private static IEnumerable<List<int>> GroupRunningText(IReadOnlyList<PageEdgeCandidate> candidates, List<int> indexes, PdfUnderstandingWorkBudget workBudget) {
+        if (HasRunningNumbers(candidates, indexes, workBudget)) return new[] { indexes };
+        var positions = new List<List<int>>();
+        foreach (int index in indexes.OrderBy(index => candidates[index].NormalizedLeft)) {
+            if (positions.Count == 0 || candidates[index].NormalizedLeft - candidates[positions[positions.Count - 1][0]].NormalizedLeft > MaximumPageEdgeShift) positions.Add(new List<int>());
+            positions[positions.Count - 1].Add(index);
+        }
+        return positions.SelectMany(position => positions.Count > 1 && HasRunningNumbers(candidates, position, workBudget)
+            ? new[] { position }
+            : position.GroupBy(index => candidates[index].ExactSignature, StringComparer.Ordinal).Select(static group => group.ToList()));
     }
 
     private static List<decimal> ReadNumbers(string text) {
@@ -381,9 +399,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         var repeated = new bool[candidates.Count];
         var pages = new HashSet<int>();
         var compatible = new List<PageEdgeGeometryGroup>();
-        IEnumerable<List<int>> groups = bySignature.Values.SelectMany(indexes => HasRunningNumbers(candidates, indexes, workBudget)
-            ? new[] { indexes }
-            : indexes.GroupBy(index => candidates[index].ExactSignature, StringComparer.Ordinal).Select(static group => group.ToList()));
+        IEnumerable<List<int>> groups = bySignature.Values.SelectMany(indexes => GroupRunningText(candidates, indexes, workBudget));
         foreach (List<int> signatureIndexes in groups) {
             workBudget.ThrowIfCancellationRequested();
             pages.Clear();
@@ -409,7 +425,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 for (int groupIndex = 0; groupIndex < geometryGroups.Length; groupIndex++) {
                     workBudget.Consume();
                     PageEdgeGeometryGroup candidate = geometryGroups[groupIndex];
-                    if (Math.Abs(anchor.NormalizedLeft - candidate.NormalizedLeft) > 0.08D ||
+                    if (Math.Abs(anchor.NormalizedLeft - candidate.NormalizedLeft) > MaximumPageEdgeShift ||
                         Math.Abs(anchor.NormalizedWidth - candidate.NormalizedWidth) > 0.12D) continue;
                     compatible.Add(candidate);
                     pages.UnionWith(candidate.PageNumbers);
@@ -438,7 +454,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             maximumLeft = Math.Max(maximumLeft, group.NormalizedLeft);
             minimumWidth = Math.Min(minimumWidth, group.NormalizedWidth);
             maximumWidth = Math.Max(maximumWidth, group.NormalizedWidth);
-            if (maximumLeft - minimumLeft > 0.08D || maximumWidth - minimumWidth > 0.12D) return false;
+            if (maximumLeft - minimumLeft > MaximumPageEdgeShift || maximumWidth - minimumWidth > 0.12D) return false;
         }
         return true;
     }

@@ -2437,6 +2437,9 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.DoesNotContain(result.Pages.SelectMany(static page => page.Headers), block =>
             block.Text.StartsWith("Chapter ", StringComparison.Ordinal));
         Assert.Equal(new[] { "Chapter 1", "Chapter 2" }, result.Sections.Select(static section => section.Title));
+
+        PdfDocumentReadResult repeated = Read(pdf, pipeline, selection: OfficePageSelector.From(1, 1, 2, 2));
+        Assert.Equal(new[] { "Chapter 1", "Chapter 1", "Chapter 2", "Chapter 2" }, repeated.Headings.Select(static heading => heading.Text));
     }
 
     [Fact]
@@ -2447,13 +2450,15 @@ public partial class PdfUnderstandingPipelineTests {
             document.Paragraph(paragraph => paragraph.AddText("placeholder"));
             if (page < pageCount) document.PageBreak();
         }
-        // Odd and even pages have headers of their own, and the first page has no footer.
+        // Odd and even pages have headers of their own, and the first page has no footer. Two sheet numbers run beside each other.
         static string Header(int page) => page % 2 == 1 ? $"Chapter {(page + 5) / 6} Annual review" : $"Operations report 2026, page {page}";
         static string? Footer(int page) => page == 1 ? null : $"Printed 28.12.2026 {page}/{pageCount}";
         var pipeline = PdfUnderstandingPipelineOptions.Structured();
         pipeline.GlyphDecoding = new PageGlyphStage(page => {
             var spans = new List<PdfTextSpan> {
                 new(Header(page), "F1", 9D, 72D, 815D, 170D),
+                new($"Sheet {page}", "F1", 9D, 330D, 832D, 45D),
+                new($"Sheet {page + 100}", "F1", 9D, 480D, 815D, 45D),
                 new($"Section {page}", "F1", 18D, 72D, 775D, 90D),
                 new($"Section {page} covers item {page} of the plan.", "F1", 10D, 72D, 745D, 190D),
                 new("Plain body text in the middle.", "F1", 10D, 72D, 420D, 150D),
@@ -2468,7 +2473,8 @@ public partial class PdfUnderstandingPipelineTests {
 
         Assert.Equal(pageCount, result.Pages.Count);
         Assert.All(result.Pages, page => {
-            Assert.Equal(new[] { Header(page.PageNumber) }, page.Headers.Select(static block => block.Text));
+            Assert.Equal(new[] { Header(page.PageNumber), $"Sheet {page.PageNumber}", $"Sheet {page.PageNumber + 100}" }.OrderBy(static text => text, StringComparer.Ordinal),
+                page.Headers.Select(static block => block.Text).OrderBy(static text => text, StringComparer.Ordinal));
             Assert.Equal(Footer(page.PageNumber) is string footer ? new[] { footer } : Array.Empty<string>(), page.Footers.Select(static block => block.Text));
         });
     }
