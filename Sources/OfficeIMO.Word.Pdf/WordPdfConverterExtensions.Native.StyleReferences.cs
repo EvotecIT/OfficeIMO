@@ -71,7 +71,7 @@ public static partial class WordPdfConverterExtensions {
             _pageNumbers.TryGetValue(node, out PdfCore.PdfPageNumberText? number) && run.Text == number.Text ? run.WithPageNumber(number) : run;
 
         // Word brings page references up to date while it lays out the pages. A field without a bookmark, with a switch that asks for
-        // something else or with a result in several pieces keeps what it stores.
+        // something else or with a result in several pieces keeps what it stores, as does one whose text was moved away.
         private void ReadPageFields(WordDocument document, CancellationToken cancellationToken) {
             var fields = new List<(string Bookmark, string Code, OfficeXmlNode Result, string Text)>();
             var bookmarks = new Dictionary<string, OfficeXmlNode>(StringComparer.OrdinalIgnoreCase);
@@ -107,7 +107,7 @@ public static partial class WordPdfConverterExtensions {
             }
 
             void Add(string code, List<OfficeXmlNode> result) {
-                if (result.Count == 1 && PageFieldCode.Match(code) is { Success: true } match && ReadText(result[0]) is { Length: > 0 } text)
+                if (result.Count == 1 && result[0].Ancestor(WordXml.W, "moveFrom").IsNone && PageFieldCode.Match(code) is { Success: true } match && ReadText(result[0]) is { Length: > 0 } text)
                     fields.Add((match.Groups["name"].Value, code, result[0], text));
             }
         }

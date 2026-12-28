@@ -46,6 +46,22 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { "SEE", expected, "END", "SEE", expected, "END" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
+    // A page reference in a tracked change shows the page of its bookmark too. A deleted one, or one that was moved away, keeps the number it had.
+    [Theory]
+    [InlineData("ins", "2")]
+    [InlineData("moveTo", "2")]
+    [InlineData("del", "9")]
+    [InlineData("moveFrom", "9")]
+    public void SaveAsPdf_PageReferenceInATrackedChangeShowsThePageOfItsBookmark(string change, string expected) {
+        string field = FieldRuns("PAGEREF target \\h", "9");
+        if (change == "del") field = field.Replace("w:t>", "w:delText>").Replace("w:instrText", "w:delInstrText");
+        using WordDocument document = Load("<w:p><w:r><w:t xml:space=\"preserve\">SEE </w:t></w:r><w:" + change + " w:id=\"5\" w:author=\"Reviewer\" w:date=\"2026-12-03T21:09:00Z\">" + field + "</w:" + change + "></w:p>" +
+            "<w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/><w:r><w:t>TEXT</w:t></w:r></w:p>");
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, Markup = WordPdfMarkupView.Inline })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Equal(new[] { "SEE", expected }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
     // The picture reaches from 61 to 121 points, over the second line of 20 points. Up to Word 2010 layout, lines that stay together
     // start at the top of a picture that would cut into them; when the picture ends before them, they go down below it.
     [Theory]

@@ -42,8 +42,9 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode node = source.RunNode();
             if (markup != null) run = markup.Apply(run, node);
             if (CurrentNativeStyleReferences is not { } references) return run;
-            OfficeXmlNode original = markup?.GetRevisionSource(node) ?? default;
-            return references.ShowPageNumber(run, node).WithLayoutAnchor(references.AddMarks(run.LayoutAnchor, original.Exists ? original : node));
+            // Tracked changes are shown as copies of their runs. The references know the runs of the document.
+            if (markup?.GetRevisionSource(node) is { Exists: true } original) node = original;
+            return references.ShowPageNumber(run, node).WithLayoutAnchor(references.AddMarks(run.LayoutAnchor, node));
         }
 
         /// <summary>
