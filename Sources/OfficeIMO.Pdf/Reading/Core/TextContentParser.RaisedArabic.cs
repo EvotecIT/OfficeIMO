@@ -54,8 +54,9 @@ internal static partial class TextContentParser {
             if (Math.Abs(coordinates.Normal(previous) - Rise(left).Across - coordinates.Normal(next) + Rise(right).Across) > size * 0.01D) return false;
             double previousStart = coordinates.Along(previous) - Rise(left).Along, end = previousStart + previous.LogicalLayoutAdvance;
             double nextStart = coordinates.Along(next) - Rise(right).Along, nextEnd = nextStart + next.LogicalLayoutAdvance;
-            // The alef of a lam-alef leans over its lam, so the two start at about the same place.
-            if (IsAlef(previousLetter) && IsLam(nextLetter) || IsLam(previousLetter) && IsAlef(nextLetter))
+            // The alef of a lam-alef leans over its lam, so the two start at about the same place and share their rise.
+            if (Math.Abs(Rise(left).Across - Rise(right).Across) <= size * 0.01D &&
+                (IsAlef(previousLetter) && IsLam(nextLetter) || IsLam(previousLetter) && IsAlef(nextLetter)))
                 return Math.Min(end, nextEnd) - Math.Max(previousStart, nextStart) >= -size * RaisedLetterGap;
 
             double step = nextStart + nextEnd > previousStart + end ? 1D : -1D;

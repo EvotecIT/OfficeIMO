@@ -58,18 +58,20 @@ public sealed class PdfActualTextBaselineTests {
 
     [Theory]
     // Letter by letter from the right, letter by letter from the left, and as one run.
-    [InlineData("1 0 0 1 60 100 Tm <03> Tj 1 0 0 1 50 100 Tm <05> Tj 13 Ts 1 0 0 1 60 100 Tm <03> Tj 1 0 0 1 50 100 Tm <05> Tj")]
-    [InlineData("1 0 0 1 50 100 Tm <05> Tj <03> Tj 13 Ts 1 0 0 1 50 100 Tm <05> Tj <03> Tj")]
-    [InlineData("1 0 0 1 50 100 Tm <0503> Tj 13 Ts 1 0 0 1 50 100 Tm <0503> Tj")]
-    public void ArabicLineRaisedAsAWholeStaysApartFromTheSameTextBelow(string content) {
+    [InlineData("1 0 0 1 60 100 Tm <03> Tj 1 0 0 1 50 100 Tm <05> Tj 13 Ts 1 0 0 1 60 100 Tm <03> Tj 1 0 0 1 50 100 Tm <05> Tj", "\u0645\u062F")]
+    [InlineData("1 0 0 1 50 100 Tm <05> Tj <03> Tj 13 Ts 1 0 0 1 50 100 Tm <05> Tj <03> Tj", "\u0645\u062F")]
+    [InlineData("1 0 0 1 50 100 Tm <0503> Tj 13 Ts 1 0 0 1 50 100 Tm <0503> Tj", "\u0645\u062F")]
+    // Only a lam-alef, whose letters overlap.
+    [InlineData("1 0 0 1 50 100 Tm [<01> 520 <02>] TJ 13 Ts 1 0 0 1 50 100 Tm [<01> 520 <02>] TJ", "\u0644\u0627")]
+    public void ArabicLineRaisedAsAWholeStaysApartFromTheSameTextBelow(string content, string letters) {
         byte[] bytes = CreateArabicPage("BT /F1 20 Tf " + content + " ET");
         string text = PdfReadDocument.Open(bytes).ExtractText();
 
         Assert.Equal(2, text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Length);
-        Assert.Equal(2, text.Count(static value => value == '\u0645'));
-        Assert.Equal(2, text.Count(static value => value == '\u062F'));
+        Assert.All(letters, letter => Assert.Equal(2, text.Count(value => value == letter)));
         using var loaded = PdfDocument.Load(bytes);
-        Assert.Equal(2, loaded.Read().Text.Count(static value => value == '\u0645'));
+        string logical = loaded.Read().Text;
+        Assert.All(letters, letter => Assert.Equal(2, logical.Count(value => value == letter)));
     }
 
     private static byte[] CreateArabicPage(string content) {
