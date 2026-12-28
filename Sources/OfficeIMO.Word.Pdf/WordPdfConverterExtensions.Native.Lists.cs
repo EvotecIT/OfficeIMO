@@ -614,7 +614,8 @@ namespace OfficeIMO.Word.Pdf {
                 if (frame.Next.IsNone) continue;
                 pending.Push((frame.Next.NextSibling, frame.Hyperlink, frame.Depth));
                 if (++visited > maxElements)
-                    throw new InvalidDataException("Word visible run traversal exceeds the PDF export limit.");
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Word, "MaxParagraphElements", maxElements, message:
+                        "A paragraph has more than 1,000,000 runs and other inline elements, the PDF export limit for one paragraph.");
                 OfficeXmlNode element = frame.Next;
                 OfficeXmlNode nested = default;
                 OfficeXmlNode nestedHyperlink = frame.Hyperlink;

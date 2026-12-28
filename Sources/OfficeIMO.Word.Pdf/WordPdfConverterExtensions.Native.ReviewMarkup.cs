@@ -369,6 +369,7 @@ namespace OfficeIMO.Word.Pdf {
             // its last text, at the break that ends a line without text, or, as the result tells, with the last line.
             private bool MarkRevisedLineEndSpaces(WordDocument document, OfficeXmlNode paragraph) {
                 bool changed = false;
+                if (!IsInRevisedRow(paragraph) && !paragraph.DescendantElements().Any(element => element.IsTrackedChangeContainer())) return changed;
                 OfficeXmlNode text = default;
                 foreach (OfficeXmlNode run in paragraph.DescendantElements().Where(run => run.IsW("r") && run.Ancestor(WordXml.W, "p") == paragraph)) {
                     if (!HasNativeFieldVisibleRunContent(run)) continue;

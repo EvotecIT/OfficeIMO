@@ -213,6 +213,12 @@ namespace OfficeIMO.Word {
         /// (<c>w:moveFrom</c> and <c>w:moveTo</c>), as Word's Compare does, rather than as a deletion and an insertion.
         /// </summary>
         public bool DetectMoves { get; set; } = true;
+
+        /// <summary>Default maximum paragraphs in the main story of each document (1,000,000).</summary>
+        public static int DefaultMaxParagraphs => 1_000_000;
+
+        /// <summary>Maximum paragraphs in the main story of each document, table cells included. A larger document is refused before the comparison starts. Must be positive.</summary>
+        public int MaxParagraphs { get; set; } = DefaultMaxParagraphs;
     
         internal WordComparisonOptions WithRevisionAuthor(string author) {
             var copy = (WordComparisonOptions)MemberwiseClone();

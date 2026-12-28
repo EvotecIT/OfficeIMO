@@ -47,10 +47,9 @@ internal static partial class PdfWriter {
                 paragraphStyle?.KeepTogetherOverflow == PdfKeepTogetherOverflowBehavior.SplitAcrossPages;
             // Every column shares this partial physical frame. Ordinary used
             // columns still advance in reading order when just their tail fills.
-            bool AdvancePastPartialColumn(double height) => (CanOverflowImportedExactLine(paragraphStyle) ||
-                lines.Any(HasImportedOverflowPicture)) &&
-                activeColumnFlow is { } column && IsPartialPhysicalColumnFrame() &&
-                height > column.Top - column.ParentOptions.MarginBottom.ToPoints() + .001D;
+            bool AdvancePastPartialColumn(double height) => activeColumnFlow is { } column && IsPartialPhysicalColumnFrame() &&
+                height > column.Top - column.ParentOptions.MarginBottom.ToPoints() + .001D &&
+                (CanOverflowImportedExactLine(paragraphStyle) || lines.Any(HasImportedOverflowPicture));
             if (activeColumnFlow is { Options.BalanceParagraphLines: false, Options.BalanceLastPage: true } &&
                 lineHeights.Sum() <= GetMaximumBlockContinuationHeight() + 0.001D) {
                 paragraphStyle = paragraphStyle?.Clone() ?? new PdfParagraphStyle();
