@@ -102,15 +102,15 @@ public static partial class OfficeChartDrawingRenderer {
         double[] values = series.Values.Where(IsFiniteChartValue).ToArray();
         var bins = new List<(string Name, double Value)>();
         if (values.Length == 0) return bins;
-        double start = binning.Underflow ?? values.Min(), end = binning.Overflow ?? values.Max(), highest = values.Max();
+        double start = binning.Underflow ?? values.Min(), end = binning.Overflow ?? values.Max();
         // Halves keep the distance of the largest numbers finite.
         double width = binning.Width ?? (binning.Count is int parts ? (end / 2D - start / 2D) / parts * 2D : GetAutomaticBinWidth(values));
         if (!IsFiniteChartValue(width) || width <= 0D) width = 5D;
         double needed = end > start ? Math.Ceiling(end / width - start / width - 1E-9D) : 0D;
         bool Below(double value) => binning.Underflow is double low && (binning.LeftClosed ? value < low : value <= low);
         bool Above(double value) => binning.Overflow is double high && (binning.LeftClosed ? value >= high : value > high);
-        // Limits without room between them leave a bin only for values on the edge that belong to neither.
-        int count = end < start || end == start && values.All(value => Below(value) || Above(value)) ? 0 : (int)Math.Max(1D, Math.Min(MaximumBins, needed));
+        // Limits without room between them still leave a bin for the values on the edge.
+        int count = end < start ? 0 : (int)Math.Max(1D, Math.Min(MaximumBins, needed));
         if (needed > MaximumBins) {
             ReportRenderApproximation(name ?? string.Empty, "The histogram has more than " + MaximumBins.ToString(CultureInfo.InvariantCulture) + " bins and is drawn with wider ones.");
             width = end / count - start / count;
@@ -131,8 +131,7 @@ public static partial class OfficeChartDrawingRenderer {
             double from = start + bin * width, to = start + (bin + 1) * width;
             bool first = bin == 0 && binning.Underflow == null, last = bin == count - 1;
             if (last && (binning.Overflow != null || binning.Count != null && end > start)) to = end;
-            bool endsAtMaximum = last && binning.Overflow == null && Math.Abs(to - highest) <= width * 1E-9D;
-            bins.Add(((binning.LeftClosed || first ? "[" : "(") + Edge(from) + ", " + Edge(to) + (binning.LeftClosed && !endsAtMaximum ? ")" : "]"), counts[bin]));
+            bins.Add(((binning.LeftClosed || first ? "[" : "(") + Edge(from) + ", " + Edge(to) + (binning.LeftClosed && !(last && binning.Overflow == null) ? ")" : "]"), counts[bin]));
         }
         if (binning.Overflow is double upper) bins.Add(((binning.LeftClosed ? "\u2265 " : "> ") + Edge(upper), above));
         return bins;

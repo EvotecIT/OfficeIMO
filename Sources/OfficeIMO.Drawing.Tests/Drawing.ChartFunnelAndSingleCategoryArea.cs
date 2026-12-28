@@ -64,8 +64,8 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
 
     [Theory]
     [InlineData(null, 1D, false, "[1, 1]", "> 1")]
-    [InlineData(3D, null, true, "< 3", "[3, 5.4)")] // an ordinary bin starts at the lower limit
-    [InlineData(null, 1D, true, "\u2265 1")] // every value is above the limit
+    [InlineData(3D, null, true, "< 3", "[3, 5.4]")]
+    [InlineData(null, 1D, true, "[1, 1)", "\u2265 1")] // empty, but shown
     public void HistogramCountsValuesOnALimitWithoutRoomBesideIt(double? underflow, double? overflow, bool leftClosed, params string[] bins) {
         var calculation = new OfficeChartCalculation(OfficeChartType.Histogram) { Binning = new OfficeChartBinning(Underflow: underflow, Overflow: overflow, LeftClosed: leftClosed) };
         OfficeDrawing drawing = Render(OfficeChartType.Histogram, new[] { "", "", "" }, new OfficeChartLayout { ShowLegend = false, PlotDetails = new OfficeChartPlotDetails { Calculation = calculation } },

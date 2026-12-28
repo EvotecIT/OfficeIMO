@@ -161,6 +161,10 @@ def charts():
     box('point colours', before=point)
     pareto('inside labels', before=w.labels('inEnd', '<cx:numFmt formatCode="0" sourceLinked="0"/>'))
     funnel('two series', extra=[(name, value / 2) for name, value in STAGES])
+    histogram('overflow at the smallest value', [1, 2, 3], before=w.labels('outEnd'), limits=' overflow="1"')
+    histogram('left closed, overflow at the smallest value', [1, 2, 3], closed='l', before=w.labels('outEnd'), limits=' overflow="1"')
+    histogram('left closed, underflow at the largest value', [1, 2, 3], closed='l', before=w.labels('outEnd'), limits=' underflow="3"')
+    box('mean beyond the whiskers', [[('A', value) for value in (0, 0, 0, 0, 0, 0, 1000)]], shown=(0, 1, 0, 0))
 
 
 def frame(position='<a:off x="914400" y="800100"/><a:ext cx="7315200" cy="4114800"/>', numbers=iter(range(1000))):
