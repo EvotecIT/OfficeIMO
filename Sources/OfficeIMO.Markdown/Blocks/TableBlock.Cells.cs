@@ -219,6 +219,15 @@ public sealed partial class TableBlock {
     private static void EscapeAppendedMarkdownCell(StringBuilder builder, int start, bool preserveMarkdownEscapes) {
         // Reading a builder by index gets slower with its length, so a long cell is copied without looking first.
         bool isLong = builder.Length - start > 1024;
+#if NET8_0_OR_GREATER
+        if (!isLong) {
+            Span<char> text = stackalloc char[builder.Length - start];
+            builder.CopyTo(start, text, text.Length);
+            if (text.IndexOfAny("\r\n\\|") < 0) return;
+            isLong = true;
+        }
+
+#endif
         for (int i = start; i < builder.Length; i++) {
             if (isLong || builder[i] is '\r' or '\n' or '\\' or '|') {
                 string cell = builder.ToString(start, builder.Length - start);

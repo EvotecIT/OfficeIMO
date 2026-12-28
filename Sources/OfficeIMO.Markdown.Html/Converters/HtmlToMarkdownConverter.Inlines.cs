@@ -315,6 +315,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         if (context?.Options.SmartHref == true
+            && LabelMayRepeatHref(element, href)
             && TryConvertSmartHrefToPlainText(ConvertInlineNodesToMarkdown(element.ChildNodes, context).Trim(), href, out string plainText)) {
             sequence.Text(plainText);
             return;
@@ -326,6 +327,19 @@ internal sealed partial class HtmlToMarkdownConverter {
             element.GetLowerCaseNamedAttribute("title"),
             element.GetLowerCaseNamedAttribute("target"),
             element.GetLowerCaseNamedAttribute("rel")));
+    }
+
+    // A label that repeats its address ends as the address does, which most text labels don't.
+    private static bool LabelMayRepeatHref(IElement anchor, string href) {
+        var children = anchor.ChildNodes;
+        if (children.Length != 1 || children[0] is not IText text) {
+            return true;
+        }
+
+        ReadOnlySpan<char> label = text.Data.AsSpan().TrimEnd();
+        ReadOnlySpan<char> address = href.AsSpan().TrimEnd();
+        return label.Length > 0 && address.Length > 0
+            && char.ToUpperInvariant(label[label.Length - 1]) == char.ToUpperInvariant(address[address.Length - 1]);
     }
 
     private static bool TryConvertSmartHrefToPlainText(string label, string href, out string plainText) {

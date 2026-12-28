@@ -15,7 +15,10 @@ internal static class MarkdownRenderContext {
 
     internal static IDisposable Push(MarkdownWriteContext context) => Push(new Scope(context.Options, context));
 
-    private static Popper Push(Scope scope) {
+    /// <summary>Writes with the defaults until disposed, whatever document is being written.</summary>
+    internal static IDisposable? Suspend() => s_scope.Value == null ? null : Push((Scope?)null);
+
+    private static Popper Push(Scope? scope) {
         var popper = new Popper(s_scope.Value);
         s_scope.Value = scope;
         return popper;
