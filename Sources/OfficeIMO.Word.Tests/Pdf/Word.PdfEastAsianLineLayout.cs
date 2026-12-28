@@ -69,6 +69,19 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(advance, starts[1] - starts[0], 1);
     }
 
+    // Kerned text closes up two adjacent full-width marks: the first one gives up half of its width.
+    [Theory]
+    [InlineData("\u3002\u300C\u6F22", true, "zh-CN", 10D)]
+    [InlineData("\u3002\u300C\u6F22", true, "ja-JP", 10D)]
+    [InlineData("\u3002\u300C\u6F22", false, "zh-CN", 20D)]
+    [InlineData("\u3002\u300C\u6F22", true, "ko-KR", 20D)]
+    [InlineData("\u3002\u6F22\u6F22", true, "zh-CN", 20D)]
+    public void KernedTextClosesUpAdjacentMarks(string text, bool kerned, string language, double advance) {
+        double[] starts = Letters(text, true, null, language: language, kerned: kerned).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(advance, starts[1] - starts[0], 1);
+        Assert.Equal(20D, starts[2] - starts[1], 1);
+    }
+
     // Windows thickens a font without a bold face and widens each letter by a unit of the em square, here 1/256 of 20 points.
     [Theory]
     [InlineData(256, 20D * 257D / 256D)]
