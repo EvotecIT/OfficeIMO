@@ -65,6 +65,14 @@
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <!-- Test suites are short, parallel and allocate a lot, so they finish sooner with the server garbage collector and
+       without profile instrumentation. Performance evidence builds keep the runtime defaults, because their budgets
+       describe what users get. .NET Framework ignores both settings. -->
+  <PropertyGroup Condition="'$(IsTestProject)' == 'true' And !$(DefineConstants.Contains('PERFORMANCE_EVIDENCE'))">
+    <ServerGarbageCollection Condition="'$(ServerGarbageCollection)' == ''">true</ServerGarbageCollection>
+    <TieredPGO Condition="'$(TieredPGO)' == ''">false</TieredPGO>
+  </PropertyGroup>
+
   <!-- Examples are executable documentation; their warnings do not block validation. -->
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'OfficeIMO.Examples'">
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
