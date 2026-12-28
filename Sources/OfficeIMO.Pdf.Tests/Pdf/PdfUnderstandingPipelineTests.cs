@@ -2440,6 +2440,40 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Fact]
+    public void StructuredRead_KeepsNumberedBodyTextBetweenRunningHeadersAndFooters() {
+        const int pageCount = 12;
+        PdfDocument document = PdfDocument.Create();
+        for (int page = 1; page <= pageCount; page++) {
+            document.Paragraph(paragraph => paragraph.AddText("placeholder"));
+            if (page < pageCount) document.PageBreak();
+        }
+        // Odd and even pages have headers of their own, and the first page has no footer.
+        static string Header(int page) => page % 2 == 1 ? $"Chapter {(page + 5) / 6} Annual review" : $"Operations report 2026, page {page}";
+        static string? Footer(int page) => page == 1 ? null : $"Printed 28.12.2026 {page}/{pageCount}";
+        var pipeline = PdfUnderstandingPipelineOptions.Structured();
+        pipeline.GlyphDecoding = new PageGlyphStage(page => {
+            var spans = new List<PdfTextSpan> {
+                new(Header(page), "F1", 9D, 72D, 815D, 170D),
+                new($"Section {page}", "F1", 18D, 72D, 775D, 90D),
+                new($"Section {page} covers item {page} of the plan.", "F1", 10D, 72D, 745D, 190D),
+                new("Plain body text in the middle.", "F1", 10D, 72D, 420D, 150D),
+                new($"Section {page} ends with item {page}.", "F1", 10D, 72D, 90D, 160D),
+                new($"Closing remark {(char)('A' + page)}", "F1", 10D, 72D, 60D, 90D)
+            };
+            if (Footer(page) is string footer) spans.Add(new PdfTextSpan(footer, "F1", 9D, 72D, 25D, 130D));
+            return spans;
+        });
+
+        PdfDocumentReadResult result = Read(document.ToBytes(), pipeline);
+
+        Assert.Equal(pageCount, result.Pages.Count);
+        Assert.All(result.Pages, page => {
+            Assert.Equal(new[] { Header(page.PageNumber) }, page.Headers.Select(static block => block.Text));
+            Assert.Equal(Footer(page.PageNumber) is string footer ? new[] { footer } : Array.Empty<string>(), page.Footers.Select(static block => block.Text));
+        });
+    }
+
+    [Fact]
     public void StructuredRead_ClassifiesRepeatedEdgesInRotatedCropCoordinates() {
         byte[] pdf = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("first placeholder"))
@@ -3274,6 +3308,12 @@ public partial class PdfUnderstandingPipelineTests {
         var run = new PdfTextSpan(text, "Helvetica", fontSize, xStart, baselineY, 40D);
         var word = new PdfUnderstandingWord(text, xStart, xStart + 40D, baselineY, fontSize, 0D, new[] { run });
         return new PdfUnderstandingRegion(new[] { new PdfUnderstandingLine(new[] { word }) });
+    }
+
+    private sealed class PageGlyphStage : IPdfGlyphDecodingStage {
+        private readonly Func<int, IReadOnlyList<PdfTextSpan>> _spans;
+        internal PageGlyphStage(Func<int, IReadOnlyList<PdfTextSpan>> spans) { _spans = spans; }
+        public IReadOnlyList<PdfTextSpan> Decode(PdfUnderstandingPageContext context) => _spans(context.PageNumber);
     }
 
     private sealed class FixedGlyphStage : IPdfGlyphDecodingStage {

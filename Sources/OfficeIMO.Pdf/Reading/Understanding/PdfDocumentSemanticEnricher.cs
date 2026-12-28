@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace OfficeIMO.Pdf;
 
 /// <summary>Document-wide evidence fusion for the canonical semantic page analyses.</summary>
@@ -203,12 +205,12 @@ internal static partial class PdfDocumentSemanticEnricher {
             for (int elementIndex = 0; elementIndex < elements[pageIndex].Count; elementIndex++) {
                 workBudget.Consume();
                 PdfUnderstandingSemanticElement element = elements[pageIndex][elementIndex];
-                if (element.Kind is not (PdfUnderstandingSemanticKind.Paragraph or
+                bool canRun = element.Kind is PdfUnderstandingSemanticKind.Paragraph or
                     PdfUnderstandingSemanticKind.Heading or
                     PdfUnderstandingSemanticKind.Unknown or
                     PdfUnderstandingSemanticKind.Header or
                     PdfUnderstandingSemanticKind.Footer or
-                    PdfUnderstandingSemanticKind.Footnote)) continue;
+                    PdfUnderstandingSemanticKind.Footnote;
                 PdfUnderstandingRegion region = element.Region;
                 PdfVisualBounds visual = readPage.TransformBoundsToVisual(
                     region.XStart,
@@ -222,12 +224,10 @@ internal static partial class PdfDocumentSemanticEnricher {
                     : visual.Top >= footerBandTop && visual.Bottom >= footerBandTop
                         ? PageEdge.Footer
                         : PageEdge.None;
-                bool requiresExactSignature = element.Kind == PdfUnderstandingSemanticKind.Heading;
-                string signature = requiresExactSignature
-                    ? PdfTextSimilarity.NormalizeSignaturePreservingDigits(region.Text)
-                    : PdfTextSimilarity.NormalizeSignature(region.Text);
-                if (edge == PageEdge.None || signature.Length == 0) continue;
-                if (PdfTextSimilarity.IsPageNumberText(region.Text)) {
+                if (edge == PageEdge.None) continue;
+                string signature = PdfTextSimilarity.NormalizeSignature(region.Text);
+                if (signature.Length == 0) continue;
+                if (canRun && PdfTextSimilarity.IsPageNumberText(region.Text)) {
                     // A page number at the page edge is running content even on a single page, and its digits
                     // change from page to page, so it never forms a repeated signature.
                     elements[pageIndex][elementIndex] = WithEvidence(
@@ -246,6 +246,11 @@ internal static partial class PdfDocumentSemanticEnricher {
                     pageNumbers[pageIndex],
                     edge,
                     signature,
+                    PdfTextSimilarity.NormalizeSignaturePreservingDigits(region.Text),
+                    canRun,
+                    element.Kind == PdfUnderstandingSemanticKind.Heading,
+                    visual.Top,
+                    visual.Bottom,
                     visual.Left / width,
                     Math.Max(0D, visual.Width) / width));
             }
@@ -254,7 +259,9 @@ internal static partial class PdfDocumentSemanticEnricher {
 
         int uniquePageCount = pageNumbers.Distinct().Count();
         int minimumPages = Math.Max(2, (int)Math.Ceiling(uniquePageCount * 0.5D));
-        bool[] repeated = FindRepeatedPageEdgeCandidates(candidates, minimumPages, workBudget);
+        bool[] outermost = FindOutermostPageEdgeCandidates(candidates, workBudget);
+        bool[] repeated = FindRepeatedPageEdgeCandidates(candidates,
+            candidates.Select((candidate, index) => outermost[index] && candidate.CanRun).ToArray(), minimumPages, workBudget);
         for (int candidateIndex = 0; candidateIndex < candidates.Count; candidateIndex++) {
             if (!repeated[candidateIndex]) continue;
             PageEdgeCandidate candidate = candidates[candidateIndex];
@@ -268,18 +275,100 @@ internal static partial class PdfDocumentSemanticEnricher {
                 Math.Max(current.Confidence, 0.94D),
                 new PdfInferenceEvidence(
                     candidate.Edge == PageEdge.Header ? "semantic-repeated-header" : "semantic-repeated-footer",
-                    "Normalized geometry and exact digit-insensitive text signatures repeat across document pages.",
+                    "Text at the page edge repeats across document pages, with nothing but its page or chapter numbers changing.",
                     0.95D));
         }
     }
 
+    /// <summary>
+    /// Finds the text with nothing but running text between it and the edge of its page. Text that appears once there,
+    /// such as the heading a page starts with, is body content, and what lies on the inner side of it is too.
+    /// </summary>
+    private static bool[] FindOutermostPageEdgeCandidates(IReadOnlyList<PageEdgeCandidate> candidates, PdfUnderstandingWorkBudget workBudget) {
+        bool[] outermost = Enumerable.Repeat(true, candidates.Count).ToArray();
+        var body = new Dictionary<(int PageIndex, PageEdge Edge), double>();
+        for (bool changed = true; changed;) {
+            changed = false;
+            // Two pages are enough here: a chapter name does not run over most pages, but it is no body content either.
+            bool[] repeated = FindRepeatedPageEdgeCandidates(candidates, outermost, 2, workBudget);
+            for (int index = 0; index < candidates.Count; index++) {
+                if (repeated[index]) continue;
+                PageEdgeCandidate candidate = candidates[index];
+                var key = (candidate.PageIndex, candidate.Edge);
+                bool header = candidate.Edge == PageEdge.Header;
+                double inner = header ? candidate.Bottom : candidate.Top;
+                if (!body.TryGetValue(key, out double nearest) || (header ? inner < nearest : inner > nearest)) body[key] = inner;
+            }
+            for (int index = 0; index < candidates.Count; index++) {
+                workBudget.Consume();
+                PageEdgeCandidate candidate = candidates[index];
+                if (!outermost[index] || !body.TryGetValue((candidate.PageIndex, candidate.Edge), out double nearest)) continue;
+                double middle = (candidate.Top + candidate.Bottom) / 2D;
+                if (candidate.Edge == PageEdge.Header ? middle <= nearest : middle >= nearest) continue;
+                outermost[index] = false;
+                changed = true;
+            }
+        }
+        return outermost;
+    }
+
+    /// <summary>
+    /// Whether the numbers of otherwise equal texts change as they do in running text: with the page, or with a chapter
+    /// that lasts for several pages. Text with several numbers of its own on each page, or a heading with one, is content.
+    /// </summary>
+    private static bool HasRunningNumbers(IReadOnlyList<PageEdgeCandidate> candidates, List<int> indexes, PdfUnderstandingWorkBudget workBudget) {
+        string first = candidates[indexes[0]].ExactSignature;
+        if (indexes.TrueForAll(index => candidates[index].ExactSignature == first)) return true;
+        var texts = indexes.Select(index => candidates[index]).OrderBy(static candidate => candidate.PageNumber)
+            .Select(static candidate => (Candidate: candidate, Numbers: ReadNumbers(candidate.ExactSignature))).ToList();
+        int count = texts[0].Numbers.Count;
+        if (texts.Exists(text => text.Numbers.Count != count)) return false;
+        bool followsPage = false;
+        for (int position = 0; position < count; position++) {
+            workBudget.Consume(texts.Count);
+            int changes = 0, steps = 0;
+            for (int index = 1; index < texts.Count; index++) {
+                decimal change = texts[index].Numbers[position] - texts[index - 1].Numbers[position];
+                if (change != 0M) changes++;
+                if (change == texts[index].Candidate.PageNumber - texts[index - 1].Candidate.PageNumber) steps++;
+            }
+            if (changes * 2 < texts.Count) continue;
+            if (followsPage || texts.Exists(static text => text.Candidate.IsHeading)) return false;
+            // The numbering can start again in between.
+            if (steps * 2 < texts.Count - 1) return false;
+            followsPage = true;
+        }
+        return true;
+    }
+
+    private static List<decimal> ReadNumbers(string text) {
+        var numbers = new List<decimal>();
+        bool inNumber = false;
+        for (int index = 0; index < text.Length; index++) {
+            int digit = CharUnicodeInfo.GetDecimalDigitValue(text, index);
+            if (char.IsHighSurrogate(text[index])) index++;
+            if (digit < 0) {
+                inNumber = false;
+                continue;
+            }
+            if (!inNumber) numbers.Add(0M);
+            inNumber = true;
+            // Digits beyond those of any page number only have to stay comparable.
+            decimal value = numbers[numbers.Count - 1];
+            numbers[numbers.Count - 1] = (value > 1_000_000_000_000_000_000M ? value % 1_000_000_000_000_000_000M : value) * 10M + digit;
+        }
+        return numbers;
+    }
+
     private static bool[] FindRepeatedPageEdgeCandidates(
         IReadOnlyList<PageEdgeCandidate> candidates,
+        bool[] considered,
         int minimumPages,
         PdfUnderstandingWorkBudget workBudget) {
         var bySignature = new Dictionary<PageEdgeSignature, List<int>>();
         for (int candidateIndex = 0; candidateIndex < candidates.Count; candidateIndex++) {
             workBudget.Consume();
+            if (!considered[candidateIndex]) continue;
             PageEdgeCandidate candidate = candidates[candidateIndex];
             var key = new PageEdgeSignature(candidate.Edge, candidate.Signature);
             if (!bySignature.TryGetValue(key, out List<int>? indexes)) {
@@ -292,7 +381,10 @@ internal static partial class PdfDocumentSemanticEnricher {
         var repeated = new bool[candidates.Count];
         var pages = new HashSet<int>();
         var compatible = new List<PageEdgeGeometryGroup>();
-        foreach (List<int> signatureIndexes in bySignature.Values) {
+        IEnumerable<List<int>> groups = bySignature.Values.SelectMany(indexes => HasRunningNumbers(candidates, indexes, workBudget)
+            ? new[] { indexes }
+            : indexes.GroupBy(index => candidates[index].ExactSignature, StringComparer.Ordinal).Select(static group => group.ToList()));
+        foreach (List<int> signatureIndexes in groups) {
             workBudget.ThrowIfCancellationRequested();
             pages.Clear();
             for (int index = 0; index < signatureIndexes.Count; index++) {
@@ -1079,12 +1171,18 @@ internal static partial class PdfDocumentSemanticEnricher {
     private enum PageEdge { None, Header, Footer }
 
     private readonly struct PageEdgeCandidate {
-        internal PageEdgeCandidate(int pageIndex, int elementIndex, int pageNumber, PageEdge edge, string signature, double normalizedLeft, double normalizedWidth) {
+        internal PageEdgeCandidate(int pageIndex, int elementIndex, int pageNumber, PageEdge edge, string signature, string exactSignature,
+            bool canRun, bool isHeading, double top, double bottom, double normalizedLeft, double normalizedWidth) {
             PageIndex = pageIndex;
             ElementIndex = elementIndex;
             PageNumber = pageNumber;
             Edge = edge;
             Signature = signature;
+            ExactSignature = exactSignature;
+            CanRun = canRun;
+            IsHeading = isHeading;
+            Top = top;
+            Bottom = bottom;
             NormalizedLeft = normalizedLeft;
             NormalizedWidth = normalizedWidth;
         }
@@ -1092,7 +1190,14 @@ internal static partial class PdfDocumentSemanticEnricher {
         internal int ElementIndex { get; }
         internal int PageNumber { get; }
         internal PageEdge Edge { get; }
+        /// <summary>The text with every number replaced by the same sign.</summary>
         internal string Signature { get; }
+        internal string ExactSignature { get; }
+        /// <summary>Whether text of this kind can be a header or footer. Other text only shows where the body starts.</summary>
+        internal bool CanRun { get; }
+        internal bool IsHeading { get; }
+        internal double Top { get; }
+        internal double Bottom { get; }
         internal double NormalizedLeft { get; }
         internal double NormalizedWidth { get; }
     }
