@@ -484,6 +484,8 @@ internal static partial class PdfWriter {
         public PdfInlineEquation? EquationSource { get; set; }
         public string StructureType { get; set; } = "P";
         public string AlternativeText { get; set; } = string.Empty;
+        /// <summary>The text in reading order, for content whose glyphs are painted in another order.</summary>
+        public string? ActualText { get; set; }
         public string TableHeaderScope { get; set; } = string.Empty;
         public int TableColumnSpan { get; set; } = 1;
         public int TableRowSpan { get; set; } = 1;

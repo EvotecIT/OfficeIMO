@@ -130,6 +130,7 @@ internal static partial class PdfWriter {
                         throw new NotSupportedException("The selected list numbering attribute requires PDF 2.0.");
                     listAttributes = " /A << /O /List /ListNumbering /" + (numbering == PdfListNumbering.DecimalNumbers ? "Decimal" : numbering.ToString()) + " >> ";
                 }
+                if (element.ActualText != null) elementText.Append(" /ActualText ").Append(PdfSyntaxEscaper.TextString(element.ActualText));
                 PdfStructTreeRootDictionaryBuilder.CloseStructElement(elementText, namespaceId, language, StructureId(element), listAttributes);
                 ReplaceObject(objects, element.ObjectId, elementText);
             }

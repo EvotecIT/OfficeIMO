@@ -711,7 +711,12 @@ Generated PDFs use `PdfTextShapingMode.OpenTypeLigatures` by default for embedde
 
 Set `PdfCreateOptions.TextShapingMode = PdfTextShapingMode.UnicodeScalar` to retain separate scalar glyphs and the previous wrapping behavior. Per-run feature settings such as `OfficeTextFeatureSettings.Default.With("liga", 0)` disable that optional feature; the language system's required feature remains enabled. `LatinLigatures` remains available for the presentation-character substitutions supported by that mode.
 
-With `UnicodeScalar`, flat mixed-direction letter runs use separate directional text-show operations and ToUnicode mappings to preserve copying and extraction. Numeric, nested, and other ambiguous scalar contexts retain the logical source in `ActualText`; extraction order in third-party readers depends on their handling of bidi text and replacement text.
+Right-to-left text is painted in visual order, with a separate text-show operation for each direction and a ToUnicode mapping that names the letters, so PDF readers put copied and extracted Arabic and Hebrew words in reading order themselves. `ActualText` stays where the glyphs don't tell the text:
+
+- on a letter painted together with its combining marks;
+- on positioned lines whose painted order fits more than one text, such as a number after a Hebrew word in a left-to-right line.
+
+In tagged files, positioned right-to-left text keeps its reading order as `ActualText` of its structure element. Poppler and PDFium turn the letters of a right-to-left `ActualText` around, so they return a marked letter after its marks. Poppler also doesn't mirror brackets in right-to-left text.
 
 Pair kerning is on by default for embedded fonts (OpenType GPOS or `kern` pairs) and for the standard Helvetica and Times fonts (Adobe AFM pairs). Set `PdfCreateOptions.TextKerning = false` for nominal advances; runs with explicit feature settings keep their own `kern` value.
 

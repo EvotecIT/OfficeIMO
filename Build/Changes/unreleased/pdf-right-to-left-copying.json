@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf"],
+  "description": "Arabic and Hebrew text in PDFs made from HTML, Word, Markdown or code copies and extracts as readable words in readers such as Poppler and PDFium. The words came out reversed or broken there.",
+  "pr": 5037
+}

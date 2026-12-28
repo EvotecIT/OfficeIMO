@@ -379,7 +379,13 @@ internal static partial class PdfWriter {
 
             double xCursor = dx;
             double currentTextRise = 0;
+            bool hasRightToLeftLetters = bidi != null && HasRightToLeftLetters(segs);
             string? lineActualText = suppressActualText ? null : reorderedLineActualText?[li];
+            // Readers order right-to-left letters themselves, and would turn those of a replacement text around once more.
+            if (lineActualText != null && hasRightToLeftLetters &&
+                PdfTextDirectionAnalysis.ReadsAsPainted(segs.Select((segment, index) => (bidi!.VisualX[index], segment.Text)), lineActualText)) {
+                lineActualText = null;
+            }
             // Tagged content closes and reopens the paragraph's marked content around links, inline elements and tab
             // leaders, and the line span must not interleave with it; those lines keep each run's ActualText instead.
             if (lineActualText != null && markedContentId.HasValue &&
@@ -630,6 +636,7 @@ internal static partial class PdfWriter {
                     content.TextMatrix(lineXOrigin + xCursor, lineY);
                 }
                 double segmentStartX = xCursor;
+                content.HasRightToLeftLetters = hasRightToLeftLetters;
                 PdfTextShowCommand textCommand = (visualRtl?[si] ?? bidi?.Commands?[si] ?? EncodeRichSegmentText(s, opts, null, null)).WithSourceText(s.ReplacementText);
                 // Imported layout uses design-unit advances while PDF widths are
                 // rounded. Anchor each run before those differences accumulate

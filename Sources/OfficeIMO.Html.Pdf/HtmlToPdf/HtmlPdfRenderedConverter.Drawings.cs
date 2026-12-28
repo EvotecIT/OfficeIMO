@@ -88,9 +88,9 @@ internal static partial class HtmlPdfRenderedConverter {
                     } else {
                         target.ActualText(
                             drawingGroup.ActualText,
-                            global::OfficeIMO.OfficeLength.Points((visual.X + drawingGroup.ActualTextAnchorX * scaleX) * PointsPerCssPixel),
-                            global::OfficeIMO.OfficeLength.Points((visual.Y + drawingGroup.ActualTextAnchorY * scaleY) * PointsPerCssPixel),
-                            addGroupPaint);
+                            (visual.X + drawingGroup.ActualTextAnchorX * scaleX) * PointsPerCssPixel,
+                            (visual.Y + drawingGroup.ActualTextAnchorY * scaleY) * PointsPerCssPixel,
+                            addGroupPaint, logicalOrder: null);
                     }
                     continue;
                 }
@@ -240,7 +240,7 @@ internal static partial class HtmlPdfRenderedConverter {
                     baselineFontSize: Math.Max(0.001D, (text.Font.Size + text.BaselineOffset) * scaleY),
                     preservePositionedFrame: true);
                 if (text.Text == text.RasterText) AddDrawingText(target);
-                else target.ActualText(text.Text, AddDrawingText);
+                else target.ActualText(text.Text, AddDrawingText, logicalOrder: null);
             }
             FlushShapes();
         }
