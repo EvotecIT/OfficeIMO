@@ -1,0 +1,5 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Pdf"],
+  "description": "Reading a PDF into the logical document and Markdown needs less time, and writing Markdown needs less than half the memory for documents with pictures. The text, reading order and Markdown stay the same."
+}

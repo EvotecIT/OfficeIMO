@@ -38,12 +38,20 @@ internal static class PdfTextSimilarity {
                 continue;
             }
             int scalarLength = char.IsSurrogatePair(input, index) ? 2 : 1;
-            UnicodeCategory category = CharUnicodeInfo.GetUnicodeCategory(input, index);
-            int decimalDigit = CharUnicodeInfo.GetDecimalDigitValue(input, index);
+            int decimalDigit;
+            bool letterOrNumber;
+            if (value < 128) {
+                // The text is in lower case here.
+                decimalDigit = value is >= '0' and <= '9' ? value - '0' : -1;
+                letterOrNumber = decimalDigit >= 0 || value is >= 'a' and <= 'z';
+            } else {
+                decimalDigit = CharUnicodeInfo.GetDecimalDigitValue(input, index);
+                letterOrNumber = IsLetterOrNumber(CharUnicodeInfo.GetUnicodeCategory(input, index));
+            }
             int requiredLength = pendingSpace ? 1 : 0;
             if (decimalDigit >= 0 && collapseDigitRuns) {
                 if (!digitRun) requiredLength++;
-            } else if (IsLetterOrNumber(category)) {
+            } else if (letterOrNumber) {
                 requiredLength += scalarLength;
             } else if (value is '-' or '/' or ':' or '.') {
                 requiredLength++;
@@ -64,7 +72,7 @@ internal static class PdfTextSimilarity {
                 continue;
             }
             digitRun = false;
-            if (IsLetterOrNumber(category)) result.Append(input, index, scalarLength);
+            if (letterOrNumber) result.Append(input, index, scalarLength);
             else if (value is '-' or '/' or ':' or '.') result.Append(value);
             if (scalarLength == 2) index++;
         }

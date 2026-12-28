@@ -104,17 +104,17 @@ public static partial class PdfLogicalMarkdownExtensions {
     internal static string RenderPages(IReadOnlyList<PdfLogicalPage> pages, PdfLogicalMarkdownOptions? options) {
         options ??= new PdfLogicalMarkdownOptions();
 
-        var builder = new StringBuilder();
+        var output = new MarkdownOutput();
         MarkdownFootnotes? footnotes = MarkdownFootnotes.Create(pages, pageLabels: false);
         for (int i = 0; i < pages.Count; i++) {
             if (i > 0 && options.IncludePageSeparators) {
-                AppendBlock(builder, options.PageSeparator);
+                output.AppendBlock(options.PageSeparator);
             }
 
-            AppendPage(builder, pages[i], i, options, footnotes);
+            AppendPage(output, pages[i], i, options, footnotes);
         }
 
-        return builder.ToString().TrimEnd();
+        return output.ToString();
     }
 
     /// <summary>
@@ -124,21 +124,21 @@ public static partial class PdfLogicalMarkdownExtensions {
         Guard.NotNull(page, nameof(page));
         options ??= new PdfLogicalMarkdownOptions();
 
-        var builder = new StringBuilder();
-        AppendPage(builder, page, 0, options, MarkdownFootnotes.Create(new[] { page }, pageLabels: true));
-        return builder.ToString().TrimEnd();
+        var output = new MarkdownOutput();
+        AppendPage(output, page, 0, options, MarkdownFootnotes.Create(new[] { page }, pageLabels: true));
+        return output.ToString();
     }
 
-    private static void AppendPage(StringBuilder builder, PdfLogicalPage page, int pageIndex, PdfLogicalMarkdownOptions options, MarkdownFootnotes? footnotes) {
+    private static void AppendPage(MarkdownOutput output, PdfLogicalPage page, int pageIndex, PdfLogicalMarkdownOptions options, MarkdownFootnotes? footnotes) {
         List<MarkdownItem> items = BuildPageItems(page, pageIndex, options, footnotes);
         items.Sort(CompareMarkdownItems);
 
         for (int i = 0; i < items.Count; i++) {
             bool continuesList = i > 0 && items[i].IsListItem && items[i - 1].IsListItem;
-            AppendBlock(builder, items[i].Markdown, tight: continuesList && !items[i].RequiresBlankLine,
-                preserveIndent: continuesList);
+            output.AppendBlock(items[i].Markdown, tight: continuesList && !items[i].RequiresBlankLine,
+                preserveIndent: continuesList, embeddedImage: items[i].EmbeddedImage);
         }
-        footnotes?.AppendDefinitions(builder, pageIndex);
+        footnotes?.AppendDefinitions(output, pageIndex);
     }
 
     private static List<MarkdownItem> BuildPageItems(PdfLogicalPage page, int pageIndex, PdfLogicalMarkdownOptions options, MarkdownFootnotes? footnotes) {
@@ -154,11 +154,12 @@ public static partial class PdfLogicalMarkdownExtensions {
             ? PdfLogicalMarkdownInlineLinks.Create(page)
             : null;
 
-        IReadOnlyList<PdfLogicalReadingOrderItem> readingOrder =
+        IReadOnlyList<PdfLogicalReadingOrderItem> readingOrder = footnotes?.GetReadingOrder(pageIndex) ??
             PdfLogicalReadingOrderAnalysis.Analyze(page, PdfLogicalReadingOrderScope.PageContent);
         foreach (PdfLogicalReadingOrderItem item in readingOrder) {
             string markdown;
             bool requiresBlankLine = false;
+            byte[]? embeddedImage = null;
             List<InlineReplacement>? references = null;
             if (footnotes?.TryGetPageText(pageIndex, item, inlineLinks, options.IncludeInlineEmphasis, out references) == false) continue;
             switch (item.Kind) {
@@ -187,7 +188,7 @@ public static partial class PdfLogicalMarkdownExtensions {
                     item.HasGeometry && !item.IsClipped && item.PlacementIndex >= 0:
                     PdfLogicalImage image = page.Images[item.SourceIndex];
                     markdown = FormatImage(page, item.SourceIndex, image.Placements[item.PlacementIndex], options, ref emittedCrops,
-                        allowPlaceholder: emittedImages?.Contains(item.SourceIndex) != true);
+                        allowPlaceholder: emittedImages?.Contains(item.SourceIndex) != true, out embeddedImage);
                     if (markdown.Length > 0) (emittedImages ??= new HashSet<int>()).Add(item.SourceIndex);
                     break;
                 default: continue;
@@ -196,7 +197,7 @@ public static partial class PdfLogicalMarkdownExtensions {
             bool isListItem = item.Kind == PdfLogicalReadingOrderKind.ListItem;
             if (!isListItem) listParents?.Clear();
             items.Add(new MarkdownItem(null, 0, sequence++, markdown, canonical: true,
-                isListItem: isListItem, requiresBlankLine: requiresBlankLine));
+                isListItem: isListItem, requiresBlankLine: requiresBlankLine, embeddedImage: embeddedImage));
         }
 
         IReadOnlyList<IPdfLogicalElement> leaderRows = page.GetElements(PdfLogicalElementKind.LeaderRow);
@@ -215,9 +216,10 @@ public static partial class PdfLogicalMarkdownExtensions {
                 PdfLogicalImage image = page.Images[i];
                 bool emitted = emittedImages?.Contains(i) == true;
                 for (int placementIndex = 0; placementIndex < image.Placements.Count; placementIndex++) {
-                    string markdown = FormatImage(page, i, image.Placements[placementIndex], options, ref emittedCrops, allowPlaceholder: false);
+                    string markdown = FormatImage(page, i, image.Placements[placementIndex], options, ref emittedCrops, allowPlaceholder: false,
+                        out byte[]? embeddedImage);
                     if (markdown.Length == 0) continue;
-                    items.Add(new MarkdownItem(null, 0, sequence++, markdown));
+                    items.Add(new MarkdownItem(null, 0, sequence++, markdown, embeddedImage: embeddedImage));
                     emitted = true;
                 }
                 if (!emitted && options.IncludeImagePlaceholders &&
@@ -296,7 +298,7 @@ public static partial class PdfLogicalMarkdownExtensions {
     /// <summary>
     /// Writes one image placement as a Markdown image. Placements that cannot be carried over safely are left out
     /// (or become a placeholder only when the caller asked for placeholders); clipped placements carry only their
-    /// visible pixels.
+    /// visible pixels. An embedded picture is returned as the text before its data, with its bytes apart.
     /// </summary>
     private static string FormatImage(
         PdfLogicalPage page,
@@ -304,7 +306,9 @@ public static partial class PdfLogicalMarkdownExtensions {
         PdfImagePlacement placement,
         PdfLogicalMarkdownOptions options,
         ref HashSet<(int Image, int Left, int Top, int Right, int Bottom)>? emittedCrops,
-        bool allowPlaceholder) {
+        bool allowPlaceholder,
+        out byte[]? embeddedImage) {
+        embeddedImage = null;
         PdfLogicalImage image = page.Images[imageIndex];
         PdfImagePlacementImportAssessment assessment = PdfImagePlacementImportPolicy.Analyze(page, image, placement);
         if (assessment.IsSuppressed) return string.Empty;
@@ -323,25 +327,13 @@ public static partial class PdfLogicalMarkdownExtensions {
                 string? fileName = writesFile ? WriteImageFile(image, imageIndex, placement, bytes, extension, options) : null;
                 (emittedCrops ??= new HashSet<(int Image, int Left, int Top, int Right, int Bottom)>()).Add(cropKey);
                 string start = "![" + EscapeInline(PdfImagePlacementImportPolicy.GetAlternativeText(image, placement)) + "](";
-                return fileName != null ? start + fileName + ")" : EmbedImage(start + "data:" + mimeType + ";base64,", bytes);
+                if (fileName != null) return start + fileName + ")";
+                embeddedImage = bytes;
+                return start + "data:" + mimeType + ";base64,";
             }
         }
 
         return allowPlaceholder && options.IncludeImagePlaceholders ? FormatImagePlaceholder(image) : string.Empty;
-    }
-
-    private static string EmbedImage(string start, byte[] bytes) {
-#if NET6_0_OR_GREATER
-        // The encoded picture is written into the block, because it is often far larger than the rest of the page.
-        int length = checked(start.Length + (int)((bytes.LongLength + 2L) / 3L * 4L) + 1);
-        return string.Create(length, (start, bytes), static (target, source) => {
-            source.start.AsSpan().CopyTo(target);
-            Convert.TryToBase64Chars(source.bytes, target.Slice(source.start.Length), out int written);
-            target[source.start.Length + written] = ')';
-        });
-#else
-        return start + Convert.ToBase64String(bytes) + ")";
-#endif
     }
 
     private static (int Image, int Left, int Top, int Right, int Bottom) GetVisibleCropKey(
@@ -428,19 +420,6 @@ public static partial class PdfLogicalMarkdownExtensions {
         }
 
         return left.Sequence.CompareTo(right.Sequence);
-    }
-
-    private static void AppendBlock(StringBuilder builder, string markdown, bool tight = false, bool preserveIndent = false) {
-        if (string.IsNullOrWhiteSpace(markdown)) {
-            return;
-        }
-
-        if (builder.Length > 0) {
-            builder.AppendLine();
-            if (!tight) builder.AppendLine();
-        }
-
-        builder.Append(preserveIndent ? markdown.TrimEnd() : markdown.Trim());
     }
 
     private static string RenderTable(PdfLogicalTable table, PdfLogicalMarkdownOptions options) {
@@ -865,7 +844,7 @@ public static partial class PdfLogicalMarkdownExtensions {
 
     private sealed class MarkdownItem {
         public MarkdownItem(double? y, double x, int sequence, string markdown, bool canonical = false,
-            bool isListItem = false, bool requiresBlankLine = false) {
+            bool isListItem = false, bool requiresBlankLine = false, byte[]? embeddedImage = null) {
             Y = y;
             X = x;
             Sequence = sequence;
@@ -873,7 +852,11 @@ public static partial class PdfLogicalMarkdownExtensions {
             Canonical = canonical;
             IsListItem = isListItem;
             RequiresBlankLine = requiresBlankLine;
+            EmbeddedImage = embeddedImage;
         }
+
+        /// <summary>The bytes of the picture whose data follows the text.</summary>
+        public byte[]? EmbeddedImage { get; }
 
         public bool IsListItem { get; }
         public bool RequiresBlankLine { get; }
