@@ -15,16 +15,14 @@ internal static partial class PdfWriter {
 
         public RichRunKerning(PdfCreateOptions? options) => _options = options;
 
-        private void SpendWork(long amount) {
-            // Charge before scanning/copying a compatible span or positioning its glyphs.
-            // Repeated whole-prefix measurements must remain bounded even on a very wide page.
-            if (amount > MaximumKerningWork - _work)
-                throw new System.IO.InvalidDataException("PDF text layout exceeds the cross-run kerning work limit.");
-            _work += amount;
-        }
+        // Measuring a word of many runs reads its start again for every run. A paragraph past the limit is measured without
+        // kerning between runs; its finished lines are still kerned, which reads each of them once.
+        private bool StopsMeasuring => _work >= MaximumKerningWork;
+
+        private void SpendWork(long amount) => _work = Math.Min(MaximumKerningWork, _work + amount);
 
         public double MeasureBoundary(IReadOnlyList<RichSeg> line, RichSeg? right) {
-            if (right == null || line.Count == 0 || !Compatible(line[line.Count - 1], right)) return 0D;
+            if (StopsMeasuring || right == null || line.Count == 0 || !Compatible(line[line.Count - 1], right)) return 0D;
             int start = line.Count - 1;
             while (start > 0 && Compatible(line[start - 1], line[start])) start--;
             SpendWork(line.Count - start);
@@ -34,7 +32,7 @@ internal static partial class PdfWriter {
         }
 
         public double MeasureJoin(IReadOnlyList<RichSeg>? left, IReadOnlyList<RichSeg>? right) {
-            if (left == null || right == null || left.Count == 0 || right.Count == 0
+            if (StopsMeasuring || left == null || right == null || left.Count == 0 || right.Count == 0
                 || !Compatible(left[left.Count - 1], right[0])) return 0D;
             SpendWork((long)left.Count + right.Count);
             return GetAdjustment(left.Concat(right).ToArray()) - GetAdjustment(left) - GetAdjustment(right);
@@ -56,7 +54,7 @@ internal static partial class PdfWriter {
         /// after it, in points, when both words share the kerned font. Zero when the pairs do not apply.
         /// </summary>
         public double MeasureSpaceKerning(RichSeg left, RichSeg right) {
-            if (_options == null || left.InlineElement != null || right.InlineElement != null || left.IsLineBoxStrut ||
+            if (StopsMeasuring || _options == null || left.InlineElement != null || right.InlineElement != null || left.IsLineBoxStrut ||
                 left.PreservesPaintedGlyphs || right.PreservesPaintedGlyphs || left.EndsWithHardBreak || left.EndsWithTextSeparator ||
                 left.Text.Length == 0 || right.Text.Length == 0 ||
                 char.IsWhiteSpace(left.Text, left.Text.Length - 1) || char.IsWhiteSpace(right.Text, 0) ||
@@ -88,7 +86,7 @@ internal static partial class PdfWriter {
         }
 
         public double MeasureWordAdjustment(RichSeg first, IReadOnlyList<RichSeg>? remaining) {
-            if (remaining == null || remaining.Count == 0) return 0D;
+            if (StopsMeasuring || remaining == null || remaining.Count == 0) return 0D;
             if (!HasKerningFeature(first) && !remaining.Any(HasKerningFeature)) return 0D;
             SpendWork((long)remaining.Count + 1);
             var segments = new RichSeg[remaining.Count + 1];

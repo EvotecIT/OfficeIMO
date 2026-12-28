@@ -1548,14 +1548,15 @@ internal static partial class PdfWriter {
                     bool mayMeasureBoundary = currentRunFeatureSettings.TryGetValue("kern", out int chunkKerning) && chunkKerning > 0
                         && (options?.TextShapingProviderSnapshot == null || ReferenceEquals(options.TextShapingProviderSnapshot, OfficeManagedTextShapingProvider.Instance));
                     bool measureKernedChunks = mayMeasureBoundary && !OfficeManagedTextShaper.RequiresComplexLayout(token);
-                    long remainingKernedChunkWork = Math.Max(4096L, 64L * token.Length);
+                    const int kernedChunkContext = 16;
                     // The document's limits are checked again on every line, so after a line that may not end in a hyphen the next one can.
                     bool resumesHyphenation = HyphenatesByLine() && GetValidHyphenationBreakpoints(token, options, currentRunHyphenation, wordStart).Length > 0;
                     bool brokeLine = false;
                     while (pos < token.Length && !(resumesHyphenation && brokeLine)) {
                         cancellationToken.ThrowIfCancellationRequested();
                         int take = 0;
-                        double chunkW = 0;
+                        double chunkW = 0, chunkTextWidth = 0D, chunkBoundary = 0D;
+                        int firstEmergencyIndex = emergencyIndex;
                         PrepareLineFrame(RunLineHeight(runLineBoxSize));
                         currentMaxWidth = CurrentMaxWidth();
                         double availableChunkWidth = currentMaxWidth - lineWidth;
@@ -1563,28 +1564,24 @@ internal static partial class PdfWriter {
                             if (((pos + take) & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
                             int scalarLength = emergencyBoundaries == null
                                 ? 1 : emergencyBoundaries[emergencyIndex + 1] - (pos + take);
-                            if (measureKernedChunks || lastLine.Count > 0 && mayMeasureBoundary) {
-                                int prefixLength = take + scalarLength;
-                                long cost = prefixLength * ((measureKernedChunks ? 1L : 0L) +
-                                    (lastLine.Count > 0 && mayMeasureBoundary ? 1L : 0L));
-                                if (cost > remainingKernedChunkWork)
-                                    throw new System.IO.InvalidDataException("PDF text layout exceeds the kerned token work limit.");
-                                remainingKernedChunkWork -= cost;
-                            }
-                            double candidateWidth = measureKernedChunks
-                                ? MeasureRichText(token.Substring(pos, take + scalarLength), fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing)
-                                : chunkW + MeasureRichText(token.Substring(pos + take, scalarLength), fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
-                            // A new line has no cross-run boundary. Avoid copying a growing
-                            // prefix for every scalar in the common non-kerned case.
-                            if (lastLine.Count > 0 && mayMeasureBoundary) {
-                                candidateWidth += runKerning.MeasureBoundary(lastLine,
+                            // Kerning and ligatures join a character with the few before it, so only those are measured again with it.
+                            // The work then grows with the length of the word, however many of its characters a line holds.
+                            int joined = !measureKernedChunks ? 0 : emergencyBoundaries == null ? Math.Min(take, kernedChunkContext)
+                                : pos + take - emergencyBoundaries[Math.Max(firstEmergencyIndex, emergencyIndex - kernedChunkContext)];
+                            double MeasureChunkPart(int length) => MeasureRichText(token.Substring(pos + take - joined, length), fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
+                            double textWidth = chunkTextWidth + MeasureChunkPart(joined + scalarLength) - (joined > 0 ? MeasureChunkPart(joined) : 0D);
+                            // A new line has no cross-run boundary, and only the start of the chunk meets the text before it.
+                            if (lastLine.Count > 0 && mayMeasureBoundary && emergencyIndex - firstEmergencyIndex <= kernedChunkContext) {
+                                chunkBoundary = runKerning.MeasureBoundary(lastLine,
                                     CreateRunKerningProbe(token.Substring(pos, take + scalarLength), run, baseFont, fontSize, options));
                             }
+                            double candidateWidth = textWidth + chunkBoundary;
                             if ((take > 0 || lastLine.Count > 0) && candidateWidth > availableChunkWidth + RichTextWidthTolerance) {
                                 break;
                             }
 
                             chunkW = candidateWidth;
+                            chunkTextWidth = textWidth;
                             take += scalarLength;
                             emergencyIndex++;
                             if (chunkW >= availableChunkWidth) {
