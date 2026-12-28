@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel;
 
 internal sealed partial class OpenXmlPackagePartBufferReader {
     /// <summary>Tries bounded memory inflation while the existing worker qualifies stable row prefixes.</summary>
-    private bool TryReadManagedPipelined(ZipArchiveEntry entry, int total, CancellationToken ct,
+    private bool TryReadManagedPipelined(PartEntry entry, int total, CancellationToken ct,
         Func<byte[], int, WorksheetInflationProgress, bool> consume,
         out byte[]? buffer, out bool consumed) {
         buffer = null;
@@ -62,7 +62,7 @@ internal sealed partial class OpenXmlPackagePartBufferReader {
     }
 
     /// <summary>Uses the shared ZIP coordinate and local-header proof without decoding the member twice.</summary>
-    private bool TryReadCompressedInput(ZipArchiveEntry entry, CancellationToken ct,
+    private bool TryReadCompressedInput(PartEntry entry, CancellationToken ct,
         out byte[]? buffer, out int length) {
         buffer = null;
         length = 0;

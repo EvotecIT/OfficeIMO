@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Opening the first XLSX workbook in a process takes about a quarter less time, and reading a first sheet of about 1,000 rows is faster too. Sheets under 512 KB no longer start worker threads."
+}

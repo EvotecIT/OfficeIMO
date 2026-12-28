@@ -4,8 +4,9 @@ using System.Buffers;
 
 namespace OfficeIMO.Excel {
     internal sealed partial class OpenXmlPackagePartBufferReader {
-        // Below this, starting a worker costs about as much as indexing after inflation.
-        private const int MinimumPipelinedBytes = 256 * 1024;
+        // Smaller sheets gain a fraction of a millisecond from the workers, while the first one read in a process
+        // pays over ten milliseconds to compile and start them.
+        internal const int MinimumPipelinedBytes = 512 * 1024;
 
         /// <summary>Allows overlap only on a worksheet archive independent of metadata cursors.</summary>
         internal bool AllowsPipelining { get; }
@@ -41,7 +42,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryReadPipelinedCore(
-            System.IO.Compression.ZipArchiveEntry entry, string normalized, int total, CancellationToken ct,
+            PartEntry entry, string normalized, int total, CancellationToken ct,
             Func<byte[], int, WorksheetInflationProgress, bool> consume,
             out byte[]? buffer, out int length, out bool consumed) {
             buffer = null;

@@ -10,8 +10,8 @@ namespace OfficeIMO.Excel {
     internal sealed partial class OpenXmlPackagePartBufferReader : IDisposable {
         private readonly Stream _stream;
         private ZipArchive? _archive;
-        private readonly Dictionary<string, ZipArchiveEntry> _entries;
-        private readonly int _archiveEntryCount;
+        private readonly Dictionary<string, PartEntry> _entries;
+        private int _archiveEntryCount;
         private readonly bool _sharedEntryIndex;
         private readonly object _prefetchSync = new object();
         private Task<PrefetchedPartBuffer?>? _prefetchTask;
@@ -24,10 +24,17 @@ namespace OfficeIMO.Excel {
         private OpenXmlPackagePartBufferReader(Stream stream, bool allowPipelining = false, bool ignoreWhitespaceNames = false) {
             AllowsPipelining = allowPipelining;
             _stream = stream;
+            Dictionary<string, PartEntry>? scanned = TryIndexScannedDirectory(ignoreWhitespaceNames);
+            if (scanned != null) {
+                _entries = scanned;
+                return;
+            }
             _archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
             try {
-                _entries = BuildEntryIndex(_archive, ignoreWhitespaceNames);
+                _entries = IndexArchive(_archive, ignoreWhitespaceNames);
                 _archiveEntryCount = _archive.Entries.Count;
+                _zipCoordinates = null;
+                _checkedZipCoordinates = false;
             } catch {
                 _archive.Dispose();
                 throw;
@@ -133,7 +140,7 @@ namespace OfficeIMO.Excel {
             buffer = null;
             length = 0;
             string normalizedPartName = NormalizePartName(partName);
-            _entries.TryGetValue(normalizedPartName, out ZipArchiveEntry? entry);
+            _entries.TryGetValue(normalizedPartName, out PartEntry? entry);
             if (entry == null || entry.Length < 0 || entry.Length > maximumBytes || entry.Length > int.MaxValue) {
                 return false;
             }
@@ -179,7 +186,7 @@ namespace OfficeIMO.Excel {
             if (_disposed) throw new ObjectDisposedException(nameof(OpenXmlPackagePartBufferReader));
             ArgumentOutOfRangeException.ThrowIfNegative(maximumBytes);
             cancellationToken.ThrowIfCancellationRequested();
-            if (!_entries.TryGetValue(normalizedPartName, out ZipArchiveEntry? entry)
+            if (!_entries.TryGetValue(normalizedPartName, out PartEntry? entry)
                 || entry.Length < 0
                 || entry.Length > maximumBytes
                 || entry.Length > int.MaxValue) {
@@ -224,7 +231,7 @@ namespace OfficeIMO.Excel {
         }
 
         private PrefetchedPartBuffer? ReadPart(
-            ZipArchiveEntry entry,
+            PartEntry entry,
             string normalizedPartName,
             CancellationToken cancellationToken,
             Func<byte[], int, bool>? acceptPrefix = null) {
@@ -278,7 +285,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets the ZIP-declared uncompressed length without reading the part.</summary>
         internal bool TryGetLength(string partName, out long length) {
             if (_disposed) throw new ObjectDisposedException(nameof(OpenXmlPackagePartBufferReader));
-            if (_entries.TryGetValue(NormalizePartName(partName), out ZipArchiveEntry? entry)) {
+            if (_entries.TryGetValue(NormalizePartName(partName), out PartEntry? entry)) {
                 length = entry.Length;
                 return true;
             }
@@ -294,7 +301,7 @@ namespace OfficeIMO.Excel {
             Func<byte[], int, bool>? acceptBufferedPrefix = null,
             string limitName = "MaxPackagePartBytes") {
             string normalizedPartName = NormalizePartName(partName);
-            ZipArchiveEntry entry = GetReadableEntry(normalizedPartName, maximumBytes, cancellationToken, limitName);
+            PartEntry entry = GetReadableEntry(normalizedPartName, maximumBytes, cancellationToken, limitName);
 
             // Small parts use the standard pool. Opted-in larger parts use the exact-size
             // part pool only when their prefix qualifies for the caller's indexed parser.
@@ -321,7 +328,7 @@ namespace OfficeIMO.Excel {
 
         internal OfficePooledBytes ReadMetadataPart(string partName, int maximumBytes, CancellationToken cancellationToken) {
             string normalizedPartName = NormalizePartName(partName);
-            ZipArchiveEntry entry = GetReadableEntry(normalizedPartName, maximumBytes, cancellationToken,
+            PartEntry entry = GetReadableEntry(normalizedPartName, maximumBytes, cancellationToken,
                 nameof(ExcelReaderOptions.MaxMetadataPartBytes));
             OfficePooledBytes content = OfficePooledBytes.Rent(checked((int)entry.Length));
             try {
@@ -334,14 +341,14 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private ZipArchiveEntry GetReadableEntry(string normalizedPartName, int maximumBytes, CancellationToken cancellationToken, string limitName) {
+        private PartEntry GetReadableEntry(string normalizedPartName, int maximumBytes, CancellationToken cancellationToken, string limitName) {
             if (_disposed) {
                 throw new ObjectDisposedException(nameof(OpenXmlPackagePartBufferReader));
             }
             ArgumentOutOfRangeException.ThrowIfNegative(maximumBytes);
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!_entries.TryGetValue(normalizedPartName, out ZipArchiveEntry? entry)) {
+            if (!_entries.TryGetValue(normalizedPartName, out PartEntry? entry)) {
                 throw new InvalidDataException($"Package part '{FormatPartNameForDisplay(normalizedPartName)}' is missing.");
             }
             if (entry.Length < 0) {
@@ -366,7 +373,7 @@ namespace OfficeIMO.Excel {
 #if NET8_0_OR_GREATER
             // CopyTo can consume an empty compressed tail without writing output, so
             // cancellable reads retain the input-progress checks in the bounded loop.
-            if (!cancellationToken.CanBeCanceled && length - offset >= 1_048_576 && input is DeflateStream) {
+            if (!cancellationToken.CanBeCanceled && length - offset >= 1_048_576 && input is DeflateStream or DeclaredLengthInflateStream) {
                 using var target = new ExactPartCopyTarget(output, offset, length, normalizedPartName, cancellationToken, publish);
                 input.CopyTo(target, 128 * 1024);
                 offset = target.Written;
@@ -392,25 +399,6 @@ namespace OfficeIMO.Excel {
 
         internal IReadOnlyCollection<string> IndexedPartNames => _entries.Keys;
 
-        private static Dictionary<string, ZipArchiveEntry> BuildEntryIndex(ZipArchive archive, bool ignoreWhitespaceNames = false) {
-            var entries = new Dictionary<string, ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase);
-            foreach (ZipArchiveEntry entry in archive.Entries) {
-                if (string.IsNullOrEmpty(entry.Name) || (ignoreWhitespaceNames && string.IsNullOrWhiteSpace(entry.FullName))) {
-                    continue;
-                }
-
-                string normalized = NormalizePartName(entry.FullName);
-                if (entries.ContainsKey(normalized)) {
-                    throw new OpenXmlPackagePartIndexException(
-                        $"The Open XML package contains ambiguous part name '{FormatPartNameForDisplay(normalized)}'.");
-                }
-
-                entries.Add(normalized, entry);
-            }
-
-            return entries;
-        }
-
         private static string NormalizePartName(string partName) {
             ArgumentException.ThrowIfNullOrWhiteSpace(partName);
             if (partName.IndexOf('\\') >= 0) {
@@ -418,7 +406,10 @@ namespace OfficeIMO.Excel {
             }
 
             string normalized = partName.TrimStart('/');
-            if (OpenXmlPartName.IsCanonicalPath(normalized)) return normalized;
+            return OpenXmlPartName.IsCanonicalPath(normalized) ? normalized : EncodePartName(partName, normalized);
+        }
+
+        private static string EncodePartName(string partName, string normalized) {
             string[] encodedSegments = normalized.Split('/');
             var canonicalSegments = new string[encodedSegments.Length];
             for (int index = 0; index < encodedSegments.Length; index++) {

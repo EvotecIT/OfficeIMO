@@ -208,10 +208,12 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool IsUtf8EncodingName(ReadOnlySpan<byte> name) {
-            if (name.Length is not 4 and not 5) return false;
-            Span<byte> lower = stackalloc byte[5];
-            for (int index = 0; index < name.Length; index++) lower[index] = (byte)(name[index] | 0x20);
-            return lower.Slice(0, name.Length).SequenceEqual("utf-8"u8) || lower.Slice(0, name.Length).SequenceEqual("utf8"u8);
+            ReadOnlySpan<byte> expected = name.Length == 5 ? "utf-8"u8 : "utf8"u8;
+            if (name.Length != expected.Length) return false;
+            for (int index = 0; index < name.Length; index++) {
+                if ((name[index] | 0x20) != expected[index]) return false;
+            }
+            return true;
         }
 
         internal IReadOnlyList<(string RelationshipId, string PartName)> GetWorksheetRelationships() {
