@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
                 Height = OfficeIMO.OfficeLength.Pixels(10),
                 Name = "HiddenLogo"
             });
-            sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C3", new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 3, Width = OfficeLength.Pixels(160), Height = OfficeLength.Pixels(90), Title = "Hidden Chart" });
+            sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C3", new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 3, Width = OfficeLength.Pixels(160), Height = OfficeLength.Pixels(20), Title = "Hidden Chart" });
 
             ExcelRange range = sheet.Range("A1:C3");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -63,11 +63,10 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(includeHidden.Diagnostics, diagnostic => diagnostic.Code.StartsWith("excel-hidden-", StringComparison.Ordinal));
             Assert.DoesNotContain(includeHidden.Diagnostics, diagnostic => diagnostic.Code.EndsWith("AnchorHidden", StringComparison.Ordinal));
 
-            // The chart starts in the hidden row above this range and reaches into it; the picture does not.
+            // Neither drawing reaches out of its hidden cells, so a range below them has nothing to report.
             ExcelRangeVisualInfo below = sheet.Range("A3:C6").CreateVisualSnapshot();
             Assert.Empty(below.Charts);
-            AssertDiagnosticSourcePrefix(below.Diagnostics, ExcelImageExportDiagnosticCodes.ChartAnchorHidden, "Hidden!Chart");
-            Assert.DoesNotContain(below.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ImageAnchorHidden);
+            Assert.DoesNotContain(below.Diagnostics, diagnostic => diagnostic.Code is ExcelImageExportDiagnosticCodes.ImageAnchorHidden or ExcelImageExportDiagnosticCodes.ChartAnchorHidden);
 
             OfficeImageInfo defaultInfo = OfficeImageReader.Identify(png.Bytes);
             OfficeImageInfo includeHiddenInfo = OfficeImageReader.Identify(includeHiddenPng.Bytes);

@@ -32,8 +32,12 @@ namespace OfficeIMO.Excel {
         internal OfficeLength ToOffsetY { get; }
         internal OfficeLength Width { get; }
         internal OfficeLength Height { get; }
-        /// <summary>False where every row or column the picture covers is hidden.</summary>
-        internal bool HasVisibleSize => Width > OfficeLength.Zero && Height > OfficeLength.Zero;
+
+        /// <summary>The cells the picture covers. With <paramref name="hiddenCells"/> hidden rows and columns take no space.</summary>
+        internal ExcelVisibleDrawingAnchor ReadCellAnchor(ExcelWorksheetGeometryIndex? hiddenCells, bool defaultRowsHidden = false) =>
+            ExcelVisibleDrawingAnchor.Resolve((RowIndex, OffsetY.ToEmus(), ToRowIndex, ToOffsetY.ToEmus()), (ColumnIndex, OffsetX.ToEmus(), ToColumnIndex, ToOffsetX.ToEmus()),
+                Width, Height, hiddenCells, defaultRowsHidden);
+
         internal string ContentType => _image.ContentType;
 
         internal bool TryReadBytes(long remainingBytes, out byte[] bytes) {

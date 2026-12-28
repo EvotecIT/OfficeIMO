@@ -132,7 +132,7 @@ public sealed class ExcelTextOutsideCellsTests {
         Assert.Contains("Boxword", text);
         Assert.Contains("Ref Alpha", text);
 
-        sheet.RowHidden(6, true);
+        for (int row = 6; row <= 9; row++) sheet.RowHidden(row, true);
         var hidden = document.ConvertToPdfWithEvidence();
         Assert.DoesNotContain("Boxword", OfficeIMO.Pdf.PdfDocument.Load(hidden.ToBytes()).ExtractText());
         Assert.Contains(hidden.Warnings, warning => warning.Code == OfficeDiagnosticCodes.WorksheetDrawingObject);

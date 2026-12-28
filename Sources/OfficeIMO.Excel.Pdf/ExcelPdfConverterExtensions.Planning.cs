@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using OfficeIMO.Pdf;
@@ -449,32 +450,20 @@ namespace OfficeIMO.Excel.Pdf {
                     if ((limitedToRange || hasHiddenCells) && exportedCellReferences != null) omissionCells.UnionWith(exportedCellReferences);
                     else wholeSheetExported = true;
                     var geometry = CreateWorksheetGeometry(metadataSheet, normalizedExportRange, options);
-                    // Hidden rows and columns hide the drawings anchored in them. Drawings beside the used cells stay,
-                    // which only a print area or a row limit leaves out.
-                    int hiddenAnchors = 0;
-                    bool IsShown(string cell) {
-                        (int anchorRow, int anchorColumn) = ExcelA1.ParseCellRef(cell);
-                        bool shown = GetWorksheetRowHeightPoints(geometry, anchorRow) > 0D && GetWorksheetColumnWidthPoints(geometry, anchorColumn) > 0D;
-                        if (!shown) hiddenAnchors++;
-                        return shown;
-                    }
-                    Func<string, bool>? exportsAnchor = limitedToRange && exportedCellReferences != null
-                        ? cell => {
-                            if (exportedCellReferences.Contains(cell)) return true;
-                            if (!boundedRead) IsShown(cell);
-                            return false;
-                        }
-                        : hasHiddenCells ? IsShown : null;
+                    // A drawing in hidden rows or columns alone is left out; one that reaches visible cells is drawn over those.
+                    // Drawings beside the used cells stay, which only a print area or a row limit leaves out.
+                    var filter = new WorksheetDrawingFilter(metadataSheet != null && options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns)
+                            && HasHiddenRowsOrColumns(metadataSheet, options.CancellationToken) ? ExcelPartRef.Worksheet(metadataSheet).CreateWorksheetGeometry() : null,
+                        limitedToRange ? exportedCellReferences : null);
                     IReadOnlyList<WorksheetImageExportData> images = boundedRead
                         ? Array.Empty<WorksheetImageExportData>()
-                        : ReadWorksheetImages(workbookSheet, options, sheetName, exportsAnchor, imageBudget, geometry);
+                        : ReadWorksheetImages(workbookSheet, options, sheetName, filter, imageBudget, geometry);
                     IReadOnlyList<WorksheetChartExportData> charts = boundedRead
                         ? Array.Empty<WorksheetChartExportData>()
-                        : exportsAnchor == null ? worksheetCharts
-                        : worksheetCharts.Where(chart => exportsAnchor(ExcelA1.CellReference(chart.Snapshot.RowIndex, chart.Snapshot.ColumnIndex))).ToList();
-                    var drawings = ReadWorksheetDrawingObjects(metadataSheet, options, sheetName, exportsAnchor, imageBudget, geometry);
-                    ReportOmitted(options, sheetName, "worksheet-drawing-object", hiddenAnchors,
-                        " picture(s), chart(s) or shape(s) start in a hidden row or column and are not drawn in the PDF.");
+                        : PlaceWorksheetCharts(worksheetCharts, filter);
+                    var drawings = ReadWorksheetDrawingObjects(metadataSheet, options, sheetName, filter, imageBudget, geometry);
+                    ReportOmitted(options, sheetName, "worksheet-drawing-object", filter.HiddenDrawings,
+                        " picture(s), chart(s) or shape(s) lie in hidden rows or columns and are not drawn in the PDF.");
                     if (!hasTable && images.Count == 0 && charts.Count == 0 && drawings.Count == 0) {
                         continue;
                     }
@@ -504,6 +493,20 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             return plans;
+        }
+
+        private static IReadOnlyList<WorksheetChartExportData> PlaceWorksheetCharts(IReadOnlyList<WorksheetChartExportData> charts, WorksheetDrawingFilter filter) {
+            var placed = new List<WorksheetChartExportData>(charts.Count);
+            foreach (WorksheetChartExportData chart in charts) {
+                ExcelChartInfo snapshot = chart.Snapshot;
+                if (filter.HiddenCells != null && chart.Source?.TryPlaceInVisibleCells(filter.HiddenCells, false, ref snapshot) == false) {
+                    filter.HiddenDrawings++;
+                    continue;
+                }
+                if (!filter.Exports(snapshot.RowIndex, snapshot.ColumnIndex)) continue;
+                placed.Add(ReferenceEquals(snapshot, chart.Snapshot) ? chart : new WorksheetChartExportData(snapshot));
+            }
+            return placed;
         }
 
         private static bool HasWorksheetTableContent(SheetExportData exportData) {

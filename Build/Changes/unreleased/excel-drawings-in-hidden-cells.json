@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5021,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "PDF files and images of an Excel sheet show pictures, charts, shapes and objects that start in a hidden, filtered or collapsed row or column. They cover the visible cells they reach, or keep their size when they only move with cells. Drawings that lie in hidden cells alone still stay out."
+}

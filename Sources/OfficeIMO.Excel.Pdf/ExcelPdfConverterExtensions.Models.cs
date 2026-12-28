@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 
@@ -135,8 +136,8 @@ namespace OfficeIMO.Excel.Pdf {
             public byte[] Bytes { get; }
             public double WidthPoints { get; set; }
             public double HeightPoints { get; set; }
-            /// <summary>The object this is the picture of. Its size follows from the cells of the PDF once their sizes are known.</summary>
-            public ExcelObjectPreview? ObjectPreview { get; set; }
+            /// <summary>The cells of the object this is the picture of. Its size follows from the cells of the PDF once their sizes are known.</summary>
+            public ExcelVisibleDrawingAnchor? ObjectCells { get; set; }
             public string CellReference { get; }
             public int RowIndex { get; }
             public int ColumnIndex { get; }
@@ -247,12 +248,28 @@ namespace OfficeIMO.Excel.Pdf {
             public bool RespectHiddenRowsAndColumns { get; }
         }
 
+        /// <summary>Which drawings of a worksheet a PDF leaves out: those in hidden cells alone and those outside the exported range.</summary>
+        private sealed class WorksheetDrawingFilter {
+            internal WorksheetDrawingFilter(ExcelWorksheetGeometryIndex? hiddenCells, ISet<string>? exportedCells) {
+                HiddenCells = hiddenCells;
+                ExportedCells = exportedCells;
+            }
+
+            /// <summary>The sheet's cells when the PDF leaves out hidden rows and columns.</summary>
+            internal ExcelWorksheetGeometryIndex? HiddenCells { get; }
+            private ISet<string>? ExportedCells { get; }
+            internal int HiddenDrawings { get; set; }
+
+            internal bool Exports(int row, int column) => ExportedCells == null || ExportedCells.Contains(ExcelA1.CellReference(row, column));
+        }
+
         private sealed class WorksheetChartExportData {
             public WorksheetChartExportData(ExcelChartInfo snapshot) {
                 Snapshot = snapshot;
             }
 
             public ExcelChartInfo Snapshot { get; }
+            public ExcelChart? Source { get; set; }
         }
 
         private sealed class RangeExportData {

@@ -138,6 +138,22 @@ namespace OfficeIMO.Excel.Utilities {
         /// <summary>Retains native point-based row geometry as whole EMUs for image anchoring.</summary>
         internal OfficeLength GetRowLength(int rowIndex) => OfficeLength.Points(GetRowHeightPoints(rowIndex));
 
+        /// <summary>Whether a row or column takes no space. <paramref name="defaultRowsHidden"/> covers rows the sheet does not define.</summary>
+        internal bool IsHidden(int index, bool horizontal, bool defaultRowsHidden = false) {
+            if (horizontal) return GetColumn(index).Hidden;
+            if (_rows.TryGetValue(index, out double height)) return height < 0D;
+            return defaultRowsHidden && !_rowIndexMayBeTruncated || GetOverflowRowHeight(index) < 0D;
+        }
+
+        /// <summary>The length a hidden row or column has once it is shown.</summary>
+        internal OfficeLength GetShownLength(int index, bool horizontal) {
+            if (horizontal) return OfficeLength.Pixels(ExcelColumnGeometry.GetWidthPixels(GetColumn(index).Width, _defaultColumnWidth, _baseColumnWidth, _maximumDigitWidth));
+            double height = _rows.TryGetValue(index, out double indexed) ? indexed : GetOverflowRowHeight(index);
+            return height < 0D && !double.IsNegativeInfinity(height) ? OfficeLength.Points(-height) : GetRowLengthOrDefault(height);
+        }
+
+        private OfficeLength GetRowLengthOrDefault(double height) => OfficeLength.Points(height > 0D ? height : _defaultRowHeightPoints);
+
         internal int GetRowHeightPixels(int rowIndex) {
             double points = GetRowHeightPoints(rowIndex);
             return points <= 0D ? 0 : Math.Max(1, (int)Math.Round(points * 96D / 72D));
@@ -149,8 +165,9 @@ namespace OfficeIMO.Excel.Utilities {
         }
 
         private static double ReadRowHeight(OfficeXmlNode row) {
-            if (row.BooleanAttribute("hidden") == true) return -1D;
             double? height = row.DoubleAttribute("ht");
+            // A negative height marks a hidden row and keeps the height it has once it is shown.
+            if (row.BooleanAttribute("hidden") == true) return height > 0D ? -height.Value : double.NegativeInfinity;
             return height > 0D && row.BooleanAttribute("customHeight") == true ? height.Value : 0D;
         }
 

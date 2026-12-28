@@ -43,7 +43,7 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private static IReadOnlyList<WorksheetImageExportData> ReadWorksheetImages(ExcelSheet? workbookSheet,
-            ExcelPdfExportOptions options, string sheetName, Func<string, bool>? exportsAnchor,
+            ExcelPdfExportOptions options, string sheetName, WorksheetDrawingFilter filter,
             ExcelSourceImageBudget budget, WorksheetGeometryData geometry) {
             if (!options.Uses(ExcelPdfWorksheetFeatures.Images) || workbookSheet == null) {
                 return Array.Empty<WorksheetImageExportData>();
@@ -52,8 +52,16 @@ namespace OfficeIMO.Excel.Pdf {
             var images = new List<WorksheetImageExportData>();
             foreach (ExcelImage image in workbookSheet.Images.OrderBy(image => image.RowIndex).ThenBy(image => image.ColumnIndex)) {
                 options.CancellationToken.ThrowIfCancellationRequested();
-                int row = image.RowIndex, column = image.ColumnIndex;
-                double x = image.OffsetX.ToPoints(), y = image.OffsetY.ToPoints();
+                bool isAbsolute = image.HasAbsoluteAnchor;
+                ExcelVisibleDrawingAnchor cells = image.ReadCellAnchor(isAbsolute ? null : filter.HiddenCells);
+                if (cells.IsHidden) {
+                    filter.HiddenDrawings++;
+                    continue;
+                }
+                int row = cells.Row, column = cells.Column;
+                double x = cells.OffsetX.ToPoints(), y = cells.OffsetY.ToPoints();
+                OfficeLength width = image.Width, height = image.Height;
+                if (cells.IsAdjusted) (width, height) = image.IsQuarterTurned ? (cells.Height, cells.Width) : (cells.Width, cells.Height);
                 (double X, double Y)? absolute = null;
                 if (image.TryGetAbsoluteAnchorBounds(out var left, out var top, out _, out _)) {
                     double limit = PixelsToPoints(ExcelImageExportLimits.MaximumAnchorOffsetPixels);
@@ -62,12 +70,12 @@ namespace OfficeIMO.Excel.Pdf {
                 }
                 if (absolute == null && image.IsQuarterTurned) {
                     // The cell anchor surrounds the turned outline; the PDF writer turns the image's own frame.
-                    double shift = (image.Height.ToPoints() - image.Width.ToPoints()) / 2D;
+                    double shift = (height.ToPoints() - width.ToPoints()) / 2D;
                     x += shift;
                     y -= shift;
                 }
+                if (!filter.Exports(row, column)) continue;
                 string cell = ExcelA1.CellReference(row, column);
-                if (exportsAnchor?.Invoke(cell) == false) continue;
                 string contentType = image.ContentType;
                 if (!image.TryReadBytes(budget.RemainingBytes, out byte[] bytes)) {
                     AddWarning(options, sheetName, "worksheet-image",
@@ -101,7 +109,7 @@ namespace OfficeIMO.Excel.Pdf {
                     continue;
                 }
 
-                if (bytes.Length == 0 || image.Width <= OfficeLength.Zero || image.Height <= OfficeLength.Zero) {
+                if (bytes.Length == 0 || width <= OfficeLength.Zero || height <= OfficeLength.Zero) {
                     AddWarning(
                         options,
                         sheetName,
@@ -135,8 +143,8 @@ namespace OfficeIMO.Excel.Pdf {
                     : image.AltText;
                 images.Add(new WorksheetImageExportData(
                     preparedBytes,
-                    image.Width.ToPoints(),
-                    image.Height.ToPoints(),
+                    width.ToPoints(),
+                    height.ToPoints(),
                     cell,
                     row, column, x, y,
                     image.Rotation,
@@ -149,8 +157,13 @@ namespace OfficeIMO.Excel.Pdf {
 
             foreach (ExcelObjectPreview preview in workbookSheet.GetObjectPreviews()) {
                 options.CancellationToken.ThrowIfCancellationRequested();
-                string cell = ExcelA1.CellReference(preview.RowIndex, preview.ColumnIndex);
-                if (exportsAnchor?.Invoke(cell) == false) continue;
+                ExcelVisibleDrawingAnchor cells = preview.ReadCellAnchor(filter.HiddenCells);
+                if (cells.IsHidden) {
+                    filter.HiddenDrawings++;
+                    continue;
+                }
+                if (!filter.Exports(cells.Row, cells.Column)) continue;
+                string cell = ExcelA1.CellReference(cells.Row, cells.Column);
                 byte[] prepared = Array.Empty<byte>();
                 string? reason = "it could not be read within the remaining image budget.";
                 if (!preview.TryReadBytes(budget.RemainingBytes, out byte[] bytes)
@@ -164,8 +177,8 @@ namespace OfficeIMO.Excel.Pdf {
                 }
                 budget.Consume(Math.Max(bytes.LongLength, prepared.LongLength));
                 // Hidden cells can be part of the PDF, so the size is set in MeasureObjectPictures.
-                images.Add(new WorksheetImageExportData(prepared, preview.Width.ToPoints(), preview.Height.ToPoints(), cell, preview.RowIndex, preview.ColumnIndex,
-                    preview.OffsetX.ToPoints(), preview.OffsetY.ToPoints(), 0D, false, false, null, preview.Crop.HasCrop ? preview.Crop : null, null) { ObjectPreview = preview });
+                images.Add(new WorksheetImageExportData(prepared, cells.Width.ToPoints(), cells.Height.ToPoints(), cell, cells.Row, cells.Column,
+                    cells.OffsetX.ToPoints(), cells.OffsetY.ToPoints(), 0D, false, false, null, preview.Crop.HasCrop ? preview.Crop : null, null) { ObjectCells = cells });
             }
 
             return images;
@@ -237,7 +250,7 @@ namespace OfficeIMO.Excel.Pdf {
                 } else if (IsSupportedChartSnapshot(snapshot, out string? unsupportedReason, out List<(string Code, string Message)> approximationWarnings)) {
                     if (OfficeChartDrawingRenderer.LosesView(snapshot.Layout, options.ChartRendering.Layout))
                         approximationWarnings.Add((OfficeDiagnosticCodes.ChartFlattened, OfficeChartDrawingRenderer.ReplacedViewNotice));
-                    charts.Add(new WorksheetChartExportData(snapshot));
+                    charts.Add(new WorksheetChartExportData(snapshot) { Source = chart });
                     IReadOnlyList<string> undrawn = chart.GetUndrawnWords();
                     if (undrawn.Count > 0) AddWarning(options, sheetName, "worksheet-chart",
                         $"{undrawn.Count.ToString(CultureInfo.InvariantCulture)} custom label(s) or text box(es) of worksheet chart '{GetChartDisplayName(snapshot)}' are not drawn in the PDF.",

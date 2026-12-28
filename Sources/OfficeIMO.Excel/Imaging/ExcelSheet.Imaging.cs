@@ -561,47 +561,36 @@ namespace OfficeIMO.Excel {
                 lastRow = Math.Max(lastRow, ResolveLastVisualRow(row, (int)Math.Ceiling(bounds.Bottom), rows, defaultRowsHidden, options));
             }
 
+            ExcelWorksheetGeometryIndex? hiddenCells = options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) ? null : geometry;
+            void ExpandCells(in ExcelVisibleDrawingAnchor cells) => ExpandVisualAnchor(geometry, cells.Row, cells.Column,
+                ExcelImageExportLimits.SaturatingAddExtent(ExcelImageExportLimits.ExtentPixels(cells.Width), ExcelImageExportLimits.OffsetPixels(cells.OffsetX)),
+                ExcelImageExportLimits.SaturatingAddExtent(ExcelImageExportLimits.ExtentPixels(cells.Height), ExcelImageExportLimits.OffsetPixels(cells.OffsetY)),
+                columns, rows, defaultRowsHidden, options, ref firstRow, ref firstColumn, ref lastRow, ref lastColumn,
+                cells.ToColumn, cells.ToRow, ExcelImageExportLimits.OffsetPixels(cells.ToOffsetX), ExcelImageExportLimits.OffsetPixels(cells.ToOffsetY));
+
             if (options.Includes(ExcelImageExportContent.Images)) {
                 foreach (ExcelObjectPreview preview in GetObjectPreviews()) {
-                    if (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || preview.HasVisibleSize && !IsHiddenAnchor(preview.RowIndex, preview.ColumnIndex, rows, defaultRowsHidden, columns)) {
-                        ExpandVisualAnchor(geometry,
-                            preview.RowIndex,
-                            preview.ColumnIndex,
-                            ExcelImageExportLimits.SaturatingAddExtent(ExcelImageExportLimits.ExtentPixels(preview.Width), ExcelImageExportLimits.OffsetPixels(preview.OffsetX)),
-                            ExcelImageExportLimits.SaturatingAddExtent(ExcelImageExportLimits.ExtentPixels(preview.Height), ExcelImageExportLimits.OffsetPixels(preview.OffsetY)),
-                            columns, rows, defaultRowsHidden, options, ref firstRow, ref firstColumn, ref lastRow, ref lastColumn,
-                            preview.ToColumnIndex, preview.ToRowIndex, ExcelImageExportLimits.OffsetPixels(preview.ToOffsetX), ExcelImageExportLimits.OffsetPixels(preview.ToOffsetY));
-                    }
+                    ExcelVisibleDrawingAnchor cells = preview.ReadCellAnchor(hiddenCells, defaultRowsHidden);
+                    if (!cells.IsHidden) ExpandCells(cells);
                 }
                 foreach (ExcelImage image in Images) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (image.TryGetAbsoluteAnchorBounds(out OfficeLength absoluteX, out OfficeLength absoluteY, out OfficeLength absoluteWidth, out OfficeLength absoluteHeight)) {
                         ExpandAbsolute(ExcelImageExportLimits.OffsetPixels(absoluteX), ExcelImageExportLimits.OffsetPixels(absoluteY),
                             ExcelImageExportLimits.ExtentPixels(absoluteWidth), ExcelImageExportLimits.ExtentPixels(absoluteHeight), image.Rotation);
-                    } else if (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || !IsHiddenAnchor(image.RowIndex, image.ColumnIndex, rows, defaultRowsHidden, columns)) {
-                        ExpandVisualAnchor(geometry,
-                            image.RowIndex,
-                            image.ColumnIndex,
-                            ExcelImageExportLimits.SaturatingAddExtent(ExcelImageExportLimits.ImageExtentPixels(image, horizontal: true), ExcelImageExportLimits.OffsetPixels(image.OffsetX)),
-                            ExcelImageExportLimits.SaturatingAddExtent(ExcelImageExportLimits.ImageExtentPixels(image, horizontal: false), ExcelImageExportLimits.OffsetPixels(image.OffsetY)),
-                            columns,
-                            rows,
-                            defaultRowsHidden,
-                            options,
-                            ref firstRow,
-                            ref firstColumn,
-                            ref lastRow,
-                            ref lastColumn,
-                            image.ToColumnIndex, image.ToRowIndex, ExcelImageExportLimits.OffsetPixels(image.ToOffsetX), ExcelImageExportLimits.OffsetPixels(image.ToOffsetY));
-                        if (image.Rotation != 0D || image.OffsetX < OfficeLength.Zero || image.OffsetY < OfficeLength.Zero) {
-                            int width = ExcelImageExportLimits.ImageExtentPixels(image, true), height = ExcelImageExportLimits.ImageExtentPixels(image, false);
-                            int offsetX = ExcelImageExportLimits.OffsetPixels(image.OffsetX), offsetY = ExcelImageExportLimits.OffsetPixels(image.OffsetY);
+                    } else {
+                        ExcelVisibleDrawingAnchor cells = image.ReadCellAnchor(hiddenCells, defaultRowsHidden);
+                        if (cells.IsHidden) continue;
+                        ExpandCells(cells);
+                        if (image.Rotation != 0D || cells.OffsetX < OfficeLength.Zero || cells.OffsetY < OfficeLength.Zero) {
+                            int width = ExcelImageExportLimits.ExtentPixels(cells.Width), height = ExcelImageExportLimits.ExtentPixels(cells.Height);
+                            int offsetX = ExcelImageExportLimits.OffsetPixels(cells.OffsetX), offsetY = ExcelImageExportLimits.OffsetPixels(cells.OffsetY);
                             if (image.IsQuarterTurned) {
                                 offsetX += (width - height) / 2;
                                 offsetY += (height - width) / 2;
                                 (width, height) = (height, width);
                             }
-                            ExpandRotatedAnchor(image.RowIndex, image.ColumnIndex, width, height, offsetX, offsetY, image.Rotation);
+                            ExpandRotatedAnchor(cells.Row, cells.Column, width, height, offsetX, offsetY, image.Rotation);
                         }
                     }
                 }
@@ -613,7 +602,7 @@ namespace OfficeIMO.Excel {
                     if (chart.TryGetSnapshot(out ExcelChartInfo snapshot)) {
                         if (chart.TryGetAbsoluteAnchorBounds(out int absoluteX, out int absoluteY, out int absoluteWidth, out int absoluteHeight)) {
                             ExpandAbsoluteVisualAnchor(geometry, absoluteX, absoluteY, absoluteWidth, absoluteHeight, columns, rows, options, ref firstRow, ref firstColumn, ref lastRow, ref lastColumn);
-                        } else if (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || !IsHiddenAnchor(snapshot.RowIndex, snapshot.ColumnIndex, rows, defaultRowsHidden, columns)) {
+                        } else if (hiddenCells == null || chart.TryPlaceInVisibleCells(geometry, defaultRowsHidden, ref snapshot)) {
                             ExpandVisualAnchor(geometry,
                                 snapshot.RowIndex,
                                 snapshot.ColumnIndex,
@@ -633,24 +622,22 @@ namespace OfficeIMO.Excel {
             }
 
             if (options.Includes(ExcelImageExportContent.DrawingObjects) || options.Includes(ExcelImageExportContent.Images)) {
-                foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this)) {
+                foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this, leavesOutHidden: hiddenCells != null)) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (!drawing.IncludedIn(options) || !drawing.IsRenderable) continue;
+                    if (!drawing.IncludedIn(options) || !drawing.IsRenderable || drawing.HiddenAt.HasValue) continue;
                     if (drawing.Absolute is { } origin) {
                         ExpandAbsolute(origin.X, origin.Y, drawing.WidthPixels, drawing.HeightPixels, drawing.RotationDegrees);
                     } else if (drawing.CellOutline is { } outline) {
-                        if (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || !IsHiddenAnchor(outline.Row, outline.Column, rows, defaultRowsHidden, columns)) {
-                            ExpandVisualAnchor(geometry, outline.Row, outline.Column,
-                                ExcelImageExportLimits.SaturatingAddExtent(outline.Width, outline.OffsetX),
-                                ExcelImageExportLimits.SaturatingAddExtent(outline.Height, outline.OffsetY),
-                                columns, rows, defaultRowsHidden, options, ref firstRow, ref firstColumn, ref lastRow, ref lastColumn,
-                                outline.ToColumn, outline.ToRow, outline.ToOffsetX, outline.ToOffsetY);
-                            // The frame turns about the outline's centre, as for a turned picture.
-                            ExpandRotatedAnchor(outline.Row, outline.Column, outline.Height, outline.Width,
-                                outline.OffsetX + (outline.Width - outline.Height) / 2, outline.OffsetY + (outline.Height - outline.Width) / 2,
-                                drawing.RotationDegrees);
-                        }
-                    } else if (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || !IsHiddenAnchor(drawing.Row, drawing.Column, rows, defaultRowsHidden, columns)) {
+                        ExpandVisualAnchor(geometry, outline.Row, outline.Column,
+                            ExcelImageExportLimits.SaturatingAddExtent(outline.Width, outline.OffsetX),
+                            ExcelImageExportLimits.SaturatingAddExtent(outline.Height, outline.OffsetY),
+                            columns, rows, defaultRowsHidden, options, ref firstRow, ref firstColumn, ref lastRow, ref lastColumn,
+                            outline.ToColumn, outline.ToRow, outline.ToOffsetX, outline.ToOffsetY);
+                        // The frame turns about the outline's centre, as for a turned picture.
+                        ExpandRotatedAnchor(outline.Row, outline.Column, outline.Height, outline.Width,
+                            outline.OffsetX + (outline.Width - outline.Height) / 2, outline.OffsetY + (outline.Height - outline.Width) / 2,
+                            drawing.RotationDegrees);
+                    } else {
                         ExpandVisualAnchor(geometry,
                             drawing.Row,
                             drawing.Column,
@@ -816,14 +803,8 @@ namespace OfficeIMO.Excel {
             return row;
         }
 
-        private static bool IsHiddenAnchor(int rowIndex, int columnIndex, IReadOnlyDictionary<int, ExcelRowInfo> rows, bool defaultRowsHidden, IReadOnlyList<ExcelColumnInfo> columns) =>
-            IsHiddenRow(rowIndex, rows, defaultRowsHidden) || IsHiddenColumn(columnIndex, columns);
-
         private static bool IsHiddenRow(int rowIndex, IReadOnlyDictionary<int, ExcelRowInfo> rows, bool defaultRowsHidden) =>
             rows.TryGetValue(rowIndex, out ExcelRowInfo? definition) ? definition.Hidden : defaultRowsHidden;
-
-        private static bool IsHiddenColumn(int columnIndex, IReadOnlyList<ExcelColumnInfo> columns) =>
-            columns.Any(definition => definition.Hidden && columnIndex >= definition.StartIndex && columnIndex <= definition.EndIndex);
 
         private static double ResolveVisibleColumnWidth(ExcelWorksheetGeometryIndex geometry, int column, IReadOnlyList<ExcelColumnInfo> columns, ExcelImageExportOptions options) {
             ExcelColumnInfo? definition = columns.FirstOrDefault(item => column >= item.StartIndex && column <= item.EndIndex);

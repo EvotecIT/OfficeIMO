@@ -601,6 +601,19 @@ namespace OfficeIMO.Excel {
         private OfficeLength GetAnchorOffset(bool horizontal) =>
             OfficeLength.Emus(ParseEmuOffset(GetFromMarker().ChildText(Xdr, horizontal ? "colOff" : "rowOff")));
 
+        /// <summary>
+        /// Moves a snapshot of this chart to the visible cells it covers. Returns false when the chart lies in hidden cells alone.
+        /// </summary>
+        internal bool TryPlaceInVisibleCells(ExcelWorksheetGeometryIndex geometry, bool defaultRowsHidden, ref ExcelChartInfo snapshot) {
+            OfficeXmlNode marker = GetFromMarker();
+            if (marker.IsNone) return true;
+            ExcelVisibleDrawingAnchor anchor = ExcelVisibleDrawingAnchor.Read(marker.Parent, FrameNode.Child(Xdr, "xfrm"), DrawingsPartRef,
+                snapshot.Width, snapshot.Height, geometry, defaultRowsHidden);
+            if (anchor.IsHidden) return false;
+            if (anchor.IsAdjusted) snapshot = snapshot.At(anchor);
+            return true;
+        }
+
         private (OfficeLength Width, OfficeLength Height) GetAnchorSize(ExcelWorksheetGeometryIndex? geometry) {
             OfficeXmlNode twoCell = FrameNode.Ancestor(Xdr, "twoCellAnchor");
             if (twoCell.Child(Xdr, "from").Exists && twoCell.Child(Xdr, "to").Exists) {

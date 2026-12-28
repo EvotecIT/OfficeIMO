@@ -268,41 +268,12 @@ namespace OfficeIMO.Excel {
             return hiddenColumns.Count;
         }
 
-        /// <summary>
-        /// True for a drawing that starts in a hidden row or column, which leaves it out as in an export of the whole sheet.
-        /// One that starts outside the range counts only when it is shown in it.
-        /// </summary>
-        private static bool IsHiddenAnchor(
-            bool shown,
-            int rowIndex,
-            int columnIndex,
-            int firstRow,
-            int firstColumn,
-            int lastRow,
-            int lastColumn,
-            IReadOnlyDictionary<int, ExcelRowInfo> rowDefinitions,
-            bool defaultRowsHidden,
-            IReadOnlyList<ExcelColumnInfo> columnDefinitions) {
-            return (shown || rowIndex >= firstRow &&
-                rowIndex <= lastRow &&
-                columnIndex >= firstColumn &&
-                columnIndex <= lastColumn) &&
-                (IsHiddenRow(rowIndex, rowDefinitions, defaultRowsHidden) || IsHiddenColumn(columnIndex, columnDefinitions));
-        }
-
         private static bool IsHiddenRow(int rowIndex, IReadOnlyDictionary<int, ExcelRowInfo> rowDefinitions, bool defaultRowsHidden) {
             if (rowDefinitions.TryGetValue(rowIndex, out ExcelRowInfo? definition)) {
                 return definition.Hidden;
             }
 
             return defaultRowsHidden;
-        }
-
-        private static bool IsHiddenColumn(int columnIndex, IReadOnlyList<ExcelColumnInfo> columnDefinitions) {
-            return columnDefinitions.Any(definition =>
-                definition.Hidden &&
-                columnIndex >= definition.StartIndex &&
-                columnIndex <= definition.EndIndex);
         }
 
         private static bool Intersects(int r1, int c1, int r2, int c2, int otherR1, int otherC1, int otherR2, int otherC2) =>
