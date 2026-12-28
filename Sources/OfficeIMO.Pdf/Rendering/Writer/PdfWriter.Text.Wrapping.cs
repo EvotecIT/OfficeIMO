@@ -560,7 +560,7 @@ internal static partial class PdfWriter {
                     if (string.CompareOrdinal(text, position, segment.Text, 0, segment.Text.Length) != 0) return;
                     int end = position + segment.Text.Length;
                     if (block < end) {
-                        segment.BlockStart = Math.Max(0, block - position);
+                        segment.BlockStart = block - position;
                         while (block < end) block += PdfTextPlacement.RunBlockLength;
                     }
                     position = end;

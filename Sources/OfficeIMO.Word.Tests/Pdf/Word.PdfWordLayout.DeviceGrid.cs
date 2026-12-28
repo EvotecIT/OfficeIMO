@@ -194,6 +194,21 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.InRange((letters[block].StartBaseLine.X - letters[block - 1].StartBaseLine.X) / 0.12D, 21.5D, 21.8D);
     }
 
+    // The blocks are those of the run, wherever its words, its lines and the changes of direction in it fall, and whatever run follows.
+    [Theory]
+    [InlineData("a ", 254, "AB", "")]
+    public void EveryBlockStartsOnAWholeStepWhereverItLiesInItsRun(string before, int count, string blocks, string next, string direction = "") {
+        string text = before + new string('i', count) + string.Join(new string('i', 255), blocks.Select(block => block.ToString())) + new string('i', 20);
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText(text, 5, "Times New Roman") + (next.Length > 0 ? GridText(next, 5) : ""), SingleSpacing + direction), 1440);
+
+        var page = pdf.GetPage(1);
+        var grid = new PdfTextPlacement(0.12D, WholeAdvances: true, 0.024D, page.Width);
+        Assert.All(blocks, block => {
+            double x = Assert.Single(page.Letters, letter => letter.Value == block.ToString()).StartBaseLine.X;
+            Assert.Equal(grid.GetX(Step(x, page.Width), page.Width), x, 2);
+        });
+    }
+
     // Margins of 56.7 and 72.6 points are 236.25 and 302.5 of the 1/300 inch steps of Word for Mac.
     [Theory]
     [InlineData(1134, 236D)]

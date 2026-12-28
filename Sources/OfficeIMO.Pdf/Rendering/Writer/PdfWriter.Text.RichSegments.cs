@@ -172,7 +172,10 @@ internal static partial class PdfWriter {
         internal PdfTextHyphenation? Hyphenation { get; set; }
         /// <summary>Whether this is the first segment of a source run.</summary>
         internal bool StartsRun { get; set; }
-        /// <summary>The character of <see cref="Text"/> that starts the next block of a long source run, which a device grid places anew.</summary>
+        /// <summary>
+        /// Where in <see cref="Text"/> the next block of a long source run starts, which a device grid places anew. Further blocks follow
+        /// at their fixed length, and a block that starts in the space before the text has a negative place.
+        /// </summary>
         internal int? BlockStart { get; set; }
         /// <summary>Whether this segment has its own position on a line joined from positioned pieces.</summary>
         internal bool StartsPositionedPiece { get; set; }
