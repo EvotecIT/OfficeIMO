@@ -786,6 +786,27 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Theory]
+        [InlineData(null, null)]
+        [InlineData(ExcelPaperSize.A4, null)]
+        [InlineData(null, OfficePageOrientation.Portrait)]
+        [InlineData(ExcelPaperSize.A4, OfficePageOrientation.Landscape)]
+        public void LegacyXls_NativeSave_KeepsPaperSizeAndOrientationAsSetOrUnset(ExcelPaperSize? paperSize, OfficePageOrientation? orientation) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Print");
+            sheet.Cell(1, 1).Value("Printable sheet");
+            // Margins alone also write the record that holds the paper size and orientation.
+            sheet.PageSetup.Margins(OfficeLength.Inches(0.7d), OfficeLength.Inches(0.7d), OfficeLength.Inches(0.75d), OfficeLength.Inches(0.75d), OfficeLength.Inches(0.3d), OfficeLength.Inches(0.3d));
+            if (paperSize.HasValue) sheet.PageSetup.PaperSize = paperSize;
+            if (orientation.HasValue) sheet.PageSetup.Orientation = orientation;
+
+            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+
+            ExcelSheetPageSetup setup = loaded.Sheets.Single().PageSetup;
+            Assert.Equal(paperSize, setup.PaperSize);
+            Assert.Equal(orientation, setup.Orientation);
+        }
+
         [Fact]
         public void LegacyXls_NativeSave_WritesPageSetupAndPrintMetadata() {
             string openXmlPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");

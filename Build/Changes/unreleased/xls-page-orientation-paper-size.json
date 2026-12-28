@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Worksheets without a set page orientation no longer print in landscape after saving as .xls, and the paper size is kept when .xls files are written and read.",
+  "pr": 5086
+}

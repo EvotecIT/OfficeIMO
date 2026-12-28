@@ -1494,6 +1494,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             bool pageBreaks = !Omits(sheet, LegacyXlsWritePreflight.Codes.PageBreak);
 
             return new LegacyXlsWorksheetPageSetup(
+                pageSetup.PaperSizeCode is uint paper and > 0U and <= ushort.MaxValue ? (ushort)paper : null,
                 pageSetup.Orientation,
                 pageSetup.Margins?.Left.ToInches(),
                 pageSetup.Margins?.Right.ToInches(),
@@ -1768,9 +1769,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return bytes;
         }
 
+        private const ushort SetupWithoutPrinterSettings = 0x0004;
+
         private static byte[] BuildSetupPayload(LegacyXlsWorksheetPageSetup pageSetup) {
             using var stream = new MemoryStream();
-            WriteUInt16(stream, 0);
+            WriteUInt16(stream, pageSetup.PaperSize ?? 0);
             WriteUInt16(stream, checked((ushort)(pageSetup.Scale ?? 100U)));
             WriteUInt16(stream, 1);
             WriteUInt16(stream, checked((ushort)(pageSetup.FitToWidth ?? 1U)));
@@ -1781,7 +1784,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 flags |= 0x0001;
             }
 
-            if (pageSetup.Orientation == OfficePageOrientation.Portrait) {
+            if (!pageSetup.PaperSize.HasValue && !pageSetup.Scale.HasValue && !pageSetup.Orientation.HasValue) {
+                // Paper size, scale and orientation were never set.
+                flags |= SetupWithoutPrinterSettings;
+            } else if (!pageSetup.Orientation.HasValue) {
+                // No orientation chosen. Without the portrait flag, readers that skip the other one print landscape.
+                flags |= 0x0042;
+            } else if (pageSetup.Orientation == OfficePageOrientation.Portrait) {
                 flags |= 0x0002;
             }
 
@@ -2434,6 +2443,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private sealed class LegacyXlsWorksheetPageSetup {
             internal LegacyXlsWorksheetPageSetup(
+                ushort? paperSize,
                 OfficePageOrientation? orientation,
                 double? leftMargin,
                 double? rightMargin,
@@ -2467,6 +2477,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 IReadOnlyList<int> rowPageBreaks,
                 IReadOnlyList<int> columnPageBreaks,
                 byte[]? printerSettingsPayload) {
+                PaperSize = paperSize;
                 Orientation = orientation;
                 LeftMargin = leftMargin;
                 RightMargin = rightMargin;
@@ -2501,6 +2512,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ColumnPageBreaks = columnPageBreaks;
                 PrinterSettingsPayload = printerSettingsPayload;
             }
+
+            internal ushort? PaperSize { get; }
 
             internal OfficePageOrientation? Orientation { get; }
 
@@ -2579,7 +2592,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 || !string.IsNullOrEmpty(EvenFooterText);
 
             internal bool HasSetupRecord =>
-                Orientation.HasValue
+                PaperSize.HasValue
+                || Orientation.HasValue
                 || HeaderMargin.HasValue
                 || FooterMargin.HasValue
                 || FitToWidth.HasValue
