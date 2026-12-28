@@ -261,15 +261,7 @@ namespace OfficeIMO.Excel.Pdf {
             return heights;
         }
 
-        private static bool HasStoredRowHeight(WorksheetGeometryData geometry, int sourceRow) {
-            for (int index = geometry.Rows.Count - 1; index >= 0; index--) {
-                ExcelRowInfo definition = geometry.Rows[index];
-                if (definition.Index == sourceRow) {
-                    return definition.StoredHeight is double height && height > 0D;
-                }
-            }
-
-            return false;
-        }
+        private static bool HasStoredRowHeight(WorksheetGeometryData geometry, int sourceRow) =>
+            geometry.RowsByIndex.TryGetValue(sourceRow, out ExcelRowInfo? definition) && definition.StoredHeight is double height && height > 0D;
     }
 }
