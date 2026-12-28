@@ -236,7 +236,7 @@ public sealed class EmailStoreSignedExportTests {
         if (format == "emlx") {
             string path = Path.Combine(directory, "1.emlx");
             File.WriteAllBytes(path, Encoding.ASCII.GetBytes(message.Length + "\n").Concat(message).Concat(Encoding.ASCII.GetBytes(
-                "<plist version=\"1.0\"><dict><key>flags</key><integer>1</integer></dict></plist>")).ToArray());
+                "<plist version=\"1.0\"><dict><key>flags</key><integer>1</integer><key>vendor</key><string>kept</string></dict></plist>")).ToArray());
             return EmailStore.Open(path);
         }
         foreach (string name in new[] { "cur", "new", "tmp" }) Directory.CreateDirectory(Path.Combine(directory, name));
