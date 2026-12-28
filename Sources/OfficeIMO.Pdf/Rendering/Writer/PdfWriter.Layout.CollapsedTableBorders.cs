@@ -20,6 +20,9 @@ internal static partial class PdfWriter {
 
         private readonly List<Edge> edges = new();
 
+        /// <summary>Whether the rule being painted is the first or last one of the table on this page, which closes the frame there.</summary>
+        public bool PaintsFrameEdge { get; private set; }
+
         public void Add(bool top, PdfCellBorderPriority priority, bool enabled, PdfCellBorderSide? side,
             double left, double right, double y, Action<StringBuilder, double, double> paint,
             ISet<int>? hidden = null, double[]? widths = null) {
@@ -39,6 +42,7 @@ internal static partial class PdfWriter {
         public void Flush(StringBuilder output) {
             if (edges.Count == 0) return;
             var ordered = edges.OrderBy(edge => edge.Y).ToArray();
+            double lowest = ordered[0].Y + .001D, highest = ordered[ordered.Length - 1].Y - .001D;
             for (int start = 0; start < ordered.Length;) {
                 int end = start + 1;
                 while (end < ordered.Length && ordered[end].Y - ordered[start].Y < .001D) end++;
@@ -58,6 +62,7 @@ internal static partial class PdfWriter {
                 start = end;
             }
             foreach (Edge edge in edges) {
+                PaintsFrameEdge = edge.Y <= lowest || edge.Y >= highest;
                 double left = edge.Left;
                 foreach (var hidden in edge.Hidden.OrderBy(range => range.Left)) {
                     if (hidden.Left > left) edge.Paint(output, left, hidden.Left);

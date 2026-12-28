@@ -16,12 +16,12 @@ public static partial class WordPdfConverterExtensions {
         // a top or bottom edge that the shared frame deliberately suppresses.
         style.BorderColor = null;
         style.BorderWidth = global::OfficeIMO.OfficeLength.Points(0D);
-        double separatorWidth = HasNativeBorder(borders.Between.Style) ? (borders.Between.Size ?? 4U) / 8D : 0D;
+        double separatorWidth = HasNativeBorder(borders.Between.Style) ? GetNativeBorderThickness(borders.Between) : 0D;
         if (previous) {
             style.TopBorder = null;
             OfficeXmlNode previousSource = paragraph.Node().PreviousSibling;
             NativeParagraphBorderSide previousSeparator = GetNativeEffectiveParagraphBorders(paragraph._document.ParagraphView(previousSource)).Between;
-            double previousWidth = HasNativeBorder(previousSeparator.Style) ? (previousSeparator.Size ?? 4U) / 8D : 0D;
+            double previousWidth = HasNativeBorder(previousSeparator.Style) ? GetNativeBorderThickness(previousSeparator) : 0D;
             double previousSpace = HasNativeBorder(previousSeparator.Style)
                 ? Math.Min(previousSeparator.Space ?? 0D, MaxNativeParagraphBorderSpacingPoints) : 0D;
             style.PaddingTopOverride = previousSpace + previousWidth / 2D;

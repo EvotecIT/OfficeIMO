@@ -599,7 +599,7 @@ namespace OfficeIMO.Word.Pdf {
             // The uniform grid stores only color and width. Patterned and paired
             // strokes need the existing per-cell border representation.
             if (ToNativeBorderDashStyle(style) != OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid ||
-                ToNativeBorderLineStyle(style) != PdfCore.PdfCellBorderLineStyle.Standard) {
+                GetNativeCompoundBorderStrokes(style, size: null) != null) {
                 return null;
             }
 
