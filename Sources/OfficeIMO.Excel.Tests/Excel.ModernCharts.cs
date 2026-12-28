@@ -178,12 +178,14 @@ namespace OfficeIMO.Tests {
         }
 
         /// <summary>Excel stores nested names as one range of several columns.</summary>
-        [Fact]
-        public void Test_ModernCharts_NestedNamesAreReadFromTheirCells() {
+        [Theory]
+        [InlineData("Regions!$A$1:$B$3")]
+        [InlineData("Regions!$B$3:$A$1")]
+        public void Test_ModernCharts_NestedNamesAreReadFromTheirCells(string names) {
             byte[] bytes;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Regions");
-                object?[][] rows = { new object?[] { "North", "Tea", 40D }, new object?[] { null, "Milk", 25D }, new object?[] { "South", "Rice", 22D } };
+                object?[][] rows = { new object?[] { "North", "Tea", 40D }, new object?[] { null, "_x0041_", 25D }, new object?[] { "_x0042_", "Rice", 22D } };
                 for (int row = 0; row < rows.Length; row++)
                     for (int column = 0; column < 3; column++)
                         if (rows[row][column] is { } value) sheet.CellValue(row + 1, column + 1, value);
@@ -194,7 +196,7 @@ namespace OfficeIMO.Tests {
             bytes = PackageEntries.RewriteXml(bytes, part, root => {
                 foreach (var dimension in root.Descendants().Where(element => element.Name.LocalName is "strDim" or "numDim").ToList()) {
                     foreach (var level in dimension.Elements().Where(element => element.Name.LocalName == "lvl").ToList()) level.Remove();
-                    dimension.Elements().Single(element => element.Name.LocalName == "f").Value = dimension.Name.LocalName == "strDim" ? "Regions!$A$1:$B$3" : "Regions!$C$1:$C$3";
+                    dimension.Elements().Single(element => element.Name.LocalName == "f").Value = dimension.Name.LocalName == "strDim" ? names : "Regions!$C$1:$C$3";
                 }
             });
 
@@ -202,9 +204,9 @@ namespace OfficeIMO.Tests {
             ExcelChart chart = Assert.Single(reopened.Sheets.Single(sheet => sheet.Name == "Regions").Charts);
 
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-            Assert.Equal(new[] { "Tea", "Milk", "Rice" }, snapshot.Data.Categories);
+            Assert.Equal(new[] { "Tea", "_x0041_", "Rice" }, snapshot.Data.Categories);
             Assert.Equal(new[] { 40D, 25D, 22D }, snapshot.Data.Series.Single().Values);
-            Assert.Equal(new[] { (0, "North"), (2, "South") }, snapshot.Layout.PlotDetails!.CategoryLevels!.Outer.Single().Select(group => (group.Start, group.Name)));
+            Assert.Equal(new[] { (0, "North"), (2, "_x0042_") }, snapshot.Layout.PlotDetails!.CategoryLevels!.Outer.Single().Select(group => (group.Start, group.Name)));
             Assert.DoesNotContain(chart.ToImage(new OfficeChartImageExportOptions()).Diagnostics, diagnostic => diagnostic.Code is OfficeDiagnosticCodes.ChartApproximation or OfficeDiagnosticCodes.UnsupportedChart);
         }
 

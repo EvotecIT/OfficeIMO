@@ -50,9 +50,11 @@ public sealed partial class ExcelChart {
         if (sheet == null) return null;
         var texts = new string[levels][];
         for (int level = 0; level < levels; level++) {
+            // Of the names in a chart, only the innermost are stored with the escapes of worksheet text.
+            Func<string, string> store = level == 0 ? Utilities.ExcelSanitizer.EncodeXString : text => Utilities.ExcelSanitizer.SanitizeString(text);
             texts[level] = new string[count];
             for (int index = 0; index < count; index++)
-                texts[level][index] = sheet.TryGetCellText(inRows ? end.Row - level : start.Row + index, inRows ? start.Column + index : end.Column - level, out string? text) ? text ?? string.Empty : string.Empty;
+                texts[level][index] = sheet.TryGetCellText(inRows ? end.Row - level : start.Row + index, inRows ? start.Column + index : end.Column - level, out string? text) ? store(text ?? string.Empty) : string.Empty;
         }
         return texts;
     }
@@ -64,7 +66,9 @@ public sealed partial class ExcelChart {
         if (cells != null && HostWorksheet != null && cells.IndexOf('!') < 0) cells = ExcelChartUtils.BuildSheetQualifiedRange(HostWorksheet.Name, cells);
         if (!ExcelChartUtils.TryParseSheetQualifiedRange(cells, out sheet, out string range) ||
             !ExcelReference.TryParse(range, out ExcelReference? address) || address is not { Start: { Row: > 0, Column: > 0 } first, End: { Row: > 0, Column: > 0 } last }) return false;
-        (start, end) = (first, last);
+        // A range can name its corners in any order.
+        start = new ExcelReferencePoint(Math.Min(first.Row, last.Row), Math.Min(first.Column, last.Column), first.RowAbsolute, first.ColumnAbsolute);
+        end = new ExcelReferencePoint(Math.Max(first.Row, last.Row), Math.Max(first.Column, last.Column), last.RowAbsolute, last.ColumnAbsolute);
         return true;
     }
 }
