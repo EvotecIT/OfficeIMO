@@ -195,7 +195,9 @@ internal static partial class DocumentReaderEngine {
             DetectionMode = source?.DetectionMode ?? ReaderDetectionMode.ContentWhenUnknown,
             DetectionMaxProbeBytes = source?.DetectionMaxProbeBytes ?? ReaderOptions.DefaultDetectionMaxProbeBytes,
             DetectionMaxContainerEntries = source?.DetectionMaxContainerEntries ?? ReaderOptions.DefaultDetectionMaxContainerEntries,
-            DetectionInspectContainers = source?.DetectionInspectContainers ?? true
+            DetectionInspectContainers = source?.DetectionInspectContainers ?? true,
+            OpenFile = source?.OpenFile,
+            LocalPath = source?.LocalPath
         };
 
         clone.MaxChars = Math.Max(256, clone.MaxChars);

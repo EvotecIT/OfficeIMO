@@ -6,10 +6,11 @@ using System.Text;
 
 namespace OfficeIMO.Tool.Agent;
 
-internal sealed partial class AgentSourceRegistry {
+internal sealed partial class AgentSourceRegistry(AgentPathPolicy? pathPolicy = null) {
     private const string EmailDataPrefix = "officeimo-email-data:";
     private const string EmailStorePrefix = "officeimo-email-store:";
     private static readonly byte[] FingerprintSeparator = new byte[] { 0 };
+    private readonly AgentPathPolicy _pathPolicy = pathPolicy ?? new AgentPathPolicy();
     private readonly ConcurrentDictionary<string, AgentSourceRegistration> _sources =
         new(StringComparer.Ordinal);
 
@@ -88,7 +89,7 @@ internal sealed partial class AgentSourceRegistry {
         return current;
     }
 
-    private static AgentSourceRegistration Create(
+    private AgentSourceRegistration Create(
         string path,
         CancellationToken cancellationToken, EmailDataOpenOptions? dataOptions = null, bool emailContentSearch = false,
         long? iworkMaximumPackageBytes = null, string? expectedPath = null) {
@@ -116,7 +117,7 @@ internal sealed partial class AgentSourceRegistry {
             lastWriteUtc, dataOptions, emailContentSearch, iworkMaximumPackageBytes);
     }
 
-    private static string CreateHash(
+    private string CreateHash(
         string fullPath,
         bool isDirectory,
         long? length,
@@ -133,13 +134,13 @@ internal sealed partial class AgentSourceRegistry {
         if (!iworkPackage) Append(fingerprint, lastWriteUtc.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (dataOptions != null) {
             // Identity discovery uses the same bounded artifact owners as the inspector.
-            using var opened = EmailDataArtifact.Open(fullPath, dataOptions, cancellationToken);
+            using var opened = EmailDataArtifact.Open(fullPath, dataOptions, _pathPolicy.OpenMailFile, cancellationToken);
             Append(fingerprint, opened.Kind.ToString());
             if (opened.Store != null) Append(fingerprint, opened.Store.GetDurableSourceFingerprint(cancellationToken));
             else if (opened.AddressBook != null) Append(fingerprint, opened.AddressBook.GetDurableSourceFingerprint(cancellationToken));
             else {
                 long maximum = opened.Email != null ? dataOptions.Email.MaxInputBytes : dataOptions.ContentLines.MaxInputBytes;
-                using var input = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                using FileStream input = _pathPolicy.OpenFile(fullPath);
                 var buffer = new byte[64 * 1024]; long total = 0; int read;
                 while ((read = input.Read(buffer, 0, buffer.Length)) != 0) {
                     cancellationToken.ThrowIfCancellationRequested(); total = checked(total + read);

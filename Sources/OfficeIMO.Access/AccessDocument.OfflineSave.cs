@@ -59,6 +59,11 @@ namespace OfficeIMO.Access {
             await OfficeFileCommit.WriteIfUnchangedAsync(path, StageAsync, Matches, token).ConfigureAwait(false);
         }
 
+        internal static Stream OpenSourceInput(string path, Func<string, FileStream>? open, CancellationToken token) {
+            token.ThrowIfCancellationRequested();
+            return open == null ? OpenRegularInput(path, token) : new AccessLockedInput(open(path), exclusive: false);
+        }
+
         internal static Stream OpenRegularInput(string path, CancellationToken token, bool writing = false, bool replacing = false) {
             token.ThrowIfCancellationRequested();
             if (!OfficePathIdentity.SupportsPhysicalIdentity) {

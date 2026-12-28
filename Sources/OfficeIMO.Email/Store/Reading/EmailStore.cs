@@ -81,7 +81,11 @@ public sealed partial class EmailStore : IDisposable {
 
     /// <summary>Opens a file with random-access sharing suitable for large PST/OST sources.</summary>
     public static EmailStore Open(string path, EmailStoreReaderOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.EmailStore, () => {
+        CancellationToken cancellationToken = default) => Open(path, options, open: null, cancellationToken);
+
+    /// <summary>Opens a store. A host that limits which folders may be read supplies <paramref name="open"/>, which opens the store file.</summary>
+    internal static EmailStore Open(string path, EmailStoreReaderOptions? options, Func<string, FileStream>? open,
+        CancellationToken cancellationToken) => OfficeInvalidFile.Read(OfficeLimitOwners.EmailStore, () => {
         ArgumentNullException.ThrowIfNull(path);
         if (Directory.Exists(path)) {
             EmailStoreReaderOptions effective = (options ?? EmailStoreReaderOptions.Defaults).Validated();
@@ -89,7 +93,7 @@ public sealed partial class EmailStore : IDisposable {
             return new EmailStore(
                 Stream.Null, leaveOpen: true, originalPosition: 0, effective, backend);
         }
-        var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
+        FileStream stream = open?.Invoke(path) ?? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
             64 * 1024, FileOptions.RandomAccess);
         try {
             return OpenCore(stream, Path.GetFileName(path), (options ?? EmailStoreReaderOptions.Defaults).Validated(),

@@ -61,7 +61,8 @@ public sealed partial class OfficeWorkflowRunner {
         byte[] input = OfficeWorkflowInputReader.ReadAllBytes(
             request.InputPath,
             request.Limits.MaxInputBytes,
-            cancellationToken);
+            cancellationToken,
+            request.OpenLocalInput);
         return Convert(request, input, diagnostics, cancellationToken);
     }
 

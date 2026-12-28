@@ -48,12 +48,23 @@ internal sealed class AgentPathPolicy {
     /// <summary>Opens an input file and checks the opened file against the allowed folders, also when the path changed after <see cref="ResolveInput"/>.</summary>
     /// <param name="path">The file to open.</param>
     /// <param name="maxInputBytes">Refuses a larger file. The opened file is measured, because the path can name another one by now.</param>
-    internal FileStream OpenInput(string path, long maxInputBytes = long.MaxValue) {
-        FileStream stream = OfficeImoToolPathSafety.OpenRegularFileForRead(ResolveInput(path), followLinks: true, _allowedRoots);
+    /// <param name="share">What other programs may do with the file while it is open.</param>
+    internal FileStream OpenInput(string path, long maxInputBytes = long.MaxValue, FileShare share = FileShare.Read) {
+        FileStream stream = OfficeImoToolPathSafety.OpenRegularFileForRead(ResolveInput(path), followLinks: true, _allowedRoots, share);
         if (stream.Length <= maxInputBytes) return stream;
         stream.Dispose();
         throw new AgentUsageException("The input exceeds maxInputBytes.");
     }
+
+    /// <summary>Opens an input for an engine that reads a file by its path.</summary>
+    internal FileStream OpenFile(string path) => OpenInput(path);
+
+    /// <summary>Opens an input that another program, such as Word or OneNote, may have open for writing.</summary>
+    internal FileStream OpenSharedFile(string path) => OpenInput(path, share: FileShare.ReadWrite | FileShare.Delete);
+
+    /// <summary>Opens a mail store, or an address book, which Outlook may be updating.</summary>
+    internal FileStream OpenMailFile(string path) =>
+        string.Equals(Path.GetExtension(path), ".oab", StringComparison.OrdinalIgnoreCase) ? OpenSharedFile(path) : OpenFile(path);
 
     internal string ResolveOutput(string path) {
         if (string.IsNullOrWhiteSpace(path)) throw new AgentUsageException("An output path is required.");
