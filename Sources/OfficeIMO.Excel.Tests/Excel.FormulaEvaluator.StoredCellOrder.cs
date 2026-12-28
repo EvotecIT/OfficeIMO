@@ -1,5 +1,3 @@
-using System.IO.Compression;
-using System.Text;
 using OfficeIMO.Excel;
 using Xunit;
 
@@ -15,18 +13,8 @@ public partial class Excel {
     [InlineData("<row r=\"5\"><c r=\"D5\"><v>6</v></c></row><row r=\"5\"><c r=\"A5\"><v>4</v></c><c r=\"D5\"><v>60</v></c></row>", "12", "6")]
     public void FormulaEvaluator_FindsStoredCellsInAnyOrder(string rows, string sum, string single) {
         string path = Path.Combine(_directoryWithFiles, "StoredCellOrder.xlsx");
-        using (var document = ExcelDocument.Create()) {
-            document.AddSheet("Data").Cell(1, 1).Value(1);
-            document.Save(path);
-        }
-        using (ZipArchive package = ZipFile.Open(path, ZipArchiveMode.Update)) {
-            string name = package.Entries.Single(entry => entry.FullName.StartsWith("xl/worksheets/", StringComparison.Ordinal)
-                && entry.FullName.EndsWith(".xml", StringComparison.Ordinal)).FullName;
-            package.GetEntry(name)!.Delete();
-            using var writer = new StreamWriter(package.CreateEntry(name).Open(), new UTF8Encoding(false));
-            writer.Write("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row r=\"1\">"
-                + "<c r=\"A1\"><v>2</v></c><c r=\"H1\"><f>SUM(A1:G20)</f></c><c r=\"I1\"><f>D5</f><v>0</v></c></row>" + rows + "</sheetData></worksheet>");
-        }
+        WriteWorksheetWorkbook(path, "<sheetData><row r=\"1\">"
+            + "<c r=\"A1\"><v>2</v></c><c r=\"H1\"><f>SUM(A1:G20)</f></c><c r=\"I1\"><f>D5</f><v>0</v></c></row>" + rows + "</sheetData>");
 
         using var loaded = ExcelDocument.Load(path);
         ExcelSheet sheet = loaded["Data"];

@@ -80,8 +80,7 @@ namespace OfficeIMO.Excel {
                     candidate._streamLastColumn = lastColumn;
                     candidate._streamStop = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     CancellationToken token = candidate._streamStop.Token;
-                    candidate._streamIndexer = Task.Run(() => candidate.RunStreamIndexer(firstRow, lastRow, token),
-                        CancellationToken.None);
+                    candidate._streamIndexer = ExcelBackgroundWork.StartRequired(() => candidate.RunStreamIndexer(firstRow, lastRow, token));
                     declaredFirstColumn = firstColumn;
                     source = candidate;
                     return true;

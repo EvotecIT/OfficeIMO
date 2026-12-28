@@ -4,6 +4,9 @@
   "title": "Outlook PST reading, 250 messages",
   "page": {
     "title": "Read an Outlook PST mailbox",
+    "task": "read",
+    "work": "Opens a PST file with 250 messages and reads the subject, recipients, text, HTML and the 4 KB attachment of each one.",
+    "note": "The file was written with Meziantou.Framework.Email, so OfficeIMO doesn't read its own output.",
     "why": "waiting"
   },
   "libraries": ["OfficeIMO", "OneMail", "Meziantou.Framework.Email"],
