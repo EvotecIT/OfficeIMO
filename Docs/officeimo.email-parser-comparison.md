@@ -2,7 +2,7 @@
 
 <!-- Written by Build/Email/Compare-EmailParsers.ps1. Change the texts in DifferenceCauses.cs and ComparisonPage.cs. -->
 
-The same messages were read with OfficeIMO.Email, MimeKit 5.1.1.0 and the email package of Python 3.13.17. Compared were the header names, subject, message identifier, date and zone, addresses and names, plain text and HTML after decoding, and the type, name, size and SHA-256 of every part, also inside attached messages.
+The same messages were read with OfficeIMO.Email, MimeKit 5.2.0.0 and the email package of Python 3.13.17. Compared were the header names, subject, message identifier, date and zone, addresses and names, plain text and HTML after decoding, and the type, name, size and SHA-256 of every part, also inside attached messages.
 
 Agreement is no proof: three parsers can share a mistake. A difference is not a mistake either, so each cause below was judged by the standard and by what the sender meant.
 
@@ -12,9 +12,9 @@ Agreement is no proof: three parsers can share a mistake. A difference is not a 
 | --- | ---: | ---: | ---: | ---: |
 | Enron | 517,401 | 468,178 | 1,693 | 1,693 |
 | MSGReader | 11 | 9 | 0 | 0 |
-| MimeKit | 253 | 127 | 9 | 6 |
+| MimeKit | 253 | 124 | 26 | 8 |
 
-Enron is the complete collection of 7 May 2015.
+Enron is the complete collection of 7 May 2015. Its numbers are from an earlier run, before the last changes to the reader.
 The other collections are the EML and mbox samples of the MimeKit and MSGReader projects at the revisions in [the catalog](../Sources/OfficeIMO.Email.Tests/Corpora/producer-corpora.json). Many of them were made or collected because they are damaged, so their share of differences says nothing about ordinary mail. MSG and TNEF files have their own [checks](../Build/Email/README.md), as neither MimeKit nor Python reads MSG.
 
 ## Where the others are closer to the standard
@@ -23,6 +23,7 @@ OfficeIMO departs from the standard on purpose here. The numbers are messages.
 
 | Cause | Enron | MSGReader | MimeKit | What happens |
 | --- | ---: | ---: | ---: | --- |
+| Windows characters in ISO-8859-1 text | 0 | 0 | 2 | Mail that names ISO-8859-1 often has quotation marks, dashes and euro signs from Windows-1252, at places where ISO-8859-1 has control characters. OfficeIMO shows them, as browsers do. The other two give the control characters. |
 | Tab or several spaces where a long line was folded | 1,693 | 0 | 6 | RFC 5322 section 2.2.3 only removes the line break, so the white space after it stays, as MimeKit and Python keep it. OfficeIMO writes one space, because many programs put a tab in place of the space at which they broke the line. Two spaces that the sender typed become one when the line was broken there. |
 
 ## Where the right reading is open
@@ -39,7 +40,6 @@ The standard allows more than one reading, or says something other than what the
 | Addresses with two at signs | 93 | 0 | 0 | Some mail has addresses such as `"ann"@example.com@example.net` or `"list":@example.com`, which no standard covers. OfficeIMO keeps them as sent, MimeKit cuts them at the second sign or leaves them out, and Python returns an empty recipient. |
 | Subject with line breaks | 30 | 0 | 0 | The later lines of the subject stand among the headers without being folded. Python ends the headers there, and the other two go on to the next field but list these lines differently. |
 | Raw bytes without a charset | 0 | 0 | 1 | The yEnc data in this text has no charset, and any reading of it as text is a guess. |
-| Zones such as JST | 0 | 0 | 6 | RFC 5322 section 4.3 says to read a zone name it does not list as UTC with an unknown zone. OfficeIMO and Python do, and OfficeIMO reports it. MimeKit knows JST as +0900, which is what the sender meant. |
 | Quotation marks in an address | 192 | 0 | 0 | Python drops all quotation marks and OfficeIMO keeps them. Where they are not needed, both forms name the same mailbox. Where they are in the wrong place, as in `ann"."lee@example.com`, there is no right reading, and MimeKit leaves some of these addresses out. |
 
 ## Where OfficeIMO reads more or better
@@ -57,7 +57,9 @@ At least one of the others loses or changes something here. The numbers are mess
 | Zone after a comment | 0 | 0 | 2 | The date reads `(EDT) -0400`. Python takes the comment for the zone and gives UTC. |
 | Flowed text | 0 | 0 | 2 | `format=flowed` (RFC 3676) marks line breaks that belong to the transport. Python leaves them in the text. |
 | Raw header text in the charset of the body | 0 | 0 | 1 | The subject has KOI8-R bytes without saying so. OfficeIMO uses the charset that the body declares; the other two show wrong characters. |
+| Text after a picture or a file | 0 | 0 | 15 | The message goes on after a picture, or a mailing list added its footer as a part of its own. OfficeIMO shows all of it as the text of the message, as mail programs do. The body properties of the other two end at the first part, and the rest is among the parts they list. |
 | Space after the subject | 5 | 0 | 3 | Python keeps a space at the end of the line. |
+| Zones such as JST | 0 | 0 | 6 | RFC 5322 section 4.3 reads a zone name as UTC only when its meaning is not known. JST is always +0900, which OfficeIMO and MimeKit know. Python gives UTC, so the time is nine hours off. |
 | Addresses such as `a..lee@example.com` | 46,997 | 0 | 0 | RFC 5322 does not allow two dots in a row or a dot at the start, but old mail has such addresses. MimeKit leaves them out of the recipients; OfficeIMO and Python keep them. |
 | Addresses without a domain | 65 | 0 | 13 | Old and internal mail has addresses such as `ann`. MimeKit leaves them out unless they stand in angle brackets. |
 | Subject in the charset `ANSI_X3.4-1968` | 409 | 0 | 0 | This is another name of US-ASCII. MimeKit shows the encoded text. |

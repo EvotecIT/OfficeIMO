@@ -88,9 +88,11 @@ internal static class EmlSourceMetadata {
     /// Reports the values EML does not carry. Losing stored Outlook data follows the loss policy. Bcc recipients and
     /// follow-up state that only the message model holds do not stop the save, but they are reported.
     /// </summary>
-    internal static IEnumerable<EmailDiagnostic> Analyze(EmailDocument document, EmailSaveOptions options, bool hasAppleMailFlags) {
-        List<string> lost = FindLostSourceData(document, options);
-        List<string> state = FindLostState(document, options);
+    internal static IEnumerable<EmailDiagnostic> Analyze(EmailDocument document, EmailSaveOptions options, bool hasAppleMailFlags,
+        bool writesStatusHeader = false) {
+        IReadOnlyCollection<string>? held = document.MailboxStateHeldByTarget ?? (writesStatusHeader ? MboxStatusFlags.HeaderState : null);
+        List<string> lost = FindLostSourceData(document, options, held);
+        List<string> state = FindLostState(document, options, held);
         bool isOutlookSource = document.MapiProperties.Count > 0;
         bool omitsBcc = !options.IncludeBccHeader && HasBcc(document);
         if (isOutlookSource) {
@@ -129,11 +131,11 @@ internal static class EmlSourceMetadata {
         document.Recipients.Any(recipient => recipient.Kind == EmailRecipientKind.Bcc) ||
         document.Headers.Any(header => header.Name.Equals("Bcc", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(header.Value));
 
-    private static List<string> FindLostSourceData(EmailDocument document, EmailSaveOptions options) {
+    private static List<string> FindLostSourceData(EmailDocument document, EmailSaveOptions options, IReadOnlyCollection<string>? held) {
         var lost = new List<string>();
         SemanticPartProperties? carried = null;
         foreach (MapiProperty property in document.MapiProperties) {
-            if (IsMessagePropertyKept(document, property, options)) continue;
+            if (IsMessagePropertyKept(document, property, options, held)) continue;
             carried ??= SemanticPartProperties.Create(document, options.MaxOutputBytes);
             if (!carried.Holds(property)) lost.Add(Describe(property));
         }
@@ -164,7 +166,7 @@ internal static class EmlSourceMetadata {
         // Replied, forwarded and custom icons are state. The others follow from the read and draft flags.
         if (metadata.IconIndex is int icon && icon is not (-1 or 0x100 or 0x101 or 0x102 or 0x103) &&
             !(HasSemanticPart(document) && icon is >= 0x200 and < 0x600) &&
-            !PstMailboxMetadata.IsHeldAsFlag(document, MapiKnownProperties.PidTag.IconIndex.GetStandardPropertyId(), icon)) {
+            !PstMailboxMetadata.IsHeldAsFlag(document, MapiKnownProperties.PidTag.IconIndex.GetStandardPropertyId(), icon, held)) {
             lost.Add(MapiKnownProperties.PidTag.IconIndex.CanonicalName);
         }
         if (metadata.ReactionsSummary != null || metadata.OwnerReactionHistory != null ||
@@ -173,7 +175,7 @@ internal static class EmlSourceMetadata {
     }
 
     // The typed values can be set on a message without MAPI properties and can change after loading.
-    private static List<string> FindLostState(EmailDocument document, EmailSaveOptions options) {
+    private static List<string> FindLostState(EmailDocument document, EmailSaveOptions options, IReadOnlyCollection<string>? held) {
         var lost = new List<string>();
         EmailMessageMetadata metadata = document.MessageMetadata;
         if (!IsMessageClassKept(document, document.MessageClass)) lost.Add(MapiKnownProperties.PidTag.MessageClass.CanonicalName);
@@ -192,12 +194,12 @@ internal static class EmlSourceMetadata {
         OutlookMessageSemanticsWriter.Apply(semantics, document, 65001, unwritable, "message");
         if (unwritable.Count > 0) lost.Add(MapiKnownProperties.PidLid.VerbStream.CanonicalName);
         foreach (MapiProperty property in semantics.Properties) {
-            if (!IsMessagePropertyKept(document, property, options)) lost.Add(Describe(property));
+            if (!IsMessagePropertyKept(document, property, options, held)) lost.Add(Describe(property));
         }
         return lost;
     }
 
-    private static bool IsMessagePropertyKept(EmailDocument document, MapiProperty property, EmailSaveOptions options) {
+    private static bool IsMessagePropertyKept(EmailDocument document, MapiProperty property, EmailSaveOptions options, IReadOnlyCollection<string>? held) {
         if (IsEmpty(property)) return true;
         if (property.Name is MapiNamedProperty name) return IsNamedPropertyKept(document, name, property.Value);
         ushort id = property.PropertyId;
@@ -213,7 +215,7 @@ internal static class EmlSourceMetadata {
                 document.Headers.Any(header => header.Name.Equals("Bcc", StringComparison.OrdinalIgnoreCase)));
         }
         return MessageContent.Contains(id) && property.Value != null && IsContentWritten(document, id, property.Value) ||
-            IsStoredCopy(id) || LostWhenSet.Contains(id) && IsUnset(property.Value) || PstMailboxMetadata.IsHeldAsFlag(document, id, property.Value);
+            IsStoredCopy(id) || LostWhenSet.Contains(id) && IsUnset(property.Value) || PstMailboxMetadata.IsHeldAsFlag(document, id, property.Value, held);
     }
 
     private static bool IsStoredCopy(ushort id) => StoredCopy.Contains(id) || id is >= FirstStoreProperty and <= LastStoreProperty;

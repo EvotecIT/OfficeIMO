@@ -25,6 +25,7 @@ public sealed partial class EmailDocument {
             MimeRegenerationLosses = MimeRegenerationLosses == null ? null : new List<MimeRegenerationLoss>(MimeRegenerationLosses),
             MimeRelatedHtmlAlternativeLocation = MimeRelatedHtmlAlternativeLocation,
             MimeHasMessageBody = MimeHasMessageBody,
+            HasFlagsFromHeader = HasFlagsFromHeader,
             MimeSemanticSourceHasTextBody = MimeSemanticSourceHasTextBody
         };
         Body.CopyTo(copy.Body);

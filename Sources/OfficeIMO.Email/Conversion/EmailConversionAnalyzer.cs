@@ -17,7 +17,9 @@ internal static class EmailConversionAnalyzer {
             // The state a store keeps outside the message, and the Bcc recipients, are still missing from the EML.
             diagnostics.AddRange(AnalyzeArchiveMetadata(document, targetFormat, preservesAppleMailMetadata, options.LossPolicy, copiesSource: true));
             diagnostics.AddRange(EmlSourceMetadata.Analyze(document, options, preservesAppleMailMetadata));
-        } else if (FindReusableSource(document, targetFormat, options) == null && MimeSubjectEditSource.FindEligible(document, targetFormat, options) == null) {
+        } else if (FindReusableSource(document, targetFormat, options) != null || MimeSubjectEditSource.FindEligible(document, targetFormat, options) != null) {
+            if (AnalyzeCopiedFlags(document, targetFormat, options, preservesAppleMailMetadata) is { } flags) diagnostics.Add(flags);
+        } else {
             EmailTransportIntegrity.Analyze(document, options, diagnostics, targetFormat == EmailFileFormat.Eml);
             AnalyzeDocumentTree(document, targetFormat, options, preservesAppleMailMetadata, diagnostics);
         }
@@ -80,11 +82,17 @@ internal static class EmailConversionAnalyzer {
             }
             if (targetFormat == EmailFileFormat.Eml) {
                 bool hasAppleMailFlags = preservesAppleMailMetadata && item.Depth == 0;
-                foreach (EmailDiagnostic diagnostic in EmlSourceMetadata.Analyze(item.Document, options, hasAppleMailFlags)) Add(diagnostic);
+                foreach (EmailDiagnostic diagnostic in EmlSourceMetadata.Analyze(item.Document, options, hasAppleMailFlags,
+                             writesStatusHeader: !preservesAppleMailMetadata && item.Depth == 0)) Add(diagnostic);
             }
+            // Only the outer message has an EMLX envelope or gets an X-Status header.
+            bool writesStatusHeader = item.Depth == 0;
+            // Flags of an Apple Mail message are reported with its trailer.
+            if (!HasAppleMailTrailer(item.Document) && AnalyzeFlags(item.Document, targetFormat, options,
+                    preservesAppleMailMetadata && item.Depth == 0, writesStatusHeader) is { } flags) Add(flags);
             // Only the outer RFC message has an EMLX envelope for its Apple metadata.
             foreach (EmailDiagnostic diagnostic in AnalyzeArchiveMetadata(item.Document, targetFormat,
-                         preservesAppleMailMetadata && item.Depth == 0, options.LossPolicy)) Add(diagnostic);
+                         preservesAppleMailMetadata && item.Depth == 0, options.LossPolicy, writesStatusHeader: writesStatusHeader)) Add(diagnostic);
             foreach (EmailDiagnostic diagnostic in AnalyzeUndecodedContent(item.Document,
                          targetFormat == EmailFileFormat.Eml, options.LossPolicy)) Add(diagnostic);
             IList<EmailAttachment> attachments = targetFormat == EmailFileFormat.Eml ? item.Document.AttachmentList :
@@ -97,7 +105,12 @@ internal static class EmailConversionAnalyzer {
                         "Set EmbeddedDocument to null to write the Content, or Content to null to write the EmbeddedDocument.",
                         string.Concat("attachment/", index.ToString(CultureInfo.InvariantCulture), "/content")));
                 }
-                if (targetFormat == EmailFileFormat.Eml && MimeWriter.WritesRetainedPart(attachment)) continue;
+                if (targetFormat == EmailFileFormat.Eml && MimeWriter.WritesRetainedPart(attachment)) {
+                    if (attachment.EmbeddedDocument != null && AnalyzeCopiedFlags(attachment.EmbeddedDocument, targetFormat, options, preservesAppleMailMetadata: false) is { } copied) {
+                        Add(copied.At(string.Concat("attachment/", index.ToString(CultureInfo.InvariantCulture), "/", copied.Location)));
+                    }
+                    continue;
+                }
                 if (attachment.EmbeddedDocument == null) continue;
                 bool taskPayload = targetFormat != EmailFileFormat.Eml && index == 0 &&
                     item.Document.TaskCommunication?.Kind != OutlookTaskCommunicationKind.None &&
@@ -311,21 +324,45 @@ internal static class EmailConversionAnalyzer {
         }
     }
 
+    /// <summary>
+    /// Reports the mailbox flags that a copy of the original message does not have. The copy keeps its bytes, so a flag changed
+    /// after the message was read is not in it.
+    /// </summary>
+    internal static EmailDiagnostic? AnalyzeCopiedFlags(EmailDocument document, EmailFileFormat targetFormat, EmailSaveOptions options,
+        bool preservesAppleMailMetadata) => targetFormat != EmailFileFormat.Eml ? null
+            : AnalyzeFlags(document, targetFormat, options, preservesAppleMailMetadata, writesStatusHeader: false);
+
+    // An export reports the flags itself.
+    private static EmailDiagnostic? AnalyzeFlags(EmailDocument document, EmailFileFormat targetFormat, EmailSaveOptions options,
+        bool preservesAppleMailMetadata, bool writesStatusHeader) {
+        if (preservesAppleMailMetadata || document.MailboxStateHeldByTarget != null) return null;
+        string[] flags = PstMailboxMetadata.FindFlagsLostInMessageFile(document, targetFormat, writesStatusHeader);
+        if (flags.Length == 0) return null;
+        // What a mailbox notes about a message is not its content, so only a policy the caller set stops the save.
+        return CreateLossDiagnostic(options.HasLossPolicy ? options.LossPolicy : OfficeLossPolicy.Report, PstMailboxMetadata.FlagsNotWritten,
+            writesStatusHeader || targetFormat != EmailFileFormat.Eml ? PstMailboxMetadata.DescribeLostFlags(flags)
+                : "An attached message, or one saved as its original bytes, does not get a new X-Status header, so these mailbox flags are not in the file as they are set: " +
+                    string.Join(", ", flags) + ".", "source-metadata/flags");
+    }
+
+    private static bool HasAppleMailTrailer(EmailDocument document) => document.Properties.Keys.Any(static key =>
+        key.Equals("Emlx:Metadata", StringComparison.OrdinalIgnoreCase) ||
+        key.Equals("Emlx:RawMetadata", StringComparison.OrdinalIgnoreCase) ||
+        key.StartsWith("Emlx:Metadata:", StringComparison.OrdinalIgnoreCase));
+
     internal static IReadOnlyList<EmailDiagnostic> AnalyzeArchiveMetadata(EmailDocument document, EmailFileFormat targetFormat,
         bool preservesAppleMailMetadata = false, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool reportsFlagsAndBookkeeping = true,
-        bool copiesSource = false) {
+        bool copiesSource = false, bool writesStatusHeader = true) {
         var diagnostics = new List<EmailDiagnostic>();
         if (document.Properties.TryGetValue("Olm:ProjectionIssues", out object? projection) && projection is string[] issues && issues.Length > 0) {
             diagnostics.Add(CreateLossDiagnostic(lossPolicy, "EMAIL_OLM_PROJECTION_INCOMPLETE",
                 string.Join(" ", issues), "source-content/olm"));
         }
-        if (!preservesAppleMailMetadata && document.Properties.Keys.Any(key =>
-                key.Equals("Emlx:Metadata", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("Emlx:RawMetadata", StringComparison.OrdinalIgnoreCase) ||
-                key.StartsWith("Emlx:Metadata:", StringComparison.OrdinalIgnoreCase))) {
+        if (!preservesAppleMailMetadata && HasAppleMailTrailer(document)) {
             const int maximumNames = 10;
             IReadOnlyList<string>? lost = PstMailboxMetadata.FindTrailerLosses(document, targetFormat,
-                reportsFlagsAndBookkeeping && document.MailboxStateHeldByTarget == null, copiesSource);
+                reportsFlagsAndBookkeeping && document.MailboxStateHeldByTarget == null, copiesSource,
+                writesStatusHeader && !copiesSource);
             if (lost == null || lost.Count > 0) {
                 diagnostics.Add(CreateLossDiagnostic(lossPolicy, "EMAIL_EMLX_METADATA_NOT_REPRESENTED", lost == null
                     ? "The Apple Mail plist trailer, including mailbox flags and source-specific fields, has no representation in this message artifact."

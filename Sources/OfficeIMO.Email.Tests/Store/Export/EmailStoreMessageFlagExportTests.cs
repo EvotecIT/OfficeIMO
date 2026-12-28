@@ -56,6 +56,152 @@ public sealed class EmailStoreMessageFlagExportTests {
     });
 
     [Theory]
+    [InlineData("maildir", ".msg")]
+    [InlineData("maildir", ".tnef")]
+    [InlineData("maildir", ".eml")]
+    [InlineData("mbox", ".msg")]
+    [InlineData("mbox", ".eml")]
+    [InlineData("emlx", ".msg")]
+    [InlineData("emlx", ".eml")]
+    [InlineData("maildir", ".msg", true)]
+    [InlineData("maildir", ".eml", true)]
+    [InlineData("emlx", ".msg", true)]
+    [InlineData("emlx", ".eml", true)]
+    public void SavingOneMailboxMessageKeepsItsFlagsOrNamesEachLostOneOnce(string source, string extension, bool isAttached = false) => WithFolder(root => {
+        string[] flags = { "Flagged", "Answered", "Forwarded", "Deleted" };
+        using EmailStore store = CreateStore(root, source);
+        foreach (EmailStoreItemReference item in store.EnumerateItems()) {
+            EmailDocument document = store.ReadItem(item).Document;
+            string[] before = State(document).Intersect(flags).ToArray();
+            string[] lost = before.Where(flag => extension == ".eml" ? isAttached || flag == "Forwarded"
+                : flag == "Deleted" || flag == "Forwarded" && document.Subject == "answered and forwarded").ToArray();
+            string path = Path.Combine(root, "saved" + extension);
+            EmailDocument saved = document;
+            if (isAttached) {
+                // Only the outer message of an EML file gets a header with its flags.
+                saved = EmailDocument.Create().Subject("Outer");
+                saved.AddAttachment(new EmailAttachment { FileName = "attached.eml", ContentType = "message/rfc822", EmbeddedDocument = document });
+            }
+
+            // The flags are not content, so the default policy saves the message. The trailer of Apple Mail has a rule of its own.
+            EmailSaveReport report = saved.Save(path, source == "emlx" ? new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report } : null);
+
+            EmailDocument after = EmailDocument.Load(path);
+            Assert.Equal(before.Except(lost), State(isAttached ? Assert.Single(after.Attachments).EmbeddedDocument! : after).Intersect(flags));
+            Assert.Equal(lost, flags.SelectMany(flag => report.Diagnostics.Where(diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission &&
+                diagnostic.Message.Contains(flag, StringComparison.Ordinal)).Select(_ => flag)));
+            string refused = Path.Combine(root, "refused" + extension);
+            var refusing = new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Fail };
+            if (lost.Length == 0) saved.Save(refused, refusing);
+            else Assert.Throws<OfficeConversionException>(() => saved.Save(refused, refusing));
+            Assert.Equal(lost.Length == 0, File.Exists(refused));
+            File.Delete(refused);
+        }
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, true, false)]
+    public void AMessageWithoutANewStatusHeaderNamesTheFlagsThatChanged(bool isSigned, bool isAttached = false, bool isCopied = true) {
+        byte[] source = Encoding.ASCII.GetBytes((isSigned ? "DKIM-Signature: v=1; a=rsa-sha256; d=example.com; s=key; h=from; bh=AA==; b=AA==\r\n" : string.Empty) +
+            "X-Status: AF\r\nFrom: a@example.com\r\nSubject: Copy\r\n\r\nBody\r\n");
+        EmailDocument document = EmailDocument.Load(source, new EmailLoadOptions { PreserveRawSource = true });
+        EmailDocument saved = document;
+        if (isAttached) {
+            var attachment = new EmailAttachment { FileName = "attached.eml", ContentType = "message/rfc822", EmbeddedDocument = document, Content = isCopied ? source : null };
+            attachment.KeepOriginalMessage();
+            saved = EmailDocument.Create().Subject("Outer");
+            saved.AddAttachment(attachment);
+        }
+        if (isSigned) document.Properties.Remove(MboxStatusFlags.FlaggedProperty);
+        else document.Properties[MboxStatusFlags.FlaggedProperty] = false;
+        document.Properties[MboxStatusFlags.DeletedProperty] = true;
+        EmailSaveOptions Options(OfficeLossPolicy? policy) {
+            // A signed message is copied also when nobody asks for it.
+            var options = new EmailSaveOptions { PreserveRawSource = !isSigned };
+            if (policy.HasValue) options.LossPolicy = policy.Value;
+            return options;
+        }
+        using var output = new MemoryStream();
+
+        EmailSaveReport report = saved.Save(output, Options(null));
+
+        if (!isAttached) Assert.Equal(source, output.ToArray());
+        else {
+            EmailDocument attached = Assert.Single(EmailDocument.Load(output.ToArray()).Attachments).EmbeddedDocument!;
+            Assert.Equal("AF", Assert.Single(attached.Headers, header => header.Name == MboxStatusFlags.HeaderName).Value);
+        }
+        if (isAttached && isCopied) Assert.Contains(Encoding.ASCII.GetString(source), Encoding.ASCII.GetString(output.ToArray()), StringComparison.Ordinal);
+        Assert.EndsWith(": Deleted, Flagged.", Assert.Single(report.Diagnostics, diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None).Message, StringComparison.Ordinal);
+        Assert.True(report.HasLoss);
+        Assert.Throws<OfficeConversionException>(() => saved.Save(new MemoryStream(), Options(OfficeLossPolicy.Fail)));
+    }
+
+    [Fact]
+    public void RemovingEveryFlagClearsTheHeaderThatWasRead() {
+        EmailDocument document = EmailDocument.Load(Encoding.ASCII.GetBytes("X-Status: F\r\nFrom: a@example.com\r\nSubject: Cleared\r\n\r\nBody\r\n"),
+            new EmailLoadOptions { PreserveRawSource = true });
+        foreach (string flag in new[] { MboxStatusFlags.AnsweredProperty, MboxStatusFlags.FlaggedProperty, MboxStatusFlags.DeletedProperty }) document.Properties.Remove(flag);
+        EmailDocument added = EmailDocument.Create().Subject("Added by the caller");
+        added.AddHeader(MboxStatusFlags.HeaderName, "F");
+
+        EmailSaveReport copied = document.Save(new MemoryStream(), new EmailSaveOptions { PreserveRawSource = true });
+
+        Assert.EndsWith(": Flagged.", Assert.Single(copied.Diagnostics).Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(MboxStatusFlags.HeaderName, Encoding.ASCII.GetString(new EmailDocumentWriter().ToBytes(document)), StringComparison.Ordinal);
+        Assert.Contains("X-Status: F\r\n", Encoding.ASCII.GetString(new EmailDocumentWriter().ToBytes(added)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnEmlFileKeepsAPlainOutlookFlagInItsHeader() {
+        EmailDocument message = EmailDocument.Create().Subject("Outlook");
+        message.MessageMetadata.FollowUp.SetFlagged(icon: OutlookFollowUpIcon.Red);
+        EmailDocument outlook = EmailDocument.Load(new EmailDocumentWriter().ToBytes(message, EmailFileFormat.OutlookMsg));
+
+        byte[] saved = new EmailDocumentWriter().ToBytes(outlook, EmailFileFormat.Eml);
+
+        Assert.Equal(new[] { "Flagged" }, State(EmailDocument.Load(saved)).Intersect(new[] { "Flagged", "Answered" }));
+        Assert.DoesNotContain(outlook.Headers, header => header.Name == MboxStatusFlags.HeaderName);
+    }
+
+    [Theory]
+    [InlineData(OutlookFollowUpStatus.Flagged)]
+    [InlineData(OutlookFollowUpStatus.Complete)]
+    [InlineData(null)]
+    public void APropertyTheCallerSetsLastDecidesWhetherTheFlagIsLost(OutlookFollowUpStatus? status) {
+        EmailDocument document = EmailDocument.Create().Subject("Patched");
+        document.Properties[MboxStatusFlags.FlaggedProperty] = true;
+        if (status.HasValue) {
+            document.MessageMetadata.FollowUp.Status = OutlookFollowUpStatus.None;
+            document.MapiWritePatch.Set(MapiKnownProperties.PidTag.FlagStatus, (int)status.Value);
+        } else document.MapiWritePatch.Remove(MapiKnownProperties.PidTag.FlagStatus);
+        using var output = new MemoryStream();
+
+        EmailSaveReport report = document.Save(output, new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
+
+        Assert.Equal(status == OutlookFollowUpStatus.Flagged ? 0 : 1, report.Diagnostics.Count(diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_FLAGS_NOT_WRITTEN"));
+        Assert.Equal(status, EmailDocument.Load(output.ToArray()).MessageMetadata.FollowUp.Status);
+    }
+
+    [Fact]
+    public void ASavedMailboxKeepsTheFlagsOfItsMessages() => WithFolder(root => {
+        EmailDocument document = EmailDocument.Create().Subject("Mailbox");
+        foreach (string flag in new[] { MboxStatusFlags.FlaggedProperty, MboxStatusFlags.ForwardedProperty }) document.Properties[flag] = true;
+        EmailMailbox mailbox = EmailMailbox.Create();
+        mailbox.AddMessage(new EmailMailboxEntry(document));
+        string path = Path.Combine(root, "saved.mbox");
+
+        EmailSaveReport report = mailbox.Save(path);
+
+        Assert.EndsWith(": Forwarded.", Assert.Single(report.Diagnostics, diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None).Message, StringComparison.Ordinal);
+        using EmailStore store = EmailStore.Open(path);
+        Assert.True(MboxStatusFlags.IsFlagged(store.ReadItem(Assert.Single(store.EnumerateItems())).Document));
+    });
+
+    [Theory]
     [InlineData("mbox", "Forwarded")]
     [InlineData("mboxtree", "Forwarded")]
     [InlineData("emlx", "Answered, Deleted, Flagged, Forwarded")]
@@ -108,7 +254,7 @@ public sealed class EmailStoreMessageFlagExportTests {
             new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.EndsWith(": text size, junk level or highlighting, vendor.", Loss(files), StringComparison.Ordinal);
-        Assert.EndsWith(": date-received, text size, junk level or highlighting, vendor, Flagged flag.", Loss(saved), StringComparison.Ordinal);
+        Assert.EndsWith(": date-received, text size, junk level or highlighting, vendor.", Loss(saved), StringComparison.Ordinal);
 
         static string Loss(OfficeConversionReport report) =>
             Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_EMLX_METADATA_NOT_REPRESENTED").Message;
