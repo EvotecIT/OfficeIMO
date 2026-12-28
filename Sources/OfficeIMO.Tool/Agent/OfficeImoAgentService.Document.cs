@@ -10,7 +10,8 @@ namespace OfficeIMO.Tool.Agent;
 internal sealed partial class OfficeImoAgentService {
     private static AgentInspectResult CreateDocumentInspectResult(
         AgentSourceRegistration source,
-        OfficeDocumentReadResult document) {
+        OfficeDocumentReadResult document,
+        int maxOutputCharacters) {
         return new AgentInspectResult {
             ContentSafety = AgentContentSafetySummary.FromDiagnostics(document.Diagnostics.Select(value => value.Code)),
             SourceId = source.SourceId,
@@ -29,7 +30,7 @@ internal sealed partial class OfficeImoAgentService {
             AssetCount = document.Assets.Count,
             MetadataCount = document.Metadata.Count,
             DiagnosticCount = document.Diagnostics.Count,
-            Extraction = ReaderToolExtraction.FromDocument(document),
+            Extraction = ReaderToolExtraction.FromDocument(document, Math.Max(100, maxOutputCharacters / 4)),
             Metadata = document.Metadata
                 .Where(entry => !string.IsNullOrWhiteSpace(entry.Name))
                 .Take(8)

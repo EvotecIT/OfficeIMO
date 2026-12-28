@@ -54,7 +54,8 @@ internal sealed partial class OfficeImoAgentService {
         maxOutputCharacters = ValidateOutputBudget(maxOutputCharacters);
         string input = ResolvePdfInput(path);
         optimization.MaxOutputBytes = settings.MaxOutputBytes;
-        PdfDocument document = PdfDocument.Load(input, new PdfLoadOptions {
+        using FileStream source = _pathPolicy.OpenInput(input, settings.MaxInputBytes);
+        PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions {
             Password = PdfPassword(settings), MaxInputBytes = settings.MaxInputBytes
         }, cancellationToken);
         PdfOptimizationEstimate estimate = document.Optimization.Estimate(optimization, cancellationToken);
@@ -201,7 +202,7 @@ internal sealed partial class OfficeImoAgentService {
 
     private OfficeWorkflowStreamInput PdfInput(string input) => new(Path.GetFileName(input), token => {
         token.ThrowIfCancellationRequested();
-        return Task.FromResult<Stream>(File.OpenRead(_pathPolicy.ResolveInput(input)));
+        return Task.FromResult<Stream>(_pathPolicy.OpenInput(input));
     });
 
     private string PreparePdfOutput(string path, IReadOnlyList<string> sources, bool isDirectory, bool overwrite,

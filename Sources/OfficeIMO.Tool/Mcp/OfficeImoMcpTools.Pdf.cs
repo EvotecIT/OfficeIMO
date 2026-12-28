@@ -377,13 +377,17 @@ internal sealed partial class OfficeImoMcpTools {
         ExecuteSafePdfAsync(action, result => "PDF " + result.Operation + ": " + result.Status + "; " + result.ArtifactCount + " artifact(s)." +
             (result.Succeeded || result.Summary is null ? "" : " " + result.Summary), result => result.Succeeded);
 
-    private static async Task<CallToolResult> ExecuteSafePdfAsync<T>(Func<Task<T>> action, Func<T, string> summary,
-        Func<T, bool>? succeeded = null) where T : class {
-        try {
+    private static Task<CallToolResult> ExecuteSafePdfAsync<T>(Func<Task<T>> action, Func<T, string> summary,
+        Func<T, bool>? succeeded = null) where T : class => ExecuteSafeAsync(async () => {
             T result = await action().ConfigureAwait(false);
             CallToolResult response = Success(result, summary(result));
             response.IsError = succeeded is not null && !succeeded(result);
             return response;
+        });
+
+    private static async Task<CallToolResult> ExecuteSafeAsync(Func<Task<CallToolResult>> action) {
+        try {
+            return await action().ConfigureAwait(false);
         } catch (AgentUsageException exception) { return Error(exception.Message); }
         catch (UnauthorizedAccessException) { return Error("PDF access was refused. Check allowed roots, file permissions, and trusted provider configuration."); }
         catch (FileNotFoundException) { return Error("The selected local input or configured OCR provider assembly was not found."); }

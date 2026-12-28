@@ -22,7 +22,7 @@ internal sealed partial class OfficeImoAgentService {
         }
         OfficeWorkflowStreamInput Source(string path) => new(Path.GetFileName(path), token => {
             VerifySources(token);
-            return Task.FromResult<Stream>(File.OpenRead(_pathPolicy.ResolveInput(path)));
+            return Task.FromResult<Stream>(_pathPolicy.OpenInput(path));
         });
         string destination = PreparePdfOutput(outputPath, [input, actual], false, settings.Overwrite, "compare", maxOutputCharacters, ".html");
         var result = await new OfficeWorkflowRunner().RunAsync(new OfficeWorkflowRequest {

@@ -135,6 +135,7 @@ File-writing operations create output in authorized folders. OCR providers are s
 | `officeimo_inspect_hidden_data` | Report properties, comments, hidden content, image metadata and provenance that would leave with an Office, Visio, OpenDocument or EPUB file |
 | `officeimo_remove_hidden_data` | Write a cleaned copy and report each finding's outcome; provenance is kept unless selected |
 | `officeimo_list_capabilities` | Discover format and operation support |
+| `officeimo_view_page` | Look at one page, slide or worksheet as a picture, without saving a file |
 | `officeimo_export_images` | Export pages, slides or worksheets of Word, Excel, PowerPoint, PDF, Visio, OpenDocument, RTF, email and EPUB files as images into a new folder |
 | `officeimo_extract_pdf_pages` | Copy ordered selected pages into a separate PDF |
 | `officeimo_decrypt_pdf` | Write an unencrypted copy with owner credentials the host admitted |

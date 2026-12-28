@@ -27,15 +27,22 @@ internal static class OfficeImoToolPathSafety {
     /// <summary>Opens a regular file for reading and refuses a file replaced during the open.</summary>
     /// <param name="path">The file to open.</param>
     /// <param name="followLinks">Whether a symbolic link to the file is followed; otherwise a link is refused.</param>
-    internal static FileStream OpenRegularFileForRead(string path, bool followLinks = false) {
+    /// <param name="allowedRoots">Resolved folders that must hold the opened file. Without them, any folder is accepted.</param>
+    internal static FileStream OpenRegularFileForRead(string path, bool followLinks = false, IReadOnlyList<string>? allowedRoots = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string fullPath = Path.GetFullPath(path);
         if (!File.Exists(fullPath)) throw new FileNotFoundException("The input file was not found.", path);
         if (!followLinks && (File.GetAttributes(fullPath) & FileAttributes.ReparsePoint) != 0)
             throw new InvalidDataException("The input file cannot be a symbolic link or reparse point.");
-        if (!OfficePathIdentity.SupportsPhysicalIdentity) return new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920);
+        bool restricted = allowedRoots is { Count: > 0 };
+        if (!OfficePathIdentity.SupportsPhysicalIdentity && !restricted) return new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920);
         string physical = followLinks ? OfficePathIdentity.ResolvePhysicalPath(fullPath) : fullPath;
         string parent = Path.GetDirectoryName(physical) ?? throw new InvalidDataException("The input file has no parent directory.");
-        return OfficePathIdentity.OpenRegularFileForRead(physical, OfficePathIdentity.ResolvePhysicalPath(parent), 81920);
+        if (!restricted) return OfficePathIdentity.OpenRegularFileForRead(physical, OfficePathIdentity.ResolvePhysicalPath(parent), 81920);
+        // The path may lead elsewhere than when it was checked, so the opened file itself must lie in an allowed folder.
+        string root = allowedRoots!.FirstOrDefault(allowed => IsSameOrChildPath(allowed, physical))
+            ?? throw new UnauthorizedAccessException("The input file is outside the allowed folders.");
+        // An allowed entry can also name one file; its folder was resolved together with it.
+        return OfficePathIdentity.OpenRegularFileForRead(physical, File.Exists(root) ? Path.GetDirectoryName(root)! : root, 81920);
     }
 }

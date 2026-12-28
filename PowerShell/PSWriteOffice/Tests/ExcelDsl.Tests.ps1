@@ -2549,6 +2549,47 @@ Describe 'Excel DSL surface' {
         $worksheetXml | Should -Not -Match '\{\{'
     }
 
+    It 'repeats Excel template blocks with their lines and typed totals' {
+        $path = Join-Path $TestDrive 'DslExcelTemplateBlocks.xlsx'
+
+        New-OfficeExcel -Path $path {
+            Add-OfficeExcelSheet -Name 'Orders' -Content {
+                Set-OfficeExcelCell -Address A2 -Value 'Order {{Number}}'
+                Set-OfficeExcelCell -Address A3 -Value '{{Lines.Product}}'
+                Set-OfficeExcelCell -Address B3 -Value '{{Lines.Amount}}'
+                Set-OfficeExcelCell -Address A4 -Value 'Total'
+                Set-OfficeExcelCell -Address B4 -Formula 'SUM(B3)'
+            }
+            Add-OfficeExcelSheet -Name 'Empty' -Content {
+                Set-OfficeExcelCell -Address B2 -Value '{{Amount}}'
+                Set-OfficeExcelCell -Address B3 -Formula 'SUM(B2)'
+            }
+        }
+
+        if (-not ('PSWriteOfficeTemplateLine' -as [type])) {
+            Add-Type -TypeDefinition 'public sealed class PSWriteOfficeTemplateLine { public string Product { get { return "Shelf"; } } public int Amount { get { return 90; } } }'
+        }
+
+        # The second and third order have a single line, which is no list.
+        $orders = @(
+            @{ Number = 'A'; Lines = @([pscustomobject]@{ Product = 'Desk'; Amount = 420 }, @{ Product = 'Lamp'; Amount = 60 }) }
+            [pscustomobject]@{ Number = 'B'; Lines = [pscustomobject]@{ Product = 'Chair'; Amount = 180 } }
+            @{ Number = 'C'; Lines = [PSWriteOfficeTemplateLine]::new() }
+        )
+        Open-OfficeExcel -Path $path {
+            Invoke-OfficeExcelTemplate -Sheet Orders -TemplateRow 2 -RowCount 3 -InputObject $orders -MissingValueBehavior Throw -PassThru | Should -Be 11
+            Invoke-OfficeExcelTemplate -Sheet Empty -TemplateRow 2 -InputObject @() -PassThru | Should -Be 0
+        }
+
+        $worksheetXml = Read-XlsxEntryText -Path $path -Entry 'xl/worksheets/sheet1.xml'
+        $worksheetXml | Should -Match '<c r="B3"[^>]*><v>420</v>'
+        $worksheetXml | Should -Match '<c r="B7"[^>]*><v>180</v>'
+        $worksheetXml | Should -Match 'SUM\(B3:B4\)'
+        $worksheetXml | Should -Match 'SUM\(B7\)'
+        $worksheetXml | Should -Match '<c r="B10"[^>]*><v>90</v>'
+        (Read-XlsxEntryText -Path $path -Entry 'xl/worksheets/sheet2.xml') | Should -Not -Match '<c r="B2"[^>]*><(v|is)>'
+    }
+
     It 'expands named Excel template row arrays' {
         $path = Join-Path $TestDrive 'DslExcelTemplateRows.NamedArray.xlsx'
 
