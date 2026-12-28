@@ -1,5 +1,6 @@
 #pragma warning disable RS0026 // Each AddImage overload takes a different required image source, so calls stay unambiguous.
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -69,10 +70,24 @@ public partial class WordParagraph {
     }
 
     internal OfficeXmlNode AppendInlineDrawing(OfficeXmlNode content) {
+        if (_wrapsParagraph && !InlineRunNode.IsNone && !IsAtParagraphEnd(InlineRunNode)) _ownedRunNode = NoNode;
         EnsureInlineRun();
         OfficeXmlNode run = InlineRunNode;
         MarkInlineEdit(run);
         return InsertBeforeTerminalExtension(run, content);
+    }
+
+    // A drawing added to the paragraph gets a run of its own at the end, after the pictures, text and links added before it.
+    // A paragraph that was given its text through this run keeps the drawing beside that text.
+    private static bool IsAtParagraphEnd(OfficeXmlNode run) {
+        bool hasContent = false;
+        foreach (OfficeXmlNode child in run.Elements()) {
+            bool isText = child.Is(W, "t");
+            if (isText && child.InnerText.Length > 0) return true;
+            hasContent |= !isText && !child.Is(W, "rPr");
+        }
+        OfficeXmlNode next = run.NextSibling;
+        return !hasContent && (next.IsNone || next.LocalName == "extLst");
     }
 
     internal WordParagraph AddTrustedExternalImage(Uri uri, double width, double height,

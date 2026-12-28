@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Pictures added to a Word paragraph that already has text or links after its first picture are placed at the end of the paragraph, so inline pictures in Markdown and HTML keep their position beside links."
+}

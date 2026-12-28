@@ -49,6 +49,7 @@ public partial class WordHeaderFooter {
         model!.MarkChanged();
         _document.RegisterRunningStory(_ownedPartName!, tree);
         WordParagraph result = WordParagraph.CreateOwned(_document, tree, paragraph, run);
+        result._wrapsParagraph = newRun;
         result.Parent = this;
         return result;
     }

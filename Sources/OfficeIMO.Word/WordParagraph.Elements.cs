@@ -100,6 +100,7 @@ namespace OfficeIMO.Word {
             WordOwnedEdits.PrepareBodyEdit(model);
             OfficeXmlNode paragraph = new OfficeXmlNode(_ownedTree!, _ownedParagraphNode);
             _ownedRunNode = InsertBeforeTerminalExtension(paragraph, paragraph.CreateElement(W, "r")).Node;
+            _wrapsParagraph = true;
             model.MarkChanged();
         }
 
