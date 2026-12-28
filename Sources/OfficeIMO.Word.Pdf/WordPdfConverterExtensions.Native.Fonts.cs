@@ -228,9 +228,9 @@ namespace OfficeIMO.Word.Pdf {
                 run.Baseline == OfficeTextBaseline.Normal || run.FontSize == null || _resolvedOptions == null ? run.FontSize?.ToPoints() ?? defaultSize
                 : PdfCore.PdfWriter.MeasureRenderedFontSize(run, _resolvedOptions);
 
-            /// <summary>What each character of a bold run gains when its font has no bold face.</summary>
-            public double MeasureSyntheticBoldAdvance(PdfCore.PdfTextRun run) => _resolvedOptions == null
-                ? 0D : PdfCore.PdfWriter.MeasureSyntheticBoldAdvance(run, _resolvedOptions);
+            /// <summary>The parts of a bold run with what each of its characters gains when its font has no bold face, or null when none does.</summary>
+            public IReadOnlyList<PdfCore.PdfTextRun>? WidenSyntheticBold(PdfCore.PdfTextRun run) => _resolvedOptions == null
+                ? null : PdfCore.PdfWriter.WidenSyntheticBold(run, _resolvedOptions);
 
             public PdfCore.PdfWriter.PositionedTextBoxMeasurement? MeasureTextBox(PdfCore.PdfTextRun run) => _resolvedOptions == null
                 ? null : PdfCore.PdfWriter.MeasurePositionedTextBox(run, _resolvedOptions);

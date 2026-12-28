@@ -101,8 +101,10 @@ namespace OfficeIMO.Word.Pdf {
             List<PdfCore.PdfTextRun>? widened = null;
             for (int index = 0; index < runs.Count; index++) {
                 PdfCore.PdfTextRun run = runs[index];
-                if (!run.Bold || run.InlineElement != null || string.IsNullOrEmpty(run.Text) || fonts.MeasureSyntheticBoldAdvance(run) is not (> 0D and var advance)) continue;
-                (widened ??= new List<PdfCore.PdfTextRun>(runs))[index] = run.WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + advance));
+                if (run.Bold && run.InlineElement == null && !string.IsNullOrEmpty(run.Text) && fonts.WidenSyntheticBold(run) is { } parts) {
+                    widened ??= runs.GetRange(0, index);
+                    widened.AddRange(parts);
+                } else widened?.Add(run);
             }
             return widened ?? runs;
         }

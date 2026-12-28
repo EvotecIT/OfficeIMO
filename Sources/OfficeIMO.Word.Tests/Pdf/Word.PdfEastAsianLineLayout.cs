@@ -137,6 +137,23 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(advance, (starts[10] - starts[0]) / 10D, 2);
     }
 
+    // A letter that the coarse font lacks comes from another font and keeps the width it has there.
+    [Fact]
+    public void ThickenedLettersOfAnotherFontKeepTheirWidth() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("AA\u0416\u0416").EditRun(run => run.RunProperties = new W.RunProperties(
+            new W.RunFonts { Ascii = "Contoso Kaiti", HighAnsi = "Contoso Kaiti", EastAsia = "Contoso Kaiti" }, new W.Bold(), new W.FontSize { Val = "40" }));
+        var options = new PdfCreateOptions();
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Contoso Kaiti", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(256, 256, ' ', 'A')));
+        options.RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] { new PdfEmbeddedFontFallbackCandidate(
+            new PdfEmbeddedFontFamily("Fallback", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', 0x0416))) }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        double[] starts = pdf.GetPage(1).Letters.Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(20D * 257D / 256D, starts[1] - starts[0], 2);
+        Assert.Equal(20D, starts[3] - starts[2], 2);
+    }
+
     // The unit is that of the size the letter is drawn with, which is smaller for raised text.
     [Fact]
     public void ThickenedRaisedLettersAreAUnitOfTheirOwnSizeWider() {
