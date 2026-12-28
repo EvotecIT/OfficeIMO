@@ -19,7 +19,8 @@ namespace OfficeIMO.Excel {
         private static readonly HashSet<string> ArrayArguments = new(StringComparer.OrdinalIgnoreCase) {
             "SORT", "SORTBY", "FILTER", "VSTACK", "HSTACK", "CHOOSECOLS", "CHOOSEROWS", "MAP", "SCAN", "REDUCE", "BYROW", "BYCOL",
             "GROUPBY", "PIVOTBY", "TYPE", "XOR", "CONCAT", "TEXTJOIN", "ARRAYTOTEXT", "GCD", "LCM", "MULTINOMIAL", "STDEV.S", "STDEV.P",
-            "VAR.S", "VAR.P", "SKEW.P", "MODE.SNGL", "MODE.MULT", "COVARIANCE.P", "COVARIANCE.S", "CHISQ.TEST", "F.TEST"
+            "VAR.S", "VAR.P", "SKEW.P", "MODE.SNGL", "MODE.MULT", "COVARIANCE.P", "COVARIANCE.S", "CHISQ.TEST", "F.TEST",
+            "IMSUM", "IMPRODUCT", "PERCENTOF"
         };
 
         private static readonly HashSet<string> FirstArrayArgument = new(StringComparer.OrdinalIgnoreCase) {
@@ -164,9 +165,10 @@ namespace OfficeIMO.Excel {
             switch (name) {
                 // They take a reference, but calculate every value of an array.
                 case "N": case "T": return false;
-                case "TEXTSPLIT": case "XLOOKUP": case "FORECAST.LINEAR": return index is 1 or 2;
+                case "TEXTSPLIT": case "XLOOKUP": case "FORECAST.LINEAR": case "XNPV":
+                case "FORECAST.ETS": case "FORECAST.ETS.CONFINT": return index is 1 or 2;
                 case "XMATCH": case "FVSCHEDULE": return index == 1;
-                case "T.TEST": return index < 2;
+                case "T.TEST": case "XIRR": case "FORECAST.ETS.SEASONALITY": case "FORECAST.ETS.STAT": return index < 2;
                 case "AGGREGATE": return index >= 2;
                 case "WORKDAY": case "NETWORKDAYS": return index == 2;
                 case "WORKDAY.INTL": case "NETWORKDAYS.INTL": case "SERIESSUM": return index == 3;
@@ -232,7 +234,7 @@ namespace OfficeIMO.Excel {
             int start = _position;
             while (_position < _formula.Length && IsNamePart(_formula[_position])) _position++;
             string name = _formula.Substring(start, _position - start);
-            foreach (string prefix in new[] { "_xlfn.", "_xlws.", "_xlpm." }) {
+            foreach (string prefix in new[] { "_xlfn.", "_xlws.", "_xlpm.", "_xlop." }) {
                 if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) name = name.Substring(prefix.Length);
             }
             return name;
