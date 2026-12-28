@@ -70,7 +70,10 @@ internal static partial class PdfWriter {
         var content = new ContentStreamBuilder(sb) { GlyphArtCopies = copies }.BeginText();
         content.TextMatrix(x, y).Font(fontResource, fontSize, syntheticOblique, syntheticBold: syntheticBold).FillColor(color);
         ApplyRichTextSpacing(content, segment.HorizontalTextScaling, segment.CharacterSpacing, 0D);
-        content.PaintGlyphOutlines(outlines, fontSize, textRise).EndText();
+        content.PaintGlyphOutlines(outlines, fontSize, textRise);
+        // Spacing is graphics state, which outlasts the text object and would reach the text painted next.
+        ResetRichTextSpacing(content, segment.HorizontalTextScaling, segment.CharacterSpacing, 0D);
+        content.EndText();
     }
 
     private static OfficePoint[] RunShadowCopies(PdfRunSoftShadow shadow, params (double Radius, int Count)[] rings) =>

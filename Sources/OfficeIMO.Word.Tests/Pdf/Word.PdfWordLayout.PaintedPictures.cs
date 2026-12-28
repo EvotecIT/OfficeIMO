@@ -136,6 +136,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.InRange(Red(shadowed).Left, Margin + 1D, Margin + 12D);
     }
 
+    // The width and spacing of shadowed text do not reach the text before it.
+    [Theory]
+    [InlineData("<w:w w:val=\"200\"/>")]
+    [InlineData("<w:spacing w:val=\"100\"/>")]
+    public void SaveAsPdf_ShadowLeavesTheSpacingOfTheTextBeforeIt(string spacing) {
+        const string shadow = "<w14:shadow xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" w14:blurRad=\"50800\" w14:dist=\"38100\" w14:dir=\"2700000\" w14:sx=\"100000\" w14:sy=\"100000\" " +
+            "w14:kx=\"0\" w14:ky=\"0\" w14:algn=\"tl\"><w14:srgbClr w14:val=\"FF0000\"/></w14:shadow>";
+        double Width(string effect) {
+            using PdfPigDocument pdf = Render("<w:p><w:r><w:t xml:space=\"preserve\">PLAIN </w:t></w:r><w:r><w:rPr>" + spacing + effect + "</w:rPr><w:t>WIDE</w:t></w:r></w:p>");
+            return pdf.GetPage(1).GetWords().Single(word => word.Text == "PLAIN").BoundingBox.Width;
+        }
+        Assert.Equal(Width(string.Empty), Width(shadow), 0.05D);
+    }
+
     // Text beside other text of the same font in a table cell has its own shadow or none.
     [Fact]
     public void SaveAsPdf_ShadowInATableCellStaysWithItsRun() {
