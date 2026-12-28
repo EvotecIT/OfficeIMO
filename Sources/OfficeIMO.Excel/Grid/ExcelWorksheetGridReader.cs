@@ -274,6 +274,9 @@ namespace OfficeIMO.Excel {
             private int _rowCellCount;
             private int _rowNumber;
             private int _lastStoredColumn;
+            private int _formulasWithoutValue;
+            private const int FirstMeasuredRows = 32;
+            private const int MeasuredRowsFactor = 16;
             internal int EmptyStyleCells;
             internal string? FirstEmptyStyleCell;
 
@@ -287,6 +290,7 @@ namespace OfficeIMO.Excel {
                 _rowCellCount = 0;
                 _rowNumber = 0;
                 _lastStoredColumn = 0;
+                _formulasWithoutValue = 0;
                 EmptyStyleCells = 0;
                 FirstEmptyStyleCell = null;
             }
@@ -294,8 +298,14 @@ namespace OfficeIMO.Excel {
             internal int Position => _position;
 
             internal bool TryReadRows(ExcelWorksheetGrid rows) {
+                int start = _position, rowsRead = 0, measureAt = FirstMeasuredRows;
                 while (true) {
                     if (Skip(_tags.GridEnd)) return true;
+                    if (rowsRead++ == measureAt) {
+                        // The rows so far show how much markup storage the rest needs, which then grows once.
+                        rows.Root.Tree!.EnsureCapacityForRest(_position - start, _xml.Length - start, MeasuredRowsFactor, _formulasWithoutValue * 2);
+                        measureAt *= MeasuredRowsFactor;
+                    }
                     if (!Skip(_tags.Row)) return false;
                     ExcelGridRow row = rows.AppendRow();
                     _rowCellCount = 0;
@@ -493,6 +503,10 @@ namespace OfficeIMO.Excel {
                     if (Skip(_tags.Value)) {
                         if (!TryReadText(_tags.ValueEnd, out string? text)) return false;
                         cell.Append(cell.CreateElement(Spreadsheet, "v")).SetInnerText(text!);
+                    } else if (hasFormula) {
+                        // Such a workbook is calculated next, which adds a value element with its text and the value type.
+                        _formulasWithoutValue++;
+                        if (!type) cell.Tree!.ReserveAttribute(cell.Node);
                     }
                     if (!Skip(_tags.CellEnd)) return false;
                 }
