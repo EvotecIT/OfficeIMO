@@ -264,9 +264,10 @@ namespace OfficeIMO.Word.Pdf {
             return result;
         }
 
-        // Ideographs, kana and full-width forms with their marks; dashes, ellipses, quotation marks and half-width kana count once.
+        // Ideographs, kana and full-width forms with their marks, single Korean and phonetic letters and signs in circles or squares.
+        // Dashes, ellipses, quotation marks, half-width kana and Hangul syllables count once.
         private static bool IsNativeDoubleByte(char value) => char.IsSurrogate(value) ? value is >= '\uD840' and <= '\uD8BF' or >= '\uDC00'
-            : IsNativeIdeographOrKana(value) || value is >= '\u3000' and <= '\u303F' or '\u30FB' or >= '\uFF01' and <= '\uFF60';
+            : IsNativeIdeographOrKana(value) || value is >= '\u3000' and <= '\u303F' or '\u30FB' or >= '\u3100' and <= '\u33FF' or >= '\uFF01' and <= '\uFF60';
 
         private static bool BalancesNativeCharacterWidths(WordDocument document) =>
             ReadNativeOnOff(document.SettingsNode().WChild("compat").WChild("balanceSingleByteDoubleByteWidth")) == true;

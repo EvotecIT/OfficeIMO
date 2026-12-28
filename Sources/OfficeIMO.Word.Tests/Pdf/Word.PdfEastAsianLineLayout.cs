@@ -45,12 +45,15 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(joined[1] - joined[0], split[1] - split[0], 1);
     }
 
-    // The run is condensed by 2 points; balancing counts the ideograph as two characters and the letter as one.
+    // The run is condensed by 2 points; balancing counts the ideograph as two characters and the letter as one. A single Korean
+    // letter counts as two as well, and a Hangul syllable as one.
     [Theory]
-    [InlineData(true, 16D)]
-    [InlineData(false, 18D)]
-    public void BalancedIdeographsTakeCharacterSpacingTwice(bool balanced, double ideographAdvance) {
-        double[] starts = Letters("\u6F22\u6F22", true, null, condensed: true, balanced).Select(letter => letter.StartBaseLine.X).ToArray();
+    [InlineData('\u6F22', true, 16D)]
+    [InlineData('\u6F22', false, 18D)]
+    [InlineData('\u3131', true, 16D)]
+    [InlineData('\uAC00', true, 18D)]
+    public void BalancedIdeographsTakeCharacterSpacingTwice(char ideograph, bool balanced, double ideographAdvance) {
+        double[] starts = Letters(new string(ideograph, 2), true, null, condensed: true, balanced).Select(letter => letter.StartBaseLine.X).ToArray();
         Assert.Equal(ideographAdvance, starts[1] - starts[0], 1);
         starts = Letters("AAA", true, null, condensed: true, balanced).Select(letter => letter.StartBaseLine.X).ToArray();
         Assert.Equal(18D, starts[1] - starts[0], 1);
@@ -494,7 +497,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         });
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family,
-            font ?? ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', '-', '1', 'A', 0x00AD, 0x0301, 0x2002, 0x2019, 0x3000, 0x3001, 0x3002, 0x300C, 0x6F22, 0xF900, 0x20000)));
+            font ?? ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', '-', '1', 'A', 0x00AD, 0x0301, 0x2002, 0x2019, 0x3000, 0x3001, 0x3002, 0x300C, 0x3131, 0x6F22, 0xAC00, 0xF900, 0x20000)));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return pdf.GetPage(1).Letters.Where(letter => letter.Value != " ").ToArray();
