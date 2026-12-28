@@ -197,6 +197,10 @@ public static partial class WordPdfConverterExtensions {
         OfficeDrawing drawing = PdfCore.PdfSvgImageReader.Read(svg, cancellationToken: cancellationToken);
         if (effects.Steps.Count > 0) {
             if (effects.BendsMixtures && MixesNativeColors(drawing, effects.SplitsColors)) return false;
+            long colors = 0L;
+            drawing.MapColors(color => { colors++; return color; }, _ => null);
+            pixels = remaining -= colors * effects.Steps.Count;
+            if (pixels < 0L) return true;
             drawing = drawing.MapColors(color => {
                 cancellationToken.ThrowIfCancellationRequested();
                 foreach (Func<OfficeColor, OfficeColor> step in effects.Steps) color = step(color);

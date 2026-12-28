@@ -200,6 +200,17 @@ public partial class Word {
         Assert.True(IsRed(RenderDrawingRulePage(document).GetPixel((72 + 30) * 4, (72 + 20) * 4)));
     }
 
+    // Every color of a vector picture counts like a pixel.
+    [Fact]
+    public void SaveAsPdf_LeavesOutMoreVectorPictureEffectsThanItsColorsAllow() {
+        string effects = string.Concat(Enumerable.Repeat("<a:grayscl/>", 100_001));
+        using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40\" viewBox=\"0 0 60 40\">" +
+            string.Concat(Enumerable.Repeat("<rect width=\"60\" height=\"40\" fill=\"#FF0000\"/>", 4_000)) + "</svg>"));
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" + Regex.Replace(drawing, "(<a:blip [^>]*?)>", "$1>" + effects) + "</w:r></w:p>", vector: source);
+
+        Assert.Single(document.ConvertToPdfWithEvidence(DrawingRuleOptions()).Report.Warnings, warning => warning.Code == "native-image-effect-unsupported");
+    }
+
     // Since Word 2013 a picture that text runs around does not rise into the top margin with its paragraph.
     [Theory]
     [InlineData(WordCompatibilityMode.Word2013, "wrapSquare wrapText=\"bothSides\"", 72)]
