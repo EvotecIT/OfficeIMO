@@ -63,11 +63,7 @@ internal static class MboxStatusFlags {
         bool answered = IsAnswered(document);
         bool flagged = IsFlagged(document);
         bool deleted = IsSet(document, DeletedProperty);
-        bool known = answered || flagged || deleted ||
-            document.Properties.ContainsKey(AnsweredProperty) ||
-            document.Properties.ContainsKey(FlaggedProperty) ||
-            document.Properties.ContainsKey(DeletedProperty);
-        if (!known) return document.Headers;
+        if (!IsStateKnown(document)) return document.Headers;
         // A header that already says this stays as it is, also when it is empty or has its letters in another order.
         EmailHeader[] stored = document.Headers.Where(IsStatusHeader).ToArray();
         if (stored.Length == 1 && stored[0].Value is string current && current.IndexOf('A') >= 0 == answered &&
@@ -81,6 +77,19 @@ internal static class MboxStatusFlags {
         if (value.Length > 0) headers.Add(new EmailHeader(HeaderName, value));
         return headers;
     }
+
+    /// <summary>Names the flags in the header of a message that is no longer marked so. A property that is missing beside the others was removed.</summary>
+    internal static IEnumerable<string> FindClearedInHeader(EmailDocument document) => !IsStateKnown(document) ? Array.Empty<string>()
+        : HeaderState.Where(flag => IsInHeader(document, flag) && !(flag switch {
+            "Answered" => IsAnswered(document),
+            "Flagged" => IsFlagged(document),
+            _ => IsSet(document, DeletedProperty)
+        }));
+
+    // A message whose header nobody looked at has none of the properties.
+    private static bool IsStateKnown(EmailDocument document) => IsAnswered(document) || IsFlagged(document) ||
+        document.Properties.ContainsKey(AnsweredProperty) || document.Properties.ContainsKey(FlaggedProperty) ||
+        document.Properties.ContainsKey(DeletedProperty);
 
     /// <summary>True when an <c>X-Status</c> header of the message has the letter of a flag, which is its first one.</summary>
     internal static bool IsInHeader(EmailDocument document, string flag) =>

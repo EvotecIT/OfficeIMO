@@ -60,7 +60,7 @@ internal static class PstMailboxMetadata {
     /// bytes are copied does not get a subject, date or identifier that only the trailer has.
     /// </summary>
     internal static IReadOnlyList<string>? FindTrailerLosses(EmailDocument document, EmailFileFormat target, bool reportsFlags,
-        bool copiesSource) {
+        bool copiesSource, bool writesStatusHeader) {
         if (!document.Properties.TryGetValue("Emlx:Metadata", out object? catalog)) {
             // A trailer without a property list loses nothing when it holds nothing but white space.
             return document.Properties.TryGetValue("Emlx:RawMetadata", out object? raw) && raw is byte[] bytes &&
@@ -73,23 +73,23 @@ internal static class PstMailboxMetadata {
             else if (!IsRepresented(document, pair.Key, pair.Value, target, copiesSource)) lost.Add(FormatValue(pair.Key));
         }
         if (reportsFlags) {
-            lost.AddRange(FindFlagsLostInMessageFile(document, target).Select(flag => flag + " flag"));
+            lost.AddRange(FindFlagsLostInMessageFile(document, target, writesStatusHeader).Select(flag => flag + " flag"));
         }
         return lost;
     }
 
     /// <summary>
-    /// Names the mailbox flags that a single message file, written outside a store export, does not keep. A written EML file gets
-    /// an <c>X-Status</c> header, as in an export. A copy of the original message has only the header it was read with.
+    /// Names the mailbox flags that a single message file, written outside a store export, does not keep. The message of an EML
+    /// file gets an <c>X-Status</c> header, as in an export. An attached message and a copy of the original have only the header
+    /// they were read with, which can also still name a flag that was removed.
     /// </summary>
-    internal static string[] FindFlagsLostInMessageFile(EmailDocument document, EmailFileFormat target, bool writesStatusHeader = true) =>
-        target != EmailFileFormat.Eml ? FindFlags(document, OutlookKeeps(document)) : FindFlags(document, flag =>
-            MboxStatusFlags.HeaderState.Contains(flag) && (writesStatusHeader || MboxStatusFlags.IsInHeader(document, flag)) ||
-            IsProtectionKept(document, flag));
-
-    /// <summary>Names the mailbox flags that were removed from a message but are still in the header of its original.</summary>
-    internal static string[] FindFlagsLeftInOriginal(EmailDocument document) => MboxStatusFlags.HeaderState.Where(flag =>
-        document.Properties.TryGetValue(FlagPrefix + flag, out object? value) && value is false && MboxStatusFlags.IsInHeader(document, flag)).ToArray();
+    internal static string[] FindFlagsLostInMessageFile(EmailDocument document, EmailFileFormat target, bool writesStatusHeader) {
+        if (target != EmailFileFormat.Eml) return FindFlags(document, OutlookKeeps(document));
+        string[] lost = FindFlags(document, flag => MboxStatusFlags.HeaderState.Contains(flag) &&
+            (writesStatusHeader || MboxStatusFlags.IsInHeader(document, flag)) || IsProtectionKept(document, flag));
+        return writesStatusHeader ? lost
+            : lost.Concat(MboxStatusFlags.FindClearedInHeader(document)).OrderBy(flag => flag, StringComparer.Ordinal).ToArray();
+    }
 
     internal static string DescribeLostFlags(string[] flags) =>
         "The target does not keep these mailbox flags: " + string.Join(", ", flags) + ".";
