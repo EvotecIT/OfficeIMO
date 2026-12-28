@@ -8,6 +8,8 @@ import XCTest
 final class StudioFlowTests: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: "com.evotec.officeimo.studio")
 
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
     override func setUp() async throws {
         continueAfterFailure = false
         refreshSamples()
@@ -27,7 +29,8 @@ final class StudioFlowTests: XCTestCase {
         snap("edited")
     }
 
-    func testRecentFilesReturnAfterADocumentCloses() {
+    func testRecentFilesReturnAfterADocumentCloses() throws {
+        try XCTSkipIf(isPad, "iPad shows the start view beside the recent files, so it can't cover them.")
         XCTAssertTrue(app.tabBars.buttons["Recents"].firstMatch.waitForExistence(timeout: 30))
         start("open")
         pick("Quarterly Sales")
@@ -137,7 +140,8 @@ final class StudioFlowTests: XCTestCase {
         let local = app.cells.matching(NSPredicate(format: "label BEGINSWITH 'On My iP'")).firstMatch
         let back = app.buttons["Back"].firstMatch
         for _ in 0..<8 {
-            if !folder.exists, file.waitForExistence(timeout: 2) {
+            // iPad can show the folder beside its files.
+            if isPad || !folder.exists, file.waitForExistence(timeout: 2) {
                 file.tap()
                 // A tap is lost while the picker is still moving in.
                 if file.waitForNonExistence(timeout: 3) {
