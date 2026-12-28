@@ -151,7 +151,8 @@ internal static partial class PdfWriter {
             double MeasureReservedLines() =>
                 MeasureParagraphFirstLinesFrameFitHeight(wrap.Lines, wrap.LineHeights, leading, linesToReserve,
                     closingSpace, GetParagraphSpacingAfter(paragraphStyle, leading));
-            double height = MeasureReservedLines();
+            double height = Math.Max(MeasureReservedLines(), GetDepthOfPicturesPastTextArea(paragraphStyle?.AnchoredCanvas,
+                y - (suppressSpacingBefore ? 0D : ResolveTopLevelSpacingBefore(spacingBefore))));
             // The renderer yields unavoidable widow constraints on a fresh frame.
             // Its preflight must not reject a breakable paragraph before that fallback.
             while (!keepAllLines && linesToReserve > 1 && height > GetMaximumBlockContinuationHeight() + .001D) {

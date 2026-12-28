@@ -66,6 +66,12 @@ internal static partial class PdfWriter {
                     textHeight = MeasureRichLinesHeight(lineHeights, lines.Count, leading);
                 }
             }
+            bool picturePastTextArea = HasPicturePastTextArea(headingStyle?.AnchoredCanvas);
+            if (picturePastTextArea && y < frameStart - 0.001) {
+                NewHeadingFrame(preserveEmptyPage: true);
+                spacingBefore = headingStyle?.ApplySpacingBeforeAtTop == true ? headingStyle.SpacingBefore.GetValueOrDefault().ToPoints() : 0D;
+                picturePastTextArea = HasPicturePastTextArea(headingStyle?.AnchoredCanvas);
+            }
             double needed = spacingBefore + textHeight + spacingAfter;
             bool keepWithNext = headingStyle?.KeepWithNext ?? true;
             if (keepWithNext && nextBlock != null) {
@@ -194,6 +200,7 @@ internal static partial class PdfWriter {
                 if (lineIndex < lines.Count && (!admittedNewFootnote || y - GetRichLineFrameFitHeight(lines[lineIndex], lineHeights[lineIndex], lineGaps[lineIndex]) < FootnoteBodyBottom - .001D)) NewHeadingFrame();
             }
             y -= spacingAfter;
+            if (picturePastTextArea) y = Math.Min(y, FootnoteBodyBottom);
         }
 
     }

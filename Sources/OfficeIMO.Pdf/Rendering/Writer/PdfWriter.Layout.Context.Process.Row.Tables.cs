@@ -15,7 +15,7 @@ internal static partial class PdfWriter {
         double closingPadding = closingSpace.Padding + (closingSpace.RequiresFullAdvance ? table.Style.SpacingAfter.ToPoints() : 0D);
         var tableStyle = table.Style;
         StringBuilder? pairedBorders = null;
-        var collapsedBorders = tableStyle.CollapseHorizontalCellBorders ? new CollapsedTableBorders() : null;
+        var collapsedBorders = tableStyle.CollapseHorizontalCellBorders ? new CollapsedTableBorders(null) : null;
         using TableLineScope tableLineScope = CollectTableLines();
         double textClipBleed = tableStyle.ClipTextToCellBounds ? 0D : TableCellClipBleed;
         bool tableStartedInThisColumn = state.Line == 0 && state.Subline == 0;

@@ -219,7 +219,8 @@ namespace OfficeIMO.Word.Pdf {
 
             ApplyNativeTablePercentageWidth(table, layout, style, contentWidth, tableStyleDefaults);
             ApplyNativeTableBorderFrame(table, layout, style, tableStyleDefaults);
-            ApplyNativeUnspacedTableRowMargins(table, layout, style, tableStyleDefaults);
+            ApplyNativeUnspacedTableRowMargins(table, layout, style, tableStyleDefaults,
+                cellsSetBorders: directCellBorders.Count > 0 || HasNativeConditionalCellBorders(table, tableStyleDefaults));
             // An explicit PDF table style retains its presentation placement.
             // Source compatibility geometry applies to the Word-owned style path.
             if (!hasExplicitDefaultTableStyle || ResolveNativeWordTableStyle(table, hasExplicitDefaultTableStyle) != null)

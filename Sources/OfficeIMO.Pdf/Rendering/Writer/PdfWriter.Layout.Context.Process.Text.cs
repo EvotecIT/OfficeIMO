@@ -86,6 +86,17 @@ internal static partial class PdfWriter {
                 return !(activeColumnFlow is { Options.BalanceKeptParagraphLines: true } && IsBalancedColumnFrame() &&
                     lineHeights.Sum() > GetCurrentFramePageStartY() - FootnoteBodyBottom + .001D);
             }
+            bool picturePastTextArea = HasPicturePastTextArea(paragraphStyle?.AnchoredCanvas);
+            if (picturePastTextArea && y < frameStart - .001D) {
+                NewParagraphStartFrame(forcePhysicalPage: !FitsPictureColumn(paragraphStyle?.AnchoredCanvas), preserveEmptyPage: true);
+                picturePastTextArea = HasPicturePastTextArea(paragraphStyle?.AnchoredCanvas);
+            }
+            if (picturePastTextArea && lines.Count > 0 && ((RichLine)lines[0]).FragmentTopGap > 0D) {
+                // No line has room below the picture, so the line that holds its anchor is laid over it.
+                (lines, lineHeights) = WithoutPictures(paragraphStyle!.AnchoredCanvas!, () =>
+                    WrapPictureParagraph(rpb, currentOpts.MarginLeft.ToPoints(), width, size,
+                        y - ResolveTopLevelSpacingBefore(spacingBefore), TrackExclusionPageStarts()));
+            }
             if (paragraphStyle?.KeepWithNext == true && nextBlock != null && lines.Count > 0 &&
                 (ReservesWholeKeepGroup() || IsKeptInCurrentFrame())) {
                 double paragraphHeight = ResolveTopLevelSpacingBefore(spacingBefore) + lineHeights.Sum() + spacingAfter;
@@ -365,6 +376,13 @@ internal static partial class PdfWriter {
                     continue;
                 }
 
+                // Only that line stays on the page of a picture that runs past its text area.
+                bool endsPage = picturePastTextArea && firstLogicalLine;
+                if (endsPage) {
+                    take = 1;
+                    heightSum = lineHeights[lineIndex];
+                }
+
                 if (activeColumnFlow is { } column && (CanOverflowImportedExactLine(paragraphStyle) ||
                     lines.Skip(lineIndex).Take(take).Any(HasImportedOverflowPicture))) {
                     double physicalHeight = column.Top - column.ParentOptions.MarginBottom.ToPoints();
@@ -434,6 +452,7 @@ internal static partial class PdfWriter {
                     if (!admittedNewFootnote || y - GetRichLineFrameFitHeight(lines[lineIndex], lineHeights[lineIndex]) < FootnoteBodyBottom - .001D) NewParagraphPage();
                 } else {
                     y -= spacingAfter;
+                    if (endsPage) y = Math.Min(y, FootnoteBodyBottom);
                 }
             }
 
