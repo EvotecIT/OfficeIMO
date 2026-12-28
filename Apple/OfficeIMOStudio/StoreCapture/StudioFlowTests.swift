@@ -14,12 +14,19 @@ final class StudioFlowTests: XCTestCase {
         continueAfterFailure = false
         refreshSamples()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        launch()
+    }
+
+    /// iOS adds its file list a few seconds after launch, and a tap made at that moment is lost.
+    private func launch() {
         app.launch()
+        _ = app.buttons["Search"].firstMatch.waitForExistence(timeout: 20)
+        Thread.sleep(forTimeInterval: 1)
     }
 
     func testEditAsPDFOpensTheConvertedDocument() {
         start("open")
-        pick("Quarterly Sales")
+        pick("Quarterly Sales, xlsx")
         let edit = app.buttons["Edit as PDF"]
         XCTAssertTrue(edit.waitForExistence(timeout: 30), app.debugDescription)
         edit.tap()
@@ -33,7 +40,7 @@ final class StudioFlowTests: XCTestCase {
         try XCTSkipIf(isPad, "iPad shows the start view beside the recent files, so it can't cover them.")
         XCTAssertTrue(app.tabBars.buttons["Recents"].firstMatch.waitForExistence(timeout: 30))
         start("open")
-        pick("Quarterly Sales")
+        pick("Quarterly Sales, xlsx")
         XCTAssertTrue(app.buttons["Edit as PDF"].waitForExistence(timeout: 30), app.debugDescription)
         app.navigationBars.buttons["Back"].firstMatch.tap()
         let search = app.buttons["Search"].firstMatch
@@ -45,18 +52,18 @@ final class StudioFlowTests: XCTestCase {
 
     func testPDFOpensAfterAnOfficeDocument() {
         start("open")
-        pick("Quarterly Sales")
+        pick("Quarterly Sales, xlsx")
         XCTAssertTrue(app.buttons["Edit as PDF"].waitForExistence(timeout: 30), app.debugDescription)
         app.navigationBars.buttons["Back"].firstMatch.tap()
         start("open")
-        pick("Sample Form")
+        pick("Sample Form, pdf")
         XCTAssertTrue(app.descendants(matching: .any)[StudioAccessibilityID.pages].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
         snap("form")
     }
 
     func testCleanBeforeSharingSavesACopyWithoutTheAuthor() {
         openTool("cleanForSharing")
-        pick("Customer Letter")
+        pick("Customer Letter, docx")
         let clean = app.buttons[StudioAccessibilityID.cleanStart].firstMatch
         XCTAssertTrue(clean.waitForExistence(timeout: 30), app.debugDescription)
         XCTAssertEqual(app.switches["studio.clean.properties"].firstMatch.value as? String, "1", app.debugDescription)
@@ -79,7 +86,7 @@ final class StudioFlowTests: XCTestCase {
     /// Discarding a recovery copy keeps the document's revision, and its form fields must still be read.
     func testFormFillsAfterARecoveryCopyIsDiscarded() {
         openTool("flatten")
-        pick("Sample Form")
+        pick("Sample Form, pdf")
         let flatten = app.navigationBars["Flatten"].buttons["Flatten"].firstMatch
         XCTAssertTrue(flatten.waitForExistence(timeout: 20), app.debugDescription)
         flatten.tap()
@@ -87,10 +94,10 @@ final class StudioFlowTests: XCTestCase {
         // The recovery copy is written shortly after the change.
         Thread.sleep(forTimeInterval: 5)
         app.terminate()
-        app.launch()
+        launch()
 
         openTool("fillForm")
-        pick("Sample Form", discardsRecovery: false)
+        pick("Sample Form, pdf", discardsRecovery: false)
         let discard = app.buttons["Discard Recovery Copy"].firstMatch
         XCTAssertTrue(discard.waitForExistence(timeout: 15), app.debugDescription)
         discard.tap()
@@ -133,6 +140,8 @@ final class StudioFlowTests: XCTestCase {
     }
 
     /// Picks a file from On My iPhone ▸ Studio Samples in the system's file picker, which can open on another folder.
+    /// The name includes the type as the picker reads it, such as "Quarterly Sales, xlsx", as the folder with converted
+    /// files can hold a PDF of the same name.
     private func pick(_ name: String, discardsRecovery: Bool = true) {
         let folder = app.cells.matching(NSPredicate(format: "label BEGINSWITH 'Studio Samples'")).firstMatch
         let file = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch
