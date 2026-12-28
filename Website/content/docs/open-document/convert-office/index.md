@@ -115,7 +115,7 @@ using (ExcelDocument converted = source.ToExcel()) {
 }
 ```
 
-The Excel adapter maps worksheets, typed values, formulas (translated structurally between A1 and OpenFormula syntax), hyperlinks, comments, merges, row and column layout, named ranges, number formats, a basic style subset, common validations, simple charts and pivot tables. `ExcelOdsExportOptions` and `OdsExcelExportOptions` bound rows, columns and converted cells; content outside those limits is reported as `Skipped`.
+The Excel adapter maps worksheets, typed values, formulas (translated structurally between A1 and OpenFormula syntax), hyperlinks, comments, merges, row and column layout, named ranges, number formats, a basic style subset, common validations, charts with a second axis or depth, and pivot tables with several values, filters and groups. `ExcelOdsExportOptions` and `OdsExcelExportOptions` bound rows, columns and converted cells; content outside those limits is reported as `Skipped`.
 
 ### PowerShell
 

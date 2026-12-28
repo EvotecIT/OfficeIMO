@@ -1949,8 +1949,8 @@ internal static partial class TextContentParser {
                 }
                 if (useLogicalTextFilters && (!span.CanScaleAggregateAdvance || kerningAfterByte != null)
                     && spanGlyphsCoverPaintedText && spanGlyphPaintedAdvances != null && transformedCharacterAdvances != null) {
-                    span.SpacedPaintedGlyphCenters = PdfTextAdvanceProjection.GetSpacedPaintedGlyphCenters(
-                        paintedText, spanText, transformedCharacterAdvances, spanGlyphCharacterLengths,
+                    span.SpacedPaintedGlyphCenters = new PdfSpacedGlyphCenters(
+                        paintedText, spanText, transformedCharacterAdvances, span.GlyphCharacterLengths!,
                         spanGlyphPaintedAdvances, characterAdvanceDirection, actualTextState != null);
                 }
                 PdfTextDecodingEvidence decodingEvidence = wholeRunMappingFailure is not null

@@ -11,6 +11,10 @@ internal static partial class MarkdownEscaper {
     // Allows: "Use <u>underline</u> for emphasis" -> "Use <u>underline</u> for emphasis"
     // Escapes: "Text [link](url)" -> "Text \\[link\\](url)"; the escaped brackets already keep "(url)" literal.
     private static readonly char[] GeneralReserved = ['\\', '[', ']', '(', ')', '|', '*', '_'];
+#if NET8_0_OR_GREATER
+    private static readonly System.Buffers.SearchValues<char> GeneralReservedValues = System.Buffers.SearchValues.Create(GeneralReserved);
+    private static readonly System.Buffers.SearchValues<char> UrlReservedValues = System.Buffers.SearchValues.Create(@"\()[]|");
+#endif
     private static readonly char[] HighlightReserved = ['\\', '[', ']', '(', ')', '|', '*', '_', '='];
     private static readonly char[] AngleUrlReserved = ['\\', '<', '>'];
     private static readonly char[] UrlReserved = ['\\', '(', ')', '[', ']', '|'];
@@ -98,8 +102,8 @@ internal static partial class MarkdownEscaper {
 
     private static string Escape(string? text, char[] reserved, bool escapeParenthesesOnlyWhenSyntax = false, bool keepAddresses = true) {
         if (string.IsNullOrEmpty(text)) return string.Empty;
-        int first = text!.IndexOfAny(reserved);
-        if (first < 0) return text;
+        int first = IndexOfReserved(text!, reserved);
+        if (first < 0) return text!;
 
         StringBuilder? sb = null;
         int wordEnd = 0;
@@ -107,7 +111,7 @@ internal static partial class MarkdownEscaper {
         int addressEnd = 0;
         keepAddresses = keepAddresses && escapeParenthesesOnlyWhenSyntax && !IsInLinkLabel
             && MarkdownRenderContext.WriteContext?.Document.ReadWithoutBareAddresses != true;
-        for (int index = first; index < text.Length; index++) {
+        for (int index = first; index < text!.Length; index++) {
             char c = text[index];
             if (c == '_' && keepAddresses && index >= wordEnd) {
                 FindAddress(text, index, ref wordEnd, out addressStart, out addressEnd);
@@ -123,6 +127,15 @@ internal static partial class MarkdownEscaper {
             sb?.Append(c);
         }
         return sb?.ToString() ?? text;
+    }
+
+    // Most text holds no reserved character, so this search is the usual cost of writing it.
+    private static int IndexOfReserved(string text, char[] reserved) {
+#if NET8_0_OR_GREATER
+        if (ReferenceEquals(reserved, GeneralReserved)) return text.AsSpan().IndexOfAny(GeneralReservedValues);
+        if (ReferenceEquals(reserved, UrlReserved)) return text.AsSpan().IndexOfAny(UrlReservedValues);
+#endif
+        return text.IndexOfAny(reserved);
     }
 
     // Set while the label of a link is written: it holds no other link, so an address in it is ordinary text.

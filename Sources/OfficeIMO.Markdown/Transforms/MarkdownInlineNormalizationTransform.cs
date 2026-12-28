@@ -180,6 +180,7 @@ public sealed class MarkdownInlineNormalizationTransform : IMarkdownDocumentTran
     }
 
     private void NormalizeTable(TableBlock table) {
+        table.KeepRowTexts();
         if (table.StructuredHeaders != null) {
             NormalizeTableCells(table.StructuredHeaders);
         }

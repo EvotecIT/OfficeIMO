@@ -26,16 +26,16 @@ namespace OfficeIMO.Excel {
                 if (end < start || end.Year - start.Year > 99_997)
                     throw new NotSupportedException("The native date pivot hierarchy has invalid or excessive date bounds.");
                 foreach (var field in fields)
-                    field.NativeGrouping = new NativePivotDateGrouping(field.FieldName, field.GroupBy, start, end);
+                    field.NativeGrouping = new NativePivotDateGrouping(field.FieldName, field.GroupBy, start, end, first.Grouping.AutoStart, first.Grouping.AutoEnd);
             }
         }
 
         private sealed class NativePivotDateGrouping {
-            public NativePivotDateGrouping(string fieldName, ExcelPivotGroupBy groupBy, DateTime start, DateTime end) {
+            public NativePivotDateGrouping(string fieldName, ExcelPivotGroupBy groupBy, DateTime start, DateTime end, bool autoStart = false, bool autoEnd = false) {
                 GroupBy = groupBy;
                 Start = start;
                 End = end;
-                Grouping = ExcelPivotGrouping.Date(fieldName, groupBy, start, end);
+                Grouping = ExcelPivotGrouping.Date(fieldName, groupBy, start, end).WithAutomaticBounds(autoStart, autoEnd);
                 var labels = new List<PivotFieldValue> { PivotFieldValue.FromText("<" + start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) };
                 if (groupBy == ExcelPivotGroupBy.Years) {
                     for (int year = start.Year; year <= end.Year; year++)

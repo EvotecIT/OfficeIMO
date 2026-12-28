@@ -48,7 +48,9 @@ public sealed class SpreadsheetChartConversionTests {
     public void UnsupportedOdsChartClassRemainsAnExplicitLoss() {
         byte[] package = RewritePart("Object 1/content.xml", xml => {
             XNamespace chart = "urn:oasis:names:tc:opendocument:xmlns:chart:1.0";
-            xml.Descendants(chart + "chart").Single().SetAttributeValue(chart + "class", "chart:radar");
+            // The kind of a series replaces the kind of the chart, so both name one without an Excel counterpart.
+            foreach (XElement element in xml.Descendants().Where(item => item.Name == chart + "chart" || item.Name == chart + "series"))
+                element.SetAttributeValue(chart + "class", "chart:gantt");
         });
         OdsDocument source = OdsDocument.Load(new MemoryStream(package));
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();

@@ -316,20 +316,32 @@ public static partial class PdfLogicalMarkdownExtensions {
             placement.A >= 0D && placement.D >= 0D &&
             !assessment.HasNonDefaultOpacity &&
             !assessment.HasNonNormalBlendMode &&
-            PdfImagePlacementImportPolicy.TryGetVisibleImagePayload(image, assessment, out byte[] bytes, out string mimeType, out string extension) &&
+            PdfImagePlacementImportPolicy.TryGetVisibleImagePayload(image, assessment, out byte[] bytes, out string mimeType, out string extension, copy: false) &&
             OfficeIMO.OfficeImageInfo.IsBrowserPreviewSafeContentType(mimeType)) {
-            string? source = options.ImageExportMode == PdfLogicalMarkdownImageExportMode.File
-                ? WriteImageFile(image, imageIndex, placement, bytes, extension, options)
-                : bytes.LongLength <= options.MaxEmbeddedImageBytes
-                    ? "data:" + mimeType + ";base64," + Convert.ToBase64String(bytes)
-                    : null;
-            if (source != null) {
+            bool writesFile = options.ImageExportMode == PdfLogicalMarkdownImageExportMode.File;
+            if (writesFile || bytes.LongLength <= options.MaxEmbeddedImageBytes) {
+                string? fileName = writesFile ? WriteImageFile(image, imageIndex, placement, bytes, extension, options) : null;
                 (emittedCrops ??= new HashSet<(int Image, int Left, int Top, int Right, int Bottom)>()).Add(cropKey);
-                return "![" + EscapeInline(PdfImagePlacementImportPolicy.GetAlternativeText(image, placement)) + "](" + source + ")";
+                string start = "![" + EscapeInline(PdfImagePlacementImportPolicy.GetAlternativeText(image, placement)) + "](";
+                return fileName != null ? start + fileName + ")" : EmbedImage(start + "data:" + mimeType + ";base64,", bytes);
             }
         }
 
         return allowPlaceholder && options.IncludeImagePlaceholders ? FormatImagePlaceholder(image) : string.Empty;
+    }
+
+    private static string EmbedImage(string start, byte[] bytes) {
+#if NET6_0_OR_GREATER
+        // The encoded picture is written into the block, because it is often far larger than the rest of the page.
+        int length = checked(start.Length + (int)((bytes.LongLength + 2L) / 3L * 4L) + 1);
+        return string.Create(length, (start, bytes), static (target, source) => {
+            source.start.AsSpan().CopyTo(target);
+            Convert.TryToBase64Chars(source.bytes, target.Slice(source.start.Length), out int written);
+            target[source.start.Length + written] = ')';
+        });
+#else
+        return start + Convert.ToBase64String(bytes) + ")";
+#endif
     }
 
     private static (int Image, int Left, int Top, int Right, int Bottom) GetVisibleCropKey(

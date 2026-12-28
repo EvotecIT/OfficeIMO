@@ -9,8 +9,16 @@ public sealed partial class TableBlock {
     }
 
     private IReadOnlyList<IReadOnlyList<TableCell>> GetOrBuildRowCells() {
+        KeepRowTexts();
         EnsureRealizedCells();
         return _cachedRowCells ?? Array.Empty<IReadOnlyList<TableCell>>();
+    }
+
+    /// <summary>Writes the text of rows that is still missing, before cells that can be changed are handed out.</summary>
+    internal void KeepRowTexts() {
+        if (_rowTextsKept) return;
+        foreach (IReadOnlyList<string> row in RowList) (row as TableCellTextRow)?.Keep();
+        _rowTextsKept = true;
     }
 
     private void EnsureRealizedCells() => EnsureRealizedCells(ComputeContentSignature(), GetEffectiveColumnCount());
@@ -219,6 +227,15 @@ public sealed partial class TableBlock {
     private static void EscapeAppendedMarkdownCell(StringBuilder builder, int start, bool preserveMarkdownEscapes) {
         // Reading a builder by index gets slower with its length, so a long cell is copied without looking first.
         bool isLong = builder.Length - start > 1024;
+#if NET8_0_OR_GREATER
+        if (!isLong) {
+            Span<char> text = stackalloc char[builder.Length - start];
+            builder.CopyTo(start, text, text.Length);
+            if (text.IndexOfAny("\r\n\\|") < 0) return;
+            isLong = true;
+        }
+
+#endif
         for (int i = start; i < builder.Length; i++) {
             if (isLong || builder[i] is '\r' or '\n' or '\\' or '|') {
                 string cell = builder.ToString(start, builder.Length - start);
