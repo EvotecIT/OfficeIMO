@@ -5,6 +5,11 @@ namespace OfficeIMO.Html.Pdf;
 
 internal static partial class HtmlPdfRenderedConverter {
     private static void ApplyLibraryDefaultFontEmbedding(HtmlPdfExportOptions options, PdfCore.PdfCreateOptions fonts) {
+        if (options.FlowPlacement != null) {
+            // The text ends up in a document that chooses its own default fonts.
+            fonts.ApplyDefaultFontEmbedding();
+            return;
+        }
         if (options.ResourcePolicy.AllowSystemFontEmbedding) fonts.ApplyDefaultFontEmbedding(standardMetrics: true);
         else fonts.EmbedDefaultFonts = false;
     }
@@ -232,7 +237,7 @@ internal static partial class HtmlPdfRenderedConverter {
     }
 
     private static RegisteredWebFonts RegisterWebFonts(
-        PdfCore.PdfDocument pdf,
+        PdfCore.PdfCreateOptions pdfOptions,
         HtmlRenderDocument rendered,
         HtmlDiagnosticReport diagnostics,
         int maxOutlinedTextCharactersPerRun,
@@ -253,7 +258,7 @@ internal static partial class HtmlPdfRenderedConverter {
         if (byFamily.Count == 0) return new RegisteredWebFonts(
             mappings,
             faces,
-            pdf.Options,
+            pdfOptions,
             diagnostics,
             outlineBudget,
             textShapingProvider,
@@ -272,7 +277,7 @@ internal static partial class HtmlPdfRenderedConverter {
 
         foreach (string family in orderedFamilies) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (RegisterNamedFamily(pdf, family, byFamily[family], cancellationToken)) {
+            if (RegisterNamedFamily(pdfOptions, family, byFamily[family], cancellationToken)) {
                 mappings[family] = MapStandardFont(family);
             }
         }
@@ -280,7 +285,7 @@ internal static partial class HtmlPdfRenderedConverter {
         return new RegisteredWebFonts(
             mappings,
             faces,
-            pdf.Options,
+            pdfOptions,
             diagnostics,
             outlineBudget,
             textShapingProvider,
@@ -300,7 +305,7 @@ internal static partial class HtmlPdfRenderedConverter {
     }
 
     private static void RegisterUsedSystemFontFamilies(
-        PdfCore.PdfDocument pdf,
+        PdfCore.PdfCreateOptions pdfOptions,
         HtmlRenderDocument rendered,
         ISet<string> activeWebFontFamilies,
         ISet<PdfCore.PdfStandardFont> reservedFontSlots,
@@ -325,17 +330,17 @@ internal static partial class HtmlPdfRenderedConverter {
             foreach (string familyName in EnumerateBoundedSystemFamilies(familyNames)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (activeWebFontFamilies.Contains(familyName)) continue;
-                if (!pdf.Options.HasNamedFontFamily(familyName)) {
+                if (!pdfOptions.HasNamedFontFamily(familyName)) {
                     if (loadedFamilyCount >= MaximumLoadedSystemFontFamilies ||
                         attemptedFamilies.Count >= MaximumSystemFontFamilyCandidates) break;
                     if (!attemptedFamilies.Add(familyName) ||
                         !PdfCore.PdfEmbeddedFontFamily.TryFromSystem(familyName, out PdfCore.PdfEmbeddedFontFamily? family) || family == null) continue;
-                    if (!pdf.Options.TryRegisterNamedFontFamily(family)) break;
+                    if (!pdfOptions.TryRegisterNamedFontFamily(family)) break;
                     reservedFontSlots.Add(PdfCore.PdfStandardFontMapper.GetFontFamily(MapStandardFont(familyName)));
                     loadedFamilyCount++;
                 }
                 // Stop after a face covers this stack's runs rather than loading every installed substitute.
-                if (familyTexts[familyNames].All(run => NamedFontCoversTextWithStyleFallback(pdf.Options, familyName,
+                if (familyTexts[familyNames].All(run => NamedFontCoversTextWithStyleFallback(pdfOptions, familyName,
                         run.Text, run.Bold, run.Italic))) break;
             }
         }
@@ -350,10 +355,10 @@ internal static partial class HtmlPdfRenderedConverter {
                 if (usage.InDrawing != inDrawing || !NeedsNumericSystemFace(usage.Descriptor)) continue;
                 foreach (string familyName in EnumerateBoundedSystemFamilies(usage.Font.FamilyName)) {
                     if (activeWebFontFamilies.Contains(familyName)) continue;
-                    if (!TryRegisterSystemFace(pdf.Options, familyName, usage.Text, usage.Descriptor,
+                    if (!TryRegisterSystemFace(pdfOptions, familyName, usage.Text, usage.Descriptor,
                             ref loadedFamilyCount, attemptedFaces, out string? selectedFamily)) continue;
                     reservedFontSlots.Add(PdfCore.PdfStandardFontMapper.GetFontFamily(MapStandardFont(familyName)));
-                    if (NamedFontCoversText(pdf.Options, selectedFamily!, usage.Text,
+                    if (NamedFontCoversText(pdfOptions, selectedFamily!, usage.Text,
                             usage.Font.IsBold, usage.Font.IsItalic)) break;
                 }
             }
@@ -361,14 +366,14 @@ internal static partial class HtmlPdfRenderedConverter {
     }
 
     private static void RegisterLibrarySelectedDefaultSystemFontFamily(
-        PdfCore.PdfDocument pdf,
+        PdfCore.PdfCreateOptions pdfOptions,
         HtmlRenderDocument rendered,
         ISet<string> activeWebFontFamilies,
         ISet<PdfCore.PdfStandardFont> reservedFontSlots,
         PdfCore.PdfEmbeddedFontFamily? preparedFamily,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (pdf.Options.HasEmbeddedStandardFontFamily(PdfCore.PdfStandardFont.Helvetica)) {
+        if (pdfOptions.HasEmbeddedStandardFontFamily(PdfCore.PdfStandardFont.Helvetica)) {
             return;
         }
 
@@ -382,7 +387,7 @@ internal static partial class HtmlPdfRenderedConverter {
 
         PdfCore.PdfEmbeddedFontFamily? family = preparedFamily ?? SelectLibraryDefaultSystemFontFamily(cancellationToken);
         if (family == null) return;
-        pdf.Options.RegisterFontFamily(PdfCore.PdfStandardFont.Helvetica,
+        pdfOptions.RegisterFontFamily(PdfCore.PdfStandardFont.Helvetica,
             preparedFamily ?? CreateCoverageSafeFontFamily(family, textRuns));
         reservedFontSlots.Add(PdfCore.PdfStandardFont.Helvetica);
     }
@@ -619,7 +624,7 @@ internal static partial class HtmlPdfRenderedConverter {
     }
 
     private static bool RegisterNamedFamily(
-        PdfCore.PdfDocument pdf,
+        PdfCore.PdfCreateOptions pdfOptions,
         string family,
         IReadOnlyList<OfficeFontFace> faces,
         CancellationToken cancellationToken) {
@@ -641,7 +646,7 @@ internal static partial class HtmlPdfRenderedConverter {
         if (!string.Equals(family, regular.FamilyName, StringComparison.OrdinalIgnoreCase)
             || regular.HasGeneratedFamilyName)
             embedded = embedded.WithProgramFontNames();
-        return pdf.Options.TryRegisterNamedFontFamily(embedded);
+        return pdfOptions.TryRegisterNamedFontFamily(embedded);
     }
 
     private static PdfCore.PdfEmbeddedFontFamily? TryCompleteInstalledFamily(string family, byte[] regular) =>

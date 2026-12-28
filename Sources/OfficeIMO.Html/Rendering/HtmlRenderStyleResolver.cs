@@ -479,6 +479,11 @@ internal sealed partial class HtmlRenderStyleResolver {
             && UsesBorderBoxByDefault(element, tag)) style.BorderBox = true;
         if (!pseudoElement && tag == "img") ApplyLegacyImageSpacing(element, computed, style);
         ApplyBoxValues(physicalComputed, containingWidth, fontSize, style);
+        if (!pseudoElement && tag == "body" && _options.FlowPlacement != null) {
+            // The margins around a page belong to the document that the HTML is placed in.
+            style.MarginTop = style.MarginRight = style.MarginBottom = style.MarginLeft = 0D;
+            style.MarginLeftAuto = style.MarginRightAuto = false;
+        }
         if (!pseudoElement && tag == "table" && !HasAuthoredValue(physicalComputed, "margin-bottom") && IsInsideTableCell(element)) style.MarginBottom = 0D;
         if (!pseudoElement && tag == "fieldset") ApplyFieldsetDefaults(physicalComputed, fontSize, style);
         if (!pseudoElement && tag == "table"

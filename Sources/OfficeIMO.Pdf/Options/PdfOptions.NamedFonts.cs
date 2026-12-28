@@ -57,6 +57,13 @@ public sealed partial class PdfCreateOptions {
         return true;
     }
 
+    /// <summary>Adds the named families that <paramref name="target"/> does not have yet.</summary>
+    internal void AddMissingNamedFontFamiliesTo(PdfCreateOptions target) {
+        if (_namedFontFamilies == null) return;
+        foreach (PdfEmbeddedFontFamily family in _namedFontFamilies.Values)
+            if (!target.HasNamedFontFamily(family.FamilyName)) target.TryRegisterNamedFontFamily(family);
+    }
+
     // Only a full registry needs the exact number, without the fonts for blank spaces.
     private int CountNamedFontFamilies() => _namedFontFamilies == null ? 0
         : _namedFontFamilies.Count < MaximumNamedFontFamilies ? _namedFontFamilies.Count

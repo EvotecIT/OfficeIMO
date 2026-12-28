@@ -137,6 +137,7 @@ internal static partial class PdfWriter {
                     return annotation.Width;
                 case HighlightAnnotationBlock annotation:
                     return annotation.Width;
+                case PagedFlowBlock:
                 case RowBlock:
                 case TableBlock:
                 case DeferredTableBlock:
