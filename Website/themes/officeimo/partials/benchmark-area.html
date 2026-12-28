@@ -73,6 +73,7 @@ bench_filter_area = benchmark_area_id
     <div class="imo-bm-cards">
       {{~ for item in group ~}}
       <article class="imo-bm-card" id="benchmark-{{ item.id }}" data-bench-card>
+        {{~ for old in item.wording.replaces ~}}<span id="benchmark-{{ old }}"></span>{{~ end ~}}
         <h3><a href="#benchmark-{{ item.id }}">{{ item.wording.title | html.escape }}</a></h3>
         <p class="imo-bm-card__work">{{ item.wording.work | html.escape }}</p>
         {{~ for entry in item.runs ~}}

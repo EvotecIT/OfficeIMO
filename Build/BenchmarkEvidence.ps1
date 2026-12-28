@@ -77,6 +77,46 @@ function Get-BenchmarkPackageProvenance {
 }
 
 # Creates the same argv arrays used by execution and side-effect-free planning.
+function Get-BenchmarkOutputValidation {
+    <#
+    .SYNOPSIS
+    Reads the output validations a benchmark run recorded, each with the parameter values of the variant it covers.
+    .DESCRIPTION
+    A record names the benchmark whose process wrote it. The BenchmarkDotNet report beside it has the parameter values
+    of that benchmark. A record without a benchmark name covers every variant of its library and case.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string] $Path,
+        [Parameter(Mandatory)]
+        [string] $ArtifactsPath
+    )
+
+    $parametersByName = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
+    foreach ($report in Get-ChildItem -LiteralPath $ArtifactsPath -Recurse -File -Filter '*-report-full*.json') {
+        foreach ($benchmark in (Get-Content -LiteralPath $report.FullName -Raw -Encoding UTF8 | ConvertFrom-Json -Depth 100).Benchmarks) {
+            $parameters = [ordered]@{}
+            foreach ($pair in ([string] $benchmark.Parameters) -split '&' | Where-Object { $_ }) {
+                $name, $value = $pair -split '=', 2
+                $parameters[$name] = $value
+            }
+            $parametersByName[[string] $benchmark.FullName] = $parameters
+        }
+    }
+
+    foreach ($line in Get-Content -LiteralPath $Path -Encoding UTF8 | Where-Object { $_.Trim() }) {
+        $record = $line | ConvertFrom-Json
+        $validation = [ordered]@{ library = $record.library; case = $record.case; status = $record.status; detail = $record.detail }
+        $parameters = $null
+        if ($record.PSObject.Properties['benchmark'] -and
+            $parametersByName.TryGetValue([string] $record.benchmark, [ref] $parameters) -and $parameters.Count -gt 0) {
+            $validation.parameters = $parameters
+        }
+        [pscustomobject] $validation
+    }
+}
+
 function Get-LibraryComparisonCommands {
     [CmdletBinding()]
     param(
@@ -188,10 +228,12 @@ function Assert-BenchmarkOutputIgnored {
     }
 }
 
-# Copies a catalog and its results to Destination with the lanes the declarations no longer allow taken out of
-# publication: lanes of an unpublishable comparison stay as unpublished runs, lanes of an undeclared comparison are
-# dropped. Returns one object (LaneKey, Reason) per withdrawn lane. The results themselves are copied unchanged.
-function Save-BenchmarkCatalogWithoutIneligibleLanes {
+# Copies the part of the website catalog a merge has to evaluate to Destination: the lanes the incoming bundles replace,
+# and the lanes the declarations no longer allow, taken out of publication. Lanes of an unpublishable comparison stay as
+# unpublished runs, lanes of an undeclared comparison are dropped. Every other lane was evaluated when it was merged and
+# keeps the package versions it ran, so a library can be raised without measuring every platform again.
+# Returns one object (LaneKey, Reason, Dropped) per withdrawn lane. The results themselves are copied unchanged.
+function Save-BenchmarkCatalogToEvaluate {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
@@ -199,7 +241,8 @@ function Save-BenchmarkCatalogWithoutIneligibleLanes {
         [Parameter(Mandatory)]
         [string] $DeclarationPath,
         [Parameter(Mandatory)]
-        [string] $Destination
+        [string] $Destination,
+        [string[]] $ReplacedLane = @()
     )
 
     $declarations = [PowerForge.BenchmarkJson]::Read[PowerForge.BenchmarkDeclarationDocument]($DeclarationPath)
@@ -207,33 +250,43 @@ function Save-BenchmarkCatalogWithoutIneligibleLanes {
     foreach ($comparison in @($declarations.Comparisons)) {
         $declared[$comparison.ComparisonId] = $comparison
     }
+    $policy = [PowerForge.BenchmarkPublishPolicy]::CreateDefault()
+    $restricted = @($declarations.Libraries | Where-Object { -not $_.IsPublishableUnder($policy) } | ForEach-Object Id)
     $declarationService = [PowerForge.BenchmarkDeclarationService]::new()
     $sourceDirectory = Split-Path -Parent $Path
     $catalog = [PowerForge.BenchmarkJson]::Read[PowerForge.BenchmarkEvidenceCatalog]($Path)
-    $kept = [System.Collections.Generic.List[PowerForge.BenchmarkEvidenceEntry]]::new()
+    $evaluated = [System.Collections.Generic.List[PowerForge.BenchmarkEvidenceEntry]]::new()
     $withdrawn = foreach ($entry in @($catalog.Entries)) {
         $comparison = $declared[$entry.ComparisonId]
         if ($null -eq $comparison) {
-            [pscustomobject]@{ LaneKey = $entry.LaneKey; Reason = "comparison '$($entry.ComparisonId)' is no longer declared; the lane is dropped." }
+            [pscustomobject]@{ LaneKey = $entry.LaneKey; Dropped = $true; Reason = "comparison '$($entry.ComparisonId)' is no longer declared; the lane is dropped." }
             continue
         }
-        $kept.Add($entry)
-        if (-not $entry.Publish) {
-            continue
+        $reason = if (-not $entry.Publish) {
+            $null
+        } elseif ($null -ne $comparison.Eligibility -and -not $comparison.Eligibility.Publishable) {
+            $comparison.Eligibility.Reason
+        } elseif ($libraries = @($entry.Cells | Where-Object { $_.Publishable -and $_.Library -in $restricted } | ForEach-Object Library | Sort-Object -Unique)) {
+            "the licence no longer allows publishing $($libraries -join ', ')."
+        } else {
+            $result = [PowerForge.BenchmarkJson]::Read[PowerForge.BenchmarkRunResult]((Join-Path $sourceDirectory $entry.ArtifactRelativePath))
+            $drift = @($declarationService.CheckDrift($comparison, $declarations.Libraries, $result))
+            # PowerForge compares the declared axes; a parameter the comparison no longer varies is a changed case too.
+            $removed = @($entry.Cells | ForEach-Object { $_.Parameters.GetEnumerator() } | Group-Object Key | Where-Object {
+                    $_.Name -notin $comparison.Axes.Name -and @($_.Group.Value | Sort-Object -Unique).Count -gt 1
+                } | ForEach-Object { "Parameter '$($_.Name)' is no longer declared." })
+            if ($drift.Count + $removed.Count -gt 0) { "the declaration changed since it ran ($(@($drift.Message) + $removed -join ' '))" }
         }
-        if ($null -ne $comparison.Eligibility -and -not $comparison.Eligibility.Publishable) {
-            $entry.Publish = $false
-            [pscustomobject]@{ LaneKey = $entry.LaneKey; Reason = "kept unpublished: $($comparison.Eligibility.Reason)" }
-            continue
-        }
-        $result = [PowerForge.BenchmarkJson]::Read[PowerForge.BenchmarkRunResult]((Join-Path $sourceDirectory $entry.ArtifactRelativePath))
-        $drift = @($declarationService.CheckDrift($comparison, $declarations.Libraries, $result))
-        if ($drift.Count -gt 0) {
-            $entry.Publish = $false
-            [pscustomobject]@{ LaneKey = $entry.LaneKey; Reason = "kept unpublished: the declaration changed since it ran ($(@($drift.Message) -join ' '))" }
+        if ($reason) { $entry.Publish = $false }
+        if ($entry.LaneKey -in $ReplacedLane) {
+            $evaluated.Add($entry)
+        } elseif ($reason) {
+            $evaluated.Add($entry)
+            [pscustomobject]@{ LaneKey = $entry.LaneKey; Dropped = $false; Reason = "kept unpublished: $reason" }
         }
     }
-    $catalog.Entries = $kept.ToArray()
+    $catalog.Entries = $evaluated.ToArray()
+    $catalog.Superseded = @($catalog.Superseded | Where-Object { $_.LaneKey -in $evaluated.LaneKey })
 
     New-Item -ItemType Directory -Path $Destination -Force | Out-Null
     foreach ($entry in $catalog.Entries) {
@@ -242,4 +295,3 @@ function Save-BenchmarkCatalogWithoutIneligibleLanes {
     Write-BenchmarkEvidenceResult -Path (Join-Path $Destination 'index.json') -InputObject $catalog
     $withdrawn
 }
-

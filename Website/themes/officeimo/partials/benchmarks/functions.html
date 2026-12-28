@@ -148,13 +148,20 @@ func bench_score(run, wording)
       variants = variants | array.add variant
     end
     variant.rows = variant.rows | array.concat present
-    if mode
-      continue
+    if !mode
+      variant.sort = sort
     end
-    variant.sort = sort
+  end
+  # Libraries can name the same work differently, so a variant is scored once all its cases are in.
+  for variant in variants
     mine = null
     best = null
-    for row in present
+    present = []
+    for row in variant.rows
+      if row.mode
+        continue
+      end
+      present = present | array.add row
       if row.subject
         mine = row
       else if !best || row.time < best.time

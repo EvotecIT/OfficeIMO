@@ -3,10 +3,11 @@
 .SYNOPSIS
 Merges portable benchmark evidence bundles into the website's evidence catalog.
 .DESCRIPTION
-PowerForge verifies every normalized result against its recorded hash, re-evaluates every lane against
-the comparisons in Build/Benchmarks and the standard publish policy, and keeps earlier runs of a lane in the
-superseded history. Merging into the website's catalog also updates the committed file of each lane in
-Build/Benchmarks/Runs. The destination is also an input, so merging one platform's bundle keeps the other lanes.
+PowerForge verifies every incoming result against its recorded hash, evaluates it against the comparisons in
+Build/Benchmarks and the standard publish policy, and keeps earlier runs of a lane in the superseded history.
+Merging into the website's catalog updates the committed files of the merged lanes in Build/Benchmarks/Runs. The
+other lanes stay as they are, with the package versions they ran, as long as their comparison and its cases are
+still declared and publishable.
 With no sources and no destination it writes a catalog of declarations only, so every comparison is listed as
 not measured yet. Catalogs from earlier schemas are rejected; record fresh runs instead.
 .PARAMETER SourcePath
@@ -16,8 +17,7 @@ Destination catalog. Defaults to the website's evidence catalog.
 .PARAMETER PowerForgeRoot
 Optional PowerForge source checkout at the pinned commit, used by the shared initializer.
 .PARAMETER WithdrawIneligibleLanes
-Before merging, takes the destination catalog's lanes out of publication when the declarations no longer allow
-them: a lane of a comparison that is now unpublishable keeps its run unpublished, and a lane of a comparison that
+Takes the website catalog's lanes out of publication when the declarations no longer allow them: a lane of a comparison that is now unpublishable keeps its run unpublished, and a lane of a comparison that
 is no longer declared (renamed or removed) is dropped. Without it, such a lane stops the merge. Every withdrawn
 lane is reported with its reason.
 .PARAMETER DryRun
@@ -82,21 +82,33 @@ try {
         Write-BenchmarkEvidenceResult -Path $emptySource -InputObject ([PowerForge.BenchmarkEvidenceCatalog]::new())
         $sources = @($emptySource)
     }
-    if ($WithdrawIneligibleLanes -and (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        $withdrawnSource = Join-Path $temporaryDirectory 'destination'
-        $withdrawn = @(Save-BenchmarkCatalogWithoutIneligibleLanes -Path $Path -DeclarationPath $declarationPath `
-                -Destination $withdrawnSource)
+    $mergePath = $Path
+    $withdrawn = @()
+    if ($updatesWebsite) {
+        $sources = @($sources | Where-Object { $_ -ne $Path })
+        $incoming = @($sources | ForEach-Object { [PowerForge.BenchmarkJson]::Read[PowerForge.BenchmarkEvidenceCatalog]($_).Entries.LaneKey })
+        $evaluated = Join-Path $temporaryDirectory 'destination'
+        $withdrawn = @(Save-BenchmarkCatalogToEvaluate -Path $Path -DeclarationPath $declarationPath -Destination $evaluated -ReplacedLane $incoming)
+        if ($withdrawn.Count -gt 0 -and -not $WithdrawIneligibleLanes) {
+            throw "The declarations no longer allow $($withdrawn.Count) published lane(s). Run them again, or withdraw them with -WithdrawIneligibleLanes:`n" +
+                (@($withdrawn | ForEach-Object { "$($_.LaneKey): $($_.Reason)" }) -join "`n")
+        }
         foreach ($lane in $withdrawn) {
             Write-Host "Withdrawn $($lane.LaneKey): $($lane.Reason)"
         }
-        $sources = @($sources | Where-Object { $_ -ne $Path }) + @(Join-Path $withdrawnSource 'index.json')
+        $sources += Join-Path $evaluated 'index.json'
+        $mergePath = Join-Path $temporaryDirectory 'merged/index.json'
     }
-    New-Item -ItemType Directory -Path (Split-Path -Parent $Path) -Force | Out-Null
-    $merged = Merge-BenchmarkEvidenceCatalog -SourcePath @($sources) -Path $Path -DeclarationPath $declarationPath `
+    New-Item -ItemType Directory -Path (Split-Path -Parent $mergePath) -Force | Out-Null
+    $merged = Merge-BenchmarkEvidenceCatalog -SourcePath @($sources) -Path $mergePath -DeclarationPath $declarationPath `
         -ResultPathPrefix $resultPathPrefix -Policy ([PowerForge.BenchmarkPublishPolicy]::CreateDefault())
     if ($updatesWebsite) {
-        Save-BenchmarkRuns -CatalogPath $Path
+        foreach ($entry in $merged.Entries) {
+            Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $mergePath) $entry.ArtifactRelativePath) -Destination (Split-Path -Parent $Path)
+        }
+        Save-BenchmarkRuns -CatalogPath $mergePath -DroppedLane @($withdrawn | Where-Object Dropped | ForEach-Object LaneKey)
         $null = & (Join-Path $PSScriptRoot 'Build-BenchmarkData.ps1')
+        $merged = [PowerForge.BenchmarkJson]::Read[PowerForge.BenchmarkEvidenceCatalog]($Path)
     }
     # The catalog folder holds only the results of its current lanes. Files of replaced runs stay in Git history and
     # in the bundles that recorded them; the superseded history keeps their dates and hashes.
@@ -108,6 +120,6 @@ try {
     $merged
 } finally {
     if (Test-Path -LiteralPath $temporaryDirectory) {
-        Remove-Item -LiteralPath $temporaryDirectory -Recurse -ErrorAction Stop
+        Remove-Item -LiteralPath $temporaryDirectory -Recurse -Force -ErrorAction Stop
     }
 }

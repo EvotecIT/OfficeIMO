@@ -180,6 +180,9 @@ function Get-BenchmarkDataProblems {
         foreach ($library in @($data.libraries) + @($data.dependencies) | Where-Object { $_ }) {
             if (-not $names.ContainsKey($library)) { "${path}: unknown library '$library'; add it under Libraries." }
         }
+        foreach ($id in @($data.page.replaces | Where-Object { $_ })) {
+            if (Test-Path -LiteralPath (Join-Path $Root "Comparisons/$($file.Area)/$id.json")) { "${path}: page.replaces names '$id', which still exists." }
+        }
         # While a merge withdraws lanes, a comparison that may no longer be published still has its old runs.
         $runs = @($published | Where-Object { $_.comparisonId -ceq $file.Id -and -not ($AllowUndeclaredRuns -and $data.notPublishable) })
         if ($runs.Count -eq 0) {
@@ -190,6 +193,8 @@ function Get-BenchmarkDataProblems {
         }
         if (-not $data.page.work) { "${path}: it has a published run, so 'page' needs a title, a task and work for visitors."; continue }
         if (@($lists.tasks.id) -cnotcontains $data.page.task) { "${path}: page.task must be one of $(@($lists.tasks.id) -join ', ')." }
+        # Lanes that are about to be withdrawn still use the old cases; the merge checks the words again afterwards.
+        if ($AllowUndeclaredRuns) { continue }
         # Words for a value nobody measures are a typing mistake or a leftover.
         $known = @(
             Get-BenchmarkVariantValues -Data $data
@@ -245,6 +250,8 @@ function Get-BenchmarkDataProblems {
                     elseif (& $has $words '*') { $words.'*'.Replace('{0}', $value) }
                 }
             ) -join ', '
+            # Libraries can name the same work differently, so only one library's cases can clash.
+            $name = "$($cell.library): $name"
             $variant = $parameters -join ', '
             if (-not $shown.ContainsKey($name)) { $shown[$name] = $variant }
             elseif ($shown[$name] -cne $variant) {
@@ -427,10 +434,16 @@ function Write-BenchmarkCatalog {
 function Save-BenchmarkRuns {
     <#
     .SYNOPSIS
-    Writes each lane of a merged catalog to its own file under Build/Benchmarks/Runs and removes lanes that are gone.
+    Writes each lane of a merged catalog to its own file under Build/Benchmarks/Runs and removes the dropped lanes.
+    Other recorded lanes are left as they are.
     #>
     [CmdletBinding()]
-    param([Parameter(Mandatory)] [string] $CatalogPath)
+    param(
+        [Parameter(Mandatory)] [string] $CatalogPath,
+        [string[]] $DroppedLane = @()
+    )
+
+    $fileName = { param([string] $laneKey) ($laneKey -replace '[^A-Za-z0-9._=-]', '.') + '.json' }
 
     $catalog = [System.Text.Json.JsonDocument]::Parse([System.IO.File]::ReadAllText($CatalogPath)).RootElement
     $lanes = @{}
@@ -441,11 +454,9 @@ function Save-BenchmarkRuns {
             if ($kind -eq 'entries') { $lanes[$key].entries = $item.GetRawText() } else { $lanes[$key].superseded.Add($item.GetRawText()) }
         }
     }
-    $written = foreach ($key in $lanes.Keys) {
-        $name = ($key -replace '[^A-Za-z0-9._=-]', '.') + '.json'
-        [System.IO.File]::WriteAllText((Join-Path $script:BenchmarkRunsRoot $name),
+    foreach ($key in $lanes.Keys) {
+        [System.IO.File]::WriteAllText((Join-Path $script:BenchmarkRunsRoot (& $fileName $key)),
             '{"entry":' + $lanes[$key].entries + ',"superseded":[' + ($lanes[$key].superseded -join ',') + "]}`n")
-        $name
     }
-    Get-ChildItem -LiteralPath $script:BenchmarkRunsRoot -File -Filter '*.json' | Where-Object Name -NotIn $written | Remove-Item
+    foreach ($key in $DroppedLane) { Remove-Item -LiteralPath (Join-Path $script:BenchmarkRunsRoot (& $fileName $key)) }
 }

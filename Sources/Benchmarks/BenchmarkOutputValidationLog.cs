@@ -8,12 +8,15 @@ namespace OfficeIMO.Benchmarks;
 /// Records the output validation a comparison performs before timing, so the benchmark evidence catalog can tell a
 /// validated result from an unchecked one. The library comparison runner names the file in
 /// <see cref="PathVariable"/>; a run without it records nothing. Each call appends one JSON object
-/// (<c>library</c>, <c>case</c>, <c>status</c>, <c>detail</c>) on its own line.
+/// (<c>library</c>, <c>case</c>, <c>status</c>, <c>detail</c> and <c>benchmark</c>) on its own line. BenchmarkDotNet
+/// runs each variant in its own process and names it on the command line; <c>benchmark</c> is that name, from which the
+/// runner takes the parameter values the validation covers.
 /// </summary>
 internal static class BenchmarkOutputValidationLog {
     internal const string PathVariable = "OFFICEIMO_BENCHMARK_VALIDATION_PATH";
 
     private static readonly object Gate = new();
+    private static readonly string? Benchmark = FindBenchmarkName(Environment.GetCommandLineArgs());
 
     /// <summary>
     /// Records that <paramref name="library"/>'s output matched the expected result. <paramref name="library"/> is
@@ -35,13 +38,18 @@ internal static class BenchmarkOutputValidationLog {
         }
 
         string line = "{\"library\":" + Quote(library) + ",\"case\":" + Quote(caseName) + ",\"status\":" + Quote(status) +
-            ",\"detail\":" + Quote(detail) + "}" + "\n";
+            ",\"detail\":" + Quote(detail) + (Benchmark == null ? "" : ",\"benchmark\":" + Quote(Benchmark)) + "}" + "\n";
         byte[] bytes = new UTF8Encoding(false).GetBytes(line);
         lock (Gate) {
             // Benchmark processes run one after another, but a process may record from several threads.
             using var stream = new FileStream(path!, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
             stream.Write(bytes, 0, bytes.Length);
         }
+    }
+
+    private static string? FindBenchmarkName(string[] arguments) {
+        int name = Array.IndexOf(arguments, "--benchmarkName") + 1;
+        return name > 0 && name < arguments.Length ? arguments[name] : null;
     }
 
     private static string Quote(string value) {

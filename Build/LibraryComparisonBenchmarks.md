@@ -99,7 +99,8 @@ version and hash of every competitor package before measuring.
 Benchmarks record their output validation by appending one JSON object per
 library and case (`{ "library": "ClosedXML", "case": "Default", "status": "passed", "detail": "rows=65000" }`)
 to the file named by `OFFICEIMO_BENCHMARK_VALIDATION_PATH`, through
-`Sources/Benchmarks/BenchmarkOutputValidationLog.cs`. Each lane's output is checked
+`Sources/Benchmarks/BenchmarkOutputValidationLog.cs`. Each record also names the benchmark that wrote it, so the
+runner can store the parameter values it covers. Each lane's output is checked
 before timing by reading it back and comparing its content with the expected
 data; a cell without a passed validation is recorded but not published.
 
@@ -137,8 +138,7 @@ them. Current examples:
 
 ## First run
 
-- Use PowerShell 7.6 or later, Git, the repository's .NET 10 SDK, and the .NET 8
-  SDK used by the pinned PowerForge module. The runner reads
+- Use PowerShell 7.6 or later, Git and the repository's .NET 10 SDK. The runner reads
   `Build/benchmark-powerforge.json`, caches the PowerForge source under
   `EVOTEC_SCRATCH_ROOT` when it is set (otherwise local application data),
   builds the module and imports it. `-PowerForgeRoot` selects an existing clean
@@ -188,20 +188,24 @@ and every result beside it, to the publishing checkout and merge:
 ./Build/Merge-LibraryComparisonBenchmarks.ps1 -SourcePath ./artifacts/benchmark-bundles/windows/index.json,./artifacts/benchmark-bundles/macos/index.json
 ```
 
-The destination is always an input, so a later subset keeps the other lanes. A
-newer run of a lane replaces it and the earlier run stays in the catalog's
-superseded history with its date, libraries and hash. Result files are
-content-addressed and compact: each case is stored once with its samples as arrays,
-rounded to six significant digits. The merge removes the files of replaced runs from
-the catalog folder, so it holds only the results of current lanes. PowerForge
-verifies every result against its hash and re-evaluates every lane against the
-declarations and the publish policy. A published lane that the current declarations no longer allow stops the merge. When a
-change makes a comparison unpublishable, renames it or changes its cases, run the merge with
-`-WithdrawIneligibleLanes`: lanes of an unpublishable comparison, and lanes that ran cells the declaration no longer
-lists, stay in the catalog as unpublished runs, and lanes of a comparison that is no longer declared are dropped
-(their files stay in Git history). The merge prints every withdrawn lane and why. With
-no sources and no catalog, the merge writes a catalog of declarations only.
-Catalogs from earlier schemas are rejected; record fresh runs instead.
+A merge replaces the lanes in the bundles and leaves the others as they are. The
+earlier run of a replaced lane stays in the superseded history with its date,
+libraries and hash. Result files are content-addressed and compact: each case is
+stored once with its samples as arrays, rounded to six significant digits. The
+catalog folder holds only the results of current lanes.
+
+PowerForge verifies every incoming result against its hash and evaluates it against
+the declarations and the publish policy, so an incoming run must use the declared
+package versions. The other lanes keep the versions they ran, and the pages show
+those versions, so raising a library does not need new runs on every platform first.
+
+A published lane that the current declarations no longer allow stops the merge. When a
+change makes a comparison unpublishable, removes it or changes its cases, run the merge
+with `-WithdrawIneligibleLanes`: lanes of an unpublishable comparison, and lanes that ran
+cells the declaration no longer lists, stay as unpublished runs, and lanes of a comparison
+that is no longer declared are dropped (their files stay in Git history). The merge prints
+every withdrawn lane and why. Catalogs from earlier schemas are rejected; record fresh runs
+instead.
 
 After merging, refresh the CSV and Excel README blocks from the catalog with
 `./Build/Benchmarks/Update-BenchmarkReadmes.ps1`.
@@ -230,8 +234,7 @@ published results needs `about` and `link` in its file.
 
 OfficeIMO counts as faster or slower in a job when that holds against the fastest
 other library in more than half of the variants; overlapping 95% confidence
-intervals are even. This differs from the average in the package READMEs, which can
-favour the library that wins a few variants by a lot.
+intervals are even. The README blocks state the same count under each table.
 
 `Website/scripts/Test-BenchmarkPage.ps1` checks the built pages
 against the catalog and runs the browser checks.
