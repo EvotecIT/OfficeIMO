@@ -3117,3 +3117,7 @@ static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionDate(this OfficeIMO.Wo
 static OfficeIMO.Word.WordRevisionFilterFluent.DateFrom(this OfficeIMO.Word.WordRevisionFilter! wordRevisionFilter, System.DateTimeOffset? value) -> OfficeIMO.Word.WordRevisionFilter!
 static OfficeIMO.Word.WordRevisionFilterFluent.DateTo(this OfficeIMO.Word.WordRevisionFilter! wordRevisionFilter, System.DateTimeOffset? value) -> OfficeIMO.Word.WordRevisionFilter!
 static OfficeIMO.Word.WordSettingsFluent.DefaultTabStop(this OfficeIMO.Word.WordSettings! wordSettings, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordSettings!
+OfficeIMO.Word.WordComparisonOptions.MaxParagraphs.get -> int
+OfficeIMO.Word.WordComparisonOptions.MaxParagraphs.set -> void
+static OfficeIMO.Word.WordComparisonOptions.DefaultMaxParagraphs.get -> int
+static OfficeIMO.Word.WordComparisonOptionsFluent.MaxParagraphs(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, int value) -> OfficeIMO.Word.WordComparisonOptions!

@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Word",
+    "PSWriteOffice"
+  ],
+  "description": "`WordComparisonOptions.MaxParagraphs` and `New-OfficeWordComparisonOptions -MaxParagraphs` set how many paragraphs a compared document may hold. The default is 1,000,000, and a larger document is refused with an error that names the limit."
+}
