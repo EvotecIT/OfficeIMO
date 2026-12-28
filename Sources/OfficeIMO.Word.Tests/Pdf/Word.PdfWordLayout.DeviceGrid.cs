@@ -254,6 +254,17 @@ public sealed partial class WordPdfWordLayoutTests {
         });
     }
 
+    // The margin of 56.7 points lies halfway between columns 472 and 473. What follows a picture or a leader counts from the lower one as well.
+    [Theory]
+    [InlineData("picture", 1305)]
+    [InlineData("leader", 1305)]
+    public void TextCountsFromTheRoundedMarginBehindOtherContent(string content, int column) {
+        string before = content == "picture" ? "<w:r>" + InlinePicture(0D) + "</w:r>" : GridRun("<w:tab/>", 20);
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(before + GridText("E", 20), "<w:tabs><w:tab w:val=\"left\" w:leader=\"dot\" w:pos=\"2000\"/></w:tabs>" + SingleSpacing), 1134);
+
+        Assert.Equal(new[] { column }, Columns(pdf, "E"));
+    }
+
     // Margins of 56.7 and 72.6 points are 236.25 and 302.5 of the 1/300 inch steps of Word for Mac.
     [Theory]
     [InlineData(1134, 236D)]

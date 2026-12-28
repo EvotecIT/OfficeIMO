@@ -437,7 +437,7 @@ internal static partial class PdfWriter {
                 if (paintsPageText && (!hasLinkTarget || s.LeadingSpace) && !artifactLeader) {
                     EnsureTextMarkedContentOpen(
                         sb,
-                        ref content,
+                        content,
                         ref textMarkedContentOpen,
                         structurePage,
                         textStructElementIndex,
@@ -488,7 +488,7 @@ internal static partial class PdfWriter {
                                 }
 
                                 AppendArtifactBegin(sb, enabled: true);
-                                content = BeginRichTextObject(sb, defaultLeading, pdfWordSpacing, fontRes, runFontSize,
+                                BeginRichTextObject(content, defaultLeading, pdfWordSpacing, fontRes, runFontSize,
                                     syntheticOblique, syntheticBold, color, textRise);
                             }
 
@@ -500,7 +500,7 @@ internal static partial class PdfWriter {
                             if (artifactLeader) {
                                 content.EndText();
                                 AppendArtifactEnd(sb, enabled: true);
-                                content = BeginRichTextObject(sb, defaultLeading, pdfWordSpacing, fontRes, runFontSize,
+                                BeginRichTextObject(content, defaultLeading, pdfWordSpacing, fontRes, runFontSize,
                                     syntheticOblique, syntheticBold, color, textRise);
                                 currentTextRise = textRise;
                             }
@@ -528,7 +528,7 @@ internal static partial class PdfWriter {
                     }
                 }
                 if (artifactLeader && paintsPageText && !hasLinkTarget) {
-                    EnsureTextMarkedContentOpen(sb, ref content, ref textMarkedContentOpen, structurePage, textStructElementIndex,
+                    EnsureTextMarkedContentOpen(sb, content, ref textMarkedContentOpen, structurePage, textStructElementIndex,
                         structureType, defaultLeading, lineXOrigin + xCursor, lineY, pdfWordSpacing, fontRes, syntheticOblique,
                         syntheticBold, runFontSize, textRise, color ?? global::OfficeIMO.OfficeColor.Black, isLinkLeadingWhitespace: false);
                 }
@@ -589,7 +589,7 @@ internal static partial class PdfWriter {
                             block.DefaultColor ?? opts.DefaultTextColor ?? global::OfficeIMO.OfficeColor.Black);
                     }
                     xCursor += s.InlineElement.Width.ToPoints() + s.JustificationAdvance;
-                    content = new ContentStreamBuilder(sb)
+                    content
                         .BeginText()
                         .TextLeading(defaultLeading)
                         .TextMatrix(lineXOrigin + xCursor, lineY)
@@ -833,7 +833,7 @@ internal static partial class PdfWriter {
 
     private static void EnsureTextMarkedContentOpen(
         StringBuilder sb,
-        ref ContentStreamBuilder content,
+        ContentStreamBuilder content,
         ref bool textMarkedContentOpen,
         LayoutResult.Page? structurePage,
         int? textStructElementIndex,
@@ -878,7 +878,7 @@ internal static partial class PdfWriter {
         }
 
         AppendMarkedContentBegin(sb, structureType, markedContentId);
-        content = new ContentStreamBuilder(sb)
+        content
             .BeginText()
             .TextLeading(defaultLeading)
             .TextMatrix(x, y)
@@ -892,16 +892,15 @@ internal static partial class PdfWriter {
         textMarkedContentOpen = true;
     }
 
-    private static ContentStreamBuilder BeginRichTextObject(StringBuilder sb, double leading, double wordSpacing, string fontRes,
+    private static void BeginRichTextObject(ContentStreamBuilder content, double leading, double wordSpacing, string fontRes,
         double fontSize, bool syntheticOblique, bool syntheticBold, global::OfficeIMO.OfficeColor? color, double textRise) {
-        ContentStreamBuilder content = new ContentStreamBuilder(sb)
+        content
             .BeginText()
             .TextLeading(leading)
             .WordSpacing(wordSpacing)
             .Font(fontRes, fontSize, syntheticOblique, syntheticBold: syntheticBold)
             .FillColor(color ?? global::OfficeIMO.OfficeColor.Black);
         if (Math.Abs(textRise) > 0.0001) content.TextRise(textRise);
-        return content;
     }
 
     private static void AppendMarkedContentBegin(StringBuilder sb, string? structureType, int? markedContentId) {
