@@ -421,20 +421,21 @@ public sealed class EmailMailboxTests {
     }
 
     [Theory]
-    [InlineData("", 20)]
-    [InlineData("Content-Length: 6\r\n", 0)]
-    public void LookingForTheNextMessageReadsNoMoreThanItNeeds(string framing, int remaining) {
+    [InlineData("", 20, int.MaxValue)]
+    [InlineData("Content-Length: 6\r\n", 0, int.MaxValue)]
+    [InlineData("", 5000, 64)]
+    public void LookingForTheNextMessageReadsNoMoreThanItNeeds(string framing, int remaining, int messageLimit) {
         byte[] start = Encoding.ASCII.GetBytes("From -\r\nSubject: First\r\n" + framing + "\r\nbody\r\nFrom -\r\n");
         byte[] source = start.Concat(Enumerable.Repeat((byte)'X', 10_000)).ToArray();
         var input = new ForwardOnlyStream(source);
-        var options = new EmailMailboxLoadOptions { MaxInputBytes = start.Length + 20 };
+        var options = new EmailMailboxLoadOptions { MaxInputBytes = start.Length + remaining + 20, LoadOptions = new EmailLoadOptions { MaxInputBytes = messageLimit } };
 
         using IEnumerator<EmailMailboxEntryReadResult> entries = new EmailMailboxReader(options).ReadEntries(input).GetEnumerator();
 
         // The declared length ends the first message. Without one, the next line decides.
         if (framing.Length > 0) Assert.True(entries.MoveNext());
         else Assert.Throws<OfficeLimitExceededException>(() => { while (entries.MoveNext()) { } });
-        Assert.InRange(input.BytesRead, start.Length, start.Length + remaining + 1);
+        Assert.InRange(input.BytesRead, start.Length, start.Length + Math.Min(remaining + 20, messageLimit) + 1);
     }
 
     [Fact]

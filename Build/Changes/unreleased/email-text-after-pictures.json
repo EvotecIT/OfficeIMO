@@ -3,5 +3,5 @@
   "packages": [
     "OfficeIMO.Email"
   ],
-  "description": "Text that follows a picture or a file in a message, as Apple Mail and mailing lists write it, is part of the body instead of an unnamed attachment. Saving the message keeps the parts in their order, each with its own formats and pictures. `Body.Rtf` is null for such a message when it would show only a part of the text."
+  "description": "Text that follows a picture or a file in a message, as Apple Mail and mailing lists write it, is part of the body instead of an unnamed attachment. Saving the message keeps the parts in their order, each with its own formats and pictures. `Body.Rtf` is null for such a message when it would show only a part of the text, and saving it to MSG or PST reports the formatting that is lost."
 }

@@ -450,6 +450,39 @@ public sealed class EmailLenientReadingTests {
         Assert.Null(Location(document.CreateShareCopy().Diagnostics));
     }
 
+    [Theory]
+    [InlineData("plain", "html", "body/text body/html")]
+    [InlineData("html", "html", "body/html")]
+    [InlineData("html", "plain", "body/text body/html")]
+    [InlineData("rtf", "plain", "body/text")]
+    public void AnUndecodedPartOfAJoinedBodyIsReported(string damaged, string readable, string locations) {
+        const string payload = "S*GVsbG8*gd2*9ybG*QS*GVsbG8*gd2*9ybG*Q=";
+        using EmailDocument document = Load("Content-Type: multipart/mixed; boundary=x\r\n\r\n--x\r\nContent-Type: text/" + damaged +
+            "\r\nContent-Transfer-Encoding: base64\r\n\r\n" + payload + "\r\n" + Attachment("a.bin", "base64", "AAEC") +
+            "--x\r\nContent-Type: text/" + readable + "\r\n\r\nFooter\r\n--x--\r\n", out _);
+        IEnumerable<string?> Reported(EmailFileFormat format) => document.AnalyzeConversion(new EmailSaveOptions { Format = format })
+            .Diagnostics.Where(item => item.Code == "EMAIL_BODY_CONTENT_NOT_DECODED").Select(item => item.Location);
+
+        Assert.Empty(Reported(EmailFileFormat.Eml));
+        Assert.Equal(locations.Split(' '), Reported(EmailFileFormat.OutlookMsg));
+
+        document.Body.Text = "Readable";
+        document.Body.Html = null;
+        Assert.Empty(Reported(EmailFileFormat.OutlookMsg));
+    }
+
+    [Fact]
+    public void RichTextOfAJoinedBodyIsReportedWhenItsFormattingIsLost() {
+        using EmailDocument document = Load("Content-Type: multipart/mixed; boundary=x\r\n\r\n--x\r\nContent-Type: text/rtf\r\n\r\n{\\rtf1 {\\b Bold}}\r\n" +
+            "--x\r\nContent-Type: text/plain\r\n\r\nFooter\r\n--x--\r\n", out _);
+        bool Reported(EmailFileFormat format) => document.AnalyzeConversion(new EmailSaveOptions { Format = format })
+            .Diagnostics.Any(item => item.Code == "EMAIL_BODY_RTF_FORMATTING_NOT_REPRESENTED");
+
+        Assert.Contains("Bold", document.Body.Text, StringComparison.Ordinal);
+        Assert.False(Reported(EmailFileFormat.Eml));
+        Assert.True(Reported(EmailFileFormat.OutlookMsg));
+    }
+
     [Fact]
     public void SavingAnUndecodedBodyWithoutAFinalLineBreakDoesNotAddOne() {
         using EmailDocument document = Load("Subject: Damaged\r\nContent-Transfer-Encoding: base64\r\n\r\nS*GVsbG8*gd2*9ybG*Q=", out _);

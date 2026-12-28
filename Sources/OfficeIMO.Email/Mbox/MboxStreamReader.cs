@@ -41,7 +41,8 @@ internal static class MboxStreamReader {
                 bool insideBody = envelope != null && message.Length < envelope.BodyEnd;
                 if (fromLine && (envelope == null || !singleEntry && MboxFraming.StartsNextMessage(envelopeLine, 0,
                         envelopeLine.Length, options.MboxVariant, insideBody, envelope.BodyEnd >= 0 && !insideBody,
-                        () => PrecedesHeader(source, (int)Math.Min(options.LoadOptions.MaxHeaderBytes, options.MaxInputBytes - totalBytes), cancellationToken)))) {
+                        () => PrecedesHeader(source, (int)Math.Min(Math.Min(options.LoadOptions.MaxHeaderBytes, options.LoadOptions.MaxInputBytes),
+                            options.MaxInputBytes - totalBytes), cancellationToken)))) {
                     if (envelope != null) {
                         if (insideBody) envelope.BodyEnd = -1;
                         yield return ParseEntry(message.ToArray(), envelope, entryBytes, options, cancellationToken);
