@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 5033,
+  "packages": [
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Exporting large worksheets to PDF takes less time and allocates 13 to 18 percent less memory at 100,000 rows. Sheets with stored row heights no longer slow down with the square of the row count, so 100,000 such rows take about a third of the time; the PDF files stay the same."
+}
