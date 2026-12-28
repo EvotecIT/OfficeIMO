@@ -67,6 +67,9 @@ internal sealed partial class PstStoreReader {
         if (options.Parts != EmailStoreItemReadParts.None) {
             ProjectItem(document, properties, location,
                 ResolveMaximumDecodedBytes(options, decodedObjectBudget));
+            EmailAttachmentPlacement.Apply(document, includedPropertyIds == null || options.Includes(EmailStoreItemReadParts.Bodies) ||
+                !document.Attachments.Any(EmailAttachmentPlacement.DependsOnBody)
+                ? null : ReadBodyForPlacement(dataBid, subnodeBid, location, subnodes, maximumDecodedBytes));
             if (options.Includes(EmailStoreItemReadParts.Bodies) && document.Body.Text == null) {
                 // Outlook stores some items with only HTML or compressed RTF, but exposes a plain body.
                 // The rich bodies are charged to the decoded budget with the generated text, so the text gets what they leave.
@@ -84,6 +87,24 @@ internal sealed partial class PstStoreReader {
             decodedObjectBudget?.AddProjectedBodies(document);
         }
         return document;
+    }
+
+    /// <summary>Reads the body of an item that is read without it, because only the body tells which attachments it shows.</summary>
+    private EmailBody? ReadBodyForPlacement(ulong dataBid, ulong subnodeBid, string location,
+        IReadOnlyDictionary<uint, PstSubnodeReference> subnodes, long maximumDecodedBytes) {
+        int reported = _diagnostics.Count;
+        try {
+            var source = new EmailDocument();
+            source.MapiPropertyList.AddRange(ReadProperties(dataBid, subnodeBid, location, subnodes,
+                includedPropertyIds: PlacementPropertyIds, maximumDecodedBytes: maximumDecodedBytes));
+            ProjectItem(source, source.MapiPropertyList, location, maximumDecodedBytes);
+            return source.Body;
+        } catch (OfficeLimitExceededException) {
+            // A read of the body reports its limit. The caller did not ask for it.
+            return null;
+        } finally {
+            _diagnostics.RemoveRange(reported, _diagnostics.Count - reported);
+        }
     }
 
     private long ResolveMaximumDecodedBytes(
@@ -184,7 +205,7 @@ internal sealed partial class PstStoreReader {
             ISet<ushort>? includedPropertyIds = readOptions.Includes(
                 EmailStoreItemReadParts.ExtendedMapiProperties)
                 ? null
-                : AttachmentMetadataPropertyIds;
+                : _attachmentMetadataPropertyIds;
             long? maximumAttachmentMetadataBytes = decodedObjectBudget == null
                 ? null
                 : GetEmbeddedMessageMaximumDecodedBytes(

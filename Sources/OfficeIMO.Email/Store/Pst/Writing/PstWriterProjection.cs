@@ -110,7 +110,9 @@ internal static class PstWriterProjection {
                 // Every stream is compared itself.
                 AcceptCalculatedSize(path);
             }
-            if (attachments[index].IsMimeRelated && IsReferencedByBody(written[index])) accepted.Add(path + "/mime-related");
+            if (attachments[index].IsMimeRelated && (written[index].IsInline || EmailAttachmentPlacement.HasIdentity(written[index]))) {
+                accepted.Add(path + "/mime-related");
+            }
         }
 
         // A PST stores an attached message as an item, not as its original bytes. A signature covers those bytes, so a
@@ -141,10 +143,6 @@ internal static class PstWriterProjection {
 
     private static bool HasOriginalBytes(EmailAttachment attachment) =>
         attachment.Content != null || attachment.ContentSource != null;
-
-    // PidTagAttachFlags bit 0x4 marks an attachment the HTML body refers to.
-    private static bool IsReferencedByBody(EmailAttachment attachment) =>
-        (attachment.Mapi.GetNullableValue(MapiKnownProperties.PidTag.AttachFlags) & 0x4) == 0x4;
 
     private static void AcceptStored(HashSet<string> accepted, string prefix, IEnumerable<MapiProperty> expected,
         IEnumerable<MapiProperty> stored) {

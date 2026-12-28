@@ -132,8 +132,8 @@ internal static class MboxFraming {
             maySeparate = false;
             if (!firstLine && !isSecondMessage && IsFromLine(line, 0, length)) {
                 bool dated = IsDatedSeparator(line, 0, length);
-                EmailMailboxReader.ParseEnvelope(Encoding.ASCII.GetString(line, 0, length), out string? sender, out DateTimeOffset? date);
-                isSecondMessage = dated && date.HasValue;
+                EmailMailboxReader.ParseEnvelope(Encoding.ASCII.GetString(line, 0, length), out string? sender, out _);
+                isSecondMessage = HasEnvelopeDate(line, 0, length);
                 maySeparate = dated || IsEnvelopeSender(sender);
             }
             firstLine = false;
@@ -149,7 +149,10 @@ internal static class MboxFraming {
     internal static bool IsHeaderField(byte[] line, int start, int length) {
         int position = start;
         while (position < length && line[position] > 32 && line[position] < 127 && line[position] != ':') position++;
-        if (position == start || !char.IsLetter((char)line[start])) return false;
+        // A time such as "2:30" is no field.
+        bool isName = position > start && char.IsLetterOrDigit((char)line[start]);
+        for (int index = start; isName && !char.IsLetter((char)line[index]); index++) isName = index + 1 < position;
+        if (!isName) return false;
         while (position < length && IsBlank(line[position])) position++;
         // The colon of a web address is followed by a slash.
         return position < length && line[position] == ':' && !(position + 1 < length && line[position + 1] == '/');
@@ -162,13 +165,17 @@ internal static class MboxFraming {
     /// <param name="variant">Convention requested by the caller.</param>
     /// <param name="insideDeclaredBody">Whether a usable Content-Length covers the line.</param>
     /// <param name="afterDeclaredBody">Whether a usable Content-Length ended before the line.</param>
+    /// <param name="precedesHeader">Tells whether the next line is a header field. It is asked only when nothing else decides.</param>
     internal static bool StartsNextMessage(byte[] data, int start, int end, MboxVariant variant,
-        bool insideDeclaredBody, bool afterDeclaredBody) {
+        bool insideDeclaredBody, bool afterDeclaredBody, Func<bool> precedesHeader) {
         if (afterDeclaredBody) return true;
         // Without a stated variant, a stale length that happens to reach a later separator must not hide the messages before it.
         if (insideDeclaredBody) return variant == MboxVariant.Auto && IsDatedSeparator(data, start, end);
         // An mboxcl2 body holds unescaped "From " lines, so recovery accepts only lines that look like real separators.
-        return variant != MboxVariant.Mboxcl2 || IsDatedSeparator(data, start, end);
+        bool dated = IsDatedSeparator(data, start, end);
+        if (variant == MboxVariant.Mboxcl2) return dated;
+        // Some programs do not escape a sentence that starts with "From ".
+        return HasEnvelopeDate(data, start, end) || precedesHeader();
     }
 
     /// <summary>Selects the escaping convention of one message.</summary>
@@ -189,6 +196,13 @@ internal static class MboxFraming {
         return true;
     }
 
+    /// <summary>Whether the line has a complete date, in the usual form or as in "2026-03-02T10:00:00Z".</summary>
+    private static bool HasEnvelopeDate(byte[] data, int start, int end) {
+        if (!IsDatedSeparator(data, start, end) && !HasIsoDate(data, start, end)) return false;
+        EmailMailboxReader.ParseEnvelope(Encoding.ASCII.GetString(data, start, end - start), out _, out DateTimeOffset? date);
+        return date.HasValue;
+    }
+
     // Separators carry a time and a year; prose that starts with "From " rarely has both.
     private static bool IsDatedSeparator(byte[] data, int start, int end) {
         bool time = false;
@@ -202,6 +216,15 @@ internal static class MboxFraming {
             year |= position - tokenStart == 4 && AreDigits(data, tokenStart, position);
         }
         return time && year;
+    }
+
+    private static bool HasIsoDate(byte[] data, int start, int end) {
+        for (int index = start + Separator.Length; index + 16 <= end; index++) {
+            if (IsBlank(data[index - 1]) && AreDigits(data, index, index + 4) && data[index + 4] == '-' && AreDigits(data, index + 5, index + 7) &&
+                data[index + 7] == '-' && AreDigits(data, index + 8, index + 10) && data[index + 10] == 'T' &&
+                IsTime(data, index + 11, index + 16)) return true;
+        }
+        return false;
     }
 
     private static bool IsTime(byte[] data, int start, int end) {

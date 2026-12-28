@@ -36,7 +36,7 @@ public sealed class HtmlEmailImageExportTests {
         CultureInfo german = CultureInfo.GetCultureInfo("de-DE");
 
         string invariant = PdfText(null), localized = PdfText(german);
-        Assert.All(new[] { Svg(null), Svg(CultureInfo.InvariantCulture), invariant }, text => Assert.Contains("2026-12-24 09:15:00Z", text));
+        Assert.All(new[] { Svg(null), Svg(CultureInfo.InvariantCulture), invariant }, text => Assert.Contains("Thursday, 24 December 2026 10:15 +01:00", text));
         Assert.All(new[] { Svg(german), localized }, text => Assert.Contains("24.12.2026 10:15 +01:00", text));
         Assert.Contains("1.5 KB", invariant);
         Assert.Contains("1,5 KB", localized);
@@ -190,20 +190,26 @@ public sealed class HtmlEmailImageExportTests {
                           diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
     }
 
-    [Fact]
-    public void HtmlEmailResolvesRetainedInlineContentIdImagesSynchronously() {
+    [Theory]
+    [InlineData(true)]
+    // A picture sent as a file is listed as one, and the body that shows it still does.
+    [InlineData(false)]
+    public void HtmlEmailResolvesRetainedContentIdImagesSynchronously(bool inline) {
         var email = EmailDocument.Create().Subject("Inline image");
         email.Body.Html = "<p>Logo</p><img src=\"cid:logo@example\" alt=\"Logo\">";
         email.AddAttachment(new EmailAttachment {
             FileName = "logo.png",
             ContentType = "image/png",
             ContentId = "logo@example",
-            IsInline = true,
+            IsInline = inline,
             Content = PixelPng,
             Length = PixelPng.Length
         });
 
         OfficeImageExportResult result = email.ToImage(new EmailImageExportOptions { Format = OfficeImageExportFormat.Png });
+        using (var pdf = email.ToPdf()) {
+            Assert.Equal(!inline, OfficeIMO.Pdf.PdfDocument.Load(pdf.ToBytes()).Read().Text.Contains("logo.png"));
+        }
 
         Assert.Equal(OfficeImageExportFormat.Png, result.Format);
         Assert.DoesNotContain(

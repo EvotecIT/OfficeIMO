@@ -46,21 +46,24 @@ public sealed partial class IcsDocument : IOfficeDocument {
     /// <param name="text">The iCalendar text.</param>
     /// <param name="options">Limits, or null for the bounded defaults.</param>
     /// <param name="cancellationToken">Cancels the parse.</param>
-    public static IcsDocument Parse(string text, ContentLineLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("iCalendar", options?.OnReport, () => {
+    public static IcsDocument Parse(string text, ContentLineLoadOptions? options = null, CancellationToken cancellationToken = default) => ContentLineDocumentIO.Load("iCalendar", options, diagnostics => {
         cancellationToken.ThrowIfCancellationRequested();
-        return FromComponents(ContentLineCodec.Parse(text, (options ?? ContentLineLoadOptions.Defaults).Validated(),
-            decodeRfc6868Parameters: false));
+        return Parse(text, options, diagnostics);
     });
+
+    internal static IcsDocument Parse(string text, ContentLineLoadOptions? options, ICollection<EmailDiagnostic> diagnostics) =>
+        FromComponents(ContentLineCodec.Parse(text, (options ?? ContentLineLoadOptions.Defaults).Validated(),
+            decodeRfc6868Parameters: false, diagnostics));
 
     /// <summary>Loads an iCalendar stream from memory.</summary>
     /// <param name="bytes">The encoded iCalendar bytes.</param>
     /// <param name="options">Limits and the source encoding, or null for the bounded defaults.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
     public static IcsDocument Load(ReadOnlyMemory<byte> bytes, ContentLineLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("iCalendar", options?.OnReport, () => {
+        CancellationToken cancellationToken = default) => ContentLineDocumentIO.Load("iCalendar", options, diagnostics => {
         cancellationToken.ThrowIfCancellationRequested();
         return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => FromComponents(ContentLineCodec.Parse(EmailBytes.AsArray(bytes), (options ?? ContentLineLoadOptions.Defaults).Validated(),
-            decodeRfc6868Parameters: false)));
+            decodeRfc6868Parameters: false, diagnostics)));
     });
 
     /// <summary>Loads an iCalendar file.</summary>

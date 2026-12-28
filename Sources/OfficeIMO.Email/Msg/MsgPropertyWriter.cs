@@ -42,10 +42,14 @@ internal static class MsgPropertyWriter {
                         EmailBinary.WriteUInt32(propertyStream, offset + 8, 0xffffffffU);
                         EmailBinary.WriteUInt32(propertyStream, offset + 12, objectReserved);
                     } else {
+                        int terminator = TerminatorLength(property.PropertyType);
                         byte[] value = EncodeVariable(property, string8CodePage);
+                        // The stream must not be empty, or Outlook does not open the file. An empty text is one null character.
+                        if (value.Length == 0) value = AppendTerminator(value, terminator);
                         streams.Add(new OfficeCompoundStream(EmailBinary.CombinePath(prefix,
                             string.Concat("__substg1.0_", tag.ToString("X8", CultureInfo.InvariantCulture))), value));
-                        uint size = unchecked((uint)value.Length);
+                        // MS-OXMSG 2.4.2.2: the size counts a terminating null character that the stream does not hold.
+                        uint size = unchecked((uint)(value.Length + terminator));
                         EmailBinary.WriteUInt32(propertyStream, offset + 8, size);
                     }
                 } else {
@@ -73,7 +77,8 @@ internal static class MsgPropertyWriter {
             byte[] lengths = new byte[checked(values.Length * lengthEntrySize)];
             for (int index = 0; index < values.Length; index++) {
                 var item = new MapiProperty(property.PropertyId, itemType, values[index]);
-                byte[] value = EncodeVariable(item, string8CodePage);
+                // Unlike a single string, each value of a list is stored with its null character.
+                byte[] value = AppendTerminator(EncodeVariable(item, string8CodePage), TerminatorLength(itemType));
                 EmailBinary.WriteUInt32(lengths, index * lengthEntrySize, unchecked((uint)value.Length));
                 streams.Add(new OfficeCompoundStream(EmailBinary.CombinePath(prefix,
                     string.Concat(baseName, "-", index.ToString("X8", CultureInfo.InvariantCulture))), value));
@@ -100,18 +105,14 @@ internal static class MsgPropertyWriter {
         if (property.PropertyType == MapiPropertyType.Binary && !retained) {
             return property.Value as byte[] ?? Array.Empty<byte>();
         }
-        if (property.PropertyType == MapiPropertyType.Unicode && !retained) {
-            string text = Convert.ToString(property.Value, CultureInfo.InvariantCulture) ?? string.Empty;
-            byte[] bytes = new byte[checked(Encoding.Unicode.GetByteCount(text) + 2)];
-            Encoding.Unicode.GetBytes(text, 0, text.Length, bytes, 0);
-            return bytes;
-        }
-        byte[] value = MsgValueWriter.EncodeScalar(property, string8CodePage);
-        if (property.PropertyType == MapiPropertyType.Unicode) return AppendTerminator(value, 2);
-        return property.PropertyType == MapiPropertyType.String8 ? AppendTerminator(value, 1) : value;
+        return MsgValueWriter.EncodeScalar(property, string8CodePage);
     }
 
+    private static int TerminatorLength(MapiPropertyType type) =>
+        type == MapiPropertyType.Unicode ? 2 : type == MapiPropertyType.String8 ? 1 : 0;
+
     private static byte[] AppendTerminator(byte[] value, int count) {
+        if (count == 0) return value;
         byte[] result = new byte[value.Length + count];
         Buffer.BlockCopy(value, 0, result, 0, value.Length);
         return result;

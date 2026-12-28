@@ -24,7 +24,7 @@ internal static partial class MimeWriter {
             string folded = FoldHeaderField(name, text, out int longestLine);
             if (keepsSpaces && longestLine <= MaximumLineLength) return folded;
         }
-        return string.Concat(name, ": ", EncodeHeaderText(text, forceEncoding: true));
+        return string.Concat(name, ": ", EncodeHeaderText(text, name.Length + 2));
     }
 
     /// <summary>Folds at single spaces, so the value is unchanged when a reader joins its lines.</summary>
@@ -78,7 +78,7 @@ internal static partial class MimeWriter {
         if (phrase.Length > 1 && phrase[0] == '"' && phrase[phrase.Length - 1] == '"') {
             phrase = phrase.Substring(1, phrase.Length - 2).Replace("\\\"", "\"");
         }
-        return string.Concat(FormatDisplayName(phrase), " ", value.Substring(less));
+        return string.Concat(FormatDisplayName(phrase, out bool encoded), encoded ? "\r\n " : " ", value.Substring(less));
     }
 
     /// <summary>RFC 2557 allows no folding inside a location, only encoded words for one that needs them.</summary>
@@ -88,6 +88,6 @@ internal static partial class MimeWriter {
         return name.Length + text.Length <= MaximumLineLength && text.All(character => character > 32 && character <= 126) &&
             !MimeTextCodec.ContainsEncodedWord(text)
             ? name + text
-            : name + EncodeHeaderText(text, forceEncoding: true);
+            : name + EncodeHeaderText(text, name.Length);
     }
 }

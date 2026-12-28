@@ -5,8 +5,9 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Settings for converting a supported mailbox store into a new Unicode PST.</summary>
 /// <remarks>
-/// Under <see cref="OfficeLossPolicy.Fail"/> any fidelity warning or error blocks completion, and with
-/// <see cref="VerifyAfterWrite"/> the destination changes only after the staged PST passes semantic verification.
+/// Like the other mailbox exports, a conversion writes every item it can. The report names the items that were skipped or changed,
+/// and with <see cref="VerifyAfterWrite"/> each item that differs from its source. Under <see cref="OfficeLossPolicy.Fail"/> any of
+/// these stops the conversion before the destination changes.
 /// <see cref="OfficeOutputOptions.FileConflict"/> covers the PST and its verification manifest.
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> covers the PST file and has no limit by default. Progress counts inspected items
 /// and never carries message content.
@@ -15,11 +16,13 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStorePstExportOptions : OfficeOutputOptions {
     /// <summary>Creates options with the defaults.</summary>
     public EmailStorePstExportOptions() {
-        LossPolicy = OfficeLossPolicy.Fail;
         MaxOutputBytes = long.MaxValue;
     }
 
-    /// <summary>Whether unreadable items are reported and skipped instead of stopping the conversion. Defaults to true.</summary>
+    /// <summary>
+    /// Whether items that cannot be read, or that a PST cannot hold, are reported and skipped instead of stopping the conversion.
+    /// Defaults to true.
+    /// </summary>
     public bool ContinueOnError { get; set; } = true;
 
     /// <summary>Items written to the PST. Associated and orphaned items are left out unless requested. Every folder and its normal items are always included.</summary>

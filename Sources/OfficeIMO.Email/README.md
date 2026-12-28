@@ -132,8 +132,9 @@ foreach (EmailAttachmentExtractionEntry entry in saved.Entries)
 ```
 
 Names are made safe for Windows, macOS and Linux. An existing file is never overwritten: the next one becomes
-`report (2).pdf`. `IncludeInline = false` leaves out the pictures inside the message text. A few senders mark real files
-that way too, and the loop above names everything it leaves out. An attached message is saved as `.eml`.
+`report (2).pdf`. `IncludeInline = false` leaves out the pictures inside the message text. A file that the sender marked as
+an attachment is saved even when the text also shows it. The loop above names everything it leaves out. An attached message
+is saved as `.eml`.
 
 ### Convert between EML and MSG
 
@@ -194,6 +195,9 @@ Console.WriteLine($"{export.ItemsWritten} exported, {export.ItemsFailed} failed"
 EmailStorePstExportReport converted = mailbox.SaveAsPst("converted.pst");
 Console.WriteLine($"{converted.ItemsWritten} items converted, {converted.ItemsSkipped} skipped");
 ```
+
+Both write every item they can, and the report names the items that were skipped or changed. Set
+`LossPolicy = OfficeLossPolicy.Fail` to get either a PST without any loss or none.
 
 ### Create a message
 
@@ -735,7 +739,7 @@ verifies signatures or overrides the separate S/MIME and PGP loss policy. `ToByt
 These policies also cover embedded messages and do not mutate the input model's header collection.
 
 Use `attachment.ReadText(maxBytes, cancellationToken)` for text attachments. It honors the
-MIME `charset`, uses a Unicode BOM when present, and returns the text, effective charset, bytes consumed, and decoding
+MIME `charset` (with ISO-8859-1 read as Windows-1252, as browsers do), uses a Unicode BOM when present, and returns the text, effective charset, bytes consumed, and decoding
 diagnostics. Charsetless text uses UTF-8 with Windows-1252 recovery; unavailable charsets and malformed byte sequences
 produce warnings. The byte limit applies to decoded attachment bytes before text decoding.
 
@@ -785,6 +789,9 @@ foreach (EmailMailboxEntry entry in mailbox.Messages) {
 | `Mboxo`, `Mboxrd` | Escaped with `>` | The next `From ` line |
 | `Mboxcl` | Escaped with `>` | `Content-Length` |
 | `Mboxcl2` | Stored unchanged | `Content-Length` |
+
+A line that starts with `From ` begins a message when it has a date, or when a header field follows it. An unescaped sentence
+such as `From here on` stays in the body.
 
 Reading detects the variant of each message. A `Content-Length` counts only when it ends exactly at the next `From ` line
 or at the end of the file; otherwise the reader looks for the next separator, so a stale length in an mboxo or mboxrd file
@@ -981,7 +988,8 @@ contacts.Save("updated.vcf");
 
 iCalendar temporal helpers retain `DATE`, floating, UTC, and `TZID`-local forms without resolving identifiers through
 the host operating system. RRULE helpers parse and update known recurrence parts while retaining unknown parts.
-vCard 2.1, 3.0, and 4.0 syntax is supported, including groups, repeated properties, binary/data-URI values, RFC 6868
+Files are read as UTF-8, or as UTF-16 with a byte order mark; a `CHARSET` parameter of a vCard 2.1 property counts for that
+property. Control characters are removed and reported. vCard 2.1, 3.0, and 4.0 syntax is supported, including groups, repeated properties, binary/data-URI values, RFC 6868
 parameter escaping, legacy quoted parameters, and quoted-printable continuation. Validation reports conformance
 issues; it does not erase vendor data. Legacy `.vcs` vCalendar files use the same preservation model, while validation
 continues to report constructs that are not RFC 5545 iCalendar 2.0.
@@ -1043,7 +1051,8 @@ foreach (EmailDocument item in items)
 - Outlook takes the recipients of a meeting message as its attendees. A recipient the calendar doesn't list as `ATTENDEE`
   blocks the conversion under the default policy.
 - Time zone rules from Google, Exchange, Outlook, Zimbra and Apple calendars are read. Without a `VTIMEZONE`, the zone is
-  looked up on the system; one that is still unknown is reported.
+  looked up on the system by its identifier, by the identifier after a prefix such as `/example.org/`, or by the name that
+  Outlook shows, such as `(UTC+01:00) Sarajevo, Skopje, Warsaw, Zagreb`. One that is still unknown is reported.
 - All-day items use the date in their own time zone. A task with `VALUE=DATE` keeps its dates.
 - Outlook keeps every changed occurrence between its neighbours, one a day. An occurrence that doesn't fit, `RDATE`, and
   rules Outlook has no pattern for block the conversion under the default policy. With `OfficeLossPolicy.Report` that
@@ -1452,8 +1461,7 @@ ordinals, outcomes, and difference-path tokens without subjects, addresses, mess
 Set `KeepCheckpoint = false` when an interrupted migration must not retain its writer-owned staging files.
 
 When converting an OST, an item explicitly marked as header-only is reported as an omission in PST, mbox,
-and Maildir output. A PST conversion refuses to publish that result unless `LossPolicy` is `Report`; a mailbox
-conversion publishes it unless `LossPolicy` is `Fail`. An item marked for download whose local completeness is unclear gets an informational diagnostic.
+and Maildir output. The conversion publishes that result unless `LossPolicy` is `Fail`. An item marked for download whose local completeness is unclear gets an informational diagnostic.
 Semantic verification compares the data available in the local source with the output. To include more mailbox
 content, let Outlook finish downloading it and use an updated copy of the OST.
 

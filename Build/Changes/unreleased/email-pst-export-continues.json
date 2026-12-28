@@ -1,0 +1,7 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "`EmailStore.SaveAsPst` converts everything it can by default, like the mbox and Maildir exports, and reports the items it skipped or changed. Before, one message with a loss stopped the whole mailbox. Set `LossPolicy = OfficeLossPolicy.Fail` for the former behaviour."
+}
