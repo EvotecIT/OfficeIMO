@@ -10,6 +10,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
     /// </summary>
     internal sealed partial class LegacyPptDocument {
         private const ushort RecordDocument = 0x03E8;
+        private const ushort RecordDocumentTextInfo = 0x03F2;
         private const ushort RecordDocumentAtom = 0x03E9;
         private const ushort RecordSlide = 0x03EE;
         private const ushort RecordSlideAtom = 0x03EF;
@@ -63,6 +64,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
         private LegacyPptRecordTraversalBudget _recordBudget = null!;
         private LegacyPptDecodedStorageBudget _decodedStorageBudget = null!;
         private int _connectorRuleCount;
+        private bool _childAnchorsUseEmus;
+        private HashSet<int>? _slidePlaceholderPositions;
+        private IReadOnlyList<LegacyPptTextMasterStyle> _currentTextStyles = Array.Empty<LegacyPptTextMasterStyle>();
         private int _commentCount;
 
         private LegacyPptDocument() { }
@@ -217,6 +221,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             ParseSoundCollection(document, options);
             ParseNamedShows(document, options);
             ParseHyperlinks(document, options);
+            ParseOutlineStyles9(document, options);
             ParseOleObjects(document, package, options);
             ValidateExternalObjectIdSeed(document, options);
             ParseVbaProject(document, package, options);
@@ -224,6 +229,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
 
             cancellationToken.ThrowIfCancellationRequested();
             ParseSpecialMasters(documentAtom, documentStream, persistOffsets, options);
+            ParseDefaultTextStyle(document);
             ParseMasters(document, documentStream, persistOffsets, options,
                 cancellationToken);
 
@@ -279,7 +285,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 }
 
                 var slide = new LegacyPptSlide(slideId, persistId) { Name = $"Slide {++slideIndex}" };
+                SelectOutlineTexts(slideList, slidePersist, slideId);
                 ParseSlide(slideRecord, slide, options);
+                ClearOutlineTexts();
                 cancellationToken.ThrowIfCancellationRequested();
                 TryReadNotes(slide, documentStream, persistOffsets, notesDirectory, options);
                 _slides.Add(slide);
@@ -303,8 +311,37 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 : slide.ColorScheme;
             slide.Background = ReadBackground(slideRecord,
                 effectiveScheme ?? slide.ColorScheme, options);
+            LegacyPptMaster? slideMaster = FindMaster(slide.MasterId);
+            _currentTextStyles = TextStylesOf(slideMaster?.IsMainMaster == false
+                ? FindMaster(slideMaster.ParentMasterId)
+                : slideMaster);
+            _slidePlaceholderPositions = new HashSet<int>();
             ParseShapes(slideRecord, slide.AddShape, "slide", options,
                 effectiveScheme ?? slide.ColorScheme, slide.AddConnectorRule);
+            _slidePlaceholderPositions = null;
+            _currentTextStyles = TextStylesOf(null);
+        }
+
+        private LegacyPptMaster? FindMaster(uint masterId) =>
+            _masters.FirstOrDefault(master => master.MasterId == masterId);
+
+        private static IReadOnlyList<LegacyPptTextMasterStyle> TextStylesOf(LegacyPptMaster? master) =>
+            master?.TextMasterStyles ?? Array.Empty<LegacyPptTextMasterStyle>();
+
+        /// <summary>
+        /// Gets the style of text outside placeholders from the document. Masters that have no such style of their own
+        /// use it.
+        /// </summary>
+        internal LegacyPptTextMasterStyle? DefaultTextStyle { get; private set; }
+
+        private void ParseDefaultTextStyle(LegacyPptRecord document) {
+            LegacyPptRecord? record = document.Children.FirstOrDefault(child => child.Type == RecordDocumentTextInfo)
+                ?.Children.FirstOrDefault(child => child.Type == RecordTextMasterStyleAtom
+                    && child.Instance == (ushort)LegacyPptTextType.Other);
+            LegacyPptTextMasterStyle? style = record == null
+                ? null
+                : LegacyPptTextMasterStyleReader.Read(record, colorScheme: null, _fontsByIndex);
+            DefaultTextStyle = style?.IsTruncated == false && style.Levels.Count != 0 ? style : null;
         }
 
         private void ParseMasters(LegacyPptRecord document, byte[] documentStream,
@@ -372,8 +409,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 master.Background = ReadBackground(masterRecord,
                     effectiveScheme ?? master.ColorScheme, options);
                 ParseTextMasterStyles(masterRecord, master, effectiveScheme ?? master.ColorScheme, options);
+                // A title master has no text styles of its own and uses those of its main master.
+                _currentTextStyles = TextStylesOf(isMainMaster ? master : FindMaster(parentMasterId));
                 ParseShapes(masterRecord, master.AddShape, isMainMaster ? "main master" : "title master",
                     options, effectiveScheme ?? master.ColorScheme, master.AddConnectorRule);
+                _currentTextStyles = TextStylesOf(null);
                 _masters.Add(master);
             }
         }
@@ -487,15 +527,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if ((shapeFlags & OfficeArtBackgroundShapeFlag) != 0) return null;
             LegacyPptBounds bounds;
             try {
-                bounds = ReadBounds(anchor);
+                bounds = ReadBounds(anchor, _childAnchorsUseEmus);
             } catch (InvalidDataException) {
                 AddDiagnostic("ppt-shape-anchor", OfficeDiagnosticSeverity.Warning,
                     "A shape has an unsupported or truncated anchor and was skipped.", anchor.Offset);
                 return null;
             }
 
-            LegacyPptRecord? textbox = shapeContainer.Children.FirstOrDefault(record =>
-                record.Type == OfficeArtClientTextbox);
+            LegacyPptRecord? textbox = ResolveOutlineText(shapeContainer.Children.FirstOrDefault(record =>
+                record.Type == OfficeArtClientTextbox), options, out LegacyPptRecord? outlineStyle9);
             LegacyPptTextData textData = textbox == null
                 ? new LegacyPptTextData(string.Empty, 0)
                 : ReadText(textbox);
@@ -514,11 +554,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 record.Type == RecordTextRulerAtom);
             LegacyPptTextRuler? textRuler = LegacyPptTextRulerReader.Read(textRulerRecord,
                 out bool isTextRulerTruncated);
+            if (textRuler != null && textType.HasValue) {
+                textRuler = textRuler.WithMasterMargins(
+                    LegacyPptTextStyleCascade.Resolve(_currentTextStyles, textType.Value));
+            }
             LegacyPptTextBody textBody = LegacyPptTextStyleReader.Read(text, textData.RawCharacterCount,
                 textStyle, colorScheme, _fontsByIndex, textType, textRuler,
                 hasRulerRecord: textRulerRecord != null, isRulerTruncated: isTextRulerTruncated);
             LegacyPptRecord? textStyle9 = ReadShapeStyle9(shapeContainer,
-                options, out bool isTextStyle9Malformed);
+                options, out bool isTextStyle9Malformed) ?? outlineStyle9;
             textBody = LegacyPptTextStyle9Reader.Apply(textBody, textStyle9,
                     _pictureBulletsByIndex, isTextStyle9Malformed,
                     options.MaxTextStyle9EntryCount);
@@ -710,10 +754,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
 
             LegacyPptBounds bounds;
             LegacyPptBounds coordinateBounds;
+            bool usesEmus = LegacyPptGroupCoordinates.UsesEmus(fspgr);
             try {
-                bounds = ReadBounds(anchor);
+                bounds = ReadBounds(anchor, _childAnchorsUseEmus);
                 coordinateBounds = CreateBounds(fspgr.ReadInt32(0), fspgr.ReadInt32(4),
-                    fspgr.ReadInt32(8), fspgr.ReadInt32(12));
+                    fspgr.ReadInt32(8), fspgr.ReadInt32(12), usesEmus);
             } catch (InvalidDataException) {
                 AddDiagnostic("ppt-group-anchor", OfficeDiagnosticSeverity.Warning,
                     "A shape group has an unsupported or truncated coordinate system.",
@@ -722,6 +767,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             }
 
             var children = new List<LegacyPptShape>();
+            bool outerAnchorsUseEmus = _childAnchorsUseEmus;
+            _childAnchorsUseEmus = usesEmus;
             foreach (LegacyPptRecord child in groupContainer.Children.Where(record =>
                          !ReferenceEquals(record, descriptor))) {
                 LegacyPptShape? shape = child.Type switch {
@@ -731,6 +778,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 };
                 if (shape != null) children.Add(shape);
             }
+            _childAnchorsUseEmus = outerAnchorsUseEmus;
             if (children.Count == 0) return null;
             OfficeArtShapeStyle style = ReadShapeStyle(fopt, tertiaryFopt);
             OfficeArtShapeTransform transform = OfficeArtShapeTransform.Decode(fsp.ReadUInt32(4),
@@ -820,7 +868,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             }
         }
 
-        private static LegacyPptBounds ReadBounds(LegacyPptRecord anchor) {
+        private static LegacyPptBounds ReadBounds(LegacyPptRecord anchor, bool childAnchorsUseEmus) {
             if (anchor.PayloadLength == 8) {
                 int top = anchor.ReadInt16(0);
                 int left = anchor.ReadInt16(2);
@@ -834,7 +882,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 int top = anchor.ReadInt32(isChildAnchor ? 4 : 0);
                 int right = anchor.ReadInt32(8);
                 int bottom = anchor.ReadInt32(12);
-                return CreateBounds(left, top, right, bottom);
+                return CreateBounds(left, top, right, bottom, isChildAnchor && childAnchorsUseEmus);
             }
             throw new InvalidDataException("The OfficeArt anchor is too short.");
         }
@@ -877,6 +925,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             }
             return new LegacyPptColorScheme(colors);
         }
+
+        private static LegacyPptBounds CreateBounds(int left, int top, int right, int bottom, bool emus) => emus
+            ? CreateBounds(LegacyPptGroupCoordinates.FromEmus(left), LegacyPptGroupCoordinates.FromEmus(top),
+                LegacyPptGroupCoordinates.FromEmus(right), LegacyPptGroupCoordinates.FromEmus(bottom))
+            : CreateBounds(left, top, right, bottom);
 
         private static LegacyPptBounds CreateBounds(int left, int top, int right, int bottom) =>
             new LegacyPptBounds(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top));

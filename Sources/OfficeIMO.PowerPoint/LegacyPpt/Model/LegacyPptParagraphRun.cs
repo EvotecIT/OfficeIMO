@@ -309,6 +309,28 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
             || AutoNumberStartAt.HasValue || BulletPictureReference.HasValue
             || PictureBullet != null;
 
+        /// <summary>
+        /// Takes the formatting this run does not set from <paramref name="parent"/>. Automatic numbering and picture
+        /// bullets come from separate records and are not taken over.
+        /// </summary>
+        internal LegacyPptParagraphRun InheritFrom(LegacyPptParagraphRun parent) => new(Start, Length, IndentLevel,
+            HasBullet ?? parent.HasBullet, BulletHasFont ?? parent.BulletHasFont,
+            BulletHasColor ?? parent.BulletHasColor, BulletHasSize ?? parent.BulletHasSize,
+            BulletCharacter ?? parent.BulletCharacter,
+            BulletFontIndex ?? parent.BulletFontIndex,
+            // A level can leave the font index out and still switch the bullet font on.
+            BulletFontIndex.HasValue ? BulletTypeface : parent.BulletTypeface,
+            BulletSize ?? parent.BulletSize,
+            BulletColor ?? (BulletColorSchemeIndex.HasValue ? null : parent.BulletColor),
+            BulletColorSchemeIndex ?? (BulletColor != null ? null : parent.BulletColorSchemeIndex),
+            Alignment ?? parent.Alignment, LineSpacing ?? parent.LineSpacing,
+            SpaceBefore ?? parent.SpaceBefore, SpaceAfter ?? parent.SpaceAfter,
+            FontAlignment ?? parent.FontAlignment, CharacterWrap ?? parent.CharacterWrap,
+            WordWrap ?? parent.WordWrap, Overflow ?? parent.Overflow, TextDirection ?? parent.TextDirection,
+            HasUnprojectedFormatting, LeftMargin ?? parent.LeftMargin, Indent ?? parent.Indent,
+            DefaultTabSize ?? parent.DefaultTabSize, TabStops.Count != 0 ? TabStops : parent.TabStops,
+            HasAutoNumber, AutoNumberScheme, AutoNumberStartAt, BulletPictureReference, PictureBullet);
+
         internal LegacyPptParagraphRun WithPpt9Formatting(
             bool? hasAutoNumber,
             LegacyPptAutoNumberScheme? autoNumberScheme,

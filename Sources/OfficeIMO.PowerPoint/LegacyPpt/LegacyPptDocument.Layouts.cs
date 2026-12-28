@@ -86,7 +86,24 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     "A PlaceholderAtom has an invalid length, identifier, kind, or size and remains preserve-only.",
                     record?.Offset ?? shapeContainer.Offset);
             }
+            if (status == LegacyPptPlaceholderReadStatus.NotPlaceholder) {
+                return ReadUnpositionedPlaceholder((LegacyPptPlaceholderKind)record!.ReadByte(4), record.ReadByte(5));
+            }
+            if (placeholder != null) _slidePlaceholderPositions?.Add(placeholder.Position);
             return placeholder;
+        }
+
+        /// <summary>
+        /// Current PowerPoint has no binary layout for most slides. It saves them as blank, and their title and body with
+        /// their kind but without a position. They get the next free position of the slide.
+        /// </summary>
+        private LegacyPptPlaceholder? ReadUnpositionedPlaceholder(LegacyPptPlaceholderKind kind, byte size) {
+            if (_slidePlaceholderPositions == null || !Enum.IsDefined(typeof(LegacyPptPlaceholderSize), size)
+                || kind is not (LegacyPptPlaceholderKind.Title or LegacyPptPlaceholderKind.Body
+                    or LegacyPptPlaceholderKind.CenterTitle or LegacyPptPlaceholderKind.Subtitle)) return null;
+            int position = 0;
+            while (!_slidePlaceholderPositions.Add(position)) position++;
+            return new LegacyPptPlaceholder(position, kind, (LegacyPptPlaceholderSize)size);
         }
     }
 }

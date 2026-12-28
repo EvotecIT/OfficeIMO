@@ -45,6 +45,18 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
         /// <summary>Gets whether a ruler value is retained but cannot be represented natively.</summary>
         public bool HasUnprojectedFormatting { get; }
 
+        /// <summary>
+        /// Adds the margin or indent that a level leaves to the master text style. Both are measured from the edge of the
+        /// text, so one of them alone does not say how far the first line hangs.
+        /// </summary>
+        internal LegacyPptTextRuler WithMasterMargins(IReadOnlyList<LegacyPptTextMasterStyleLevel> masterLevels) =>
+            new(LevelCount, DefaultTabSize, TabStops, Levels.Select(level => {
+                LegacyPptParagraphRun? master = masterLevels.FirstOrDefault(item => item.Level == level.Level)
+                    ?.ParagraphProperties;
+                return new LegacyPptTextRulerLevel(level.Level, level.LeftMargin ?? master?.LeftMargin,
+                    level.Indent ?? master?.Indent);
+            }).ToArray(), HasUnprojectedFormatting);
+
         internal LegacyPptTextRulerLevel? FindLevel(ushort level) =>
             Levels.FirstOrDefault(item => item.Level == level);
 

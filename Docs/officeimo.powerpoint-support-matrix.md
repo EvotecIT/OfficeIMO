@@ -112,3 +112,20 @@ Columns:
 | --- | --- | --- |
 | Images | Yes | `SaveAsImages`, `ToImages` and per-slide or per-chart export to PNG, SVG and other raster formats, built into the package. |
 | Other formats | Yes | PDF, HTML, OpenDocument, Keynote and Google Slides through the sibling packages; `.ppt` loads into the same model and saves within its [documented subset](Compatibility/generated/powerpoint-legacy-ppt.md). |
+
+## What a PPT file cannot carry
+
+A `.ppt` file loads into the same model as a `.pptx` file and is drawn by the same code, so its slides, text, bullets, tables, groups and pictures give the same images and PDF pages. The PowerPoint 97-2003 format has no place for the features below, so a deck saved as `.ppt` differs from its `.pptx` original.
+
+| Feature | In a `.ppt` file |
+| --- | --- |
+| Charts and SmartArt | A picture, or an embedded object with a preview picture. |
+| Shrink text on overflow | The text keeps its full size. |
+| Glows, reflections, soft edges and more than one shadow | Not stored. One outer shadow is. |
+| Custom geometry, warped text and shapes newer than PowerPoint 2003 | Only the shapes of PowerPoint 97-2003 are stored. |
+| Tiled, cropped or recolored background pictures and pattern backgrounds | Only solid, gradient and stretched picture backgrounds are stored. |
+| Embedded video | Only links to video files are stored. |
+| Sections, threaded comments and custom XML | Not stored. |
+| Newer transitions | Only the transitions of PowerPoint 97-2003 are stored. |
+
+Linked objects, ActiveX controls and linked media in a `.ppt` file are kept when the file is saved as `.ppt` again, but they are not drawn.

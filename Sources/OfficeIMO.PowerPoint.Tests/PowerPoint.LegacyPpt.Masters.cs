@@ -593,7 +593,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal((short)-100, paragraph.SpaceBefore);
             Assert.Equal((short)-1, paragraph.SpaceAfter);
             Assert.Equal((short)200, paragraph.LeftMargin);
-            Assert.Equal((short)-100, paragraph.Indent);
+            Assert.Equal((short)100, paragraph.Indent);
             Assert.Equal((short)400, paragraph.DefaultTabSize);
             Assert.Equal(LegacyPptFontAlignment.Center,
                 paragraph.FontAlignment);

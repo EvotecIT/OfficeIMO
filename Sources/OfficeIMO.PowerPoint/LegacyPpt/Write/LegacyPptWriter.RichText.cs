@@ -501,7 +501,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         return false;
                     }
                 }
-                if (properties.Int("indent") is int indent) {
+                if (ReadFirstLinePosition(properties) is int indent) {
                     if (!TryToMasterInt16(indent,
                             out short value)
                         || !TrySetLevelValue(indents, level, value)) {

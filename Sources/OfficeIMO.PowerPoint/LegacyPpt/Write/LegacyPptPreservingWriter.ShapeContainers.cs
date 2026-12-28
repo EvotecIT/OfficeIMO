@@ -5,7 +5,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
     internal static partial class LegacyPptPreservingWriter {
         private static bool TryRewriteShapeContainer(
             LegacyPptRecord shapeContainer, ProjectedShapeEdit edit,
-            out byte[] bytes) {
+            bool anchorUsesEmus, out byte[] bytes) {
             LegacyPptWriter.LegacyPptWriterTextBoxContent? textContent =
                 null;
             if (edit.TextFormatting != null
@@ -93,7 +93,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     && (child.Type == OfficeArtClientAnchor
                         || child.Type == OfficeArtChildAnchor)) {
                     children.Add(BuildAnchor(child.Type, child.Instance,
-                        edit.Bounds.Value));
+                        edit.Bounds.Value, anchorUsesEmus));
                     patchedAnchor = true;
                 } else if (!patchedPrimaryFopt
                            && child.Type == OfficeArtFopt) {

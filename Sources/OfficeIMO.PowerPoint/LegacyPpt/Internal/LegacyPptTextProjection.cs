@@ -129,7 +129,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             ArgumentNullException.ThrowIfNull(run);
             if (includeLevel) properties.Set("lvl", run.IndentLevel);
             if (run.LeftMargin.HasValue) properties.Set("marL", ToEmus(run.LeftMargin.Value));
-            if (run.Indent.HasValue) properties.Set("indent", ToEmus(run.Indent.Value));
+            SetIndent(properties, run.LeftMargin, run.Indent);
             if (run.DefaultTabSize >= 0) {
                 properties.Set("defTabSz", ToEmus(run.DefaultTabSize.Value));
             }
@@ -163,7 +163,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             if (rulerLevel?.LeftMargin != null) {
                 properties.Set("marL", ToEmus(rulerLevel.LeftMargin.Value));
             }
-            if (rulerLevel?.Indent != null) properties.Set("indent", ToEmus(rulerLevel.Indent.Value));
+            SetIndent(properties, rulerLevel?.LeftMargin, rulerLevel?.Indent);
             if (ruler.DefaultTabSize >= 0) {
                 properties.Set("defTabSz", ToEmus(ruler.DefaultTabSize.Value));
             }
@@ -289,6 +289,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                     .Set("pos", ToEmus(tabStop.Position))
                     .Set("algn", MapTabAlignment(tabStop.Alignment));
             }
+        }
+
+        // The binary format measures the first line from the edge of the text, DrawingML from the left margin.
+        private static void SetIndent(OfficeXmlNode properties, short? leftMargin, short? indent) {
+            if (!indent.HasValue) return;
+            properties.Set("indent", ToEmus(indent.Value) - ToEmus(leftMargin ?? 0));
         }
 
         private static int ToEmus(short masterUnits) => checked((int)Math.Round(

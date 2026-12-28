@@ -37,6 +37,7 @@ namespace OfficeIMO.PowerPoint {
                 string name = GetLegacySlideLayoutName(master, representative);
                 WriteLegacySlideLayout(layoutPart.Root, name, representative, master.CompositeLayoutType,
                     legacy.SlideWidth, legacy.SlideHeight);
+                ApplyLegacyLayoutTextStyles(layoutPart, representative.Shapes, master);
                 layoutPart.MarkEdited();
                 catalog.Add(representative, new LegacyPptLayoutTarget(masterIndex, layoutIndex));
             }

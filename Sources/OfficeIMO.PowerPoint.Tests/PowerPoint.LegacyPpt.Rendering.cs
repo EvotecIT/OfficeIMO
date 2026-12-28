@@ -1,0 +1,95 @@
+using OfficeIMO.Drawing;
+using OfficeIMO.PowerPoint;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>What a .ppt saved by PowerPoint looks like once it is drawn through the shared slide model.</summary>
+public sealed class PowerPointLegacyPptRenderingTests {
+    private static string Asset(params string[] path) =>
+        Path.Combine(new[] { AppContext.BaseDirectory, "Documents" }.Concat(path).ToArray());
+
+    [Fact]
+    public void OutlineTextIsDrawnWithTheStyleOfItsPlaceholder() {
+        using PowerPointDocument deck = PowerPointDocument.Load(
+            Asset("LegacyPptCorpus", "apache-poi-testdata", "bug61881.ppt"));
+
+        // The subtitle style only says how it differs from the body style: centered and without a bullet.
+        PowerPointSlideVisualInfo first = deck.Slides[0].CreateVisualSnapshot();
+        PowerPointTextSpanInfo subtitle = Find(first, "January 28");
+        Assert.Equal(first.Width / 2D, subtitle.X + subtitle.Advance / 2D, 8D);
+        Assert.DoesNotContain(first.TextSpans, span => span.Text.Contains('•'));
+
+        // The second level only names what differs from the first: its dash, its margin and its size.
+        PowerPointSlideVisualInfo second = deck.Slides[1].CreateVisualSnapshot();
+        PowerPointTextSpanInfo bullet = Find(second, "•");
+        PowerPointTextSpanInfo topic = Find(second, "Epidemiology");
+        PowerPointTextSpanInfo dash = Find(second, "–");
+        PowerPointTextSpanInfo detail = Find(second, "Differential");
+        Assert.True(bullet.X < topic.X && topic.X < detail.X && dash.X < detail.X);
+        Assert.Equal(27D, topic.X - bullet.X, 1D);
+        Assert.Contains("Arial", detail.BaseFont!, StringComparison.Ordinal);
+        Assert.True(detail.FontSize < topic.FontSize);
+    }
+
+    [Fact]
+    public void TitleAndGroupOfCurrentPowerPointKeepTheirStyleAndPlace() {
+        using PowerPointDocument deck = PowerPointDocument.Load(Asset("ExtendedDesktopLegacy", "FieldGuide.ppt"));
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        PowerPointSlideVisualInfo drawn = slide.CreateVisualSnapshot();
+        Assert.Equal(44D, Find(drawn, "Field guide").FontSize, 0.1D);
+        Assert.Equal(18D, Find(drawn, "Birch").FontSize, 0.1D);
+        // The boxes are 95 points wide and start at 45 and 160 points.
+        Assert.Equal(92.5D, Center(Find(drawn, "Count")), 1D);
+        Assert.Equal(207.5D, Center(Find(drawn, "Verify")), 1D);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MovedShapeOfAGroupIsStoredInTheUnitsOfTheGroup(bool emus) {
+        byte[] binary;
+        using (PowerPointDocument created = PowerPointDocument.Create()) {
+            PowerPointSlide slide = created.AddSlide(PowerPointSlideLayoutType.Blank);
+            PowerPointShape left = AddBox(slide, 100D, 80D);
+            PowerPointShape right = AddBox(slide, 300D, 160D);
+            slide.GroupShapes(new[] { left, right });
+            binary = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+        }
+        // PowerPoint 2007 and later write the inside of a group in EMU, OfficeIMO in master units (576 per inch).
+        if (emus) {
+            ScaleToEmus(binary, 800, 640, 2880, 1600);
+            ScaleToEmus(binary, 800, 640, 1280, 960);
+            ScaleToEmus(binary, 2400, 1280, 2880, 1600);
+        }
+
+        using PowerPointDocument imported = PowerPointDocument.Load(new MemoryStream(binary));
+        PowerPointShape box = GroupOf(imported).Shapes[1];
+        Assert.Equal((300D, 160D), (box.Left.ToPoints(), box.Top.ToPoints()));
+        box.Left = OfficeLength.Points(220D);
+        byte[] saved = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+        using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(saved));
+        PowerPointShape moved = GroupOf(reopened).Shapes[1];
+        Assert.Equal((220D, 160D), (moved.Left.ToPoints(), moved.Top.ToPoints()));
+        Assert.Equal((60D, 40D), (moved.Width.ToPoints(), moved.Height.ToPoints()));
+    }
+
+    private static PowerPointShape AddBox(PowerPointSlide slide, double left, double top) => slide.AddShape(
+        OfficePresetShapeType.Rectangle, OfficeLength.Points(left), OfficeLength.Points(top), OfficeLength.Points(60D),
+        OfficeLength.Points(40D));
+
+    private static PowerPointGroupShape GroupOf(PowerPointDocument deck) =>
+        Assert.Single(Assert.Single(deck.Slides).Shapes.OfType<PowerPointGroupShape>());
+
+    private static void ScaleToEmus(byte[] file, params int[] rectangle) {
+        byte[] pattern = rectangle.SelectMany(BitConverter.GetBytes).ToArray();
+        int offset = file.AsSpan().IndexOf(pattern);
+        Assert.True(offset >= 0);
+        rectangle.SelectMany(value => BitConverter.GetBytes((int)(value * 1587.5D))).ToArray().CopyTo(file, offset);
+    }
+
+    private static double Center(PowerPointTextSpanInfo span) => span.X + span.Advance / 2D;
+
+    private static PowerPointTextSpanInfo Find(PowerPointSlideVisualInfo slide, string text) =>
+        slide.TextSpans.First(span => span.Text.Contains(text, StringComparison.Ordinal));
+}

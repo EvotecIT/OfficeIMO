@@ -175,7 +175,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 masks |= 1U << 8;
             }
             short? indent = null;
-            int? indentValue = excludeRuler ? null : properties.Int("indent");
+            int? indentValue = excludeRuler ? null : ReadFirstLinePosition(properties);
             if (indentValue.HasValue) {
                 if (!TryToMasterInt16(indentValue.Value,
                         out short value)) {
@@ -660,6 +660,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     index = byte.MaxValue;
                     return false;
             }
+        }
+
+        // DrawingML measures the first line from the left margin, the binary format from the edge of the text.
+        private static int? ReadFirstLinePosition(OfficeXmlNode properties) {
+            int? leftMargin = properties.Int("marL");
+            int? indent = properties.Int("indent");
+            return leftMargin.HasValue || indent.HasValue ? (leftMargin ?? 0) + (indent ?? 0) : null;
         }
 
         private static bool TryToMasterInt16(long emus, out short value) {
