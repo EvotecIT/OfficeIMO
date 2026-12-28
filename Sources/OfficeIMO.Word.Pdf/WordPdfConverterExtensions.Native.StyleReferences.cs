@@ -71,11 +71,11 @@ public static partial class WordPdfConverterExtensions {
             _pageNumbers.TryGetValue(node, out PdfCore.PdfPageNumberText? number) && run.Text == number.Text ? run.WithPageNumber(number) : run;
 
         // Word brings page references up to date while it lays out the pages. A field without a bookmark, with a switch that asks for
-        // something else or with a result in several pieces keeps what it stores.
+        // something else, with a result in several pieces or with other text in the run of its result keeps what it stores.
         private void ReadPageFields(WordDocument document, CancellationToken cancellationToken) {
             var fields = new List<(string Bookmark, string Code, OfficeXmlNode Result, string Text)>();
             var bookmarks = new Dictionary<string, OfficeXmlNode>(StringComparer.OrdinalIgnoreCase);
-            // The fields that enclose the current run, with their code and the runs of their result.
+            // The fields that enclose the current text, with their code and the texts of their result.
             var open = new Stack<(StringBuilder Code, List<OfficeXmlNode> Result, bool Separated)>();
             OfficeXmlNode paragraph = default;
             foreach (OfficeXmlNode node in document.BodyNode().DescendantElements()) {
@@ -86,11 +86,11 @@ public static partial class WordPdfConverterExtensions {
                 } else if (node.IsW("bookmarkStart")) {
                     if (node.WAttr("name") is { Length: > 0 } name && !bookmarks.TryGetValue(name, out _)) bookmarks[name] = node;
                 } else if (node.IsW("fldSimple")) {
-                    Add(node.WAttr("instr") ?? string.Empty, node.WElements("r").ToList());
+                    Add(node.WAttr("instr") ?? string.Empty, node.WElements("r").SelectMany(run => run.WElements("t")).ToList());
                 } else if (node.IsW("instrText") && open.Count > 0 && !open.Peek().Separated) {
                     open.Peek().Code.Append(node.InnerText);
                 } else if (node.IsW("t") && open.Count > 0 && open.Peek().Separated) {
-                    open.Peek().Result.Add(node.Parent);
+                    open.Peek().Result.Add(node);
                 } else if (node.IsW("fldChar")) {
                     string? type = node.WAttr("fldCharType");
                     if (type == "begin") open.Push((new StringBuilder(), new List<OfficeXmlNode>(), false));
@@ -107,8 +107,8 @@ public static partial class WordPdfConverterExtensions {
             }
 
             void Add(string code, List<OfficeXmlNode> result) {
-                if (result.Count == 1 && PageFieldCode.Match(code) is { Success: true } match && ReadText(result[0]) is { Length: > 0 } text)
-                    fields.Add((match.Groups["name"].Value, code, result[0], text));
+                if (result.Count == 1 && PageFieldCode.Match(code) is { Success: true } match && WordXml.VisibleText(result[0]) is { Length: > 0 } text)
+                    fields.Add((match.Groups["name"].Value, code, result[0].Parent, text));
             }
         }
 
