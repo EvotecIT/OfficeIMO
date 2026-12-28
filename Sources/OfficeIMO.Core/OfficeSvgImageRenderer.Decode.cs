@@ -16,7 +16,9 @@ internal static partial class OfficeSvgImageRenderer {
             useDecodedPayload = info.Format is OfficeImageFormat.Heic or OfficeImageFormat.Emf or OfficeImageFormat.Wmf || info.UsedCallerCodec || info.AnimationDiscarded || info.FramesOrPagesDiscarded;
             // AVIF and HEIC are never embedded as they are, so the SVG always gets the tone-mapped pixels.
             if (info.OmittedContent != null) fallback?.AddMetafileOmissionDiagnostic(info.OmittedContent);
-            if (info.HdrToneMapped) fallback?.AddHdrToneMappedDiagnostic();
+            // PNG, JPEG and WebP files are mostly embedded with their profile, which the viewer applies.
+            if (info.ColorNote is string note && (useDecodedPayload || info.Format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Webp)))
+                fallback?.AddColorNoteDiagnostic(note);
             return true;
         }
         cancellationToken.ThrowIfCancellationRequested();

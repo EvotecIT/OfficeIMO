@@ -60,6 +60,7 @@ internal sealed partial class OfficeAvifContainerReader {
         int width = 0, height = 0, pixelChannels = 0, pixelDepth = 0;
         byte[]? configuration = null;
         OfficeAvifColorDescription? color = null;
+        byte[]? iccProfile = null;
         bool hasAuxiliaryType = false;
         List<Box>? transforms = null;
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -113,8 +114,16 @@ internal sealed partial class OfficeAvifContainerReader {
                     break;
                 }
                 case "colr":
-                    Require(seen.Add(property.Type));
-                    if (!alpha) color = ReadColorDescription(property);
+                    // An item can have one description by code points and one by an ICC profile.
+                    Require(property.Length >= 4);
+                    string kind = new Cursor(this, property.Start, property.End).Type();
+                    if (kind is "prof" or "rICC") {
+                        Require(seen.Add("colr ICC"));
+                        if (!alpha) iccProfile = ReadIccProfile(property);
+                    } else if (kind == "nclx") {
+                        Require(seen.Add("colr nclx"));
+                        if (!alpha) color = ReadColorDescription(property);
+                    } else Require(!association.Essential);
                     break;
                 case "auxC": {
                     Require(seen.Add(property.Type) && alpha);
@@ -143,7 +152,7 @@ internal sealed partial class OfficeAvifContainerReader {
         Require(pixelChannels == 0 || pixelChannels == ((configuration![2] & 0x10) != 0 ? 1 : 3));
         Require(pixelDepth == 0 || pixelDepth == ((configuration![2] & 0x40) == 0 ? 8 : (configuration[2] & 0x20) == 0 ? 10 : 12));
         return new OfficeAvifImageItem(id, width, height, location.Offset, location.Length, configuration!, alpha, color,
-            ReadPresentation(transforms, width, height), tiles, columns);
+            ReadPresentation(transforms, width, height), tiles, columns, iccProfile);
     }
 
     /// <summary>Checks the declared depth and chroma layout against the profile; the sequence header must repeat them.</summary>
@@ -159,9 +168,17 @@ internal sealed partial class OfficeAvifContainerReader {
         };
     }
 
+    private byte[] ReadIccProfile(Box box) {
+        int length = box.Length - 4;
+        if (length > OfficeIccPixelConverter.MaximumProfileBytes) return Array.Empty<byte>();
+        var profile = new byte[length];
+        Buffer.BlockCopy(_bytes, box.Start + 4, profile, 0, length);
+        return profile;
+    }
+
     private OfficeAvifColorDescription ReadColorDescription(Box box) {
         var cursor = new Cursor(this, box.Start, box.End);
-        Require(cursor.Type() == "nclx"); // ICC color processing must be wired deliberately, not discarded.
+        cursor.Type();
         int primaries = (int)cursor.Integer(2), transfer = (int)cursor.Integer(2), matrix = (int)cursor.Integer(2);
         int range = (int)cursor.Integer(1);
         Require((range & 127) == 0);

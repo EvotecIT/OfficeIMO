@@ -117,11 +117,13 @@ public sealed class PdfImageColorPreservationTests {
     }
 
     [Fact]
-    public void PngRejectsIncompatibleProfileInsteadOfMislabelingSamples() {
+    public void PngWithAnIncompatibleProfileIsEmbeddedWithoutItAndReported() {
         byte[] profile = PdfIccProfiles.SrgbIec6196621;
         Encoding.ASCII.GetBytes("GRAY").CopyTo(profile, 16);
-        Assert.False(PdfDocument.TryValidateImageBytes(CreateTaggedPng(profile, false), out _, out string? reason));
-        Assert.Contains("compatible", reason);
+        using var output = new MemoryStream();
+        OfficeConversionReport report = PdfDocument.Create().Image(CreateTaggedPng(profile, false), 20, 10).Save(output);
+        Assert.DoesNotContain("/ICCBased", Encoding.ASCII.GetString(output.ToArray()), StringComparison.Ordinal);
+        Assert.Contains(report.Diagnostics, note => note.Message.Contains("color profile could not be applied"));
     }
 
     [Fact]

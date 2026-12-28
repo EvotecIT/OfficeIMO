@@ -33,7 +33,7 @@ public static partial class OfficeIccRasterConverter {
                 (channels != 1 && channels != 3 && channels != 4)) return false;
             byte[] rgba = OfficeRasterGuards.AllocateRgba32(width, height, "ICC image exceeds the raster limit.");
             if (!ConvertImageSamples(samples, channels, rgba, profile, effective, false)) return false;
-            if (OfficeImageOrientationNormalizer.TryRead(encoded, effective.CancellationToken, out var orientation)) {
+            if (effective.ApplyExifOrientation && OfficeImageOrientationNormalizer.TryRead(encoded, effective.CancellationToken, out var orientation)) {
                 rgba = OfficeRasterOrientation.Apply(rgba, ref width, ref height, (int)orientation,
                     effective.CancellationToken, "ICC image orientation exceeds the raster limit.");
             }

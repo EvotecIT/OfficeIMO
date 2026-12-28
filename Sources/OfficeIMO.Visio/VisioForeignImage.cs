@@ -70,7 +70,7 @@ internal static partial class VisioForeignImage {
                         OfficeImageExportDiagnosticCodes.SourceImageStaticFrameSelected,
                         info.Diagnostic ?? "Only the first image frame or page is rendered.", location, OfficeConversionLossKind.Omission));
                 if (info.OmittedContent != null) diagnostics?.Add(OfficeMetafileSvgConverter.CreateOmissionDiagnostic(info.OmittedContent, location));
-                if (info.HdrToneMapped) diagnostics?.Add(OfficeImageExportDiagnostics.CreateHdrToneMapped(location));
+                if (info.ColorNote is string colorNote) diagnostics?.Add(OfficeImageExportDiagnostics.CreateColorNote(colorNote, location));
                 return raster;
             }
         }

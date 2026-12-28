@@ -4,11 +4,9 @@ namespace OfficeIMO.Drawing;
 /// Shared dependency-free decoder for raster image bytes that can be painted by <see cref="OfficeRasterCanvas"/>.
 /// </summary>
 /// <remarks>
-/// HEIC composition converts supported ICC/SDR nclx source colors through the licensed system-codec path.
-/// Other decoding produces channel values, not a color-managed sRGB conversion. Embedded ICC profiles
-/// and PNG gamma/chromaticity metadata are validated as container metadata but are not applied
-/// to pixels. Normalize other color-managed source images before decoding when matching a managed
-/// display or print pipeline is required.
+/// AVIF and HEIC pictures are converted from their ICC profile or CICP values to sRGB. PNG, JPEG, WebP, TIFF and JPEG XR pictures
+/// are converted from an embedded ICC profile unless <see cref="OfficeRasterDecodeOptions.KeepSourceColors"/> is set, which the public
+/// load methods do. A profile that cannot be applied leaves the stored values and is reported. PNG gamma and chromaticities are not applied.
 /// </remarks>
 internal static partial class OfficeRasterImageDecoder {
     /// <summary>
@@ -155,8 +153,19 @@ internal static partial class OfficeRasterImageDecoder {
         OfficeRasterDecodeOptions? options,
         out OfficeRasterImage? image,
         out OfficeRasterDecodeInfo info) {
-        image = null;
         var effective = options ?? new OfficeRasterDecodeOptions();
+        if (!TryDecodeStoredColors(bytes, effective, out image, out info)) return false;
+        if (image != null && !info.UsedCallerCodec) info.ColorNote ??= ApplyEmbeddedColorProfile(bytes!, info.Format, effective, ref image);
+        return true;
+    }
+
+    // AVIF and HEIC pictures leave their decoders in sRGB; the other formats still have the colors they were stored with.
+    private static bool TryDecodeStoredColors(
+        byte[]? bytes,
+        OfficeRasterDecodeOptions effective,
+        out OfficeRasterImage? image,
+        out OfficeRasterDecodeInfo info) {
+        image = null;
         effective.Validate();
         effective.CancellationToken.ThrowIfCancellationRequested();
         if (bytes == null || bytes.Length == 0 || bytes.Length > effective.MaxEncodedBytes) {
@@ -250,13 +259,13 @@ internal static partial class OfficeRasterImageDecoder {
 
         if (format == OfficeImageFormat.Heic) {
             bool decoded = OfficeHeifImageComposer.TryDecode(bytes, effective, out image, out var availability, out string? diagnostic,
-                out OfficeImageOrientation sourceOrientation, out bool orientationNormalized, out bool heicToneMapped);
+                out OfficeImageOrientation sourceOrientation, out bool orientationNormalized, out string? heicColorNote);
             info = new OfficeRasterDecodeInfo(format, 1, 0, decoded,
-                decoded && heicToneMapped ? OfficeRasterDecodeInfo.HdrToneMappedMessage : diagnostic, container) {
+                diagnostic, container) {
                 CodecUnavailableReason = availability.Reason,
                 SourceOrientation = sourceOrientation,
                 OrientationNormalized = orientationNormalized,
-                HdrToneMapped = heicToneMapped,
+                ColorNote = decoded ? heicColorNote : null,
                 UsedCallerCodec = decoded,
                 Failure = decoded ? OfficeRasterDecodeFailure.None : availability.IsAvailable ? OfficeRasterDecodeFailure.InvalidOrUnsupported : OfficeRasterDecodeFailure.CodecUnavailable
             };
@@ -264,7 +273,8 @@ internal static partial class OfficeRasterImageDecoder {
         }
 
         effective.CancellationToken.ThrowIfCancellationRequested();
-        bool avifCallerCodecEligible = false, avifToneMapped = false;
+        bool avifCallerCodecEligible = false;
+        string? avifColorNote = null;
         bool success;
         if (inspectedImage != null) {
             image = inspectedImage;
@@ -283,7 +293,7 @@ internal static partial class OfficeRasterImageDecoder {
                     bytes, effective.CancellationToken, effective.RetainedManagedBytes, out image),
                 OfficeImageFormat.JpegXr => OfficeJpegXrDecoder.TryDecode(bytes, effective, out image),
                 OfficeImageFormat.Jpeg2000 or OfficeImageFormat.Jpeg2000Codestream => OfficeJpeg2000Decoder.TryDecodeRaster(bytes, effective, out image),
-                OfficeImageFormat.Avif => OfficeAvifCodec.TryDecode(bytes, effective, out image, out avifCallerCodecEligible, out avifToneMapped),
+                OfficeImageFormat.Avif => OfficeAvifCodec.TryDecode(bytes, effective, out image, out avifCallerCodecEligible, out avifColorNote),
                 OfficeImageFormat.Icon => OfficeIconDecoder.TryDecode(bytes, effective, out image),
                 _ => false
             };
@@ -297,9 +307,8 @@ internal static partial class OfficeRasterImageDecoder {
             (format != OfficeImageFormat.Avif || avifCallerCodecEligible))
             success = usedCallerCodec = TryDecodeWithOptionalCodec(bytes, effective, container, out image);
         if (!success) image = null;
-        bool toneMapped = success && !usedCallerCodec && avifToneMapped;
         info = new OfficeRasterDecodeInfo(format, frameCount, effective.FrameIndex, success,
-            success ? (toneMapped ? OfficeRasterDecodeInfo.HdrToneMappedMessage : null) : "Raster bytes are not supported by the managed decoder subset or exceed configured limits.", container) { UsedCallerCodec = usedCallerCodec, HdrToneMapped = toneMapped };
+            success ? null : "Raster bytes are not supported by the managed decoder subset or exceed configured limits.", container) { UsedCallerCodec = usedCallerCodec, ColorNote = success && !usedCallerCodec ? avifColorNote : null };
         SetOrientationEvidence(bytes, effective, info);
         return success;
     }
