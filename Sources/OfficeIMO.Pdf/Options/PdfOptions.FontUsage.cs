@@ -60,6 +60,7 @@ public sealed partial class PdfCreateOptions {
                 }
             }
         }
+        AddUsedNamedFontFamiliesFrom(nested);
         if (nested._namedFontPrograms != null) {
             foreach (var entry in nested._namedFontPrograms) {
                 if (TryGetNamedFontProgramForGeneration(entry.Key, out PdfTrueTypeFontProgram? target) && target != null) {
@@ -77,6 +78,16 @@ public sealed partial class PdfCreateOptions {
                     target.MergeTextPinsFrom(entry.Value);
                 }
             }
+        }
+    }
+
+    /// <summary>Content can bring fonts that were not known when the nested options were copied, such as those of placed HTML.</summary>
+    private void AddUsedNamedFontFamiliesFrom(PdfCreateOptions nested) {
+        if (nested._namedFontFamilies == null) return;
+        foreach (string key in (nested._namedFontPrograms?.Keys.Select(face => face.FamilyKey) ?? Array.Empty<string>())
+                     .Concat(nested._namedOpenTypeCffFontPrograms?.Keys.Select(face => face.FamilyKey) ?? Array.Empty<string>())) {
+            if (_namedFontFamilies?.ContainsKey(key) != true && nested._namedFontFamilies.TryGetValue(key, out PdfEmbeddedFontFamily? family))
+                TryRegisterNamedFontFamily(family);
         }
     }
 }

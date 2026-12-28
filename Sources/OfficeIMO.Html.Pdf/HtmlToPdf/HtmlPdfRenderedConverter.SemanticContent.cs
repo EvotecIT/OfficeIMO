@@ -77,7 +77,7 @@ internal static partial class HtmlPdfRenderedConverter {
         }
         if (printableText is { Length: > 0 } actualText) {
             var logicalContent = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
-            logicalContent.ActualText(actualText, logical => logical.AddItems(content.Items));
+            logicalContent.ActualText(actualText, logical => logical.AddItems(content.Items), logicalOrder: null);
             content = logicalContent;
         }
         if (group.Role == HtmlRenderSemanticGroupRole.TableRow && group.TableRowGroup is { } rowGroup) {

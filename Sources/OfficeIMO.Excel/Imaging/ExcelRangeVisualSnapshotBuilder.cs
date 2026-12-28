@@ -254,7 +254,7 @@ namespace OfficeIMO.Excel {
                 ? ExcelConditionalVisualEvaluator.Evaluate(sheet, cells, range, options.ConditionalFormattingDate ?? DateTime.Today, diagnostics)
                 : ExcelConditionalVisualState.Empty;
             cancellationToken.ThrowIfCancellationRequested();
-            if (conditionalVisuals.CellFormats.Count > 0) {
+            if (conditionalVisuals.CellFormats.Any(static format => format != null)) {
                 cells = ApplyConditionalCellFormats(sheet, cells, conditionalVisuals.CellFormats, options.Culture);
             }
             ApplyMergedCellBorders(cells, merges, boundedMergeGeometry, firstRow, firstColumn, lastRow, lastColumn,
@@ -295,10 +295,11 @@ namespace OfficeIMO.Excel {
                 diagnostics.AsReadOnly());
         }
 
-        private static List<ExcelVisualCell> ApplyConditionalCellFormats(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, IReadOnlyDictionary<string, ExcelConditionalCellFormat> formats, CultureInfo? culture) {
+        private static List<ExcelVisualCell> ApplyConditionalCellFormats(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, IReadOnlyList<ExcelConditionalCellFormat?> formats, CultureInfo? culture) {
             var resolved = new List<ExcelVisualCell>(cells.Count);
-            foreach (ExcelVisualCell cell in cells) {
-                if (formats.TryGetValue(Key(cell.Row, cell.Column), out ExcelConditionalCellFormat? format)) {
+            for (int index = 0; index < cells.Count; index++) {
+                ExcelVisualCell cell = cells[index];
+                if (formats[index] is { } format) {
                     resolved.Add(new ExcelVisualCell(
                         cell.Row,
                         cell.Column,
@@ -1617,6 +1618,17 @@ namespace OfficeIMO.Excel {
             return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
                 ? ExcelNumberFormatDisplay.FormatNumericText(value, style.NumberFormatId, style.NumberFormatCode, text, dateSystem)
                 : text;
+        }
+
+        /// <summary>Reads the text that conditional formats compare: a stored text as it is and every other value as its number format shows it.</summary>
+        internal static Func<int, int, string> CreateRuleTextReader(ExcelSheet sheet) {
+            Func<int, int, ExcelCellStyleInfo> readStyle = sheet.CaptureCellStyleReader(shared: true);
+            return (row, column) => {
+                if (!sheet.TryGetCellText(row, column, out string text) || text.Length == 0) return string.Empty;
+                ExcelCellStyleInfo style = readStyle(row, column);
+                ExcelVisualCellValueKind kind = ResolveVisualCellValueKind(sheet.GetCellValueSnapshot(row, column), style);
+                return kind == ExcelVisualCellValueKind.Text ? text : FormatCellDisplayText(text, kind, style, sheet.Document.DateSystem);
+            };
         }
 
         /// <summary>

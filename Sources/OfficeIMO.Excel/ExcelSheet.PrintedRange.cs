@@ -43,5 +43,32 @@ namespace OfficeIMO.Excel {
             }
             return ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(lastRow, lastColumn);
         }
+
+        /// <summary>The last row and column with a stored cell, and how many cells are stored.</summary>
+        internal (int LastRow, int LastColumn, long Count) MeasureStoredCells() {
+            ExcelWorksheetGrid grid = GetWorksheetGridIncludingPendingCells();
+            int lastRow = 0, lastColumn = 0;
+            long count = 0;
+            using (Locking.ReadScope read = EnterCellReadLock()) {
+                foreach (ExcelWorksheetScan.CellValueView cell in ExcelWorksheetScan.ReadCells(grid)) {
+                    lastRow = Math.Max(lastRow, cell.RowIndex);
+                    lastColumn = Math.Max(lastColumn, cell.Column);
+                    count++;
+                }
+            }
+            return (lastRow, lastColumn, count);
+        }
+
+        /// <summary>The stored cells that areas cover, in worksheet order.</summary>
+        internal List<(int Row, int Column)> ListStoredCells(ExcelCellAreas areas) {
+            ExcelWorksheetGrid grid = GetWorksheetGridIncludingPendingCells();
+            var cells = new List<(int Row, int Column)>();
+            using (Locking.ReadScope read = EnterCellReadLock()) {
+                foreach (ExcelWorksheetScan.CellValueView cell in ExcelWorksheetScan.ReadCells(grid)) {
+                    if (areas.Contains(cell.RowIndex, cell.Column)) cells.Add((cell.RowIndex, cell.Column));
+                }
+            }
+            return cells;
+        }
     }
 }

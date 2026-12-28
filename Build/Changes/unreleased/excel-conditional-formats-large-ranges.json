@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5034,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "PDF files and images of large Excel sheets keep the colors, fonts and borders of conditional formats, which were left out above 100,000 cells and after the first few rules on smaller sheets. Scales, bars, icons, averages, duplicates and top or bottom rules compare with their whole range however long it is, and raising MaxMaterializedWorksheetCells above 1,000,000 now exports larger sheets."
+}

@@ -13,12 +13,12 @@ namespace OfficeIMO.Tests {
                 .ToWord(null, out OfficeConversionReport report);
             string[] warnings = report.Diagnostics.Select(diagnostic => diagnostic.Message).ToArray();
 
-            Assert.Equal(2, document.Equations.Count);
+            Assert.Equal(3, document.Equations.Count);
             Assert.Equal("E=mc^(2)", document.Equations[0].ToExpression().ToPlainText());
             Assert.Contains("<m:oMathPara", document.Equations[1].Omml, StringComparison.Ordinal);
             Assert.Contains(document.Paragraphs, paragraph => paragraph.Text.Contains("unknownenv", StringComparison.Ordinal));
             Assert.Single(warnings, warning => warning.Contains("unknownenv", StringComparison.Ordinal));
-            Assert.Single(warnings, warning => warning.Contains("gathered", StringComparison.Ordinal));
+            Assert.True(report.HasLoss);
             Assert.Empty(document.ValidateDocument());
         }
     }

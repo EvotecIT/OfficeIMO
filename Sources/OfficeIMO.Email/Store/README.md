@@ -349,7 +349,7 @@ Console.WriteLine($"Apple Mail: {appleMail.ItemsWritten} written, {appleMail.Ite
 
 The messages of an mbox, Maildir, EMLX, DBX or Zimbra store are copied, not written again, in exports to EML,
 EMLX, Maildir, mbox and Zimbra archives, so signatures stay valid. Only the header can change: Bcc recipients are left out unless
-`IncludeBccHeader` is set, though mailbox trees and Zimbra archives keep them, and EML and mbox files get the read state. `Mboxcl` and `Mboxcl2` files also get their `Content-Length`. Maildir, EMLX and Zimbra archives
+`IncludeBccHeader` is set, though mailbox trees and Zimbra archives keep them, and EML and mbox files get the read, flagged, answered and deleted state in `Status` and `X-Status`. `Mboxcl` and `Mboxcl2` files also get their `Content-Length`. Maildir, EMLX and Zimbra archives
 keep the read state outside the message. When a DKIM or ARC signature covers a changed field, it is removed with a
 warning, unless you chose `LossPolicy = OfficeLossPolicy.Fail` or a `SignatureMutationPolicy` yourself. A message without a changed field is the same byte for byte. The mbox variants `Mboxrd` and `Mboxcl2` give back every line;
 `Mboxo` and `Mboxcl` cannot tell `From ` from `>From ` at the start of a line, so a signed message with such a line is a loss
@@ -560,7 +560,7 @@ messages and get each loss in the report.
 
 Values Apple Mail keeps for its own use don't stop the conversion: `conversation-id`, `date-last-viewed`,
 `original-mailbox`, `remote-id`, the "not junk" mark and undocumented flag bits. The report lists them with
-their values as information. When a report reaches `MaxDiagnostics`, informational entries are left out before any loss.
+their values as information. The other exports treat them the same way. When a report reaches `MaxDiagnostics`, informational entries are left out before any loss.
 
 A migration checkpoint atomically carries the PST writer state, privacy-safe exact source identity, source catalog,
 options fingerprint, folder mapping, item counts, provenance journal, and verification progress. Resume rechecks the

@@ -23,6 +23,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var pages = new List<HtmlRenderPage>();
         var visuals = CreatePageVisuals(pageWidth, pageHeight, pageGeometry);
         double y = ResolvePageBodyTop(1, pageGeometry);
+        if (_options.FlowPlacement is { } flow) {
+            y += flow.StartOffset;
+            flow.FirstPieceHeight = 0D;
+            // Markers without height, such as those of running elements, take no place of their own.
+            foreach (HtmlRenderFlowBlock block in blocks) {
+                flow.FirstPieceHeight = FirstKeptContentExtent(block.ForPagination());
+                if (flow.FirstPieceHeight > 0.0001D) break;
+            }
+        }
         void BeginPage(string? pageName) {
             pageGeometry = _pageRules.ResolveGeometry(pages.Count + 1, pageName, _options);
             SetActivePageGeometry(pageGeometry);
@@ -327,7 +336,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             BeginPage(currentPageName);
             CommitPage(pages, visuals, pageGeometry, currentPageName);
         }
-        IReadOnlyList<HtmlRenderPage> finished = ApplyPageMarginContent(ProjectRelativePagedPaint(pages));
+        int flowPageCount = pages.Count;
+        IReadOnlyList<HtmlRenderPage> finished = ProjectRelativePagedPaint(pages);
+        finished = _options.FlowPlacement is { } placement
+            ? CompleteFlowPlacement(placement, finished, flowPageCount, y) : ApplyPageMarginContent(finished);
         // Print fitting may lay the pages out again, so it draws their effects once it knows that they are final.
         if (!CapturePrintLayoutBoxes) finished = ProjectPaintEffects(finished);
         return new HtmlRenderDocument(HtmlRenderMode.Paged, finished, _diagnostics, _fonts, _metadata, _bookmarkDefinitions);

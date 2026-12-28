@@ -146,6 +146,29 @@ public sealed class DrawingMathFontConstantsTests {
         Assert.Equal(gap, texts[1].Y - texts[0].Y - texts[0].Height, 6);
     }
 
+    [Fact]
+    public void BinomialsInScriptsAreLaidOutOnceInTheScriptSize() {
+        var options = Options(); options.DisplayStyle = true;
+        OfficeDrawing drawing = OfficeMathRenderer.Render(OfficeMathMarkup.FromLatex(@"x^{\binom{y}{y}}"), options);
+        Assert.All(drawing.Elements.OfType<OfficeDrawingText>().Where(t => t.Text == "y"), t => Assert.Equal(11D, t.Font.Size, 6));
+
+        // Laying out each level more than once would never finish at this depth.
+        const int depth = 30;
+        string binomials = string.Concat(Enumerable.Repeat(@"\binom{", depth)) + "x" + string.Concat(Enumerable.Repeat("}{y}", depth));
+        drawing = OfficeMathRenderer.Render(OfficeMathMarkup.FromLatex(binomials), options);
+        Assert.Equal(depth, drawing.Elements.OfType<OfficeDrawingText>().Count(t => t.Text == "y"));
+    }
+
+    [Fact]
+    public void PrimesRiseWithATallBase() {
+        double Rise(string latex) {
+            OfficeMathExpression expression = OfficeMathMarkup.FromLatex(latex);
+            OfficeDrawingText prime = Assert.Single(OfficeMathRenderer.Render(expression, Options()).Elements.OfType<OfficeDrawingText>(), t => t.Text == "′");
+            return OfficeMathRenderer.Measure(expression, Options()).Baseline - Baseline(prime);
+        }
+        Assert.True(Rise(@"{\frac{x}{y}}'") > Rise("x'") + 5D);
+    }
+
     private static double Baseline(OfficeDrawingText text) => text.Y + text.Font.Size + text.BaselineOffset;
     private static OfficeMathRenderOptions Options(Action<byte[]>? edit = null) {
         var options = new OfficeMathRenderOptions { Font = new OfficeFontInfo("Fixture Math", 20D), Padding = 0D };

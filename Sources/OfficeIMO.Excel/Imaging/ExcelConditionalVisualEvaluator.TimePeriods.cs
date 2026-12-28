@@ -3,48 +3,30 @@ namespace OfficeIMO.Excel {
         private static bool IsTimePeriodRule(ExcelConditionalFormat rule) =>
             rule.Type == ExcelConditionalFormatType.TimePeriod;
 
-        private static bool CanEvaluateTimePeriodRule(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, ExcelConditionalFormat rule, DateTime referenceDate) =>
+        private static bool CanEvaluateTimePeriodRule(Evaluation evaluation, ExcelConditionalFormat rule, DateTime referenceDate) =>
             rule.TimePeriod.HasValue &&
             TryGetTimePeriodBounds(rule.TimePeriod.Value.ToString(), referenceDate, out _, out _) &&
-            GetRuleCells(cells, rule.Range).Any(cell => TryGetCellDate(sheet, cell, out _));
+            evaluation.Cells.In(rule.Range).Any(index => TryGetCellDate(evaluation, index, out _));
 
-        private static void ApplyTimePeriodFormat(
-            ExcelSheet sheet,
-            IReadOnlyList<ExcelVisualCell> cells,
-            ExcelConditionalFormat rule,
-            DateTime referenceDate,
-            Dictionary<string, ExcelConditionalCellFormat> formats,
-            HashSet<string> stoppedCells) {
+        private static void ApplyTimePeriodFormat(Evaluation evaluation, ExcelConditionalFormat rule, DateTime referenceDate) {
             if (!rule.TimePeriod.HasValue ||
                 !TryGetTimePeriodBounds(rule.TimePeriod.Value.ToString(), referenceDate, out DateTime start, out DateTime endExclusive)) {
                 return;
             }
 
-            foreach (ExcelVisualCell cell in GetRuleCells(cells, rule.Range)) {
-                string key = Key(cell.Row, cell.Column);
-                if (stoppedCells.Contains(key) ||
-                    !TryGetCellDate(sheet, cell, out DateTime cellDate) ||
-                    cellDate < start ||
-                    cellDate >= endExclusive) {
-                    continue;
-                }
-
-                ApplyDifferentialFormat(rule, key, formats);
-
-                if (rule.StopIfTrue) {
-                    stoppedCells.Add(key);
-                }
+            foreach (int index in evaluation.GetOpenCells(rule)) {
+                if (TryGetCellDate(evaluation, index, out DateTime date) && date >= start && date < endExclusive) evaluation.Apply(rule, index);
             }
         }
 
-        private static bool TryGetCellDate(ExcelSheet sheet, ExcelVisualCell cell, out DateTime date) {
+        private static bool TryGetCellDate(Evaluation evaluation, int index, out DateTime date) {
             date = default;
-            if (!TryGetCellNumericValue(sheet, cell, out double serial)) {
+            if (!evaluation.TryGetNumber(index, out double serial)) {
                 return false;
             }
 
             try {
-                date = ExcelDateSystemConverter.FromSerial(Math.Floor(serial), sheet.Document.DateSystem).Date;
+                date = ExcelDateSystemConverter.FromSerial(Math.Floor(serial), evaluation.Sheet.Document.DateSystem).Date;
                 return true;
             } catch (ArgumentException) {
                 return false;

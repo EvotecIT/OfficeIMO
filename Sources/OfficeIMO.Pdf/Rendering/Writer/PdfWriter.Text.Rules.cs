@@ -68,9 +68,7 @@ internal static partial class PdfWriter {
             if (segment.UnderlineStyle == OfficeIMO.OfficeTextDecorationStyle.Words) {
                 // A gap without text has no words to rule.
                 if (command != null) {
-                    List<TextRule> words = rules ??= new List<TextRule>();
-                    VisitRichWordDecorationAdvances(segment, command, options, (start, end) =>
-                        words.Add(new TextRule(x + start, x + end, baseline + offset, thickness, color, OfficeIMO.OfficeTextDecorationStyle.Single)));
+                    AddWordTextRules(rules ??= new List<TextRule>(), segment, command, options, x, baseline + offset, thickness, color);
                 }
             } else {
                 AddTextRule(ref rules, new TextRule(x, x + width, baseline + offset, thickness, color, segment.UnderlineStyle));
@@ -81,6 +79,12 @@ internal static partial class PdfWriter {
             AddTextRule(ref rules, new TextRule(x, x + width, baseline + offset, thickness, color, segment.StrikethroughStyle));
         }
     }
+
+    // Kept apart so text without word rules does not allocate the closure.
+    private static void AddWordTextRules(List<TextRule> rules, RichSeg segment, PdfTextShowCommand command, PdfCreateOptions options,
+        double x, double ruleY, double thickness, global::OfficeIMO.OfficeColor color) =>
+        VisitRichWordDecorationAdvances(segment, command, options, (start, end) =>
+            rules.Add(new TextRule(x + start, x + end, ruleY, thickness, color, OfficeIMO.OfficeTextDecorationStyle.Single)));
 
     /// <summary>Continues the rules of the run a space or tab belongs to across its width.</summary>
     private static void AddLeadingTextRules(ref List<TextRule>? rules, RichSeg segment, PdfCreateOptions options, double x, double width,

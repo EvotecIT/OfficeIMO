@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using System.Text;
 
 namespace OfficeIMO.Pdf;
@@ -433,12 +434,15 @@ internal static partial class TextLayoutEngine {
             !PdfTextDirectionAnalysis.HasRightToLeftFragment(visualOrder, static span => span.Text, default)
             ? visualOrder
             : PdfTextDirectionAnalysis.RestoreLogicalFragmentOrder(visualOrder, static span => span.Text, direction);
+        bool readsNumbersFromRight = direction == PdfReadingDirection.RightToLeft && textSpans.Any(static span => OfficeTextElements.ContainsRightToLeft(span.Text));
         double minimumSpaceEm = GetMinimumSpaceEm(textSpans, coordinates);
         StringBuilder text = t_lineText ?? new StringBuilder();
         t_lineText = null;
+        List<(int Start, int End)>? replaced = null;
         for (int i = 0; i < textSpans.Count; i++) {
             var s = textSpans[i];
             string logicalText = PdfTextDirectionAnalysis.GetLogicalText(s, direction);
+            if (readsNumbersFromRight && !s.HasActualText && s.VisualGlyphLengths is null) logicalText = PdfTextDirectionAnalysis.RestoreNumberPunctuation(logicalText);
             if (i > 0) {
                 var previous = textSpans[i - 1];
                 double previousAlong = coordinates.Along(previous), along = coordinates.Along(s);
@@ -489,7 +493,7 @@ internal static partial class TextLayoutEngine {
                     continue;
                 }
             }
-            text.Append(logicalText);
+            PdfTextDirectionAnalysis.AppendLineText(text, logicalText, s.HasActualText, ref replaced);
             // if leader followed by number, ensure a single space
             if (IsLeaderRun(s.Text) && i + 1 < textSpans.Count && ContainsDigit(textSpans[i + 1].Text)) {
                 if (text.Length > 0 && text[text.Length - 1] != ' ') text.Append(' ');
@@ -498,7 +502,7 @@ internal static partial class TextLayoutEngine {
         string outText = text.ToString();
         text.Clear();
         if (text.Capacity <= MaximumCachedLineTextCapacity) t_lineText = text;
-        return NormalizeLineText(outText);
+        return NormalizeLineText(PdfTextDirectionAnalysis.RestoreBrackets(outText, replaced));
     }
 
     // Keep word boundaries in text. Geometric grouping owns gap decisions.

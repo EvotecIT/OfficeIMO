@@ -67,9 +67,10 @@ internal sealed partial class JupyterMarkdownProjection {
         };
         if (authored) {
             export.ElementBlockConverters.Add(new MarkdownHtmlBlockConverter("notebook-math", "Notebook math",
-                static context => ReadMath(context.Element) is { IsDisplay: true } math ? new IMarkdownBlock[] { new MathBlock(math.Source) } : null));
+                static context => ReadMath(context.Element) is { IsDisplay: true } math
+                    ? new IMarkdownBlock[] { DisplayMath(math.Source) } : null));
             export.InlineElementConverters.Add(new MarkdownHtmlInlineConverter("notebook-math", "Notebook math",
-                static context => ReadMath(context.Element) is { } math ? new IMarkdownInline[] { math } : null));
+                static context => ReadMath(context.Element) is { } math ? new IMarkdownInline[] { InlineMath(math) } : null));
         } else {
             // scikit-learn saves the text of an estimator with a note to run the cell again, and a diagram that needs its styles.
             export.ExcludeSelectors.Add(".sk-text-repr-fallback > b");
@@ -150,10 +151,11 @@ internal sealed partial class JupyterMarkdownProjection {
         }
     }
 
-    // The Markdown renderer writes math as an element of the class "math" with TeX delimiters around the source.
+    // The Markdown renderer writes math as an element of the class "math" with TeX delimiters around the source, which an environment doesn't need.
     private static MathInline? ReadMath(OfficeIMO.Html.Dom.HtmlElement element) {
         if (!element.ClassList.Contains("math")) return null;
-        string text = element.TextContent;
+        string text = element.TextContent.Trim();
+        if (text.StartsWith("\\begin{", StringComparison.Ordinal)) return new MathInline(text, isDisplay: true);
         if (text.Length < 4 || text[0] != '\\') return null;
         string source = text.Substring(2, text.Length - 4);
         return text[1] switch {
@@ -161,5 +163,35 @@ internal sealed partial class JupyterMarkdownProjection {
             '(' when text.EndsWith("\\)", StringComparison.Ordinal) => new MathInline(source, isDisplay: false),
             _ => null
         };
+    }
+
+    /// <summary>A display formula, without the blank lines that would end it in Markdown.</summary>
+    private static MathBlock DisplayMath(string source) {
+        source = string.Join("\n", source.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n').Where(static line => line.Trim().Length > 0));
+        return new MathBlock(source) { IsEnvironment = MathBlock.IsDisplayEnvironment(source) };
+    }
+
+    /// <summary>
+    /// A formula beside text, on one line because Markdown could take the next one for a list or a heading. Inside dollar signs, a display
+    /// environment becomes the one that TeX uses there.
+    /// </summary>
+    private static MathInline InlineMath(MathInline math) {
+        string source = math.Source.Replace("\r\n", "\n").Replace('\r', '\n');
+        bool environment = MathBlock.IsDisplayEnvironment(source.Trim());
+        source = string.Join(" ", source.Split('\n').Select(MathBlock.RemoveComment).Where(static line => line.Trim().Length > 0));
+        // Only an environment is trimmed: the last space of a formula may belong to the command before it, as in "\ ".
+        if (environment) source = source.Trim();
+        if (environment && MathBlock.StartsDisplayEnvironment(source, 0, out string name)) {
+            string body = source.Substring(name.Length + 8, source.Length - 2 * name.Length - 14);
+            string? inner = name.TrimEnd('*') switch {
+                "equation" or "displaymath" or "math" => string.Empty,
+                "align" or "flalign" => "aligned",
+                "alignat" => "alignedat",
+                "gather" => "gathered",
+                _ => null
+            };
+            if (inner != null) source = inner.Length == 0 ? body : "\\begin{" + inner + "}" + body + "\\end{" + inner + "}";
+        }
+        return new MathInline(source, math.IsDisplay);
     }
 }

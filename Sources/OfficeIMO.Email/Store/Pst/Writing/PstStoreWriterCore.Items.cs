@@ -15,8 +15,7 @@ internal sealed partial class PstStoreWriterCore {
         }
 
         var emailDiagnostics = new List<EmailDiagnostic>();
-        bool trailerRepresented = PstMailboxMetadata.IsAppleMailTrailerRepresented(document);
-        emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeArchiveMetadata(document, trailerRepresented));
+        emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeArchiveMetadata(document, EmailFileFormat.OutlookMsg, reportsFlagsAndBookkeeping: false));
         // An item from Outlook keeps its S/MIME payload as an attachment. The MIME structure that other signatures cover has no place here.
         if (document.Protection.IsProtected && document.Format is EmailFileFormat.Eml or EmailFileFormat.Emlx) {
             emailDiagnostics.Add(EmailConversionAnalyzer.CreateLossDiagnostic(OfficeLossPolicy.Report,

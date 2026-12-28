@@ -133,6 +133,7 @@ internal static partial class PdfWriter {
             ? LayoutBlocks(blocks, opts, cancellationToken)
             : LayoutPreparedPages(preparedPages, opts, cancellationToken);
         pageCount = layout.Pages.Count;
+        SeparateScopedFormFieldNames(layout.Pages);
         foreach (LayoutResult.Page page in layout.Pages) {
             cancellationToken.ThrowIfCancellationRequested();
             CoalescePositionedRadioButtonFields(page.FormFields);

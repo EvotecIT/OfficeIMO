@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Email.Store;
 
 namespace OfficeIMO.Email;
 
@@ -52,6 +53,7 @@ internal static partial class MsgWriter {
         int codePage = MapiStringEncodingContext.FromCodePage(document.OutlookCodePage ?? 65001).PrimaryCodePage;
         MsgPropertyBuilder messageProperties = CreateMessageProperties(document, diagnostics, prefix, options,
             asTemplate);
+        PstMailboxMetadata.AddMessageState(messageProperties, document);
         MsgPropertyWriter.Write(prefix, kind, messageProperties.Properties, storageRecipients.Length,
             writableAttachments.Length, names, streams, diagnostics, codePage);
 

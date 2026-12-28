@@ -150,6 +150,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
                         result.Diagnostics.LastOrDefault(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)?.Message));
                 }
                 _resources.Adopt(result);
+                // A message file has no other place for these flags. In a Maildir they belong to the file name.
+                if (!isOutlookItem && !file.UsesFileTime && file.RelativePath.EndsWith(".eml", StringComparison.OrdinalIgnoreCase)) MboxStatusFlags.ApplyFromHeaders(document);
             }
             ApplyDirectoryProperties(document, file.Id, file.FolderId, file.RelativePath);
             ApplyMaildirFlags(document, file.MaildirFlags);

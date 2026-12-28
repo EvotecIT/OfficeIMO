@@ -90,17 +90,12 @@ public static partial class MarkdownPdfConverterExtensions {
             return drawing.Width > 0D && drawing.Height > 0D;
         }
 
-        // TeX sets letters of an implicit product (mc, dx) and lowercase Greek in math italic; operator names stay upright.
+        // TeX sets variables in math italic, names upright, and a hyphen and an asterisk as the minus and asterisk operators.
         private static string? PaintTexIdentifier(OfficeMathExpression expression) {
-            if (expression.Kind != OfficeMathKind.Identifier || string.IsNullOrEmpty(expression.Text)) return null;
+            if (expression.Kind == OfficeMathKind.Operator) return expression.Text switch { "-" => "−", "*" => "∗", _ => null };
+            if (expression.Kind != OfficeMathKind.Identifier || expression.LayoutHint == OfficeMathLayoutHint.Upright || string.IsNullOrEmpty(expression.Text)) return null;
             string text = expression.Text!;
-            var painted = new StringBuilder(text.Length * 2);
-            foreach (char value in text) {
-                bool italic = value is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= 'α' and <= 'ω';
-                painted.Append(italic ? OfficeMathTextTransform.MathAuto(value.ToString()) : value.ToString());
-            }
-
-            string result = painted.ToString();
+            string result = string.Concat(text.Select(value => OfficeMathTextTransform.MathAuto(value.ToString())));
             return result == text ? null : result;
         }
     }

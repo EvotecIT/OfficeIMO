@@ -135,6 +135,9 @@ public sealed partial class EmailStore {
 
             string flags = GetMaildirFlags(item.Document);
             maildirFlags = flags;
+            // When neither the file name nor a manifest can hold them, the export says so for all flags together.
+            PstMailboxMetadata.HoldState(item.Document, reference.Id.Value, "export-maildir", diagnostics,
+                "Flagged", "Forwarded", "Answered", "Deleted", PstMailboxMetadata.ReceivedDate);
             bool supportsInfoSuffix = GetMaildirInfoSuffixSupport(temporaryDirectory, infoSuffixSupport) &&
                                       GetMaildirInfoSuffixSupport(currentDirectory, infoSuffixSupport);
             if (flags.Length > 0 && !supportsInfoSuffix && !writesManifest) diagnostics.Add(MaildirFlagsNotWritten("item/" + reference.Id.Value));
@@ -277,6 +280,8 @@ public sealed partial class EmailStore {
             receivedAt = item.Document.ReceivedDate;
             AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Emlx, writesManifest,
                 reference.Id.Value, diagnostics, includeEmlxMetadata: includeMetadata);
+            if (!includeMetadata) PstMailboxMetadata.HoldState(item.Document, reference.Id.Value, "export-emlx", diagnostics);
+            else item.Document.MailboxStateHeldByTarget = new[] { "Flagged", "Forwarded", "Answered", "Deleted", PstMailboxMetadata.ReceivedDate };
             string extension = MboxStatusFlags.IsSet(item.Document, "Emlx:IsPartial") ? ".partial.emlx" : ".emlx";
             string path = paths.GetItemPath(reference, item.Document.Subject, extension);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);

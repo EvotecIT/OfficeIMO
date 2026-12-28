@@ -2437,6 +2437,65 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.DoesNotContain(result.Pages.SelectMany(static page => page.Headers), block =>
             block.Text.StartsWith("Chapter ", StringComparison.Ordinal));
         Assert.Equal(new[] { "Chapter 1", "Chapter 2" }, result.Sections.Select(static section => section.Title));
+
+        PdfDocumentReadResult repeated = Read(pdf, pipeline, selection: OfficePageSelector.From(1, 1, 2, 2));
+        Assert.Equal(new[] { "Chapter 1", "Chapter 1", "Chapter 2", "Chapter 2" }, repeated.Headings.Select(static heading => heading.Text));
+    }
+
+    [Fact]
+    public void StructuredRead_KeepsRunningHeadersAboveCaptionsWithTheSameWording() {
+        byte[] pdf = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("one")).PageBreak()
+            .Paragraph(paragraph => paragraph.AddText("two")).ToBytes();
+        var pipeline = PdfUnderstandingPipelineOptions.Structured();
+        pipeline.GlyphDecoding = new PageGlyphStage(static page => new List<PdfTextSpan> {
+            new($"Figure {page}", "F1", 9D, 72D, 830D, 45D),
+            new("Annual report", "F1", 9D, 72D, 800D, 60D),
+            new($"Figure {page + 100}", "F1", 9D, 72D, 760D, 50D),
+            new("Plain body text in the middle.", "F1", 10D, 72D, 420D, 150D)
+        });
+        pipeline.SemanticClassification = new HighFigureNumberCaptionStage();
+
+        PdfDocumentReadResult result = Read(pdf, pipeline);
+
+        Assert.Equal(2, result.Pages.Count);
+        Assert.All(result.Pages, page => Assert.Equal(new[] { $"Figure {page.PageNumber}", "Annual report" }, page.Headers.Select(static block => block.Text)));
+    }
+
+    [Fact]
+    public void StructuredRead_KeepsNumberedBodyTextBetweenRunningHeadersAndFooters() {
+        const int pageCount = 12;
+        PdfDocument document = PdfDocument.Create();
+        for (int page = 1; page <= pageCount; page++) {
+            document.Paragraph(paragraph => paragraph.AddText("placeholder"));
+            if (page < pageCount) document.PageBreak();
+        }
+        // Odd and even pages have headers of their own, and the first page has no footer. Two sheet numbers run beside each other.
+        static string Header(int page) => page % 2 == 1 ? $"Chapter {(page + 5) / 6} Annual review" : $"Operations report 2026, page {page}";
+        static string? Footer(int page) => page == 1 ? null : $"Printed 28.12.2026 {page}/{pageCount}";
+        var pipeline = PdfUnderstandingPipelineOptions.Structured();
+        pipeline.GlyphDecoding = new PageGlyphStage(page => {
+            var spans = new List<PdfTextSpan> {
+                new(Header(page), "F1", 9D, 72D, 815D, 170D),
+                new($"Sheet {page}", "F1", 9D, 330D, 832D, 45D),
+                new($"Sheet {page + 100}", "F1", 9D, 480D, 815D, 45D),
+                new($"Section {page}", "F1", 18D, 72D, 775D, 90D),
+                new($"Section {page} covers item {page} of the plan.", "F1", 10D, 72D, 745D, 190D),
+                new("Plain body text in the middle.", "F1", 10D, 72D, 420D, 150D),
+                new($"Section {page} ends with item {page}.", "F1", 10D, 72D, 90D, 160D),
+                new($"Closing remark {(char)('A' + page)}", "F1", 10D, 72D, 60D, 90D)
+            };
+            if (Footer(page) is string footer) spans.Add(new PdfTextSpan(footer, "F1", 9D, 72D, 25D, 130D));
+            return spans;
+        });
+
+        PdfDocumentReadResult result = Read(document.ToBytes(), pipeline);
+
+        Assert.Equal(pageCount, result.Pages.Count);
+        Assert.All(result.Pages, page => {
+            Assert.Equal(new[] { Header(page.PageNumber), $"Sheet {page.PageNumber}", $"Sheet {page.PageNumber + 100}" }.OrderBy(static text => text, StringComparer.Ordinal),
+                page.Headers.Select(static block => block.Text).OrderBy(static text => text, StringComparer.Ordinal));
+            Assert.Equal(Footer(page.PageNumber) is string footer ? new[] { footer } : Array.Empty<string>(), page.Footers.Select(static block => block.Text));
+        });
     }
 
     [Fact]
@@ -3276,6 +3335,12 @@ public partial class PdfUnderstandingPipelineTests {
         return new PdfUnderstandingRegion(new[] { new PdfUnderstandingLine(new[] { word }) });
     }
 
+    private sealed class PageGlyphStage : IPdfGlyphDecodingStage {
+        private readonly Func<int, IReadOnlyList<PdfTextSpan>> _spans;
+        internal PageGlyphStage(Func<int, IReadOnlyList<PdfTextSpan>> spans) { _spans = spans; }
+        public IReadOnlyList<PdfTextSpan> Decode(PdfUnderstandingPageContext context) => _spans(context.PageNumber);
+    }
+
     private sealed class FixedGlyphStage : IPdfGlyphDecodingStage {
         private readonly IReadOnlyList<PdfTextSpan> _spans;
         internal FixedGlyphStage(IReadOnlyList<PdfTextSpan> spans) { _spans = spans; }
@@ -3488,6 +3553,12 @@ public partial class PdfUnderstandingPipelineTests {
                 .Select(static region => new PdfUnderstandingSemanticElement(region, PdfUnderstandingSemanticKind.Paragraph))
                 .ToArray();
         }
+    }
+
+    private sealed class HighFigureNumberCaptionStage : IPdfSemanticClassificationStage {
+        public IReadOnlyList<PdfUnderstandingSemanticElement> Classify(PdfUnderstandingPageContext context, IReadOnlyList<PdfUnderstandingRegion> orderedRegions) =>
+            orderedRegions.Select(static region => new PdfUnderstandingSemanticElement(region, region.Text.StartsWith("Figure 10", StringComparison.Ordinal)
+                ? PdfUnderstandingSemanticKind.Caption : PdfUnderstandingSemanticKind.Paragraph)).ToArray();
     }
 
     private sealed class HeadingClassificationStage : IPdfSemanticClassificationStage {
