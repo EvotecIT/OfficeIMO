@@ -93,10 +93,9 @@ internal static class TarArchiveContent {
 
     /// <summary>Reads every member header, validating checksums, numeric fields, extended headers and that each member's
     /// content lies inside the input. Content is not read.</summary>
-    internal static List<TarArchiveEntry> ReadDirectory(Stream source, ArchiveLimits limits, CancellationToken token,
-        bool checkEntrySize = true) {
+    internal static List<TarArchiveEntry> ReadDirectory(Stream source, ArchiveLimits limits, CancellationToken token) {
         var entries = new List<TarArchiveEntry>();
-        var reader = new TarHeaderReader(source, limits, checkEntrySize);
+        var reader = new TarHeaderReader(source, limits);
         while (reader.Next(token) is { } entry) entries.Add(entry);
         return entries;
     }
@@ -108,7 +107,6 @@ internal static class TarArchiveContent {
         private readonly Stream _source;
         private readonly ArchiveForwardStream? _forward;
         private readonly ArchiveLimits _limits;
-        private readonly bool _checkEntrySize;
         private readonly byte[] _block = new byte[Block];
         private readonly Dictionary<string, string> _global = new(StringComparer.Ordinal);
         private Dictionary<string, string>? _local;
@@ -126,8 +124,8 @@ internal static class TarArchiveContent {
 
         // count and metadata carry an earlier reader's headers and extended-header bytes of the same archive toward
         // MaxEntryCount and MaxMetadataBytes; ordinals continue from count.
-        internal TarHeaderReader(Stream source, ArchiveLimits limits, bool checkEntrySize = true, int count = 0, long metadata = 0) {
-            _source = source; _limits = limits; _checkEntrySize = checkEntrySize; _count = count; _metadata = metadata;
+        internal TarHeaderReader(Stream source, ArchiveLimits limits, int count = 0, long metadata = 0) {
+            _source = source; _limits = limits; _count = count; _metadata = metadata;
             _forward = source as ArchiveForwardStream;
             if (_forward == null) {
                 _length = source.Length;
@@ -267,7 +265,6 @@ internal static class TarArchiveContent {
                 int mode = (int)(OfficeTarFormat.ParseNumber(block, 100, 8, "mode") & 0xfff);
                 if (_count >= _limits.Entries) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), _limits.Entries);
                 _limits.Operation.AdmitEntries(1);
-                if (_checkEntrySize && kind == ArchiveEntryKind.File) _limits.CheckEntry(logicalSize);
                 var entry = new TarArchiveEntry(_count++, name.TrimEnd('/'), kind, kind == ArchiveEntryKind.File ? logicalSize : 0,
                     link, time, mode, dataOffset, kind == ArchiveEntryKind.File ? size : 0, sparse, _extensions?.ToArray()) {
                     Owner = ReadOwner(block, effective)

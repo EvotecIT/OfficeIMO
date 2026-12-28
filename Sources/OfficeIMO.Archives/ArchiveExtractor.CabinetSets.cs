@@ -40,7 +40,7 @@ internal static partial class ArchiveExtractor {
         return Publish(output, limits, ArchiveFormatKind.Cab, cancellationToken, (staging, files) => {
             long total = 0;
             cabinet.ExtractSelected(selected, limits.Expanded, limits.DecompressionWork,
-                (ordinal, bytes) => WriteBytes(staging, targets[ordinal], bytes, limits, files, ref total, cancellationToken), cancellationToken);
+                (ordinal, bytes) => WriteCabinetFile(staging, targets[ordinal], bytes, cabinet.Members[ordinal].Timestamp, limits, files, ref total, cancellationToken), cancellationToken);
             return total;
         });
     }

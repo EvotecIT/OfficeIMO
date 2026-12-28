@@ -67,8 +67,20 @@ internal sealed partial class ArchivePaths {
         AddParents(path + "/", unregistered);
         return path;
     }
-    internal string Validate(string authored) {
+    /// <summary>The path with forward slashes and without "." segments, which name the folder they stand in. A ".." segment
+    /// stays, so that it is refused.</summary>
+    internal static string WithoutDotSegments(string authored) {
         string path = authored.Replace('\\', '/');
+        return path != "." && !path.Contains("./") && !path.EndsWith("/.", StringComparison.Ordinal) ? path
+            : string.Join("/", path.Split('/').Where(segment => segment != "."));
+    }
+
+    /// <summary>Whether a directory record names the archive's root, such as the "./" that tar writes for a whole folder.
+    /// It has no output path of its own.</summary>
+    internal static bool IsRoot(string authored) => authored.Length != 0 && WithoutDotSegments(authored).Length == 0;
+
+    internal string Validate(string authored) {
+        string path = WithoutDotSegments(authored);
         if (OfficeArchiveSafety.IsUnsafePath(path))
             throw Invalid(_writing, "Archive member has an unsafe or oversized relative path: " + authored);
         RecallFolder(path);

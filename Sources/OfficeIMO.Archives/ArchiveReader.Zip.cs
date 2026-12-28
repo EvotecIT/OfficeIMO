@@ -12,20 +12,15 @@ namespace OfficeIMO.Archives {
             _zipSource = input;
             _zipRecords = ZipArchiveContent.ReadDirectory(_zipSource, _limits, token, volumeStarts);
             var entries = new List<ArchiveEntry>(_zipRecords.Count);
-            long total = 0;
             foreach (var record in _zipRecords) {
                 token.ThrowIfCancellationRequested();
-                string name = ArchiveZipNames.Decode(record, _limits.ZipLegacyCodePage);
-                if (!_limits.DeferSizeLimitsUntilRead) {
-                    _limits.CheckEntry(record.UncompressedSize);
-                    ArchiveLimits.Add(ref total, record.UncompressedSize, _limits.Expanded, "MaxExpandedBytes");
-                }
-                entries.Add(ZipEntry(entries.Count, name, record, _limits));
+                entries.Add(ZipEntry(entries.Count, record, _limits));
             }
             return entries.AsReadOnly();
         }
 
-        internal static ArchiveEntry ZipEntry(int ordinal, string name, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits) {
+        internal static ArchiveEntry ZipEntry(int ordinal, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits) {
+            string name = ArchiveZipNames.List(record, limits.ZipLegacyCodePage, out ArchiveDiagnostic? unnamed);
             bool directory = name.EndsWith("/", StringComparison.Ordinal) || name.EndsWith("\\", StringComparison.Ordinal);
             var diagnostic = ZipArchiveContent.Unsupported(record, limits.ZipPassword, out ZipMemberScheme scheme);
             ushort method = diagnostic == null || diagnostic.Code == ZipArchiveContent.PasswordRequired ? scheme.Method : record.CompressionMethod;
@@ -45,7 +40,7 @@ namespace OfficeIMO.Archives {
             };
             return new ArchiveEntry(ordinal, name, null, name, record.UncompressedSize,
                 null, null, null, compression, record.CompressionMethod, null, null, null, null, null,
-                diagnostic, directory, record.CompressedSize, ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime),
+                unnamed ?? diagnostic, directory, record.CompressedSize, ArchiveTimestamp.ReadZip(record.DosDate, record.DosTime, record.CentralExtra).Value,
                 kind: ZipArchiveContent.IsSymbolicLink(record) ? ArchiveEntryKind.SymbolicLink : ArchiveEntryKind.File,
                 unixMode: ZipArchiveContent.UnixMode(record));
         }

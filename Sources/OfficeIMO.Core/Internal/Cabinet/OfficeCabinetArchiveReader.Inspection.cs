@@ -76,7 +76,7 @@ internal static partial class OfficeCabinetArchiveReader {
                 members.Add(new OfficeCabinetMemberInfo(index, file.Name, file.Length, file.FolderIndex,
                     _directory.Folders[file.FolderIndex].Compression, compressed[file.FolderIndex], expanded[file.FolderIndex],
                     _directory.Folders[file.FolderIndex].BlockCount, checksumFrames[file.FolderIndex],
-                    work[file.FolderIndex], unsupported[file.FolderIndex]));
+                    work[file.FolderIndex], unsupported[file.FolderIndex], file.Timestamp));
             }
             Members = members.AsReadOnly(); ExpandedBytes = total;
         }

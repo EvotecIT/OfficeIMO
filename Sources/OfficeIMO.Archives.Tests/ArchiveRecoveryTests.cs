@@ -325,7 +325,7 @@ public sealed class ArchiveRecoveryTests {
     public void CorruptAndTruncatedMembersAreSkippedWithTheirRanges() {
         byte[] zip = Archive(descriptors: false);
         int second = LocalHeader(zip, "docs/second.txt"), third = LocalHeader(zip, "third.txt");
-        zip[second + 30 + "docs/second.txt".Length + 5] ^= 0x55;
+        zip[second + 30 + "docs/second.txt".Length + zip[second + 28] + 5] ^= 0x55;
         byte[] damaged = zip.AsSpan(0, third + 40).ToArray();
 
         var (report, files, inspection) = Recover(damaged);
@@ -771,11 +771,11 @@ public sealed class ArchiveRecoveryTests {
     }
 
     [Fact]
-    public void AnOversizedListedMemberIsSkippedWhenTheSizeLimitIsDeferred() {
+    public void AnOversizedListedMemberIsSkipped() {
         byte[] archive = Write(ArchiveFormat.SevenZip, ("large.txt", new byte[] { 1, 2 }, 0x1a4), ("small.txt", new byte[] { 3 }, 0x1a4));
 
         ArchiveRecoveryResult report = ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream(),
-            options: new ArchiveExtractionOptions { MaxEntryBytes = 1, DeferSizeLimitsUntilRead = true });
+            options: new ArchiveExtractionOptions { MaxEntryBytes = 1 });
         Assert.Contains(report.Members, member => member.Path == "small.txt");
         Assert.Equal(new[] { "large.txt" }, report.SkippedMembers.Select(member => member.Path));
     }
@@ -819,6 +819,32 @@ public sealed class ArchiveRecoveryTests {
             writerOptions: new ArchiveWriterOptions { MaxPathLength = 100000, MaxPathDepth = 1000 });
         Assert.Equal(new[] { "last.txt" }, report.Members.Select(member => member.Path));
         Assert.Equal("The path is too long for a ZIP member name.", report.SkippedRanges[0].Reason);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnOversizedDirectoryDoesNotStopRecoveryOrRereadLocalHeaders(bool aliases) {
+        const int records = 500;
+        // Every record names the one local header with its 60 KB extra field, or there is a directory larger than the limit.
+        byte[] extra = new byte[60_000];
+        BinaryPrimitives.WriteUInt16LittleEndian(extra, 0x7777);
+        BinaryPrimitives.WriteUInt16LittleEndian(extra.AsSpan(2), (ushort)(extra.Length - 4));
+        byte[] zip = ArchiveZipUnicodePathTests.StoredZip(Encoding.ASCII.GetBytes("a.txt"), aliases ? Array.Empty<byte>() : extra, extra);
+        int central = ArchiveZipInspectionTests.Central(zip), size = zip.Length - 22 - central, count = aliases ? records : 1;
+        byte[] end = zip.AsSpan(zip.Length - 22).ToArray();
+        BinaryPrimitives.WriteUInt16LittleEndian(end.AsSpan(8), (ushort)count);
+        BinaryPrimitives.WriteUInt16LittleEndian(end.AsSpan(10), (ushort)count);
+        BinaryPrimitives.WriteInt32LittleEndian(end.AsSpan(12), size * count);
+        byte[] archive = zip.Take(central).Concat(Enumerable.Repeat(zip.Skip(central).Take(size), count).SelectMany(record => record)).Concat(end).ToArray();
+        using var input = new CountingStream(archive);
+        int limit = aliases ? 200_000 : 60_040;
+
+        ArchiveRecoveryResult report = ArchiveRecovery.Recover(input, new MemoryStream(),
+            options: new ArchiveExtractionOptions { MaxMetadataBytes = limit });
+
+        Assert.Equal("a.txt", Assert.Single(report.Members).Path);
+        Assert.InRange(input.BytesRead, archive.Length, 10L * archive.Length + limit);
     }
 
     private sealed class CountingStream : MemoryStream {

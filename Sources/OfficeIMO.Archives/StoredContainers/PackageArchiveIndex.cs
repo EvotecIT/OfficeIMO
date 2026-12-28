@@ -79,11 +79,10 @@ internal sealed class PackageArchiveIndex {
         return index;
     }
 
-    /// <summary>Holds the declared sizes of all members to the entry and expansion limits.</summary>
+    /// <summary>Holds the declared sizes of all members together to the expansion limit.</summary>
     internal void BoundDeclaredMembers(CancellationToken token) {
         foreach (ArchiveEntry entry in Entries) {
             token.ThrowIfCancellationRequested();
-            _limits.CheckEntry(entry.Length);
             ArchiveLimits.Add(ref _declaredBytes, entry.Length, _limits.Expanded, nameof(ArchiveReaderOptions.MaxExpandedBytes));
         }
     }

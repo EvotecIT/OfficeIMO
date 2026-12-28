@@ -36,7 +36,6 @@ public sealed partial class ArchiveReader {
         _rar5Info = archive.Describe(VolumeCount);
         foreach (Rar5ArchiveEntry member in _rar5Info.Entries) {
             token.ThrowIfCancellationRequested();
-            if (!_limits.DeferSizeLimitsUntilRead) _limits.CheckEntry(member.Length);
             ArchiveLimits.Add(ref total, member.Length, _limits.Expanded, nameof(ArchiveReaderOptions.MaxExpandedBytes));
             ArchiveDiagnostic? diagnostic = null;
             if (archive.StructuralIssue(member.Ordinal) is { } problem)

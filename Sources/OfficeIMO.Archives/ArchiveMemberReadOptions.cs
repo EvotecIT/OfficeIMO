@@ -23,8 +23,9 @@ internal sealed class ArchiveMemberReadOptions {
     /// A split member in RAR5 or legacy RAR counts once across all its volume parts.
     /// Compressed input and volume count have separate limits.</summary>
     internal int MaxEntryCount { get; set; } = 10000;
-    /// <summary>Maximum declared size of any member, selected or not. Defaults to 16 MiB. Selected in-memory members are also bounded by Int32.MaxValue.</summary>
-    internal long MaxEntryBytes { get; set; } = ArchiveDecompressionOptions.DefaultMaxEntryBytes;
+    internal const int DefaultMaxEntryBytes = 16 * 1024 * 1024;
+    /// <summary>Maximum declared size of a selected member. Defaults to 16 MiB. Selected in-memory members are also bounded by Int32.MaxValue.</summary>
+    internal long MaxEntryBytes { get; set; } = DefaultMaxEntryBytes;
     /// <summary>Maximum expanded data, including a selected solid folder's siblings and required RAR5 predecessors.
     /// Defaults to 64 MiB.</summary>
     internal long MaxExpandedBytes { get; set; } = 64L * 1024 * 1024;

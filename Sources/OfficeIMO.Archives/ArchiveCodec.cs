@@ -102,8 +102,8 @@ public static class ArchiveCodec {
 
     /// <summary>Decompresses one stream, including concatenated members or frames, verifying every checksum the format
     /// carries. The source stays open; on success it is left at the end of the compressed data.</summary>
-    /// <remarks>Input is bounded by <see cref="ArchiveDecompressionOptions.MaxInputBytes"/>; output by the smaller of
-    /// <see cref="ArchiveDecompressionOptions.MaxEntryBytes"/> and <see cref="ArchiveDecompressionOptions.MaxExpandedBytes"/>.
+    /// <remarks>Input is bounded by <see cref="ArchiveDecompressionOptions.MaxInputBytes"/>; output by
+    /// <see cref="ArchiveDecompressionOptions.MaxExpandedBytes"/>.
     /// Decoder history is bounded by <see cref="ArchiveDecompressionOptions.MaxWindowBytes"/> and decode work by
     /// <see cref="ArchiveDecompressionOptions.MaxDecompressionWorkBytes"/>. Output is written as it is decoded, so a failure
     /// can leave a partial result in the destination. <paramref name="destination"/> must differ from <paramref name="source"/>.</remarks>

@@ -35,7 +35,7 @@ public sealed partial class ArchiveReader {
             OfficeCabinetArchiveReader.Inspection cabinet;
             try {
                 cabinet = OfficeCabinetArchiveReader.Inspect(bytes, remainingExpansion,
-                    _limits.Entry, remainingEntries, budget, token);
+                    int.MaxValue, remainingEntries, budget, token);
             } catch (OfficeCabinetException error) {
                 throw _limits.Translate(error, remainingExpansion, remainingEntries, directoryRecords);
             }

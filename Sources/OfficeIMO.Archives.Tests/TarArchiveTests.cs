@@ -182,8 +182,6 @@ public sealed class TarArchiveTests {
         byte[] reserved = (byte[])first.Clone(); reserved[3] |= 0x20;
         foreach (byte[] bad in new[] { badCrc, badSize, trailing, truncated, reserved })
             Assert.Throws<OfficeInvalidFileException>(() => GZipArchive.Decompress(new MemoryStream(bad), Stream.Null));
-        Assert.Throws<OfficeLimitExceededException>(() => GZipArchive.Decompress(new MemoryStream(joined), Stream.Null,
-            new ArchiveDecompressionOptions { MaxEntryBytes = 8 }));
     }
 
     [Fact]
@@ -223,11 +221,13 @@ public sealed class TarArchiveTests {
         File.WriteAllBytes(unnamed, GZip(new byte[] { 3 }));
         Assert.Equal("notes.txt", Assert.Single(ArchiveReader.Extract(unnamed, Path.Combine(fixture.Root, "second")).Files).RelativePath);
 
-        string hostile = Path.Combine(fixture.Root, "hostile.gz");
-        File.WriteAllBytes(hostile, GZip(new byte[] { 4 }, new GZipWriterOptions { FileName = "../evil" }));
-        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(hostile, Path.Combine(fixture.Root, "third")));
-        using ArchiveReader inspection = ArchiveReader.Open(hostile);
-        Assert.Equal("../evil", Assert.Single(inspection.Entries).RawName);
+        // The writer stores Latin-1, so these characters are the UTF-8 bytes of "żółć.txt".
+        string utf8 = new(Encoding.UTF8.GetBytes("żółć.txt").Select(value => (char)value).ToArray());
+        foreach (var (stored, expected) in new[] { ("../evil", "evil"), (@"C:\data\inner.bin", "inner.bin"), (utf8, "żółć.txt"), ("caf\u00e9.txt", "caf\u00e9.txt") }) {
+            using var output = new ArchiveFixtures();
+            byte[] gzip = GZip(new byte[] { 4 }, new GZipWriterOptions { FileName = stored });
+            Assert.Equal(expected, Assert.Single(ArchiveReader.Extract(output.Package(gzip), output.Destination).Files).RelativePath);
+        }
     }
 
     [Theory]

@@ -251,7 +251,7 @@ internal static partial class ZipEncryption {
             }
             offset += size;
         }
-        return found && offset == extra.Length;
+        return found && OfficeArchiveSafety.IsZipExtraPadding(extra, offset, extra.Length);
     }
 
     private static void ReadExactly(Stream stream, byte[] buffer) {

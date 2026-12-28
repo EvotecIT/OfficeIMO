@@ -56,7 +56,7 @@ internal static partial class ArchiveExtractor {
                 if (entry.Data.LongLength != file.Length) throw ArchiveCorruption.Create("MSI cabinet member length differs from FileSize.");
                 bool first = file.Target.AliasCount == 1 || aliases.Verify(file.Target, entry.Data);
                 if (first && file.Target.Selected)
-                    WriteBytes(staging, file.Target.Path, entry.Data, limits, files, ref total, token);
+                    WriteCabinetFile(staging, file.Target.Path, entry.Data, entry.Timestamp, limits, files, ref total, token);
             }
             decodedBudget -= decodedBytes;
         }

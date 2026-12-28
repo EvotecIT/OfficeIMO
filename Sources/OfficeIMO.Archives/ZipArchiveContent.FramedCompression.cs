@@ -27,8 +27,6 @@ internal static partial class ZipArchiveContent {
 
     private static void DecodeFramedMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record,
         ZipMemberScheme scheme, ArchiveLimits limits, string name, Stream destination, ref long work, CancellationToken token) {
-        if (scheme.Method == ZipEncryption.Xz && record.UncompressedSize == 0)
-            throw ArchiveCorruption.Create("Empty ZIP XZ entries must use Store.");
         using Stream compressed = scheme.Encrypted || scheme.Method == ZipEncryption.Ppmd
             ? ZipEncryption.Open(source, record, scheme, limits.ZipPassword, name, token)
             : new SeekableReadWindowStream(source, ZipEncryption.ValidatePayload(source, record, scheme, out _), record.CompressedSize,

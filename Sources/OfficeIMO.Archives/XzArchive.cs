@@ -55,8 +55,8 @@ internal static partial class XzArchive {
     /// <summary>Decompresses every stream from the current position of <paramref name="source"/> into
     /// <paramref name="destination"/>, verifying block checks (CRC-32, CRC-64 or SHA-256), declared sizes, the index and
     /// the stream footer. Blocks can use Delta, x86, ARM and ARM64 filters before LZMA2.</summary>
-    /// <remarks>Input is bounded by <see cref="ArchiveDecompressionOptions.MaxInputBytes"/>; output by the smaller of
-    /// <see cref="ArchiveDecompressionOptions.MaxEntryBytes"/> and <see cref="ArchiveDecompressionOptions.MaxExpandedBytes"/>, and it is
+    /// <remarks>Input is bounded by <see cref="ArchiveDecompressionOptions.MaxInputBytes"/>; output by
+    /// <see cref="ArchiveDecompressionOptions.MaxExpandedBytes"/>, and it is
     /// charged to the operation budget as selected bytes. LZMA2 dictionaries are bounded by
     /// <see cref="ArchiveDecompressionOptions.MaxWindowBytes"/>, and decode work by <see cref="ArchiveDecompressionOptions.MaxDecompressionWorkBytes"/>.
     /// The source stays open. Seekable input is bounded to the bytes present when decoding starts, and on success the
@@ -130,10 +130,9 @@ internal static class CompressedStreams {
         cancellationToken.ThrowIfCancellationRequested();
         var limits = effective.Limits();
         using CompressedInput input = CompressedInput.Open(source, limits, formatName, cancellationToken);
-        bool entryLimit = limits.Entry <= limits.Expanded;
         var settings = new CompressedStreamSettings(
-            entryLimit ? limits.Entry : limits.Expanded,
-            entryLimit ? nameof(ArchiveDecompressionOptions.MaxEntryBytes) : nameof(ArchiveDecompressionOptions.MaxExpandedBytes),
+            limits.Expanded,
+            nameof(ArchiveDecompressionOptions.MaxExpandedBytes),
             maxWindow,
             new ArchiveBlockBudget(limits),
             bytes => limits.Operation.Select(bytes),

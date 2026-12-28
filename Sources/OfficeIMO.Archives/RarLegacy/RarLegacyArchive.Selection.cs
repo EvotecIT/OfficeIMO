@@ -49,7 +49,7 @@ internal sealed partial class RarLegacyArchive {
     internal void ReadSelectedPayloads(ReadSelection plan, Action<int, byte[]> consume, CancellationToken token) {
         foreach (ReadStep step in plan.Steps) {
             token.ThrowIfCancellationRequested();
-            if (step.Selected) ArchiveLimits.Check(_members[step.Ordinal].Length, int.MaxValue, nameof(ArchiveDecompressionOptions.MaxEntryBytes));
+            if (step.Selected) ArchiveLimits.Check(_members[step.Ordinal].Length, int.MaxValue, nameof(ArchiveReaderOptions.MaxEntryBytes));
         }
         CopySelectedPayloads(plan, (ordinal, copy) => {
             var bytes = new byte[(int)_members[ordinal].Length];

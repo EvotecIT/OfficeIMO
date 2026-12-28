@@ -75,7 +75,7 @@ internal static partial class ComicWriter {
     internal static void VerifyStagedCbz(Stream output, long maximumOutputBytes, bool allowLargeComic, CancellationToken token) {
         var options = new ArchiveReaderOptions {
             MaxInputBytes = allowLargeComic ? maximumOutputBytes : Math.Min(ComicDocument.MaxInputBytes, maximumOutputBytes),
-            MaxEntryCount = ComicEntryCount, MaxEntryBytes = ArchiveDecompressionOptions.DefaultMaxEntryBytes,
+            MaxEntryCount = ComicEntryCount, MaxEntryBytes = ArchiveMemberReadOptions.DefaultMaxEntryBytes,
             MaxExpandedBytes = allowLargeComic ? Math.Max(StandardComicExpandedBytes, maximumOutputBytes) : StandardComicExpandedBytes,
             MaxPathDepth = ComicPathDepth
         };

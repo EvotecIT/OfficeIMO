@@ -37,6 +37,9 @@ public sealed class ArchiveVolumeWriterTests {
         Assert.Equal(new byte[] { 0x50, 0x4b, 0x07, 0x08 }, File.ReadAllBytes(volumes[0]).Take(4));
 
         AssertRoundTrip(fixture, volumes);
+        // The last volume alone is one part of a set, not a damaged archive.
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(target));
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Extract(target, Path.Combine(fixture.Root, "single")));
     }
 
     [Fact]
@@ -73,6 +76,10 @@ public sealed class ArchiveVolumeWriterTests {
 
         // The first slice alone finds its siblings; an explicit list reads the same set.
         AssertRoundTrip(fixture, new[] { slices[0] });
+        using ArchiveReader first = ArchiveReader.Open(slices[0]);
+        Assert.Contains(first.Entries, entry => entry.Path == "notes.txt");
+        ArchiveReader.Extract(slices[0], Path.Combine(fixture.Root, "single"));
+        Assert.True(File.Exists(Path.Combine(fixture.Root, "single", "notes.txt")));
         using var listed = ArchiveReader.Open(slices);
         Assert.Equal(4, listed.Entries.Count(entry => entry.Kind == ArchiveEntryKind.File));
         Assert.Equal(4, ArchiveReader.Extract(slices, Path.Combine(fixture.Root, "listed")).Files.Count);
