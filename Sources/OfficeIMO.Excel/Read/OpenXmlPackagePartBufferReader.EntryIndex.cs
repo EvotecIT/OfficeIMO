@@ -6,11 +6,13 @@ namespace OfficeIMO.Excel {
     internal sealed partial class OpenXmlPackagePartBufferReader {
         /// <summary>The ZIP facts part reads need about one entry.</summary>
         private sealed class PartEntry {
-            internal PartEntry(string fullName, long length, long compressedLength, ZipArchiveEntry? archived) {
+            internal PartEntry(string fullName, long length, long compressedLength, ZipArchiveEntry? archived,
+                OfficeArchiveSafety.ZipCentralDirectoryRecord? scanned = null) {
                 FullName = fullName;
                 Length = length;
                 CompressedLength = compressedLength;
                 Archived = archived;
+                Scanned = scanned;
             }
 
             internal string FullName { get; }
@@ -18,6 +20,8 @@ namespace OfficeIMO.Excel {
             internal long CompressedLength { get; }
             /// <summary>The entry of this reader's own archive; null when the directory scan supplied the index.</summary>
             internal ZipArchiveEntry? Archived { get; }
+            /// <summary>The scanned directory record; null when ZipArchive supplied the index.</summary>
+            internal OfficeArchiveSafety.ZipCentralDirectoryRecord? Scanned { get; }
         }
 
         /// <summary>
@@ -43,7 +47,7 @@ namespace OfficeIMO.Excel {
             var entries = new Dictionary<string, PartEntry>(records.Count, StringComparer.OrdinalIgnoreCase);
             foreach (OfficeArchiveSafety.ZipCentralDirectoryRecord record in records) {
                 string fullName = Encoding.ASCII.GetString(record.NameBytes);
-                AddEntry(entries, new PartEntry(fullName, record.UncompressedSize, record.CompressedSize, archived: null),
+                AddEntry(entries, new PartEntry(fullName, record.UncompressedSize, record.CompressedSize, archived: null, record),
                     isDirectory: fullName.Length == 0 || fullName[fullName.Length - 1] == '/', ignoreWhitespaceNames);
             }
             return entries;

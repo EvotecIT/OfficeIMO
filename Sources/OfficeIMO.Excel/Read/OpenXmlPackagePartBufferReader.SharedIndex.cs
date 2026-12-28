@@ -71,6 +71,12 @@ namespace OfficeIMO.Excel {
             out OfficeArchiveSafety.ZipCentralDirectoryRecord selected) {
             selected = default;
             if (!_stream.CanSeek) return false;
+            // The scan that built the index already proved this record's name, flags and sizes.
+            if (entry.Scanned is { } scanned) {
+                cancellationToken.ThrowIfCancellationRequested();
+                selected = scanned;
+                return true;
+            }
             foreach (char character in entry.FullName) if (character > 127) return false;
             if (!_checkedZipCoordinates) LoadZipCoordinates(cancellationToken);
             if (_zipCoordinates == null) return false;
