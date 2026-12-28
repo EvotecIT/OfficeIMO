@@ -6,13 +6,14 @@ namespace OfficeIMO.PowerPoint {
         internal static OfficeDrawing CreateTextBoxDrawing(PowerPointTextBox textBox,
             double width, double height, List<OfficeDiagnostic> diagnostics,
             Func<string?, double, string?, OfficeFontStyle, double> measure, string? defaultFontFamily = null,
-            CancellationToken cancellationToken = default) {
+            CancellationToken cancellationToken = default, Func<IEnumerable<OfficeRichTextRun>, OfficeDrawing, bool>? applyEffectFonts = null) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!textBox.TryGetExportBoundsPoints(out _, out _, out _, out _))
                 throw new ArgumentException("The text box has no renderable bounds.", nameof(textBox));
             OfficeXmlNode colors = textBox.OwnerSlide == null ? default : GetSlideColorScheme(textBox.OwnerSlide);
             PowerPointShapePaintContext context = CreatePaintContext(textBox, 0D, 0D, diagnostics, _ => null, cancellationToken);
-            return CreateFittedTextBoxDrawing(textBox, width, height, diagnostics, colors, measure, defaultFontFamily, cancellationToken, context.ScaleX, context.ScaleY, context);
+            return CreateFittedTextBoxDrawing(textBox, width, height, diagnostics, colors, measure, defaultFontFamily, cancellationToken, context.ScaleX, context.ScaleY, context,
+                applyEffectFonts: applyEffectFonts);
         }
 
         private static string ResolveTextBoxFallbackFont(PowerPointTextBox textBox, string? defaultFontFamily) =>

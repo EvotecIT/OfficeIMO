@@ -87,6 +87,37 @@ internal static partial class PdfWriter {
             && string.Equals(family, this.family, StringComparison.Ordinal) && string.Equals(language, this.language, StringComparison.Ordinal);
     }
 
+    /// <summary>One part of a text with the font the document writes it in. There is no data for a standard font that is not embedded.</summary>
+    private readonly record struct DrawingFontRun(PdfTextRun Run, byte[]? Data, string Family, PdfStandardFont Font, bool SyntheticOblique, bool SyntheticBold);
+
+    private static IEnumerable<DrawingFontRun> ResolveDrawingFonts(string? text, double size, string? family, OfficeFontStyle style,
+        OfficeTextFeatureSettings? features, PdfCreateOptions options, System.Threading.CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrEmpty(text)) yield break;
+        PdfStandardFont font = PdfStandardFontMapper.TryMapFontFamily(family, out PdfStandardFont mapped)
+            ? mapped : string.IsNullOrWhiteSpace(family) ? options.DefaultFont : PdfStandardFont.Helvetica;
+        var run = new PdfTextRun(text!, bold: (style & OfficeFontStyle.Bold) != 0,
+            italic: (style & OfficeFontStyle.Italic) != 0, fontSize: global::OfficeIMO.OfficeLength.Points(size), standardFont: font, fontFamily: family);
+        if (features != null) run = run.WithFeatureSettings(features);
+        foreach (PdfTextRun part in NormalizeFallbackRuns(new[] { run }, ChooseNormal(options.DefaultFont), options)) {
+            cancellationToken.ThrowIfCancellationRequested();
+            byte[]? data = null;
+            string measuredFamily = part.FontFamily ?? family ?? "PDF default";
+            PdfStandardFont selectedFont = ResolveFontForRun(part, ChooseNormal(options.DefaultFont));
+            bool syntheticOblique = options.NeedsSyntheticOblique(selectedFont);
+            bool syntheticBold = options.NeedsSyntheticBold(selectedFont);
+            if (options.TryResolveNamedFontFace(part.FontFamily, part.Bold, part.Italic, out PdfNamedFontFace face)) {
+                options.TryGetNamedFontData(face, out data, out _);
+                measuredFamily = face.FamilyName;
+                syntheticOblique = options.NeedsSyntheticOblique(selectedFont, face);
+                syntheticBold = options.NeedsSyntheticBold(selectedFont, face);
+            } else if (options.TryGetEmbeddedStandardFont(selectedFont, out PdfEmbeddedFont? embedded)) {
+                data = embedded!.DataSnapshot;
+            }
+            yield return new DrawingFontRun(part, data, measuredFamily, selectedFont, syntheticOblique, syntheticBold);
+        }
+    }
+
     // Font selection stays in PDF options; native geometry is measured by the shared font engine.
     internal static Func<string?, double, string?, OfficeFontStyle, double> CreateDrawingTextMeasure(PdfCreateOptions options) {
         return CreateDrawingTextMetrics(options).MeasureText;
@@ -109,30 +140,9 @@ internal static partial class PdfWriter {
 
         IEnumerable<(PdfTextRun Run, OfficeRasterCanvas? Canvas, string Family, PdfStandardFont Font, bool SyntheticOblique, bool SyntheticBold)> Resolve(
             string? text, double size, string? family, OfficeFontStyle style, OfficeTextFeatureSettings? features = null) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (string.IsNullOrEmpty(text)) yield break;
-            PdfStandardFont font = PdfStandardFontMapper.TryMapFontFamily(family, out PdfStandardFont mapped)
-                ? mapped : string.IsNullOrWhiteSpace(family) ? options.DefaultFont : PdfStandardFont.Helvetica;
-            var run = new PdfTextRun(text!, bold: (style & OfficeFontStyle.Bold) != 0,
-                italic: (style & OfficeFontStyle.Italic) != 0, fontSize: global::OfficeIMO.OfficeLength.Points(size), standardFont: font, fontFamily: family);
-            if (features != null) run = run.WithFeatureSettings(features);
-            foreach (PdfTextRun part in NormalizeFallbackRuns(new[] { run }, ChooseNormal(options.DefaultFont), options)) {
-                cancellationToken.ThrowIfCancellationRequested();
-                byte[]? data = null;
-                string measuredFamily = part.FontFamily ?? family ?? "PDF default";
-                PdfStandardFont selectedFont = ResolveFontForRun(part, ChooseNormal(options.DefaultFont));
-                bool syntheticOblique = options.NeedsSyntheticOblique(selectedFont);
-                bool syntheticBold = options.NeedsSyntheticBold(selectedFont);
-                if (options.TryResolveNamedFontFace(part.FontFamily, part.Bold, part.Italic, out PdfNamedFontFace face)) {
-                    options.TryGetNamedFontData(face, out data, out _);
-                    measuredFamily = face.FamilyName;
-                    syntheticOblique = options.NeedsSyntheticOblique(selectedFont, face);
-                    syntheticBold = options.NeedsSyntheticBold(selectedFont, face);
-                } else if (options.TryGetEmbeddedStandardFont(selectedFont, out PdfEmbeddedFont? embedded)) {
-                    data = embedded!.DataSnapshot;
-                }
-                OfficeRasterCanvas? canvas = data != null ? GetCanvas(data, measuredFamily, style) : null;
-                yield return (part, canvas, measuredFamily, selectedFont, syntheticOblique, syntheticBold);
+            foreach (DrawingFontRun part in ResolveDrawingFonts(text, size, family, style, features, options, cancellationToken)) {
+                OfficeRasterCanvas? canvas = part.Data != null ? GetCanvas(part.Data, part.Family, style) : null;
+                yield return (part.Run, canvas, part.Family, part.Font, part.SyntheticOblique, part.SyntheticBold);
             }
         }
 

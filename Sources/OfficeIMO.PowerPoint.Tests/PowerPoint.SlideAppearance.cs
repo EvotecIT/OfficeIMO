@@ -75,6 +75,42 @@ public sealed class PowerPointSlideAppearanceTests {
     }
 
     [Fact]
+    public void OutlinedLettersTakeTheFontsOfThePdf() {
+        using PowerPointDocument presentation = PowerPointDocument.Load(Fixture);
+        foreach (int index in Enumerable.Range(0, presentation.Slides.Count).Where(index => index != 19).Reverse()) presentation.RemoveSlide(index);
+
+        int regular = Export("OfficeIMOBaselineSans-Regular.ttf", out string[] reported);
+        Assert.DoesNotContain(reported, message => message.Contains("font of the text", StringComparison.Ordinal));
+        Assert.True(regular > 50);
+        Assert.NotEqual(regular, Export("OfficeIMOBaselineSans-Bold.ttf", out _));
+
+        // Without a font to read, installed fonts stay out and the letters keep their text.
+        Assert.Equal(0, Export(null, out reported));
+        Assert.Contains(reported, message => message.Contains("font of the text", StringComparison.Ordinal));
+
+        // The number of red pixels in the outlined text.
+        int Export(string? font, out string[] messages) {
+            var configured = new PdfCreateOptions();
+            if (font != null) {
+                byte[] data = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts", font));
+                configured.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Arial", data));
+            }
+            PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions {
+                PdfOptions = configured.With(options => { options.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
+            });
+            byte[] pdf = result.ToBytes();
+            messages = result.Warnings.Select(warning => warning.Message).ToArray();
+            Assert.True(OfficePngReader.TryDecode(PdfDocument.Load(new MemoryStream(pdf)).ToImages()[0].Bytes, out OfficeRasterImage? raster));
+            double scale = raster!.Width / 960D;
+            int red = 0;
+            for (int y = (int)(130 * scale); y < 200 * scale; y++)
+                for (int x = (int)(505 * scale); x < 685 * scale; x++)
+                    if (raster.GetPixel(x, y) is { R: > 170, G: < 60, B: < 60 }) red++;
+            return red;
+        }
+    }
+
+    [Fact]
     public void TheGlowOfAGroupFollowsTheExportedContentAndImageBudget() {
         using PowerPointDocument presentation = PowerPointDocument.Load(Fixture);
         foreach (int index in Enumerable.Range(0, presentation.Slides.Count).Where(index => index != 23).Reverse()) presentation.RemoveSlide(index);

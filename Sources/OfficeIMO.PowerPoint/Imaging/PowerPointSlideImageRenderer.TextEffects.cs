@@ -33,17 +33,23 @@ internal static partial class PowerPointSlideImageRenderer {
     /// Draws text with the lines and effects of its letters. Letters that are drawn as outlines stay in the text without
     /// a color, so it can still be selected and searched.
     /// </summary>
-    /// <param name="layOut">Places the text with a color for each run, turned by the given transform.</param>
+    /// <param name="layOut">Places the text with a color for each run, turned by the given transform, to show it or to give its shape to an effect.</param>
     /// <param name="runs">Runs of the text.</param>
+    /// <param name="hasFonts">Whether the letters can be drawn in the fonts of the text.</param>
     /// <param name="textBox">Shape of the text.</param>
     /// <param name="width">Width of the frame.</param>
     /// <param name="height">Height of the frame.</param>
     /// <param name="frame">Turn of the text.</param>
     /// <param name="context">Surroundings of the shape.</param>
-    private static OfficeDrawing AddTextPaint(Func<Func<OfficeRichTextRun, OfficeColor?>?, OfficeImageFrameTransform?, OfficeDrawing> layOut, IEnumerable<OfficeRichTextRun> runs,
+    private static OfficeDrawing AddTextPaint(Func<Func<OfficeRichTextRun, OfficeColor?>?, OfficeImageFrameTransform?, bool, OfficeDrawing> layOut, IReadOnlyList<OfficeRichTextRun> runs, bool hasFonts,
         PowerPointTextBox textBox, double width, double height, OfficeImageFrameTransform frame, PowerPointShapePaintContext context) {
         List<TextPaint> paints = runs.Where(run => run.Text.Length > 0).Select(run => run.Paint).OfType<TextPaint>().GroupBy(paint => paint.Key).Select(group => group.First()).ToList();
-        if (paints.Count == 0) return layOut(null, frame);
+        if (paints.Count > 0 && !hasFonts) {
+            AddUnsupportedShapeDiagnostic(context.Diagnostics, textBox, "Rendered PowerPoint text without the outlines, shadows or glows of its letters, because a font of the text is not available.",
+                OfficeConversionLossKind.Approximation, "powerpoint-text-effects-approximated");
+            paints.Clear();
+        }
+        if (paints.Count == 0) return layOut(null, frame, false);
 
         var below = new OfficeDrawing(width, height);
         var above = new OfficeDrawing(width, height);
@@ -55,7 +61,7 @@ internal static partial class PowerPointSlideImageRenderer {
                 AddUnsupportedShapeDiagnostic(context.Diagnostics, textBox, "Rendered PowerPoint letters in one color instead of their gradient, pattern or picture.",
                     OfficeConversionLossKind.Approximation, "powerpoint-text-effects-approximated");
             OfficeDrawing? letters = paint.NeedsOutlines
-                ? CreateLetterOutlines(layOut(run => Has(run) ? OfficeColor.Black : null, null), paint, textBox, width, height, context) : null;
+                ? CreateLetterOutlines(layOut(run => Has(run) ? OfficeColor.Black : null, null, true), paint, textBox, width, height, context) : null;
             if (letters != null) outlined.Add(paint.Key);
             else if (paint.NeedsOutlines)
                 AddUnsupportedShapeDiagnostic(context.Diagnostics, textBox, "Rendered PowerPoint text in one color, without its outline or inner shadow.",
@@ -63,26 +69,26 @@ internal static partial class PowerPointSlideImageRenderer {
             OfficeDrawing body;
             if (letters == null) {
                 if (paint.Effects.IsNone || paint.Effects.FirstChild.IsNone) continue;
-                body = layOut(run => Has(run) ? run.Color : null, frame);
+                body = layOut(run => Has(run) ? run.Color : null, frame, true);
             } else {
                 body = new OfficeDrawing(width, height).AddDrawingForClippedRendering(letters, 0D, 0D, frame);
             }
             AddDrawingEffects(letters == null ? below : above, body, null, paint.Effects, paint.Placeholder, textBox, width, height, frame.RotationDegrees, context, onlyBelow: letters == null);
         }
 
-        OfficeDrawing text = outlined.Count == 0 ? layOut(null, frame)
-            : layOut(run => run.Paint is TextPaint paint && outlined.Contains(paint.Key) ? OfficeColor.Transparent : run.Color, frame);
+        OfficeDrawing text = outlined.Count == 0 ? layOut(null, frame, false)
+            : layOut(run => run.Paint is TextPaint paint && outlined.Contains(paint.Key) ? OfficeColor.Transparent : run.Color, frame, false);
         return below.AddDrawingForClippedRendering(text, 0D, 0D, null).AddDrawingForClippedRendering(above, 0D, 0D, null);
     }
 
     /// <summary>A run in another color, or one that takes its place without showing anything.</summary>
-    private static OfficeRichTextRun WithTextColor(OfficeRichTextRun run, OfficeColor? color) =>
+    private static OfficeRichTextRun WithTextColor(OfficeRichTextRun run, OfficeColor? color, bool keepsHighlight) =>
         new(run.FontSizePoints, run.Text, color ?? OfficeColor.Transparent, run.Bold, run.Italic, run.Underline, run.FontFamily, run.Strikethrough,
-            color.HasValue ? run.BackgroundColor : null, run.UnderlineStyle, run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) {
+            keepsHighlight ? run.BackgroundColor : null, run.UnderlineStyle, run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) {
             AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName
         };
 
-    /// <summary>Draws letters as shapes with their color and line. Returns null when a font has no outlines.</summary>
+    /// <summary>Draws letters as shapes with their color and line. Returns null when a font has no outlines or nothing would show.</summary>
     private static OfficeDrawing? CreateLetterOutlines(OfficeDrawing letters, TextPaint paint, PowerPointTextBox textBox, double width, double height, PowerPointShapePaintContext context) {
         if (!OfficeDrawingRasterRenderer.TryCreateTextClip(letters, context.CancellationToken, out OfficeClipPath? outline) || outline == null) return null;
         double left = double.PositiveInfinity, top = double.PositiveInfinity, right = double.NegativeInfinity, bottom = double.NegativeInfinity;
@@ -96,16 +102,16 @@ internal static partial class PowerPointSlideImageRenderer {
         shape.StrokeWidth = 0D;
         if (!paint.Fill.Is(D, "noFill")) shape.FillColor = paint.Color;
         if (paint.HasLine) ApplyLetterLine(shape, paint, textBox, context);
-        var body = new OfficeDrawing(width, height);
-        if (shape.FillColor.HasValue || HasLine(shape))
-            body.AddDrawingForClippedRendering(new OfficeDrawing(Math.Max(0.01D, right - left), Math.Max(0.01D, bottom - top)).AddShapeForRendering(shape), left, top, null);
-        return body;
+        if (!shape.FillColor.HasValue && !HasLine(shape)) return null;
+        return new OfficeDrawing(width, height).AddDrawingForClippedRendering(new OfficeDrawing(Math.Max(0.01D, right - left), Math.Max(0.01D, bottom - top)).AddShapeForRendering(shape), left, top, null);
     }
 
     private static void ApplyLetterLine(OfficeShape target, TextPaint paint, PowerPointTextBox textBox, PowerPointShapePaintContext context) {
         // Where a gradient starts and ends over several letters is not known, so its first color stands for it.
-        OfficeXmlNode gradient = paint.Line.Child(D, "gradFill");
-        target.StrokeColor = ResolveEffectColor(gradient.IsNone ? paint.Line.Child(D, "solidFill") : gradient.Child(D, "gsLst").Child(D, "gs"), paint.Placeholder, textBox);
+        OfficeXmlNode color = paint.Line.Child(D, "solidFill");
+        if (color.IsNone) color = paint.Line.Child(D, "gradFill").Child(D, "gsLst").Child(D, "gs");
+        if (color.IsNone) color = paint.Line.Child(D, "pattFill").Child(D, "fgClr");
+        target.StrokeColor = ResolveEffectColor(color, paint.Placeholder, textBox);
         if (target.StrokeColor == null) {
             AddUnsupportedShapeDiagnostic(context.Diagnostics, textBox, "Skipped the outline of PowerPoint letters because its color is not supported.", OfficeConversionLossKind.Approximation);
             return;

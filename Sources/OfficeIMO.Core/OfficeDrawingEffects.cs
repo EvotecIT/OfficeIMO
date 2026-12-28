@@ -70,7 +70,7 @@ internal static class OfficeDrawingEffects {
         int width = (int)Math.Ceiling((right - left) * density), height = (int)Math.Ceiling((bottom - top) * density);
         if (width < 1 || height < 1 || (long)width * height > OfficeBlurredShapeEffect.MaxRasterPixels) return false;
 
-        var canvas = new OfficeDrawing(width / density, height / density);
+        var canvas = new OfficeDrawing(width / density, height / density) { TextShapingProvider = content.TextShapingProvider, TextShapingLanguage = content.TextShapingLanguage };
         if (placement.Equals(OfficeTransform.Identity)) canvas.AddDrawingForClippedRendering(content, -left, -top, null);
         else AddTransformed(canvas, content, placement.Then(OfficeTransform.Translate(-left, -top)));
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(canvas, new OfficeDrawingRasterRenderOptions { Scale = density, CancellationToken = cancellationToken });

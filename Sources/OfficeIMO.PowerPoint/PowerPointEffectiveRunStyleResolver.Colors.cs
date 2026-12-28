@@ -39,7 +39,10 @@ namespace OfficeIMO.PowerPoint {
         internal static bool TryResolveTextPaintForExport(PowerPointTextRun run, PowerPointParagraph paragraph, PowerPointTextBox textBox,
             out OfficeXmlNode fill, out OfficeXmlNode line, out OfficeXmlNode effects, out OfficeXmlNode placeholder) {
             OfficeXmlNode[] shapes = EnumerateTextColorShapes(textBox).ToArray();
-            List<OfficeXmlNode> sources = RunPropertySources(run, paragraph, textBox, shapes, ParagraphLevel(paragraph.PropertiesElement));
+            int level = ParagraphLevel(paragraph.PropertiesElement);
+            List<OfficeXmlNode> sources = RunPropertySources(run, paragraph, textBox, shapes, level);
+            sources.AddRange(FindDefaultRunProperties(TextBoxMasterStyle(textBox), level));
+            sources.AddRange(FindDefaultRunProperties(PresentationTextDefaults(TextBoxSlide(textBox)), level));
             placeholder = FirstFontReference(shapes);
             fill = sources.Select(source => FirstOf(source, "solidFill", "noFill", "gradFill", "blipFill", "pattFill")).FirstOrDefault(child => child.Exists);
             line = sources.Select(source => source.Child(Drawing, "ln")).FirstOrDefault(child => child.Exists);

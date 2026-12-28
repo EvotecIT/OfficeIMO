@@ -38,7 +38,7 @@ namespace OfficeIMO.PowerPoint {
             List<OfficeDiagnostic> diagnostics, OfficeXmlNode colors,
             Func<string?, double, string?, OfficeFontStyle, double> measure, string? defaultFontFamily,
             CancellationToken cancellationToken = default, double scaleX = 1D, double scaleY = 1D, PowerPointShapePaintContext? context = null,
-            OfficeFontFaceCollection? fonts = null) {
+            OfficeFontFaceCollection? fonts = null, Func<IEnumerable<OfficeRichTextRun>, OfficeDrawing, bool>? applyEffectFonts = null) {
             cancellationToken.ThrowIfCancellationRequested();
             if (string.IsNullOrEmpty(ResolvePowerPointDisplayText(textBox))) return new OfficeDrawing(width, height);
 
@@ -160,21 +160,24 @@ namespace OfficeIMO.PowerPoint {
             double centerX = width / 2D, centerY = height / 2D;
             var frameTransform = new OfficeImageFrameTransform(textBox.Rotation ?? 0D, centerX, centerY,
                 textBox.HorizontalFlip == true != mirrored, textBox.VerticalFlip == true);
-            return AddTextPaint(LayOut, measured.SelectMany(paragraph => paragraph.RichRuns), textBox, width, height, frameTransform,
+            List<OfficeRichTextRun> allRuns = measured.SelectMany(paragraph => paragraph.Label == null ? paragraph.RichRuns : paragraph.RichRuns.Prepend(paragraph.Label.Run)).ToList();
+            return AddTextPaint(LayOut, allRuns, applyEffectFonts == null || !allRuns.Any(run => run.Paint != null) || applyEffectFonts(allRuns, new OfficeDrawing(1D, 1D)), textBox, width, height, frameTransform,
                 context ?? new PowerPointShapePaintContext(diagnostics, _ => null) { ScaleX = scaleX, ScaleY = scaleY, CancellationToken = cancellationToken });
 
-            // Places the text with other colors for its runs, or without the paint of its runs when they have none.
-            OfficeDrawing LayOut(Func<OfficeRichTextRun, OfficeColor?>? recolor, OfficeImageFrameTransform? transform) {
+            // Places the text, with other colors for its runs when there are any. Text that only gives its shape to an effect has no
+            // highlight, and takes the fonts of the document, which the document itself does for shown text.
+            OfficeDrawing LayOut(Func<OfficeRichTextRun, OfficeColor?>? recolor, OfficeImageFrameTransform? transform, bool forEffect) {
                 var drawing = new OfficeDrawing(width, height);
                 if (fonts != null) drawing.Fonts.AddRange(fonts);
+                if (forEffect) applyEffectFonts?.Invoke(allRuns, drawing);
                 double currentY = firstY;
                 foreach (PowerPointParagraphDrawing paragraph in measured) {
                     cancellationToken.ThrowIfCancellationRequested();
                     currentY += paragraph.SpaceBefore;
                     if (paragraph.HasContent) {
-                        IReadOnlyList<OfficeRichTextRun> runs = recolor == null ? paragraph.RichRuns : paragraph.RichRuns.Select(run => WithTextColor(run, recolor(run))).ToList();
+                        IReadOnlyList<OfficeRichTextRun> runs = recolor == null ? paragraph.RichRuns : paragraph.RichRuns.Select(run => WithTextColor(run, recolor(run), !forEffect)).ToList();
                         OfficeTextParagraphLabel? label = recolor == null || paragraph.Label == null ? paragraph.Label
-                            : paragraph.Label.WithRun(WithTextColor(paragraph.Label.Run, recolor(paragraph.Label.Run)));
+                            : paragraph.Label.WithRun(WithTextColor(paragraph.Label.Run, recolor(paragraph.Label.Run), !forEffect));
                         // Leading advances the next origin. It must not clip the current glyphs.
                         double renderHeight = Math.Max(paragraph.Height, paragraph.PaintedHeight) + 0.01D;
                         double renderWidth = (wrap ? Math.Max(textWidth, paragraph.MeasuredWidth) : textWidth) + 0.000001D;
