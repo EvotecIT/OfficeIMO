@@ -202,6 +202,8 @@ internal static class GZipContent {
             return false;
 
         byte[] output = segment.Array!;
+        // Decoding over the input would destroy what the member scanner needs.
+        if (ArchiveBuffers.IsReadBy(source, output)) return false;
         bool complete = false;
         try {
             // The exact decoder does not report partial progress. Reserve its bounded

@@ -91,6 +91,26 @@ public sealed class ZipDeflateInflationTests {
         Assert.Equal(0, output.Length);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GzipDecompressesInPlaceWhenTheInputSharesTheOutputArray(bool visible) {
+        byte[] expected = new byte[65536];
+        new Random(632).NextBytes(expected);
+        using var source = new MemoryStream();
+        using (var compressor = new GZipStream(source, CompressionLevel.Optimal, leaveOpen: true))
+            compressor.Write(expected, 0, expected.Length);
+        byte[] packed = source.ToArray().Concat(source.ToArray()).ToArray();
+        // The input sits at the end, just far enough ahead that the content written from the start never catches up with it.
+        byte[] shared = new byte[64].Concat(packed).ToArray();
+        using var output = new MemoryStream(shared, 0, shared.Length, writable: true, publiclyVisible: true);
+        output.SetLength(0);
+
+        GZipArchive.Decompress(new MemoryStream(shared, 64, packed.Length, writable: false, publiclyVisible: visible), output);
+
+        Assert.Equal(expected.Concat(expected).ToArray(), output.ToArray());
+    }
+
     [Fact]
     public void ConcatenatedGzipChargesTheExactAttemptBeforeFallback() {
         byte[] plain = new byte[4096];

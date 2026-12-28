@@ -91,8 +91,8 @@ internal sealed partial class ZstandardDecoder {
             completed = true;
             return result;
         } finally {
-            // What a failed block left behind the destination's content is not part of it.
-            if (_direct && !completed) Array.Clear(_history, _published, Math.Min(_history.Length - _published, _blockMaximum + Slack));
+            // A failed block can have been decoded in full without being published.
+            if (_direct) ClearBehindContent(completed ? Slack : _blockMaximum + Slack);
             // Members share the array, so it holds little more than the content.
             if (completed && _keeping && (_historyRented || _position < _history.Length / 4 * 3)) {
                 byte[] content = ArchiveBuffers.Allocate(_position);
@@ -106,6 +106,10 @@ internal sealed partial class ZstandardDecoder {
             ReleaseSequenceEntries();
         }
     }
+
+    /// <summary>Clears what decoding left behind the content in the destination's own buffer. Copies run up to
+    /// <see cref="Slack"/> bytes past the end of a block.</summary>
+    private void ClearBehindContent(int count) => Array.Clear(_history, _published, Math.Min(_history.Length - _published, count));
 
     private static byte[] AllocateHistory(int size, out bool rented) {
         rented = size <= LargestPooledHistory;
@@ -330,6 +334,7 @@ internal sealed partial class ZstandardDecoder {
         int initial = (int)Math.Min(_capacity, content.Length + 2L * MaxBlockSize);
         if (_keeping) StopKeeping();
         if (_direct) {
+            ClearBehindContent(Slack);
             _direct = false;
             _history = Array.Empty<byte>();
             _historySize = _position = 0;
@@ -366,11 +371,11 @@ internal sealed partial class ZstandardDecoder {
     }
 
     /// <summary>The destination's own buffer when it is empty memory that already has room for <paramref name="count"/> bytes.
-    /// Decoding into it saves a second copy of the content.</summary>
+    /// Decoding into it saves a second copy of the content. A buffer that the source is still read from doesn't qualify.</summary>
     private byte[]? DestinationBuffer(long count) =>
         _destination.GetType() == typeof(MemoryStream) && _destination is MemoryStream { CanWrite: true, Length: 0, Position: 0 } memory
             && count <= memory.Capacity && memory.TryGetBuffer(out ArraySegment<byte> buffer) && buffer.Array!.Length == memory.Capacity
-            ? buffer.Array : null;
+            && !ArchiveBuffers.IsReadBy(_source, buffer.Array) ? buffer.Array : null;
 
     private OfficeInvalidFileException TooMuchContent() =>
         Corrupt(_blockOffset, $"no more than the declared {_contentSize} bytes of frame content");

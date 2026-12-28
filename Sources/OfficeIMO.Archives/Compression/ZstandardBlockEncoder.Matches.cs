@@ -92,6 +92,8 @@ internal sealed partial class ZstandardBlockEncoder {
         Buffer.BlockCopy(_source, shift, _source, 0, keep);
         _end = keep;
         Advance(shift);
+        // A pooled history that started just over the window, behind a short dictionary, can still be too short.
+        if (_end + _blockSize + Slack > _source.Length) GrowHistory(_end + _blockSize + Slack);
     }
 
     /// <summary>Adds the first <paramref name="length"/> bytes of history to the tables the level searches. Positions

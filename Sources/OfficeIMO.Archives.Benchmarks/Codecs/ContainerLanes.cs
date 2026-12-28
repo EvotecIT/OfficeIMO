@@ -252,6 +252,7 @@ internal static class ContainerLanes {
     }
 
     private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> ScForwardRead(Stream source) {
+        using Stream owned = source;
         using IReader reader = ReaderFactory.OpenReader(source, new ScReaderOptions { LeaveStreamOpen = true });
         var files = new List<(string, ReadOnlyMemory<byte>)>();
         while (reader.MoveToNextEntry()) {
@@ -407,6 +408,7 @@ internal static class ContainerLanes {
 
     // Tar has no directory of entries, so it is read with the library's forward-only reader.
     private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> MzForwardRead(Stream source) {
+        using Stream owned = source;
         using Mz.ArchiveReader reader = Mz.ArchiveReader.Create(source, leaveOpen: true);
         var files = new List<(string, ReadOnlyMemory<byte>)>();
         while (reader.MoveToNextEntry()) {

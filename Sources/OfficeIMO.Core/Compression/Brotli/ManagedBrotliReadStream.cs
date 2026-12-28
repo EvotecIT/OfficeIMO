@@ -23,7 +23,7 @@ internal sealed class ManagedBrotliReadStream : Stream {
     private byte _last, _previous;
     private bool _lastBlock, _finished, _disposed, _failed;
     private ManagedBrotliMetaBlock? _block;
-    private int _literals, _copyLength, _command, _pending, _copyDistance, _wordOffset, _readActive;
+    private int _literals, _copyLength, _command, _pending, _copyDistance, _wordOffset, _uncharged, _readActive;
 
     internal ManagedBrotliReadStream(Stream source, long maxOutput, long maxWindow = MaximumWindow, bool leaveOpen = false,
         Action<long>? chargeWork = null, Action<int>? chargeMetadata = null, Action<int>? chargeOutput = null,
@@ -75,6 +75,8 @@ internal sealed class ManagedBrotliReadStream : Stream {
             return ReadCore(buffer, offset, count);
         } catch {
             _failed = true;
+            // The commands of a failed read were work too, but a refusal to charge them must not hide why it failed.
+            try { ChargeCommands(); } catch { }
             throw;
         } finally {
             _input.AsyncInputToken = null;
@@ -87,9 +89,15 @@ internal sealed class ManagedBrotliReadStream : Stream {
         _input.AsyncInputToken?.ThrowIfCancellationRequested();
     }
 
+    private void ChargeCommands() {
+        int commands = _uncharged;
+        _uncharged = 0;
+        if (commands != 0) _chargeWork?.Invoke(commands);
+    }
+
     private int ReadCore(byte[] output, int offset, int count) {
         if (_window == 0) ReadWindow();
-        int start = offset, end = offset + count, charged = offset, commands = 0;
+        int start = offset, end = offset + count, charged = offset;
         while (offset != end && !_finished) {
             if (_remaining == 0) {
                 if (_lastBlock) {
@@ -128,10 +136,7 @@ internal sealed class ManagedBrotliReadStream : Stream {
             } else {
                 if (_literals == 0 && _copyLength == 0) {
                     CheckCancellation();
-                    if (++commands == CommandsPerCharge) {
-                        _chargeWork?.Invoke(commands);
-                        commands = 0;
-                    }
+                    if (++_uncharged == CommandsPerCharge) ChargeCommands();
                     _command = _block.ReadCommand(_input, out _literals, out _copyLength);
                     if (_literals > _remaining) throw _input.Invalid("insert length within the meta-block");
                 }
@@ -146,7 +151,7 @@ internal sealed class ManagedBrotliReadStream : Stream {
                 if (_literals == 0 && _remaining != 0) ReadCopy(_block);
             }
         }
-        if (commands != 0) _chargeWork?.Invoke(commands);
+        ChargeCommands();
         if (offset != start) Remember(output, start, offset - start);
         return offset - start;
     }
