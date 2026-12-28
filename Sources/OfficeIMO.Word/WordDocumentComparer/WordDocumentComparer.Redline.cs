@@ -309,9 +309,9 @@ namespace OfficeIMO.Word {
                 AlignDeletedEquationBlock(container, mergedParagraphs, options);
                 SeparateRemovedTables(container, options);
             }
-            bool sameDefaultParagraphStyle = HaveSameDefaultParagraphStyle(source, target);
+            var editedStyleIds = new HashSet<string>(target.Main is { } main ? StyleIds(StylesOf(main)) : Array.Empty<string>(), StringComparer.Ordinal);
             CarryStyles(source, target);
-            KeepSourceBaseFormatting(source, target, sameDefaultParagraphStyle);
+            KeepSourceBaseFormatting(source, target, editedStyleIds, options);
             FinishCarryingNumbering(target);
 
             document.Save(outputPath,

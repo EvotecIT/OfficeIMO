@@ -1321,6 +1321,8 @@ namespace OfficeIMO.Word {
             }
 
             properties.RemoveChildren(W, "pPrChange");
+            // What a style or the document defaults changed is tracked in the styles.
+            if (SameParagraphProperties(sourceParagraph, targetParagraph, options)) return;
             SetPropertyChild(properties, CreatePropertiesChange(properties, "pPrChange", sourceParagraph.Child(W, "pPr"), options), order: null);
         }
 
