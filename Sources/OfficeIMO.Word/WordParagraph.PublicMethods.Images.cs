@@ -1,5 +1,6 @@
 #pragma warning disable RS0026 // Each AddImage overload takes a different required image source, so calls stay unambiguous.
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -66,6 +67,16 @@ public partial class WordParagraph {
     private WordImage AttachImage(WordImage image, WordImageOptions options) {
         image.AppendDrawingTo(this);
         return options.Apply(image);
+    }
+
+    /// <summary>
+    /// The view through which a converter adds its next picture at the end of the paragraph, in a run of its own. An empty last
+    /// run is used first. Adding pictures through one view puts them all in the run of the first one, before later text.
+    /// </summary>
+    internal WordParagraph ForNextImage() {
+        OfficeXmlNode run = InlineRunNode;
+        if (run.IsNone || run.NextSibling.IsNone && !run.Elements().Any(static child => !child.Is(W, "rPr"))) return this;
+        return CreateOwned(_document, _ownedTree!, _ownedParagraphNode);
     }
 
     internal OfficeXmlNode AppendInlineDrawing(OfficeXmlNode content) {

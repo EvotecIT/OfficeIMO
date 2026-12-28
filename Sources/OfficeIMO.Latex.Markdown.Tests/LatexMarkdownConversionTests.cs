@@ -92,7 +92,7 @@ public sealed class LatexMarkdownConversionTests {
 
     [Fact]
     public void StructuredMarkdownTableSpans_GenerateMulticolumnAndMultirow() {
-        const string asciidocLikeMarkdown = "| H1 | H2 |\n| --- | --- |\n| A | B |\n";
+        const string asciidocLikeMarkdown = "| H1 | H2 |\n| --- | --- |\n| A | B |\n| C | D |\n";
         TableBlock table = Assert.Single(MarkdownDocument.Parse(asciidocLikeMarkdown).Blocks.OfType<TableBlock>());
         TableCell cell = table.GetCell(0, 0)!;
         cell.ColumnSpan = 2;
@@ -106,6 +106,90 @@ public sealed class LatexMarkdownConversionTests {
         Assert.Contains("\\usepackage{multirow}", resultReport.GeneratedSource, StringComparison.Ordinal);
         Assert.Contains("\\multicolumn{2}{l}{", resultReport.GeneratedSource, StringComparison.Ordinal);
         Assert.Contains("\\multirow{2}{*}{", resultReport.GeneratedSource, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MergedTableCells_SurviveMarkdownAndLatex() {
+        const string html = "<table><thead><tr><th rowspan='2'>Region</th><th colspan='2'>Units</th><th>All</th></tr><tr><th>2025</th><th>2026</th><th></th></tr></thead>" +
+            "<tbody><tr><td rowspan='2'>North</td><td>1</td><td>2</td><td rowspan='3'>9</td></tr><tr><td>3</td><td>4</td></tr><tr><td colspan='3'>Total</td></tr></tbody></table>";
+        MarkdownDocument source = OfficeIMO.Markdown.Html.HtmlMarkdownConverterExtensions.ToMarkdown(OfficeIMO.Html.HtmlConversionDocument.Parse(html));
+
+        LatexDocument latex = source.ToLatex(null, out OfficeIMO.OfficeConversionReport written);
+
+        Assert.False(written.HasLoss);
+        string generated = latex.ToLatex().Replace("\r\n", "\n");
+        Assert.Contains("\\begin{tabular}{llll}\n" +
+            "\\textbf{Region} & \\multicolumn{2}{l}{\\textbf{Units}} & \\textbf{All} \\\\\n" +
+            " & \\textbf{2025} & \\textbf{2026} &  \\\\\n\\hline\n" +
+            "\\multirow{2}{*}{North} & 1 & 2 & \\multirow{3}{*}{9} \\\\\n" +
+            " & 3 & 4 &  \\\\\n" +
+            "\\multicolumn{3}{l}{Total} &  \\\\\n\\end{tabular}", generated, StringComparison.Ordinal);
+
+        MarkdownDocument back = latex.ToMarkdown(null, out OfficeIMO.OfficeConversionReport read);
+        Assert.DoesNotContain(read.Diagnostics, static finding => finding.Code is "LATEXMD109" or "LATEXMD216");
+        Assert.Equal(((IMarkdownBlock)source.Blocks[0]).RenderHtml(),
+            System.Text.RegularExpressions.Regex.Replace(((IMarkdownBlock)back.Blocks.OfType<TableBlock>().Single()).RenderHtml(), " (?:style|align|class)=\"[^\"]*\"|</?strong>", string.Empty));
+    }
+
+    [Fact]
+    public void LatexTableRulesAndMergedCells_AreReadAsWritten() {
+        const string source = "\\documentclass{article}\n\\usepackage{multirow,booktabs}\n\\begin{document}\n\\begin{tabular}{lcr}\n\\toprule\n" +
+            "\\textbf{A} & \\textbf{B} & \\textbf{C} \\\\ \\midrule\n\\multirow{3}{*}{x} & \\multicolumn{2}{|c|}{\\emph{y}} \\\\ \\cline{2-3}\n & 1 & 2 \\\\\nz & 3 & 4 \\\\ \\bottomrule\n" +
+            "\\end{tabular}\n\\end{document}\n";
+
+        MarkdownDocument markdown = LatexDocument.Parse(source).ToMarkdown(null, out OfficeIMO.OfficeConversionReport report);
+
+        TableBlock table = Assert.Single(markdown.Blocks.OfType<TableBlock>());
+        Assert.Equal(new[] { "| A | B | C |", "| :--- | :---: | ---: |", "| x | *y* |  |", "|  | 1 | 2 |", "| z | 3 | 4 |" },
+            markdown.ToMarkdown().Replace("\r\n", "\n").Replace("**", string.Empty).Trim().Split('\n').SkipWhile(static line => !line.StartsWith("|", StringComparison.Ordinal)));
+        Assert.Equal(2, table.RowCells[0][1].ColumnSpan);
+        // The cell can't cover "z", which has its own place in the column.
+        Assert.Equal(2, table.RowCells[0][0].RowSpan);
+        Assert.Single(report.Diagnostics, static finding => finding.Code == "LATEXMD216");
+    }
+
+    [Fact]
+    public void LatexHeaderKeepsRowsThatMergedCellsCover() {
+        const string source = "\\documentclass{article}\n\\begin{document}\n\\begin{tabular}{ll}\n\\textbf{A} & \\textbf{B} \\\\\n" +
+            "\\multirow{2}{*}{\\textbf{C}} & \\multirow{2}{*}{\\textbf{D}} \\\\\n & \\\\\n\\hline\nx & \\multirow{2}{*}{y} \\\\\n\\end{tabular}\n\\end{document}\n";
+
+        MarkdownDocument markdown = LatexDocument.Parse(source).ToMarkdown(null, out OfficeIMO.OfficeConversionReport report);
+
+        TableBlock table = Assert.Single(markdown.Blocks.OfType<TableBlock>());
+        string head = ((IMarkdownBlock)table).RenderHtml().Split(new[] { "</thead>" }, StringSplitOptions.None)[0];
+        Assert.Equal(3, head.Split(new[] { "<tr>" }, StringSplitOptions.None).Length - 1);
+        Assert.Equal(2, table.RowCells[0][0].RowSpan);
+        // The last row has no row below it that its merged cell could cover.
+        Assert.Equal(1, table.RowCells[2][1].RowSpan);
+        Assert.Single(report.Diagnostics, static finding => finding.Code == "LATEXMD216");
+    }
+
+    [Theory]
+    [InlineData("\\multicolumn{2}{c}{wide}", 0)]
+    [InlineData("\\multicolumn{2}{|c|}{wide}", 1)]
+    [InlineData("\\multicolumn{2}{p{3cm}}{wide}", 1)]
+    [InlineData("\\multicolumn{2}{l}{\\multirow{2}{3cm}{wide}}", 1)]
+    [InlineData("\\multicolumn{2}{l}{\\multirow[c]{2}{*}{wide}}", 0)]
+    [InlineData("\\multicolumn{2}{l}{\\multirow{2}{*}[5pt]{wide}}", 1)]
+    public void MergedCellFormatsThatMarkdownCannotHold_AreReported(string cell, int losses) {
+        string source = "\\documentclass{article}\n\\begin{document}\n\\begin{tabular}{ll}\n\\textbf{A} & \\textbf{B} \\\\\n" + cell + " \\\\\n & \\\\\n\\end{tabular}\n\\end{document}\n";
+
+        MarkdownDocument markdown = LatexDocument.Parse(source).ToMarkdown(null, out OfficeIMO.OfficeConversionReport report);
+
+        Assert.Equal(2, markdown.Blocks.OfType<TableBlock>().Single().RowCells[0][0].ColumnSpan);
+        Assert.Equal(losses, report.Diagnostics.Count(static finding => finding.Code == "LATEXMD215"));
+    }
+
+    [Fact]
+    public void CommentsInACoveredCellAreNotContent() {
+        const string source = "\\documentclass{article}\n\\begin{document}\n\\begin{tabular}{ll}\n\\textbf{A} & \\textbf{B} \\\\\n" +
+            "% the merged cell\n\\multirow{2}{*}{x} % ends here\n & y \\\\\n% covered\n & z \\\\\n\\end{tabular}\n\\end{document}\n";
+
+        TableBlock table = Assert.Single(LatexDocument.Parse(source).ToMarkdown(null).Blocks.OfType<TableBlock>());
+
+        Assert.Equal(2, table.RowCells[0][0].RowSpan);
+        Assert.Equal(new[] { "x", "y" }, table.Rows[0]);
+        Assert.Equal(new[] { "z" }, table.Rows[1]);
     }
 
     [Fact]

@@ -141,7 +141,9 @@ internal static class MarkdownToAsciiDocConverter {
         List<MarkdownAsciiDocConversionDiagnostic> diagnostics,
         ref bool documentTitleWritten) {
         TableRow[] rows = source.EnumerateRows().ToArray();
-        int columns = rows.Length == 0
+        IReadOnlyList<IReadOnlyList<TableBlock.PlacedCell>>? placedRows = source.PlaceMergedCells()?.ToArray();
+        int columns = placedRows != null ? placedRows[0].Sum(static cell => cell.ColumnSpan)
+            : rows.Length == 0
             ? 1
             : Math.Max(1, rows.Max(static row => row.Cells.Sum(static cell => Math.Max(1, cell.ColumnSpan))));
         bool header = rows.Length > 0 && rows[0].IsHeader;
@@ -152,17 +154,31 @@ internal static class MarkdownToAsciiDocConverter {
         output.Append('[').Append(string.Join(",", attributes)).Append(']').Append(options.LineBreak);
         output.Append("|===").Append(options.LineBreak);
         for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
-            TableRow row = rows[rowIndex];
-            for (int cellIndex = 0; cellIndex < row.Cells.Count; cellIndex++) {
-                TableCell cell = row.Cells[cellIndex];
-                string specifier = BuildCellSpecifier(cell);
-                string content = ConvertTableCell(cell, options, diagnostics, ref documentTitleWritten).Replace("|", "\\|");
-                output.Append(specifier).Append('|').Append(content).Append(options.LineBreak);
+            if (placedRows != null) {
+                foreach (TableBlock.PlacedCell placed in placedRows[rowIndex]) {
+                    AppendTableCell(output, placed.Cell ?? new TableCell(), placed.ColumnSpan, placed.RowSpan, options, diagnostics, ref documentTitleWritten);
+                }
+            } else {
+                foreach (TableCell cell in rows[rowIndex].Cells) {
+                    AppendTableCell(output, cell, cell.ColumnSpan, cell.RowSpan, options, diagnostics, ref documentTitleWritten);
+                }
             }
             if (rowIndex + 1 < rows.Length) output.Append(options.LineBreak);
         }
         output.Append("|===");
         return output.ToString();
+    }
+
+    private static void AppendTableCell(
+        System.Text.StringBuilder output,
+        TableCell cell,
+        int columnSpan,
+        int rowSpan,
+        MarkdownAsciiDocExportOptions options,
+        List<MarkdownAsciiDocConversionDiagnostic> diagnostics,
+        ref bool documentTitleWritten) {
+        string content = ConvertTableCell(cell, options, diagnostics, ref documentTitleWritten).Replace("|", "\\|");
+        output.Append(BuildCellSpecifier(cell, columnSpan, rowSpan)).Append('|').Append(content).Append(options.LineBreak);
     }
 
     private static string ConvertTableCell(
@@ -180,11 +196,11 @@ internal static class MarkdownToAsciiDocConverter {
         return string.Join(options.LineBreak + options.LineBreak, blocks);
     }
 
-    private static string BuildCellSpecifier(TableCell cell) {
+    private static string BuildCellSpecifier(TableCell cell, int columnSpan, int rowSpan) {
         var output = new System.Text.StringBuilder();
-        if (cell.ColumnSpan > 1 || cell.RowSpan > 1) {
-            if (cell.ColumnSpan > 1) output.Append(cell.ColumnSpan);
-            if (cell.RowSpan > 1) output.Append('.').Append(cell.RowSpan);
+        if (columnSpan > 1 || rowSpan > 1) {
+            if (columnSpan > 1) output.Append(columnSpan);
+            if (rowSpan > 1) output.Append('.').Append(rowSpan);
             output.Append('+');
         }
         if (cell.Bold) output.Append('s');

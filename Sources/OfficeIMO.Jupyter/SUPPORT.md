@@ -26,7 +26,7 @@ The document exports share these rules:
 | HTML that needs a script or shows nothing | Another saved representation is used. |
 | Merged table cells | HTML, PDF and Word keep them. Markdown writes the text in the first cell and leaves the other covered cells empty. |
 | Images | SVG, PNG, JPEG, WebP and GIF from outputs, attachments and `data:` addresses. PDF and Word store WebP and GIF as PNG and report an animation that is reduced to its first frame. |
-| Streams and tracebacks | Consecutive outputs of one stream form one block. Carriage returns, backspaces, tabs, column moves and line erasure apply as in a terminal, and colors and other control sequences are removed. |
+| Streams and tracebacks | Consecutive outputs of one stream form one block. Carriage returns, backspaces, tabs, column moves and line erasure apply as in a terminal, and colors and other control sequences are removed. An error shows its message once, before the traceback when the traceback doesn't contain it. |
 | Hidden content | Inputs and outputs hidden in Jupyter, and cells or parts with tags such as `remove_cell`, `remove_input`, `hide_input` and `remove_output`, are left out. `IncludeHidden` shows them and `HiddenTags` changes the tags. |
 | Raw cells | Plain ones are shown as text. HTML and Markdown ones appear in HTML and Markdown exports. The rest are left out and listed in the report. |
 

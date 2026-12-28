@@ -34,6 +34,7 @@ namespace OfficeIMO.Word.Html {
             WordParagraph? currentParagraph,
             WordHeaderFooter? headerFooter,
             Func<int?>? resolveContainerWidthTwips = null) {
+            currentParagraph = currentParagraph?.ForNextImage();
             var src = ResolveWordImageSource(img, options);
             if (string.IsNullOrEmpty(src)) {
                 if (HasImageSourceCandidateAttribute(img)) {

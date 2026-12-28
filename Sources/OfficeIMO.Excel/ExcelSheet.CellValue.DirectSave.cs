@@ -53,12 +53,14 @@ namespace OfficeIMO.Excel {
 
         private static bool HasRowFormat(ExcelGridRow row) => row.CustomFormat == true && row.StyleIndex != null;
 
+        // Every written cell passes the methods below, so they are compiled optimized from the first call.
+#if NETCOREAPP3_0_OR_GREATER
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+#endif
         private bool TrySetPendingDirectCell(int row, int column, in ExcelBufferedCell cell) {
-            if (HasCellValueWriteAccess) {
-                return TrySetPendingDirectCellLocked(row, column, cell);
-            }
-
-            var lck = _excelDocument.EnsureLock();
+            if (_isBatchOperation || Locking.IsNoLock) return TrySetPendingDirectCellLocked(row, column, cell);
+            ReaderWriterLockSlim lck = _excelDocument.EnsureLock();
+            if (lck.IsWriteLockHeld) return TrySetPendingDirectCellLocked(row, column, cell);
             lck.EnterWriteLock();
             try {
                 return TrySetPendingDirectCellLocked(row, column, cell);
@@ -75,6 +77,9 @@ namespace OfficeIMO.Excel {
                && !_excelDocument.HasDirectDataSetFastSaveState
                && (_pendingCellValueDirectSaveBuffer != null || (!_hasCellValueDomWrites && CanStartCellValueBuffer()));
 
+#if NETCOREAPP3_0_OR_GREATER
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+#endif
         private bool TrySetPendingDirectCellLocked(int row, int column, in ExcelBufferedCell cell) {
             using var preserveFastSaveState = _excelDocument.PreserveDirectDataSetFastSaveStateForExternalCellMutation(this, row, column);
             if (TryGetTableHeader(row, column, out OfficeXmlNode table, out int headerIndex)) {
@@ -143,14 +148,15 @@ namespace OfficeIMO.Excel {
             return TrySetPendingDirectCellCore(row, column, ExcelBufferedCell.Formula(stored));
         }
 
+#if NETCOREAPP3_0_OR_GREATER
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+#endif
         private bool TrySetPendingDirectCellCore(int row, int column, in ExcelBufferedCell cell) {
             EnsureDynamicArrayCellWritable(row, column);
-            if (!_excelDocument.TryReservePendingDirectCellValueSheet(this)) {
-                return false;
-            }
-
             int currentThreadId = Environment.CurrentManagedThreadId;
+            // The document lists the sheet for as long as it has a buffer.
             if (_pendingCellValueDirectSaveBuffer == null) {
+                if (!_excelDocument.TryReservePendingDirectCellValueSheet(this)) return false;
                 _pendingCellValueDirectSaveThreadId = currentThreadId;
             } else if (_pendingCellValueDirectSaveThreadId != currentThreadId) {
                 _disablePendingCellValueDirectSaveBuffer = true;

@@ -110,6 +110,7 @@ namespace OfficeIMO.Excel {
             }
 
             /// <summary>Writes <c>&gt;&lt;v&gt;</c>, the invariant digits and the closing tags of a numeric cell.</summary>
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
             internal static int WriteUtf8NumberCell(Span<byte> output, long value) {
                 "><v>"u8.CopyTo(output);
                 value.TryFormat(output.Slice(4), out int written, default, CultureInfo.InvariantCulture);
@@ -117,6 +118,7 @@ namespace OfficeIMO.Excel {
             }
 
             /// <summary>Writes a double as <see cref="WriteRawValueCell(TextWriter, double)"/> does.</summary>
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
             internal static int WriteUtf8NumberCell(Span<byte> output, double value) {
                 if (TryGetTwoDecimalScaledValue(value, out long scaledInteger)) {
                     "><v>"u8.CopyTo(output);
@@ -148,6 +150,7 @@ namespace OfficeIMO.Excel {
             }
 
             /// <summary>Writes a date serial as <see cref="WriteDateTimeSerialCell"/> does.</summary>
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
             internal static int WriteUtf8DateTimeCell(Span<byte> output, DateTime value, ExcelDateSystem dateSystem) {
                 DateTime fastPathMinimum = dateSystem == ExcelDateSystem.NineteenFour
                     ? NineteenFourFastDateSerialMinimum

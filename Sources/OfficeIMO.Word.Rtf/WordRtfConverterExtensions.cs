@@ -910,7 +910,7 @@ public static partial class WordRtfConverterExtensions {
             }
 
             if (inline is RtfImage image) {
-                AppendImage(wordParagraph, image);
+                AppendImage(wordParagraph.ForNextImage(), image);
                 continue;
             }
 

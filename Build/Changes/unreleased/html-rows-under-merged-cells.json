@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Markdown.Html"
+  ],
+  "description": "A table row in HTML that merged cells from above cover completely keeps its place, so the rows below it stay in their columns in Markdown and the formats converted from it."
+}
