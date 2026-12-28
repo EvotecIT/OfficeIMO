@@ -1322,6 +1322,11 @@ and Open XML part limits. The normal `Load`, direct writer, streaming reader,
 and unchanged-package fast paths are unchanged. Load XLS and XLSB files without
 `FileBacked`.
 
+Use it for large `.xlsx` files loaded from a path. It needs temporary disk space for
+copies of the workbook, and saving also needs room for new files beside the
+destination while those copies still exist. Password-protected files are decrypted
+in memory, so the option saves nothing there.
+
 ### Validation lists and typed reads
 
 Inline lists allow up to 255 characters between the enclosing quotes, including commas. Editing a prompt preserves a longer imported source. Use a worksheet range or named range for longer lists or items containing commas. Rules whose formulas refer to another worksheet are stored in the Office 2010 validation extension, as Excel does; `GetDataValidations()` reads both forms. `UpdateDataValidations` changes a rule's criteria and messages in place and keeps its range:

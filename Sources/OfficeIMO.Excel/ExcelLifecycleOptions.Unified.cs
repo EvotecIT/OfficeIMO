@@ -26,9 +26,9 @@ public sealed partial class ExcelLoadOptions {
     public string? Password { get; set; }
     /// <summary>Stages an Open XML workbook in a bounded temporary file instead of memory.</summary>
     /// <remarks>
-    /// Use it for large .xlsx files when memory matters more than disk space: the file's bytes are not held in memory, but
-    /// temporary storage can need up to about twice the size of the file. It applies when loading from a path;
-    /// loading from a stream ignores it. XLS and XLSB files are not supported.
+    /// Use it to load large .xlsx files from a path with less memory. It needs temporary disk space for copies of the workbook,
+    /// and saving also needs room for new files beside the destination while those copies still exist. It saves nothing for
+    /// password-protected files, which are decrypted in memory, or when loading from a stream.
     /// </remarks>
     public bool FileBacked { get; set; }
     /// <summary>Maximum binary XLS and XML Spreadsheet 2003 input bytes admitted by their decoders. Default: 64 MiB.</summary>
