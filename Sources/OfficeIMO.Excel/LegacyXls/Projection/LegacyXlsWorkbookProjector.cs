@@ -1715,6 +1715,10 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     OfficeLength.Inches(pageSetup.FooterMargin ?? 0.3d));
             }
 
+            if (pageSetup.PaperSize is ushort paperSize) {
+                sheet.SetPaperSizeCode(paperSize);
+            }
+
             if (pageSetup.Landscape.HasValue) {
                 sheet.SetOrientationCore(pageSetup.Landscape.Value ? OfficePageOrientation.Landscape : OfficePageOrientation.Portrait);
             }

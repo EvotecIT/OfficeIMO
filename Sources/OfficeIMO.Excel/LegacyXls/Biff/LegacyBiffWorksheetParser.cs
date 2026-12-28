@@ -1649,6 +1649,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             bool ignorePrinterSettings = (flags & 0x0004) != 0;
             bool ignoreOrientation = (flags & 0x0040) != 0;
 
+            ushort paperSize = BiffRecordReader.ReadUInt16(payload, 0);
+            if (!ignorePrinterSettings && paperSize != 0) {
+                pageSetup.PaperSize = paperSize;
+            }
+
             if (!ignorePrinterSettings && scale >= 10 && scale <= 400) {
                 pageSetup.Scale = scale;
             }
