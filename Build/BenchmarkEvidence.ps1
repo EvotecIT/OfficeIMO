@@ -164,11 +164,10 @@ function Get-LibraryComparisonCommands {
     $runnerArguments = @(if ($null -ne $Definition.RunnerArguments) { $Definition.RunnerArguments })
     $arguments = $hostArguments + $buildArguments + @('--') + $runnerArguments + @(
         '--filter', $Definition.Filter, '--artifacts', $ArtifactsPath,
-        '--exporters', 'fulljson'
+        '--exporters', 'fulljson',
+        # BenchmarkDotNet's own limit of two minutes drops cases when the machine is busy during the build.
+        '--buildTimeout', '600'
     )
-    if ($Definition.Project -like '*Pdf.Benchmarks.Comparisons*') {
-        $arguments += @('--buildTimeout', '600')
-    }
     if ($KeepBenchmarkFiles) { $arguments += @('--keepFiles', '--generateBinLog') }
     # diagnostic: one BenchmarkDotNet dry pass, never published. standard: enough warmups and samples for the publish
     # policy (median with a confidence interval) in far less time than a full run. full: the workload's own job.
