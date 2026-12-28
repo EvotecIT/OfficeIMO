@@ -179,7 +179,7 @@ Use `-Profile diagnostic` only for a clean-source smoke run. The isolated benchm
 project is nonpackable and outside the normal solution. The interoperability CI job
 restores and builds this project to run the deterministic `validate-workflows`
 checks; comparison measurements remain opt-in. NPOI is Apache-2.0 and open in
-[`Build/benchmark-libraries.json`](../../Build/benchmark-libraries.json); its package
+[`Build/Benchmarks/Libraries`](../../Build/Benchmarks/Libraries); its package
 shows a build warning about the OSMF EULA on its binaries, which the project does
 not accept for you. DocX is acceptance-required: Xceed's Community License is
 limited to non-commercial use and does not allow publishing DocX benchmark results

@@ -1,0 +1,12 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "HtmlAgilityPack",
+  "packages": [{ "id": "HtmlAgilityPack", "version": "1.12.4" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT."
+}

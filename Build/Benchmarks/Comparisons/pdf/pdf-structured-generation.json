@@ -1,0 +1,21 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pdfgenerate",
+  "title": "Structured PDF generation",
+  "page": {
+    "title": "Create a structured PDF",
+    "why": "waiting"
+  },
+  "libraries": ["OfficeIMO", "QuestPDF", "MigraDoc", "iText", "miPDFlib", "OnePDF", "Meziantou.Framework.Pdf"],
+  "notPublishable": "Allocation is not comparable: QuestPDF lays out and draws through Skia in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.",
+  "recordUnpublished": true,
+  "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",
+  "filter": "*PdfGenerationBenchmarks*",
+  "suite": "OfficeIMO.Pdf.StructuredGeneration",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "QuestPDF", "MigraDoc", "IText", "MiPdf", "OnePdfLayout", "Meziantou"],
+      "parameters": { "Scale": ["Easy", "Medium", "High"] }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "OfficeIMO",
+  "packages": [],
+  "license": {
+    "expression": "MIT",
+    "url": "https://github.com/EvotecIT/OfficeIMO/blob/master/LICENSE"
+  },
+  "licenseSource": "repository",
+  "restriction": "open",
+  "reason": "The library under test, built from this repository."
+}

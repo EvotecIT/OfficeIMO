@@ -1,0 +1,26 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvwrite100k",
+  "title": "CSV data-reader writing, 100K rows",
+  "page": {
+    "title": "Write 100,000 database rows to CSV",
+    "task": "write",
+    "work": "Writes a data reader with 100,000 rows and 10 columns to CSV text in memory.",
+    "values": {
+      "Shape": { "Mixed": "plain values", "Quoted": "text with commas and quotes", "Multiline": "text with line breaks" },
+      "Case": { "WriteDataReader": "" }
+    },
+    "modes": { "WriteDataReaderParallel": "4 threads" }
+  },
+  "libraries": ["OfficeIMO", "Sylvan.Data.Csv"],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvDataReaderWriteBenchmarks*(RowCount: 100000,*",
+  "suite": "OfficeIMO.CSV.DataReaderWrite100K",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_WriteDataReader", "OfficeIMO_WriteDataReaderParallel", "Sylvan_WriteDataReader"],
+      "parameters": { "RowCount": ["100000"], "Shape": ["Mixed", "Quoted", "Multiline"] }
+    }
+  ]
+}

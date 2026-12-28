@@ -2,10 +2,13 @@
 OfficeIMO.Jupyter.Pdf.JupyterPdfConverterExtensions
 OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions
 OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.Clone() -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
+OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.HiddenTags.get -> System.Collections.Generic.IDictionary<string!, OfficeIMO.Jupyter.JupyterCellParts>!
 OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.IncludeCode.get -> bool
 OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.IncludeCode.set -> void
 OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.IncludeExecutionCounts.get -> bool
 OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.IncludeExecutionCounts.set -> void
+OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.IncludeHidden.get -> bool
+OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.IncludeHidden.set -> void
 OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.IncludeOutputs.get -> bool
 OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.IncludeOutputs.set -> void
 OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions.JupyterPdfExportOptions() -> void
@@ -22,6 +25,7 @@ static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.Configure(this Office
 static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.FileConflict(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
 static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.IncludeCode(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, bool value = true) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
 static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.IncludeExecutionCounts(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, bool value = true) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
+static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.IncludeHidden(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, bool value = true) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
 static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.IncludeOutputs(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, bool value = true) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
 static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.LossPolicy(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!
 static OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptionsFluent.MarkdownOptions(this OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions! jupyterPdfExportOptions, OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! value) -> OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions!

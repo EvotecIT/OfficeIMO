@@ -1,0 +1,37 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvdbatoolsexport",
+  "title": "CSV million-row data-reader export",
+  "page": {
+    "title": "Export a million rows to a CSV file",
+    "task": "write",
+    "work": "Writes 1,000,000 rows with a number, a text, a decimal and a date to a CSV file on disk.",
+    "values": {
+      "Case": { "DataReader": "" }
+    },
+    "modes": { "PassThroughDataReader": "through a wrapped data reader" },
+    "other": { "DataReaderDefaultFormat": "shorter default date format" }
+  },
+  "libraries": ["OfficeIMO", "Dataplat.Dbatools.Csv", "Sylvan.Data.Csv", "CsvHelper", "Sep"],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvDbatoolsExportBenchmarks.*Reader*",
+  "suite": "OfficeIMO.CSV.DbatoolsExport",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "methods": {
+    "Dataplat_WriteFromReader": { "library": "Dataplat.Dbatools.Csv", "case": "DataReader" }
+  },
+  "expectedCases": [
+    {
+      "methods": [
+        "CsvHelper_DataReader",
+        "Dataplat_WriteFromReader",
+        "OfficeIMO_DataReader",
+        "OfficeIMO_DataReaderDefaultFormat",
+        "OfficeIMO_PassThroughDataReader",
+        "Sylvan_DataReader",
+        "Sep_DataReader"
+      ],
+      "parameters": { "RowCount": ["1000000"] }
+    }
+  ]
+}

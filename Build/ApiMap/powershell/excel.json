@@ -13905,6 +13905,12 @@
               "pipeline": "none"
             },
             {
+              "name": "RowCount",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "InputObject",
               "type": "object",
               "mandatory": true,

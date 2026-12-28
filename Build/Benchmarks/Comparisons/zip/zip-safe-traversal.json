@@ -1,0 +1,24 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "ziptraverse",
+  "title": "ZIP guarded metadata traversal",
+  "page": {
+    "title": "List the contents of a ZIP file safely",
+    "why": "uneven"
+  },
+  "libraries": ["OfficeIMO", "System.IO.Compression", "OneArchive"],
+  "notPublishable": "OfficeIMO enforces path and expansion safety; the platform lane projects raw metadata without equivalent safety policy. Not a public like-for-like safety comparison.",
+  "recordUnpublished": true,
+  "project": "Sources/OfficeIMO.Archives.Benchmarks/OfficeIMO.Archives.Benchmarks.csproj",
+  "filter": "*ZipTraversalComparisonBenchmarks*",
+  "suite": "OfficeIMO.Archives.SafeZipTraversal",
+  "methods": {
+    "Platform": { "library": "System.IO.Compression", "case": "Default" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "Platform", "OneArchive"],
+      "parameters": { "Scale": ["Small", "Normal", "Large"] }
+    }
+  ]
+}

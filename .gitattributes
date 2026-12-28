@@ -133,6 +133,7 @@ Website/scripts/ShowcaseEvidence.Provenance.ps1 text eol=lf
 # Published benchmark payloads are integrity-checked byte-for-byte against the
 # catalog. Keep their committed line endings unchanged on every platform.
 Website/static/data/benchmarks/evidence/*.json text eol=lf -diff
+Build/Benchmarks/Runs/*.json text eol=lf -diff linguist-generated
 
 # Corpus publication hashes identify the original runner report bytes. Preserve
 # them exactly, including the measured producer's line endings, on every OS.

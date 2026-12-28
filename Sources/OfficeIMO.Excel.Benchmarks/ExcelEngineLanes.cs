@@ -76,7 +76,7 @@ internal static class ExcelEngineLanes {
         new Lane("report", autoFit: false, chart: false, pivot: true, formatting: true)
     };
 
-    // RestrictedId names a library from Build/benchmark-libraries.json that runs only when the caller enabled it.
+    // RestrictedId names a library from Build/Benchmarks/Libraries that runs only when the caller enabled it.
     private static readonly (string Name, Func<DataTable, Lane, byte[]> Write, Func<Lane, bool> Supports, string? RestrictedId)[] AllLibraries = {
         ("OfficeIMO", WriteOfficeImo, _ => true, null),
         ("EPPlus", WriteEpPlus, _ => true, "epplus"),

@@ -47,6 +47,7 @@ namespace OfficeIMO.Excel {
                 ? _excelDocument.ResolveColor(series.Color.Value)?.ToArgbHex() is { Length: 8 } argb ? argb.Substring(2) : null
                 : null).ToArray();
             ExcelChartExPart part = AddChartExPart(type, excelData, row, column, width, height, options?.Title, fills);
+            part.SetTotals(data);
             return ApplyChartAccessibility(new ExcelChart(part), options);
         }
 

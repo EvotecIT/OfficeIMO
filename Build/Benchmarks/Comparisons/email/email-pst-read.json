@@ -1,0 +1,19 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "emailpstread",
+  "title": "Outlook PST reading, 250 messages",
+  "page": {
+    "title": "Read an Outlook PST mailbox",
+    "why": "waiting"
+  },
+  "libraries": ["OfficeIMO", "OneMail", "Meziantou.Framework.Email"],
+  "project": "Sources/OfficeIMO.Email.Benchmarks.Comparisons/OfficeIMO.Email.Benchmarks.Comparisons.csproj",
+  "filter": "*EmailPstReadBenchmarks*",
+  "suite": "OfficeIMO.Email.PstRead",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "OneMail", "Meziantou"],
+      "parameters": { "Scale": ["Small"] }
+    }
+  ]
+}

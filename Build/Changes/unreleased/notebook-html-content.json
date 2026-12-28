@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Jupyter.Markdown",
+    "OfficeIMO.Jupyter.Html",
+    "OfficeIMO.Jupyter.Pdf",
+    "OfficeIMO.Jupyter.Word"
+  ],
+  "description": "Notebook exports render HTML from Markdown cells and saved outputs, including embedded images, instead of showing tags or an object name. Scripts, frames and external content stay out. GIF and WebP outputs are shown too."
+}

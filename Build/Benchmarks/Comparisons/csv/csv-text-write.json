@@ -1,0 +1,38 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvtextwrite",
+  "title": "CSV text and delimiter writing",
+  "page": {
+    "title": "Write text columns to CSV",
+    "task": "write",
+    "work": "Writes 1,000 rows with an id and a text column to CSV text in memory. Both libraries produce identical text.",
+    "values": {
+      "TextLength": { "*": "about {0} characters" },
+      "QuoteMode": { "AsNeeded": "quotes only where needed", "Always": "every field quoted" },
+      "Delimiter": { ",": "comma", ";": "semicolon", "\\t": "tab", "||": "double pipe" },
+      "TextShape": {
+        "Plain": "plain text",
+        "Delimited": "text containing the delimiter",
+        "Notes": "notes with quotes and line breaks",
+        "Json": "JSON text",
+        "Quotes": "only quote characters"
+      }
+    }
+  },
+  "libraries": ["OfficeIMO", "CsvHelper"],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvTextWriteBenchmarks*",
+  "suite": "OfficeIMO.CSV.TextWrite",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": ["CsvHelper", "OfficeIMO"],
+      "parameters": {
+        "TextLength": ["64", "4096"],
+        "QuoteMode": ["AsNeeded", "Always"],
+        "Delimiter": [",", ";", "\\t", "||"],
+        "TextShape": ["Plain", "Delimited", "Notes", "Json", "Quotes"]
+      }
+    }
+  ]
+}

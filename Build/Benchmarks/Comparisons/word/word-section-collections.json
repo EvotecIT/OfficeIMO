@@ -1,0 +1,26 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "wordsections",
+  "title": "DOCX document-wide collections across sections",
+  "page": {
+    "title": "List content across Word sections",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only API variants; not a library comparison.",
+  "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",
+  "filter": "*WordSectionCollectionBenchmarks*",
+  "suite": "OfficeIMO.Word.SectionCollections",
+  "expectedCases": [
+    {
+      "methods": [
+        "ParagraphsAndTables",
+        "HyperlinkParagraphs",
+        "Elements",
+        "FieldsHyperlinksAndBookmarks",
+        "ControlsNotesAndNestedTables"
+      ],
+      "parameters": { "SectionCount": ["25", "100"] }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "rtfhtml",
+  "title": "RTF to HTML",
+  "page": {
+    "title": "Convert RTF to HTML",
+    "task": "convert",
+    "work": "Parses an RTF document with formatted paragraphs and a table and writes HTML.",
+    "values": {
+      "Scale": {
+        "Small": "12 paragraphs",
+        "Medium": "250 paragraphs",
+        "Large": "2,000 paragraphs",
+        "Producer": "small file from another program"
+      }
+    }
+  },
+  "libraries": ["OfficeIMO", "RtfPipe"],
+  "project": "Sources/OfficeIMO.Rtf.Benchmarks.Comparisons/OfficeIMO.Rtf.Benchmarks.Comparisons.csproj",
+  "filter": "*RtfToHtmlComparisonBenchmarks*",
+  "suite": "OfficeIMO.Rtf.HtmlComparison",
+  "validatedSizeEvidence": true,
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "RtfPipe"],
+      "parameters": { "Scale": ["Small", "Medium", "Large", "Producer"] }
+    }
+  ]
+}

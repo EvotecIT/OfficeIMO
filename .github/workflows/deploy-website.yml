@@ -18,6 +18,9 @@ on:
       - "Docs/Compatibility/generated/**"
       - "Build/CompatibilityCatalog/**"
       - "Build/Changes/**"
+      - "Build/Benchmark*.ps1"
+      - "Build/Build-BenchmarkData.ps1"
+      - "Build/Benchmarks/**"
       # Workflow-only repairs are validated on PRs; deploy them explicitly.
   pull_request:
     branches: [master]

@@ -1,0 +1,20 @@
+{{~ # The times of one variant, fastest first: $1 is the variant. Text carries every value; the bars repeat the time. ~}}
+{{~ v = $1 ~}}
+{{~ slowest = 0 ~}}
+{{~ for row in v.rows; if row.time > slowest; slowest = row.time; end; end ~}}
+<ol class="imo-bm-chart">
+  {{~ for row in v.rows ~}}
+  <li class="{{ if row.subject }}is-officeimo{{ end }}" data-library="{{ row.library | html.escape }}">
+    <span class="imo-bm-chart__name">{{ row.library | html.escape }}{{ if row.mode }} <small>{{ row.mode | html.escape }}, not counted</small>{{ end }}</span>
+    <span class="imo-bm-chart__track" aria-hidden="true"><i style="width:{{ (row.time / slowest * 100) | math.format "0.0" }}%"></i></span>
+    <span class="imo-bm-chart__time">{{ row.cell.timeText | html.escape }}</span>
+    <span class="imo-bm-chart__note">
+      {{~ if v.subject && !row.subject ~}}
+      {{~ ratio = row.time / v.subject.time ~}}
+      <span>{{ if (bench_compare row.cell v.subject.cell) == "even" }}about as fast{{ else if ratio >= 1 }}{{ bench_ratio ratio }}× slower{{ else }}{{ bench_ratio (1 / ratio) }}× faster{{ end }}</span>
+      {{~ end ~}}
+      {{~ if row.cell.allocatedText != "" ~}}<span>{{ row.cell.allocatedText | html.escape }} memory</span>{{~ end ~}}
+    </span>
+  </li>
+  {{~ end ~}}
+</ol>

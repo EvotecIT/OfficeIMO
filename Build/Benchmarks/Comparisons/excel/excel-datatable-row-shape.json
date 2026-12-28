@@ -1,0 +1,26 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "exceldatatablerowshape",
+  "title": "XLSX DataTable loading by row shape",
+  "page": {
+    "title": "Load different kinds of rows into a DataTable",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only row-shape profile; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelDataTableRowShapeBenchmarks.*",
+  "suite": "OfficeIMO.Excel.DataTableRowShape",
+  "expectedCases": [
+    {
+      "methods": ["Read"],
+      "parameters": {
+        "RowCount": ["1000"],
+        "ColumnCount": ["8", "65"],
+        "Sparse": ["False", "True"],
+        "RepeatedRow": ["False", "True"],
+        "ReverseRows": ["False", "True"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "xlsxwrite",
+  "title": "XLSX data-reader writing",
+  "page": {
+    "title": "Write 25,000 database rows to Excel",
+    "task": "write",
+    "work": "Writes a data reader with 25,000 rows and 8 columns to an XLSX file in memory."
+  },
+  "libraries": ["OfficeIMO", "SpreadCheetah", "Sylvan.Data.Excel", "LargeXlsx", "OneDocument.Spreadsheets"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*ExcelDataReaderWriteBenchmarks*",
+  "suite": "OfficeIMO.Excel.DataReaderWrite25K",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "SpreadCheetah", "Sylvan", "LargeXlsx", "OneDocument"],
+      "parameters": { "RowCount": ["25000"] }
+    }
+  ]
+}

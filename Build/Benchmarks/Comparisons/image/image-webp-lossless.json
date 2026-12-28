@@ -1,0 +1,37 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "imagewebplossless",
+  "title": "Lossless WebP decoding",
+  "page": {
+    "title": "Decode a lossless WebP image",
+    "task": "read",
+    "work": "Decodes one lossless WebP file into raw pixels. Every library must return exactly the same pixels.",
+    "values": {
+      "Image": {
+        "Logo": "512 × 512 logo",
+        "Pattern": "512 × 512 pattern",
+        "Photo": "2048 × 1619 photo",
+        "Screenshot": "1440 × 960 screenshot"
+      }
+    }
+  },
+  "libraries": ["OfficeIMO", "SkiaSharp", "Magick.NET", "OneImage", "Meziantou.Framework.Imaging"],
+  "project": "Sources/OfficeIMO.Drawing.Benchmarks.Comparisons/OfficeIMO.Drawing.Benchmarks.Comparisons.csproj",
+  "filter": "*ImageWebpLosslessDecodeBenchmarks*",
+  "suite": "OfficeIMO.Drawing.WebpLossless",
+  "methods": {
+    "MeziantouDecodeExternal": { "library": "Meziantou.Framework.Imaging", "case": "DecodeExternal" }
+  },
+  "expectedCases": [
+    {
+      "methods": [
+        "OfficeIMODecodeExternal",
+        "SkiaSharpDecodeExternal",
+        "MagickNETDecodeExternal",
+        "OneImageDecodeExternal",
+        "MeziantouDecodeExternal"
+      ],
+      "parameters": { "Image": ["Pattern", "Photo", "Screenshot", "Logo"] }
+    }
+  ]
+}

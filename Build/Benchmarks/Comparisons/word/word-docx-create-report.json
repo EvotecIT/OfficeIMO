@@ -1,0 +1,50 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "wordreport",
+  "title": "DOCX report creation",
+  "page": {
+    "title": "Create a Word report with a table",
+    "task": "write",
+    "work": "Creates a document with a header, a footer, a title, a summary and a two-column table.",
+    "values": {
+      "RowCount": { "*": "{0} table rows" },
+      "Case": { "Default": "" }
+    },
+    "other": { "Minimal": "file without styles or settings" },
+    "note": "The Open XML SDK works at file level and copies its styles and settings in ready made."
+  },
+  "libraries": ["OfficeIMO", "DocX", "NPOI", "Open XML SDK", "OneDocument.Documents"],
+  "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",
+  "filter": "*WordCreateReportComparisonBenchmarks*",
+  "suite": "OfficeIMO.Word.CreateReport",
+  "methods": {
+    "OpenXmlSdkMinimal": { "library": "Open XML SDK", "case": "Minimal" },
+    "OpenXmlSdkEquivalent": { "library": "Open XML SDK", "case": "Default" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO"],
+      "parameters": { "RowCount": ["100", "1000"] }
+    },
+    {
+      "methods": ["DocX"],
+      "parameters": { "RowCount": ["100", "1000"] }
+    },
+    {
+      "methods": ["NPOI"],
+      "parameters": { "RowCount": ["100", "1000"] }
+    },
+    {
+      "methods": ["OpenXmlSdkMinimal"],
+      "parameters": { "RowCount": ["100", "1000"] }
+    },
+    {
+      "methods": ["OpenXmlSdkEquivalent"],
+      "parameters": { "RowCount": ["100", "1000"] }
+    },
+    {
+      "methods": ["OneDocument"],
+      "parameters": { "RowCount": ["100", "1000"] }
+    }
+  ]
+}

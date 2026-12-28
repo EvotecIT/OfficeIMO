@@ -184,7 +184,7 @@ public sealed class PowerPointPackageValidationTests {
         foreach (string file in files) {
             using PowerPointDocument presentation = PowerPointDocument.Load(file);
             IReadOnlyList<OfficeOpenXmlValidationError> owned = presentation.ValidateDocument();
-            List<OfficeOpenXmlValidationError> schema = PowerPointSchemaOracle.ValidateSchema(presentation)
+            List<OfficeOpenXmlValidationError> schema = WithoutChartExValues(PowerPointSchemaOracle.ValidateSchema(presentation))
                 .Where(finding => finding.Path?.Contains(":extLst[", StringComparison.Ordinal) != true).ToList();
             if (schema.Count != 0 && owned.Count == 0 || schema.Count == 0 && owned.Count != 0) {
                 mismatches.Add(Path.GetFileName(file) + ": " + owned.Count + " owned, " + schema.Count + " schema; "
@@ -192,6 +192,17 @@ public sealed class PowerPointPackageValidationTests {
             }
         }
         Assert.True(mismatches.Count == 0, string.Join(Environment.NewLine, mismatches));
+    }
+
+    // The SDK expects the axis of a series and the size and number of bins of an Office 2016 chart as text. PowerPoint writes
+    // them as <cx:axisId val="1"/>, <cx:binSize val="10"/> and <cx:binCount val="4"/>: it saves val="10.0" as val="10". Only the
+    // two findings that this causes are left out, so one of these elements without a value still counts.
+    private static IEnumerable<OfficeOpenXmlValidationError> WithoutChartExValues(List<OfficeOpenXmlValidationError> findings) {
+        const string undeclared = "The 'val' attribute is not declared.", empty = "The text value cannot be empty.";
+        var written = new HashSet<(string?, string?)>(findings.Where(finding => finding.Description == undeclared &&
+            System.Text.RegularExpressions.Regex.IsMatch(finding.Path ?? string.Empty, @"/cx:(axisId|binSize|binCount)\[\d+\]$")).Select(finding => (finding.PartUri, finding.Path)));
+        return findings.Where(finding => !written.Contains((finding.PartUri, finding.Path)) ||
+            finding.Description != undeclared && !finding.Description.EndsWith(empty, StringComparison.Ordinal));
     }
 
     [Fact]

@@ -1,0 +1,33 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "Sylvan",
+  "aliases": ["Sylvan.Data.Csv", "Sylvan.Data.Excel"],
+  "packages": [
+    { "id": "Sylvan.Data.Csv", "version": "1.4.4" },
+    { "id": "Sylvan.Data.Excel", "version": "0.5.8" },
+    { "id": "Sylvan.Data", "version": "0.2.17" }
+  ],
+  "declare": [
+    {
+      "id": "Sylvan.Data.Csv",
+      "package": "Sylvan.Data.Csv",
+      "version": "1.4.4",
+      "about": "Reads and writes CSV data",
+      "link": "https://github.com/MarkPflug/Sylvan"
+    },
+    {
+      "id": "Sylvan.Data.Excel",
+      "package": "Sylvan.Data.Excel",
+      "version": "0.5.8",
+      "about": "Reads and writes Excel data",
+      "link": "https://github.com/MarkPflug/Sylvan.Data.Excel"
+    }
+  ],
+  "license": {
+    "expression": "MIT",
+    "url": "https://github.com/MarkPflug/Sylvan/blob/main/license.txt"
+  },
+  "licenseSource": "package-file",
+  "restriction": "open",
+  "reason": "MIT."
+}

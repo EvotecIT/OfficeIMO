@@ -1,0 +1,46 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "yamlemit",
+  "title": "YAML emit from events",
+  "page": {
+    "title": "Write YAML step by step",
+    "task": "write",
+    "work": "Writes YAML text from a prepared list of events.",
+    "values": {
+      "Workload": {
+        "SmallConfig": "10 KB workflow file",
+        "KubernetesStream": "10 MB of Kubernetes documents",
+        "DeepNesting": "57 levels of nesting",
+        "BlockScalars": "multi-line text blocks",
+        "FlowHeavy": "2 MB of JSON-style YAML",
+        "AnchorHeavy": "file with anchors and aliases",
+        "ManySmallFiles": "1,000 small files"
+      }
+    }
+  },
+  "libraries": ["OfficeIMO", "YamlDotNet", "SharpYaml", "Meziantou.Framework.Yaml"],
+  "project": "Sources/OfficeIMO.Yaml.Benchmarks/OfficeIMO.Yaml.Benchmarks.csproj",
+  "filter": "*YamlEmitBenchmarks*",
+  "suite": "OfficeIMO.Yaml.Emit",
+  "expectedCases": [
+    {
+      "methods": ["YamlDotNet", "OfficeIMOYaml", "Meziantou"],
+      "parameters": {
+        "Workload": [
+          "SmallConfig",
+          "KubernetesStream",
+          "DeepNesting",
+          "BlockScalars",
+          "FlowHeavy",
+          "AnchorHeavy",
+          "ManySmallFiles"
+        ]
+      }
+    },
+    {
+      "methods": ["SharpYaml"],
+      "parameters": { "Workload": ["SmallConfig", "BlockScalars", "FlowHeavy", "AnchorHeavy"] }
+    }
+  ],
+  "remarks": "SharpYaml writes %TAG directives before each later document without the \"...\" end marker YAML requires there, so its multi-document output does not parse in another reader."
+}

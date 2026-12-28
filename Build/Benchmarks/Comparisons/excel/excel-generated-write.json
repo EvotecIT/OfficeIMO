@@ -1,0 +1,39 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelgeneratedwrite",
+  "title": "Generated four-column workbook writing",
+  "page": {
+    "title": "Write 50,000 rows to XLSX, XLSB and XLS",
+    "task": "write",
+    "work": "Writes a complete workbook with 50,000 rows and 4 columns in memory, row by row.",
+    "values": {
+      "Format": { "Xlsx": "XLSX", "Xlsb": "XLSB", "Xls": "XLS" },
+      "Case": { "Default": "" }
+    },
+    "modes": { "MatchingWriteData": "same output as an edited workbook" },
+    "other": { "WriteData": "editable workbook, then save" }
+  },
+  "libraries": ["OfficeIMO", "ExcelReader.NET"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelReaderGeneratedWriteBenchmarks.*",
+  "suite": "OfficeIMO.Excel.GeneratedWrite",
+  "frameworks": ["net10.0"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_WriteData"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "RowCount": ["50000"] }
+    },
+    {
+      "methods": ["OfficeIMO_MatchingWriteData"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "RowCount": ["50000"] }
+    },
+    {
+      "methods": ["OfficeIMO"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "RowCount": ["50000"] }
+    },
+    {
+      "methods": ["ExcelReaderNet"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "RowCount": ["50000"] }
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelcsvtoxlsx",
+  "title": "CSV to XLSX conversion",
+  "page": {
+    "title": "Turn a 50,000-row CSV into an Excel file",
+    "task": "convert",
+    "work": "Converts 50,000 CSV rows with 4 columns to an XLSX file in memory.",
+    "values": {
+      "Case": { "Default": "" }
+    },
+    "modes": { "StreamingText": "streaming" },
+    "other": { "ImportCsv": "editable workbook with column types and a table" },
+    "note": "The libraries were timed with different settings here, so the times are shown but not counted as faster or slower."
+  },
+  "libraries": ["OfficeIMO", "MiniExcel", "Sylvan.Data.Excel"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.CsvToXlsxConversionBenchmarks.*",
+  "suite": "OfficeIMO.Excel.CsvToXlsx",
+  "frameworks": ["net10.0"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_ImportCsv", "OfficeIMO_StreamingText", "MiniExcel", "Sylvan"],
+      "parameters": { "Rows": ["50000"] }
+    }
+  ]
+}

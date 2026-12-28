@@ -1,0 +1,12 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "MigraDoc",
+  "packages": [{ "id": "PDFsharp-MigraDoc", "version": "6.2.4" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT."
+}

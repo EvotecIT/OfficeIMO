@@ -1,0 +1,53 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "yamlserialize",
+  "title": "YAML object serialization",
+  "page": {
+    "title": "Write .NET objects as YAML",
+    "task": "write",
+    "work": "Writes typed .NET objects as YAML text.",
+    "values": {
+      "Workload": {
+        "SmallConfig": "one settings object",
+        "LargeRecords": "10,000 order records",
+        "KubernetesNested": "200 nested deployments"
+      },
+      "Case": {
+        "Reflection": "types inspected at run time",
+        "Generated": "code generated at build time",
+        "GeneratedUtf8": "code generated at build time, UTF-8 output"
+      }
+    },
+    "other": { "GeneratedUtf8Bytes": "code generated at build time, returned as a byte array" }
+  },
+  "libraries": ["OfficeIMO", "YamlDotNet", "SharpYaml", "VYaml", "OneYaml", "Meziantou.Framework.Yaml"],
+  "project": "Sources/OfficeIMO.Yaml.Benchmarks/OfficeIMO.Yaml.Benchmarks.csproj",
+  "filter": "*YamlSerializeBenchmarks*",
+  "suite": "OfficeIMO.Yaml.Serialize",
+  "methods": {
+    "YamlDotNet": { "library": "YamlDotNet", "case": "Reflection" },
+    "MeziantouGenerated": { "library": "Meziantou.Framework.Yaml", "case": "Generated" },
+    "MeziantouReflection": { "library": "Meziantou.Framework.Yaml", "case": "Reflection" },
+    "MeziantouGeneratedUtf8": { "library": "Meziantou.Framework.Yaml", "case": "GeneratedUtf8" }
+  },
+  "expectedCases": [
+    {
+      "methods": [
+        "YamlDotNet",
+        "SharpYamlGenerated",
+        "VYamlGenerated",
+        "OneYamlGenerated",
+        "OneYamlReflection",
+        "OneYamlGeneratedUtf8",
+        "OfficeIMOGenerated",
+        "OfficeIMOReflection",
+        "OfficeIMOGeneratedUtf8",
+        "OfficeIMOGeneratedUtf8Bytes",
+        "MeziantouGenerated",
+        "MeziantouReflection",
+        "MeziantouGeneratedUtf8"
+      ],
+      "parameters": { "Workload": ["SmallConfig", "LargeRecords", "KubernetesNested"] }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pdfnative",
+  "title": "PDF native operations",
+  "page": {
+    "title": "Work with a 100-page PDF",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",
+  "filter": "*PdfNativeOperationsBenchmarks*",
+  "suite": "OfficeIMO.Pdf.NativeOperations",
+  "expectedCases": [
+    {
+      "methods": ["Execute"],
+      "parameters": {
+        "Operation": ["ReadText", "ReadStructured", "Select", "Merge", "Split", "SplitSelections"],
+        "Producer": ["IText", "MigraDoc"]
+      }
+    }
+  ]
+}
