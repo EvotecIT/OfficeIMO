@@ -41,6 +41,8 @@ internal sealed class SevenZipFolder {
 
     private readonly SevenZipAes? _aes;
     private readonly long? _aesLength;
+    // Known after decoding, because the checksum of a Zstandard frame is optional.
+    private bool _hasFrameChecksums;
     internal bool IsEncrypted => _aes != null;
     internal bool IsSupportedEncryptedHeader => _aesLength == null || Method == Lzma;
     private long LogicalPackedSize => IsEncrypted ? _aesLength ?? Size : PackedSize;
@@ -53,7 +55,7 @@ internal sealed class SevenZipFolder {
     private uint? PackedCrc { get; }
     internal long Size { get; set; }
     internal uint? Crc { get; set; }
-    internal bool HasFolderChecksum => Method == BZip2 || Crc.HasValue || PackedCrc.HasValue ||
+    internal bool HasFolderChecksum => Method == BZip2 || Crc.HasValue || PackedCrc.HasValue || _hasFrameChecksums ||
         _bcj2?.HasPackedChecksums == true;
     internal long TemporaryBytes => _bcj2?.TemporaryBytes ?? 0;
     internal SevenZipExtent[] Extents { get; set; } = Array.Empty<SevenZipExtent>();
@@ -262,9 +264,11 @@ internal sealed class SevenZipFolder {
         try {
             using var output = new SinkStream(sink);
             // Multithreaded encoders write several frames, and skippable ones between them.
-            long length = ZstandardDecoder.Decode(packed, output, new ZstandardDecoderSettings(Size, DeclaredFolderLength,
-                budget.MaximumWindow, budget, null, null, token, chargeExpansion: false)).Length;
-            if (length != Size) throw SevenZipInput.Invalid("The 7z Zstandard output is shorter than its declared folder size.");
+            ZstandardDecodeResult result = ZstandardDecoder.Decode(packed, output, new ZstandardDecoderSettings(Size, DeclaredFolderLength,
+                budget.MaximumWindow, budget, null, null, token, chargeExpansion: false));
+            if (result.Length != Size) throw SevenZipInput.Invalid("The 7z Zstandard output is shorter than its declared folder size.");
+            // A filter comes after the checksums of the frames, so they say nothing about the bytes of the members.
+            _hasFrameChecksums = result.Checksummed && !DeltaDistance.HasValue && !BranchFilter.HasValue;
         } catch (OfficeLimitExceededException failure) when (failure.LimitName == DeclaredFolderLength) {
             throw ArchiveCorruption.Create("The 7z Zstandard output exceeds its declared folder size.", failure);
         }

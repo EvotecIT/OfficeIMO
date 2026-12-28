@@ -52,6 +52,31 @@ public sealed class SevenZipZstandardTests {
         Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadSevenZip(source));
     }
 
+    [Theory]
+    [InlineData(true, ArchiveIntegrityChecks.Checksum)]
+    [InlineData(false, ArchiveIntegrityChecks.None)]
+    public void FrameChecksumsCountWhenTheContainerHasNone(bool hasChecksum, ArchiveIntegrityChecks expected) {
+        // One raw block with the five letters. Our encoder adds a checksum to its frames.
+        byte[] packed = { 0x28, 0xB5, 0x2F, 0xFD, 0x20, 5, 0x29, 0, 0, (byte)'h', (byte)'e', (byte)'l', (byte)'l', (byte)'o' };
+        if (hasChecksum) {
+            using var frame = new MemoryStream();
+            ArchiveCodec.Compress(new MemoryStream(Encoding.ASCII.GetBytes("hello")), frame, ArchiveCompression.Zstandard);
+            packed = frame.ToArray();
+        }
+        byte[] header = new byte[] { 1, 4, 6, 0, 1, 9, (byte)packed.Length, 0, 7, 0x0B, 1, 0, 1, 4, 4, 0xF7, 0x11, 1, 0x0C, 5, 0, 0, 5, 1, 0x11, 5, 0 }
+            .Concat(Encoding.Unicode.GetBytes("a\0")).Concat(new byte[] { 0, 0 }).ToArray();
+        byte[] start = BitConverter.GetBytes((long)packed.Length).Concat(BitConverter.GetBytes((long)header.Length)).Concat(BitConverter.GetBytes(Crc(header))).ToArray();
+        byte[] source = new byte[] { (byte)'7', (byte)'z', 0xBC, 0xAF, 0x27, 0x1C, 0, 4 }
+            .Concat(BitConverter.GetBytes(Crc(start))).Concat(start).Concat(packed).Concat(header).ToArray();
+
+        using var archive = ArchiveReader.Open(new MemoryStream(source, writable: false));
+        ArchiveMemberVerification member = Assert.Single(archive.Verify().Members);
+        Assert.Equal(ArchiveVerificationStatus.Verified, member.Status);
+        Assert.Equal(expected, member.IntegrityChecks & ArchiveIntegrityChecks.Checksum);
+    }
+
+    private static uint Crc(byte[] bytes) => OfficeIMO.Drawing.OfficeCrc32.Compute(bytes, 0, bytes.Length);
+
     private static byte[] Numbers() => Encoding.ASCII.GetBytes(string.Concat(Enumerable.Range(1, 4000).Select(number => number + "\n")));
 
     private static byte[] Noise() {

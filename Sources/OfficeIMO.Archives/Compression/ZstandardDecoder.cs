@@ -144,9 +144,21 @@ internal sealed partial class ZstandardDecoder {
         Charge(0, Math.Max(4096, size + 8));
         // The payload is not read, but its last byte is, so a source that shrank since admission is still caught.
         if (size > 0) {
-            _source.Position += size - 1;
+            if (_source.CanSeek) _source.Position += size - 1;
+            else Discard(size - 1);
             _offset += size - 1;
             ReadExact(_small, 0, 1, _offset, "the last byte of the skippable frame data");
+        }
+    }
+
+    // Decrypted data can only be read forward.
+    private void Discard(long count) {
+        var buffer = new byte[(int)Math.Min(count, 8192)];
+        while (count > 0) {
+            int read = _source.Read(buffer, 0, (int)Math.Min(count, buffer.Length));
+            _settings.CancellationToken.ThrowIfCancellationRequested();
+            if (read <= 0) throw Corrupt(_offset, $"{count} more bytes of skippable frame data");
+            count -= read;
         }
     }
 
