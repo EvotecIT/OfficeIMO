@@ -316,6 +316,7 @@ namespace OfficeIMO.Word {
 
             document.Save(outputPath,
                 new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup });
+            document.ApplicationProperties.RemoveUnreadableVersion();
         }
 
         private static bool HasTrackedText(WordComparisonFinding finding) {

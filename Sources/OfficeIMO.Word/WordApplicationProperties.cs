@@ -211,6 +211,11 @@ namespace OfficeIMO.Word {
             return bool.TryParse(text, out bool value) ? value : null;
         }
 
+        /// <summary>Removes an application version not written as two numbers with a period between them: Word can't open a document that has one.</summary>
+        internal void RemoveUnreadableVersion() {
+            if (ReadText("AppVersion") is { } version && !System.Text.RegularExpressions.Regex.IsMatch(version.Trim(), @"\A[0-9]+\.[0-9]+\z")) Write("AppVersion", null);
+        }
+
         private void Write(string name, string? value, bool replace = false) {
             OfficeXmlNode properties = _document.GetApplicationPropertiesRoot(create: true);
             if (properties.IsNone) return;

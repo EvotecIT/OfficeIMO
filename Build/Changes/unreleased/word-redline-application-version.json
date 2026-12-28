@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Word can open a comparison redline when the edited document names its application version in a form Word does not read, such as `1.0.0`."
+}
