@@ -434,6 +434,7 @@ public static partial class WordPdfConverterExtensions {
         WordDocument originalDocument = options?.ConversionSource ?? sourceDocument;
         WordPdfMarkupView trackedChangeView = CurrentNativeTrackedChangeView;
         NativeReviewMarkup? reviewMarkup = CurrentNativeReviewMarkup;
+        NativeStyleReferences? styleReferences = CurrentNativeStyleReferences;
         int tableDepth = story == null ? 0 : DeepestNativeTable(story.Node());
         return context => content => RunWithNativeTableStack(tableDepth, () => {
             // Running stories materialize while the PDF is written. Their source
@@ -444,6 +445,7 @@ public static partial class WordPdfConverterExtensions {
             using IDisposable? resolutionScope = resolutionSnapshot?.Use();
             using IDisposable trackedChangeScope = UseNativeTrackedChangeView(trackedChangeView);
             using IDisposable reviewMarkupScope = UseNativeReviewMarkup(reviewMarkup);
+            using IDisposable styleReferenceScope = UseNativeStyleReferences(styleReferences);
             using IDisposable runningContentScope = new NativeRunningContentRestore(context);
             options?.CancellationToken.ThrowIfCancellationRequested();
             // Header and footer stories lay out on one page, so positioned frames can float there.
@@ -578,7 +580,7 @@ public static partial class WordPdfConverterExtensions {
 
     private static List<WordParagraph> CollectNativeRunningContentRuns(WordParagraph paragraph, PdfCore.PdfRunningContentContext context) {
         var serialized = new List<(OfficeXmlNode Run, string Text, bool IsField, OfficeXmlNode SourceChild, PdfCore.PdfPageNumberStyle? FieldStyle)>();
-        if (!TryBuildNativeHeaderFooterParagraphText(paragraph, out _, out _, serialized)) return GetNativeRuns(paragraph);
+        if (!TryBuildNativeHeaderFooterParagraphText(paragraph, out _, out _, serialized, context)) return GetNativeRuns(paragraph);
         var runs = new List<WordParagraph>(serialized.Count);
         foreach (var item in serialized) {
             OfficeXmlNode sourceParagraph = item.Run.Ancestor(WordXml.W, "p");

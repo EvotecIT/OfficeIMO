@@ -285,7 +285,9 @@ Body `PAGE` fields take the page of their own line. Header and footer `PAGE` fie
 
 The field update lays the document out exactly as `SaveAsPdf` does with the same options, so the table of contents lists the pages the headings have in that PDF. With a policy that keeps installed fonts out, such as the portable policy above, the page numbers are the same on every host. `GetEstimatedPageCount(pdfOptions)` returns the page count of the same layout.
 
-PDF export draws a table of contents as stored when its entries carry `PAGEREF` page numbers and the document does not ask Word to rebuild fields on open; otherwise it generates the table from the headings, as Word shows it after that rebuild.
+`PAGEREF` fields in the body show the page their bookmark has in the PDF, as Word prints them. A field whose bookmark does not exist keeps its stored result.
+
+PDF export draws the stored entries of a table of contents, with these page numbers, when they carry `PAGEREF` fields and the document does not ask Word to rebuild fields on open; otherwise it generates the table from the headings, as Word shows it after that rebuild.
 
 ### Page images with PDF pagination
 

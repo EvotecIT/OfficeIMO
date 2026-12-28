@@ -119,6 +119,9 @@ public sealed partial class PdfCreateOptions {
     /// <summary>Imported document policy: underlines and strikethrough go on over the spaces after the last text of a line, up to its end.</summary>
     internal bool RulesEndingSpaces { get; set; }
 
+    /// <summary>The page numbers that runs of the document show.</summary>
+    internal IReadOnlyList<PdfPageNumberText> PageNumberTexts { get; set; } = Array.Empty<PdfPageNumberText>();
+
     internal PdfPageNumberStyle? LayoutPageNumberStyle { get; set; }
     internal bool LayoutPageNumberStyleUnsupported { get; set; }
     /// <summary>Whether the visible page number stands between dashes, as in "- 1 -".</summary>

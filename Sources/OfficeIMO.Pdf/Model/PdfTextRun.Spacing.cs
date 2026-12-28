@@ -63,6 +63,8 @@ public sealed partial class PdfTextRun {
         copy.FeatureSettings = FeatureSettings;
         copy.HorizontalOffset = HorizontalOffset;
         copy.TextDirection = TextDirection;
-        return copy.WithSpacingFrom(this);
+        copy.WithSpacingFrom(this);
+        if (PageNumber != null && copy.Text == Text) copy.PageNumber = PageNumber;
+        return copy;
     }
 }

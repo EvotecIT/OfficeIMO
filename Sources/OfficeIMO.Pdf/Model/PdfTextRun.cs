@@ -5,7 +5,8 @@ namespace OfficeIMO.Pdf;
 /// </summary>
 public sealed partial class PdfTextRun {
     /// <summary>Text content of this run.</summary>
-    public string Text { get; }
+    public string Text => _rare?.PageNumber?.Text ?? _text;
+    private readonly string _text;
     /// <summary>True when bold style is applied.</summary>
     public bool Bold { get; private set; }
     /// <summary>True when underline is applied.</summary>
@@ -107,6 +108,7 @@ public sealed partial class PdfTextRun {
         internal string? LayoutAnchor;
         internal string? SourceText;
         internal PdfInlineElement? InlineElement;
+        internal PdfPageNumberText? PageNumber;
         internal PdfInlineFormField? FormField;
         internal PdfEmbeddedFontFallbackCandidate? PlannedFontFallback;
         internal PdfFootnoteDefinition? FootnoteReference;
@@ -170,7 +172,7 @@ public sealed partial class PdfTextRun {
             Guard.NotNullOrWhiteSpace(linkContents, nameof(linkContents));
         }
 
-        Text = text;
+        _text = text;
         Bold = bold;
         UnderlineStyle = underlineStyle != OfficeIMO.OfficeTextDecorationStyle.None
             ? underlineStyle

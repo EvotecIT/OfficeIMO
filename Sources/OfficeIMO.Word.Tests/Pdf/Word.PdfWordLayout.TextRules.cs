@@ -11,6 +11,40 @@ namespace OfficeIMO.Tests;
 
 // Fields, lists and lines whose content or place depends on where the text around them stands.
 public sealed partial class WordPdfWordLayoutTests {
+    private static string FieldRuns(string code, string stored) => "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> " + code +
+        " </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>" + stored + "</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
+
+    // The first page has two headings, the second one and the third none. A field shows the first heading of its page, with \l the
+    // last one, and on a page without any the one before it. A style the document does not have keeps the stored text.
+    [Theory]
+    [InlineData("STYLEREF \"heading 1\"", "ALPHA", "GAMMA", "GAMMA")]
+    [InlineData("STYLEREF 1 \\* MERGEFORMAT", "ALPHA", "GAMMA", "GAMMA")]
+    [InlineData("STYLEREF \"Heading 1\" \\l", "BETA", "GAMMA", "GAMMA")]
+    [InlineData("STYLEREF \"No such style\"", "STORED", "STORED", "STORED")]
+    [InlineData("STYLEREF \"heading 1\" \\n", "STORED", "STORED", "STORED")]
+    public void SaveAsPdf_HeaderFieldShowsTheHeadingOfItsPage(string field, params string[] expected) {
+        static string Heading(string text, bool newPage = false) =>
+            Line("<w:pStyle w:val=\"Heading1\"/>" + (newPage ? "<w:pageBreakBefore/>" : null), text);
+        using PdfPigDocument pdf = Render(Heading("ALPHA") + Heading("BETA") + Heading("GAMMA", newPage: true) + Line("<w:pageBreakBefore/>", "TEXT"),
+            "<w:p>" + FieldRuns(field, "STORED") + "</w:p>");
+        Assert.Equal(3, pdf.NumberOfPages);
+        Assert.Equal(expected, pdf.GetPages().Select(page => page.GetWords().OrderByDescending(word => word.BoundingBox.Bottom).First().Text));
+    }
+
+    // A page reference shows where its bookmark stands in the PDF, in the body and in a table, whatever number it stores.
+    [Theory]
+    [InlineData("PAGEREF target \\h", "12")]
+    [InlineData("PAGEREF target \\* roman", "xii")]
+    [InlineData("PAGEREF missing \\h", "STORED")]
+    public void SaveAsPdf_PageReferenceShowsThePageOfItsBookmark(string field, string expected) {
+        string reference = "<w:p>" + FieldRuns(field, "STORED") + "</w:p>";
+        using PdfPigDocument pdf = Render(reference + Table(200D, Row(Cell(200D, reference))) +
+            string.Concat(Enumerable.Range(2, 11).Select(page => "<w:p><w:pPr><w:pageBreakBefore/></w:pPr>" +
+                (page == 12 ? "<w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/>" : "") + "<w:r><w:t>TEXT</w:t></w:r></w:p>")));
+        Assert.Equal(12, pdf.NumberOfPages);
+        Assert.Equal(new[] { expected, expected }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
     // The picture reaches from 61 to 121 points, over the second line of 20 points. Up to Word 2010 layout, lines that stay together
     // start at the top of a picture that would cut into them; when the picture ends before them, they go down below it.
     [Theory]

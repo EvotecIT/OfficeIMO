@@ -51,6 +51,7 @@ namespace OfficeIMO.Word.Pdf {
                 using IDisposable storyScope = WordHeaderFooterResolutionSnapshot.Begin(document, cancellationToken);
                 // Rendering reads each section's content many times; the body is split into sections once.
                 using IDisposable bodySections = document.UseBodySectionSnapshot();
+                using IDisposable styleReferences = UseNativeStyleReferences(NativeStyleReferences.Read(document, cancellationToken));
                 using IDisposable contentControlNames = UseNativeContentControlNameIndex();
                 ReportNativeTrackedChanges(document, operation);
                 ReportNativeContentFidelity(document, operation);

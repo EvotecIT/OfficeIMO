@@ -18,7 +18,7 @@ namespace OfficeIMO.Word.Pdf {
                         collapseFlow.RetainSuppressedSpacingAfter((CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap).SpacingAfter?.ToPoints()));
                     break;
                 case WordTableOfContents tableOfContent when tableOfContent.ShowsStoredEntries:
-                    // Entries with page references are drawn as stored, as Word draws them. Field pagination lays out
+                    // Entries with page references are drawn as stored, with the pages of their bookmarks. Field pagination lays out
                     // this same content, so its page numbers match the exported pages.
                     RenderNativeStructuredBlockContent(pdf, tableOfContent.Document, tableOfContent.SdtBlockNode(), activeSection, getMarker,
                         footnoteNumbersById, options, tableOfContentsEntries, headingDestinations, contentWidth,
@@ -461,7 +461,7 @@ namespace OfficeIMO.Word.Pdf {
                 pdf.ParagraphSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints());
                 double spacingAfter = (style.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter;
                 pdf.EmptyLine(height, fitHeight, style.SuppressLineNumbers,
-                    CurrentNativeReviewMarkup?.GetMarkAnchor(paragraph.ParagraphNode) is { } anchor ? (anchor, spacingAfter) : null);
+                    GetNativeMarkAnchor(paragraph.ParagraphNode) is { } anchor ? (anchor, spacingAfter) : null);
                 pdf.ParagraphSpacingAfter(spacingAfter);
             }
         }
@@ -1481,7 +1481,7 @@ namespace OfficeIMO.Word.Pdf {
             MarkNativeClearingBreaks(builder.Runs, firstRun, run);
             if (ResolveNativeRunOnOffValue(run, GetNativeRunProperties(run), "snapToGrid") != false)
                 builder.ReplaceRunsFrom(firstRun, added => ApplyNativeCharacterGrid(paragraphStyleFallback, added, nativeDefaults));
-            if (CurrentNativeReviewMarkup != null) builder.ReplaceRunsFrom(firstRun, added =>
+            if (CurrentNativeReviewMarkup != null || CurrentNativeStyleReferences != null) builder.ReplaceRunsFrom(firstRun, added =>
                 KeepNativeBalloonAnchorAtItsWord(added.Select(item => ApplyNativeReviewMarkup(item, run)).ToList()));
 
             ResetNativeTextStyle(builder);
