@@ -53,7 +53,8 @@
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageReference Include="itext" Version="9.8.2" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
-    <PackageReference Include="PDFsharp-MigraDoc" Version="6.5.1" />
+    <!-- 6.2.4 is the last MIT release; from 6.5 the package is AGPL-3.0 and stops without a licence set in code. -->
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" />
     <!--
       2026.5.0 is the last QuestPDF release whose embedded Community license
       grants eligible open-source projects the MIT license. Starting with

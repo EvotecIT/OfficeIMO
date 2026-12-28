@@ -1,14 +1,14 @@
 {
   "$schema": "../library.schema.json",
   "name": "PDFsharp",
-  "packages": [{ "id": "PDFsharp-MigraDoc", "version": "6.5.1" }],
+  "packages": [{ "id": "PDFsharp-MigraDoc", "version": "6.2.4" }],
   "license": {
-    "expression": "AGPL-3.0-only",
-    "url": "https://licenses.nuget.org/AGPL-3.0-only"
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
   },
   "licenseSource": "package",
   "restriction": "open",
-  "reason": "AGPL-3.0 since 6.5; earlier releases were MIT. Running and publishing comparison results is allowed; benchmark binaries are not distributed.",
+  "reason": "MIT.",
   "about": "Creates and changes PDF files",
   "link": "https://docs.pdfsharp.net/"
 }

@@ -21,7 +21,7 @@
     <RootNamespace>OfficeIMO.Pdf.Benchmarks.Comparisons</RootNamespace>
     <PdfSharpEngine Condition="'$(PdfSharpEngine)' == ''">FreePDF</PdfSharpEngine>
     <FreePdfBenchmarkVersion>7.23.0</FreePdfBenchmarkVersion>
-    <PdfSharpBenchmarkVersion>6.5.1</PdfSharpBenchmarkVersion>
+    <PdfSharpBenchmarkVersion>6.2.4</PdfSharpBenchmarkVersion>
     <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
   </PropertyGroup>
 
