@@ -109,7 +109,9 @@ public static partial class WordPdfConverterExtensions {
         paragraph.Node().DescendantElements(WordXml.W, "br").Any(b => b.WAttr("type") is "page" or "column");
 
     private static bool HasNativeBorderGroupText(OfficeXmlNode paragraph) =>
-        paragraph.DescendantElements(WordXml.W, "t").Any(text => !string.IsNullOrEmpty(text.InnerText));
+        paragraph.DescendantElements(WordXml.W, "t").Any(text => !string.IsNullOrEmpty(text.InnerText)) ||
+        // Deleted text is drawn while changes are shown.
+        CurrentNativeReviewMarkup != null && paragraph.DescendantElements(WordXml.W, "delText").Any(text => !string.IsNullOrEmpty(text.InnerText));
 
     // A picture standing in the text is content of its paragraph like a word is.
     private static bool HasNativeBorderGroupPicture(OfficeXmlNode paragraph) =>

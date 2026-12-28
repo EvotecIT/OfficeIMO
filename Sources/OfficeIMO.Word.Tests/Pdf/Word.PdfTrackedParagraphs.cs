@@ -84,17 +84,20 @@ public partial class Word {
             Assert.Equal(new[] { "1.", "One", "Two", "2.", "Three" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
-    [Fact]
-    public void SaveAsPdf_MarkupKeepsAParagraphWhoseNumberWasRemovedInItsBorderGroup() {
-        const string border = "<w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:color=\"000000\"/></w:pBdr>";
+    [Theory]
+    [InlineData("bottom")]
+    [InlineData("top")]
+    public void SaveAsPdf_MarkupKeepsDeletedParagraphsInTheirBorderGroup(string side) {
+        string border = $"<w:pBdr><w:{side} w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:color=\"000000\"/></w:pBdr>";
         string Deleted(string text, string change) => $"<w:p><w:pPr>{border}<w:rPr><w:del {TrackedAuthor}/></w:rPr>{change}</w:pPr>" +
             $"<w:del {TrackedAuthor}><w:r><w:delText>{text}</w:delText></w:r></w:del></w:p>";
         using PdfPigDocument pdf = RenderTextFlow(
             Deleted("One", string.Empty) + Deleted("Two", $"<w:pPrChange {TrackedAuthor}><w:pPr>{TrackedNumbering}</w:pPr></w:pPrChange>") + "<w:p/>",
             string.Format(TextFlowDefaults, string.Empty), markup: WordPdfMarkupView.Inline);
-        // Neighbours with the same border share one rule, below the last of them.
+        // Neighbours with the same border share one rule, below the last of them or above the first.
         PdfRectangle rule = Assert.Single(TrackedRules(pdf), bounds => bounds.Width > 200D);
-        Assert.True(rule.Top < TextFlowWord(pdf, "Two").Y);
+        if (side == "bottom") Assert.True(rule.Top < TextFlowWord(pdf, "Two").Y);
+        else Assert.True(rule.Bottom > TextFlowWord(pdf, "One").Y);
     }
 
     [Fact]
