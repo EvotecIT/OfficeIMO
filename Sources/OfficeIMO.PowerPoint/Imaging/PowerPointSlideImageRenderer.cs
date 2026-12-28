@@ -335,8 +335,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointParagraph? paragraph = null) {
             if (run == null && paragraph == null) return ResolveTextBoxColor(textBox, colorScheme);
             paragraph ??= FindRunParagraph(textBox.Paragraphs, run!);
-            return PowerPointEffectiveRunStyleResolver.ResolveTextColorForExport(run, paragraph, textBox)
-                ?? OfficeColor.Black;
+            return PowerPointEffectiveRunStyleResolver.ResolveShownTextColor(run, paragraph, textBox);
         }
 
         /// <summary>
@@ -358,8 +357,7 @@ namespace OfficeIMO.PowerPoint {
                 ?? textBox.Paragraphs.FirstOrDefault();
             PowerPointTextRun? run = paragraph?.ShownInlineNodes
                 .FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run;
-            return PowerPointEffectiveRunStyleResolver.ResolveTextColorForExport(run, paragraph, textBox)
-                ?? OfficeColor.Black;
+            return PowerPointEffectiveRunStyleResolver.ResolveShownTextColor(run, paragraph, textBox);
         }
 
         private static OfficeColor? ResolveTextRunBackgroundColor(PowerPointTextRun? run, PowerPointTextBox textBox,
@@ -406,6 +404,8 @@ namespace OfficeIMO.PowerPoint {
             PowerPointShape shape,
             string message,
             OfficeConversionLossKind lossKind = OfficeConversionLossKind.Omission, string? diagnosticCode = null) {
+            // A look that is left out everywhere is told once for the slide. Content that is missing is named shape by shape.
+            if (lossKind == OfficeConversionLossKind.Approximation && diagnostics.Exists(item => item.Message == message)) return;
             diagnostics.Add(OfficeImageExportDiagnostics.Create(
                 OfficeDiagnosticSeverity.Warning,
                 diagnosticCode ?? PowerPointImageExportDiagnosticCodes.UnsupportedShape,

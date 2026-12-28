@@ -182,8 +182,8 @@ public static partial class PowerPointPdfConverterExtensions {
 
         PptCore.PowerPointSlideBackground background;
         try {
-            background = slide.GetBackground(() => GetImageReadLimit(options));
-            options.EmbeddedImageBytesRead += background.ImageByteLength;
+            background = slide.GetBackground(options.ImageBudget.GetNextReadLimit);
+            options.ImageBudget.Consume(background.ImageByteLength);
         } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException ||
             exception is InvalidDataException invalid && OfficeIMO.Core.Internal.OfficeStreamReader.IsSizeLimitException(invalid)) {
             AddWarning(options, slideNumber, "embedded-image-limit", exception.Message, lossKind: OfficeConversionLossKind.Omission);
@@ -335,8 +335,7 @@ public static partial class PowerPointPdfConverterExtensions {
             }
             string? destination = ResolveSlideLinkDestination(hyperlink, slideNumber, options, "picture");
 
-            byte[] imageBytes = picture.GetImageBytes(GetImageReadLimit(options));
-            options.EmbeddedImageBytesRead += imageBytes.Length;
+            byte[] imageBytes = picture.GetImageBytes(options.ImageBudget.Read);
             // An SVG picture is parsed once here and drawn as vectors. One the PDF writer cannot draw
             // still exports through its raster fallback, read within what remains of the conversion's image budget.
             // A damaged SVG part that no longer identifies as SVG takes the fallback too.
@@ -344,9 +343,8 @@ public static partial class PowerPointPdfConverterExtensions {
             if (PdfCore.PdfDocument.IsSvgImage(imageBytes, out _) &&
                 PdfCore.PdfDocument.TryPrepareImageKeepingSvg(imageBytes, default, out byte[] svg, out _, out svgReason)) {
                 imageBytes = svg;
-            } else if (picture.TryGetRasterFallback(GetImageReadLimit(options), out byte[] fallback)) {
+            } else if (picture.TryGetRasterFallback(options.ImageBudget.Read, out byte[] fallback)) {
                 imageBytes = fallback;
-                options.EmbeddedImageBytesRead += imageBytes.Length;
                 AddWarning(options, slideNumber, OfficeDiagnosticCodes.SvgImageRasterFallback,
                     "A PowerPoint SVG picture could not be drawn as vectors, so its stored raster fallback was exported. " + svgReason,
                     lossKind: OfficeConversionLossKind.Approximation);
@@ -424,13 +422,14 @@ public static partial class PowerPointPdfConverterExtensions {
 
     private static PptCore.PowerPointShapePaintContext CreatePaintContext(PptCore.PowerPointShape shape, double x, double y, List<OfficeDiagnostic> diagnostics, PowerPointPdfExportOptions options) =>
         PptCore.PowerPointSlideImageRenderer.CreatePaintContext(shape, x, y, diagnostics, part => {
-            byte[] bytes = part.ReadBytes(GetImageReadLimit(options));
-            options.EmbeddedImageBytesRead += bytes.Length;
-            return PdfCore.PdfDocument.TryPrepareImageKeepingSvg(bytes, options.CancellationToken, out byte[] prepared, out _, out _) ? prepared : null;
+            return PdfCore.PdfDocument.TryPrepareImageKeepingSvg(options.ImageBudget.Read(part), options.CancellationToken, out byte[] prepared, out _, out _) ? prepared : null;
         }, options.CancellationToken);
 
     private static void AddShapeDiagnostics(List<OfficeDiagnostic> diagnostics, int slideNumber, PowerPointPdfExportOptions options) {
-        foreach (OfficeDiagnostic diagnostic in diagnostics) AddWarning(options, slideNumber, diagnostic.Code, diagnostic.Message, lossKind: diagnostic.LossKind);
+        foreach (OfficeDiagnostic diagnostic in diagnostics)
+            if (diagnostic.LossKind != OfficeConversionLossKind.Approximation ||
+                !options.Warnings.Any(warning => warning.SlideNumber == slideNumber && warning.Code == diagnostic.Code && warning.Message == diagnostic.Message))
+                AddWarning(options, slideNumber, diagnostic.Code, diagnostic.Message, lossKind: diagnostic.LossKind);
     }
 
     private static void RenderAutoShape(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointShape shape, double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options) {

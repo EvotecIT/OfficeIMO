@@ -2574,6 +2574,16 @@ public partial class DrawingTests {
     }
 
     [Theory]
+    [InlineData("quadArrow")]
+    [InlineData("leftUpArrow")]
+    [InlineData("leftRightUpArrow")]
+    public void AnArrowWithoutAHeadKeepsAFiniteTextArea(string preset) {
+        Assert.True(OfficeShapePresets.TryCreateGeometry(preset, 100D, 60D, new Dictionary<string, long> { ["adj2"] = 0 }, out OfficePresetGeometry? geometry));
+        Assert.InRange(geometry!.TextArea.X, 0D, 100D);
+        Assert.InRange(geometry.TextArea.Width, 0D, 100D);
+    }
+
+    [Theory]
     [InlineData("line", OfficeShapeKind.Line)]
     [InlineData("straightConnector1", OfficeShapeKind.Line)]
     [InlineData("rect", OfficeShapeKind.Rectangle)]

@@ -25,6 +25,13 @@ namespace OfficeIMO.PowerPoint {
             return ResolveTextSourceColors(sources, scope, fontReference);
         }
 
+        /// <summary>The color text is drawn in: without a stored one PowerPoint takes the text color of the slide.</summary>
+        internal static OfficeColor ResolveShownTextColor(PowerPointTextRun? run, PowerPointParagraph? paragraph, PowerPointTextBox textBox) {
+            if (ResolveTextColorForExport(run, paragraph, textBox) is OfficeColor color) return color;
+            PowerPointThemeScope scope = PowerPointThemeScope.For(TextBoxSlide(textBox));
+            return OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(scope.ColorScheme, OfficeOpenXmlThemeColorResolver.MapSchemeColor("tx1", scope.ColorMap)) ?? OfficeColor.Black;
+        }
+
         /// <summary>
         /// Whether text has a gradient, picture or pattern as its color, or an outline, shadow or other effect, from its own
         /// properties, its shape or the layout and master. Exports draw it in one color without them.

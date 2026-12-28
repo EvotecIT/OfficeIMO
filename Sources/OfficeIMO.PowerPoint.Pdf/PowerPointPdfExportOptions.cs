@@ -77,7 +77,9 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
     public int MaxEmbeddedImageBytes { get; set; } = DefaultMaxEmbeddedImageBytes;
     /// <summary>Maximum aggregate embedded image bytes read during one conversion. Must be positive.</summary>
     public long MaxTotalEmbeddedImageBytes { get; set; } = DefaultMaxTotalEmbeddedImageBytes;
-    internal long EmbeddedImageBytesRead { get; set; }
+    private PowerPointSlideImageRenderer.PowerPointEmbeddedImageReadBudget? _imageBudget;
+    /// <summary>The image bytes this conversion may still read. A clone starts anew.</summary>
+    internal PowerPointSlideImageRenderer.PowerPointEmbeddedImageReadBudget ImageBudget => _imageBudget ??= new(MaxEmbeddedImageBytes, MaxTotalEmbeddedImageBytes);
 
     internal HashSet<PowerPointSlide>? SelectedSlides { get; set; }
     internal bool IncludesSlide(PowerPointSlide slide) =>

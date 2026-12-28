@@ -20,17 +20,19 @@ namespace OfficeIMO.PowerPoint {
         public long Length => ToBytes().LongLength;
 
         /// <summary>Returns the raster fallback of an SVG picture, for renderers that cannot draw its SVG.</summary>
-        internal bool TryGetRasterFallback(int? maximumBytes, out byte[] bytes) {
+        internal bool TryGetRasterFallback(Func<PowerPointPartRef, byte[]> read, out byte[] bytes) {
             PowerPointPartRef fallback = GetSvgRelationshipId() == null ? default : GetFallbackImagePartRef();
-            bytes = fallback.IsNone ? Array.Empty<byte>() : fallback.ReadBytes(maximumBytes);
+            bytes = fallback.IsNone ? Array.Empty<byte>() : read(fallback);
             return bytes.Length > 0;
         }
 
         /// <summary>Returns a bounded snapshot of the embedded image bytes.</summary>
-        internal byte[] GetImageBytes(int? maximumBytes) {
+        internal byte[] GetImageBytes(int? maximumBytes) => GetImageBytes(part => part.ReadBytes(maximumBytes));
+
+        internal byte[] GetImageBytes(Func<PowerPointPartRef, byte[]> read) {
             PowerPointPartRef image = GetImagePartRef();
             if (image.IsNone) throw new InvalidOperationException("Picture has no embedded image part.");
-            return image.ReadBytes(maximumBytes);
+            return read(image);
         }
 
         // A picture with an SVG source draws that source. Its ordinary blip is the raster fallback.

@@ -1,6 +1,9 @@
 namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeShapePresets {
+    /// <summary>How far from the tip the sides of the shaft meet the head. An arrow without a head has only a tip.</summary>
+    private static double ShaftMeet(double head, double halfShaft, double halfHead) => halfHead > 0D ? head * halfShaft / halfHead : 0D;
+
     private static bool DrawArrow(string name, OfficePresetPen p) {
         double w = p.W, h = p.H, s = p.Side;
         switch (name) {
@@ -43,17 +46,17 @@ internal static partial class OfficeShapePresets {
             case "leftuparrow": {
                 double half = s * p.Share("adj2", 0.25D, 0.5D), t = Math.Min(s * p.Share("adj1", 0.25D, 1D) / 2D, half), head = Math.Min(s * p.Share("adj3", 0.25D), s - 2D * half), x = w - half, y = h - half;
                 return p.Polygon((0D, y), (head, y - half), (head, y - t), (x - t, y - t), (x - t, head), (x - half, head), (x, 0D), (w, head), (x + t, head), (x + t, y + t), (head, y + t), (head, h))
-                    .Text(head * t / half, y - t, x + t, y + t);
+                    .Text(ShaftMeet(head, t, half), y - t, x + t, y + t);
             }
             case "leftrightuparrow": {
                 double half = s * p.Share("adj2", 0.25D, 0.5D), t = Math.Min(s * p.Share("adj1", 0.25D, 1D) / 2D, half), head = s * p.Share("adj3", 0.25D, 0.5D), x = w / 2D, y = h - half;
                 return p.Polygon((x, 0D), (x + half, head), (x + t, head), (x + t, y - t), (w - head, y - t), (w - head, y - half), (w, y), (w - head, h), (w - head, y + t), (head, y + t), (head, h),
-                    (0D, y), (head, y - half), (head, y - t), (x - t, y - t), (x - t, head), (x - half, head)).Text(head * t / half, y - t, w - head * t / half, y + t);
+                    (0D, y), (head, y - half), (head, y - t), (x - t, y - t), (x - t, head), (x - half, head)).Text(ShaftMeet(head, t, half), y - t, w - ShaftMeet(head, t, half), y + t);
             }
             case "quadarrow": {
                 double half = s * p.Share("adj2", 0.225D, 0.5D), t = Math.Min(s * p.Share("adj1", 0.225D, 1D) / 2D, half), head = Math.Min(s * p.Share("adj3", 0.225D), s / 2D - t);
                 Cross(p, half, t, head, t, t);
-                return p.Text(head * t / half, h / 2D - t, w - head * t / half, h / 2D + t);
+                return p.Text(ShaftMeet(head, t, half), h / 2D - t, w - ShaftMeet(head, t, half), h / 2D + t);
             }
             case "quadarrowcallout": {
                 double half = s * p.Share("adj2", 0.18515D, 0.5D), t = Math.Min(s * p.Share("adj1", 0.18515D, 1D) / 2D, half), head = Math.Min(s * p.Share("adj3", 0.18515D), s / 2D - t);

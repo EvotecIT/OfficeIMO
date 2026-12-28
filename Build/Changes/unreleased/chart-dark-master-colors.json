@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 5024,
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Pdf",
+    "OfficeIMO.PowerPoint.Html"
+  ],
+  "description": "Charts on slides with a dark master draw text and background theme colors of points, series, lines and labels the right way round, as PowerPoint does."
+}

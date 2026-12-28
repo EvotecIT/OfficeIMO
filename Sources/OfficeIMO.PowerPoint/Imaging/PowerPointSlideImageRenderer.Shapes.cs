@@ -18,11 +18,7 @@ internal static partial class PowerPointSlideImageRenderer {
 
     private static PowerPointShapePaintContext CreatePaintContext(double left, double top, List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping,
         PowerPointEmbeddedImageReadBudget imageBudget, CancellationToken token) =>
-        new(diagnostics, part => {
-            byte[] bytes = part.ReadBytes(imageBudget.GetNextReadLimit());
-            imageBudget.Consume(bytes.Length);
-            return bytes;
-        }) {
+        new(diagnostics, imageBudget.Read) {
             X = left, Y = top, ScaleX = mapping.MapHorizontalLength(1D), ScaleY = mapping.MapVerticalLength(1D),
             HasTransformedAncestor = mapping.HasTransformedAncestor, CancellationToken = token
         };

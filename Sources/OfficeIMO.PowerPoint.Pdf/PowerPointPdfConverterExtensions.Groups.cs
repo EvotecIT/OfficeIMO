@@ -17,15 +17,40 @@ public static partial class PowerPointPdfConverterExtensions {
         var frame = new OfficeImageFrameTransform(transform.Int32Attribute("rot") / 60000D ?? 0D,
             groupX + groupWidth / 2D, groupY + groupHeight / 2D,
             transform.BooleanAttribute("flipH") == true, transform.BooleanAttribute("flipV") == true);
-        RenderGroupEffects(canvas, groupShape, groupX, groupY, groupWidth, groupHeight, slideNumber, options, groupDepth);
-        if (frame.HasTransform) {
-            canvas.Effect(frame.CreateDestinationTransform(), 1D, target =>
-                RenderGroupChildren(target, groupShape, groupX, groupY, groupWidth, groupHeight,
-                    slideNumber, pageWidth, pageHeight, options, warnInvalidBounds, groupDepth));
-        } else {
-            RenderGroupChildren(canvas, groupShape, groupX, groupY, groupWidth, groupHeight,
-                slideNumber, pageWidth, pageHeight, options, warnInvalidBounds, groupDepth);
+        if (groupShape.XmlElement.Child(PresentationNamespace, "grpSpPr").Child(DrawingNamespace, "effectLst").FirstChild.IsNone) {
+            RenderContent();
+            return;
         }
+        // The effects follow the pictures of the group, which are drawn again as its content.
+        options.ImageBudget.KeepImages(() => {
+            RenderGroupEffects(canvas, groupShape, groupX, groupY, groupWidth, groupHeight, slideNumber, options, groupDepth);
+            RenderContent();
+        });
+
+        void RenderContent() {
+            if (frame.HasTransform) {
+                canvas.Effect(frame.CreateDestinationTransform(), 1D, target =>
+                    RenderGroupChildren(target, groupShape, groupX, groupY, groupWidth, groupHeight,
+                        slideNumber, pageWidth, pageHeight, options, warnInvalidBounds, groupDepth));
+            } else {
+                RenderGroupChildren(canvas, groupShape, groupX, groupY, groupWidth, groupHeight,
+                    slideNumber, pageWidth, pageHeight, options, warnInvalidBounds, groupDepth);
+            }
+        }
+    }
+
+    /// <summary>The kinds of slide content a PDF export draws, for a picture of the same content.</summary>
+    private static PptCore.PowerPointSlideImageContent ToImageContent(PowerPointPdfExportOptions options) {
+        PptCore.PowerPointSlideImageContent content = PptCore.PowerPointSlideImageContent.None;
+        void Map(PowerPointPdfContent kind, PptCore.PowerPointSlideImageContent same) { if (options.Includes(kind)) content |= same; }
+        Map(PowerPointPdfContent.Pictures, PptCore.PowerPointSlideImageContent.Pictures);
+        Map(PowerPointPdfContent.AutoShapes, PptCore.PowerPointSlideImageContent.AutoShapes);
+        Map(PowerPointPdfContent.TextBoxes, PptCore.PowerPointSlideImageContent.TextBoxes);
+        Map(PowerPointPdfContent.Tables, PptCore.PowerPointSlideImageContent.Tables);
+        Map(PowerPointPdfContent.Charts, PptCore.PowerPointSlideImageContent.Charts);
+        Map(PowerPointPdfContent.SmartArt, PptCore.PowerPointSlideImageContent.SmartArt);
+        Map(PowerPointPdfContent.HiddenShapes, PptCore.PowerPointSlideImageContent.HiddenShapes);
+        return content;
     }
 
     /// <summary>Draws the shadow and glow a group casts as a whole below its content.</summary>
@@ -33,11 +58,9 @@ public static partial class PowerPointPdfConverterExtensions {
         int slideNumber, PowerPointPdfExportOptions options, int groupDepth) {
         if (width <= 0D || height <= 0D) return;
         var diagnostics = new List<OfficeDiagnostic>();
-        long remaining = options.MaxTotalEmbeddedImageBytes - options.EmbeddedImageBytesRead;
-        var imageOptions = new PptCore.PowerPointImageExportOptions { MaxGroupShapeDepth = options.MaxGroupShapeDepth };
+        var imageOptions = new PptCore.PowerPointImageExportOptions { MaxGroupShapeDepth = options.MaxGroupShapeDepth, Content = ToImageContent(options) };
         OfficeDrawing? effects = PptCore.PowerPointSlideImageRenderer.CreateGroupEffectsDrawing(groupShape, width, height,
-            CreatePaintContext(groupShape, x, y, diagnostics, options), imageOptions,
-            new PptCore.PowerPointSlideImageRenderer.PowerPointEmbeddedImageReadBudget(options.MaxEmbeddedImageBytes, Math.Max(0L, remaining)), groupDepth);
+            CreatePaintContext(groupShape, x, y, diagnostics, options), imageOptions, options.ImageBudget, groupDepth);
         if (effects != null) canvas.DrawingForClippedRendering(effects, x, y, width, height);
         AddShapeDiagnostics(diagnostics, slideNumber, options);
     }

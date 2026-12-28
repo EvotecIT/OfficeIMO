@@ -43,8 +43,37 @@ public sealed class PowerPointSlideAppearanceTests {
     [InlineData(22, "'duotone'")]
     public void WhatStaysApproximatedIsReported(int number, string part) {
         using PowerPointDocument presentation = PowerPointDocument.Load(Fixture);
-        Assert.Contains(presentation.Slides[number - 1].ToImage().Diagnostics, diagnostic => diagnostic.Message.IndexOf(part, StringComparison.Ordinal) >= 0
+        Assert.Single(presentation.Slides[number - 1].ToImage().Diagnostics, diagnostic => diagnostic.Message.IndexOf(part, StringComparison.Ordinal) >= 0
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+    }
+
+    [Fact]
+    public void TheGlowOfAGroupFollowsTheExportedContentAndImageBudget() {
+        using PowerPointDocument presentation = PowerPointDocument.Load(Fixture);
+        foreach (int index in Enumerable.Range(0, presentation.Slides.Count).Where(index => index != 23).Reverse()) presentation.RemoveSlide(index);
+        PowerPointSlide slide = presentation.Slides[0];
+        foreach (PowerPointShape shape in slide.Shapes.Where(shape => shape is not PowerPointGroupShape group || !slide.GetGroupChildren(group).OfType<PowerPointImage>().Any()).ToList())
+            slide.RemoveShape(shape);
+        PowerPointImage picture = slide.GetGroupChildren(Assert.IsType<PowerPointGroupShape>(Assert.Single(slide.Shapes))).OfType<PowerPointImage>().Single();
+        byte[] image = picture.ToBytes();
+
+        OfficeRasterImage empty = Render(new PowerPointPdfExportOptions { Content = PowerPointPdfContent.None }, out _);
+        Assert.All(empty.GetPixels().Where((_, index) => index % 4 != 3), value => Assert.Equal(255, value));
+
+        // The glow and the content draw the same picture, which is read and counted once.
+        Render(new PowerPointPdfExportOptions { MaxTotalEmbeddedImageBytes = image.Length }, out IReadOnlyList<string> once);
+        Assert.DoesNotContain("unsupported-picture", once);
+        slide.AddImage(new MemoryStream(image), OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(20), OfficeLength.Points(20));
+        Render(new PowerPointPdfExportOptions { MaxTotalEmbeddedImageBytes = image.Length }, out IReadOnlyList<string> again);
+        Assert.Contains("unsupported-picture", again);
+
+        OfficeRasterImage Render(PowerPointPdfExportOptions options, out IReadOnlyList<string> warnings) {
+            options.LossPolicy = OfficeLossPolicy.Report;
+            var pdf = new MemoryStream();
+            warnings = presentation.SaveAsPdf(pdf, options).Diagnostics.Select(diagnostic => diagnostic.Code).ToList();
+            Assert.True(OfficePngReader.TryDecode(PdfDocument.Load(new MemoryStream(pdf.ToArray())).ToImages()[0].Bytes, out OfficeRasterImage? raster));
+            return raster!;
+        }
     }
 
     private static void AssertColour(byte[] png, int x, int y, string expected) {
