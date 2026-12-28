@@ -67,6 +67,9 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData("PAGEREF target \\h", "12")]
     [InlineData("PAGEREF target \\* roman", "xii")]
     [InlineData("PAGEREF missing \\h", "STORED")]
+    [InlineData("PAGEREF target \\* alphabetic", "l")]
+    [InlineData("PAGEREF target \\* ALPHABETIC \\* MERGEFORMAT", "L")]
+    [InlineData("PAGEREF target \\* CardText", "STORED")]
     public void SaveAsPdf_PageReferenceShowsThePageOfItsBookmark(string field, string expected) {
         string reference = "<w:p><w:r><w:t xml:space=\"preserve\">SEE </w:t></w:r>" + FieldRuns(field, "STORED") + "<w:r><w:t xml:space=\"preserve\"> END</w:t></w:r></w:p>";
         using PdfPigDocument pdf = Render(reference + Table(200D, Row(Cell(200D, reference))) +

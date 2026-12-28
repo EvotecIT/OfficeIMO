@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 
@@ -269,56 +270,35 @@ namespace OfficeIMO.Word.Pdf {
             return false;
         }
 
+        private static readonly Regex NativeFieldFormatSwitch = new(@"\\\*\s*(\w+)", RegexOptions.CultureInvariant);
+
         private static PdfCore.PdfPageNumberStyle? MapNativePageNumberFieldStyle(string fieldCode) {
-            string? format = GetNativePageNumberFieldFormatSwitch(fieldCode);
-            if (format == "roman") {
-                return PdfCore.PdfPageNumberStyle.LowerRoman;
-            }
-
-            if (format == "Roman" || format == "ROMAN") {
-                return PdfCore.PdfPageNumberStyle.UpperRoman;
-            }
-
-            if (format == "Alphabetical") {
-                return PdfCore.PdfPageNumberStyle.LowerLetter;
-            }
-
-            if (format == "ALPHABETICAL") {
-                return PdfCore.PdfPageNumberStyle.UpperLetter;
-            }
-
-            if (format == "Arabic") {
-                return PdfCore.PdfPageNumberStyle.Arabic;
-            }
-
-            return null;
+            TryMapNativePageNumberFieldStyle(fieldCode, out PdfCore.PdfPageNumberStyle? style);
+            return style;
         }
 
-        private static string? GetNativePageNumberFieldFormatSwitch(string fieldCode) {
-            int markerIndex = fieldCode.IndexOf(@"\*", StringComparison.Ordinal);
-            while (markerIndex >= 0) {
-                int index = markerIndex + 2;
-                while (index < fieldCode.Length && char.IsWhiteSpace(fieldCode[index])) {
-                    index++;
+        /// <summary>
+        /// The style that the format switches of a page number field ask for, or null for the one of the page. False when a switch asks for
+        /// something that is not a number style, such as the number in words.
+        /// </summary>
+        private static bool TryMapNativePageNumberFieldStyle(string fieldCode, out PdfCore.PdfPageNumberStyle? style) {
+            style = null;
+            bool known = true;
+            foreach (Match match in NativeFieldFormatSwitch.Matches(fieldCode)) {
+                string format = match.Groups[1].Value;
+                // The first letter of the switch decides about capitals, and the last switch counts.
+                bool capitals = char.IsUpper(format[0]);
+                switch (format.ToUpperInvariant()) {
+                    case "MERGEFORMAT" or "CHARFORMAT": break;
+                    case "ARABIC": style = PdfCore.PdfPageNumberStyle.Arabic; break;
+                    case "ROMAN": style = capitals ? PdfCore.PdfPageNumberStyle.UpperRoman : PdfCore.PdfPageNumberStyle.LowerRoman; break;
+                    case "ALPHABETIC": style = capitals ? PdfCore.PdfPageNumberStyle.UpperLetter : PdfCore.PdfPageNumberStyle.LowerLetter; break;
+                    // The names that OfficeIMO writes for letters.
+                    case "ALPHABETICAL": style = format == "ALPHABETICAL" ? PdfCore.PdfPageNumberStyle.UpperLetter : PdfCore.PdfPageNumberStyle.LowerLetter; break;
+                    default: known = false; break;
                 }
-
-                int start = index;
-                while (index < fieldCode.Length && (char.IsLetter(fieldCode[index]) || fieldCode[index] == '_')) {
-                    index++;
-                }
-
-                if (index > start) {
-                    string format = fieldCode.Substring(start, index - start);
-                    if (!string.Equals(format, "MERGEFORMAT", StringComparison.OrdinalIgnoreCase)
-                        && !string.Equals(format, "CHARFORMAT", StringComparison.OrdinalIgnoreCase)) {
-                        return format;
-                    }
-                }
-
-                markerIndex = fieldCode.IndexOf(@"\*", markerIndex + 2, StringComparison.Ordinal);
             }
-
-            return null;
+            return known;
         }
 
         private static void MergeNativeHeaderFooterPageNumberStyle(ref PdfCore.PdfPageNumberStyle? current, ref bool hasConflict, PdfCore.PdfPageNumberStyle? candidate) {

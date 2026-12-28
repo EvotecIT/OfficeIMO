@@ -52,7 +52,7 @@ public static partial class WordPdfConverterExtensions {
 
         void Add(string code, List<OfficeXmlNode> result) {
             if (result.Count == 1 && result[0].Parent.IsW("r") && result[0].Ancestor(WordXml.W, "moveFrom").IsNone &&
-                NativePageFieldCode.Match(code) is { Success: true } match && WordXml.VisibleText(result[0]).Length > 0)
+                NativePageFieldCode.Match(code) is { Success: true } match && TryMapNativePageNumberFieldStyle(code, out _) && WordXml.VisibleText(result[0]).Length > 0)
                 fields.Add((match.Groups["name"].Value, code, result[0]));
         }
     }
