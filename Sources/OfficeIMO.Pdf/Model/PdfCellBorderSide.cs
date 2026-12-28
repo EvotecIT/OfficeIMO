@@ -69,7 +69,11 @@ public sealed class PdfCellBorderSide {
         double difference = Width.ToPoints() - other.Width.ToPoints();
         if (Math.Abs(difference) > .001D) return difference > 0D;
         if (rank != otherRank) return rank > otherRank;
-        if (Color is not { } color || other.Color is not { } otherColor) return false;
+        return Color is { } color && other.Color is { } otherColor && IsDarker(color, otherColor);
+    }
+
+    /// <summary>Whether the first color is the one shown where two lines differ in nothing else.</summary>
+    internal static bool IsDarker(OfficeColor color, OfficeColor otherColor) {
         int brightness = color.R + color.B + 2 * color.G, otherBrightness = otherColor.R + otherColor.B + 2 * otherColor.G;
         if (brightness != otherBrightness) return brightness < otherBrightness;
         return color.B + 2 * color.G < otherColor.B + 2 * otherColor.G;
