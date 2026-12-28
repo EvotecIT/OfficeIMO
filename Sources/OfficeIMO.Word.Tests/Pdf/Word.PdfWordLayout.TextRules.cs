@@ -89,13 +89,14 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { "II", "II" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
-    // Text can share the run of a page reference's result.
+    // Text can share the run of a page reference's result. It stays beside the number, which is brought up to date.
     [Fact]
     public void SaveAsPdf_PageReferenceKeepsTheTextThatSharesARunWithItsResult() {
-        using PdfPigDocument pdf = Render("<w:p><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r>" +
-            "<w:r><w:instrText xml:space=\"preserve\"> PAGEREF target </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>" +
-            "<w:r><w:t>9</w:t><w:fldChar w:fldCharType=\"end\"/><w:t xml:space=\"preserve\"> SUFFIX</w:t></w:r></w:p>");
-        Assert.Contains("SUFFIX", pdf.GetPage(1).GetWords().Select(word => word.Text));
+        string reference = "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/><w:instrText xml:space=\"preserve\"> PAGEREF target </w:instrText><w:fldChar w:fldCharType=\"separate\"/></w:r>" +
+            "<w:r><w:t>9</w:t><w:fldChar w:fldCharType=\"end\"/><w:t xml:space=\"preserve\"> SUFFIX</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = Render(reference + Table(200D, Row(Cell(200D, reference))) +
+            "<w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/><w:r><w:t>TEXT</w:t></w:r></w:p>");
+        Assert.Equal("2 SUFFIX 2 SUFFIX", string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)));
     }
 
     // The picture reaches from 61 to 121 points, over the second line of 20 points. Up to Word 2010 layout, lines that stay together

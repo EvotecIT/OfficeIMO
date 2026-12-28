@@ -43,14 +43,14 @@ public sealed partial class PdfTextRun {
         set { if (_rare != null || value != null) EditRare().PageNumber = value; }
     }
 
-    /// <summary>Whether the text of this run is a page number that the layout fills in.</summary>
+    /// <summary>Whether the text of this run holds a page number that the layout fills in.</summary>
     internal bool ShowsPageNumber => PageNumber != null;
 
-    /// <summary>Returns a copy of this run that shows a page number in place of its text, in capitals when the run is.</summary>
-    internal PdfTextRun WithPageNumber(PdfPageNumberText number, bool capitals) {
+    /// <summary>Returns a copy of this run that shows a page number between two texts in place of its own, in capitals when the run is.</summary>
+    internal PdfTextRun WithPageNumber(PdfPageNumberText number, string before, string after, bool capitals) {
         var copy = (PdfTextRun)MemberwiseClone();
         copy.PageNumber = number;
-        copy._rare!.PageNumberInCapitals = capitals;
+        copy._rare!.PageNumberContext = (before, after, capitals);
         return copy;
     }
 }

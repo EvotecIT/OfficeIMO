@@ -31,7 +31,7 @@ public static partial class WordPdfConverterExtensions {
         private static readonly Regex PageFieldCode = new("^\\s*PAGEREF\\s+(?:\"(?<name>[^\"]*)\"|(?<name>[^\\s\"\\\\]+))(?:\\s*\\\\(?:h|\\*\\s*\\w+))*\\s*$",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-        private readonly Dictionary<OfficeXmlNode, PdfCore.PdfPageNumberText> _pageNumbers = new();
+        private readonly Dictionary<OfficeXmlNode, (PdfCore.PdfPageNumberText Number, string Before, string After)> _pageNumbers = new();
 
         // The styled texts of the body in document order, and an empty one for each bookmark.
         private readonly List<(string Style, string Text)> _texts = new();
@@ -64,15 +64,17 @@ public static partial class WordPdfConverterExtensions {
             return references._texts.Count > 0 ? references : null;
         }
 
-        internal IReadOnlyList<PdfCore.PdfPageNumberText> PageNumbers => _pageNumbers.Values.ToArray();
+        internal IReadOnlyList<PdfCore.PdfPageNumberText> PageNumbers => _pageNumbers.Values.Select(entry => entry.Number).ToArray();
 
-        /// <summary>Shows the page of a PAGEREF field's bookmark in place of the number its result stores.</summary>
-        internal PdfCore.PdfTextRun ShowPageNumber(PdfCore.PdfTextRun run, OfficeXmlNode node, bool capitals) =>
-            _pageNumbers.TryGetValue(node, out PdfCore.PdfPageNumberText? number) && run.Text == (capitals ? number.Text.ToUpperInvariant() : number.Text)
-                ? run.WithPageNumber(number, capitals) : run;
+        /// <summary>Shows the page of a PAGEREF field's bookmark in place of the number its result stores, between the other text of the run.</summary>
+        internal PdfCore.PdfTextRun ShowPageNumber(PdfCore.PdfTextRun run, OfficeXmlNode node, bool capitals) {
+            if (!_pageNumbers.TryGetValue(node, out (PdfCore.PdfPageNumberText Number, string Before, string After) entry)) return run;
+            PdfCore.PdfTextRun shown = run.WithPageNumber(entry.Number, entry.Before, entry.After, capitals);
+            return run.Text == shown.Text ? shown : run;
+        }
 
         // Word brings page references up to date while it lays out the pages. A field without a bookmark, with a switch that asks for
-        // something else, with a result in several pieces or with other text in the run of its result keeps what it stores.
+        // something else or with a result in several pieces keeps what it stores.
         private void ReadPageFields(WordDocument document, CancellationToken cancellationToken) {
             var fields = new List<(string Bookmark, string Code, OfficeXmlNode Result, string Text)>();
             var bookmarks = new Dictionary<string, OfficeXmlNode>(StringComparer.OrdinalIgnoreCase);
@@ -104,12 +106,17 @@ public static partial class WordPdfConverterExtensions {
             }
             foreach ((string bookmark, string code, OfficeXmlNode result, string text) in fields) {
                 if (!bookmarks.TryGetValue(bookmark, out OfficeXmlNode target)) continue;
-                _pageNumbers[result] = new PdfCore.PdfPageNumberText(GetBookmarkMark(document, bookmark, target), MapNativePageNumberFieldStyle(code), text);
+                // The run can hold text beside the field.
+                OfficeXmlNode run = result.Parent;
+                List<OfficeXmlNode> content = run.Elements().ToList();
+                int position = content.IndexOf(result);
+                _pageNumbers[run] = (new PdfCore.PdfPageNumberText(GetBookmarkMark(document, bookmark, target), MapNativePageNumberFieldStyle(code), text),
+                    ReadText(content.Take(position)), ReadText(content.Skip(position + 1)));
             }
 
             void Add(string code, List<OfficeXmlNode> result) {
                 if (result.Count == 1 && PageFieldCode.Match(code) is { Success: true } match && WordXml.VisibleText(result[0]) is { Length: > 0 } text)
-                    fields.Add((match.Groups["name"].Value, code, result[0].Parent, text));
+                    fields.Add((match.Groups["name"].Value, code, result[0], text));
             }
         }
 
