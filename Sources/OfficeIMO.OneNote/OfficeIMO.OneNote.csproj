@@ -45,6 +45,7 @@
     <InternalsVisibleTo Include="OfficeIMO.OneNote.Html" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.OneNote" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Tool" />
     <InternalsVisibleTo Include="OfficeIMO.Workflows" />
   </ItemGroup>
 </Project>

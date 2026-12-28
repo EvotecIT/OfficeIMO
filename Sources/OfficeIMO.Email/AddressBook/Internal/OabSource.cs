@@ -2,13 +2,15 @@ namespace OfficeIMO.Email.AddressBook;
 
 internal sealed class OabSource {
     private readonly string? _filePath;
+    private readonly Func<string, FileStream>? _open;
     private readonly Stream? _stream;
     private readonly long _restorePosition;
 
-    private OabSource(string sourcePath, string sourceName, string filePath, long length) {
+    private OabSource(string sourcePath, string sourceName, string filePath, long length, Func<string, FileStream>? open) {
         SourcePath = sourcePath;
         SourceName = sourceName;
         _filePath = filePath;
+        _open = open;
         Length = length;
     }
 
@@ -25,10 +27,10 @@ internal sealed class OabSource {
     internal string SourceName { get; }
     internal long BaseOffset { get; }
     internal long Length { get; }
-    internal static OabSource FromFile(string path) {
+    internal static OabSource FromFile(string path, Func<string, FileStream>? open = null) {
         string fullPath = Path.GetFullPath(path);
         var file = new FileInfo(fullPath);
-        return new OabSource(fullPath, file.Name, fullPath, file.Length);
+        return new OabSource(fullPath, file.Name, fullPath, file.Length, open);
     }
 
     internal static OabSource FromStream(Stream stream, string sourceName) {
@@ -42,7 +44,7 @@ internal sealed class OabSource {
 
     internal OabStreamLease OpenRead() {
         if (_filePath != null) {
-            var stream = new FileStream(_filePath, FileMode.Open, FileAccess.Read,
+            FileStream stream = _open?.Invoke(_filePath) ?? new FileStream(_filePath, FileMode.Open, FileAccess.Read,
                 FileShare.ReadWrite | FileShare.Delete, 64 * 1024, FileOptions.SequentialScan);
             return new OabStreamLease(stream, ownsStream: true, restorePosition: null);
         }

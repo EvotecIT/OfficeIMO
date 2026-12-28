@@ -55,8 +55,7 @@ internal static partial class OfficeAv1StillFrameReader {
             ReadFilters(bits, sequence, result);
             result.TransformMode = result.CodedLossless ? 0 : (bits.Flag() ? 2 : 1);
             result.ReducedTransformSet = bits.Flag();
-            // Applied grain needs synthesis as well as syntax; never silently produce an ungrained image.
-            Require(!sequence.FilmGrain || !bits.Flag());
+            result.FilmGrain = OfficeAv1FilmGrain.Read(bits, sequence);
             result.Tiles = new OfficeAv1Tile[(result.MiColStarts.Length - 1) * (result.MiRowStarts.Length - 1)];
             int tiles = 0;
             if (sequence.TileGroups == null) {

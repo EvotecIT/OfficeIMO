@@ -80,7 +80,7 @@ public sealed partial class OfficeRasterImage {
     public static bool TryLoad(ReadOnlyMemory<byte> bytes, out OfficeRasterImage? image, OfficeRasterDecodeOptions? options = null,
         CancellationToken cancellationToken = default) {
         if (!TryReadEncoded(bytes, options, cancellationToken, out byte[] array, out OfficeRasterDecodeOptions effective) ||
-            !OfficeRasterImageDecoder.TryDecode(array, effective, out image, out OfficeRasterDecodeInfo info) || image == null) {
+            !OfficeRasterImageDecoder.TryDecode(array, effective.WithSourceColors(), out image, out OfficeRasterDecodeInfo info) || image == null) {
             image = null;
             return false;
         }
@@ -148,7 +148,7 @@ public sealed partial class OfficeRasterImage {
     }
 
     private static OfficeRasterImage LoadCore(byte[] bytes, OfficeRasterDecodeOptions options, CancellationToken cancellationToken) {
-        if (!OfficeRasterImageDecoder.TryDecode(bytes, options, out OfficeRasterImage? image, out OfficeRasterDecodeInfo info) || image == null) {
+        if (!OfficeRasterImageDecoder.TryDecode(bytes, options.WithSourceColors(), out OfficeRasterImage? image, out OfficeRasterDecodeInfo info) || image == null) {
             throw OfficeRasterImageDecoder.DecodeException(info, options);
         }
         image.DecodeInfo = info;

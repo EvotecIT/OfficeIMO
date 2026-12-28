@@ -39,12 +39,12 @@ internal sealed partial class OfficeImoAgentService {
             throw new AgentUsageException("Output file already exists. Choose a new path or explicitly enable overwrite.");
         OfficeConversionReport report;
         try {
-            report = await OfficeConverter.ConvertAsync(input, destination, new OfficeConversionOptions {
+            report = await OfficeConverter.ConvertFileAsync(input, destination, new OfficeConversionOptions {
                 RouteId = routeId, Culture = culture, MaxInputBytes = maxInputBytes, MaxOutputBytes = maxOutputBytes,
                 LossPolicy = OfficeLossPolicy.Report,
                 FileConflict = overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
                 PublicationGuard = new AgentConversionPublicationGuard(_pathPolicy, input)
-            }, token).ConfigureAwait(false);
+            }, ConversionInput(input), token).ConfigureAwait(false);
         } catch (ArgumentException error) when (error.ParamName == nameof(OfficeOutputOptions.Culture)) {
             throw new AgentUsageException(error.Message, error);
         } catch (Exception error) when (error is OfficeConversionException or InvalidDataException or IOException) {
@@ -64,6 +64,9 @@ internal sealed partial class OfficeImoAgentService {
             }).ToArray()
         };
     }
+
+    private OfficeConversionExecutionInput ConversionInput(string path) =>
+        new(Path.GetFileName(path), _ => Task.FromResult<Stream>(_pathPolicy.OpenFile(path)), ExpectedSha256: null);
 
     // Runs one catalog route through the shared Workflows runner, the same registration the CLI and Workflows hosts use.
     private async Task<AgentConvertResult> ConvertRouteAsync(string path, string outputPath, string format, bool overwrite,
@@ -99,7 +102,7 @@ internal sealed partial class OfficeImoAgentService {
             }
         }
         var request = new OfficeWorkflowRequest {
-            InputPath = input, OutputPath = destination, Operation = OfficeWorkflowOperation.Convert,
+            InputPath = input, OpenLocalInput = _pathPolicy.OpenFile, OutputPath = destination, Operation = OfficeWorkflowOperation.Convert,
             ConversionRouteId = route.Id, OutputProfile = outputProfile,
             ConversionOptions = epub != null || epubProfile.HasValue || epubGrayscale || generation.HasValue || projectCurrencyCode != null || culture != null ? new OfficeConversionOptions {
                 Culture = culture,

@@ -31,7 +31,7 @@ internal sealed class PdfSigningSettings {
 
     /// <summary>Places the signature on the page as it is displayed, whatever its rotation or crop.</summary>
     internal PdfVisibleSignatureAppearanceOptions CreateAppearance(PdfDocument document, string signer, DateTimeOffset time, string? imagePath,
-        CancellationToken cancellationToken) {
+        Func<string, FileStream> open, CancellationToken cancellationToken) {
         IReadOnlyList<PdfPageLayoutInfo> pages = document.GetPageLayouts(cancellationToken);
         PdfPageLayoutInfo page = pages[PageNumber(pages.Count) - 1];
         (double left, double top) = Corner(page.VisualWidth, page.VisualHeight);
@@ -51,7 +51,7 @@ internal sealed class PdfSigningSettings {
         return new PdfVisibleSignatureAppearanceOptions {
             PageNumber = page.PageNumber, X = area.Left, Y = area.Bottom, Width = area.Width, Height = area.Height,
             Text = string.Join('\n', lines), Font = InstalledFont(), FontSize = 9 / page.UserUnit,
-            ImageBytes = imagePath is null ? null : ReadImage(imagePath), ImagePadding = 4 / page.UserUnit, TextBesideImage = true,
+            ImageBytes = imagePath is null ? null : ReadImage(imagePath, open), ImagePadding = 4 / page.UserUnit, TextBesideImage = true,
             // The border is one page unit wide, which is far too heavy on pages with enlarged units.
             ShowBorder = page.UserUnit <= 1
         };
@@ -94,10 +94,10 @@ internal sealed class PdfSigningSettings {
             : throw new AgentUsageException("A visible signature needs an installed TrueType font, such as Arial, Liberation Sans or DejaVu Sans.");
     }
 
-    private static byte[] ReadImage(string path) {
+    private static byte[] ReadImage(string path, Func<string, FileStream> open) {
         const string error = "Select one local signature image of at most 20 MB.";
         if (!File.Exists(path)) throw new AgentUsageException(error);
-        byte[] bytes = OfficeImoAgentService.ReadBoundedInput(path, MaximumImageBytes, error);
+        byte[] bytes = OfficeImoAgentService.ReadBoundedInput(open(path), MaximumImageBytes, error);
         if (!PdfDocument.TryValidateImageBytes(bytes, out OfficeImageInfo? image, out string? reason))
             throw new AgentUsageException("The signature image can't be used: " + reason);
         return image is { Width: > 0, Height: > 0 } ? bytes : throw new AgentUsageException("The signature image can't be used: its size can't be read.");

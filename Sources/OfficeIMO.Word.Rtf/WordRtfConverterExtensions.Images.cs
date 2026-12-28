@@ -51,10 +51,10 @@ public static partial class WordRtfConverterExtensions {
         WordImage source,
         out OfficeImageFormat sourceFormat,
         out bool animationDiscarded,
-        out bool hdrToneMapped) {
+        out string? colorNote) {
         sourceFormat = OfficeImageFormat.Unknown;
         animationDiscarded = false;
-        hdrToneMapped = false;
+        colorNote = null;
         if (!source.HasContent) {
             return null;
         }
@@ -77,7 +77,7 @@ public static partial class WordRtfConverterExtensions {
                 out byte[] payload,
                 out sourceFormat,
                 out animationDiscarded,
-                out hdrToneMapped)) {
+                out colorNote)) {
             return null;
         }
 
@@ -183,12 +183,12 @@ public static partial class WordRtfConverterExtensions {
         out byte[] payload,
         out OfficeImageFormat sourceFormat,
         out bool animationDiscarded,
-        out bool hdrToneMapped) {
+        out string? colorNote) {
         format = OfficeImageFormat.Unknown;
         payload = Array.Empty<byte>();
         sourceFormat = OfficeImageFormat.Unknown;
         animationDiscarded = false;
-        hdrToneMapped = false;
+        colorNote = null;
         if (OfficeImageReader.TryValidateContent(bytes, fileName, out OfficeImageInfo info)) {
             sourceFormat = info.Format;
             switch (info.Format) {
@@ -217,7 +217,7 @@ public static partial class WordRtfConverterExtensions {
                         format = OfficeImageFormat.Png;
                         payload = normalized;
                         animationDiscarded = decodeInfo.AnimationDiscarded;
-                        hdrToneMapped = decodeInfo.HdrToneMapped;
+                        colorNote = decodeInfo.ColorNote;
                         return true;
                     }
                     break;

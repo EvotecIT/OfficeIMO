@@ -22,8 +22,8 @@ internal static partial class PdfWriter {
             if (!CanDrawSvgSceneAsVector(vector)) {
                 currentOpts.AddLayoutDiagnostic("svg-image-raster-fallback", "Drawing image",
                     "SVG image paint not supported by the PDF vector writer was rasterized.", PdfLayoutDiagnosticKind.SimplifiedContent);
-                byte[] png = RasterizeSvgImageForPdf(vector, image.Projection.Width, image.Projection.Height, out bool toneMapped);
-                if (toneMapped) currentOpts.AddImageApproximation("Drawing image", OfficeRasterDecodeInfo.HdrToneMappedMessage);
+                byte[] png = RasterizeSvgImageForPdf(vector, image.Projection.Width, image.Projection.Height, out string? colorNote);
+                if (colorNote != null) currentOpts.AddImageApproximation("Drawing image", colorNote);
                 DrawDrawingImageAt(new OfficeDrawingImage(png, "image/png", image.Projection, new OfficeDrawingImageOptions { Interpolate = image.Interpolate, AltText = image.AltText, Decorative = image.Decorative, Opacity = image.Opacity }), originX, originTopY, logicalOrder);
                 return true;
             }
@@ -70,7 +70,7 @@ internal static partial class PdfWriter {
             return PdfSvgImageReader.Read(bytes, remember: true, cancellationToken);
         }
 
-        private byte[] RasterizeSvgImageForPdf(OfficeDrawing vector, double targetWidth, double targetHeight, out bool toneMapped) {
+        private byte[] RasterizeSvgImageForPdf(OfficeDrawing vector, double targetWidth, double targetHeight, out string? colorNote) {
             // The target size is in points; 200 dpi keeps small text in the picture readable when the page is printed or enlarged.
             double desiredScale = Math.Max(1D, 200D / 72D * Math.Max(targetWidth / vector.Width, targetHeight / vector.Height));
             OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(vector.Width, vector.Height, OfficeImageExportFormat.Png,
@@ -82,7 +82,8 @@ internal static partial class PdfWriter {
                 CancellationToken = cancellationToken, MaxRasterPixels = 16_000_000L,
                 ThrowOnImageDecodeFailure = true, LimitRasterPaintWork = true, DiagnosticSink = diagnostics
             });
-            toneMapped = diagnostics.Any(item => item.Message == OfficeRasterDecodeInfo.HdrToneMappedMessage);
+            string notes = string.Join(" ", diagnostics.Select(item => item.Message).Where(OfficeRasterDecodeInfo.IsColorNote).Distinct());
+            colorNote = notes.Length == 0 ? null : notes;
             return png;
         }
 
@@ -228,11 +229,11 @@ internal static partial class PdfWriter {
             PdfDocument.PreparedImage raster = svgForms.GetOrAddRaster(vector, image.W, image.H,
                 () => {
                     PdfDocument.PreparedImage prepared = PdfDocument.PrepareImageBytes(
-                        RasterizeSvgImageForPdf(vector, image.W, image.H, out bool toneMapped), cancellationToken);
-                    if (!toneMapped || prepared.PreparedStream == null) return prepared;
+                        RasterizeSvgImageForPdf(vector, image.W, image.H, out string? colorNote), cancellationToken);
+                    if (colorNote == null || prepared.PreparedStream == null) return prepared;
                     // The prepared stream is shared by every picture with these bytes, so only a copy is marked.
                     PdfImageStream marked = prepared.PreparedStream.CloneForWrite();
-                    marked.HdrToneMapped = true;
+                    marked.ColorNote = colorNote;
                     return new PdfDocument.PreparedImage(prepared.Data, prepared.Info, prepared.SourceFormat, prepared.WasTranscoded, marked);
                 });
             image.Data = raster.Data;

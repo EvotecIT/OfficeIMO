@@ -18,6 +18,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../OfficeIMO.Core/OfficeIMO.Core.csproj" />
+    <InternalsVisibleTo Include="OfficeIMO.Tool" />
+    <InternalsVisibleTo Include="OfficeIMO.Tool.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Workflows" />
     <InternalsVisibleTo Include="OfficeIMO.Access.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Access.Verification" />

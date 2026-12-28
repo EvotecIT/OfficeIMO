@@ -5,7 +5,7 @@ namespace OfficeIMO.Drawing;
 internal sealed class OfficeAvifImageItem {
     internal OfficeAvifImageItem(uint id, int width, int height, int offset, int length,
         byte[] configuration, bool isAlpha, OfficeAvifColorDescription? colorDescription,
-        OfficeAvifPresentation? presentation = null, OfficeAvifImageItem[]? tiles = null, int tileColumns = 1) {
+        OfficeAvifPresentation? presentation = null, OfficeAvifImageItem[]? tiles = null, int tileColumns = 1, (int Start, int Length)? iccProfile = null) {
         Id = id;
         Width = width;
         Height = height;
@@ -17,6 +17,7 @@ internal sealed class OfficeAvifImageItem {
         Presentation = presentation ?? new OfficeAvifPresentation(width, height);
         Tiles = tiles;
         TileColumns = tileColumns;
+        IccProfile = iccProfile;
     }
 
     internal uint Id { get; }
@@ -31,6 +32,8 @@ internal sealed class OfficeAvifImageItem {
     /// <summary>Auxiliary-alpha role is established by item references and auxC, independently of plane count.</summary>
     internal bool IsAlpha { get; }
     internal OfficeAvifColorDescription? ColorDescription { get; }
+    /// <summary>Where the file holds the ICC profile, which describes the colors in place of the CICP primaries and transfer function. Equal profiles have the same place.</summary>
+    internal (int Start, int Length)? IccProfile { get; }
     /// <summary>How the stored pixels are cropped, turned and mirrored for display.</summary>
     internal OfficeAvifPresentation Presentation { get; }
     /// <summary>Equally sized pictures that make up a grid, row by row, or null for one coded picture.</summary>
