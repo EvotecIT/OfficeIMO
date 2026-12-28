@@ -213,6 +213,7 @@ public sealed class EmailMailboxTests {
     [InlineData("Mon Mar  2 10:00:00 +0100 2026 remote from host", "2026-03-02T09:00:00Z")]
     [InlineData("Mon Mar  2 10:00:00 GMT +0100 2026", "2026-03-02T09:00:00Z")]
     [InlineData("Mon Mar  2 10:00:00 GMT DST 2026", "2026-03-02T10:00:00Z")]
+    [InlineData("Thu Jul  2 10:00:00 MET DST 2026", "2026-07-02T08:00:00Z")]
     [InlineData("2026-03-02T10:00:00+01:00", "2026-03-02T09:00:00Z")]
     [InlineData("2026-03-02 10:00 +01:00", "2026-03-02T09:00:00Z")]
     // Only one of the numbers can be the month.

@@ -56,6 +56,36 @@ public sealed class EmailStoreMessageFlagExportTests {
     });
 
     [Theory]
+    [InlineData("maildir", ".msg")]
+    [InlineData("maildir", ".tnef")]
+    [InlineData("maildir", ".eml")]
+    [InlineData("mbox", ".msg")]
+    [InlineData("mbox", ".eml")]
+    [InlineData("emlx", ".msg")]
+    [InlineData("emlx", ".eml")]
+    public void SavingOneMailboxMessageNamesEachLostFlagOnce(string source, string extension) => WithFolder(root => {
+        string[] flags = { "Flagged", "Answered", "Forwarded", "Deleted" };
+        using EmailStore store = CreateStore(root, source);
+        foreach (EmailStoreItemReference item in store.EnumerateItems()) {
+            EmailDocument document = store.ReadItem(item).Document;
+            string[] lost = State(document).Where(flag => extension != ".eml"
+                ? flag == "Deleted" || flag == "Forwarded" && document.Subject == "answered and forwarded"
+                // Only an mbox message has a header with its state, which the EML file keeps.
+                : source != "mbox" && flags.Contains(flag)).ToArray();
+
+            EmailSaveReport report = document.Save(Path.Combine(root, "saved" + extension), new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+
+            Assert.Equal(lost, flags.SelectMany(flag => report.Diagnostics.Where(diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission &&
+                diagnostic.Message.Contains(flag, StringComparison.Ordinal)).Select(_ => flag)));
+            string refused = Path.Combine(root, "refused" + extension);
+            if (lost.Length == 0) document.Save(refused);
+            else Assert.Throws<OfficeConversionException>(() => document.Save(refused));
+            Assert.Equal(lost.Length == 0, File.Exists(refused));
+            File.Delete(refused);
+        }
+    });
+
+    [Theory]
     [InlineData("mbox", "Forwarded")]
     [InlineData("mboxtree", "Forwarded")]
     [InlineData("emlx", "Answered, Deleted, Flagged, Forwarded")]
@@ -218,10 +248,11 @@ public sealed class EmailStoreMessageFlagExportTests {
 
         Assert.Equal((OutlookFollowUpStatus.Complete, MboxStatusFlags.ForwardedVerb), Save(completed));
         Assert.Equal((OutlookFollowUpStatus.Complete, MboxStatusFlags.ForwardedVerb), Save(raw));
-        Assert.Equal((OutlookFollowUpStatus.Flagged, MboxStatusFlags.RepliedToAllVerb), Save(replied));
+        Assert.Equal((OutlookFollowUpStatus.Flagged, MboxStatusFlags.RepliedToAllVerb), Save(replied, OfficeLossPolicy.Report));
 
-        static (OutlookFollowUpStatus?, int?) Save(EmailDocument document) {
-            EmailDocument saved = EmailDocument.Load(new EmailDocumentWriter().ToBytes(document, EmailFileFormat.OutlookMsg));
+        // The reply to all leaves no place for the forwarded mark.
+        static (OutlookFollowUpStatus?, int?) Save(EmailDocument document, OfficeLossPolicy policy = OfficeLossPolicy.Fail) {
+            EmailDocument saved = EmailDocument.Load(new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = policy }).ToBytes(document, EmailFileFormat.OutlookMsg));
             return (saved.MessageMetadata.FollowUp.Status, saved.Mapi.GetNullableValue(MboxStatusFlags.LastVerbExecuted));
         }
     }

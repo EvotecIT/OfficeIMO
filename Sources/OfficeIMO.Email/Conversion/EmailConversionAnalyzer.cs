@@ -336,6 +336,11 @@ internal static class EmailConversionAnalyzer {
             if (lost != null && reportsFlagsAndBookkeeping) {
                 PstMailboxMetadata.ReportBookkeeping(document, diagnostics, "EMAIL_EMLX_BOOKKEEPING_NOT_WRITTEN", "message artifact");
             }
+        } else if (!preservesAppleMailMetadata && reportsFlagsAndBookkeeping && document.MailboxStateHeldByTarget == null &&
+                   PstMailboxMetadata.FindFlagsLostInMessageFile(document, targetFormat) is { Length: > 0 } flags) {
+            // A Maildir, mbox or Zimbra message has flags without a trailer.
+            diagnostics.Add(CreateLossDiagnostic(lossPolicy, PstMailboxMetadata.FlagsNotWritten,
+                PstMailboxMetadata.DescribeLostFlags(flags), "source-metadata/flags"));
         }
         if (document.Properties.Keys.Any(key => key.StartsWith("Olm:", StringComparison.OrdinalIgnoreCase) &&
                 !key.Equals("Olm:EntryPath", StringComparison.OrdinalIgnoreCase) &&
