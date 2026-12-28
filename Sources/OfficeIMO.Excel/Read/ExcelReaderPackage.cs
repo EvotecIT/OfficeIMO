@@ -187,7 +187,9 @@ namespace OfficeIMO.Excel {
             reader.GetAttributeRawValue(index, out int valueStart, out _);
             byte[] data = reader.Data;
             int nameStart = valueStart - 2 - name.Length;
-            if (nameStart > 0 && data[valueStart - 2] == (byte)'=' && data[nameStart - 1] is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n') {
+            if (nameStart > 0 && data[valueStart - 2] == (byte)'='
+                && data[valueStart - 3] is not ((byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n')
+                && data[nameStart - 1] is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n') {
                 for (int offset = 0; offset < name.Length; offset++) {
                     if (data[nameStart + offset] != name[offset]) return false;
                 }
