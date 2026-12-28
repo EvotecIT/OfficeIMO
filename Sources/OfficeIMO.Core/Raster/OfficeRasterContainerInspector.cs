@@ -183,9 +183,8 @@ internal static class OfficeRasterContainerInspector {
             cursor = checked(cursor + colorCount * 3);
         }
         int backgroundColorIndex = bytes[11];
-        if (globalColorTable == null
-                ? backgroundColorIndex != 0
-                : backgroundColorIndex >= globalColorTable.Length) return false;
+        // An index beyond the color table names no color, and the canvas starts transparent.
+        if (globalColorTable == null && backgroundColorIndex != 0) return false;
         OfficeColor background = OfficeColor.Transparent;
         int loopCount = 1;
         bool hasLoopExtension = false;

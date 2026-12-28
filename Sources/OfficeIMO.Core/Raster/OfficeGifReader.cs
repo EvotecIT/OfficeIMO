@@ -103,10 +103,9 @@ internal static class OfficeGifReader {
                     return false;
                 }
             }
-            if (validateAllFrames &&
-                (globalColorTable == null
-                    ? backgroundColorIndex != 0
-                    : backgroundColorIndex >= globalColorTable.Length)) {
+            // Encoders that trim the color table can leave the background index beyond it. It then names no color,
+            // and the canvas starts transparent.
+            if (validateAllFrames && globalColorTable == null && backgroundColorIndex != 0) {
                 return false;
             }
 
