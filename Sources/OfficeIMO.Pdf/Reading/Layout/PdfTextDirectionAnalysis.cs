@@ -177,9 +177,10 @@ internal static class PdfTextDirectionAnalysis {
     /// the logical text of its line.
     /// </summary>
     internal static string RestoreBrackets(string line, List<(int Start, int End)>? replaced = null) {
-        if (line.IndexOfAny(s_closingBrackets) < 0 || !OfficeTextElements.ContainsRightToLeft(line)) return line;
+        if (line.IndexOfAny(s_brackets) < 0 || !OfficeTextElements.ContainsRightToLeft(line)) return line;
         char[]? restored = null;
         (int first, int last) = FindRightToLeft(line);
+        (int[] Letters, int[] RightToLeft)? counts = null;
         var painted = new Stack<int>();
         for (int index = 0, open = 0, range = 0; index < line.Length; index++) {
             if (replaced != null && range < replaced.Count && index == replaced[range].Start) {
@@ -198,7 +199,7 @@ internal static class PdfTextDirectionAnalysis {
                 // A pair in a left-to-right phrase of the line is not mirrored: right-to-left letters are in the pair or on both sides.
                 // A number has no direction of its own, so letters on one side are enough.
                 if (painted.Count > 0 && painted.Peek() is var start && line[start] == OfficeBidiMirroring.Mirror(character) &&
-                    (first < start && last > index || ReadsWithRightToLeft(line, start, index, first < start || last > index))) {
+                    (first < start && last > index || ReadsWithRightToLeft(start, index))) {
                     restored ??= line.ToCharArray();
                     restored[start] = character;
                     restored[index] = line[start];
@@ -211,10 +212,17 @@ internal static class PdfTextDirectionAnalysis {
         }
         RestoreSingleBrackets(ref restored, line, replaced);
         return restored == null ? line : new string(restored);
+
+        bool ReadsWithRightToLeft(int start, int end) {
+            counts ??= CountLetters(line);
+            (int[] letters, int[] rightToLeft) = counts.Value;
+            return rightToLeft[end] > rightToLeft[start] || (first < start || last > end) && letters[end] == letters[start];
+        }
     }
 
     // The other bracket of a pair can be on the next line, and a list label such as "1)" has none. No text opens a bracket
-    // right after a word and before a space, so a bracket standing there names its painted shape.
+    // right after a word and before a space, so a bracket standing there names its painted shape. At the end of a line it can
+    // also open "f(" of a left-to-right phrase that goes on below, so there it is kept.
     private static void RestoreSingleBrackets(ref char[]? restored, string line, List<(int Start, int End)>? replaced) {
         var single = new List<int>();
         for (int index = 0, range = 0; index < line.Length; index++) {
@@ -234,10 +242,18 @@ internal static class PdfTextDirectionAnalysis {
             bool closes = Array.IndexOf(s_closingBrackets, character) >= 0;
             int inside = closes ? index + 1 : index - 1, outside = closes ? index - 1 : index + 1;
             if (inside < 0 || inside >= line.Length || !char.IsLetterOrDigit(line[inside]) ||
-                outside >= 0 && outside < line.Length && !char.IsWhiteSpace(line[outside])) continue;
+                outside >= 0 && outside < line.Length && !char.IsWhiteSpace(line[outside]) ||
+                outside == line.Length && EndsWithLeftToRightWord(line, index)) continue;
             restored ??= line.ToCharArray();
             restored[index] = OfficeBidiMirroring.Mirror(character);
         }
+    }
+
+    private static bool EndsWithLeftToRightWord(string line, int end) {
+        for (int index = end - 1; index >= 0 && char.IsLetterOrDigit(line[index]); index--) {
+            if (char.IsLetter(line[index])) return !IsRightToLeft(line, index);
+        }
+        return false;
     }
 
     /// <summary>
@@ -274,26 +290,36 @@ internal static class PdfTextDirectionAnalysis {
 
     // "(Word)" already is in reading order, while a bracket that closes before it opens has a space or no text after it.
     private static bool IsWrittenPair(string line, int start) {
-        int end = line.IndexOf(OfficeBidiMirroring.Mirror(line[start]), start + 1);
-        return end > start + 1 && !char.IsWhiteSpace(line[start + 1]) && !char.IsWhiteSpace(line[end - 1]) &&
-            line.IndexOf(line[start], start + 1, end - start - 1) < 0 && line.Substring(start, end - start).Any(char.IsLetterOrDigit);
+        char closing = OfficeBidiMirroring.Mirror(line[start]);
+        int end = start + 1;
+        bool hasText = false;
+        // Stopping at the next bracket of the same kind keeps a long row of brackets from being read again for each of them.
+        while (end < line.Length && line[end] != closing && line[end] != line[start]) hasText |= char.IsLetterOrDigit(line[end++]);
+        return hasText && end < line.Length && line[end] == closing && !char.IsWhiteSpace(line[start + 1]) && !char.IsWhiteSpace(line[end - 1]);
     }
 
-    private static bool ReadsWithRightToLeft(string line, int start, int end, bool besideRightToLeft) {
-        string content = line.Substring(start, end - start);
-        return OfficeTextElements.ContainsRightToLeft(content) || besideRightToLeft && !content.Any(char.IsLetter);
+    /// <summary>Counts the letters and the right-to-left characters before each place of the line.</summary>
+    private static (int[] Letters, int[] RightToLeft) CountLetters(string line) {
+        var letters = new int[line.Length + 1];
+        var rightToLeft = new int[line.Length + 1];
+        for (int index = 0; index < line.Length; index++) {
+            letters[index + 1] = letters[index] + (char.IsLetter(line[index]) ? 1 : 0);
+            rightToLeft[index + 1] = rightToLeft[index] + (IsRightToLeft(line, index) ? 1 : 0);
+        }
+        return (letters, rightToLeft);
     }
 
     // The first and the last right-to-left character.
     private static (int First, int Last) FindRightToLeft(string line) {
         int first = 0, last = line.Length - 1;
-        while (first < line.Length && !IsRightToLeft(first)) first++;
-        while (last > first && !IsRightToLeft(last)) last--;
+        while (first < line.Length && !IsRightToLeft(line, first)) first++;
+        while (last > first && !IsRightToLeft(line, last)) last--;
         return (first, last);
-
-        bool IsRightToLeft(int index) => OfficeTextElements.ContainsRightToLeft(
-            char.IsHighSurrogate(line[index]) && index + 1 < line.Length ? line.Substring(index, 2) : line[index].ToString());
     }
+
+    private static bool IsRightToLeft(string line, int index) => OfficeTextElements.IsRightToLeftScalar(
+        char.IsHighSurrogate(line[index]) && index + 1 < line.Length && char.IsLowSurrogate(line[index + 1])
+            ? char.ConvertToUtf32(line[index], line[index + 1]) : line[index]);
 
     private static readonly char[] s_closingBrackets = { ')', ']', '}' };
     private static readonly char[] s_brackets = { '(', '[', '{', ')', ']', '}' };

@@ -152,6 +152,15 @@ public sealed class PdfTextQualityReviewRegressionTests {
         Assert.Equal(glyphs.Length, PdfGlyphClusters.EndOfDirection(glyphs, 1));
     }
 
+    [Theory]
+    // The phrase can go on with "f(x)" on the next line.
+    [InlineData("\u05D0\u05D1 (Word) f(", "\u05D0\u05D1 (Word) f(")]
+    [InlineData("word( \u05D0\u05D1", "word) \u05D0\u05D1")]
+    [InlineData("\u05D0\u05D1(", "\u05D0\u05D1)")]
+    [InlineData("\u05D0 ))\u05D1((", "\u05D0 ((\u05D1))")]
+    public void ASingleBracketIsMirroredOnlyWhereNoTextOpensOrClosesOne(string painted, string expected) =>
+        Assert.Equal(expected, PdfTextDirectionAnalysis.RestoreBrackets(painted));
+
     [Fact]
     public void PaintedBracketsAreMirroredBesideAReplacementTextWithBrackets() {
         var line = new StringBuilder();

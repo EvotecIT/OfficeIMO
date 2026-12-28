@@ -16,7 +16,7 @@ public static partial class PdfLogicalMarkdownExtensions {
             internal string Mark = string.Empty;
             internal string Label = string.Empty;
             internal bool Unsupported;
-            internal bool MarkCut;
+            internal Item? Lead;
             internal readonly List<Item> Body = new();
             internal readonly List<Item> SeparateMarks = new();
             internal readonly List<(Item Item, int Start, int End)> References = new();
@@ -66,6 +66,8 @@ public static partial class PdfLogicalMarkdownExtensions {
                     !note.Body.Any(item => item.Text.Trim() != note.Mark)) continue;
                 result._notes.Add(note);
                 foreach (Item item in note.Body) item.BodyOf = note;
+                // The printed mark is on the first page of the note, whatever order the pages are selected in.
+                note.Lead = note.Body.OrderBy(static item => item.PageNumber).First();
                 foreach (Item item in note.SeparateMarks) item.IsSeparateMark = true;
             }
             if (result._notes.Count == 0) return null;
@@ -150,8 +152,9 @@ public static partial class PdfLogicalMarkdownExtensions {
                 PdfLogicalMarkdownInlineLinks.AlignedSpan[] onLine = PdfLogicalMarkdownInlineLinks.AlignRuns(target.Item.Text, target.Item.Lines)
                     .Where(run => target.Line.Spans.Contains(run.Span) && run.TextIndexes.Any(static position => position >= 0)).ToArray();
                 if (onLine.Length == 0) continue;
+                bool rightToLeft = PdfTaggedNoteSource.ReadsRightToLeft(target.Line);
                 PdfLogicalMarkdownInlineLinks.AlignedSpan[] before = onLine
-                    .Where(run => run.Span.X + run.Span.Advance * 0.5D < mark.XStart).ToArray();
+                    .Where(run => PdfTaggedNoteSource.ReadsBefore(run.Span, mark, rightToLeft)).ToArray();
                 int offset = before.Length > 0 ? before.Max(static run => run.TextIndexes.Max()) + 1
                     : onLine.Min(static run => run.TextIndexes.Where(static position => position >= 0).Min());
                 note.References.Add((target.Item, offset, offset));
@@ -180,7 +183,7 @@ public static partial class PdfLogicalMarkdownExtensions {
                 // Followed by "(" the reference would read as a link, and by ":" at the start of a line as a definition.
                 bool escapeNext = end < text.Length && (text[end] == '(' || (start == 0 && text[end] == ':'));
                 (reference.Item.References ??= new List<InlineReplacement>())
-                    .Add(new InlineReplacement(start, end, escapeNext ? reference.Note.Label + "\\" : reference.Note.Label));
+                    .Add(new InlineReplacement(start, end, reference.Note.Label, escapeNext));
             }
         }
 
@@ -196,10 +199,9 @@ public static partial class PdfLogicalMarkdownExtensions {
             string text = item.Text;
             bool started = note.Definition.Length > 0;
             // A page selected twice prints its notes twice; one definition is enough.
-            if (started && note.LastPage != pageIndex && note.Body.Any(other => other.Page < pageIndex && other.PageNumber == item.PageNumber)) return false;
+            if (note.Body.Any(other => other.Page < pageIndex && other.PageNumber == item.PageNumber)) return false;
             List<InlineReplacement>? cut = null;
-            int markEnd = note.MarkCut ? 0 : FindMarkEnd(item, note.Mark);
-            note.MarkCut = true;
+            int markEnd = item == note.Lead ? FindMarkEnd(item, note.Mark) : 0;
             if (markEnd > 0) cut = new List<InlineReplacement> { new(0, markEnd, string.Empty) };
             string markdown = RenderInline(text, item.Lines, inlineLinks, includeEmphasis: includeEmphasis, replacements: cut);
             if (markdown.Length == 0) return false;
@@ -226,9 +228,8 @@ public static partial class PdfLogicalMarkdownExtensions {
             string text = item.Text;
             int end = text.Length - text.TrimStart().Length;
             if (string.CompareOrdinal(text, end, mark, 0, mark.Length) != 0) return 0;
-            // A mark set right against the text is told from a longer word or number by being a run of its own.
             if (text.Length > end + mark.Length && char.IsLetterOrDigit(mark[mark.Length - 1]) && char.IsLetterOrDigit(text[end + mark.Length]) &&
-                item.Lines[0].Spans.FirstOrDefault(static span => !string.IsNullOrWhiteSpace(span.Text))?.Text.Trim() != mark) return 0;
+                !PdfTaggedNoteSource.StartsWithLabel(item.Lines, mark)) return 0;
             end += mark.Length;
             while (end < text.Length && (char.IsWhiteSpace(text[end]) || text[end] is '.' or ')')) end++;
             return end;
@@ -243,13 +244,14 @@ public static partial class PdfLogicalMarkdownExtensions {
     }
 
     /// <summary>A range of source text written as other Markdown.</summary>
-    private readonly record struct InlineReplacement(int Start, int End, string Markdown);
+    private readonly record struct InlineReplacement(int Start, int End, string Markdown, bool EscapeNext = false);
 
     /// <summary>Writes each replacement once, when rendering reaches its place in the text.</summary>
     private sealed class ReplacementCursor {
         private readonly List<InlineReplacement> _replacements;
         private int _next;
         private int _replacedTo;
+        private int _escapeAt = -1;
 
         internal ReplacementCursor(List<InlineReplacement> replacements) => _replacements = replacements;
 
@@ -257,10 +259,14 @@ public static partial class PdfLogicalMarkdownExtensions {
         internal bool AppendUpTo(StringBuilder builder, int position) {
             while (_next < _replacements.Count && _replacements[_next].Start <= position) {
                 builder.Append(_replacements[_next].Markdown);
+                if (_replacements[_next].EscapeNext) _escapeAt = _replacements[_next].End;
                 _replacedTo = Math.Max(_replacedTo, _replacements[_next++].End);
             }
             return position < _replacedTo;
         }
+
+        /// <summary>Tells whether the character would make the replacement before it read as other markup.</summary>
+        internal bool EscapesAt(int position) => position == _escapeAt;
     }
 
     /// <summary>Leaves emphasis off replaced text, so none is opened around nothing.</summary>

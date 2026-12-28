@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfDocumentSemanticEnricher {
@@ -246,4 +248,29 @@ internal sealed class PdfTaggedNoteSource {
     internal int ObjectNumber { get; }
     internal HashSet<PdfTextSpan> ReferenceRuns { get; } = new();
     internal HashSet<PdfTextSpan> BodyRuns { get; } = new();
+
+    /// <summary>Tells whether most letters of a line are right-to-left; a wrapped line can start with a Latin word.</summary>
+    internal static bool ReadsRightToLeft(PdfLogicalTextBlock line) {
+        int letters = line.Text.Count(char.IsLetter);
+        return line.Text.Count(static character => char.IsLetter(character) && OfficeTextElements.IsRightToLeftScalar(character)) * 2 > letters;
+    }
+
+    /// <summary>Tells whether a run is read before a mark that stands on its line as text of its own.</summary>
+    internal static bool ReadsBefore(PdfTextSpan span, PdfLogicalTextBlock mark, bool rightToLeft) {
+        double center = span.X + span.Advance * 0.5D;
+        return rightToLeft ? center > mark.XEnd : center < mark.XStart;
+    }
+
+    /// <summary>
+    /// Tells whether the note prints its mark as a label right against its text: raised, smaller or with a gap. A run that
+    /// ends after the mark is not enough, since it can also be the first digit of "1999".
+    /// </summary>
+    internal static bool StartsWithLabel(IReadOnlyList<PdfLogicalTextBlock> lines, string mark) {
+        PdfTextSpan[] spans = lines[0].Spans.Where(static span => !string.IsNullOrWhiteSpace(span.Text)).Take(2).ToArray();
+        if (spans.Length == 0 || spans[0].Text.Trim() != mark) return false;
+        if (spans.Length == 1) return true;
+        PdfTextSpan label = spans[0], text = spans[1];
+        double gap = Math.Max(text.X - label.X - label.Advance, label.X - text.X - text.Advance);
+        return label.FontSize < text.FontSize * 0.9D || Math.Abs(label.Y - text.Y) > text.FontSize * 0.1D || gap > text.FontSize * 0.1D;
+    }
 }
