@@ -45,28 +45,22 @@ public partial class Word {
             Assert.Single(letters, letter => letter.Value == "L").StartBaseLine.X, 1);
     }
 
-    // The change of an automatic table's width alone does not stop Word from fitting its columns, whatever grid it saved.
-    // It does when the layout was fixed before the change, unless the table has deleted rows, whose widths count too.
+    // An automatic table keeps the columns Word saved for it when only its width has a tracked change. When its layout was
+    // fixed before the change, the current cells count instead.
     [Theory]
-    [InlineData("", 30, "", null)]
-    [InlineData("<w:tblLayout w:type=\"fixed\"/>", 30, "", 100D)]
-    [InlineData("<w:tblLayout w:type=\"fixed\"/>", 1, "3000", 150D)]
-    public void SaveAsPdf_AutomaticTableWithTrackedWidthFitsItsColumns(string earlierLayout, int letterCount, string deletedCell, double? expected) {
-        const string revision = "w:author=\"A\" w:date=\"2020-01-01T00:00:00Z\"";
-        string deletedRow = deletedCell.Length == 0 ? "" : "<w:tr><w:trPr><w:del w:id=\"5\" " + revision + "/></w:trPr>" +
-            StoredGridCell(int.Parse(deletedCell, System.Globalization.CultureInfo.InvariantCulture), "") + StoredGridCell(2000, "") + "</w:tr>";
+    [InlineData("", 175D)]
+    [InlineData("<w:tblLayout w:type=\"fixed\"/>", 100D)]
+    public void SaveAsPdf_AutomaticTableWithTrackedWidthKeepsItsSavedColumns(string earlierLayout, double expected) {
         using WordDocument document = LoadReviewMarkupDocument(
-            "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblPrChange w:id=\"1\" " + revision + "><w:tblPr>" +
+            "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblPrChange w:id=\"1\" w:author=\"A\"><w:tblPr>" +
             "<w:tblW w:w=\"8000\" w:type=\"dxa\"/>" + earlierLayout + "</w:tblPr></w:tblPrChange></w:tblPr>" +
-            "<w:tblGrid><w:gridCol w:w=\"2500\"/><w:gridCol w:w=\"3500\"/><w:tblGridChange w:id=\"2\"><w:tblGrid><w:gridCol w:w=\"2000\"/>" +
+            "<w:tblGrid><w:gridCol w:w=\"3500\"/><w:gridCol w:w=\"2000\"/><w:tblGridChange w:id=\"2\"><w:tblGrid><w:gridCol w:w=\"2000\"/>" +
             "<w:gridCol w:w=\"4000\"/></w:tblGrid></w:tblGridChange></w:tblGrid><w:tr>" +
-            StoredGridCell(2000, new string('n', letterCount)) + StoredGridCell(2000, "R") + "</w:tr>" + deletedRow + "</w:tbl><w:p/>");
+            StoredGridCell(2000, "L") + StoredGridCell(2000, "R") + "</w:tr></w:tbl><w:p/>");
         using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters;
-        double distance = Assert.Single(letters, letter => letter.Value == "R").StartBaseLine.X - letters.First(letter => letter.Value == "n").StartBaseLine.X;
-        // Without an exact width, the first column is at least as wide as its long word.
-        if (expected is double width) Assert.Equal(width, distance, 1);
-        else Assert.True(distance > 120D, "The first column is " + distance + " points wide.");
+        Assert.Equal(expected, Assert.Single(letters, letter => letter.Value == "R").StartBaseLine.X -
+            Assert.Single(letters, letter => letter.Value == "L").StartBaseLine.X, 1);
     }
 }

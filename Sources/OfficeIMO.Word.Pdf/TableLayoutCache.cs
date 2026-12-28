@@ -31,9 +31,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            bool trackedWidth = HasTrackedTableWidth(table);
-            bool fitsAgain = trackedWidth && FitsColumnsDespiteTrackedWidth(table);
-            if (trackedWidth && !fitsAgain) {
+            if (HasTrackedTableWidth(table) && !StaysAutomatic(table)) {
                 // The grid of a changed table holds the column edges from before and after the change together.
                 // Word uses it while it is wider than the table, and otherwise fits the current cell widths again.
                 float[]? finalWidths = AbsoluteTableWidth(table) is double width && gridWidths.Sum() > width + 1D
@@ -45,7 +43,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             // Until a tracked change of the columns is accepted or rejected, Word keeps the grid it saved.
-            if (!fitsAgain && HasTrackedGrid(table) && gridColumnWidths.Count == columnCount && columnCount > 0 && gridWidths.All(width => width > 0F))
+            if (HasTrackedGrid(table) && gridColumnWidths.Count == columnCount && columnCount > 0 && gridWidths.All(width => width > 0F))
                 return new TableLayout(rows, gridWidths, rowStartColumns, rowTrailingColumns) {
                     StoredGridWidths = gridWidths, StoredWidthsAreFinal = true
                 };
@@ -161,14 +159,13 @@ namespace OfficeIMO.Word.Pdf {
             table.Node().WChild("tblGrid").WChild("tblGridChange").Exists;
 
         /// <summary>
-        /// Whether Word fits the columns of a table with a tracked width change as it does without one. It does for an
-        /// automatic table that was automatic before the change too, and for one with deleted rows, which still take part.
+        /// Whether a table sizes its columns automatically, as it did before a tracked change of its properties. Word lays out
+        /// such a table as one without the change.
         /// </summary>
-        private static bool FitsColumnsDespiteTrackedWidth(WordTable table) {
+        private static bool StaysAutomatic(WordTable table) {
             OfficeXmlNode properties = table.PropertiesNode();
-            if (properties.WChild("tblLayout").WAttr("type") == "fixed" || WordTableWidthNative.ResolveType(properties.WChild("tblW")) != "auto") return false;
-            return properties.WChild("tblPrChange").WChild("tblPr").WChild("tblLayout").WAttr("type") != "fixed" ||
-                WordPdfConverterExtensions.GetNativeVisibleTableRows(table).Any(row => !row.Node().WChild("trPr").WChild("del").IsNone);
+            return WordTableWidthNative.ResolveType(properties.WChild("tblW")) == "auto" && properties.WChild("tblLayout").WAttr("type") != "fixed" &&
+                properties.WChild("tblPrChange").WChild("tblPr").WChild("tblLayout").WAttr("type") != "fixed";
         }
 
         private static bool HasTrackedTableWidth(WordTable table) {
