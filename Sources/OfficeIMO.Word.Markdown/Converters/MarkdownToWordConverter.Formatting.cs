@@ -216,7 +216,7 @@ namespace OfficeIMO.Word.Markdown {
             }
         }
 
-        private static void ApplyTableTheme(WordTable table, MarkdownWordExportOptions options, bool hasHeaderRow) {
+        private static void ApplyTableTheme(WordTable table, MarkdownWordExportOptions options, int headerRowCount) {
             Omd.MarkdownVisualTheme? theme = ResolveTheme(options);
             if (theme == null) {
                 return;
@@ -245,7 +245,7 @@ namespace OfficeIMO.Word.Markdown {
             short verticalPadding = ToWordCellMarginWidth(tableStyle.CellPaddingY.ToPoints());
 
             for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
-                bool header = hasHeaderRow && rowIndex == 0;
+                bool header = rowIndex < headerRowCount;
                 bool stripe = !header && tableStyle.BandedRows && rowIndex % 2 == 0;
                 foreach (var cell in table.Rows[rowIndex].Cells) {
                     cell.PaddingLeft = OfficeLength.Points(horizontalPadding / 20D);

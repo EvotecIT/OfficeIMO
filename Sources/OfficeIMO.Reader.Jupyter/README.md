@@ -53,7 +53,7 @@ The Reader reports the source cell count even when `MaxCells` limits the project
 ## Output
 
 - **Markdown cells** keep their Markdown source.
-- **Code cells** become `### Code cell N`, a fence tagged with the notebook language (from `metadata.kernelspec.language`, then `metadata.language_info.name`), and optional outputs. `text/markdown` outputs are inserted as Markdown; stream, error tracebacks, and `text/plain` outputs are fenced. Fences grow longer when the content itself contains backticks.
+- **Code cells** become `### Code cell N`, a fence tagged with the notebook language (from `metadata.kernelspec.language`, then `metadata.language_info.name`), and optional outputs. `text/markdown` outputs are inserted as Markdown; stream, error tracebacks, and `text/plain` outputs are fenced and show the text a terminal would show, without colors and overwritten progress lines. Fences grow longer when the content itself contains backticks.
 - **Raw cells** become `### Raw cell N` with a `text` fence.
 - **Chunks:** one per included cell, with `Id` `notebook-cell-0000`, `notebook-cell-0001`, and so on, matching the cell's position in the notebook. `Location.SourceBlockKind` is `notebook-markdown-cell`, `notebook-code-cell` or `notebook-raw-cell`. Split cells continue as `notebook-cell-0003-part-0001` with `ContinuesPreviousChunk = true`. `Text` holds the cell source and output text without Markdown decoration.
 - **Document metadata:** `notebook-nbformat`, `notebook-nbformat-minor`, `notebook-language`, `notebook-cell-count` and `notebook-included-cell-count`.

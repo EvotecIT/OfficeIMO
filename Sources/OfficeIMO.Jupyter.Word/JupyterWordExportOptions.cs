@@ -17,6 +17,18 @@ public sealed class JupyterWordExportOptions : OfficeOutputOptions {
     /// <summary>Includes the notebook's saved execution counts.</summary>
     public bool IncludeExecutionCounts { get; set; } = true;
 
+    /// <summary>
+    /// Shows the inputs and outputs that are hidden in Jupyter or carry one of the <see cref="HiddenTags"/>. By default they are
+    /// left out.
+    /// </summary>
+    public bool IncludeHidden { get; set; }
+
+    /// <summary>
+    /// Cell tags that leave out a cell or a part of it, with the names common in Jupyter publishing tools, such as
+    /// <c>remove_cell</c>, <c>remove_input</c>, <c>hide_input</c> and <c>remove_output</c>. Add, change or remove tags as needed.
+    /// </summary>
+    public IDictionary<string, JupyterCellParts> HiddenTags { get; } = JupyterHiddenParts.CreateDefaultTags();
+
     /// <summary>Optional visible report title.</summary>
     public string? Title { get; set; }
 
@@ -32,9 +44,11 @@ public sealed class JupyterWordExportOptions : OfficeOutputOptions {
             IncludeCode = IncludeCode,
             IncludeOutputs = IncludeOutputs,
             IncludeExecutionCounts = IncludeExecutionCounts,
+            IncludeHidden = IncludeHidden,
             Title = Title,
             Author = Author
         };
+        JupyterHiddenParts.CopyTags(HiddenTags, copy.HiddenTags);
         CopyOutputOptionsTo(copy);
         return copy;
     }

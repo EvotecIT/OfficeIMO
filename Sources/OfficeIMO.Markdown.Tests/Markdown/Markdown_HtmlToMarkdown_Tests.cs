@@ -1661,6 +1661,65 @@ public sealed class MarkdownHtmlToMarkdownTests {
         Assert.Equal(1, table.HeaderCells[0].RowSpan);
         string renderedHtml = ((IMarkdownBlock)table).RenderHtml();
         Assert.DoesNotContain("rowspan=\"2\"", renderedHtml, StringComparison.Ordinal);
+        // The body row keeps its cell below "Name".
+        Assert.Contains("<tr><td></td><td>A</td></tr>", renderedHtml, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    // A label row in the body stays there, although it only has header cells.
+    [InlineData("<thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><th colspan='2'>Group</th></tr><tr><td>1</td><td>2</td></tr></tbody>",
+        1, "| A | B |\n| --- | --- |\n| Group |  |\n| 1 | 2 |")]
+    // Without a thead, a cell of the second header row ends with the header.
+    [InlineData("<tr><th>A</th><th>B</th></tr><tr><th rowspan='2'>C</th><th>D</th></tr><tr><td>E</td></tr>",
+        2, "| A | B |\n| --- | --- |\n| C | D |\n|  | E |")]
+    [InlineData("<tr><th>A</th><th>B</th><th rowspan='9'>X</th></tr><tr><th rowspan='3'>C</th><th>D</th></tr><tr><th>E</th></tr><tr><td>F</td></tr>",
+        3, "| A | B | X |\n| --- | --- | --- |\n| C | D |  |\n|  | E |  |\n|  | F |  |")]
+    // Merged cells end with their row group.
+    [InlineData("<thead><tr><th rowspan='2'>A</th><th>B</th></tr></thead><tbody><tr><td>C</td><td rowspan='5'>D</td></tr></tbody><tfoot><tr><td>E</td><td>F</td></tr></tfoot>",
+        1, "| A | B |\n| --- | --- |\n| C | D |\n| E | F |")]
+    public void HtmlToMarkdown_EndsHeadersAndMergedCellsWithTheirRowGroup(string rows, int headerRows, string expected) {
+        MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse("<table>" + rows + "</table>").ToMarkdown();
+
+        Assert.Equal(expected, document.ToMarkdown().Replace("\r\n", "\n").Trim());
+        string head = ((IMarkdownBlock)Assert.Single(document.Blocks)).RenderHtml().Split(new[] { "</thead>" }, StringSplitOptions.None)[0];
+        Assert.Equal(headerRows, head.Split(new[] { "<tr>" }, StringSplitOptions.None).Length - 1);
+        Assert.NotEmpty(OfficeIMO.Markdown.Pdf.MarkdownPdfConverterExtensions.ToPdf(document).ToBytes());
+    }
+
+    [Fact]
+    public void HtmlToMarkdown_KeepsEveryCellInItsColumnWhenCellsAreMerged() {
+        const string html = """
+<table>
+  <thead>
+    <tr><th></th><th></th><th colspan="2">2025</th><th>All</th></tr>
+    <tr><th>region</th><th>product</th><th>units</th><th>value</th><th></th></tr>
+  </thead>
+  <tbody>
+    <tr><th rowspan="2">North</th><th>Lamp</th><td>1</td><td>2</td><td rowspan="3">9</td></tr>
+    <tr><th>Table</th><td>3</td><td>4</td></tr>
+    <tr><td colspan="3">Total</td><td>6</td></tr>
+  </tbody>
+</table>
+""";
+
+        MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown();
+
+        // A pipe table has one header row and no merged cells.
+        string expected = string.Join("\n",
+            "|  |  | 2025 |  | All |",
+            "| --- | --- | --- | --- | --- |",
+            "| region | product | units | value |  |",
+            "| North | Lamp | 1 | 2 | 9 |",
+            "|  | Table | 3 | 4 |  |",
+            "| Total |  |  | 6 |  |");
+        Assert.Equal(expected, document.ToMarkdown().Replace("\r\n", "\n").Trim());
+
+        string renderedHtml = ((IMarkdownBlock)Assert.Single(document.Blocks)).RenderHtml();
+        Assert.Matches("(?s)<thead><tr>.*?</tr><tr><th[^>]*>region</th>.*?</tr></thead><tbody><tr><td rowspan=\"2\"", renderedHtml);
+
+        OfficeIMO.Rtf.RtfTable rtfTable = Assert.Single(OfficeIMO.Rtf.Markdown.RtfMarkdownConverterExtensions.ToRtf(document).Blocks.OfType<OfficeIMO.Rtf.RtfTable>());
+        Assert.Equal(new[] { "", "Table", "3", "4", "" }, rtfTable.Rows[3].Cells
+            .Select(static cell => string.Concat(cell.Paragraphs.Select(static paragraph => paragraph.ToPlainText()))));
     }
 
     [Fact]

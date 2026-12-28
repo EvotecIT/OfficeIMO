@@ -20,6 +20,18 @@ public sealed class JupyterMarkdownExportOptions : OfficeOutputOptions {
     public bool IncludeExecutionCounts { get; set; } = true;
 
     /// <summary>
+    /// Shows the inputs and outputs that are hidden in Jupyter or carry one of the <see cref="HiddenTags"/>. By default they are
+    /// left out.
+    /// </summary>
+    public bool IncludeHidden { get; set; }
+
+    /// <summary>
+    /// Cell tags that leave out a cell or a part of it, with the names common in Jupyter publishing tools, such as
+    /// <c>remove_cell</c>, <c>remove_input</c>, <c>hide_input</c> and <c>remove_output</c>. Add, change or remove tags as needed.
+    /// </summary>
+    public IDictionary<string, JupyterCellParts> HiddenTags { get; } = JupyterHiddenParts.CreateDefaultTags();
+
+    /// <summary>
     /// Copies Markdown cell text as authored in text and file exports, including HTML and links.
     /// Cell-local attachment data is reported as omitted. Typed Markdown projections are still normalized.
     /// </summary>
@@ -34,6 +46,8 @@ public sealed class JupyterMarkdownExportOptions : OfficeOutputOptions {
     /// <summary>Maximum decoded size, in bytes, of each notebook image or attachment.</summary>
     public int MaxImageBytes { get; set; } = 5 * 1024 * 1024;
 
+    /// <summary>The result is Markdown or HTML, so raw cells in those formats and GIF and WebP pictures suit it as they are.</summary>
+    internal bool WebTarget { get; set; } = true;
     internal Func<JupyterOutput, string, IMarkdownBlock?>? OutputRenderer { get; set; }
     internal Func<JupyterChartPreview, string, IMarkdownBlock?>? ChartRenderer { get; set; }
 
@@ -46,13 +60,16 @@ public sealed class JupyterMarkdownExportOptions : OfficeOutputOptions {
             IncludeCode = IncludeCode,
             IncludeOutputs = IncludeOutputs,
             IncludeExecutionCounts = IncludeExecutionCounts,
+            IncludeHidden = IncludeHidden,
             PreserveMarkdownSource = PreserveMarkdownSource,
             Title = Title,
             Author = Author,
             MaxImageBytes = MaxImageBytes,
+            WebTarget = WebTarget,
             OutputRenderer = OutputRenderer,
             ChartRenderer = ChartRenderer
         };
+        JupyterHiddenParts.CopyTags(HiddenTags, copy.HiddenTags);
         CopyOutputOptionsTo(copy);
         return copy;
     }
