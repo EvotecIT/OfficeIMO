@@ -51,6 +51,8 @@ public sealed class EmailBody {
     /// <summary>The separate parts that this body was joined from, until the caller sets another body.</summary>
     internal MimeBodySequence? Sequence => SequenceSource?.IfUnchanged(this);
 
+    internal void MoveSequenceAfterRemoval(int attachmentIndex) => SequenceSource = SequenceSource?.WithoutAttachment(attachmentIndex);
+
     /// <summary>The encoded source of a body that could not be decoded, until the caller sets another body.</summary>
     internal MimeUndecodedBody? UndecodedText => UndecodedTextSource?.IfUnchanged(Text);
     internal MimeUndecodedBody? UndecodedHtml => UndecodedHtmlSource?.IfUnchanged(Html);

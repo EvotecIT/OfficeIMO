@@ -47,15 +47,29 @@ internal static class EmailAttachmentPlacement {
         attachment.IsMimeAttachment = "attachment".Equals(
             mapi.GetValueOrDefault(ContentDispositionField)?.Trim(), StringComparison.OrdinalIgnoreCase);
         if (mapi.GetValueOrDefault(ContentTypeField) is not { Length: > 0 } field) return;
-        MimeValue contentType = MimeValueParser.Parse(field, string.Empty, new List<EmailDiagnostic>(), "content-type");
+        MimeValue contentType = ParseField(field);
         // Another program can have changed the type alone. Parameters of the former type no longer belong to it.
-        if (!contentType.Value.Equals(attachment.ContentType?.Trim(), StringComparison.OrdinalIgnoreCase)) return;
+        if (!IsTypeOf(attachment, contentType)) return;
         foreach (KeyValuePair<string, string> parameter in contentType.Parameters) {
             if (!parameter.Key.Equals("name", StringComparison.OrdinalIgnoreCase)) {
                 attachment.ContentTypeParameters[parameter.Key] = parameter.Value;
             }
         }
     }
+
+    /// <summary>Whether the MIME part of an attachment says the same as one of the mail fields that Outlook kept for it.</summary>
+    internal static bool IsCarriedByPart(EmailAttachment attachment, MapiNamedProperty name, object? value) {
+        if (value is not string field) return false;
+        if (ContentTypeField.Name!.Equals(name)) return IsTypeOf(attachment, ParseField(field));
+        return ContentDispositionField.Name!.Equals(name) &&
+            ParseField(field).Value.Equals(attachment.IsInline ? "inline" : "attachment", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static MimeValue ParseField(string field) =>
+        MimeValueParser.Parse(field, string.Empty, new List<EmailDiagnostic>(), "attachment");
+
+    private static bool IsTypeOf(EmailAttachment attachment, MimeValue contentType) =>
+        contentType.Value.Equals(attachment.ContentType?.Trim(), StringComparison.OrdinalIgnoreCase);
 
     internal static void WriteProperties(EmailAttachment attachment, MsgPropertyBuilder properties) {
         properties.Set(MapiKnownProperties.PidTag.AttachFlags, attachment.IsInline ? RenderedInBody : 0);

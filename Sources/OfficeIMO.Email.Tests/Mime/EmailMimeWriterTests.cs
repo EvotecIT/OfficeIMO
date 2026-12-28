@@ -657,11 +657,12 @@ public sealed class EmailMimeWriterTests {
     [InlineData("attachment", "<img src=\"cid:part@example.test\">", false)]
     [InlineData("inline", "<p>Text</p>", true)]
     [InlineData(null, "<img src=\"cid:part@example.test\">", true)]
+    [InlineData(null, "<img src=\"cid:part/1@example.test\">", true, "part/1@example.test")]
     [InlineData(null, "<p>Text</p>", false)]
-    public void AContentIdAloneDoesNotMakeAFileInline(string? disposition, string html, bool inline) {
+    public void AContentIdAloneDoesNotMakeAFileInline(string? disposition, string html, bool inline, string contentId = "part@example.test") {
         string eml = "Subject: Files\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
             "--x\r\nContent-Type: text/html\r\n\r\n" + html + "\r\n--x\r\nContent-Type: image/png; name=scan.png\r\n" +
-            "Content-ID: <part@example.test>\r\n" + (disposition == null ? "" : "Content-Disposition: " + disposition + "; filename=scan.png\r\n") +
+            "Content-ID: <" + contentId + ">\r\n" + (disposition == null ? "" : "Content-Disposition: " + disposition + "; filename=scan.png\r\n") +
             "\r\nPNG\r\n--x--\r\n";
         EmailDocument read = EmailDocument.Load(Encoding.ASCII.GetBytes(eml));
 
@@ -670,7 +671,7 @@ public sealed class EmailMimeWriterTests {
         }) {
             EmailAttachment attachment = Assert.Single(document.Attachments);
             Assert.Equal(inline, attachment.IsInline);
-            Assert.Equal("part@example.test", attachment.ContentId);
+            Assert.Equal(contentId, attachment.ContentId);
             if (!inline) Assert.False(attachment.IsHidden);
         }
 

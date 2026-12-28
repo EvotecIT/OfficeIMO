@@ -92,9 +92,12 @@ public sealed partial class VCardDocument : IOfficeDocument {
     /// <param name="cancellationToken">Cancels the parse.</param>
     public static VCardDocument Parse(string text, ContentLineLoadOptions? options = null, CancellationToken cancellationToken = default) => ContentLineDocumentIO.Load("vCard", options, diagnostics => {
         cancellationToken.ThrowIfCancellationRequested();
-        return FromComponents(ContentLineCodec.Parse(text, (options ?? ContentLineLoadOptions.Defaults).Validated(),
-            decodeRfc6868Parameters: false, diagnostics));
+        return Parse(text, options, diagnostics);
     });
+
+    internal static VCardDocument Parse(string text, ContentLineLoadOptions? options, ICollection<EmailDiagnostic> diagnostics) =>
+        FromComponents(ContentLineCodec.Parse(text, (options ?? ContentLineLoadOptions.Defaults).Validated(),
+            decodeRfc6868Parameters: false, diagnostics));
 
     /// <summary>Loads a vCard stream from memory.</summary>
     /// <param name="bytes">The encoded vCard bytes.</param>

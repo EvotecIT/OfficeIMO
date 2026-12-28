@@ -41,7 +41,7 @@ internal static class MboxStreamReader {
                 bool insideBody = envelope != null && message.Length < envelope.BodyEnd;
                 if (fromLine && (envelope == null || !singleEntry && MboxFraming.StartsNextMessage(envelopeLine, 0,
                         envelopeLine.Length, options.MboxVariant, insideBody, envelope.BodyEnd >= 0 && !insideBody,
-                        PrecedesHeader(source, cancellationToken)))) {
+                        PrecedesHeader(source, options.LoadOptions.MaxHeaderBytes, cancellationToken)))) {
                     if (envelope != null) {
                         if (insideBody) envelope.BodyEnd = -1;
                         yield return ParseEntry(message.ToArray(), envelope, entryBytes, options, cancellationToken);
@@ -109,10 +109,15 @@ internal static class MboxStreamReader {
         }
     }
 
-    private static bool PrecedesHeader(MboxByteSource source, CancellationToken cancellationToken) {
-        // Longer than the name of any header field.
-        var next = new byte[256];
-        return MboxFraming.IsHeaderField(next, 0, Math.Max(0, source.Peek(0, next, cancellationToken)));
+    private static bool PrecedesHeader(MboxByteSource source, int maximumLength, CancellationToken cancellationToken) {
+        for (int length = 256; ; length = (int)Math.Min(maximumLength, length * 2L)) {
+            var next = new byte[length];
+            int count = Math.Max(0, source.Peek(0, next, cancellationToken));
+            // Only a name that fills the buffer needs more of the line.
+            if (count < length || length >= maximumLength || Array.FindIndex(next, value => value <= 32 || value == ':') is >= 0 and var end && end < length - 2) {
+                return MboxFraming.IsHeaderField(next, 0, count);
+            }
+        }
     }
 
     private static EmailMailboxEntryReadResult ParseEntry(byte[] messageBytes, Envelope envelope, long bytesRead,

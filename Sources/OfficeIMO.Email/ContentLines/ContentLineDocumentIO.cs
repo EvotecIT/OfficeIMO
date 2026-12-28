@@ -8,6 +8,13 @@ internal static class ContentLineDocumentIO {
             _ => EmailConversionReport.Project(diagnostics));
     }
 
+    /// <summary>Adds what the reader found in a part of a message to the report of that message.</summary>
+    internal static void AddAt(string location, IEnumerable<EmailDiagnostic> found, ICollection<EmailDiagnostic> diagnostics) {
+        foreach (EmailDiagnostic diagnostic in found) {
+            diagnostics.Add(new EmailDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity, location, diagnostic.LossKind));
+        }
+    }
+
     internal static byte[] Read(string filePath, ContentLineLoadOptions options,
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(filePath);

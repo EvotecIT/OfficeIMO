@@ -42,11 +42,14 @@ internal static class MsgPropertyWriter {
                         EmailBinary.WriteUInt32(propertyStream, offset + 8, 0xffffffffU);
                         EmailBinary.WriteUInt32(propertyStream, offset + 12, objectReserved);
                     } else {
+                        int terminator = TerminatorLength(property.PropertyType);
                         byte[] value = EncodeVariable(property, string8CodePage);
+                        // The stream must not be empty, or Outlook does not open the file. An empty text is one null character.
+                        if (value.Length == 0) value = AppendTerminator(value, terminator);
                         streams.Add(new OfficeCompoundStream(EmailBinary.CombinePath(prefix,
                             string.Concat("__substg1.0_", tag.ToString("X8", CultureInfo.InvariantCulture))), value));
                         // MS-OXMSG 2.4.2.2: the size counts a terminating null character that the stream does not hold.
-                        uint size = unchecked((uint)(value.Length + TerminatorLength(property.PropertyType)));
+                        uint size = unchecked((uint)(value.Length + terminator));
                         EmailBinary.WriteUInt32(propertyStream, offset + 8, size);
                     }
                 } else {

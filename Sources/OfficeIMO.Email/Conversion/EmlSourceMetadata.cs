@@ -141,7 +141,7 @@ internal static class EmlSourceMetadata {
             // The vCard holds the contact picture, which says that the attachment is one and why Outlook hides it.
             bool isContactPhoto = ReferenceEquals(attachment, contactPhoto);
             foreach (MapiProperty property in attachment.MapiProperties) {
-                if (!IsAttachmentPropertyKept(property) &&
+                if (!IsAttachmentPropertyKept(attachment, property) &&
                     !(isContactPhoto && MapiKnownProperties.PidTag.AttachmentContactPhoto.Matches(property))) lost.Add(Describe(property));
             }
             // Hiding is implied for inline content. Any other hidden attachment becomes an ordinary visible one.
@@ -245,11 +245,10 @@ internal static class EmlSourceMetadata {
         string.IsNullOrEmpty(messageClass) || document.OutlookItemKind != OutlookItemKind.Message ||
         string.Equals(messageClass, "IPM.Note", StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsAttachmentPropertyKept(MapiProperty property) {
+    private static bool IsAttachmentPropertyKept(EmailAttachment attachment, MapiProperty property) {
         if (IsEmpty(property)) return true;
         if (property.Name is MapiNamedProperty name) {
-            return EmailAttachmentPlacement.ContentTypeField.Name!.Equals(name) ||
-                EmailAttachmentPlacement.ContentDispositionField.Name!.Equals(name) || name.PropertySet == AttachmentSet && name.Name == "AttachmentWasSavedToCloud" && IsUnset(property.Value);
+            return EmailAttachmentPlacement.IsCarriedByPart(attachment, name, property.Value) || name.PropertySet == AttachmentSet && name.Name == "AttachmentWasSavedToCloud" && IsUnset(property.Value);
         }
         ushort id = property.PropertyId;
         return AttachmentContent.Contains(id) && (property.Value != null || property.PropertyType == MapiPropertyType.Object) ||

@@ -124,6 +124,23 @@ public sealed class PstMimeSourceFidelityTests {
     });
 
     [Fact]
+    public void Reading_only_attachment_metadata_still_tells_inline_files() => WithRoot(root => {
+        EmailDocument source = EmailDocument.Create().Subject("Inline");
+        source.AddAttachment(Png, "picture.png", new EmailAttachmentOptions { IsInline = true });
+        string path = Path.Combine(root, "inline.pst");
+        using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+            writer.AddItem(writer.AddFolder("Inbox"), source);
+            writer.Complete();
+        }
+        using EmailStore store = EmailStore.Open(path);
+
+        EmailDocument read = store.ReadItem(Assert.Single(store.EnumerateItems()),
+            new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.AttachmentMetadata }).Document;
+
+        Assert.True(Assert.Single(read.Attachments).IsInline);
+    });
+
+    [Fact]
     public void Mime_details_of_an_attachment_survive_a_pst() => WithRoot(root => {
         const string message = "Subject: Export\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
             "--x\r\nContent-Type: text/plain\r\n\r\nText\r\n" +

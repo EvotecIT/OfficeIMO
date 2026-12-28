@@ -543,6 +543,21 @@ public sealed class EmailMimeReaderTests {
     }
 
     [Fact]
+    public void BodiesKeepTheirPlacesWhenAnAttachmentIsRemoved() {
+        string Image(string name) => "--x\r\nContent-Type: image/png; name=" + name + "\r\nContent-Disposition: attachment; filename=" + name + "\r\n\r\nPNG\r\n";
+        string Text(string text) => "--x\r\nContent-Type: text/plain\r\n\r\n" + text + "\r\n";
+        EmailDocument document = EmailDocument.Load(Encoding.ASCII.GetBytes("Subject: Places\r\nMIME-Version: 1.0\r\n" +
+            "Content-Type: multipart/mixed; boundary=x\r\n\r\n" + Text("First") + Image("one.png") + Text("Second") + Image("two.png") +
+            Text("Third") + "--x--\r\n"));
+
+        Assert.True(document.RemoveAttachment(document.Attachments[0]));
+        string written = Encoding.ASCII.GetString(document.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml }));
+
+        Assert.DoesNotContain("one.png", written, StringComparison.Ordinal);
+        Assert.Matches("(?s)First.*Second.*two\\.png.*Third", written);
+    }
+
+    [Fact]
     public void AddsTextInsideTheBodyElementAndNotWhereItsTagsAreOnlyText() {
         const string head = "<html><head><title><body></title><!-- <body> --><style>/* <body> */</style></head><body title=\"a > </body>\">";
         const string content = "<p>Between</p><!-- </body> --><script>var end = '</body>';</script>";

@@ -133,7 +133,7 @@ internal static class MboxFraming {
             if (!firstLine && !isSecondMessage && IsFromLine(line, 0, length)) {
                 bool dated = IsDatedSeparator(line, 0, length);
                 EmailMailboxReader.ParseEnvelope(Encoding.ASCII.GetString(line, 0, length), out string? sender, out _);
-                isSecondMessage = dated && HasEnvelopeDate(line, 0, length);
+                isSecondMessage = HasEnvelopeDate(line, 0, length);
                 maySeparate = dated || IsEnvelopeSender(sender);
             }
             firstLine = false;
@@ -149,7 +149,10 @@ internal static class MboxFraming {
     internal static bool IsHeaderField(byte[] line, int start, int length) {
         int position = start;
         while (position < length && line[position] > 32 && line[position] < 127 && line[position] != ':') position++;
-        if (position == start || !char.IsLetter((char)line[start])) return false;
+        // A time such as "2:30" is no field.
+        bool isName = position > start && char.IsLetterOrDigit((char)line[start]);
+        for (int index = start; isName && !char.IsLetter((char)line[index]); index++) isName = index + 1 < position;
+        if (!isName) return false;
         while (position < length && IsBlank(line[position])) position++;
         // The colon of a web address is followed by a slash.
         return position < length && line[position] == ':' && !(position + 1 < length && line[position + 1] == '/');
@@ -172,7 +175,7 @@ internal static class MboxFraming {
         bool dated = IsDatedSeparator(data, start, end);
         if (variant == MboxVariant.Mboxcl2) return dated;
         // Some programs do not escape a sentence that starts with "From ".
-        return precedesHeader || dated && HasEnvelopeDate(data, start, end);
+        return precedesHeader || HasEnvelopeDate(data, start, end);
     }
 
     /// <summary>Selects the escaping convention of one message.</summary>
@@ -193,7 +196,9 @@ internal static class MboxFraming {
         return true;
     }
 
+    /// <summary>Whether the line has a complete date, in the usual form or as in "2026-03-02T10:00:00Z".</summary>
     private static bool HasEnvelopeDate(byte[] data, int start, int end) {
+        if (!IsDatedSeparator(data, start, end) && !HasIsoDate(data, start, end)) return false;
         EmailMailboxReader.ParseEnvelope(Encoding.ASCII.GetString(data, start, end - start), out _, out DateTimeOffset? date);
         return date.HasValue;
     }
@@ -211,6 +216,15 @@ internal static class MboxFraming {
             year |= position - tokenStart == 4 && AreDigits(data, tokenStart, position);
         }
         return time && year;
+    }
+
+    private static bool HasIsoDate(byte[] data, int start, int end) {
+        for (int index = start + Separator.Length; index + 16 <= end; index++) {
+            if (IsBlank(data[index - 1]) && AreDigits(data, index, index + 4) && data[index + 4] == '-' && AreDigits(data, index + 5, index + 7) &&
+                data[index + 7] == '-' && AreDigits(data, index + 8, index + 10) && data[index + 10] == 'T' &&
+                IsTime(data, index + 11, index + 16)) return true;
+        }
+        return false;
     }
 
     private static bool IsTime(byte[] data, int start, int end) {

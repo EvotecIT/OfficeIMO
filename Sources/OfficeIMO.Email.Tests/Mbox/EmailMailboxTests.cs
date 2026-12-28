@@ -407,6 +407,19 @@ public sealed class EmailMailboxTests {
         Assert.Equal(nameof(EmailMailboxLoadOptions.MaxInputBytes), asynchronous.LimitName);
     }
 
+    [Theory]
+    [InlineData("From -\r\n1-Trace: value\r\nSubject: Second\r\n\r\nbody\r\n", 2)]
+    [InlineData("From -\r\nX-{0}: value\r\nSubject: Second\r\n\r\nbody\r\n", 2)]
+    [InlineData("From b@example.test 2026-03-02T10:00:00+01:00\r\n\r\nbody\r\n", 2)]
+    [InlineData("From two o'clock\r\n2:30 at the latest\r\n", 1)]
+    public void BothReadersFindTheSameNextMessage(string next, int count) {
+        byte[] source = Encoding.ASCII.GetBytes("From -\r\nSubject: First\r\n\r\nbody\r\n" + next.Replace("{0}", new string('X', 700)));
+        var reader = new EmailMailboxReader();
+
+        Assert.Equal(count, reader.Read(source).Mailbox.Messages.Count);
+        Assert.Equal(count, reader.ReadEntries(new MemoryStream(source)).Count());
+    }
+
     [Fact]
     public void AcceptsUtf8BomAndKeepsAnUnescapedSentenceInItsMessage() {
         byte[] source = new byte[] { 0xEF, 0xBB, 0xBF }.Concat(Encoding.ASCII.GetBytes(

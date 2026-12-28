@@ -180,6 +180,9 @@ public sealed class EmailMsgRoundTripTests {
             }
         }
 
+        // Outlook does not open a file that has an empty string stream, and a new message has no subject prefix.
+        using OpenMcdf.CfbStream prefix = oracle.OpenStream("__substg1.0_003D001F");
+        Assert.Equal(2, prefix.Length);
         // MS-OXMSG 2.4.2.2, and what Outlook writes.
         Assert.Equal("Terminated subject", Encoding.Unicode.GetString(subject));
         Assert.Equal((uint)subject.Length + 2, advertisedLength);

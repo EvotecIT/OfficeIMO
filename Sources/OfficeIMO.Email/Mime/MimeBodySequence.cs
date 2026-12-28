@@ -24,7 +24,21 @@ internal sealed class MimeBodySequence {
         _isRelatedRoot = joined.IsHtmlRelatedRoot;
     }
 
+    private MimeBodySequence(MimeBodySequence source, IReadOnlyList<MimeBodyBlock> blocks) {
+        Blocks = blocks;
+        _text = source._text;
+        _html = source._html;
+        _rtf = source._rtf;
+        _contentId = source._contentId;
+        _contentLocation = source._contentLocation;
+        _isRelatedRoot = source._isRelatedRoot;
+    }
+
     internal IReadOnlyList<MimeBodyBlock> Blocks { get; }
+
+    /// <summary>The same bodies at their places among the attachments that are left. Copies of a message share a sequence.</summary>
+    internal MimeBodySequence WithoutAttachment(int index) => new MimeBodySequence(this, Blocks.Select(block =>
+        new MimeBodyBlock(block.Body, block.AttachmentsBefore > index ? block.AttachmentsBefore - 1 : block.AttachmentsBefore)).ToArray());
 
     internal MimeBodySequence? IfUnchanged(EmailBody body) =>
         string.Equals(body.Text, _text, StringComparison.Ordinal) && string.Equals(body.Html, _html, StringComparison.Ordinal) &&

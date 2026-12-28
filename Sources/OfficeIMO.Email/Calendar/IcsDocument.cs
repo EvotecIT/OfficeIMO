@@ -48,9 +48,12 @@ public sealed partial class IcsDocument : IOfficeDocument {
     /// <param name="cancellationToken">Cancels the parse.</param>
     public static IcsDocument Parse(string text, ContentLineLoadOptions? options = null, CancellationToken cancellationToken = default) => ContentLineDocumentIO.Load("iCalendar", options, diagnostics => {
         cancellationToken.ThrowIfCancellationRequested();
-        return FromComponents(ContentLineCodec.Parse(text, (options ?? ContentLineLoadOptions.Defaults).Validated(),
-            decodeRfc6868Parameters: false, diagnostics));
+        return Parse(text, options, diagnostics);
     });
+
+    internal static IcsDocument Parse(string text, ContentLineLoadOptions? options, ICollection<EmailDiagnostic> diagnostics) =>
+        FromComponents(ContentLineCodec.Parse(text, (options ?? ContentLineLoadOptions.Defaults).Validated(),
+            decodeRfc6868Parameters: false, diagnostics));
 
     /// <summary>Loads an iCalendar stream from memory.</summary>
     /// <param name="bytes">The encoded iCalendar bytes.</param>

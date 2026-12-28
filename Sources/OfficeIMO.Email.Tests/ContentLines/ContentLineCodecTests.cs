@@ -37,9 +37,14 @@ public sealed class ContentLineCodecTests {
     [Fact]
     public void ControlCharactersAreRemovedAndReported() {
         var reports = new List<OfficeConversionReport>();
-        IcsDocument calendar = IcsDocument.Load(Encoding.UTF8.GetBytes("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\nBEGIN:VEVENT\r\n" +
-            "UID:1\r\nDTSTAMP:20260101T000000Z\r\nDTSTART:20260102T000000Z\r\nSUMMARY:Plan\u0001ning\u0000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"),
-            new ContentLineLoadOptions { OnReport = reports.Add });
+        const string source = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\nBEGIN:VEVENT\r\n" +
+            "UID:1\r\nDTSTAMP:20260101T000000Z\r\nDTSTART:20260102T000000Z\r\nSUMMARY:Plan\u0001ning\u0000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        IcsDocument calendar = IcsDocument.Load(Encoding.UTF8.GetBytes(source), new ContentLineLoadOptions { OnReport = reports.Add });
+        const string card = "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Kowalska;Anna\r\nFN:Anna\u0001 Kowalska\r\nEND:VCARD\r\n";
+        foreach (string mail in new[] { "text/calendar\r\n\r\n" + source, "text/vcard\r\n\r\n" + card }) {
+            EmailReadResult read = new EmailDocumentReader().ReadDocument(Encoding.ASCII.GetBytes("MIME-Version: 1.0\r\nContent-Type: " + mail));
+            Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_CONTENT_LINE_CONTROL_CHARACTERS_REMOVED");
+        }
 
         Assert.Equal("Planning", Assert.Single(calendar.ToEmails()).Subject);
         Assert.Contains(Assert.Single(reports).Diagnostics,

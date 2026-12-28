@@ -24,16 +24,19 @@ internal static class IcsSystemTimeZones {
             : TryFindIdentifier(id, out zone);
     }
 
+    /// <summary>Twice the length of the longest name.</summary>
+    private const int MaximumNameLength = 64;
+
     /// <summary>RFC 5545 section 3.8.3.1: a leading slash marks a unique name, such as "/example.org/Europe/Warsaw".</summary>
     private static bool TryFindGloballyUnique(string id, out TimeZoneInfo zone) {
         zone = null!;
         // An identifier can become a file name on some systems.
         if (id.IndexOf("..", StringComparison.Ordinal) >= 0) return false;
-        for (int slash = id.IndexOf('/', 1); slash >= 0; slash = id.IndexOf('/', slash + 1)) {
-            string name = id.Substring(slash + 1);
-            // One word can name another thing than a zone.
-            if (name.IndexOf('/') <= 0) break;
-            if (TryFindIdentifier(name, out zone)) return true;
+        string[] parts = id.Split('/');
+        // Zone names have two or three parts, as in "America/Argentina/Ushuaia". One word can name another thing than a zone.
+        for (int count = Math.Min(3, parts.Length - 2); count >= 2; count--) {
+            string name = string.Join("/", parts, parts.Length - count, count);
+            if (name.Length <= MaximumNameLength && name[0] != '/' && TryFindIdentifier(name, out zone)) return true;
         }
         return false;
     }
