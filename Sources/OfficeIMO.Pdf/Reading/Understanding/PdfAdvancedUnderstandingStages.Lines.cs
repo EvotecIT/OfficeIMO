@@ -32,7 +32,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 double normalY = Math.Cos(radians);
                 PdfReadingDirection direction = ResolveGroupDirection(context, group.Words);
                 PdfUnderstandingWord[] ordered = GetAlongOrdered(context, group);
-                var runs = new List<List<PdfUnderstandingWord>> { new List<PdfUnderstandingWord>() };
+                // Most baselines hold one line, which then reads the ordered words without a copy.
+                List<int>? splits = null;
                 double previousAlongEnd = double.NegativeInfinity;
                 for (int i = 0; i < ordered.Length; i++) {
                     (double alongStart, double alongEnd) = GetProjectedAlongBounds(ordered[i], radians);
@@ -43,12 +44,16 @@ internal static partial class PdfAdvancedUnderstandingStages {
                         gap >= GetRepeatedGutterWidth(context, ordered[i]) && HasRepeatedGutter(gutterAnchors.Prose, group, alongStart) &&
                         HasProseOnBothSides(context, ordered, i, radians) &&
                         HasClearGutter(context, groups, group, alongStart, ordered[i].FontSize, radians);
-                    bool hangingMarker = runs.Count == 1 && i == 1 && ContentStructureExtractor.IsHangingListMarker(ordered[0].Text, gap);
-                    if (runs[runs.Count - 1].Count > 0 && (gap > splitGap || repeatedGutter) && !hangingMarker) runs.Add(new List<PdfUnderstandingWord>());
-                    runs[runs.Count - 1].Add(ordered[i]);
+                    bool hangingMarker = splits is null && i == 1 && ContentStructureExtractor.IsHangingListMarker(ordered[0].Text, gap);
+                    if (i > 0 && (gap > splitGap || repeatedGutter) && !hangingMarker) (splits ??= new List<int>()).Add(i);
                     previousAlongEnd = Math.Max(previousAlongEnd, alongEnd);
                 }
-                foreach (List<PdfUnderstandingWord> run in runs) {
+                int runCount = (splits?.Count ?? 0) + 1;
+                for (int runIndex = 0, runStart = 0; runIndex < runCount; runIndex++) {
+                    int runEnd = splits is not null && runIndex < splits.Count ? splits[runIndex] : ordered.Length;
+                    PdfUnderstandingWord[] run = ordered;
+                    if (runCount > 1) Array.Copy(ordered, runStart, run = new PdfUnderstandingWord[runEnd - runStart], 0, runEnd - runStart);
+                    runStart = runEnd;
                     PdfUnderstandingWord[] runWords = OrderLogicalWords(context, run, direction);
                     string lineText = ComposeLineText(context, runWords, group.Angle, direction);
                     PdfDoubleAggregate normal = default, confidence = default;
@@ -63,7 +68,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     }
                     double normalSpread = normal.Maximum - normal.Minimum;
                     lines.Add(new PdfUnderstandingLine(runWords, lineText, PdfInference.Clamp(confidence.Average - Math.Min(0.25D, normalSpread / 20D)), new[] {
-                        new PdfInferenceEvidence("line-arbitrary-baseline", "Words share a projected baseline at " + group.Angle.ToString("0.###", CultureInfo.InvariantCulture) + " degrees with " + normalSpread.ToString("0.###", CultureInfo.InvariantCulture) + " point spread.", normalSpread <= 2D ? 0.9D : 0.3D)
+                        new PdfInferenceEvidence("line-arbitrary-baseline", "Words share a projected baseline at " + FormatMeasure(group.Angle) + " degrees with " + FormatMeasure(normalSpread) + " point spread.", normalSpread <= 2D ? 0.9D : 0.3D)
                     },
                     sourceSequence: lineSourceSequence,
                     visualBounds: runWords.All(static word => word.VisualBounds is not null)
@@ -87,6 +92,10 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 });
             return sortedLines.Length == 0 ? Array.Empty<PdfUnderstandingLine>() : Array.AsReadOnly(sortedLines);
         }
+
+        // Most lines are horizontal and lie exactly on one baseline. A negative zero is written with its sign.
+        private static string FormatMeasure(double value) =>
+            BitConverter.DoubleToInt64Bits(value) == 0L ? "0" : value.ToString("0.###", CultureInfo.InvariantCulture);
 
         private static List<BaselineGroup> GroupIndexedBaselines(
             PdfUnderstandingPageContext context,
@@ -118,9 +127,9 @@ internal static partial class PdfAdvancedUnderstandingStages {
         }
 
         private static PdfUnderstandingWord[] OrderLogicalWords(PdfUnderstandingPageContext context,
-            List<PdfUnderstandingWord> visualWords, PdfReadingDirection direction) {
+            PdfUnderstandingWord[] visualWords, PdfReadingDirection direction) {
             if (context.LayoutOptions.ReadingDirection == PdfReadingDirection.LeftToRight) return visualWords.ToArray();
-            context.ConsumeWork(visualWords.Count);
+            context.ConsumeWork(visualWords.Length);
             PdfUnderstandingWord[] ordered = PdfTextDirectionAnalysis.RestoreLogicalFragmentOrder(
                 visualWords, static word => word.Text, direction, context.CancellationToken);
             // A decoded run may already carry a logical multiword replacement. Preserve that
@@ -190,10 +199,22 @@ internal static partial class PdfAdvancedUnderstandingStages {
 
         private static PdfReadingDirection ResolvePaintedDirection(IReadOnlyList<PdfUnderstandingWord> words, int count,
             PdfReadingDirection sourceDirection) {
+            bool mayHoldRightToLeft = false;
+            IReadOnlyList<PdfTextSpan>? checkedRuns = null;
+            for (int index = 0; index < count && !mayHoldRightToLeft; index++) {
+                IReadOnlyList<PdfTextSpan> runs = words[index].SourceRuns;
+                if (ReferenceEquals(runs, checkedRuns)) continue;
+                mayHoldRightToLeft = PdfTextDirectionAnalysis.MayHoldRightToLeftLetters(runs);
+                checkedRuns = runs;
+            }
+            if (!mayHoldRightToLeft) return sourceDirection;
+
             var painted = new PdfTextDirectionAnalysis.PaintedDirection();
             PdfTextSpan? previous = null;
             for (int index = 0; index < count; index++) {
-                foreach (PdfTextSpan run in words[index].SourceRuns) {
+                IReadOnlyList<PdfTextSpan> runs = words[index].SourceRuns;
+                for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
+                    PdfTextSpan run = runs[runIndex];
                     if (ReferenceEquals(run, previous)) continue;
                     painted.Add(run);
                     previous = run;
@@ -212,8 +233,14 @@ internal static partial class PdfAdvancedUnderstandingStages {
             return normal;
         }
 
-        private static bool IsSelectionAnchor(PdfUnderstandingWord word) =>
-            word.IsSelectionBox || (word.SourceRuns.Count > 0 && word.SourceRuns.All(static run => run.HasActualText && run.TextRenderingMode == 3));
+        private static bool IsSelectionAnchor(PdfUnderstandingWord word) {
+            if (word.IsSelectionBox) return true;
+            IReadOnlyList<PdfTextSpan> runs = word.SourceRuns;
+            for (int index = 0; index < runs.Count; index++) {
+                if (!runs[index].HasActualText || runs[index].TextRenderingMode != 3) return false;
+            }
+            return runs.Count > 0;
+        }
 
         private sealed class GutterAnchors {
             internal readonly Dictionary<(int Angle, long Along), (BaselineGroup First, bool Repeated)> Standard = new();
