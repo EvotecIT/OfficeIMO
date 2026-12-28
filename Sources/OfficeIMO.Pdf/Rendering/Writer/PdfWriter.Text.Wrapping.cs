@@ -166,7 +166,12 @@ internal static partial class PdfWriter {
             compressWordSpaces ? naturalWidth - LineCompression(CompressionCandidateCapacity(probe!, continuation)) : naturalWidth;
 
         void RegisterLineHeight(double runFontSize) {
-            currentLineHeight = Math.Max(currentLineHeight, RunLineHeight(runFontSize) + (currentFrame?.Gap ?? 0));
+            double advance = RunLineHeight(runFontSize);
+            // A larger run in a face with a smaller line box than the paragraph's font, such as a symbol, brings its own box.
+            if (lineSpacing is { FontLineBoxMultiplier: double natural, Rule: OfficeLineSpacingRule.Multiple, LineGridPitch: null } && !currentRunIsInline &&
+                currentRunAscent + currentRunDescent > 0D)
+                advance = Math.Min(advance, (currentRunAscent + currentRunDescent) * lineSpacing.MultipleValue!.Value / natural);
+            currentLineHeight = Math.Max(currentLineHeight, advance + (currentFrame?.Gap ?? 0));
             RegisterTallFaceHeight(runFontSize);
             RegisterLineMetrics();
         }

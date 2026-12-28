@@ -31,6 +31,23 @@ public sealed partial class WordPdfWordLayoutTests {
         else Assert.InRange(rule - end, -1D, 1D);
     }
 
+    // At one and a half lines the default font asks for 21 points and so does the larger letter, whose face has a line box of 1 em.
+    [Fact]
+    public void SaveAsPdf_LargerLetterOfALowerFaceBringsItsOwnLineBox() {
+        static byte[] Font(ushort ascent, ushort descent) => ManagedTextShapingTestAssets.CreateFontWithLayoutMetrics(1000, (short)ascent, (short)-descent, ascent, descent,
+            new Dictionary<int, ushort> { ['A'] = 600, ['B'] = 600, ['C'] = 600 });
+        static string Letter(string font, int size, string text) =>
+            $"<w:r><w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\"/><w:sz w:val=\"{size}\"/></w:rPr><w:t>{text}</w:t></w:r>";
+        static string Spaced(string runs) => "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"360\" w:lineRule=\"auto\"/>" +
+            "<w:rPr><w:rFonts w:ascii=\"Tall Face\" w:hAnsi=\"Tall Face\"/><w:sz w:val=\"20\"/></w:rPr></w:pPr>" + runs + "</w:p>";
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Tall Face", Font(1000, 400)));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Low Face", Font(700, 200)));
+        using WordDocument document = Load(Spaced(Letter("Tall Face", 20, "A")) + Spaced(Letter("Tall Face", 20, "B") + Letter("Low Face", 28, "B")) + Spaced(Letter("Tall Face", 20, "C")));
+        using PdfPigDocument pdf = Export(document, options);
+        Assert.Equal(42D, Baseline(pdf, "A") - Baseline(pdf, "C"), 0);
+    }
+
     // A joiner makes one emoji of several characters. When editing split it into two runs, its font is that of the first one.
     [Fact]
     public void SaveAsPdf_EmojiSplitIntoRunsKeepsTheFontOfItsFirstCharacter() {
