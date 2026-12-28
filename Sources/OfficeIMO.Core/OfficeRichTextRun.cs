@@ -27,6 +27,8 @@ public sealed class OfficeRichTextRun {
     // Native document adapters keep annotations attached through wrapping and shrinking.
     internal string? LinkUri { get; set; }
     internal string? LinkDestinationName { get; set; }
+    /// <summary>Marks a run whose letters a document adapter paints itself. The adapter reads it before layout; copies made for layout drop it.</summary>
+    internal object? Paint { get; set; }
     internal OfficeFontStyle FontStyle => (Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
         | (Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
 

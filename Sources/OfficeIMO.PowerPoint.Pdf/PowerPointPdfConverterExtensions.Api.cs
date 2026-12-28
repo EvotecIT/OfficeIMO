@@ -19,6 +19,7 @@ public static partial class PowerPointPdfConverterExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         PdfCore.PdfCreateOptions pdfOptions = CreatePdfOptions(presentation, options);
         options.NativeTextMeasure = PdfCore.PdfWriter.CreateDrawingTextMeasure(pdfOptions);
+        options.NativeTextEffectFonts = new PdfCore.PdfWriter.DrawingEffectFonts(pdfOptions);
         options.NativeTextDefaultFontFamily = ResolveNativeTextDefaultFontFamily(options, pdfOptions);
         PdfCore.PdfDocument pdf = PdfCore.PdfDocument.CreateForImportedLayout(pdfOptions);
         ReportOmittedSpeakerNotes(presentation, options);

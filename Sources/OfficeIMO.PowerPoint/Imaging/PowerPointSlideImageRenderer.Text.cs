@@ -21,8 +21,11 @@ internal static partial class PowerPointSlideImageRenderer {
         OfficeDrawing? textDrawing = null;
         if (!string.IsNullOrEmpty(text)) {
             Func<string?, double, string?, OfficeFontStyle, double> measure = OfficeDrawingTextLayout.CreateMetrics(drawing).MeasureText;
-            textDrawing = CreateFittedTextBoxDrawing(textBox, width, height, diagnostics, colorScheme, measure, null, cancellationToken, context.ScaleX, context.ScaleY);
-            textDrawing.Fonts.AddRange(drawing.Fonts);
+            textDrawing = CreateFittedTextBoxDrawing(textBox, width, height, diagnostics, colorScheme, measure, null, cancellationToken, context.ScaleX, context.ScaleY, context, drawing.Fonts, (_, effects) => {
+                effects.TextShapingProvider = drawing.TextShapingProvider;
+                effects.TextShapingLanguage = drawing.TextShapingLanguage;
+                return true;
+            });
         }
         if (CreateShapeDrawing(textBox, width, height, context, out string? reason, text: textDrawing) is { } frame) drawing.AddDrawingForClippedRendering(frame, left, top, null);
         else AddUnsupportedShapeDiagnostic(diagnostics, textBox, "Skipped the outline of a PowerPoint text shape because " + reason + ".");
