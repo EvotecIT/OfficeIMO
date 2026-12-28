@@ -46,10 +46,10 @@ public sealed class PdfCellBorderSide {
     // Whether the side lies between two cells instead of on the edge of the table. Known only in a prepared snapshot of a table with compound lines.
     internal bool Interior { get; set; }
 
-    // Where the source line style stands among the styles that can meet on a shared edge, see Outranks.
+    // The number of the source line style among the styles that can meet on a shared edge, see Outranks.
     internal int? StyleRank { get; set; }
 
-    internal const int DottedRank = 1, DashedRank = 2, SingleRank = 3, ThickRank = 4, DoubleRank = 5;
+    internal const int SingleRank = 1, DoubleRank = 3, DottedRank = 6, DashedRank = 7;
 
     private int EffectiveStyleRank => StyleRank ?? (LineStyle == PdfCellBorderLineStyle.TwoLine ? DoubleRank : DashStyle switch {
         OfficeIMO.Drawing.OfficeStrokeDashStyle.Dot => DottedRank,
@@ -58,15 +58,15 @@ public sealed class PdfCellBorderSide {
     });
 
     /// <summary>
-    /// Whether this side is the one shown where two cells ask for different lines on their shared edge. A compound
-    /// line wins over a single one of any width, a single over a dashed and a dashed over a dotted one. Otherwise the
-    /// wider line wins, then the later style, then the darker color.
+    /// Whether this side is the one shown where two cells ask for different lines on their shared edge. As in Word, any
+    /// line wins over a dashed one and a dashed one over a dotted one. Otherwise the number of the style times the width
+    /// decides, then the later style, then the darker color.
     /// </summary>
     internal bool Outranks(PdfCellBorderSide other) {
+        static int Order(int style) => style == DottedRank ? 0 : style == DashedRank ? 1 : 2;
         int rank = EffectiveStyleRank, otherRank = other.EffectiveStyleRank;
-        int low = Math.Min(rank, otherRank), high = Math.Max(rank, otherRank);
-        if (low != high && (low < SingleRank || low == SingleRank && high > ThickRank)) return rank > otherRank;
-        double difference = Width.ToPoints() - other.Width.ToPoints();
+        if (Order(rank) != Order(otherRank)) return Order(rank) > Order(otherRank);
+        double difference = rank * Width.ToPoints() - otherRank * other.Width.ToPoints();
         if (Math.Abs(difference) > .001D) return difference > 0D;
         if (rank != otherRank) return rank > otherRank;
         return Color is { } color && other.Color is { } otherColor && IsDarker(color, otherColor);

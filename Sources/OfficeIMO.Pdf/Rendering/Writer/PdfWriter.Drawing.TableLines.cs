@@ -6,7 +6,7 @@ internal static partial class PdfWriter {
     /// twice; painting it twice makes it look heavier than a single line, because viewers smooth each layer separately.
     /// </summary>
     private sealed class TableLinePaint {
-        private readonly struct Line {
+        private sealed class Line {
             internal Line(global::OfficeIMO.OfficeColor color, bool horizontal, double edge, double thickness, double start, double end) {
                 Color = color; Horizontal = horizontal; Edge = edge; Thickness = thickness; Start = start; End = end;
             }
@@ -15,8 +15,10 @@ internal static partial class PdfWriter {
             /// <summary>The upper or left side of the line, in steps of the page grid.</summary>
             internal double Edge { get; }
             internal double Thickness { get; }
-            internal double Start { get; }
-            internal double End { get; }
+            internal double Start { get; set; }
+            internal double End { get; set; }
+            /// <summary>The parts that belong to a line across this one.</summary>
+            internal List<(double From, double To)>? Gaps { get; set; }
         }
 
         private readonly List<Line> _lines = new();
@@ -45,7 +47,7 @@ internal static partial class PdfWriter {
             }
 
             foreach (var band in _lines.GroupBy(line => (line.Horizontal, line.Edge, line.Thickness))) AddVisible(band.ToArray(), visible);
-            if (colors.Count > 1) SettleMeetings(visible);
+            SettleMeetings(visible);
             AppendArtifactBegin(sb, _artifact);
             // One path per colour, so crossing lines count once as well.
             foreach (global::OfficeIMO.OfficeColor color in colors) {
@@ -98,55 +100,110 @@ internal static partial class PdfWriter {
             }
         }
 
-        /// <summary>Leaves the place where lines of different colours meet to one of them, so the order of painting does not matter.</summary>
+        /// <summary>
+        /// Fills the place where lines meet like Word: one of them takes all of it, however far each of them reached, and the
+        /// others end at its sides. A vertical line that meets no horizontal one ends at the top of the lines between its rows,
+        /// or at their bottom when another vertical line follows it.
+        /// </summary>
         private static void SettleMeetings(Dictionary<global::OfficeIMO.OfficeColor, List<Line>> visible) {
-            Line[] across = visible.Values.SelectMany(lines => lines).Where(line => line.Horizontal).OrderBy(line => line.Edge).ToArray();
-            Line[] down = visible.Values.SelectMany(lines => lines).Where(line => !line.Horizontal).ToArray();
-            if (across.Length == 0 || down.Length == 0) return;
-            foreach (List<Line> lines in visible.Values) lines.Clear();
-            double thickest = across.Max(line => line.Thickness);
-            var acrossGaps = new List<(double From, double To)>?[across.Length];
-            foreach (Line vertical in down) {
-                double right = vertical.Edge + vertical.Thickness;
-                var gaps = new List<(double From, double To)>();
-                for (int index = FirstFrom(across, vertical.Start - thickest); index < across.Length && across[index].Edge < vertical.End; index++) {
-                    Line horizontal = across[index];
-                    double lower = horizontal.Edge + horizontal.Thickness;
-                    if (horizontal.Color.Equals(vertical.Color) || lower <= vertical.Start || horizontal.End <= vertical.Edge || horizontal.Start >= right) continue;
-                    // A line that goes on by less than the other's thickness ends there.
-                    bool starts = horizontal.Start > vertical.Edge - vertical.Thickness, ends = horizontal.End < right + vertical.Thickness;
-                    bool passes = vertical.Start < horizontal.Edge - horizontal.Thickness && vertical.End > lower + horizontal.Thickness;
-                    if (passes && ShowsVertical(vertical, horizontal, starts || ends))
-                        (acrossGaps[index] ??= new()).Add((starts ? horizontal.Start : vertical.Edge, ends ? horizontal.End : right));
-                    else gaps.Add((horizontal.Edge, lower));
+            List<List<Line>> rows = Group(visible, horizontal: true), columns = Group(visible, horizontal: false);
+            var fills = new List<Line>();
+            foreach (List<Line> row in rows) {
+                double rowTop = row.Min(line => line.Edge), rowBottom = row.Max(line => line.Edge + line.Thickness);
+                foreach (List<Line> column in columns) {
+                    (Line? up, Line? down) = FindArms(column, rowTop, rowBottom);
+                    if (up == null && down == null) continue;
+                    double x1 = Math.Min(up?.Edge ?? double.MaxValue, down?.Edge ?? double.MaxValue);
+                    double x2 = Math.Max(up?.Edge + up?.Thickness ?? 0D, down?.Edge + down?.Thickness ?? 0D);
+                    (Line? left, Line? right) = FindArms(row, x1, x2);
+                    if (left == null && right == null) {
+                        if (up == down) continue;
+                        if (up != null) up.End = down != null ? rowBottom : rowTop;
+                        if (down != null) down.Start = up != null ? rowBottom : rowTop;
+                        continue;
+                    }
+                    Line owner = ChooseOwner(left, right, up, down);
+                    double y1 = Math.Min(left?.Edge ?? double.MaxValue, right?.Edge ?? double.MaxValue);
+                    double y2 = Math.Max(left?.Edge + left?.Thickness ?? 0D, right?.Edge + right?.Thickness ?? 0D);
+                    double ownerEnd = owner.Edge + owner.Thickness;
+                    if (owner.Horizontal && ownerEnd < y2) {
+                        // Only where lines cross does a thinner line take the height of a thicker one.
+                        if (up == null || down == null) y2 = ownerEnd;
+                        else fills.Add(new Line(owner.Color, horizontal: true, ownerEnd, y2 - ownerEnd, x1, x2));
+                    }
+                    Settle(left, right, owner, x1, x2);
+                    Settle(up, down, owner, y1, y2);
                 }
-                AddParts(vertical, gaps, visible[vertical.Color]);
             }
-            for (int index = 0; index < across.Length; index++) AddParts(across[index], acrossGaps[index], visible[across[index].Color]);
+            foreach (List<Line> lines in visible.Values) {
+                Line[] whole = lines.ToArray();
+                lines.Clear();
+                foreach (Line line in whole) AddParts(line, lines);
+            }
+            foreach (Line fill in fills) visible[fill.Color].Add(fill);
+        }
+
+        /// <summary>The lines of one direction, grouped by the boundary between rows or columns they lie on.</summary>
+        private static List<List<Line>> Group(Dictionary<global::OfficeIMO.OfficeColor, List<Line>> visible, bool horizontal) {
+            var groups = new List<List<Line>>();
+            double end = double.NegativeInfinity;
+            foreach (Line line in visible.Values.SelectMany(lines => lines).Where(line => line.Horizontal == horizontal).OrderBy(line => line.Edge)) {
+                if (line.Edge >= end) groups.Add(new List<Line>());
+                groups[groups.Count - 1].Add(line);
+                end = Math.Max(end, line.Edge + line.Thickness);
+            }
+            return groups;
+        }
+
+        /// <summary>The lines that come to a place from before and from after it, which is the same one where it goes on.</summary>
+        private static (Line? Before, Line? After) FindArms(List<Line> lines, double from, double to) {
+            Line? before = null, after = null;
+            foreach (Line line in lines) {
+                // Rounding can leave a line one step short.
+                if (line.Start > to + 1D || line.End < from - 1D) continue;
+                if (line.Start < from - 1D && !(before?.Thickness >= line.Thickness)) before = line;
+                if (line.End > to + 1D && !(after?.Thickness >= line.Thickness)) after = line;
+            }
+            return (before, after);
         }
 
         /// <summary>
-        /// Which line Word shows where a vertical one goes on past a horizontal one. Where they cross, the thicker line does,
-        /// otherwise the horizontal one. A horizontal line that ends there gives way, unless it is as thick and darker.
-        /// Where the vertical line ends, the place always belongs to the horizontal one.
+        /// The line that takes the place where the given ones meet, measured in Word. Corners belong to the horizontal line, and
+        /// of two horizontal lines to the right one, unless only the left one is as thick as the vertical line, or both are and
+        /// the right one is not darker. A vertical line of one width that goes on past a horizontal one takes the place where the
+        /// other one ends, unless that is as thick and darker, or where it is the thicker one.
         /// </summary>
-        private static bool ShowsVertical(Line vertical, Line horizontal, bool horizontalEnds) => horizontalEnds
-            ? vertical.Thickness != horizontal.Thickness || !PdfCellBorderSide.IsDarker(horizontal.Color, vertical.Color)
-            : vertical.Thickness > horizontal.Thickness;
-
-        private static int FirstFrom(Line[] lines, double edge) {
-            int low = 0, high = lines.Length;
-            while (low < high) {
-                int middle = (low + high) / 2;
-                if (lines[middle].Edge < edge) low = middle + 1;
-                else high = middle;
+        private static Line ChooseOwner(Line? left, Line? right, Line? up, Line? down) {
+            bool crossing = up != null && down != null;
+            bool passes = crossing && up!.Thickness == down!.Thickness;
+            bool level = left != null && right != null && left.Thickness == right.Thickness;
+            Line horizontal = (left ?? right)!;
+            if (left != null && right != null) {
+                double thickness = (up ?? down)!.Thickness;
+                bool rightIsDarker = PdfCellBorderSide.IsDarker(right.Color, left.Color);
+                if (crossing && !passes) horizontal = right.Thickness > left.Thickness || level && rightIsDarker ? right : left;
+                else horizontal = left.Thickness == thickness && (!level || !crossing && !rightIsDarker) ? left : right;
             }
-            return low;
+            if (!passes) return horizontal;
+            return (level ? up!.Thickness > horizontal.Thickness
+                : up!.Thickness != horizontal.Thickness || !PdfCellBorderSide.IsDarker(horizontal.Color, up.Color)) ? up : horizontal;
         }
 
-        private static void AddParts(Line line, List<(double From, double To)>? gaps, List<Line> parts) {
+        /// <summary>Lets the lines of one direction reach into the place where they meet others, or end at its sides.</summary>
+        private static void Settle(Line? before, Line? after, Line owner, double from, double to) {
+            if (before != null && before == after) {
+                if (!before.Color.Equals(owner.Color)) (before.Gaps ??= new()).Add((from, to));
+                return;
+            }
+            // Other lines end at the sides of the place, or anywhere inside it when they look like its owner.
+            bool Joins(Line line) => line.Color.Equals(owner.Color) && (line.Horizontal != owner.Horizontal || line.Thickness <= owner.Thickness);
+            if (before != null) before.End = before == owner ? to : Joins(before) ? Math.Min(Math.Max(before.End, from), to) : from;
+            if (after != null) after.Start = after == owner ? from : Joins(after) ? Math.Max(Math.Min(after.Start, to), from) : to;
+        }
+
+        private static void AddParts(Line line, List<Line> parts) {
             double start = line.Start;
-            foreach ((double from, double to) in gaps?.OrderBy(gap => gap.From) ?? Enumerable.Empty<(double From, double To)>()) {
+            foreach ((double from, double to) in line.Gaps?.OrderBy(gap => gap.From) ?? Enumerable.Empty<(double From, double To)>()) {
                 if (from > start) parts.Add(new Line(line.Color, line.Horizontal, line.Edge, line.Thickness, start, from));
                 start = Math.Max(start, to);
             }
