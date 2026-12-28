@@ -559,7 +559,7 @@ messages and get each loss in the report.
 
 Values Apple Mail keeps for its own use don't stop the conversion: `conversation-id`, `date-last-viewed`,
 `original-mailbox`, `remote-id`, the "not junk" mark and undocumented flag bits. The report lists them with
-their values as information. When a report reaches `MaxDiagnostics`, informational entries are left out before any loss.
+their values as information. The other exports treat them the same way. When a report reaches `MaxDiagnostics`, informational entries are left out before any loss.
 
 A migration checkpoint atomically carries the PST writer state, privacy-safe exact source identity, source catalog,
 options fingerprint, folder mapping, item counts, provenance journal, and verification progress. Resume rechecks the

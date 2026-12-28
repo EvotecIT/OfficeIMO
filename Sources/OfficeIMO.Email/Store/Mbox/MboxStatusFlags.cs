@@ -14,6 +14,9 @@ internal static class MboxStatusFlags {
     internal const string DeletedProperty = "Emlx:Flag:Deleted";
     internal const string ForwardedProperty = "Emlx:Flag:Forwarded";
 
+    /// <summary>The state the header has a letter for.</summary>
+    internal static readonly string[] HeaderState = { "Answered", "Flagged", "Deleted" };
+
     // MS-OXOMSG 2.2.1.14 defines Outlook's reply and forward history values.
     internal static readonly MapiPropertyKey<int> LastVerbExecuted =
         new MapiPropertyKey<int>("PidTagLastVerbExecuted", 0x1081, MapiPropertyType.Integer32);

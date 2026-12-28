@@ -1,3 +1,5 @@
+using OfficeIMO.Email.Store;
+
 namespace OfficeIMO.Email;
 
 /// <summary>
@@ -161,7 +163,8 @@ internal static class EmlSourceMetadata {
         EmailMessageMetadata metadata = document.MessageMetadata;
         // Replied, forwarded and custom icons are state. The others follow from the read and draft flags.
         if (metadata.IconIndex is int icon && icon is not (-1 or 0x100 or 0x101 or 0x102 or 0x103) &&
-            !(HasSemanticPart(document) && icon is >= 0x200 and < 0x600)) {
+            !(HasSemanticPart(document) && icon is >= 0x200 and < 0x600) &&
+            !PstMailboxMetadata.IsHeldAsFlag(document, MapiKnownProperties.PidTag.IconIndex.GetStandardPropertyId(), icon)) {
             lost.Add(MapiKnownProperties.PidTag.IconIndex.CanonicalName);
         }
         if (metadata.ReactionsSummary != null || metadata.OwnerReactionHistory != null ||
@@ -210,7 +213,7 @@ internal static class EmlSourceMetadata {
                 document.Headers.Any(header => header.Name.Equals("Bcc", StringComparison.OrdinalIgnoreCase)));
         }
         return MessageContent.Contains(id) && property.Value != null && IsContentWritten(document, id, property.Value) ||
-            IsStoredCopy(id) || LostWhenSet.Contains(id) && IsUnset(property.Value);
+            IsStoredCopy(id) || LostWhenSet.Contains(id) && IsUnset(property.Value) || PstMailboxMetadata.IsHeldAsFlag(document, id, property.Value);
     }
 
     private static bool IsStoredCopy(ushort id) => StoredCopy.Contains(id) || id is >= FirstStoreProperty and <= LastStoreProperty;

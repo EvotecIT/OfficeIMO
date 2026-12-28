@@ -294,7 +294,9 @@ public sealed partial class EmailStore {
             }
 
             temporaryPath = OfficeFileCommit.CreateStagingPath(path);
-            PstMailboxMetadata.ReportLostExportFlags(item.Document, format, reference.Id.Value, diagnostics);
+            PstMailboxMetadata.HoldState(item.Document, reference.Id.Value, "export-messages", diagnostics,
+                format != EmailFileFormat.Eml ? PstMailboxMetadata.GetStateHeldByOutlookFile(item.Document) : writesManifest
+                    ? MboxStatusFlags.HeaderState.Append(PstMailboxMetadata.ReceivedDate).ToArray() : MboxStatusFlags.HeaderState);
             if (format == EmailFileFormat.Eml) {
                 MboxStatusFlags.WriteToHeaders(item.Document);
                 KeepOriginal(reference, item, writer.Options, cancellationToken);
@@ -347,6 +349,8 @@ public sealed partial class EmailStore {
             // mbox has no preservation manifest; a received time the Received header does not carry
             // travels in its own header instead.
             MboxReceivedTime.WriteToHeaders(item.Document);
+            PstMailboxMetadata.HoldState(item.Document, reference.Id.Value, "export-mbox", diagnostics,
+                MboxStatusFlags.HeaderState.Append(PstMailboxMetadata.ReceivedDate).ToArray());
             MboxStatusFlags.WriteToHeaders(item.Document);
             KeepOriginal(reference, item, writer.Options.MessageOptions, cancellationToken);
             EmailMailboxEntry mailboxEntry = CreateMboxEntry(item.Document);
