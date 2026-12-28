@@ -54,10 +54,11 @@ public sealed partial class ExcelChart {
             // Of the names in a chart, only the innermost are stored with the escapes of worksheet text.
             Func<string, string> store = level == 0 ? Utilities.ExcelSanitizer.EncodeXString : text => Utilities.ExcelSanitizer.SanitizeString(text);
             // Many cells can share one long text, so it is stored once and counts for each of them.
+            // The chart leaves out names of spaces only.
             var stored = new Dictionary<string, string>(StringComparer.Ordinal);
             texts[level] = new string[count];
             for (int index = 0; index < count; index++) {
-                if (!sheet.TryGetCellText(inRows ? end.Row - level : start.Row + index, inRows ? start.Column + index : end.Column - level, out string? text) || string.IsNullOrEmpty(text)) {
+                if (!sheet.TryGetCellText(inRows ? end.Row - level : start.Row + index, inRows ? start.Column + index : end.Column - level, out string? text) || string.IsNullOrWhiteSpace(text)) {
                     texts[level][index] = string.Empty;
                     continue;
                 }
