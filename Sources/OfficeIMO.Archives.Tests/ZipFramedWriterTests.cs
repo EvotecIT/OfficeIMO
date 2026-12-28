@@ -48,8 +48,9 @@ public sealed class ZipFramedWriterTests {
     [InlineData(ArchiveCompression.Xz, ArchiveCompressionLevel.Best)]
     [InlineData(ArchiveCompression.BZip2, ArchiveCompressionLevel.Default)]
     public void EachMemberIsCompressedAsInAnArchiveOfItsOwn(ArchiveCompression method, ArchiveCompressionLevel level) {
-        // Sizes go down and up again, so later members follow larger ones that filled more of the encoder's tables.
-        byte[][] sources = new[] { 300_000, 900, 20_000, 901, 140_000 }.Select(length => {
+        // Sizes go up, down and up again, so members follow both smaller ones, which needed shorter buffers, and larger ones
+        // that filled more of the encoder's tables.
+        byte[][] sources = new[] { 5, 500, 300_000, 900, 20_000, 901, 140_000 }.Select(length => {
             var random = new Random(length);
             return Enumerable.Range(0, length).Select(_ => (byte)"etaoin shrdlu"[random.Next(13)]).ToArray();
         }).ToArray();

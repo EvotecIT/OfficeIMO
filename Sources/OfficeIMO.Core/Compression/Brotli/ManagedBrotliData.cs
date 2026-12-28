@@ -24,6 +24,15 @@ internal static partial class ManagedBrotliData {
         }
     }
 
+    /// <summary>The literal context as the sum of what the last byte and the one before it add, per context mode.</summary>
+    internal static class LiteralContexts {
+        internal static readonly byte[][] Last = Build(static (mode, value) => LiteralContext(mode, value, 0));
+        internal static readonly byte[][] Previous = Build(static (mode, value) => LiteralContext(mode, 0, value));
+
+        private static byte[][] Build(Func<int, int, int> context) =>
+            Enumerable.Range(0, 4).Select(mode => Enumerable.Range(0, 256).Select(value => (byte)context(mode, value)).ToArray()).ToArray();
+    }
+
     private static class Dictionary {
         private const int Size = 122784;
         internal static readonly int[] Depth = { 0, 0, 0, 0, 10, 10, 11, 11, 10, 10, 10, 10, 10, 9, 9, 8, 7, 7, 8, 7, 7, 6, 6, 5, 5 };

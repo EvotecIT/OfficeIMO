@@ -102,6 +102,32 @@ public sealed class BrotliArchiveTests {
     }
 
     [Fact]
+    public void AFailedReadChargesTheCommandsItDecodedAndKeepsItsError() {
+        // One command that copies a dictionary word, and then nothing or a byte that doesn't belong to the stream.
+        byte[] valid = { 0x22, 0x00, 0x20, 0xC2, 0x00, 0x00, 0x00, 0x11, 0x14, 0x90, 0x04, 0x00 };
+        byte[] trailing = valid.Concat(new byte[] { 0 }).ToArray();
+        long decoded = Work(valid, long.MaxValue, out Exception? error);
+        Assert.Null(error);
+
+        Assert.Equal(decoded, Work(trailing, long.MaxValue, out error));
+        Assert.IsType<ManagedBrotliFormatException>(error);
+
+        // Refusing the last charge doesn't replace the reason for the failure.
+        Work(trailing, decoded - 1, out error);
+        Assert.IsType<ManagedBrotliFormatException>(error);
+
+        static long Work(byte[] bytes, long limit, out Exception? error) {
+            long work = 0;
+            using var stream = new ManagedBrotliReadStream(new MemoryStream(bytes, writable: false), 1 << 20, chargeWork: count => {
+                if (work + count > limit) throw new InvalidOperationException("refused");
+                work += count;
+            });
+            error = Record.Exception(() => stream.CopyTo(Stream.Null));
+            return work;
+        }
+    }
+
+    [Fact]
     public void DecodeRespectsInputWindowOutputAndOperationLimits() {
         byte[] encoded = Fixture("metadata.br");
         Check(new() { MaxInputBytes = encoded.Length - 1 }, "MaxInputBytes");

@@ -42,6 +42,56 @@ public sealed class TarWrapperTests {
         }
     }
 
+    [Theory]
+    [InlineData(300 * 1024, 1, false)]
+    [InlineData(3 * 1024 * 1024, 1, false)]
+    [InlineData(3 * 1024 * 1024, 2, false)]
+    [InlineData(9 * 1024 * 1024, 1, false)]
+    // More than is held in memory for so little compressed data.
+    [InlineData(9 * 1024 * 1024, 1, true)]
+    [InlineData(9 * 1024 * 1024, 3, true)]
+    public void ZstandardTarsOfAnySizeAndFrameCountReadLikePlainTar(int size, int frames, bool repetitive) {
+        var random = new Random(size);
+        var tar = new MemoryStream();
+        using (ArchiveWriter writer = ArchiveWriter.Create(tar, ArchiveFormat.Tar)) {
+            for (int index = 0, left = size; left > 0; index++) {
+                var data = new byte[Math.Min(left, 1 + random.Next(size / 4))];
+                for (int position = 0; position < data.Length; position++) data[position] = repetitive ? (byte)(position >> 12) : (byte)random.Next(position % 4096 < 2048 ? 4 : 200);
+                writer.Add(ArchiveWriteEntry.File("file" + index.ToString("D3"), data));
+                left -= data.Length;
+            }
+        }
+        byte[] plain = tar.ToArray();
+        MemoryStream undeclared = new(), declared = new();
+        for (int frame = 0; frame < frames; frame++) {
+            int start = frame * (plain.Length / frames), end = frame == frames - 1 ? plain.Length : start + plain.Length / frames;
+            var packed = new MemoryStream();
+            ZstandardArchive.Compress(new MemoryStream(plain, start, end - start), packed);
+            packed.WriteTo(undeclared);
+            // The same frame with its content size in the header: a flag, then four bytes after the window descriptor.
+            byte[] bytes = packed.ToArray();
+            bytes[4] |= 0x80;
+            declared.Write(bytes, 0, 6);
+            declared.Write(BitConverter.GetBytes(end - start), 0, 4);
+            declared.Write(bytes, 6, bytes.Length - 6);
+        }
+
+        IReadOnlyList<ArchiveMemberData> expected = ArchiveFormatReader.ReadTar(plain);
+        foreach (byte[] source in new[] { undeclared.ToArray(), declared.ToArray() }) {
+            IReadOnlyList<ArchiveMemberData> files = ArchiveFormatReader.ReadTar(source);
+            Assert.Equal(expected.Select(file => file.RelativePath), files.Select(file => file.RelativePath));
+            for (int index = 0; index < files.Count; index++) Assert.True(expected[index].Data.AsSpan().SequenceEqual(files[index].Data));
+            using (ArchiveReader reader = ArchiveReader.Open(new MemoryStream(source))) {
+                IReadOnlyList<ArchiveEntryData> read = reader.ReadFiles();
+                Assert.Equal(expected.Count, read.Count);
+                for (int index = 0; index < read.Count; index++) Assert.True(expected[index].Data.AsSpan().SequenceEqual(read[index].Bytes.Span));
+            }
+
+            source[source.Length - 1] ^= 1;
+            Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadTar(source));
+        }
+    }
+
     private static byte[] GZipMember(byte[] data, int offset, int count) {
         using var output = new MemoryStream();
         GZipArchive.Compress(new MemoryStream(data, offset, count), output);

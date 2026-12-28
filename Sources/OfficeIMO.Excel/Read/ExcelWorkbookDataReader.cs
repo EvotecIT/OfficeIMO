@@ -90,7 +90,9 @@ namespace OfficeIMO.Excel {
             }
 
             _sheets = sheets;
-            _sheetNames = sheets.Select(static sheet => sheet.Name).ToArray();
+            var sheetNames = new string[sheets.Count];
+            for (int index = 0; index < sheetNames.Length; index++) sheetNames[index] = sheets[index].Name;
+            _sheetNames = sheetNames;
             _openSheet = openSheet;
             _owner = owner;
             _culture = culture;
@@ -522,9 +524,9 @@ namespace OfficeIMO.Excel {
                 return new[] { new SheetSelection(sheetNames[selectedIndex], selectedIndex) };
             }
             if (string.IsNullOrWhiteSpace(options.SheetName)) {
-                return sheetNames
-                    .Select(static (name, index) => new SheetSelection(name, index))
-                    .ToArray();
+                var all = new SheetSelection[sheetNames.Count];
+                for (int index = 0; index < all.Length; index++) all[index] = new SheetSelection(sheetNames[index], index);
+                return all;
             }
 
             int matchIndex = -1;
