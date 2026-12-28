@@ -168,6 +168,14 @@ internal static partial class PdfWriter {
         }
     }
 
+    // Without a lambda, which would allocate its closure for every line, planned or not.
+    private static bool ShareCompressionPlan(List<RichSeg> segments, WordCompressionPlan plan) {
+        for (int index = 0; index < segments.Count; index++) {
+            if (!ReferenceEquals(segments[index].CompressionPlan, plan)) return false;
+        }
+        return true;
+    }
+
     /// <summary>Resolves an accepted negative plan for paint. A different frame or changed natural line must be rebound by layout.</summary>
     private static bool TryApplyWordCompressionPlan(List<RichSeg> segments, double availableWidth, PdfCreateOptions options,
         bool expands, bool hangsWideSpaces, out RichLineJustification result) {
@@ -175,7 +183,7 @@ internal static partial class PdfWriter {
         if (segments.Count == 0 || segments[0].CompressionPlan is not { HasCompression: true } plan ||
             plan.AvailableWidth != availableWidth || plan.LeadingDeltas.Count != segments.Count ||
             plan.NaturalWidth != MeasureRichLineWidth(segments) ||
-            segments.Any(segment => !ReferenceEquals(segment.CompressionPlan, plan))) return false;
+            !ShareCompressionPlan(segments, plan)) return false;
         int firstSegment = Math.Max(0, WordCompressionStart(segments) - 1);
         if (plan.Overhang > 0D) {
             // The rest of the line fills it up to the edge.

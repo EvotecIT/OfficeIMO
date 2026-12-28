@@ -244,7 +244,7 @@ public sealed partial class PdfTableStyle {
                 return;
             }
 
-            var dataBars = new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellDataBar>();
+            var dataBars = new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellDataBar>(value.Count);
             foreach (var cellDataBar in value) {
                 if (cellDataBar.Key.Row < 0 || cellDataBar.Key.Column < 0) {
                     throw new System.ArgumentException("Table cell data bar coordinates cannot be negative.", nameof(CellDataBars));
@@ -269,7 +269,7 @@ public sealed partial class PdfTableStyle {
                 return;
             }
 
-            var icons = new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellIcon>();
+            var icons = new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellIcon>(value.Count);
             foreach (var cellIcon in value) {
                 if (cellIcon.Key.Row < 0 || cellIcon.Key.Column < 0) {
                     throw new System.ArgumentException("Table cell icon coordinates cannot be negative.", nameof(CellIcons));
@@ -294,7 +294,7 @@ public sealed partial class PdfTableStyle {
                 return;
             }
 
-            var borders = new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellBorder>();
+            var borders = new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellBorder>(value.Count);
             foreach (var cellBorder in value) {
                 if (cellBorder.Key.Row < 0 || cellBorder.Key.Column < 0) {
                     throw new System.ArgumentException("Table cell border coordinates cannot be negative.", nameof(CellBorders));
@@ -316,7 +316,7 @@ public sealed partial class PdfTableStyle {
                 return;
             }
 
-            var paddings = new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellPadding>();
+            var paddings = new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellPadding>(value.Count);
             foreach (var cellPadding in value) {
                 if (cellPadding.Key.Row < 0 || cellPadding.Key.Column < 0) {
                     throw new System.ArgumentException("Table cell padding coordinates cannot be negative.", nameof(CellPaddings));
@@ -338,8 +338,8 @@ public sealed partial class PdfTableStyle {
                 return;
             }
 
-            var logical = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>();
-            var resolved = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>();
+            var logical = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>(value.Count);
+            var resolved = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>(value.Count);
             foreach (var cellAlignment in value) {
                 if (cellAlignment.Key.Row < 0 || cellAlignment.Key.Column < 0) {
                     throw new System.ArgumentException("Table cell alignment coordinates cannot be negative.", nameof(CellAlignments));
@@ -361,7 +361,7 @@ public sealed partial class PdfTableStyle {
                 return;
             }
 
-            var alignments = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeTextVerticalAlignment>();
+            var alignments = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeTextVerticalAlignment>(value.Count);
             foreach (var cellAlignment in value) {
                 if (cellAlignment.Key.Row < 0 || cellAlignment.Key.Column < 0) {
                     throw new System.ArgumentException("Table cell vertical alignment coordinates cannot be negative.", nameof(CellVerticalAlignments));
