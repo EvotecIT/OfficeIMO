@@ -34,8 +34,8 @@ internal sealed partial class OfficeImoAgentService {
         if (outputs.Where(path => path is not null).Distinct(StringComparer.OrdinalIgnoreCase).Count() != outputs.Count(path => path is not null))
             throw new AgentUsageException("The annotated PDF, change list and report need separate output paths.");
 
-        byte[] oldPdf = ReadBoundedInput(oldInput, settings.MaxInputBytes);
-        byte[] newPdf = ReadBoundedInput(newInput, settings.MaxInputBytes);
+        byte[] oldPdf = ReadBoundedInput(_pathPolicy.OpenInput(oldInput), settings.MaxInputBytes);
+        byte[] newPdf = ReadBoundedInput(_pathPolicy.OpenInput(newInput), settings.MaxInputBytes);
         string? oldPassword = PdfPassword(settings);
         string? newPassword = PdfPassword(newSettings);
         var options = new PdfTextRedlineOptions {
@@ -80,8 +80,11 @@ internal sealed partial class OfficeImoAgentService {
     }
 
     // Reads through one stream and stops at the limit, so a file that grows after it was opened cannot exceed it.
-    internal static byte[] ReadBoundedInput(string path, long maxBytes, string error = "An input PDF exceeds maxInputBytes.") {
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+    internal static byte[] ReadBoundedInput(string path, long maxBytes, string error) =>
+        ReadBoundedInput(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read), maxBytes, error);
+
+    private static byte[] ReadBoundedInput(FileStream input, long maxBytes, string error = "An input PDF exceeds maxInputBytes.") {
+        using FileStream stream = input;
         long length = stream.Length;
         if (length > maxBytes || length > Array.MaxLength) throw new AgentUsageException(error);
         byte[] bytes = new byte[(int)length];

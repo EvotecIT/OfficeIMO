@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Tool"
+  ],
+  "description": "Agents can look at a page: the read-only MCP tool `officeimo_view_page` returns one page, slide or worksheet as a picture in its answer, scaled to a size clients accept, without saving a file. `officeimo_inspect`, `officeimo_search` and `officeimo_fetch` name the PDF pages whose pictures may contain text that was not read in `extraction.ocrPages`. Image export and most PDF tools check files against the allowed folders again when they are opened.",
+  "pr": 5002
+}

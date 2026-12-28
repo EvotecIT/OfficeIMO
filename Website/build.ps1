@@ -40,7 +40,7 @@
     Force pipeline CI mode locally (equivalent to setting CI=true).
 
 .PARAMETER PSWriteOfficeRoot
-    Optional PSWriteOffice repo root used to refresh the checked-in PowerShell API snapshot before building.
+    Optional PowerShell/PSWriteOffice folder of another checkout to build the PowerShell pages from.
     Overrides the PSWRITEOFFICE_ROOT environment variable for this build.
 
 .EXAMPLE
@@ -213,7 +213,7 @@ try {
             throw "PSWriteOffice API sync script not found: $syncScript"
         }
 
-        Write-Host 'Refreshing PSWriteOffice API snapshot...' -ForegroundColor Cyan
+        Write-Host 'Building the PowerShell reference...' -ForegroundColor Cyan
         & $syncScript -SiteRoot $PSScriptRoot -PSWriteOfficeRoot $PSWriteOfficeRoot
         if (-not $?) { throw 'PSWriteOffice API sync failed.' }
     }

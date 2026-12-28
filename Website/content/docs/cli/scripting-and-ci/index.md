@@ -131,7 +131,7 @@ $catalog.groups | Where-Object id -eq 'pdf' | ForEach-Object { $_.subcommands.na
 
 ## CI recipes
 
-Each recipe installs one exact version, so a new release changes nothing until you move the pin. The examples use `3.6.1`; replace it with the version you have tested.
+Each recipe installs one exact version, so a new release changes nothing until you move the pin. Replace `x.y.z` with the version you have tested.
 
 ### GitHub Actions: convert a folder to PDF
 
@@ -147,7 +147,7 @@ jobs:
   pdf:
     runs-on: ubuntu-latest
     env:
-      OFFICEIMO_VERSION: 3.6.1
+      OFFICEIMO_VERSION: x.y.z
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -196,7 +196,7 @@ pool:
   vmImage: ubuntu-latest
 
 variables:
-  OFFICEIMO_VERSION: 3.6.1
+  OFFICEIMO_VERSION: x.y.z
 
 steps:
   - task: UseDotNet@2
