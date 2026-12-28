@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Reading XLSX and XLSB workbooks no longer waits for busy thread pool threads. A workbook with many medium sheets reads up to three times faster on a loaded machine with about half the processor time, and large worksheets are still read when every thread pool thread is blocked, which used to stall the read."
+}
