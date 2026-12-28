@@ -137,8 +137,8 @@ them. Current examples:
 
 ## First run
 
-- Use PowerShell 7.6 or later, Git, the repository's .NET 10 SDK, and the .NET 8
-  SDK used by the pinned PowerForge module. The runner reads
+- Use PowerShell 7.6 or later, Git, and the repository's .NET 10 SDK, which
+  also builds the pinned PowerForge module. The runner reads
   `Build/benchmark-powerforge.json`, caches the PowerForge source under
   `EVOTEC_SCRATCH_ROOT` when it is set (otherwise local application data),
   builds the module and imports it. `-PowerForgeRoot` selects an existing clean
