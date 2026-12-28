@@ -185,13 +185,21 @@ internal static partial class PdfAdvancedUnderstandingStages {
         Action? cancellationCheck) {
         cancellationCheck?.Invoke();
         if (words.Length == 0) return string.Empty;
-        var text = new System.Text.StringBuilder(words.Sum(static word => word.Text.Length) + words.Length);
-        bool readsNumbersFromRight = direction == PdfReadingDirection.RightToLeft && words.Any(static word => OfficeTextElements.ContainsRightToLeft(word.Text));
+        int length = words.Length;
+        bool hasRightToLeft = false;
+        foreach (PdfUnderstandingWord word in words) {
+            length += word.Text.Length;
+            hasRightToLeft = hasRightToLeft || OfficeTextElements.ContainsRightToLeft(word.Text);
+        }
+        // Only right-to-left text has numbers or brackets to restore.
+        if (words.Length == 1 && !hasRightToLeft) return words[0].Text;
+        var text = new System.Text.StringBuilder(length);
+        bool readsNumbersFromRight = direction == PdfReadingDirection.RightToLeft && hasRightToLeft;
         List<(int Start, int End)>? replaced = null;
         AppendWord(words[0]);
         double minimumSpace = GetMinimumSpaceEm(words, angle);
         (int[] Visual, int[] Reading)? painted = null;
-        if (words.Any(static word => OfficeTextElements.ContainsRightToLeft(word.Text))) {
+        if (hasRightToLeft) {
             double radians = angle * Math.PI / 180D;
             painted = PdfTextDirectionAnalysis.MapPaintedOrder(words, words.OrderBy(word => GetProjectedAlongStart(word, radians)).ToArray());
         }
@@ -206,14 +214,16 @@ internal static partial class PdfAdvancedUnderstandingStages {
             if (space) text.Append(' ');
             AppendWord(current);
         }
-        return PdfTextDirectionAnalysis.RestoreBrackets(text.ToString(), replaced);
+        return hasRightToLeft ? PdfTextDirectionAnalysis.RestoreBrackets(text.ToString(), replaced) : text.ToString();
 
         string GetLineWordText(PdfUnderstandingWord word) => readsNumbersFromRight &&
             word.SourceRuns.All(static run => !run.HasActualText && run.VisualGlyphLengths is null && !run.Text.Any(char.IsLetter))
             ? PdfTextDirectionAnalysis.RestoreNumberPunctuation(word.Text) : word.Text;
 
-        void AppendWord(PdfUnderstandingWord word) => PdfTextDirectionAnalysis.AppendLineText(text, GetLineWordText(word),
-            word.SourceRuns.Any(static run => run.HasActualText), ref replaced);
+        void AppendWord(PdfUnderstandingWord word) {
+            if (hasRightToLeft) PdfTextDirectionAnalysis.AppendLineText(text, GetLineWordText(word), word.SourceRuns.Any(static run => run.HasActualText), ref replaced);
+            else text.Append(word.Text);
+        }
     }
 
     private const double MaximumSpaceEm = 0.18D;
@@ -222,7 +232,10 @@ internal static partial class PdfAdvancedUnderstandingStages {
     // characters with a gap between nearly all of them, needs more than that before a gap separates two words.
     private static double GetMinimumSpaceEm(PdfUnderstandingWord[] words, double angle) {
         if (words.Length < 2) return MaximumSpaceEm;
-        if (words.Count(static word => !TextLayoutEngine.IsPieceOfSpacedWord(word.Text)) * 2 >= words.Length) return 0.12D;
+        int longer = 0;
+        foreach (PdfUnderstandingWord word in words) {
+            if (!TextLayoutEngine.IsPieceOfSpacedWord(word.Text) && ++longer * 2 >= words.Length) return 0.12D;
+        }
         double radians = angle * Math.PI / 180D;
         var gaps = new double[words.Length - 1];
         for (int index = 0; index < gaps.Length; index++) {
@@ -243,8 +256,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
         if (HasMarkedSeparator(previous, current)) return true;
         if (SharesSourceRun(previous.SourceRuns, current.SourceRuns)) return true;
         double radians = angle * Math.PI / 180D;
-        double previousStart = GetProjectedAlongStart(previous, radians), previousEnd = GetProjectedAlongEnd(previous, radians);
-        double currentStart = GetProjectedAlongStart(current, radians), currentEnd = GetProjectedAlongEnd(current, radians);
+        (double previousStart, double previousEnd) = GetProjectedAlongBounds(previous, radians);
+        (double currentStart, double currentEnd) = GetProjectedAlongBounds(current, radians);
         bool readsFromRight = PdfTextDirectionAnalysis.ReadsFromRight(previous.Text, previousStart + previousEnd,
             current.Text, currentStart + currentEnd, direction);
         if (HasExplicitBoundarySpace(previous.SourceRuns, current.SourceRuns, readsFromRight)) return true;
@@ -387,6 +400,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 }
                 PdfTextDirectionAnalysis.VisualRunReader? visualRun = run.VisualGlyphLengths is null ? null
                     : new PdfTextDirectionAnalysis.VisualRunReader(run);
+                PdfTextSpan[]? sourceRuns = null;
                 int cursor = 0;
                 while (cursor < text.Length) {
                     while (cursor < text.Length && char.IsWhiteSpace(text[cursor])) {
@@ -412,7 +426,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     double endX = run.LogicalLayoutX + alongX * endDistance;
                     double confidence = Math.Abs(run.RotationDegrees) <= 0.5D ? 0.96D : 0.9D;
                     int sourceSequence = result.Count;
-                    string wordText = visualRun is null ? PdfTextDirectionAnalysis.NormalizeArabicForms(text.Substring(start, cursor - start)) : visualRun.Read(start, cursor - start);
+                    string wordText = visualRun is null ? PdfTextDirectionAnalysis.NormalizeArabicForms(cursor - start == text.Length ? text : text.Substring(start, cursor - start)) : visualRun.Read(start, cursor - start);
                     if (start == 0 && TryJoinKernedFragment(context, result, runs, runIndex, run, wordText, startX, startY, endX, endDistance - startDistance)) continue;
                     result.Add(new PdfUnderstandingWord(
                         wordText,
@@ -421,7 +435,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                         startY,
                         run.FontSize,
                         NormalizeAngle(run.RotationDegrees),
-                        new[] { run },
+                        sourceRuns ??= new[] { run },
                         confidence,
                         GetProjectionEvidence(hasResolvedCharacterAdvances, run.RotationDegrees),
                         Math.Max(0D, endDistance - startDistance),
@@ -454,6 +468,11 @@ internal static partial class PdfAdvancedUnderstandingStages {
             }
         }
 
+        private static readonly PdfInferenceEvidence[] s_kernedFragmentJoin = {
+            new PdfInferenceEvidence("word-kerned-fragment-join",
+                "Adjacent same-baseline glyph runs without whitespace were joined into one word.", 0.9D)
+        };
+
         // Kerning and glyph positioning split one TJ array into several spans. A fragment that
         // continues the previous span's last word on the same baseline, with no whitespace and a
         // gap well below a word space, belongs to that word.
@@ -477,11 +496,9 @@ internal static partial class PdfAdvancedUnderstandingStages {
             // Charge that work before allocating so one word cannot hide quadratic cost.
             context.ConsumeWork((long)previous.Text.Length + wordText.Length + previous.SourceRuns.Count +
                 (long)previous.Evidence.Count * 2L + 3L);
-            var sources = new List<PdfTextSpan>(previous.SourceRuns) { run };
-            var evidence = new List<PdfInferenceEvidence>(previous.Evidence) {
-                new PdfInferenceEvidence("word-kerned-fragment-join",
-                    "Adjacent same-baseline glyph runs without whitespace were joined into one word.", 0.9D)
-            };
+            var sources = new PdfTextSpan[previous.SourceRuns.Count + 1];
+            for (int index = 0; index < sources.Length - 1; index++) sources[index] = previous.SourceRuns[index];
+            sources[sources.Length - 1] = run;
             // The fragment painted to the right of a right-to-left word starts it, and so does one beside punctuation in
             // such text. Two parts of a left-to-right word or number inside it read in the order they are painted.
             string text = previous.Text + wordText;
@@ -502,7 +519,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 previous.RotationDegrees,
                 sources,
                 Math.Min(previous.Confidence, 0.95D),
-                evidence,
+                previous.Evidence.Concat(s_kernedFragmentJoin),
                 (previous.Advance ?? 0D) + gap + advance,
                 sourceSequence: previous.SourceSequence);
             return true;
@@ -518,7 +535,12 @@ internal static partial class PdfAdvancedUnderstandingStages {
              IsLigature(run) && (ReadsLeftToRight(previous) || IsSingleGlyph(previous)) ||
              IsLigature(previous) && (ReadsLeftToRight(run) || IsSingleGlyph(run)));
 
-        private static bool ReadsLeftToRight(string text) => text.Any(char.IsLetterOrDigit) && !OfficeTextElements.ContainsRightToLeft(text);
+        private static bool ReadsLeftToRight(string text) {
+            foreach (char character in text) {
+                if (char.IsLetterOrDigit(character)) return !OfficeTextElements.ContainsRightToLeft(text);
+            }
+            return false;
+        }
 
         private static bool ReadsLeftToRight(PdfTextSpan run) => run.GlyphSequenceProgressesLeftToRight ||
             !run.HasActualText && run.GlyphCharacterLengths is { Count: > 1 } && AdvancesLeftToRight(run);

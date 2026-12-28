@@ -11,6 +11,8 @@ public static partial class PdfLogicalMarkdownExtensions {
     private sealed class MarkdownFootnotes {
         private readonly Dictionary<(int Page, PdfLogicalReadingOrderKind Kind, int Source), Item> _items = new();
         private readonly List<Note> _notes = new();
+        private readonly Dictionary<int, IReadOnlyList<PdfLogicalReadingOrderItem>> _readingOrder = new();
+        private readonly Dictionary<int, List<Note>> _notesByLastPage = new();
 
         private sealed class Note {
             internal string Mark = string.Empty;
@@ -72,6 +74,11 @@ public static partial class PdfLogicalMarkdownExtensions {
             }
             if (result._notes.Count == 0) return null;
             result.PlaceReferences(pageLabels);
+            foreach (Note note in result._notes.OrderBy(static note => note.Label.Length).ThenBy(static note => note.Label, StringComparer.Ordinal)) {
+                int lastPage = note.Body.Max(static item => item.Page);
+                if (!result._notesByLastPage.TryGetValue(lastPage, out List<Note>? ending)) result._notesByLastPage.Add(lastPage, ending = new List<Note>());
+                ending.Add(note);
+            }
             return result;
         }
 
@@ -85,7 +92,9 @@ public static partial class PdfLogicalMarkdownExtensions {
 
             var text = new List<Item>();
             var separateMarks = new List<(Note Note, Item Item)>();
-            foreach (PdfLogicalReadingOrderItem source in PdfLogicalReadingOrderAnalysis.Analyze(page, PdfLogicalReadingOrderScope.PageContent)) {
+            IReadOnlyList<PdfLogicalReadingOrderItem> readingOrder = PdfLogicalReadingOrderAnalysis.Analyze(page, PdfLogicalReadingOrderScope.PageContent);
+            _readingOrder[pageIndex] = readingOrder;
+            foreach (PdfLogicalReadingOrderItem source in readingOrder) {
                 Item? item = source.Kind switch {
                     PdfLogicalReadingOrderKind.Heading => Create(page.Headings[source.SourceIndex].Text, page.Headings[source.SourceIndex].Lines),
                     PdfLogicalReadingOrderKind.Paragraph => Create(page.Paragraphs[source.SourceIndex].Text, page.Paragraphs[source.SourceIndex].Lines),
@@ -135,6 +144,7 @@ public static partial class PdfLogicalMarkdownExtensions {
             }
 
             // A raised mark often reads as a line of its own; it belongs where it stands on the line beside it.
+            var alignedItems = new Dictionary<Item, List<PdfLogicalMarkdownInlineLinks.AlignedSpan>>();
             foreach ((Note note, Item item) in separateMarks) {
                 PdfLogicalTextBlock mark = item.Lines[0];
                 (Item Item, PdfLogicalTextBlock Line)? best = null;
@@ -149,7 +159,11 @@ public static partial class PdfLogicalMarkdownExtensions {
                     }
                 }
                 if (best is not { } target) continue;
-                PdfLogicalMarkdownInlineLinks.AlignedSpan[] onLine = PdfLogicalMarkdownInlineLinks.AlignRuns(target.Item.Text, target.Item.Lines)
+                if (!alignedItems.TryGetValue(target.Item, out List<PdfLogicalMarkdownInlineLinks.AlignedSpan>? aligned)) {
+                    aligned = PdfLogicalMarkdownInlineLinks.AlignRuns(target.Item.Text, target.Item.Lines);
+                    alignedItems.Add(target.Item, aligned);
+                }
+                PdfLogicalMarkdownInlineLinks.AlignedSpan[] onLine = aligned
                     .Where(run => target.Line.Spans.Contains(run.Span) && run.TextIndexes.Any(static position => position >= 0)).ToArray();
                 if (onLine.Length == 0) continue;
                 bool rightToLeft = PdfTaggedNoteSource.ReadsRightToLeft(target.Line);
@@ -215,12 +229,14 @@ public static partial class PdfLogicalMarkdownExtensions {
         }
 
         /// <summary>Adds the definitions of the notes whose last printed page is this one.</summary>
-        internal void AppendDefinitions(StringBuilder builder, int pageIndex) {
-            foreach (Note note in _notes.Where(note => note.Body.Max(static item => item.Page) == pageIndex)
-                .OrderBy(static note => note.Label.Length).ThenBy(static note => note.Label, StringComparer.Ordinal)) {
-                AppendBlock(builder, note.Label + ": " + note.Definition);
-            }
+        internal void AppendDefinitions(MarkdownOutput output, int pageIndex) {
+            if (!_notesByLastPage.TryGetValue(pageIndex, out List<Note>? notes)) return;
+            foreach (Note note in notes) output.AppendBlock(note.Label + ": " + note.Definition);
         }
+
+        /// <summary>The reading order found while the notes of the page were collected.</summary>
+        internal IReadOnlyList<PdfLogicalReadingOrderItem>? GetReadingOrder(int pageIndex) =>
+            _readingOrder.TryGetValue(pageIndex, out IReadOnlyList<PdfLogicalReadingOrderItem>? readingOrder) ? readingOrder : null;
 
         private static string RemoveSpaces(string text) => string.Concat(text.Where(static ch => !char.IsWhiteSpace(ch)));
 
