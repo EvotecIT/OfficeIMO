@@ -81,19 +81,23 @@ internal sealed class OfficePictureColorEffects {
         transparent = false;
         if (!OfficeRasterImageDecoder.TryDecode(image, out OfficeRasterImage? source, null, token) || source == null) return null;
         bool sees = false;
-        OfficeRasterImage result = OfficeRasterFilters.Map(source, (color, _, _) => {
-            OfficeColor mapped = map(color);
-            sees |= mapped.A < 255;
-            return mapped;
-        }, token);
+        // The decoded copy belongs to this method. Changing it in place lets pictures as large as the decoder reads through.
+        for (int y = 0; y < source.Height; y++) {
+            token.ThrowIfCancellationRequested();
+            for (int x = 0; x < source.Width; x++) {
+                OfficeColor mapped = map(source.GetPixel(x, y));
+                sees |= mapped.A < 255;
+                source.SetPixel(x, y, mapped);
+            }
+        }
         transparent = sees;
         bool photograph = !sees && OfficeImageReader.TryIdentifyByContent(image, null, out OfficeImageInfo info) && info.Format == OfficeImageFormat.Jpeg;
         return photograph
-            ? result.ToBytes(OfficeImageExportFormat.Jpeg, new OfficeRasterEncodingOptions { Jpeg = new OfficeJpegEncodeOptions { Quality = JpegQuality } }, token)
-            : result.ToBytes(OfficeImageExportFormat.Png, null, token);
+            ? source.ToBytes(OfficeImageExportFormat.Jpeg, new OfficeRasterEncodingOptions { Jpeg = new OfficeJpegEncodeOptions { Quality = JpegQuality } }, token)
+            : source.ToBytes(OfficeImageExportFormat.Png, null, token);
     }
 
     private static double Limit(double value) => Math.Max(-1D, Math.Min(1D, value));
-    private static double Luminance(OfficeColor color) => color.R * 0.2126D + color.G * 0.7152D + color.B * 0.0722D;
+    private static double Luminance(OfficeColor color) => (color.R * 2126 + color.G * 7152 + color.B * 722) / 10000D;
     private static byte Channel(double value) => (byte)Math.Max(0D, Math.Min(255D, Math.Round(value)));
 }

@@ -25,11 +25,13 @@ public sealed class PowerPointPictureColorTests {
         AddDuotone(Blip(Add(4).XmlElement.Child(OfficeXmlNamespaces.PresentationML, "blipFill")));
         Add(5).TransparentColor = Source;
         Add(6).RecolorColor = OfficeColor.Parse("00FF00");
+        byte[] white = new OfficeRasterImage(4, 4, OfficeColor.White).ToBytes(OfficeImageExportFormat.Png);
+        slide.AddImage(white, OfficeLength.Points(720), OfficeLength.Points(20), OfficeLength.Points(60), OfficeLength.Points(60)).BlackWhiteThreshold = 100;
         AddDuotone(Blip(slide.PartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "cSld").Child(OfficeXmlNamespaces.PresentationML, "bg")
             .Child(OfficeXmlNamespaces.PresentationML, "bgPr").Child(A, "blipFill")));
 
         AssertColors(presentation, (50, 50, "777777"), (150, 50, "000000"), (250, 50, "66A6E6"), (350, 50, "C6D9EC"), (450, 50, "770000"),
-            (550, 50, "770000"), (650, 50, "00FF00"), (900, 500, "770000"));
+            (550, 50, "770000"), (650, 50, "00FF00"), (750, 50, "FFFFFF"), (900, 500, "770000"));
 
         PowerPointImage Add(int index) => slide.AddImage(Picture(), OfficeLength.Points(20 + index * 100), OfficeLength.Points(20), OfficeLength.Points(60), OfficeLength.Points(60));
     }

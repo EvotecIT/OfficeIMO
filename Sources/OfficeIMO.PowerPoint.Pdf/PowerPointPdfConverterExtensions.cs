@@ -353,6 +353,10 @@ public static partial class PowerPointPdfConverterExtensions {
                 AddWarning(options, slideNumber, OfficeDiagnosticCodes.SvgImageRasterFallback,
                     "A PowerPoint SVG picture could not be drawn as vectors, so its stored raster fallback was exported. " + svgReason,
                     lossKind: OfficeConversionLossKind.Approximation);
+            } else if (raster != null && !ReferenceEquals(imageBytes, storedBytes)) {
+                AddWarning(options, slideNumber, OfficeDiagnosticCodes.SvgImageRasterFallback,
+                    "A recolored PowerPoint SVG picture was exported from its stored raster fallback.",
+                    lossKind: OfficeConversionLossKind.Approximation);
             }
             AddPowerPointImageAspectRatioDiagnostic(options, slideNumber, imageBytes, crop, style.Fit, x, y, width, height);
 
