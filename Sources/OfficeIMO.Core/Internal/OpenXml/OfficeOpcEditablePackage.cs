@@ -591,6 +591,29 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         return content;
     }
 
+    /// <summary>Opens the current content of a part to be read once, in pieces, before the part is replaced.</summary>
+    internal Stream OpenPartOnce(string partName, out long length) {
+        Part part = Locate(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+#if NET8_0_OR_GREATER
+        if (part.Compressed is { } entry) {
+            var compressed = new MemoryStream(checked((int)entry.Content.Length + (entry.Content.Head?.Length ?? 0)));
+            entry.Content.CopyTo(compressed);
+            compressed.Position = 0;
+            length = entry.Size;
+            return OfficeDeflateStreamValidator.OpenInflateStream(compressed, entry.Size, CancellationToken.None);
+        }
+#endif
+        if (part.Tree == null && part.Writer == null && part.StagedContent == null) {
+            Stream? stream = part.Content != null ? new MemoryStream(part.Content, 0, part.ContentLength, writable: false)
+                : _zip!.OpenMember(part.Member, validateWhileReading: true);
+            length = stream?.Length ?? 0;
+            return stream ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+        }
+        using OfficePooledBytes content = ReadPart(partName, serializeParsedXml: true);
+        length = content.Length;
+        return new MemoryStream(content.Array.AsSpan(0, content.Length).ToArray(), writable: false);
+    }
+
     /// <summary>Replaces the content of an existing part with <paramref name="length"/> bytes of <paramref name="content"/>.</summary>
     /// <exception cref="InvalidDataException">The package has no such part.</exception>
     internal void ReplacePart(string partName, byte[] content, int length) => ReplacePart(partName, content, length, pooled: false);

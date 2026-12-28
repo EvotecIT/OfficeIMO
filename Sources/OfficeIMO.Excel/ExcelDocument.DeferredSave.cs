@@ -548,9 +548,7 @@ namespace OfficeIMO.Excel {
                 ExcelDeferredSheet entry = sheet.DeferredEntry ?? throw new InvalidOperationException("A recorded worksheet is bound to the model.");
                 var cells = new ExcelDeferredSheetCells(store, text => sharedStrings?.IndexOf(text) ?? -1, date => ExcelDateSystemConverter.ToSerial(date, dateSystem));
                 string? mergeReason = null;
-                using (OfficePooledBytes worksheet = editable.ReadPart(entry.PartName, serializeParsedXml: true)) {
-                    byte[] source = worksheet.Array;
-                    int sourceLength = worksheet.Length;
+                using (Stream source = editable.OpenPartOnce(entry.PartName, out long sourceLength)) {
                     int addedSharedReferences = 0, removedSharedReferences = 0;
                     if (!editable.TryReplacePart(entry.PartName, rest => ExcelDeferredWorksheetWriter.TryMerge(source, sourceLength, cells,
                         (baseStyle, operation) => styles?.Apply(baseStyle, operation), rest,

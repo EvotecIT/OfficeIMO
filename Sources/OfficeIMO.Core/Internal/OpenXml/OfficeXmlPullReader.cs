@@ -22,8 +22,8 @@ internal enum OfficeXmlNodeKind : byte {
 internal sealed partial class OfficeXmlPullReader {
     private const int MaxDepth = 1024;
 
-    private readonly byte[] _data;
-    private readonly int _end;
+    private byte[] _data;
+    private int _end;
     private readonly OfficeXmlNamespaces.Table _namespaces;
     private readonly bool _processMarkupCompatibility;
     private readonly Func<string, bool>? _supportsCompatibilityNamespace;

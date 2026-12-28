@@ -43,12 +43,12 @@ namespace OfficeIMO.Excel {
         /// be written through the model. <paramref name="applyStyle"/>
         /// gives the style a cell takes from a style change, or null when the model must make it.
         /// </summary>
-        internal static byte[]? TryMerge(byte[] xml, int length, ExcelDeferredSheetCells cells, Func<uint, ExcelStyleOperation, uint?> applyStyle,
+        internal static byte[]? TryMerge(Stream xml, long length, ExcelDeferredSheetCells cells, Func<uint, ExcelStyleOperation, uint?> applyStyle,
             Stream rest, out int addedSharedReferences, out int removedSharedReferences, out string? reason) {
             addedSharedReferences = removedSharedReferences = 0;
             reason = null;
-            var reader = new OfficeXmlPullReader(xml, length, processMarkupCompatibility: false);
-            var merge = new Merge(xml, length, cells, applyStyle, rest);
+            OfficeXmlPullReader reader = OfficeXmlPullReader.OpenRows(xml, length);
+            var merge = new Merge(reader, cells, applyStyle, rest);
             try {
                 byte[]? head = merge.Run(reader);
                 if (head == null) reason = merge.Reason ?? "the worksheet markup needs the model";
@@ -63,14 +63,15 @@ namespace OfficeIMO.Excel {
                 return null;
             } finally {
                 merge.ReturnOutput();
+                reader.ReleaseRows();
             }
         }
 
         private sealed partial class Merge {
             // The output waits here until it is passed on; below the large object heap.
             private const int BufferLength = 64 * 1024;
-            private readonly byte[] _source;
-            private readonly int _sourceLength;
+            private byte[] _source;
+            private int _sourceLength;
             private readonly ExcelDeferredSheetCells _cells;
             private readonly Func<uint, ExcelStyleOperation, uint?> _applyStyle;
             private int _position;
@@ -86,9 +87,9 @@ namespace OfficeIMO.Excel {
             private bool _columnsSeen;
             private int _minRow = int.MaxValue, _maxRow, _minColumn = int.MaxValue, _maxColumn;
 
-            internal Merge(byte[] source, int sourceLength, ExcelDeferredSheetCells cells, Func<uint, ExcelStyleOperation, uint?> applyStyle, Stream rest) {
-                _source = source;
-                _sourceLength = sourceLength;
+            internal Merge(OfficeXmlPullReader reader, ExcelDeferredSheetCells cells, Func<uint, ExcelStyleOperation, uint?> applyStyle, Stream rest) {
+                _source = reader.Data;
+                _sourceLength = reader.DataEnd;
                 _cells = cells;
                 _applyStyle = applyStyle;
                 _rest = rest;
@@ -270,7 +271,15 @@ namespace OfficeIMO.Excel {
             }
 
             private bool ReadSheetData(OfficeXmlPullReader reader, string sheetDataPrefix, ref int previousRow) {
-                while (reader.Read()) {
+                while (true) {
+                    if (reader.NeedsRows) {
+                        CopyTo(reader.RemainingStart);
+                        reader.NextRows();
+                        _source = reader.Data;
+                        _sourceLength = reader.DataEnd;
+                        _copied = reader.RemainingStart;
+                    }
+                    if (!reader.Read()) break;
                     if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == 2) {
                         // New rows after the last one go before </sheetData>.
                         CopyTo(reader.MarkupStart);

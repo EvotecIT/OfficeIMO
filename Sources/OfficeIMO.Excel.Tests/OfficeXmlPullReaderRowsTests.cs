@@ -1,0 +1,58 @@
+using System.Text;
+using System.Xml;
+using OfficeIMO.Core.Internal.OpenXml;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public sealed class OfficeXmlPullReaderRowsTests {
+    public static IEnumerable<object[]> Worksheets() {
+        string rows = string.Concat(Enumerable.Range(1, 6000).Select(row => $"<row r=\"{row}\"><c r=\"A{row}\" t=\"str\"><v>zażółć {row} 日本 😀</v></c></row>"));
+        const string open = "<?xml version=\"1.0\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><cols><col min=\"1\" max=\"2\"/></cols>";
+        yield return new object[] { "many rows", open + "<sheetData>" + rows + "</sheetData><rowBreaks count=\"1\"><brk id=\"4\"/></rowBreaks></worksheet>" };
+        yield return new object[] { "empty rows and gaps", open + "<sheetData>\n" + rows.Replace("<row r=\"9", "<row r=\"7\"/>\r\n<!-- x --><row r=\"9") + "<row r=\"9999\"/> </sheetData></worksheet>" };
+        yield return new object[] { "long row", open + "<sheetData><row r=\"1\"><c><v>" + new string('ą', 400_000) + "</v></c></row>" + rows + "</sheetData></worksheet>" };
+        yield return new object[] { "long end", open + "<sheetData>" + rows + "</sheetData><mergeCells>" + string.Concat(Enumerable.Repeat("<mergeCell ref=\"A1:B2\"/>", 20_000)) + "</mergeCells></worksheet>" };
+        yield return new object[] { "prefixed", (open + "<sheetData>" + rows + "</sheetData></worksheet>").Replace("</", "</x:").Replace("<row", "<x:row").Replace("<c", "<x:c")
+            .Replace("<v>", "<x:v>").Replace("<sheetData", "<x:sheetData").Replace("<worksheet xmlns", "<x:worksheet xmlns:x") };
+        yield return new object[] { "no cells", open + "<sheetData/></worksheet>" };
+    }
+
+    [Theory]
+    [MemberData(nameof(Worksheets))]
+    public void Rows_read_in_pieces_are_the_rows_of_the_whole_part(string name, string markup) {
+        Assert.NotEmpty(name);
+        foreach (Encoding encoding in new Encoding[] { new UTF8Encoding(true), Encoding.Unicode }) {
+            byte[] part = encoding.GetPreamble().Concat(encoding.GetBytes(markup)).ToArray();
+            OfficeXmlPullReader pieces = OfficeXmlPullReader.OpenRows(new MemoryStream(part), part.Length);
+            Assert.Equal(Describe(new OfficeXmlPullReader(part, part.Length, processMarkupCompatibility: false)), Describe(pieces));
+            pieces.ReleaseRows();
+        }
+    }
+
+    [Theory]
+    [InlineData("</v></c></row></sheetData>")]
+    [InlineData("\u0001")]
+    public void A_damaged_worksheet_fails_as_it_does_when_read_whole(string damage) {
+        byte[] part = Encoding.UTF8.GetBytes(((string)Worksheets().First()[1]).Replace("zażółć 5500", damage));
+        Assert.Throws<XmlException>(() => Describe(new OfficeXmlPullReader(part, part.Length, processMarkupCompatibility: false)));
+        Assert.Throws<XmlException>(() => Describe(OfficeXmlPullReader.OpenRows(new MemoryStream(part), part.Length)));
+    }
+
+    private static string Describe(OfficeXmlPullReader reader) {
+        var nodes = new StringBuilder();
+        bool inRows = false;
+        while (true) {
+            if (inRows && reader.NeedsRows) reader.NextRows();
+            if (!reader.Read()) return nodes.ToString();
+            if (reader.NodeKind == OfficeXmlNodeKind.Text) {
+                nodes.Append(reader.GetText());
+                continue;
+            }
+            bool start = reader.NodeKind == OfficeXmlNodeKind.StartElement;
+            nodes.Append(start ? '<' : '>').Append(reader.LocalName).Append(reader.NamespaceId);
+            for (int index = 0; index < reader.AttributeCount; index++) nodes.Append(' ').Append(reader.GetAttributeLocalName(index)).Append('=').Append(reader.GetAttributeValue(index));
+            inRows = reader.LocalName == "sheetData" ? start : reader.LocalName == "row" ? !start : inRows && !start && reader.Depth == 3;
+        }
+    }
+}
