@@ -24,8 +24,12 @@ internal static partial class OfficeRasterImageDecoder {
         // so the picture is decoded again through its profile.
         if (live + OfficeIccPixelConverter.GetWorkingBytes(profile) > OfficeRasterGuards.MaxDecodedBytes ||
             profile == null || !OfficeIccColorProfile.TryCreate(profile, out OfficeIccColorProfile? source) || source == null) return OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage;
-        if (!inks && OfficeJpegXrDecoder.ReadContainer(bytes, options.CancellationToken) is { BitDepth: < 3 } container &&
-            container.ColorComponents == source.ComponentCount && OfficeIccPixelConverter.Create(profile) is { IsSrgb: true }) return null;
+        if (!inks) {
+            OfficeJpegXrDecoder.Container container = OfficeJpegXrDecoder.ReadContainer(bytes, options.CancellationToken);
+            // Only a multichannel picture can use a profile of another model, such as 3CLR.
+            if (!container.Multichannel && !OfficeIccPixelConverter.HasColorSpace(profile, container.Gray ? "GRAY" : "RGB ")) return OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage;
+            if (container.BitDepth < 3 && container.ColorComponents == source.ComponentCount && OfficeIccPixelConverter.Create(profile) is { IsSrgb: true }) return null;
+        }
         if (!OfficeIccRasterConverter.TryDecodeToSrgb(bytes, source, options.WithAdditionalRetainedManagedBytes(live - retained), out OfficeRasterImage? converted) ||
             converted == null || converted.Width != image.Width || converted.Height != image.Height) return OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage;
         image = converted;

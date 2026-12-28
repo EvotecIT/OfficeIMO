@@ -93,6 +93,12 @@ public sealed class DrawingEmbeddedProfileTests {
 
         Assert.Null(info.ColorNote);
         Assert.Equal(expected!.PixelBuffer, shown!.PixelBuffer);
+
+        // Three components of another color model are no RGB samples.
+        byte[] other = WithJpegXrProfile(original, Profile("littlecms-3clr-mab.icc"));
+        Assert.True(OfficeRasterImageDecoder.TryDecode(other, null, out shown, out info));
+        Assert.Equal(OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage, info.ColorNote);
+        Assert.Equal(OfficeRasterImage.Load(other).PixelBuffer, shown!.PixelBuffer);
     }
 
     [Fact]
