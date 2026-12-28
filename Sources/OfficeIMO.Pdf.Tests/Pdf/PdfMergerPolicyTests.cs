@@ -24,6 +24,15 @@ public class PdfMergerPolicyTests {
     }
 
     [Fact]
+    public void PagesPutIntoADocumentDoNotNameIt() {
+        byte[] target = PdfDocument.Create().Paragraph(p => p.AddText("Target")).ToBytes();
+        byte[] source = PdfDocument.Create().WithInfo(title: "Source").Paragraph(p => p.AddText("Source")).ToBytes();
+
+        Assert.Null(PdfInspector.Inspect(PdfPageImporter.InsertPages(target, source, 1)).Properties.Title);
+        Assert.Null(PdfInspector.Inspect(PdfPageImporter.AppendPages(target, source)).Properties.Title);
+    }
+
+    [Fact]
     public void PolicyMergeCancellationPreventsInputEnumeration() {
         bool enumerated = false;
         IEnumerable<PdfDocument> Sources() {

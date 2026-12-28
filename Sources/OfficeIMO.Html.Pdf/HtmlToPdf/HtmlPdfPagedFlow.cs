@@ -102,7 +102,8 @@ internal sealed class HtmlPdfPagedFlow : PdfCore.PdfPagedFlow {
     private static PdfCore.PdfCreateOptions CreateHostOptions(PdfCore.PdfCreateOptions requested, PdfCore.PdfCreateOptions host) {
         PdfCore.PdfCreateOptions settings = host.Clone();
         settings.FontFamily = null;
-        if (requested.ResourcePolicyAssigned || !host.ResourcePolicyAssigned) settings.ResourcePolicy = requested.ResourcePolicy;
+        // Access to files that the document has for its own content is not passed on to the HTML.
+        settings.ResourcePolicy = requested.ResourcePolicy;
         if (requested.TextFallbacks != PdfCore.PdfTextFallbackFeatures.Default) settings.TextFallbacks = requested.TextFallbacks;
         settings.SubstituteUncoveredText = false;
         settings.ReportsMissingFontFeatures = false;

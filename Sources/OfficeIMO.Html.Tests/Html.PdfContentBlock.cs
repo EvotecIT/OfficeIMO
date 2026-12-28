@@ -147,6 +147,28 @@ public sealed class HtmlPdfContentBlockTests {
     }
 
     [Fact]
+    public void HtmlReadsLocalFilesOnlyWhenItsOwnOptionsAllowIt() {
+        string folder = Path.Combine(Path.GetTempPath(), "officeimo-html-content-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try {
+            string file = Path.Combine(folder, "index.html");
+            File.WriteAllText(Path.Combine(folder, "style.css"), "p::before{content:'Secret '}");
+            File.WriteAllText(file, "<link rel='stylesheet' href='style.css'><p>Text</p>");
+            HtmlConversionDocument html = HtmlConversionDocument.Load(file);
+            string Read(HtmlPdfExportOptions settings) => PdfReadDocument.Open(PdfDocument.Create(
+                document => document.Content(content => content.Html(html, settings)),
+                new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }).ToBytes()).ExtractText();
+
+            var options = new HtmlPdfExportOptions();
+            Assert.DoesNotContain("Secret", Read(options), StringComparison.Ordinal);
+            options.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreateTrustedHost();
+            Assert.Contains("Secret", Read(options), StringComparison.Ordinal);
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void FieldsWithTheSameNameInTwoPiecesOfHtmlStaySeparate() {
         const string Html = "<input name='customer' value='A'>"
             + "<input type='radio' name='size' value='s'><input type='radio' name='size' value='l' checked>";

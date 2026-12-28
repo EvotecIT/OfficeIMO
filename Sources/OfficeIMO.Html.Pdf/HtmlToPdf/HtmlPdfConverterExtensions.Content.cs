@@ -18,7 +18,8 @@ public static partial class HtmlPdfConverterExtensions {
     /// output options for files and size. Media queries see the width of the place.
     /// </para>
     /// <para>
-    /// From <see cref="HtmlPdfExportOptions.PdfOptions"/> only the resource policy and the text fallbacks are used. Tags, text shaping and
+    /// From <see cref="HtmlPdfExportOptions.PdfOptions"/> only the resource policy and the text fallbacks are used. The resource policy of the PDF document
+    /// doesn't apply to the HTML. Tags, text shaping and
     /// fonts registered by name come from the PDF document. Headings join the outline when the document creates one from its headings.
     /// </para>
     /// <para>

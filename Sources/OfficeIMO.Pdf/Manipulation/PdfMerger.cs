@@ -60,7 +60,7 @@ internal static partial class PdfMerger {
             options: null,
             readOptions,
             readDocumentFactories,
-            cancellationToken);
+            cancellationToken: cancellationToken);
     }
 
     internal static PdfMergeResult MergeResult(PdfMergeOptions options, IReadOnlyList<byte[]> pdfs, IReadOnlyList<PdfLoadOptions> readOptions, CancellationToken cancellationToken = default) {
@@ -75,7 +75,7 @@ internal static partial class PdfMerger {
         Guard.NotNull(options, nameof(options));
         Guard.NotNull(readOptions, nameof(readOptions));
         Guard.NotNull(readDocumentFactories, nameof(readDocumentFactories));
-        return MergeCore(pdfs, primarySourceIndex: 0, options, readOptions, readDocumentFactories, cancellationToken);
+        return MergeCore(pdfs, primarySourceIndex: 0, options, readOptions, readDocumentFactories, cancellationToken: cancellationToken);
     }
 
     /// <summary>
@@ -116,7 +116,7 @@ internal static partial class PdfMerger {
         IReadOnlyList<Func<PdfReadDocument>?> readDocumentFactories, CancellationToken cancellationToken = default) {
         Guard.NotNull(readOptions, nameof(readOptions));
         Guard.NotNull(readDocumentFactories, nameof(readDocumentFactories));
-        return MergeCore(pdfs, primarySourceIndex, PageImportMergeOptions(), readOptions, readDocumentFactories, cancellationToken).OwnedBytes;
+        return MergeCore(pdfs, primarySourceIndex, PageImportMergeOptions(), readOptions, readDocumentFactories, importsPages: true, cancellationToken).OwnedBytes;
     }
 
     internal static byte[] MergePrimaryWithInsertedPages(byte[] primaryPdf, byte[] insertedPdf, int insertBeforePageNumber) {
@@ -192,7 +192,7 @@ internal static partial class PdfMerger {
             ImportSource(primaryPdf, 0, primaryPageObjectNumbers, 0, primaryPageIndexMap, primaryReadOptions, primaryDocument, cancellationToken: cancellationToken),
             ImportSource(insertedPdf, 1, insertedPageObjectNumbers, insertBeforePageNumber - 1, null, insertedReadOptions, insertedDocument, cancellationToken: cancellationToken)
         };
-        byte[] output = WriteMerged(importedSources, primarySourceIndex: 0, outputOrder, out int outputObjectCount, out PdfFileForm outputForm, cancellationToken);
+        byte[] output = WriteMerged(importedSources, primarySourceIndex: 0, outputOrder, out int outputObjectCount, out PdfFileForm outputForm, importsPages: true, cancellationToken);
         PdfLoadOptions outputReadOptions = PdfLoadOptions.ForComposedOutput(primaryDocument.ReadOptions,
             new[] { primaryDocument.ReadOptions, insertedDocument.ReadOptions }, output, outputObjectCount, outputForm);
         return ApplyMergePolicy(output, importedSources, 0, PageImportMergeOptions(), outputReadOptions,
@@ -214,6 +214,7 @@ internal static partial class PdfMerger {
         PdfMergeOptions? options,
         IReadOnlyList<PdfLoadOptions>? readOptions = null,
         IReadOnlyList<Func<PdfReadDocument>?>? readDocumentFactories = null,
+        bool importsPages = false,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(pdfs, nameof(pdfs));
         cancellationToken.ThrowIfCancellationRequested();
@@ -295,7 +296,7 @@ internal static partial class PdfMerger {
             ? "MergePolicy.TaggedStructure" : "MergePolicy.PageGraph";
         try {
             ValidateMergePolicy(importedSources, primarySourceIndex, options?.Policy ?? new PdfMergePolicy(), primaryPlan!);
-            byte[] merged = WriteMerged(importedSources, primarySourceIndex, outputOrder: null, out int mergedObjectCount, out PdfFileForm mergedForm, cancellationToken);
+            byte[] merged = WriteMerged(importedSources, primarySourceIndex, outputOrder: null, out int mergedObjectCount, out PdfFileForm mergedForm, importsPages, cancellationToken);
             PdfLoadOptions outputReadOptions = PdfLoadOptions.ForComposedOutput(
                 importedSources[primarySourceIndex].Document.ReadOptions,
                 importedSources.Select(static source => source.Document.ReadOptions),
@@ -636,6 +637,7 @@ internal static partial class PdfMerger {
         IReadOnlyList<OutputPageReference>? outputOrder,
         out int outputObjectCount,
         out PdfFileForm form,
+        bool importsPages = false,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         GetMergeCollectionCounts(sources, outputOrder, out int retainedObjectCount, out int outputPageCount);
@@ -701,7 +703,7 @@ internal static partial class PdfMerger {
         objects.Add(PdfSerializedObject.FromBytes(PdfObjectBytes.WrapIndirectObjectCancellable(
             catalogId, PdfPageExtractor.BuildCatalogDictionaryBytes(pagesId, sources[primarySourceIndex].CatalogState, primaryCatalogContext), cancellationToken)));
         objects.Add(PdfSerializedObject.FromBytes(PdfObjectBytes.WrapIndirectObjectCancellable(
-            infoId, PdfPageExtractor.BuildInfoDictionaryBytesCancellable(BuildMergedMetadata(sources, primarySourceIndex), cancellationToken), cancellationToken)));
+            infoId, PdfPageExtractor.BuildInfoDictionaryBytesCancellable(BuildMergedMetadata(sources, primarySourceIndex, importsPages), cancellationToken), cancellationToken)));
 
         outputObjectCount = objects.Count;
         PdfFileVersion fileVersion = sources.Max(source => source.FileVersion);
@@ -730,21 +732,21 @@ internal static partial class PdfMerger {
         outputPageCount = (int)pages;
     }
 
-    private static PdfDocumentProperties BuildMergedMetadata(IReadOnlyList<ImportedSource> sources, int primarySourceIndex) {
+    private static PdfDocumentProperties BuildMergedMetadata(IReadOnlyList<ImportedSource> sources, int primarySourceIndex, bool importsPages) {
         var primary = sources[primarySourceIndex].Metadata;
         return new PdfDocumentProperties {
-            Title = ResolveMergedTitle(sources, primarySourceIndex),
+            Title = ResolveMergedTitle(sources, primarySourceIndex, importsPages),
             Author = primary.Author,
             Subject = primary.Subject,
             Keywords = primary.Keywords
         };
     }
 
-    /// <summary>The title of the primary document, or of the first document that has one.</summary>
-    private static string? ResolveMergedTitle(IReadOnlyList<ImportedSource> sources, int primarySourceIndex) {
+    /// <summary>The title of the primary document, or of the first document that has one. Pages put into a document do not name it.</summary>
+    private static string? ResolveMergedTitle(IReadOnlyList<ImportedSource> sources, int primarySourceIndex, bool importsPages) {
         string? primary = sources[primarySourceIndex].Metadata.Title;
         if (!string.IsNullOrEmpty(primary)) return primary;
-        string? later = sources.Select(static source => source.Metadata.Title).FirstOrDefault(static title => !string.IsNullOrEmpty(title));
+        string? later = importsPages ? null : sources.Select(static source => source.Metadata.Title).FirstOrDefault(static title => !string.IsNullOrEmpty(title));
         // Tagged and PDF/UA files need a title; other files stay without one, so viewers show the file name.
         return later ?? (sources.Any(static source => PdfTaggedPageOrganizer.IsTagged(source.Document)) ? "Merged PDF" : null);
     }
