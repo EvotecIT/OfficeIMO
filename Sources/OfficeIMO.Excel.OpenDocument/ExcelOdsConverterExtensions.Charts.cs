@@ -25,7 +25,7 @@ public static partial class ExcelOdsConverterExtensions {
                 if (!TryCreateExcelChartData(source, odsSheet.Name, chart, anchor.Row, anchor.Column, options, readers, ref chartReadsLeft,
                     out OfficeChartData? data, out List<(string Name, double[] X, double[] Y, double[] Sizes)> bubbles,
                     out OfficeChartType chartType, out string? title,
-                    out OfficeLength width, out OfficeLength height, out bool sourceLimitExceeded)) {
+                    out OfficeLength width, out OfficeLength height, out bool hasUnplacedPoints, out bool sourceLimitExceeded)) {
                     if (sourceLimitExceeded) truncated = true;
                     continue;
                 }
@@ -53,7 +53,8 @@ public static partial class ExcelOdsConverterExtensions {
                 if (anchor.X > OfficeLength.Zero || anchor.Y > OfficeLength.Zero) added.SetAt(ExcelA1.CellReference(row, column), anchor.X, anchor.Y);
                 added.ApplyDepthForm(new ExcelChartDepthForm(chart.IsDeep, chart.SolidType is "cylinder" or "cone" or "pyramid" ? chart.SolidType : null));
                 added.BlankDisplay = chart.EmptyCells switch {
-                    "use-zero" => OfficeChartBlankDisplay.Zero,
+                    // Zero would bring back the points that have no X value.
+                    "use-zero" => hasUnplacedPoints ? OfficeChartBlankDisplay.Gap : OfficeChartBlankDisplay.Zero,
                     "leave-gap" => OfficeChartBlankDisplay.Gap,
                     "ignore" => OfficeChartBlankDisplay.Span,
                     // Only scatter charts go on over an empty cell when the file says nothing.
@@ -100,8 +101,9 @@ public static partial class ExcelOdsConverterExtensions {
         OdsExcelExportOptions options, Dictionary<string, ChartCellReader> readers, ref long chartReadsLeft,
         out OfficeChartData? data, out List<(string Name, double[] X, double[] Y, double[] Sizes)> bubbles,
         out OfficeChartType type, out string? title, out OfficeLength width, out OfficeLength height,
-        out bool sourceLimitExceeded) {
+        out bool hasUnplacedPoints, out bool sourceLimitExceeded) {
         data = null;
+        hasUnplacedPoints = false;
         bubbles = new List<(string Name, double[] X, double[] Y, double[] Sizes)>();
         title = chart.Title;
         type = OfficeChartType.ColumnClustered;
@@ -195,6 +197,7 @@ public static partial class ExcelOdsConverterExtensions {
                 x ??= CountPoints(numbers.Length);
                 if (x.Length != numbers.Length) return false;
                 if (x.Any(double.IsNaN)) {
+                    hasUnplacedPoints = true;
                     // A point without an X value has no place. Excel would put it at zero, so it loses its Y value.
                     numbers = numbers.Select((number, index) => double.IsNaN(x[index]) ? double.NaN : number).ToArray();
                     double first = x.First(static number => !double.IsNaN(number));

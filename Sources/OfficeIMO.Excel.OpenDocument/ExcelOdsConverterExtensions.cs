@@ -55,16 +55,17 @@ public static partial class ExcelOdsConverterExtensions {
                 int last = Math.Min(column.EndIndex, effective.MaxColumns);
                 if (first > last) continue;
                 foreach (OdsColumn converted in sheet.ColumnRange(first - 1L, last - first + 1L)) {
-                    converted.Hidden = column.Hidden;
-                    if (column.StoredWidth.HasValue) converted.Width = OfficeLength.Points(ExcelWidthToPoints(column.StoredWidth.Value, columnDigitWidth));
+                    // ODF has no width of zero. Excel shows nothing of such a column, so it is hidden.
+                    converted.Hidden = column.Hidden || column.StoredWidth <= 0D;
+                    if (column.StoredWidth > 0D) converted.Width = OfficeLength.Points(ExcelWidthToPoints(column.StoredWidth.Value, columnDigitWidth));
                 }
                 columns += last - first + 1;
             }
             foreach (ExcelRowInfo row in worksheet.Rows) {
                 if (row.Index < 1 || row.Index > effective.MaxRows) { skippedRows++; truncated = true; continue; }
                 OdsRow converted = sheet.Row(row.Index - 1L);
-                converted.Hidden = row.Hidden;
-                if (row.StoredHeight.HasValue) converted.Height = OfficeLength.Points(row.StoredHeight.Value);
+                converted.Hidden = row.Hidden || row.StoredHeight <= 0D;
+                if (row.StoredHeight > 0D) converted.Height = OfficeLength.Points(row.StoredHeight.Value);
                 rows++;
             }
 

@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
@@ -101,6 +102,54 @@ public sealed class ExcelOdsChartKindTests {
         Assert.Equal(new[] { 2d, 1d, 0d }, snapshot.SourceData.Series[1].BubbleSizes!);
         // The converted chart has everything that ODF needs, so it can go back again.
         Assert.Single(ConvertToOds(back).GetSheet("Data")!.Charts);
+    }
+
+    [Fact]
+    public void ScatterPointsWithoutAnXValueDoNotComeBackAsZero() {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet sheet = source.AddSheet("Data");
+        Fill(sheet, new object?[,] { { "X", "Y" }, { 10d, 1d }, { 20d, 2d }, { 30d, 3d } });
+        sheet.AddChart(OfficeChartType.Scatter, "A1:B4").BlankDisplay = OfficeChartBlankDisplay.Zero;
+        OdsDocument ods = ConvertToOds(source);
+        ods.GetSheet("Data")!.Cell(2, 0).ClearValue();
+
+        using ExcelDocument back = OdsDocument.Load(new MemoryStream(ods.ToBytes())).ToExcel();
+        ExcelChart converted = Assert.Single(back["Data"].Charts);
+        Assert.True(converted.TryGetChartData(out OfficeChartData data));
+        Assert.Equal(new[] { 1d, double.NaN, 3d }, data.Series[0].Values);
+        Assert.Equal(OfficeChartBlankDisplay.Gap, converted.BlankDisplay);
+    }
+
+    [Fact]
+    public void ColumnsAndRowsWithoutSizeAreHiddenInOds() {
+        using var file = new MemoryStream();
+        using (ExcelDocument document = ExcelDocument.Create()) {
+            ExcelSheet sheet = document.AddSheet("Data");
+            Fill(sheet, new object?[,] { { "A", "B" }, { 1d, 2d } });
+            document.Save(file);
+        }
+        using (var archive = new ZipArchive(file, ZipArchiveMode.Update, leaveOpen: true)) {
+            ZipArchiveEntry entry = archive.Entries.Single(static item => item.FullName.StartsWith("xl/worksheets/sheet", StringComparison.Ordinal));
+            XDocument xml;
+            using (Stream part = entry.Open()) xml = XDocument.Load(part);
+            XNamespace main = xml.Root!.Name.Namespace;
+            XElement data = xml.Root.Element(main + "sheetData")!;
+            xml.Root.Elements(main + "cols").Remove();
+            data.AddBeforeSelf(new XElement(main + "cols", new XElement(main + "col",
+                new XAttribute("min", 2), new XAttribute("max", 2), new XAttribute("width", 0), new XAttribute("customWidth", 1))));
+            data.Elements(main + "row").Last().Add(new XAttribute("ht", 0), new XAttribute("customHeight", 1));
+            using Stream target = entry.Open();
+            target.SetLength(0);
+            xml.Save(target);
+        }
+        file.Position = 0;
+        using ExcelDocument source = ExcelDocument.Load(file);
+
+        OdsSheet converted = OdsDocument.Load(new MemoryStream(source.ToOds().ToBytes())).Sheets[0];
+        Assert.True(converted.Column(1).Hidden);
+        Assert.Null(converted.Column(1).Width);
+        Assert.True(converted.Row(1).Hidden);
+        Assert.Null(converted.Row(1).Height);
     }
 
     private static OdsDocument ConvertToOds(ExcelDocument source) {
