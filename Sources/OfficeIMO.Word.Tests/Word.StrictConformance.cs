@@ -144,6 +144,30 @@ namespace OfficeIMO.Tests {
             Assert.Equal(4, reopened.MainDocumentPart!.Document!.Body!.Elements<DocumentFormat.OpenXml.Wordprocessing.Paragraph>().Count());
         }
 
+        [Fact]
+        public void StrictDocument_ReadsStrictValuesInPartsRewrittenWithTransitionalNamespaces() {
+            byte[] mixed = CreateHandBuiltStrictDocument();
+            using (var stream = new MemoryStream()) {
+                stream.Write(mixed, 0, mixed.Length);
+                using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
+                    string xml = ReadStrictEntry(archive, "word/document.xml")
+                        .Replace(StrictW, "http://schemas.openxmlformats.org/wordprocessingml/2006/main")
+                        .Replace(StrictR, "http://schemas.openxmlformats.org/officeDocument/2006/relationships")
+                        .Replace("w:start=\"1.27cm\"", "w:left=\"1.27cm\"");
+                    archive.GetEntry("word/document.xml")!.Delete();
+                    using var writer = new StreamWriter(archive.CreateEntry("word/document.xml").Open());
+                    writer.Write(xml);
+                }
+                mixed = stream.ToArray();
+            }
+
+            using WordDocument document = WordDocument.Load(new MemoryStream(mixed));
+
+            Assert.Equal(14D, document.Paragraphs[0].FontSize!.Value.ToPoints(), 2);
+            Assert.Equal(36D, document.Paragraphs[0].IndentStart!.Value.ToPoints(), 1);
+            Assert.Equal("Note", Assert.Single(document.Comments).Text);
+        }
+
         private static string ReadStrictEntry(ZipArchive archive, string name) {
             using var reader = new StreamReader(archive.GetEntry(name)!.Open(), Encoding.UTF8);
             return reader.ReadToEnd();

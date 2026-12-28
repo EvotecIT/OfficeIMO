@@ -448,7 +448,7 @@ internal sealed class WordPackageModel : IDisposable {
             if (!document.IsElement(document.Root, OfficeXmlNamespaces.WordprocessingML, "document")) {
                 throw Malformed("The main document part does not hold a w:document element.");
             }
-            if (document.UriIdOf(document.Root) != OfficeXmlNamespaces.TransitionalUriId(OfficeXmlNamespaces.WordprocessingML)) {
+            if (document.UriIdOf(document.Root) != OfficeXmlNamespaces.TransitionalUriId(OfficeXmlNamespaces.WordprocessingML) || WordStrictPackage.DeclaresStrict(document)) {
                 // A Strict document is edited and saved in its Transitional form; signatures still check the bytes read.
                 byte[] strict = model.SourceBytes;
                 model.Dispose();
