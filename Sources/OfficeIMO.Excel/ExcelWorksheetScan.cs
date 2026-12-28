@@ -53,6 +53,9 @@ namespace OfficeIMO.Excel {
             internal string? ValueText => Cell != null ? Cell.ValueText : Compact.Value;
             internal OfficeXmlNode InlineString => Cell?.InlineString ?? default;
             internal string? FormulaText => Cell != null ? Cell.CellFormula?.Text : Compact.FormulaText;
+
+            /// <summary>A detached markup copy of the cell; a compact cell stays compact in its row.</summary>
+            internal ExcelGridCell CopyMarkup() => Cell != null ? Cell.Clone() : ExcelGridRow.CopyToMarkup(Compact, RowIndex);
         }
 
         internal static IEnumerable<ExcelGridCell> CellMarkup(ExcelWorksheetGrid grid) {

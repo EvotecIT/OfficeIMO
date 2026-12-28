@@ -9,18 +9,6 @@ namespace OfficeIMO.Excel;
 internal sealed partial class ExcelStylesheet {
     private static readonly OfficeXmlChildOrder PatternColorOrder = StyleOrder("fgColor", "bgColor");
 
-    // The composite projection may append primitives before malformed extension data or a custom number format fails.
-    // Use the live append-only path for the formats whose inputs can be checked before editing.
-    internal static bool CanAppendLegacyCellFormat(LegacyXlsWorkbook workbook, LegacyXlsCellFormat source) {
-        if (workbook.CellStyleExtensions.Count != 0
-            || (source.NumberFormatCode != null && source.NumberFormatId != 0 && !source.IsBuiltInNumberFormat)) {
-            return false;
-        }
-
-        string? fontName = workbook.GetFont(source.FontIndex)?.Name;
-        return string.IsNullOrWhiteSpace(fontName) || !ExcelTextValidation.FindUnpairedSurrogate(fontName!).HasValue;
-    }
-
     internal uint GetOrCreateLegacyCellFormat(LegacyXlsWorkbook workbook, LegacyXlsCellFormat source) =>
         DeriveCellFormat(0U, format => ApplyLegacyCellFormat(format, workbook, source));
 
