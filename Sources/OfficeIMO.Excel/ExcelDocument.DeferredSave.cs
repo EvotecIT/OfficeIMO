@@ -59,7 +59,7 @@ namespace OfficeIMO.Excel {
                     // A workbook with one new sheet is eligible for the compact row writer. Other edits use
                     // the same recorded-cell merge that updates existing worksheet parts.
                     bool tabular = entry.IsNewSheet && _deferredEditedSheets.Count == 0 && edit.Kind != ExcelDeferredCellKind.Style;
-                    entry.Cells = store = new ExcelDeferredCellStore(tabular);
+                    entry.Cells = store = TrackPooledCells(new ExcelDeferredCellStore(tabular));
                     _deferredEditedSheets.Add(sheet);
                 }
                 store.Add(edit);

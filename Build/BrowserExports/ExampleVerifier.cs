@@ -6,7 +6,7 @@ using Microsoft.Playwright;
 using OfficeIMO.Excel;
 
 internal static class ExampleVerifier {
-    internal static async Task RunAsync(HtmlBrowserSession session, string example, string evidence, bool translatedLabels = false) {
+    internal static async Task RunAsync(HtmlBrowserSession session, string example, string evidence, bool screenshots, bool translatedLabels = false) {
         IPage page = session.Page;
         var external = new List<string>();
         var errors = new List<string>();
@@ -43,7 +43,7 @@ internal static class ExampleVerifier {
                 WorkbookVerifier.Require(reader.Read() && reader.GetString(1) == "DC01" && !reader.Read(), "Example exported extra rows.");
             }
             VerifyLatencyStyle(xlsx);
-            await page.ScreenshotAsync(new() { Path = Path.Combine(evidence, baseName + "-wide.png"), FullPage = true });
+            await DataTablesInterop.CaptureAsync(page, Path.Combine(evidence, baseName + "-wide.png"), screenshots);
             await page.Locator("#hide-site").ClickAsync();
             download = await page.RunAndWaitForDownloadAsync(() => page.Locator("#export-csv").ClickAsync());
             string csv = Path.Combine(evidence, baseName + ".csv");
@@ -52,7 +52,7 @@ internal static class ExampleVerifier {
             WorkbookVerifier.Require(File.ReadAllBytes(csv).SequenceEqual(expected), "Example visibility/CSV projection differs.");
             await page.SetViewportSizeAsync(390, 740);
             WorkbookVerifier.Require(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"), "Compact example scrolls horizontally.");
-            await page.ScreenshotAsync(new() { Path = Path.Combine(evidence, baseName + "-compact.png"), FullPage = true });
+            await DataTablesInterop.CaptureAsync(page, Path.Combine(evidence, baseName + "-compact.png"), screenshots);
             await page.Locator("#filter").FillAsync("no matching controller");
             download = await page.RunAndWaitForDownloadAsync(() => page.Locator("#export-xlsx").ClickAsync());
             xlsx = Path.Combine(evidence, baseName + "-empty.xlsx");
@@ -70,7 +70,7 @@ internal static class ExampleVerifier {
         File.WriteAllText(Path.Combine(evidence, "example-report.json"), JsonSerializer.Serialize(new {
             passed = true, protocol = "file:", labels = translatedLabels ? "explicit Polish test labels selected by stable field" : "default English labels",
             headers, externalRequests = external.Count, errors, consoleErrors, scenarios = new[] { "filter Warsaw", "reverse name", "move Site", "hide Site", "typed and styled latency", "empty visible headings only" },
-            captures = new[] { "1280x800 after XLSX", "390x740 after Site hidden" }
+            captures = screenshots ? new[] { "1280x800 after XLSX", "390x740 after Site hidden" } : Array.Empty<string>()
         }, new JsonSerializerOptions { WriteIndented = true }));
         Console.WriteLine("Passed inline and bundled file:// example exports with " + (translatedLabels ? "translated" : "default") + " headings.");
         } finally {

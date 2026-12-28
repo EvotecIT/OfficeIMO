@@ -41,7 +41,7 @@ namespace OfficeIMO.Access.Tests {
 
         [Fact]
         public void CompactBoundLabelsRepeatForSuppliedRowsAndRetainTheDesktopStyle() {
-            using var db = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", "designer-jet4.mdb"));
+            using var db = AccessDocument.Load(AccessTestFiles.Get(Path.Combine("Designer", "designer-jet4.mdb")));
             var report = db.Reports["BoundReport"];
             var plan = report.PrepareReport();
             Assert.True(plan.KeepDetailTogether);
@@ -81,7 +81,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("objects-jet4.mdb", "#2D7FCF")]
         [InlineData("objects-ace12.accdb", "#666666")]
         public void DesktopStaticReportUsesSavedGeometryAndLabelStyleWithoutFetchingRows(string fixture, string color) {
-            using var db = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Application", fixture));
+            using var db = AccessDocument.Load(AccessTestFiles.Get(Path.Combine("Application", fixture)));
             var report = db.Reports["FixtureReport"];
             Assert.True(db.Capabilities.Single(c => c.Operation == "report.render").IsSupported);
             Assert.False(db.Capabilities.Single(c => c.Operation == "report.evaluate").IsSupported);

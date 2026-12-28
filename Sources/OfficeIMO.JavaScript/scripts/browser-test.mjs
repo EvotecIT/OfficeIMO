@@ -10,7 +10,9 @@ if (!process.argv[2]) throw new Error("Pass a task-owned evidence directory to n
 const output = resolve(process.argv[2]); await mkdir(output, { recursive: true });
 const configuredDll = process.argv.slice(3).find(argument => argument.startsWith("--interop-dll="));
 const interopDll = configuredDll === undefined ? undefined : resolve(configuredDll.slice("--interop-dll=".length));
-const argumentsForRunner = process.argv.slice(3).filter(argument => !argument.startsWith("--interop-dll="));
+// The ordinary output lets later commands of the same checkout run without compiling the libraries again.
+const buildOutput = process.argv.includes("--ordinary-output") ? [] : ["--artifacts-path", join(output, "build")];
+const argumentsForRunner = process.argv.slice(3).filter(argument => !argument.startsWith("--interop-dll=") && argument !== "--ordinary-output");
 const shapingAssets = argumentsForRunner.find(argument => argument.startsWith("--shaping-assets="));
 const shapingRoot = argumentsForRunner.includes("--shaping") && shapingAssets ? resolve(shapingAssets.slice("--shaping-assets=".length)) : undefined;
 function run(args) {
@@ -38,8 +40,8 @@ const server = createServer(async (request, response) => {
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
 try {
   if (!process.argv.includes("--pdf-rich") && !process.argv.includes("--execution") && !process.argv.includes("--shaping"))
-    await run(["run", "--project", "Sources/OfficeIMO.JavaScript.Examples/OfficeIMO.JavaScript.Examples.csproj", "-c", "Release", "-p:UseSharedCompilation=false", "--artifacts-path", join(output, "build"), "--", join(output, "example")]);
-  const runner = interopDll === undefined ? ["run", "--project", "Build/BrowserExports/OfficeIMO.Browser.Interop.csproj", "-c", "Release", "-p:UseSharedCompilation=false", "--artifacts-path", join(output, "build"), "--"] : [interopDll];
+    await run(["run", "--project", "Sources/OfficeIMO.JavaScript.Examples/OfficeIMO.JavaScript.Examples.csproj", "-c", "Release", "-p:UseSharedCompilation=false", ...buildOutput, "--", join(output, "example")]);
+  const runner = interopDll === undefined ? ["run", "--project", "Build/BrowserExports/OfficeIMO.Browser.Interop.csproj", "-c", "Release", "-p:UseSharedCompilation=false", ...buildOutput, "--"] : [interopDll];
   await run([...runner, repository, join(output, "interop"), "--limits", "--example=" + join(output, "example"),
     "--module-url=http://127.0.0.1:" + server.address().port + "/dist", ...argumentsForRunner]);
 } finally { await new Promise(resolve => server.close(resolve)); }

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Diagnostics;
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Drawing;
@@ -1370,62 +1369,59 @@ public class DrawingSvgReaderTests {
     }
 
     [Fact]
-    public void SvgReaderCachesRepeatedGradientTransformResolution() {
-        const int shapeCount = 256;
-        string transform = string.Join(" ", Enumerable.Repeat("translate(0 0)", 32));
-        var svg = new StringBuilder(
-            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 1'><defs><linearGradient id='shared' gradientTransform='");
-        svg.Append(transform)
-            .Append("'><stop stop-color='red'/><stop offset='1' stop-color='blue'/></linearGradient></defs>");
-        for (int index = 0; index < shapeCount; index++) {
-            svg.Append("<rect x='").Append(index)
-                .Append("' width='1' height='1' fill='url(#shared)'/>");
-        }
-        svg.Append("</svg>");
-        var timer = Stopwatch.StartNew();
+    public void SvgReaderReadsStopsAgainAfterTheirVariablesAreResolved() {
+        const string svg = """
+            <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'><style>rect{stroke:none}</style>
+            <rect width='10' height='10' style='fill:url(#a)'/>
+            <defs><linearGradient id='base'><stop style='--ink:red;stop-color:var(--ink)'/><stop offset='1' stop-color='blue'/></linearGradient>
+            <linearGradient id='a' href='#base'/><linearGradient id='b' href='#base'/></defs>
+            <rect x='10' width='10' height='10' style='fill:url(#b)'/></svg>
+            """;
 
-        bool success = OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(svg.ToString()), null,
-            out OfficeDrawing? drawing,
-            out int unsupported);
-        timer.Stop();
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out _));
 
-        Assert.True(success);
-        Assert.NotNull(drawing);
-        Assert.Equal(0, unsupported);
-        Assert.Equal(shapeCount, drawing!.Shapes.Count);
-        Assert.True(timer.Elapsed < TimeSpan.FromSeconds(5), "Repeated gradient resolution exceeded the bounded parse time.");
+        OfficeLinearGradient gradient = Assert.IsType<OfficeLinearGradient>(drawing!.Shapes[1].Shape.FillGradient);
+        Assert.Equal(OfficeColor.Red, gradient.Stops[0].Color);
     }
 
-    [Fact]
-    public void SvgReaderCachesInheritedGradientDefinitionsWithoutADirection() {
-        const int childCount = 1024;
-        string transform = string.Join(" ", Enumerable.Repeat("translate(0 0)", 512));
-        var svg = new StringBuilder(
-            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1'><defs><linearGradient id='invalid' gradientTransform='");
-        svg.Append(transform).Append("' x1='0' y1='0' x2='0' y2='0'><stop stop-color='red'/></linearGradient>");
-        for (int index = 0; index < childCount; index++) {
-            svg.Append("<linearGradient id='child-").Append(index).Append("' href='#invalid'/>");
-        }
-        svg.Append("</defs>");
-        for (int index = 0; index < childCount; index++) {
-            svg.Append("<rect x='").Append(index)
-                .Append("' width='1' height='1' fill='url(#child-").Append(index).Append(")'/>");
-        }
-        svg.Append("</svg>");
-        var timer = Stopwatch.StartNew();
+    [Theory]
+    [Trait("Category", "Performance")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SvgReaderReadsASharedGradientTransformOnce(bool inherited) {
+        // The transform has more functions than the reader accepts, and each reading of it allocates. Reading it for every shape would multiply that.
+        const int shapeCount = 512;
+        long plain = Read(functions: 1), extended = Read(functions: 512);
+#if NET
+        long once = Read(functions: 512, shapes: 1) - Read(functions: 1, shapes: 1);
+        Assert.True(extended - plain < once * 8, $"The transform took {extended - plain:N0} bytes for {shapeCount} shapes and {once:N0} for one.");
+#endif
 
-        bool success = OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(svg.ToString()), null,
-            out OfficeDrawing? drawing,
-            out int unsupported);
-        timer.Stop();
+        long Read(int functions, int shapes = shapeCount) {
+            var svg = new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 1'><defs><linearGradient id='shared' gradientTransform='")
+                .Append(string.Join(" ", Enumerable.Repeat("translate(0 0)", functions)))
+                .Append("'><stop stop-color='red'/><stop offset='1' stop-color='blue'/></linearGradient>");
+            for (int index = 0; inherited && index < shapes; index++) svg.Append("<linearGradient id='child-").Append(index).Append("' href='#shared'/>");
+            svg.Append("</defs>");
+            for (int index = 0; index < shapes; index++) {
+                svg.Append("<rect x='").Append(index).Append("' width='1' height='1' fill='url(#").Append(inherited ? "child-" + index : "shared").Append(")'/>");
+            }
+            byte[] bytes = Encoding.UTF8.GetBytes(svg.Append("</svg>").ToString());
+            long before = Allocated();
+            Assert.True(OfficeSvgDrawingReader.TryRead(bytes, null, out OfficeDrawing? drawing, out int unsupported));
+            long allocated = Allocated() - before;
+            Assert.Equal(0, unsupported);
+            Assert.Equal(shapes, drawing!.Shapes.Count);
+            Assert.All(drawing.Shapes, shape => Assert.NotNull(shape.Shape.FillGradient));
+            return allocated;
+        }
 
-        Assert.True(success);
-        Assert.NotNull(drawing);
-        Assert.Equal(0, unsupported);
-        Assert.Equal(childCount, drawing!.Shapes.Count);
-        Assert.True(timer.Elapsed < TimeSpan.FromSeconds(5), "Invalid inherited gradients were reparsed instead of cached.");
+        static long Allocated() =>
+#if NET
+            GC.GetAllocatedBytesForCurrentThread();
+#else
+            0;
+#endif
     }
 
     [Fact]

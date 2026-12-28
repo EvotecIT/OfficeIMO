@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel {
         private readonly int _endRecord;
         private readonly int _directoryOffset;
         private readonly Dictionary<string, Entry> _entries = new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<string, byte[]> _replacements = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Replacement> _replacements = new Dictionary<string, Replacement>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _removals = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         private ExcelPackageEntrySplicer(byte[] package, int endRecord, int directoryOffset) {
@@ -60,9 +60,12 @@ namespace OfficeIMO.Excel {
                 && ReadUInt32(_package, entry.CentralOffset + 16) == Crc(content, length);
         }
 
-        internal void Replace(string name, byte[] content) {
+        internal void Replace(string name, byte[] content) => Replace(name, content, content.Length);
+
+        /// <summary>Compresses the first <paramref name="length"/> bytes as the entry's new content; the caller keeps the array.</summary>
+        internal void Replace(string name, byte[] content, int length) {
             if (!_entries.ContainsKey(name)) throw new InvalidDataException($"Package entry '{name}' is missing.");
-            _replacements[name] = content;
+            _replacements[name] = new Replacement(Deflate(content, length), length, (uint)Crc(content, length));
         }
 
         /// <summary>Returns the package with <paramref name="name"/> replaced by <paramref name="content"/>.</summary>
@@ -187,17 +190,14 @@ namespace OfficeIMO.Excel {
             int directoryLength = 0;
             int kept = 0;
             long size = endLength;
-            var compressed = new Dictionary<Entry, MemoryStream>();
             foreach (KeyValuePair<string, Entry> pair in _entries) {
                 if (_removals.Contains(pair.Key)) continue;
                 Entry entry = pair.Value;
                 kept++;
                 directoryLength += entry.CentralLength;
                 size += entry.CentralLength;
-                if (_replacements.TryGetValue(pair.Key, out byte[]? content)) {
-                    MemoryStream deflated = Deflate(content);
-                    compressed.Add(entry, deflated);
-                    size += LocalHeaderSize + ReadUInt16(_package, entry.CentralOffset + 28) + deflated.Length;
+                if (_replacements.TryGetValue(pair.Key, out Replacement replacement)) {
+                    size += LocalHeaderSize + ReadUInt16(_package, entry.CentralOffset + 28) + replacement.Compressed.Length;
                 } else {
                     size += entry.LocalEnd - entry.LocalOffset;
                 }
@@ -208,9 +208,10 @@ namespace OfficeIMO.Excel {
             int position = 0;
             int central = directoryStart;
             foreach (Entry entry in ordered) {
-                if (compressed.TryGetValue(entry, out MemoryStream? deflated)) {
-                    position = WriteReplacement(entry, _replacements[entry.Name], deflated, output, position, central);
-                } else if (!_removals.Contains(entry.Name)) {
+                bool removed = _removals.Contains(entry.Name);
+                if (!removed && _replacements.TryGetValue(entry.Name, out Replacement replacement)) {
+                    position = WriteReplacement(entry, replacement, output, position, central);
+                } else if (!removed) {
                     int length = entry.LocalEnd - entry.LocalOffset;
                     Buffer.BlockCopy(_package, entry.LocalOffset, output, position, length);
                     Buffer.BlockCopy(_package, entry.CentralOffset, output, central, entry.CentralLength);
@@ -231,34 +232,33 @@ namespace OfficeIMO.Excel {
             return output;
         }
 
-        private static MemoryStream Deflate(byte[] content) {
-            var deflated = new MemoryStream(content.Length / 4 + 64);
+        private static MemoryStream Deflate(byte[] content, int length) {
+            var deflated = new MemoryStream(length / 4 + 64);
             using (var deflate = new DeflateStream(deflated, CompressionLevel.Fastest, leaveOpen: true)) {
-                deflate.Write(content, 0, content.Length);
+                deflate.Write(content, 0, length);
             }
             return deflated;
         }
 
-        private int WriteReplacement(Entry entry, byte[] content, MemoryStream compressed, byte[] output, int position, int central) {
+        private int WriteReplacement(Entry entry, in Replacement content, byte[] output, int position, int central) {
             int nameLength = ReadUInt16(_package, entry.CentralOffset + 28);
-            int compressedLength = (int)compressed.Length;
-            uint crc = (uint)Crc(content, content.Length);
+            int compressedLength = (int)content.Compressed.Length;
             WriteUInt32(output, position, LocalHeaderSignature);
             Buffer.BlockCopy(_package, entry.CentralOffset + 6, output, position + 4, 2);
             WriteUInt16(output, position + 6, (ushort)(ReadUInt16(_package, entry.CentralOffset + 8) & ~0x0008));
             WriteUInt16(output, position + 8, 8);
             Buffer.BlockCopy(_package, entry.CentralOffset + 12, output, position + 10, 4);
-            WriteUInt32(output, position + 14, crc);
+            WriteUInt32(output, position + 14, content.Crc);
             WriteUInt32(output, position + 18, (uint)compressedLength);
             WriteUInt32(output, position + 22, (uint)content.Length);
             WriteUInt16(output, position + 26, (ushort)nameLength);
             Buffer.BlockCopy(_package, entry.CentralOffset + CentralHeaderSize, output, position + LocalHeaderSize, nameLength);
-            Buffer.BlockCopy(compressed.GetBuffer(), 0, output, position + LocalHeaderSize + nameLength, compressedLength);
+            Buffer.BlockCopy(content.Compressed.GetBuffer(), 0, output, position + LocalHeaderSize + nameLength, compressedLength);
 
             Buffer.BlockCopy(_package, entry.CentralOffset, output, central, entry.CentralLength);
             WriteUInt16(output, central + 8, (ushort)(ReadUInt16(output, central + 8) & ~0x0008));
             WriteUInt16(output, central + 10, 8);
-            WriteUInt32(output, central + 16, crc);
+            WriteUInt32(output, central + 16, content.Crc);
             WriteUInt32(output, central + 20, (uint)compressedLength);
             WriteUInt32(output, central + 24, (uint)content.Length);
             WriteUInt32(output, central + 42, (uint)position);
@@ -292,6 +292,18 @@ namespace OfficeIMO.Excel {
         private static void WriteUInt32(byte[] data, int offset, uint value) {
             WriteUInt16(data, offset, (ushort)value);
             WriteUInt16(data, offset + 2, (ushort)(value >> 16));
+        }
+
+        private readonly struct Replacement {
+            internal Replacement(MemoryStream compressed, int length, uint crc) {
+                Compressed = compressed;
+                Length = length;
+                Crc = crc;
+            }
+
+            internal MemoryStream Compressed { get; }
+            internal int Length { get; }
+            internal uint Crc { get; }
         }
 
         private sealed class Entry {

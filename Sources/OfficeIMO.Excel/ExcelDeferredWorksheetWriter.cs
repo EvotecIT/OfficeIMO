@@ -348,15 +348,11 @@ namespace OfficeIMO.Excel {
                 }
 
                 int ordinal = 0, nextColumn = 1, previousColumn = 0;
-                // An unprefixed cell, formula or value then has the row's namespace.
-                bool unprefixed = rowPrefix.Length == 0;
                 while (true) {
-                    if (unprefixed) {
-                        int plain = MergePlainCells(reader, rowNumber, edited, rowStyle, ref previousColumn);
-                        if (plain > 0) {
-                            ordinal += plain;
-                            nextColumn = previousColumn + 1;
-                        }
+                    int plain = MergePlainCells(reader, rowPrefix, rowNumber, edited, rowStyle, ref previousColumn);
+                    if (plain > 0) {
+                        ordinal += plain;
+                        nextColumn = previousColumn + 1;
                     }
                     if (!reader.Read()) break;
                     if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == 3) {

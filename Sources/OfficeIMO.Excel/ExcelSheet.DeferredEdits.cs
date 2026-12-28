@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Globalization;
 
 namespace OfficeIMO.Excel {
@@ -59,9 +60,10 @@ namespace OfficeIMO.Excel {
     /// copies what it already holds. Writes that arrive row by row, left to right, are already in the order the save
     /// merges them in.
     /// </summary>
-    internal sealed class ExcelDeferredCellStore {
+    internal sealed class ExcelDeferredCellStore : IExcelPooledCells {
         private const int ChunkShift = 12;
         private const int ChunkSize = 1 << ChunkShift;
+        private const int FirstChunkSize = 64;
         private readonly List<ExcelDeferredCellEdit[]> _chunks = new();
         private int _lastRow, _lastColumn;
         // Plain values written row by row to a new, empty sheet are held as the cell buffer the tabular writer saves;
@@ -161,6 +163,7 @@ namespace OfficeIMO.Excel {
                     AddEdit(edit);
                 }
             }
+            buffer.Release();
         }
 
         private void AddEdit(in ExcelDeferredCellEdit edit) {
@@ -168,14 +171,33 @@ namespace OfficeIMO.Excel {
             _lastRow = edit.Row;
             _lastColumn = edit.Column;
             int slot = Count & (ChunkSize - 1);
-            if (slot == 0) _chunks.Add(new ExcelDeferredCellEdit[Count == 0 ? 64 : ChunkSize]);
+            if (slot == 0) _chunks.Add(ArrayPool<ExcelDeferredCellEdit>.Shared.Rent(Count == 0 ? FirstChunkSize : ChunkSize));
             ExcelDeferredCellEdit[] chunk = _chunks[_chunks.Count - 1];
             if (slot >= chunk.Length) {
-                Array.Resize(ref chunk, ChunkSize);
-                _chunks[_chunks.Count - 1] = chunk;
+                ExcelDeferredCellEdit[] larger = ArrayPool<ExcelDeferredCellEdit>.Shared.Rent(Math.Min(slot * 8, ChunkSize));
+                Array.Copy(chunk, larger, slot);
+                Return(chunk, slot);
+                _chunks[_chunks.Count - 1] = chunk = larger;
             }
             chunk[slot] = edit;
             Count++;
+        }
+
+        /// <inheritdoc/>
+        public void Release() {
+            _tabular?.Release();
+            _tabular = null;
+            for (int index = 0; index < _chunks.Count; index++) {
+                Return(_chunks[index], Math.Min(Count - index * ChunkSize, ChunkSize));
+            }
+            _chunks.Clear();
+            Count = 0;
+        }
+
+        // The changes held the caller's values, so the used part is cleared before another store can rent the array.
+        private static void Return(ExcelDeferredCellEdit[] chunk, int used) {
+            Array.Clear(chunk, 0, used);
+            ArrayPool<ExcelDeferredCellEdit>.Shared.Return(chunk);
         }
 
         /// <summary>The changes in row, column and then recording order, as positions in the store; null when they already are.</summary>
@@ -311,6 +333,7 @@ namespace OfficeIMO.Excel {
                 ReplayTabularCells(tabular);
                 return;
             }
+            if (TryAdoptRecordedChanges(store)) return;
             for (int index = 0; index < store.Count; index++) {
                 ref ExcelDeferredCellEdit edit = ref store[index];
                 int row = edit.Row, column = edit.Column;
@@ -377,8 +400,9 @@ namespace OfficeIMO.Excel {
             // and then throw for it.
             try {
                 for (int index = 0; index < buffer.CellCount; index++) {
+                    // Recorded text already passed the length and line break checks.
                     ExcelBufferedCell cell = buffer.GetCell(index);
-                    if (!CanBufferDirectCell(cell) || cell.HasLineBreak) return false;
+                    if (cell.Kind != ExcelBufferedCellKind.Text && !CanBufferDirectCell(cell)) return false;
                 }
             } catch (OverflowException) {
                 return false;
@@ -388,6 +412,12 @@ namespace OfficeIMO.Excel {
             buffer.WidenInt32Cells();
 
             using var formulaMarks = DeferDefinedNameFormulaMarksForValueWrite();
+            AdoptCellBuffer(_excelDocument.TrackPooledCells(buffer));
+            return true;
+        }
+
+        /// <summary>Makes a filled buffer the sheet's own and mirrors its first cells to the worksheet.</summary>
+        private void AdoptCellBuffer(ExcelCellValueBuffer buffer) {
             _pendingCellValueDirectSaveThreadId = Environment.CurrentManagedThreadId;
             _pendingCellValueDirectSaveBuffer = buffer;
             int mirrored = MirrorPendingDirectCellValueBufferToWorksheet ? buffer.CellCount : Math.Min(buffer.MirroredCellCount, buffer.CellCount);
@@ -397,12 +427,119 @@ namespace OfficeIMO.Excel {
                 int row = buffer.GetRowNumber(written);
                 int end = Math.Min(buffer.GetEndCellIndex(written), mirrored);
                 for (int index = first; index < end; index++) {
-                    ApplyPendingDirectCellValueToDom(row, buffer.GetColumn(index), buffer.GetCell(index));
+                    int column = buffer.GetColumn(index);
+                    ApplyPendingDirectCellValueToDom(row, column, buffer.GetCell(index));
+                    if (buffer.GetStyle(index) is uint style && style != 0U) GetCell(row, column).StyleIndex = style;
                 }
             }
             _excelDocument.MarkFormulaInputMutation();
             if (!_excelDocument.IsPackageDirty) _excelDocument.MarkPackageDirty();
+        }
+
+        /// <summary>
+        /// Puts recorded values and style changes straight into the cell buffer of the opened sheet, in the order they were
+        /// made, instead of writing each through the model. Anything the per-cell writes would treat differently replays.
+        /// </summary>
+        private bool TryAdoptRecordedChanges(ExcelDeferredCellStore store) {
+            if (store.Count < PendingDirectCellValueMinimumCellCount) return false;
+            if (HasCellValueWriteAccess) return TryAdoptRecordedChangesLocked(store);
+            var lck = _excelDocument.EnsureLock();
+            lck.EnterWriteLock();
+            try {
+                return TryAdoptRecordedChangesLocked(store);
+            } finally {
+                lck.ExitWriteLock();
+            }
+        }
+
+        private bool TryAdoptRecordedChangesLocked(ExcelDeferredCellStore store) {
+            if (_pendingCellValueDirectSaveBuffer != null || !CanAcceptPendingDirectCell()) return false;
+            EnsureDynamicArrayWriteIndex();
+            if (SpillOwnership.WriteRanges.Count != 0) return false;
+
+            var buffer = new ExcelCellValueBuffer();
+            bool adopted = false;
+            try {
+                if (!TryFillFromRecordedChanges(buffer, store) || buffer.CellCount < PendingDirectCellValueMinimumCellCount
+                    || !_excelDocument.TryReservePendingDirectCellValueSheet(this)) {
+                    return false;
+                }
+                adopted = true;
+            } finally {
+                if (!adopted) buffer.Release();
+            }
+
+            using var formulaMarks = DeferDefinedNameFormulaMarksForValueWrite();
+            AdoptCellBuffer(_excelDocument.TrackPooledCells(buffer));
             return true;
+        }
+
+        private bool TryFillFromRecordedChanges(ExcelCellValueBuffer buffer, ExcelDeferredCellStore store) {
+            int lastRow = 0, lastColumn = 0, cellIndex = -1;
+            uint knownBase = 0U, knownStyle = 0U;
+            ExcelStyleOperation? knownOperation = null;
+            for (int index = 0; index < store.Count; index++) {
+                ref ExcelDeferredCellEdit edit = ref store[index];
+                int row = edit.Row, column = edit.Column;
+                if (row != lastRow || column != lastColumn) {
+                    cellIndex = buffer.CanAdd(row, column) ? -1 : buffer.FindCell(row, column);
+                    lastRow = row;
+                    lastColumn = column;
+                }
+
+                bool styles = edit.Kind == ExcelDeferredCellKind.Style;
+                ExcelBufferedCell cell = ExcelBufferedCell.StyleOnly;
+                if (!styles && !TryReadRecordedValue(edit, out cell)) return false;
+                if (cellIndex < 0) {
+                    if (buffer.CanAdd(row, column)) {
+                        buffer.Add(row, column, cell);
+                        cellIndex = buffer.LastAddedCell;
+                    } else if (buffer.CanAddLate(row, column)) {
+                        cellIndex = buffer.AddLate(row, column, cell);
+                    } else {
+                        return false;
+                    }
+                } else if (!styles) {
+                    // Overwriting keeps the cell's format, and a date takes the automatic one on top of it.
+                    uint format = GetEffectiveBufferedStyle(buffer, cellIndex);
+                    buffer.Replace(cellIndex, cell);
+                    buffer.SetStyle(cellIndex, format);
+                    SetBufferedAutomaticStyle(buffer, cellIndex, format, cell);
+                }
+
+                if (!styles) continue;
+                uint effective = GetEffectiveBufferedStyle(buffer, cellIndex);
+                ExcelStyleOperation operation = edit.Style;
+                if (!ReferenceEquals(operation, knownOperation) || effective != knownBase) {
+                    knownStyle = _excelDocument.ApplyCellStyle(effective, operation);
+                    knownBase = effective;
+                    knownOperation = operation;
+                }
+                buffer.SetStyle(cellIndex, knownStyle);
+            }
+            return true;
+        }
+
+        // A date outside Excel's range leaves the changes to the per-cell writes, which keep the ones before it and then
+        // throw for it.
+        private static bool TryReadRecordedValue(in ExcelDeferredCellEdit edit, out ExcelBufferedCell cell) {
+            switch (edit.Kind) {
+                case ExcelDeferredCellKind.Text: cell = ExcelBufferedCell.Text(edit.Text); return true;
+                case ExcelDeferredCellKind.Number: cell = ExcelBufferedCell.Number(edit.Number); return true;
+                case ExcelDeferredCellKind.Integer: cell = ExcelBufferedCell.Int64((long)edit.Number); return true;
+                case ExcelDeferredCellKind.Boolean: cell = ExcelBufferedCell.Boolean(edit.Number != 0D); return true;
+                case ExcelDeferredCellKind.Decimal:
+                    cell = ExcelBufferedCell.FromValue(decimal.Parse(edit.Text, NumberStyles.Number, CultureInfo.InvariantCulture));
+                    return true;
+                case ExcelDeferredCellKind.Date:
+                    cell = ExcelBufferedCell.DateTimeCell(edit.Date);
+                    try {
+                        return CanBufferDirectCell(cell);
+                    } catch (OverflowException) {
+                        return false;
+                    }
+                default: cell = default; return false;
+            }
         }
 
         private void ReplayFormulaResult(in ExcelDeferredCellEdit edit) {

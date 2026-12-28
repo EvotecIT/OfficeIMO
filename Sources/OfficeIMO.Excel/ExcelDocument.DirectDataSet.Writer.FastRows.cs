@@ -1,3 +1,5 @@
+using OfficeIMO.SharedSource.IO;
+
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private static partial class DirectDataSetWorkbookWriter {
@@ -20,6 +22,11 @@ namespace OfficeIMO.Excel {
                     styleAttributes = null;
                 }
 
+#if NET8_0_OR_GREATER
+                BufferedCellWriter? utf8 = writer is PooledUtf8TextWriter bytes
+                    ? new BufferedCellWriter(bytes, buffer, styleAttributes, dateStyle, timeStyle, dateTimeOffsetWriteStrategy, dateSystem, sharedStrings)
+                    : null;
+#endif
                 int[]? attributedRows = rowAttributes?.Keys.OrderBy(static row => row).ToArray();
                 int attributedRow = 0;
                 for (int rowIndex = 0; rowIndex < buffer.WrittenRowCount; rowIndex++) {
@@ -37,6 +44,12 @@ namespace OfficeIMO.Excel {
                         }
                     }
 
+#if NET8_0_OR_GREATER
+                    if (utf8 != null) {
+                        utf8.WriteRow(rowIndex, rowNumber, attributes);
+                        continue;
+                    }
+#endif
                     string rowReference = InvariantNumberText.Get(rowNumber);
                     writer.Write("<row r=\"");
                     writer.Write(rowReference);
@@ -91,6 +104,9 @@ namespace OfficeIMO.Excel {
                             case ExcelBufferedCellKind.Blank:
                             case ExcelBufferedCellKind.StyleOnly:
                                 writer.Write("/>");
+                                break;
+                            case ExcelBufferedCellKind.Formula:
+                                WriteFormulaCellValue(writer, (string)cell.Reference!, calculateCell: cell.Bits != 0L);
                                 break;
                             default:
                                 WriteCellValue(writer, cell.ToValue(), dateTimeOffsetWriteStrategy, dateSystem, sharedStrings);

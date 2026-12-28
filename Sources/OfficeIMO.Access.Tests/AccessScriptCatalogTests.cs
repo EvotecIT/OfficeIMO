@@ -1,8 +1,7 @@
 namespace OfficeIMO.Access.Tests {
     [Collection("Shared Access application fixtures")]
     public sealed class AccessScriptCatalogTests {
-        private static AccessDocument LoadFixture() => AccessDocument.Load(Path.Combine(
-            AppContext.BaseDirectory, "Fixtures", "Designer", "designer-ace12.accdb"));
+        private static AccessDocument LoadFixture() => AccessDocument.Load(AccessTestFiles.Get(Path.Combine("Designer", "designer-ace12.accdb")));
 
         private static AccessDocument Open(AccessNativeWriter writer) {
             using var stream = new MemoryStream();

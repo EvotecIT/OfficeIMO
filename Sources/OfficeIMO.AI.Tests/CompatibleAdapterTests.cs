@@ -165,7 +165,7 @@ public sealed class CompatibleAdapterTests {
     private sealed class Server : IDisposable {
         private readonly HttpListener _listener = new();
         private readonly Task _pending;
-        private volatile bool _stopping;
+        private readonly TaskCompletionSource<bool> _stopping = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public Uri Endpoint { get; }
         public ConcurrentQueue<(string Path, string Body)> Requests { get; } = new();
         public Server(Func<HttpListenerContext, Task> respond) {
@@ -173,19 +173,27 @@ public sealed class CompatibleAdapterTests {
             int port = ((IPEndPoint)reservation.LocalEndpoint).Port; reservation.Stop();
             Endpoint = new Uri($"http://127.0.0.1:{port}/v1/");
             _listener.Prefixes.Add($"http://127.0.0.1:{port}/"); _listener.Start();
-            _pending = RunAsync(respond);
+            _pending = Task.Run(() => RunAsync(respond));
         }
         private async Task RunAsync(Func<HttpListenerContext, Task> respond) {
-            try {
-                while (_listener.IsListening) {
-                    HttpListenerContext context = await _listener.GetContextAsync();
-                    using var reader = new StreamReader(context.Request.InputStream);
-                    Requests.Enqueue((context.Request.Url!.AbsolutePath, await reader.ReadToEndAsync()));
-                    await respond(context);
+            // A listener that closes while a wait for a request begins can leave that wait open for good.
+            // The loop therefore ends on its own signal, and the listener closes after it.
+            while (true) {
+                Task<HttpListenerContext> next = _listener.GetContextAsync();
+                if (await Task.WhenAny(next, _stopping.Task) != next) {
+                    _ = next.ContinueWith(abandoned => abandoned.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                    return;
                 }
-            } catch (HttpListenerException) when (_stopping) { }
-              catch (ObjectDisposedException) { }
+                HttpListenerContext context = await next;
+                using var reader = new StreamReader(context.Request.InputStream);
+                Requests.Enqueue((context.Request.Url!.AbsolutePath, await reader.ReadToEndAsync()));
+                try { await respond(context); }
+                catch (Exception exception) when (exception is HttpListenerException && _stopping.Task.IsCompleted || exception is ObjectDisposedException) { return; }
+            }
         }
-        public void Dispose() { _stopping = true; _listener.Close(); _pending.GetAwaiter().GetResult(); }
+        public void Dispose() {
+            _stopping.TrySetResult(true);
+            try { _pending.GetAwaiter().GetResult(); } finally { _listener.Close(); }
+        }
     }
 }

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.VisualTree;
 using OfficeIMO.Pdf;
 using OfficeIMO.Studio.Features.Editor;
 using OfficeIMO.Studio.Features.Reader;
@@ -12,6 +13,44 @@ using OfficeIMO.Studio.Infrastructure;
 namespace OfficeIMO.Studio.Tests;
 
 public sealed class StudioShellExperienceTests {
+    [Fact]
+    public async Task DismissedMessagesDisappearWhenTheWindowIsTooBusyToFadeThem() {
+        using var session = TestAppBuilder.StartSession();
+        await session.Dispatch(async () => {
+            var services = TestAppBuilder.CreateTestServices();
+            string source = Path.Combine(services.Paths.Root, "busy-toast.pdf");
+            PdfDocument.Create(document => document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(500)))).Save(source);
+            var window = new MainWindow(services) { Width = 960, Height = 620 };
+            try {
+                window.Show();
+                await window.TabHost.OpenDocumentAsync(source);
+                var document = window.ViewModel;
+                document.SetOrganizerSelection([document.OrganizerPages[0]]);
+                await document.DuplicateSelectedCommand.ExecuteAsync(null);
+                var job = document.Jobs.History.Start("Page image export", "source.pdf", Path.GetTempPath(), () => { });
+                job.CompleteBatch(OfficeIMO.Workflows.OfficeWorkflowStatus.Completed, Path.GetTempPath(), "Images ready", [], hasVerifiedOutput: true, isDirectoryOutput: true);
+                var toasts = new[] { "OperationToast", "JobToast" }.Select(name => window.FindControl<Border>(name)!).ToArray();
+                await Pump(() => toasts.All(toast => toast is { IsVisible: true, Opacity: 1 }));
+
+                foreach (var toast in toasts) {
+                    toast.GetVisualDescendants().OfType<Button>().Last().RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                }
+                // The window does nothing until after the time at which the messages should be gone.
+                Thread.Sleep(400);
+                await Pump(() => toasts.All(toast => !toast.IsVisible));
+            } finally { window.Close(); }
+            return true;
+
+            static async Task Pump(Func<bool> done) {
+                for (int pass = 0; pass < 250 && !done(); pass++) {
+                    await Task.Delay(20);
+                    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                }
+                Assert.True(done());
+            }
+        }, default);
+    }
+
     [Fact]
     public async Task OperationToastOffersUndoOnlyForItsOwnEdit() {
         using var session = TestAppBuilder.StartSession();

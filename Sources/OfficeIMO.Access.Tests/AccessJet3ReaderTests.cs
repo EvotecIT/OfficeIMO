@@ -202,7 +202,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<InvalidDataException>(() => rows.Read());
         }
 
-        private static string Fixture(string file) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Jet3", file);
+        private static string Fixture(string file) => AccessTestFiles.Get(Path.Combine("Jet3", file));
         private static void SetFirstColumnCodePage(byte[] bytes, int codePage) {
             int definition;
             using (AccessDocument source = AccessDocument.Load(new MemoryStream(bytes)))

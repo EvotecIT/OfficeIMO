@@ -1,10 +1,11 @@
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Invoicing.Tests;
+using static OfficeIMO.Invoicing.Validation.Tests.InvoiceStandards;
 
 namespace OfficeIMO.Invoicing.Validation.Tests;
 
-public partial class InvoiceStandardsTests {
+public sealed class InvoicePaymentCardinalityStandardsTests {
     [InvoiceStandardsTheory]
     [InlineData(InvoiceSyntax.Cii, InvoiceProfile.En16931)]
     [InlineData(InvoiceSyntax.Ubl, InvoiceProfile.En16931)]
