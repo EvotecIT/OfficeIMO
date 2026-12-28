@@ -83,18 +83,22 @@ public static partial class WordPdfConverterExtensions {
                 for (OfficeXmlNode next = bookmark.NextSibling; next.Exists && paragraph.IsNone; next = next.NextSibling)
                     paragraph = next.IsW("p") ? next : next.DescendantElements().FirstOrDefault(node => node.IsW("p"));
             OfficeXmlNode target = paragraph;
+            bool atEnd = false;
             if (paragraph.Exists) {
                 var drawn = new HashSet<OfficeXmlNode>(ReadRuns(document, paragraph).Select(run => run.Run));
                 bool passed = bookmark.Ancestor(WordXml.W, "p").IsNone;
+                atEnd = drawn.Count > 0;
                 foreach (OfficeXmlNode node in paragraph.DescendantElements()) {
                     passed |= node == bookmark;
                     if (!drawn.Contains(node)) continue;
                     target = node;
-                    if (passed) break;
+                    if (!passed) continue;
+                    atEnd = false;
+                    break;
                 }
             }
             mark = _texts.Count;
-            if (target.Exists) Add(string.Empty, string.Empty, target);
+            if (target.Exists) Add(string.Empty, string.Empty, target, atEnd);
             else _texts.Add((string.Empty, string.Empty));
             _bookmarkMarks.Add(bookmark, mark);
             return mark;
@@ -161,9 +165,11 @@ public static partial class WordPdfConverterExtensions {
         private static string ReadText(IEnumerable<OfficeXmlNode> content) => string.Concat(content.Select(child =>
             child.IsW("t") ? WordXml.VisibleText(child) : child.IsW("tab") ? "\t" : child.IsW("noBreakHyphen") ? "\u2011" : child.IsW("br") || child.IsW("cr") ? " " : string.Empty));
 
-        private void Add(string style, string text, OfficeXmlNode start) {
-            string mark = PdfCore.PdfTextRun.PageMarkPrefix + _texts.Count.ToString(CultureInfo.InvariantCulture) + NativeReviewMarkup.BalloonStartSuffix;
-            _marks[start] = _marks.TryGetValue(start, out string? existing) ? existing + "," + mark : mark;
+        // The mark stands at the first word of the run, or at its last one.
+        private void Add(string style, string text, OfficeXmlNode run, bool atEnd = false) {
+            string mark = PdfCore.PdfTextRun.PageMarkPrefix + _texts.Count.ToString(CultureInfo.InvariantCulture) +
+                (atEnd ? NativeReviewMarkup.BalloonEndSuffix : NativeReviewMarkup.BalloonStartSuffix);
+            _marks[run] = _marks.TryGetValue(run, out string? existing) ? existing + "," + mark : mark;
             _texts.Add((style, text));
         }
 
