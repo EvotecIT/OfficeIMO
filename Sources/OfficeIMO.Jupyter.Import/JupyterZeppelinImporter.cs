@@ -5,6 +5,7 @@ namespace OfficeIMO.Jupyter.Import;
 
 internal static partial class JupyterZeppelinImporter {
     internal static void Read(ReadOnlyMemory<byte> input, JupyterImportContext context) {
+        JupyterInputStream.CheckText(input);
         using JsonDocument json = JsonDocument.Parse(input, new JsonDocumentOptions { MaxDepth = context.Limits.MaxJsonDepth });
         JsonElement root = json.RootElement;
         string? title = JupyterJson.String(root, "name");

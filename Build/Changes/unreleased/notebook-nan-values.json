@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Jupyter",
+    "OfficeIMO.Reader.Jupyter"
+  ],
+  "description": "Notebooks in which Python wrote `NaN` or `Infinity` open. `NaN` is reported and saved as `null`."
+}

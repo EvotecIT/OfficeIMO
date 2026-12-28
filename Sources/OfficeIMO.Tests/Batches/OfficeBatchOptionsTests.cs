@@ -22,8 +22,25 @@ public sealed class OfficeBatchOptionsTests {
         var defaults = new OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions();
         Assert.True(restored.JupyterMarkdown!.IncludeCode);
         Assert.Equal(defaults.MaxImageBytes, restored.JupyterMarkdown.MaxImageBytes);
+        Assert.Equal(defaults.HiddenTags, restored.JupyterMarkdown.HiddenTags);
         Assert.Equal(defaults.MaxImageBytes, restored.JupyterHtml!.ProjectionOptions.MaxImageBytes);
         Assert.Equal(new OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions().HtmlOptions.Style, restored.JupyterHtml.HtmlOptions.Style);
+    }
+
+    [Fact]
+    public void SavedNotebookJobKeepsItsHiddenContentSettings() {
+        using var scope = new JobDirectory();
+        OfficeBatchOptions job = scope.Job();
+        job.ConversionOptions.JupyterWord = new() { IncludeHidden = true };
+        job.ConversionOptions.JupyterPdf = new();
+        job.ConversionOptions.JupyterPdf.HiddenTags.Clear();
+        job.ConversionOptions.JupyterPdf.HiddenTags["draft"] = OfficeIMO.Jupyter.JupyterCellParts.Outputs;
+
+        OfficeConversionOptions restored = OfficeBatchOptions.Parse(job.ToJson(scope.Root), scope.Root).ConversionOptions;
+
+        Assert.True(restored.JupyterWord!.IncludeHidden);
+        Assert.Equal(new[] { new KeyValuePair<string, OfficeIMO.Jupyter.JupyterCellParts>("draft", OfficeIMO.Jupyter.JupyterCellParts.Outputs) },
+            restored.JupyterPdf!.HiddenTags);
     }
 
     [Fact]

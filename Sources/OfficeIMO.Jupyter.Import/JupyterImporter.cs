@@ -32,7 +32,7 @@ public static partial class JupyterImporter {
         JupyterImportOptions effective = (options ?? new JupyterImportOptions()).Snapshot(format);
         var elapsed = Stopwatch.StartNew();
         using var source = new JupyterInputStream(stream, effective.Limits.MaxInputBytes, cancellationToken);
-        using MemoryStream input = CreateBuffer(stream);
+        using MemoryStream input = JupyterInputStream.CreateBuffer(stream);
         source.CopyTo(input, CopyBufferSize);
         return Deliver(input.GetBuffer().AsMemory(0, (int)input.Length), format, effective, elapsed, cancellationToken);
     }
@@ -73,7 +73,7 @@ public static partial class JupyterImporter {
         JupyterImportOptions effective = (options ?? new JupyterImportOptions()).Snapshot(format);
         var elapsed = Stopwatch.StartNew();
         using var source = new JupyterInputStream(stream, effective.Limits.MaxInputBytes, cancellationToken);
-        using MemoryStream input = CreateBuffer(stream);
+        using MemoryStream input = JupyterInputStream.CreateBuffer(stream);
         await source.CopyToAsync(input, CopyBufferSize, cancellationToken).ConfigureAwait(false);
         return Deliver(input.GetBuffer().AsMemory(0, (int)input.Length), format, effective, elapsed, cancellationToken);
     }
@@ -114,13 +114,6 @@ public static partial class JupyterImporter {
             context.Document.Dispose();
             throw;
         }
-    }
-
-    private static MemoryStream CreateBuffer(Stream stream) {
-        // Seekable inputs are prevalidated by JupyterInputStream. Limit the initial allocation because
-        // a stream can advertise more data than it delivers.
-        long length = stream.CanSeek ? stream.Length - stream.Position : 0L;
-        return new MemoryStream((int)Math.Min(Math.Max(0L, length), 1024 * 1024L));
     }
 
     private static string Label(JupyterImportFormat format) => format switch {
