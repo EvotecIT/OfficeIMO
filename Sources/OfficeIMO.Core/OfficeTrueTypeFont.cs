@@ -1653,6 +1653,9 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         yield return "/System/Library/Fonts/SFCompact.ttf";
         yield return "/System/Library/Fonts/HelveticaNeue.ttc";
         yield return "/System/Library/Fonts/Geneva.ttf";
+        if (IsIos) {
+            foreach (string path in NestedDefaultFontPaths(AppleSystemFonts)) yield return path;
+        }
         yield return "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
         yield return "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf";
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);

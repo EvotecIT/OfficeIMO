@@ -271,6 +271,24 @@ public sealed class SvgExportQualityTests {
     }
 
     [Fact]
+    public void DefaultFontDiscoveryFindsPlainFacesInNestedSystemFolders() {
+        string root = Path.Combine(Path.GetTempPath(), "OfficeIMO-nested-fonts-" + Guid.NewGuid().ToString("N"));
+        string core = Path.Combine(root, "Core");
+        string web = Path.Combine(root, "WebFonts");
+        Directory.CreateDirectory(core);
+        Directory.CreateDirectory(web);
+        try {
+            foreach (string path in new[] { Path.Combine(core, "ArialHB.ttc"), Path.Combine(core, "Helvetica.ttc"),
+                         Path.Combine(web, "ArialBold.ttf"), Path.Combine(web, "Arial.ttf") })
+                File.WriteAllBytes(path, new byte[] { 0 });
+            Assert.Equal(new[] { Path.Combine(web, "Arial.ttf"), Path.Combine(core, "Helvetica.ttc") },
+                OfficeTrueTypeFont.NestedDefaultFontPaths(root));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void EmbeddedImageStillObservesEncodedByteLimit() {
         var drawing = new OfficeDrawing(10, 10);
         drawing.AddImage(OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Red)), "image/png",
