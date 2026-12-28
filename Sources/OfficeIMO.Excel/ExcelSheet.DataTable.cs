@@ -147,7 +147,6 @@ namespace OfficeIMO.Excel {
             // Prepared buffers for compute/apply
             var prepared = new (int Row, int Col, string Val, ExcelCellValueType Type)[cells.Count];
             var wrapFlags = new bool[cells.Count];
-            var ssPlanner = new SharedStringPlanner();
             var stylePlanner = new StylePlanner();
 
             ExecuteWithPolicy(
@@ -182,7 +181,7 @@ namespace OfficeIMO.Excel {
                 },
                 applySequential: () => {
                     // Apply planners
-                    ssPlanner.ApplyAndFixup(prepared, _excelDocument);
+                    _excelDocument.ReplaceTextsWithSharedStringIndexes(prepared);
                     stylePlanner.ApplyTo(_excelDocument);
 
                     var writer = new BatchCellWriter(this);
