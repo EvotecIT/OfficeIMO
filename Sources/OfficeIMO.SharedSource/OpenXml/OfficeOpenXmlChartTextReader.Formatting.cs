@@ -63,8 +63,10 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
         OfficeOpenXmlChartAutomaticFrame automatic = OfficeOpenXmlChartAutomaticFrame.Read(chart.Parent, scheme, colorMap);
         NativeText inherited;
         if (IsPlainTitle(title)) {
+            // PowerPoint draws it black on every slide, whatever the colours of the theme.
+            bool presentation = chartPart?.HostColorMap is { IsNone: false } map && !map.Is(OfficeXmlNamespaces.WordprocessingML, "clrSchemeMapping");
             inherited = new NativeText(OfficeOpenXmlChartAutomaticFrame.PlainTitleSize, OfficeFontStyle.Regular,
-                automatic.PlainTitle, OfficeOpenXmlChartAutomaticFrame.PlainTitleFont);
+                presentation ? OfficeColor.Black : automatic.PlainTitle, OfficeOpenXmlChartAutomaticFrame.PlainTitleFont);
         } else {
             NativeText text = ReadTextPropertyDefaults(new NativeText(null, OfficeFontStyle.Bold, automatic.Text, null),
                 chart.Parent.Child(NsC, "txPr"), scheme, colorMap);

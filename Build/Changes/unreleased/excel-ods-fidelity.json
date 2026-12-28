@@ -1,0 +1,10 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Excel"
+  ],
+  "description": "Conditional formats, charts of up to 256 series and 32,000 points per series, drop-down lists and validation formulas convert between Excel and ODS in both directions. Formulas that name a range on another sheet stay formulas, and `OdsSheet.AddChart` creates area, radar, scatter, stacked and percentage charts too.",
+  "pr": 5023
+}

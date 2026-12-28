@@ -14,13 +14,15 @@ namespace OfficeIMO.Excel.Pdf {
 
             IReadOnlyList<ExcelRowInfo> rowDefinitions = workbookSheet.GetRowDefinitions();
             IReadOnlyList<ExcelColumnInfo> columnDefinitions = workbookSheet.GetColumnDefinitions(cancellationToken);
-            if (!rowDefinitions.Any(row => row.Hidden) && !columnDefinitions.Any(column => column.Hidden)) {
+            bool defaultRowsHidden = workbookSheet.DefaultRowsHidden;
+            if (!defaultRowsHidden && !rowDefinitions.Any(row => row.Hidden) && !columnDefinitions.Any(column => column.Hidden)) {
                 return null;
             }
 
+            Dictionary<int, ExcelRowInfo> definedRows = IndexRowDefinitions(rowDefinitions);
             var rowOffsets = new List<int>(rowCount);
             for (int row = 0; row < rowCount; row++) {
-                if (!IsWorksheetRowHidden(rowDefinitions, firstRow + row)) {
+                if (!(definedRows.TryGetValue(firstRow + row, out ExcelRowInfo? definition) ? definition.Hidden : defaultRowsHidden)) {
                     rowOffsets.Add(row);
                 }
             }
@@ -72,15 +74,11 @@ namespace OfficeIMO.Excel.Pdf {
             return result;
         }
 
-        private static bool IsWorksheetRowHidden(IReadOnlyList<ExcelRowInfo> rowDefinitions, int rowIndex) {
-            for (int i = rowDefinitions.Count - 1; i >= 0; i--) {
-                ExcelRowInfo definition = rowDefinitions[i];
-                if (definition.Index == rowIndex) {
-                    return definition.Hidden;
-                }
-            }
-
-            return false;
+        /// <summary>The rows a sheet defines by their number. Of two definitions of a row the last one counts.</summary>
+        private static Dictionary<int, ExcelRowInfo> IndexRowDefinitions(IReadOnlyList<ExcelRowInfo> rowDefinitions) {
+            var rows = new Dictionary<int, ExcelRowInfo>(rowDefinitions.Count);
+            foreach (ExcelRowInfo definition in rowDefinitions) rows[definition.Index] = definition;
+            return rows;
         }
 
         private static bool IsWorksheetColumnHidden(IReadOnlyList<ExcelColumnInfo> columnDefinitions, int columnIndex) {

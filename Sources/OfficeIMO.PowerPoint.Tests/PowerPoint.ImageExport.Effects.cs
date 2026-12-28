@@ -20,9 +20,9 @@ namespace OfficeIMO.Tests {
             shape.Shadow(OfficeColor.Parse("000000"), distance: OfficeIMO.OfficeLength.Points(16), angleDegrees: 45, opacity: 1);
 
             OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = OnePixelPerPoint });
-            // The 4 pt blur is a native SVG Gaussian with a 2 pt standard deviation. The SVG reader approximates
+            // The 4 pt blur is a native SVG Gaussian with a third of it as the standard deviation. The SVG reader approximates
             // it with offset copies, so the shadow core reads back near black rather than exactly black.
-            Assert.Contains("<feGaussianBlur stdDeviation=\"2\"", System.Text.Encoding.UTF8.GetString(svg.Bytes));
+            Assert.Contains("<feGaussianBlur stdDeviation=\"1.33", System.Text.Encoding.UTF8.GetString(svg.Bytes));
             OfficeRasterImage svgImage = ReadSvgOutput(svg);
             OfficeColor svgCore = svgImage.GetPixel(83, 53);
             Assert.True(svgCore.R < 32 && svgCore.R == svgCore.G && svgCore.G == svgCore.B, $"Expected a near-black shadow core, found {svgCore}.");

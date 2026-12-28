@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel.Pdf {
                 return false;
             }
 
-            return workbookSheet.GetRowDefinitions().Any(row => row.Hidden) ||
+            return workbookSheet.DefaultRowsHidden || workbookSheet.GetRowDefinitions().Any(row => row.Hidden) ||
                    workbookSheet.GetColumnDefinitions(cancellationToken).Any(column => column.Hidden);
         }
 

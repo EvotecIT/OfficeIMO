@@ -6,10 +6,10 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint;
 
 internal static partial class PowerPointSlideImageRenderer {
-    private static void AddTextBox(OfficeDrawing drawing, PowerPointTextBox textBox, List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping, OfficeXmlNode colorScheme, bool suppressFrame = false, Func<string?, double, string?, OfficeFontStyle, double>? measure = null, string? defaultFontFamily = null, CancellationToken cancellationToken = default) {
+    private static void AddTextBox(OfficeDrawing drawing, PowerPointTextBox textBox, List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping, OfficeXmlNode colorScheme,
+        PowerPointEmbeddedImageReadBudget imageBudget, CancellationToken cancellationToken) {
         string text = ResolvePowerPointDisplayText(textBox);
-        bool hasVisibleFrame = HasVisibleFrame(textBox, colorScheme);
-        if (string.IsNullOrEmpty(text) && !hasVisibleFrame) {
+        if (string.IsNullOrEmpty(text) && !HasVisibleFrame(textBox)) {
             return;
         }
 
@@ -17,52 +17,21 @@ internal static partial class PowerPointSlideImageRenderer {
             return;
         }
 
-        if (hasVisibleFrame && !suppressFrame && !TryAddCustomGeometryShape(drawing, textBox, left, top, width, height, diagnostics, mapping, colorScheme)) {
-            OfficeShape frame = CreateTextBoxFrame(textBox, width, height, diagnostics);
-            ApplyShapeStyle(frame, textBox, colorScheme, mapping, diagnostics);
-            ApplyShapeTransform(frame, textBox, width, height);
-            drawing.AddShape(frame, left, top);
+        PowerPointShapePaintContext context = CreatePaintContext(left, top, diagnostics, mapping, imageBudget, cancellationToken);
+        OfficeDrawing? textDrawing = null;
+        if (!string.IsNullOrEmpty(text)) {
+            Func<string?, double, string?, OfficeFontStyle, double> measure = OfficeDrawingTextLayout.CreateMetrics(drawing).MeasureText;
+            textDrawing = CreateFittedTextBoxDrawing(textBox, width, height, diagnostics, colorScheme, measure, null, cancellationToken, context.ScaleX, context.ScaleY);
+            textDrawing.Fonts.AddRange(drawing.Fonts);
         }
-
-        if (string.IsNullOrEmpty(text)) {
-            return;
-        }
-
-        measure ??= OfficeDrawingTextLayout.CreateMetrics(drawing).MeasureText;
-        OfficeDrawing textDrawing = CreateFittedTextBoxDrawing(textBox, width, height, diagnostics,
-            mapping, colorScheme, measure, defaultFontFamily, cancellationToken);
-        drawing.AddDrawingForClippedRendering(textDrawing, left, top, null);
+        if (CreateShapeDrawing(textBox, width, height, context, out string? reason, text: textDrawing) is { } frame) drawing.AddDrawingForClippedRendering(frame, left, top, null);
+        else AddUnsupportedShapeDiagnostic(diagnostics, textBox, "Skipped the outline of a PowerPoint text shape because " + reason + ".");
+        if (textDrawing != null) drawing.AddDrawingForClippedRendering(textDrawing, left, top, null);
     }
 
-    private static OfficeShape CreateTextBoxFrame(
-        PowerPointTextBox textBox,
-        double width,
-        double height,
-        List<OfficeDiagnostic> diagnostics) {
-        string? presetName = GetAutoShapePresetName(textBox);
-        if (string.IsNullOrEmpty(presetName)
-            || string.Equals(presetName, "rect", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(presetName, "rectangle", StringComparison.OrdinalIgnoreCase)) {
-            return OfficeShape.Rectangle(width, height);
-        }
-        if (TryCreatePresetForExport(textBox, presetName, width, height, out OfficeShape? preset) && preset != null) {
-            return preset;
-        }
-
-        AddUnsupportedShapeDiagnostic(
-            diagnostics,
-            textBox,
-            "Rendered the PowerPoint text content inside a rectangular frame because its preset frame geometry is not yet projected through OfficeIMO.Drawing.",
-            OfficeConversionLossKind.Approximation);
-        return OfficeShape.Rectangle(width, height);
-    }
-
-    private static bool HasVisibleFrame(PowerPointShape source, OfficeXmlNode colorScheme) {
-        return (source.FillOpacity != 0D
-                && (HasShapeFillGradient(source)
-                    || TryResolveShapeFillColor(source, colorScheme, out _))) ||
-            TryResolveShapeOutlineColor(source, colorScheme, out _);
-    }
+    private static bool HasVisibleFrame(PowerPointShape source) =>
+        source.FillForExport(out _, out _, out _) is { IsNone: false } fill && !fill.Is(D, "noFill")
+        || source.OutlinePaintForExport(out _) is { IsNone: false } line && line.Child(D, "noFill").IsNone;
 
     private static OfficeFontInfo CreateFont(PowerPointTextBox textBox, PowerPointShapeBoundsMapping mapping, string? defaultFontFamily) {
         PowerPointTextRun? firstRun = textBox.Paragraphs

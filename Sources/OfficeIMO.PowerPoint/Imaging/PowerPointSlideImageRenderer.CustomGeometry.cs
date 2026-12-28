@@ -6,168 +6,49 @@ namespace OfficeIMO.PowerPoint {
     internal static partial class PowerPointSlideImageRenderer {
         private const double DrawingMlAngleUnitsPerDegree = 60000D;
 
-        internal static bool TryCreateCustomGeometryDrawing(
-            PowerPointShape shape, double width, double height,
-            out OfficeDrawing? drawing, out string? reason) {
-            ArgumentNullException.ThrowIfNull(shape);
-            drawing = null;
-            reason = null;
-            if (width <= 0D || height <= 0D) {
-                reason = "The custom-geometry frame has no renderable area.";
-                return false;
-            }
-            var candidate = new OfficeDrawing(width, height);
-            var diagnostics = new List<OfficeDiagnostic>();
-            OfficeXmlNode colorScheme = shape.OwnerSlide == null
-                ? default
-                : GetSlideColorScheme(shape.OwnerSlide);
-            if (!TryAddCustomGeometryShape(candidate, shape,
-                    left: 0D, top: 0D, width, height, diagnostics,
-                    PowerPointShapeBoundsMapping.Identity, colorScheme)) {
-                reason = "The PowerPoint shape has no custom geometry.";
-                return false;
-            }
-            OfficeDiagnostic? failure = diagnostics.FirstOrDefault(
-                diagnostic => diagnostic.Severity
-                        != OfficeDiagnosticSeverity.Information
-                    || diagnostic.LossKind != OfficeConversionLossKind.None);
-            if (failure != null || candidate.Elements.Count == 0) {
-                reason = failure?.Message
-                    ?? "The custom geometry produced no visible Drawing paths.";
-                return false;
-            }
-            drawing = candidate;
-            return true;
-        }
-
-        private static bool TryAddCustomGeometryShape(
-            OfficeDrawing drawing,
-            PowerPointShape shape,
-            double left,
-            double top,
-            double width,
-            double height,
-            List<OfficeDiagnostic> diagnostics,
-            PowerPointShapeBoundsMapping mapping,
-            OfficeXmlNode colorScheme) {
-            OfficeXmlNode customGeometry = GetShapePropertiesElement(shape).Child(D, "custGeom");
-            if (customGeometry.IsNone) {
-                return false;
-            }
-
-            if (!TryCreateCustomGeometryShapes(customGeometry, width, height,
-                    out List<CustomGeometryPathProjection>? projections)
-                    || projections == null) {
-                AddUnsupportedShapeDiagnostic(diagnostics, shape, "Skipped a PowerPoint custom geometry shape because its paths use commands, guides, formulas, or per-path styling that are not yet projected faithfully through OfficeIMO.Drawing.");
-                return true;
-            }
-
-            int visiblePathCount = projections.Count(projection =>
-                projection.HasFill || projection.HasStroke);
-            if (visiblePathCount > 1
-                && HasProjectableShapeEffects(shape, colorScheme, mapping)) {
-                AddUnsupportedShapeDiagnostic(diagnostics, shape,
-                    "Skipped a multi-path PowerPoint custom geometry shape because its shape-level shadow or glow cannot be composited faithfully across separate Drawing paths.");
-                return true;
-            }
-
-            foreach (CustomGeometryPathProjection projection in projections) {
-                OfficeShape drawingShape = projection.Shape;
-                ApplyShapeStyle(drawingShape, shape, colorScheme, mapping,
-                    diagnostics);
-                if (!projection.HasFill) {
-                    drawingShape.FillColor = null;
-                    drawingShape.FillGradient = null;
-                    drawingShape.FillRadialGradient = null;
+        /// <summary>Resolves the paths of a freeform shape, with their fill tones, and the area of its text.</summary>
+        private static bool TryCreateCustomGeometry(OfficeXmlNode customGeometry, double width, double height, double scaleX, double scaleY,
+            out OfficePresetGeometry? geometry) {
+            geometry = null;
+            var parts = new List<OfficePresetPart>();
+            var all = new List<OfficePathCommand>();
+            foreach (OfficeXmlNode path in customGeometry.Child(D, "pathLst").Children(D, "path")) {
+                OfficePresetPartFill fill;
+                switch (path.Attribute("fill")) {
+                    case null or "norm": fill = OfficePresetPartFill.Normal; break;
+                    case "none": fill = OfficePresetPartFill.None; break;
+                    case "lighten": fill = OfficePresetPartFill.Lighter; break;
+                    case "lightenLess": fill = OfficePresetPartFill.Light; break;
+                    case "darken": fill = OfficePresetPartFill.Darker; break;
+                    case "darkenLess": fill = OfficePresetPartFill.Dark; break;
+                    default: return false;
                 }
-                if (!projection.HasStroke) {
-                    drawingShape.StrokeColor = null;
-                    drawingShape.StrokeGradient = null;
-                    drawingShape.StrokeRadialGradient = null;
-                    drawingShape.StrokeWidth = 0D;
-                    drawingShape.StrokeStartMarker = null;
-                    drawingShape.StrokeEndMarker = null;
-                }
-                if (!projection.HasFill && !projection.HasStroke) {
-                    drawingShape.Glow = null;
-                    drawingShape.Shadow = null;
-                }
-                ApplyShapeTransformForExport(drawingShape, shape, width, height);
-                drawing.AddShape(drawingShape, left, top);
-            }
-            return true;
-        }
-
-        private static bool HasProjectableShapeEffects(PowerPointShape shape,
-            OfficeXmlNode colorScheme,
-            PowerPointShapeBoundsMapping mapping) {
-            OfficeXmlNode effects = GetShapePropertiesElement(shape).Child(D, "effectLst");
-            if (effects.IsNone) return false;
-
-            OfficeXmlNode glow = effects.Child(D, "glow");
-            if (!glow.IsNone && TryCreateGlow(glow, colorScheme, mapping,
-                    out _)) {
-                return true;
-            }
-
-            OfficeXmlNode shadow = effects.Child(D, "outerShdw");
-            return !shadow.IsNone && TryCreateShadow(shadow, colorScheme,
-                mapping, out _);
-        }
-
-        private static bool TryCreateCustomGeometryShapes(
-            OfficeXmlNode customGeometry, double width, double height,
-            out List<CustomGeometryPathProjection>? projections) {
-            projections = null;
-            OfficeXmlNode pathList = customGeometry.Child(D, "pathLst");
-            if (pathList.IsNone) {
-                return false;
-            }
-
-            var resolved = new List<CustomGeometryPathProjection>();
-            foreach (OfficeXmlNode path in pathList.Children(D, "path")) {
-                // DrawingML ST_PathFillMode tokens: only no fill and normal fill project.
-                string? fillMode = path.Attribute("fill");
-                if (fillMode != null
-                    && fillMode != "none"
-                    && fillMode != "norm") {
-                    return false;
-                }
-
                 var commands = new List<OfficePathCommand>();
-                if (!TryAppendCustomGeometryPath(customGeometry, path, width, height, commands)) {
-                    return false;
-                }
-
+                if (!TryAppendCustomGeometryPath(customGeometry, path, width, height, commands)) return false;
                 try {
-                    OfficeShape projectedShape = OfficeShape.Path(
-                        width, height, commands);
-                    projectedShape.FillRule = OfficeFillRule.NonZero;
-                    resolved.Add(new CustomGeometryPathProjection(
-                        projectedShape,
-                        fillMode != "none",
-                        path.BooleanAttribute("stroke") != false));
+                    OfficeShape shape = OfficeShape.Path(width, height, commands);
+                    shape.FillRule = OfficeFillRule.NonZero;
+                    parts.Add(new OfficePresetPart(shape, fill, path.BooleanAttribute("stroke") != false));
                 } catch (ArgumentException) {
                     return false;
                 }
+                all.AddRange(commands);
             }
-
-            if (resolved.Count == 0) return false;
-            projections = resolved;
+            if (parts.Count == 0) return false;
+            geometry = new OfficePresetGeometry(parts.Count == 1 ? parts[0].Shape : OfficeShape.Path(width, height, all), parts,
+                ResolveCustomTextArea(customGeometry, width, height, scaleX, scaleY));
             return true;
         }
 
-        private sealed class CustomGeometryPathProjection {
-            internal CustomGeometryPathProjection(OfficeShape shape,
-                bool hasFill, bool hasStroke) {
-                Shape = shape;
-                HasFill = hasFill;
-                HasStroke = hasStroke;
-            }
-
-            internal OfficeShape Shape { get; }
-            internal bool HasFill { get; }
-            internal bool HasStroke { get; }
+        /// <summary>The text rectangle of a freeform shape. Its guides are lengths in the size the shape has before groups stretch it.</summary>
+        private static (double X, double Y, double Width, double Height) ResolveCustomTextArea(OfficeXmlNode customGeometry, double width, double height, double scaleX, double scaleY) {
+            OfficeXmlNode rectangle = customGeometry.Child(D, "rect");
+            double unitX = PowerPointUnits.ToPoints(1L) * scaleX, unitY = PowerPointUnits.ToPoints(1L) * scaleY;
+            if (!rectangle.IsNone && TryCreateCustomGeometryGuideContext(customGeometry, (long)Math.Round(width / unitX), (long)Math.Round(height / unitY), out Dictionary<string, double>? guides)
+                && TryResolveCustomGeometryCoordinate(rectangle.Attribute("l"), guides!, out double left) && TryResolveCustomGeometryCoordinate(rectangle.Attribute("t"), guides!, out double top)
+                && TryResolveCustomGeometryCoordinate(rectangle.Attribute("r"), guides!, out double right) && TryResolveCustomGeometryCoordinate(rectangle.Attribute("b"), guides!, out double bottom)
+                && right > left && bottom > top) return (left * unitX, top * unitY, (right - left) * unitX, (bottom - top) * unitY);
+            return (0D, 0D, width, height);
         }
 
         private static bool TryAppendCustomGeometryPath(OfficeXmlNode customGeometry, OfficeXmlNode path, double width, double height, List<OfficePathCommand> commands) {

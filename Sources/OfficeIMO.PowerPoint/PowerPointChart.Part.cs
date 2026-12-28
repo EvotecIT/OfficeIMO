@@ -81,10 +81,14 @@ namespace OfficeIMO.PowerPoint {
 
         public OfficeXmlNode ChartSpace => _part.Root;
 
-        public IReadOnlyList<Func<Stream>> ChartStyles(int limit) {
+        public IReadOnlyList<Func<Stream>> ChartStyles(int limit) => OpenRelated(ChartStyleRelationshipType, limit);
+
+        public IReadOnlyList<Func<Stream>> ChartColors(int limit) => OpenRelated(OfficeOpcRelationshipTypes.ChartColorStyle, limit);
+
+        private IReadOnlyList<Func<Stream>> OpenRelated(string relationshipType, int limit) {
             var styles = new List<Func<Stream>>();
             if (limit <= 0) return styles;
-            foreach (PowerPointPartRef style in _part.RelatedParts(ChartStyleRelationshipType)) {
+            foreach (PowerPointPartRef style in _part.RelatedParts(relationshipType)) {
                 // The part's stream, without parsing it first, so the reader's size limit applies as it reads. A package part
                 // stored longer than that limit could hold (four UTF-8 bytes a character) is refused before it is read.
                 styles.Add(() => style.OpenRead(4L * OfficeOpenXmlChartSeriesReader.MaximumChartStyleCharacters + 4L));

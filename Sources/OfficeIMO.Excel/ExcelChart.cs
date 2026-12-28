@@ -21,6 +21,8 @@ namespace OfficeIMO.Excel {
         private string _sheetName => _chartSheet != null ? _chartSheet.Name : _drawingHandle!.Sheet.Name;
         private string _lastKnownSheetName;
         private ExcelChartDataRange? _dataRange;
+        // Converters that count the cells themselves read larger charts.
+        private long _maximumDataPoints = ExcelChartUtils.MaxChartDataPoints;
         private bool _dataRangeNeedsRefresh;
         // Set for an Excel 2016 (ChartEx) chart, which has its own part and supports a subset of the members.
         private readonly ExcelChartExPart? _chartEx;
@@ -130,11 +132,13 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        internal ExcelChartDataRange? GetSourceDataRange(int maximumSeries) {
+        /// <summary>The cells a chart shows, if there are no more than stated. The data of this chart is then read up to the same number of points.</summary>
+        internal ExcelChartDataRange? GetSourceDataRange(int maximumSeries, long maximumPoints) {
+            _maximumDataPoints = maximumPoints;
             ExcelChartDataRange? range = DataRange;
             return range != null
                 ? range.SeriesCount <= maximumSeries ? range : null
-                : ExcelChartUtils.TryExtractDataRange(ChartPartRef(), maximumSeries);
+                : ExcelChartUtils.TryExtractDataRange(ChartPartRef(), maximumSeries, maximumPoints);
         }
 
         internal bool HasCanonicalWorksheetReferences() {
@@ -205,18 +209,18 @@ namespace OfficeIMO.Excel {
             try {
                 ExcelPartRef chartPart = ChartPartRef();
                 bool pivot = ExcelChartUtils.UsesPivotPoints(chartPart);
-                ExcelChartDataRange? range = pivot ? null : _dataRange ?? ExcelChartUtils.TryExtractDataRange(chartPart);
+                ExcelChartDataRange? range = pivot ? null : _dataRange ?? ExcelChartUtils.TryExtractDataRange(chartPart, maximumPoints: _maximumDataPoints);
                 ExcelSheet sheet = DataContextSheet(range);
                 ExcelChartData? chartData = range == null
                     ? ExcelChartUtils.TryReadChartData(chartPart, sheet)
-                    : ExcelChartUtils.TryReadChartData(sheet, range, keepBlankCells: true);
+                    : ExcelChartUtils.TryReadChartData(sheet, range, keepBlankCells: true, _maximumDataPoints);
                 if (chartData == null) {
                     data = null!;
                     return false;
                 }
 
                 chartData = ExcelChartUtils.ApplyChartSeriesTypes(chartPart, chartData, ChartType);
-                chartData = ExcelChartUtils.ApplyScatterSeriesXValues(chartPart, chartData, sheet);
+                chartData = ExcelChartUtils.ApplyScatterSeriesXValues(chartPart, chartData, sheet, _maximumDataPoints);
                 bool[]? hiddenSeries = null;
                 // Custom error amounts lose the same hidden cells as the values, whenever the values lost any.
                 ExcelSheet? selectVisibleAmountsFrom = null;
@@ -375,6 +379,7 @@ namespace OfficeIMO.Excel {
         /// <param name="data">The new values. A series without its own chart type keeps the type it has in the chart.</param>
         /// <param name="dataRange">The cells the chart refers to, or null for the chart's current cells. It needs a sheet, start cell and size.</param>
         /// <param name="writeToSheet">Whether the values are also written to those cells.</param>
+        /// <exception cref="NotSupportedException">A classic chart cannot mark totals, and an Excel 2016 chart keeps its data on its own sheet.</exception>
         public ExcelChart UpdateData(OfficeChartData data, ExcelChartDataRange? dataRange = null, bool writeToSheet = true) {
             ArgumentNullException.ThrowIfNull(data);
             dataRange?.RequireCells(nameof(dataRange));
@@ -384,6 +389,8 @@ namespace OfficeIMO.Excel {
                 _chartEx.UpdateData(data);
                 return this;
             }
+            if (data.Series.Any(series => series.Totals is { Count: > 0 }))
+                throw new NotSupportedException("A classic chart has no columns marked as totals. Leave out Totals, or create an Excel 2016 waterfall chart.");
             return UpdateData(DataContextSheet(null).ToExcelChartData(data, ChartType, keepChartType: true), dataRange, writeToSheet);
         }
 
@@ -600,6 +607,19 @@ namespace OfficeIMO.Excel {
 
         private OfficeLength GetAnchorOffset(bool horizontal) =>
             OfficeLength.Emus(ParseEmuOffset(GetFromMarker().ChildText(Xdr, horizontal ? "colOff" : "rowOff")));
+
+        /// <summary>
+        /// Moves a snapshot of this chart to the visible cells it covers. Returns false when the chart lies in hidden cells alone.
+        /// </summary>
+        internal bool TryPlaceInVisibleCells(ExcelWorksheetGeometryIndex geometry, bool defaultRowsHidden, ref ExcelChartInfo snapshot) {
+            OfficeXmlNode marker = GetFromMarker();
+            if (marker.IsNone) return true;
+            ExcelVisibleDrawingAnchor anchor = ExcelVisibleDrawingAnchor.Read(marker.Parent, FrameNode.Child(Xdr, "xfrm"), DrawingsPartRef,
+                snapshot.Width, snapshot.Height, geometry, defaultRowsHidden);
+            if (anchor.IsHidden) return false;
+            if (anchor.IsAdjusted) snapshot = snapshot.At(anchor);
+            return true;
+        }
 
         private (OfficeLength Width, OfficeLength Height) GetAnchorSize(ExcelWorksheetGeometryIndex? geometry) {
             OfficeXmlNode twoCell = FrameNode.Ancestor(Xdr, "twoCellAnchor");

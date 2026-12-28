@@ -619,7 +619,7 @@ public static partial class OfficeChartDrawingRenderer {
         if (IsRadarChart(snapshot.ChartType))
             return snapshot.Layout.HorizontalAxisMajorUnit.HasValue || snapshot.Layout.HorizontalAxisMinorUnit.HasValue ||
                 snapshot.Layout.VerticalAxisMajorUnit.HasValue || snapshot.Layout.VerticalAxisMinorUnit.HasValue;
-        if (IsPieChart(snapshot.ChartType) || IsDoughnutChart(snapshot.ChartType))
+        if (IsPieChart(snapshot.ChartType) || IsDoughnutChart(snapshot.ChartType) || IsHierarchyChart(snapshot.ChartType))
             return false;
         OfficeChartLayout layout = snapshot.Layout;
         bool barChart = IsBarChart(snapshot.ChartType);

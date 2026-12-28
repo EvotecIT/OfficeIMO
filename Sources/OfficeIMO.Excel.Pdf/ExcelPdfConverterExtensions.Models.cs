@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 
@@ -135,8 +136,8 @@ namespace OfficeIMO.Excel.Pdf {
             public byte[] Bytes { get; }
             public double WidthPoints { get; set; }
             public double HeightPoints { get; set; }
-            /// <summary>The object this is the picture of. Its size follows from the cells of the PDF once their sizes are known.</summary>
-            public ExcelObjectPreview? ObjectPreview { get; set; }
+            /// <summary>The cells of the object this is the picture of. Its size follows from the cells of the PDF once their sizes are known.</summary>
+            public ExcelVisibleDrawingAnchor? ObjectCells { get; set; }
             public string CellReference { get; }
             public int RowIndex { get; }
             public int ColumnIndex { get; }
@@ -164,7 +165,7 @@ namespace OfficeIMO.Excel.Pdf {
                 IReadOnlyList<ExcelRowInfo> rows,
                 bool useWorksheetColumnWidths,
                 bool useWorksheetRowHeights,
-                bool respectHiddenRowsAndColumns) {
+                bool respectHiddenRowsAndColumns, bool defaultRowsHidden) {
                 FirstRow = firstRow;
                 FirstColumn = firstColumn;
                 LastRow = lastRow;
@@ -180,6 +181,7 @@ namespace OfficeIMO.Excel.Pdf {
                 UseWorksheetColumnWidths = useWorksheetColumnWidths;
                 UseWorksheetRowHeights = useWorksheetRowHeights;
                 RespectHiddenRowsAndColumns = respectHiddenRowsAndColumns;
+                HidesUndefinedRows = respectHiddenRowsAndColumns && defaultRowsHidden;
             }
 
             public int FirstRow { get; }
@@ -245,6 +247,26 @@ namespace OfficeIMO.Excel.Pdf {
             public bool UseWorksheetColumnWidths { get; }
             public bool UseWorksheetRowHeights { get; }
             public bool RespectHiddenRowsAndColumns { get; }
+            /// <summary>Whether the rows that the sheet does not define take no space.</summary>
+            public bool HidesUndefinedRows { get; }
+        }
+
+        /// <summary>Which drawings of a worksheet a PDF leaves out: those in hidden cells alone and those outside the exported range.</summary>
+        private sealed class WorksheetDrawingFilter {
+            internal WorksheetDrawingFilter(ExcelWorksheetGeometryIndex? hiddenCells, bool defaultRowsHidden, ISet<string>? exportedCells) {
+                HiddenCells = hiddenCells;
+                DefaultRowsHidden = defaultRowsHidden;
+                ExportedCells = exportedCells;
+            }
+
+            /// <summary>The sheet's cells when the PDF leaves out hidden rows and columns.</summary>
+            internal ExcelWorksheetGeometryIndex? HiddenCells { get; }
+            /// <summary>Whether the rows that the sheet does not define are hidden.</summary>
+            internal bool DefaultRowsHidden { get; }
+            private ISet<string>? ExportedCells { get; }
+            internal int HiddenDrawings { get; set; }
+
+            internal bool Exports(int row, int column) => ExportedCells == null || row > 0 && column > 0 && ExportedCells.Contains(ExcelA1.CellReference(row, column));
         }
 
         private sealed class WorksheetChartExportData {
@@ -253,6 +275,7 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             public ExcelChartInfo Snapshot { get; }
+            public ExcelChart? Source { get; set; }
         }
 
         private sealed class RangeExportData {

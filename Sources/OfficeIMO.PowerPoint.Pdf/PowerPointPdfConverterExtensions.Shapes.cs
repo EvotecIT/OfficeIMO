@@ -34,7 +34,7 @@ public static partial class PowerPointPdfConverterExtensions {
             if (options.Includes(PowerPointPdfContent.TextBoxes)) {
                 RenderTextBox(canvas, textBox, x, y, width, height, slideNumber, pageWidth, pageHeight, options, grouped: groupDepth > 0);
             } else if (options.Includes(PowerPointPdfContent.AutoShapes)) {
-                renderedGeometry = RenderTextBoxGeometry(canvas, textBox, x, y, width, height, slideNumber, options);
+                renderedGeometry = RenderShapeOutline(canvas, textBox, x, y, width, height, slideNumber, options) == null;
             }
             if (renderedGeometry || options.Includes(PowerPointPdfContent.TextBoxes))
                 RenderShapeSlideLink(canvas, shape, x, y, width, height, slideNumber, options);
@@ -83,7 +83,7 @@ public static partial class PowerPointPdfConverterExtensions {
 
         if (shape is PptCore.PowerPointConnector connection) {
             if (options.Includes(PowerPointPdfContent.AutoShapes)) {
-                RenderConnection(canvas, connection, x, y, width, height, slideNumber, options);
+                RenderAutoShape(canvas, connection, x, y, width, height, slideNumber, options);
                 RenderShapeSlideLink(canvas, shape, x, y, width, height, slideNumber, options);
             }
             return;

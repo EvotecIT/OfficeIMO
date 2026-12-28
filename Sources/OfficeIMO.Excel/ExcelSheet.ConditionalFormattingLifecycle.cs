@@ -182,9 +182,9 @@ namespace OfficeIMO.Excel {
                 SynchronizeConditionalColors(visual, definition.ColorScaleColors, extended, theme);
             } else if (kind == "dataBar") {
                 visual.SetBooleanAttribute("showValue", definition.DataBarShowValue);
+                visual.SetUInt32Attribute("minLength", definition.DataBarMinimumLength);
+                visual.SetUInt32Attribute("maxLength", definition.DataBarMaximumLength);
                 if (extended) {
-                    visual.SetUInt32Attribute("minLength", definition.DataBarMinimumLength);
-                    visual.SetUInt32Attribute("maxLength", definition.DataBarMaximumLength);
                     visual.SetBooleanAttribute("border", definition.DataBarBorder);
                     visual.SetBooleanAttribute("gradient", definition.DataBarGradient);
                     SetRuleAttribute(visual, "direction", definition.DataBarDirection?.ToOpenXmlToken());

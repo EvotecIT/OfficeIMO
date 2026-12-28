@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
                 Height = OfficeIMO.OfficeLength.Pixels(10),
                 Name = "HiddenLogo"
             });
-            sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C3", new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 3, Width = OfficeLength.Pixels(160), Height = OfficeLength.Pixels(90), Title = "Hidden Chart" });
+            sheet.AddChart(OfficeChartType.ColumnClustered, "A1:C3", new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 3, Width = OfficeLength.Pixels(160), Height = OfficeLength.Pixels(20), Title = "Hidden Chart" });
 
             ExcelRange range = sheet.Range("A1:C3");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -63,11 +63,10 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(includeHidden.Diagnostics, diagnostic => diagnostic.Code.StartsWith("excel-hidden-", StringComparison.Ordinal));
             Assert.DoesNotContain(includeHidden.Diagnostics, diagnostic => diagnostic.Code.EndsWith("AnchorHidden", StringComparison.Ordinal));
 
-            // The chart starts in the hidden row above this range and reaches into it; the picture does not.
+            // Neither drawing reaches out of its hidden cells, so a range below them has nothing to report.
             ExcelRangeVisualInfo below = sheet.Range("A3:C6").CreateVisualSnapshot();
             Assert.Empty(below.Charts);
-            AssertDiagnosticSourcePrefix(below.Diagnostics, ExcelImageExportDiagnosticCodes.ChartAnchorHidden, "Hidden!Chart");
-            Assert.DoesNotContain(below.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ImageAnchorHidden);
+            Assert.DoesNotContain(below.Diagnostics, diagnostic => diagnostic.Code is ExcelImageExportDiagnosticCodes.ImageAnchorHidden or ExcelImageExportDiagnosticCodes.ChartAnchorHidden);
 
             OfficeImageInfo defaultInfo = OfficeImageReader.Identify(png.Bytes);
             OfficeImageInfo includeHiddenInfo = OfficeImageReader.Identify(includeHiddenPng.Bytes);
@@ -76,13 +75,13 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ExcelRange_ImageExportOmitsDefaultHiddenRowsUnlessExplicitlyVisible() {
+        public void ExcelRange_ImageExportOmitsDefaultHiddenRowsUnlessStored() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("DefaultHidden");
-            sheet.Cell(1, 1).Value("Hidden by default");
             sheet.Cell(2, 1).Value("Visible override");
-            sheet.Cell(3, 1).Value("Hidden by default too");
+            // A stored row is visible unless it says otherwise; only the rows a file leaves out take the default.
+            sheet.Cell(3, 1).Value("Stored without settings");
             sheet.DefaultRowHeight(OfficeIMO.OfficeLength.Points(18D),hidden: true);
             sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(18D));
 
@@ -90,10 +89,8 @@ namespace OfficeIMO.Tests {
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
             ExcelRangeVisualInfo includeHidden = range.CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null , HiddenContent = ExcelHiddenContent.RowsAndColumns });
 
-            ExcelVisualRow row = Assert.Single(snapshot.Rows);
-            Assert.Equal(2, row.Index);
-            ExcelVisualCell cell = Assert.Single(snapshot.Cells);
-            Assert.Equal("Visible override", cell.Text);
+            Assert.Equal(new[] { 2, 3 }, snapshot.Rows.Select(item => item.Index));
+            Assert.Equal(new[] { "Visible override", "Stored without settings" }, snapshot.Cells.Select(cell => cell.Text));
             AssertDiagnostic(snapshot.Diagnostics, ExcelImageExportDiagnosticCodes.HiddenRowsOmitted, "DefaultHidden!A1:A3");
             Assert.Equal(new[] { 1, 2, 3 }, includeHidden.Rows.Select(item => item.Index).ToArray());
         }

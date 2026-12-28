@@ -587,19 +587,19 @@ public sealed class ExcelShapeFillConnectorGroupTests {
     }
 
     [Fact]
-    public void QuarterTurnedShapeOnAHiddenRowIsLeftOutOfImageAndPdfExport() {
+    public void QuarterTurnedShapeInHiddenRowsIsLeftOutOfImageAndPdfExport() {
         (byte[] Png, OfficeImageExportResult Image, int PdfImages) Export(bool withShape) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Hidden");
             sheet.Cell(1, 1).Value("Start");
             sheet.Cell(14, 6).Value("End");
-            // The turned frame of a 120 by 80 shape at B5 starts on row 6, but Excel anchors it to hidden row 5.
+            // The turned frame of a 120 by 80 shape at B5 starts on row 6, but Excel anchors it to row 5. Its outline ends in row 11.
             if (withShape) {
                 sheet.AddShape("B5", new ExcelShapeOptions {
                     Width = OfficeLength.Pixels(120), Height = OfficeLength.Pixels(80), Rotation = 90, Fill = OfficeShapeFill.Picture(Png)
                 });
             }
-            sheet.SetRowHidden(5, true);
+            for (int row = 5; row <= 11; row++) sheet.SetRowHidden(row, true);
             var image = sheet.Range("A1:F14").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
             var result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
                 WorksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas, IncludeSheetHeadings = false, HeaderRowCount = 0
@@ -608,7 +608,7 @@ public sealed class ExcelShapeFillConnectorGroupTests {
             return (image.Bytes, image, pdf.GetPage(1).GetImages().Count());
         }
         var hidden = Export(withShape: true);
-        Assert.Contains(hidden.Image.Diagnostics, item => item.Message.Contains("hidden row or column"));
+        Assert.Contains(hidden.Image.Diagnostics, item => item.Message.Contains("hidden rows or columns"));
         Assert.Equal(Export(withShape: false).Png, hidden.Png);
         Assert.Equal(0, hidden.PdfImages);
     }

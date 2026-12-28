@@ -121,15 +121,21 @@ def charts():
     add('Red style text', style=re.sub('<cs:fontRef idx="minor">.*?</cs:fontRef>', '<cs:fontRef idx="minor"><a:srgbClr val="FF0000"/></cs:fontRef>', STYLE, flags=re.S))
 
 
-def workbook(chart):
-    """The embedded workbook that the formulas of a chart refer to."""
-    cells, strings = {}, []
+def cells(chart):
+    """The cells that the formulas of a chart refer to."""
+    cells = {}
     for column, kind, points in re.findall(r'<cx:f>Sheet1!\$([A-D])\$2:.*?</cx:f><cx:lvl ptCount="\d+"( formatCode="[^"]*")?>(.*?)</cx:lvl>', chart):
         for index, value in re.findall(r'<cx:pt idx="(\d+)">(.*?)</cx:pt>', points):
             cells[(int(index) + 2, column)] = ('num' if kind else 'str', value)
     for column, name in re.findall(r'<cx:f>Sheet1!\$([A-D])\$1</cx:f><cx:v>(.*?)</cx:v>', chart):
         cells[(1, column)] = ('str', name)
-    sheet = re.sub('<drawing [^>]*/>', '', g.sheet_xml(cells, strings))
+    return cells
+
+
+def workbook(chart):
+    """The embedded workbook of a chart."""
+    strings = []
+    sheet = re.sub('<drawing [^>]*/>', '', g.sheet_xml(cells(chart), strings))
     main = 'application/vnd.openxmlformats-officedocument.spreadsheetml.%s+xml'
     space = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="%s"' % g.NS_R
     data = io.BytesIO()
