@@ -723,6 +723,7 @@ internal static partial class PdfWriter {
                 RaisedTextExtent raised = currentLineRaised;
                 if (includeCurrentRun && !currentRunIsInline) raised.Add(currentRunAscent, currentRunContributesDescent ? currentRunDescent : 0D, currentRunShift, lineSpacing);
                 raised.Add(tab.Ascent, tab.Descent, 0D, lineSpacing);
+                raised.AddInline(inlineAscent, inlineDescent);
                 extra = raised.ExtraAscent(ascent) + raised.ExtraDescent(descent);
             }
             if (lineSpacing.LineGridPitch.HasValue)

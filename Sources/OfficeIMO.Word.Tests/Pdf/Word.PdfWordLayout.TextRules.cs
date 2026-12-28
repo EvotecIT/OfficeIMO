@@ -153,6 +153,20 @@ public sealed partial class WordPdfWordLayoutTests {
         "<w:r><w:instrText xml:space=\"preserve\"> " + code + " </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r>" + stored +
         "</w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
 
+    // The line keeps the room below a small lowered picture and above a small raised one, whichever way its text moves.
+    [Theory]
+    [InlineData(10, -4, 2D)]
+    [InlineData(-20, 4, 2D)]
+    public void SaveAsPdf_PictureBesideRaisedOrLoweredTextStaysInItsLine(int text, int picture, double room) {
+        double Height(int position) {
+            using PdfPigDocument pdf = Render(Line("", "BEFORE") + "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr>" +
+                "<w:r><w:rPr><w:position w:val=\"" + position + "\"/></w:rPr><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t75\" " +
+                "style=\"width:6pt;height:4pt\"><v:imagedata r:id=\"{image}\"/></v:shape></w:pict></w:r><w:r><w:rPr><w:position w:val=\"" + text + "\"/></w:rPr><w:t>TEXT</w:t></w:r></w:p>" + Line("", "AFTER"));
+            return Baseline(pdf, "BEFORE") - Baseline(pdf, "AFTER");
+        }
+        Assert.Equal(room, Height(picture) - Height(0), 1);
+    }
+
     // A picture in a line of text stands on the raised or lowered baseline of its run, and the line makes room for it on that side.
     [Theory]
     [InlineData(0, 0D)]
