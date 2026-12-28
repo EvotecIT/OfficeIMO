@@ -217,6 +217,23 @@ public static partial class WordPdfConverterExtensions {
         return needed <= frame.Height + 0.05D;
     }
 
+    /// <summary>
+    /// The frame at another size. Word sizes a box to its text with the insets of the stored size, and then takes the corners
+    /// and the insets that follow from its shape from the size it has.
+    /// </summary>
+    private static NativePlacedTextBoxFrame ResizeNativePlacedTextBox(WordTextBox box, NativePlacedTextBoxFrame frame, double width, double height) {
+        OfficeXmlNode properties = box.ShapePropertiesNode();
+        double left, top, right, bottom, corner;
+        if (box.DrawingNode().IsNone) {
+            OfficeXmlNode textBox = GetNativeVmlTextBoxNode(box);
+            (left, top, right, bottom) = GetNativeVmlTextBoxInsets(textBox, width, height, out corner);
+        } else {
+            if (!TryGetNativeTextBoxInsets(properties, box.TextBodyPropertiesNode(), width, height, out left, out top, out right, out bottom)) return frame;
+            corner = GetNativePlacedTextBoxCornerRadius(properties, width, height);
+        }
+        return frame with { Width = width, Height = height, CornerRadius = corner, LeftInset = left, TopInset = top, RightInset = right, BottomInset = bottom };
+    }
+
     private static bool GrowsNativeTextBoxWithText(WordTextBox box) =>
         box.TextBodyPropertiesNode().Child(WordXml.A, "spAutoFit").Exists ||
         ParseNativeVmlStyle(GetNativeVmlTextBoxNode(box).Attr("style")).TryGetValue("mso-fit-shape-to-text", out string? fits) &&
@@ -255,10 +272,17 @@ public static partial class WordPdfConverterExtensions {
                 // Without a fill or outline there is nothing to grow, so the clip only has to clear the page.
                 double clipHeight = decoration == null ? Math.Max(frame.Height, pdf.PageSize.Height.ToPoints()) : frame.Height;
                 content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
-                    0D, 0D, frame.Width, clipHeight, decoration, frame.BottomInset + outline,
+                    0D, 0D, frame.Width, clipHeight, Fit, frame.BottomInset + outline,
                     unwrappedAnchor: GetNativeUnwrappedTextBoxAnchor(box), growingFrameTurn: frame.Rotation, storedFrameHeight: frame.Height,
-                    heightAnchor: frame.VerticalAlignment switch { "center" => .5D, "bottom" => 1D, _ => 0D },
-                    growingBackgroundScene: pictureFill);
+                    heightAnchor: frame.VerticalAlignment switch { "center" => .5D, "bottom" => 1D, _ => 0D });
+
+                PdfCore.PdfFittedFrame Fit(double width, double height) {
+                    NativePlacedTextBoxFrame fitted = ResizeNativePlacedTextBox(box, frame, width, height);
+                    OfficeShape? background = pictureFill == null ? CreateNativePlacedTextBoxDecoration(box, fitted)
+                        : CreateNativeTextBoxShape(box, width, height, fitted.CornerRadius, out _);
+                    return new PdfCore.PdfFittedFrame(background, background == null ? null : pictureFill?.Invoke(background),
+                        fitted.LeftInset + outline, fitted.TopInset + outline, fitted.RightInset + outline);
+                }
             } else {
                 if (pictureFill != null)
                     content.Drawing(pictureFill(decoration!), OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(decoration!.Width), OfficeLength.Points(decoration.Height));

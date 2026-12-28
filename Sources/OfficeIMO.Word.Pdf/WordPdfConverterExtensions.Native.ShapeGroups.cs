@@ -539,18 +539,14 @@ namespace OfficeIMO.Word.Pdf {
             if (width <= 0D || height <= 0D) return null;
             OfficeXmlNode transform = properties.Child(A, "xfrm");
             bool flipHorizontal = ParseBoolean(transform.Attr("flipH")) == true, flipVertical = ParseBoolean(transform.Attr("flipV")) == true;
-            // The shadow lies behind the picture. A shape with neither fill nor outline paints only its shadow.
-            OfficeShape shadow = outline.Clone();
-            shadow.FillColor = shadow.StrokeColor = null;
-            ApplyNativeDrawingShadow(shadow, properties, GetNativeDrawingThemeColors(GetNativeShapeSourcePart(shape)));
-            outline.Shadow = null;
             return frame => {
                 var scene = new OfficeDrawing(frame.Width, frame.Height);
-                if (shadow.Shadow != null) {
-                    shadow.Width = frame.Width;
-                    shadow.Height = frame.Height;
-                    scene.AddShape(shadow, 0D, 0D);
-                }
+                // The shadow lies behind the picture. A shape with neither fill nor outline paints only its shadow.
+                OfficeShape shadow = frame.Clone();
+                shadow.FillColor = shadow.StrokeColor = null;
+                ApplyNativeDrawingShadow(shadow, properties, GetNativeDrawingThemeColors(GetNativeShapeSourcePart(shape)));
+                frame.Shadow = null;
+                if (shadow.Shadow != null) scene.AddShape(shadow, 0D, 0D);
                 OfficeClipPath clip = frame.Kind switch {
                     OfficeShapeKind.RoundedRectangle => OfficeClipPath.RoundedRectangle(frame.Width, frame.Height, frame.CornerRadius),
                     OfficeShapeKind.Path => OfficeClipPath.Path(frame.Width, frame.Height, frame.PathCommands),
