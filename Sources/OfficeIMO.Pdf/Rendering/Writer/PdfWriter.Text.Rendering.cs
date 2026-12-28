@@ -717,6 +717,16 @@ internal static partial class PdfWriter {
                 xCursor += wSeg;
             }
 
+            if (bidi == null && segs.Count > 0 && segs[segs.Count - 1].EndingSpaces is { } endingSpaces) {
+                double endX = xCursor;
+                foreach (RichSeg space in endingSpaces) {
+                    double width = Math.Min(space.LeadingAdvance, lineWidthUsed - endX);
+                    if (width <= 0D) break;
+                    AddLeadingTextRules(ref textRules, space, opts, lineXOrigin + endX, width, lineY, defaultRuleColor, baselineFont ?? ChooseNormal(opts.DefaultFont));
+                    endX += width;
+                }
+            }
+
             if (segs.Count > 0 && segs.Any(static seg => seg.EndsWithTextSeparator)) {
                 RichSeg last = segs[segs.Count - 1];
                 if (last.InlineElement != null && fontPage != null)

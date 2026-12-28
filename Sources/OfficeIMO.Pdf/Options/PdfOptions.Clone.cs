@@ -61,6 +61,7 @@ public sealed partial class PdfCreateOptions {
             DefersOversizedFootnotes = DefersOversizedFootnotes,
             KeepsLinesOfDeferredFootnotes = KeepsLinesOfDeferredFootnotes,
             WordJustificationOverflowEms = WordJustificationOverflowEms,
+            RulesEndingSpaces = RulesEndingSpaces,
             LayoutPageNumberStyle = LayoutPageNumberStyle,
             LayoutPageNumberStyleUnsupported = LayoutPageNumberStyleUnsupported,
             PageNumberInDashes = PageNumberInDashes,

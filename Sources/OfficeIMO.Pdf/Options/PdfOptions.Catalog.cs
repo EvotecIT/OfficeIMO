@@ -116,6 +116,8 @@ public sealed partial class PdfCreateOptions {
     /// paragraph font size, squeezed back in, instead of each ordinary space giving up a quarter of its width.
     /// </summary>
     internal double WordJustificationOverflowEms { get; set; }
+    /// <summary>Imported document policy: underlines and strikethrough go on over the spaces after the last text of a line, up to its end.</summary>
+    internal bool RulesEndingSpaces { get; set; }
 
     internal PdfPageNumberStyle? LayoutPageNumberStyle { get; set; }
     internal bool LayoutPageNumberStyleUnsupported { get; set; }

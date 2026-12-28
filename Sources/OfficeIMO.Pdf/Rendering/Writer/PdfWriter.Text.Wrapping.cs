@@ -64,6 +64,7 @@ internal static partial class PdfWriter {
         double pendingLeadingAdvance = 0;
         int pendingLeadingSpaceCount = 0;
         var pendingSpaceFragments = new PendingSpaceFragments();
+        List<RichSeg>? spacesBeforeBreak = null;
         List<(List<RichSeg> Line, RichSeg Anchor, RichSeg? SpaceStyle)>? invisibleFootnoteAnchors = null;
         RichSeg? currentSpaceStyle = null;
         SpaceSeparatorFormat? currentRunSpaceFormat = null, pendingSeparatorFormat = null;
@@ -448,6 +449,23 @@ internal static partial class PdfWriter {
         bool FitsPunctuationOnLine(List<RichSeg> line) => purpose == RichWrapPurpose.Layout &&
             line.Any(segment => segment.LineBreakRules?.Punctuation.HasFlag(PdfPunctuationFit.AnyAlignment) == true);
 
+        bool IsRuledSpace(RichSeg space) => options?.RulesEndingSpaces == true && (space.LeadingUnderlineStyle != OfficeIMO.OfficeTextDecorationStyle.None ||
+            space.LeadingStrikethroughStyle != OfficeIMO.OfficeTextDecorationStyle.None);
+
+        // The spaces after the last text of the paragraph or before a line break, up to the end of the line.
+        List<RichSeg>? TakeEndingSpaces() {
+            if (options?.RulesEndingSpaces != true || pendingLeadingIsTab || !pendingSpaceFragments.Any(fragment => IsRuledSpace(fragment.Style))) return null;
+            var spaces = new List<RichSeg>();
+            double room = CurrentMaxWidth() - lineWidth;
+            foreach (PendingSpaceFragment fragment in pendingSpaceFragments) {
+                double advance = Math.Min(fragment.Advance, room);
+                if (advance <= 0D) break;
+                room -= advance;
+                if (!fragment.Style.LeadingIsTab) spaces.Add(fragment.Style.WithLeadingAdvance(advance));
+            }
+            return spaces;
+        }
+
         // Ends a line before a word, whose spaces stay behind.
         void EndLineBeforeWord(List<RichSeg> line) {
             if (pendingLeadingAdvance > 0D) {
@@ -458,15 +476,18 @@ internal static partial class PdfWriter {
                 // Trailing spaces do not participate in the previous line's
                 // alignment or justification after its following word wraps.
                 RichSeg? trailingSpace = null;
+                List<RichSeg>? endingSpaces = null;
                 while (line.Count > 0 && line[line.Count - 1] is RichSeg trailing
                        && trailing.Text.Length == 0 && trailing.InlineElement == null
                        && trailing.LeadingSpace && !trailing.LeadingIsTab) {
                     trailingSpace = trailing;
+                    if (IsRuledSpace(trailing)) (endingSpaces ??= new List<RichSeg>()).Insert(0, trailing);
                     line.RemoveAt(line.Count - 1);
                 }
                 // The line-ending space keeps the formatting of its own run, as in Word.
                 // A line that ends between two runs of one word has none.
                 if (trailingSpace != null || pendingLeadingSeparator) MarkRichLineTextSeparator(line, trailingSpace ?? PendingSeparatorStyle());
+                if (endingSpaces != null && line.Count > 0) line[line.Count - 1].EndingSpaces = endingSpaces;
             }
             StartNewLine();
         }
@@ -946,6 +967,8 @@ internal static partial class PdfWriter {
             List<RichSeg> line = lines[lines.Count - 1];
             RichSeg? text = line.LastOrDefault(IsLineTextSegment);
             line.Add(text == null ? breakSegment : CreateRichLineBreakSegment(currentTextRun!, text.Font, text.FontSize, text.NamedFont, text.Baseline));
+            line[line.Count - 1].EndingSpaces = spacesBeforeBreak;
+            spacesBeforeBreak = null;
         }
 
         // Numbering labels and their suffixes are not document text here: a break after a
@@ -1253,8 +1276,10 @@ internal static partial class PdfWriter {
                 if (token.Length > 0) PrepareLineFrame(RunLineHeight(wordFontSize),
                     (rowComposition != null || continuation.Width > 0D) && minimumWordWidth <= maxWidthPts ? minimumWordWidth : 0D);
                 if (hadNewline && token.Length == 0) CommitPendingTab();
-                if (whitespaceMode == PdfTextWhitespaceMode.Preserve && hadNewline && token.Length == 0 && !pendingLeadingIsTab)
+                if (whitespaceMode == PdfTextWhitespaceMode.Preserve && hadNewline && token.Length == 0 && !pendingLeadingIsTab) {
+                    spacesBeforeBreak = TakeEndingSpaces();
                     ResetPendingLeading();
+                }
                 RichTabFieldMeasurement? tabField = token.Length > 0 &&
                     (pendingLeadingIsTab && (AlignsCompleteTabField(pendingLeadingTabAlignment) || mayReselectNonLeftTabStop) ||
                      BufferedTabNeedsFieldMeasurement())
@@ -1771,6 +1796,7 @@ internal static partial class PdfWriter {
                 }
             }
         }
+        List<RichSeg>? paragraphEndSpaces = TakeEndingSpaces();
         CommitPendingTab();
         RetainRunProvenance();
         if (invisibleFootnoteAnchors != null) {
@@ -1786,6 +1812,7 @@ internal static partial class PdfWriter {
                 anchor.Line.Insert(index, anchor.Anchor);
             }
         }
+        if (paragraphEndSpaces != null && lines[lines.Count - 1] is { Count: > 0 } endingLine) endingLine[endingLine.Count - 1].EndingSpaces = paragraphEndSpaces;
         if (lines.Count > 0) BindRichLineBarTabs((RichLine)lines[lines.Count - 1], barTabStops,
             CurrentLineOriginOffset(), currentLineHeight - (currentFrame?.Gap ?? 0D));
         // A bar-only paragraph still owns one natural empty line. A trailing

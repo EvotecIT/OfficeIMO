@@ -25,6 +25,7 @@ namespace OfficeIMO.Word.Pdf {
             pdfOptions.KeepsLinesOfDeferredFootnotes = !UsesModernNativeWordLayout(document);
             if (UsesNativeWordPerfectJustification(document))
                 pdfOptions.WordJustificationOverflowEms = NativeWordPerfectJustificationOverflowEms;
+            pdfOptions.RulesEndingSpaces = ReadNativeOnOff(document.SettingsNode().WChild("compat").WChild("ulTrailSpace")) == true;
             // With font fallbacks turned off the caller asked for strict output, so uncovered text still fails.
             pdfOptions.ReportsMissingFontFeatures = false;
             pdfOptions.SubstituteUncoveredText = pdfOptions.TextFallbacks != PdfCore.PdfTextFallbackFeatures.None;
