@@ -11,6 +11,21 @@ namespace OfficeIMO.Tests;
 
 // Fields, lists and lines whose content or place depends on where the text around them stands.
 public sealed partial class WordPdfWordLayoutTests {
+    // The picture reaches from 61 to 121 points, over the second line of 20 points. Up to Word 2010 layout, lines that stay together
+    // start at the top of a picture that would cut into them; when the picture ends before them, they go down below it.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2010, true, 1, 5D)]
+    [InlineData(WordCompatibilityMode.Word2010, true, 200, 65D)]
+    [InlineData(WordCompatibilityMode.Word2010, false, 200, 0D)]
+    [InlineData(WordCompatibilityMode.Word2013, true, 200, 0D)]
+    public void SaveAsPdf_KeptLinesOfOlderDocumentsStandBesideAPictureTogether(WordCompatibilityMode mode, bool keep, int words, double moved) {
+        string text = Exact("START " + string.Join(" ", Enumerable.Repeat("word", words)), 20D, keep ? "<w:keepLines/>" : "");
+        using PdfPigDocument plain = RenderIn(mode, Exact("ANCHOR", 20D) + text);
+        using PdfPigDocument pdf = RenderIn(mode,
+            Exact("ANCHOR", 20D, content: "<w:r>" + AnchoredPicture(150D, 60D, 0D, 25D, WrapSquare, 0) + "</w:r>") + text);
+        Assert.Equal(moved, Baseline(plain, "START") - Baseline(pdf, "START"), 1);
+    }
+
     // The compatibility option draws the rule under the spaces that end a paragraph or stand before a line break.
     [Theory]
     [InlineData("", true)]
