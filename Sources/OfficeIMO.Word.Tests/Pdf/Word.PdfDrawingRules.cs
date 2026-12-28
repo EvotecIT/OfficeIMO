@@ -160,6 +160,18 @@ public partial class Word {
         Assert.All(expected.Zip(drawn, (word, own) => Math.Abs(word - own)), difference => Assert.InRange(difference, 0, 3));
     }
 
+    // Groups with opacity need more pixels to look for paint outside the line than one picture may take. The vectors themselves need none.
+    [Fact]
+    public void SaveAsPdf_DrawsAVectorPictureWhosePaintIsTooLargeToInspect() {
+        using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"3000\" height=\"2000\" viewBox=\"0 0 3000 2000\">" +
+            "<g opacity=\"0.9\"><g opacity=\"0.9\"><rect width=\"3000\" height=\"2000\" fill=\"#FF0000\"/><rect width=\"3000\" height=\"2000\" fill=\"#FF0000\"/></g><rect width=\"9\" height=\"9\"/></g></svg>"));
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" + drawing + "</w:r></w:p>", vector: source);
+
+        OfficeColor color = RenderDrawingRulePage(document).GetPixel((72 + 30) * 4, (72 + 20) * 4);
+
+        Assert.True(color.R > 230 && color.G < 70 && color.B < 70, color.ToString());
+    }
+
     // The effects of a picture together may read as many pixels as eight pictures of the largest size have.
     [Fact]
     public void SaveAsPdf_LeavesOutMorePictureEffectsThanItsSizeAllows() {
