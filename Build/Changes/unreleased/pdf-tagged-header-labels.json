@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf"],
+  "description": "Tables read from a tagged PDF name every column under a header label that spans several columns, on each page of the table. Only the first of those columns had the label.",
+  "pr": 0
+}
