@@ -16,8 +16,9 @@ namespace OfficeIMO.Pdf;
 /// full size; positions and font sizes are rounded to the written unit after they are scaled.
 /// </param>
 /// <param name="PageTop">Where the shrunk page starts below the top of the paper, in points.</param>
-internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double WrittenUnit = 0D, double PageWidth = 0D, double PageScale = 1D, double PageTop = 0D) {
-    /// <summary>A run is painted in blocks of this many characters, and each block starts exactly on the grid.</summary>
+/// <param name="RunBlocks">Whether a run is painted in blocks of <see cref="RunBlockLength"/> characters, each of which starts exactly on the grid.</param>
+internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double WrittenUnit = 0D, double PageWidth = 0D, double PageScale = 1D, double PageTop = 0D, bool RunBlocks = false) {
+    /// <summary>The number of characters in a block of a run.</summary>
     internal const int RunBlockLength = 256;
     private const double TwipsPerPoint = 20D;
     private const double WrittenStretch = 0.04D * 72D / 25.4D;

@@ -1,4 +1,5 @@
 using OfficeIMO.Pdf;
+using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -71,9 +72,11 @@ public sealed partial class WordPdfWordLayoutTests {
     private static string GridParagraph(string runs, string properties = SingleSpacing) => "<w:p><w:pPr>" + properties + "</w:pPr>" + runs + "</w:p>";
 
     // Puts the content on a page of its own whose left margin is the given number of twentieths of a point.
-    private static PdfPigDocument RenderOnDeviceGrid(string body, int left, WordPdfWordEdition edition = WordPdfWordEdition.WordForWindows) {
+    private static PdfPigDocument RenderOnDeviceGrid(string body, int left, WordPdfWordEdition edition = WordPdfWordEdition.WordForWindows,
+        WordCompatibilityMode mode = WordCompatibilityMode.Word2013) {
         using var document = Load(body + "<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>" +
             $"<w:pgMar w:top=\"720\" w:right=\"1134\" w:bottom=\"720\" w:left=\"{left}\" w:header=\"300\" w:footer=\"300\" w:gutter=\"0\"/></w:sectPr></w:pPr></w:p>");
+        document.CompatibilitySettings.CompatibilityMode = mode;
         return PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, WordEdition = edition, UseExactPlacement = false, PdfOptions = WordPdfTestFonts.CreateOptions()
         }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
@@ -192,6 +195,16 @@ public sealed partial class WordPdfWordLayoutTests {
         var letters = pdf.GetPage(1).Letters;
         int block = letters.ToList().FindIndex(letter => letter.Value == "A");
         Assert.InRange((letters[block].StartBaseLine.X - letters[block - 1].StartBaseLine.X) / 0.12D, 21.5D, 21.8D);
+    }
+
+    // The layouts of Word 2010 and before paint a run in one piece, so its 257th letter follows the one before it like any other.
+    [Fact]
+    public void OlderLayoutsPaintALongRunInOnePiece() {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText(new string('i', 256) + "A" + new string('i', 40), 17, "Times New Roman")), 1440, mode: WordCompatibilityMode.Word2010);
+
+        var letters = pdf.GetPage(1).Letters;
+        int block = letters.ToList().FindIndex(letter => letter.Value == "A");
+        Assert.Equal(letters[1].StartBaseLine.X - letters[0].StartBaseLine.X, letters[block].StartBaseLine.X - letters[block - 1].StartBaseLine.X, 2);
     }
 
     // The blocks are those of the run, wherever its words, its lines and the changes of direction in it fall, and whatever run follows.

@@ -531,7 +531,7 @@ internal static partial class PdfWriter {
         // Marks where the run just wrapped starts and gives its segments its hyphenation, line break rules and stated direction.
         void RetainRunProvenance() {
             if (PdfTextRun.HasLayoutAnchorEdges(currentRunAnchor)) KeepRunAnchorEdges();
-            if (options?.TextPlacement is { WholeAdvances: true } && currentTextRun is { Text.Length: > PdfTextPlacement.RunBlockLength } run) MarkRunBlocks(run.Text);
+            if (options?.TextPlacement is { RunBlocks: true } && currentTextRun is { Text.Length: > PdfTextPlacement.RunBlockLength } run) MarkRunBlocks(run.Text);
             bool started = false;
             for (int line = runStartLine; line < lines.Count; line++) {
                 for (int index = line == runStartLine ? runStartSegment : 0; index < lines[line].Count; index++) {

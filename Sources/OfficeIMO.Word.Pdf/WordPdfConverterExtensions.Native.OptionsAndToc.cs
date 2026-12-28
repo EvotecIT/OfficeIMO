@@ -61,7 +61,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             pdfOptions.PageSetup.Size = firstSection == null ? global::OfficeIMO.OfficePageSizes.Letter : GetNativePageSize(firstSection, options);
-            pdfOptions.TextPlacement = ResolveNativeTextPlacement(options);
+            pdfOptions.TextPlacement = ResolveNativeTextPlacement(options, document);
             pdfOptions.PageSetup.Margins(firstSection == null
                 ? global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(72))
                 : GetNativeMargins(firstSection, options, GetNativeHeaderFooterMarginExpansion(firstSection, options, listMarkers)));
