@@ -93,8 +93,13 @@ public sealed class PowerPointSlideAppearanceTests {
             if (line.IsNone) continue;
             line.SetAttribute("cmpd", "dbl");
             run = box.Paragraphs[0].Runs[0];
+            // A plain paragraph in a font without a file does not take the outline from the others.
+            PowerPointTextRun plain = box.AddParagraph("Plain").Runs[0];
+            plain.PropertiesElement.Child(OfficeXmlNamespaces.DrawingML, "ln").Remove();
+            plain.FontFamily = "Courier New";
         }
-        Export("OfficeIMOBaselineSans-Regular.ttf", out reported);
+        Assert.True(Export("OfficeIMOBaselineSans-Regular.ttf", out reported) > 50);
+        Assert.DoesNotContain(reported, message => message.Contains("font of the text", StringComparison.Ordinal));
         Assert.Contains(reported, message => message.Contains("compound outline", StringComparison.Ordinal));
         string text = run.Text;
         run.Text += "\u4E2D";

@@ -160,8 +160,11 @@ namespace OfficeIMO.PowerPoint {
             double centerX = width / 2D, centerY = height / 2D;
             var frameTransform = new OfficeImageFrameTransform(textBox.Rotation ?? 0D, centerX, centerY,
                 textBox.HorizontalFlip == true != mirrored, textBox.VerticalFlip == true);
-            List<OfficeRichTextRun> allRuns = measured.SelectMany(paragraph => paragraph.Label == null ? paragraph.RichRuns : paragraph.RichRuns.Prepend(paragraph.Label.Run)).ToList();
-            return AddTextPaint(LayOut, allRuns, applyEffectFonts == null || !allRuns.Any(run => run.Paint != null) || applyEffectFonts(allRuns, new OfficeDrawing(1D, 1D)), textBox, width, height, frameTransform,
+            // Paragraphs without effects are placed on their own, so they and their fonts have no part in those of the others.
+            static bool HasEffects(PowerPointParagraphDrawing paragraph) => paragraph.RichRuns.Any(run => run.Paint != null) || paragraph.Label?.Run.Paint != null;
+            List<OfficeRichTextRun> effectRuns = measured.Where(HasEffects)
+                .SelectMany(paragraph => paragraph.Label == null ? paragraph.RichRuns : paragraph.RichRuns.Prepend(paragraph.Label.Run)).ToList();
+            return AddTextPaint(LayOut, effectRuns, applyEffectFonts == null || effectRuns.Count == 0 || applyEffectFonts(effectRuns, new OfficeDrawing(1D, 1D)), textBox, width, height, frameTransform,
                 context ?? new PowerPointShapePaintContext(diagnostics, _ => null) { ScaleX = scaleX, ScaleY = scaleY, CancellationToken = cancellationToken });
 
             // Places the text, with other colors for its runs when there are any. Text that only gives its shape to an effect has no
@@ -169,12 +172,12 @@ namespace OfficeIMO.PowerPoint {
             OfficeDrawing LayOut(Func<OfficeRichTextRun, OfficeColor?>? recolor, OfficeImageFrameTransform? transform, bool forEffect) {
                 var drawing = new OfficeDrawing(width, height);
                 if (fonts != null) drawing.Fonts.AddRange(fonts);
-                if (forEffect) applyEffectFonts?.Invoke(allRuns, drawing);
+                if (forEffect) applyEffectFonts?.Invoke(effectRuns, drawing);
                 double currentY = firstY;
                 foreach (PowerPointParagraphDrawing paragraph in measured) {
                     cancellationToken.ThrowIfCancellationRequested();
                     currentY += paragraph.SpaceBefore;
-                    if (paragraph.HasContent) {
+                    if (paragraph.HasContent && (!forEffect || HasEffects(paragraph))) {
                         IReadOnlyList<OfficeRichTextRun> runs = recolor == null ? paragraph.RichRuns : paragraph.RichRuns.Select(run => WithTextColor(run, recolor(run), !forEffect)).ToList();
                         OfficeTextParagraphLabel? label = recolor == null || paragraph.Label == null ? paragraph.Label
                             : paragraph.Label.WithRun(WithTextColor(paragraph.Label.Run, recolor(paragraph.Label.Run), !forEffect));
