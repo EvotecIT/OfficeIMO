@@ -101,6 +101,20 @@ public sealed partial class WordPdfWordLayoutTests {
         else Assert.InRange(rule - end, -1D, 1D);
     }
 
+    // Only some of the spaces a line leaves behind are underlined. The rule stays under those.
+    [Fact]
+    public void SaveAsPdf_UnderlinedSpacesAtTheEndOfALineKeepTheirDistanceToTheText() {
+        const string Spaces = "<w:t xml:space=\"preserve\">          </w:t>";
+        using WordDocument document = Load("<w:p><w:r><w:t>TEXT</w:t></w:r><w:r>" + Spaces + "</w:r><w:r><w:rPr><w:u w:val=\"single\"/></w:rPr>" + Spaces +
+            "</w:r><w:r><w:t>" + new string('W', 45) + "</w:t></w:r></w:p>");
+        WordPartXml.EditSettings(document, settings => (settings.GetFirstChild<W.Compatibility>() ?? settings.AppendChild(new W.Compatibility())).PrependChild(new W.UnderlineTrailingSpaces()));
+        using PdfPigDocument pdf = Export(document);
+        var page = pdf.GetPage(1);
+        double end = page.GetWords().First(word => word.Text == "TEXT").BoundingBox.Right;
+        var rule = Assert.Single(page.Paths.Select(path => path.GetBoundingRectangle()).Where(box => box != null))!.Value;
+        Assert.Equal(rule.Width, rule.Left - end, 1.5D);
+    }
+
     // Word draws the state of a form field, whatever result the field stores.
     [Theory]
     [InlineData("<w:result w:val=\"1\"/>", "<w:t>STORED</w:t>", "SECOND")]

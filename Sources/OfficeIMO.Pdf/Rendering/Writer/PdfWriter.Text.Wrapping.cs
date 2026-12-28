@@ -488,13 +488,13 @@ internal static partial class PdfWriter {
                        && trailing.Text.Length == 0 && trailing.InlineElement == null
                        && trailing.LeadingSpace && !trailing.LeadingIsTab) {
                     trailingSpace = trailing;
-                    if (IsRuledSpace(trailing)) (endingSpaces ??= new List<RichSeg>()).Insert(0, trailing);
+                    (endingSpaces ??= new List<RichSeg>()).Insert(0, trailing);
                     line.RemoveAt(line.Count - 1);
                 }
                 // The line-ending space keeps the formatting of its own run, as in Word.
                 // A line that ends between two runs of one word has none.
                 if (trailingSpace != null || pendingLeadingSeparator) MarkRichLineTextSeparator(line, trailingSpace ?? PendingSeparatorStyle());
-                if (endingSpaces != null && line.Count > 0) line[line.Count - 1].EndingSpaces = endingSpaces;
+                if (endingSpaces?.Any(IsRuledSpace) == true && line.Count > 0) line[line.Count - 1].EndingSpaces = endingSpaces;
             }
             StartNewLine();
         }
