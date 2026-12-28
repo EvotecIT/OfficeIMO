@@ -15,6 +15,8 @@ struct PageCanvas: UIViewRepresentable {
         if let engine = session.engine, let facts = session.facts { view.show(engine, facts: facts) }
         view.tiles.highlight(session.searchHits, current: session.currentHit?.occurrence)
         view.setReadingLayout(session.readingLayout, page: session.currentPage, rotation: session.viewRotation)
+        view.barsChange(hidden: session.isFullScreen)
+        view.setDark(session.darkPages && session.task == .read)
         if let request = session.canvasRequest { view.handle(request) }
         let dragTool = session.pageDragTool
         let drawing = session.task == .markup && session.canEditAnnotations && dragTool == nil
@@ -58,14 +60,17 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
     var contentView: UIView { content }
     private(set) lazy var markup = MarkupController(session: session, scrollView: self)
     let doubleTap = UITapGestureRecognizer()
+    /// A tap on the page itself hides the bars, and the next one shows them again.
+    private let singleTap = UITapGestureRecognizer()
     /// In Single Page, a swipe left shows the next page and a swipe right the previous one.
     private let swipes = [UISwipeGestureRecognizer(), UISwipeGestureRecognizer()]
     private(set) lazy var textSelection = TextSelectionController(session: session, scrollView: self)
     private(set) lazy var forms = FormController(session: session, scrollView: self)
     private(set) lazy var drag = PageDragController(session: session, scrollView: self)
-    private var handledRequest: UUID?
     private var pendingRequest: CanvasRequest?
     private var laidOutWidth: CGFloat = 0
+    /// While the pages are laid out, the system reports positions nobody scrolled to.
+    private var isPlacing = false
     private var fitZoom: CGFloat = 1
 
     init(session: DocumentSession) {
@@ -93,6 +98,9 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
         doubleTap.addTarget(self, action: #selector(doubleTapped(_:)))
         doubleTap.numberOfTapsRequired = 2
         addGestureRecognizer(doubleTap)
+        singleTap.addTarget(self, action: #selector(tapped))
+        singleTap.require(toFail: doubleTap)
+        addGestureRecognizer(singleTap)
         _ = textSelection
         _ = forms
         content.session = session
@@ -120,6 +128,42 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
         if tiles.setLayout(mode, shownPage: page, rotation: rotation) { layoutChanged() }
     }
 
+    /// The point of the pages held still while the bars come and go: a place in the window and what is there.
+    private var heldPlace: (window: CGPoint, content: CGFloat)?
+    private var holding: Task<Void, Never>?
+    private var barsHidden = false
+
+    func barsChange(hidden: Bool) {
+        guard hidden != barsHidden else { return }
+        barsHidden = hidden
+        guard let window else { return }
+        let point = CGPoint(x: window.bounds.midX, y: window.bounds.midY)
+        heldPlace = (point, convert(point, from: nil).y)
+        holding?.cancel()
+        holding = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(700))
+            guard !Task.isCancelled else { return }
+            self?.heldPlace = nil
+        }
+    }
+
+    private func holdPlace() {
+        // Scrolling moves on from the place.
+        if isDragging { heldPlace = nil }
+        guard let heldPlace, !isTracking else { return }
+        let moved = heldPlace.content - convert(heldPlace.window, from: nil).y
+        guard abs(moved) > 0.5 else { return }
+        let bottom = max(-adjustedContentInset.top, contentSize.height + adjustedContentInset.bottom - bounds.height)
+        contentOffset.y = min(max(contentOffset.y + moved, -adjustedContentInset.top), bottom)
+    }
+
+    /// Shows the pages dark for reading, on a background darker still.
+    func setDark(_ dark: Bool) {
+        guard tiles.setDark(dark) else { return }
+        backgroundColor = dark ? .black : .secondarySystemBackground
+        updateTiles(settled: true)
+    }
+
     /// Sizes the content to a new layout; the next layout pass fits the width and shows the current page.
     private func layoutChanged() {
         let zoom = zoomScale
@@ -137,9 +181,9 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
     }
 
     func handle(_ request: CanvasRequest) {
-        guard request.id != handledRequest else { return }
+        guard request.id != session.handledCanvasRequest else { return }
         guard laidOutWidth > 0 else { pendingRequest = request; return }
-        handledRequest = request.id
+        session.handledCanvasRequest = request.id
         pendingRequest = nil
         switch request.kind {
         case .showPage(let page): scroll(toPage: page, animated: true)
@@ -167,18 +211,23 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        holdPlace()
         let available = bounds.width - safeAreaInsets.left - safeAreaInsets.right
         guard tiles.layout.size.width > 0, available > 0 else { return }
         if available != laidOutWidth {
-            // A new width, from rotation, resizing or folding, keeps the page and the zoom relative to the width.
+            // A new width, from rotation, resizing or folding, keeps the place and the zoom relative to the width.
             let page = session.currentPage
+            let place = session.readingPlace
+            isPlacing = true
             laidOutWidth = available
             fitZoom = available / tiles.layout.size.width
             minimumZoomScale = min(fitZoom / 2, 0.25)
             maximumZoomScale = max(fitZoom * 4, 8)
             zoomScale = min(max(fitZoom * session.zoomToFit, minimumZoomScale), maximumZoomScale)
             centerContent()
-            scroll(toPage: page, animated: false)
+            if let place, place.page == page { scroll(to: place) } else { scroll(toPage: page, animated: false) }
+            isPlacing = false
+            reportPage()
         }
         centerContent()
         updateTiles(settled: !isZooming && !isZoomBouncing)
@@ -229,6 +278,15 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
         if gesture.direction == .left { session.showNextPage() } else { session.showPreviousPage() }
     }
 
+    @objc private func tapped() { session.toggleFullScreen() }
+
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard gestureRecognizer === singleTap else { return super.gestureRecognizerShouldBegin(gestureRecognizer) }
+        // A tap that ends a selection, fills a field or comes from VoiceOver isn't about the bars.
+        return session.isJustReading && session.textSelection == nil && !UIAccessibility.isVoiceOverRunning
+            && !forms.hasField(under: singleTap)
+    }
+
     @objc private func doubleTapped(_ gesture: UITapGestureRecognizer) {
         if zoomScale > fitZoom * 1.05 {
             setZoom(fitZoom)
@@ -254,6 +312,17 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
         setContentOffset(CGPoint(x: contentOffset.x, y: min(top, bottom)), animated: animated)
     }
 
+    private func scroll(to place: ReadingPlace) {
+        guard tiles.layout.frames.indices.contains(place.page - 1) else { return }
+        let point = place.point(in: tiles.layout.frames[place.page - 1])
+        let inset = adjustedContentInset
+        let width = bounds.width - inset.left - inset.right
+        let right = max(-inset.left, contentSize.width + inset.right - bounds.width)
+        let bottom = max(-inset.top, contentSize.height + inset.bottom - bounds.height)
+        contentOffset = CGPoint(x: min(max(point.x * zoomScale - width / 2 - inset.left, -inset.left), right),
+                                y: min(max(point.y * zoomScale - inset.top, -inset.top), bottom))
+    }
+
     /// Centers pages narrower than the view; the system's safe area insets keep them clear of the bars.
     private func centerContent() {
         let available = bounds.width - safeAreaInsets.left - safeAreaInsets.right
@@ -269,11 +338,13 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
     }
 
     private func reportPage() {
+        guard !isPlacing, laidOutWidth > 0 else { return }
         let visible = convert(bounds.inset(by: adjustedContentInset), to: content)
         let page = tiles.layout.mostVisiblePage(in: visible)
         if page != session.currentPage { session.currentPage = page }
         guard tiles.layout.frames.indices.contains(page - 1) else { return }
         let frame = tiles.layout.frames[page - 1]
+        session.readingPlace = ReadingPlace(visible: visible, frame: frame, page: page, zoom: zoomScale / fitZoom)
         let middle = CGPoint(x: min(max(visible.midX, frame.minX + 24), frame.maxX - 24), y: min(max(visible.midY, frame.minY + 24), frame.maxY - 24))
         session.viewCenterOnPage = tiles.layout.pagePoint(middle, page: page)
     }

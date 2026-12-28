@@ -71,6 +71,7 @@ struct StartWindow: View {
         case .sample: SampleDocument.open(newDocument)
         case .templates: openWindow(id: TemplateLibrary.id)
         case .projectSchedules: openWindow(id: "project-workbench")
+        case .cleanForSharing: openWindow(id: ShareCleaner.id)
         case .scan: break
         default: choosePDF(for: tool)
         }

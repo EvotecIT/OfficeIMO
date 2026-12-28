@@ -22,7 +22,8 @@ public enum StudioWorkspaceMode {
     Jobs,
     Invoices,
     Publishing,
-    Project
+    Project,
+    CleanForSharing
 }
 
 public sealed partial class MainWindowViewModel {
@@ -38,6 +39,7 @@ public sealed partial class MainWindowViewModel {
     [NotifyPropertyChangedFor(nameof(IsSettingsMode))]
     [NotifyPropertyChangedFor(nameof(IsJobsMode))]
     [NotifyPropertyChangedFor(nameof(IsProjectMode))]
+    [NotifyPropertyChangedFor(nameof(IsShareCleanerMode))]
     [NotifyPropertyChangedFor(nameof(IsInvoiceMode))]
     [NotifyPropertyChangedFor(nameof(IsPublishingMode))]
     [NotifyPropertyChangedFor(nameof(ShowPdfDocumentControls))]
@@ -56,6 +58,8 @@ public sealed partial class MainWindowViewModel {
 
     public ProjectWorkbenchViewModel ProjectWorkbench { get; private set; } = null!;
     public bool IsProjectMode => WorkspaceMode == StudioWorkspaceMode.Project;
+    public ShareCleanerViewModel ShareCleaner { get; private set; } = null!;
+    public bool IsShareCleanerMode => WorkspaceMode == StudioWorkspaceMode.CleanForSharing;
     public InvoiceWorkbenchViewModel InvoiceWorkbench { get; private set; } = null!;
     public BookWorkbenchViewModel BookWorkbench { get; private set; } = null!;
     public bool IsPublishingMode => WorkspaceMode == StudioWorkspaceMode.Publishing;
@@ -173,6 +177,9 @@ public sealed partial class MainWindowViewModel {
 
     [RelayCommand]
     private void ShowProjectWorkbench() => WorkspaceMode = StudioWorkspaceMode.Project;
+
+    [RelayCommand]
+    private void ShowShareCleaner() => WorkspaceMode = StudioWorkspaceMode.CleanForSharing;
 
     [RelayCommand]
     private void ShowInvoiceWorkbench() => WorkspaceMode = StudioWorkspaceMode.Invoices;

@@ -8,6 +8,7 @@ public sealed partial class CsvDocument
         if (_header.Count == 0)
         {
             _header.AddRange(GenerateDefaultHeader(array.Length));
+            _columnIndexes = null;
             return array;
         }
 
@@ -221,9 +222,7 @@ public sealed partial class CsvDocument
 
     private static object? NormalizeLoadedValue(string value, CsvParsingSettings options)
     {
-        return options.NullValue is not null && string.Equals(value, options.NullValue, StringComparison.Ordinal)
-            ? null
-            : value;
+        return options.IsNullMarker(value) ? null : value;
     }
 
     private static IReadOnlyList<string> AlignParsedStringValues(IReadOnlyList<string> values, int headerCount, CsvColumnCountMismatchPolicy policy)

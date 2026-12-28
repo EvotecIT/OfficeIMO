@@ -433,5 +433,8 @@ internal sealed partial class OfficeXmlPullReader {
         return count;
     }
 
-    private static System.Xml.XmlException Malformed(string message) => new("The Open XML part is malformed: " + message);
+    // Declared as Exception so that compiling the callers does not load System.Xml for well-formed parts.
+    private static Exception Malformed(string message) => new System.Xml.XmlException("The Open XML part is malformed: " + message);
+
+    internal static Exception InvalidUtf8(Exception exception) => new System.Xml.XmlException("The Open XML part is not valid UTF-8.", exception);
 }

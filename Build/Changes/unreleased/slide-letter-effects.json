@@ -1,0 +1,9 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "pr": 5055,
+  "description": "Slides in images and PDF show the outlines, shadows, inner shadows and glows of letters, which were left out before, and the text can still be selected and searched. A background picture that keeps its stored colors because a color change cannot be applied is reported."
+}

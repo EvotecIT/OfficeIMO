@@ -105,6 +105,11 @@ namespace OfficeIMO.Excel {
             }
 
             private void ReleaseXmlReader() {
+                // The stream is only opened for the XML path; even a null check of the reader would load System.Xml.
+                if (!ReferenceEquals(_stream, Stream.Null)) DisposeXmlReader();
+            }
+
+            private void DisposeXmlReader() {
                 // Disposing XmlReader alone can retain its CDATA strings and
                 // builder storage. Failed/closed readers must drop that root.
                 XmlReader? reader = _reader;

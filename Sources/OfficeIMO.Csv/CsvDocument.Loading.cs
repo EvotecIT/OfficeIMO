@@ -40,8 +40,12 @@ public sealed partial class CsvDocument
     {
         path = Path.GetFullPath(path);
         var encoding = fileOptions.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-        var document = LoadInternal(() => CsvFile.OpenTextReader(path, fileOptions, FileBufferSize), fileOptions, encoding);
-        document.FilePath = Path.GetFullPath(path);
+        var document = LoadInternal(
+            () => CsvFile.OpenTextReader(path, fileOptions, FileBufferSize),
+            fileOptions,
+            encoding,
+            () => CsvFile.OpenReadStream(path, fileOptions, Utf8StreamingDataReaderFileBufferSize, useAsync: false));
+        document.FilePath = path;
         return document;
     }
 
@@ -294,7 +298,8 @@ public sealed partial class CsvDocument
                 leaveOpen: false,
                 FileBufferSize),
             options,
-            encoding);
+            encoding,
+            () => CsvFile.OpenReadStream(new MemoryStream(snapshot, writable: false), options, leaveOpen: false));
     }
 
     /// <summary>Asynchronously loads a CSV document from disk.</summary>
@@ -304,9 +309,21 @@ public sealed partial class CsvDocument
         CsvParsingSettings resolved = LoadSettings(options, path, cancellationToken);
         CancellationToken effectiveCancellation = cancellationToken;
         Encoding encoding = resolved.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-        using TextReader reader = CsvFile.OpenTextReaderForAsyncRead(path, resolved, FileBufferSize);
-        string text = await ReadAllTextAsync(reader, effectiveCancellation).ConfigureAwait(false);
-        var document = LoadInternal(() => new StringReader(text), resolved, encoding, text);
+        byte[] content;
+        using (Stream input = CsvFile.OpenReadStream(path, resolved, FileBufferSize, useAsync: true))
+        {
+            content = await OfficeStreamReader.ReadRemainingBytesAsync(input, effectiveCancellation).ConfigureAwait(false);
+        }
+
+        // The content is already bounded and decompressed.
+        CsvParsingSettings parsing = resolved.Clone();
+        parsing.CompressionType = CsvCompressionType.None;
+        parsing.MaxInputBytes = long.MaxValue;
+        var document = LoadInternal(
+            () => CsvFile.OpenTextReader(new MemoryStream(content, writable: false), parsing, leaveOpen: false, FileBufferSize),
+            parsing,
+            encoding,
+            () => CsvFile.OpenReadStream(new MemoryStream(content, writable: false), parsing, leaveOpen: false));
         document.FilePath = Path.GetFullPath(path);
         return Finish(document, options);
     }
@@ -330,27 +347,8 @@ public sealed partial class CsvDocument
                 leaveOpen: false,
                 FileBufferSize),
             resolved,
-            encoding), options);
-    }
-
-    private static async Task<string> ReadAllTextAsync(TextReader reader, CancellationToken cancellationToken)
-    {
-        var text = new StringBuilder();
-        var buffer = new char[FileBufferSize];
-        while (true)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            int count = await reader.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false);
-            if (count == 0)
-            {
-                break;
-            }
-
-            text.Append(buffer, 0, count);
-        }
-
-        cancellationToken.ThrowIfCancellationRequested();
-        return text.ToString();
+            encoding,
+            () => CsvFile.OpenReadStream(new MemoryStream(snapshot, writable: false), resolved, leaveOpen: false)), options);
     }
 
     /// <summary>
@@ -365,10 +363,23 @@ public sealed partial class CsvDocument
     private static CsvDocument ParseText(string text, CsvParsingSettings options)
     {
         var encoding = options.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-        return LoadInternal(() => new StringReader(text), options, encoding, text);
+        return LoadInternal(() => new StringReader(text), options, encoding, OpenUtf8(text), text);
     }
 
-    private static CsvDocument LoadInternal(Func<TextReader> readerFactory, CsvParsingSettings options, Encoding encoding, string? sourceText = null)
+    /// <summary>Opens text for the UTF-8 record reader, or returns null when it cannot be represented as UTF-8.</summary>
+    private static Func<Stream?> OpenUtf8(string text) =>
+#if NET8_0_OR_GREATER
+        () => CsvUtf8TextStream.TryCreate(text);
+#else
+        () => null;
+#endif
+
+    private static CsvDocument LoadInternal(
+        Func<TextReader> readerFactory,
+        CsvParsingSettings options,
+        Encoding encoding,
+        Func<Stream?> openUtf8,
+        string? sourceText = null)
     {
         options = ResolveParsingSettings(readerFactory, options);
         var initialRecordsToSkip = GetInitialRecordsToSkip(options);
@@ -383,6 +394,17 @@ public sealed partial class CsvDocument
             document._delimiterText = CsvParser.GetDelimiterText(options);
             document._unquotedEscapeMode = options.QuotesAreData ? options.EscapeMode : null;
             if (options.ParseErrors is { } parseErrors) document.ParseErrors = parseErrors.AsReadOnly();
+
+        CsvParsingSettings utf8Options = options;
+        if (sourceText is not null)
+        {
+            // The text is already decoded, so the byte settings do not apply to it.
+            utf8Options = options.Clone();
+            utf8Options.Encoding = null;
+            utf8Options.DetectEncodingFromByteOrderMarks = false;
+        }
+
+        if (document.TryLoadUtf8Records(openUtf8, utf8Options)) return document;
 
         var explicitHeader = NormalizeExplicitHeader(options);
         if (explicitHeader is not null)

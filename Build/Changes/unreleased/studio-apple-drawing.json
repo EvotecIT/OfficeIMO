@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO Studio"
+  ],
+  "description": "Lines drawn in Markup on iPad and iPhone keep the width and strength they were drawn with, and Undo is available right after a stroke.",
+  "pr": 5036
+}

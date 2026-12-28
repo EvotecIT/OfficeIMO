@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Archives",
+    "OfficeIMO.Core"
+  ],
+  "description": "Reading `.tar.zst` archives, Brotli data and ZIP files with many small members takes less time, Zstandard writes faster, and Zstandard and gzip data decodes faster into a `MemoryStream` that already has room for it. A compressed TAR up to 64 MiB is now read in memory instead of through a temporary file when it is at most 16 times its compressed size."
+}

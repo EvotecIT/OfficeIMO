@@ -142,7 +142,7 @@ internal static partial class OfficeDeflateStreamValidator {
                     _distances = FixedDistance;
                     break;
                 case 2:
-                    _workspace ??= new DeflateWorkspace();
+                    _workspace ??= DeflateWorkspace.Rent();
                     _workspace.Reset();
                     // Preserve the established archive profile for reserved dynamic distance slots.
                     if (!TryReadDynamicTables(_reader, out _literals, out _distances, out int distanceSymbols, _token, _workspace)

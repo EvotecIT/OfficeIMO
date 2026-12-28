@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Runtime.CompilerServices;
 #if NET8_0_OR_GREATER
 using System.Runtime.InteropServices;
@@ -8,12 +9,35 @@ namespace OfficeIMO.Archives;
 
 internal static class ArchiveBuffers {
     /// <summary>A buffer that the caller fills before anything reads it, so it needn't be cleared first.</summary>
-    internal static byte[] Allocate(int length) {
+    internal static byte[] Allocate(int length) => Allocate<byte>(length);
+
+    /// <inheritdoc cref="Allocate(int)"/>
+    internal static T[] Allocate<T>(int length) {
 #if NET8_0_OR_GREATER
-        return length == 0 ? Array.Empty<byte>() : GC.AllocateUninitializedArray<byte>(length);
+        return length == 0 ? Array.Empty<T>() : GC.AllocateUninitializedArray<T>(length);
 #else
-        return length == 0 ? Array.Empty<byte>() : new byte[length];
+        return length == 0 ? Array.Empty<T>() : new T[length];
 #endif
+    }
+
+    /// <summary>Whether <paramref name="source"/> is memory that is held in <paramref name="array"/>, so that writing to the
+    /// array would change what is still to be read.</summary>
+    internal static bool IsReadBy(Stream source, byte[] array) {
+        while (source is SeekableReadWindowStream window) source = window.Source;
+        if (source is not MemoryStream memory) return false;
+        if (memory.TryGetBuffer(out ArraySegment<byte> own)) return ReferenceEquals(own.Array, array);
+        // A derived stream can write anything, so it counts as shared.
+        if (memory.GetType() != typeof(MemoryStream)) return true;
+        // A stream that keeps its buffer to itself still passes it on when it writes itself out.
+        var probe = new ArrayProbe(array);
+        memory.WriteTo(probe);
+        return probe.Found;
+    }
+
+    private sealed class ArrayProbe(byte[] array) : OfficeForwardWriteStream {
+        internal bool Found { get; private set; }
+        public override void Write(byte[] buffer, int offset, int count) => Found |= ReferenceEquals(buffer, array);
+        public override void Flush() { }
     }
 
     /// <summary>Copies 16 bytes.</summary>

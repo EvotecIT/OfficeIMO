@@ -1054,4 +1054,22 @@ public class CsvDocumentBasicsTests
             return line.Length;
         }
     }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(40)]
+    public void ColumnLookupFollowsHeaderChanges(int columns)
+    {
+        string header = string.Join(",", Enumerable.Range(0, columns).Select(i => "Name" + i));
+        CsvDocument document = CsvDocument.Parse(header + "\n" + string.Join(",", Enumerable.Range(0, columns)) + "\n");
+        CsvRow Row() => document.AsEnumerable().Single();
+
+        string last = "NAME" + (columns - 1);
+        Assert.Equal((columns - 1).ToString(), Row().AsString(last));
+        document.RemoveColumn("name0");
+        Assert.Equal((columns - 1).ToString(), Row().AsString(last));
+        Assert.ThrowsAny<Exception>(() => Row().AsString("Name0"));
+        document.AddColumn("Name0", _ => "new");
+        Assert.Equal("new", Row().AsString("NAME0"));
+    }
 }

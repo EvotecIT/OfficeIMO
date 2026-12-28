@@ -11,6 +11,13 @@ internal static partial class CsvWriter
     internal const CsvQuoteMode LiteralUnquotedQuoteMode = (CsvQuoteMode)4;
     private const string BackslashEscapedCharacters = "\\\t\r\n";
 
+    /// <summary>
+    /// The null marker is written as it is, not with backslash escapes, so <c>\N</c> stays apart from the escaped
+    /// text <c>\\N</c>.
+    /// </summary>
+    private static CsvQuoteMode FieldQuoteMode(object? value, CsvQuoteMode quoteMode) =>
+        quoteMode == BackslashEscapedQuoteMode && (value is null || value is DBNull) ? CsvQuoteMode.Never : quoteMode;
+
     // Unquoted output cannot represent a delimiter or line break inside a field: escape it or fail.
     private static string PrepareUnquoted(string text, char delimiter, CsvQuoteMode quoteMode)
     {

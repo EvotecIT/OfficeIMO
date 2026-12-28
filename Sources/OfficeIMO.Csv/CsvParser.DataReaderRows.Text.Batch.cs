@@ -26,8 +26,7 @@ internal static partial class CsvParser
     private readonly struct QuoteFreeTextBatch { }
     private readonly struct QuoteAwareTextBatch { }
 
-    // ARM batching earns its cost on globally quote-free text. Keep quoted
-    // fallback outside the large generic core so its rejection inlines into Read.
+    // Choosing the instantiation here keeps the large generic core out of Read.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool TryFillTextDataReaderBatchSimd(
         ReadOnlySpan<char> text,
@@ -36,7 +35,7 @@ internal static partial class CsvParser
         CsvTextDataReaderBatch batch,
         CancellationToken cancellationToken = default) =>
         state.TextMayContainQuote
-            ? Avx2.IsSupported && TryFillTextDataReaderBatchCore<QuoteAwareTextBatch>(text, options, ref state, batch, cancellationToken)
+            ? TryFillTextDataReaderBatchCore<QuoteAwareTextBatch>(text, options, ref state, batch, cancellationToken)
             : TryFillTextDataReaderBatchCore<QuoteFreeTextBatch>(text, options, ref state, batch, cancellationToken);
 
     // Specialize one parser using the existing whole-text quote proof. The quote-free

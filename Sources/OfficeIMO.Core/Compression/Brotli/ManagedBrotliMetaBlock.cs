@@ -36,10 +36,24 @@ internal sealed class ManagedBrotliMetaBlock {
         return symbol;
     }
 
-    internal byte ReadLiteral(ManagedBrotliBitReader input, byte last, byte previous) {
-        int type = _literal.Next(input);
-        int tree = _literalMap == null ? 0 : _literalMap[(type << 6) | LiteralContext(_modes[type], last, previous)];
-        return (byte)_literals[tree].Decode(input);
+    internal void ReadLiterals(ManagedBrotliBitReader input, byte[] output, int offset, int count, byte last, byte previous) {
+        int end = offset + count;
+        while (offset < end) {
+            int stop = offset + _literal.Next(input, end - offset, out int type);
+            if (_literalMap == null) {
+                ManagedBrotliPrefixCode code = _literals[0];
+                while (offset < stop) output[offset++] = (byte)code.Decode(input);
+                continue;
+            }
+            byte[] lastContext = LiteralContexts.Last[_modes[type]], previousContext = LiteralContexts.Previous[_modes[type]];
+            int map = type << 6;
+            while (offset < stop) {
+                byte value = (byte)_literals[_literalMap[map | lastContext[last] | previousContext[previous]]].Decode(input);
+                output[offset++] = value;
+                previous = last;
+                last = value;
+            }
+        }
     }
 
     internal int ReadDistance(ManagedBrotliBitReader input, int copyLength, int[] recent, out bool push) {
@@ -133,16 +147,27 @@ internal sealed class ManagedBrotliMetaBlock {
         internal int Count { get; }
 
         internal int Next(ManagedBrotliBitReader input) {
-            if (_types == null) return 0;
+            Next(input, 1, out int type);
+            return type;
+        }
+
+        /// <summary>Returns how many of the next <paramref name="count"/> elements, at least one, have the same block type.</summary>
+        internal int Next(ManagedBrotliBitReader input, int count, out int type) {
+            if (_types == null) {
+                type = 0;
+                return count;
+            }
             if (_remaining == 0) {
                 int code = _types.Decode(input);
-                int type = code == 0 ? _previous : code == 1 ? (_current + 1) % Count : code - 2;
+                int next = code == 0 ? _previous : code == 1 ? (_current + 1) % Count : code - 2;
                 _previous = _current;
-                _current = type;
+                _current = next;
                 _remaining = ReadLength(input);
             }
-            _remaining--;
-            return _current;
+            count = Math.Min(count, _remaining);
+            _remaining -= count;
+            type = _current;
+            return count;
         }
 
         private int ReadLength(ManagedBrotliBitReader input) {

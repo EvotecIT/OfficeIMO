@@ -72,7 +72,7 @@ public sealed partial class CsvDocument
                 }
             }
 
-            if (!CsvParser.UsesTextDelimiter(options))
+            if (!NeedsUtf8StreamDataReader(options))
             {
                 var spanReader = CsvFile.OpenTextReader(path, options, StreamingDataReaderFileBufferSize);
                 if (TryCreateStreamSpanDataReader(spanReader, options, out CsvDataReader? dataReader))
@@ -289,7 +289,7 @@ public sealed partial class CsvDocument
                 stream.Position = startPosition;
             }
 
-            if (!CsvParser.UsesTextDelimiter(options))
+            if (!NeedsUtf8StreamDataReader(options))
             {
                 var spanReader = CsvFile.OpenTextReader(stream, options, leaveOpen: true, StreamingDataReaderFileBufferSize);
                 if (TryCreateStreamSpanDataReader(spanReader, options, out CsvDataReader? dataReader))
@@ -431,6 +431,9 @@ public sealed partial class CsvDocument
             throw new ArgumentOutOfRangeException(nameof(options), "Schema sample size must be greater than zero.");
         }
 
+        // This read starts the source over and reports the records that finding the header skipped.
+        if (!ownParseErrors && _mode == CsvLoadMode.Stream) _streamingSource?.Options.ParseErrors?.Clear();
+
         if (options.Schema is null &&
             _schema is null &&
             options.InferSchema &&
@@ -551,12 +554,14 @@ public sealed partial class CsvDocument
                 && !options.DetectDelimiter))
         && !options.InferSchema
         && options.StaticColumns is null
-        // A multi-character delimiter is read by the UTF-8 reader only.
-        && (!CsvParser.UsesTextDelimiter(options) || CanUseUtf8StreamDataReader(options))
+        && (!NeedsUtf8StreamDataReader(options) || CanUseUtf8StreamDataReader(options))
         // Canonical interning reports progress after yielding the current record.
         && (!options.InternStrings || options.ProgressCallback is null || options.ProgressReportInterval <= 0)
-        && !options.NormalizeQuotes
-        && !options.Parsing.DecodesBackslashEscapes;
+        && !options.NormalizeQuotes;
+
+    /// <summary>Whether only the UTF-8 reader streams the dialect: a multi-character delimiter or backslash escapes.</summary>
+    private static bool NeedsUtf8StreamDataReader(CsvParsingSettings options) =>
+        CsvParser.UsesTextDelimiter(options) || options.DecodesBackslashEscapes;
 
     /// <summary>Whether an inferred schema can come from a streamed sample of the input.</summary>
     private static bool CanInferSchemaWhileStreaming(CsvLoadOptions options)
@@ -579,8 +584,9 @@ public sealed partial class CsvDocument
     /// <summary>
     /// Infers the schema from the first <see cref="CsvLoadOptions.SchemaSampleRows"/> rows of a
     /// string reader opened by <paramref name="open"/>; the caller then reads the input again with it.
+    /// Returns the options unchanged when no reader can be opened.
     /// </summary>
-    private static CsvLoadOptions InferSchemaFromSample(Func<CsvLoadOptions, CsvDataReader> open, CsvLoadOptions options)
+    private static CsvLoadOptions InferSchemaFromSample(Func<CsvLoadOptions, CsvDataReader?> open, CsvLoadOptions options)
     {
         CsvLoadOptions sampling = options.Clone();
         sampling.InferSchema = false;
@@ -590,8 +596,9 @@ public sealed partial class CsvDocument
         sampling.ParseErrors = null;
         var columns = new List<InferredColumn>();
         int sampledRows = 0;
-        using (CsvDataReader reader = open(sampling))
+        using (CsvDataReader? reader = open(sampling))
         {
+            if (reader is null) return options;
             for (int ordinal = 0; ordinal < reader.FieldCount; ordinal++)
             {
                 columns.Add(new InferredColumn(reader.GetName(ordinal)));
@@ -602,8 +609,13 @@ public sealed partial class CsvDocument
                 options.CancellationToken.ThrowIfCancellationRequested();
                 for (int ordinal = 0; ordinal < columns.Count; ordinal++)
                 {
+#if NET8_0_OR_GREATER
+                    if (reader.IsDBNull(ordinal)) columns[ordinal].ObserveMissing();
+                    else columns[ordinal].Observe(reader.GetTextSpan(ordinal), options.Culture, options.DateTimeFormats);
+#else
                     columns[ordinal].Observe(reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal),
                         options.Culture, options.DateTimeFormats);
+#endif
                 }
 
                 sampledRows++;
@@ -616,11 +628,11 @@ public sealed partial class CsvDocument
         return resolved;
     }
 
-    private static bool CanUseUtf8StreamDataReader(CsvLoadOptions options)
+    private static bool CanUseUtf8StreamDataReader(CsvParsingSettings options)
     {
         string delimiterText = CsvParser.GetDelimiterText(options);
         // The UTF-8 reader recognizes only the RFC 4180 double quote.
-        return !options.Parsing.UsesCustomQuoting &&
+        return !options.UsesCustomQuoting &&
             (options.Encoding is null || options.Encoding.CodePage == Encoding.UTF8.CodePage) &&
             // Custom replacements can remove a record or introduce CSV syntax during decoding.
             (options.Encoding is null || options.Encoding.DecoderFallback is DecoderExceptionFallback ||
@@ -659,6 +671,9 @@ public sealed partial class CsvDocument
                 return true;
             }
 
+            int reportedErrors = options.ParseErrors?.Count ?? 0;
+            var utf8Rows = rows as CsvParser.CsvUtf8StreamDataReaderRowSource;
+            if (options.HasHeaderRow) utf8Rows?.HoldProgress();
             if (!rows.Read())
             {
                 rows.Dispose();
@@ -689,11 +704,14 @@ public sealed partial class CsvDocument
 
             if (ShouldUseGeneralDataReaderForFirstHeaderRecord(firstRecord, options))
             {
+                // The general parser reads the input again and reports the same errors and progress.
+                options.ParseErrors?.RemoveRange(reportedErrors, options.ParseErrors.Count - reportedErrors);
                 rows.Dispose();
                 dataReader = null;
                 return false;
             }
 
+            utf8Rows?.ReleaseProgress();
             IReadOnlyList<string> header = NormalizeParsedHeader(firstRecord, options);
             rows.SetSourceColumnCount(header.Count);
             CsvDataColumnProjection[] columns = CreateDataReaderColumns(header, options);
@@ -761,7 +779,7 @@ public sealed partial class CsvDocument
         return text.ToString();
     }
 
-    private static bool ShouldUseGeneralDataReaderForFirstHeaderRecord(IReadOnlyList<string> record, CsvLoadOptions options)
+    private static bool ShouldUseGeneralDataReaderForFirstHeaderRecord(IReadOnlyList<string> record, CsvParsingSettings options)
     {
         if (record.Count == 0)
         {
