@@ -53,9 +53,39 @@ public sealed class MathBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBl
         return plainName is "equation" or "align" or "gather" or "multline" or "eqnarray" or "alignat" or "flalign" or "displaymath" or "math";
     }
 
-    /// <summary>Whether the whole TeX source is such an environment.</summary>
-    internal static bool IsDisplayEnvironment(string source) =>
-        StartsDisplayEnvironment(source, 0, out string name) && source.EndsWith("\\end{" + name + "}", StringComparison.Ordinal);
+    /// <summary>Whether the whole TeX source is one such environment, which the Markdown reader reads back as math.</summary>
+    internal static bool IsDisplayEnvironment(string source) {
+        if (!StartsDisplayEnvironment(source, 0, out string name)) return false;
+        string[] lines = source.Split('\n');
+        for (int index = 0; index < lines.Length; index++) {
+            if (string.IsNullOrWhiteSpace(lines[index]) || index > 0 && lines[index].TrimStart().StartsWith("\\begin{" + name + "}", StringComparison.Ordinal)) return false;
+            int end = FindEnvironmentEnd(lines[index], name);
+            if (end >= 0) return index == lines.Length - 1 && end == lines[index].Length;
+        }
+        return false;
+    }
+
+    /// <summary>The position after the command that closes the environment, or -1 when the line has none outside a comment.</summary>
+    internal static int FindEnvironmentEnd(string line, string name) {
+        string closing = "\\end{" + name + "}";
+        if (line.IndexOf(closing, StringComparison.Ordinal) < 0) return -1;
+        line = RemoveComment(line);
+        for (int index = 0; index < line.Length; index++) {
+            if (line[index] != '\\') continue;
+            if (string.CompareOrdinal(line, index, closing, 0, closing.Length) == 0) return index + closing.Length;
+            index++;
+        }
+        return -1;
+    }
+
+    /// <summary>The line up to its TeX comment. A percent sign after a backslash is a character.</summary>
+    internal static string RemoveComment(string line) {
+        for (int index = 0; index < line.Length; index++) {
+            if (line[index] == '%') return line.Substring(0, index);
+            if (line[index] == '\\') index++;
+        }
+        return line;
+    }
 
     string IMarkdownBlock.RenderMarkdown() =>
         IsEnvironment ? Content

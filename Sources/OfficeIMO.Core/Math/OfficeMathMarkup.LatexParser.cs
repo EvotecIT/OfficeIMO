@@ -190,11 +190,14 @@ public static partial class OfficeMathMarkup {
                         previous = Atom.Ordinary;
                         continue;
                     }
+                    // Braces make a sign an ordinary symbol, as in 1{,}000.
+                    if (group) item = WithClass(item, Atom.Ordinary);
                     if (NeedsThinSpace(previous, !group && item.Kind == OfficeMathKind.Function ? Atom.Function : current, item)) items.Add(OfficeMath.Text(ThinSpace));
                     // The renderer sees by itself that a sign starts the row, also after a space.
                     if (current == Atom.Binary && item.Kind == OfficeMathKind.Operator && item.Text is "+" or "-" or "−" or "±" or "∓" &&
                         previous is not (Atom.Ordinary or Atom.Closing) && items.Exists(before => before.Kind != OfficeMathKind.Text)) {
                         item = item.WithLayoutHint(OfficeMathLayoutHint.Unspaced);
+                        current = Atom.Ordinary;
                     }
                     if (color != colors[colors.Count - 1].Color) {
                         if (colors[colors.Count - 1].Start == items.Count) colors.RemoveAt(colors.Count - 1);
@@ -221,10 +224,9 @@ public static partial class OfficeMathMarkup {
             for (int index = 0; index < colors.Count; index++) {
                 (int start, OfficeColor? color) = colors[index];
                 List<OfficeMathExpression> run = items.GetRange(start, (index + 1 < colors.Count ? colors[index + 1].Start : items.Count) - start);
-                if (color == outer) row.AddRange(run);
-                else if (run.Count > 0) row.Add(Colored(CollapseRow(run), color, outer));
+                row.AddRange(color == outer ? run : run.Select(item => Colored(item, color, outer)));
             }
-            return CollapseRow(row);
+            return colors.Count == 1 && colors[0].Color == outer ? CollapseRow(row) : GroupColors(row);
         }
 
         private static IReadOnlyList<OfficeMathExpression> Unwrap(OfficeMathExpression expression) =>
@@ -410,16 +412,8 @@ public static partial class OfficeMathMarkup {
                     OfficeMathExpression fence = OfficeMath.Create(OfficeMathKind.Operator, text: text, stretchy: false);
                     return text == "|" ? fence.WithLayoutHint(OfficeMathLayoutHint.Unspaced) : fence;
             }
-            _atom = kind switch {
-                OfficeMathSymbolClass.Binary => Atom.Binary,
-                OfficeMathSymbolClass.Closing => Atom.Closing,
-                OfficeMathSymbolClass.Punctuation => Atom.Punctuation,
-                OfficeMathSymbolClass.Relation => Atom.Relation,
-                // An unlisted mathematical sign is spaced as a relation, as MathML does; ASCII signs such as ? are not.
-                null when text[0] > '\u007F' => Atom.Relation,
-                _ => Atom.Ordinary
-            };
-            return OfficeMath.Operator(text);
+            _atom = AtomOf(text, kind);
+            return Classified(OfficeMath.Operator(text), _atom);
         }
 
         /// <summary>The operand of a command or script: a braced group or, as in TeX, the single token that follows.</summary>
@@ -460,7 +454,12 @@ public static partial class OfficeMathMarkup {
             SkipWhitespace();
             if (!Peek('[')) return null;
             _position++;
-            OfficeMathExpression option = ParseSequence(']');
+            SkipWhitespace();
+            // Braces around the whole option only protect its brackets.
+            int end = Peek('{') ? FindGroupEnd(_text, _position) : -1;
+            while (end >= 0 && end + 1 < _text.Length && char.IsWhiteSpace(_text[end + 1])) end++;
+            OfficeMathExpression option = end >= 0 && end + 1 < _text.Length && _text[end + 1] == ']' ? ParseArgument() : ParseSequence(']');
+            SkipWhitespace();
             Require(']');
             return option;
         }

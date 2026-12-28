@@ -103,6 +103,19 @@ public class Markdown_Math_Tests {
         Assert.DoesNotContain(MarkdownDocument.Parse("\\begin{equation**}\nx\n\\end{equation**}", new MarkdownLoadOptions { Math = true }).Blocks, block => block is MathBlock);
     }
 
+    [Theory]
+    [InlineData("x % \\end{equation}\n+ y \\end{equation}", true)]
+    [InlineData("50\\% \\end{equation}", true)]
+    [InlineData("x \\\\end{equation}", false)]
+    [InlineData("a\\end{equation}\\begin{equation}b\\end{equation}", false)]
+    public void Math_Environment_Ends_At_The_First_Closing_Command_Outside_A_Comment(string body, bool math) {
+        string source = "\\begin{equation}" + body;
+        var document = MarkdownDocument.Parse(source, new MarkdownLoadOptions { Math = true });
+
+        Assert.Equal(math, document.Blocks.Count == 1 && document.Blocks[0] is MathBlock block && block.Content == source);
+        Assert.Equal(math, MathBlock.IsDisplayEnvironment(source));
+    }
+
     [Fact]
     public void Math_Environments_Reach_The_Browser_Math_Setup_With_Display_Math() {
         string Shell(bool display) => MarkdownRenderer.MarkdownRenderer.BuildShellHtml("Math", new MarkdownRenderer.MarkdownRendererOptions {

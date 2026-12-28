@@ -6,6 +6,8 @@ namespace OfficeIMO.Drawing;
 public static partial class OfficeMathMarkup {
     // The letters of the mathematical alphabets, with the command and the plain letter that produce them.
     private static readonly Dictionary<string, (string Command, char Letter)> LatexAlphabets = CreateLatexAlphabets();
+    private static readonly Dictionary<string, char> SlantedLetters =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".ToDictionary(letter => OfficeMathTextTransform.MathAuto(letter.ToString()), StringComparer.Ordinal);
 
     /// <summary>Serializes an expression as portable LaTeX math source.</summary>
     public static string ToLatex(OfficeMathExpression expression) {
@@ -15,7 +17,45 @@ public static partial class OfficeMathMarkup {
         return builder.ToString();
     }
 
-    private static void AppendLatex(StringBuilder builder, OfficeMathExpression expression) {
+    /// <summary>The neighbors of one color share it. An operator at the edge stays outside, because it is spaced by what stands beside it, and a fence grows with the whole row.</summary>
+    internal static OfficeMathExpression GroupColors(IReadOnlyList<OfficeMathExpression> items) {
+        var row = new List<OfficeMathExpression>(items.Count);
+        for (int start = 0, end; start < items.Count; start = end) {
+            OfficeColor? color = items[start].Color;
+            for (end = start + 1; end < items.Count && items[end].Color == color;) end++;
+            int first = start, last = end;
+            if (start > 0 || end < items.Count) {
+                while (first < last && IsEdge(items[first])) first++;
+                while (first < last && IsEdge(items[last - 1])) last--;
+            }
+            if (color == null || last - first < 2 || (start > 0 || end < items.Count) && items.Skip(first).Take(last - first).Any(IsFence)) (first, last) = (end, end);
+            for (int index = start; index < first; index++) row.Add(items[index]);
+            if (first < last) row.Add(OfficeMath.Row(items.Skip(first).Take(last - first).Select(item => item.WithColor(null)).ToArray()).WithColor(color));
+            for (int index = last; index < end; index++) row.Add(items[index]);
+        }
+        return CollapseRow(row);
+
+        static bool IsFence(OfficeMathExpression item) {
+            if (item.Kind is OfficeMathKind.Superscript or OfficeMathKind.Subscript or OfficeMathKind.SubSuperscript) item = item.Children[0];
+            return item.Kind == OfficeMathKind.Operator && item.Stretchy != false && LatexParser.IsDelimiter(item.Text!);
+        }
+
+        static bool IsEdge(OfficeMathExpression item) {
+            while (item.Kind is OfficeMathKind.UpperLimit or OfficeMathKind.LowerLimit) item = item.Children[0];
+            // A sign beside nothing but spaces is spaced as the first or last one.
+            return item.Kind is OfficeMathKind.Operator or OfficeMathKind.Text or OfficeMathKind.Phantom;
+        }
+    }
+
+    private static void AppendLatex(StringBuilder builder, OfficeMathExpression expression, bool sign = false) {
+        // Braces take the space of a sign away. The bar of an absolute value has none, and neither has the sign of a number.
+        if (!sign && expression.Kind == OfficeMathKind.Operator && expression.LayoutHint == OfficeMathLayoutHint.Unspaced &&
+            (expression.Text != "|" || expression.Stretchy != false)) {
+            builder.Append('{');
+            AppendLatex(builder, expression, sign: true);
+            builder.Append('}');
+            return;
+        }
         if (expression.Color is { } color) {
             builder.Append("\\textcolor[HTML]{").Append(color.ToRgbHex()).Append("}{");
             AppendLatexNode(builder, expression);
@@ -36,7 +76,18 @@ public static partial class OfficeMathMarkup {
                 else if (!TryAppendAlphabet(builder, number, digits: true)) AppendStyledLatexToken(builder, "mathrm", number);
                 break;
             case OfficeMathKind.Operator: AppendLatexOperator(builder, expression); break;
-            case OfficeMathKind.Row: AppendLatexRow(builder, children, first: true); break;
+            case OfficeMathKind.Row:
+                bool first = true;
+                OfficeMathExpression? before = null;
+                foreach (OfficeMathExpression child in FlatRow(children)) {
+                    if (!first) builder.Append(' ');
+                    // In a group of its own, a function keeps the spacing the row already states.
+                    if (child.Kind == OfficeMathKind.Function && !first) AppendLatexGroup(builder, child);
+                    else AppendLatex(builder, child, sign: before != null && child.Text is "+" or "-" or "\u2212" or "\u00B1" or "\u2213" && LatexParser.TakesSign(before));
+                    first = false;
+                    if (child.Kind != OfficeMathKind.Text || LatexSpace(child.Text!) == null) before = child;
+                }
+                break;
             case OfficeMathKind.Fraction:
                 AppendLatexCommand(builder, expression.LayoutHint == OfficeMathLayoutHint.NoBar ? "\\genfrac{}{}{0pt}{}" : "\\frac", children[0], children[1]);
                 break;
@@ -138,20 +189,8 @@ public static partial class OfficeMathMarkup {
         }
     }
 
-    private static bool AppendLatexRow(StringBuilder builder, IReadOnlyList<OfficeMathExpression> children, bool first) {
-        foreach (OfficeMathExpression child in children) {
-            if (child.Kind == OfficeMathKind.Row && child.Color == null) {
-                first = AppendLatexRow(builder, child.Children, first);
-                continue;
-            }
-            if (!first) builder.Append(' ');
-            // In a group of its own, a function keeps the spacing the row already states.
-            if (child.Kind == OfficeMathKind.Function && !first) AppendLatexGroup(builder, child);
-            else AppendLatex(builder, child);
-            first = false;
-        }
-        return first;
-    }
+    private static IEnumerable<OfficeMathExpression> FlatRow(IEnumerable<OfficeMathExpression> children) =>
+        children.SelectMany(child => child.Kind == OfficeMathKind.Row && child.Color == null ? FlatRow(child.Children) : new[] { child });
 
     private static void AppendLatexGroup(StringBuilder builder, OfficeMathExpression expression) {
         builder.Append('{'); AppendLatex(builder, expression); builder.Append('}');
@@ -180,7 +219,7 @@ public static partial class OfficeMathMarkup {
     }
 
     private static void AppendLatexSuperscript(StringBuilder builder, OfficeMathExpression script) {
-        int primes = script.Kind == OfficeMathKind.Operator && script.Color == null && script.Text!.Length == 1 ? "′″‴⁗".IndexOf(script.Text[0]) + 1 : 0;
+        int primes = script.Kind == OfficeMathKind.Operator && script.LayoutHint == OfficeMathLayoutHint.None && script.Color == null && script.Text!.Length == 1 ? "′″‴⁗".IndexOf(script.Text[0]) + 1 : 0;
         if (primes > 0) {
             builder.Append('\'', primes);
         } else {
@@ -215,14 +254,29 @@ public static partial class OfficeMathMarkup {
     private static void AppendLatexOperator(StringBuilder builder, OfficeMathExpression expression) {
         string text = expression.Text ?? string.Empty;
         if (TryAppendLatexArrow(builder, expression)) return;
+        string? classCommand = expression.LayoutHint switch {
+            OfficeMathLayoutHint.BinaryOperator => "\\mathbin{", OfficeMathLayoutHint.RelationOperator => "\\mathrel{", OfficeMathLayoutHint.SeparatorOperator => "\\mathpunct{", _ => null
+        };
+        if (classCommand != null) {
+            builder.Append(classCommand);
+            char letter = SlantedLetters.TryGetValue(text, out char plain) ? plain : '\0';
+            if (letter != '\0') builder.Append(letter);
+            else if (expression.Stretchy != null && LatexParser.IsDelimiter(text)) AppendLatexOperator(builder, expression.WithLayoutHint(OfficeMathLayoutHint.None));
+            // The second braces tell the text from the exact form of an operator without a class.
+            else if (expression.Stretchy != null || LatexParser.IsDelimiter(text) || SymbolToLatex(text) == text && !IsSafeLatexOperator(text) || OfficeMathSymbols.IsLargeOperator(text) ||
+                text.Length == 1 && char.IsLetter(text[0])) builder.Append("{\\text{").Append(EscapeLatexText(text)).Append("}}");
+            else builder.Append(SymbolToLatex(text));
+            builder.Append('}');
+            return;
+        }
         if (expression.Stretchy == true && LatexParser.IsDelimiter(text)) builder.Append("\\big").Append(DelimiterToLatex(text));
         // The command of a letter would read back as an identifier.
-        else if (OfficeMathSymbols.IsLargeOperator(text) || text.Length == 1 && char.IsLetter(text[0])) AppendStyledLatexToken(builder, "mathbin", text);
+        else if (OfficeMathSymbols.IsLargeOperator(text) || text.Length == 1 && char.IsLetter(text[0])) AppendStyledLatexToken(builder, "mathrel", text);
         else {
             // A brace outside \left and \right keeps its size when it is read back.
             string latex = text is "{" or "}" && expression.Stretchy != false ? text : SymbolToLatex(text);
             if (latex != text || IsSafeLatexOperator(text)) builder.Append(latex);
-            else AppendStyledLatexToken(builder, "mathbin", text);
+            else AppendStyledLatexToken(builder, "mathrel", text);
         }
     }
 
@@ -232,7 +286,7 @@ public static partial class OfficeMathMarkup {
         OfficeMathExpression arrow = expression;
         if (arrow.Kind == OfficeMathKind.UpperLimit) (above, arrow) = (arrow.Children[1], arrow.Children[0]);
         if (arrow.Kind == OfficeMathKind.LowerLimit && arrow.Color == null) (below, arrow) = (arrow.Children[1], arrow.Children[0]);
-        if (arrow.Kind != OfficeMathKind.Operator || arrow.Stretchy != true || arrow != expression && arrow.Color != null ||
+        if (arrow.Kind != OfficeMathKind.Operator || arrow.Stretchy != true || arrow != expression && arrow.LayoutHint != OfficeMathLayoutHint.None || arrow != expression && arrow.Color != null ||
             !LatexParser.Arrows.TryGetValue(arrow.Text!, out string? command)) return false;
         builder.Append('\\').Append(command);
         if (below != null) AppendLatexOption(builder, below);
@@ -284,12 +338,14 @@ public static partial class OfficeMathMarkup {
         builder.Append('\\').Append(command).Append('{').Append("\\text{").Append(EscapeLatexText(text)).Append("}}");
 
     private static void AppendLatexText(StringBuilder builder, string text) {
-        string? space = text switch {
-            "\u00A0" => "\\ ", "\u2009" => "\\,", "\u205F" => "\\:", "\u2004" => "\\;", "\u2002" => "\\enspace", "\u2003" => "\\quad", "\u2003\u2003" => "\\qquad", _ => null
-        };
+        string? space = LatexSpace(text);
         if (space != null) builder.Append(space);
         else builder.Append("\\text{").Append(EscapeLatexText(text)).Append('}');
     }
+
+    private static string? LatexSpace(string text) => text switch {
+        "\u00A0" => "\\ ", "\u2009" => "\\,", "\u205F" => "\\:", "\u2004" => "\\;", "\u2002" => "\\enspace", "\u2003" => "\\quad", "\u2003\u2003" => "\\qquad", _ => null
+    };
 
     private static bool IsSafeLatexNumber(string text) =>
         text.Length > 0 && text.All(character => character is >= '0' and <= '9' or '.') && text[text.Length - 1] != '.';

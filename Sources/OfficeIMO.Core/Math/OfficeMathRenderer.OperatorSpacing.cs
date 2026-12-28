@@ -15,7 +15,10 @@ public static partial class OfficeMathRenderer {
             while (expression.Kind is OfficeMathKind.UpperLimit or OfficeMathKind.LowerLimit) expression = expression.Children[0];
             if (expression.Kind != OfficeMathKind.Operator || expression.LayoutHint == OfficeMathLayoutHint.Unspaced) return box;
             string form = expression.OperatorForm ?? inferredForm;
-            bool known = TryOperatorDictionary(expression.Text, form, out double leftEm, out double rightEm);
+            bool known = OfficeMathOperatorSpacing.TryGetClassSpace(expression.LayoutHint, out double leftEm, out double rightEm);
+            // A binary operator without an operand on both sides is a sign.
+            if (expression.LayoutHint == OfficeMathLayoutHint.BinaryOperator && form != "infix") leftEm = rightEm = 0D;
+            known = known || TryOperatorDictionary(expression.Text, form, out leftEm, out rightEm);
             if (!known && expression.OperatorForm == null) {
                 // MathML Core tries the other forms only when form was not authored.
                 known = TryOperatorDictionary(expression.Text, "infix", out leftEm, out rightEm)

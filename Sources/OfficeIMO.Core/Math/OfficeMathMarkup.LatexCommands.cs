@@ -43,7 +43,7 @@ public static partial class OfficeMathMarkup {
                 case "dfrac":
                 case "tfrac": return OfficeMath.Fraction(ParseArgument(), ParseArgument());
                 case "cfrac":
-                    ReadOptionSource();
+                    if (ReadOptionSource() is { } side && side.Trim() is not ("" or "c")) throw Error("Unsupported position '" + side + "' of a numerator.");
                     return OfficeMath.Fraction(ParseArgument(), ParseArgument());
                 case "sfrac":
                 case "nicefrac": return OfficeMath.SlashedFraction(ParseArgument(), ParseArgument());
@@ -62,9 +62,6 @@ public static partial class OfficeMathMarkup {
                 case "fbox":
                     return OfficeMath.Box(command == "fbox" ? ParseText() : ParseArgument());
                 case "phantom": return OfficeMath.Phantom(ParseArgument());
-                case "smash":
-                    ReadOptionSource();
-                    return ParseArgument();
                 case "text":
                 case "textrm":
                 case "textnormal":
@@ -78,15 +75,21 @@ public static partial class OfficeMathMarkup {
                 case "emph": return ParseText(new Letters(LetterStyle.Alphabet, italic: true));
                 case "textsf": return ParseText(new Letters(LetterStyle.Alphabet, OfficeMathAlphabet.SansSerif));
                 case "texttt": return ParseText(new Letters(LetterStyle.Alphabet, OfficeMathAlphabet.Monospace));
-                case "mathbin": return AsOperator(ParseArgument(), Atom.Binary);
-                case "mathrel": return AsOperator(ParseArgument(), Atom.Relation);
-                case "mathpunct": return AsOperator(ParseArgument(), Atom.Punctuation);
-                case "mathopen": return AsOperator(ParseArgument(), Atom.Opening);
-                case "mathclose": return AsOperator(ParseArgument(), Atom.Closing);
-                case "mathord":
-                case "mathinner": return ParseArgument();
+                case "mathbin": return WithClass(ParseArgument(), Atom.Binary);
+                case "mathrel":
+                    // ToLatex writes the exact text of an operator this way: an unlisted one is spaced as a relation by itself.
+                    bool exact = StartsWith("{\\text{");
+                    OfficeMathExpression relation = ParseArgument();
+                    if (!exact || relation.Kind != OfficeMathKind.Text) return WithClass(relation, Atom.Relation);
+                    _atom = Atom.Relation;
+                    return OfficeMath.Operator(relation.Text!);
+                case "mathpunct": return WithClass(ParseArgument(), Atom.Punctuation);
+                case "mathopen": return WithClass(ParseArgument(), Atom.Opening);
+                case "mathclose": return WithClass(ParseArgument(), Atom.Closing);
+                case "mathord": return WithClass(ParseArgument(), Atom.Ordinary);
+                case "mathinner": return Between(OfficeMath.Text(ThinSpace), ParseArgument());
                 case "mathop":
-                    OfficeMathExpression named = ParseArgument();
+                    OfficeMathExpression named = WithClass(ParseArgument(), Atom.Ordinary);
                     (_atom, _takesLimits) = (Atom.Function, true);
                     return named;
                 case "operatorname":
@@ -124,12 +127,12 @@ public static partial class OfficeMathMarkup {
                     OfficeColor declared = ReadColor();
                     SkipWhitespace();
                     // Older renderers take the colored part as an argument, and authors who write one mean only that part.
-                    if (Peek('{')) return Colored(ParseGroup(), declared);
+                    if (Peek('{')) return ColoredGroup(declared);
                     _color = declared;
                     return null;
                 case "textcolor":
                     OfficeColor color = ReadColor();
-                    return Colored(ParseGroup(), color);
+                    return ColoredGroup(color);
                 case "label":
                     ReadGroupSource();
                     return null;
@@ -156,12 +159,12 @@ public static partial class OfficeMathMarkup {
                             .WithLayoutHint(command == "underset" ? OfficeMathLayoutHint.AccentBelow : OfficeMathLayoutHint.None);
                     }
                     basis = WithLimit(basis, limit, command != "underset");
-                    if (command == "stackrel") _atom = Atom.Relation;
-                    return basis;
+                    return command == "stackrel" ? WithClass(basis, Atom.Relation) : basis;
                 case "substack": return ParseSubstack();
                 case "vcenter":
                     OfficeMathExpression centered = ParseArgument();
-                    return centered.Kind == OfficeMathKind.Stack ? OfficeMath.StretchStack(centered.Children.ToArray()) : centered;
+                    return centered.Kind == OfficeMathKind.Stack ? OfficeMath.StretchStack(centered.Children.ToArray())
+                        : throw Error("\\vcenter is supported only for lines under each other.");
                 case "begin": return ParseEnvironment();
                 case "left": return ParseDelimited();
                 case "big":
@@ -254,6 +257,7 @@ public static partial class OfficeMathMarkup {
             if (rule.Length > 0) {
                 if (!TryReadLength(rule, out double thickness)) throw Error("The rule thickness '" + rule + "' is not a length.");
                 if (thickness == 0D) return Stacked(above, below, left, right);
+                if (Math.Abs(thickness - 0.04D) > 0.001D) throw Error("Unsupported rule thickness '" + rule + "'.");
             }
             OfficeMathExpression fraction = OfficeMath.Fraction(above, below);
             return left.Length == 0 && right.Length == 0 ? fraction : OfficeMath.Delimited(fraction, left, right);
@@ -287,16 +291,105 @@ public static partial class OfficeMathMarkup {
             _ => Stacked(above, below, "{", "}")
         };
 
-        private OfficeMathExpression AsOperator(OfficeMathExpression content, Atom atom) {
+        // A list is written with a plain separator, or with the exact text of another one. Any other \mathpunct belongs to the formula.
+        private static bool MatchesSeparator(string source, int index) => Separators.Any(form => string.CompareOrdinal(source, index, form, 0, form.Length) == 0);
+
+        private static readonly string[] Separators = { "\\mathpunct{}", "\\mathpunct{,}", "\\mathpunct{;}", "\\mathpunct{:}", "\\mathpunct{\\text{" };
+
+        /// <summary>Gives a formula the spacing of a class of atoms.</summary>
+        private OfficeMathExpression WithClass(OfficeMathExpression content, Atom atom) {
             _atom = atom;
-            return content.Kind == OfficeMathKind.Text ? OfficeMath.Operator(content.Text!) : content;
+            bool spaced = atom is Atom.Binary or Atom.Relation or Atom.Punctuation;
+            switch (content.Kind) {
+                case OfficeMathKind.Operator: return Classified(content, atom);
+                case OfficeMathKind.Text when content.Text!.Length == 0: return content;
+                case OfficeMathKind.Text or OfficeMathKind.Number or OfficeMathKind.Identifier when spaced:
+                    // An operator stands upright, so the slant of a letter becomes part of its character.
+                    string text = content.Kind == OfficeMathKind.Identifier && content.LayoutHint != OfficeMathLayoutHint.Upright
+                        ? OfficeMathTextTransform.MathAuto(content.Text!) : content.Text!;
+                    return Classified(OfficeMath.Operator(text).WithColor(content.Color), atom);
+                case OfficeMathKind.UpperLimit or OfficeMathKind.LowerLimit when spaced && LimitBase(content).Text != null || LimitBase(content).Kind == OfficeMathKind.Operator:
+                    OfficeMathExpression basis = WithClass(content.Children[0], atom);
+                    return content.WithStructure(new[] { basis, content.Children[1] }, content.LayoutHint);
+                case OfficeMathKind.Row when spaced && content.Children.All(sign => sign.Kind == OfficeMathKind.Operator && sign.Color == null):
+                    return Classified(OfficeMath.Operator(string.Concat(content.Children.Select(sign => sign.Text))).WithColor(content.Color), atom);
+            }
+            return atom switch {
+                Atom.Binary => Between(OfficeMath.Text("\u205F"), content),
+                Atom.Relation => Between(OfficeMath.Text("\u2004"), content),
+                Atom.Punctuation => OfficeMath.Row(content, OfficeMath.Text(ThinSpace)),
+                _ => content
+            };
+        }
+
+        // A formula with a structure of its own is no operator, but the space around it can be written down.
+        private static OfficeMathExpression Between(OfficeMathExpression space, OfficeMathExpression content) => OfficeMath.Row(space, content, space);
+
+        private static OfficeMathExpression LimitBase(OfficeMathExpression expression) {
+            while (expression.Kind is OfficeMathKind.UpperLimit or OfficeMathKind.LowerLimit) expression = expression.Children[0];
+            return expression;
+        }
+
+        /// <summary>Notes the class of an operator unless its character already has it.</summary>
+        private static OfficeMathExpression Classified(OfficeMathExpression sign, Atom atom) {
+            sign = sign.WithLayoutHint(OfficeMathLayoutHint.None);
+            bool own = AtomOf(sign) == atom;
+            return sign.WithLayoutHint(atom switch {
+                Atom.Binary => own ? OfficeMathLayoutHint.None : OfficeMathLayoutHint.BinaryOperator,
+                Atom.Relation => own ? OfficeMathLayoutHint.None : OfficeMathLayoutHint.RelationOperator,
+                Atom.Punctuation => own ? OfficeMathLayoutHint.None : OfficeMathLayoutHint.SeparatorOperator,
+                Atom.Opening or Atom.Closing when own && sign.Text != "|" => OfficeMathLayoutHint.None,
+                _ => OfficeMathLayoutHint.Unspaced
+            });
+        }
+
+        /// <summary>The class of an operator, or of the operator that carries limits or scripts. Everything else is ordinary.</summary>
+        private static Atom AtomOf(OfficeMathExpression expression) {
+            if (expression.Kind == OfficeMathKind.Nary && expression.Children[0].Text?.Length == 0) return Atom.Large;
+            // Scripts on scripts need braces, which make an ordinary symbol of their base.
+            while (expression.Kind is OfficeMathKind.UpperLimit or OfficeMathKind.LowerLimit || HasScripts(expression) && !HasScripts(expression.Children[0])) {
+                expression = expression.Children[0];
+            }
+            if (expression.Kind != OfficeMathKind.Operator) return Atom.Ordinary;
+            return expression.LayoutHint switch {
+                OfficeMathLayoutHint.Unspaced => Atom.Ordinary,
+                OfficeMathLayoutHint.BinaryOperator => Atom.Binary,
+                OfficeMathLayoutHint.RelationOperator => Atom.Relation,
+                OfficeMathLayoutHint.SeparatorOperator => Atom.Punctuation,
+                _ => AtomOf(expression.Text!, OfficeMathSymbols.TryGetValue(expression.Text, out _, out OfficeMathSymbolClass kind) ? kind : null)
+            };
+        }
+
+        private static bool HasScripts(OfficeMathExpression expression) =>
+            expression.Kind is OfficeMathKind.Superscript or OfficeMathKind.Subscript or OfficeMathKind.SubSuperscript;
+
+        /// <summary>Whether a sign after this operator belongs to the number it stands before.</summary>
+        internal static bool TakesSign(OfficeMathExpression before) =>
+            before.Kind == OfficeMathKind.Operator && AtomOf(before) is Atom.Binary or Atom.Relation or Atom.Punctuation or Atom.Opening;
+
+        private static Atom AtomOf(string text, OfficeMathSymbolClass? kind) => kind switch {
+            OfficeMathSymbolClass.Binary => Atom.Binary,
+            OfficeMathSymbolClass.Opening => Atom.Opening,
+            OfficeMathSymbolClass.Closing or OfficeMathSymbolClass.Fence => Atom.Closing,
+            OfficeMathSymbolClass.Punctuation => Atom.Punctuation,
+            OfficeMathSymbolClass.Relation => Atom.Relation,
+            OfficeMathSymbolClass.Large => Atom.Large,
+            // An unlisted mathematical sign is spaced as a relation, as MathML does; letters and ASCII signs are not.
+            null when text.Length > 0 && text[0] > '\u007F' && !char.IsSurrogate(text[0]) && !char.IsLetter(text[0]) => Atom.Relation,
+            _ => Atom.Ordinary
+        };
+
+        // Renderers keep the spacing of a sign that stands alone in its color.
+        private OfficeMathExpression ColoredGroup(OfficeColor color) {
+            OfficeMathExpression content = ParseGroup();
+            _atom = content.Kind == OfficeMathKind.Text && LatexSpace(content.Text!) != null ? Atom.Space : AtomOf(content);
+            return Colored(content, color);
         }
 
         private OfficeMathExpression WithLimit(OfficeMathExpression basis, OfficeMathExpression limit, bool over) {
             // A relation keeps its space when something is written over it.
-            _atom = basis.Kind == OfficeMathKind.Operator && OfficeMathSymbols.TryGetValue(basis.Text, out _, out OfficeMathSymbolClass kind)
-                ? kind == OfficeMathSymbolClass.Relation ? Atom.Relation : kind == OfficeMathSymbolClass.Binary ? Atom.Binary : Atom.Ordinary
-                : Atom.Ordinary;
+            Atom atom = AtomOf(basis);
+            _atom = atom is Atom.Relation or Atom.Binary ? atom : Atom.Ordinary;
             return over ? OfficeMath.UpperLimit(basis, limit) : OfficeMath.LowerLimit(basis, limit);
         }
 
@@ -325,7 +418,8 @@ public static partial class OfficeMathMarkup {
             _atom = side == 'l' || side == 'g' && kind == OfficeMathSymbolClass.Opening ? Atom.Opening
                 : side == 'r' || side == 'g' && kind == OfficeMathSymbolClass.Closing ? Atom.Closing
                 : side == 'm' ? Atom.Relation : Atom.Ordinary;
-            return delimiter.Length == 0 ? OfficeMath.Text(string.Empty) : OfficeMath.Create(OfficeMathKind.Operator, text: delimiter, stretchy: true);
+            return delimiter.Length == 0 ? OfficeMath.Text(string.Empty)
+                : Classified(OfficeMath.Create(OfficeMathKind.Operator, text: delimiter, stretchy: true), _atom);
         }
 
         private OfficeMathExpression? ParseSpacing(string command) {
@@ -471,10 +565,10 @@ public static partial class OfficeMathMarkup {
                 if (value == '{') braceDepth++;
                 else if (value == '}' && braceDepth > 0) braceDepth--;
                 if (value != '\\') continue;
-                if (braceDepth == 0 && MatchesCommand(source, index, "left")) delimiterDepth++;
-                else if (braceDepth == 0 && MatchesCommand(source, index, "right")) delimiterDepth--;
+                if (braceDepth == 0 && (MatchesCommand(source, index, "left") || MatchesCommand(source, index, "begin"))) delimiterDepth++;
+                else if (braceDepth == 0 && (MatchesCommand(source, index, "right") || MatchesCommand(source, index, "end"))) delimiterDepth--;
                 bool middle = MatchesCommand(source, index, "middle");
-                if (braceDepth > 0 || delimiterDepth > 0 || !middle && !MatchesCommand(source, index, "mathpunct")) {
+                if (braceDepth > 0 || delimiterDepth > 0 || !middle && !MatchesSeparator(source, index)) {
                     index++;
                     continue;
                 }

@@ -78,7 +78,13 @@ internal enum OfficeMathLayoutHint {
     /// <summary>The limits of a large operator stand beside it rather than below and above.</summary>
     SideLimits = 6,
     /// <summary>The fraction has no bar, as in a binomial coefficient.</summary>
-    NoBar = 7
+    NoBar = 7,
+    /// <summary>The operator is spaced as a binary operator, whatever its character is.</summary>
+    BinaryOperator = 8,
+    /// <summary>The operator is spaced as a relation, whatever its character is.</summary>
+    RelationOperator = 9,
+    /// <summary>The operator is spaced as a separator, whatever its character is.</summary>
+    SeparatorOperator = 10
 }
 
 /// <summary>An immutable node in a reusable mathematical expression tree.</summary>

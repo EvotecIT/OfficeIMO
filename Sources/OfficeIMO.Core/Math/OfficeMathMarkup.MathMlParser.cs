@@ -46,9 +46,9 @@ public static partial class OfficeMathMarkup {
                     OfficeMathExpression identifier = OfficeMath.Identifier(element.Value);
                     return (string?)element.Attribute("mathvariant") == "normal" ? identifier.WithLayoutHint(OfficeMathLayoutHint.Upright) : identifier;
                 case "mn": return OfficeMath.Number(element.Value);
-                case "mo" when (string?)element.Attribute(KindAttribute) == "unspaced":
+                case "mo" when OfficeMathOperatorSpacing.ReadClass((string?)element.Attribute(KindAttribute)) is var operatorClass && operatorClass != OfficeMathLayoutHint.None:
                     return OfficeMath.Create(OfficeMathKind.Operator, text: element.Value, stretchy: OperatorBoolean(element, "stretchy"))
-                        .WithLayoutHint(OfficeMathLayoutHint.Unspaced);
+                        .WithLayoutHint(operatorClass);
                 case "mo": return OfficeMath.Create(OfficeMathKind.Operator, text: element.Value,
                     stretchy: OperatorBoolean(element, "stretchy"), largeOperator: OperatorBoolean(element, "largeop"),
                     operatorForm: OfficeMathOperatorSpacing.NormalizeForm((string?)element.Attribute("form")),

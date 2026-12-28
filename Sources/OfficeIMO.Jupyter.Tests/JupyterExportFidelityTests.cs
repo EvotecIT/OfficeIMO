@@ -74,16 +74,18 @@ public sealed class JupyterExportFidelityTests {
     public void MathBesideHtmlInAMarkdownCellStaysMath() {
         const string environment = "\\begin{align}\na &= b\\ \\\\\nc &= d\n\\end{align}";
         string source = "Inline $x_i$ and <b>bold</b>\n\n<div>\n\n" + environment + "\n\n$$\\frac{a}{b}$$\n\n" +
-            "<p>See <span class=\"math\">\\begin{equation}y\\end{equation}</span> and <span class=\"math\">\\begin{bmatrix}1\\end{bmatrix}</span></p>\n\n</div>";
+            "<p>See <span class=\"math\">\\begin{equation}y\\end{equation}</span>, <span class=\"math\">\\begin{align}a % \\end{align}\n- b\\end{align}</span> and <span class=\"math\">\\begin{bmatrix}1\\end{bmatrix}</span></p>\n\n</div>";
         using JupyterDocument notebook = JupyterDocument.Load(Encoding.UTF8.GetBytes(
             """{"cells":[{"cell_type":"markdown","metadata":{},"source":""" + System.Text.Json.JsonSerializer.Serialize(source) + """}],"metadata":{},"nbformat":4,"nbformat_minor":4}"""));
 
         string markdown = Markdown(notebook).Replace("\r\n", "\n");
         Assert.Contains("$x_i$ and **bold**", markdown, StringComparison.Ordinal);
         Assert.Contains("\n\n" + environment + "\n\n", markdown, StringComparison.Ordinal);
-        // An environment that is display math itself takes no dollar signs, a matrix needs them.
-        Assert.Contains("See \\begin{equation}y\\end{equation} and $$\\begin{bmatrix}1\\end{bmatrix}$$", markdown, StringComparison.Ordinal);
-        Assert.Equal(5, notebook.ToHtml().Split(new[] { "<math" }, StringSplitOptions.None).Length - 1);
+        // Markdown reads math beside text only between dollar signs.
+        const string beside = "See $$y$$, $$\\begin{aligned}a  - b\\end{aligned}$$ and $$\\begin{bmatrix}1\\end{bmatrix}$$";
+        Assert.Contains(beside, markdown, StringComparison.Ordinal);
+        Assert.Equal(3, Assert.IsType<ParagraphBlock>(Assert.Single(MarkdownDocument.Parse(beside, new MarkdownLoadOptions { Math = true }).Blocks)).Inlines.Nodes.OfType<MathInline>().Count());
+        Assert.Equal(6, notebook.ToHtml().Split(new[] { "<math" }, StringSplitOptions.None).Length - 1);
     }
 
     [Fact]

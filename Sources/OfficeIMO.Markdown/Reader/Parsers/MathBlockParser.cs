@@ -46,7 +46,7 @@ internal static partial class MarkdownReader {
 
         private static bool TryParseEnvironment(MarkdownSourceLines lines, ref int i, int indent, MarkdownDocument doc, MarkdownReaderState state) {
             if (!MathBlock.StartsDisplayEnvironment(lines[i], indent, out string name)) return false;
-            string opening = "\\begin{" + name + "}", closing = "\\end{" + name + "}";
+            string opening = "\\begin{" + name + "}";
             int lineLimit = lines.Length - (state.HasSyntheticTerminalLine ? 1 : 0);
             var content = new System.Text.StringBuilder();
             for (int j = i; j < lineLimit && !lines.IsBlank(j); j++) {
@@ -56,12 +56,12 @@ internal static partial class MarkdownReader {
                     if (string.CompareOrdinal(text, CountMathIndent(text), opening, 0, opening.Length) == 0) return false;
                     content.Append('\n');
                 }
-                int end = text.IndexOf(closing, StringComparison.Ordinal);
+                int end = MathBlock.FindEnvironmentEnd(text, name);
                 // The space at the end of a line may belong to the command before it, as in "\ ".
                 content.Append(end < 0 ? text : text.TrimEnd());
                 if (end < 0) continue;
                 // Text after the environment makes the lines a paragraph.
-                if (end + closing.Length != text.TrimEnd().Length) return false;
+                if (end != text.TrimEnd().Length) return false;
                 doc.Add(new MathBlock(content.ToString()) {
                     IsEnvironment = true, IndentColumns = indent, TrailingCharacters = lines[j].Length - lines[j].TrimEnd().Length
                 });

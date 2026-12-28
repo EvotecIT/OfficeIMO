@@ -4,7 +4,8 @@ namespace OfficeIMO.Tests;
 
 /// <summary>Builds random formulas that use every kind of node, always the same ones for a seed.</summary>
 internal sealed class MathExpressionGenerator {
-    private static readonly string[] Identifiers = { "x", "y", "α", "Γ", "ab", "𝐱", "ℝ", "𝟏" }, Numbers = { "2", "1.5", "𝟏" }, Operators = { "+", "=", "≤", "→", "⋅", "′", "%", "&", "_", "#", "'", "/" };
+    private static readonly string[] Identifiers = { "x", "y", "α", "Γ", "ab", "𝐱", "ℝ", "𝟏" }, Numbers = { "2", "1.5", "𝟏" }, Operators = { "+", "=", "≤", "→", "⋅", "′", "%", "&", "_", "#", "'", "''", "/" };
+    private static readonly OfficeMathLayoutHint[] Classes = { OfficeMathLayoutHint.Unspaced, OfficeMathLayoutHint.BinaryOperator, OfficeMathLayoutHint.RelationOperator, OfficeMathLayoutHint.SeparatorOperator };
     // TeX gives most of these characters a meaning of their own.
     private static readonly string[] Texts = { "", "", "if n", " ", "\u00A0", "\u2009", " a ", "50% {x} $5", "a_b^c & #1", "~\\n\\", "it's" };
     private readonly Random _random;
@@ -26,7 +27,7 @@ internal sealed class MathExpressionGenerator {
     private OfficeMathExpression Structure(int depth) {
         OfficeMathExpression Child() => Next(depth);
         OfficeMathExpression[] Children(int count) => Enumerable.Range(0, count).Select(_ => Child()).ToArray();
-        switch (_random.Next(28)) {
+        switch (_random.Next(31)) {
             case 0: return OfficeMath.Fraction(Child(), Child());
             case 1: return OfficeMath.SlashedFraction(Child(), Child());
             case 2: return OfficeMath.Radical(Child());
@@ -55,12 +56,24 @@ internal sealed class MathExpressionGenerator {
             case 24: return OfficeMath.Matrix(1, 3, Children(3)).WithColumnAlignment(Pick("lcr", "ccc", "lll"));
             case 25: return OfficeMath.Row(Fence("("), Child(), OfficeMath.Superscript(Fence(")"), Child()));
             case 26: return OfficeMath.Superscript(Child(), OfficeMath.Operator(Pick("′", "″", "‴")));
+            case 27: return OfficeMath.Row(Child(), Classified(Pick("+", "=", "→", ",", "R", "𝑥", "def", ":=", "%"), Classes[_random.Next(Classes.Length)]), Child());
+            case 28: // A color that begins or ends at a sign.
+                OfficeColor? Paint() => _random.Next(2) == 0 ? OfficeColor.Red : null;
+                return OfficeMath.Row(Child(), OfficeMath.Operator(Pick("+", "=", "−", ",")).WithColor(Paint()), Child().WithColor(Paint()),
+                    OfficeMath.Operator(Pick("+", "=", ",")).WithColor(Paint()), Child().WithColor(Paint()));
+            case 29: return OfficeMath.UpperLimit(Classified(Pick("=", "→", "R"), OfficeMathLayoutHint.RelationOperator), Child());
             default:
                 bool lower = _random.Next(2) == 0, upper = _random.Next(2) == 0;
                 OfficeMathExpression operation = OfficeMath.Nary(Pick("∑", "∫", "⋃"), Child(), lower ? Child() : null, upper ? Child() : null);
                 return lower || upper ? operation.WithLayoutHint(_random.Next(2) == 0 ? OfficeMathLayoutHint.SideLimits : OfficeMathLayoutHint.None) : operation;
         }
     }
+
+    // A class is stated only for a sign that has another one by itself.
+    private static OfficeMathExpression Classified(string sign, OfficeMathLayoutHint hint) => OfficeMath.Operator(sign).WithLayoutHint((sign, hint) switch {
+        ("+", OfficeMathLayoutHint.BinaryOperator) or ("=" or "→", OfficeMathLayoutHint.RelationOperator) or (",", OfficeMathLayoutHint.SeparatorOperator) => OfficeMathLayoutHint.None,
+        _ => hint
+    });
 
     private static OfficeMathExpression Fence(string character) => OfficeMath.Create(OfficeMathKind.Operator, text: character, stretchy: true);
 

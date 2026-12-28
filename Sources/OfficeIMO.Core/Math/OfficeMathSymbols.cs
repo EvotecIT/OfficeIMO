@@ -73,7 +73,7 @@ internal static class OfficeMathSymbols {
             ("+", OfficeMathSymbolClass.Binary), ("-", OfficeMathSymbolClass.Binary), ("−", OfficeMathSymbolClass.Binary), ("*", OfficeMathSymbolClass.Binary),
             ("=", OfficeMathSymbolClass.Relation), ("(", OfficeMathSymbolClass.Opening), (")", OfficeMathSymbolClass.Closing),
             (",", OfficeMathSymbolClass.Punctuation), (";", OfficeMathSymbolClass.Punctuation),
-            ("!", OfficeMathSymbolClass.Closing), ("/", OfficeMathSymbolClass.Ordinary)
+            ("!", OfficeMathSymbolClass.Closing), ("?", OfficeMathSymbolClass.Closing), ("/", OfficeMathSymbolClass.Ordinary)
         }) Values[value] = (string.Empty, kind);
     }
 

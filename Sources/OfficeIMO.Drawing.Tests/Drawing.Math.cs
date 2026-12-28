@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 using System.Globalization;
+using System.Xml.Linq;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -197,7 +198,7 @@ public class DrawingMathTests {
     [InlineData(@"\lfloor x \rfloor \mid \lVert w \rVert", "⌊x⌋∣‖w‖")]
     [InlineData(@"\mathcal{L} \mathbf{A} \boldsymbol{\mu} \mathfrak{g} \textbf{x}", "ℒ𝐀𝝁𝔤𝐱")]
     [InlineData(@"x'' \ldots \cdots \xrightarrow{f}", "x^(″)…⋯→^(f)")]
-    [InlineData(@"\mathbf xy \mathrm ab \stackrel{\text{c}}{z}", "𝐱yabz^(c)")]
+    [InlineData(@"\mathbf xy \mathrm ab \stackrel{\text{c}}{z}", "𝐱yab𝑧^(c)")]
     [InlineData(@"\hbar\ \{1\} \Rightarrow \langle u \rangle", "ℏ\u00A0{1}⇒⟨u⟩")]
     public void LatexCommandsReadAsTheSymbolTheyName(string latex, string expected) {
         OfficeMathExpression expression = OfficeMathMarkup.FromLatex(latex);
@@ -253,6 +254,27 @@ public class DrawingMathTests {
         Assert.Contains("<mrow mathcolor=\"#FF0000\"><mo", browser, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(@"a \mathbin{x} b", "lspace=\"0.2222em\" rspace=\"0.2222em\"")]
+    [InlineData(@"a \mathrel{R} b", "lspace=\"0.2778em\" rspace=\"0.2778em\"")]
+    [InlineData(@"a \mathpunct{:=} b", "lspace=\"0\" rspace=\"0.1667em\"")]
+    [InlineData(@"1{,}000", "lspace=\"0\" rspace=\"0\"")]
+    [InlineData(@"a \mathord{+} b", "lspace=\"0\" rspace=\"0\"")]
+    public void TheClassOfASymbolDecidesItsSpace(string latex, string space) {
+        OfficeMathExpression expression = OfficeMathMarkup.FromLatex(latex);
+
+        Assert.Contains(space, OfficeMathMarkup.ToMathMl(expression), StringComparison.Ordinal);
+        Assert.Equal(expression, WordMathMarkup.FromOmml(WordMathMarkup.ToOmml(expression)));
+    }
+
+    [Theory]
+    [InlineData(@"a \color{red} + b")]
+    [InlineData(@"a \textcolor{red}{+} b")]
+    public void AColorKeepsTheSpaceOfASign(string latex) {
+        OfficeMathRenderOptions options = DrawingMathGlyphConstructionTests.Options();
+        Assert.Equal(OfficeMathRenderer.Measure(OfficeMathMarkup.FromLatex("a + b"), options).Width, OfficeMathRenderer.Measure(OfficeMathMarkup.FromLatex(latex), options).Width, 6);
+    }
+
     // Formulas of every node kind in every other catch what a table of examples misses.
     [Fact]
     public void GeneratedFormulasSurviveMarkupAndAreLaidOutOnce() {
@@ -272,12 +294,37 @@ public class DrawingMathTests {
             OfficeMathExpression office = WordMathMarkup.FromOmml(WordMathMarkup.ToOmml(expression));
             Assert.True(OfficeForm(expression).Equals(OfficeForm(office)), index + ": " + OfficeMathMarkup.ToLatex(OfficeForm(office)) + " instead of " + OfficeMathMarkup.ToLatex(OfficeForm(expression)));
 
+            // Neither colors nor the runs a document splits its text into change where the signs stand.
+            string omml = WordMathMarkup.ToOmml(expression);
+            Assert.True(SameWidth(office, WordMathMarkup.FromOmml(WordMathMarkup.ToOmml(Uncolored(expression)))), index + ": colors " + latex);
+            Assert.True(SameWidth(WordMathMarkup.FromOmml(ForeignRuns(omml, split: false)), WordMathMarkup.FromOmml(ForeignRuns(omml, split: true))), index + ": runs " + latex);
+
             painted = 0;
             OfficeMathRenderer.Render(expression, options);
             Assert.True(painted <= CountNodes(expression), index + ": " + painted + " " + latex);
         }
         // The rule of this root ends exactly at the edge of the drawing.
         OfficeMathRenderer.Render(OfficeMathMarkup.FromLatex(@"] ) \sqrt[3]{\operatorname{abc}}"), options);
+
+        bool SameWidth(OfficeMathExpression first, OfficeMathExpression second) =>
+            Math.Abs(OfficeMathRenderer.Measure(first, options).Width - OfficeMathRenderer.Measure(second, options).Width) < 0.0001D;
+        static OfficeMathExpression Uncolored(OfficeMathExpression expression) =>
+            expression.WithStructure(expression.Children.Select(Uncolored), expression.LayoutHint).WithColor(null);
+        // The runs of another application, which say nothing about their tokens and may hold one character each.
+        static string ForeignRuns(string omml, bool split) {
+            XElement root = XElement.Parse(omml, LoadOptions.PreserveWhitespace);
+            foreach (XElement run in root.Descendants().Where(element => element.Name.LocalName == "r").ToArray()) {
+                run.Attributes().Remove();
+                XElement text = run.Elements().Single(element => element.Name.LocalName == "t");
+                if (!split || text.Value.Length < 2 || run.Descendants().Any(element => element.Name.LocalName == "nor") || text.Value.Any(char.IsSurrogate)) continue;
+                run.ReplaceWith(text.Value.Select(character => {
+                    var part = new XElement(run);
+                    part.Elements().Single(element => element.Name.LocalName == "t").Value = character.ToString();
+                    return part;
+                }));
+            }
+            return root.ToString(SaveOptions.DisableFormatting);
+        }
 
         // The place in a row doesn't change what a nested row says.
         static OfficeMathExpression Flat(OfficeMathExpression expression) {
@@ -292,10 +339,20 @@ public class DrawingMathTests {
             OfficeMathExpression? before = null;
             for (int index = 0; expression.Kind == OfficeMathKind.Row && index < children.Length; index++) {
                 if (children[index].Text is "\u00A0" or "\u2009") continue;
-                if (children[index] is { Kind: OfficeMathKind.Operator, Text: "+" } && before is { Kind: OfficeMathKind.Operator, Text: not ("\u2032" or "/") }) children[index] = children[index].WithLayoutHint(OfficeMathLayoutHint.Unspaced);
+                if (children[index] is { Kind: OfficeMathKind.Operator, Text: "+" or "−", LayoutHint: OfficeMathLayoutHint.None } && before != null && Leads(before)) children[index] = children[index].WithLayoutHint(OfficeMathLayoutHint.Unspaced);
                 before = children[index];
             }
             return expression.WithStructure(children, expression.LayoutHint);
+        }
+        static bool Leads(OfficeMathExpression before) {
+            if (before.Kind == OfficeMathKind.Nary) return before.Children[0].Text == "";
+            for (bool scripted = false; before.Kind is OfficeMathKind.UpperLimit or OfficeMathKind.LowerLimit or OfficeMathKind.Superscript or OfficeMathKind.Subscript or OfficeMathKind.SubSuperscript; before = before.Children[0]) {
+                bool scripts = before.Kind is not (OfficeMathKind.UpperLimit or OfficeMathKind.LowerLimit);
+                // Scripts on scripts need braces, which make an ordinary symbol of their base.
+                if (scripted && scripts) return false;
+                scripted = scripts;
+            }
+            return before is { Kind: OfficeMathKind.Operator, Text: not ("\u2032" or "/" or ")"), LayoutHint: not OfficeMathLayoutHint.Unspaced };
         }
         // What a formula shows in Word: every sign has a color of its own.
         static OfficeMathExpression OfficeForm(OfficeMathExpression expression) => Flat(Paint(expression, null));
@@ -326,6 +383,10 @@ public class DrawingMathTests {
     [Theory]
     [InlineData(@"\cancel{x}")]
     [InlineData(@"\vphantom{x}")]
+    [InlineData(@"\smash{x}")]
+    [InlineData(@"\vcenter{x}")]
+    [InlineData(@"\cfrac[l]{a}{b}")]
+    [InlineData(@"\genfrac{(}{)}{2pt}{}{a}{b}")]
     [InlineData(@"\color[HTML]{FF000080}{x}")]
     [InlineData(@"x + \unknowncommand")]
     [InlineData(@"\begin{unknownenv}x\end{unknownenv}")]

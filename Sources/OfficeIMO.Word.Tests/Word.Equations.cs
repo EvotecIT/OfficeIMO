@@ -353,6 +353,11 @@ namespace OfficeIMO.Tests {
         // The colors of runs and of the signs a structure draws, whoever wrote them.
         [InlineData("<m:r><w:rPr><w:color w:val=\"FF0000\"/></w:rPr><m:t>a+</m:t></m:r><m:r><w:rPr><w:color w:val=\"FF0000\"/></w:rPr><m:t>b</m:t></m:r><m:r><w:rPr><w:color w:val=\"auto\"/></w:rPr><m:t>c</m:t></m:r><m:rad><m:radPr><m:degHide m:val=\"1\"/><m:ctrlPr><w:rPr><w:color w:val=\"0000FF\"/></w:rPr></m:ctrlPr></m:radPr><m:deg/><m:e><m:r><w:rPr><w:color w:val=\"0000FF\"/></w:rPr><m:t>d</m:t></m:r></m:e></m:rad>",
             "\\textcolor[HTML]{FF0000}{a + b} c \\textcolor[HTML]{0000FF}{\\sqrt{d}}", "<mrow mathcolor=\"#FF0000\"><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mi>c</mi><msqrt mathcolor=\"#0000FF\">", "a+bcsqrt(d)", null)]
+        // A sign keeps its spacing at the edge of a color, and the runs a document splits its text into change nothing.
+        [InlineData("<m:r><m:t>a</m:t></m:r><m:r><w:rPr><w:color w:val=\"FF0000\"/></w:rPr><m:t>+b</m:t></m:r>",
+            "a \\textcolor[HTML]{FF0000}{+} \\textcolor[HTML]{FF0000}{b}", "<mi>a</mi><mo mathcolor=\"#FF0000\">+</mo><mi mathcolor=\"#FF0000\">b</mi>", "a+b", null)]
+        [InlineData("<m:r><m:t>x'</m:t></m:r><m:r><m:t>'</m:t></m:r><m:r><m:t>=1</m:t></m:r><m:r><m:t>.</m:t></m:r><m:r><m:t>5</m:t></m:r><m:r><m:t>y'</m:t></m:r><m:r><w:rPr><w:color w:val=\"FF0000\"/></w:rPr><m:t>'</m:t></m:r><m:r><w:rPr><w:color w:val=\"FF0000\"/></w:rPr><m:t>'</m:t></m:r>",
+            "x'' = 1.5 y^{\\prime \\textcolor[HTML]{FF0000}{″}}", "<msup><mi>x</mi><mo>\u2033</mo></msup><mo>=</mo><mn>1.5</mn>", "x''=1.5y'''", null)]
         public void EquationIsExportedAsWordShowsIt(string omml, string latex, string mathMl, string text, string? field) {
             using WordDocument document = WordDocument.Create();
             WordEquation equation = document.AddParagraph().AddEquation("<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" + omml + "</m:oMath>");

@@ -164,8 +164,10 @@ public static partial class OfficeMathMarkup {
         if (expression.Stretchy.HasValue) op.SetAttributeValue("stretchy", expression.Stretchy.Value ? "true" : "false");
         if (expression.LargeOperator.HasValue) op.SetAttributeValue("largeop", expression.LargeOperator.Value ? "true" : "false");
         if (expression.OperatorForm != null) op.SetAttributeValue("form", expression.OperatorForm);
-        else if (expression.LayoutHint == OfficeMathLayoutHint.Unspaced) {
-            op.Add(new XAttribute("lspace", "0"), new XAttribute("rspace", "0"), new XAttribute(KindAttribute, "unspaced"));
+        else if (OfficeMathOperatorSpacing.TryGetClassSpace(expression.LayoutHint, out double left, out double right)) {
+            string Length(double em) => em == 0D ? "0" : em.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) + "em";
+            op.Add(new XAttribute("lspace", Length(left)), new XAttribute("rspace", Length(right)),
+                new XAttribute(KindAttribute, OfficeMathOperatorSpacing.ClassName(expression.LayoutHint)!));
         }
         if (expression.OperatorLeftSpace != null) op.SetAttributeValue("lspace", expression.OperatorLeftSpace);
         if (expression.OperatorRightSpace != null) op.SetAttributeValue("rspace", expression.OperatorRightSpace);
