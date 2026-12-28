@@ -338,6 +338,35 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.All(strokes, stroke => { Assert.Equal(stroke.Width, stroke.Height, 0.1D); Assert.InRange(stroke.Width, 19D, 23D); });
     }
 
+    // The box pushes the paragraph that anchors it off the page. Word then starts the next page with that paragraph and the box,
+    // and the lines before it stay where they were without the box.
+    [Fact]
+    public void SaveAsPdf_BoxThatPushesItsParagraphGoesToTheNextPageWithIt() {
+        string box = AnchoredShape(1, 0, 150D, "339382", Exact("BOX", 20D), "t").Replace("<wp:wrapNone/>", "<wp:wrapTopAndBottom/>");
+        using PdfPigDocument pdf = Render(string.Concat(Enumerable.Range(1, 32).Select(line => Exact("B" + line, 20D))) +
+            Exact("ANCHOR", 20D, content: $"<w:r>{box}</w:r>"));
+        Assert.Equal(2, pdf.NumberOfPages);
+        Page first = pdf.GetPage(1);
+        Assert.Equal(620D, Below(first, "B32") - Below(first, "B1"), 0.1D);
+        Assert.Empty(first.Paths.Where(path => path.IsFilled));
+        Assert.Equal(new[] { "ANCHOR", "BOX" }, pdf.GetPage(2).GetWords().Select(word => word.Text).OrderBy(text => text));
+    }
+
+    // Only the height of its text has to fit above a drawing, not the extra distance of multiple line spacing, for an empty
+    // line as for one with text.
+    [Fact]
+    public void SaveAsPdf_EmptyLineStandsAboveADrawingWithoutItsExtraSpacing() {
+        string box = AnchoredShape(1, 0, 40D, "339382", null, "t").Replace("<wp:wrapNone/>", "<wp:wrapTopAndBottom/>");
+        double Next(string text, double offset) {
+            string moved = box.Replace($"<wp:posOffset>{Emus(150D)}<", $"<wp:posOffset>{Emus(150D + offset)}<");
+            using PdfPigDocument pdf = Render(Exact("FIRST", 60D, content: $"<w:r>{moved}</w:r>") +
+                "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"720\" w:lineRule=\"auto\"/></w:pPr>" + text + "</w:p>" + Exact("NEXT", 20D));
+            return Below(pdf.GetPage(1), "NEXT");
+        }
+        foreach (double offset in new[] { 0D, 5D, 10D, 15D })
+            Assert.Equal(Next("<w:r><w:t>TEXT</w:t></w:r>", offset), Next(string.Empty, offset), 0.2D);
+    }
+
     // A floating shape can take its size as a share of the page, whether it holds text or not.
     [Theory]
     [InlineData(null)]
