@@ -412,4 +412,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(PageHeight - 150D, fill.Top, 0.2D);
         Assert.Equal(300D, fill.Height, 0.2D);
     }
+
+    // A legacy shape in the text hangs from the top of its line, unless its anchor is locked; then it stands at the line's foot.
+    [Theory]
+    [InlineData("", 0D, 12D)]
+    [InlineData("<w10:anchorlock xmlns:w10=\"urn:schemas-microsoft-com:office:word\"/>", 45D, 60D)]
+    public void SaveAsPdf_LegacyShapeInTheTextFollowsItsAnchorLock(string anchorLock, double least, double most) {
+        string shape = "<w:r><w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"s1\" style=\"width:200pt;height:2pt\" fillcolor=\"#339382\" stroked=\"f\">" +
+            anchorLock + "</v:rect></w:pict></w:r>";
+        using PdfPigDocument pdf = Render(Exact("FIRST", 20D) +
+            "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\"/><w:rPr><w:sz w:val=\"80\"/></w:rPr></w:pPr>" + shape + "</w:p>" + Exact("NEXT", 20D));
+        Page page = pdf.GetPage(1);
+        var fill = Assert.Single(page.Paths, path => path.IsFilled).GetBoundingRectangle()!.Value;
+        Assert.InRange(PageHeight - fill.Bottom - Below(page, "FIRST"), least, most);
+    }
 }

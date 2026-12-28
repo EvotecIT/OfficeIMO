@@ -15,7 +15,8 @@ namespace OfficeIMO.Word.Pdf {
             if (shape == null) {
                 return false;
             }
-            bool alignToLineTop = shape.DrawingNode().IsNone ||
+            // An older shape hangs from the top of its line, and with a locked anchor stands at its foot as a letter does.
+            bool alignToLineTop = shape.DrawingNode().IsNone && !shape.VmlShapeNode.Elements().Any(node => node.LocalName == "anchorlock") ||
                 (shape.TryGetLayoutSnapshot(out WordDrawingLayoutInfo layout) && layout.Placement == WordDrawingPlacementKind.Anchored);
             // Hidden flow shapes retain their occupied line height while omitting paint.
             if (shape.Hidden == true && GetNativeShapeDimensions(shape) is { Height: > 0D } dimensions) {

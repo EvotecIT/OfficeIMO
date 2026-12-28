@@ -1,5 +1,5 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Word"],
-  "description": "Older shapes with sizes in inches, centimeters, millimeters or picas are read, and one with an unreadable size no longer stops the export. Rectangles and ellipses that float stay out of the text."
+  "description": "Older shapes with sizes in inches, centimeters, millimeters or picas are read, and one with an unreadable size no longer stops the export. Floating rectangles and ellipses stay out of the text, and shapes with a locked anchor stand on their line."
 }
