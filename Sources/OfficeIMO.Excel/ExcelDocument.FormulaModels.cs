@@ -65,9 +65,8 @@ namespace OfficeIMO.Excel {
         /// result goes to the model instead. Consecutive results for one cell keep the latest.
         /// </summary>
         internal bool RecordDeferredFormulaResult(ExcelSheet sheet, ExcelDeferredSheet entry, ExcelXmlFormulaCellRecord cell,
-            out ExcelDeferredCellStore store, out int countBefore, out int countAfter) {
-            ExcelDeferredCellEdit edit = ExcelDeferredCellEdit.FormulaResult(cell.Row, cell.Column, cell.Value, cell.Type,
-                cell.HasFormula ? cell.Calculate : null);
+            ExcelXmlFormulaChange change, out ExcelDeferredCellStore store, out int countBefore, out int countAfter) {
+            int row = cell.Row, column = cell.Column;
             lock (_deferredEditsGate) {
                 store = null!;
                 countBefore = countAfter = 0;
@@ -78,8 +77,14 @@ namespace OfficeIMO.Excel {
                     _deferredEditedSheets.Add(sheet);
                 }
                 countBefore = cells.Count;
-                if (countBefore > 0 && cells[countBefore - 1] is { Kind: ExcelDeferredCellKind.FormulaResult } last
-                    && last.Row == edit.Row && last.Column == edit.Column) {
+                bool replaces = countBefore > 0 && cells[countBefore - 1] is { Kind: ExcelDeferredCellKind.FormulaResult } last
+                    && last.Row == row && last.Column == column;
+                // The flag usually follows the value of the same cell, whose text is spelled already.
+                string? text = replaces && change == ExcelXmlFormulaChange.Calculate
+                    ? cells[countBefore - 1].FormulaResultText : cell.Value;
+                ExcelDeferredCellEdit edit = ExcelDeferredCellEdit.FormulaResult(row, column, text, cell.Type,
+                    cell.HasFormula ? cell.Calculate : null);
+                if (replaces) {
                     // Replacing the latest change leaves every earlier one where it was.
                     cells[countBefore - 1] = edit;
                     countBefore--;

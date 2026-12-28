@@ -420,6 +420,62 @@ public partial class Excel {
     }
 #endif
 
+    [Theory]
+    [InlineData(ExcelExecutionMode.Auto, 0)]
+    [InlineData(ExcelExecutionMode.Sequential, 0)]
+    [InlineData(ExcelExecutionMode.Auto, 3)]
+    [InlineData(ExcelExecutionMode.Sequential, 3)]
+    public void DataReaderReadsWholeWorksheetAndRejectsOneShorterThanItsDeclaredLength(ExcelExecutionMode mode, int excess) {
+        const int rows = 2000;
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
+        try {
+            using (var document = ExcelDocument.Create(path)) {
+                ExcelSheet sheet = document.AddSheet("Data");
+                sheet.CellValue(1, 1, "Number");
+                for (int row = 0; row < rows; row++) sheet.CellValue(row + 2, 1, row);
+                document.Save();
+            }
+            byte[] package = File.ReadAllBytes(path);
+            AddToDeclaredWorksheetLength(package, excess);
+            File.WriteAllBytes(path, package);
+
+            var options = new ExcelReaderOptions();
+            options.Execution.Mode = mode;
+            int read = 0;
+            void ReadAll() {
+                using DbDataReader reader = ExcelDocument.OpenReader(path, options);
+                while (reader.Read()) Assert.Equal(read++, Convert.ToInt32(reader.GetValue(0)));
+            }
+
+            if (excess == 0) {
+                ReadAll();
+                Assert.Equal(rows, read);
+            } else {
+                Assert.Contains("declared bytes", Assert.Throws<InvalidDataException>(ReadAll).Message, StringComparison.Ordinal);
+            }
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    /// <summary>Changes the uncompressed size of the first worksheet in both of its ZIP headers.</summary>
+    private static void AddToDeclaredWorksheetLength(byte[] package, int excess) {
+        byte[] name = Encoding.ASCII.GetBytes("xl/worksheets/sheet1.xml");
+        int changed = 0;
+        for (int offset = 0; offset <= package.Length - 46 - name.Length; offset++) {
+            if (package[offset] != 'P' || package[offset + 1] != 'K') continue;
+            bool central = package[offset + 2] == 1 && package[offset + 3] == 2;
+            if (!central && !(package[offset + 2] == 3 && package[offset + 3] == 4)) continue;
+            if (!package.AsSpan(offset + (central ? 46 : 30), name.Length).SequenceEqual(name)) continue;
+            int field = offset + (central ? 24 : 22);
+            int length = BitConverter.ToInt32(package, field);
+            Assert.NotEqual(0, length);
+            BitConverter.GetBytes(length + excess).CopyTo(package, field);
+            changed++;
+        }
+        Assert.Equal(2, changed);
+    }
+
     [Fact]
     public void XlsxNativePackage_RejectsUnknownWorkbookRelationshipTargetMode() {
         string path = CreateCompactFastPathWorkbook();

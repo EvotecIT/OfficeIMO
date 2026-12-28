@@ -848,8 +848,7 @@ namespace OfficeIMO.Excel {
         }
 
         private FormulaArgumentValue ResolveCellArgument(int row, int column, ExcelSheet? dependencyCaller = null) {
-            // Only a formula cell needs its element here, and a stored cell is never one.
-            ExcelFormulaCell cell = GetFormulaCell(row, column);
+            var cell = new ExcelFormulaCell(FormulaModel.FindFormula(row, column));
             bool hasFormula = cell.HasFormula;
             bool unresolvedFormula = false;
             if (hasFormula && _formulaEvaluationCache != null) {

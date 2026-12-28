@@ -34,67 +34,67 @@ namespace OfficeIMO.Excel {
     /// dimension covers every cell, as the model's save computes it. Markup the merge does not understand where it
     /// would have to change something returns null, and the save goes through the model instead.
     /// </summary>
-    internal static class ExcelDeferredWorksheetWriter {
+    internal static partial class ExcelDeferredWorksheetWriter {
         private static readonly UTF8Encoding Utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
         /// <summary>
-        /// Returns the merged worksheet in a buffer rented from the shared array pool, or null when it must be written
-        /// through the model. <paramref name="applyStyle"/>
+        /// Writes the merged worksheet to <paramref name="rest"/>, except for everything up to its dimension, which the
+        /// cells decide and which is returned at the end. Returns null, with a part of the worksheet written, when it must
+        /// be written through the model. <paramref name="applyStyle"/>
         /// gives the style a cell takes from a style change, or null when the model must make it.
         /// </summary>
-        internal static byte[]? TryMerge(byte[] xml, int length, ExcelDeferredSheetCells cells, Func<uint, ExcelStyleOperation, uint?> applyStyle,
-            out int resultLength, out int addedSharedReferences, out int removedSharedReferences, out string? reason) {
-            resultLength = 0;
+        internal static byte[]? TryMerge(Stream xml, long length, ExcelDeferredSheetCells cells, Func<uint, ExcelStyleOperation, uint?> applyStyle,
+            Stream rest, out int addedSharedReferences, out int removedSharedReferences, out string? reason) {
             addedSharedReferences = removedSharedReferences = 0;
             reason = null;
-            var reader = new OfficeXmlPullReader(xml, length, processMarkupCompatibility: false);
-            var merge = new Merge(xml, length, cells, applyStyle);
+            OfficeXmlPullReader reader = OfficeXmlPullReader.OpenRows(xml, length);
+            var merge = new Merge(reader, cells, applyStyle, rest);
             try {
-                if (!merge.Run(reader, out resultLength)) {
-                    reason = merge.Reason ?? "the worksheet markup needs the model";
-                    merge.ReturnOutput();
-                    return null;
-                }
+                byte[]? head = merge.Run(reader);
+                if (head == null) reason = merge.Reason ?? "the worksheet markup needs the model";
                 addedSharedReferences = merge.AddedSharedReferences;
                 removedSharedReferences = merge.RemovedSharedReferences;
-                return merge.Output;
+                return head;
             } catch (System.Xml.XmlException exception) {
                 reason = "the worksheet is not well-formed XML: " + exception.Message;
-                merge.ReturnOutput();
                 return null;
             } catch (StyleUnavailableException) {
                 reason = "a style change needs the model to complete the stylesheet";
-                merge.ReturnOutput();
                 return null;
-            } catch {
+            } finally {
                 merge.ReturnOutput();
-                throw;
+                reader.ReleaseRows();
             }
         }
 
-        private sealed class Merge {
-            private readonly byte[] _source;
-            private readonly int _sourceLength;
+        private sealed partial class Merge {
+            // The output waits here until it is passed on; below the large object heap.
+            private const int BufferLength = 64 * 1024;
+            private byte[] _source;
+            private int _sourceLength;
             private readonly ExcelDeferredSheetCells _cells;
             private readonly Func<uint, ExcelStyleOperation, uint?> _applyStyle;
             private int _position;
             private byte[] _output;
             private int _outputLength;
+            private readonly Stream _rest;
+            // What comes before the dimension's value, or before the dimension itself when the worksheet has none; what is
+            // written after it can be passed on.
+            private byte[]? _head;
             private int _copied;
             // Column ranges and styles of the first <cols>, which new cells inherit when their row has no format.
             private readonly List<(int Min, int Max, uint Style)> _columns = new();
             private bool _columnsSeen;
             private int _minRow = int.MaxValue, _maxRow, _minColumn = int.MaxValue, _maxColumn;
 
-            internal Merge(byte[] source, int sourceLength, ExcelDeferredSheetCells cells, Func<uint, ExcelStyleOperation, uint?> applyStyle) {
-                _source = source;
-                _sourceLength = sourceLength;
+            internal Merge(OfficeXmlPullReader reader, ExcelDeferredSheetCells cells, Func<uint, ExcelStyleOperation, uint?> applyStyle, Stream rest) {
+                _source = reader.Data;
+                _sourceLength = reader.DataEnd;
                 _cells = cells;
                 _applyStyle = applyStyle;
-                _output = System.Buffers.ArrayPool<byte>.Shared.Rent(Math.Max(256, sourceLength + cells.Count * 48 + 1024));
+                _rest = rest;
+                _output = System.Buffers.ArrayPool<byte>.Shared.Rent(BufferLength);
             }
-
-            internal byte[] Output => _output;
 
             /// <summary>Why the merge left the worksheet to the model.</summary>
             internal string? Reason { get; private set; }
@@ -153,11 +153,14 @@ namespace OfficeIMO.Excel {
                 end = _position;
             }
 
-            internal bool Run(OfficeXmlPullReader reader, out int resultLength) {
-                resultLength = 0;
+            /// <summary>Merges the worksheet and returns its head, or null with a <see cref="Reason"/>.</summary>
+            internal byte[]? Run(OfficeXmlPullReader reader) => Read(reader, out byte[]? head) ? head : null;
+
+            private bool Read(OfficeXmlPullReader reader, out byte[]? head) {
+                head = null;
                 string mainPrefix = string.Empty;
-                // Where the dimension's reference value is in the output, or where a new dimension element goes.
-                int dimensionValueAt = -1, dimensionInsertAt = -1;
+                // Where a new dimension element goes in the source.
+                int dimensionInsertAt = -1;
                 bool rootSeen = false, dimensionSeen = false, sheetDataSeen = false, inColumns = false;
                 int previousRow = 0;
 
@@ -189,12 +192,12 @@ namespace OfficeIMO.Excel {
                             }
                             if (reader.LocalNameEquals("dimension")) {
                                 // The model removes extra dimensions and adds a missing reference; those stay with it.
-                                if (dimensionSeen || !TryFindAttribute(reader, "ref", out int start, out int valueLength)) {
-                                    return Fail("the worksheet has more than one dimension or one without a reference");
+                                if (dimensionSeen || sheetDataSeen || !TryFindAttribute(reader, "ref", out int start, out int valueLength)) {
+                                    return Fail("the worksheet has more than one dimension, or one after the cells or without a reference");
                                 }
                                 dimensionSeen = true;
                                 CopyTo(start);
-                                dimensionValueAt = _outputLength;
+                                TakeHead();
                                 _copied = start + valueLength;
                                 continue;
                             }
@@ -206,6 +209,10 @@ namespace OfficeIMO.Excel {
                             if (reader.LocalNameEquals("sheetData")) {
                                 if (sheetDataSeen) return Fail("the worksheet has more than one sheetData");
                                 sheetDataSeen = true;
+                                if (!dimensionSeen) {
+                                    CopyTo(dimensionInsertAt);
+                                    TakeHead();
+                                }
                                 string prefix = reader.ElementPrefix;
                                 if (reader.IsEmptyElement) {
                                     if (HasPending) {
@@ -236,16 +243,17 @@ namespace OfficeIMO.Excel {
 
                 if (!rootSeen || !sheetDataSeen) return Fail("the worksheet has no sheetData");
                 if (HasPending) return Fail("the worksheet ends before its rows");
+                // Reading to the end may have loaded more of the part after its rows.
+                _source = reader.Data;
+                _sourceLength = reader.DataEnd;
                 CopyTo(_sourceLength);
 
                 string reference = _maxRow == 0 || _maxColumn == 0 ? "A1" : Range(_minRow, _minColumn, _maxRow, _maxColumn);
-                if (dimensionSeen) {
-                    Splice(dimensionValueAt, 0, Encoding.ASCII.GetBytes(reference));
-                } else {
-                    // Nothing before the insertion point changed, so it sits where it sat in the source.
-                    Splice(dimensionInsertAt, 0, Utf8.GetBytes("<" + Qualified(mainPrefix, "dimension") + " ref=\"" + reference + "\" />"));
-                }
-                resultLength = _outputLength;
+                Flush();
+                byte[] dimension = Utf8.GetBytes(dimensionSeen ? reference : "<" + Qualified(mainPrefix, "dimension") + " ref=\"" + reference + "\" />");
+                head = new byte[_head!.Length + dimension.Length];
+                Buffer.BlockCopy(_head, 0, head, 0, _head.Length);
+                Buffer.BlockCopy(dimension, 0, head, _head.Length, dimension.Length);
                 return true;
             }
 
@@ -266,7 +274,15 @@ namespace OfficeIMO.Excel {
             }
 
             private bool ReadSheetData(OfficeXmlPullReader reader, string sheetDataPrefix, ref int previousRow) {
-                while (reader.Read()) {
+                while (true) {
+                    if (reader.NeedsRows) {
+                        CopyTo(reader.RemainingStart);
+                        reader.NextRows();
+                        _source = reader.Data;
+                        _sourceLength = reader.DataEnd;
+                        _copied = reader.RemainingStart;
+                    }
+                    if (!reader.Read()) break;
                     if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == 2) {
                         // New rows after the last one go before </sheetData>.
                         CopyTo(reader.MarkupStart);
@@ -332,7 +348,17 @@ namespace OfficeIMO.Excel {
                 }
 
                 int ordinal = 0, nextColumn = 1, previousColumn = 0;
-                while (reader.Read()) {
+                // An unprefixed cell, formula or value then has the row's namespace.
+                bool unprefixed = rowPrefix.Length == 0;
+                while (true) {
+                    if (unprefixed) {
+                        int plain = MergePlainCells(reader, rowNumber, edited, rowStyle, ref previousColumn);
+                        if (plain > 0) {
+                            ordinal += plain;
+                            nextColumn = previousColumn + 1;
+                        }
+                    }
+                    if (!reader.Read()) break;
                     if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == 3) {
                         if (edited && HasPending && PendingRow == rowNumber) {
                             CopyTo(reader.MarkupStart);
@@ -753,6 +779,11 @@ namespace OfficeIMO.Excel {
             }
 
             private void AppendBytes(byte[] bytes, int start, int count) {
+                if (count > BufferLength && _head != null) {
+                    Flush();
+                    _rest.Write(bytes, start, count);
+                    return;
+                }
                 Ensure(count);
                 Buffer.BlockCopy(bytes, start, _output, _outputLength, count);
                 _outputLength += count;
@@ -857,23 +888,31 @@ namespace OfficeIMO.Excel {
                 AppendLong(row);
             }
 
-            private void Splice(int at, int removeLength, byte[] insert) {
-                if (at < 0) throw new InvalidOperationException("The dimension position is unknown.");
-                Ensure(insert.Length - removeLength);
-                Buffer.BlockCopy(_output, at + removeLength, _output, at + insert.Length, _outputLength - at - removeLength);
-                Buffer.BlockCopy(insert, 0, _output, at, insert.Length);
-                _outputLength += insert.Length - removeLength;
+            /// <summary>Keeps what has been written so far as the head and starts passing on what follows.</summary>
+            private void TakeHead() {
+                _head = _output.AsSpan(0, _outputLength).ToArray();
+                _outputLength = 0;
+            }
+
+            private void Flush() {
+                _rest.Write(_output, 0, _outputLength);
+                _outputLength = 0;
             }
 
             private void Ensure(int additional) {
+                if (_outputLength + additional > _output.Length) MakeRoom(additional);
+            }
+
+            private void MakeRoom(int additional) {
+                if (_head != null) Flush();
                 if (_outputLength + additional <= _output.Length) return;
-                byte[] larger = System.Buffers.ArrayPool<byte>.Shared.Rent(Math.Max(_output.Length * 2, _outputLength + additional + 1024));
+                byte[] larger = System.Buffers.ArrayPool<byte>.Shared.Rent(Math.Max(_output.Length * 2, _outputLength + additional));
                 Buffer.BlockCopy(_output, 0, larger, 0, _outputLength);
                 System.Buffers.ArrayPool<byte>.Shared.Return(_output);
                 _output = larger;
             }
 
-            /// <summary>Gives the output buffer back when the merge's result is not used.</summary>
+            /// <summary>Gives the output buffer back.</summary>
             internal void ReturnOutput() => System.Buffers.ArrayPool<byte>.Shared.Return(_output);
         }
 

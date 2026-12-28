@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "SharpCompress",
+  "packages": [{ "id": "SharpCompress", "version": "0.50.12" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": "Reads and writes archives and compressed streams",
+  "link": "https://github.com/adamhathcock/sharpcompress"
+}

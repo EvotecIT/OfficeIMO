@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Creating and editing large Excel workbooks takes less time and far less memory: writing values, formulas and formats cell by cell, reading values back while editing, inserting rows, filling a template and saving. Adding formulas, values or rows to 50,000 written cells allocates between half and one eighth of what it did.",
+  "pr": 5064
+}

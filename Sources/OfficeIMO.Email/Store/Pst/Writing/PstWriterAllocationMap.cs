@@ -27,8 +27,15 @@ internal sealed class PstWriterAllocationMap : IDisposable {
             Read(index, _page);
             int first = checked((int)((start - coverageStart) / 64));
             int last = checked((int)((end - 1 - coverageStart) / 64));
-            for (int bit = first; bit <= last && bit < PageDataLength * 8; bit++) {
-                _page[bit / 8] |= checked((byte)(1 << (7 - bit % 8)));
+            last = Math.Min(last, PageDataLength * 8 - 1);
+            for (int bit = first; bit <= last;) {
+                if (bit % 8 == 0 && last - bit >= 7) {
+                    _page[bit / 8] = 0xFF;
+                    bit += 8;
+                } else {
+                    _page[bit / 8] |= checked((byte)(1 << (7 - bit % 8)));
+                    bit++;
+                }
             }
             Write(index, _page);
         }

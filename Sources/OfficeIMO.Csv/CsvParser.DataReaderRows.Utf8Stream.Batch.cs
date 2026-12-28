@@ -45,7 +45,8 @@ internal static partial class CsvParser
         /// followed by a separator slot, so its records use the same chained index as untrimmed input.
         /// </summary>
         private byte[]? _trimmedText;
-        private bool _batchEscapedQuotes;
+        /// <summary>Whether the batch has escaped quotes or, in a backslash dialect, backslashes.</summary>
+        private bool _batchEscapes;
         private int _batchBackoff;
         private int _batchBackoffSize;
         /// <summary>
@@ -134,10 +135,10 @@ internal static partial class CsvParser
             }
 
             bool isAscii = _batchAscii || IsAsciiRecord(recordStart, end);
-            _visitor.Complete(fieldCount, _options.ColumnCountMismatchPolicy, isAscii, mayHaveEscapedQuotes: _batchEscapedQuotes);
+            _visitor.Complete(fieldCount, _options.ColumnCountMismatchPolicy, isAscii, mayHaveEscapes: _batchEscapes);
             if (_stringCache is { } stringCache) _visitor.InternFields(stringCache);
             _emittedRecordCount++;
-            ReportProgress(_options, _emittedRecordCount, lineNumber);
+            ReportRecord(lineNumber);
             _currentPhysicalLineNumber = lineNumber;
             _currentPhysicalEndLineNumber = lineNumber;
             return true;
@@ -252,6 +253,11 @@ internal static partial class CsvParser
             {
                 BackOffBatching();
                 return false;
+            }
+
+            if (_decodesBackslash)
+            {
+                _batchEscapes = _buffer.AsSpan(_position, blocks * BlockSize).Contains((byte)'\\');
             }
 
             _batchBackoffSize = 0;
@@ -454,7 +460,7 @@ internal static partial class CsvParser
             }
 
             _batchAscii = nonAscii == 0;
-            _batchEscapedQuotes = state.EscapedQuotes;
+            _batchEscapes = state.EscapedQuotes;
             return rows;
         }
 
@@ -685,7 +691,7 @@ internal static partial class CsvParser
         private int CompleteTrimmedIndex(int rows, ulong nonAscii, bool escapedQuotes)
         {
             _batchAscii = nonAscii == 0;
-            _batchEscapedQuotes = escapedQuotes;
+            _batchEscapes = escapedQuotes;
             return rows;
         }
 
@@ -759,7 +765,7 @@ internal static partial class CsvParser
             }
 
             _batchAscii = nonAscii.ExtractMostSignificantBits() == 0;
-            _batchEscapedQuotes = state.EscapedQuotes;
+            _batchEscapes = state.EscapedQuotes;
             return rows;
         }
 

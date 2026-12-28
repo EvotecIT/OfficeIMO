@@ -174,6 +174,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Theory]
     [InlineData("circle", "menclose[notation=circle]")]
+    [InlineData("updiagonalstrike circle", "menclose[notation=updiagonalstrike circle]")]
     [InlineData("", "menclose[notation=longdiv]")]
     public void HtmlMathMl_DiagnosesMencloseNotationsThatTheSharedModelCannotRepresent(string notation, string expectedDetail) {
         string attribute = notation.Length == 0 ? string.Empty : " notation='" + notation + "'";
@@ -187,9 +188,26 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains("x", rendered.Text, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void HtmlMathMl_RepresentsBoxMencloseWithoutAContentWarning() {
-        const string html = "<body style='margin:0'><math><menclose notation='box'><mi>x</mi></menclose></math></body>";
+    [Theory]
+    [InlineData("<mpadded width='2em'><mi>x</mi></mpadded>", "mpadded[width]")]
+    [InlineData("<mpadded width='0'><mi>x</mi></mpadded>", "mpadded[width]")]
+    [InlineData("<mpadded voffset='1px' height='0'><mi>x</mi></mpadded>", "mpadded[voffset]")]
+    public void HtmlMathMl_DiagnosesPaddingThatTheSharedModelCannotRepresent(string content, string expectedDetail) {
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<math>" + content + "</math>");
+
+        Assert.Equal(expectedDetail, Assert.Single(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.MathMlContentUnsupported).Detail);
+        Assert.Contains("x", rendered.Text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("<menclose notation='box'><mi>x</mi></menclose>")]
+    [InlineData("<menclose notation='box updiagonalstrike downdiagonalstrike'><mi>x</mi></menclose>")]
+    [InlineData("<mpadded height='0px' depth='0em'><mi>x</mi></mpadded>")]
+    [InlineData("<mi>x</mi><mpadded width='0'><mphantom><mi>y</mi></mphantom></mpadded>")]
+    [InlineData("<mi>x</mi><mpadded width='0'><mstyle><mrow><mphantom><mi>y</mi></mphantom></mrow></mstyle></mpadded>")]
+    [InlineData("<mpadded width='+0' height='-0px'><mi>x</mi></mpadded>")]
+    public void HtmlMathMl_RepresentsBoxesStrikesAndZeroPaddingWithoutAContentWarning(string content) {
+        string html = "<body style='margin:0'><math>" + content + "</math></body>";
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { ViewportWidth = 120D, ViewportHeight = 60D });
 

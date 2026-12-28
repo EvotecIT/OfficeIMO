@@ -164,20 +164,13 @@ internal sealed class ZstandardHuffmanTable {
             int rounds = Math.Min((bits - 64) / (perRound * MaxBits), (shortest - decoded) / perRound);
             if (rounds <= 0) break;
             for (; rounds > 0; rounds--, decoded += perRound) {
-                ulong word0 = ZstandardDecoder.WordBelow(ref input, end0), word1 = ZstandardDecoder.WordBelow(ref input, end1), word2 = ZstandardDecoder.WordBelow(ref input, end2), word3 = ZstandardDecoder.WordBelow(ref input, end3);
-                uint used0 = 0, used1 = 0, used2 = 0, used3 = 0;
-                for (int index = decoded; index < decoded + perRound; index++) {
-                    // Only the low byte of an entry, the code length, counts in a shift and in the sums' low byte.
-                    uint entry0 = Unsafe.Add(ref entries, (nint)(word0 >> shift)), entry1 = Unsafe.Add(ref entries, (nint)(word1 >> shift));
-                    uint entry2 = Unsafe.Add(ref entries, (nint)(word2 >> shift)), entry3 = Unsafe.Add(ref entries, (nint)(word3 >> shift));
-                    Unsafe.Add(ref target, index) = (byte)(entry0 >> 8);
-                    Unsafe.Add(ref target, segment + index) = (byte)(entry1 >> 8);
-                    Unsafe.Add(ref target, 2 * segment + index) = (byte)(entry2 >> 8);
-                    Unsafe.Add(ref target, 3 * segment + index) = (byte)(entry3 >> 8);
-                    word0 <<= (int)entry0; word1 <<= (int)entry1; word2 <<= (int)entry2; word3 <<= (int)entry3;
-                    used0 += entry0; used1 += entry1; used2 += entry2; used3 += entry3;
-                }
-                end0 -= (byte)used0; end1 -= (byte)used1; end2 -= (byte)used2; end3 -= (byte)used3;
+                // The streams don't depend on each other, so the processor decodes them together even though they are listed
+                // in turn, and one stream at a time keeps all values in registers.
+                ref byte first = ref Unsafe.Add(ref target, decoded);
+                end0 = DecodeFive(ref input, end0, ref entries, shift, ref first);
+                end1 = DecodeFive(ref input, end1, ref entries, shift, ref Unsafe.Add(ref first, segment));
+                end2 = DecodeFive(ref input, end2, ref entries, shift, ref Unsafe.Add(ref first, 2 * segment));
+                end3 = DecodeFive(ref input, end3, ref entries, shift, ref Unsafe.Add(ref first, 3 * segment));
             }
         }
         unread[0] = end0 - floor0; unread[1] = end1 - floor1; unread[2] = end2 - floor2; unread[3] = end3 - floor3;
@@ -186,6 +179,30 @@ internal sealed class ZstandardHuffmanTable {
         return 0;
 #endif
     }
+
+#if NET8_0_OR_GREATER
+    /// <summary>Decodes five literals from the bits below <paramref name="end"/> and returns the new end.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int DecodeFive(ref byte input, int end, ref ushort entries, int shift, ref byte target) {
+        ulong word = ZstandardDecoder.WordBelow(ref input, end);
+        // Only the low byte of an entry, the code length, counts in a shift and in the sum's low byte.
+        uint entry0 = Unsafe.Add(ref entries, (nint)(word >> shift));
+        word <<= (int)entry0;
+        uint entry1 = Unsafe.Add(ref entries, (nint)(word >> shift));
+        word <<= (int)entry1;
+        uint entry2 = Unsafe.Add(ref entries, (nint)(word >> shift));
+        word <<= (int)entry2;
+        uint entry3 = Unsafe.Add(ref entries, (nint)(word >> shift));
+        word <<= (int)entry3;
+        uint entry4 = Unsafe.Add(ref entries, (nint)(word >> shift));
+        target = (byte)(entry0 >> 8);
+        Unsafe.Add(ref target, 1) = (byte)(entry1 >> 8);
+        Unsafe.Add(ref target, 2) = (byte)(entry2 >> 8);
+        Unsafe.Add(ref target, 3) = (byte)(entry3 >> 8);
+        Unsafe.Add(ref target, 4) = (byte)(entry4 >> 8);
+        return end - (byte)(entry0 + entry1 + entry2 + entry3 + entry4);
+    }
+#endif
 
     /// <summary>Reads a Huffman tree description and returns the bytes it used.</summary>
     internal static int Read(byte[] data, int start, int end, long inputOffset, ZstandardBackwardBits reader,

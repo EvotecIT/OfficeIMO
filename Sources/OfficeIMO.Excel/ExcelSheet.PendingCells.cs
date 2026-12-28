@@ -57,28 +57,37 @@ namespace OfficeIMO.Excel {
                     bool boolean = cell.Bits != 0L;
                     data = new ExcelCellData(ExcelCellDataKind.Boolean, boolean, cachedText: boolean ? "1" : "0");
                     return true;
-                case ExcelBufferedCellKind.Int32:
-                case ExcelBufferedCellKind.Int64:
-                    data = new ExcelCellData(ExcelCellDataKind.Number, (double)cell.Bits, cachedText: InvariantNumberText.Get(cell.Bits));
-                    return true;
-                case ExcelBufferedCellKind.Number when !double.IsNaN(cell.NumberValue) && !double.IsInfinity(cell.NumberValue):
-                    return ReadPendingNumber(cell.NumberValue, out data);
-                case ExcelBufferedCellKind.DateTime:
-                    return ReadPendingNumber(ExcelDateSystemConverter.ToSerial(cell.DateTimeValue, _excelDocument.DateSystem), out data);
-                case ExcelBufferedCellKind.Value when cell.Reference is DirectFormulaCellValue formula:
-                    data = new ExcelCellData(ExcelCellDataKind.Formula, null, formula.Formula, null);
+                case ExcelBufferedCellKind.Formula:
+                    data = new ExcelCellData(ExcelCellDataKind.Formula, null, (string)cell.Reference!, null);
                     return true;
                 default:
+                    if (TryReadPendingNumber(cell, out double number)) {
+                        data = new ExcelCellData(ExcelCellDataKind.Number, number, cachedText: InvariantNumberText.Get(number));
+                        return true;
+                    }
                     data = default!;
                     return false;
             }
         }
 
-        private static bool ReadPendingNumber(double number, out ExcelCellData data) {
-            // Worksheets store negative zero as 0; adding zero drops the sign.
-            number += 0d;
-            data = new ExcelCellData(ExcelCellDataKind.Number, number, cachedText: InvariantNumberText.Get(number));
-            return true;
+        /// <summary>Reads a buffered number or date as the number the worksheet stores for it.</summary>
+        private bool TryReadPendingNumber(in ExcelBufferedCell cell, out double number) {
+            switch (cell.Kind) {
+                case ExcelBufferedCellKind.Int32:
+                case ExcelBufferedCellKind.Int64:
+                    number = cell.Bits;
+                    return true;
+                case ExcelBufferedCellKind.Number:
+                    // Worksheets store negative zero as 0; adding zero drops the sign.
+                    number = cell.NumberValue + 0d;
+                    return !double.IsNaN(number) && !double.IsInfinity(number);
+                case ExcelBufferedCellKind.DateTime:
+                    number = ExcelDateSystemConverter.ToSerial(cell.DateTimeValue, _excelDocument.DateSystem) + 0d;
+                    return true;
+                default:
+                    number = 0d;
+                    return false;
+            }
         }
 
         /// <summary>
@@ -102,9 +111,8 @@ namespace OfficeIMO.Excel {
                 if (owner._pendingCellValueDirectSaveBuffer is not { } buffer) continue;
                 bool isEdited = ExcelPartRef.WorksheetForMetadata(owner) == edited;
                 if (isEdited) buffer.ShiftRows(firstRow, count);
-                buffer.RewriteFormulas(formula => new DirectFormulaCellValue(
-                    RewriteShiftedFormulaReferences(formula.Formula, firstRow, count, Name, rewriteUnqualifiedReferences: isEdited),
-                    calculateCell: true));
+                buffer.RewriteFormulas(formula =>
+                    RewriteShiftedFormulaReferences(formula, firstRow, count, Name, rewriteUnqualifiedReferences: isEdited));
             }
         }
     }

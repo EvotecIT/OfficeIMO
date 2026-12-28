@@ -166,9 +166,11 @@ namespace OfficeIMO.Excel {
                 return leftKind == rightKind ? 0 : leftKind == ArraySortKeyKind.Blank ? 1 : -1;
             int comparison = ((int)leftKind).CompareTo((int)rightKind);
             if (comparison == 0) {
-                comparison = leftKind == ArraySortKeyKind.Text
-                    ? CompareSortText(leftValue.Text!, rightValue.Text!, out _)
-                    : leftValue.Number!.Value.CompareTo(rightValue.Number!.Value);
+                comparison = leftKind switch {
+                    ArraySortKeyKind.Text => CompareSortText(leftValue.Text!, rightValue.Text!, out _),
+                    ArraySortKeyKind.Error => GroupErrorNumber(leftValue.ErrorCode).CompareTo(GroupErrorNumber(rightValue.ErrorCode)),
+                    _ => leftValue.Number!.Value.CompareTo(rightValue.Number!.Value)
+                };
             }
             return Math.Sign(comparison) * order;
         }

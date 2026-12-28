@@ -24,6 +24,9 @@ namespace OfficeIMO.Core.Internal {
             _cancellationToken = cancellationToken;
         }
 
+        /// <summary>The stream that this view reads.</summary>
+        internal Stream Source => _source;
+
         public override bool CanRead => true;
         public override bool CanSeek => true;
         public override bool CanWrite => false;

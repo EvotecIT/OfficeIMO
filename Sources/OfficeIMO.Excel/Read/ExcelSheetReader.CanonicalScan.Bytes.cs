@@ -132,20 +132,27 @@ namespace OfficeIMO.Excel {
                 var scans = new CanonicalByteScan[starts.Count - 1];
                 var results = new bool[scans.Length];
                 for (int index = 0; index < scans.Length; index++) scans[index] = CreateRowChunk();
-                var tasks = new Task[scans.Length - 1];
+                var helpersWork = new ExcelBackgroundWork<bool>[scans.Length - 1];
                 for (int index = 1; index < scans.Length; index++) {
                     int chunk = index;
-                    tasks[index - 1] = Task.Run(() => results[chunk] = scans[chunk].WalkRowChunk(starts[chunk], starts[chunk + 1], cancellationToken));
+                    helpersWork[index - 1] = new ExcelBackgroundWork<bool>(() => scans[chunk].WalkRowChunk(starts[chunk], starts[chunk + 1], cancellationToken));
                 }
+                ExceptionDispatchInfo? failure = null;
                 try {
                     results[0] = scans[0].WalkRowChunk(starts[0], starts[1], cancellationToken);
-                } finally {
-                    try {
-                        Task.WaitAll(tasks);
-                    } catch (AggregateException failure) {
-                        cancellationToken.ThrowIfCancellationRequested();
-                        ExceptionDispatchInfo.Capture(failure.InnerExceptions[0]).Throw();
+                    for (int index = 1; index < scans.Length; index++) {
+                        try {
+                            results[index] = helpersWork[index - 1].GetResult();
+                        } catch (Exception exception) {
+                            failure ??= ExceptionDispatchInfo.Capture(exception);
+                        }
                     }
+                } finally {
+                    foreach (ExcelBackgroundWork<bool> work in helpersWork) work.Join();
+                }
+                if (failure != null) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    failure.Throw();
                 }
 
                 for (int index = 0; index < scans.Length; index++) {

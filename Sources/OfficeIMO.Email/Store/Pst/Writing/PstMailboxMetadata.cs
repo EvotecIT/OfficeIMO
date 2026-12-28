@@ -5,6 +5,7 @@ namespace OfficeIMO.Email.Store;
 /// <summary>Decides which mailbox state kept beside an mbox, EMLX or Maildir message an Outlook item or another message file can hold.</summary>
 internal static class PstMailboxMetadata {
     private const string FlagPrefix = "Emlx:Flag:";
+    internal const string FlagsNotWritten = "EMAIL_STORE_EXPORT_FLAGS_NOT_WRITTEN";
     private const string NotJunkFlag = "IsNotJunk";
     private const long ReadFlag = 1L << 0;
     private const long DraftFlag = 1L << 6;
@@ -59,7 +60,7 @@ internal static class PstMailboxMetadata {
     /// bytes are copied does not get a subject, date or identifier that only the trailer has.
     /// </summary>
     internal static IReadOnlyList<string>? FindTrailerLosses(EmailDocument document, EmailFileFormat target, bool reportsFlags,
-        bool copiesSource) {
+        bool copiesSource, bool writesStatusHeader) {
         if (!document.Properties.TryGetValue("Emlx:Metadata", out object? catalog)) {
             // A trailer without a property list loses nothing when it holds nothing but white space.
             return document.Properties.TryGetValue("Emlx:RawMetadata", out object? raw) && raw is byte[] bytes &&
@@ -72,12 +73,26 @@ internal static class PstMailboxMetadata {
             else if (!IsRepresented(document, pair.Key, pair.Value, target, copiesSource)) lost.Add(FormatValue(pair.Key));
         }
         if (reportsFlags) {
-            lost.AddRange(FindFlags(document, flag => target == EmailFileFormat.Eml
-                ? flag is "Flagged" or "Answered" or "Deleted" && HasStatusHeader(document, flag[0]) || IsProtectionKept(document, flag)
-                : IsFlagRepresented(document, flag)).Select(flag => flag + " flag"));
+            lost.AddRange(FindFlagsLostInMessageFile(document, target, writesStatusHeader).Select(flag => flag + " flag"));
         }
         return lost;
     }
+
+    /// <summary>
+    /// Names the mailbox flags that a single message file, written outside a store export, does not keep. The message of an EML
+    /// file gets an <c>X-Status</c> header, as in an export. An attached message and a copy of the original have only the header
+    /// they were read with, which can also still name a flag that was removed.
+    /// </summary>
+    internal static string[] FindFlagsLostInMessageFile(EmailDocument document, EmailFileFormat target, bool writesStatusHeader) {
+        if (target != EmailFileFormat.Eml) return FindFlags(document, OutlookKeeps(document));
+        string[] lost = FindFlags(document, flag => MboxStatusFlags.HeaderState.Contains(flag) &&
+            (writesStatusHeader || MboxStatusFlags.IsInHeader(document, flag)) || IsProtectionKept(document, flag));
+        return writesStatusHeader ? lost
+            : lost.Concat(MboxStatusFlags.FindClearedInHeader(document)).OrderBy(flag => flag, StringComparer.Ordinal).ToArray();
+    }
+
+    internal static string DescribeLostFlags(string[] flags) =>
+        "The target does not keep these mailbox flags: " + string.Join(", ", flags) + ".";
 
     /// <summary>Lists the values Apple Mail keeps for itself. They are not part of the message, so leaving them out is no loss.</summary>
     internal static void ReportBookkeeping(EmailDocument document, ICollection<EmailDiagnostic> diagnostics,
@@ -108,7 +123,7 @@ internal static class PstMailboxMetadata {
     /// <summary>Reports mailbox flags, such as flagged or answered, that a PST item would lose.</summary>
     internal static void ReportLostFlags(EmailDocument document, ICollection<EmailDiagnostic> diagnostics) {
         // An X-Status header stays among the transport headers, where a mail program looks for none of these flags.
-        string[] lost = FindFlags(document, flag => IsFlagRepresented(document, flag));
+        string[] lost = FindFlags(document, OutlookKeeps(document));
         if (lost.Length == 0) return;
         diagnostics.Add(EmailConversionAnalyzer.CreateLossDiagnostic(OfficeLossPolicy.Report,
             "EMAIL_STORE_PST_MAILBOX_FLAGS_NOT_REPRESENTED",
@@ -125,8 +140,7 @@ internal static class PstMailboxMetadata {
         document.MailboxStateHeldByTarget = held;
         string[] lost = FindLostFlags(document);
         if (lost.Length == 0) return;
-        diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_EXPORT_FLAGS_NOT_WRITTEN",
-            "The target does not keep these mailbox flags: " + string.Join(", ", lost) + ".",
+        diagnostics.Add(EmailDiagnostic.ForStore(FlagsNotWritten, DescribeLostFlags(lost),
             OfficeDiagnosticSeverity.Warning, string.Concat("item/", itemId), OfficeConversionLossKind.Omission,
             operation: operation, suggestedAction: "Export to EMLX files with their metadata to keep these flags."));
     }
@@ -145,14 +159,14 @@ internal static class PstMailboxMetadata {
 
     /// <summary>The state an Outlook file keeps. It has no deleted mark and only one last action.</summary>
     internal static string[] GetStateHeldByOutlookFile(EmailDocument document) =>
-        new[] { "Flagged", "Answered", "Forwarded" }.Where(flag => IsFlagRepresented(document, flag)).ToArray();
+        new[] { "Flagged", "Answered", "Forwarded" }.Where(OutlookKeeps(document)).ToArray();
 
     /// <summary>
     /// True for an Outlook property that says no more than a mailbox flag the target keeps. A completed flag, its dates and texts,
     /// another color, and a reply to all say more.
     /// </summary>
-    internal static bool IsHeldAsFlag(EmailDocument document, ushort propertyId, object? value) {
-        if (document.MailboxStateHeldByTarget is not { Count: > 0 } held) return false;
+    internal static bool IsHeldAsFlag(EmailDocument document, ushort propertyId, object? value, IReadOnlyCollection<string>? held) {
+        if (held is not { Count: > 0 }) return false;
         bool flagged = held.Contains("Flagged") && document.MessageMetadata.FollowUp.Status == OutlookFollowUpStatus.Flagged;
         int? verb = document.Mapi.GetNullableValue(MboxStatusFlags.LastVerbExecuted);
         bool replied = held.Contains("Answered") && verb == MboxStatusFlags.RepliedVerb;
@@ -172,22 +186,29 @@ internal static class PstMailboxMetadata {
         .Where(flag => flag != NotJunkFlag && !isKept(flag))
         .OrderBy(flag => flag, StringComparer.Ordinal).ToArray();
 
-    private static bool IsFlagRepresented(EmailDocument document, string flag) => flag switch {
-        "Flagged" => CreatesFollowUp(document) ||
-            document.MessageMetadata.FollowUp.Status == OutlookFollowUpStatus.Flagged ||
-            !document.MessageMetadata.FollowUp.Status.HasValue &&
-            document.Mapi.GetNullableValue(MapiKnownProperties.PidTag.FlagStatus) == (int)OutlookFollowUpStatus.Flagged,
-        "Answered" => GetVerb(document) is MboxStatusFlags.RepliedVerb or MboxStatusFlags.RepliedToAllVerb,
-        "Forwarded" => GetVerb(document) == MboxStatusFlags.ForwardedVerb,
-        _ => IsProtectionKept(document, flag)
-    };
+    // Looks at the properties an Outlook file gets in the end, because the caller can set or remove them last.
+    private static Func<string, bool> OutlookKeeps(EmailDocument document) {
+        if (!document.Properties.Keys.Any(static key => key.StartsWith(FlagPrefix, StringComparison.OrdinalIgnoreCase)) &&
+            !MboxStatusFlags.IsFlagged(document) && !MboxStatusFlags.IsAnswered(document) && !MboxStatusFlags.IsForwarded(document)) return static _ => false;
+        var properties = new MsgPropertyBuilder(document.MapiProperties.Where(static property =>
+            MapiKnownProperties.PidTag.FlagStatus.Matches(property) || MboxStatusFlags.LastVerbExecuted.Matches(property)));
+        if (OutlookMessageSemanticsWriter.SupportsFollowUp(document)) {
+            OutlookMessageSemanticsWriter.WriteFollowUp(properties, document.MessageMetadata.FollowUp);
+        }
+        AddMessageState(properties, document);
+        int? status = properties.Properties.GetNullableMapiValue(MapiKnownProperties.PidTag.FlagStatus);
+        int? verb = properties.Properties.GetNullableMapiValue(MboxStatusFlags.LastVerbExecuted);
+        return flag => flag switch {
+            // A completed follow-up does not read back as flagged.
+            "Flagged" => status == (int)OutlookFollowUpStatus.Flagged,
+            "Answered" => verb is MboxStatusFlags.RepliedVerb or MboxStatusFlags.RepliedToAllVerb,
+            "Forwarded" => verb == MboxStatusFlags.ForwardedVerb,
+            _ => IsProtectionKept(document, flag)
+        };
+    }
 
     private static bool IsProtectionKept(EmailDocument document, string flag) =>
         flag is "Signed" or "Encrypted" && document.Protection.IsProtected;
-
-    private static bool HasStatusHeader(EmailDocument document, char flag) => document.Headers.Any(header =>
-        string.Equals(header.Name, MboxStatusFlags.HeaderName, StringComparison.OrdinalIgnoreCase) &&
-        header.Value?.IndexOf(flag) >= 0);
 
     private static bool CreatesFollowUp(EmailDocument document) =>
         MboxStatusFlags.IsSet(document, MboxStatusFlags.FlaggedProperty) &&

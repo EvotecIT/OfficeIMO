@@ -68,13 +68,44 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode format = Item("cellXfs", "xf", style);
             uint? font = format.UInt32Attribute("fontId")
                 ?? Item("cellStyleXfs", "xf", format.UInt32Attribute("xfId")).UInt32Attribute("fontId");
-            if (!TryGetFontIndex(Item("fonts", "font", font), out ushort index, out _)) index = 0;
+            // The same font as the cell format has, also when its color is the closest one of a full palette.
+            if (!TryGetCellFormatFontIndex(Item("fonts", "font", font), keepColor: false, out ushort index, out _)) index = 0;
             _cellFontIndexes.Add(style, index);
             return index;
         }
 
         internal bool TryGetFontIndex(OfficeXmlNode font, out ushort fontIndex, out string? reason) =>
             TryGetFontIndex(font, richText: false, out fontIndex, out reason);
+
+        /// <summary>Keeps the exact colors of cell formats when the palette is full; null when they must have a palette color.</summary>
+        internal LegacyXlsExtendedColors? ExtendedColors { get; private init; }
+
+        /// <summary>The font of a cell format, whose color can be kept in the format's XFExt record.</summary>
+        internal bool TryGetCellFormatFontIndex(OfficeXmlNode font, out ushort fontIndex, out string? reason) =>
+            TryGetCellFormatFontIndex(font, keepColor: true, out fontIndex, out reason);
+
+        private bool TryGetCellFormatFontIndex(OfficeXmlNode font, bool keepColor, out ushort fontIndex, out string? reason) {
+            if (ExtendedColors == null) return TryGetFontIndex(font, out fontIndex, out reason);
+            int count = ExtendedColors.Count;
+            bool found = false;
+            ExtendedColors.Property = 0x000d;
+            try {
+                return found = TryGetFontIndex(font, out fontIndex, out reason);
+            } finally {
+                ExtendedColors.Property = null;
+                if (!found || !keepColor) ExtendedColors.RemoveFrom(count);
+            }
+        }
+
+        /// <summary>A color of a cell format, which can be kept as <paramref name="property"/> of the format's XFExt record.</summary>
+        internal bool TryGetCellFormatColorIndex(OfficeXmlNode color, ushort property, string context, string subject, out ushort colorIndex, out string? reason) {
+            if (ExtendedColors != null) ExtendedColors.Property = property;
+            try {
+                return TryGetColorIndex(color, context, subject, out colorIndex, out reason);
+            } finally {
+                if (ExtendedColors != null) ExtendedColors.Property = null;
+            }
+        }
 
         private bool TryGetFontIndex(OfficeXmlNode font, bool richText, out ushort fontIndex, out string? reason, ushort? cellFont = null) {
             reason = null;
@@ -253,8 +284,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         /// <summary>The palette index of a chart color, or of the closest color when the palette has no room for another one.</summary>
         internal ushort GetNearestColorIndex(OfficeColor color, out bool isExact) {
-            isExact = TryMapArgbColor(NormalizeArgb(color.ToRgbHex()), out ushort index, out _);
-            if (isExact) return index;
+            string? argb = NormalizeArgb(color.ToRgbHex());
+            isExact = TryMapArgbColor(argb, out ushort index, out _);
+            return isExact ? index : NearestPaletteIndex(color);
+        }
+
+        private ushort NearestPaletteIndex(OfficeColor color) {
             int Distance(string argb) => OfficeColor.TryParse("#" + argb.Substring(2), out OfficeColor other)
                 ? (other.R - color.R) * (other.R - color.R) + (other.G - color.G) * (other.G - color.G) + (other.B - color.B) * (other.B - color.B) : int.MaxValue;
             return checked((ushort)(8 + Enumerable.Range(0, _paletteColors!.Count).OrderBy(slot => Distance(_paletteColors[slot])).First()));
@@ -353,7 +388,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             reason = "no safely reusable slot in the 56-color BIFF8 palette (retained native features may reserve palette entries)";
             colorIndex = AutomaticColorIndex;
-            return false;
+            if (ExtendedColors == null || !OfficeColor.TryParse("#" + argb.Substring(2), out OfficeColor color) || !ExtendedColors.TryAdd(argb)) return false;
+            reason = null;
+            colorIndex = NearestPaletteIndex(color);
+            return true;
         }
 
         private void ReplacePaletteColor(int slot, string argb) {

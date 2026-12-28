@@ -121,7 +121,7 @@ internal static class CodecLanes {
     internal static IReadOnlyList<DecodeLane> Decoders() => new DecodeLane[] {
         new("gzip", "OfficeIMO", static (data, length) => Officeimo(data, length, static (s, d) => ArchiveCodec.Decompress(s, d, OfficeReadOptions(ArchiveCompression.GZip)))),
         new("gzip", "System.IO.Compression", static (data, length) => ReadAll(new GZipStream(new MemoryStream(data), CompressionMode.Decompress), length)),
-        new("gzip", "SharpCompress", static (data, length) => ReadAll(new ScGZipStream(new MemoryStream(data), ScCompressionMode.Decompress), length)),
+        new("gzip", "SharpCompress + CRC-32", static (data, length) => ReadAll(ScGzipDecode(data), length)),
         new("gzip", "SharpZipLib", static (data, length) => ReadAll(new SzlGZipInput(new MemoryStream(data)), length)),
         new("gzip", "OneCompress", static (data, _) => OneDeflate.GZip.Decompress(data, new OneDeflate.DeflateDecompressionOptions { MaxOutputSize = long.MaxValue })),
 
@@ -172,6 +172,37 @@ internal static class CodecLanes {
         var output = new MemoryStream(length);
         decompress(new MemoryStream(data, writable: false), output);
         return output.Length == output.Capacity ? output.GetBuffer() : output.ToArray();
+    }
+
+    /// <summary>SharpCompress reads gzip without comparing the content with the recorded CRC-32, which the other libraries do.</summary>
+    internal static Stream ScGzipDecode(byte[] data) => new CheckedStream(
+        new ScGZipStream(new MemoryStream(data, writable: false), ScCompressionMode.Decompress),
+        System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(data.Length - 8)));
+
+    /// <summary>Compares the CRC-32 of everything that was read once the end is reached.</summary>
+    private sealed class CheckedStream(Stream inner, uint expected) : Stream {
+        private readonly System.IO.Hashing.Crc32 _crc = new();
+
+        public override int Read(byte[] buffer, int offset, int count) {
+            int read = inner.Read(buffer, offset, count);
+            if (read > 0) _crc.Append(buffer.AsSpan(offset, read));
+            else if (count > 0 && _crc.GetCurrentHashAsUInt32() != expected) throw new InvalidDataException("The gzip content does not match its CRC-32.");
+            return read;
+        }
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        protected override void Dispose(bool disposing) {
+            if (disposing) inner.Dispose();
+            base.Dispose(disposing);
+        }
     }
 
     private static byte[] ReadAll(Stream stream, int length) {

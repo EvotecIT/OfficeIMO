@@ -270,7 +270,7 @@ internal static class TnefMapiCodec {
             case MapiPropertyType.Unicode:
                 return Encoding.Unicode.GetString(bytes, 0, bytes.Length - bytes.Length % 2).TrimEnd('\0');
             case MapiPropertyType.Time:
-                return new DateTimeOffset(DateTime.FromFileTimeUtc(EmailBinary.ReadInt64(bytes, 0)), TimeSpan.Zero);
+                return new DateTimeOffset(EmailFileTime.ToUtc(EmailBinary.ReadInt64(bytes, 0)), TimeSpan.Zero);
             case MapiPropertyType.Guid: return new Guid(EmailBinary.Slice(bytes, 0, 16));
             case MapiPropertyType.Binary:
             case MapiPropertyType.Object: return (byte[])bytes.Clone();

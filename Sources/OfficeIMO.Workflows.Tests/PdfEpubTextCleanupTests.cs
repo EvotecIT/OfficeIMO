@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using OfficeIMO.Drawing;
 using OfficeIMO.Epub;
 using OfficeIMO.Pdf;
 using OfficeIMO.TestAssets;
@@ -37,6 +38,49 @@ public sealed class PdfEpubTextCleanupTests {
         Assert.Equal("td", reference.Parent!.Name.LocalName);
         XElement note = Assert.Single(chapter.Descendants(), element => (string?)element.Attribute(Ops + "type") == "footnote");
         Assert.Equal("#" + (string?)note.Attribute("id"), (string?)reference.Attribute("href"));
+    }
+
+    [Fact]
+    public void ReadingFlowAddsNoWayBackFromAFootnote() {
+        using PdfDocument document = NewDocument();
+        document.Paragraph(p => p.AddText("The crew logged the depths¹ at dawn."))
+            .Canvas(canvas => Text(canvas, "1 Measured at low tide.", 601, 8));
+
+        IReadOnlyList<PdfReadingBlock> blocks = PdfEpubConversion.ReadFlow(PdfDocument.Load(document.ToBytes()), (_, _) => null, default);
+
+        PdfReadingBlock note = Assert.Single(blocks, block => block.Kind == PdfReadingBlock.Footnote);
+        Assert.EndsWith("Measured at low tide.", string.Concat(note.Text!.Select(run => run.Text)).TrimEnd());
+    }
+
+    [Fact]
+    public void ReadingFlowSaysWhichPageHasAPictureItLeftOut() {
+        byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(40, 40, OfficeColor.Red));
+        byte[] upright = Page(canvas => {
+            Text(canvas, "The harbour at dawn.", 74);
+            canvas.Image(png, Pt(46), Pt(131), Pt(40), Pt(40));
+        });
+        byte[] turned = PdfPageEditor.RotatePages(upright, 90, 1);
+
+        IReadOnlyList<PdfReadingBlock> shown = PdfEpubConversion.ReadFlow(PdfDocument.Load(upright), (_, _) => "harbour.png", default);
+        IReadOnlyList<PdfReadingBlock> left = PdfEpubConversion.ReadFlow(PdfDocument.Load(turned), (_, _) => "harbour.png", default);
+
+        Assert.Contains(shown, block => block.Kind == PdfReadingBlock.Picture);
+        Assert.DoesNotContain(shown, block => block.Kind == PdfReadingBlock.MissingPicture);
+        Assert.Equal(1, Assert.Single(left, block => block.Kind == PdfReadingBlock.MissingPicture).Page);
+    }
+
+    [Theory]
+    [InlineData("(c)", "(d)", "c.", "d.")]
+    [InlineData("(B)", "(C)", "B.", "C.")]
+    [InlineData("4.", "5.", "4.", "5.")]
+    public void ReadingFlowKeepsTheNumberingOfAList(string first, string second, string firstShown, string secondShown) {
+        using PdfDocument document = PdfDocument.Create();
+        document.AddParagraph("The crew follows these steps at every station.");
+        document.AddList(new[] { new PdfListItem("Lower the line", marker: first), new PdfListItem("Read the mark", marker: second) });
+
+        IReadOnlyList<PdfReadingBlock> blocks = PdfEpubConversion.ReadFlow(PdfDocument.Load(document.ToBytes()), (_, _) => null, default);
+
+        Assert.Equal([firstShown, secondShown], blocks.Where(block => block.Kind == PdfReadingBlock.ListItem).Select(block => block.Marker));
     }
 
     [Fact]

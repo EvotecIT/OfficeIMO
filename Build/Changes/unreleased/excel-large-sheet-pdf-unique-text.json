@@ -1,0 +1,10 @@
+{
+  "kind": "performance",
+  "pr": 5073,
+  "packages": [
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Core"
+  ],
+  "description": "Exporting large worksheets full of amounts, identifiers, dates and notes that never repeat to PDF allocates 39 percent less memory and uses about 37 percent less processor time at 50,000 rows, because the widths, kerning and codes of plain Latin text are read once per font. The PDF files stay the same."
+}

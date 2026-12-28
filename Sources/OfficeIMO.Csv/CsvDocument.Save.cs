@@ -320,7 +320,7 @@ public sealed partial class CsvDocument
     {
         if (options is not null)
         {
-            CsvSaveOptions resolved = CsvSaveOptions.Snapshot(options);
+            CsvSaveOptions resolved = options.Clone();
             // Unset dialect settings keep the dialect the document was loaded or created with.
             if (resolved.Delimiter is null && string.IsNullOrEmpty(resolved.DelimiterText))
             {
@@ -329,6 +329,8 @@ public sealed partial class CsvDocument
             }
             resolved.Culture ??= _culture;
             resolved.Encoding ??= _encoding;
+            // The null marker is checked against the delimiter that is written.
+            resolved.Validate();
             return resolved;
         }
         if (path is not null && CsvProfiles.IsTabSeparatedPath(path))

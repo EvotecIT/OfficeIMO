@@ -50,9 +50,9 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             context.Charge();
             foreach (ArabicFeatureLookup lookup in lookups) {
                 context.Charge();
-                ApplyArabicLookup(result, lookup, context.Filter, joining, context,
-                    cancellationToken, ref context.Operations, script == "arab");
+                ApplyScriptLookup(result, lookup, joining, context, script == "arab");
             }
+            AssignLigatureSources(result, context);
             glyphs.Clear(); glyphs.AddRange(result);
             return true;
         } catch (Exception exception) when (exception is InvalidDataException || exception is OverflowException
@@ -96,14 +96,12 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             bool joining = scriptTag == "arab" && stage is "isol" or "fina" or "medi" or "init";
             foreach (int lookup in stageLookups) {
                 int beforeInspections = context.Inspections;
-                bool independentlyFiltered = OfficeSoutheastAsianProfiles.UsesManagedPositioning(scriptTag);
-                MarkFilterUse? filters = independentlyFiltered ? new MarkFilterUse() : null;
+                var filters = new LookupFilterUse();
                 if (!CanApplyLookup(lookup, 0, ref context.Inspections, cancellationToken,
-                    allowGlyphCountChanges: !joining, glyphFilter: context.Filter, markFilters: filters,
-                    independentFilters: independentlyFiltered)) return null;
+                    allowLigatures: !joining, filters: filters)) return null;
                 ChargeOperations(ref context.Operations, context.Inspections - beforeInspections);
                 result.Add(new ArabicFeatureLookup(lookup, stageValue <= 0 ? 1 : stageValue, joining ? stage : null, stage,
-                    filters?.RequiresGlyphFiltering == true));
+                    filters.SkipsMarks || filters.SkipsBasesOrLigatures, filters.FormsLigatures));
             }
         }
         return result;
@@ -174,42 +172,37 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         };
     }
 
-    private void ApplyArabicLookup(List<GlyphToken> glyphs, ArabicFeatureLookup feature,
-        OfficeOpenTypeGlyphFilter filter, string?[] joining, ScriptShapingContext context,
-        CancellationToken cancellationToken, ref int operations, bool arabic) {
-        // Normalized glyphs can share an original grapheme's TextIndex. Split on
-        // the retained scalar before filtering so ignored marks cannot migrate
-        // across its barrier when they are restored into the substituted run.
+    private void ApplyScriptLookup(List<GlyphToken> glyphs, ArabicFeatureLookup feature, string?[] joining,
+        ScriptShapingContext context, bool arabic) {
         // Outside Arabic joining, ZWJ is an ordinary GSUB input: emoji ZWJ sequences
         // (UTS #51) list it as a ligature component, and a ligature that does not
         // list it still cannot match across its glyph. ZWNJ always separates.
-        bool controls = false;
-        foreach (GlyphToken token in glyphs) {
-            cancellationToken.ThrowIfCancellationRequested();
-            ChargeOperations(ref operations, 1);
-            if (IsSegmentingControl(token.Scalar, arabic)) { controls = true; break; }
-        }
-        if (!controls) {
-            ApplyArabicLookupWithoutControls(glyphs, feature, filter, joining, context,
-                cancellationToken, ref operations);
+        if (!context.HasJoiningControls) {
+            ApplyIndependentlyFilteredLookup(glyphs, feature, context, joining: joining);
             return;
         }
+        // Split before filtering, so an ignored mark cannot migrate across a control's barrier.
         var result = new List<GlyphToken>(glyphs.Count);
-        int start = 0;
+        int start = 0, reached = -1;
         for (int index = 0; index <= glyphs.Count; index++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            ChargeOperations(ref operations, 1);
-            if (index < glyphs.Count && !IsSegmentingControl(glyphs[index].Scalar, arabic)) continue;
+            context.Charge();
+            bool control = index < glyphs.Count && IsSegmentingControl(glyphs[index].Scalar, arabic);
+            // A control can also be absent from the glyphs. Reordered marks keep the furthest source position.
+            if (index < glyphs.Count && !control && (index == start || !context.HasSegmentingControl(reached, glyphs[index].TextIndex, arabic))) {
+                reached = Math.Max(reached, glyphs[index].TextIndex);
+                continue;
+            }
             if (index > start) {
                 List<GlyphToken> segment = glyphs.GetRange(start, index - start);
-                ApplyArabicLookupWithoutControls(segment, feature, filter, joining, context,
-                    cancellationToken, ref operations);
+                ApplyIndependentlyFilteredLookup(segment, feature, context, joining: joining);
                 result.AddRange(segment);
             }
-            // The caller has already admitted this non-painting glyph. Neither
+            if (index == glyphs.Count) break;
+            // The caller has already admitted a control's non-painting glyph. Neither
             // substitutions nor GDEF filtering may drop its source ownership.
-            if (index < glyphs.Count) result.Add(glyphs[index]);
-            start = index + 1;
+            if (control) result.Add(glyphs[index]);
+            start = control ? index + 1 : index;
+            reached = glyphs[index].TextIndex;
         }
         glyphs.Clear();
         glyphs.AddRange(result);
@@ -219,135 +212,54 @@ internal sealed partial class OfficeOpenTypeSubstitution {
 
     private static bool IsSegmentingControl(int scalar, bool arabic) => arabic ? IsJoiningControl(scalar) : scalar == 0x200C;
 
-    private void ApplyArabicLookupWithoutControls(List<GlyphToken> glyphs, ArabicFeatureLookup feature,
-        OfficeOpenTypeGlyphFilter filter, string?[] joining, ScriptShapingContext context,
-        CancellationToken cancellationToken, ref int operations, bool inspectSourceJoinControls = true) {
-        int lookup = Relative(_lookupList, _reader.ReadUInt16(_lookupList + 2 + feature.LookupIndex * 2), 6);
-        ushort flags = _reader.ReadUInt16(lookup + 2);
-        int subtableCount = _reader.ReadUInt16(lookup + 4);
-        int set = (flags & 0x10) != 0 ? _reader.ReadUInt16(lookup + 6 + subtableCount * 2) : -1;
-        var included = new List<GlyphToken>(glyphs.Count);
-        var ignored = new List<GlyphToken>();
-        // IsIgnored calls this bounded closure for every GDEF/filter-table inspection.
-        int filterOperations = operations;
-        Action charge = () => { cancellationToken.ThrowIfCancellationRequested(); ChargeOperations(ref filterOperations, 1); };
-        object lookupIdentity = new object();
-        int lookupOrder = 0;
-        foreach (GlyphToken original in glyphs) {
-            cancellationToken.ThrowIfCancellationRequested();
-            GlyphToken token = original.WithLookupOrder(lookupOrder++, lookupIdentity);
-            // Variation selectors are default ignorable and select glyphs through cmap
-            // format 14, so fonts omit them from ligature inputs: a fully-qualified emoji
-            // sequence (UTS #51) matches the same ligature as its unqualified form.
-            if (OfficeTextElements.IsVariationSelector(token.Scalar) || filter.IsIgnored(token, flags, set, charge)) ignored.Add(token);
-            else included.Add(token);
-        }
-        operations = filterOperations;
-        if (!inspectSourceJoinControls || !context.HasJoiningControls) {
-            ApplyArabicLookupSegment(included, feature, filter, joining, cancellationToken, ref operations);
-            RestoreArabicIgnoredGlyphs(glyphs, included, ignored, context.Source, cancellationToken, ref operations);
-            return;
-        }
-        var substituted = new List<GlyphToken>(included.Count);
-        int segmentStart = 0;
-        for (int boundary = 1; boundary <= included.Count; boundary++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (boundary < included.Count && !context.HasJoiningControl(included[boundary - 1], included[boundary])) continue;
-            var segment = included.GetRange(segmentStart, boundary - segmentStart);
-            ApplyArabicLookupSegment(segment, feature, filter, joining, cancellationToken, ref operations);
-            substituted.AddRange(segment);
-            segmentStart = boundary;
-        }
-        RestoreArabicIgnoredGlyphs(glyphs, substituted, ignored, context.Source, cancellationToken, ref operations);
-    }
-
-    private void ApplyArabicLookupSegment(List<GlyphToken> segment, ArabicFeatureLookup feature,
-        OfficeOpenTypeGlyphFilter filter, string?[] joining,
-        CancellationToken cancellationToken, ref int operations) {
-        if (feature.JoiningForm == null) {
-            ApplyLookup(segment, feature.LookupIndex, feature.Value, cancellationToken, ref operations);
-            return;
-        }
-        int filterOperations = operations;
-        Action charge = () => { cancellationToken.ThrowIfCancellationRequested(); ChargeOperations(ref filterOperations, 1); };
-        for (int index = 0; index < segment.Count; index++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            GlyphToken token = segment[index];
-            // A normalized mark shares its original base's source index. It
-            // must not inherit that letter's init/medi/fina substitution mask.
-            if (OfficeOpenTypeGlyphFilter.IsUnicodeMark(token.Scalar)) continue;
-            filterOperations = operations;
-            bool mark = filter.GetGlyphClass(token.GlyphId, token.Scalar,
-                token.LigatureComponentTextIndexes?.Count > 1, charge) == 3;
-            operations = filterOperations;
-            if (mark) continue;
-            int sourceIndex = token.TextIndex;
-            if ((uint)sourceIndex < (uint)joining.Length && joining[sourceIndex] == feature.JoiningForm)
-                ApplyLookupAt(segment, index, feature.LookupIndex, feature.Value, cancellationToken, ref operations, 0);
-        }
-    }
-
-    private static void RestoreArabicIgnoredGlyphs(List<GlyphToken> destination, List<GlyphToken> included,
-        List<GlyphToken> ignored, string sourceText, CancellationToken cancellationToken, ref int operations) {
-        // A ligature skipping a mark owns a contiguous logical source span. Its retained mark
-        // glyph remains a continuation with the original source index for component attachment.
-        for (int index = 0; index < included.Count; index++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            GlyphToken owner = included[index];
-            if (owner.LigatureComponentTextIndexes == null) continue;
+    /// <summary>
+    /// Gives each ligature the contiguous logical text it covers. A mark it skipped, such as the vowel inside a
+    /// lam-alef, keeps its glyph and source index as a continuation of the ligature's cluster.
+    /// </summary>
+    private static void AssignLigatureSources(List<GlyphToken> glyphs, ScriptShapingContext context) {
+        string source = context.Source;
+        for (int index = 0; index < glyphs.Count; index++) {
+            context.Charge();
+            GlyphToken owner = glyphs[index];
+            // A mark-only composition can be an empty continuation at its base's source index.
+            // Rebuilding it from that index would invent ownership.
+            if (owner.LigatureComponentTextIndexes == null || owner.IsUnicodeContinuation) continue;
             int end = owner.TextIndex + owner.UnicodeText.Length;
             foreach (int component in owner.LigatureComponentTextIndexes) {
-                ChargeOperations(ref operations, 1);
-                if ((uint)component >= (uint)sourceText.Length) throw new InvalidDataException("A GSUB component has no logical source.");
-                end = Math.Max(end, component + (char.IsHighSurrogate(sourceText[component])
-                    && component + 1 < sourceText.Length && char.IsLowSurrogate(sourceText[component + 1]) ? 2 : 1));
+                context.Charge();
+                if ((uint)component >= (uint)source.Length) throw new InvalidDataException("A GSUB component has no logical source.");
+                end = Math.Max(end, component + (char.IsHighSurrogate(source[component])
+                    && component + 1 < source.Length && char.IsLowSurrogate(source[component + 1]) ? 2 : 1));
             }
-            if (end > sourceText.Length) throw new InvalidDataException("A GSUB ligature exceeds its logical source.");
-            // A mark-only ccmp output can be an empty continuation at its base's
-            // source index. Rebuilding it from that index would invent ownership.
-            if (!owner.IsUnicodeContinuation) {
-                included[index] = new GlyphToken(owner.GlyphId, sourceText.Substring(owner.TextIndex, end - owner.TextIndex),
-                    owner.TextIndex, owner.Scalar, false, owner.ClusterStart, owner.LigatureComponentTextIndexes,
-                    owner.LigatureIdentity, owner.LigatureComponent, owner.LookupOrder, owner.LookupIdentity);
-            }
-            for (int markIndex = 0; markIndex < ignored.Count; markIndex++) {
-                ChargeOperations(ref operations, 1);
-                GlyphToken mark = ignored[markIndex];
-                int component = 0;
-                bool associated = owner.LigatureIdentity is LigatureAssociation association
-                    && association.TryAssociate(mark, ref operations, out component);
-                bool covered = !owner.IsUnicodeContinuation && mark.TextIndex > owner.TextIndex && mark.TextIndex < end;
-                if (!associated && !covered) continue;
-                ignored[markIndex] = new GlyphToken(mark.GlyphId, covered ? string.Empty : mark.UnicodeText,
-                    mark.TextIndex, mark.Scalar, covered || mark.IsUnicodeContinuation,
-                    associated || covered ? owner.ClusterStart : mark.ClusterStart, mark.LigatureComponentTextIndexes,
-                    associated ? owner.LigatureIdentity : mark.LigatureIdentity,
-                    associated ? component : mark.LigatureComponent, mark.LookupOrder, mark.LookupIdentity);
+            if (end > source.Length) throw new InvalidDataException("A GSUB ligature exceeds its logical source.");
+            glyphs[index] = owner.WithSource(source.Substring(owner.TextIndex, end - owner.TextIndex), continuation: false);
+            for (int following = index + 1; following < glyphs.Count; following++) {
+                context.Charge();
+                GlyphToken token = glyphs[following];
+                if (token.TextIndex >= end) {
+                    if (OfficeOpenTypeGlyphFilter.IsUnicodeMark(token.Scalar)) continue;
+                    break;
+                }
+                if (token.TextIndex > owner.TextIndex)
+                    glyphs[following] = token.WithSource(string.Empty, continuation: true).WithClusterStart(owner.ClusterStart);
             }
         }
-        destination.Clear();
-        int ignoredIndex = 0;
-        foreach (GlyphToken token in included) {
-            ChargeOperations(ref operations, 1);
-            while (ignoredIndex < ignored.Count && ignored[ignoredIndex].LookupOrder < token.LookupOrder)
-                destination.Add(ignored[ignoredIndex++]);
-            destination.Add(token);
-        }
-        while (ignoredIndex < ignored.Count) destination.Add(ignored[ignoredIndex++]);
     }
 
     internal readonly struct ArabicFeatureLookup {
-        internal ArabicFeatureLookup(int lookupIndex, int value, string? joiningForm, string stage, bool requiresGlyphFiltering) {
+        internal ArabicFeatureLookup(int lookupIndex, int value, string? joiningForm, string stage, bool requiresGlyphFiltering, bool formsLigatures) {
             LookupIndex = lookupIndex;
             Value = value;
             JoiningForm = joiningForm;
             Stage = stage;
             RequiresGlyphFiltering = requiresGlyphFiltering;
+            FormsLigatures = formsLigatures;
         }
         internal int LookupIndex { get; }
         internal int Value { get; }
         internal string? JoiningForm { get; }
         internal string Stage { get; }
         internal bool RequiresGlyphFiltering { get; }
+        internal bool FormsLigatures { get; }
     }
 }

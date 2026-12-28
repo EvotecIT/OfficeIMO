@@ -50,6 +50,9 @@ namespace OfficeIMO.Excel {
             return snapshot;
         }
 
+        // The package reader decodes straight from an exposed buffer instead of copying each packed part first.
+        internal static MemoryStream OpenSnapshot(byte[] snapshot) => new MemoryStream(snapshot, 0, snapshot.Length, writable: false, publiclyVisible: true);
+
         private OfficeOpcEditablePackage GetEditableWorkbookPackage() {
             if (_editableWorkbookPackage != null) return _editableWorkbookPackage;
             // A deferred content-types correction goes into the editable package as its one replaced part, so the
@@ -58,9 +61,9 @@ namespace OfficeIMO.Excel {
             byte[] snapshot = _ownedWorkbookSnapshot!;
             if (pending == null || !ReferenceEquals(snapshot, pending.Package)) {
                 ApplyDeferredContentTypes();
-                return _editableWorkbookPackage = OfficeOpcEditablePackage.Open(new MemoryStream(_ownedWorkbookSnapshot!, writable: false));
+                return _editableWorkbookPackage = OfficeOpcEditablePackage.Open(OpenSnapshot(_ownedWorkbookSnapshot!));
             }
-            OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(new MemoryStream(snapshot, writable: false));
+            OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(OpenSnapshot(snapshot));
             try {
                 package.ReplacePart(OfficeOpcEditablePackage.ContentTypesPartName, pending.ContentTypes, pending.ContentTypes.Length);
             } catch {

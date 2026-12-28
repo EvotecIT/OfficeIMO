@@ -58,6 +58,45 @@ tradeoff, not a peak-RSS bound or a throughput guarantee.
 dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Archives.Benchmarks -- --filter '*VerifiedZipCopy*' --artifacts "$scratch/verified-copy"
 ```
 
+## Comparisons for the website
+
+Four benchmark classes in `Comparisons` are the archive and compression comparisons for
+[officeimo.com/benchmarks](https://officeimo.com/benchmarks/zip/). They reuse the
+lanes described under [Codecs and containers](#codecs-and-containers), except where
+those don't do equal work:
+
+- A tar reader stops before the checksum that follows the archive in a gzip or
+  Zstandard stream. These lanes read the stream to its end, so all verify it, and the
+  Zstandard streams carry a checksum.
+- SharpCompress returns 7z content without checking it, so its lane compares the CRC-32.
+- SharpCompress 0.50.12 can't read a tar from its own gzip stream, so its tar.gz lane
+  decompresses the tar to memory first. That takes about as long as its usual reader.
+  Doing the same for tar.zst takes longer than its usual reader, which never reaches
+  the checksum, so SharpCompress takes no part in reading tar.zst.
+- OneArchive is read with its sequential reader. Opening entries one by one starts a
+  compressed tar again for each file.
+- Brotli is added at quality 4, the default in .NET. OneCompress defaults to 11.
+
+| Class | Work | Inputs |
+| --- | --- | --- |
+| `ArchiveReadBenchmarks` | Read every file of a ZIP, tar.gz, tar.zst or 7z archive | 96 documents, 1,500 source files |
+| `ArchiveCreateBenchmarks` | Create the same archives at the usual level | the same |
+| `DecompressBenchmarks` | Decompress gzip, Zstandard, bzip2, xz or Brotli | 4 MiB of text, 4 MiB of JSON |
+| `CompressBenchmarks` | Compress to the same formats at the usual level | the same |
+
+Each library runs only for the formats it has. Setup compares every output with the
+input, opens created files with every other library, and requires each reading lane to
+reject content with one changed byte (Brotli has no checksum to test). It stops when
+the outputs of one format differ in size by more than 10%, because then the libraries
+did not compress equally hard.
+
+RAR is not compared here: no library can write it, and the RAR files in this
+repository are too small to time.
+
+```sh
+dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Archives.Benchmarks -- --filter '*ArchiveReadBenchmarks*' --job Dry
+```
+
 ## Codecs and containers
 
 The `codecs` and `containers` commands compare whole-payload compression and
@@ -75,9 +114,11 @@ writing stored and Deflate ZIP and LZMA2 7z archives, and in reading ZIP, 7z, RA
 tar.gz and tar.zst. It has no gzip, zstd or LZ4 encoder on .NET 10 and does not
 write tar.
 
-Every ZIP reading lane checks each file's CRC-32, and a run stops if one accepts a
-wrong checksum. System.IO.Compression, SharpCompress and SharpZipLib return ZIP
-content without that check, so their lanes make it with `System.IO.Hashing`. Two
+Every ZIP and gzip reading lane checks the recorded CRC-32, and a run stops if one
+accepts a wrong checksum. System.IO.Compression, SharpCompress and SharpZipLib return
+ZIP content without that check, and SharpCompress returns gzip content without it, so
+their lanes make it with `System.IO.Hashing`. Compressed TAR lanes go through the
+archive once and read to the end of the compressed stream, where the checksum is. Two
 differences remain. OfficeIMO first copies the input, so that a stream that changes
 later cannot change what was checked, and it checks every path, limit and collision;
 the other lanes read the caller's stream directly. System.Formats.Tar, Meziantou and

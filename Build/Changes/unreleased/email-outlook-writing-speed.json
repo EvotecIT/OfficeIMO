@@ -1,0 +1,5 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Email"],
+  "description": "Writing MSG and PST files takes less time and memory. The files are the same as before."
+}

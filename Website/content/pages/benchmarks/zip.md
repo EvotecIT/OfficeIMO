@@ -1,7 +1,7 @@
 ---
-title: "ZIP benchmarks"
-description: "The test we run for listing the contents of a ZIP file safely with OfficeIMO, and why we don't publish its times as a comparison."
-meta.seo_title: "ZIP benchmarks for .NET libraries"
+title: "Archive and compression benchmarks"
+description: "The tests we run for reading and creating archives and compressing data with OfficeIMO, and why we don't publish their times yet."
+meta.seo_title: "Archive and compression benchmarks for .NET"
 layout: benchmarks
 meta.raw_html: true
 meta.content_engine: scriban

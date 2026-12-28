@@ -14,6 +14,9 @@ namespace OfficeIMO.Excel {
         /// <summary>The number of cells in order, without the late ones.</summary>
         private int OrderedCellCount => _headers.Count + _blockRows * _blockColumns;
 
+        /// <summary>The index of the cell <see cref="Add"/> took last; late cells are counted after it.</summary>
+        internal int LastAddedCell => OrderedCellCount - 1;
+
         /// <summary>
         /// Gets how many of the first cells the worksheet holds as well: the ones written before the buffer was large
         /// enough to be saved directly, and later ones written between them.
@@ -82,66 +85,76 @@ namespace OfficeIMO.Excel {
             int ordered = _headers.Count, added = late._headers.Count;
             int firstReference = _references.Count;
             for (int i = 0; i < late._references.Count; i++) _references.Add(late._references[i]);
+            for (int i = 0; i < added; i++) {
+                _headers.Add(0);
+                _payloads.Add(0L);
+            }
 
-            ChunkedList<long> payloads = _payloads;
-            ChunkedList<int> headers = _headers;
-            ChunkedList<RowEntry> rows = _rows;
-            uint[]?[] styles = _styleChunks;
+            int row = _rows.Count - 1, lateRow = late._rows.Count - 1;
+            for (int i = CountNewRows(late); i > 0; i--) _rows.Add(default);
             bool styled = HasCellStyles || late.HasCellStyles;
-            _payloads = new ChunkedList<long>();
-            _headers = new ChunkedList<int>();
-            _rows = new ChunkedList<RowEntry>();
-            _styleChunks = new uint[]?[Math.Max(8, ((ordered + added) >> StyleChunkBits) + 1)];
 
-            int row = 0, lateRow = 0;
-            while (row < rows.Count || lateRow < late._rows.Count) {
-                int number = row < rows.Count ? rows[row].RowNumber : int.MaxValue;
-                int lateNumber = lateRow < late._rows.Count ? late._rows[lateRow].RowNumber : int.MaxValue;
-                int index = 0, end = 0, lateIndex = 0, lateEnd = 0;
-                if (number <= lateNumber) {
-                    index = rows[row].FirstCell;
-                    end = ++row < rows.Count ? rows[row].FirstCell : ordered;
-                }
-                if (lateNumber <= number) {
-                    lateIndex = late._rows[lateRow].FirstCell;
-                    lateEnd = ++lateRow < late._rows.Count ? late._rows[lateRow].FirstCell : added;
-                }
-
-                _rows.Add(new RowEntry(Math.Min(number, lateNumber), _headers.Count));
-                while (index < end || lateIndex < lateEnd) {
-                    if (lateIndex == lateEnd
-                        || (index < end && (headers[index] & ColumnMask) < (late._headers[lateIndex] & ColumnMask))) {
-                        _headers.Add(headers[index]);
-                        _payloads.Add(payloads[index]);
-                        if (styled) CopyStyle(styles, index);
-                        index++;
+            // Cells move from the last one back, into room at or after their old place, until no late cell is left; the
+            // cells before that stay where they are.
+            int cell = ordered - 1, lateCell = added - 1, target = ordered + added - 1;
+            for (int targetRow = _rows.Count - 1; lateRow >= 0; targetRow--) {
+                int number = row >= 0 ? _rows[row].RowNumber : 0;
+                int lateNumber = late._rows[lateRow].RowNumber;
+                int first = number >= lateNumber ? _rows[row--].FirstCell : cell + 1;
+                int lateFirst = lateNumber >= number ? late._rows[lateRow--].FirstCell : lateCell + 1;
+                while (cell >= first || lateCell >= lateFirst) {
+                    if (lateCell < lateFirst
+                        || (cell >= first && (_headers[cell] & ColumnMask) > (late._headers[lateCell] & ColumnMask))) {
+                        _headers[target] = _headers[cell];
+                        _payloads[target] = _payloads[cell];
+                        if (styled) StoreStyle(target, ReadStyle(_styleChunks, cell));
+                        cell--;
                     } else {
-                        int header = late._headers[lateIndex];
-                        _headers.Add(header);
-                        _payloads.Add(HoldsReference(header) ? late._payloads[lateIndex] + firstReference : late._payloads[lateIndex]);
-                        if (styled) CopyStyle(late._styleChunks, lateIndex);
-                        lateIndex++;
+                        int header = late._headers[lateCell];
+                        _headers[target] = header;
+                        _payloads[target] = HoldsReference((ExcelBufferedCellKind)(header >> KindShift))
+                            ? late._payloads[lateCell] + firstReference
+                            : late._payloads[lateCell];
+                        if (styled) StoreStyle(target, ReadStyle(late._styleChunks, lateCell));
+                        lateCell--;
                     }
+
+                    target--;
                 }
+
+                _rows[targetRow] = new RowEntry(Math.Max(number, lateNumber), target + 1);
             }
 
             _mergedMirrored += _lateMirrored;
             _lateMirrored = 0;
             _late = null;
+            late.Release();
             _mergedCells += ordered + added;
             HasCellStyles = styled;
             Version++;
         }
 
-        private static bool HoldsReference(int header) =>
-            (ExcelBufferedCellKind)(header >> KindShift) is ExcelBufferedCellKind.Text or ExcelBufferedCellKind.Value;
+        private int CountNewRows(ExcelCellValueBuffer late) {
+            int count = 0, row = 0;
+            for (int lateRow = 0; lateRow < late._rows.Count; lateRow++) {
+                int number = late._rows[lateRow].RowNumber;
+                while (row < _rows.Count && _rows[row].RowNumber < number) row++;
+                if (row == _rows.Count || _rows[row].RowNumber != number) count++;
+            }
 
-        private void CopyStyle(uint[]?[] chunks, int from) {
-            int chunkIndex = from >> StyleChunkBits;
-            uint style = chunkIndex < chunks.Length && chunks[chunkIndex] is { } chunk ? chunk[from & StyleChunkMask] : 0U;
-            if (style == 0U) return;
-            int to = _headers.Count - 1;
-            (_styleChunks[to >> StyleChunkBits] ??= new uint[1 << StyleChunkBits])[to & StyleChunkMask] = style;
+            return count;
+        }
+
+        private static uint ReadStyle(uint[]?[] chunks, int index) {
+            int chunkIndex = index >> StyleChunkBits;
+            return chunkIndex < chunks.Length && chunks[chunkIndex] is { } chunk ? chunk[index & StyleChunkMask] : 0U;
+        }
+
+        private void StoreStyle(int index, uint style) {
+            int chunkIndex = index >> StyleChunkBits;
+            if (chunkIndex >= _styleChunks.Length) Array.Resize(ref _styleChunks, Math.Max(chunkIndex + 1, _styleChunks.Length * 2));
+            if (_styleChunks[chunkIndex] == null && style == 0U) return;
+            (_styleChunks[chunkIndex] ??= RentStyleChunk())[index & StyleChunkMask] = style;
         }
 
         /// <summary>Moves the rows from <paramref name="firstRow"/> on down by <paramref name="count"/>.</summary>
@@ -158,37 +171,29 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Gets the formulas, in no particular order.</summary>
-        internal IEnumerable<DirectFormulaCellValue> EnumerateFormulas() {
+        internal IEnumerable<string> EnumerateFormulas() {
             for (ExcelCellValueBuffer? buffer = this; buffer != null; buffer = buffer._late) {
                 for (int index = 0; index < buffer._headers.Count; index++) {
-                    if (buffer.TryGetFormula(index, out DirectFormulaCellValue formula)) yield return formula;
+                    if (buffer.IsFormula(index)) yield return (string)buffer._references[(int)buffer._payloads[index]];
                 }
             }
         }
 
-        /// <summary>Replaces every formula with what <paramref name="rewrite"/> makes of it.</summary>
-        internal void RewriteFormulas(Func<DirectFormulaCellValue, DirectFormulaCellValue> rewrite) {
+        /// <summary>Replaces every formula with what <paramref name="rewrite"/> makes of it, for Excel to calculate on opening.</summary>
+        internal void RewriteFormulas(Func<string, string> rewrite) {
             for (ExcelCellValueBuffer? buffer = this; buffer != null; buffer = buffer._late) {
                 for (int index = 0; index < buffer._headers.Count; index++) {
-                    if (buffer.TryGetFormula(index, out DirectFormulaCellValue formula)) {
-                        buffer._references[(int)buffer._payloads[index]] = rewrite(formula);
-                    }
+                    if (!buffer.IsFormula(index)) continue;
+                    int reference = (int)buffer._payloads[index];
+                    buffer._references[reference] = rewrite((string)buffer._references[reference]);
+                    buffer._payloads[index] = (1L << FlagShift) | (uint)reference;
                 }
             }
 
             Version++;
         }
 
-        // The block holds no arbitrary objects, so formulas are only among the other cells.
-        private bool TryGetFormula(int index, out DirectFormulaCellValue formula) {
-            if ((ExcelBufferedCellKind)(_headers[index] >> KindShift) == ExcelBufferedCellKind.Value
-                && _references[(int)_payloads[index]] is DirectFormulaCellValue found) {
-                formula = found;
-                return true;
-            }
-
-            formula = default;
-            return false;
-        }
+        // The block holds no formulas, so they are only among the other cells.
+        private bool IsFormula(int index) => (ExcelBufferedCellKind)(_headers[index] >> KindShift) == ExcelBufferedCellKind.Formula;
     }
 }

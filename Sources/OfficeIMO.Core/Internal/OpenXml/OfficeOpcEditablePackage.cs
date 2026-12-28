@@ -260,7 +260,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         foreach (Part part in _parts) {
             if (part.Deleted) continue;
             entries[count++] = new EditState.Entry(part, part.Tree, part.Tree?.Version ?? 0,
-                (object?)part.Content ?? (object?)part.Writer ?? part.StagedContent);
+                ReplacedContent(part));
         }
         return new EditState(entries, count);
     }
@@ -274,10 +274,16 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
             EditState.Entry entry = state.Entries[index++];
             if (!ReferenceEquals(entry.Part, part) || !ReferenceEquals(entry.Tree, part.Tree) ||
                 entry.Version != (part.Tree?.Version ?? 0) ||
-                !ReferenceEquals(entry.Content, (object?)part.Content ?? (object?)part.Writer ?? part.StagedContent)) return false;
+                !ReferenceEquals(entry.Content, ReplacedContent(part))) return false;
         }
         return index == state.Count;
     }
+
+    private static object? ReplacedContent(Part part) =>
+#if NET8_0_OR_GREATER
+        (object?)part.Compressed ??
+#endif
+        (object?)part.Content ?? (object?)part.Writer ?? part.StagedContent;
 
     internal sealed class EditState {
         internal EditState(Entry[] entries, int count) {
@@ -547,6 +553,9 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     internal OfficePooledBytes ReadPart(string partName) => ReadPart(partName, serializeParsedXml: false);
 
     internal OfficePooledBytes ReadPart(string partName, bool serializeParsedXml) {
+#if NET8_0_OR_GREATER
+        if (Locate(partName)?.Compressed is { } compressed) return InflateCopy(compressed);
+#endif
         Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
         if (part.Tree != null) {
             if (!serializeParsedXml) throw new InvalidOperationException("The part '" + partName + "' is held as an XML tree.");
@@ -582,6 +591,29 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         return content;
     }
 
+    /// <summary>Opens the current content of a part to be read once, in pieces, before the part is replaced.</summary>
+    internal Stream OpenPartOnce(string partName, out long length) {
+        Part part = Locate(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+#if NET8_0_OR_GREATER
+        if (part.Compressed is { } entry) {
+            var compressed = new MemoryStream(checked((int)entry.Content.Length + (entry.Content.Head?.Length ?? 0)));
+            entry.Content.CopyTo(compressed);
+            compressed.Position = 0;
+            length = entry.Size;
+            return OfficeDeflateStreamValidator.OpenInflateStream(compressed, entry.Size, CancellationToken.None);
+        }
+#endif
+        if (part.Tree == null && part.Writer == null && part.StagedContent == null) {
+            Stream? stream = part.Content != null ? new MemoryStream(part.Content, 0, part.ContentLength, writable: false)
+                : _zip!.OpenMember(part.Member, validateWhileReading: true);
+            length = stream?.Length ?? 0;
+            return stream ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+        }
+        using OfficePooledBytes content = ReadPart(partName, serializeParsedXml: true);
+        length = content.Length;
+        return new MemoryStream(content.Array.AsSpan(0, content.Length).ToArray(), writable: false);
+    }
+
     /// <summary>Replaces the content of an existing part with <paramref name="length"/> bytes of <paramref name="content"/>.</summary>
     /// <exception cref="InvalidDataException">The package has no such part.</exception>
     internal void ReplacePart(string partName, byte[] content, int length) => ReplacePart(partName, content, length, pooled: false);
@@ -591,7 +623,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     /// the shared array pool and goes back to it when the package is disposed (on .NET 8 and later; older targets let it go).
     /// </summary>
     internal void ReplacePart(string partName, byte[] content, int length, bool pooled) {
-        Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+        Part part = Locate(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
         CaptureForEdit(part, partName);
         ReleaseStorage(part);
         part.Content = content;
@@ -604,6 +636,66 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
             _overrides = null;
         }
     }
+
+    /// <summary>
+    /// Replaces the content of an existing part with what <paramref name="write"/> produces, compressing it as it is written,
+    /// so the new content is never held whole. <paramref name="write"/> writes everything after the part's first bytes and
+    /// then returns those, or returns null to leave the part as it was.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The package has no such part.</exception>
+    internal bool TryReplacePart(string partName, Func<Stream, byte[]?> write) {
+#if NET8_0_OR_GREATER
+        if (BitConverter.IsLittleEndian) {
+            OfficeZipWriter.PreparedEntry? entry = OfficeZipWriter.PrepareWithHead(write, background: true);
+            if (entry == null) return false;
+            try {
+                ReplacePart(partName, Array.Empty<byte>(), 0);
+            } catch {
+                entry.Content.Release();
+                throw;
+            }
+            Part part = Locate(partName)!;
+            part.Content = null;
+            part.Compressed = entry;
+            return true;
+        }
+#endif
+        using var rest = new MemoryStream();
+        if (write(rest) is not { } head) return false;
+        byte[] content = new byte[checked(head.Length + (int)rest.Length)];
+        Buffer.BlockCopy(head, 0, content, 0, head.Length);
+        Buffer.BlockCopy(rest.GetBuffer(), 0, content, head.Length, (int)rest.Length);
+        ReplacePart(partName, content, content.Length);
+        return true;
+    }
+
+#if NET8_0_OR_GREATER
+    /// <summary>Inflates a part that <see cref="TryReplacePart"/> compressed, before anything reads or changes it.</summary>
+    private static void Inflate(Part part) {
+        if (part.Compressed is not { } entry) return;
+        OfficePooledBytes content = InflateCopy(entry);
+        part.Compressed = null;
+        entry.Content.Release();
+        part.Content = content.Array;
+        part.ContentLength = content.Length;
+        part.ContentPooled = true;
+    }
+
+    private static OfficePooledBytes InflateCopy(OfficeZipWriter.PreparedEntry entry) {
+        OfficePooledBytes content = OfficePooledBytes.Rent(checked((int)entry.Size));
+        try {
+            using var compressed = new MemoryStream(checked((int)entry.Content.Length + (entry.Content.Head?.Length ?? 0)));
+            entry.Content.CopyTo(compressed);
+            compressed.Position = 0;
+            using var inflate = new DeflateStream(compressed, CompressionMode.Decompress);
+            inflate.ReadExactly(content.Array, 0, content.Length);
+            return content;
+        } catch {
+            content.Dispose();
+            throw;
+        }
+    }
+#endif
 
     // Drops a part's tree, writer, source bytes and content, returning whatever came from the array pool.
     private void ReleaseStorage(Part part) {
@@ -623,6 +715,8 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     private static void ReturnContent(Part part) {
 #if NET8_0_OR_GREATER
         if (part.ContentPooled && part.Content != null) System.Buffers.ArrayPool<byte>.Shared.Return(part.Content);
+        part.Compressed?.Content.Release();
+        part.Compressed = null;
 #endif
         part.ContentPooled = false;
         part.Content = null;
@@ -957,6 +1051,13 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
                         continue;
                     }
 #endif
+#if NET8_0_OR_GREATER
+                    if (tree == null && part.Compressed is { } compressed) {
+                        // The part stays open for later edits and saves, so it keeps its bytes.
+                        zip.WritePrepared(member, compressed, keep: true);
+                        continue;
+                    }
+#endif
                     bool unchanged = part.FromSource && (tree == null || tree == part.Tree && !tree.IsChanged);
                     if (unchanged && _zip!.TryReadStored(part.Member, out OfficeZipStoredMember stored)) {
                         using (stored) {
@@ -1032,6 +1133,9 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     private void WritePart(Part part, Stream output, OfficeXmlUtf8Writer xml, OfficeXmlTree? tree,
         CancellationToken cancellationToken = default) {
+#if NET8_0_OR_GREATER
+        if (tree == null) Inflate(part);
+#endif
         if (tree != null) {
             xml.Target = output;
             tree.WriteTo(xml);
@@ -1088,7 +1192,16 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         _byIdentity[OfficeOpcPackage.GetPartIdentity(part.Name)] = part;
     }
 
-    private Part? Find(string partName) =>
+    private Part? Find(string partName) {
+        Part? part = Locate(partName);
+#if NET8_0_OR_GREATER
+        if (part != null) Inflate(part);
+#endif
+        return part;
+    }
+
+    // The part as it is held, which may be compressed; Find gives one whose content can be read.
+    private Part? Locate(string partName) =>
         _byIdentity.TryGetValue(OfficeOpcPackage.GetPartIdentity(partName), out Part? part) && !part.Deleted ? part : null;
 
     internal sealed class Part {
@@ -1113,6 +1226,10 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         internal bool Deleted { get; set; }
         internal string? DeletedContentType { get; set; }
         internal bool ContentPooled { get; set; }
+#if NET8_0_OR_GREATER
+        // Replacement content held compressed until something reads it.
+        internal OfficeZipWriter.PreparedEntry? Compressed { get; set; }
+#endif
         // The content is what the opened package stored, joined from interleaved pieces.
         internal bool AssembledFromPieces { get; set; }
         // Stored in the package that was opened, so an unchanged part can be copied as its ZIP member.

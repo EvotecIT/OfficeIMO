@@ -39,6 +39,8 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
     private const int OutputLength = BufferLength / 8 * 9 + 256;
     // Background encoding keeps this many full regions in flight while the caller fills the next one.
     private static readonly int BackgroundRegions = Environment.ProcessorCount > 1 ? Math.Min(Environment.ProcessorCount - 1, 4) : 0;
+    // Regions the caller may queue beyond the ones workers can take at once, before it encodes one itself.
+    private const int ExtraRegions = 2;
     // Background regions of every encoder go through one queue served by at most this many pool workers, so a busy
     // caller wakes a worker only when one went idle rather than once per region.
     // A part of up to this many regions (about 1 MiB) wakes workers for each one; see Schedule.
@@ -52,7 +54,7 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
     // Enough regions for one part with background encoding: the one being filled, those in flight, the one being
     // written and the one before it, which holds that region's history. They stay across full collections, so a caller
     // that streams large parts repeatedly reuses them.
-    private static readonly Region?[] _retainedRegions = new Region?[BackgroundRegions + 3];
+    private static readonly Region?[] _retainedRegions = new Region?[BackgroundRegions + ExtraRegions + 3];
     // Parts prepared on worker threads, and regions encoded in the background, each hold a region. The extra sets
     // are held weakly, so a burst of parallel work reuses them without the large-object allocations, and a later
     // full collection can still reclaim them. The slots reference the arrays themselves: a weakly held wrapper would
@@ -165,12 +167,26 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
         _queued.Enqueue(region);
         region.MarkQueued();
         Schedule(region, eager: ++_submitted <= EagerRegions);
-        // Write what has finished, in order, and keep at most the configured number of regions in flight.
-        while (_queued.Count > 0 && (_queued.Count > _maximumQueued || _queued.Peek().IsComplete)) WriteOldest();
+        // Write what has finished, in order. The extra regions keep the workers busy: a caller that took the next region
+        // as soon as one waited would leave the only worker of a small machine without any. Once those are in flight too,
+        // the caller encodes one no worker has started, and waits only when there is none.
+        int limit = _maximumQueued == 0 ? 0 : _maximumQueued + ExtraRegions;
+        while (_queued.Count > 0 && (_queued.Count > limit || _queued.Peek().IsComplete)) {
+            if (_queued.Peek().IsComplete || !TryEncodeQueued()) WriteOldest();
+        }
+    }
+
+    /// <summary>Encodes the oldest region that no worker has started; returns false when there is none.</summary>
+    private bool TryEncodeQueued() {
+        foreach (Region region in _queued) {
+            if (region.RunIfQueued()) return true;
+        }
+        return false;
     }
 
     private void WriteOldest() {
         Region region = _queued.Peek();
+        while (!region.IsComplete && TryEncodeQueued()) { }
         region.Join();
         _queued.Dequeue();
         try {
@@ -308,11 +324,7 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
 
         /// <summary>Waits for a background encoding, or encodes here when no worker has started it.</summary>
         internal void Join() {
-            if (Interlocked.CompareExchange(ref _state, Running, Queued) == Queued) {
-                RunGuarded();
-                return;
-            }
-            if (Volatile.Read(ref _state) == Completed) return;
+            if (RunIfQueued() || IsComplete) return;
             _completed ??= new ManualResetEventSlim(false);
             if (Interlocked.CompareExchange(ref _state, RunningWithWaiter, Running) == Running) _completed.Wait();
         }
@@ -324,8 +336,11 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
 
         internal void ThrowIfFailed() => _failure?.Throw();
 
-        internal void RunIfQueued() {
-            if (Interlocked.CompareExchange(ref _state, Running, Queued) == Queued) RunGuarded();
+        /// <summary>Encodes the region here unless another thread has started it.</summary>
+        internal bool RunIfQueued() {
+            if (Interlocked.CompareExchange(ref _state, Running, Queued) != Queued) return false;
+            RunGuarded();
+            return true;
         }
 
         private void RunGuarded() {

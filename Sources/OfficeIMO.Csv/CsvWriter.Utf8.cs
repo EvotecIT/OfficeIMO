@@ -17,11 +17,11 @@ internal static partial class CsvWriter
             bool forceQuote = ShouldQuoteField(quoteFields, fieldNames, i);
             if (values[i] is { } value)
             {
-                WriteEscapedUtf8(writer, value.Span, delimiter, options, forceQuote);
+                WriteEscapedUtf8(writer, value.Span, delimiter, options, options.ResolvedQuoteMode, forceQuote);
             }
             else if (options.NullValue is { } nullText)
             {
-                WriteEscapedUtf8(writer, writer.Encoding.GetBytes(nullText), delimiter, options, forceQuote);
+                WriteEscapedUtf8(writer, writer.Encoding.GetBytes(nullText), delimiter, options, FieldQuoteMode(null, options.ResolvedQuoteMode), forceQuote);
             }
             else if (options.ResolvedQuoteMode < CsvQuoteMode.Never && (options.ResolvedQuoteMode == CsvQuoteMode.Always || forceQuote))
             {
@@ -31,10 +31,9 @@ internal static partial class CsvWriter
         writer.Write(options.NewLine);
     }
 
-    private static void WriteEscapedUtf8(PooledUtf8TextWriter writer, ReadOnlySpan<byte> text, ReadOnlySpan<byte> delimiter, CsvSaveOptions options, bool forceQuote)
+    private static void WriteEscapedUtf8(PooledUtf8TextWriter writer, ReadOnlySpan<byte> text, ReadOnlySpan<byte> delimiter, CsvSaveOptions options, CsvQuoteMode quoteMode, bool forceQuote)
     {
         bool prefixApostrophe = options.FormulaInjectionPolicy == CsvFormulaInjectionPolicy.Escape && StartsWithFormulaTrigger(text);
-        CsvQuoteMode quoteMode = options.ResolvedQuoteMode;
         if (quoteMode >= CsvQuoteMode.Never)
         {
             if (prefixApostrophe) writer.Write('\'');
@@ -101,7 +100,7 @@ internal static partial class CsvWriter
         if (quoteMode < CsvQuoteMode.Never || quoteMode == LiteralUnquotedQuoteMode) return;
         // Backslash escaping writes tab and line breaks as escapes, so only a delimiter made of other bytes can collide.
         bool backslash = quoteMode == BackslashEscapedQuoteMode;
-        if (backslash && delimiter.IndexOfAny(BackslashEscapes) >= 0) return;
+        if (backslash && delimiter.IndexOfAny(BackslashEscapes) >= 0 && options.NullValue is null) return;
         byte[]? nullText = null;
         for (int i = 0; i < values.Length; i++)
         {
@@ -109,7 +108,9 @@ internal static partial class CsvWriter
             if (values[i] is { } value) text = value.Span;
             else if (options.NullValue is { } nullValue) text = nullText ??= encoding.GetBytes(nullValue);
             else continue;
-            bool collides = backslash ? text.IndexOf(delimiter) >= 0
+            // The null marker is written without escapes.
+            bool collides = backslash && values[i] is not null
+                ? delimiter.IndexOfAny(BackslashEscapes) < 0 && text.IndexOf(delimiter) >= 0
                 : delimiter.Length == 1 ? text.IndexOfAny((byte)'\r', (byte)'\n', delimiter[0]) >= 0
                 : text.IndexOfAny((byte)'\r', (byte)'\n') >= 0 || text.IndexOf(delimiter) >= 0;
             if (collides) throw CreateUnrepresentableFieldException(quoteMode);

@@ -19,7 +19,7 @@ public static partial class OfficeConverter {
         OfficeConversionOptions? options, CancellationToken cancellationToken, bool asynchronous) {
         ArgumentException.ThrowIfNullOrWhiteSpace(destination);
         string outputPath = Path.GetFullPath(destination);
-        if (source is FileStream file && IsSameFile(file, outputPath))
+        if (source is FileStream { CanRead: true } file && IsSameFile(file, outputPath))
             throw new ArgumentException("The source and destination must be different files.", nameof(destination));
         var timer = Stopwatch.StartNew();
         var settings = (options ?? new()).Snapshot();
@@ -64,8 +64,8 @@ public static partial class OfficeConverter {
         OfficeConversionOptions? options, CancellationToken cancellationToken, bool asynchronous) {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
         string inputPath = Path.GetFullPath(source);
-        // Compared before the input is opened: Windows refuses to open a file for reading that the destination holds open for writing.
-        if (destination is FileStream file && IsSameFile(file, inputPath))
+        // Windows refuses to open an input that the destination holds open for writing, so compare the files first.
+        if (destination is FileStream { CanWrite: true } outputFile && IsSameFile(outputFile, inputPath))
             throw new ArgumentException("The source and destination must be different files.", nameof(destination));
         var settings = (options ?? new()).Snapshot();
         settings.SourceName = ConversionSourceName(inputPath, settings);

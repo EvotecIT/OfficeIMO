@@ -98,7 +98,21 @@ final class DocumentSession {
             zoomToFit = 1
         }
     }
+    /// Whether the pages are shown dark for reading; the choice is kept for new windows, and marking up shows the
+    /// document's own colours.
+    var darkPages = UserDefaults.standard.bool(forKey: "DarkPages") {
+        didSet { UserDefaults.standard.set(darkPages, forKey: "DarkPages") }
+    }
+    /// Whether reading shows the text alone, set for the screen.
+    var isTextMode = false
+    @ObservationIgnored var readingText: ReadingText?
+    /// Whether the bars are hidden while reading on iPad and iPhone.
+    private(set) var isFullScreen = false
     private(set) var canvasRequest: CanvasRequest?
+    /// The last request carried out, so a page view made later, such as after the Pages task, doesn't repeat it.
+    @ObservationIgnored var handledCanvasRequest: UUID?
+    /// The part of the document in view, reported by the page view, which a new page view continues from.
+    @ObservationIgnored var readingPlace: ReadingPlace?
     /// The window's undo manager, which the system's Edit menu, undo gestures and edited state follow.
     @ObservationIgnored weak var undoManager: UndoManager?
 
@@ -233,6 +247,11 @@ final class DocumentSession {
             let engine = try await document.openEngine(password: password, originalURL: originalURL)
             self.engine = engine
             facts = try await engine.facts()
+            if readingPlace == nil, let place = ReadingPlaces.place(for: originalURL), (1...max(pageCount, 1)).contains(place.page) {
+                currentPage = place.page
+                zoomToFit = place.zoom
+                readingPlace = place
+            }
             needsRecoveryDecision = facts?.hasRecovery == true
             state = .ready
         } catch let error as EngineError where error.status == .passwordRequired || error.status == .invalidPassword {
@@ -289,6 +308,17 @@ final class DocumentSession {
 
     func showNextPage() { show(page: currentPage + 1) }
     func showPreviousPage() { show(page: currentPage - 1) }
+
+    /// Whether nothing but reading is going on, so the bars can go and Text Mode can stand in for the pages.
+    var isJustReading: Bool {
+        isReady && task == .read && pageDragTool == nil && !isEditingForm && pendingSignature == nil && !isSearching
+            && searchResult == nil && !isSearchFocused
+    }
+
+    /// VoiceOver and Switch Control reach the bars' buttons, and have no tap on the page to bring them back with.
+    var needsBars = false { didSet { if needsBars { isFullScreen = false } } }
+    func toggleFullScreen() { isFullScreen = !isFullScreen && isJustReading && !needsBars }
+    func leaveFullScreen() { isFullScreen = false }
 
     func zoom(_ kind: CanvasRequest.Kind) {
         canvasRequest = CanvasRequest(kind: kind)
@@ -479,8 +509,9 @@ final class DocumentSession {
         addMarkup([request], name: String(localized: "Add Note"))
     }
 
-    var canUndoEdit: Bool { !isWorking && (markupUndoManager?.canUndo == true || facts?.canUndo == true) }
-    var canRedoEdit: Bool { !isWorking && (markupUndoManager?.canRedo == true || facts?.canRedo == true) }
+    // The canvas's own undo manager cannot be observed, so both follow the drawing's version.
+    var canUndoEdit: Bool { pendingDrawingVersion >= 0 && !isWorking && (markupUndoManager?.canUndo == true || facts?.canUndo == true) }
+    var canRedoEdit: Bool { pendingDrawingVersion >= 0 && !isWorking && (markupUndoManager?.canRedo == true || facts?.canRedo == true) }
 
     /// Undo acts on the pending drawing first, then on the document, as ⌘Z does from the canvas.
     func undoEdit() {

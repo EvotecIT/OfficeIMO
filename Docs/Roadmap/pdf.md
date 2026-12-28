@@ -5,9 +5,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 ## Creating PDFs
 
 - **Font pack for servers and containers**: Offer an optional package of [Carlito](https://github.com/googlefonts/carlito/blob/main/OFL.txt), [Caladea](https://github.com/googlefonts/caladea/blob/main/OFL.txt) and [Liberation](https://github.com/liberationfonts/liberation-fonts/blob/main/LICENSE) fonts, so hosts without Microsoft fonts keep line breaks and pages of Office conversions. Decide on licensing and size, and check horizontal and vertical metrics.
-- **Accented glyphs in CID-keyed CFF fonts**: Embed subsets of fonts that build accents from other glyphs (`seac`).
-- **Latin ligatures beside Arabic**: Check text that mixes both scripts in one font supporting both for ligatures, joining, glyph widths and complete logical text, and fix the differences.
-- **More color emoji fonts**: Support bitmap-only fonts (CBDT releases of Noto Color Emoji), fonts above 64 MB (Apple Color Emoji), additive color blending and variable emoji fonts with layout variations in generated text.
+- **More color emoji fonts**: Support fonts above 64 MB (Apple Color Emoji), additive color blending and variable emoji fonts with layout variations in generated text.
 - **Limits when creating PDFs**: Bound embedded-font decoding and the total size of copied input with limits the caller sets. Leave the PDF and the output file unchanged when input is rejected.
 - **Transformed glyph text**: Write text imported into `OfficeDrawing` with rotated or skewed glyphs to a new PDF, keeping its glyph and stroke geometry. PDF canvas authoring rejects it today.
 - **Dashed outlines**: Check dashes where a closed path meets and where a dash ends on a corner against independent PDF paths and text, keeping pen width, pattern and phase.
@@ -27,8 +25,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 - **Rotated, vertical and OCR text**: Use OCR baselines, arbitrary quadrilaterals, paragraph direction and vertical writing when reading. Prefer tags and the OCR provider's order, with geometry as the fallback.
 - **Tagged tables**: Check spanning cells, multi-row headers and tables across pages against independently written cell positions, also in exported DOCX and XLSX.
 - **Hyphenated words**: Check how words are joined at soft hyphens and hard line breaks against native Publisher text, including compounds whose hyphen belongs to the source.
-- **Tightly set lines**: Find the word boundaries of justified lines whose spaces shrink to almost nothing. Some such lines come out as one long word today.
-- **Table header rows**: Keep header rows set apart from the body, such as a tax year above its rate, in the table they belong to.
+- **Table header rows**: Keep header rows in the table they belong to when they stand apart from the body and mix years with other headings, name merged columns or run over several lines.
 - **Tables without lines on scanned pages**: Join the recognized words of scanned number tables into rows and columns when the text layer is uneven.
 - **Independent reading test set**: Score text, order, headings, captions, tables and failures on labeled files from many producers, languages, layouts, scans, forms and damaged files. The [current file list](../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/pdf-corpus-extended.json) lacks Hebrew, vertical CJK, Chrome output, pdf.js cases and structure labels.
 - **Pictures and captions**: Score the matching of pictures to captions on labeled files, including untagged, multi-part, decorative, clipped, transparent and OCR cases, without relying on caption words in particular languages.

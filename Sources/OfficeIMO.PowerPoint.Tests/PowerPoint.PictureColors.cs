@@ -103,6 +103,29 @@ public sealed class PowerPointPictureColorTests {
             diagnostic => diagnostic.Code == OfficeDiagnosticCodes.EmbeddedImageLimit || diagnostic.LossKind == OfficeConversionLossKind.Omission);
     }
 
+    [Theory]
+    [InlineData(true)] // vector pictures have no pixels to change
+    [InlineData(false)] // an effect that is not supported
+    public void ABackgroundThatKeepsItsStoredColorsIsReported(bool vector) {
+        using PowerPointDocument presentation = CreateDeck(out PowerPointSlide slide);
+        if (vector) slide.SetBackgroundImage(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(
+            "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><rect width='20' height='20' fill='#4080C0'/></svg>")));
+        OfficeXmlNode blip = Blip(slide.PartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "cSld").Child(OfficeXmlNamespaces.PresentationML, "bg")
+            .Child(OfficeXmlNamespaces.PresentationML, "bgPr").Child(A, "blipFill"));
+        if (vector) AddDuotone(blip);
+        else blip.Append(blip.CreateElement(A, "hsl"));
+
+        foreach (IEnumerable<OfficeDiagnostic> diagnostics in new[] { slide.ToImage().Diagnostics, presentation.SaveAsPdf(new MemoryStream(),
+                     new PowerPointPdfExportOptions { LossPolicy = OfficeLossPolicy.Report }).Diagnostics })
+            Assert.Equal(OfficeConversionLossKind.Approximation, Assert.Single(diagnostics, IsBackground).LossKind);
+
+        // A picture that is left out has no colors to report.
+        blip.Parent.Append(blip.CreateElement(A, "tile")).SetAttribute("flip", "x");
+        Assert.Equal(OfficeConversionLossKind.Omission, Assert.Single(slide.ToImage().Diagnostics, IsBackground).LossKind);
+
+        static bool IsBackground(OfficeDiagnostic diagnostic) => diagnostic.Code == PowerPointImageExportDiagnosticCodes.UnsupportedSlideBackground;
+    }
+
     [Fact]
     public void EveryPresetShapeIsDrawn() {
         using PowerPointDocument presentation = CreateDeck(out PowerPointSlide slide);

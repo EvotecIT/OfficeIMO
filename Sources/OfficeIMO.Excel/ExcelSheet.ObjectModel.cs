@@ -74,7 +74,12 @@ namespace OfficeIMO.Excel {
                     if (TryReadCellValue(row, column, out T? stored, out value)) return stored;
                 } else {
                     if (typeof(T) == typeof(string) && pending.Kind == ExcelBufferedCellKind.Text) return (T)pending.Reference!;
-                    if (TryReadPendingCell(pending, out ExcelCellData data)) {
+                    if (TryReadPendingNumber(pending, out double number)) {
+                        if (typeof(T) == typeof(double)) return (T)(object)number;
+                        if (typeof(T) == typeof(int) && pending.Kind == ExcelBufferedCellKind.Int32) return (T)(object)(int)pending.Bits;
+                        value = number;
+                        found = true;
+                    } else if (TryReadPendingCell(pending, out ExcelCellData data)) {
                         value = data.Value;
                         found = true;
                     }

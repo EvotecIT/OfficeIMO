@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Email.Store;
 namespace OfficeIMO.Email;
 
 /// <summary>Serializes <see cref="EmailDocument"/> instances into deterministic email artifacts.</summary>
@@ -141,14 +142,14 @@ internal sealed class EmailDocumentWriter {
         byte[]? reusableSource = storedSource == null ? EmailConversionAnalyzer.FindReusableSource(document, format, _options) : null;
         if (reusableSource != null) {
             EnsureOutputLimit(reusableSource.LongLength);
-            return new WritePreparation(document, format, diagnostics, reusableSource);
+            return PrepareCopy(reusableSource, null);
         }
         if (storedSource == null && !_options.IgnoresSource && _options.PreserveRawSource && document.Format == format && document.RawSource != null) {
             MimeSubjectEditSource? subjectSource = MimeSubjectEditSource.FindEligible(document, format, _options);
             if (subjectSource != null) {
                 MimeSubjectEdit subjectEdit = subjectSource.CreateEdit(document);
                 EnsureOutputLimit(subjectEdit.Length);
-                return new WritePreparation(document, format, diagnostics, preservedSource: null, subjectEdit: subjectEdit);
+                return PrepareCopy(null, subjectEdit);
             }
             diagnostics.Add(new EmailDiagnostic(EmailDiagnosticCodes.PreservedSourceModelChanged,
                 "The preserved source was not reused because the email model changed after reading or could not be verified as unchanged.",
@@ -166,6 +167,13 @@ internal sealed class EmailDocumentWriter {
         else EmailOutputPreflight.EnsurePayloadsFit(document, format, _options.MaxOutputBytes);
         return new WritePreparation(document, format, diagnostics, storedSource,
             hasPotentialDataLoss: conversion.HasLoss);
+
+        WritePreparation PrepareCopy(byte[]? source, MimeSubjectEdit? subjectEdit) {
+            EmailDiagnostic? flags = EmailConversionAnalyzer.AnalyzeCopiedFlags(document, format, _options, _preservesAppleMailMetadata);
+            if (flags != null) diagnostics.Add(flags);
+            return new WritePreparation(document, format, diagnostics, source, hasPotentialDataLoss: flags != null,
+                canWrite: flags?.Severity != OfficeDiagnosticSeverity.Error, subjectEdit: subjectEdit);
+        }
     }
 
     private EmailSaveReport WritePrepared(WritePreparation preparation, Stream output) {
@@ -200,7 +208,10 @@ internal sealed class EmailDocumentWriter {
             return;
         }
         if (preparation.Format == EmailFileFormat.Eml) {
-            MimeWriter.Write(output, preparation.Document, _options, preparation.Diagnostics);
+            // A store export wrote the state it keeps already, and Apple Mail has it in the trailer.
+            EmailDocument document = preparation.Document;
+            MimeWriter.Write(output, document, _options, preparation.Diagnostics, _preservesAppleMailMetadata ||
+                document.MailboxStateHeldByTarget != null ? null : MboxStatusFlags.GetHeadersWithState(document));
             return;
         }
         if (preparation.Format == EmailFileFormat.Tnef) {

@@ -196,7 +196,8 @@ internal sealed class TarSource : IDisposable {
         if (inventory && codec == StreamCodec.Zstandard && OpenSeekable(source, limits, budget, token) is { } single) return single;
         source.Position = 0;
         var (fileLimit, fileLimitName) = SingleFileLimit(limits, inventory);
-        var staged = new ArchiveSpillStream();
+        int memoryLimit = StagingMemory(source.Length);
+        var staged = new ArchiveSpillStream(memoryLimit);
         try {
             if (codec == StreamCodec.LzmaAlone) {
                 limits.Operation.AdmitEntries(1);
@@ -217,11 +218,11 @@ internal sealed class TarSource : IDisposable {
             var classifier = new ClassifyingStream(staged, fileLimit, fileLimitName, token);
             long attempted = 0, before = budget.Work;
             if (codec == StreamCodec.GZip) {
-                GZipReadResult? once = GZipContent.TryDecompressOnce(source, classifier, cap, ArchiveSpillStream.DefaultMemoryLimit, budget, token, out byte[]? content, out attempted);
+                GZipReadResult? once = GZipContent.TryDecompressOnce(source, classifier, cap, memoryLimit, budget, token, out byte[]? content, out attempted);
                 if (once != null) {
                     if (content != null && OfficeTarFormat.IsHeader(content, content.Length)) {
                         staged.Dispose();
-                        return new TarSource(new ArchiveSpillStream(content), isTar: true, codec, once, budget.Work);
+                        return new TarSource(new ArchiveSpillStream(new ArraySegment<byte>(content)), isTar: true, codec, once, budget.Work);
                     }
                     if (content != null) classifier.Write(content, 0, content.Length);
                     bool isTar = classifier.Complete();
@@ -230,6 +231,16 @@ internal sealed class TarSource : IDisposable {
                 }
                 staged.Reset();
                 classifier = new ClassifyingStream(staged, fileLimit, fileLimitName, token);
+            }
+            if (codec == StreamCodec.Zstandard) {
+                bool checksum = StreamCodecs.DecompressZstandardTar(source, classifier, cap, memoryLimit, limits, budget, token, out ArraySegment<byte> kept);
+                if (kept.Array != null) {
+                    staged.Dispose();
+                    staged = new ArchiveSpillStream(kept);
+                }
+                bool isTar = kept.Array != null || classifier.Complete();
+                staged.Position = 0;
+                return new TarSource(staged, staged, isTar, codec, checksummed: checksum, decodeWork: budget.Work);
             }
             try {
                 var (gzip, work, checksummed) = StreamCodecs.Decompress(codec, source, classifier, cap, limits, budget, token);
@@ -243,6 +254,13 @@ internal sealed class TarSource : IDisposable {
             }
         } catch { staged.Dispose(); throw; }
     }
+
+    /// <summary>How much decoded content stays in memory. Content that is large for its compressed size gets no more than any
+    /// other staging, so that a small input can't take much memory; the rest goes up to the size that input snapshots have.</summary>
+    private static int StagingMemory(long compressed) => (int)Math.Max(ArchiveSpillStream.DefaultMemoryLimit,
+        Math.Min(LargestStagingMemory, 16 * Math.Min(compressed, LargestStagingMemory)));
+
+    private const long LargestStagingMemory = 64 * 1024 * 1024;
 
     /// <summary>The limit that a compressed single file must keep while it is decoded, and its name.</summary>
     private static (long Bytes, string Name) SingleFileLimit(ArchiveLimits limits, bool inventory) =>

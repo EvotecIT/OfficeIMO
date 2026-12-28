@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO Studio"],
+  "description": "Studio on Mac, iPad and iPhone reads PDFs with dark pages, or as text alone in a size you choose, and a tap hides the bars on iPad and iPhone.",
+  "pr": 5036
+}

@@ -21,6 +21,9 @@ internal sealed partial class OfficeOpcEditablePackage {
             if (_package == null) return;
             _package._activeEdit = null;
             _package = null;
+#if NET8_0_OR_GREATER
+            foreach (Part? part in _before.Values) part?.Compressed?.Content.Release();
+#endif
             _before.Clear();
         }
 
@@ -55,6 +58,11 @@ internal sealed partial class OfficeOpcEditablePackage {
                     original.ContentLength = part.ContentLength;
                     original.AssembledFromPieces = part.AssembledFromPieces;
                 }
+#if NET8_0_OR_GREATER
+                // Only a replacement finds a part still compressed, so its content moves here instead of being copied.
+                original.Compressed = part.Compressed;
+                part.Compressed = null;
+#endif
             }
             _before.Add(identity, original);
         }

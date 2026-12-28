@@ -4,6 +4,33 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
+        public void OpenDataReader_ReadsEveryRowWhenThePoolHandsOutUnequalArrays() {
+            // On .NET Framework the shared pool gives twice the length asked for once 50 arrays of a size are out, and the
+            // exact length again after 50 of those. Each read here starts one array further into that sequence, so the
+            // arrays that index the rows get every mix of the two.
+            const int rows = 4_200, indexedRows = 4_096;
+            using var file = new MemoryStream();
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Data");
+                for (int row = 1; row <= rows; row++) sheet.Cell(row, 1).Value(row);
+                document.Save(file);
+            }
+
+            var held = new List<int[]>();
+            try {
+                for (int read = 0; read < 120; read++) {
+                    held.Add(ExcelArrayPool.RentInts(indexedRows));
+                    using var reader = ExcelDocument.OpenReader(new MemoryStream(file.ToArray()), new ExcelReaderOptions { HasHeaderRow = false, ValidateWorksheetBeforeFirstRow = true });
+                    int row = 0;
+                    while (reader.Read()) Assert.Equal(++row, reader.GetInt32(0));
+                    Assert.Equal(rows, row);
+                }
+            } finally {
+                foreach (int[] array in held) ExcelArrayPool.Return(array);
+            }
+        }
+
+        [Fact]
         public void OpenXmlPartBufferPool_BoundsCapacityAndClearsDiscardedStorage() {
             const int requestedLength = 34_402_657;
             byte[] first = OpenXmlPartBufferPool.Rent(requestedLength);

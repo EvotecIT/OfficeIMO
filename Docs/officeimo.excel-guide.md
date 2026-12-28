@@ -1316,11 +1316,16 @@ document["Data"].Cell(2, 2).Value("Updated");
 document.Save(new ExcelSaveOptions { MaxTemporaryPackageBytes = packageBudget });
 ```
 
-`OpenFileBacked` stages the editable Open XML package in an owner-only temporary
+The `FileBacked` option stages the editable Open XML package in an owner-only temporary
 file, copies with fixed memory and deterministic cancellation, and honors load
 and Open XML part limits. The normal `Load`, direct writer, streaming reader,
-and unchanged-package fast paths are unchanged. XLS and XLSB projection continue
-to use `Load`.
+and unchanged-package fast paths are unchanged. Load XLS and XLSB files without
+`FileBacked`.
+
+Use it for large `.xlsx` files loaded from a path. It needs temporary disk space for
+copies of the workbook, and saving also needs room for new files beside the
+destination while those copies still exist. Password-protected files are decrypted
+in memory, so the option saves nothing there.
 
 ### Validation lists and typed reads
 
@@ -2164,10 +2169,14 @@ Locale prefixes such as `[$-409]` and `[$-en-US]` are accepted.
 `YEAR`, `MONTH`, `DAY`, `HOUR`, `MINUTE`, `SECOND`, `WEEKDAY`, `WEEKNUM`, `ISOWEEKNUM`, `EDATE`, `EOMONTH`
 and `DAYS` return `#NUM!` for a serial number below zero or after the year 9999.
 
-`IFS`, `SWITCH`, `REPLACE` and the date functions calculate every element of an
-array argument. `EDATE`, `EOMONTH`, `WEEKNUM`, `YEARFRAC`, `WORKDAY` and
-`NETWORKDAYS` came from an add-in and return `#VALUE!` for a range of several
-cells in such a formula, as in Excel; `EDATE(A1:A9+0,1)` calculates every cell.
+`IFS`, `SWITCH`, `REPLACE` and the date, financial, distribution and engineering
+functions calculate every element of an array argument, as in
+`NORM.S.INV(A1:A9)` or `NETWORKDAYS.INTL(A1,B1,{1,11})`. Functions that came from
+an add-in, such as `EDATE`, `EOMONTH`, `WEEKNUM`, `YEARFRAC`, `WORKDAY`,
+`NETWORKDAYS`, `CONVERT`, `EFFECT`, `DISC` and the `IM` functions, return `#VALUE!` for
+a range of several cells in such a formula, as in Excel; `EDATE(A1:A9+0,1)`
+calculates every cell. The bond functions, `QUOTIENT`, `COMBINA` and a few others
+keep the stored value for such a range, because the result in Excel isn't confirmed.
 `LAMBDA` takes optional parameters, as in `LAMBDA(a,[b],...)`, and the functions
 that call a lambda also take a function name, as in `BYROW(A1:C9,SUM)`.
 

@@ -176,9 +176,7 @@ final class MarkupController: NSObject, PKCanvasViewDelegate, PKToolPickerObserv
                 return EnginePoint(x: upright.x, y: upright.y)
             }
             guard points.count > 1 else { continue }
-            let widths = stroke.path.map(\.size.width)
-            let width = (widths.reduce(0, +) / CGFloat(max(widths.count, 1))) / zoom
-            let key = InkKey(stroke.ink, width: width)
+            let key = InkKey(stroke, zoom: zoom)
             if groups[key] == nil { order.append(key) }
             groups[key, default: []].append(points)
         }
@@ -194,6 +192,8 @@ final class MarkupController: NSObject, PKCanvasViewDelegate, PKToolPickerObserv
         rememberDrawing()
         // PencilKit has a private undo manager; explicitly mark the system document as changed too.
         session.document.objectWillChange.send()
+        // PencilKit may register the stroke's undo only after this call.
+        Task { [session] in session.pendingDrawingDidChange() }
     }
 
     private func rememberDrawing() {
@@ -208,17 +208,72 @@ private struct InkKey: Hashable {
     let width: Double
     let opacity: Double
 
-    init(_ ink: PKInk, width: CGFloat) {
+    @MainActor
+    init(_ stroke: PKStroke, zoom: CGFloat) {
         var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 1
-        let resolved = ink.color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+        let resolved = stroke.ink.color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
         resolved.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
         func clamp(_ value: CGFloat) -> Double { (min(max(Double(value), 0), 1) * 1000).rounded() / 1000 }
         color = EngineColor(red: clamp(red), green: clamp(green), blue: clamp(blue))
-        // Width to a quarter point, so strokes of one tool group together.
-        self.width = max(0.25, (Double(width) * 4).rounded() / 4)
-        // The marker is translucent, as PencilKit draws it.
-        let markerOpacity = ink.inkType == .marker ? 0.5 : 1
-        opacity = max(0.05, clamp(alpha) * markerOpacity)
+        let line = InkLook.of(stroke, color: resolved)
+        // Width to a quarter point and opacity to a twentieth, so strokes of one tool group together.
+        width = max(0.25, (line.width / Double(zoom) * 4).rounded() / 4)
+        opacity = min(max(0.05, (line.opacity * 20).rounded() / 20), 1)
+    }
+}
+
+/// How wide and how dark PencilKit draws a stroke. Neither follows from the size and opacity of its points: a pen of
+/// size 2 is a hairline, one of size 10 is 16 points wide, and a pencil has grain. So a short straight stroke with the
+/// same ink is drawn and measured, once for each tool, size and colour strength.
+@MainActor
+private enum InkLook {
+    struct Line { let width: Double, opacity: Double }
+    private struct Sample: Hashable { let type: String, size: Double, pointOpacity: Double, alpha: Double, force: Double }
+    private static var measured: [Sample: Line] = [:]
+
+    static func of(_ stroke: PKStroke, color: UIColor) -> Line {
+        let points = Array(stroke.path)
+        func mean(_ value: (PKStrokePoint) -> CGFloat) -> Double {
+            Double(points.map(value).reduce(0, +)) / Double(max(points.count, 1))
+        }
+        let sample = Sample(type: stroke.ink.inkType.rawValue, size: max((mean(\.size.width) * 4).rounded() / 4, 0.25),
+                            pointOpacity: (mean(\.opacity) * 20).rounded() / 20,
+                            alpha: (Double(color.cgColor.alpha) * 20).rounded() / 20, force: (mean(\.force) * 5).rounded() / 5)
+        if let line = measured[sample] { return line }
+        let line = measure(sample, type: stroke.ink.inkType, azimuth: points.first?.azimuth ?? 0, altitude: points.first?.altitude ?? .pi / 2)
+            ?? Line(width: sample.size, opacity: sample.alpha)
+        measured[sample] = line
+        return line
+    }
+
+    private static func measure(_ sample: Sample, type: PKInk.InkType, azimuth: CGFloat, altitude: CGFloat) -> Line? {
+        let size = CGFloat(sample.size), height = size * 4 + 8, length = height + 60
+        let points = stride(from: CGFloat(0), through: length, by: 4).map { x in
+            PKStrokePoint(location: CGPoint(x: x, y: height / 2), timeOffset: Double(x) / 250, size: CGSize(width: size, height: size),
+                          opacity: CGFloat(sample.pointOpacity), force: CGFloat(sample.force), azimuth: azimuth, altitude: altitude)
+        }
+        let ink = PKInk(type, color: UIColor.black.withAlphaComponent(CGFloat(sample.alpha)))
+        let drawing = PKDrawing(strokes: [PKStroke(ink: ink, path: PKStrokePath(controlPoints: points, creationDate: .distantPast))])
+        // The middle of the stroke, away from its round ends.
+        let area = CGRect(x: (length - 40) / 2, y: 0, width: 40, height: height), scale: CGFloat = 3
+        var image: UIImage?
+        UITraitCollection(userInterfaceStyle: .light).performAsCurrent { image = drawing.image(from: area, scale: scale) }
+        guard let pixels = image?.cgImage else { return nil }
+        let columns = Int(area.width * scale), rows = Int((height * scale).rounded(.up))
+        var bytes = [UInt8](repeating: 0, count: columns * rows * 4)
+        let isDrawn = bytes.withUnsafeMutableBytes { buffer in
+            guard let context = CGContext(data: buffer.baseAddress, width: columns, height: rows, bitsPerComponent: 8, bytesPerRow: columns * 4,
+                                          space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.draw(pixels, in: CGRect(x: 0, y: 0, width: columns, height: rows))
+            return true
+        }
+        guard isDrawn else { return nil }
+        let coverage = (0..<rows).map { row in
+            Double((0..<columns).reduce(0) { $0 + Int(bytes[(row * columns + $1) * 4 + 3]) }) / Double(columns * 255)
+        }
+        guard let darkest = coverage.max(), darkest > 0.01 else { return nil }
+        return Line(width: coverage.reduce(0, +) / Double(scale) / darkest, opacity: darkest)
     }
 }
 

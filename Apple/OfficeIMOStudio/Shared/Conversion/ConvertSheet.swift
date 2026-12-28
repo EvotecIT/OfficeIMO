@@ -146,7 +146,7 @@ struct ConvertSheet: View {
 }
 
 /// A file's name with its size under it.
-private struct FileSummary: View {
+struct FileSummary: View {
     let name: String
     let detail: String?
     let symbol: String
@@ -313,7 +313,7 @@ extension ConversionStage {
     }
 }
 
-private extension URL {
+extension URL {
     var fileSize: String? {
         (try? resourceValues(forKeys: [.fileSizeKey]).fileSize).map { Int64($0).formatted(.byteCount(style: .file)) }
     }

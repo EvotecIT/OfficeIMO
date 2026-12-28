@@ -27,6 +27,9 @@ public sealed class OfficeConverterStreamIdentityTests {
         source.Position = 3;
         if (route == "stream-file") {
             await Assert.ThrowsAsync<ArgumentException>(() => OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Markdown, output, options));
+            var closed = File.OpenRead(input);
+            closed.Dispose();
+            await Assert.ThrowsAsync<ArgumentException>(() => OfficeConverter.ConvertAsync(closed, OfficeDocumentFormat.Markdown, output, options));
         } else {
             using var destination = new FileStream(output, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete);
             destination.Position = 2;
@@ -35,6 +38,9 @@ public sealed class OfficeConverterStreamIdentityTests {
             else
                 await Assert.ThrowsAsync<ArgumentException>(() => OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Markdown, destination, OfficeDocumentFormat.Word, options));
             Assert.Equal(2, destination.Position);
+            destination.Dispose();
+            if (route == "file-stream")
+                await Assert.ThrowsAsync<ArgumentException>(() => OfficeConverter.ConvertAsync(input, destination, OfficeDocumentFormat.Word, options));
         }
         Assert.Equal(3, source.Position);
         Assert.Equal(original, File.ReadAllBytes(input));
@@ -81,12 +87,11 @@ public sealed class OfficeConverterStreamIdentityTests {
                 WordMarkdown = new WordMarkdownExportOptions { ImageExportMode = OfficeImageExportMode.Files, ImageDirectory = scope.Root }
             }));
         Assert.Equal(2, destination.Position);
+        // Windows does not let File.ReadAllBytes open a file that is still open for writing.
+        destination.Dispose();
+        destinationHandle.Dispose();
         Assert.Equal(original, File.ReadAllBytes(input));
-        // Windows lets nobody read the output through a new handle that doesn't allow the open one to write.
-        using var reader = new FileStream(output, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        using var published = new MemoryStream();
-        reader.CopyTo(published);
-        Assert.Equal(existingOutput, published.ToArray());
+        Assert.Equal(existingOutput, File.ReadAllBytes(output));
     }
 
     [Fact]

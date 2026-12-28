@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel {
             string extension = Path.GetExtension(filePath);
             if (string.Equals(extension, ".xls", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(extension, ".xlsb", StringComparison.OrdinalIgnoreCase)) {
-                throw new NotSupportedException("OpenFileBacked supports Open XML workbooks. Use Load for XLS or XLSB projection.");
+                throw new NotSupportedException("ExcelLoadOptions.FileBacked supports Open XML workbooks only. Load XLS and XLSB files without it.");
             }
 
             ExcelLoadOptions resolved = options ?? new ExcelLoadOptions();

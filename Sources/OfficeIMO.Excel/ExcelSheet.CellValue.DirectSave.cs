@@ -139,8 +139,8 @@ namespace OfficeIMO.Excel {
             // A formula that uses another workbook takes the cell route, which keeps its link in use when the save drops
             // links no formula uses.
             if (ExcelDocument.UsesAnotherWorkbook(formula)) return false;
-            object directValue = new DirectFormulaCellValue(Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true, definedName: DefinedNameText));
-            return TrySetPendingDirectCellCore(row, column, ExcelBufferedCell.FromValue(directValue));
+            string stored = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true, definedName: DefinedNameText);
+            return TrySetPendingDirectCellCore(row, column, ExcelBufferedCell.Formula(stored));
         }
 
         private bool TrySetPendingDirectCellCore(int row, int column, in ExcelBufferedCell cell) {
@@ -158,7 +158,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            var buffer = _pendingCellValueDirectSaveBuffer ??= new ExcelCellValueBuffer();
+            var buffer = _pendingCellValueDirectSaveBuffer ??= _excelDocument.TrackPooledCells(new ExcelCellValueBuffer());
             bool appends = buffer.CanAdd(row, column);
             int existingCell = appends ? -1 : buffer.FindCell(row, column);
             // A cell the worksheet holds on its own, such as an array formula set between buffered cells, is edited there.
@@ -187,7 +187,7 @@ namespace OfficeIMO.Excel {
                 if (buffer.IsMirrored(lateCell)) ApplyPendingDirectCellValueToDom(row, column, cell);
             }
 
-            if (cell.Reference is not DirectFormulaCellValue) {
+            if (cell.Kind != ExcelBufferedCellKind.Formula) {
                 _excelDocument.MarkFormulaInputMutation();
             }
 
@@ -201,9 +201,8 @@ namespace OfficeIMO.Excel {
         // CellFormula keeps the cell's existing value as its typed cached result. The
         // buffer carries formulas without a typed cache, so that write takes the DOM route.
         private static bool FormulaWouldReplaceCachedValue(in ExcelBufferedCell existing, in ExcelBufferedCell incoming)
-            => incoming.Reference is DirectFormulaCellValue
-               && existing.Kind is not (ExcelBufferedCellKind.StyleOnly or ExcelBufferedCellKind.Blank)
-               && existing.Reference is not DirectFormulaCellValue;
+            => incoming.Kind == ExcelBufferedCellKind.Formula
+               && existing.Kind is not (ExcelBufferedCellKind.StyleOnly or ExcelBufferedCellKind.Blank or ExcelBufferedCellKind.Formula);
 
         // Overwriting keeps the cell's format, as the DOM does.
         private void ReplaceBufferedCell(ExcelCellValueBuffer buffer, int cellIndex, int row, int column, in ExcelBufferedCell cell) {
@@ -327,6 +326,11 @@ namespace OfficeIMO.Excel {
             }
 
             ref ExcelStoredCell stored = ref storedRow.CompactCellAt(index);
+            if (TryDeriveBufferedStyle(apply, state, stored.HasStyle ? stored.Style : 0U, out uint derived)) {
+                stored = stored.WithStyle(derived, hasStyle: true);
+                return true;
+            }
+
             ExcelGridCell scratch = StyleScratchCell(stored.Style);
             if (!stored.HasStyle) scratch.StyleIndex = null;
             apply(this, scratch, state);
@@ -372,12 +376,17 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        // A style operation or number format derives the buffered cell's new style directly, as it would on a scratch
+        // A style operation, range style or number format derives the buffered cell's new style directly, as it would on a scratch
         // cell, without writing the index into markup and reading it back. Replaying recorded cells does this per cell.
         private bool TryDeriveBufferedStyle<TState>(Action<ExcelSheet, ExcelGridCell, TState> apply, TState state, uint effective,
             out uint derived) {
             if (state is ExcelStyleOperation operation && ReferenceEquals(apply, ApplyCellStyleOperation)) {
                 derived = _excelDocument.ApplyCellStyle(effective, operation);
+                return true;
+            }
+
+            if (state is RangeStyle range && ReferenceEquals(apply, ApplyRangeStyleToCell)) {
+                derived = range.Resolve(_excelDocument, effective);
                 return true;
             }
 
@@ -452,7 +461,6 @@ namespace OfficeIMO.Excel {
                         case byte:
                         case sbyte:
                         case TimeSpan:
-                        case DirectFormulaCellValue:
                             return true;
 #if NET6_0_OR_GREATER
                         case DateOnly dateOnly:

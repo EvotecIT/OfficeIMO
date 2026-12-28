@@ -123,7 +123,7 @@ namespace OfficeIMO.Excel {
         // Smaller ones keep the single-buffer reader, which indexes in parallel. Tests lower both values.
         internal int WindowedWorksheetMinimumBytes { get; set; } = 64 * 1024 * 1024;
 
-        internal int WorksheetWindowBytes { get; set; } = 4 * 1024 * 1024;
+        internal int WorksheetWindowBytes { get; set; } = 1024 * 1024;
 
         /// <summary>Gets or sets the maximum rows sampled when schema inference is enabled.</summary>
         public int SchemaSampleRows {

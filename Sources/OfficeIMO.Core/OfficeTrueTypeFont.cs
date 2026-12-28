@@ -353,6 +353,10 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             tableLengths[tag] = length;
         }
 
+        if (directoryOffset == 0 && !tables.ContainsKey("glyf") && tables.ContainsKey("CBDT")) {
+            byte[] complete = AddOutlinesToBitmapOnlyFont(data);
+            return ReferenceEquals(complete, data) ? null : LoadOrNull(complete, 0, collectionIndex, variationModel);
+        }
         foreach (var required in new[] { "cmap", "glyf", "head", "hhea", "hmtx", "loca", "maxp" }) if (!tables.ContainsKey(required)) return null;
         // Advance-width reads must stay inside the declared tables, including fonts
         // whose directory is valid but whose long horizontal metrics are truncated.
@@ -385,7 +389,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
 
     private double MeasureText(string text, double fontSize) {
         var scale = ScaleFor(fontSize);
-        if (_variations == null && _tracking == null && TryMeasurePlainText(text, scale, out double plainWidth)) return plainWidth;
+        if (TryMeasurePlainText(text, fontSize, out double plainWidth)) return plainWidth;
         var width = 0.0;
         double tracking = HorizontalTracking(fontSize);
         OfficeTrueTypeVariations.WorkBudget? variationWorkBudget = _variations?.CreateWorkBudget();
@@ -1653,6 +1657,9 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         yield return "/System/Library/Fonts/SFCompact.ttf";
         yield return "/System/Library/Fonts/HelveticaNeue.ttc";
         yield return "/System/Library/Fonts/Geneva.ttf";
+        if (IsIos) {
+            foreach (string path in NestedDefaultFontPaths(AppleSystemFonts)) yield return path;
+        }
         yield return "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
         yield return "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf";
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);

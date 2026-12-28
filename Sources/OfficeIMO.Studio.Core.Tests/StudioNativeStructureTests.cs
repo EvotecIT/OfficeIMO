@@ -267,6 +267,28 @@ public sealed class StudioNativeStructureTests : IDisposable {
     }
 
     [Fact]
+    public async Task Reading_text_flows_with_headings_lists_and_the_page_of_each_part() {
+        string source = Path.Combine(_root, "reading.pdf");
+        PdfDocument.Create(document => document.Content(content => content
+            .Heading("Quarterly report")
+            .Paragraph("Sales grew in every region this quarter.")
+            .NumberedList(["North", "South"])
+            .PageBreak()
+            .Paragraph("The second page continues the report."))).Save(source);
+        using StudioNativeDocument document = await StudioNativeDocument.OpenAsync(source, null, default);
+        string folder = Path.Combine(_root, "reading");
+
+        StudioNativeWriteResult result = await document.WriteAsync(new StudioNativeWriteRequest(Export: new StudioNativeExport("reading", folder)), default);
+
+        using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Assert.Single(result.Files)));
+        string[] parts = json.RootElement.EnumerateArray().Select(block => block.GetProperty("page").GetInt32() + " " +
+            block.GetProperty("kind").GetString() + ": " + string.Concat(block.GetProperty("text").EnumerateArray()
+                .Select(run => run.GetProperty("text").GetString()))).ToArray();
+        Assert.Equal(["1 heading: Quarterly report", "1 paragraph: Sales grew in every region this quarter.", "1 item: North", "1 item: South",
+            "2 paragraph: The second page continues the report."], parts);
+    }
+
+    [Fact]
     public async Task The_document_converts_to_Word_Excel_PowerPoint_and_HTML_without_changing() {
         using StudioNativeDocument document = await StudioNativeDocument.OpenAsync(CreateTextPdf("convert.pdf", "Quarterly totals"), null, default);
         long revision = (await document.GetInfoAsync(default)).Revision;

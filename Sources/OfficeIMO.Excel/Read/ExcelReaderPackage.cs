@@ -182,6 +182,23 @@ namespace OfficeIMO.Excel {
             while (validation.Read()) cancellationToken.ThrowIfCancellationRequested();
         }
 
+        /// <summary>Whether an attribute has this name and no namespace, compared in place where it is written as usual.</summary>
+        internal static bool IsUnqualifiedAttribute(OfficeXmlPullReader reader, int index, string name) {
+            reader.GetAttributeRawValue(index, out int valueStart, out _);
+            byte[] data = reader.Data;
+            int nameStart = valueStart - 2 - name.Length;
+            if (nameStart > 0 && data[valueStart - 2] == (byte)'='
+                && data[valueStart - 3] is not ((byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n')
+                && data[nameStart - 1] is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n') {
+                for (int offset = 0; offset < name.Length; offset++) {
+                    if (data[nameStart + offset] != name[offset]) return false;
+                }
+                return true;
+            }
+            return reader.GetAttributeNamespace(index, out _) == OfficeXmlNamespaces.None
+                && string.Equals(reader.GetAttributeLocalName(index), name, StringComparison.Ordinal);
+        }
+
         internal static bool DeclaresOtherEncoding(byte[] data, int length) {
             int start = length >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF ? 3 : 0;
             ReadOnlySpan<byte> text = data.AsSpan(start, length - start);
@@ -208,10 +225,12 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool IsUtf8EncodingName(ReadOnlySpan<byte> name) {
-            if (name.Length is not 4 and not 5) return false;
-            Span<byte> lower = stackalloc byte[5];
-            for (int index = 0; index < name.Length; index++) lower[index] = (byte)(name[index] | 0x20);
-            return lower.Slice(0, name.Length).SequenceEqual("utf-8"u8) || lower.Slice(0, name.Length).SequenceEqual("utf8"u8);
+            ReadOnlySpan<byte> expected = name.Length == 5 ? "utf-8"u8 : "utf8"u8;
+            if (name.Length != expected.Length) return false;
+            for (int index = 0; index < name.Length; index++) {
+                if ((name[index] | 0x20) != expected[index]) return false;
+            }
+            return true;
         }
 
         internal IReadOnlyList<(string RelationshipId, string PartName)> GetWorksheetRelationships() {

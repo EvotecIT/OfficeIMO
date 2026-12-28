@@ -17,6 +17,9 @@ public sealed class EmailLenientReadingTests {
     [InlineData("2026-03-02T10:15:30+01:00", "2026-03-02T10:15:30+01:00")]
     [InlineData("Mon, 02 Mar 2026 10:15:30 0800", "2026-03-02T10:15:30+08:00")]
     [InlineData("Mon, 02 Mar 0026 10:15:30 -0800 (PST)", "2026-03-02T10:15:30-08:00")]
+    [InlineData("Mon, 02 Mar 2026 10:15:30 JST", "2026-03-02T10:15:30+09:00")]
+    [InlineData("Thu, 02 Jul 2026 10:15:30 CEST", "2026-07-02T10:15:30+02:00")]
+    [InlineData("Thu, 02 Jul 2026 10:15:30 MET DST", "2026-07-02T10:15:30+02:00")]
     public void ObsoleteAndCommentedDatesAreRead(string date, string expected) {
         using EmailDocument document = Load("Date: " + date + "\r\nSubject: Dated\r\n\r\nbody", out EmailLoadReport report);
 
@@ -25,9 +28,12 @@ public sealed class EmailLenientReadingTests {
         Assert.Empty(report.NativeDiagnostics);
     }
 
-    [Fact]
-    public void DateWithUnknownZoneIsReadAsUtcAndReported() {
-        using EmailDocument document = Load("Date: Mon, 02 Mar 2026 10:15:30 XYZT\r\n\r\nbody", out EmailLoadReport report);
+    [Theory]
+    [InlineData("XYZT")]
+    // India, Israel and Ireland use this name.
+    [InlineData("IST")]
+    public void DateWithUnknownZoneIsReadAsUtcAndReported(string zone) {
+        using EmailDocument document = Load("Date: Mon, 02 Mar 2026 10:15:30 " + zone + "\r\n\r\nbody", out EmailLoadReport report);
 
         Assert.Equal(new DateTimeOffset(2026, 3, 2, 10, 15, 30, TimeSpan.Zero), document.Date);
         Assert.Contains(report.NativeDiagnostics, item => item.Code == "EMAIL_MIME_DATE_ZONE_UNKNOWN");

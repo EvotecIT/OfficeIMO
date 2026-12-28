@@ -148,7 +148,7 @@ internal sealed class PstPropertyContextReader {
             case MapiPropertyType.Time:
                 if (bytes.Length < 8) return null;
                 try {
-                    return new DateTimeOffset(DateTime.FromFileTimeUtc(EmailBinary.ReadInt64(bytes, 0)));
+                    return new DateTimeOffset(EmailFileTime.ToUtc(EmailBinary.ReadInt64(bytes, 0)));
                 } catch (ArgumentOutOfRangeException) {
                     return null;
                 }
@@ -238,7 +238,7 @@ internal sealed class PstPropertyContextReader {
         var values = new DateTimeOffset?[bytes.Length / 8];
         for (int index = 0; index < values.Length; index++) {
             try {
-                values[index] = new DateTimeOffset(DateTime.FromFileTimeUtc(EmailBinary.ReadInt64(bytes, index * 8)));
+                values[index] = new DateTimeOffset(EmailFileTime.ToUtc(EmailBinary.ReadInt64(bytes, index * 8)));
             } catch (ArgumentOutOfRangeException) {
                 values[index] = null;
             }

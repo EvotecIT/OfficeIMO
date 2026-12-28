@@ -75,6 +75,15 @@ int32_t officeimo_project_rename(const uint8_t *bytes, size_t length, const char
                                 const char *name, officeimo_cancellation cancellation,
                                 uint8_t **output, size_t *size, char **error);
 
+/* Clean before sharing, for Word, Excel, PowerPoint, PDF and image files. Supply the original file name and bytes. Inspect
+ * returns { abiVersion, format, items: [ { id, count, selected, canRemove, examples } ], wholeFileCredentials }. Clean takes
+ * the ids to remove, separated by commas, and returns a same-format copy with { abiVersion, complete, items: [ { id, removed,
+ * kept, chosen } ] }, which counts what a second inspection of the copy found. The input is never changed. */
+int32_t officeimo_share_inspect_json(const uint8_t *bytes, size_t length, const char *file_name,
+                                     officeimo_cancellation cancellation, char **json, char **error);
+int32_t officeimo_share_clean(const uint8_t *bytes, size_t length, const char *file_name, const char *categories,
+                              officeimo_cancellation cancellation, uint8_t **output, size_t *size, char **json, char **error);
+
 /* Opens a PDF. password may be NULL; OFFICEIMO_PASSWORD_REQUIRED or OFFICEIMO_INVALID_PASSWORD asks the host to prompt. */
 int32_t officeimo_document_open(const char *path, const char *password, officeimo_cancellation cancellation,
                                 officeimo_document *document, char **error);

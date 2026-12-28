@@ -11,9 +11,9 @@ internal sealed partial class PstWriterHeap : IDisposable {
     private readonly List<HeapBlock> _completedBlocks = new List<HeapBlock>();
     private HeapBlock _current = new HeapBlock(0, HeaderSize(0));
 
-    internal PstWriterHeap(byte clientSignature, string? spillPath = null) {
+    internal PstWriterHeap(byte clientSignature, Func<string>? createSpillPath = null) {
         _clientSignature = clientSignature;
-        _spillPath = spillPath;
+        _createSpillPath = createSpillPath;
     }
 
     internal uint Add(byte[] value) {

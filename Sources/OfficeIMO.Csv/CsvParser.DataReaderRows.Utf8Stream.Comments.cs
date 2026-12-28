@@ -18,6 +18,7 @@ internal static partial class CsvParser
             {
                 if (TryScanQuotedComment(recordStart, out int next, out int separators))
                 {
+                    CheckSkippedText(recordStart, next);
                     _position = next;
                     _physicalLineSeparatorsConsumed += separators;
                     return true;

@@ -601,6 +601,8 @@ public sealed class NativeInkMathWriterTests {
     [InlineData(@"\begin{array}{ll}1&x\\0&y\end{array}")]
     [InlineData(@"\begin{aligned}a&=b\\c&=d\end{aligned}")]
     [InlineData(@"\left|x\right|+(\widehat{xy})")]
+    [InlineData(@"\boxed{a}\cancel{b}\bcancel{c}\xcancel{\boxed{d}}")]
+    [InlineData(@"\phantom{a}\hphantom{b}\vphantom{c}\smash{d}\smash[t]{e}\smash[b]{f}")]
     public void NativeMathKeepsTheLayoutOfTexFormulas(string latex) {
         OfficeMathExpression expression = OfficeMathMarkup.FromLatex(latex);
 

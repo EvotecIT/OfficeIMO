@@ -16,6 +16,9 @@ internal sealed class ArchiveEncoderCache {
     internal ZstandardBlockEncoder? TakeZstandard() => Take(ref _zstandard);
     internal void Return(ZstandardBlockEncoder encoder) => _zstandard = encoder;
 
+    /// <summary>Gives pooled buffers back when the writer closes.</summary>
+    internal void Release() => Take(ref _zstandard)?.Release();
+
     internal LzmaArchiveEncoder? TakeLzma(out byte[]? input) {
         input = Take(ref _lzmaInput);
         return Take(ref _lzma);

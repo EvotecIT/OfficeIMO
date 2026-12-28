@@ -81,10 +81,10 @@ namespace OfficeIMO.Word.Html {
                             WordParagraph paragraph = currentParagraph ?? AddParagraphInScope(section, cell, headerFooter);
                             string? equationLabel = element.GetAttribute("aria-label");
                             bool hasStructuredEquation = HtmlMathMlToOmmlConverter.TryConvert(element,
-                                out string structuredOmml, out bool hasUnsupportedOperatorProperties);
-                            if (hasUnsupportedOperatorProperties) {
+                                out string structuredOmml, out bool approximated);
+                            if (approximated) {
                                 AddDiagnostic(options, OfficeIMO.Html.HtmlConversionDiagnosticCodes.ContentApproximated,
-                                    "MathML operator form and spacing are approximated by editable Word equations.",
+                                    "MathML operator spacing, padding or an enclosure that an editable Word equation cannot hold was approximated.",
                                     string.IsNullOrEmpty(element.Id) ? "math" : "math#" + element.Id,
                                     lossKind: OfficeConversionLossKind.Approximation);
                             }

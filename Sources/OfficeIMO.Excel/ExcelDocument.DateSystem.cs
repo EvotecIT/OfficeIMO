@@ -14,8 +14,12 @@ namespace OfficeIMO.Excel {
         public ExcelDateSystem DateSystem {
             get {
                 if (_deferredWorkbook is { } deferred) return DateSystemOf(deferred.Date1904);
-                OfficeXmlNode properties = ExcelPartRef.Workbook(this).Root.Child(WorkbookDateNamespace, "workbookPr");
-                return DateSystemOf(properties.BooleanAttribute("date1904") == true);
+                OfficeXmlNode workbook = ExcelPartRef.Workbook(this).Root;
+                if (_readDateSystem is { } known && known.Workbook.Equals(workbook) && known.Version == workbook.Tree?.Version) return known.Value;
+                int version = workbook.Tree?.Version ?? 0;
+                ExcelDateSystem value = DateSystemOf(workbook.Child(WorkbookDateNamespace, "workbookPr").BooleanAttribute("date1904") == true);
+                if (workbook.Exists) _readDateSystem = new ReadDateSystem(workbook, version, value);
+                return value;
             }
             set {
                 if (value is not (ExcelDateSystem.NineteenHundred or ExcelDateSystem.NineteenFour)) {
@@ -31,6 +35,15 @@ namespace OfficeIMO.Excel {
                     }
                 });
             }
+        }
+
+        // The date system as of one version of the workbook markup; every date cell asks for it.
+        private ReadDateSystem? _readDateSystem;
+
+        private sealed class ReadDateSystem(OfficeXmlNode workbook, int version, ExcelDateSystem value) {
+            internal OfficeXmlNode Workbook { get; } = workbook;
+            internal int Version { get; } = version;
+            internal ExcelDateSystem Value { get; } = value;
         }
 
         private static ExcelDateSystem DateSystemOf(bool use1904) =>

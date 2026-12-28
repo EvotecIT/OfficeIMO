@@ -153,6 +153,7 @@ public sealed class ZstandardArchiveTests {
         foreach (int length in TruncationLengths(source.Length)) {
             var output = new MemoryStream();
             Exception? error = Record.Exception(() => Decode(new MemoryStream(source, 0, length, writable: false), output, dictionary));
+            CheckDecodingInPlace(source, length, output, error, dictionary, new ArchiveDecompressionOptions { MaxWindowBytes = 128L * 1024 * 1024 });
             if (error == null) {
                 // Only a cut between complete frames of a concatenated stream is itself a valid stream: after the first
                 // frame, or after the 13-byte skippable frame that follows it, either way holding the first frame's text.
@@ -188,8 +189,9 @@ public sealed class ZstandardArchiveTests {
             int position = trial < Math.Min(64, damaged.Length) ? trial : random.Next(damaged.Length);
             damaged[position] ^= (byte)(1 << random.Next(8));
             var output = new MemoryStream();
-            Exception? error = Record.Exception(() => Decode(new MemoryStream(damaged, writable: false), output, dictionary,
-                new ArchiveDecompressionOptions { MaxExpandedBytes = 1024 * 1024, MaxWindowBytes = 128L * 1024 * 1024 }));
+            var options = new ArchiveDecompressionOptions { MaxExpandedBytes = 1024 * 1024, MaxWindowBytes = 128L * 1024 * 1024 };
+            Exception? error = Record.Exception(() => Decode(new MemoryStream(damaged, writable: false), output, dictionary, options));
+            CheckDecodingInPlace(damaged, damaged.Length, output, error, dictionary, options);
             // Header bits the format leaves unused, a skippable frame's payload, or a larger declared window may decode
             // unchanged; the content checksum catches every other change, and the failure must be a typed corruption or
             // limit error.
@@ -203,6 +205,75 @@ public sealed class ZstandardArchiveTests {
             if (error is OfficeInvalidFileException corruption) Assert.InRange(corruption.Offset ?? -1, 0, damaged.Length);
         }
     }
+
+    /// <summary>Memory that already has room for the content is decoded into directly. It must end up with the same complete
+    /// blocks and the same kind of error as any other destination, and with nothing else behind them.</summary>
+    private static void CheckDecodingInPlace(byte[] source, int length, MemoryStream expected, Exception? expectedError,
+        ZstandardDictionary? dictionary, ArchiveDecompressionOptions options) {
+        var output = new MemoryStream(Zeros.Length);
+        Exception? error = Record.Exception(() => Decode(new MemoryStream(source, 0, length, writable: false), output, dictionary, options));
+        Assert.Equal(expectedError?.GetType(), error?.GetType());
+        Assert.Equal(expected.ToArray(), output.ToArray());
+        Assert.True(output.GetBuffer().AsSpan((int)output.Length).SequenceEqual(Zeros.AsSpan((int)output.Length)));
+    }
+
+    [Fact]
+    public void AFailedSecondFrameLeavesNothingBehindTheContentInTheDestinationsBuffer() {
+        // Sixteen literals and a short match, copied past the end of the 19 bytes, and then an empty frame with a wrong checksum.
+        byte[] source = Convert.FromBase64String("KLUv/YAAEwAAAL0AAIBhYmNkZWZnaGlqa2xtbm9wAVQQBAAmKLUv/SQAAQAAAAAAAA==");
+        var output = new MemoryStream();
+        Exception? error = Record.Exception(() => Decode(new MemoryStream(source, writable: false), output, null));
+        Assert.IsType<OfficeInvalidFileException>(error);
+        Assert.Equal(19, output.Length);
+        CheckDecodingInPlace(source, source.Length, output, error, null, new ArchiveDecompressionOptions());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AFailureLeavesAnInputInTheDestinationsArrayAlone(bool visible) {
+        byte[] damaged = ReadFixture("text-level3-check.zst");
+        damaged[damaged.Length - 1] ^= 1;
+        int length = ReadInput("text.txt").Length;
+        byte[] shared = new byte[length].Concat(damaged).ToArray();
+        var output = new MemoryStream(shared, 0, shared.Length, writable: true, publiclyVisible: true);
+        output.SetLength(0);
+
+        Assert.Throws<OfficeInvalidFileException>(() =>
+            Decode(new MemoryStream(shared, length, damaged.Length, writable: false, publiclyVisible: visible), output, null));
+
+        Assert.Equal(damaged, shared.Skip(length).ToArray());
+    }
+
+    /// <summary>Copies read whole vectors, so every block needs room behind it, also after the history has slid.</summary>
+    [Theory]
+    [InlineData(64 * 1024, 0)]
+    [InlineData(64 * 1024, 8)]
+    [InlineData(64 * 1024, 65520)]
+    [InlineData(64 * 1024, 65536)]
+    [InlineData(256 * 1024, 1000)]
+    public void EveryBlockHasSpareRoomBehindItInAPooledHistory(int window, int dictionaryLength) {
+        var random = new Random(41);
+        byte[] content = new byte[dictionaryLength];
+        random.NextBytes(content);
+        ZstandardDictionaryData? dictionary = dictionaryLength == 0 ? null : ZstandardDictionaryData.Raw(content, long.MaxValue);
+        int block = Math.Min(window, ZstandardBlockEncoder.MaximumBlockCapacity);
+        var bytes = new byte[block];
+        foreach (ArchiveCompressionLevel level in new[] { ArchiveCompressionLevel.Fastest, ArchiveCompressionLevel.Default, ArchiveCompressionLevel.Best }) {
+            var encoder = new ZstandardBlockEncoder(window, block, level, dictionary, pooled: true);
+            for (int index = 0; index < 8; index++) {
+                ArraySegment<byte> input = encoder.Input;
+                int spare = input.Array!.Length - input.Offset - block;
+                Assert.True(spare >= 16, $"Block {index} at {level} has {spare} bytes behind it.");
+                random.NextBytes(bytes);
+                Buffer.BlockCopy(bytes, 0, input.Array, input.Offset, block);
+                encoder.Encode(block, uniform: false);
+            }
+            encoder.Release();
+        }
+    }
+
+    private static readonly byte[] Zeros = new byte[1024 * 1024];
 
     private static ZstandardReadResult Decode(Stream source, Stream output, ZstandardDictionary? dictionary, ArchiveDecompressionOptions? options = null) {
         options ??= new ArchiveDecompressionOptions { MaxWindowBytes = 128L * 1024 * 1024 };
