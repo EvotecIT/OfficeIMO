@@ -419,7 +419,11 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentException>(() => target.Validation().ListNamedRange("Options"));
             Assert.Throws<ArgumentException>(() => target.Validation().ListRange("D1:D3,Options"));
             target.Validation().ListRange("'North, south'!D1:D3");
+            // Brackets of a table reference hold column names, which may contain anything.
+            Assert.Throws<ArgumentException>(() => target.Validation().ListRange("Table1[Status)],A1:A3"));
+            Assert.Throws<ArgumentException>(() => target.Validation().ListRange("Table1[Owner''s '[old']],A1:A3"));
             target.Validation().ListRange("OFFSET(D1,0,0,3,1)");
+            target.Validation().ListRange("INDEX(Table1[[Status)]],0)");
         }
 
         [Fact]

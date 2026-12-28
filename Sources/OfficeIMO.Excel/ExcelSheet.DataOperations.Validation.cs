@@ -198,14 +198,21 @@ namespace OfficeIMO.Excel {
         /// <summary>True for a comma that joins references, which can be names too. One in quotes, a call, an array or a table reference does not.</summary>
         private static bool HasTopLevelComma(string formula) {
             char quote = '\0';
-            int depth = 0;
-            foreach (char current in formula) {
+            int depth = 0, brackets = 0;
+            for (int index = 0; index < formula.Length; index++) {
+                char current = formula[index];
                 if (quote != '\0') {
                     // A doubled quote closes and opens again.
                     if (current == quote) quote = '\0';
+                } else if (brackets > 0) {
+                    // A column name holds any character; an apostrophe there escapes the one after it.
+                    if (current == '\'') index++;
+                    else if (current == '[') brackets++;
+                    else if (current == ']') brackets--;
                 } else if (current is '\'' or '"') quote = current;
-                else if (current is '(' or '{' or '[') depth++;
-                else if (current is ')' or '}' or ']') depth--;
+                else if (current == '[') brackets++;
+                else if (current is '(' or '{') depth++;
+                else if (current is ')' or '}') depth--;
                 else if (current == ',' && depth == 0) return true;
             }
             return false;
