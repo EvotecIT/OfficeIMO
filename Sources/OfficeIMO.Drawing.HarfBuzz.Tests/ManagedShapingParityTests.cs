@@ -60,12 +60,34 @@ public sealed class ManagedShapingParityTests {
     public void MatchesHarfBuzzContextFormatsAndNestedFlags(string text) =>
         AssertParity(ManagedTextShapingTestAssets.CreateContextFormatsFont(), text);
 
-    private static void AssertParity(byte[] fontData, string text) {
+    [Theory]
+    [InlineData("ab\u0301c")]
+    [InlineData("a\u0301bc")]
+    [InlineData("caab\u0301ca")]
+    [InlineData("ca\u0301")]
+    [InlineData("f\u0301i\u0301")]
+    [InlineData("fi \u0628\u0628")]
+    [InlineData("\u0628\u0628 fi")]
+    [InlineData("\u0628\u0628\u060C fi abc")]
+    [InlineData("\u0628\u0628 \u0628\u0628 fi\u060C\u0628\u0628")]
+    [InlineData("f\u0301i \u0628\u0301\u0628 ab\u0301c")]
+    public void MatchesHarfBuzzWithNestedLigaturesAndLatinBesideArabic(string text) =>
+        AssertParity(ManagedTextShapingTestAssets.CreateLatinAndArabicFont(), text);
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("cabcfi")]
+    [InlineData("fi ca ab")]
+    public void MatchesHarfBuzzDefaultLatinLigaturesWithLookupFlags(string text) =>
+        AssertParity(ManagedTextShapingTestAssets.CreateLatinAndArabicFont(), text, defaultLatinLigatures: true);
+
+    private static void AssertParity(byte[] fontData, string text, bool defaultLatinLigatures = false) {
         OfficeFontFace face = Assert.Single(new OfficeFontFaceCollection().Add("Parity", fontData).Faces);
         bool rightToLeft = text.Any(character => character is >= '\u0590' and <= '\u08FF');
         string language = text.Any(character => character is >= '\u0600' and <= '\u08FF') ? "ar" : rightToLeft ? "he" : "en";
         var request = new OfficeTextShapingRequest(text, "Parity", face.Program.GetFontDataForShaping(), face.Program.IsOpenTypeCff,
-            face.Program.UnitsPerEm, rightToLeft ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight, language);
+            face.Program.UnitsPerEm, rightToLeft ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight, language,
+            default, null, null, false, face.Program, applyDefaultLatinLigatures: defaultLatinLigatures);
         OfficeTextShapingResult expected = Assert.IsType<OfficeTextShapingResult>(OfficeHarfBuzzTextShapingProvider.Instance.ShapeText(request));
         OfficeTextShapingResult? actual = OfficeManagedTextShapingProvider.Instance.ShapeText(request);
         Assert.True(actual != null, "The managed provider declined " + Escape(text) + ".");

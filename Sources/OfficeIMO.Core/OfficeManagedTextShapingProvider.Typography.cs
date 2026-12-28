@@ -59,7 +59,8 @@ public sealed partial class OfficeManagedTextShapingProvider {
             if (!HideTypographyControls(request, font, reader, tokens)) return null;
             if (!OfficeOpenTypeMarkPositioning.TryGetAttachments(request.FontDataForShaping, tokens,
                 request.Language, request.FeatureSettings, request.CancellationToken, out OfficeOpenTypeMarkAttachment[] attachments,
-                positionIndicInLookupOrder: combinedPositioning, cached.Reader, cached.GlyphFilter)) return null;
+                out bool marksInOrder, positionIndicInLookupOrder: combinedPositioning, cached.Reader, cached.GlyphFilter)) return null;
+            if (marksInOrder && variable) return null;
             bool enclosed = (!request.FeatureSettings.TryGetValue("mark", out int mark) || mark != 0) && HasUnattachedEnclosingMark(tokens, attachments);
             if (enclosed && variable) return null;
             if (variable) {
@@ -75,7 +76,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
             for (int index = 0; index < tokens.Count; index++)
                 rightToLeft[index] = (TypographyLevel(tokens[index].TextIndex, starts, levels) & 1) == 1;
             var options = new OfficeOpenTypePositioningOptions(kerning, cursive, rightToLeft, distances, attachments,
-                combinedPositioning ? request.FeatureSettings : null);
+                combinedPositioning || marksInOrder ? request.FeatureSettings : null, marksInOrder);
             List<int> visual;
             int[] logicalClusters;
             if (cached.Substitution == null && !attachments.Any(item => item.IsMark) && kerning) {
@@ -91,6 +92,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
                 if (!TryPositionTypography(font, tokens, request, out positions, options)) return null;
                 visual = ResolveTypographyVisualOrder(request, tokens, attachments, starts, levels, out logicalClusters);
             }
+            enclosed = enclosed && (!marksInOrder || HasUnattachedEnclosingMark(tokens, attachments));
             if (enclosed && !TryCenterEnclosingMarks(reader, tokens, attachments, positions, request.CancellationToken)) return null;
             OfficeTextShapingResult result = CompleteTypography(request, reader, tokens, attachments, positions, logicalClusters, visual,
                 (paragraphLevel & 1) == 1 ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight, indic || mainlandSyllables);
@@ -120,6 +122,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
             context.Charge();
             int scalar = tokens[index].Scalar;
             string script = OfficeIndicProfiles.ScriptTag(scalar) ?? OfficeSoutheastAsianProfiles.ScriptTag(scalar) ?? (OfficeOpenTypeGlyphFilter.IsUnicodeMark(scalar) ? string.Empty
+                : OfficeTextElements.IsSharedArabicPunctuation(scalar) ? string.Empty
                 : OfficeTextElements.IsJoiningScriptScalar(scalar) ? "arab"
                 : scalar is >= 0x0590 and <= 0x05FF ? "hebr"
                 : scalar is >= 0x0041 and <= 0x024F or >= 0x1E00 and <= 0x1EFF ? "latn" : string.Empty);

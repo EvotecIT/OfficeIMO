@@ -24,14 +24,15 @@ public class FontParserResourceLimitsTests {
     }
 
     [Fact]
-    public void NonmatchingCoverageRangesConsumeTheShapingWorkAllowance() {
+    public void NonmatchingCoverageRangesStayWithinTheShapingWorkAllowance() {
         var request = new OfficeTextShapingRequest(
             new string('A', 512), "Coverage limit", ReadFont("TestSubstitutionCoverage.ttf.gz"),
             isOpenTypeCff: false, unitsPerEm: 1000,
             direction: OfficeTextDirection.LeftToRight, language: null,
             featureSettings: new OfficeTextFeatureSettings().With("liga", 1));
 
-        Assert.Throws<InvalidDataException>(() => OfficeManagedTextShapingProvider.Instance.ShapeText(request));
+        var result = Assert.IsType<OfficeTextShapingResult>(OfficeManagedTextShapingProvider.Instance.ShapeText(request));
+        Assert.Equal(512, result.Glyphs.Count);
     }
 
     private static byte[] ReadFont(string name) {

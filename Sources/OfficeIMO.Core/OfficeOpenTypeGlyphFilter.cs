@@ -36,6 +36,12 @@ internal sealed class OfficeOpenTypeGlyphFilter {
         return isLigature ? 2 : 1;
     }
 
+    /// <summary>Whether the font treats the glyph as a mark; a mark character counts when the font leaves its glyph unclassified.</summary>
+    internal bool IsMark(OfficeOpenTypeSubstitution.GlyphToken token, Action charge) {
+        int glyphClass = GetGlyphClass(token.GlyphId, token.Scalar, token.LigatureComponentTextIndexes?.Count > 1, charge);
+        return glyphClass == 3 || glyphClass == 0 && IsUnicodeMark(token.Scalar);
+    }
+
     /// <summary>Applies the lookup flags that filter glyphs from matching.</summary>
     /// <remarks>
     /// A missing MarkAttachClassDef gives every mark attachment class 0, and a missing or
