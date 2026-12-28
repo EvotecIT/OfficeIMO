@@ -43,6 +43,26 @@ namespace OfficeIMO.Word {
                 return true;
             }
 
+            // A new paragraph brings its picture with it. The one it was paired with goes back where the original had it.
+            bool ReplaceInOwnParagraph(RedlineImageEntry original, RedlineImageEntry edited) {
+                OfficeXmlNode source = AncestorW(original.Run, "p"), target = AncestorW(edited.Run, "p");
+                if (original.PartKey != edited.PartKey || !IsBodySibling(source) || !IsBodySibling(target) || IsInTrackedRun(edited.Run) ||
+                    !target.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists || targetForSourceParagraph(source) == target) return false;
+                RedlineImageContainer container = GetTargetImageContainer(original, targetContainers);
+                OfficeXmlNode run = CloneImageRunForPart(target, original, container.Part, targetDocument);
+                if (run.IsNone) return false;
+                OfficeXmlNode deleted = WrapRunAsDeleted(target, run, options);
+                if (deletedParagraphCopies.TryGetValue(source, out OfficeXmlNode copy) && copy.IsAttached && RedlineImageEntry.SurvivesRejection(copy) && !HasPictures(copy)) {
+                    if (HasTextBeforeImage(original)) copy.Append(deleted);
+                    else copy.InsertBefore(deleted, copy.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr")));
+                } else if (!TryInsertDeletedImageAtSourceParagraphGap(original, container, deleted, insertedBeforeImageAnchors, options)) {
+                    return false;
+                }
+                WrapImageRunAsInserted(edited, options);
+                edited.SourceCopy = run;
+                return true;
+            }
+
             // The shape already supplies the insertion. Keep the old image outside
             // it, otherwise rejecting the drawing also removes the deleted run.
             if (moves.Runs.Count != 0) {
@@ -142,7 +162,8 @@ namespace OfficeIMO.Word {
                             modifiedTargetIndex >= 0 &&
                             modifiedTargetIndex < targetImages.Count &&
                             !rewrittenTargetImages.Contains(modifiedTargetIndex) &&
-                            WrapImageRunAsChanged(sourceImages[modifiedSourceIndex], targetImages[modifiedTargetIndex], targetDocument, options)) {
+                            (ReplaceInOwnParagraph(sourceImages[modifiedSourceIndex], targetImages[modifiedTargetIndex]) ||
+                             WrapImageRunAsChanged(sourceImages[modifiedSourceIndex], targetImages[modifiedTargetIndex], targetDocument, options))) {
                             rewrittenTargetImages.Add(modifiedTargetIndex);
                             insertedSourceImages.Add(modifiedSourceIndex);
                         }

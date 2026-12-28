@@ -41,6 +41,34 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>The runs that start a field in the paragraphs <paramref name="matches"/> are in, inner fields first.</summary>
+        private static List<OfficeXmlNode> FieldsBesideRevisions(List<RevisionCandidate> matches) {
+            var paragraphs = new HashSet<OfficeXmlNode>();
+            var fields = new List<OfficeXmlNode>();
+            foreach (RevisionCandidate match in matches) {
+                OfficeXmlNode paragraph = match.Element.Parent;
+                while (paragraph.Exists && !paragraph.Is(W, "p")) paragraph = paragraph.Parent;
+                if (!paragraph.Exists || !paragraphs.Add(paragraph)) continue;
+                fields.AddRange(paragraph.DescendantElements(excludeUnknownContent: true)
+                    .Where(node => node.Is(W, "r") && WordHyperlinkField.StartsField(node)));
+            }
+            fields.Reverse();
+            return fields;
+        }
+
+        /// <summary>
+        /// Turns changed links back into hyperlinks once no tracked change is left in them, as Word does: while one is, a
+        /// changed link is stored as a HYPERLINK field.
+        /// </summary>
+        private static void RestoreLinks(List<OfficeXmlNode> fields) {
+            var parts = new Dictionary<OfficeXmlTree, WordPartView?>();
+            foreach (OfficeXmlNode field in fields) {
+                if (!field.IsAttached || field.Tree is not { } tree) continue;
+                if (!parts.TryGetValue(tree, out WordPartView? part)) parts[tree] = part = WordPackageView.OwnedPartContaining(field);
+                if (part != null) WordHyperlinkField.Restore(field, part);
+            }
+        }
+
         private static bool IsRevisionRangeMarker(OfficeXmlNode element) => element.LocalName is "moveFromRangeStart" or "moveToRangeStart";
 
         private static bool IsPropertyChange(OfficeXmlNode element) =>

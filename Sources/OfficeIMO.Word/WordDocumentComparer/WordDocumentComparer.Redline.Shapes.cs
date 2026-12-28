@@ -1,0 +1,157 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
+
+namespace OfficeIMO.Word {
+    // Shapes without a picture: lines, boxes, text boxes and horizontal rules. The paragraph and image passes track text and
+    // pictures, so this one runs last and compares what the redline shows once every change is rejected with the source.
+    public static partial class WordDocumentComparer {
+        /// <summary>
+        /// Tracks the body's shapes as Word's compare does: one only the target has is inserted, and one only the source
+        /// has is a deleted copy in the paragraph that stands for the one it was in.
+        /// </summary>
+        private static void TrackShapes(WordPackageView source, WordPackageView target, WordComparisonOptions options,
+            HashSet<OfficeXmlNode> targetOwnRemovals, Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies,
+            Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
+            if (!TracksShapes(options) || source.Main is not { } sourceMain || target.Main is not { } targetMain) return;
+            List<OfficeXmlNode> originals = GetRedlineShapes(BodyOf(sourceMain));
+            List<OfficeXmlNode> rejected = GetRedlineShapes(BodyOf(targetMain))
+                .Where(shape => RedlineImageEntry.SurvivesRejection(shape) && !IsInOwnRemoval(shape)).ToList();
+            if (originals.Count == 0 && rejected.Count == 0) return;
+
+            IReadOnlyList<MatchedIndexPair> matches = FindMatchingIndexes(
+                originals.Select(GetShapeSignature).ToList(), rejected.Select(GetShapeSignature).ToList(), StringComparer.Ordinal);
+            var kept = new HashSet<OfficeXmlNode>(matches.Select(match => rejected[match.TargetIndex]));
+            var restored = new HashSet<OfficeXmlNode>(matches.Select(match => originals[match.SourceIndex]));
+            DateTimeOffset date = options.RevisionDate ?? DateTimeOffset.UtcNow;
+            foreach (OfficeXmlNode shape in rejected) {
+                // Text the target's box shares with the source's isn't inserted, so neither is the box around it.
+                if (kept.Contains(shape) || IsInRevision(shape.Parent, default) ||
+                    shape.DescendantElements(W, "txbxContent").Any(box => box.DescendantElements(W, "r").Any(run => HasVisibleContent(run) && AncestorW(run, "ins").IsNone))) {
+                    continue;
+                }
+                OfficeXmlNode run = IsolateDrawingRun(shape.Parent, shape);
+                OfficeXmlNode inserted = run.Parent.InsertBefore(run.CreateElement(W, "ins"), run);
+                SetRevisionAttributes(inserted, options.RevisionAuthor, date);
+                run.Tree!.MoveWithLeadingMarkup(run.Node, inserted.Node, OfficeXmlTree.NoNode);
+            }
+
+            var container = new RedlineImageContainer(0, BodyPartKey, targetMain, BodyOf(targetMain), BodyPartOrderBase);
+            var placed = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
+            foreach (OfficeXmlNode shape in originals) {
+                if (restored.Contains(shape) || !TryGetBoxCopies(shape, deletedParagraphCopies, out List<OfficeXmlNode> boxCopies)) continue;
+                var entry = new RedlineImageEntry(0, 0, BodyPartKey, 0, sourceMain, BodyOf(sourceMain), shape.Parent, shape);
+                OfficeXmlNode run = CloneImageRunForPart(container.Container, entry, targetMain, target);
+                if (run.IsNone) continue;
+                // Without a paragraph of its own in the redline, the box stands where its text was.
+                OfficeXmlNode paragraph = targetForSourceParagraph(AncestorW(shape, "p"));
+                if (boxCopies.Count > 0 && !paragraph.Exists) {
+                    paragraph = boxCopies[0];
+                    ClearBoxCopy(paragraph);
+                    boxCopies.RemoveAt(0);
+                }
+                foreach (OfficeXmlNode copy in boxCopies) RemoveBoxCopy(copy);
+                foreach (OfficeXmlNode marker in run.DescendantElements(excludeUnknownContent: false).Where(IsBoxMarker).ToList()) marker.Remove();
+                OfficeXmlNode deleted = WrapRunAsDeleted(container.Container, run, options);
+                if (!paragraph.Exists || !RedlineImageEntry.SurvivesRejection(paragraph) || IsInTextOnlyContentControl(paragraph)) {
+                    TryInsertDeletedImageAtSourceParagraphGap(entry, container, deleted, placed, options);
+                } else if (HasTextBeforeImage(entry)) {
+                    paragraph.Append(deleted);
+                } else if (placed.TryGetValue(paragraph, out OfficeXmlNode previous) && previous.IsAttached) {
+                    placed[paragraph] = previous.InsertAfterSelf(deleted);
+                } else {
+                    placed[paragraph] = paragraph.InsertBefore(deleted, paragraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr")));
+                }
+            }
+
+            bool IsInOwnRemoval(OfficeXmlNode node) {
+                for (; node.Exists; node = node.Parent) {
+                    if (targetOwnRemovals.Contains(node)) return true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// The deleted body copies the paragraph pass made of a removed box's text, which the box's own copy replaces.
+        /// False when part of the box lives on elsewhere, so the box can't come back as a whole.
+        /// </summary>
+        private static bool TryGetBoxCopies(OfficeXmlNode shape, Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies, out List<OfficeXmlNode> copies) {
+            copies = new List<OfficeXmlNode>();
+            foreach (OfficeXmlNode box in shape.DescendantElements(W, "txbxContent")) {
+                if (box.DescendantElements(W, "tbl").Any() || box.DescendantElements(W, "sdt").Any()) return false;
+                foreach (OfficeXmlNode paragraph in box.DescendantElements(W, "p")) {
+                    if (deletedParagraphCopies.TryGetValue(paragraph, out OfficeXmlNode copy)) {
+                        if (!copy.IsAttached || HasAncestorW(copy, "txbxContent") || HasPictures(copy) || HasDescendant(copy, W, "ins")) return false;
+                        copies.Add(copy);
+                    } else if (GetParagraphText(paragraph).Length != 0 && !InFallback(paragraph)) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+
+            static bool InFallback(OfficeXmlNode node) {
+                for (node = node.Parent; node.Exists; node = node.Parent) {
+                    if (node.Is(Mc, "Fallback")) return true;
+                }
+                return false;
+            }
+        }
+
+        private static void RemoveBoxCopy(OfficeXmlNode copy) {
+            if (ChildrenW(copy.Parent, "p").Count > 1) {
+                copy.Remove();
+            } else {
+                ClearBoxCopy(copy);
+            }
+        }
+
+        private static void ClearBoxCopy(OfficeXmlNode copy) {
+            foreach (OfficeXmlNode child in copy.Children().ToList()) {
+                if (!child.Is(W, "pPr")) child.Remove();
+            }
+        }
+
+        // The source's comments and bookmarks aren't the target's, whose ids these would clash with.
+        private static bool IsBoxMarker(OfficeXmlNode node) => node.NamespaceId == W &&
+            node.LocalName is "commentRangeStart" or "commentRangeEnd" or "commentReference" or "bookmarkStart" or "bookmarkEnd";
+
+        private static bool TracksShapes(WordComparisonOptions options) =>
+            options.CompareShapes && RedlineStories.TracksImages(options) && RedlineStories.IncludesScope(options, WordComparisonScope.Shape);
+
+        /// <summary>The run content that holds each shape without a picture, in order; shapes inside a text box go with their box.</summary>
+        private static List<OfficeXmlNode> GetRedlineShapes(OfficeXmlNode body) {
+            var shapes = new List<OfficeXmlNode>();
+            if (body.IsNone) return shapes;
+            foreach (OfficeXmlNode content in body.DescendantElements(excludeUnknownContent: false)) {
+                if (!content.Parent.Is(W, "r") || !(content.Is(W, "drawing") || content.Is(W, "pict") || content.Is(Mc, "AlternateContent")) ||
+                    HasAncestorW(content, "txbxContent") ||
+                    content.DescendantElements(excludeUnknownContent: false).Any(static node => node.Is(Dml, "blip") || node.Is(Vml, "imagedata")) ||
+                    ShapeOf(content).IsNone) {
+                    continue;
+                }
+                shapes.Add(content);
+            }
+            return shapes;
+        }
+
+        /// <summary>The shape Word shows for run content: a horizontal rule or other legacy shape, or a drawing of the first branch.</summary>
+        private static OfficeXmlNode ShapeOf(OfficeXmlNode content) {
+            if (content.Is(W, "pict")) return content;
+            OfficeXmlNode drawing = content.Is(W, "drawing") ? content : FirstDescendant(content, W, "drawing");
+            return drawing.Exists && TryGetShapeGraphicData(drawing, out _) ? drawing : default;
+        }
+
+        private static string GetShapeSignature(OfficeXmlNode content) => GetElementSignature(ShapeOf(content), ShapeSignatureRules.Instance);
+
+        /// <summary>A shape's markup without its text and without the names and ids Word gives a shape again when it saves.</summary>
+        private sealed class ShapeSignatureRules : SignatureRules {
+            internal static readonly ShapeSignatureRules Instance = new();
+
+            internal override bool Skip(OfficeXmlNode element) => element.Is(W, "txbxContent");
+
+            internal override void Rewrite(OfficeXmlNode element, List<WordXmlAttribute> attributes) =>
+                RemoveAll(attributes, static attribute => attribute.LocalName is "id" or "name" or "spid" or "anchorId" or "editId" or "relativeHeight" or "gfxdata");
+        }
+    }
+}

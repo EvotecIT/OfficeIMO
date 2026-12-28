@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Redlines track a comment together with the inserted or deleted text it is on, and accepting or rejecting that text removes the comment with it."
+}

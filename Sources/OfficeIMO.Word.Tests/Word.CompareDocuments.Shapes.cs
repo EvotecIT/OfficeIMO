@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void CreateRedlineDocument_ReportsShapeFindingsWithoutAddingText() {
+        public void CreateRedlineDocument_TracksShapesWithoutAddingText() {
             string sourcePath = Path.Combine(_directoryWithFiles, "Redline.Shape.Source.docx");
             string targetPath = Path.Combine(_directoryWithFiles, "Redline.Shape.Target.docx");
             string reportPath = Path.Combine(_directoryWithFiles, "Redline.Shape.Report.docx");
@@ -66,13 +66,22 @@ namespace OfficeIMO.Tests {
                     OutputMode = WordComparisonOutputMode.TrackedChanges,
                     CompareGeneratedIds = false
                 });
-            Assert.Contains(inPlace.Limitations, limitation =>
+            Assert.DoesNotContain(inPlace.Limitations, limitation =>
                 limitation.Code == "redline-shape-in-place-text-fallback");
-            // Shape findings stay in the result; nothing describing them is added to the document.
+            // The replaced rectangle is deleted and the new shapes are inserted, as Word's compare writes them.
+            Assert.Equal(new[] { "ellipse", "chevron,chevron" }, ShapesOf(ResolveRedline(inPlacePath, inPlacePath, accept: true)));
+            Assert.Equal(new[] { "rect" }, ShapesOf(ResolveRedline(inPlacePath, inPlacePath, accept: false)));
             using WordDocument redline = WordDocument.Load(inPlacePath);
             Assert.DoesNotContain(redline.Paragraphs, paragraph =>
                 paragraph.Text.Contains("Shape Modified", System.StringComparison.Ordinal));
             Assert.Empty(redline.ValidateDocument());
+
+            static string[] ShapesOf(string path) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>()
+                    .Select(drawing => string.Join(",", drawing.Descendants<DocumentFormat.OpenXml.Drawing.PresetGeometry>().Select(geometry => geometry.Preset!.InnerText)))
+                    .ToArray();
+            }
         }
 
         [Fact]

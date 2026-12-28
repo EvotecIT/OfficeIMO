@@ -699,9 +699,7 @@ namespace OfficeIMO.Tests {
 
             using (var package = WordprocessingDocument.Open(output, false)) {
                 HeaderPart part = SectionHeaderPart(package, 0);
-                Hyperlink link = Assert.Single(part.Header!.Descendants<Hyperlink>());
-                Assert.Equal(address, part.HyperlinkRelationships.Single(r => r.Id == link.Id!.Value).Uri);
-                Assert.Equal("Open portal", Assert.Single(link.Descendants<DeletedRun>()).InnerText);
+                Assert.Contains($"[HYPERLINK \"{address.OriginalString}\"]Open portal", string.Concat(part.Header!.Descendants<DeletedRun>().Select(LinkRevisionText)));
             }
             AssertValidRedline(output);
         }
@@ -731,8 +729,8 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Hyperlink && finding.ChangeKind == WordComparisonChangeKind.Deleted);
             using (WordprocessingDocument output = WordprocessingDocument.Open(outputPath, false)) {
-                Hyperlink link = Assert.Single(SectionHeaderPart(output, 0).Header!.Descendants<Hyperlink>());
-                Assert.Equal("Open portal", string.Concat(link.Descendants<DeletedRun>().Select(run => run.InnerText)));
+                Assert.Contains("[HYPERLINK \"https://example.com/portal\"]Open portal",
+                    string.Concat(SectionHeaderPart(output, 0).Header!.Descendants<DeletedRun>().Select(LinkRevisionText)));
             }
             Assert.DoesNotContain(result.Limitations, limitation => limitation.Code == "redline-report-only-findings");
             AssertValidRedline(outputPath);
