@@ -34,7 +34,13 @@
       "package": "Meziantou.Framework.AtlassianDataFormat",
       "version": "1.0.5"
     },
-    { "id": "Meziantou.Framework.Compression", "package": "Meziantou.Framework.Compression", "version": "1.0.7" },
+    {
+      "id": "Meziantou.Framework.Compression",
+      "package": "Meziantou.Framework.Compression",
+      "version": "1.0.7",
+      "about": "Reads archives; writes ZIP, 7z, xz and bzip2",
+      "link": "https://framework.meziantou.net/compression/"
+    },
     { "id": "Meziantou.Framework.Csv", "package": "Meziantou.Framework.Csv", "version": "6.0.5" },
     { "id": "Meziantou.Framework.Email", "package": "Meziantou.Framework.Email", "version": "1.0.4" },
     {

@@ -8,5 +8,7 @@
   },
   "licenseSource": "package",
   "restriction": "open",
-  "reason": "MIT or Apache-2.0; no restriction on benchmarking or publishing results."
+  "reason": "MIT or Apache-2.0; no restriction on benchmarking or publishing results.",
+  "about": "Reads and writes archives in managed code",
+  "link": "https://recursiveai.org/onearchive/"
 }
