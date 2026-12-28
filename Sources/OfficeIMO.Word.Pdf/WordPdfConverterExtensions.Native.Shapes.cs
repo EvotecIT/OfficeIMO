@@ -94,9 +94,9 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode drawing = shape.DrawingNode();
             if (!TryPrepareNativeAnchoredShape(shape, section, options, pdf.PageSize, out OfficeShape? nativeShape,
                     out WordDrawingLayoutInfo layout, out global::OfficeIMO.OfficeInsets margins,
-                    out NativeAnchoredImagePlacement placement, out PdfCore.PdfImageTextExclusion? exclusion)) return false;
+                    out NativeAnchoredImagePlacement placement, out PdfCore.PdfImageTextExclusion? exclusion,
+                    out (double Width, double Height) size)) return false;
 
-            (double Width, double Height) size = GetNativeShapeDimensions(shape) ?? (nativeShape!.Width, nativeShape.Height);
             OfficeDrawing? filled = CreateNativePictureFilledShape(shape, nativeShape!, options, ref imageCount);
             void Paint(PdfCore.PdfPageCanvas target) {
                 if (filled == null) target.Shape(nativeShape!, OfficeLength.Zero, OfficeLength.Zero);
@@ -130,7 +130,8 @@ namespace OfficeIMO.Word.Pdf {
         private static bool TryPrepareNativeAnchoredShape(WordShape shape, WordSection? section, WordPdfExportOptions? options,
             global::OfficeIMO.OfficePageSize pageSize, out OfficeShape? nativeShape, out WordDrawingLayoutInfo layout,
             out global::OfficeIMO.OfficeInsets margins, out NativeAnchoredImagePlacement placement,
-            out PdfCore.PdfImageTextExclusion? exclusion, bool storedMargins = false) {
+            out PdfCore.PdfImageTextExclusion? exclusion, out (double Width, double Height) size, bool storedMargins = false) {
+            size = default;
             nativeShape = null;
             layout = null!;
             placement = default;
@@ -142,8 +143,9 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode drawing = shape.DrawingNode();
             if (drawing.Child(Wp, "anchor").IsNone || shape.Hidden == true ||
                 !TryReadNativeDrawingLayout(shape._document, drawing, out layout) ||
-                !TryReadNativeShapeExclusion(drawing, layout, out exclusion) || GetNativeShapeDimensions(shape) is not { } size) return false;
-            nativeShape = CreateNativeShape(shape);
+                !TryReadNativeShapeExclusion(drawing, layout, out exclusion) || GetNativeShapeDimensions(shape) is not { } stored) return false;
+            size = ResolveNativeRelativeShapeSize(drawing.Child(Wp, "anchor"), stored, pageSize, margins);
+            nativeShape = CreateNativeShape(shape, size);
             return nativeShape != null && TryResolveNativeAnchoredImageGeometry(shape._document, drawing, layout, section, pageSize,
                 margins, size.Width, size.Height, out placement);
         }
@@ -189,7 +191,19 @@ namespace OfficeIMO.Word.Pdf {
             _ => WordXml.ParseBoolean(value)
         };
 
-        private static OfficeShape? CreateNativeShape(WordShape shape) {
+        /// <summary>Applies the size that a floating shape takes as a share of the page or of the room between its margins.</summary>
+        private static (double Width, double Height) ResolveNativeRelativeShapeSize(OfficeXmlNode anchor, (double Width, double Height) size,
+            global::OfficeIMO.OfficePageSize pageSize, global::OfficeIMO.OfficeInsets margins) {
+            OfficeXmlNode relativeWidth = anchor.Child(Wp14, "sizeRelH"), relativeHeight = anchor.Child(Wp14, "sizeRelV");
+            double width = size.Width, height = size.Height;
+            if (!relativeWidth.IsNone && !TryGetNativeRunningRelativeExtent(ChildTextOrNull(relativeWidth, "pctWidth"), relativeWidth.Attr("relativeFrom"),
+                    pageSize.Width.ToPoints(), margins.Left.ToPoints(), margins.Right.ToPoints(), ref width)) width = size.Width;
+            if (!relativeHeight.IsNone && !TryGetNativeRunningRelativeExtent(ChildTextOrNull(relativeHeight, "pctHeight"), relativeHeight.Attr("relativeFrom"),
+                    pageSize.Height.ToPoints(), margins.Top.ToPoints(), margins.Bottom.ToPoints(), ref height)) height = size.Height;
+            return (width, height);
+        }
+
+        private static OfficeShape? CreateNativeShape(WordShape shape, (double Width, double Height)? size = null) {
             if (shape == null || shape.Hidden == true) {
                 return null;
             }
@@ -209,7 +223,7 @@ namespace OfficeIMO.Word.Pdf {
                 nativeShape = OfficeShape.Line(x1, y1, x2, y2);
             } else if (polygon.Exists && TryCreateNativePolygonShape(polygon.Attr("points"), out nativeShape)) {
             } else {
-                (double Width, double Height)? dimensions = GetNativeShapeDimensions(shape);
+                (double Width, double Height)? dimensions = size ?? GetNativeShapeDimensions(shape);
                 if (!dimensions.HasValue) {
                     return null;
                 }

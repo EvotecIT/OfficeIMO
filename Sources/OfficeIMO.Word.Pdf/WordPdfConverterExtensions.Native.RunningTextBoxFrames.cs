@@ -442,7 +442,7 @@ public static partial class WordPdfConverterExtensions {
                 // So does a body shape without text that leaves the text alone.
                 if (view.Shape is { } sibling && !view.IsImage && view.Chart == null && !view.GetGroupTextBoxes().Any() &&
                     (running || IsNativePlainBodyParagraph(paragraph)) && !HasNativeParagraphShapeGroups(new[] { view }) &&
-                    TryPrepareNativeAnchoredShape(sibling, section, options, pageSize, out _, out _, out _, out _, out PdfCore.PdfImageTextExclusion? exclusion, storedMargins: running) && exclusion == null) {
+                    TryPrepareNativeAnchoredShape(sibling, section, options, pageSize, out _, out _, out _, out _, out PdfCore.PdfImageTextExclusion? exclusion, out _, storedMargins: running) && exclusion == null) {
                     shapes?.Add(sibling);
                     continue;
                 }

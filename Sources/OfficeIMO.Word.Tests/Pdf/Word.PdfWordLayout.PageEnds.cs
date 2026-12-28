@@ -338,6 +338,22 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.All(strokes, stroke => { Assert.Equal(stroke.Width, stroke.Height, 0.1D); Assert.InRange(stroke.Width, 19D, 23D); });
     }
 
+    // A floating shape can take its size as a share of the page, whether it holds text or not.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("BOX")]
+    public void SaveAsPdf_FloatingShapeTakesItsShareOfThePage(string? text) {
+        string shape = AnchoredShape(1, 0, 40D, "339382", text == null ? null : Exact(text, 20D), "t").Replace("</wp:anchor>",
+            "<wp14:sizeRelH xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" relativeFrom=\"page\"><wp14:pctWidth>40000</wp14:pctWidth></wp14:sizeRelH>" +
+            "<wp14:sizeRelV xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" relativeFrom=\"page\"><wp14:pctHeight>50000</wp14:pctHeight></wp14:sizeRelV></wp:anchor>");
+        using PdfPigDocument pdf = Render(Exact("BODY", 20D, content: $"<w:r>{shape}</w:r>"));
+        Page page = pdf.GetPage(1);
+        var fill = Assert.Single(page.Paths, path => path.IsFilled).GetBoundingRectangle()!.Value;
+        Assert.Equal(page.Width * 0.4D, fill.Width, 0.2D);
+        Assert.Equal(page.Height * 0.5D, fill.Height, 0.2D);
+        Assert.Equal(PageHeight - 150D, fill.Top, 0.2D);
+    }
+
     // A group whose text box is empty, above a paragraph that shows no text either, leaves the header without text.
     [Fact]
     public void SaveAsPdf_HeaderWithAnEmptyGroupedTextBoxIsExported() {
