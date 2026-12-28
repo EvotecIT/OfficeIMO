@@ -4,23 +4,29 @@ namespace OfficeIMO.Excel {
     /// or with a full thread pool, a reader then does the work itself instead of waiting to be scheduled.
     /// </summary>
     internal sealed class ExcelBackgroundWork<T> {
-        private readonly Func<T> _work;
+        // Dropped when the work is claimed: a full pool keeps the queued callback, which must not keep worksheet buffers alive.
+        private Func<T>? _work;
         private readonly Task<T> _task;
         private int _claimed;
         private bool _withdrawn;
 
         internal ExcelBackgroundWork(Func<T> work) {
             _work = work;
-            _task = Task.Run(() => TryClaim() ? _work() : default!, CancellationToken.None);
+            _task = Task.Run(() => TryClaim() ? TakeWork()() : default!, CancellationToken.None);
         }
 
         private ExcelBackgroundWork(T result) {
-            _work = () => result;
             _task = Task.FromResult(result);
             _claimed = 1;
         }
 
         internal static ExcelBackgroundWork<T> FromResult(T result) => new(result);
+
+        private Func<T> TakeWork() {
+            Func<T> work = _work!;
+            _work = null;
+            return work;
+        }
 
         private bool TryClaim() => Interlocked.CompareExchange(ref _claimed, 1, 0) == 0;
 
@@ -31,12 +37,13 @@ namespace OfficeIMO.Excel {
         internal T GetResult() {
             if (!TryClaim()) return _task.GetAwaiter().GetResult();
             _withdrawn = true;
-            return _work();
+            return TakeWork()();
         }
 
         /// <summary>Withdraws the work when no thread has started it.</summary>
         internal bool TryWithdraw() {
             if (!TryClaim()) return false;
+            _work = null;
             return _withdrawn = true;
         }
 
@@ -67,11 +74,14 @@ namespace OfficeIMO.Excel {
         /// <inheritdoc cref="StartRequired(Action)"/>
         internal static Task<T> StartRequired<T>(Func<T> work) {
             int claimed = 0;
+            Func<T>? pending = work;
             var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
             void Run() {
                 if (Interlocked.CompareExchange(ref claimed, 1, 0) != 0) return;
+                Func<T> run = pending!;
+                pending = null;
                 try {
-                    completion.SetResult(work());
+                    completion.SetResult(run());
                 } catch (Exception exception) {
                     completion.SetException(exception);
                 }
@@ -81,8 +91,11 @@ namespace OfficeIMO.Excel {
             long start = System.Diagnostics.Stopwatch.GetTimestamp();
             while (Volatile.Read(ref claimed) == 0) {
                 if (System.Diagnostics.Stopwatch.GetTimestamp() - start >= StartGraceMilliseconds * System.Diagnostics.Stopwatch.Frequency / 1000) {
-                    var thread = new Thread(Run) { IsBackground = true, Name = "OfficeIMO worksheet reader" };
-                    thread.Start();
+                    try {
+                        new Thread(Run) { IsBackground = true, Name = "OfficeIMO worksheet reader" }.Start();
+                    } catch (Exception exception) when (exception is OutOfMemoryException or ThreadStartException) {
+                        // Without another thread the queued work still runs, as soon as the pool gets to it.
+                    }
                     break;
                 }
                 spinner.SpinOnce();

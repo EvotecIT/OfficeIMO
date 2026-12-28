@@ -76,27 +76,11 @@ namespace OfficeIMO.Excel {
                     }
                     string?[]? text = Volatile.Read(ref pages[pageIndex]);
                     if (text == null) {
-                        text = System.Buffers.ArrayPool<string?>.Shared.Rent(TextPageSize);
-                        // A leftover string from an earlier renter would be returned as this table's text.
-                        Array.Clear(text, 0, TextPageSize);
+                        int pageLength = Math.Min(TextPageSize, _entries.Count - (pageIndex << TextPageShift));
+                        text = new string?[pageLength];
                         Volatile.Write(ref pages[pageIndex], text);
                     }
                     return text;
-                }
-            }
-
-            private void ReturnTextPages() {
-                lock (_textLock) {
-                    string?[]?[]? pages = _textPages;
-                    if (pages == null) return;
-                    for (int index = 0; index < pages.Length; index++) {
-                        string?[]? text = pages[index];
-                        if (text == null) continue;
-                        pages[index] = null;
-                        // Only this many slots are ever used, whatever length the pool handed out.
-                        Array.Clear(text, 0, TextPageSize);
-                        System.Buffers.ArrayPool<string?>.Shared.Return(text);
-                    }
                 }
             }
 
@@ -107,7 +91,6 @@ namespace OfficeIMO.Excel {
                 } finally {
                     IndexedAsciiEntryPool.Return(_entries);
                     if (_richText != null) System.Buffers.ArrayPool<byte>.Shared.Return(_richText);
-                    ReturnTextPages();
                 }
             }
         }
