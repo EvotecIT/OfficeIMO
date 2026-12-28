@@ -26,6 +26,25 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(moved, Baseline(plain, "START") - Baseline(pdf, "START"), 1);
     }
 
+    // A picture that floats in a cell of the header stands 10 points right of the cell's text and 5 below its top, in both picture formats.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_PictureFloatsInACellOfTheHeader(bool legacy) {
+        string picture = legacy
+            ? "<w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t75\" style=\"position:absolute;margin-left:10pt;margin-top:5pt;width:40pt;height:30pt;z-index:1;" +
+                "mso-position-horizontal-relative:text;mso-position-vertical-relative:text\"><v:imagedata r:id=\"{image}\" gain=\"105703f\"/></v:shape></w:pict>"
+            : AnchoredPicture(40D, 30D, 10D, 5D, "<wp:wrapNone/>", 0, "column");
+        using PdfPigDocument pdf = Render(Paragraph("BODY", 240),
+            Table(300D, Row(Cell(300D, Exact("HEAD", 20D) + Exact("ANCHOR", 20D, content: "<w:r>" + picture + "</w:r>")))) + Exact("END", 20D));
+        var page = pdf.GetPage(1);
+        var box = Assert.Single(page.GetImages()).BoundingBox;
+        Assert.Equal(10D, box.Left - Assert.Single(page.GetWords(), word => word.Text == "ANCHOR").Letters[0].StartBaseLine.X, 1);
+        // The header starts at 20 points and the anchor's line 20 points below that.
+        Assert.Equal(45D, page.Height - box.Top, 1);
+        Assert.Equal(40D, Baseline(pdf, "HEAD") - Baseline(pdf, "END"), 1);
+    }
+
     // The compatibility option draws the rule under the spaces that end a paragraph or stand before a line break.
     [Theory]
     [InlineData("", true)]
