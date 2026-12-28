@@ -595,13 +595,14 @@ namespace OfficeIMO.Word.Pdf {
                 nativeFontMap);
             NativeRunFontFamilies families = ResolveNativeEffectiveFontFamilies(paragraph, characterStyleDefaults,
                 paragraphStyleDefaults, tableRunStyleDefaults, GetNativeDocumentDefaults(paragraph._document));
-            if (PdfCore.PdfCharacterFallback.TryMapSymbolCodes(GetNativeSymbolFontFamilies(paragraph, families).HighAnsi, paragraph.Text, out string? symbols))
+            string text = paragraph.Text;
+            if (PdfCore.PdfCharacterFallback.TryMapSymbolCodes(GetNativeSymbolFontFamilies(paragraph, families).HighAnsi, text, out string? symbols))
                 nativeFontMap.SymbolText.UnionWith(OfficeTextElements.Enumerate(symbols!));
             foreach (OfficeXmlNode content in paragraph.EffectiveRunContentNodes())
                 if (content.Attribute(OfficeXmlNamespaces.None, NativeProjectedSymbolFontAttribute) is string symbolFont &&
                     PdfCore.PdfSymbolicFontEncoding.ForFamily(symbolFont) != null)
                     RegisterNativeAvailableFont(symbolFont, pdfOptions, registeredFamilies, allowSystemFontEmbedding, nativeFontMap);
-            if (HasNativeNonAsciiText(paragraph.Text))
+            if (HasNativeNonAsciiText(text))
                 RegisterNativeScriptFonts(paragraph, families,
                     pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
         }
