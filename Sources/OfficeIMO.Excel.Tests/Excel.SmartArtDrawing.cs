@@ -44,7 +44,7 @@ public sealed class ExcelSmartArtDrawingTests {
     [InlineData(false)]
     public void DiagramWithoutACurrentStoredDrawing_IsReported(bool outdated) {
         byte[] workbook = outdated
-            ? CreateWorkbook(data: xml => xml.Replace("<a:t>Discover<", "<a:t>Explore<", StringComparison.Ordinal))
+            ? CreateWorkbook(data: xml => xml.Replace("<a:t>Discover<", "<a:t>Explore<"))
             : CreateWorkbook(storesDrawing: false);
         using ExcelDocument document = Load(workbook);
 
@@ -64,16 +64,81 @@ public sealed class ExcelSmartArtDrawingTests {
         Assert.Single(result.Warnings, warning => warning.Code == "worksheet-smart-art");
         OfficeImageExportResult svg = document.Sheets[0].Range("A1:N20").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
         Assert.Single(svg.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
-        string markup = System.Text.Encoding.UTF8.GetString(svg.Bytes);
-        Assert.All(Steps, step => Assert.Contains(step, markup, StringComparison.Ordinal));
+        Assert.All(Steps, step => Assert.Contains(step, SvgText(svg), StringComparison.Ordinal));
+        ExcelFeatureReport report = document.InspectFeatures();
+        Assert.False(report.Can(ExcelPreflightCapability.ExportPdfReport));
+        Assert.Contains(report.GetCapabilityDiagnostics(ExcelPreflightCapability.ExportPdfReport), detail => detail.Contains("shape geometry is not supported", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void ShapeOutsideTheFrameAndInheritedTextSize_AreDrawnAsStored() {
+        // The first box moves 40 pixels to the left of the frame, which starts in the second column.
+        using ExcelDocument document = Load(CreateWorkbook(column: 1, drawing: xml => {
+            string moved = Replace(xml, "<a:off x=\"[0-9]+\"", "<a:off x=\"-381000\"");
+            return Regex.Replace(moved, "(<a:rPr[^>]*?) sz=\"[0-9]+\"", "$1").Replace("<a:lstStyle/>", "<a:lstStyle><a:lvl1pPr><a:defRPr sz=\"900\"/></a:lvl1pPr></a:lstStyle>");
+        }));
+
+        OfficeImageExportResult png = Export(document, OfficeImageExportFormat.Png);
+        Assert.True(OfficeRasterImageDecoder.TryDecode(png.Bytes, out OfficeRasterImage? image));
+        // The second column starts at 64 pixels, so the box starts at 24.
+        Assert.Equal(Accent, image!.GetPixel(34, 160));
+        string markup = System.Text.Encoding.UTF8.GetString(Export(document, OfficeImageExportFormat.Svg).Bytes);
+        // Nine points are twelve pixels.
+        Assert.Contains("font-size=\"12\"", markup, StringComparison.Ordinal);
+        Assert.DoesNotContain("font-size=\"24\"", markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TurnedFrame_TurnsTheDiagram() {
+        using ExcelDocument document = Load(CreateWorkbook(rotation: 10800000, drawing: xml => Replace(xml, "prst=\"roundRect\"", "prst=\"ellipse\"")));
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(Export(document, OfficeImageExportFormat.Png).Bytes, out OfficeRasterImage? image));
+        // The first box, now an ellipse without corners, is the last one after half a turn.
+        Assert.Equal(Accent, image!.GetPixel(8, 142));
+        Assert.NotEqual(Accent, image.GetPixel(791, 142));
+        Assert.Equal(Accent, image.GetPixel(785, 180));
+    }
+
+    [Theory]
+    [InlineData("x=\"99999999999999999999\"", 0)]
+    [InlineData("picture", 4)]
+    [InlineData("text", 3)]
+    public void DamagedPartOfTheStoredDrawing_IsReportedWithoutFailingTheExport(string damage, int drawnSteps) {
+        string text = damage == "text" ? new string('x', 100_001) : "Discover";
+        using ExcelDocument document = Load(CreateWorkbook(
+            data: xml => xml.Replace("<a:t>Discover<", "<a:t>" + text + "<"),
+            drawing: xml => {
+                xml = xml.Replace("<a:t>Discover<", "<a:t>" + text + "<");
+                return damage switch {
+                    "text" => xml,
+                    // The part of the picture is empty. The text of the box is a shape of its own.
+                    "picture" => new Regex("(<dsp:spPr>.*?</a:prstGeom>)<a:solidFill>.*?</a:solidFill>", RegexOptions.Singleline).Replace(xml,
+                        "$1<a:blipFill><a:blip xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:embed=\"picture\"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>", 1),
+                    _ => Replace(xml, "<a:off x=\"[0-9]+\"", "<a:off " + damage)
+                };
+            }));
+
+        OfficeImageExportResult svg = Export(document, OfficeImageExportFormat.Svg);
+        Assert.Single(svg.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
+        Assert.Equal(drawnSteps, Steps.Count(step => SvgText(svg).Contains(step)));
+        var result = document.ConvertToPdfWithEvidence(Canvas());
+        Assert.Single(result.Warnings, warning => warning.Code == "worksheet-smart-art");
+    }
+
+    private static string Replace(string xml, string pattern, string replacement) => new Regex(pattern).Replace(xml, replacement, 1);
+
+    private static OfficeImageExportResult Export(ExcelDocument document, OfficeImageExportFormat format) =>
+        document.Sheets[0].Range("A1:N20").ToImage(new ExcelImageExportOptions { Format = format });
+
+    // Words break where the fonts of the machine make them, so only the text without its lines is the same everywhere.
+    private static string SvgText(OfficeImageExportResult svg) => Regex.Replace(System.Text.Encoding.UTF8.GetString(svg.Bytes), "<[^>]*>|\\s", string.Empty);
 
     private static ExcelPdfExportOptions Canvas() => new() { WorksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas };
 
     private static ExcelDocument Load(byte[] workbook) => ExcelDocument.Load(new MemoryStream(workbook, writable: false));
 
     // The diagram and its drawing were written by PowerPoint. Excel stores the same parts below a worksheet drawing.
-    private static byte[] CreateWorkbook(bool storesDrawing = true, Func<string, string>? data = null, Func<string, string>? drawing = null) {
+    private static byte[] CreateWorkbook(bool storesDrawing = true, Func<string, string>? data = null, Func<string, string>? drawing = null, int column = 0, int rotation = 0) {
         const string relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
         const string packageRelationships = "xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"";
         var parts = new (string Name, string Type, string ContentType)[] {
@@ -87,7 +152,7 @@ public sealed class ExcelSmartArtDrawingTests {
         using ZipArchive source = ZipFile.OpenRead(Path.Combine(RepositoryTestPaths.Find(), "Assets", "PowerPointTemplates", "PowerPointAdvancedRoadmap.pptx"));
         using var output = new MemoryStream();
         using (var target = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
-            Write("[Content_Types].xml", "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+            Write("[Content_Types].xml", "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"png\" ContentType=\"image/png\"/>"
                 + "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>"
                 + "<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>"
                 + "<Override PartName=\"/xl/theme/theme1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.theme+xml\"/>"
@@ -100,12 +165,14 @@ public sealed class ExcelSmartArtDrawingTests {
             Write("xl/worksheets/sheet1.xml", $"<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"{relationships}\"><sheetData/><pageSetup orientation=\"landscape\"/><drawing r:id=\"rId1\"/></worksheet>");
             Write("xl/worksheets/_rels/sheet1.xml.rels", $"<Relationships {packageRelationships}><Relationship Id=\"rId1\" Type=\"{relationships}/drawing\" Target=\"../drawings/drawing1.xml\"/></Relationships>");
             Write("xl/drawings/drawing1.xml", "<xdr:wsDr xmlns:xdr=\"http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><xdr:oneCellAnchor>"
-                + "<xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx=\"7620000\" cy=\"2667000\"/>"
-                + "<xdr:graphicFrame macro=\"\"><xdr:nvGraphicFramePr><xdr:cNvPr id=\"2\" name=\"Process\"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/></xdr:xfrm>"
+                + $"<xdr:from><xdr:col>{column}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx=\"7620000\" cy=\"2667000\"/>"
+                + $"<xdr:graphicFrame macro=\"\"><xdr:nvGraphicFramePr><xdr:cNvPr id=\"2\" name=\"Process\"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm rot=\"{rotation}\"><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/></xdr:xfrm>"
                 + "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\"><dgm:relIds xmlns:dgm=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\" "
                 + $"xmlns:r=\"{relationships}\" r:dm=\"data\" r:lo=\"layout\" r:qs=\"quickStyle\" r:cs=\"colors\"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>");
             Write("xl/drawings/_rels/drawing1.xml.rels", $"<Relationships {packageRelationships}>"
                 + string.Concat(parts.Select(part => $"<Relationship Id=\"{part.Name}\" Type=\"{part.Type}\" Target=\"../diagrams/{part.Name}1.xml\"/>")) + "</Relationships>");
+            Write("xl/diagrams/_rels/drawing1.xml.rels", $"<Relationships {packageRelationships}><Relationship Id=\"picture\" Type=\"{relationships}/image\" Target=\"../media/image1.png\"/></Relationships>");
+            Write("xl/media/image1.png", string.Empty);
             foreach (var part in parts) {
                 string xml = Read(source.Entries.Single(entry => Regex.IsMatch(entry.FullName, $"^ppt/diagrams/{part.Name}[0-9]*\\.xml$")).FullName);
                 if (part.Name == "data") {

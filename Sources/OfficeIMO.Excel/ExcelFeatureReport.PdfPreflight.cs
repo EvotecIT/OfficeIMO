@@ -58,10 +58,17 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            foreach (ExcelWorksheetDrawingObjectInfo drawing in drawings.Where(drawing => !drawing.IsRenderable)) {
-                count++;
+            foreach (ExcelWorksheetDrawingObjectInfo drawing in drawings) {
                 string source = drawing.CellReference == null ? sheetName : sheetName + "!" + drawing.CellReference;
-                details.Add($"{source}: {drawing.Name} ({drawing.Kind})");
+                if (!drawing.IsRenderable) {
+                    count++;
+                    details.Add($"{source}: {drawing.Name} ({drawing.Kind})");
+                    continue;
+                }
+                foreach (string omission in drawing.SmartArt?.Omissions ?? Array.Empty<string>()) {
+                    count++;
+                    details.Add($"{source}: {drawing.Name} ({drawing.Kind}), {omission}");
+                }
             }
         }
 

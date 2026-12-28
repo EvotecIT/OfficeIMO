@@ -70,24 +70,29 @@ namespace OfficeIMO.Excel.Utilities {
             ExcelPartRef dataPart = diagram.Exists ? drawingPart.GetPartById(diagram.Attribute(OfficeXmlNamespaces.Relationships, "dm")) : default;
             if (!dataPart.Exists) return false;
             try {
+                // A smaller limit that the workbook was opened with also holds for the parts read here.
+                long maximumCharacters = drawingPart.MaxCharactersInPart is > 0L and < MaximumXmlCharacters and var limit ? limit : MaximumXmlCharacters;
                 XDocument data;
                 using (Stream stream = dataPart.OpenRead())
                 using (XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
-                    DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = MaximumXmlCharacters
+                    DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = maximumCharacters
                 })) data = XDocument.Load(reader);
                 storedDrawing = drawingPart.GetPartById(OfficeSmartArtDrawing.FindDrawingRelationship(data));
                 if (storedDrawing.Kind != ExcelPartKind.DiagramPersistLayout) return false;
-                using (Stream stream = storedDrawing.OpenRead()) OfficeSmartArtDrawing.Validate(stream, MaximumXmlCharacters);
+                using (Stream stream = storedDrawing.OpenRead()) OfficeSmartArtDrawing.Validate(stream, maximumCharacters);
                 OfficeXmlNode root = storedDrawing.Root;
                 OfficeXmlTree drawing = root.Tree ?? OfficeSmartArtDrawing.Parse(root.OuterXml());
                 int shapes = OfficeSmartArtDrawing.FindShapeTree(drawing);
                 if (shapes == OfficeXmlTree.NoNode || !OfficeSmartArtDrawing.MatchesDiagramText(data, drawing, shapes, out _)) return false;
+                OfficeXmlNode transform = frame.Child(Xdr, "xfrm");
                 OfficeXmlTree output = OfficeSmartArtDrawing.CreateGroup(drawing, shapes, Xdr, string.Empty,
-                    new OfficeSmartArtDrawing.Frame(0L, 0L, width, height), ExcelThemeColorResolver.FindColorScheme(workbookPart.Theme.Root), default);
+                    new OfficeSmartArtDrawing.Frame(0L, 0L, width, height, transform.Int32Attribute("rot") ?? 0,
+                        transform.BooleanAttribute("flipH") == true, transform.BooleanAttribute("flipV") == true),
+                    ExcelThemeColorResolver.FindColorScheme(workbookPart.Theme.Root), default);
                 group = new OfficeXmlNode(output, output.Root);
                 return true;
             } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or InvalidDataException or
-                FormatException or XmlException) {
+                FormatException or OverflowException or XmlException) {
                 return false;
             }
         }
@@ -129,10 +134,12 @@ namespace OfficeIMO.Excel.Utilities {
             if (paragraphs.All(static paragraph => string.IsNullOrWhiteSpace(ExcelDrawingShapeReader.GetParagraphText(paragraph, "\n")))) return Array.Empty<ExcelSmartArtParagraph>();
             bool major = shape.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "style").Child(A, "fontRef").Attribute("idx") == "major";
             string font = ExcelDrawingShapeReader.ResolveThemeFontFamily(major ? "+mj-lt" : "+mn-lt", workbookPart) ?? "Calibri";
+            OfficeColor color = ExcelDrawingShapeReader.ResolveColor(
+                ExcelDrawingShapeReader.GetStyleColor(shape.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "spPr"), "fontRef"), workbookPart) ?? OfficeColor.Black;
             bool keepsOuterSpacing = body.Child(A, "bodyPr").BooleanAttribute("spcFirstLastPara") == true;
             var result = new List<ExcelSmartArtParagraph>(paragraphs.Count);
             for (int index = 0; index < paragraphs.Count; index++) {
-                ExcelSmartArtParagraph paragraph = Read(paragraphs[index], font, workbookPart);
+                ExcelSmartArtParagraph paragraph = Read(paragraphs[index], font, color, workbookPart);
                 if (!keepsOuterSpacing && index == 0) paragraph._before = 0D;
                 if (!keepsOuterSpacing && index == paragraphs.Count - 1) paragraph._after = 0D;
                 result.Add(paragraph);
@@ -140,7 +147,7 @@ namespace OfficeIMO.Excel.Utilities {
             return result;
         }
 
-        private static ExcelSmartArtParagraph Read(OfficeXmlNode source, string font, ExcelPartRef workbookPart) {
+        private static ExcelSmartArtParagraph Read(OfficeXmlNode source, string font, OfficeColor color, ExcelPartRef workbookPart) {
             var paragraph = new ExcelSmartArtParagraph();
             OfficeXmlNode properties = source.Child(A, "pPr");
             foreach (OfficeXmlNode child in source.Children()) {
@@ -182,8 +189,8 @@ namespace OfficeIMO.Excel.Utilities {
             }
 
             OfficeRichTextRun CreateRun(OfficeXmlNode format, string text) {
-                ExcelRichTextRun run = ExcelDrawingShapeReader.ReadRun(format, text, workbookPart);
-                return new OfficeRichTextRun(text, run.FontSize ?? OfficeLength.Points(DefaultFontSize), run.Color ?? OfficeColor.Black,
+                ExcelRichTextRun run = ExcelDrawingShapeReader.ReadInheritedRun(format, source, workbookPart);
+                return new OfficeRichTextRun(text, run.FontSize ?? OfficeLength.Points(DefaultFontSize), run.Color ?? color,
                     run.Bold, run.Italic, run.Underline, run.FontFamily ?? font, run.Strikethrough);
             }
         }
@@ -192,6 +199,16 @@ namespace OfficeIMO.Excel.Utilities {
 
         private static double? Percent(OfficeXmlNode spacing) =>
             OfficeDrawingColorTransforms.TryReadValue(spacing.Child(A, "spcPct").Attribute("val"), out double share) ? share : null;
+
+        /// <summary>Whether the paragraphs keep the limits of drawn text, so that drawing them later cannot fail.</summary>
+        internal static bool CanDraw(IReadOnlyList<ExcelSmartArtParagraph> paragraphs) {
+            try {
+                new OfficeDrawing(1D, 1D).AddRichTextParagraphs(paragraphs.Select(static paragraph => paragraph.ToRichText(1D)).ToList(), 0D, 0D, 1D, 1D);
+                return true;
+            } catch (Exception exception) when (exception is ArgumentException or OverflowException) {
+                return false;
+            }
+        }
 
         internal string Text => string.Concat(_runs.Select(static run => run.Text));
 

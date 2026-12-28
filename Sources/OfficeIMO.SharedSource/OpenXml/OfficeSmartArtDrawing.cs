@@ -150,11 +150,12 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode shapeTransform = properties == OfficeXmlTree.NoNode
                 ? default
                 : new OfficeXmlNode(drawing, properties).Child(D, "xfrm");
+            // A text transform that only turns the text has the position and size of the shape.
             bool separateText = text != OfficeXmlTree.NoNode && textTransform != OfficeXmlTree.NoNode && (
-                ReadLong(drawing, textTransform, "off", "x") != (ReadInt64(shapeTransform.Child(D, "off"), "x") ?? 0L) ||
-                ReadLong(drawing, textTransform, "off", "y") != (ReadInt64(shapeTransform.Child(D, "off"), "y") ?? 0L) ||
-                ReadLong(drawing, textTransform, "ext", "cx") != (ReadInt64(shapeTransform.Child(D, "ext"), "cx") ?? 0L) ||
-                ReadLong(drawing, textTransform, "ext", "cy") != (ReadInt64(shapeTransform.Child(D, "ext"), "cy") ?? 0L) ||
+                ReadLong(drawing, textTransform, shapeTransform, "off", "x") != (ReadInt64(shapeTransform.Child(D, "off"), "x") ?? 0L) ||
+                ReadLong(drawing, textTransform, shapeTransform, "off", "y") != (ReadInt64(shapeTransform.Child(D, "off"), "y") ?? 0L) ||
+                ReadLong(drawing, textTransform, shapeTransform, "ext", "cx") != (ReadInt64(shapeTransform.Child(D, "ext"), "cx") ?? 0L) ||
+                ReadLong(drawing, textTransform, shapeTransform, "ext", "cy") != (ReadInt64(shapeTransform.Child(D, "ext"), "cy") ?? 0L) ||
                 GetRotation(drawing, textTransform) != (ReadInt32(shapeTransform, "rot") ?? 0));
             int shape = CreateShape(output, ref nextId);
             int shapeProperties = output.CreateElement(_markup, "spPr");
@@ -169,8 +170,8 @@ namespace OfficeIMO.OpenXml.Internal {
             int rectangle = output.CreateElement(D, "xfrm");
             int labelRotation = GetRotation(drawing, textTransform);
             if (labelRotation != 0) output.SetAttribute(rectangle, OfficeXmlNamespaces.None, "rot", Format(labelRotation));
-            AppendPoint(output, rectangle, "off", "x", ReadLong(drawing, textTransform, "off", "x"), "y", ReadLong(drawing, textTransform, "off", "y"));
-            AppendPoint(output, rectangle, "ext", "cx", ReadLong(drawing, textTransform, "ext", "cx"), "cy", ReadLong(drawing, textTransform, "ext", "cy"));
+            AppendPoint(output, rectangle, "off", "x", ReadLong(drawing, textTransform, shapeTransform, "off", "x"), "y", ReadLong(drawing, textTransform, shapeTransform, "off", "y"));
+            AppendPoint(output, rectangle, "ext", "cx", ReadLong(drawing, textTransform, shapeTransform, "ext", "cx"), "cy", ReadLong(drawing, textTransform, shapeTransform, "ext", "cy"));
             int label = CreateShape(output, ref nextId);
             int labelProperties = output.CreateElement(_markup, "spPr");
             output.Append(labelProperties, rectangle);
@@ -370,9 +371,10 @@ namespace OfficeIMO.OpenXml.Internal {
             int.TryParse(tree.GetAttribute(transform, OfficeXmlNamespaces.None, "rot"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int rotation)
                 ? rotation : 0;
 
-        private static long ReadLong(OfficeXmlTree tree, int transform, string child, string attribute) {
+        private static long ReadLong(OfficeXmlTree tree, int transform, OfficeXmlNode inherited, string child, string attribute) {
             int element = FirstChildNamed(tree, transform, child);
-            string? value = element == OfficeXmlTree.NoNode ? null : tree.GetAttribute(element, OfficeXmlNamespaces.None, attribute);
+            string? value = element == OfficeXmlTree.NoNode ? inherited.Child(D, child).Attribute(attribute)
+                : tree.GetAttribute(element, OfficeXmlNamespaces.None, attribute);
             return long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long result)
                 ? result
                 : throw new InvalidDataException("The SmartArt cached text rectangle is incomplete.");

@@ -338,9 +338,10 @@ namespace OfficeIMO.Excel.Utilities {
             ExcelPartRef workbookPart, ExcelPartRef drawingPart, ExcelWorksheetGeometryIndex geometry) {
             ExcelWorksheetDrawingObjectInfo info = CreateUnsupportedInfo(frame, position, order, null);
             long width = OfficeLength.Pixels(position.WidthPixels).ToEmus(), height = OfficeLength.Pixels(position.HeightPixels).ToEmus();
-            if (!ExcelSmartArtDiagram.TryReadShapes(frame, workbookPart, drawingPart, width, height, out OfficeXmlNode group, out ExcelPartRef storedDrawing)) return info;
+            // The anchor of a diagram turned a quarter surrounds its turned outline.
+            var box = ExcelDrawingAnchorGeometry.SwapForQuarterTurn((0L, 0L, width, height), frame.Child(Xdr, "xfrm"));
+            if (!ExcelSmartArtDiagram.TryReadShapes(frame, workbookPart, drawingPart, box.Width, box.Height, out OfficeXmlNode group, out ExcelPartRef storedDrawing)) return info;
             var members = new List<ExcelWorksheetDrawingObjectInfo>();
-            var box = (0L, 0L, width, height);
             AddGroupMembers(members, group, box, AbsolutePosition(box, geometry, absolute: true), order, workbookPart, storedDrawing, geometry,
                 OfficeTransform.Identity, smartArt: true);
             var shapes = new List<ExcelSmartArtDiagram.Shape>(members.Count);
@@ -348,12 +349,15 @@ namespace OfficeIMO.Excel.Utilities {
             foreach (ExcelWorksheetDrawingObjectInfo member in members) {
                 string? reason = member.UnsupportedReason;
                 if (reason == null && member.GroupFrame is { } place) {
-                    if (ExcelSmartArtDiagram.CreateGeometry(member.Source.Child(Xdr, "spPr"), place.Width, place.Height, 96D / 72D) != null) {
-                        shapes.Add(new ExcelSmartArtDiagram.Shape(member, place.X, place.Y, place.Width, place.Height,
-                            ExcelSmartArtParagraph.Read(member.Source, workbookPart)));
+                    IReadOnlyList<ExcelSmartArtParagraph> paragraphs = ExcelSmartArtParagraph.Read(member.Source, workbookPart);
+                    if (ExcelSmartArtDiagram.CreateGeometry(member.Source.Child(Xdr, "spPr"), place.Width, place.Height, 96D / 72D) == null) {
+                        reason = "shape geometry is not supported";
+                    } else if (!ExcelSmartArtParagraph.CanDraw(paragraphs)) {
+                        reason = "its text exceeds the limits of drawn text";
+                    } else {
+                        shapes.Add(new ExcelSmartArtDiagram.Shape(member, place.X, place.Y, place.Width, place.Height, paragraphs));
                         continue;
                     }
-                    reason = "shape geometry is not supported";
                 }
                 omissions.Add(member.Name + ": " + (reason ?? "it is not supported"));
             }
@@ -1188,10 +1192,21 @@ namespace OfficeIMO.Excel.Utilities {
         internal bool TryLoadPicture(ExcelSourceImageBudget budget, CancellationToken token, out string? reason,
             PicturePreparation? prepare = null) {
             reason = null;
-            if (SmartArt != null) {
-                foreach (ExcelSmartArtDiagram.Shape shape in SmartArt.Shapes) {
-                    if (!shape.Info.TryLoadPicture(budget, token, out reason, prepare)) return false;
+            if (SmartArt is { } diagram) {
+                // A picture that cannot be read leaves out its own shape and not the whole diagram.
+                var shapes = new List<ExcelSmartArtDiagram.Shape>(diagram.Shapes.Count);
+                var omissions = new List<string>(diagram.Omissions);
+                foreach (ExcelSmartArtDiagram.Shape shape in diagram.Shapes) {
+                    if (shape.Info.TryLoadPicture(budget, token, out string? failure, prepare)) {
+                        shapes.Add(shape);
+                        continue;
+                    }
+                    reason = failure ?? "its picture could not be read within the remaining source-image budget";
+                    omissions.Add(shape.Info.Name + ": " + reason);
                 }
+                if (shapes.Count == 0) return false;
+                if (shapes.Count < diagram.Shapes.Count) ShowSmartArt(new ExcelSmartArtDiagram(diagram.Width, diagram.Height, shapes, omissions));
+                reason = null;
                 return true;
             }
             if (PictureSource is not { } source || Paint != null) return true;
