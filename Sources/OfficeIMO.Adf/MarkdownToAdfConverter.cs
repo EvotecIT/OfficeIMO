@@ -173,6 +173,29 @@ internal sealed class MarkdownToAdfConverter {
 
     private AdfNode ConvertTable(TableBlock table, string path, List<AdfConversionDiagnostic> diagnostics) {
         var result = new AdfNode("table");
+        if (table.PlaceMergedCells() is { } placedRows) {
+            int headerOffset = table.Headers.Count > 0 ? 1 : 0;
+            IReadOnlyList<InlineSequence> headerInlines = table.HeaderInlines;
+            IReadOnlyList<IReadOnlyList<InlineSequence>> rowInlines = table.RowInlines;
+            for (int row = 0; row < placedRows.Count; row++) {
+                bool isHeaderRow = row < headerOffset;
+                IReadOnlyList<InlineSequence> inlines = isHeaderRow ? headerInlines : rowInlines[row - headerOffset];
+                string rowPath = path + (isHeaderRow ? ".header" : ".rows[" + (row - headerOffset) + "]");
+                var rowNode = new AdfNode("tableRow");
+                foreach (TableBlock.PlacedCell placed in placedRows[row]) {
+                    var cell = new AdfNode(row < table.HeaderRowCount ? "tableHeader" : "tableCell");
+                    if (placed.ColumnSpan > 1) cell.SetAttribute("colspan", placed.ColumnSpan);
+                    if (placed.RowSpan > 1) cell.SetAttribute("rowspan", placed.RowSpan);
+                    var paragraph = new AdfNode("paragraph");
+                    if (placed.Index >= 0) WithInlines(paragraph, inlines[placed.Index], rowPath + "[" + placed.Index + "]", diagnostics);
+                    cell.AddContent(paragraph);
+                    rowNode.AddContent(cell);
+                }
+                result.AddContent(rowNode);
+            }
+            return result;
+        }
+
         if (table.HeaderInlines.Count > 0) {
             var header = new AdfNode("tableRow");
             for (int column = 0; column < table.HeaderInlines.Count; column++) {
@@ -186,7 +209,7 @@ internal sealed class MarkdownToAdfConverter {
         for (int row = 0; row < table.RowInlines.Count; row++) {
             var rowNode = new AdfNode("tableRow");
             for (int column = 0; column < table.RowInlines[row].Count; column++) {
-                var cell = new AdfNode("tableCell");
+                var cell = new AdfNode(row + 1 < table.HeaderRowCount ? "tableHeader" : "tableCell");
                 cell.AddContent(WithInlines(new AdfNode("paragraph"), table.RowInlines[row][column], path + ".rows[" + row + "][" + column + "]", diagnostics));
                 rowNode.AddContent(cell);
             }

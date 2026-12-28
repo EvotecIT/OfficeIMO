@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Adf",
+    "OfficeIMO.Latex.Markdown",
+    "OfficeIMO.AsciiDoc.Markdown"
+  ],
+  "description": "Merged table cells and additional header rows are kept in both directions between Markdown and Atlassian Document Format or LaTeX, and AsciiDoc output keeps every cell in its column. A merged cell that has to be shortened is reported. Empty table cells read from Atlassian Document Format are no longer reported as a loss."
+}

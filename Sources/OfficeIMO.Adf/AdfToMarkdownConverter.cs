@@ -176,41 +176,50 @@ internal static class AdfToMarkdownConverter {
             diagnostics.Add(Warning("ADF_TABLE_ATTRIBUTES_DROPPED", path, "ADF table attributes cannot be represented in Markdown and were omitted."));
         }
         var rows = table.Content.Where(node => node.Type == "tableRow").ToList();
-        if (rows.Count == 0) return;
-        int columns = rows.Max(row => row.Content.Count);
-        if (columns == 0) return;
+        if (rows.Count == 0 || rows.All(static row => row.Content.Count == 0)) return;
 
+        AdfTableLayout layout = AdfTableLayout.Create(rows, path);
+        options.TableLayouts.Add(layout);
         bool hasHeader = rows[0].Content.Any(cell => cell.Type == "tableHeader");
         bool hasMixedFirstRow = hasHeader && rows[0].Content.Any(cell => cell.Type != "tableHeader");
-        bool hasHeaderAfterFirstRow = rows.Skip(1).Any(row => row.Content.Any(cell => cell.Type == "tableHeader"));
+        bool hasHeaderBelowHeaderRows = rows.Skip(layout.HeaderRowCount).Any(row => row.Content.Any(cell => cell.Type == "tableHeader"));
         if (!hasHeader) diagnostics.Add(Warning("ADF_TABLE_HEADER_SYNTHESIZED", path, "Markdown requires a header row; the first ADF row was used as the header."));
-        if (hasMixedFirstRow || hasHeaderAfterFirstRow) {
-            diagnostics.Add(Warning("ADF_TABLE_HEADER_LAYOUT_NORMALIZED", path, "Markdown supports only one all-header first row; source table header cell types were normalized."));
+        if (hasMixedFirstRow || hasHeaderBelowHeaderRows) {
+            diagnostics.Add(Warning("ADF_TABLE_HEADER_LAYOUT_NORMALIZED", path, "Markdown supports only header rows at the top of a table; source table header cell types were normalized."));
         }
-        AppendTableRow(builder, rows[0], columns, path + ".content[0]", options, diagnostics);
+        AppendTableRow(builder, layout, 0, path, options, diagnostics);
         builder.AppendLine();
         builder.Append('|');
-        for (int column = 0; column < columns; column++) builder.Append(" --- |");
+        for (int column = 0; column < layout.ColumnCount; column++) builder.Append(" --- |");
         for (int row = 1; row < rows.Count; row++) {
             builder.AppendLine();
-            AppendTableRow(builder, rows[row], columns, path + ".content[" + row + "]", options, diagnostics);
+            AppendTableRow(builder, layout, row, path, options, diagnostics);
+            if (builder.Length > options.Limits.MaxOutputCharacters) throw AdfGraphGuard.Limit("MaxOutputCharacters");
         }
     }
 
-    private static void AppendTableRow(StringBuilder builder, AdfNode row, int columns, string path, AdfConversionOptions options, List<AdfConversionDiagnostic> diagnostics) {
+    private static void AppendTableRow(StringBuilder builder, AdfTableLayout layout, int row, string path, AdfConversionOptions options, List<AdfConversionDiagnostic> diagnostics) {
         builder.Append('|');
-        for (int column = 0; column < columns; column++) {
-            string value = column < row.Content.Count ? RenderCell(row.Content[column], path + ".content[" + column + "]", options, diagnostics) : string.Empty;
+        int column = 0;
+        foreach (AdfTableLayout.Cell cell in layout.Rows[row]) {
+            for (; column < cell.Column; column++) builder.Append("  |");
+            string value = cell.Node == null ? string.Empty
+                : RenderCell(cell.Node, cell.IsShortened, path + ".content[" + row + "].content[" + cell.Index + "]", options, diagnostics);
             builder.Append(' ').Append(value.Replace("\r", " ").Replace("\n", "<br/>")).Append(" |");
+            column++;
         }
+        for (; column < layout.ColumnCount; column++) builder.Append("  |");
     }
 
-    private static string RenderCell(AdfNode cell, string path, AdfConversionOptions options, List<AdfConversionDiagnostic> diagnostics) {
-        if (cell.Attributes.Count > 0 || cell.ExtensionData.Count > 0) {
-            diagnostics.Add(Warning("ADF_TABLE_CELL_ATTRIBUTES_DROPPED", path, "ADF table-cell attributes cannot be represented in Markdown and were omitted."));
+    private static string RenderCell(AdfNode cell, bool isShortened, string path, AdfConversionOptions options, List<AdfConversionDiagnostic> diagnostics) {
+        if (isShortened || cell.ExtensionData.Count > 0 || cell.Attributes.Keys.Any(name => name is not ("colspan" or "rowspan") || cell.GetInt32Attribute(name) is not > 0)) {
+            diagnostics.Add(Warning("ADF_TABLE_CELL_ATTRIBUTES_DROPPED", path, "ADF table-cell attributes cannot be represented in Markdown and were omitted or simplified."));
         }
         if (cell.Content.Count != 1 || cell.Content[0].Type != "paragraph") {
             diagnostics.Add(Warning("ADF_TABLE_CELL_BLOCKS_FLATTENED", path, "Markdown table cells reconstruct as one paragraph; the source cell block structure was flattened."));
+        } else if (cell.Content[0] is { Content.Count: 0, Attributes.Count: 0, Marks.Count: 0, ExtensionData.Count: 0 }) {
+            // An empty Markdown cell reads back as a cell with one empty paragraph.
+            return string.Empty;
         }
         var builder = new StringBuilder();
         for (int i = 0; i < cell.Content.Count; i++) {

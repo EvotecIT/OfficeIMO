@@ -132,6 +132,8 @@ internal sealed class AdfConversionOptions {
     internal OfficeLossPolicy LossPolicy { get; set; }
     internal System.Globalization.CultureInfo? Culture { get; set; }
     internal long MaxOutputBytes { get; set; } = OfficeOutputOptions.DefaultMaxOutputBytes;
+    /// <summary>The tables this conversion has written as Markdown text, in document order.</summary>
+    internal List<AdfTableLayout> TableLayouts { get; } = new List<AdfTableLayout>();
 
     /// <summary>Validates the caller's options and returns the snapshot one conversion works on, with the operation's token on its limits.</summary>
     internal static AdfConversionOptions Create(OfficeOutputOptions? options, AdfProcessingOptions? limits, CancellationToken cancellationToken) {

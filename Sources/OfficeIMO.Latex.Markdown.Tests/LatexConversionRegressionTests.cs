@@ -135,7 +135,7 @@ public sealed class LatexConversionRegressionTests {
 
     [Fact]
     public void CombinedTableSpans_UseValidNestingAndLogicalColumnCount() {
-        TableBlock table = Assert.Single(MarkdownDocument.Parse("| H |\n| --- |\n| wide |\n").Blocks.OfType<TableBlock>());
+        TableBlock table = Assert.Single(MarkdownDocument.Parse("| H |\n| --- |\n| wide |\n| next |\n").Blocks.OfType<TableBlock>());
         TableCell cell = table.GetCell(0, 0)!;
         cell.ColumnSpan = 2;
         cell.RowSpan = 2;
@@ -145,7 +145,7 @@ public sealed class LatexConversionRegressionTests {
         var result = addedDocument.ToLatex(null, out OfficeIMO.OfficeConversionReport conversionReport9);
         var resultReport = (MarkdownToLatexReport)conversionReport9;
 
-        Assert.Contains("\\begin{tabular}{ll}", resultReport.GeneratedSource, StringComparison.Ordinal);
+        Assert.Contains("\\begin{tabular}{lll}", resultReport.GeneratedSource, StringComparison.Ordinal);
         Assert.Contains("\\multicolumn{2}{l}{\\multirow{2}{*}{wide}}", resultReport.GeneratedSource, StringComparison.Ordinal);
     }
 

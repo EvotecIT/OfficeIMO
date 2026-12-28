@@ -78,6 +78,20 @@ internal static class LatexProjectedText {
                 var rows = new List<IReadOnlyList<LatexTextSegment>>();
                 string? caption = table.Attributes.Attributes.FirstOrDefault(static pair => pair.Key == "caption").Value;
                 if (!string.IsNullOrWhiteSpace(caption)) rows.Add(Plain(caption!));
+                if (table.PlaceMergedCells() is { } placedRows) {
+                    int columns = placedRows[0].Sum(static cell => cell.ColumnSpan);
+                    foreach (IReadOnlyList<TableBlock.PlacedCell> placedRow in placedRows) {
+                        // Columns that a merged cell covers stay empty, so that the other values keep their columns.
+                        var cells = new IReadOnlyList<LatexTextSegment>[columns];
+                        for (int column = 0; column < columns; column++) cells[column] = Array.Empty<LatexTextSegment>();
+                        foreach (TableBlock.PlacedCell placed in placedRow) {
+                            if (placed.Cell != null) cells[placed.Column] = Segments(placed.Cell.ChildBlocks, cancellationToken: token);
+                        }
+                        IReadOnlyList<LatexTextSegment> text = Join(cells, "\t", false);
+                        if (!ReferenceEquals(placedRow, placedRows[0]) || !string.IsNullOrWhiteSpace(Text(text))) rows.Add(text);
+                    }
+                    return Join(rows, "\n", false);
+                }
                 IReadOnlyList<LatexTextSegment> header = Join(table.HeaderCells.Select(cell => Segments(cell.ChildBlocks, cancellationToken: token)), "\t", false);
                 if (!string.IsNullOrWhiteSpace(Text(header))) rows.Add(header);
                 rows.AddRange(table.RowCells.Select(row => Join(row.Select(cell => Segments(cell.ChildBlocks, cancellationToken: token)), "\t", false)));

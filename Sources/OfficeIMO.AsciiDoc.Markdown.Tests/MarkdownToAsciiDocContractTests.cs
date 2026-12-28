@@ -53,6 +53,18 @@ public sealed class MarkdownToAsciiDocContractTests {
     }
 
     [Fact]
+    public void MergedCells_KeepEveryCellInItsColumn() {
+        // The last row starts below a merged cell and has nothing in its last column.
+        const string source = "[cols=3*,%header]\n|===\n|A |B |C\n.2+|North |1 |2\n2+|Total\n|===\n";
+        MarkdownDocument markdown = AsciiDocDocument.Parse(source).ToMarkdown(null);
+
+        AsciiDocTableBlock table = Assert.Single(markdown.ToAsciiDoc(null).BlocksOfType<AsciiDocTableBlock>());
+
+        Assert.Equal(new[] { "A 1x1", "B 1x1", "C 1x1", "North 1x2", "1 1x1", "2 1x1", "Total 2x1" }, table.Table.Cells
+            .Select(static cell => cell.Content.Trim() + " " + cell.ColumnSpan + "x" + cell.RowSpan));
+    }
+
+    [Fact]
     public void DefinitionsCalloutsAndCompoundListChildren_MapBackToNativeBlocks() {
         var document = MarkdownDocument.Create();
         var definitions = new DefinitionListBlock();

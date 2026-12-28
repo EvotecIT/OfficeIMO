@@ -698,6 +698,51 @@ public sealed class AdfContractTests {
     }
 
     [Fact]
+    public void MergedTableCells_SurviveMarkdownAndAdf() {
+        // The first header row of the Markdown model stands alone.
+        const string html = "<table><thead><tr><th rowspan='2'>Region</th><th colspan='2'>Units</th><th>All</th></tr><tr><th>2025</th><th>2026</th><th></th></tr></thead>" +
+            "<tbody><tr><td rowspan='2'>North</td><td>1</td><td>2</td><td rowspan='3'>9</td></tr><tr><td>3</td><td>4</td></tr><tr><td colspan='3'>Total</td></tr></tbody></table>";
+        MarkdownDocument source = OfficeIMO.Markdown.Html.HtmlMarkdownConverterExtensions.ToMarkdown(OfficeIMO.Html.HtmlConversionDocument.Parse(html));
+
+        AdfConverted<AdfDocument> adf = AdfCapture.FromMarkdown(source);
+
+        Assert.True(adf.Report.IsLossless);
+        Assert.True(adf.Value.Validate().IsValid);
+        AdfNode table = Assert.Single(adf.Value.Content);
+        Assert.Equal(new[] {
+            "tableHeader 1x1 Region, tableHeader 2x1 Units, tableHeader 1x1 All",
+            "tableHeader 1x1 , tableHeader 1x1 2025, tableHeader 1x1 2026, tableHeader 1x1 ",
+            "tableCell 1x2 North, tableCell 1x1 1, tableCell 1x1 2, tableCell 1x3 9",
+            "tableCell 1x1 3, tableCell 1x1 4",
+            "tableCell 3x1 Total"
+        }, table.Content.Select(row => string.Join(", ", row.Content.Select(cell => cell.Type + " " +
+            (cell.GetInt32Attribute("colspan") ?? 1) + "x" + (cell.GetInt32Attribute("rowspan") ?? 1) + " " +
+            string.Concat(cell.Content[0].Content.Select(text => text.Text))))));
+
+        AdfConverted<string> back = AdfCapture.ToMarkdown(adf.Value);
+        Assert.Empty(back.Report.Diagnostics.Select(static finding => finding.Code));
+        Assert.Equal(source.ToMarkdown().Trim(), back.Value);
+        Assert.Equal(((IMarkdownBlock)source.Blocks[0]).RenderHtml(), ((IMarkdownBlock)back.Document!.Blocks[0]).RenderHtml());
+        Assert.Contains("<td rowspan=\"3\">9</td>", AdfCapture.ToHtml(adf.Value).Value, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MergedTableCells_AreReportedWhereMarkdownCannotHoldThem() {
+        static AdfNode Row(params AdfNode[] cells) => new AdfNode("tableRow", cells);
+        AdfNode header = TableCell("tableHeader", "A").SetAttribute("rowspan", 2);
+        AdfNode table = new AdfNode("table", new[] { Row(header, TableCell("tableHeader", "B")), Row(TableCell("tableCell", "C")) });
+        var document = AdfDocument.Create();
+        document.AddContent(table);
+
+        AdfConverted<string> result = AdfCapture.ToMarkdown(document);
+
+        // The header cell ends with the header, and the cell below keeps its column.
+        Assert.Equal("| A | B |\n| --- | --- |\n|  | C |", result.Value.Replace("\r\n", "\n"));
+        Assert.Equal("$.content[0].content[0].content[0]",
+            Assert.Single(result.Report.NativeDiagnostics, item => item.Code == "ADF_TABLE_CELL_ATTRIBUTES_DROPPED").Path);
+    }
+
+    [Fact]
     public void TableProjection_ReportsDroppedCellAttributes() {
         var document = AdfDocument.Create();
         document.AddContent(new AdfNode("table", new[] {
