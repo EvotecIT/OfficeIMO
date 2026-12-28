@@ -37,7 +37,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 ## PDF export
 
 - **Excel to PDF fidelity**: Improve charts, pivot table snapshots, conditional formatting, stored values from external links and advanced page setup, checked against Excel-produced pages.
-- **Large sheets to PDF**: Reduce the work and memory per table cell when the shared PDF table code wraps, checks and paints text, which is still close to half of the conversion. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
+- **Large sheets to PDF**: Reduce the time and memory for text that never repeats, such as amounts, identifiers and wrapped notes, which is still measured, checked and painted cell by cell. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
 
 ## Other formats and data sources
 
@@ -49,8 +49,8 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 
 ## Speed and memory
 
-- **Opening and scanning XLSX**: Lower first-row delay and allocation for shared strings, styles, XML and the ZIP index across typical workbook shapes. The whole selected worksheet and its shared strings are still validated before the first row.
-- **Large typed reads**: Speed up typed scans of up to one million rows, including numeric and decimal `DataTable` loads and worksheets without cell references. Investigate the uneven allocation at 65,000 rows before setting limits.
+- **Opening and scanning XLSX**: Lower first-row delay for worksheets with large shared-string tables, the cost of the first workbook opened in a process, and the allocation for styles and the ZIP index in small workbooks. The checks that run before the first row stay the same.
+- **Large typed reads**: Speed up typed scans of up to one million rows, worksheets without cell references and scans of text-heavy worksheets. For `DataTable` loads, reduce the time to read decimals.
 - **CSV writing**: Reduce time and allocation for mixed fields, file output and first use without losing the gains for long notes and heavily quoted text. Measure on Windows, Linux and macOS.
 - **Backslash-escaped TSV**: Read escaped TSV through the span and UTF-8 fast paths instead of creating a string for every field.
 - **Tabular benchmarks**: Extend the Windows .NET 10 reading benchmarks to native Linux and macOS and the remaining sizes, covering first-row delay, peak memory and high-cardinality strings. Compared readers must return equivalent, validated output.

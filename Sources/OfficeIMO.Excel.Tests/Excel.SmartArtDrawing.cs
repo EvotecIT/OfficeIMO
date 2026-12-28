@@ -93,20 +93,24 @@ public sealed class ExcelSmartArtDrawingTests {
         Assert.DoesNotContain("font-size=\"24\"", markup, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void PatternOfAPathThatLeavesItsShape_IsDrawnToTheEndOfThePath() {
-        // The path covers the right half of the first box, which spans 0 to 154 and 134 to 226 pixels, and is twice as high.
+    [Theory]
+    [InlineData(0, 200, 180, 290)]
+    [InlineData(-50, 50, 150, 100)]
+    public void PatternOfAPathThatLeavesItsShape_IsDrawnToTheEndOfThePath(int start, int end, int inside, int outside) {
+        // The path covers the right half of the first box, which spans 0 to 154 and 134 to 226 pixels, and leaves it below or above.
         using ExcelDocument document = Load(CreateWorkbook(drawing: xml =>
             new Regex("<a:prstGeom prst=\"roundRect\">.*?</a:prstGeom><a:solidFill>.*?</a:solidFill>", RegexOptions.Singleline).Replace(xml,
-                "<a:custGeom><a:avLst/><a:gdLst/><a:pathLst><a:path w=\"100\" h=\"100\"><a:moveTo><a:pt x=\"50\" y=\"0\"/></a:moveTo><a:lnTo><a:pt x=\"100\" y=\"0\"/></a:lnTo>"
-                + "<a:lnTo><a:pt x=\"100\" y=\"200\"/></a:lnTo><a:lnTo><a:pt x=\"50\" y=\"200\"/></a:lnTo><a:close/></a:path></a:pathLst></a:custGeom>"
+                "<a:custGeom><a:avLst/><a:gdLst/><a:pathLst><a:path w=\"100\" h=\"100\"><a:moveTo><a:pt x=\"50\" y=\"" + start + "\"/></a:moveTo><a:lnTo><a:pt x=\"100\" y=\"" + start + "\"/></a:lnTo>"
+                + "<a:lnTo><a:pt x=\"100\" y=\"" + end + "\"/></a:lnTo><a:lnTo><a:pt x=\"50\" y=\"" + end + "\"/></a:lnTo><a:close/></a:path></a:pathLst></a:custGeom>"
                 + "<a:pattFill prst=\"pct50\"><a:fgClr><a:srgbClr val=\"00B050\"/></a:fgClr><a:bgClr><a:srgbClr val=\"00B050\"/></a:bgClr></a:pattFill>", 1)));
 
         OfficeImageExportResult png = Export(document, OfficeImageExportFormat.Png);
         Assert.True(OfficeRasterImageDecoder.TryDecode(png.Bytes, out OfficeRasterImage? image));
         OfficeColor green = OfficeColor.FromRgb(0x00, 0xB0, 0x50);
-        Assert.Equal(green, image!.GetPixel(140, 290));
-        Assert.NotEqual(green, image.GetPixel(30, 290));
+        foreach (int y in new[] { inside, outside }) {
+            Assert.Equal(green, image!.GetPixel(140, y));
+            Assert.NotEqual(green, image.GetPixel(30, y));
+        }
         Assert.DoesNotContain(document.ConvertToPdfWithEvidence(Canvas()).Warnings, warning => warning.Code == "worksheet-smart-art");
     }
 

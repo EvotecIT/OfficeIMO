@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel {
         internal Uri FormulaSheetKey => FormulaModel.PartUri;
 
         /// <summary>Whether the cell at the position holds a formula of its own.</summary>
-        internal bool HasFormulaCell(int row, int column) => FormulaModel.Find(row, column)?.HasFormula == true;
+        internal bool HasFormulaCell(int row, int column) => FormulaModel.FindFormula(row, column) != null;
 
         /// <summary>The cell at the position as the formula engine reads it, or an empty handle.</summary>
         internal ExcelFormulaCell GetFormulaCell(int row, int column) => new(FormulaModel.Find(row, column));

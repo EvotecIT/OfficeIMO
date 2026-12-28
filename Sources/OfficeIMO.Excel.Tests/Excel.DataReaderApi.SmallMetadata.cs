@@ -75,6 +75,12 @@ public partial class Excel {
                 }
             }
             PackageEntries.Replace(path, entry, Encoding.UTF8.GetBytes(workbook.ToString(SaveOptions.DisableFormatting)));
+            // White space may separate an attribute name from its equals sign.
+            foreach (string part in new[] { "_rels/.rels", "xl/_rels/workbook.xml.rels", "[Content_Types].xml" }) {
+                string xml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, part));
+                PackageEntries.Replace(path, part, Encoding.UTF8.GetBytes(
+                    xml.Replace("Type=\"", "Type             =\"")));
+            }
 
             using XlsxTabularWorkbook native = XlsxTabularWorkbook.Open(path, new ExcelReaderOptions());
             Assert.Equal(ExcelDateSystem.NineteenFour, native.DateSystem);

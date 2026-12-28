@@ -4,14 +4,16 @@ internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         private TableTextLayoutReuse? _tableTextLayouts;
 
+        // Plain cell text repeats across a document's tables (headers, statuses, names), so the plans outlive one table.
+        private TableTextLayoutReuse TableTextLayouts => _tableTextLayouts != null && _tableTextLayouts.Serves(currentOpts)
+            ? _tableTextLayouts : _tableTextLayouts = new TableTextLayoutReuse(currentOpts, cancellationToken);
+
         /// <summary>Prepares table cell text for the current frame, optionally retaining an unfinished row's cursor.</summary>
         private PreparedFlowTableRows PrepareFlowTableRows(TableBlock table, PdfTableStyle style, int columns,
             double[] columnWidths, double columnGap, double rowGap, int headerCount, int footerStart,
             PreparedFlowTableRows? previous = null, int continuingRow = -1, int consumedLines = 0, double? fallbackFontSize = null, TableSpanFlow? spanFlow = null) {
             var result = new PreparedFlowTableRows(table.Rows.Count) { KeepsSharedBoundary = activeColumnFlow?.Options.BalanceTableRowLines == true };
-            // Plain cell text repeats across a document's tables (headers, statuses, names), so the plans outlive one table.
-            if (_tableTextLayouts == null || !_tableTextLayouts.Serves(currentOpts)) _tableTextLayouts = new TableTextLayoutReuse(currentOpts, cancellationToken);
-            TableTextLayoutReuse textLayouts = _tableTextLayouts;
+            TableTextLayoutReuse textLayouts = TableTextLayouts;
             for (int row = 0; row < table.Rows.Count; row++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 bool continued = row == continuingRow && consumedLines > 0 && previous != null;
