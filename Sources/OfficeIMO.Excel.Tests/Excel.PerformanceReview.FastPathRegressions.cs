@@ -535,8 +535,10 @@ namespace OfficeIMO.Tests {
                             started.Set();
                         }
                     });
-                    started.Wait(TimeSpan.FromSeconds(30));
+                    bool readBeforeDisposal = started.Wait(TimeSpan.FromSeconds(30));
+                    // Disposing first also stops the worker when it started too late.
                     snapshot.Dispose();
+                    Assert.True(readBeforeDisposal);
                     await Assert.ThrowsAsync<ObjectDisposedException>(() => reading);
                 }
             } finally {

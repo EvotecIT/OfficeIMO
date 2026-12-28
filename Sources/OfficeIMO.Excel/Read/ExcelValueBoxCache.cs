@@ -56,9 +56,9 @@ namespace OfficeIMO.Excel {
 
         private ref object? GetNumberSlot(double value, bool isWhole, int whole) {
             if (isWhole) return ref (_numbers ??= Rent(NumberSlots))[whole & (NumberSlots - 1)];
-            // Nearby fractions differ in the low bits, so the multiplication spreads them over the slots.
+            // Every bit of the value reaches the top bits of the product, which select one of the 2,048 slots.
             ulong hash = (ulong)BitConverter.DoubleToInt64Bits(value) * 0x9E3779B97F4A7C15UL;
-            return ref (_fractions ??= Rent(FractionSlots))[(int)(hash >> 32) & (FractionSlots - 1)];
+            return ref (_fractions ??= Rent(FractionSlots))[(int)(hash >> 53)];
         }
 
         private void CreditFractionHit() =>

@@ -88,6 +88,13 @@ namespace OfficeIMO.Excel {
                     }
                     wanted = Math.Min(ChunkSize, wanted * 2);
                 }
+            } catch (Exception exception) {
+                // Renting a chunk can fail too, and a reader without a fault would wait for more data forever.
+                lock (_gate) {
+                    _fault = ExceptionDispatchInfo.Capture(exception);
+                    _completed = true;
+                    Monitor.PulseAll(_gate);
+                }
             } finally {
                 ExcelParallelReadBudget.Release(1);
             }
