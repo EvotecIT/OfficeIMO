@@ -31,6 +31,49 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(expected, pdf.GetPages().Select(page => page.GetWords().OrderByDescending(word => word.BoundingBox.Bottom).First().Text));
     }
 
+    // Without a heading on its page a field shows the one before it, and the next one as long as there is none.
+    [Fact]
+    public void SaveAsPdf_HeaderFieldShowsTheNearestHeading() {
+        static string Page(string content) => Line("<w:pageBreakBefore/>", "TEXT") + content;
+        using PdfPigDocument pdf = Render(Line(string.Empty, "TEXT") + Page("") + Page(Line("<w:pStyle w:val=\"Heading1\"/>", "ALPHA") + Line("<w:pStyle w:val=\"Heading1\"/>", "BETA")) + Page("") + Page(""),
+            "<w:p>" + FieldRuns("STYLEREF 1", "STORED") + "</w:p>");
+        Assert.Equal(new[] { "ALPHA", "ALPHA", "ALPHA", "BETA", "BETA" }, pdf.GetPages().Select(page => page.GetWords().OrderByDescending(word => word.BoundingBox.Bottom).First().Text));
+    }
+
+    // The result of a header field can end in the next paragraph. The text it stores there goes with the rest of it.
+    [Fact]
+    public void SaveAsPdf_HeaderFieldReplacesAStoredResultOfTwoParagraphs() {
+        string field = FieldRuns("STYLEREF 1", "STORED");
+        int end = field.LastIndexOf("<w:r>", StringComparison.Ordinal);
+        using PdfPigDocument pdf = Render("<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>HEADING</w:t></w:r></w:p>",
+            "<w:p>" + field.Substring(0, end) + "</w:p><w:p><w:r><w:t>STORED</w:t></w:r>" + field.Substring(end) + "<w:r><w:t xml:space=\"preserve\"> TAIL</w:t></w:r></w:p>");
+        Assert.Equal("HEADING TAIL HEADING", string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)));
+    }
+
+    // What stands beside a page or heading field in a header is drawn as in a paragraph without such a field.
+    [Theory]
+    [InlineData("form", "SECOND")]
+    [InlineData("control", "TITLE")]
+    [InlineData("ruby", "BASE")]
+    [InlineData("break", "")]
+    public void SaveAsPdf_HeaderFieldKeepsTheContentBesideIt(string content, string expected) {
+        string neighbor = content switch {
+            "form" => FormField("FORMDROPDOWN", "<w:ddList><w:result w:val=\"1\"/><w:listEntry w:val=\"FIRST\"/><w:listEntry w:val=\"SECOND\"/></w:ddList>", "<w:t>STORED</w:t>"),
+            "control" => "<w:sdt><w:sdtPr><w:alias w:val=\"Title\"/><w:dataBinding w:xpath=\"/ns1:coreProperties[1]/ns0:title[1]\" w:storeItemID=\"{6C3C8BC8-F283-45AE-878A-BAB7291924A1}\"/><w:text/></w:sdtPr><w:sdtContent><w:r><w:t>STORED</w:t></w:r></w:sdtContent></w:sdt>",
+            "ruby" => "<w:r><w:ruby><w:rubyPr/><w:rt/><w:rubyBase><w:r><w:t>BASE</w:t></w:r></w:rubyBase></w:ruby></w:r>",
+            _ => "<w:br/>"
+        };
+        foreach (string field in new[] { "STYLEREF 1", "PAGE" }) {
+            using WordDocument document = Load("<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>1</w:t></w:r></w:p>",
+                "<w:p>" + FieldRuns(field, "STORED") + "<w:r><w:t xml:space=\"preserve\"> </w:t></w:r>" + neighbor + "<w:r><w:t xml:space=\"preserve\"> END</w:t></w:r></w:p>");
+            document.Properties.Title = "TITLE";
+            using PdfPigDocument pdf = Export(document);
+            var words = pdf.GetPage(1).GetWords().Take(expected.Length > 0 ? 3 : 2).ToList();
+            Assert.Equal(expected.Length > 0 ? new[] { "1", expected, "END" } : new[] { "1", "END" }, words.Select(word => word.Text));
+            Assert.Equal(content == "break", words[0].Letters[0].StartBaseLine.Y - words[words.Count - 1].Letters[0].StartBaseLine.Y > 5D);
+        }
+    }
+
     // A header field shows the heading as the page does, without the code of its fields and the text that was moved away.
     [Fact]
     public void SaveAsPdf_HeaderFieldShowsOnlyTheVisibleTextOfAHeading() {

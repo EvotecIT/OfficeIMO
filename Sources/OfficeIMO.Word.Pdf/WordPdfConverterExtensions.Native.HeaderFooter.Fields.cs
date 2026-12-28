@@ -27,7 +27,7 @@ namespace OfficeIMO.Word.Pdf {
             };
             string prefixCode = ReadNativeHeaderFooterFieldPrefixCode(prefix.BeginMarkerNode(), source);
             if (state.CollectingFieldCode) state.FieldCode.Append(prefixCode);
-            bool hasFieldToken = state.SkippingFieldResult && TryGetNativeHeaderFooterFieldToken(prefixCode, out _, out _);
+            bool hasFieldToken = state.SkippingFieldResult && TryGetNativeHeaderFooterFieldToken(state, prefixCode, out _, out _);
             bool hasConflictingStyles = false;
             foreach (OfficeXmlNode element in source.Elements()) {
                 AppendNativeHeaderFooterElementText(element, builder, state, ref pageNumberStyle, ref hasConflictingStyles, ref hasFieldToken);
