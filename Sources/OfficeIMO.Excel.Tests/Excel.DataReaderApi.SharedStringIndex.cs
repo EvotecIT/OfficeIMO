@@ -72,6 +72,25 @@ public partial class Excel {
         }
     }
 
+    // Tables this large whose strings are declared as used once are decoded on each use instead of being kept.
+    [Fact]
+    public void OpenDataReader_LargeTableOfSingleUseStringsReadsPlainAndJoinedText() {
+        const int fillers = 5000;
+        string path = CreateIndexedSharedStringWorkbook("<si><r><t>first </t></r><r><t>second</t></r></si>",
+            includeLastRow: true, lastIndex: fillers + 2, fillerCount: fillers);
+        try {
+            using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(path);
+            Assert.True(reader.Read());
+            Assert.Equal("Ready", reader.GetString(0));
+            Assert.Equal("Ready", reader.GetValue(0));
+            Assert.True(reader.Read());
+            Assert.Equal("first second", reader.GetString(0));
+            Assert.False(reader.Read());
+        } finally {
+            File.Delete(path);
+        }
+    }
+
     [Theory]
     [InlineData("x")]
     [InlineData("aRatherLongNamespacePrefix")]

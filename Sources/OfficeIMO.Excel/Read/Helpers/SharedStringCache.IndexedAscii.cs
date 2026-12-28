@@ -24,21 +24,25 @@ namespace OfficeIMO.Excel {
             private readonly List<AsciiTextEntry> _entries;
             // Text of rich items with several runs, joined; their entries hold the complemented offset here.
             private readonly byte[]? _richText;
+            // Every string of a large table whose items are mostly used once would otherwise stay in memory until the workbook closes.
+            private readonly bool _keepText;
             private readonly object _textLock = new object();
             private string?[]?[]? _textPages;
             private int _disposed;
 
-            internal IndexedAsciiItems(OpenXmlPooledPartStream stream, byte[] bytes, List<AsciiTextEntry> entries, byte[]? richText) {
+            internal IndexedAsciiItems(OpenXmlPooledPartStream stream, byte[] bytes, List<AsciiTextEntry> entries, byte[]? richText, bool keepText) {
                 _stream = stream;
                 _bytes = bytes;
                 _entries = entries;
                 _richText = richText;
+                _keepText = keepText;
             }
 
             internal int Count => _entries.Count;
 
             internal string? Get(int index) {
                 if ((uint)index >= (uint)_entries.Count) return null;
+                if (!_keepText) return Decode(_entries[index]);
                 int pageIndex = index >> TextPageShift;
                 string?[]?[]? pages = Volatile.Read(ref _textPages);
                 string?[] text = (pages == null ? null : Volatile.Read(ref pages[pageIndex]))
@@ -46,12 +50,13 @@ namespace OfficeIMO.Excel {
                 int pageOffset = index & (TextPageSize - 1);
                 string? value = Volatile.Read(ref text[pageOffset]);
                 if (value != null) return value;
-                AsciiTextEntry entry = _entries[index];
-                value = entry.Offset >= 0
-                    ? Encoding.ASCII.GetString(_bytes, entry.Offset, entry.Length)
-                    : Encoding.ASCII.GetString(_richText!, ~entry.Offset, entry.Length);
+                value = Decode(_entries[index]);
                 return Interlocked.CompareExchange(ref text[pageOffset], value, null) ?? value;
             }
+
+            private string Decode(AsciiTextEntry entry) => entry.Offset >= 0
+                ? Encoding.ASCII.GetString(_bytes, entry.Offset, entry.Length)
+                : Encoding.ASCII.GetString(_richText!, ~entry.Offset, entry.Length);
 
             internal bool TryGetUtf8(int index, out ArraySegment<byte> value) {
                 if ((uint)index >= (uint)_entries.Count) {
