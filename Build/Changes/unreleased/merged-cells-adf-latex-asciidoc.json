@@ -6,5 +6,5 @@
     "OfficeIMO.AsciiDoc",
     "OfficeIMO.AsciiDoc.Markdown"
   ],
-  "description": "Merged table cells and additional header rows are kept in both directions between Markdown and Atlassian Document Format or LaTeX, and AsciiDoc tables keep every cell in its row and column when they are read and written. A merged cell that has to be shortened is reported. Empty table cells read from Atlassian Document Format are no longer reported as a loss."
+  "description": "Merged table cells and additional header rows are kept in both directions between Markdown and Atlassian Document Format or LaTeX, and AsciiDoc tables keep every cell in its row and column when they are read and written. AsciiDoc cell spans such as `2+|` are also read behind another cell on the same line. A merged cell that has to be shortened is reported. Empty table cells read from Atlassian Document Format are no longer reported as a loss."
 }
