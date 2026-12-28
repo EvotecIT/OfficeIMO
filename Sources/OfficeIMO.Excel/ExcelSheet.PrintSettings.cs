@@ -151,6 +151,12 @@ namespace OfficeIMO.Excel {
             return titles;
         }
 
+        /// <summary>True for two or more ranges separated by commas. A formula can hold commas too, in a call or a text.</summary>
+        internal static bool TryReadSeveralRanges(string text, out string[] ranges) {
+            ranges = SplitDefinedNameParts(text).ToArray();
+            return ranges.Length > 1 && ranges.All(static range => ExcelReference.TryParse(range, out _));
+        }
+
         internal static IEnumerable<string> SplitDefinedNameParts(string text, bool keepEmpty = false) {
             var parts = new List<string>();
             int start = 0;

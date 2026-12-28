@@ -410,10 +410,14 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ValidationListRefusesSeveralRanges() {
             using ExcelDocument document = ExcelDocument.Create();
-            ExcelRange target = document.AddSheet("Data").Range("B2:B5");
+            ExcelRange target = document.AddSheet("Data (East)").Range("B2:B5");
+            document.SetNamedRange("Options", "'Data (East)'!D1:D3,'Data (East)'!F1:F3", save: false);
 
             Assert.Throws<ArgumentException>(() => target.Validation().ListRange("D1:D3,F1:F3"));
-            Assert.Throws<ArgumentException>(() => target.Validation().ListRange("D1:D3,F1:F3", "Data"));
+            Assert.Throws<ArgumentException>(() => target.Validation().ListRange("D1:D3,F1:F3", "Data (East)"));
+            Assert.Throws<ArgumentException>(() => target.Validation().ListRange("'Data (East)'!D1:D3,'Data (East)'!F1:F3"));
+            Assert.Throws<ArgumentException>(() => target.Validation().ListNamedRange("Options"));
+            target.Validation().ListRange("OFFSET(D1,0,0,3,1)");
         }
 
         [Fact]

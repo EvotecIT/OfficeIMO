@@ -46,6 +46,7 @@ namespace OfficeIMO.Tests {
                 document.AddSheet("O'Brien, x");
                 document.SetNamedRange("Global", "Data!A1:A3,'O''Brien, x'!C:D", save: false);
                 sheet.SetNamedRange("Local", "A1:A3,Data!C1", save: false);
+                sheet.SetNamedFormula("Label", "'Data'!$A$1&\",Data!B1\"", save: false);
                 sheet.SetNamedRange("Mixed", "Data!A1:A3,C1:C3", save: false);
                 Assert.True(document.RenameNamedRange("Mixed", "Renamed", sheet, save: false));
                 document.Save(stream);
@@ -59,6 +60,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("'Data'!$A$1:$A$3,'Data'!$C$1", names["Local"]);
                 Assert.Equal("'Data'!$A$1:$A$3,'Data'!$C$1:$C$3", names["Renamed"]);
                 Assert.Equal("$A$1:$A$3,$C$1", document.Sheets[0].GetNamedRangeText("Local"));
+                Assert.Equal("$A$1&\",Data!B1\"", document.Sheets[0].GetNamedRangeText("Label"));
                 Assert.Null(document.GetNamedRange("Global"));
             }
         }

@@ -32,6 +32,8 @@ namespace OfficeIMO.Excel {
             if (!normalizedNamedRange.StartsWith("=", StringComparison.Ordinal)) {
                 normalizedNamedRange = "=" + normalizedNamedRange;
             }
+            string sourceName = normalizedNamedRange.Substring(1).Trim();
+            if (sourceName.Length > 0) EnsureOneListRange(_excelDocument.GetNamedRangeText(sourceName, this), nameof(namedRange));
             if (normalizedNamedRange.Length > MaxDataValidationFormulaLength) {
                 throw new ArgumentException(
                     $"The validation source exceeds Excel's {MaxDataValidationFormulaLength}-character formula limit.",
@@ -54,10 +56,7 @@ namespace OfficeIMO.Excel {
                 normalizedSourceRange = normalizedSourceRange.Substring(1).Trim();
             }
 
-            // Excel accepts one range only as the source of a list.
-            if (normalizedSourceRange.IndexOf('(') < 0 && SplitDefinedNameParts(normalizedSourceRange).Skip(1).Any()) {
-                throw new ArgumentException("A validation list reads one range. Put the items next to each other, or pass them as a list.", nameof(sourceA1Range));
-            }
+            EnsureOneListRange(normalizedSourceRange, nameof(sourceA1Range));
 
             string formulaRange;
             if (string.IsNullOrWhiteSpace(sourceSheetName)) {
@@ -187,6 +186,13 @@ namespace OfficeIMO.Excel {
             uint count = 0U;
             foreach (OfficeXmlNode _ in container.Children(ValidationNamespace, "dataValidation")) count++;
             return count;
+        }
+
+        /// <summary>Excel accepts one range only as the source of a list.</summary>
+        private static void EnsureOneListRange(string? source, string parameterName) {
+            if (source != null && TryReadSeveralRanges(source, out _)) {
+                throw new ArgumentException("A validation list reads one range. Put the items next to each other, or pass them as a list.", parameterName);
+            }
         }
 
         private static string BuildInlineValidationListFormula(IEnumerable<string> items) {

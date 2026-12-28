@@ -15,8 +15,7 @@ namespace OfficeIMO.Excel {
         }
         private static string StripSheetPrefixIfMatches(string text, ExcelSheet scope) {
             if (string.IsNullOrEmpty(text)) return text;
-            IEnumerable<string> areas = ExcelSheet.SplitDefinedNameParts(text);
-            if (areas.Skip(1).Any()) {
+            if (ExcelSheet.TryReadSeveralRanges(text, out string[] areas)) {
                 string[] local = areas.Select(area => StripSheetPrefixIfMatches(area, scope)).ToArray();
                 return local.Zip(areas, (stripped, area) => stripped.Length < area.Length).All(static changed => changed) ? string.Join(",", local) : text;
             }
