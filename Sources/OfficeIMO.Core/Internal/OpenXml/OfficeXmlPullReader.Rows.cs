@@ -3,10 +3,15 @@ namespace OfficeIMO.Core.Internal.OpenXml;
 internal sealed partial class OfficeXmlPullReader {
     // Large enough that few rows span two reads, small enough for the processor's cache.
     private const int RowWindowLength = 128 * 1024;
+    // Holds the widest rows of ordinary sheets. A sheet with a longer row is held whole.
+    private const int LongRowWindowLength = 1024 * 1024;
 
     private Stream? _rowSource;
     private byte[]? _rowBuffer;
     private int _filled;
+    private long _unreadLength;
+    private byte[]? _rowEnd;
+    private byte[]? _rowsElementEnd;
     private int _rowsEnd;
     private int _retained = -1;
 
@@ -15,23 +20,26 @@ internal sealed partial class OfficeXmlPullReader {
     /// <see cref="NextRows"/> between the rows and disposes the reader's buffer with <see cref="ReleaseRows"/>.
     /// Everything before the first row and after the last one is held whole.
     /// </summary>
-    /// <remarks>Markup in which a row ends elsewhere, such as a row inside a cell, fails as if the part were cut off.</remarks>
+    /// <remarks>
+    /// Rows are found by their end tag, with the prefix of the <c>sheetData</c> element. A part without such rows is held
+    /// whole, and so is everything from the first comment or CDATA section on, as either may contain the text of an end tag.
+    /// </remarks>
     internal static OfficeXmlPullReader OpenRows(Stream source, long length, OfficeXmlNamespaces.Table? namespaces = null) {
         byte[] buffer = System.Buffers.ArrayPool<byte>.Shared.Rent((int)Math.Max(4, Math.Min(length, RowWindowLength)));
         try {
             int filled = Fill(source, buffer, 0);
-            if (filled >= 2 && !(buffer[0] == '<' && buffer[1] != 0 || buffer[0] == 0xEF)) {
-                // UTF-16 and UTF-32 parts are transcoded whole; anything else that starts this way is unusual too.
-                while (filled == buffer.Length) {
-                    Grow(ref buffer, filled);
-                    filled += Fill(source, buffer, filled);
-                }
-                return new OfficeXmlPullReader(buffer, filled, namespaces, processMarkupCompatibility: false) { _rowBuffer = buffer };
-            }
-            var reader = new OfficeXmlPullReader(buffer, CompleteCharacters(buffer, filled), namespaces, processMarkupCompatibility: false) {
-                _rowSource = source, _rowBuffer = buffer, _filled = filled
+            // UTF-16 and UTF-32 parts are transcoded whole; anything else that starts this way is unusual too.
+            bool utf8 = filled >= 2 && (buffer[0] == '<' && buffer[1] != 0 || buffer[0] == 0xEF);
+            if (!utf8) filled = FillRest(source, ref buffer, filled, length - filled);
+            var reader = new OfficeXmlPullReader(buffer, utf8 ? CompleteCharacters(buffer, filled) : filled, namespaces, processMarkupCompatibility: false) {
+                _rowBuffer = buffer
             };
+            if (!utf8) return reader;
+            reader._rowSource = source;
+            reader._filled = filled;
+            reader._unreadLength = length - filled;
             try {
+                reader.FindRowTags();
                 reader.LoadRows();
             } finally {
                 buffer = reader._rowBuffer!;
@@ -77,29 +85,72 @@ internal sealed partial class OfficeXmlPullReader {
         if (buffer != null) System.Buffers.ArrayPool<byte>.Shared.Return(buffer);
     }
 
+    // Takes the end tags from the start tag of sheetData, when it is in the buffer.
+    private void FindRowTags() {
+        var part = new ReadOnlySpan<byte>(_data, 0, _end);
+        for (int start = 0; ;) {
+            int found = part.Slice(start).IndexOf("sheetData"u8);
+            if (found < 0) return;
+            int name = start + found, tag = part.Slice(0, name).LastIndexOf((byte)'<');
+            start = name + 9;
+            if (tag < 0 || start >= part.Length || part[start] is not ((byte)'>' or (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n')) continue;
+            ReadOnlySpan<byte> prefix = part.Slice(tag + 1, name - tag - 1);
+            if (prefix.Length != 0 && prefix.IndexOf((byte)':') != prefix.Length - 1) continue;
+            _rowEnd = [(byte)'<', (byte)'/', .. prefix, .. "row>"u8];
+            _rowsElementEnd = [(byte)'<', (byte)'/', .. prefix, .. "sheetData"u8];
+            return;
+        }
+    }
+
     // Reads until the buffer holds the end of a row, or everything when no row follows or the rows end in it.
     private void LoadRows() {
-        while (true) {
+        while (_rowEnd != null) {
             var unread = new ReadOnlySpan<byte>(_data, _position, _end - _position);
-            int last = unread.LastIndexOf("</row>"u8);
-            if (last >= 0 && unread.IndexOf("</sheetData"u8) < 0) {
-                _rowsEnd = _position + last + 6;
+            if (unread.IndexOf(_rowsElementEnd) >= 0 || unread.IndexOf("<!"u8) >= 0) break;
+            int last = unread.LastIndexOf(_rowEnd);
+            if (last >= 0) {
+                _rowsEnd = _position + last + _rowEnd.Length;
                 return;
             }
             if (_filled == _data.Length) {
-                Grow(ref _data, _filled);
-                _rowBuffer = _data;
+                if (_data.Length >= LongRowWindowLength || _unreadLength <= LongRowWindowLength) break;
+                _rowBuffer = Resize(_data, _filled, LongRowWindowLength);
+                _data = _rowBuffer;
             }
             int read = Fill(_rowSource!, _data, _filled);
-            _filled += read;
-            int end = read == 0 ? _filled : CompleteCharacters(_data, _filled);
-            if (!IsValidUtf8(_data, _end, end - _end)) throw Malformed("The part is not valid UTF-8.");
-            _end = end;
-            if (read == 0) {
-                _rowSource = null;
-                return;
-            }
+            if (read == 0) break;
+            _unreadLength -= read;
+            Accept(_filled + read, whole: false);
         }
+        LoadRest();
+    }
+
+    private void LoadRest() {
+        int filled = FillRest(_rowSource!, ref _rowBuffer!, _filled, _unreadLength);
+        _data = _rowBuffer!;
+        Accept(filled, whole: true);
+        _rowSource = null;
+    }
+
+    private void Accept(int filled, bool whole) {
+        _filled = filled;
+        int end = whole ? filled : CompleteCharacters(_data, filled);
+        if (!IsValidUtf8(_data, _end, end - _end)) throw Malformed("The part is not valid UTF-8.");
+        _end = end;
+    }
+
+    // Reads what is left into one buffer of the length the part declares, and the source to its end.
+    private static int FillRest(Stream source, ref byte[] buffer, int filled, long left) {
+        if (left > int.MaxValue - 64 - filled) throw Malformed("The part is too long.");
+        int length = filled + (int)Math.Max(0, left);
+        if (length > buffer.Length) buffer = Resize(buffer, filled, length);
+        while (filled < length) {
+            int read = source.Read(buffer, filled, length - filled);
+            if (read <= 0) throw Malformed("The part ends before its declared length.");
+            filled += read;
+        }
+        if (source.ReadByte() >= 0) throw Malformed("The part is longer than declared.");
+        return filled;
     }
 
     private static int Fill(Stream source, byte[] buffer, int offset) {
@@ -112,12 +163,11 @@ internal sealed partial class OfficeXmlPullReader {
         return offset - start;
     }
 
-    private static void Grow(ref byte[] buffer, int used) {
-        byte[] larger = System.Buffers.ArrayPool<byte>.Shared.Rent(checked(buffer.Length * 2));
+    private static byte[] Resize(byte[] buffer, int used, int length) {
+        byte[] larger = System.Buffers.ArrayPool<byte>.Shared.Rent(length);
         Buffer.BlockCopy(buffer, 0, larger, 0, used);
-        byte[] smaller = buffer;
-        buffer = larger;
-        System.Buffers.ArrayPool<byte>.Shared.Return(smaller);
+        System.Buffers.ArrayPool<byte>.Shared.Return(buffer);
+        return larger;
     }
 
     // The end of the last whole UTF-8 character.

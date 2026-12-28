@@ -243,6 +243,9 @@ namespace OfficeIMO.Excel {
 
                 if (!rootSeen || !sheetDataSeen) return Fail("the worksheet has no sheetData");
                 if (HasPending) return Fail("the worksheet ends before its rows");
+                // Reading to the end may have loaded more of the part after its rows.
+                _source = reader.Data;
+                _sourceLength = reader.DataEnd;
                 CopyTo(_sourceLength);
 
                 string reference = _maxRow == 0 || _maxColumn == 0 ? "A1" : Range(_minRow, _minColumn, _maxRow, _maxColumn);

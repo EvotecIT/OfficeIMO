@@ -13,8 +13,13 @@ public sealed class OfficeXmlPullReaderRowsTests {
         yield return new object[] { "empty rows and gaps", open + "<sheetData>\n" + rows.Replace("<row r=\"9", "<row r=\"7\"/>\r\n<!-- x --><row r=\"9") + "<row r=\"9999\"/> </sheetData></worksheet>" };
         yield return new object[] { "long row", open + "<sheetData><row r=\"1\"><c><v>" + new string('ą', 400_000) + "</v></c></row>" + rows + "</sheetData></worksheet>" };
         yield return new object[] { "long end", open + "<sheetData>" + rows + "</sheetData><mergeCells>" + string.Concat(Enumerable.Repeat("<mergeCell ref=\"A1:B2\"/>", 20_000)) + "</mergeCells></worksheet>" };
-        yield return new object[] { "prefixed", (open + "<sheetData>" + rows + "</sheetData></worksheet>").Replace("</", "</x:").Replace("<row", "<x:row").Replace("<c", "<x:c")
-            .Replace("<v>", "<x:v>").Replace("<sheetData", "<x:sheetData").Replace("<worksheet xmlns", "<x:worksheet xmlns:x") };
+        string prefixed = (open + "<sheetData>" + rows + "</sheetData></worksheet>").Replace("</", "</x:").Replace("<row", "<x:row").Replace("<c", "<x:c")
+            .Replace("<v>", "<x:v>").Replace("<sheetData", "<x:sheetData").Replace("<worksheet xmlns", "<x:worksheet xmlns:x");
+        yield return new object[] { "prefixed", prefixed };
+        yield return new object[] { "rows without the prefix of the sheet data", prefixed.Replace("x:row", "row").Replace("<x:worksheet", "<x:worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"") };
+        yield return new object[] { "end after the rows", open + "<sheetData/><row></row><x/>" + new string(' ', 300_000) + "</worksheet>" + new string(' ', 300_000) };
+        string text = "</row>" + new string('x', 200_000);
+        yield return new object[] { "row ends in text", open + "<sheetData>" + rows + "<row r=\"6001\"><c><v><![CDATA[" + text + "]]></v></c></row><!--" + text + "--></sheetData></worksheet>" };
         yield return new object[] { "no cells", open + "<sheetData/></worksheet>" };
     }
 
@@ -36,6 +41,24 @@ public sealed class OfficeXmlPullReaderRowsTests {
     public void A_damaged_worksheet_fails_as_it_does_when_read_whole(string damage) {
         byte[] part = Encoding.UTF8.GetBytes(((string)Worksheets().First()[1]).Replace("zażółć 5500", damage));
         Assert.Throws<XmlException>(() => Describe(new OfficeXmlPullReader(part, part.Length, processMarkupCompatibility: false)));
+        Assert.Throws<XmlException>(() => Describe(OfficeXmlPullReader.OpenRows(new MemoryStream(part), part.Length)));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("x:")]
+    public void Rows_are_read_through_a_small_buffer(string prefix) {
+        byte[] part = Encoding.UTF8.GetBytes((string)Worksheets().First(sheet => (string)sheet[0] == (prefix.Length == 0 ? "many rows" : "prefixed"))[1]);
+        Assert.True(part.Length > 300_000);
+        OfficeXmlPullReader reader = OfficeXmlPullReader.OpenRows(new MemoryStream(part), part.Length);
+        Describe(reader);
+        Assert.True(reader.Data.Length <= 128 * 1024);
+        reader.ReleaseRows();
+    }
+
+    [Fact]
+    public void A_worksheet_that_ends_before_its_part_does_is_read_to_the_end() {
+        byte[] part = Encoding.UTF8.GetBytes((string)Worksheets().First(sheet => (string)sheet[0] == "end after the rows")[1] + "<");
         Assert.Throws<XmlException>(() => Describe(OfficeXmlPullReader.OpenRows(new MemoryStream(part), part.Length)));
     }
 

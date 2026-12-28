@@ -170,6 +170,11 @@ internal sealed partial class OfficeXmlPullReader {
                 continue;
             }
             if (_position >= _end) {
+                // The end of a part read in pieces is also where its length and checksum are checked.
+                if (_frameCount == 0 && _rowSource != null) {
+                    LoadRest();
+                    continue;
+                }
                 if (_frameCount != 0) throw Malformed("The part ends inside an element.");
                 if (!_rootSeen) throw Malformed("The part has no root element.");
                 NodeKind = OfficeXmlNodeKind.None;
