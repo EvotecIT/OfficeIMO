@@ -1,5 +1,5 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Email"],
-  "description": "Reading a mailbox no longer splits a message at a sentence that starts with \"From \" when the line below it looks like a header. Bare `From -` separators still start the next message."
+  "description": "Reading a mailbox no longer splits a message at a sentence that starts with \"From \" when the line below it looks like a header. Bare `From -` separators still start the next message. An unusual separator line that would be read as text is replaced with a dated one when the mailbox is saved, and reported."
 }

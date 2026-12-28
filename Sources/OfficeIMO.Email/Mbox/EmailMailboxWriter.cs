@@ -422,7 +422,7 @@ internal sealed class EmailMailboxWriter {
                 return Encoding.ASCII.GetBytes(string.Concat(entry.RawFromLine, "\n"));
             }
             diagnostics.Add(new EmailDiagnostic("EMAIL_MBOX_RAW_ENVELOPE_INVALID",
-                "The retained mbox separator was unsafe or not ASCII and was regenerated from structured metadata.",
+                "The retained mbox separator was unsafe, not ASCII or readable as text, and was regenerated from structured metadata.",
                 OfficeDiagnosticSeverity.Warning,
                 string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]/envelope")));
         }
@@ -451,7 +451,9 @@ internal sealed class EmailMailboxWriter {
         foreach (char character in value) {
             if (character >= 0x7F || (character < 0x20 && character != '\t')) return false;
         }
-        return true;
+        // Behind another message, a reader would take such a line for text of that message.
+        byte[] line = Encoding.ASCII.GetBytes(value);
+        return !MboxFraming.IsSentence(line, 0, line.Length);
     }
 
     private static string SanitizeSender(string sender) {

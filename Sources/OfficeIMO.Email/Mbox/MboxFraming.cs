@@ -179,8 +179,11 @@ internal static class MboxFraming {
         return HasEnvelopeDate(data, start, end) || !IsSentence(data, start, end) && precedesHeader();
     }
 
-    // Several words without an address or any part of a date. The line after them can look like a header field by chance.
-    private static bool IsSentence(byte[] data, int start, int end) {
+    /// <summary>
+    /// Whether a "From " line has several words without an address or any part of a date. It is read as text, because the line
+    /// after it can look like a header field by chance.
+    /// </summary>
+    internal static bool IsSentence(byte[] data, int start, int end) {
         ReadDateParts(data, start, end, out bool time, out bool year);
         if (time || year) return false;
         string line = Encoding.ASCII.GetString(data, start, end - start);

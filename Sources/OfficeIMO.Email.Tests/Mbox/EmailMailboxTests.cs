@@ -26,6 +26,7 @@ public sealed class EmailMailboxTests {
     [Theory]
     [InlineData("From attacker@example.test\nFrom injected@example.test")]
     [InlineData("From attacker@example.test\u007Ftrailer")]
+    [InlineData("From root Vendor-Date-Token")]
     public void WriterRegeneratesAnUnsafeRawEnvelopeLineWithoutInjectingASeparator(
         string unsafeRawFromLine) {
         var mailbox = EmailMailbox.Create();
@@ -35,6 +36,7 @@ public sealed class EmailMailboxTests {
             .Subject("Safe envelope")) {
             RawFromLine = unsafeRawFromLine
         });
+        mailbox.AddMessage(mailbox.Messages[0]);
         using var output = new MemoryStream();
 
         EmailSaveReport result = new EmailMailboxWriter().Write(mailbox, output);
@@ -46,6 +48,7 @@ public sealed class EmailMailboxTests {
         Assert.StartsWith("From sender@example.test Fri Jul 17 09:00:00 2026\n",
             serialized, StringComparison.Ordinal);
         Assert.DoesNotContain(unsafeRawFromLine, serialized, StringComparison.Ordinal);
+        Assert.Equal(2, EmailMailbox.Load(output.ToArray()).Messages.Count);
     }
 
     [Fact]
