@@ -14,6 +14,19 @@ public class PdfColorEmojiTests {
     private const string Family = "Color emoji";
     private const double FontSize = 50D;
 
+    // Each piece of a straight edge is limited, so that the work grows with the number of points and not with its square.
+    [Theory]
+    [InlineData(10, 5, 5)]
+    [InlineData(10000, 600, 700)]
+    public void ThinnedOutlineKeepsCornersAndSomePointsOfLongEdges(int edge, int minimum, int maximum) {
+        List<OfficePoint> Side(double x, double y, int dx, int dy) =>
+            Enumerable.Range(0, edge).Select(step => new OfficePoint(x + dx * step, y + dy * step)).ToList();
+        List<OfficePoint> square = Side(0D, 0D, 1, 0).Concat(Side(edge, 0D, 0, 1)).Concat(Side(edge, edge, -1, 0)).Concat(Side(0D, edge, 0, -1)).ToList();
+        List<OfficePoint> kept = PdfColorGlyphArt.Thin(square, 0.5D);
+        Assert.InRange(kept.Count, minimum, maximum);
+        Assert.Contains(new OfficePoint(edge, edge), kept);
+    }
+
     public static TheoryData<string> ColorFonts => new() { "colr", "large-palette", "cbdt", "sbix", "svg" };
 
     // Neither standard has transparency. A PNG and a layer with only the page below it can be flattened;

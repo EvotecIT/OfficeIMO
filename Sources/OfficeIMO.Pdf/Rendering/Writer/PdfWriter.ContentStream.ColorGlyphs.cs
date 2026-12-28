@@ -46,6 +46,9 @@ internal sealed class PdfColorGlyphArt {
         return path.ToString();
     }
 
+    // Every added point checks the straight piece again, so a font with very long straight edges keeps a point of them now and then.
+    private const int MaximumThinnedPoints = 64;
+
     /// <summary>Leaves out the points of a contour that lie within a distance of the straight line between their neighbours, and rounds the others.</summary>
     internal static List<OfficePoint> Thin(List<OfficePoint> contour, double tolerance) {
         var kept = new List<OfficePoint>();
@@ -53,7 +56,7 @@ internal sealed class PdfColorGlyphArt {
         for (int start = 0; start < contour.Count;) {
             Keep(contour[start]);
             int end = start + 1;
-            while (end + 1 < contour.Count && IsStraight(start, end + 1)) end++;
+            while (end + 1 < contour.Count && end - start < MaximumThinnedPoints && IsStraight(start, end + 1)) end++;
             start = end;
         }
         return kept;
