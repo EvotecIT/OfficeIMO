@@ -38,6 +38,9 @@ namespace OfficeIMO.Excel.Pdf {
             /// <summary>Size of the workbook's Normal style font, which the default row height belongs to.</summary>
             public double WorkbookFontSize { get; }
 
+            /// <summary>Measures text as the PDF paints it.</summary>
+            public Func<string?, double, string?, OfficeFontStyle, double> MeasureText => _measure;
+
             public double GetFontSize(ExcelCellStyleInfo? style) =>
                 style?.FontSize is OfficeLength size && size > OfficeLength.Zero ? size.ToPoints() : DefaultFontSize;
 

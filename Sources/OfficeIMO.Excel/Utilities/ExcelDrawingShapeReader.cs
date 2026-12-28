@@ -272,35 +272,44 @@ namespace OfficeIMO.Excel.Utilities {
 
         /// <summary>
         /// Reads the formatting that the first characters of a shape show: their own, then the defaults of their paragraph and
-        /// of the first list level.
+        /// of its list level.
         /// </summary>
         internal static ExcelRichTextRun? ReadFirstRunFormat(OfficeXmlNode textBody, ExcelPartRef workbookPart) {
             foreach (OfficeXmlNode paragraph in textBody.Children(A, "p")) {
                 foreach (OfficeXmlNode child in paragraph.Children()) {
                     if (!child.Is(A, "r") && !child.Is(A, "fld") || string.IsNullOrEmpty(child.ChildText(A, "t"))) continue;
-                    OfficeXmlNode own = child.Child(A, "rPr");
-                    ExcelRichTextRun format = ReadRun(own, string.Empty, workbookPart);
-                    // A switch that is authored as off is not switched on by a default.
-                    var switches = new HashSet<string>(new[] { "b", "i", "u", "strike" }.Where(name => own.Attribute(name) != null));
-                    OfficeXmlNode properties = paragraph.Child(A, "pPr");
-                    Inherit(properties.Child(A, "defRPr"));
-                    if (properties.Attribute("lvl") is null or "0") Inherit(textBody.Child(A, "lstStyle").Child(A, "lvl1pPr").Child(A, "defRPr"));
-                    return format;
-
-                    void Inherit(OfficeXmlNode defaults) {
-                        if (defaults.IsNone) return;
-                        ExcelRichTextRun inherited = ReadRun(defaults, string.Empty, workbookPart);
-                        format.Color ??= inherited.Color;
-                        format.FontFamily ??= inherited.FontFamily;
-                        format.FontSize ??= inherited.FontSize;
-                        if (defaults.Attribute("b") != null && switches.Add("b")) format.Bold = inherited.Bold;
-                        if (defaults.Attribute("i") != null && switches.Add("i")) format.Italic = inherited.Italic;
-                        if (defaults.Attribute("u") != null && switches.Add("u")) format.Underline = inherited.Underline;
-                        if (defaults.Attribute("strike") != null && switches.Add("strike")) format.Strikethrough = inherited.Strikethrough;
-                    }
+                    return ReadInheritedRun(child.Child(A, "rPr"), paragraph, workbookPart);
                 }
             }
             return null;
+        }
+
+        /// <summary>The defaults that the list style of the text body has for the level of a paragraph.</summary>
+        internal static OfficeXmlNode GetListLevel(OfficeXmlNode paragraph) {
+            long level = (paragraph.Child(A, "pPr").Int32Attribute("lvl") ?? 0) + 1L;
+            return paragraph.Parent.Child(A, "lstStyle").Child(A, "lvl" + level.ToString(CultureInfo.InvariantCulture) + "pPr");
+        }
+
+        /// <summary>Reads run properties with the defaults of their paragraph and of its list level for what they leave out.</summary>
+        internal static ExcelRichTextRun ReadInheritedRun(OfficeXmlNode own, OfficeXmlNode paragraph, ExcelPartRef workbookPart) {
+            ExcelRichTextRun format = ReadRun(own, string.Empty, workbookPart);
+            // A switch that is authored as off is not switched on by a default.
+            var switches = new HashSet<string>(new[] { "b", "i", "u", "strike" }.Where(name => own.Attribute(name) != null));
+            Inherit(paragraph.Child(A, "pPr").Child(A, "defRPr"));
+            Inherit(GetListLevel(paragraph).Child(A, "defRPr"));
+            return format;
+
+            void Inherit(OfficeXmlNode defaults) {
+                if (defaults.IsNone) return;
+                ExcelRichTextRun inherited = ReadRun(defaults, string.Empty, workbookPart);
+                format.Color ??= inherited.Color;
+                format.FontFamily ??= inherited.FontFamily;
+                format.FontSize ??= inherited.FontSize;
+                if (defaults.Attribute("b") != null && switches.Add("b")) format.Bold = inherited.Bold;
+                if (defaults.Attribute("i") != null && switches.Add("i")) format.Italic = inherited.Italic;
+                if (defaults.Attribute("u") != null && switches.Add("u")) format.Underline = inherited.Underline;
+                if (defaults.Attribute("strike") != null && switches.Add("strike")) format.Strikethrough = inherited.Strikethrough;
+            }
         }
 
         private static void AppendBreak(List<ExcelRichTextRun> runs) {
@@ -325,7 +334,7 @@ namespace OfficeIMO.Excel.Utilities {
         }
 
         /// <summary>Replaces a theme reference such as +mj-lt with the family the workbook theme names.</summary>
-        private static string? ResolveThemeFontFamily(string? family, ExcelPartRef workbookPart) {
+        internal static string? ResolveThemeFontFamily(string? family, ExcelPartRef workbookPart) {
             if (family == null || !family.StartsWith("+", StringComparison.Ordinal)) return family;
             OfficeXmlNode fonts = workbookPart.Theme.Root.Child(A, "themeElements").Child(A, "fontScheme");
             OfficeXmlNode collection = family.StartsWith("+mj-", StringComparison.OrdinalIgnoreCase) ? fonts.Child(A, "majorFont")

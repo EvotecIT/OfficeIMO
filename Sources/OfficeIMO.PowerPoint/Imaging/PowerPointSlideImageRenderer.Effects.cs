@@ -3,6 +3,8 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
     internal static partial class PowerPointSlideImageRenderer {
+        private const double DrawingMlAngleUnitsPerDegree = 60000D;
+
         /// <summary>
         /// Gives a shape with an opaque fill its shadow and glow as properties of the shape. Returns false when they need what the
         /// shape paints, as for transparent fills, or when there is an effect that is not a property.

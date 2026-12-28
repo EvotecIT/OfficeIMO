@@ -101,7 +101,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode properties = shape.GeometryPropertiesForExport();
             OfficeXmlNode custom = properties.Child(D, "custGeom");
             if (!custom.IsNone) {
-                if (width > 0D && height > 0D && TryCreateCustomGeometry(custom, width, height, context.ScaleX, context.ScaleY, out geometry)) return true;
+                if (width > 0D && height > 0D && OfficeDrawingGeometryReader.TryCreateCustomGeometry(custom, width, height, context.ScaleX, context.ScaleY, out geometry)) return true;
                 reason = "its custom geometry has paths, guides or formulas that are not supported";
                 return false;
             }
@@ -110,7 +110,7 @@ namespace OfficeIMO.PowerPoint {
             if (string.IsNullOrEmpty(preset)) preset = shape is PowerPointConnector ? "line" : "rect";
             // A bent or curved connector between aligned ends has no extent on one axis and is a straight line.
             if ((width <= 0D || height <= 0D) && preset!.Contains("Connector")) preset = "line";
-            if (OfficeShapePresets.TryCreateGeometry(preset, width, height, PowerPointAutoShape.ReadAdjustmentValues(properties.Child(D, "prstGeom").Child(D, "avLst")),
+            if (OfficeShapePresets.TryCreateGeometry(preset, width, height, OfficeDrawingGeometryReader.ReadAdjustmentValues(properties.Child(D, "prstGeom").Child(D, "avLst")),
                     out geometry, context.ScaleX, context.ScaleY)) return true;
             if (shape is PowerPointTextBox or PowerPointImage && width > 0D && height > 0D) {
                 AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, "Rendered a rectangular frame because the PowerPoint preset geometry '" + preset + "' is not supported.",
