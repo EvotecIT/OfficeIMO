@@ -24,8 +24,10 @@ public sealed class ExcelReadingWithFullThreadPoolTests {
         byte[] workbook = CreateWorkbook(format);
         using var release = new ManualResetEventSlim();
         ThreadPool.GetMinThreads(out int minimum, out _);
+        ThreadPool.GetMaxThreads(out int maximum, out _);
+        ThreadPool.GetAvailableThreads(out int available, out _);
         // The pool adds about one thread a second once these occupy it, so queued reader work would wait for minutes.
-        int blockers = Math.Max(minimum, ThreadPool.ThreadCount) + 200;
+        int blockers = Math.Max(minimum, maximum - available) + 200;
         using var finished = new CountdownEvent(blockers);
         for (int index = 0; index < blockers; index++) {
             ThreadPool.QueueUserWorkItem(_ => {
