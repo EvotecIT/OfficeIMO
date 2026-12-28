@@ -86,7 +86,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             ArgumentNullException.ThrowIfNull(textBox);
             ArgumentNullException.ThrowIfNull(pictureBullets);
             return TryBuildTextBoxContent(ResolveShapeForWrite(pictureBullets.View, textBox),
-                fonts, pictureBullets, out content, out reason);
+                textBox, fonts, pictureBullets, out content, out reason);
         }
 
         /// <summary>Builds a text shape's binary text from the presentation captured for the write.</summary>
@@ -98,12 +98,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             ArgumentNullException.ThrowIfNull(view);
             ArgumentNullException.ThrowIfNull(textBox);
             return TryBuildTextBoxContent(ResolveShapeForWrite(view, textBox),
-                fonts, pictureBullets, out content, out reason);
+                textBox, fonts, pictureBullets, out content, out reason);
         }
 
-        /// <summary>Builds the binary text of a <c>p:sp</c> element.</summary>
-        internal static bool TryBuildTextBoxContent(
-            OfficeXmlNode shape, LegacyPptWriterFontCatalog fonts,
+        /// <summary>
+        /// Builds the binary text of a <c>p:sp</c> element, which can be a changed copy of <paramref name="textBox"/>.
+        /// </summary>
+        private static bool TryBuildTextBoxContent(
+            OfficeXmlNode shape, PowerPointTextBox textBox, LegacyPptWriterFontCatalog fonts,
             LegacyPptWriterPictureBulletCatalog pictureBullets,
             out LegacyPptWriterTextBoxContent? content,
             out string? reason) {
@@ -119,7 +121,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (!TryReadTextFrameForWrite(shape, out _, out reason)) {
                 return false;
             }
-            return TryBuildTextBodyContent(body, fonts, pictureBullets, out content,
+            return TryBuildTextBodyContent(body, textBox, fonts, pictureBullets, out content,
                 out reason);
         }
 
@@ -137,12 +139,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 reason = "The table cell has no DrawingML text body.";
                 return false;
             }
-            return TryBuildTextBodyContent(body, fonts, pictureBullets, out content,
+            return TryBuildTextBodyContent(body, textBox: null, fonts, pictureBullets, out content,
                 out reason);
         }
 
         private static bool TryBuildTextBodyContent(
-            OfficeXmlNode body, LegacyPptWriterFontCatalog fonts,
+            OfficeXmlNode body, PowerPointTextBox? textBox, LegacyPptWriterFontCatalog fonts,
             LegacyPptWriterPictureBulletCatalog pictureBullets,
             out LegacyPptWriterTextBoxContent? content,
             out string? reason) {
@@ -169,7 +171,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 reason = "The text body must contain at least one paragraph.";
                 return false;
             }
-            if (!TryBuildTextRulerRecord(paragraphs, out byte[]? rulerRecord,
+            if (!TryBuildTextRulerRecord(paragraphs, textBox, out byte[]? rulerRecord,
                     out reason)) return false;
             if (!TryBuildStyleTextProp9Record(paragraphs,
                     pictureBullets, out byte[]? style9Record,
@@ -474,15 +476,18 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return false;
         }
 
+        // Paragraphs that state only a margin or only an indent take the other one from the placeholder and master of the
+        // text box, because the binary ruler measures both from the edge of the text.
         private static bool TryBuildTextRulerRecord(
-            IReadOnlyList<OfficeXmlNode> paragraphs, out byte[]? record,
+            IReadOnlyList<OfficeXmlNode> paragraphs, PowerPointTextBox? textBox, out byte[]? record,
             out string? reason) {
             record = null;
             reason = null;
             short? defaultTab = null;
             IReadOnlyList<KeyValuePair<short, ushort>>? tabStops = null;
             var leftMargins = new Dictionary<int, short>();
-            var indents = new Dictionary<int, short>();
+            var statedMargins = new Dictionary<int, int>();
+            var statedIndents = new Dictionary<int, int>();
             int maximumLevel = 0;
             foreach (OfficeXmlNode paragraph in paragraphs) {
                 OfficeXmlNode properties = paragraph.Child(A, "pPr");
@@ -496,18 +501,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (properties.Int("marL") is int leftMargin) {
                     if (!TryToMasterInt16(leftMargin,
                             out short value)
-                        || !TrySetLevelValue(leftMargins, level, value)) {
+                        || !TrySetLevelValue(statedMargins, level, leftMargin)) {
                         reason = "Paragraphs at one level use incompatible or out-of-range left margins for the shared binary text ruler.";
                         return false;
                     }
+                    leftMargins[level] = value;
                 }
-                if (ReadFirstLinePosition(properties) is int indent) {
-                    if (!TryToMasterInt16(indent,
-                            out short value)
-                        || !TrySetLevelValue(indents, level, value)) {
-                        reason = "Paragraphs at one level use incompatible or out-of-range first-line indents for the shared binary text ruler.";
-                        return false;
-                    }
+                if (properties.Int("indent") is int indent && !TrySetLevelValue(statedIndents, level, indent)) {
+                    reason = IncompatibleIndentReason;
+                    return false;
                 }
                 if (properties.Int("defTabSz") is int defaultTabSize) {
                     if (!TryToMasterInt16(defaultTabSize,
@@ -533,6 +535,19 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     return false;
                 }
                 tabStops = values;
+            }
+            var indents = new Dictionary<int, short>();
+            foreach (int level in statedMargins.Keys.Union(statedIndents.Keys)) {
+                (int inheritedMargin, int inheritedIndent) = textBox == null
+                    ? default : PowerPointEffectiveRunStyleResolver.ResolveInheritedIndent(textBox, level);
+                bool statesIndent = statedIndents.TryGetValue(level, out int indent);
+                int margin = statedMargins.TryGetValue(level, out int stated) ? stated : inheritedMargin;
+                if (!TryToFirstLinePosition(margin, statesIndent ? indent : inheritedIndent, exact: statesIndent,
+                        out short position)) {
+                    reason = IncompatibleIndentReason;
+                    return false;
+                }
+                indents.Add(level, position);
             }
             if (!defaultTab.HasValue && tabStops == null
                 && leftMargins.Count == 0 && indents.Count == 0) {
@@ -567,9 +582,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return true;
         }
 
-        private static bool TrySetLevelValue(IDictionary<int, short> values,
-            int level, short value) {
-            if (values.TryGetValue(level, out short existing)) {
+        private const string IncompatibleIndentReason =
+            "Paragraphs at one level use incompatible or out-of-range first-line indents for the shared binary text ruler.";
+
+        private static bool TrySetLevelValue(IDictionary<int, int> values,
+            int level, int value) {
+            if (values.TryGetValue(level, out int existing)) {
                 return existing == value;
             }
             values.Add(level, value);

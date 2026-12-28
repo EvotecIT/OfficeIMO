@@ -116,9 +116,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             ApplyRulerProperties(properties, source.Ruler, level);
             if (run != null) ApplyParagraphFormatting(properties, run,
                 includeLevel: true, projectPictureBullet);
-            if (run == null || run.TabStops.Count == 0) {
-                AppendTabStops(properties, source.Ruler?.TabStops ?? Array.Empty<LegacyPptTabStop>());
-            }
+            if (run?.HasTabStops != true && source.Ruler?.HasTabStops == true) AppendTabStops(properties, source.Ruler.TabStops);
         }
 
         /// <summary>Writes paragraph formatting into paragraph properties (<c>a:pPr</c> or a list style level).</summary>
@@ -153,7 +151,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 AppendSpacing(properties.AppendNew(A, "spcAft"), run.SpaceAfter.Value);
             }
             AppendBulletProperties(properties, run, projectPictureBullet);
-            AppendTabStops(properties, run.TabStops);
+            if (run.HasTabStops) AppendTabStops(properties, run.TabStops);
         }
 
         private static void ApplyRulerProperties(OfficeXmlNode properties,
@@ -282,7 +280,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
 
         private static void AppendTabStops(OfficeXmlNode properties,
             IReadOnlyList<LegacyPptTabStop> tabStops) {
-            if (tabStops.Count == 0) return;
             OfficeXmlNode list = properties.AppendNew(A, "tabLst");
             foreach (LegacyPptTabStop tabStop in tabStops.Take(PowerPointParagraph.MaximumTabStops)) {
                 list.AppendNew(A, "tab")

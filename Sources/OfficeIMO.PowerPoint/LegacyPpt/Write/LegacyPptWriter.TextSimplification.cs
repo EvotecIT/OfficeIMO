@@ -18,7 +18,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     out LegacyPptWriterTextBoxContent? content, out string? reason)) return content!;
             OmitOrRefuse(PptFeature.RichText, "ppt-write-rich-text", reason);
             OfficeXmlNode shape = CopySimplifiedTextShape(textBox, fonts, ref pictureBullets);
-            if (!TryBuildTextBoxContent(shape, fonts, pictureBullets, out content, out reason)) {
+            if (!TryBuildTextBoxContent(shape, textBox, fonts, pictureBullets, out content, out reason)) {
                 throw new NotSupportedException(reason);
             }
             return content!;
@@ -38,7 +38,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             foreach (OfficeXmlNode child in body.Children().ToList()) child.Remove();
             body.Append(body.CreateElement(A, "bodyPr"));
             body.Append(body.CreateElement(A, "p"));
-            if (!TryBuildTextBoxContent(shape, fonts, LegacyPptWriterPictureBulletCatalog.Empty,
+            if (!TryBuildTextBoxContent(shape, textBox, fonts, LegacyPptWriterPictureBulletCatalog.Empty,
                     out LegacyPptWriterTextBoxContent? content, out string? reason)) throw new NotSupportedException(reason);
             return content!;
         }
@@ -139,7 +139,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (properties.Attribute("lvl") != null) properties.SetInt32Attribute("lvl", level);
             KeepWritable(properties, node =>
                 TryWriteParagraphException(Stream.Null, node, fonts, out _, allowAutoNumbering: true, excludeRuler: true)
-                && TryBuildTextRulerRecord(new[] { ParagraphOf(node) }, out _, out _), resolveColor);
+                && TryBuildTextRulerRecord(new[] { ParagraphOf(node) }, textBox: null, out _, out _), resolveColor);
             // One ruler serves the whole text, so the first paragraph that sets a value decides it.
             foreach (string name in new[] { "marL", "indent", "defTabSz" }) {
                 string? value = properties.Attribute(name);

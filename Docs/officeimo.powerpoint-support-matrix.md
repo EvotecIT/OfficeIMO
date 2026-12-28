@@ -115,9 +115,9 @@ Columns:
 
 ## What a PPT file cannot carry
 
-A `.ppt` file loads into the same model as a `.pptx` file and is drawn by the same code, so its slides, text, bullets, tables, groups and pictures give the same images and PDF pages. The PowerPoint 97-2003 format has no place for the features below, so a deck saved as `.ppt` differs from its `.pptx` original.
+A `.ppt` file loads into the same model as a `.pptx` file and is drawn by the same code, so its slides, text, bullets, tables, groups and pictures give the same images and PDF pages. The PowerPoint 97-2003 format has no place for the features below, so saving a deck that uses them as `.ppt` stops by default and names what would be lost. With `LossPolicy = OfficeLossPolicy.Report` the file is saved with the reductions below, and the report lists them.
 
-| Feature | In a `.ppt` file |
+| Feature | In a `.ppt` file saved with accepted loss |
 | --- | --- |
 | Charts and SmartArt | A picture, or an embedded object with a preview picture. |
 | Shrink text on overflow | The text keeps its full size. |

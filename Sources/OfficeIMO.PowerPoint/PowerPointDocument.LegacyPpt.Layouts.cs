@@ -319,7 +319,13 @@ namespace OfficeIMO.PowerPoint {
                 $"{slide.MasterId:X8}:{slide.LayoutType:X8}:"
                 + string.Join("-", slide.LayoutPlaceholderTypes
                     .Select(value => ((byte)value).ToString("X2")))
-                + ":" + (slide.HeaderFooter?.CreateLayoutKey() ?? string.Empty);
+                + ":" + (slide.HeaderFooter?.CreateLayoutKey() ?? string.Empty)
+                // The layout holds the style of centered, half-size and quarter-size text.
+                + ":" + string.Join("-", slide.Shapes
+                    .Where(shape => shape.Placeholder != null && shape.TextBody.TextType is { } type
+                        && LegacyPptTextStyleCascade.BaseTypeOf(type) != type)
+                    .OrderBy(shape => shape.Placeholder!.Position)
+                    .Select(shape => $"{shape.Placeholder!.Position}={(int)shape.TextBody.TextType!.Value}"));
         }
 
         private readonly struct LegacyPptLayoutTarget {

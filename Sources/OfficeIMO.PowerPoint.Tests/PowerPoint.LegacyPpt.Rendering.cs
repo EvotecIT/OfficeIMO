@@ -1,4 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
 using Xunit;
 
@@ -48,6 +50,54 @@ public sealed class PowerPointLegacyPptRenderingTests {
     [InlineData(false)]
     [InlineData(true)]
     public void MovedShapeOfAGroupIsStoredInTheUnitsOfTheGroup(bool emus) {
+        byte[] binary = CreateGroupedBoxes(emus);
+        using PowerPointDocument imported = PowerPointDocument.Load(new MemoryStream(binary));
+        PowerPointShape box = GroupOf(imported).Shapes[1];
+        Assert.Equal((300D, 160D), (box.Left.ToPoints(), box.Top.ToPoints()));
+        box.Left = OfficeLength.Points(220D);
+        byte[] saved = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+        using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(saved));
+        PowerPointShape moved = GroupOf(reopened).Shapes[1];
+        Assert.Equal((220D, 160D), (moved.Left.ToPoints(), moved.Top.ToPoints()));
+        Assert.Equal((60D, 40D), (moved.Width.ToPoints(), moved.Height.ToPoints()));
+    }
+
+    [Fact]
+    public void ChangedGroupInsideThatWouldMoveTheOtherShapesIsRefused() {
+        using PowerPointDocument imported = PowerPointDocument.Load(new MemoryStream(CreateGroupedBoxes(emus: true)));
+        OfficeXmlNode transform = GroupOf(imported).XmlElement.Child(OfficeXmlNamespaces.PresentationML, "grpSpPr")
+            .Child(OfficeXmlNamespaces.DrawingML, "xfrm");
+        foreach ((string element, string attribute, long value) in new[] {
+                     ("chOff", "x", 0L), ("chOff", "y", 0L), ("chExt", "cx", 635000L), ("chExt", "cy", 635000L) }) {
+            transform.Child(OfficeXmlNamespaces.DrawingML, element).SetInt64Attribute(attribute, value);
+        }
+        GroupOf(imported).OwnerPartRef.MarkEdited();
+        Assert.False(imported.AnalyzeLegacyPptWrite().CanWrite);
+    }
+
+    [Fact]
+    public void InheritedIndentsSurviveSavingAsPpt() {
+        using PowerPointDocument created = PowerPointDocument.Create();
+        PowerPointSlide slide = created.AddSlide(PowerPointSlideLayoutType.Text);
+        PowerPointTextBox body = slide.AddTextBox("Inherited", OfficeLength.Points(50D), OfficeLength.Points(100D),
+            OfficeLength.Points(500D), OfficeLength.Points(200D));
+        body.PlaceholderType = PowerPointPlaceholderType.Body;
+        body.PlaceholderIndex = 1;
+        PowerPointParagraph inherited = body.Paragraphs[0];
+        PowerPointParagraph stated = body.AddParagraph("Stated");
+        // Both hang by 18 points, which is what the master gives its first level.
+        inherited.IndentStart = OfficeLength.Points(45D);
+        stated.IndentStart = OfficeLength.Points(45D);
+        stated.FirstLineIndent = OfficeLength.Points(-18D);
+
+        byte[] saved = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+        using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(saved));
+        PowerPointTextBox text = reopened.Slides[0].TextBoxes.First(box => box.Text.Contains("Stated", StringComparison.Ordinal));
+        Assert.All(text.Paragraphs, paragraph => Assert.Equal((45D, -18D),
+            (paragraph.IndentStart!.Value.ToPoints(), paragraph.FirstLineIndent!.Value.ToPoints())));
+    }
+
+    private static byte[] CreateGroupedBoxes(bool emus) {
         byte[] binary;
         using (PowerPointDocument created = PowerPointDocument.Create()) {
             PowerPointSlide slide = created.AddSlide(PowerPointSlideLayoutType.Blank);
@@ -62,16 +112,7 @@ public sealed class PowerPointLegacyPptRenderingTests {
             ScaleToEmus(binary, 800, 640, 1280, 960);
             ScaleToEmus(binary, 2400, 1280, 2880, 1600);
         }
-
-        using PowerPointDocument imported = PowerPointDocument.Load(new MemoryStream(binary));
-        PowerPointShape box = GroupOf(imported).Shapes[1];
-        Assert.Equal((300D, 160D), (box.Left.ToPoints(), box.Top.ToPoints()));
-        box.Left = OfficeLength.Points(220D);
-        byte[] saved = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
-        using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(saved));
-        PowerPointShape moved = GroupOf(reopened).Shapes[1];
-        Assert.Equal((220D, 160D), (moved.Left.ToPoints(), moved.Top.ToPoints()));
-        Assert.Equal((60D, 40D), (moved.Width.ToPoints(), moved.Height.ToPoints()));
+        return binary;
     }
 
     private static PowerPointShape AddBox(PowerPointSlide slide, double left, double top) => slide.AddShape(

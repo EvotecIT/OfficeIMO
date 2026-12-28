@@ -253,6 +253,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     message: $"The binary PowerPoint slide count {slidePersists.Length} exceeds {options.MaxSlideCount}.");
             }
 
+            Dictionary<LegacyPptRecord, IReadOnlyList<IReadOnlyList<LegacyPptRecord>>> outlineTexts = ReadOutlineTexts(slideList);
             int slideIndex = 0;
             var readSlides = new HashSet<uint>();
             foreach (LegacyPptRecord slidePersist in slidePersists) {
@@ -285,7 +286,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 }
 
                 var slide = new LegacyPptSlide(slideId, persistId) { Name = $"Slide {++slideIndex}" };
-                SelectOutlineTexts(slideList, slidePersist, slideId);
+                SelectOutlineTexts(outlineTexts[slidePersist], slideId);
                 ParseSlide(slideRecord, slide, options);
                 ClearOutlineTexts();
                 cancellationToken.ThrowIfCancellationRequested();
@@ -315,7 +316,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             _currentTextStyles = TextStylesOf(slideMaster?.IsMainMaster == false
                 ? FindMaster(slideMaster.ParentMasterId)
                 : slideMaster);
-            _slidePlaceholderPositions = new HashSet<int>();
+            _slidePlaceholderPositions = ReadPlaceholderPositions(slideRecord);
             ParseShapes(slideRecord, slide.AddShape, "slide", options,
                 effectiveScheme ?? slide.ColorScheme, slide.AddConnectorRule);
             _slidePlaceholderPositions = null;
@@ -555,8 +556,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             LegacyPptTextRuler? textRuler = LegacyPptTextRulerReader.Read(textRulerRecord,
                 out bool isTextRulerTruncated);
             if (textRuler != null && textType.HasValue) {
-                textRuler = textRuler.WithMasterMargins(
-                    LegacyPptTextStyleCascade.Resolve(_currentTextStyles, textType.Value));
+                IReadOnlyList<LegacyPptTextMasterStyleLevel> masterLevels =
+                    LegacyPptTextStyleCascade.Resolve(_currentTextStyles, textType.Value);
+                if (masterLevels.Count == 0 && textType == LegacyPptTextType.Other && DefaultTextStyle != null) {
+                    masterLevels = LegacyPptTextStyleCascade.ResolveLevels(DefaultTextStyle);
+                }
+                textRuler = textRuler.WithMasterMargins(masterLevels);
             }
             LegacyPptTextBody textBody = LegacyPptTextStyleReader.Read(text, textData.RawCharacterCount,
                 textStyle, colorScheme, _fontsByIndex, textType, textRuler,

@@ -17,18 +17,29 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             Array.Empty<IReadOnlyList<LegacyPptRecord>>();
         private uint _currentOutlineSlideId;
 
-        private void SelectOutlineTexts(LegacyPptRecord slideList, LegacyPptRecord slidePersist, uint slideId) {
-            var texts = new List<IReadOnlyList<LegacyPptRecord>>();
+        /// <summary>Groups the text records that follow each slide entry of the slide list.</summary>
+        private static Dictionary<LegacyPptRecord, IReadOnlyList<IReadOnlyList<LegacyPptRecord>>> ReadOutlineTexts(
+            LegacyPptRecord slideList) {
+            var result = new Dictionary<LegacyPptRecord, IReadOnlyList<IReadOnlyList<LegacyPptRecord>>>();
+            List<IReadOnlyList<LegacyPptRecord>>? texts = null;
             List<LegacyPptRecord>? current = null;
-            foreach (LegacyPptRecord record in slideList.Children
-                         .SkipWhile(child => !ReferenceEquals(child, slidePersist)).Skip(1)
-                         .TakeWhile(child => child.Type != RecordSlidePersistAtom)) {
-                if (record.Type == RecordTextHeaderAtom) {
+            foreach (LegacyPptRecord record in slideList.Children) {
+                if (record.Type == RecordSlidePersistAtom) {
+                    texts = new List<IReadOnlyList<LegacyPptRecord>>();
+                    current = null;
+                    result[record] = texts;
+                    continue;
+                }
+                if (record.Type == RecordTextHeaderAtom && texts != null) {
                     current = new List<LegacyPptRecord>();
                     texts.Add(current);
                 }
                 current?.Add(record);
             }
+            return result;
+        }
+
+        private void SelectOutlineTexts(IReadOnlyList<IReadOnlyList<LegacyPptRecord>> texts, uint slideId) {
             _currentOutlineTexts = texts;
             _currentOutlineSlideId = slideId;
         }

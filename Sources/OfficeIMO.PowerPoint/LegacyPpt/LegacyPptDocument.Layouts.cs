@@ -89,9 +89,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (status == LegacyPptPlaceholderReadStatus.NotPlaceholder) {
                 return ReadUnpositionedPlaceholder((LegacyPptPlaceholderKind)record!.ReadByte(4), record.ReadByte(5));
             }
-            if (placeholder != null) _slidePlaceholderPositions?.Add(placeholder.Position);
             return placeholder;
         }
+
+        private static HashSet<int> ReadPlaceholderPositions(LegacyPptRecord slideRecord) => new(slideRecord.DescendantsAndSelf()
+            .Where(record => record.Type == RecordPlaceholder)
+            .Select(record => LegacyPptLayoutReader.ReadPlaceholder(record, out _)?.Position)
+            .OfType<int>());
 
         /// <summary>
         /// Current PowerPoint has no binary layout for most slides. It saves them as blank, and their title and body with

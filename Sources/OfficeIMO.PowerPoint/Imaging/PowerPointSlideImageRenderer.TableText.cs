@@ -175,12 +175,14 @@ internal static partial class PowerPointSlideImageRenderer {
         OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping) {
         if (!inline.IsEquation) return CreateRichTextRun(inline.Text, inline.Run, cell, paragraph, colorScheme, mapping);
         PowerPointEffectiveRunStyle style = PowerPointEffectiveRunStyleResolver.ResolveEquation(paragraph, cell.TextListStyleElement, default);
+        PowerPointEffectiveRunStyle inherited = PowerPointEffectiveRunStyleResolver.ResolveEquation(paragraph,
+            cell.TextListStyleElement, TableCellMasterStyle(cell));
         return new OfficeRichTextRun(inline.Text,
-            OfficeLength.Points(mapping.MapFontSize(style.FontSizePoints ?? ResolveTableCellFontSize(null, paragraph, cell))),
+            OfficeLength.Points(mapping.MapFontSize(inherited.FontSizePoints ?? PowerPointTextDefaults.DefaultFontSizePoints)),
             style.Color is { } color ? OfficeColor.Parse(color) : OfficeColor.Black,
             style.Bold == true, style.Italic == true,
             style.UnderlineStyle is { } line && line != PowerPointUnderlineStyle.None,
-            style.FontName ?? "Calibri",
+            inherited.FontName ?? "Calibri",
             style.StrikeStyle is { } strike && strike != OfficeTextDecorationStyle.None,
             ResolveTableCellTextRunBackgroundColor(null, cell, paragraph, colorScheme), MapUnderlineStyle(style.UnderlineStyle?.ToOfficeStyle()), MapStrikeStyle(style.StrikeStyle),
             MapBaseline(style.BaselinePercent));
