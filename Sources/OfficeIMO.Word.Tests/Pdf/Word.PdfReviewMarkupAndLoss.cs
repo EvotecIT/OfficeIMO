@@ -111,6 +111,21 @@ public partial class Word {
         }
     }
 
+    // Nothing rebuilds the fields of a deleted table of contents, so it stays the text that was stored.
+    [Fact]
+    public void SaveAsPdf_MarkupShowsADeletedTableOfContentsAsStored() {
+        const string mark = "<w:rPr><w:del w:id=\"3\" " + ReviewMarkupRevision + "/></w:rPr>";
+        static string Code(string type) => "<w:r><w:fldChar w:fldCharType=\"" + type + "\"/></w:r>";
+        string body = "<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Table of Contents\"/><w:docPartUnique/></w:docPartObj></w:sdtPr><w:sdtContent>" +
+            "<w:p><w:pPr>" + mark + "</w:pPr><w:del w:id=\"4\" " + ReviewMarkupRevision + ">" + Code("begin") +
+            "<w:r><w:delInstrText xml:space=\"preserve\"> TOC \\o \"1-3\" </w:delInstrText></w:r>" + Code("separate") +
+            "<w:r><w:delText>Stored</w:delText></w:r>" + Code("end") + "</w:del></w:p></w:sdtContent></w:sdt>" +
+            "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>Chapter</w:t></w:r></w:p>";
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+        Assert.Equal(new[] { "Stored", "Chapter" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
     [Fact]
     public void SaveAsPdf_MarkupShowsDeletedTableRowText() {
         static string Cell(string text, bool deleted) => deleted
