@@ -60,7 +60,7 @@ namespace OfficeIMO.Excel {
                 var channel = new RowBatchChannel();
                 producer._batchSink = channel;
                 var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                Task task = Task.Run(() => producer.RunRowBatchProducer(channel, stop.Token), CancellationToken.None);
+                Task task = ExcelBackgroundWork.StartRequired(() => producer.RunRowBatchProducer(channel, stop.Token));
                 bool started;
                 RowBatchRange range;
                 try {
@@ -241,13 +241,13 @@ namespace OfficeIMO.Excel {
                 internal RowBatchXmlCheck(ExcelUtf8RangeRowSource owner, OpenXmlPackagePartBufferReader parts, Stream part, CancellationToken ct) {
                     _parts = parts;
                     var counting = new CountingStream(part, this);
-                    _task = Task.Run(() => {
+                    _task = ExcelBackgroundWork.StartRequired(() => {
                         try {
                             return owner.ValidateWorksheetXmlStream(counting, ct);
                         } finally {
                             counting.Dispose();
                         }
-                    }, CancellationToken.None);
+                    });
                 }
 
                 internal bool IsCompleted => _task.IsCompleted;
