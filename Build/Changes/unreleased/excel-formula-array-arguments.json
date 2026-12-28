@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Formula calculation gives every element when financial, distribution and engineering functions, `WORKDAY.INTL` or `NETWORKDAYS.INTL` get an array, and `#VALUE!` for a range where Excel refuses one. `COUPDAYS` supports the actual/actual basis, `INDEX` takes a list of rows from an array, `SORT` and `SORTBY` order errors, and `NPV` returns Excel's errors for a rate of -100% or an error."
+}
