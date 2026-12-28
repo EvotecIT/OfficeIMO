@@ -59,6 +59,7 @@ jobs:
         name: Retry checkout
         if: steps.checkout.outcome == 'failure'
         uses: actions/checkout@v7
+        timeout-minutes: 5
         with:
           persist-credentials: false
       - name: Fetch the PR base
@@ -143,7 +144,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - uses: ./.github/actions/nuget-cache
+      # The shared package cache is over 4 GB on Windows, and these tests need about 20 MB of it.
+      - uses: ./.github/actions/windows-nuget-folders
       - name: Test bounded Cabinet and passive MSI extraction
         run: dotnet test Sources/OfficeIMO.Archives.Tests/OfficeIMO.Archives.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} --artifacts-path "${{ runner.temp }}/officeimo-archives/artifacts" -m:1 --filter 'Category!=Performance' --logger 'trx;LogFileName=archives.trx' --results-directory "${{ runner.temp }}/officeimo-archives/results"
       - name: Qualify unsigned archive runtime consumers on Windows
@@ -203,6 +205,7 @@ jobs:
         name: Retry checkout
         if: steps.checkout.outcome == 'failure'
         uses: actions/checkout@v7
+        timeout-minutes: 5
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -293,8 +296,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
+          # Nothing checks the screenshots. Only a manual run keeps them.
+          $screenshots = @(if ('${{ github.event_name }}' -ne 'workflow_dispatch') { '--no-screenshots' })
           $evidence = Join-Path $env:RUNNER_TEMP 'officeimo-browser-exports'
-          npm --prefix Sources/OfficeIMO.JavaScript --script-shell pwsh run test:browser -- (Join-Path $evidence 'browser')
+          npm --prefix Sources/OfficeIMO.JavaScript --script-shell pwsh run test:browser -- (Join-Path $evidence 'browser') --ordinary-output @screenshots
       - name: Verify isolated npm and NuGet consumers
         shell: pwsh
         run: |
@@ -303,19 +308,21 @@ jobs:
           $evidence = Join-Path $env:RUNNER_TEMP 'officeimo-browser-exports'
           ./Build/BrowserExports/Test-NpmConsumer.ps1 -EvidenceDirectory (Join-Path $evidence 'npm')
           npm --prefix Sources/OfficeIMO.JavaScript --script-shell pwsh run test:datatables-types -- (Join-Path $evidence 'npm')
-          dotnet run --project Build/BrowserExports/OfficeIMO.Browser.Interop.csproj -c Release -- --validate-directory (Join-Path $evidence 'npm')
+          dotnet run --project Build/BrowserExports/OfficeIMO.Browser.Interop.csproj -c Release --no-build -- --validate-directory (Join-Path $evidence 'npm')
           ./Build/BrowserExports/Test-NugetConsumer.ps1 -EvidenceDirectory (Join-Path $evidence 'nuget')
       - name: Verify optional DataTables interoperability
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
+          # Nothing checks the screenshots. Only a manual run keeps them.
+          $screenshots = @(if ('${{ github.event_name }}' -ne 'workflow_dispatch') { '--no-screenshots' })
           $evidence = Join-Path $env:RUNNER_TEMP 'officeimo-browser-exports'
           $assets = Join-Path $evidence 'comparison-assets'
           node Build/BrowserExports/fetch-comparison.mjs $assets
-          dotnet run --project Build/BrowserExports/OfficeIMO.Browser.Interop.csproj -c Release -- . (Join-Path $evidence 'datatables') --datatables "--comparison-assets=$assets"
-          dotnet run --project Build/BrowserExports/OfficeIMO.Browser.Interop.csproj -c Release -- . (Join-Path $evidence 'pdf-current') --pdf "--comparison-assets=$assets"
-          dotnet run --project Build/BrowserExports/OfficeIMO.Browser.Interop.csproj -c Release -- . (Join-Path $evidence 'pdf-bundled') --pdf --stack=bundled "--comparison-assets=$assets"
+          dotnet run --project Build/BrowserExports/OfficeIMO.Browser.Interop.csproj -c Release --no-build -- . (Join-Path $evidence 'datatables') --datatables "--comparison-assets=$assets" @screenshots
+          dotnet run --project Build/BrowserExports/OfficeIMO.Browser.Interop.csproj -c Release --no-build -- . (Join-Path $evidence 'pdf-current') --pdf "--comparison-assets=$assets"
+          dotnet run --project Build/BrowserExports/OfficeIMO.Browser.Interop.csproj -c Release --no-build -- . (Join-Path $evidence 'pdf-bundled') --pdf --stack=bundled "--comparison-assets=$assets"
       - name: Upload browser contract evidence
         if: ${{ !cancelled() && (failure() || github.event_name == 'workflow_dispatch') }}
         uses: actions/upload-artifact@v7

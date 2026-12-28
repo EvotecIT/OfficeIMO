@@ -7,7 +7,7 @@ public sealed class AccessDesktopOracleTests {
     [InlineData("Batches.accdb", AccessFormatProfile.Ace12)]
     [InlineData("Batches.mdb", AccessFormatProfile.Jet4)]
     public void ReadsAccessCreatedRowsAndSavedQueryWithoutExecutingIt(string file, AccessFormatProfile profile) {
-        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "DesktopOracle", file);
+        string path = AccessTestFiles.Get(Path.Combine("DesktopOracle", file));
         using var document = AccessDocument.Load(path);
         Assert.Equal(profile, document.Profile);
         Assert.Empty(document.Macros);

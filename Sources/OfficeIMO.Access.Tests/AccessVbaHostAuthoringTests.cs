@@ -1,7 +1,7 @@
 namespace OfficeIMO.Access.Tests {
     [Collection("Shared Access application fixtures")]
     public sealed class AccessVbaHostAuthoringTests {
-        private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", name);
+        private static string Fixture(string name) => AccessTestFiles.Get(Path.Combine("Designer", name));
         private static byte[] Save(AccessDocument document) { using MemoryStream bytes = new MemoryStream(); document.Save(bytes); return bytes.ToArray(); }
         private static IEnumerable<AccessDesignerNode> Nodes(AccessDesignerNode node) => new[] { node }.Concat(node.Children.SelectMany(Nodes));
 
@@ -1288,7 +1288,7 @@ namespace OfficeIMO.Access.Tests {
 
         [Fact]
         public void EventOnlyApplicationCanReceiveItsFirstCodeBehindWithoutAnOrdinaryModule() {
-            string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "CodeBehind", "empty-designer-ace12.accdb");
+            string path = AccessTestFiles.Get(Path.Combine("CodeBehind", "empty-designer-ace12.accdb"));
             using AccessDocument document = AccessDocument.Load(path);
             Assert.Empty(document.VbaProject.Modules);
             var originalVba = document.ApplicationStreams.Where(x => x.Path.StartsWith("VBA/")).ToDictionary(x => x.Path, x => x.Payload.ToBytes());
