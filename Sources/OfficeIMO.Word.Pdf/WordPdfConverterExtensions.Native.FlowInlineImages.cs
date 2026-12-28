@@ -15,7 +15,7 @@ namespace OfficeIMO.Word.Pdf {
             // Main and note stories retain their imported overflow policy.
             // DrawingML running pictures use a picture-only exact-line clip.
             // Ordinary inline VML retains full paint in the same line box.
-            // Cells and text boxes keep their existing policies.
+            // A text box shows a picture above its line too, except above the box's first line. Cells have their own route.
             OfficeXmlNode paragraphNode = paragraph.Node();
             bool ordinaryStoryParagraph = !paragraphNode.IsNone &&
                 paragraphNode.Ancestor(WordXml.W, "tc").IsNone &&
@@ -25,6 +25,10 @@ namespace OfficeIMO.Word.Pdf {
                 story.IsW("body") || story.IsW("footnote") || story.IsW("endnote")));
             bool clipToParagraphFragment = ordinaryStoryParagraph && paragraphNode.Ancestors().Any(story =>
                 story.IsW("hdr") || story.IsW("ftr"));
+            OfficeXmlNode textBox = paragraphNode.Ancestor(WordXml.W, "txbxContent");
+            bool boxParagraph = textBox.Exists && paragraphNode.Parent == textBox;
+            allowFrameOverflow |= boxParagraph;
+            bool paintsAboveExactLine = boxParagraph && textBox.Elements().FirstOrDefault(element => element.IsW("p") || element.IsW("tbl") || element.IsW("sdt")) != paragraphNode;
             if (!allowFrameOverflow && !runs.Any(run => IsNativeRenderableTextRun(run, paragraph))) {
                 // A running paragraph with only a picture is a line of text, with the paragraph's line spacing.
                 if (!clipToParagraphFragment) return images;
@@ -39,7 +43,7 @@ namespace OfficeIMO.Word.Pdf {
                     // The pictures of a group are counted where the group is drawn.
                     if (!image.VmlShapeNode().Ancestors().Any(ancestor => ancestor.Is(WordXml.V, "group")) && ++count > limit) throw ImageLimit(options);
                     OfficeXmlNode occurrence = image.OccurrenceNode();
-                    bool inlineVml = ordinaryStoryParagraph &&
+                    bool inlineVml = (ordinaryStoryParagraph || boxParagraph) &&
                         IsNativeInlineVmlPicture(image.VmlShapeNode());
                     NativeInlineObjectLine line = default;
                     lines?.TryGetValue(occurrence, out line);
@@ -47,14 +51,14 @@ namespace OfficeIMO.Word.Pdf {
                         !occurrence.Ancestors().Any(ancestor => ancestor.IsRunContentControl() && IsNativePictureControl(ancestor)) &&
                         occurrence.Ancestor(WordXml.W, "txbxContent").Equals(paragraphNode.Ancestor(WordXml.W, "txbxContent")) &&
                         TryCreateNativeFlowInlineImage(image, out PdfCore.PdfTextRun? inline, options,
-                            options?.CancellationToken ?? default, allowFrameOverflow, clipToParagraphFragment && !inlineVml, line))
+                            options?.CancellationToken ?? default, allowFrameOverflow, clipToParagraphFragment && !inlineVml, paintsAboveExactLine, line))
                         images[occurrence] = inline!;
                 }
             }
             return images;
         }
         private static bool TryCreateNativeFlowInlineImage(WordImage image, out PdfCore.PdfTextRun? inline, WordPdfExportOptions? options,
-            System.Threading.CancellationToken cancellationToken, bool allowFrameOverflow, bool clipToParagraphFragment, NativeInlineObjectLine line) {
+            System.Threading.CancellationToken cancellationToken, bool allowFrameOverflow, bool clipToParagraphFragment, bool paintsAboveExactLine, NativeInlineObjectLine line) {
             try {
                 if (!allowFrameOverflow)
                     return TryCreateNativeCellInlineImage(image, out inline, options, cancellationToken: cancellationToken,
@@ -73,6 +77,7 @@ namespace OfficeIMO.Word.Pdf {
                 inline = PdfCore.PdfTextRun.Inline(WithNativeInlineImageMargin(image, new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), style, global::OfficeIMO.OfficeLength.Points(below),
                     linkUri: GetNativeImageLink(image)) {
                     AllowFrameOverflow = true,
+                    PaintsAboveExactLine = paintsAboveExactLine,
                     SpaceAbove = above,
                     LeadingBelow = line.Leading
                 }));

@@ -40,6 +40,56 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(PageHeight - 25D, picture.Top, 0.1D);
     }
 
+    // An exact line is lower than its picture. In the first line of a text box the picture is cut there, and it reaches over the lines above a later one.
+    [Theory]
+    [InlineData(false, 16D)]
+    [InlineData(true, 40D)]
+    public void SaveAsPdf_PictureOfATextBoxReachesOverTheLinesAboveIt(bool lines, double height) {
+        string content = (lines ? Line(Exact20, null) + Line(Exact20, null) : null) + Line(Exact20, null, InlinePicture(0D));
+        using WordDocument document = Load(Paragraph("BODY", 240, AnchoredShape(1, 0, 100D, "FFFFFF", content, "t")));
+        OfficeRasterImage page = OfficeRasterImageDecoder.Decode(PdfPageImageRenderer.RenderPageAsPng(
+            document.ToPdf(new() { IncludePageNumbers = false }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }), 1, 2D));
+        int rows = Enumerable.Range(0, page.Height).Count(y => page.GetPixel(2 * 250, y) is { R: > 200, G: < 50 });
+        Assert.Equal(height, rows / 2D, 1D);
+    }
+
+    // The box stands 200 by 150 points into the page, and its text 7.2 by 3.6 points into the box.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_PlacesAPictureInATextBoxOfAHeader(bool footer) {
+        string story = Paragraph("STORY", 240, AnchoredShape(1, 0, 60D, "FFFFFF", Paragraph("BOX", 240, VmlPicture()), "t"));
+        using PdfPigDocument pdf = Render(Paragraph("BODY", 240), footer ? null : story, footer ? story : null);
+        PdfRectangle picture = PictureBox(pdf);
+        Assert.Equal(207.2D, picture.Left, 0.1D);
+        Assert.Equal(PageHeight - 153.6D, picture.Top, 0.1D);
+        Assert.Equal(227.2D, Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "BOX").BoundingBox.Left, 1D);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_FillsATextBoxOfAHeaderWithItsPicture(bool inBody) {
+        string story = Paragraph("STORY", 240, PictureFill(AnchoredShape(1, 0, 60D, "FFFFFF", Paragraph("BOX", 240), "t"), "FFFFFF"));
+        using PdfPigDocument pdf = inBody ? Render(story) : Render(Paragraph("BODY", 240), story);
+        PdfRectangle picture = PictureBox(pdf);
+        Assert.Equal(200D, picture.Left, 0.1D);
+        Assert.Equal(200D, picture.Width, 0.1D);
+        Assert.Equal(PageHeight - 150D, picture.Top, 0.1D);
+        Assert.Equal(60D, picture.Height, 0.1D);
+        Assert.Equal(207.2D, Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "BOX").BoundingBox.Left, 1D);
+    }
+
+    // A box in the line of a footer is as high as it is stored, and its page number stands in it.
+    [Fact]
+    public void SaveAsPdf_PlacesATextBoxInTheLineOfAFooter() {
+        string number = Paragraph(null, 240).Replace("</w:p>", "<w:r><w:t>NUMBER</w:t></w:r><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>9</w:t></w:r></w:fldSimple></w:p>");
+        using PdfPigDocument pdf = Render(Paragraph("BODY", 240), footer: Paragraph(null, 240, Inline(0D, Shape(0, 100D, BoxHeight, "<a:noFill/>", "<a:noFill/>", number, "t"))));
+        var word = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "NUMBER1");
+        Assert.Equal(Margin + 7.2D, word.BoundingBox.Left, 1D);
+        Assert.InRange(word.Letters[0].StartBaseLine.Y, 20D + BoxHeight - 3.6D - 14D, 20D + BoxHeight - 3.6D - 7D);
+    }
+
     // The first paragraph of a header keeps the space before it. What it anchors counts from above that space, with a text
     // box beside the picture or without.
     [Theory]
