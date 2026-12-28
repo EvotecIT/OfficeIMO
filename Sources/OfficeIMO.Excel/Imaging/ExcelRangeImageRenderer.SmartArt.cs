@@ -89,8 +89,7 @@ namespace OfficeIMO.Excel {
                         AddEffects(silhouette);
                         body.AddShapeForRendering(silhouette);
                     }
-                    AddClippedPaint(body, part.Shape, info.Paint!, 0D, 0D, scale,
-                        new OfficeImageFrameTransform(0D, frameWidth / 2D, frameHeight / 2D));
+                    AddSmartArtPaint(body, part.Shape, info.Paint!, scale);
                 } else if (filled && color.HasValue) {
                     shape.FillColor = part.Tone(color.Value);
                     ApplyGradientFill(shape, info.Paint);
@@ -127,6 +126,33 @@ namespace OfficeIMO.Excel {
                 shape.Glow = ScaleGlow(info.Glow, scale);
                 shape.Shadow = ScaleShadow(info.Shadow, scale);
                 effects = false;
+            }
+        }
+
+        /// <summary>Fills a shape with a picture or pattern. The path of a freeform shape can leave the frame, and the fill goes with it.</summary>
+        private static void AddSmartArtPaint(OfficeDrawing body, OfficeShape shape, OfficeShapeFill paint, double scale) {
+            if (!OfficeSvgDrawingReader.TryCreateShapeClipPath(shape, out OfficeClipPath? clip) || clip == null) return;
+            double left = 0D, top = 0D;
+            if (shape.PathCommands.Count > 0) {
+                // The clip starts at the corner of its path, which can lie inside or outside the frame.
+                left = double.MaxValue;
+                top = double.MaxValue;
+                foreach (OfficePathCommand command in shape.PathCommands) {
+                    if (command.Kind == OfficePathCommandKind.Close) continue;
+                    Include(command.Point);
+                    if (command.Kind is OfficePathCommandKind.QuadraticBezierTo or OfficePathCommandKind.CubicBezierTo) Include(command.ControlPoint1);
+                    if (command.Kind == OfficePathCommandKind.CubicBezierTo) Include(command.ControlPoint2);
+                }
+            }
+            double areaLeft = Math.Min(0D, left), areaTop = Math.Min(0D, top);
+            OfficeShape area = OfficeShape.Rectangle(Math.Max(shape.Width, left + clip.Width) - areaLeft, Math.Max(shape.Height, top + clip.Height) - areaTop);
+            var surface = new OfficeDrawing(area.Width, area.Height);
+            AddClippedPaint(surface, area, paint, 0D, 0D, scale, new OfficeImageFrameTransform(0D, area.Width / 2D, area.Height / 2D));
+            body.AddClippedDrawingForRendering(surface, left, top, clip, areaLeft - left, areaTop - top);
+
+            void Include(OfficePoint point) {
+                left = Math.Min(left, point.X);
+                top = Math.Min(top, point.Y);
             }
         }
 

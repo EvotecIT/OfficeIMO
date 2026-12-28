@@ -124,9 +124,9 @@ namespace OfficeIMO.OpenXml.Internal {
             ref uint nextId, ref int count) {
             for (int child = drawing.FirstChildOf(source); child != OfficeXmlTree.NoNode; child = drawing.NextSiblingOf(child)) {
                 if (drawing.KindOf(child) != OfficeXmlTreeNodeKind.Element) continue;
-                if (++count > MaximumShapes)
-                    throw new InvalidDataException("The SmartArt cached drawing exceeds the supported shape count.");
                 string localName = drawing.LocalNameOf(child);
+                if (localName is "sp" or "grpSp" && ++count > MaximumShapes)
+                    throw new InvalidDataException("The SmartArt cached drawing exceeds the supported shape count.");
                 if (localName == "sp") {
                     AppendShape(output, target, drawing, child, colors, ref nextId);
                 } else if (localName == "grpSp") {
@@ -224,7 +224,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 return shape;
             }
 
-            // SmartArt text takes its colour from the style's font reference unless a run sets one.
+            // SmartArt text takes its colour from the style's font reference unless its run, paragraph or list level sets one.
             internal int WithTextColor(OfficeXmlTree output, int body, OfficeXmlTree drawing, int style) {
                 int fontReference = style == OfficeXmlTree.NoNode ? OfficeXmlTree.NoNode : drawing.FindChild(style, D, "fontRef");
                 int fontColor = OfficeXmlTree.NoNode;
@@ -241,15 +241,21 @@ namespace OfficeIMO.OpenXml.Internal {
                     if (output.NamespaceOf(element) == D && output.LocalNameOf(element) is "rPr" or "endParaRPr") runProperties.Add(element);
                 }
                 foreach (int properties in runProperties) {
-                    if (output.FindChild(properties, D, "solidFill") != OfficeXmlTree.NoNode
-                        || output.FindChild(properties, D, "noFill") != OfficeXmlTree.NoNode
-                        || output.FindChild(properties, D, "gradFill") != OfficeXmlTree.NoNode) continue;
+                    var run = new OfficeXmlNode(output, properties);
+                    OfficeXmlNode paragraph = run.LocalName == "endParaRPr" ? run.Parent : run.Parent.Parent;
+                    OfficeXmlNode paragraphProperties = paragraph.Child(D, "pPr");
+                    long level = (paragraphProperties.Int32Attribute("lvl") ?? 0) + 1L;
+                    if (HasFill(run) || HasFill(paragraphProperties.Child(D, "defRPr"))
+                        || HasFill(new OfficeXmlNode(output, body).Child(D, "lstStyle").Child(D, "lvl" + Format(level) + "pPr").Child(D, "defRPr"))) continue;
                     int fill = output.CreateElement(D, "solidFill");
                     output.Append(fill, output.ImportElement(drawing, fontColor));
                     output.InsertBefore(properties, fill, output.FirstChildOf(properties));
                 }
                 return body;
             }
+
+            private static bool HasFill(OfficeXmlNode properties) =>
+                properties.Child(D, "solidFill").Exists || properties.Child(D, "noFill").Exists || properties.Child(D, "gradFill").Exists;
 
             private static void CollectColors(OfficeXmlTree tree, int element, List<int> found) {
                 foreach (int node in Descendants(tree, element)) {

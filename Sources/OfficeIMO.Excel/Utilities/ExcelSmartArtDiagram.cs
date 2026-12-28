@@ -149,7 +149,8 @@ namespace OfficeIMO.Excel.Utilities {
 
         private static ExcelSmartArtParagraph Read(OfficeXmlNode source, string font, OfficeColor color, ExcelPartRef workbookPart) {
             var paragraph = new ExcelSmartArtParagraph();
-            OfficeXmlNode properties = source.Child(A, "pPr");
+            // The paragraph's own properties, then those of its list level.
+            OfficeXmlNode properties = source.Child(A, "pPr"), level = ExcelDrawingShapeReader.GetListLevel(source);
             foreach (OfficeXmlNode child in source.Children()) {
                 if (child.Is(A, "br")) Add(child, "\n");
                 else if (child.Is(A, "r") || child.Is(A, "fld")) Add(child, child.ChildText(A, "t") ?? string.Empty);
@@ -160,27 +161,30 @@ namespace OfficeIMO.Excel.Utilities {
                 paragraph._runs.Clear();
                 paragraph._runs.Add(CreateRun(source.Child(A, "endParaRPr"), string.Empty));
             }
-            paragraph._alignment = properties.Attribute("algn") switch {
+            paragraph._alignment = (properties.Attribute("algn") ?? level.Attribute("algn")) switch {
                 "ctr" => OfficeAlignment.Center,
                 "r" => OfficeAlignment.Right,
                 "just" or "dist" or "justLow" or "thaiDist" => OfficeAlignment.Justify,
                 _ => OfficeAlignment.Left
             };
-            double margin = OfficeLength.Emus(properties.Int64Attribute("marL") ?? 0L).ToPoints();
-            double indent = OfficeLength.Emus(properties.Int64Attribute("indent") ?? 0L).ToPoints();
+            double margin = OfficeLength.Emus(properties.Int64Attribute("marL") ?? level.Int64Attribute("marL") ?? 0L).ToPoints();
+            double indent = OfficeLength.Emus(properties.Int64Attribute("indent") ?? level.Int64Attribute("indent") ?? 0L).ToPoints();
             paragraph._continuation = Math.Max(0D, margin);
             paragraph._first = Math.Max(0D, margin + indent);
-            if (hasText && properties.Child(A, "buChar").Attribute("char") is { Length: > 0 } bullet) {
+            bool ownBullet = properties.Child(A, "buNone").Exists || properties.Child(A, "buChar").Exists || properties.Child(A, "buAutoNum").Exists || properties.Child(A, "buBlip").Exists;
+            if (hasText && (ownBullet ? properties : level).Child(A, "buChar").Attribute("char") is { Length: > 0 } bullet) {
                 // The private characters of symbol fonts have no meaning in the font of the text.
                 paragraph._bullet = bullet[0] is >= '\uE000' and <= '\uF8FF' ? "\u2022" : bullet;
             }
             double size = paragraph._runs.Max(static run => run.FontSize.ToPoints());
-            paragraph._before = Spacing(properties.Child(A, "spcBef"));
-            paragraph._after = Spacing(properties.Child(A, "spcAft"));
-            OfficeXmlNode line = properties.Child(A, "lnSpc");
+            paragraph._before = Spacing(Inherited("spcBef"));
+            paragraph._after = Spacing(Inherited("spcAft"));
+            OfficeXmlNode line = Inherited("lnSpc");
             paragraph._lineSpacing = Points(line) is { } exact and > 0D ? OfficeLineSpacing.Exact(OfficeLength.Points(exact))
                 : OfficeLineSpacing.Multiple(SingleLineFactor * Math.Max(0.01D, Percent(line) ?? 1D));
             return paragraph;
+
+            OfficeXmlNode Inherited(string name) => properties.Child(A, name) is { Exists: true } own ? own : level.Child(A, name);
 
             double Spacing(OfficeXmlNode spacing) => Math.Max(0D, Points(spacing) ?? Percent(spacing) * SingleLineFactor * size ?? 0D);
 

@@ -1,5 +1,6 @@
 {
   "kind": "added",
+  "pr": 5042,
   "packages": ["OfficeIMO.Excel", "OfficeIMO.Excel.Pdf"],
-  "description": "Excel PDF and image export draw SmartArt from the drawing Office stored in the workbook, with its text as real text in the PDF. Diagrams without a stored drawing are still reported."
+  "description": "Excel PDF and image export draw SmartArt from the drawing Office stored in the workbook, with its text as real text in the PDF. PDF export draws it with the worksheet canvas layout; the table layout still only reports it. Diagrams without a stored drawing are still reported."
 }

@@ -71,21 +71,43 @@ public sealed class ExcelSmartArtDrawingTests {
     }
 
     [Fact]
-    public void ShapeOutsideTheFrameAndInheritedTextSize_AreDrawnAsStored() {
+    public void ShapeOutsideTheFrameAndListLevelFormat_AreDrawnAsStored() {
         // The first box moves 40 pixels to the left of the frame, which starts in the second column.
         using ExcelDocument document = Load(CreateWorkbook(column: 1, drawing: xml => {
             string moved = Replace(xml, "<a:off x=\"[0-9]+\"", "<a:off x=\"-381000\"");
-            return Regex.Replace(moved, "(<a:rPr[^>]*?) sz=\"[0-9]+\"", "$1").Replace("<a:lstStyle/>", "<a:lstStyle><a:lvl1pPr><a:defRPr sz=\"900\"/></a:lvl1pPr></a:lstStyle>");
+            string plain = Regex.Replace(moved, "<a:pPr.*?</a:pPr>", string.Empty, RegexOptions.Singleline);
+            return Regex.Replace(plain, "(<a:rPr[^>]*?) sz=\"[0-9]+\"", "$1").Replace("<a:lstStyle/>",
+                "<a:lstStyle><a:lvl1pPr><a:buChar char=\"\u25A0\"/><a:defRPr sz=\"900\"><a:solidFill><a:srgbClr val=\"FFC000\"/></a:solidFill></a:defRPr></a:lvl1pPr></a:lstStyle>");
         }));
 
         OfficeImageExportResult png = Export(document, OfficeImageExportFormat.Png);
         Assert.True(OfficeRasterImageDecoder.TryDecode(png.Bytes, out OfficeRasterImage? image));
         // The second column starts at 64 pixels, so the box starts at 24.
         Assert.Equal(Accent, image!.GetPixel(34, 160));
-        string markup = System.Text.Encoding.UTF8.GetString(Export(document, OfficeImageExportFormat.Svg).Bytes);
+        OfficeImageExportResult svg = Export(document, OfficeImageExportFormat.Svg);
+        Assert.Contains("\u25A0Discover", SvgText(svg), StringComparison.Ordinal);
+        string markup = System.Text.Encoding.UTF8.GetString(svg.Bytes);
+        Assert.Contains("#FFC000", markup, StringComparison.OrdinalIgnoreCase);
         // Nine points are twelve pixels.
         Assert.Contains("font-size=\"12\"", markup, StringComparison.Ordinal);
         Assert.DoesNotContain("font-size=\"24\"", markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PatternOfAPathThatLeavesItsShape_IsDrawnToTheEndOfThePath() {
+        // The path covers the right half of the first box, which spans 0 to 154 and 134 to 226 pixels, and is twice as high.
+        using ExcelDocument document = Load(CreateWorkbook(drawing: xml =>
+            new Regex("<a:prstGeom prst=\"roundRect\">.*?</a:prstGeom><a:solidFill>.*?</a:solidFill>", RegexOptions.Singleline).Replace(xml,
+                "<a:custGeom><a:avLst/><a:gdLst/><a:pathLst><a:path w=\"100\" h=\"100\"><a:moveTo><a:pt x=\"50\" y=\"0\"/></a:moveTo><a:lnTo><a:pt x=\"100\" y=\"0\"/></a:lnTo>"
+                + "<a:lnTo><a:pt x=\"100\" y=\"200\"/></a:lnTo><a:lnTo><a:pt x=\"50\" y=\"200\"/></a:lnTo><a:close/></a:path></a:pathLst></a:custGeom>"
+                + "<a:pattFill prst=\"pct50\"><a:fgClr><a:srgbClr val=\"00B050\"/></a:fgClr><a:bgClr><a:srgbClr val=\"00B050\"/></a:bgClr></a:pattFill>", 1)));
+
+        OfficeImageExportResult png = Export(document, OfficeImageExportFormat.Png);
+        Assert.True(OfficeRasterImageDecoder.TryDecode(png.Bytes, out OfficeRasterImage? image));
+        OfficeColor green = OfficeColor.FromRgb(0x00, 0xB0, 0x50);
+        Assert.Equal(green, image!.GetPixel(140, 290));
+        Assert.NotEqual(green, image.GetPixel(30, 290));
+        Assert.DoesNotContain(document.ConvertToPdfWithEvidence(Canvas()).Warnings, warning => warning.Code == "worksheet-smart-art");
     }
 
     [Fact]

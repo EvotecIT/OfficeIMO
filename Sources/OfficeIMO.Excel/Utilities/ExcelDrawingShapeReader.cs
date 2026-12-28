@@ -284,15 +284,19 @@ namespace OfficeIMO.Excel.Utilities {
             return null;
         }
 
+        /// <summary>The defaults that the list style of the text body has for the level of a paragraph.</summary>
+        internal static OfficeXmlNode GetListLevel(OfficeXmlNode paragraph) {
+            long level = (paragraph.Child(A, "pPr").Int32Attribute("lvl") ?? 0) + 1L;
+            return paragraph.Parent.Child(A, "lstStyle").Child(A, "lvl" + level.ToString(CultureInfo.InvariantCulture) + "pPr");
+        }
+
         /// <summary>Reads run properties with the defaults of their paragraph and of its list level for what they leave out.</summary>
         internal static ExcelRichTextRun ReadInheritedRun(OfficeXmlNode own, OfficeXmlNode paragraph, ExcelPartRef workbookPart) {
             ExcelRichTextRun format = ReadRun(own, string.Empty, workbookPart);
             // A switch that is authored as off is not switched on by a default.
             var switches = new HashSet<string>(new[] { "b", "i", "u", "strike" }.Where(name => own.Attribute(name) != null));
-            OfficeXmlNode properties = paragraph.Child(A, "pPr");
-            Inherit(properties.Child(A, "defRPr"));
-            string level = "lvl" + ((properties.Int32Attribute("lvl") ?? 0) + 1L).ToString(CultureInfo.InvariantCulture) + "pPr";
-            Inherit(paragraph.Parent.Child(A, "lstStyle").Child(A, level).Child(A, "defRPr"));
+            Inherit(paragraph.Child(A, "pPr").Child(A, "defRPr"));
+            Inherit(GetListLevel(paragraph).Child(A, "defRPr"));
             return format;
 
             void Inherit(OfficeXmlNode defaults) {
