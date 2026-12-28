@@ -7,11 +7,12 @@ namespace OfficeIMO.PowerPoint;
 
 internal static partial class PowerPointSlideImageRenderer {
     private static void AddResolvedBackground(PowerPointSlide slide, OfficeDrawing drawing,
-        List<OfficeDiagnostic> diagnostics, PowerPointEmbeddedImageReadBudget imageBudget) {
+        List<OfficeDiagnostic> diagnostics, PowerPointEmbeddedImageReadBudget imageBudget, CancellationToken token) {
         PowerPointSlideBackground background;
         try {
-            int readLimit = imageBudget.GetBackgroundReadLimit();
-            background = slide.GetBackground(readLimit);
+            background = slide.GetBackground(imageBudget.GetBackgroundReadLimit, (bytes, effects) => imageBudget.Recolor(bytes, effects, token),
+                () => AddDiagnostic(diagnostics, PowerPointImageExportDiagnosticCodes.UnsupportedSlideBackground,
+                    "Rendered the picture of a PowerPoint slide background without some of its color changes.", OfficeConversionLossKind.Approximation));
             if (background.Kind == PowerPointSlideBackgroundKind.Image || background.Tiles != null) {
                 imageBudget.Consume(background.ImageByteLength);
             }

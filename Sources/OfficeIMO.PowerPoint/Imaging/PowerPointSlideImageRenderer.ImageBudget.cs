@@ -10,6 +10,8 @@ internal static partial class PowerPointSlideImageRenderer {
             private readonly int _maximumImageBytes;
             private long _remainingBytes;
             private Dictionary<PowerPointPartRef, byte[]>? _kept;
+            private readonly Dictionary<string, byte[]> _recolored = new(StringComparer.Ordinal);
+            private int _remainingRecoloredBytes = 64 * 1024 * 1024;
 
             internal PowerPointEmbeddedImageReadBudget(int maximumImageBytes, long maximumTotalBytes) {
                 _maximumImageBytes = maximumImageBytes;
@@ -33,6 +35,22 @@ internal static partial class PowerPointSlideImageRenderer {
                 Consume(bytes.Length);
                 if (_kept != null) _kept[part] = bytes;
                 return bytes;
+            }
+
+            /// <summary>
+            /// Changes the colors of a picture, or returns the result of the same changes to the same picture again.
+            /// A logo on a layout or master would otherwise be decoded and encoded for every slide.
+            /// </summary>
+            internal byte[]? Recolor(byte[] image, OfficePictureColorEffects effects, CancellationToken token) {
+                using var sha = System.Security.Cryptography.SHA256.Create();
+                string key = Convert.ToBase64String(sha.ComputeHash(image)) + effects.Key;
+                if (_recolored.TryGetValue(key, out byte[]? known)) return known;
+                byte[]? result = effects.Apply(image, token);
+                if (result != null && result.Length <= _remainingRecoloredBytes) {
+                    _remainingRecoloredBytes -= result.Length;
+                    _recolored[key] = result;
+                }
+                return result;
             }
 
             /// <summary>Runs work that draws the same images more than once and reads each of them once.</summary>

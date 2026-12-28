@@ -1,0 +1,11 @@
+{
+  "kind": "fixed",
+  "pr": 5047,
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Pdf",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Picture and pattern fills stay inside shapes whose outline starts away from the corner of their frame, such as plus signs and the sides of cubes, in images and PDF. They were drawn at the corner of the frame before. On slides they also fill the tail of a callout."
+}

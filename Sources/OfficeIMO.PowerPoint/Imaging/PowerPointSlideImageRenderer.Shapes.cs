@@ -18,15 +18,15 @@ internal static partial class PowerPointSlideImageRenderer {
 
     private static PowerPointShapePaintContext CreatePaintContext(double left, double top, List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping,
         PowerPointEmbeddedImageReadBudget imageBudget, CancellationToken token) =>
-        new(diagnostics, imageBudget.Read) {
+        new(diagnostics, imageBudget.Read, imageBudget.Recolor) {
             X = mapping.OriginX + left, Y = mapping.OriginY + top, ScaleX = mapping.MapHorizontalLength(1D), ScaleY = mapping.MapVerticalLength(1D),
             HasTransformedAncestor = mapping.HasTransformedAncestor, CancellationToken = token
         };
 
     /// <summary>The surroundings of a shape for an export that places it itself, with the stretch and turn of its groups.</summary>
     internal static PowerPointShapePaintContext CreatePaintContext(PowerPointShape shape, double left, double top, List<OfficeDiagnostic> diagnostics,
-        Func<PowerPointPartRef, byte[]?> readImage, CancellationToken token) {
-        var context = new PowerPointShapePaintContext(diagnostics, readImage) { X = left, Y = top, CancellationToken = token };
+        Func<PowerPointPartRef, byte[]?> readImage, CancellationToken token, Func<byte[], OfficePictureColorEffects, CancellationToken, byte[]?>? recolor = null) {
+        var context = new PowerPointShapePaintContext(diagnostics, readImage, recolor) { X = left, Y = top, CancellationToken = token };
         for (OfficeXmlNode group = shape.XmlElement.Parent; !group.IsNone; group = group.Parent) {
             if (!group.Is(Pml, "grpSp")) continue;
             OfficeXmlNode transform = PowerPointGroupGeometry.FindTransform(group);

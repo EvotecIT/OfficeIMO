@@ -1,0 +1,9 @@
+{
+  "kind": "added",
+  "pr": 5047,
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Pictures, picture fills and slide backgrounds from PowerPoint files show in grayscale, black and white, duotone, with another brightness or contrast, with a transparent color or in one color in images and PDF. They were exported in their stored colors before."
+}

@@ -42,7 +42,6 @@ public sealed class PowerPointSlideAppearanceTests {
     [InlineData(19, "bevel")]
     [InlineData(20, "gradient, pattern or picture")]
     [InlineData(20, "curved or stretched")]
-    [InlineData(22, "'duotone'")]
     public void WhatStaysApproximatedIsReported(int number, string part) {
         using PowerPointDocument presentation = PowerPointDocument.Load(Fixture);
         Assert.Single(presentation.Slides[number - 1].ToImage().Diagnostics, diagnostic => diagnostic.Message.IndexOf(part, StringComparison.Ordinal) >= 0

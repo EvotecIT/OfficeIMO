@@ -255,7 +255,26 @@ namespace OfficeIMO.Excel.Pdf {
             return 0;
         }
 
-        private static IEnumerable<PdfCore.PdfTableCell[]> CreatePdfRows(object?[,] values, ExcelCellStyleInfo?[,]? styles, ExcelHyperlinkInfo?[,]? hyperlinks, string?[,]? cellReferences, IReadOnlyList<ExcelTableVisual> structuredTables, MergeLayoutData? mergedCells, IReadOnlyDictionary<string, IReadOnlyList<WorksheetImageExportData>>? imagesByCellReference, IReadOnlyList<int> rowIndexes, int startColumn, int columnCount, string emptyCellText, IReadOnlyDictionary<string, string> sheetDestinations, IReadOnlyDictionary<string, string> cellDestinations, string sheetName, PdfCore.PdfStandardFont defaultFontFamily, double fontScale = 1D, bool preserveWorksheetNoWrap = false, ExcelDateSystem dateSystem = ExcelDateSystem.NineteenHundred, IReadOnlyDictionary<(int Row, int Column), string>? textOverrides = null, string?[,]? formattedTexts = null, System.Globalization.CultureInfo? culture = null, IReadOnlyDictionary<string, IReadOnlyList<ExcelRichTextRun>>? richText = null) {
+        /// <summary>
+        /// The cells of one print area that hold only text and formatting, which columns of labels, dates and states
+        /// repeat many times. Such a cell never changes, so its repeats can be the same object.
+        /// </summary>
+        private sealed class RepeatedPdfCells {
+            private const int MaxCells = 4096;
+            private const int MaxTextLength = 64;
+            private readonly Dictionary<(string Text, ExcelCellStyleInfo? Style, ExcelTableCellVisual? Visual, string? FormatColor, double Scale), PdfCore.PdfTableCell> _cells = new();
+
+            public bool TryGet(string text, ExcelCellStyleInfo? style, ExcelTableCellVisual? visual, string? formatColor, double scale, out PdfCore.PdfTableCell? cell) {
+                cell = null;
+                return text.Length <= MaxTextLength && _cells.TryGetValue((text, style, visual, formatColor, scale), out cell);
+            }
+
+            public void Add(string text, ExcelCellStyleInfo? style, ExcelTableCellVisual? visual, string? formatColor, double scale, PdfCore.PdfTableCell cell) {
+                if (text.Length <= MaxTextLength && _cells.Count < MaxCells) _cells[(text, style, visual, formatColor, scale)] = cell;
+            }
+        }
+
+        private static IEnumerable<PdfCore.PdfTableCell[]> CreatePdfRows(object?[,] values, ExcelCellStyleInfo?[,]? styles, ExcelHyperlinkInfo?[,]? hyperlinks, string?[,]? cellReferences, IReadOnlyList<ExcelTableVisual> structuredTables, MergeLayoutData? mergedCells, IReadOnlyDictionary<string, IReadOnlyList<WorksheetImageExportData>>? imagesByCellReference, IReadOnlyList<int> rowIndexes, int startColumn, int columnCount, string emptyCellText, IReadOnlyDictionary<string, string> sheetDestinations, IReadOnlyDictionary<string, string> cellDestinations, string sheetName, PdfCore.PdfStandardFont defaultFontFamily, double fontScale = 1D, bool preserveWorksheetNoWrap = false, ExcelDateSystem dateSystem = ExcelDateSystem.NineteenHundred, IReadOnlyDictionary<(int Row, int Column), string>? textOverrides = null, string?[,]? formattedTexts = null, System.Globalization.CultureInfo? culture = null, IReadOnlyDictionary<string, IReadOnlyList<ExcelRichTextRun>>? richText = null, RepeatedPdfCells? repeatedCells = null) {
             int endColumn = Math.Min(values.GetLength(1), startColumn + columnCount);
             for (int localRow = 0; localRow < rowIndexes.Count; localRow++) {
                 int row = rowIndexes[localRow];
@@ -287,7 +306,15 @@ namespace OfficeIMO.Excel.Pdf {
                     IReadOnlyList<WorksheetImageExportData>? cellImages = GetCellImages(imagesByCellReference, cellReferences, row, column, span?.ImageAnchorReference);
                     string? formatColor = GetNumericFormatColor(values[row, column], style);
                     IReadOnlyList<CellTextPart>? parts = GetCellTextParts(richText, span?.ImageAnchorReference ?? cellReferences?[row, column], text, style);
-                    cells.Add(CreatePdfCell(text, style, tableVisual, hyperlink, span, sheetDestinations, cellDestinations, sheetName, cellDestinationName, cellImages, defaultFontFamily, fontScale, preserveWorksheetNoWrap, formatColor, parts));
+                    // A cell that is only text and formatting is the same object wherever it repeats.
+                    bool plainCell = repeatedCells != null && hyperlink == null && span == null && cellDestinationName == null && cellImages == null && parts == null;
+                    if (plainCell && repeatedCells!.TryGet(text, style, tableVisual, formatColor, fontScale, out PdfCore.PdfTableCell? repeated)) {
+                        cells.Add(repeated!);
+                        continue;
+                    }
+                    PdfCore.PdfTableCell cell = CreatePdfCell(text, style, tableVisual, hyperlink, span, sheetDestinations, cellDestinations, sheetName, cellDestinationName, cellImages, defaultFontFamily, fontScale, preserveWorksheetNoWrap, formatColor, parts);
+                    if (plainCell) repeatedCells!.Add(text, style, tableVisual, formatColor, fontScale, cell);
+                    cells.Add(cell);
                 }
 
                 yield return cells.ToArray();
