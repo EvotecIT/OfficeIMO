@@ -42,7 +42,9 @@ public static partial class WordPdfConverterExtensions {
                 new PdfCore.PdfParagraphStyle(), anchored, paragraph, options, "body image", section,
                 runningStory: defaults.RunningContentContext != null);
         }
-        AddNativePlacedTextBoxes(pdf, section, boxes, anchored, getMarker, notes, options, defaults, fontMap);
+        // The pictures that fill the boxes and the shapes beside them count together with these.
+        int preparedPictures = pictures.Count;
+        AddNativePlacedTextBoxes(pdf, section, boxes, anchored, getMarker, notes, options, defaults, fontMap, ref preparedPictures);
 
         if (paragraph.Node().WChild("pPr").WChild("framePr").Exists) {
             // The paragraph's empty line stands in its own frame, outside the story's flow.
@@ -71,12 +73,11 @@ public static partial class WordPdfConverterExtensions {
             (startSpacing, style.SpacingBefore) = (style.SpacingBefore.GetValueOrDefault().ToPoints(), global::OfficeIMO.OfficeLength.Points(0D));
         if (anchored.Items.Count > 0) style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(anchored.Items);
         // Shapes beside the boxes, such as the arrows of a flow chart, join the same stacking order.
-        int groupImages = pictures.Count;
         foreach (WordShape shape in shapes)
-            if (!TryAddNativeAnchoredShape(pdf, shape, style, section, options, ref groupImages) && options != null)
+            if (!TryAddNativeAnchoredShape(pdf, shape, style, section, options, ref preparedPictures) && options != null)
                 AddNativeExportWarning(options, "native-mixed-drawable-unsupported", "body paragraph shape",
                     "A Word shape beside a text box could not be placed at its anchor and was left out.");
-        ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, groups, options, style, null, ref groupImages, runningStory: true, anchorSection: section,
+        ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, groups, options, style, null, ref preparedPictures, runningStory: true, anchorSection: section,
             layOutText: CreateNativeGroupTextLayout(pdf, section, getMarker, notes, options, defaults, fontMap));
         KeepNativeAnchorsAboveLeadingSpace(style, startSpacing);
         KeepNativeAnchorsAbovePreservedSpacing(pdf, style);
@@ -138,7 +139,7 @@ public static partial class WordPdfConverterExtensions {
     private static bool TryPrepareNativeBodyTextBoxCanvas(INativePdfFlow pdf, WordParagraph paragraph,
         IReadOnlyList<WordParagraph> runs, Func<WordParagraph, (int Level, string Marker)?> getMarker,
         NativeNoteNumbering notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap,
-        out PdfCore.PdfCanvasBlock? canvas, out List<WordParagraph> own) {
+        ref int preparedPictures, out PdfCore.PdfCanvasBlock? canvas, out List<WordParagraph> own) {
         canvas = null;
         own = new List<WordParagraph>();
         if (defaults.RunningContentContext != null || !IsNativePlainBodyParagraph(paragraph) ||
@@ -146,7 +147,7 @@ public static partial class WordPdfConverterExtensions {
             !TryCollectNativeBodyTextBoxes(pdf.PageSize, paragraph, runs, section, options,
                 out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out own)) return false;
         var anchored = new PdfCore.PdfPageCanvas();
-        AddNativePlacedTextBoxes(pdf, section, boxes, anchored, getMarker, notes, options, defaults, fontMap);
+        AddNativePlacedTextBoxes(pdf, section, boxes, anchored, getMarker, notes, options, defaults, fontMap, ref preparedPictures);
         if (anchored.Items.Count > 0) canvas = new PdfCore.PdfCanvasBlock(anchored.Items);
         return true;
     }
@@ -239,19 +240,21 @@ public static partial class WordPdfConverterExtensions {
         ParseNativeVmlStyle(GetNativeVmlTextBoxNode(box).Attr("style")).TryGetValue("mso-fit-shape-to-text", out string? fits) &&
             ParseNativeVmlBoolean(fits) == true;
 
-    /// <summary>Lays out qualified boxes, back to front, on the canvas of the paragraph that anchors them.</summary>
+    /// <summary>
+    /// Lays out qualified boxes, back to front, on the canvas of the paragraph that anchors them. The pictures that fill them
+    /// count against the limit of that paragraph.
+    /// </summary>
     private static void AddNativePlacedTextBoxes(INativePdfFlow pdf, WordSection section,
         List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, PdfCore.PdfPageCanvas anchored,
         Func<WordParagraph, (int Level, string Marker)?> getMarker, NativeNoteNumbering notes, WordPdfExportOptions? options,
-        NativeDocumentDefaults defaults, NativeFontMap fontMap) {
-        int fillPictures = 0;
+        NativeDocumentDefaults defaults, NativeFontMap fontMap, ref int preparedPictures) {
         foreach (var (box, frame) in boxes.OrderBy(entry => entry.Frame.ZOrder)) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             // The box paints in its own coordinates, from its top-left corner.
             var content = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
             OfficeShape? decoration = CreateNativePlacedTextBoxDecoration(box, frame);
             double outline = GetNativePlacedTextBoxOutlineInset(decoration);
-            Func<OfficeShape, OfficeDrawing>? pictureFill = PrepareNativeTextBoxPicture(box, frame, options, ref fillPictures, out OfficeShape? pictureOutline);
+            Func<OfficeShape, OfficeDrawing>? pictureFill = PrepareNativeTextBoxPicture(box, frame, options, ref preparedPictures, out OfficeShape? pictureOutline);
             if (pictureFill != null) decoration = pictureOutline;
             double contentWidth = frame.Width - frame.LeftInset - frame.RightInset - 2D * outline;
             double contentHeight = frame.Height - frame.TopInset - frame.BottomInset - 2D * outline;

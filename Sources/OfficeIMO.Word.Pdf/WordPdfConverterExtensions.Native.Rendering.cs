@@ -159,6 +159,7 @@ namespace OfficeIMO.Word.Pdf {
             if (textBoxes.Count > 0 && nativeDefaults.RunningContentContext != null &&
                 DrawsNativeRunningGroupTextBoxes(pdf.PageSize, paragraph, nativeDefaults.RunningContentSection, options)) textBoxes.Clear();
             PdfCore.PdfCanvasBlock? textBoxCanvas = null;
+            int groupedImageCount = 0;
             List<OfficeDrawing> smartArtDrawings = PrepareNativeRunSmartArt(paragraph, runs, options,
                 nativeDefaults.RunningContentContext == null ? "body paragraph SmartArt" : "header/footer SmartArt",
                 isHeaderFooter: nativeDefaults.RunningContentContext != null,
@@ -169,7 +170,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (TryRenderNativePlacedRunningTextBoxParagraph(pdf, paragraph, runs, marker, getMarker,
                         footnoteNumbersById, options, nativeDefaults, nativeFontMap, nextParagraph)) return;
                 if (!TryPrepareNativeBodyTextBoxCanvas(pdf, paragraph, runs, getMarker, footnoteNumbersById, options,
-                        nativeDefaults, nativeFontMap, out textBoxCanvas, out List<WordParagraph> ownRuns)) {
+                        nativeDefaults, nativeFontMap, ref groupedImageCount, out textBoxCanvas, out List<WordParagraph> ownRuns)) {
                     RenderNativeMixedTextBoxes(pdf, paragraph, runs, marker, getMarker,
                         footnoteNumbersById, options, nativeDefaults, nativeFontMap, 0, nextParagraph);
                     return;
@@ -207,7 +208,6 @@ namespace OfficeIMO.Word.Pdf {
             if (ShouldSuppressNativeContextualSpacingBefore(paragraph)) style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
             bool runningStory = nativeDefaults.RunningContentContext != null;
             // Inline charts and shapes in a paragraph with text flow with that text in source order.
-            int groupedImageCount = 0;
             Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineObjects = CreateNativeInlineObjects(paragraph, runs, options, ref groupedImageCount,
                 GetNativeSectionTextWidth(paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, pdf.PageSize, options),
                 supported: !hasEquationContent &&

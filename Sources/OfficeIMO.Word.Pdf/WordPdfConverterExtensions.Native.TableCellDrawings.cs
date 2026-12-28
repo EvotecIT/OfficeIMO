@@ -167,7 +167,7 @@ public static partial class WordPdfConverterExtensions {
             }
             var canvas = new PdfCore.PdfPageCanvas();
             if (before != null) canvas.AddItems(before.Items);
-            AddNativePlacedTextBoxes(pdf, section, placed, canvas, getMarker!, notes!, options, defaults, fontMap);
+            AddNativePlacedTextBoxes(pdf, section, placed, canvas, getMarker!, notes!, options, defaults, fontMap, ref imageCount);
             style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(canvas.Items);
             return true;
         }
