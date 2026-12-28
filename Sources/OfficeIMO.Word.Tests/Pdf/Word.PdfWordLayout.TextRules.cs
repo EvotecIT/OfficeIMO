@@ -363,6 +363,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(linked ? letters.First(letter => letter.Value == "A").EndBaseLine.X - letters[0].StartBaseLine.X : 0D, links.Sum(link => link.Rectangle.Width), 1);
     }
 
+    // A joiner before anything but an emoji takes no letter to the font before it.
+    [Fact]
+    public void SaveAsPdf_JoinerBeforeALetterLeavesTheLetterItsFont() {
+        static string Letter(string font, string text) => $"<w:r><w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\" w:eastAsia=\"{font}\" w:cs=\"{font}\"/><w:sz w:val=\"40\"/></w:rPr><w:t>{text}</w:t></w:r>";
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Emoji Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', 'A', 0x1F9B8, 0x200D)));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Text Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, blankSpace: true, ' ', 'A', 0x200D)));
+        using WordDocument document = Load("<w:p>" + Letter("Emoji Face", "\U0001F9B8") + Letter("Text Face", "\u200DAA") + "</w:p>");
+        using PdfPigDocument pdf = Export(document, options);
+        Assert.Equal(new[] { 10D, 10D }, pdf.GetPage(1).Letters.Where(letter => letter.Value.Contains('A')).Select(letter => Math.Round(letter.Width, 1)));
+    }
+
     // A numbering level can take the font of its label from the theme, whatever font the text of the paragraph has.
     [Fact]
     public void ListLabelsUseTheThemeFontOfTheirLevel() {
