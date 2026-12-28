@@ -3,7 +3,7 @@ using System.Text;
 
 namespace OfficeIMO.Access.Tests {
     public sealed class AccessNativeSafetyTests {
-        private static byte[] Source(string name = "Readers/values-ace.accdb") => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
+        private static byte[] Source(string name = "Readers/values-ace.accdb") => File.ReadAllBytes(AccessTestFiles.Get(name));
         private static int I32(byte[] bytes, int offset) => BitConverter.ToInt32(bytes, offset);
         private static int U16(byte[] bytes, int offset) => BitConverter.ToUInt16(bytes, offset);
         private static void Write32(byte[] bytes, int offset, int value) => Array.Copy(BitConverter.GetBytes(value), 0, bytes, offset, 4);

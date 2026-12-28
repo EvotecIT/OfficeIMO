@@ -56,6 +56,7 @@ jobs:
       - name: Retry checkout
         if: steps.checkout.outcome == 'failure'
         uses: actions/checkout@v7
+        timeout-minutes: 5
 
       - name: Set up .NET
         uses: actions/setup-dotnet@v6

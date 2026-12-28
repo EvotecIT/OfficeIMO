@@ -2,15 +2,11 @@ using OfficeIMO.Internal;
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Invoicing.Tests;
+using static OfficeIMO.Invoicing.Validation.Tests.InvoiceStandards;
 
 namespace OfficeIMO.Invoicing.Validation.Tests;
 
-public sealed class InvoiceStandardsTheoryAttribute : TheoryAttribute {
-    public InvoiceStandardsTheoryAttribute() {
-        if (Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_STANDARDS_TESTS") != "1") Skip = "Opt-in authority artifact validation; run Build/Test-InvoicingStandards.ps1.";
-    }
-}
-public partial class InvoiceStandardsTests {
+public sealed class InvoiceStandardsTests {
     [InvoiceStandardsTheory]
     [InlineData(InvoiceSyntax.Cii)]
     [InlineData(InvoiceSyntax.Ubl)]
@@ -99,14 +95,6 @@ public partial class InvoiceStandardsTests {
         Assert.DoesNotContain(report.Diagnostics, d => d.Code == "INV-SCHEMA-ENGINE" || d.Code == "INV-RULES-ENGINE");
         Assert.InRange(report.Diagnostics.Count, 1, 1000);
     }
-
-    private static InvoiceRuleBundle Bundle() => InvoiceRuleBundle.Load(
-        Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_RULE_BUNDLE") ?? throw new InvalidOperationException("Rule bundle path is required."),
-        Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_PEPPOL_RULES"),
-        Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_FACTURX_RULE_BUNDLE"));
-    private static SaxonInvoiceRulesRunner Runner() => new SaxonInvoiceRulesRunner(
-        Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_SAXON_JAR") ?? throw new InvalidOperationException("Saxon path is required."),
-        Environment.GetEnvironmentVariable("OFFICEIMO_INVOICE_JAVA") ?? "java");
 
     [InvoiceStandardsTheory]
     [InlineData(InvoiceSpecificationRelease.En16931_1_3_16)]
@@ -250,5 +238,4 @@ public partial class InvoiceStandardsTests {
         Assert.Equal(InvoiceValidationStatus.Invalid, report.BusinessRulesStatus);
         Assert.Contains(report.Diagnostics, d => d.Code == "BR-CO-16");
     }
-    private static string Report(InvoiceValidationReport report) => report.SchemaStatus + "/" + report.BusinessRulesStatus + "\n" + string.Join("\n", report.Diagnostics.Select(d => d.Code + ": " + d.Message));
 }

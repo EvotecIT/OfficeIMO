@@ -59,6 +59,8 @@ public sealed class ImageExportProviderVisualBaselineTests {
             MaxOutputWidth = 360,
             MaxOutputHeight = 360
         };
+        // Without an edition the layout follows Word for Mac on a Mac, and the baseline shows Word for Windows.
+        options.LayoutOptions.WordEdition = OfficeIMO.Word.Pdf.WordPdfWordEdition.WordForWindows;
         options.Fonts.Add(PortableFontFamily, PortableRegularFont.Value);
         options.Fonts.Add(PortableFontFamily, PortableBoldFont.Value, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
         return document.ToImage(options).Bytes;

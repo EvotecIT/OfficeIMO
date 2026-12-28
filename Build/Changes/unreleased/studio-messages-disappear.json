@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO Studio"],
+  "description": "A message that was dismissed or ran out while the window was busy no longer stays over the document, invisible but in the way of the pointer."
+}

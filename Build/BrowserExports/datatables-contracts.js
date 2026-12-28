@@ -73,7 +73,7 @@ globalThis.runDataTablesContracts = async function (workerScript) {
     const started = performance.now();
     while (downloads.length <= index || table.button(index).processing()) {
       if (failures.length) throw new Error('Registered button failed: '+failures.join('; '));
-      if (performance.now()-started > 10000) throw new Error('Registered button did not finish.');
+      if (performance.now()-started > 10000) throw new Error('Registered button '+index+' did not finish: '+downloads.length+' saved, processing '+table.button(index).processing()+', page '+document.visibilityState+'.');
       await new Promise(resolve => setTimeout(resolve,5));
     }
   }

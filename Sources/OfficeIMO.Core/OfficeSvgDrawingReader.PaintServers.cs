@@ -58,6 +58,9 @@ public static partial class OfficeSvgDrawingReader {
         private readonly bool _useFirstRadialIntersection;
         private readonly Dictionary<string, SvgGradientDefinition> _resolved = new(StringComparer.Ordinal);
         private readonly Dictionary<XElement, List<XElement>> _chains = new();
+        // Many gradients can take their stops and transform from one element, which is read once.
+        private readonly Dictionary<XElement, OfficeTransform?> _transforms = new();
+        private readonly Dictionary<XElement, IReadOnlyList<OfficeGradientStop>?> _stops = new();
 
         internal SvgPaintServerRegistry(SvgDefinitionRegistry definitions, string defaultFontFamily = "Arial", bool useFirstRadialIntersection = false) {
             _definitions = definitions;
@@ -147,10 +150,14 @@ public static partial class OfficeSvgDrawingReader {
         }
 
         /// <summary>The first readable transform of the chain.</summary>
-        internal static OfficeTransform ResolveServerTransform(IReadOnlyList<XElement> chain, string name) {
+        internal OfficeTransform ResolveServerTransform(IReadOnlyList<XElement> chain, string name) {
             foreach (XElement server in chain) {
-                string? text = server.Attribute(name)?.Value;
-                if (!string.IsNullOrWhiteSpace(text) && OfficeSvgTransformParser.TryParse(text, out OfficeTransform transform)) return transform;
+                if (!_transforms.TryGetValue(server, out OfficeTransform? transform)) {
+                    string? text = server.Attribute(name)?.Value;
+                    transform = !string.IsNullOrWhiteSpace(text) && OfficeSvgTransformParser.TryParse(text, out OfficeTransform parsed) ? parsed : null;
+                    _transforms.Add(server, transform);
+                }
+                if (transform.HasValue) return transform.Value;
             }
             return OfficeTransform.Identity;
         }
@@ -172,7 +179,7 @@ public static partial class OfficeSvgDrawingReader {
                 : OfficeGradientSpreadMode.Pad;
             XElement? stopOwner = chain.FirstOrDefault(server => server.Elements().Any(child => child.Name.LocalName.Equals("stop", StringComparison.OrdinalIgnoreCase)));
             IReadOnlyList<OfficeGradientStop> stops = Array.Empty<OfficeGradientStop>();
-            bool complete = stopOwner == null || TryReadStops(stopOwner, out stops);
+            bool complete = stopOwner == null || TryGetStops(stopOwner, out stops);
 
             // The two kinds of gradient share everything but their geometry.
             XElement[] geometry = chain.Where(server => server.Name.LocalName.Equals(element.Name.LocalName, StringComparison.OrdinalIgnoreCase)).ToArray();
@@ -216,6 +223,15 @@ public static partial class OfficeSvgDrawingReader {
                 if (value == "srgb" || value == "auto" || value == "initial") return OfficeGradientColorInterpolation.Srgb;
             }
             return OfficeGradientColorInterpolation.Srgb;
+        }
+
+        private bool TryGetStops(XElement gradient, out IReadOnlyList<OfficeGradientStop> stops) {
+            if (!_stops.TryGetValue(gradient, out IReadOnlyList<OfficeGradientStop>? known)) {
+                known = TryReadStops(gradient, out IReadOnlyList<OfficeGradientStop> read) ? read : null;
+                _stops.Add(gradient, known);
+            }
+            stops = known ?? Array.Empty<OfficeGradientStop>();
+            return known != null;
         }
 
         private static bool TryReadStops(XElement gradient, out IReadOnlyList<OfficeGradientStop> stops) {

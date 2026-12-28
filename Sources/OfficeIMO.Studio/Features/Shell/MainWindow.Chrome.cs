@@ -12,6 +12,9 @@ public sealed partial class MainWindow {
     private static readonly TimeSpan ToastLifetime = TimeSpan.FromSeconds(6);
     private DispatcherTimer? _toastTimer;
     private bool _toastDismissed;
+    // The opacity is animated, so it can't tell whether a message that was hidden has been shown again.
+    private bool _toastShown;
+    private bool _jobToastShown;
     private MainWindowViewModel? _toastDocument;
 
     private Features.Workflows.StudioJobHistory? _jobHistory;
@@ -57,8 +60,10 @@ public sealed partial class MainWindow {
         if (this.TryFindResource(icon, out object? geometry) && geometry is Avalonia.Media.Geometry data) JobToastIcon.Data = data;
         if (this.TryFindResource("Studio" + tone + "Brush", ActualThemeVariant, out object? foreground) && foreground is Avalonia.Media.IBrush brush) JobToastIcon.Foreground = brush;
         if (this.TryFindResource("Studio" + tone + "SoftBrush", ActualThemeVariant, out object? background) && background is Avalonia.Media.IBrush soft) JobToastBadge.Background = soft;
+        _jobToastShown = true;
         JobToast.IsVisible = true;
         this.Dispatcher.Post(() => {
+            if (!_jobToastShown) return;
             JobToast.Opacity = 1;
             JobToast.RenderTransform = TransformOperations.Parse("translateY(0px)");
         }, DispatcherPriority.Render);
@@ -69,10 +74,11 @@ public sealed partial class MainWindow {
 
     private void HideJobToast() {
         _jobToastTimer?.Stop();
+        _jobToastShown = false;
         if (!JobToast.IsVisible) return;
         JobToast.Opacity = 0;
         JobToast.RenderTransform = TransformOperations.Parse("translateY(12px)");
-        DispatcherTimer.RunOnce(() => { if (JobToast.Opacity == 0) JobToast.IsVisible = false; }, TimeSpan.FromMilliseconds(220));
+        DispatcherTimer.RunOnce(() => { if (!_jobToastShown) JobToast.IsVisible = false; }, TimeSpan.FromMilliseconds(220));
     }
 
     private void OnDismissJobToastClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => HideJobToast();
@@ -150,10 +156,11 @@ public sealed partial class MainWindow {
     }
 
     private void ShowToast() {
+        _toastShown = true;
         if (!OperationToast.IsVisible) {
             OperationToast.IsVisible = true;
             this.Dispatcher.Post(() => {
-                if (!OperationToast.IsVisible) return;
+                if (!_toastShown) return;
                 OperationToast.Opacity = 1;
                 OperationToast.RenderTransform = TransformOperations.Parse("translateY(0px)");
             }, DispatcherPriority.Render);
@@ -164,11 +171,12 @@ public sealed partial class MainWindow {
     }
 
     private void HideToast() {
+        _toastShown = false;
         if (!OperationToast.IsVisible) return;
         OperationToast.Opacity = 0;
         OperationToast.RenderTransform = TransformOperations.Parse("translateY(12px)");
         DispatcherTimer.RunOnce(() => {
-            if (OperationToast.Opacity == 0) OperationToast.IsVisible = false;
+            if (!_toastShown) OperationToast.IsVisible = false;
         }, TimeSpan.FromMilliseconds(220));
     }
 

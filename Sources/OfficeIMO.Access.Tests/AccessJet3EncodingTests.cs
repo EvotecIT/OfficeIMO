@@ -161,6 +161,6 @@ namespace OfficeIMO.Access.Tests {
         }
         private static void CopyVariableIndex(byte[] bytes, int source, int target) => Buffer.BlockCopy(bytes, source + 3, bytes, target + 3, 2);
         private static void SetCodePage(byte[] bytes, int column, int codePage) { bytes[column + 11] = (byte)codePage; bytes[column + 12] = (byte)(codePage >> 8); }
-        private static byte[] Fixture(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Jet3", name));
+        private static byte[] Fixture(string name) => File.ReadAllBytes(AccessTestFiles.Get(Path.Combine("Jet3", name)));
     }
 }

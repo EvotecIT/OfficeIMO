@@ -28,13 +28,18 @@ internal static class DataTablesInterop {
                 if (Path.GetFileName(workbook).StartsWith("structured-", StringComparison.Ordinal)) StructuredTableVerifier.Verify(workbook);
             }
             if (errors.Count != 0) throw new InvalidDataException(string.Join("; ", errors));
-            await session.Page.ScreenshotAsync(new() { Path = Path.Combine(output, "table-wide.png"), FullPage = true });
-            await session.Page.SetViewportSizeAsync(420, 760);
-            await session.Page.ScreenshotAsync(new() { Path = Path.Combine(output, "table-compact.png"), FullPage = true });
+            if (Screenshots(args)) {
+                await session.Page.ScreenshotAsync(new() { Path = Path.Combine(output, "table-wide.png"), FullPage = true });
+                await session.Page.SetViewportSizeAsync(420, 760);
+                await session.Page.ScreenshotAsync(new() { Path = Path.Combine(output, "table-compact.png"), FullPage = true });
+            }
             File.WriteAllText(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new { engine = engine.ToString(), browser = session.Browser?.Version, result, errors }));
             Console.WriteLine($"Passed {stack}/{engine}: {Directory.GetFiles(output, "*.xlsx").Length} SDK-validated workbooks.");
         }
     }
+
+    /// <summary>Screenshots are for a person to look at. Nothing checks them, so an unattended run can leave them out.</summary>
+    internal static bool Screenshots(string[] args) => !args.Contains("--no-screenshots");
 
     internal static HtmlBrowserEngine[] Engines(string[] args) {
         string? selected = args.FirstOrDefault(a => a.StartsWith("--engine=", StringComparison.Ordinal))?.Substring(9);

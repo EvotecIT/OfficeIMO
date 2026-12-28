@@ -87,9 +87,7 @@ public sealed class ReleasePackagingGuardrails {
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         Assert.Empty(excludedProjects);
 
-        PackageProject[] packageProjects = Directory
-            .EnumerateFiles(repositoryRoot, "*.csproj", SearchOption.AllDirectories)
-            .Where(static path => !ContainsBuildOutput(path))
+        PackageProject[] packageProjects = RepositoryProjects.Enumerate(repositoryRoot)
             .Select(ReadPackageProject)
             .Where(static project => project is not null)
             .Select(static project => project!)
@@ -137,9 +135,7 @@ public sealed class ReleasePackagingGuardrails {
         XElement[] solutionProjects = XDocument.Load(Path.Combine(repositoryRoot, "OfficeIMO.slnx"))
             .Descendants("Project")
             .ToArray();
-        PackageProject[] packageProjects = Directory
-            .EnumerateFiles(repositoryRoot, "*.csproj", SearchOption.AllDirectories)
-            .Where(static path => !ContainsBuildOutput(path))
+        PackageProject[] packageProjects = RepositoryProjects.Enumerate(repositoryRoot)
             .Select(ReadPackageProject)
             .Where(static project => project is not null)
             .Select(static project => project!)
@@ -185,9 +181,7 @@ public sealed class ReleasePackagingGuardrails {
     }
 
     private static string ReadCoordinatedReleaseVersion(string repositoryRoot) {
-        string[] versions = Directory
-            .EnumerateFiles(repositoryRoot, "*.csproj", SearchOption.AllDirectories)
-            .Where(static path => !ContainsBuildOutput(path))
+        string[] versions = RepositoryProjects.Enumerate(repositoryRoot)
             .Select(ReadPackageProject)
             .Where(static project => project is not null)
             .Select(static project => project!.Version)
@@ -209,10 +203,6 @@ public sealed class ReleasePackagingGuardrails {
             int.TryParse(versionParts[2], out _),
             $"Package '{project.PackageId}' has invalid patch version '{project.Version}'.");
     }
-
-    private static bool ContainsBuildOutput(string path) =>
-        path.IndexOf($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase) >= 0 ||
-        path.IndexOf($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase) >= 0;
 
     private static string GetRepositoryRelativePath(string repositoryRoot, string path) {
         string normalizedRoot = Path.GetFullPath(repositoryRoot);

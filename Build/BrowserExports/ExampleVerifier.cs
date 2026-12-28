@@ -6,7 +6,7 @@ using Microsoft.Playwright;
 using OfficeIMO.Excel;
 
 internal static class ExampleVerifier {
-    internal static async Task RunAsync(HtmlBrowserSession session, string example, string evidence, bool translatedLabels = false) {
+    internal static async Task RunAsync(HtmlBrowserSession session, string example, string evidence, bool screenshots, bool translatedLabels = false) {
         IPage page = session.Page;
         var external = new List<string>();
         var errors = new List<string>();
@@ -43,7 +43,7 @@ internal static class ExampleVerifier {
                 WorkbookVerifier.Require(reader.Read() && reader.GetString(1) == "DC01" && !reader.Read(), "Example exported extra rows.");
             }
             VerifyLatencyStyle(xlsx);
-            await page.ScreenshotAsync(new() { Path = Path.Combine(evidence, baseName + "-wide.png"), FullPage = true });
+            if (screenshots) await page.ScreenshotAsync(new() { Path = Path.Combine(evidence, baseName + "-wide.png"), FullPage = true });
             await page.Locator("#hide-site").ClickAsync();
             download = await page.RunAndWaitForDownloadAsync(() => page.Locator("#export-csv").ClickAsync());
             string csv = Path.Combine(evidence, baseName + ".csv");
@@ -52,7 +52,7 @@ internal static class ExampleVerifier {
             WorkbookVerifier.Require(File.ReadAllBytes(csv).SequenceEqual(expected), "Example visibility/CSV projection differs.");
             await page.SetViewportSizeAsync(390, 740);
             WorkbookVerifier.Require(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"), "Compact example scrolls horizontally.");
-            await page.ScreenshotAsync(new() { Path = Path.Combine(evidence, baseName + "-compact.png"), FullPage = true });
+            if (screenshots) await page.ScreenshotAsync(new() { Path = Path.Combine(evidence, baseName + "-compact.png"), FullPage = true });
             await page.Locator("#filter").FillAsync("no matching controller");
             download = await page.RunAndWaitForDownloadAsync(() => page.Locator("#export-xlsx").ClickAsync());
             xlsx = Path.Combine(evidence, baseName + "-empty.xlsx");

@@ -286,7 +286,7 @@ namespace OfficeIMO.Access.Tests {
         }
 
         private static string Fixture(string directory, string file) =>
-            Path.Combine(AppContext.BaseDirectory, "Fixtures", directory, file);
+            AccessTestFiles.Get(Path.Combine(directory, file));
 
         private static AccessDocument LinkedTableWithConnection(string connection) {
             byte[] bytes = File.ReadAllBytes(Fixture("Generations", "access2002-2003.mdb"));

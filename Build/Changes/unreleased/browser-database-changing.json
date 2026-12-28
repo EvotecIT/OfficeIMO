@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.BrowserData"],
+  "description": "On Windows, reading the data of a browser that keeps writing now always ends with the documented `IOException` that asks to close the browser, not sometimes with an access error for its journal."
+}

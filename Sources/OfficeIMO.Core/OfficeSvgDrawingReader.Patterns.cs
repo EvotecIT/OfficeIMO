@@ -32,7 +32,7 @@ public static partial class OfficeSvgDrawingReader {
             return false;
         }
         IReadOnlyList<XElement> chain = paintServers.GetReferenceChain(pattern);
-        if (!TryResolveSvgPatternGeometry(chain, shape, anchor, elementTransform, drawing.Width, drawing.Height, viewX, viewY,
+        if (!TryResolveSvgPatternGeometry(paintServers, chain, shape, anchor, elementTransform, drawing.Width, drawing.Height, viewX, viewY,
                 out double originX, out double originY, out double tileWidth, out double tileHeight,
                 out OfficeTransform patternTransform, out OfficeTransform contentTransform, out (double Width, double Height)? contentViewport)) {
             unsupported++;
@@ -236,6 +236,7 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     private static bool TryResolveSvgPatternGeometry(
+        SvgPaintServerRegistry paintServers,
         IReadOnlyList<XElement> chain,
         OfficeDrawingShape shape,
         SvgPaintAnchor? anchor,
@@ -294,7 +295,7 @@ public static partial class OfficeSvgDrawingReader {
             contentTransform = OfficeTransform.Scale(boxWidth, boxHeight);
         }
         // The transform refers to the origin of the coordinates, which is not the corner of the drawing when the view box starts elsewhere.
-        transform = OfficeTransform.Translate(viewX, viewY).Then(SvgPaintServerRegistry.ResolveServerTransform(chain, "patternTransform"))
+        transform = OfficeTransform.Translate(viewX, viewY).Then(paintServers.ResolveServerTransform(chain, "patternTransform"))
             .Then(OfficeTransform.Translate(-viewX, -viewY)).Then(toShape);
         x += shownX - viewX;
         y += shownY - viewY;

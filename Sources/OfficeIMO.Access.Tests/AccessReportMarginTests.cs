@@ -2,7 +2,7 @@ namespace OfficeIMO.Access.Tests {
     [Collection("Shared Access application fixtures")]
     public sealed class AccessReportMarginTests {
         private static AccessDocument Load(string file) =>
-            AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", file));
+            AccessDocument.Load(AccessTestFiles.Get(file));
 
         [Theory]
         [InlineData("Application/objects-ace12.accdb")]
@@ -167,7 +167,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("Application/objects-jet4.mdb")]
         [InlineData("Application/objects-ace12.accdb")]
         public void LandscapeEnvelopeUsesTheSavedMarginsAndRequiresSpaceForAllSections(string fixture) {
-            var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixture));
+            var bytes = File.ReadAllBytes(AccessTestFiles.Get(fixture));
             using var original = AccessDocument.Load(new MemoryStream(bytes));
             var modes = original.Reports[0].Definition!.Properties.Where(p => p.NativeCode is 190 or 679).ToArray();
             Assert.Equal(2, modes.Length);
