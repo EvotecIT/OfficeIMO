@@ -204,6 +204,8 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<menclose notation='box updiagonalstrike downdiagonalstrike'><mi>x</mi></menclose>")]
     [InlineData("<mpadded height='0px' depth='0em'><mi>x</mi></mpadded>")]
     [InlineData("<mi>x</mi><mpadded width='0'><mphantom><mi>y</mi></mphantom></mpadded>")]
+    [InlineData("<mi>x</mi><mpadded width='0'><mstyle><mrow><mphantom><mi>y</mi></mphantom></mrow></mstyle></mpadded>")]
+    [InlineData("<mpadded width='+0' height='-0px'><mi>x</mi></mpadded>")]
     public void HtmlMathMl_RepresentsBoxesStrikesAndZeroPaddingWithoutAContentWarning(string content) {
         string html = "<body style='margin:0'><math>" + content + "</math></body>";
 

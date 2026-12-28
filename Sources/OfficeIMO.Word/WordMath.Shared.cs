@@ -132,7 +132,7 @@ namespace OfficeIMO.Word {
                 case "limUpp":
                     return OfficeIMO.Drawing.OfficeMath.UpperLimit(ExpressionFromChild(element, "e"), ExpressionFromChild(element, "lim"));
                 case "borderBox":
-                    return BoxExpression(element, ExpressionFromChild(element, "e"));
+                    return BoxExpression(element, ExpressionFromChild(element, "e"), ReadControlColor(element));
                 case "phant":
                     return PhantomExpression(element, ExpressionFromChild(element, "e"));
                 default:
@@ -142,13 +142,13 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static OfficeMathExpression BoxExpression(OfficeXmlNode element, OfficeMathExpression content) {
+        private static OfficeMathExpression BoxExpression(OfficeXmlNode element, OfficeMathExpression content, OfficeColor? color) {
             OfficeXmlNode properties = FindFirstChild(element, "borderBoxPr");
             // Word can also hide some of the edges or draw level and upright lines; such a box is read as a whole frame.
             bool frame = new[] { "hideTop", "hideBot", "hideLeft", "hideRight" }.Any(edge => !IsSet(properties, edge)) || IsSet(properties, "strikeH") || IsSet(properties, "strikeV");
             bool rising = IsSet(properties, "strikeBLTR"), falling = IsSet(properties, "strikeTLBR");
             // The frame has the color of the lines around it.
-            if (frame) content = WithSharedColor(OfficeIMO.Drawing.OfficeMath.Box(content), ReadControlColor(element));
+            if (frame) content = WithSharedColor(OfficeIMO.Drawing.OfficeMath.Box(content), color);
             return OfficeMathForms.Box(content, false, rising, falling);
         }
 

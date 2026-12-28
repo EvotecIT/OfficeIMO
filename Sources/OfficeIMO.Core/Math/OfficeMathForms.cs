@@ -77,13 +77,16 @@ internal static class OfficeMathForms {
     /// <param name="unsupported">The first attribute that has no effect here, or null.</param>
     internal static OfficeMathPhantomForm ReadPadding(Func<string, string?> attribute, bool hidden, out string? unsupported) {
         unsupported = new[] { "width", "height", "depth", "lspace", "voffset" }.FirstOrDefault(name =>
-            !string.IsNullOrWhiteSpace(attribute(name)) && (!IsZeroLength(attribute(name)) || name == "width" && !hidden));
-        return new OfficeMathPhantomForm(true, IsZeroLength(attribute("width")), IsZeroLength(attribute("height")), IsZeroLength(attribute("depth")));
+            !string.IsNullOrWhiteSpace(attribute(name)) && (!IsZeroLength(attribute(name)) || name == "width" && !hidden && IsZeroSize(name)));
+        return new OfficeMathPhantomForm(true, IsZeroSize("width"), IsZeroSize("height"), IsZeroSize("depth"));
+
+        // A sign makes the value a change of the size, and a change by zero is none.
+        bool IsZeroSize(string name) => IsZeroLength(attribute(name)) && attribute(name)!.Trim()[0] is not ('+' or '-');
     }
 
     /// <summary>Whether a MathML length is zero in whatever unit.</summary>
     internal static bool IsZeroLength(string? value) => value?.Trim() is { Length: > 0 } text &&
-        text.TrimEnd('%').TrimEnd("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray()) is var number &&
+        text.TrimEnd("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ".ToCharArray()).TrimEnd('%') is var number &&
         OfficeCssNumber.TryParse(number, out double length) && length == 0D;
 }
 

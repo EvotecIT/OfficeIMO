@@ -232,7 +232,9 @@ namespace OfficeIMO.Word {
                         MarkFirst(items, first, FindFirstChild(FindFirstChild(child, "boxPr"), "brk").Exists, alignmentPoint: false);
                     } else AppendLayoutItems(items, child, context, arrayRow);
                 } else if (child.LocalName != "t") {
-                    items.Add(new MathItem(MathAtom.Ordinary, LayoutComposite(child, context).WithColor(context.Color?.Invoke(child)), LinearText(child)));
+                    OfficeMathExpression structure = LayoutComposite(child, context);
+                    // A structure that draws nothing itself, such as a phantom that shows its content, can be its content, which has its own color.
+                    items.Add(new MathItem(MathAtom.Ordinary, structure.Color == null ? structure.WithColor(context.Color?.Invoke(child)) : structure, LinearText(child)));
                 }
             }
         }
@@ -427,7 +429,7 @@ namespace OfficeIMO.Word {
                 case "limUpp":
                     return Expr.UpperLimit(LayoutChild(element, "e", context), LayoutChild(element, "lim", script));
                 case "borderBox":
-                    return BoxExpression(element, LayoutChild(element, "e", context));
+                    return BoxExpression(element, LayoutChild(element, "e", context), context.Color?.Invoke(element));
                 case "phant":
                     return PhantomExpression(element, LayoutChild(element, "e", context));
                 default:

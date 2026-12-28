@@ -2,10 +2,12 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>Measured bounds and baseline of a mathematical expression.</summary>
 public readonly struct OfficeMathLayoutMetrics {
-    internal OfficeMathLayoutMetrics(double width, double height, double baseline) {
+    internal OfficeMathLayoutMetrics(double width, double height, double baseline, double overhangTop = 0D, double overhangBottom = 0D) {
         Width = width;
         Height = height;
         Baseline = baseline;
+        OverhangTop = overhangTop;
+        OverhangBottom = overhangBottom;
     }
 
     /// <summary>Expression width excluding caller-owned padding.</summary>
@@ -16,6 +18,12 @@ public readonly struct OfficeMathLayoutMetrics {
 
     /// <summary>Distance from the top edge to the mathematical baseline.</summary>
     public double Baseline { get; }
+
+    /// <summary>The part of <see cref="Height"/> at the top that is drawn but takes no space in a line, as in a smash.</summary>
+    internal double OverhangTop { get; }
+
+    /// <summary>The part of <see cref="Height"/> at the bottom that is drawn but takes no space in a line.</summary>
+    internal double OverhangBottom { get; }
 }
 
 /// <summary>Renders the shared mathematical expression tree into the shared drawing scene.</summary>
@@ -27,7 +35,7 @@ public static partial class OfficeMathRenderer {
         OfficeMathRenderOptions effective = options?.Clone() ?? new OfficeMathRenderOptions();
         effective.Validate();
         LayoutBox box = new LayoutEngine(effective, !effective.DisplayStyle, cancellationToken).LayoutRoot(expression, 1D);
-        return new OfficeMathLayoutMetrics(box.Width, box.Height, box.Baseline);
+        return new OfficeMathLayoutMetrics(box.Width, box.Height, box.Baseline, box.OverhangTop, box.OverhangBottom);
     }
 
     /// <summary>Creates a tightly sized drawing containing an expression.</summary>
@@ -691,6 +699,8 @@ public static partial class OfficeMathRenderer {
         internal double Width { get; private set; }
         internal double Height { get; private set; }
         internal double Baseline { get; }
+        internal double OverhangTop { get; private set; }
+        internal double OverhangBottom { get; private set; }
         internal OfficeMathGlyphData? GlyphData { get; set; }
         internal int GlyphId { get; set; }
         internal double GlyphUnit { get; set; }
@@ -723,7 +733,7 @@ public static partial class OfficeMathRenderer {
             if (loose.Length == 0) return this;
             double top = Math.Min(0D, loose.Min(command => command.Top)), bottom = Math.Max(Height, loose.Max(command => command.Bottom));
             double width = Math.Max(Width, loose.Max(command => Math.Max(command.X + command.Width, command.X2)));
-            var box = new LayoutBox(width, bottom - top, Baseline - top);
+            var box = new LayoutBox(width, bottom - top, Baseline - top) { OverhangTop = -top, OverhangBottom = bottom - Height };
             box.Add(this, 0D, -top);
             return box;
         }

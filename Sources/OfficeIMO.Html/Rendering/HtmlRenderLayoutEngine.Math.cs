@@ -82,7 +82,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         OfficeMathLayoutMetrics metrics = OfficeMathRenderer.Measure(expression, mathOptions, _cancellationToken);
         OfficeDrawing drawing = OfficeMathRenderer.Render(expression, mathOptions, _cancellationToken);
         double intrinsicWidth = drawing.Width;
-        double intrinsicHeight = drawing.Height;
+        // What a smash draws past its line takes no height.
+        double overhang = metrics.OverhangTop + metrics.OverhangBottom;
+        double intrinsicHeight = overhang > 0D ? Math.Max(1D, drawing.Height - overhang) : drawing.Height;
         // Math owns a natural drawing canvas and baseline. Preserve those raw
         // dimensions while using the shared authored-size/constraint solver.
         ReplacedContentSize contentSize = ResolveReplacedContentSize(style, intrinsicWidth, intrinsicHeight,
@@ -101,6 +103,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         AddBoxPaint(visuals, style, boxX, style.MarginTop, boxWidth, boxHeight, element);
         double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft + alignmentOffset;
         double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop;
+        double scaleY = contentSize.Height / intrinsicHeight;
+        double paintY = contentY - metrics.OverhangTop * scaleY;
+        double paintHeight = overhang > 0D ? drawing.Height * scaleY : contentSize.Height;
         // HTML-syntax MathML (no xmlns, named entities, edited DOM) is serialized from the
         // current DOM. The painted formula and the retained MathML still describe the same
         // formula, so this is informational: nothing is lost, only the lexical form differs.
@@ -115,9 +120,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var drawingVisual = new HtmlRenderDrawing(
             drawing,
             contentX,
-            contentY,
+            paintY,
             contentSize.Width,
-            contentSize.Height,
+            paintHeight,
             0,
             alternativeText,
             link,
@@ -125,14 +130,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var logicalVisual = new HtmlRenderLogicalTextGroup(
             logicalText,
             contentX,
-            contentY,
+            paintY,
             contentSize.Width,
-            contentSize.Height,
+            paintHeight,
             new[] { drawingVisual },
             0,
             source);
         mathVisuals.Add(new HtmlRenderSemanticGroup(
-            HtmlRenderSemanticGroupRole.Formula, contentX, contentY, contentSize.Width, contentSize.Height,
+            HtmlRenderSemanticGroupRole.Formula, contentX, paintY, contentSize.Width, paintHeight,
             new[] { logicalVisual }, 0, source, altText: alternativeText, mathMlSource: mathMlSource,
             logicalOrder: GetSemanticSourceOrder(element)));
 
@@ -157,11 +162,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         AddBoxOutlinePaint(visuals, style, boxX, style.MarginTop, boxWidth, boxHeight, element);
         if (!style.PaintVisible) visuals.Clear();
 
-        double scaleY = contentSize.Height / drawing.Height;
         baseline = style.MarginTop
             + style.BorderTopWidth
             + style.PaddingTop
-            + (mathOptions.Padding + metrics.Baseline) * scaleY;
+            + (mathOptions.Padding + metrics.Baseline - metrics.OverhangTop) * scaleY;
         double outerHeight = style.MarginTop + boxHeight + style.MarginBottom;
         baseline = Math.Min(outerHeight, Math.Max(0D, baseline));
         double flowWidth = shrinkToFit
@@ -246,8 +250,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
             }
             if (candidate == "mpadded") {
-                bool hidden = MathMlPresentationChildren(element).Select(child => child.LocalName).ToArray() is { Length: 1 } content
-                    && string.Equals(content[0], "mphantom", StringComparison.OrdinalIgnoreCase);
+                IElement content = element;
+                // The parser reads a row of one child as the child.
+                do {
+                    IElement[] children = MathMlPresentationChildren(content).Take(2).ToArray();
+                    if (children.Length != 1) break;
+                    content = children[0];
+                } while (content.LocalName.ToLowerInvariant() is "mrow" or "mstyle" or "semantics");
+                bool hidden = string.Equals(content.LocalName, "mphantom", StringComparison.OrdinalIgnoreCase);
                 OfficeMathForms.ReadPadding(element.GetAttribute, hidden, out string? padding);
                 if (padding != null) {
                     localName = "mpadded[" + padding + "]";

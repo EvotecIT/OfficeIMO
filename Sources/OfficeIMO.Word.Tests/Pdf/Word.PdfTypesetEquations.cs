@@ -58,6 +58,48 @@ public partial class Word {
         Assert.Single(revised.Values.Distinct());
     }
 
+    [Theory]
+    [InlineData("<m:phant><m:phantPr/><m:e>{0}</m:e></m:phant>")]
+    [InlineData("<m:func><m:fName/><m:e>{0}</m:e></m:func>")]
+    [InlineData("<m:nary><m:naryPr><m:chr m:val=\"\"/></m:naryPr><m:sub/><m:sup/><m:e>{0}</m:e></m:nary>")]
+    [InlineData("<m:borderBox><m:borderBoxPr><m:hideTop/><m:hideBot/><m:hideLeft/><m:hideRight/></m:borderBoxPr><m:e>{0}</m:e></m:borderBox>")]
+    public void SaveAsPdf_KeepsTheColorOfContentInAStructureThatDrawsNothing(string structure) {
+        string equation = structure.Replace("{0}", "<m:r><w:rPr><w:color w:val=\"FF0000\"/></w:rPr><m:t>x</m:t></m:r>");
+        if (Colors("<w:p><m:oMath>" + equation + "</m:oMath></w:p>", out _) is not { } colors) return;
+        Assert.Equal((1D, 0D, 0D), colors["x"]);
+    }
+
+    [Fact]
+    public void FrameThatIsCrossedOutHasTheResolvedColorOfItsStructure() {
+        // The value beside a theme color is what older applications show.
+        const string color = "<w:rPr><w:color w:val=\"0000FF\" w:themeColor=\"accent1\"/></w:rPr>";
+        using WordDocument document = LoadReviewMarkupDocument("<w:p><m:oMath><m:borderBox><m:borderBoxPr><m:strikeBLTR/><m:ctrlPr>" + color + "</m:ctrlPr></m:borderBoxPr><m:e><m:r><m:t>x</m:t></m:r></m:e></m:borderBox></m:oMath></w:p>");
+
+        OfficeMathExpression strike = Assert.Single(Assert.Single(document.Equations).ToLayoutPieces(_ => OfficeColor.Red)).Expression;
+        Assert.Equal(OfficeMathKind.Box, strike.Children[0].Kind);
+        Assert.Equal(OfficeColor.Red, strike.Color);
+        Assert.Equal(OfficeColor.Red, strike.Children[0].Color ?? strike.Color);
+    }
+
+    [Fact]
+    public void SaveAsPdf_SmashedContentDoesNotMakeItsLineTaller() {
+        const string x = "<m:r><m:t>x</m:t></m:r>";
+        const string tall = "<m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:f><m:num><m:r><m:t>b</m:t></m:r></m:num><m:den><m:r><m:t>c</m:t></m:r></m:den></m:f></m:den></m:f>";
+        double? LineHeight(string content, params string[] shown) {
+            using WordDocument document = LoadReviewMarkupDocument("<w:p><w:r><w:t>S</w:t></w:r></w:p><w:p><m:oMath>" + x + content + "</m:oMath></w:p><w:p><w:r><w:t>E</w:t></w:r></w:p>");
+            using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }, out OfficeConversionReport report);
+            if (report.Diagnostics.Any(item => item.Code == "native-equation-linear-text" && item.Message.Contains("no math font"))) return null;
+            using PdfPigDocument pdf = PdfPigDocument.Open(export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+            var letters = pdf.GetPage(1).Letters.ToDictionary(letter => letter.Value.Normalize(NormalizationForm.FormKC));
+            Assert.All(shown, text => Assert.Contains(text, letters.Keys));
+            return letters["S"].StartBaseLine.Y - letters["E"].StartBaseLine.Y;
+        }
+
+        if (LineHeight(string.Empty) is not { } plain) return;
+        Assert.Equal(plain, LineHeight("<m:phant><m:phantPr><m:zeroAsc/><m:zeroDesc/></m:phantPr><m:e>" + tall + "</m:e></m:phant>", "a", "b", "c")!.Value, 2);
+        Assert.True(LineHeight(tall) > plain + 3D);
+    }
+
     private static Dictionary<string, (double, double, double)>? Colors(string body, out string content, WordPdfMarkupView? markup = null) {
         content = string.Empty;
         using WordDocument document = LoadReviewMarkupDocument(body);

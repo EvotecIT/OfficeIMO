@@ -9,6 +9,29 @@ namespace OfficeIMO.Tests;
 
 public sealed partial class HtmlRenderingTests {
     [Fact]
+    public void HtmlMathMl_SmashedContentIsDrawnWithoutMakingItsLineTaller() {
+        const string fraction = "<mfrac><mi>a</mi><mfrac><mi>b</mi><mi>c</mi></mfrac></mfrac>";
+        (double Next, HtmlRenderDrawing Math) Place(string content) {
+            HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
+                "<body style='margin:0'><p style='margin:40px 0 0'>before <math><mi>x</mi>" + content + "</math></p><p style='margin:0'>next</p></body>",
+                new HtmlRenderOptions { ViewportWidth = 400D, ViewportHeight = 300D });
+            HtmlRenderVisual[] scene = EnumerateMathMlScene(rendered.Pages[0].Visuals).ToArray();
+            return (scene.OfType<HtmlRenderText>().Single(text => text.Text == "next").Y, Assert.Single(scene.OfType<HtmlRenderDrawing>()));
+        }
+
+        var plain = Place(string.Empty);
+        var smashed = Place("<mpadded height='0' depth='0'>" + fraction + "</mpadded>");
+        var tall = Place(fraction);
+
+        Assert.True(tall.Next > plain.Next + 5D);
+        Assert.Equal(plain.Next, smashed.Next, 6);
+        Assert.Equal(tall.Math.Height, smashed.Math.Height, 6);
+        // The letter beside it stays on its baseline.
+        static double Baseline(HtmlRenderDrawing math) => math.Drawing.Elements.OfType<OfficeDrawingText>().Where(text => text.Text == "x").Select(text => math.Y + text.Y + text.Font.Size + text.BaselineOffset).Single();
+        Assert.Equal(Baseline(plain.Math), Baseline(smashed.Math), 6);
+    }
+
+    [Fact]
     public void HtmlMathMl_InlineScopedTextSharesItsNeighborsPaintedBaseline() {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(
             "<body style='margin:0;font:20px ScopedMath;line-height:24px'><p style='margin:0'>"

@@ -704,6 +704,12 @@ public class DrawingMathTests {
         Assert.Equal(properties.Split(' '), XElement.Parse(omml).Descendants().Select(element => element.Name.LocalName).Where(name => name.StartsWith("strike", StringComparison.Ordinal) || name.StartsWith("zero", StringComparison.Ordinal)));
     }
 
+    [Theory]
+    [InlineData("height='0height' depth='0%'", @"\smash{x}")]
+    [InlineData("height='+0height' depth='-0'", "x")]
+    public void PaddingWithASignChangesASizeInsteadOfSettingIt(string attributes, string latex) =>
+        Assert.Equal(OfficeMathMarkup.FromLatex(latex), OfficeMathMarkup.FromMathMl("<math><mpadded " + attributes + "><mi>x</mi></mpadded></math>"));
+
     [Fact]
     public void AStrikeJoinsTheCornersOfItsContentInItsOwnColor() {
         OfficeMathRenderOptions options = DrawingMathGlyphConstructionTests.Options();

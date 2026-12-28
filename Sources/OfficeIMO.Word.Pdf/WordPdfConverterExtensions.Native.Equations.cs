@@ -283,16 +283,20 @@ namespace OfficeIMO.Word.Pdf {
                 run = null;
                 OfficeMathLayoutMetrics metrics = OfficeMathRenderer.Measure(expression, _options, _cancellationToken);
                 if (!(metrics.Width > 0D) || !(metrics.Height > 0D)) return true;
-                double ascent = metrics.Baseline + _leading, descent = Math.Max(0D, metrics.Height - metrics.Baseline);
+                double ascent = metrics.Baseline - metrics.OverhangTop + _leading;
+                double descent = Math.Max(0D, metrics.Height - metrics.Baseline - metrics.OverhangBottom);
                 if (display) {
                     ascent = Math.Max(ascent, _ascent);
                     descent = Math.Max(descent, _descent);
                 }
                 if (display || descent > _descent) descent += _extra;
+                ascent = Math.Max(ascent, 1D);
+                // What a smash draws past its line is part of the drawing, but not of the frame that gives the line its height.
+                double top = Math.Max(ascent, metrics.Baseline), bottom = Math.Max(descent, metrics.Height - metrics.Baseline);
                 // The hair of slack keeps glyph frames inside whatever the rounding of the sums.
                 const double Slack = 0.001D;
-                var drawing = new OfficeDrawing(Math.Max(1D, Math.Max(frameWidth, indent + metrics.Width + Slack)), Math.Max(1D, ascent + descent + Slack));
-                OfficeMathRenderer.AddToDrawing(drawing, expression, indent, ascent - metrics.Baseline, _options, _cancellationToken);
+                var drawing = new OfficeDrawing(Math.Max(1D, Math.Max(frameWidth, indent + metrics.Width + Slack)), Math.Max(1D, top + bottom + Slack));
+                OfficeMathRenderer.AddToDrawing(drawing, expression, indent, top - metrics.Baseline, _options, _cancellationToken);
                 foreach (OfficeDrawingText token in drawing.Elements.OfType<OfficeDrawingText>()) {
                     if (string.IsNullOrWhiteSpace(token.RasterText)) continue;
                     if (!_options.Fonts.TryResolveFaceForText(token.RasterText, _options.Font.FamilyName, out OfficeFontFace? face,
@@ -300,14 +304,14 @@ namespace OfficeIMO.Word.Pdf {
                         !string.Equals(face!.FamilyName, _options.Font.FamilyName, StringComparison.OrdinalIgnoreCase)) return false;
                 }
                 OfficeMathRenderer.UsePaintedGlyphs(drawing);
-                if (_revision.Strikes > 0) Strike(drawing, indent, indent + metrics.Width, ascent);
+                if (_revision.Strikes > 0) Strike(drawing, indent, indent + metrics.Width, top);
                 string? readable = string.IsNullOrWhiteSpace(text) ? null : text;
                 run = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing, OfficeLength.Points(drawing.Width), OfficeLength.Points(drawing.Height),
-                    readable, OfficeLength.Points(Math.Min(0D, ascent - drawing.Height))) {
+                    readable, OfficeLength.Points(Math.Min(0D, top - drawing.Height + bottom - descent))) {
                     EquationText = readable,
                     EquationSource = _source,
                     HangingSpace = display ? 0D : MeasureTrailingSpace(drawing, metrics.Width)
-                });
+                }.WithFrameMargin(0D, ascent - top, 0D, descent - bottom));
                 return true;
             }
 
