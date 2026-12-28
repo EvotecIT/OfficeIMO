@@ -4,5 +4,5 @@
     "OfficeIMO.Excel"
   ],
   "description": "Reading a large XLSX sheet with a million text cells that rarely repeat takes about a quarter less time, and the reader no longer keeps every string in memory until the workbook closes. This applies to workbooks whose shared strings are plain ASCII text.",
-  "pr": 0
+  "pr": 5077
 }
