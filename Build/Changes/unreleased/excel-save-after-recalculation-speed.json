@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Saving a large opened workbook after changing or recalculating its cells takes about half the time and no longer needs a buffer the size of the worksheet. Workbooks with many exact VLOOKUP, XLOOKUP and MATCH formulas over the same list also recalculate faster.",
+  "description": "Saving a large opened workbook after changing or recalculating its cells takes about half the time; on modern .NET it also no longer builds the whole changed worksheet in memory before compressing it. Workbooks with many exact VLOOKUP, XLOOKUP and MATCH formulas over the same list also recalculate faster.",
   "pr": 5065
 }

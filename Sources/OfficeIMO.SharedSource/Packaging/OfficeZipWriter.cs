@@ -126,8 +126,8 @@ internal sealed class OfficeZipWriter : IDisposable {
 
     /// <summary>
     /// Deflates a part whose first bytes are known only once the rest is written: <paramref name="write"/> produces
-    /// everything after the head and then returns the head, or null to give the part up. The head is stored rather than
-    /// compressed, so it should be short.
+    /// everything after the head and then returns the head, or null to give the part up. A short head is stored rather than
+    /// compressed.
     /// </summary>
     /// <param name="write">Writes the part.</param>
     /// <param name="background">Lets the thread pool compress while <paramref name="write"/> keeps writing.</param>
@@ -141,13 +141,22 @@ internal sealed class OfficeZipWriter : IDisposable {
             }
             stream.Complete();
             uint headCrc = OfficeCrc32.Complete(OfficeCrc32.Append(OfficeCrc32.Begin(), head, 0, head.Length));
-            // The compressed bytes start on a byte boundary and never refer back into the stored head.
-            content.Head = StoredBlocks(head);
+            // The compressed bytes start on a byte boundary and never refer back into the head.
+            content.Head = head.Length <= 1024 ? StoredBlocks(head) : FlushedBlocks(head);
             return new PreparedEntry(content, OfficeCrc32Combine.Combine(headCrc, stream.Crc, stream.Size), stream.Size + head.Length);
         } catch {
             content.Release();
             throw;
         }
+    }
+
+    // Non-final compressed blocks up to a byte boundary: what a flush leaves before the stream is finished.
+    private static byte[] FlushedBlocks(byte[] bytes) {
+        using var blocks = new MemoryStream();
+        using var deflate = new DeflateStream(blocks, CompressionLevel.Optimal, leaveOpen: true);
+        deflate.Write(bytes, 0, bytes.Length);
+        deflate.Flush();
+        return blocks.ToArray();
     }
 
     // Non-final stored blocks (RFC 1951 section 3.2.4) of at most 65,535 bytes each.

@@ -14,7 +14,9 @@ public partial class Excel {
     [InlineData("<sheetPr><tabColor rgb=\"FF00FF00\"/></sheetPr>")]
     [InlineData("<dimension ref=\"A1\"/>")]
     [InlineData("<sheetPr/><dimension ref=\"A1:C9000\"/>")]
+    [InlineData("long comment")]
     public void DeferredSave_KeepsLargeWorksheetsAcrossEditsAndSaves(string beforeCells) {
+        if (beforeCells == "long comment") beforeCells = "<!--" + new string('x', 2_000_000) + "--><dimension ref=\"A1\"/>";
         const int rows = 9000;
         string path = Path.Combine(_directoryWithFiles, "DeferredRepeatedSaves.xlsx");
         var cells = new StringBuilder();
@@ -38,11 +40,14 @@ public partial class Excel {
         void Check(Func<int, double> expected, string dimension) {
             using var saved = new MemoryStream();
             document.Save(saved);
+            Assert.Equal(ExcelSavePackageWriter.OwnedPackage, document.LastSaveDiagnostics!.Writer);
             saved.Position = 0;
             using (var package = new ZipArchive(saved, ZipArchiveMode.Read, leaveOpen: true))
             using (var reader = new StreamReader(package.Entries.Single(entry => entry.FullName.StartsWith("xl/worksheets/", StringComparison.Ordinal)
                 && entry.FullName.EndsWith(".xml", StringComparison.Ordinal)).Open())) {
+                Assert.True(saved.Length < 1_000_000);
                 string xml = reader.ReadToEnd();
+                Assert.Contains(beforeCells.Substring(0, Math.Max(0, beforeCells.IndexOf("<dimension", StringComparison.Ordinal))), xml);
                 Assert.Contains("ref=\"" + dimension + "\"", xml);
                 System.Xml.Linq.XDocument.Parse(xml);
             }
