@@ -185,7 +185,7 @@ namespace OfficeIMO.Excel {
                         ExcelSheet.WriteWorksheet(grid, target);
                         writtenGrids++;
                     } else if (affected.TryGetValue(entry.FullName, out OfficeXmlNode root)) {
-                        ExcelXmlPartWriter.WritePreservingLineEndings(target, writer => ExcelPartRef.WriteMarkup(root, writer));
+                        ExcelPartRef.WritePartMarkup(root, target);
                         replaced++;
                     } else {
                         using Stream original = entry.Open();
