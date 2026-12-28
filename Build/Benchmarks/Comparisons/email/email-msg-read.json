@@ -4,15 +4,20 @@
   "title": "Outlook MSG reading",
   "page": {
     "title": "Read an Outlook MSG file",
-    "why": "waiting"
+    "task": "read",
+    "work": "Reads one MSG file with its subject, recipients, text, HTML and every attachment byte.",
+    "values": {
+      "Scale": { "Small": "one 4 KB attachment", "Normal": "four 32 KB attachments" }
+    },
+    "note": "The files were written with Meziantou.Framework.Email, so OfficeIMO doesn't read its own output."
   },
-  "libraries": ["OfficeIMO", "OneMail", "Meziantou.Framework.Email"],
+  "libraries": ["OfficeIMO", "OneMail", "Meziantou.Framework.Email", "MsgReader"],
   "project": "Sources/OfficeIMO.Email.Benchmarks.Comparisons/OfficeIMO.Email.Benchmarks.Comparisons.csproj",
   "filter": "*EmailMsgReadBenchmarks*",
   "suite": "OfficeIMO.Email.MsgRead",
   "expectedCases": [
     {
-      "methods": ["OfficeIMO", "OneMail", "Meziantou"],
+      "methods": ["OfficeIMO", "OneMail", "Meziantou", "MsgReader"],
       "parameters": { "Scale": ["Small", "Normal"] }
     }
   ]

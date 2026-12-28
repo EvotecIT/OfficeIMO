@@ -26,8 +26,10 @@ Meziantou.Framework.Email on Outlook MSG files and on a PST of 250 messages.
 MimeKit reads and writes neither. The read inputs are written by
 Meziantou.Framework.Email, so OfficeIMO never reads its own output. Setup opens
 every written file with every library and compares the same message fields and
-attachment hashes. PST writing goes to a file, and OfficeIMO flushes the finished
-store to disk before `Complete` returns, so that lane also depends on the disk.
+attachment hashes. MsgReader 6.2.3 takes part in MSG reading, the only one of these
+jobs it does. PST writing ends with the finished file flushed to the disk in every
+lane: OfficeIMO does that in `Complete`, and the other two lanes do it afterwards.
+The result therefore also depends on the disk.
 
 The `compare-parsers` command compares what OfficeIMO.Email, MimeKit and Python's email package read, not how fast. Run it
 through [`Compare-EmailParsers.ps1`](../../Build/Email/README.md#compare-with-other-parsers).

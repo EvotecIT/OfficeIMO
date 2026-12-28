@@ -3,6 +3,7 @@ using BenchmarkDotNet.Attributes;
 using OfficeIMO.Email.Store;
 using MeziantouMapi = Meziantou.Framework.Email.Mapi;
 using MeziantouPst = Meziantou.Framework.Email.Storage;
+using MsgReaderOutlook = MsgReader.Outlook;
 using OneMailApi = RecursiveAI.OneMail;
 using OneMailMapi = RecursiveAI.OneMail.Mapi;
 using OneMailPst = RecursiveAI.OneMail.Pst.Messaging;
@@ -12,6 +13,7 @@ namespace OfficeIMO.Email.Benchmarks.Comparisons;
 /// <summary>
 /// Outlook MSG and PST workflows of OfficeIMO.Email, OneMail and Meziantou.Framework.Email over the message contract of
 /// the MIME comparison: the same subject, sender, recipients, bodies and attachments. MimeKit has neither format.
+/// MsgReader takes part in reading MSG files, the only one of these jobs it does.
 /// </summary>
 internal static class EmailOutlookComparison {
     internal const int StoreMessages = 250;
@@ -62,6 +64,33 @@ internal static class EmailOutlookComparison {
             .Select(recipient => EmailMimeComparisonValidation.NormalizeAddress(recipient.SmtpAddress ?? recipient.EmailAddress))
             .ToArray();
 
+    internal static int ConsumeMsgReader(byte[] msg) {
+        using var message = new MsgReaderOutlook.Storage.Message(new MemoryStream(msg, writable: false));
+        int checksum = (message.Subject?.Length ?? 0) +
+                       (message.BodyText?.Length ?? 0) +
+                       (message.BodyHtml?.Length ?? 0) +
+                       message.Recipients.Count;
+        foreach (object item in message.Attachments) {
+            checksum = EmailMimeComparisonValidation.ConsumeBytes(checksum, ((MsgReaderOutlook.Storage.Attachment)item).Data);
+        }
+        return checksum;
+    }
+
+    internal static EmailMimeObservation ObserveMsgReader(byte[] msg) {
+        using var message = new MsgReaderOutlook.Storage.Message(new MemoryStream(msg, writable: false));
+        string[] Addresses(MsgReaderOutlook.RecipientType type) => message.Recipients.Where(recipient => recipient.Type == type)
+            .Select(recipient => EmailMimeComparisonValidation.NormalizeAddress(recipient.Email)).ToArray();
+        return new(
+            message.Subject ?? string.Empty,
+            EmailMimeComparisonValidation.NormalizeAddress(message.Sender?.Email),
+            Addresses(MsgReaderOutlook.RecipientType.To),
+            Addresses(MsgReaderOutlook.RecipientType.Cc),
+            EmailMimeComparisonValidation.NormalizeBody(message.BodyText),
+            EmailMimeComparisonValidation.NormalizeBody(message.BodyHtml),
+            message.Attachments.Cast<MsgReaderOutlook.Storage.Attachment>()
+                .Select(attachment => EmailMimeComparisonValidation.ObserveAttachment(attachment.FileName, attachment.Data)).ToArray());
+    }
+
     internal static void WriteOfficePst(string path, EmailDocument document) {
         File.Delete(path);
         using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
@@ -76,6 +105,8 @@ internal static class EmailOutlookComparison {
         OneMailPst.PstFolderWriter folder = writer.IpmSubtree.CreateFolder("Benchmark", "IPF.Note");
         for (int index = 0; index < StoreMessages; index++) folder.AddMessage(message);
         writer.Complete();
+        writer.Dispose();
+        FlushToDisk(path);
     }
 
     internal static void WriteMeziantouPst(string path, MeziantouMapi.MapiMessageBuilder message) {
@@ -84,6 +115,15 @@ internal static class EmailOutlookComparison {
         MeziantouPst.PstWriterFolder folder = writer.RootFolder.CreateFolder("Benchmark", "IPF.Note");
         for (int index = 0; index < StoreMessages; index++) folder.AddItem(message);
         writer.Complete();
+        writer.Dispose();
+        FlushToDisk(path);
+    }
+
+    // OfficeIMO returns from Complete once the store is on the disk. The other writers leave it in the system's cache, so
+    // their lanes flush the finished file and every lane ends with the same guarantee.
+    private static void FlushToDisk(string path) {
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Write);
+        file.Flush(flushToDisk: true);
     }
 
     internal static IEnumerable<T> ReadOfficePst<T>(string path, Func<EmailDocument, T> read) {
@@ -139,11 +179,16 @@ public class EmailMsgReadBenchmarks {
             ("OneMail", EmailOutlookComparison.ReadOneMailMsg(_input, EmailMimeComparisonValidation.ObserveOneMail)));
         EmailMimeComparisonValidation.RecordLane("Meziantou.Framework.Email", Scale, expected,
             ("Meziantou", EmailOutlookComparison.Observe(MeziantouMapi.MsgFile.Load(_input))));
+        EmailMimeComparisonValidation.RecordLane("MsgReader", Scale, expected, ("MsgReader", EmailOutlookComparison.ObserveMsgReader(_input)));
     }
 
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("library:OfficeIMO", "case:Default")]
     public int OfficeIMO() => EmailMimeComparisonValidation.ConsumeOffice(_input);
+
+    [Benchmark]
+    [BenchmarkCategory("library:MsgReader", "case:Default")]
+    public int MsgReader() => EmailOutlookComparison.ConsumeMsgReader(_input);
 
     [Benchmark]
     [BenchmarkCategory("library:OneMail", "case:Default")]
@@ -245,7 +290,7 @@ public class EmailPstReadBenchmarks {
     }
 }
 
-/// <summary>Compares writing a new Unicode PST of 250 equivalent prepared messages in one folder to disk.</summary>
+/// <summary>Compares writing a new Unicode PST of 250 equivalent prepared messages in one folder and flushing it to the disk.</summary>
 [MemoryDiagnoser]
 public class EmailPstWriteBenchmarks {
     private string _path = string.Empty;
