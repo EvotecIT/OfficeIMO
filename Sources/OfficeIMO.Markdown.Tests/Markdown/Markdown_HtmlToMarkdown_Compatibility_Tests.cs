@@ -27,6 +27,40 @@ public sealed class MarkdownHtmlToMarkdownCompatibilityTests {
     }
 
     [Fact]
+    public void HtmlToMarkdown_TableRowTextDoesNotDependOnHowTheDocumentWasWritten() {
+        const string html = "<table><tr><th>Name</th></tr><tr><td>a_ &lt;b&gt;</td></tr><tr><td>second</td></tr></table>";
+        MarkdownDocument document = HtmlConversionDocument.Parse(html).ToMarkdown();
+        TableBlock table = Assert.Single(document.DescendantTables());
+        var options = new MarkdownSaveOptions { TextEscapingMode = MarkdownTextEscapingMode.LiteralBackslash };
+        options.BlockRenderExtensions.Add(new MarkdownBlockMarkdownRenderExtension("rows", typeof(TableBlock),
+            (block, _) => string.Join("\n", ((TableBlock)block).Rows.Select(row => row[0]))));
+
+        string written = Normalize(document.ToMarkdown(options));
+
+        Assert.Equal("a\\_ \\<b>\nsecond", written);
+        table.RemoveRow(0);
+        Assert.Equal("| Name |\n| --- |\n| second |", Normalize(document.ToMarkdown()));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void HtmlToMarkdown_EditedTableCellDoesNotDependOnWhetherRowsWereRead(bool readRowsFirst) {
+        const string html = "<table><tr><th>Name</th></tr><tr><td>first</td></tr></table>";
+        MarkdownDocument document = HtmlConversionDocument.Parse(html).ToMarkdown();
+        TableBlock table = Assert.Single(document.Blocks.OfType<TableBlock>());
+        if (readRowsFirst) Assert.Equal("first", table.Rows[0][0]);
+
+        ParagraphBlock paragraph = Assert.IsType<ParagraphBlock>(Assert.Single(table.GetCell(0, 0)!.ChildBlocks));
+        paragraph.Inlines.Text(" edited");
+
+        Assert.Equal("| Name |\n| --- |\n| first edited |", Normalize(document.ToMarkdown()));
+        Assert.Equal("first", table.Rows[0][0]);
+        table.AddRow("second");
+        Assert.Equal("| Name |\n| --- |\n| first |\n| second |", Normalize(document.ToMarkdown()));
+    }
+
+    [Fact]
     public void HtmlToMarkdown_FiltersElementsWithSelectorsAndPredicates() {
         const string html = """
 <article>

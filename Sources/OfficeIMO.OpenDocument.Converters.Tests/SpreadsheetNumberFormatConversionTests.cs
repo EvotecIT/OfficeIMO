@@ -411,38 +411,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             new OdsExcelExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
-    [Fact]
-    public void LocalizedTextualOdfDatesAreRejectedAndReportedAsUnsupported() {
-        OdsDocument source = OdsDocument.Create();
-        OdsDataStyle style = source.AddDateStyle("Localized");
-        OdsCell cell = source.AddSheet("Data").Cell(0, 0);
-        cell.Date(new DateTime(2026, 8, 9));
-        cell.NumberFormatName = style.Name;
-        XDocument flat = source.ToFlatXml();
-        XElement dateStyle = flat.Descendants(OdfNamespaces.Number + "date-style").Single();
-        dateStyle.SetAttributeValue(OdfNamespaces.Number + "language", "pl");
-        dateStyle.SetAttributeValue(OdfNamespaces.Number + "country", "PL");
-        XElement month = dateStyle.Element(OdfNamespaces.Number + "month")!;
-        month.SetAttributeValue(OdfNamespaces.Number + "textual", "1");
-        using var stream = new MemoryStream();
-        flat.Save(stream);
-        stream.Position = 0;
-        OdsDocument localized = OdsDocument.Load(stream);
-
-        OdfConversionResult<ExcelDocument> conversion = localized.ConvertToExcelWithEvidence();
-        using ExcelDocument target = conversion.Value;
-
-        Assert.Contains(conversion.Report.Mappings, mapping =>
-            mapping.Feature == "cell-format-details"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported
-            && mapping.Count == 1);
-        Assert.Throws<OdfConversionLossException>(() => localized.ConvertToExcelWithEvidence(
-            new OdsExcelExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
-    }
-
     [Theory]
-    [InlineData("mmddyyyy")]
-    [InlineData("hhmm")]
     [InlineData("00000")]
     [InlineData("???.??")]
     [InlineData("[$€-407]0.00")]
@@ -552,7 +521,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
     }
 
     [Fact]
-    public void SignlessOdfPercentageStyleIsRejectedAndReportedAsUnsupported() {
+    public void SignlessOdfPercentageStyleGetsASignAndIsReported() {
         OdsDocument source = OdsDocument.Create();
         OdsDataStyle style = source.AddPercentageStyle("WordsOnly", 2);
         OdsCell cell = source.AddSheet("Data").Cell(0, 0);
@@ -566,12 +535,12 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         stream.Position = 0;
         OdsDocument loaded = OdsDocument.Load(stream);
 
-        Assert.False(Assert.Single(loaded.DataStyles).TryGetExcelNumberFormatCode(out _));
         OdfConversionResult<ExcelDocument> conversion = loaded.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
+        Assert.Equal("25.00% percent", target.Sheets[0].Cell(1, 1).GetFormattedText(CultureInfo.InvariantCulture));
         Assert.Contains(conversion.Report.Mappings, mapping =>
             mapping.Feature == "cell-format-details"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported
+            && mapping.Status == OdfConversionMappingStatus.Approximated
             && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToExcelWithEvidence(
             new OdsExcelExportOptions {

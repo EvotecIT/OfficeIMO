@@ -15,6 +15,12 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public string? FilePath { get; internal set; }
 
+        /// <summary>The file of another format this unsaved workbook was converted from, which headers and footers name.</summary>
+        internal string? SourceFilePath { get; set; }
+
+        /// <summary>The path that file name fields in headers and footers show.</summary>
+        internal string? HeaderFooterFilePath => string.IsNullOrWhiteSpace(FilePath) ? SourceFilePath : FilePath;
+
         /// <summary>
         /// Gets the core document properties: title, author, dates and the other built-in values.
         /// </summary>

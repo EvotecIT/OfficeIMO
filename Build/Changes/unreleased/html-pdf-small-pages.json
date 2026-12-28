@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "Short HTML pages convert to PDF with about a tenth less work, because installed and loaded fonts are no longer compared byte by byte for every document. The first conversion in a process also finishes slightly sooner.",
+  "pr": 5048
+}

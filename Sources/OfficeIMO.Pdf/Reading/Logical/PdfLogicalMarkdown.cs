@@ -105,12 +105,13 @@ public static partial class PdfLogicalMarkdownExtensions {
         options ??= new PdfLogicalMarkdownOptions();
 
         var builder = new StringBuilder();
+        MarkdownFootnotes? footnotes = MarkdownFootnotes.Create(pages, pageLabels: false);
         for (int i = 0; i < pages.Count; i++) {
             if (i > 0 && options.IncludePageSeparators) {
                 AppendBlock(builder, options.PageSeparator);
             }
 
-            AppendPage(builder, pages[i], options);
+            AppendPage(builder, pages[i], i, options, footnotes);
         }
 
         return builder.ToString().TrimEnd();
@@ -124,12 +125,12 @@ public static partial class PdfLogicalMarkdownExtensions {
         options ??= new PdfLogicalMarkdownOptions();
 
         var builder = new StringBuilder();
-        AppendPage(builder, page, options);
+        AppendPage(builder, page, 0, options, MarkdownFootnotes.Create(new[] { page }, pageLabels: true));
         return builder.ToString().TrimEnd();
     }
 
-    private static void AppendPage(StringBuilder builder, PdfLogicalPage page, PdfLogicalMarkdownOptions options) {
-        List<MarkdownItem> items = BuildPageItems(page, options);
+    private static void AppendPage(StringBuilder builder, PdfLogicalPage page, int pageIndex, PdfLogicalMarkdownOptions options, MarkdownFootnotes? footnotes) {
+        List<MarkdownItem> items = BuildPageItems(page, pageIndex, options, footnotes);
         items.Sort(CompareMarkdownItems);
 
         for (int i = 0; i < items.Count; i++) {
@@ -137,9 +138,10 @@ public static partial class PdfLogicalMarkdownExtensions {
             AppendBlock(builder, items[i].Markdown, tight: continuesList && !items[i].RequiresBlankLine,
                 preserveIndent: continuesList);
         }
+        footnotes?.AppendDefinitions(builder, pageIndex);
     }
 
-    private static List<MarkdownItem> BuildPageItems(PdfLogicalPage page, PdfLogicalMarkdownOptions options) {
+    private static List<MarkdownItem> BuildPageItems(PdfLogicalPage page, int pageIndex, PdfLogicalMarkdownOptions options, MarkdownFootnotes? footnotes) {
         var items = new List<MarkdownItem>();
         int sequence = 0;
         bool writeImages = options.ImageExportMode != PdfLogicalMarkdownImageExportMode.None || options.IncludeImagePlaceholders;
@@ -157,27 +159,29 @@ public static partial class PdfLogicalMarkdownExtensions {
         foreach (PdfLogicalReadingOrderItem item in readingOrder) {
             string markdown;
             bool requiresBlankLine = false;
+            List<InlineReplacement>? references = null;
+            if (footnotes?.TryGetPageText(pageIndex, item, inlineLinks, options.IncludeInlineEmphasis, out references) == false) continue;
             switch (item.Kind) {
                 case PdfLogicalReadingOrderKind.Heading:
                     PdfLogicalHeading heading = page.Headings[item.SourceIndex];
                     int level = Math.Min(Math.Max(heading.Level, 1), 6);
-                    markdown = new string('#', level) + " " + RenderInline(heading.Text, heading.Lines, inlineLinks, escapeLinePrefix: false);
+                    markdown = new string('#', level) + " " + RenderInline(heading.Text, heading.Lines, inlineLinks, escapeLinePrefix: false, replacements: references);
                     break;
                 case PdfLogicalReadingOrderKind.Paragraph:
                     PdfLogicalParagraph paragraph = page.Paragraphs[item.SourceIndex];
-                    markdown = RenderInline(paragraph.Text, paragraph.Lines, inlineLinks, includeEmphasis: options.IncludeInlineEmphasis);
+                    markdown = RenderInline(paragraph.Text, paragraph.Lines, inlineLinks, includeEmphasis: options.IncludeInlineEmphasis, replacements: references);
                     break;
                 case PdfLogicalReadingOrderKind.ListItem:
                     PdfLogicalListItem listItem = page.ListItems[item.SourceIndex];
                     listParents ??= new Stack<(int Level, int ContentIndent)>();
-                    markdown = RenderListItem(listItem, listParents, inlineLinks, options.IncludeInlineEmphasis, out requiresBlankLine);
+                    markdown = RenderListItem(listItem, listParents, inlineLinks, options.IncludeInlineEmphasis, references, out requiresBlankLine);
                     break;
                 case PdfLogicalReadingOrderKind.Table:
                     markdown = RenderTable(page.Tables[item.SourceIndex], options);
                     break;
                 case PdfLogicalReadingOrderKind.TextBlock:
                     PdfLogicalTextBlock textBlock = page.TextBlocks[item.SourceIndex];
-                    markdown = RenderInline(textBlock.Text, new[] { textBlock }, inlineLinks, includeEmphasis: options.IncludeInlineEmphasis);
+                    markdown = RenderInline(textBlock.Text, new[] { textBlock }, inlineLinks, includeEmphasis: options.IncludeInlineEmphasis, replacements: references);
                     break;
                 case PdfLogicalReadingOrderKind.Image when writeImages &&
                     item.HasGeometry && !item.IsClipped && item.PlacementIndex >= 0:
@@ -312,20 +316,32 @@ public static partial class PdfLogicalMarkdownExtensions {
             placement.A >= 0D && placement.D >= 0D &&
             !assessment.HasNonDefaultOpacity &&
             !assessment.HasNonNormalBlendMode &&
-            PdfImagePlacementImportPolicy.TryGetVisibleImagePayload(image, assessment, out byte[] bytes, out string mimeType, out string extension) &&
+            PdfImagePlacementImportPolicy.TryGetVisibleImagePayload(image, assessment, out byte[] bytes, out string mimeType, out string extension, copy: false) &&
             OfficeIMO.OfficeImageInfo.IsBrowserPreviewSafeContentType(mimeType)) {
-            string? source = options.ImageExportMode == PdfLogicalMarkdownImageExportMode.File
-                ? WriteImageFile(image, imageIndex, placement, bytes, extension, options)
-                : bytes.LongLength <= options.MaxEmbeddedImageBytes
-                    ? "data:" + mimeType + ";base64," + Convert.ToBase64String(bytes)
-                    : null;
-            if (source != null) {
+            bool writesFile = options.ImageExportMode == PdfLogicalMarkdownImageExportMode.File;
+            if (writesFile || bytes.LongLength <= options.MaxEmbeddedImageBytes) {
+                string? fileName = writesFile ? WriteImageFile(image, imageIndex, placement, bytes, extension, options) : null;
                 (emittedCrops ??= new HashSet<(int Image, int Left, int Top, int Right, int Bottom)>()).Add(cropKey);
-                return "![" + EscapeInline(PdfImagePlacementImportPolicy.GetAlternativeText(image, placement)) + "](" + source + ")";
+                string start = "![" + EscapeInline(PdfImagePlacementImportPolicy.GetAlternativeText(image, placement)) + "](";
+                return fileName != null ? start + fileName + ")" : EmbedImage(start + "data:" + mimeType + ";base64,", bytes);
             }
         }
 
         return allowPlaceholder && options.IncludeImagePlaceholders ? FormatImagePlaceholder(image) : string.Empty;
+    }
+
+    private static string EmbedImage(string start, byte[] bytes) {
+#if NET6_0_OR_GREATER
+        // The encoded picture is written into the block, because it is often far larger than the rest of the page.
+        int length = checked(start.Length + (int)((bytes.LongLength + 2L) / 3L * 4L) + 1);
+        return string.Create(length, (start, bytes), static (target, source) => {
+            source.start.AsSpan().CopyTo(target);
+            Convert.TryToBase64Chars(source.bytes, target.Slice(source.start.Length), out int written);
+            target[source.start.Length + written] = ')';
+        });
+#else
+        return start + Convert.ToBase64String(bytes) + ")";
+#endif
     }
 
     private static (int Image, int Left, int Top, int Right, int Bottom) GetVisibleCropKey(
@@ -468,7 +484,7 @@ public static partial class PdfLogicalMarkdownExtensions {
     }
 
     private static string RenderListItem(PdfLogicalListItem item, Stack<(int Level, int ContentIndent)> parents,
-        PdfLogicalMarkdownInlineLinks? inlineLinks, bool includeEmphasis, out bool requiresBlankLine) {
+        PdfLogicalMarkdownInlineLinks? inlineLinks, bool includeEmphasis, List<InlineReplacement>? references, out bool requiresBlankLine) {
         int level = Math.Max(item.Level, 1);
         string marker = FormatListMarker(item.Marker, item.MarkerInfo);
         bool startsNestedList = parents.Count > 0 && parents.Peek().Level < level;
@@ -485,30 +501,34 @@ public static partial class PdfLogicalMarkdownExtensions {
         parents.Push((level, indent + marker.Length + 1));
         return new string(' ', indent) + marker + " " +
             (item.IsContentsEntry ? RenderContentsEntry(item) :
-                RenderInline(item.Text, item.Lines, inlineLinks, includeEmphasis: includeEmphasis, bodyRuns: item.Runs));
+                RenderInline(item.Text, item.Lines, inlineLinks, includeEmphasis: includeEmphasis, bodyRuns: item.Runs, replacements: references));
     }
 
-    /// <summary>Escapes body text and applies the requested emphasis and web links.</summary>
+    /// <summary>Escapes body text and applies the requested emphasis, web links and replacements.</summary>
     private static string RenderInline(string text, IReadOnlyList<PdfLogicalTextBlock> lines, PdfLogicalMarkdownInlineLinks? inlineLinks,
-        bool escapeLinePrefix = true, bool includeEmphasis = false, IReadOnlyList<PdfLogicalTextRun>? bodyRuns = null) {
+        bool escapeLinePrefix = true, bool includeEmphasis = false, IReadOnlyList<PdfLogicalTextRun>? bodyRuns = null,
+        List<InlineReplacement>? replacements = null) {
         List<(int Start, int End, string Target)>? ranges = inlineLinks?.Place(text, lines);
         List<(int Start, int End, string Marker)>? emphasis = includeEmphasis ? GetInlineEmphasis(text, lines, bodyRuns) : null;
-        if (ranges is null && emphasis is null) return EscapeInline(text, escapeLinePrefix);
+        if (emphasis is not null && replacements is not null) ClipEmphasis(emphasis, replacements);
+        if (ranges is null && emphasis is null && replacements is null) return EscapeInline(text, escapeLinePrefix);
 
         var builder = new StringBuilder(text.Length);
         int position = 0;
         int emphasisIndex = 0;
         bool hasTildePair = HasTildePair(text);
+        ReplacementCursor? cursor = replacements is null ? null : new ReplacementCursor(replacements);
         if (ranges is not null) {
             foreach ((int start, int end, string target) in ranges) {
-                AppendInlineEmphasis(builder, text, position, start, emphasis, ref emphasisIndex, hasTildePair);
+                AppendInlineEmphasis(builder, text, position, start, emphasis, ref emphasisIndex, hasTildePair, cursor);
                 builder.Append('[');
-                AppendInlineEmphasis(builder, text, start, end, emphasis, ref emphasisIndex, hasTildePair);
+                AppendInlineEmphasis(builder, text, start, end, emphasis, ref emphasisIndex, hasTildePair, cursor);
                 builder.Append("](").Append(EscapeLinkTarget(target)).Append(')');
                 position = end;
             }
         }
-        AppendInlineEmphasis(builder, text, position, text.Length, emphasis, ref emphasisIndex, hasTildePair);
+        AppendInlineEmphasis(builder, text, position, text.Length, emphasis, ref emphasisIndex, hasTildePair, cursor);
+        cursor?.AppendUpTo(builder, text.Length);
 
         string value = builder.ToString().Trim();
         if (!escapeLinePrefix || value.Length == 0) return value;
@@ -519,15 +539,16 @@ public static partial class PdfLogicalMarkdownExtensions {
 
     private static bool HasTildePair(string text) => text.IndexOf('~') != text.LastIndexOf('~');
 
-    private static void AppendEscaped(StringBuilder builder, string text, int start, int end, bool hasTildePair) {
+    private static void AppendEscaped(StringBuilder builder, string text, int start, int end, bool hasTildePair, ReplacementCursor? replacements) {
         for (int i = start; i < end; i++) {
+            if (replacements?.AppendUpTo(builder, i) == true) continue;
             char ch = text[i];
             if (ch is '\r' or '\n') {
                 builder.Append(' ');
                 continue;
             }
             // A link or emphasis mark beside the part also makes an underscore at its edge markup.
-            if (IsMarkup(text, i, hasTildePair) || (ch == '_' && (i == start || i + 1 == end))) builder.Append('\\');
+            if (IsMarkup(text, i, hasTildePair) || replacements?.EscapesAt(i) == true || (ch == '_' && (i == start || i + 1 == end))) builder.Append('\\');
             builder.Append(ch);
         }
     }

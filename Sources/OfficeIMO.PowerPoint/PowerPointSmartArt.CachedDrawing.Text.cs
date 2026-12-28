@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint;
@@ -13,10 +14,10 @@ public partial class PowerPointSmartArt {
         if (!TryFindCachedDrawingPart(data, out part)) return false;
         var root = ReadValidatedCachedDrawing(part);
         byte[] markup = root.OuterXml();
-        OfficeXmlTree cached = root.Tree ?? ParseCachedDrawing(markup);
-        int tree = FindShapeTree(cached);
+        OfficeXmlTree cached = root.Tree ?? OfficeSmartArtDrawing.Parse(markup);
+        int tree = OfficeSmartArtDrawing.FindShapeTree(cached);
         if (tree == OfficeXmlTree.NoNode || string.IsNullOrEmpty(sourceId) ||
-            !MatchesDiagramText(data, cached, tree, out Dictionary<string, string> associations)) return false;
+            !OfficeSmartArtDrawing.MatchesDiagramText(data, cached, tree, out Dictionary<string, string> associations)) return false;
 
         XNamespace dsp = PersistedDiagramNamespace;
         XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";

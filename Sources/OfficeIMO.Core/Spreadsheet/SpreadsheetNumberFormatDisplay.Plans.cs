@@ -205,7 +205,7 @@ namespace OfficeIMO.Spreadsheet {
         /// <see cref="FormatDateTimeValue"/> for that section. Elapsed-time sections are not compiled.
         /// </summary>
         internal sealed class TemporalSectionPlan {
-            private enum OpKind : byte { Pattern, MonthInitial, Meridiem }
+            private enum OpKind : byte { Pattern, MonthBesideDay, MonthInitial, Meridiem }
 
             private readonly struct Op {
                 internal Op(OpKind kind, string text, string? second = null) { Kind = kind; Text = text; Second = second; }
@@ -249,11 +249,12 @@ namespace OfficeIMO.Spreadsheet {
                     patternParts = 0;
                     singlePart = null;
                 }
-                void AddIsolated(string specifier) {
-                    // .NET switches month names to their genitive form when a day shares the pattern,
+                bool besideDay = HasDayNumber(syntax.Tokens);
+                void AddMonthName(string specifier) {
+                    // .NET chooses the form of a month name by the day in the same pattern, which another part can hold,
                     // so month names are rendered on their own, as the per-call formatter does.
                     FlushPattern();
-                    ops.Add(new Op(OpKind.Pattern, specifier));
+                    ops.Add(new Op(besideDay ? OpKind.MonthBesideDay : OpKind.Pattern, specifier));
                 }
                 void AddPattern(string specifier) {
                     // A one-letter custom specifier needs '%' alone; inside a longer pattern it does not.
@@ -288,7 +289,7 @@ namespace OfficeIMO.Spreadsheet {
                                     break;
                                 }
                                 if (length >= 3) {
-                                    AddIsolated(length >= 4 ? "MMMM" : "MMM");
+                                    AddMonthName(length >= 4 ? "MMMM" : "MMM");
                                     break;
                                 }
                                 AddPattern(IsTemporalMinute(syntax.Tokens, index) ? length == 1 ? "%m" : "mm"
@@ -326,6 +327,7 @@ namespace OfficeIMO.Spreadsheet {
                 foreach (Op op in _ops) {
                     switch (op.Kind) {
                         case OpKind.Pattern: builder.Append(date.ToString(op.Text, _provider)); break;
+                        case OpKind.MonthBesideDay: builder.Append(FormatMonthName(date, op.Text, true, _provider)); break;
                         case OpKind.MonthInitial: builder.Append(date.ToString(op.Text, _provider)[0]); break;
                         default: builder.Append(date.Hour < 12 ? op.Text : op.Second); break;
                     }

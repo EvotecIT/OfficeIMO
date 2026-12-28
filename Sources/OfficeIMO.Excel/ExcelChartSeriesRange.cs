@@ -45,5 +45,8 @@ namespace OfficeIMO.Excel {
         /// Gets the bubble size range (A1 notation), when applicable.
         /// </summary>
         public string? BubbleSizeRangeA1 { get; }
+
+        /// <summary>The cell that holds the name, when the name of a bubble series follows one.</summary>
+        internal string? NameCellA1 { get; init; }
     }
 }

@@ -190,16 +190,26 @@ internal static partial class PdfAdvancedUnderstandingStages {
         List<(int Start, int End)>? replaced = null;
         AppendWord(words[0]);
         double minimumSpace = GetMinimumSpaceEm(words, angle);
+        (int[] Visual, int[] Reading)? painted = null;
+        if (words.Any(static word => OfficeTextElements.ContainsRightToLeft(word.Text))) {
+            double radians = angle * Math.PI / 180D;
+            painted = PdfTextDirectionAnalysis.MapPaintedOrder(words, words.OrderBy(word => GetProjectedAlongStart(word, radians)).ToArray());
+        }
         for (int wordIndex = 1; wordIndex < words.Length; wordIndex++) {
             PdfUnderstandingWord previous = words[wordIndex - 1];
             PdfUnderstandingWord current = words[wordIndex];
-            if (NeedsSyntheticSpace(previous, current, angle, direction, minimumSpace)) text.Append(' ');
+            bool space = HasMarkedSeparator(previous, current);
+            if (!space && painted is { } order) {
+                (int beside, int next) = PdfTextDirectionAnalysis.GetPaintedNeighbors(order.Visual, order.Reading, wordIndex);
+                space = NeedsSyntheticSpace(words[beside], words[next], angle, direction, minimumSpace);
+            } else space = space || NeedsSyntheticSpace(previous, current, angle, direction, minimumSpace);
+            if (space) text.Append(' ');
             AppendWord(current);
         }
         return PdfTextDirectionAnalysis.RestoreBrackets(text.ToString(), replaced);
 
         string GetLineWordText(PdfUnderstandingWord word) => readsNumbersFromRight &&
-            word.SourceRuns.All(static run => !run.HasActualText && run.VisualGlyphLengths is null)
+            word.SourceRuns.All(static run => !run.HasActualText && run.VisualGlyphLengths is null && !run.Text.Any(char.IsLetter))
             ? PdfTextDirectionAnalysis.RestoreNumberPunctuation(word.Text) : word.Text;
 
         void AppendWord(PdfUnderstandingWord word) => PdfTextDirectionAnalysis.AppendLineText(text, GetLineWordText(word),
@@ -230,11 +240,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
         double angle,
         PdfReadingDirection direction,
         double minimumSpaceEm = MaximumSpaceEm) {
-        // An ActualText replacement can start with a raised mark and have zero
-        // advance. Preserve the intervening space even if the projected words
-        // overlap, and only for the pair it separated in the stream.
-        if (current.HasMarkedWordSeparatorBefore && current.SourceSequence == previous.SourceSequence + 1 ||
-            previous.HasMarkedWordSeparatorBefore && previous.SourceSequence == current.SourceSequence + 1) return true;
+        if (HasMarkedSeparator(previous, current)) return true;
         if (SharesSourceRun(previous.SourceRuns, current.SourceRuns)) return true;
         double radians = angle * Math.PI / 180D;
         double previousStart = GetProjectedAlongStart(previous, radians), previousEnd = GetProjectedAlongEnd(previous, radians);
@@ -247,6 +253,13 @@ internal static partial class PdfAdvancedUnderstandingStages {
         double threshold = Math.Max(minimumSpaceEm < MaximumSpaceEm ? 0.6D : 1D, Math.Min(previous.FontSize, current.FontSize) * minimumSpaceEm);
         return gap > threshold;
     }
+
+    // An ActualText replacement can start with a raised mark and have zero
+    // advance. Preserve the intervening space even if the projected words
+    // overlap, and only for the pair it separated in the stream.
+    private static bool HasMarkedSeparator(PdfUnderstandingWord previous, PdfUnderstandingWord current) =>
+        current.HasMarkedWordSeparatorBefore && current.SourceSequence == previous.SourceSequence + 1 ||
+        previous.HasMarkedWordSeparatorBefore && previous.SourceSequence == current.SourceSequence + 1;
 
     private static bool SharesSourceRun(
         IReadOnlyList<PdfTextSpan> left,

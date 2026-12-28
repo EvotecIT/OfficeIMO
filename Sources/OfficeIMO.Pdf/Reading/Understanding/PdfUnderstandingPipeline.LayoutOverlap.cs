@@ -64,6 +64,7 @@ internal sealed partial class PdfUnderstandingPipeline {
                     context.SkipPaintedBorders = true;
                     _ = RunPageCore(context, PageReadPhase.Decode, cancellationToken);
                     runs = context.DecodedRuns;
+                    page.PrepareOptionalContentUsage(cancellationToken);
                     if (context.ReadingFrame is not null || !CanPrepareLayout(runs)) {
                         FinishPendingLayout();
                         pages.Add(RunPageCore(context, PageReadPhase.Layout, cancellationToken)!);

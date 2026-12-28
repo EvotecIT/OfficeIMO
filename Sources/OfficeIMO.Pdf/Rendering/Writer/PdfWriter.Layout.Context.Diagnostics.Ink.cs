@@ -99,7 +99,7 @@ internal static partial class PdfWriter {
                     double available = ResolveRichLineWidth(textWidth, firstLineWidth, widths, index);
                     double origin = ResolveRichLineXOrigin(textX, firstLineX, offsets, index);
                     OfficeAlignment alignment = ResolveRichLineAlignment(ResolveParagraphAlignment(block), alignments, index);
-                    List<RichSeg> paintLine = SplitInterleavedBidiSegments(line, bidiLevel, block.ExplicitBidiLevel.HasValue, currentOpts, block.InheritsRightToLeft);
+                    List<RichSeg> paintLine = SplitInterleavedBidiSegments(line, bidiLevel, currentOpts, block.InheritsRightToLeft);
                     RichLineJustification justification = PlanRichLineJustification(paintLine, alignment,
                         block.Style ?? currentOpts.DefaultParagraphStyleSnapshot, available,
                         index == lines.Count - 1 && !hasFollowingParagraphLines, currentOpts);

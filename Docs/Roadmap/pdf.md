@@ -15,7 +15,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 ## Excel, PowerPoint and HTML to PDF
 
 - **Excel page geometry**: Match Excel in PDF and page images for whole-percent fit scaling, column width units, leading blank columns, header and footer margins, stacked drawings and rich text in text boxes. Avoid clipping when fitting to more than one page, and keep automatic breaks in PNG pages.
-- **SmartArt appearance**: Draw Word and Excel SmartArt from the cached Office drawings through a shape renderer shared with PowerPoint. Word output approximates styles, effects and connectors today, and Excel PDF export only reports the content.
+- **SmartArt appearance**: Draw Word SmartArt from the drawing Office stores in the file, through the reader that PowerPoint and Excel share. Word output approximates styles, effects and connectors today.
 - **PowerPoint text fitting**: Wrap cached SmartArt text and text in fixed frames as PowerPoint does, including hyphen breaks such as `Round-trip`. Tell differences caused by a substituted font apart from unsupported shaping.
 - **Wider Office reference set**: Compare more native Word, Excel and PowerPoint exports, covering shapes, SmartArt, charts, floating and grouped objects, headers, print layout, inherited backgrounds and theme inheritance.
 - **HTML links to table headers**: Keep the PDF destination of named links to table headers inside clipped, transformed containers.
@@ -23,11 +23,9 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 ## Reading and extraction
 
 - **Faster structured reading**: Reduce time and memory for structured reading, page selection, merging, splitting, saving, repeated region edits and rendering on independent files, with equal accuracy and limits. Bring long documents closer to plain extraction, and keep a 70-page CCITT scan within the default work limit.
-- **Markup on very dense pages**: Return the text under highlights, underlines, squiggly lines and strikeouts from `PdfLogicalPage.GetMarkupText` on pages with more than 100,000 text elements, by collecting only text inside the annotations. The limit stops it today.
-- **Right-to-left text**: Improve word boundaries on justified lines, order on mixed-direction lines, column order on right-to-left pages and marks placed as separate runs. Check copying from written files with MuPDF, pdf.js and Acrobat, including letters with marks and brackets.
+- **Right-to-left text**: Improve word boundaries on justified lines, order on mixed-direction lines that start or end with Latin text in brackets, column order on right-to-left pages and marks placed as separate runs. Check copying from written files with MuPDF, pdf.js and Acrobat, including letters with marks and brackets.
 - **Rotated, vertical and OCR text**: Use OCR baselines, arbitrary quadrilaterals, paragraph direction and vertical writing when reading. Prefer tags and the OCR provider's order, with geometry as the fallback.
-- **Tagged tables**: Check spanning cells, multi-row headers and tables across pages against independently written cell positions, also in exported DOCX and XLSX. A label spanning several columns names only the first of them today.
-- **Footnotes in Markdown**: Carry tagged PDF footnotes, their references and continuations over to Markdown, as the Word import does, and keep paragraph grouping.
+- **Tagged tables**: Check spanning cells, multi-row headers and tables across pages against independently written cell positions, also in exported DOCX and XLSX.
 - **Hyphenated words**: Check how words are joined at soft hyphens and hard line breaks against native Publisher text, including compounds whose hyphen belongs to the source.
 - **Tightly set lines**: Find the word boundaries of justified lines whose spaces shrink to almost nothing. Some such lines come out as one long word today.
 - **Table header rows**: Keep header rows set apart from the body, such as a tax year above its rate, in the table they belong to.

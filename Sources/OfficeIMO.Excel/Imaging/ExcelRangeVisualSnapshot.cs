@@ -832,6 +832,9 @@ namespace OfficeIMO.Excel {
         /// <summary>The arrowhead drawn at the end of a line or connector.</summary>
         public OfficeLineMarkerKind EndArrow { get; internal set; }
 
+        /// <summary>The shapes to draw in the frame when the object is a SmartArt diagram.</summary>
+        internal Utilities.ExcelSmartArtDiagram? SmartArt { get; set; }
+
         /// <summary>Source reference used by export diagnostics.</summary>
         public string Source { get; }
     }

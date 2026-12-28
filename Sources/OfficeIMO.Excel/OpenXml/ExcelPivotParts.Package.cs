@@ -39,10 +39,10 @@ internal static partial class ExcelPivotParts {
         }
     }
 
-    internal static void WritePivotXml(ExcelPartRef part, PivotXml.Element root) {
+    internal static void WritePivotXml(ExcelPartRef part, PivotXml.Element root, byte[]? content = null) {
         RootState state = StateOf(part);
         lock (state) {
-            Persist(part, root);
+            part.Feed(content ?? root.ToBytes());
             state.Written = true;
             Attach(part, state, root);
         }
@@ -53,16 +53,10 @@ internal static partial class ExcelPivotParts {
         root.Persist = edited => {
             lock (state) {
                 if (!ReferenceEquals(state.Root, edited)) throw new InvalidOperationException("The pivot part has been replaced.");
-                Persist(part, edited);
+                part.Feed(edited.ToBytes());
                 state.Written = true;
             }
         };
-    }
-
-    private static void Persist(ExcelPartRef part, PivotXml.Element root) {
-        using var bytes = new MemoryStream();
-        root.Write(bytes);
-        part.Feed(bytes.ToArray());
     }
 
     internal static void ClearPivotXml(ExcelPartRef part) {

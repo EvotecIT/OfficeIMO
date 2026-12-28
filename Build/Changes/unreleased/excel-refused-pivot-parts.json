@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5038,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "When `AddPivotTable` refuses a pivot table, for example because a hidden item is not in the source data, the workbook no longer keeps parts of it that Excel would have to repair."
+}

@@ -637,7 +637,7 @@ internal static partial class HtmlPdfRenderedConverter {
         // whole family would paint all bold text regular, so take the family's real faces.
         var embedded = (ReferenceEquals(bold, regular) || ReferenceEquals(italic, regular)
                 ? TryCompleteInstalledFamily(family, regular.DataSnapshot) : null)
-            ?? new PdfCore.PdfEmbeddedFontFamily(
+            ?? PdfCore.PdfEmbeddedFontFamily.FromImmutableFaces(
                 family,
                 regular.DataSnapshot,
                 bold.DataSnapshot,
@@ -651,7 +651,7 @@ internal static partial class HtmlPdfRenderedConverter {
 
     private static PdfCore.PdfEmbeddedFontFamily? TryCompleteInstalledFamily(string family, byte[] regular) =>
         PdfCore.PdfEmbeddedFontFamily.TryFromSystem(family, out PdfCore.PdfEmbeddedFontFamily? installed)
-            && installed != null && installed.RegularSnapshot.AsSpan().SequenceEqual(regular) ? installed : null;
+            && installed != null && installed.HasSameRegularFace(regular) ? installed : null;
 
     private static OfficeFontFace? FindFace(IReadOnlyList<OfficeFontFace> faces, OfficeFontStyle style) {
         OfficeFontStyle normalized = style & (OfficeFontStyle.Bold | OfficeFontStyle.Italic);

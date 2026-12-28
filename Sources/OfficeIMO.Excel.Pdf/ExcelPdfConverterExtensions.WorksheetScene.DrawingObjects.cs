@@ -9,7 +9,8 @@ namespace OfficeIMO.Excel.Pdf {
             WorksheetDrawingFilter filter, ExcelSourceImageBudget budget, WorksheetGeometryData geometry) {
             if (sheet == null || !options.Uses(ExcelPdfWorksheetFeatures.Images)) return Array.Empty<ExcelWorksheetDrawingObjectInfo>();
             var result = new List<ExcelWorksheetDrawingObjectInfo>();
-            foreach (var drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet, leavesOutHidden: filter.HiddenCells != null)) {
+            foreach (var drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet, leavesOutHidden: filter.HiddenCells != null,
+                drawsSmartArt: DrawsWorksheetSmartArt(options))) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 if (drawing.HiddenAt.HasValue) {
                     filter.HiddenDrawings++;
@@ -43,6 +44,10 @@ namespace OfficeIMO.Excel.Pdf {
                         $"Worksheet drawing '{drawing.Name}' was not exported: {reason ?? "source-image budget exceeded or picture data missing"}",
                         OfficeConversionLossKind.Omission);
                     continue;
+                }
+                foreach (string omission in drawing.SmartArt?.Omissions ?? Array.Empty<string>()) {
+                    AddWarning(options, sheetName, "worksheet-smart-art",
+                        $"Part of worksheet SmartArt diagram '{drawing.Name}' was not exported: {omission}.", OfficeConversionLossKind.Omission);
                 }
                 result.Add(drawing);
             }
@@ -126,12 +131,17 @@ namespace OfficeIMO.Excel.Pdf {
                 }
                 ExcelVisualDrawingObject visual = drawing.ToVisual(0D, 0D, width / 0.75D, height / 0.75D, plan.SheetName);
                 // DrawingML's shared visual model uses logical 96-DPI pixels. PDF uses points.
-                var scene = ExcelRangeImageRenderer.CreateOfficeDrawing(visual, 0.75D * scale);
-                canvas.Drawing(scene.Drawing,
-                    global::OfficeIMO.OfficeLength.Points(sceneX + drawingX * scale - scene.OffsetX),
-                    global::OfficeIMO.OfficeLength.Points(sceneY + (y + PixelsToPoints(drawing.OffsetYPixels)) * scale - scene.OffsetY),
-                    global::OfficeIMO.OfficeLength.Points(scene.Drawing.Width), global::OfficeIMO.OfficeLength.Points(scene.Drawing.Height),
-                    new PdfCore.PdfDrawingStyle { AltText = string.IsNullOrWhiteSpace(drawing.Text) ? drawing.Name : drawing.Text });
+                var scene = ExcelRangeImageRenderer.CreateOfficeDrawing(visual, 0.75D * scale, plan.TextMeasurer?.MeasureText);
+                double left = sceneX + drawingX * scale - scene.OffsetX;
+                double top = sceneY + (y + PixelsToPoints(drawing.OffsetYPixels)) * scale - scene.OffsetY;
+                var style = new PdfCore.PdfDrawingStyle { AltText = string.IsNullOrWhiteSpace(drawing.Text) ? drawing.Name : drawing.Text };
+                if (drawing.SmartArt != null) {
+                    // Shapes of some diagrams start outside its frame.
+                    canvas.DrawingForClippedRendering(scene.Drawing, left, top, scene.Drawing.Width, scene.Drawing.Height, style);
+                    continue;
+                }
+                canvas.Drawing(scene.Drawing, global::OfficeIMO.OfficeLength.Points(left), global::OfficeIMO.OfficeLength.Points(top),
+                    global::OfficeIMO.OfficeLength.Points(scene.Drawing.Width), global::OfficeIMO.OfficeLength.Points(scene.Drawing.Height), style);
             }
         }
     }
