@@ -87,7 +87,7 @@ internal static partial class CsvWriter
                 text = ApplyFormulaInjectionPolicy(text, formulaInjectionPolicy);
             }
 
-            WriteEscaped(writer, text, delimiter, quoteMode, ShouldQuoteField(quoteFields, fieldNames, index));
+            WriteEscaped(writer, text, delimiter, FieldQuoteMode(value, quoteMode), ShouldQuoteField(quoteFields, fieldNames, index));
             index++;
         }
 
@@ -122,7 +122,7 @@ internal static partial class CsvWriter
                 text = ApplyFormulaInjectionPolicy(text, formulaInjectionPolicy);
             }
 
-            WriteEscaped(writer, text, delimiter, quoteMode, ShouldQuoteField(quoteFields, fieldNames, i));
+            WriteEscaped(writer, text, delimiter, FieldQuoteMode(value, quoteMode), ShouldQuoteField(quoteFields, fieldNames, i));
         }
 
         writer.Write(newLine);
@@ -156,7 +156,7 @@ internal static partial class CsvWriter
                 text = ApplyFormulaInjectionPolicy(text, formulaInjectionPolicy);
             }
 
-            WriteEscaped(writer, text, delimiter, quoteMode, ShouldQuoteField(quoteFields, fieldNames, i));
+            WriteEscaped(writer, text, delimiter, FieldQuoteMode(value, quoteMode), ShouldQuoteField(quoteFields, fieldNames, i));
         }
 
         writer.Write(newLine);
@@ -562,7 +562,7 @@ internal static partial class CsvWriter
                 text = ApplyFormulaInjectionPolicy(text, formulaInjectionPolicy);
             }
 
-            WriteEscaped(writer, text, delimiter, quoteMode, ShouldQuoteField(quoteFields, fieldNames, i));
+            WriteEscaped(writer, text, delimiter, FieldQuoteMode(value, quoteMode), ShouldQuoteField(quoteFields, fieldNames, i));
         }
 
         writer.Write(newLine);
@@ -844,7 +844,7 @@ internal static partial class CsvWriter
                     nullText = ApplyFormulaInjectionPolicy(nullText, formulaInjectionPolicy);
                 }
 
-                WriteEscaped(buffer, nullText, delimiter, quoteMode, forceQuote);
+                WriteEscaped(buffer, nullText, delimiter, FieldQuoteMode(value, quoteMode), forceQuote);
             }
             else if (quoteMode < CsvQuoteMode.Never && (quoteMode == CsvQuoteMode.Always || forceQuote))
             {
@@ -926,7 +926,7 @@ internal static partial class CsvWriter
                 string nullText = ShouldEscapeFormulaValue(value, formulaInjectionPolicy)
                     ? ApplyFormulaInjectionPolicy(nullValue, formulaInjectionPolicy)
                     : nullValue;
-                WriteEscaped(buffer, nullText, delimiter, quoteMode, forceQuote);
+                WriteEscaped(buffer, nullText, delimiter, FieldQuoteMode(value, quoteMode), forceQuote);
             }
             else if (quoteMode < CsvQuoteMode.Never && (quoteMode == CsvQuoteMode.Always || forceQuote))
             {

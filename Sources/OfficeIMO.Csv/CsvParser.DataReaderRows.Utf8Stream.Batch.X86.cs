@@ -103,7 +103,7 @@ internal static partial class CsvParser
             }
 
             _batchAscii = nonAscii.ExtractMostSignificantBits() == 0;
-            _batchEscapedQuotes = state.EscapedQuotes;
+            _batchEscapes = state.EscapedQuotes;
             return rows;
         }
 
@@ -187,7 +187,7 @@ internal static partial class CsvParser
             }
 
             _batchAscii = nonAscii.ExtractMostSignificantBits() == 0;
-            _batchEscapedQuotes = state.EscapedQuotes;
+            _batchEscapes = state.EscapedQuotes;
             return rows;
         }
 #endif

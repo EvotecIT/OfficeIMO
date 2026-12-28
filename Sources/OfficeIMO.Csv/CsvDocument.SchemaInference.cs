@@ -177,7 +177,11 @@ public sealed partial class CsvDocument
             _hasObservedValue = true;
             if (value is string text)
             {
+#if NET8_0_OR_GREATER
+                Observe(text.AsSpan(), culture, dateTimeFormats);
+#else
                 ObserveString(text, culture, dateTimeFormats);
+#endif
                 return;
             }
 
@@ -202,7 +206,7 @@ public sealed partial class CsvDocument
             var matchedNumeric = false;
             if (_canInt32)
             {
-                _canInt32 = int.TryParse(value, NumberStyles.Any, culture, out _);
+                _canInt32 = CsvDataProjectionConverter.TryParseInt32(value, culture, out _);
                 matchedNumeric = _canInt32;
             }
 
@@ -210,7 +214,7 @@ public sealed partial class CsvDocument
             {
                 if (!matchedNumeric)
                 {
-                    _canInt64 = long.TryParse(value, NumberStyles.Any, culture, out _);
+                    _canInt64 = CsvDataProjectionConverter.TryParseInt64(value, culture, out _);
                     matchedNumeric = _canInt64;
                 }
             }
@@ -219,7 +223,7 @@ public sealed partial class CsvDocument
             {
                 if (!matchedNumeric)
                 {
-                    _canDecimal = decimal.TryParse(value, NumberStyles.Any, culture, out _);
+                    _canDecimal = CsvDataProjectionConverter.TryParseDecimal(value, culture, out _);
                     matchedNumeric = _canDecimal;
                 }
             }
@@ -228,13 +232,14 @@ public sealed partial class CsvDocument
             {
                 if (!matchedNumeric)
                 {
-                    _canDouble = OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value, NumberStyles.Any, culture, out double _);
+                    _canDouble = CsvDataProjectionConverter.TryParseDouble(value, culture, out _);
                 }
             }
 
             if (_canBoolean)
             {
-                _canBoolean = bool.TryParse(value, out _);
+                _canBoolean = value.Equals("true", StringComparison.OrdinalIgnoreCase) ||
+                    value.Equals("false", StringComparison.OrdinalIgnoreCase);
             }
 
             if (_canDateTime)
@@ -253,6 +258,7 @@ public sealed partial class CsvDocument
             };
         }
 
+#if !NET8_0_OR_GREATER
         private void ObserveString(string text, CultureInfo culture, IReadOnlyList<string>? dateTimeFormats)
         {
             var matchedNumeric = false;
@@ -298,6 +304,7 @@ public sealed partial class CsvDocument
                 _canDateTime = TryParseDateTime(text, culture, dateTimeFormats);
             }
         }
+#endif
 
         private void ObserveTyped(object value)
         {
@@ -353,6 +360,7 @@ public sealed partial class CsvDocument
             return _canDateTime ? typeof(DateTime) : typeof(string);
         }
 
+#if !NET8_0_OR_GREATER
         private static bool IsBooleanText(string text) =>
             string.Equals(text, "true", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(text, "false", StringComparison.OrdinalIgnoreCase);
@@ -367,8 +375,7 @@ public sealed partial class CsvDocument
 
             return DateTime.TryParse(text, culture, DateTimeStyles.None, out _);
         }
-
-#if NET8_0_OR_GREATER
+#else
         private static bool TryParseDateTime(ReadOnlySpan<char> text, CultureInfo culture, IReadOnlyList<string>? dateTimeFormats)
         {
             if (dateTimeFormats is { Count: > 0 } &&
@@ -377,7 +384,8 @@ public sealed partial class CsvDocument
                 return true;
             }
 
-            return DateTime.TryParse(text, culture, DateTimeStyles.None, out _);
+            return CsvDataProjectionConverter.TryParsePlainDateTime(text, culture, dateTimeFormats, out _) ||
+                DateTime.TryParse(text, culture, DateTimeStyles.None, out _);
         }
 #endif
     }

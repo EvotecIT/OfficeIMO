@@ -36,6 +36,7 @@ internal static partial class CsvParser
         private readonly bool _strictQuotes;
         // TSV-style dialects: quotes are ordinary data, so every line break ends a record.
         private readonly bool _quotesAreData;
+        private readonly bool _decodesBackslash;
         // All bits when quotes delimit fields; zero when they are data, which empties every quote mask.
         private readonly ulong _quoteMask;
         private readonly bool _trim;
@@ -74,6 +75,7 @@ internal static partial class CsvParser
             _delimiterText = UsesTextDelimiter(options) ? Encoding.ASCII.GetBytes(options.DelimiterText!) : null;
             _delimiterByte = new[] { _delimiter };
             _quotesAreData = options.QuotesAreData;
+            _decodesBackslash = options.DecodesBackslashEscapes;
             _quoteMask = _quotesAreData ? 0UL : ulong.MaxValue;
             _specialBytes = SearchValues.Create(_quotesAreData
                 ? new[] { _delimiter, (byte)'\r', (byte)'\n' }
@@ -90,7 +92,7 @@ internal static partial class CsvParser
             _buffer = buffer;
             _length = length;
             _position = position;
-            _visitor = new CsvUtf8DataReaderRowVisitor(buffer, encoding, _quotesAreData);
+            _visitor = new CsvUtf8DataReaderRowVisitor(buffer, encoding, _quotesAreData, _decodesBackslash);
             _stringCache = RentStringCacheWorkspace(options);
         }
 
@@ -1377,7 +1379,7 @@ internal static partial class CsvParser
 
         public bool IsNull(int ordinal, string? nullValue) =>
             _fallback?.IsNull(ordinal, nullValue) ??
-            (nullValue is not null && !_visitor.IsMissing(ordinal) && _visitor.TextEquals(ordinal, nullValue));
+            (nullValue is not null && !_visitor.IsMissing(ordinal) && _visitor.IsNullMarker(ordinal, nullValue));
 
         public int CopyStringValues(object[] values, int count, string? nullValue)
         {
@@ -1550,7 +1552,7 @@ internal static partial class CsvParser
                 scan.FieldCount,
                 _options.ColumnCountMismatchPolicy,
                 isAscii,
-                mayHaveEscapedQuotes: !scan.NoEscapedQuotes);
+                mayHaveEscapes: _decodesBackslash || !scan.NoEscapedQuotes);
             if (_stringCache is { } stringCache) _visitor.InternFields(stringCache);
             _emittedRecordCount++;
             ReportProgress(_options, _emittedRecordCount, recordLineNumber);
@@ -1574,7 +1576,7 @@ internal static partial class CsvParser
                     _scan.FieldCount,
                     GetFieldLengthLimit(_options, quotedRecord),
                     isAscii,
-                    mayHaveEscapedQuotes: !_scan.NoEscapedQuotes,
+                    mayHaveEscapes: _decodesBackslash || !_scan.NoEscapedQuotes,
                     out int length) < 0)
             {
                 return true;
@@ -1591,6 +1593,12 @@ internal static partial class CsvParser
             int recordLineNumber,
             CancellationToken cancellationToken)
         {
+            if (_decodesBackslash)
+            {
+                // The decoded-text reader does not decode escapes.
+                throw new CsvException($"The record on line {recordLineNumber} is longer than {MaximumBufferSize} bytes.");
+            }
+
             int prefixLength = _length - recordStart;
             byte[] prefix = new byte[prefixLength];
             Buffer.BlockCopy(_buffer, recordStart, prefix, 0, prefixLength);

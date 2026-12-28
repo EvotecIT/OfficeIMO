@@ -46,7 +46,8 @@ internal static partial class CsvParser
         private bool _indexed;
         /// <summary>The current record is indexed and all of its batch is ASCII: the field fast path's one test.</summary>
         private bool _indexedAscii;
-        private bool _mayHaveEscapedQuotes;
+        /// <summary>Whether a field may hold escaped quotes or, in a backslash dialect, backslash escapes.</summary>
+        private bool _mayHaveEscapes;
 #if NET8_0_OR_GREATER
         /// <summary>
         /// The read's string cache while the current record is indexed ASCII text: such records share each field when
@@ -56,13 +57,16 @@ internal static partial class CsvParser
 #endif
         // Quote-free dialects store every field as plain text, including one that starts with a quote.
         private readonly bool _quotesAreData;
+        // Quote-free dialects with backslash escapes decode a field's text when it is read.
+        private readonly bool _decodesBackslash;
         private char[]? _spanScratch;
 
-        internal CsvUtf8DataReaderRowVisitor(byte[] buffer, Encoding encoding, bool quotesAreData)
+        internal CsvUtf8DataReaderRowVisitor(byte[] buffer, Encoding encoding, bool quotesAreData, bool decodesBackslash)
         {
             _buffer = buffer;
             _encoding = encoding;
             _quotesAreData = quotesAreData;
+            _decodesBackslash = decodesBackslash;
             _fields = new Field[32];
             FieldCount = 0;
             SourceColumnCount = 0;
@@ -216,7 +220,11 @@ internal static partial class CsvParser
             {
                 start++;
                 length -= 2;
-                escaped = _mayHaveEscapedQuotes && _buffer.AsSpan(start, length).Contains((byte)'"');
+                escaped = _mayHaveEscapes && _buffer.AsSpan(start, length).Contains((byte)'"');
+            }
+            else if (_decodesBackslash)
+            {
+                escaped = _mayHaveEscapes && _buffer.AsSpan(start, length).Contains((byte)'\\');
             }
 
             return true;
@@ -273,7 +281,7 @@ internal static partial class CsvParser
             int fieldCount,
             CsvColumnCountMismatchPolicy mismatchPolicy,
             bool allFieldsAscii,
-            bool mayHaveEscapedQuotes)
+            bool mayHaveEscapes)
         {
             if (!_indexed)
             {
@@ -290,8 +298,8 @@ internal static partial class CsvParser
             }
 
             _allFieldsAscii = allFieldsAscii;
-            _indexedAscii = _indexed && allFieldsAscii;
-            _mayHaveEscapedQuotes = mayHaveEscapedQuotes;
+            _indexedAscii = _indexed && allFieldsAscii && !(_decodesBackslash && mayHaveEscapes);
+            _mayHaveEscapes = mayHaveEscapes;
             if (sourceColumnCount > fieldCount)
             {
                 MarkMissingFields(fieldCount, sourceColumnCount);
@@ -322,10 +330,10 @@ internal static partial class CsvParser
         /// Finds the first of a record's fields whose text is longer than <paramref name="maxLength"/>
         /// characters, before <see cref="Complete"/> pads or limits the record to the header.
         /// </summary>
-        internal int FindFieldLongerThan(int fieldCount, int maxLength, bool allFieldsAscii, bool mayHaveEscapedQuotes, out int length)
+        internal int FindFieldLongerThan(int fieldCount, int maxLength, bool allFieldsAscii, bool mayHaveEscapes, out int length)
         {
             _allFieldsAscii = allFieldsAscii;
-            _mayHaveEscapedQuotes = mayHaveEscapedQuotes;
+            _mayHaveEscapes = mayHaveEscapes;
             for (int ordinal = 0; ordinal < fieldCount; ordinal++)
             {
                 ref Field field = ref _fields[ordinal];
@@ -378,7 +386,7 @@ internal static partial class CsvParser
                 ref byte data = ref MemoryMarshal.GetArrayDataReference(_buffer);
                 byte first = Unsafe.Add(ref data, fieldStart);
                 bool quoted = first == (byte)'"' && !_quotesAreData;
-                if (!quoted || !_mayHaveEscapedQuotes)
+                if (!quoted || !_mayHaveEscapes)
                 {
                     if (quoted)
                     {
@@ -421,6 +429,11 @@ internal static partial class CsvParser
                     return SingleCharacterStrings[first];
                 }
 
+                if (_decodesBackslash && _mayHaveEscapes && _buffer.AsSpan(start, length).Contains((byte)'\\'))
+                {
+                    return CreateUnescapedString(start, length);
+                }
+
                 return _allFieldsAscii ? CreateAsciiString(_buffer, start, length) : DecodeString(start, length);
             }
 
@@ -434,7 +447,7 @@ internal static partial class CsvParser
                 return string.Empty;
             }
 
-            if (_mayHaveEscapedQuotes && _buffer.AsSpan(start, length).Contains((byte)'"'))
+            if (_mayHaveEscapes && _buffer.AsSpan(start, length).Contains((byte)'"'))
             {
                 return CreateUnescapedString(start, length);
             }
@@ -460,6 +473,21 @@ internal static partial class CsvParser
             }
 
             return string.Equals(GetString(ordinal), value, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Compares a field with the null marker. A backslash dialect compares the text before its escapes are
+        /// decoded, so the marker <c>\N</c> differs from the escaped text <c>\\N</c>.
+        /// </summary>
+        internal readonly bool IsNullMarker(int ordinal, string marker)
+        {
+            if (!_decodesBackslash) return TextEquals(ordinal, marker);
+            GetRange(ordinal, out int start, out int length, out _);
+            if (start < 0) return false;
+            ReadOnlySpan<byte> bytes = _buffer.AsSpan(start, length);
+            return _allFieldsAscii || Ascii.IsValid(bytes)
+                ? Ascii.Equals(bytes, marker)
+                : string.Equals(_encoding.GetString(bytes), marker, StringComparison.Ordinal);
         }
 
         /// <summary>
@@ -496,7 +524,7 @@ internal static partial class CsvParser
             return Ascii.IsValid(bytes) ? CreateAsciiString(_buffer, start, length) : _encoding.GetString(bytes);
         }
 
-        /// <summary>Decodes quoted text whose escaped quote pairs each become one quote.</summary>
+        /// <summary>Decodes quoted text whose escaped quote pairs each become one quote, or text with backslash escapes.</summary>
         private readonly string CreateUnescapedString(int start, int length)
         {
             ReadOnlySpan<byte> raw = _buffer.AsSpan(start, length);
@@ -505,7 +533,13 @@ internal static partial class CsvParser
                 ? stackalloc byte[256]
                 : (rented = ArrayPool<byte>.Shared.Rent(length));
             int written = 0;
-            while (true)
+            if (_decodesBackslash)
+            {
+                written = CsvBackslashEscapes.Decode(raw, bytes);
+                raw = default;
+            }
+
+            while (!raw.IsEmpty)
             {
                 // Inside a scanned quoted field every quote is the first of an escaped pair.
                 int quote = raw.IndexOf((byte)'"');
@@ -653,7 +687,7 @@ internal static partial class CsvParser
 #if NET8_0_OR_GREATER
             _lazyCache = null;
             // The lazy lookup skips quoted fields in a batch with escaped quotes, so such batches share eagerly.
-            if (_indexedAscii && !_mayHaveEscapedQuotes && BitConverter.IsLittleEndian && Vector128.IsHardwareAccelerated)
+            if (_indexedAscii && !_mayHaveEscapes && BitConverter.IsLittleEndian && Vector128.IsHardwareAccelerated)
             {
                 _lazyCache = cache;
                 return;

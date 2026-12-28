@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Csv"
+  ],
+  "description": "CSV text, text readers, trimmed fields, numbers and backslash-escaped TSV read faster. `CsvDocument.Load` and `Save` take less time and memory, small files with inferred types need about half the memory, and column lookups by name in wide documents are faster. On ARM64, `ReadTextRowsAsParallel` reads quoted text faster and returns the valid rows before a malformed record, as on x64. Progress for text input now counts the header once, as it does for files and streams."
+}

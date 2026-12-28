@@ -114,7 +114,7 @@ public sealed partial class CsvDocument
         for (var i = 0; i < copyCount; i++)
         {
             var value = row[i];
-            values[i] = options.NullValue is not null && string.Equals(value, options.NullValue, StringComparison.Ordinal)
+            values[i] = options.IsNullMarker(value)
                 ? DBNull.Value
                 : value;
         }

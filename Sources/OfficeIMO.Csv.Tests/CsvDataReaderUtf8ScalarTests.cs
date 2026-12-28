@@ -24,7 +24,6 @@ public sealed class CsvDataReaderUtf8ScalarTests {
         Assert.True(textReader.Read());
         for (int ordinal = 0; ordinal < reader.FieldCount; ordinal++) {
             Assert.True(reader.TryGetUtf8Text(ordinal, out _));
-            Assert.False(textReader.TryGetUtf8Text(ordinal, out _));
         }
 
         Assert.Equal((byte)expectedByte, textReader.GetByte(0));
@@ -55,7 +54,6 @@ public sealed class CsvDataReaderUtf8ScalarTests {
         Assert.True(textReader.Read());
         for (int ordinal = 0; ordinal < reader.FieldCount; ordinal++) {
             Assert.True(reader.TryGetUtf8Text(ordinal, out _));
-            Assert.False(textReader.TryGetUtf8Text(ordinal, out _));
         }
 
         Assert.Throws<InvalidCastException>(() => textReader.GetByte(0));
@@ -83,7 +81,6 @@ public sealed class CsvDataReaderUtf8ScalarTests {
         Assert.True(reader.Read());
         Assert.True(textReader.Read());
         Assert.True(reader.TryGetUtf8Text(0, out _));
-        Assert.False(textReader.TryGetUtf8Text(0, out _));
         Assert.Equal(expected, textReader.GetFloat(0));
         Assert.Equal(textReader.GetFloat(0), reader.GetFloat(0));
         Assert.Equal(text, reader.GetString(0));
@@ -105,7 +102,6 @@ public sealed class CsvDataReaderUtf8ScalarTests {
             Assert.True(reader.Read());
             Assert.True(textReader.Read());
             Assert.True(reader.TryGetUtf8Text(0, out _));
-            Assert.False(textReader.TryGetUtf8Text(0, out _));
             Assert.Equal(expected, textReader.GetFloat(0));
             Assert.Equal(textReader.GetFloat(0), reader.GetFloat(0));
             Assert.Equal(textReader.GetString(0), reader.GetString(0));
