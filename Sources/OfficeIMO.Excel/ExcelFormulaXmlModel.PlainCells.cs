@@ -77,7 +77,7 @@ namespace OfficeIMO.Excel {
                 if (At(xml, position++) != '>') return false;
                 if (xml.Slice(position).StartsWith("<f>"u8)) {
                     position += 3;
-                    if (!TryReadPlainText(xml, ref position, out formula) || !xml.Slice(position).StartsWith("</f>"u8)) return false;
+                    if (!TryReadFormulaText(xml, ref position, out formula) || !xml.Slice(position).StartsWith("</f>"u8)) return false;
                     position += 4;
                 }
                 if (xml.Slice(position).StartsWith("<v>"u8)) {
@@ -122,6 +122,30 @@ namespace OfficeIMO.Excel {
 #endif
             }
             position = end;
+            return true;
+        }
+
+        /// <summary>Reads formula text, in which comparison and concatenation operators and quotes may be written as references.</summary>
+        private static bool TryReadFormulaText(ReadOnlySpan<byte> xml, ref int position, out string text) {
+            if (TryReadPlainText(xml, ref position, out text)) return true;
+            Span<char> buffer = stackalloc char[256];
+            int length = 0, read = position;
+            for (int value = At(xml, read); value != '<'; value = At(xml, read)) {
+                if (length == buffer.Length || value is < 0x20 or >= 0x7F) return false;
+                read++;
+                if (value == '&') {
+                    ReadOnlySpan<byte> name = xml.Slice(read);
+                    if (name.StartsWith("gt;"u8)) { value = '>'; read += 3; }
+                    else if (name.StartsWith("lt;"u8)) { value = '<'; read += 3; }
+                    else if (name.StartsWith("amp;"u8)) { value = '&'; read += 4; }
+                    else if (name.StartsWith("quot;"u8)) { value = '"'; read += 5; }
+                    else if (name.StartsWith("apos;"u8)) { value = '\''; read += 5; }
+                    else return false;
+                }
+                buffer[length++] = (char)value;
+            }
+            text = buffer.Slice(0, length).ToString();
+            position = read;
             return true;
         }
 

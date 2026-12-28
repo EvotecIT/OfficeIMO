@@ -124,9 +124,51 @@ internal sealed class OfficeZipWriter : IDisposable {
         }
     }
 
+    /// <summary>
+    /// Deflates a part whose first bytes are known only once the rest is written: <paramref name="write"/> produces
+    /// everything after the head and then returns the head, or null to give the part up. The head is stored rather than
+    /// compressed, so it should be short.
+    /// </summary>
+    /// <param name="write">Writes the part.</param>
+    /// <param name="background">Lets the thread pool compress while <paramref name="write"/> keeps writing.</param>
+    internal static PreparedEntry? PrepareWithHead(Func<Stream, byte[]?> write, bool background) {
+        var content = new PreparedContent();
+        try {
+            using var stream = new PreparingStream(content, background);
+            if (write(stream) is not { } head) {
+                content.Release();
+                return null;
+            }
+            stream.Complete();
+            uint headCrc = OfficeCrc32.Complete(OfficeCrc32.Append(OfficeCrc32.Begin(), head, 0, head.Length));
+            // The compressed bytes start on a byte boundary and never refer back into the stored head.
+            content.Head = StoredBlocks(head);
+            return new PreparedEntry(content, OfficeCrc32Combine.Combine(headCrc, stream.Crc, stream.Size), stream.Size + head.Length);
+        } catch {
+            content.Release();
+            throw;
+        }
+    }
+
+    // Non-final stored blocks (RFC 1951 section 3.2.4) of at most 65,535 bytes each.
+    private static byte[] StoredBlocks(byte[] bytes) {
+        const int limit = ushort.MaxValue, header = 5;
+        byte[] blocks = new byte[bytes.Length + (bytes.Length + limit - 1) / limit * header];
+        for (int read = 0, written = 0; read < bytes.Length;) {
+            int count = Math.Min(limit, bytes.Length - read);
+            BinaryPrimitives.WriteUInt16LittleEndian(blocks.AsSpan(written + 1), (ushort)count);
+            BinaryPrimitives.WriteUInt16LittleEndian(blocks.AsSpan(written + 3), (ushort)~count);
+            Buffer.BlockCopy(bytes, read, blocks, written + header, count);
+            read += count;
+            written += header + count;
+        }
+        return blocks;
+    }
+
     /// <summary>Appends a part that <see cref="Prepare"/> compressed; the entry is the one <see cref="OpenEntry"/> would write.</summary>
-    /// <remarks>The entry's buffers go back to the pool, so an entry is written once.</remarks>
-    internal void WritePrepared(string name, PreparedEntry entry) {
+    /// <remarks>The entry's buffers go back to the pool, so an entry is written once, unless <paramref name="keep"/> leaves
+    /// them with their owner.</remarks>
+    internal void WritePrepared(string name, PreparedEntry entry, bool keep = false) {
         if (_closed) throw new ObjectDisposedException(nameof(OfficeZipWriter));
         if (_current != null) throw new InvalidOperationException("Close the previous package entry before opening another.");
         if (_faulted) throw new InvalidOperationException("A package entry failed; the archive cannot take more entries.");
@@ -143,7 +185,7 @@ internal sealed class OfficeZipWriter : IDisposable {
             FailPart();
             throw;
         } finally {
-            entry.Content.Release();
+            if (!keep) entry.Content.Release();
         }
         CompletePart(part);
     }
@@ -178,6 +220,9 @@ internal sealed class OfficeZipWriter : IDisposable {
 
         internal long Length { get; private set; }
 
+        /// <summary>Compressed bytes that go in front of the chunks.</summary>
+        internal byte[]? Head { get; set; }
+
         internal void Write(ReadOnlySpan<byte> bytes) {
             Length += bytes.Length;
             while (!bytes.IsEmpty) {
@@ -193,6 +238,7 @@ internal sealed class OfficeZipWriter : IDisposable {
         }
 
         internal void CopyTo(Stream destination) {
+            if (Head != null) destination.Write(Head, 0, Head.Length);
             for (int i = 0; i < _chunks.Count; i++) {
                 destination.Write(_chunks[i], 0, i == _chunks.Count - 1 ? _lastUsed : ChunkLength);
             }
@@ -202,6 +248,7 @@ internal sealed class OfficeZipWriter : IDisposable {
         internal void Release() {
             foreach (byte[] chunk in _chunks) ReturnChunk(chunk);
             _chunks.Clear();
+            Head = null;
             _lastUsed = ChunkLength;
             Length = 0;
         }
@@ -229,9 +276,9 @@ internal sealed class OfficeZipWriter : IDisposable {
         }
     }
 
-    private sealed class PreparingStream(PreparedContent output) : Stream {
-        // Parts are prepared several at once already, so each encodes its regions on its own thread.
-        private readonly OfficeDeflateEncoder _encoder = new(new ContentSink(output));
+    private sealed class PreparingStream(PreparedContent output, bool background = false) : Stream {
+        // Parts prepared several at once each encode their regions on their own thread.
+        private readonly OfficeDeflateEncoder _encoder = new(new ContentSink(output), background);
         private bool _completed;
 
         internal uint Crc => _encoder.Crc;
