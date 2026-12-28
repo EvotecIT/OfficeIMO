@@ -282,12 +282,8 @@ if (-not $dataCatalogContent.Equals($staticCatalogContent, [StringComparison]::O
     throw 'The build-time and public capability catalogs do not match.'
 }
 
-$powerShellCatalogPath = Join-Path $siteRootPath 'data\pswriteoffice_command_catalog.json'
-if (-not (Test-Path -LiteralPath $powerShellCatalogPath -PathType Leaf)) {
-    throw "PSWriteOffice command catalog is missing: $powerShellCatalogPath"
-}
-
-$powerShellCatalog = Get-Content -LiteralPath $powerShellCatalogPath -Raw | ConvertFrom-Json
+. (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Checkout.ps1')
+$powerShellCatalog = Get-PSWriteOfficeCheckoutCatalog -ModuleRoot (Get-PSWriteOfficeSnapshotState -SiteRoot $siteRootPath).ModuleRoot
 $powerShellWord = @($powerShellCatalog.families | Where-Object id -eq 'word')
 $powerShellExcel = @($powerShellCatalog.families | Where-Object id -eq 'excel')
 if ($powerShellWord.Count -ne 1 -or

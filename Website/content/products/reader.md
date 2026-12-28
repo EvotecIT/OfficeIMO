@@ -52,7 +52,7 @@ OfficeIMO.Reader extracts documents in process without an Office installation or
 | `OfficeIMO.Reader.Xml` | XML documents should keep element-aware source context during extraction. |
 | `OfficeIMO.Reader.Html` | HTML input should be normalized through the Markdown/Reader pipeline. |
 | `OfficeIMO.Reader.Epub` | EPUB books or packaged publications belong in the same ingestion workflow. |
-| `OfficeIMO.Reader.Zip` | Read ZIP members with the document handlers registered in Reader 3.6.2. |
+| `OfficeIMO.Reader.Archives` | Documents inside ZIP, 7z, RAR, CAB, TAR and compressed files should go to the handlers you registered. |
 
 ## Quick start
 

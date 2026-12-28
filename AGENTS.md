@@ -69,13 +69,13 @@ Edit the source, then regenerate. Never hand-edit the output.
   `dotnet run --project Build/CompatibilityCatalog -c Release`. Package details go in the package README.
 - `PowerShell/PSWriteOffice/Docs/*.md` and external help: from cmdlet XML
   comments via the Documentation run mode above.
-- `PowerShell/PSWriteOffice/WebsiteArtifacts`, `PowerShell/PSWriteOffice/Docs/Generated`,
-  `Website/data/apidocs/powershell` and `Website/content/docs/pswriteoffice` are release
-  snapshots. Don't refresh them in a pull request; the site build exports current
-  commands itself (see `Docs/building-and-releasing.md`, "Website documentation").
-- The website build writes the package, capability, conversion route, command-line and
-  statistics data in `Website/data`; Git ignores those files (`Docs/officeimo.website.md`,
-  "Editing guidance").
+- `PowerShell/PSWriteOffice/WebsiteArtifacts` and `PowerShell/PSWriteOffice/Docs/Generated`
+  are old snapshots that the website doesn't read. Don't refresh them.
+- The website build writes the PowerShell reference and guides (`Website/data/apidocs/powershell`,
+  `Website/content/docs/pswriteoffice`; edit `PowerShell/PSWriteOffice/Website/content/project-docs/docs`)
+  and the package, capability, conversion route, command-line, release and statistics data in
+  `Website/data`. Git ignores those files (`Docs/officeimo.website.md`, "Editing guidance").
+  A release must not need a website change: `./Website/scripts/Test-NextRelease.ps1` checks that.
 - `Website/data/format_map.json` and format map clips: `./Build/Record-FormatMap.ps1`
   (see `Docs/officeimo.format-map-media.md`). Don't commit clips or frames.
 - Agent plugin compatibility manifests: from `plugin.json` and `mcp.json` with
