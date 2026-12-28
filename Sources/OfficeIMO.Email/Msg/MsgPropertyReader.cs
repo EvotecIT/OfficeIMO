@@ -48,6 +48,7 @@ internal static class MsgPropertyReader {
         int count = remainder / 16;
         // A tag names one stream, so a stream that repeats a tag would decode the same bytes again for each 16-byte entry.
         Dictionary<uint, (object? Value, byte[]? Raw)>? decoded = null;
+        Dictionary<uint, (SharedBytes.Member Value, SharedBytes.Member Raw)>? shared = null;
         result.Capacity = Math.Min(count, state.Options.MaxMapiProperties);
         for (int index = 0; index < count; index++) {
             state.ThrowIfCancellationRequested();
@@ -61,6 +62,7 @@ internal static class MsgPropertyReader {
             string valuePath = hasStream ? GetValuePath(prefix, tag) : string.Empty;
             object? value = null;
             byte[]? raw = null;
+            (SharedBytes.Member Value, SharedBytes.Member Raw) sharedValue = default;
 
             try {
                 if (hasStream) {
@@ -68,7 +70,15 @@ internal static class MsgPropertyReader {
                         raw = null;
                     } else if (decoded != null && decoded.TryGetValue(tag, out (object? Value, byte[]? Raw) known)) {
                         (value, raw) = known;
-                    } else if (compound.Streams.TryGetValue(valuePath, out byte[]? streamBytes)) {
+                    } else if (shared != null && shared.TryGetValue(tag, out sharedValue)) {
+                        // An earlier entry has the same bytes.
+                    } else if (compound.Streams.TryGetValue(valuePath, out byte[]? streamBytes) &&
+                        type == MapiPropertyType.Binary && streamBytes.Length >= RepeatedValueBytes && !discardsAttachmentData) {
+                        var bytes = new SharedBytes(state.TakeStream(streamBytes));
+                        sharedValue = (bytes.Share(), bytes.Share());
+                        shared ??= new Dictionary<uint, (SharedBytes.Member Value, SharedBytes.Member Raw)>();
+                        shared.Add(tag, sharedValue);
+                    } else if (streamBytes != null) {
                         raw = IsMultiple(type) ? streamBytes : TrimStringTerminator(type, streamBytes);
                         value = IsMultiple(type)
                             ? DecodeMultiple(type, streamBytes, compound, valuePath, encoding, state)
@@ -97,8 +107,10 @@ internal static class MsgPropertyReader {
 
             bool attachmentPayload = MapiKnownProperties.PidTag.AttachData.MatchesIdentity(propertyId) &&
                 prefix.IndexOf("__attach_version1.0_#", StringComparison.OrdinalIgnoreCase) >= 0;
-            state.CountProperty(attachmentPayload ? 0 : raw?.Length ?? 0);
-            result.Add(new MapiProperty(propertyId, type, value, flags, names.Get(propertyId)) { RawData = raw });
+            state.CountProperty(attachmentPayload ? 0 : sharedValue.Raw?.Length ?? raw?.Length ?? 0);
+            var property = new MapiProperty(propertyId, type, value, flags, names.Get(propertyId)) { RawData = raw };
+            if (sharedValue.Raw != null) property.SetSharedValue(sharedValue.Value!, sharedValue.Raw);
+            result.Add(property);
         }
         return result;
     }

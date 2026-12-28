@@ -191,9 +191,9 @@ public sealed class EmailStoreSignedExportTests {
     public void PstExportOfASignedMessageNamesTheSignatureAsTheReason() => WithFolder(root => {
         using EmailStore store = CreateStore(root, "mbox", EmailPgpTests.MessageBytes("signed_rsa_sha256"));
 
-        InvalidOperationException refused = Assert.ThrowsAny<InvalidOperationException>(() => store.SaveAsPst(Path.Combine(root, "refused.pst")));
-        EmailStorePstExportReport report = store.SaveAsPst(Path.Combine(root, "mail.pst"),
-            new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report });
+        InvalidOperationException refused = Assert.ThrowsAny<InvalidOperationException>(() => store.SaveAsPst(Path.Combine(root, "refused.pst"),
+            new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        EmailStorePstExportReport report = store.SaveAsPst(Path.Combine(root, "mail.pst"));
 
         Assert.Contains(EmailDiagnosticCodes.ProtectedContentRewrite, refused.Message, StringComparison.Ordinal);
         Assert.Equal(OfficeConversionLossKind.Omission, Assert.Single(report.NativeDiagnostics, diagnostic =>

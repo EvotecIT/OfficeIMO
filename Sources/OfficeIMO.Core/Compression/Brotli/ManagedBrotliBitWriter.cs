@@ -24,16 +24,16 @@ internal sealed class ManagedBrotliBitWriter {
 
     internal void Align() => Write(0, (8 - _count) & 7);
 
-    internal void WriteAligned(byte[] bytes, int count) {
+    internal void WriteAligned(byte[] bytes, int start, int count) {
         Drain();
-        _destination.Write(bytes, 0, count);
+        _destination.Write(bytes, start, count);
         BitLength += (long)count * 8;
     }
 
     internal void Append(byte[] bytes, long bitLength) {
         int wholeBytes = (int)(bitLength >> 3);
         if (_count == 0) {
-            WriteAligned(bytes, wholeBytes);
+            WriteAligned(bytes, 0, wholeBytes);
         } else {
             for (int i = 0; i < wholeBytes; i++) Write(bytes[i], 8);
         }

@@ -5,7 +5,7 @@ internal static partial class MimeWriter {
         string? display = string.IsNullOrWhiteSpace(address.DisplayName) ? null : address.DisplayName;
         if (string.IsNullOrWhiteSpace(address.Address)) {
             // A name without an address is an empty group. "Name <>" is not valid and is refused by some servers.
-            if (display != null) return string.Concat(FormatDisplayName(display), ":;");
+            if (display != null) return string.Concat(FormatDisplayName(display, out _), ":;");
             string raw = MimeHeaderSafety.RemoveControls(address.RawValue ?? string.Empty).Trim();
             return IsOneRawAddress(raw) ? raw : Quote(raw);
         }
@@ -19,7 +19,8 @@ internal static partial class MimeWriter {
                 value = QuoteAddress(value);
             }
         }
-        return display == null ? value : string.Concat(FormatDisplayName(display), " <", value, ">");
+        // A line with encoded words has room for little else.
+        return display == null ? value : string.Concat(FormatDisplayName(display, out bool encoded), encoded ? "\r\n <" : " <", value, ">");
     }
 
     /// <summary>Whether an address has a name and nothing else, which is written as an empty group.</summary>
@@ -83,11 +84,11 @@ internal static partial class MimeWriter {
         return hasDomain ? string.Concat(Quote(value.Substring(0, at)), value.Substring(at)) : Quote(value);
     }
 
-    private static string FormatDisplayName(string value) {
+    private static string FormatDisplayName(string value, out bool encoded) {
         string sanitized = MimeHeaderSafety.SanitizeValue(value);
-        if (sanitized.Length > 72 || sanitized.Any(character => character < 32 || character > 126) || MimeTextCodec.ContainsEncodedWord(sanitized)) {
-            return EncodeHeaderText(sanitized, forceEncoding: true);
-        }
+        encoded = sanitized.Length > 72 || sanitized.Any(character => character < 32 || character > 126) || MimeTextCodec.ContainsEncodedWord(sanitized);
+        // The longest name of an ordinary address field is "Reply-To: ".
+        if (encoded) return EncodeHeaderText(sanitized, 10);
         return sanitized.All(IsAddressPhraseCharacter) ? sanitized : Quote(sanitized);
     }
 

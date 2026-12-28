@@ -35,10 +35,11 @@ internal static partial class IcsCalendarCodec {
     }
 
     private static OutlookTimeZoneDefinition? AsUsable(OutlookTimeZoneDefinition? definition) =>
-        definition is { StateDecoded: true, Rules.Count: > 0 } && !string.IsNullOrWhiteSpace(definition.KeyName) ? definition : null;
+        definition is { StateDecoded: true, Rules.Count: > 0 } && definition.Rules.All(rule => rule.HasPossibleOffsets) &&
+        !string.IsNullOrWhiteSpace(definition.KeyName) ? definition : null;
 
     private static OutlookTimeZoneDefinition? CreateDefinition(OutlookTimeZoneStructure? structure, string? name) {
-        if (structure is not { StateDecoded: true }) return null;
+        if (structure is not { StateDecoded: true, Rule.HasPossibleOffsets: true }) return null;
         OutlookTimeZoneRule rule = structure.Rule;
         var result = new OutlookTimeZoneDefinition { KeyName = string.IsNullOrWhiteSpace(name) ? "Outlook time zone" : name };
         result.Rules.Add(new OutlookTimeZoneRule {

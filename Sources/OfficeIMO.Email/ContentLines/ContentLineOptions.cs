@@ -3,6 +3,9 @@ namespace OfficeIMO.Email;
 /// <summary>Limits and decoding settings shared by the iCalendar and vCard readers.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class ContentLineLoadOptions {
+    // The default options below use it, so it comes first.
+    private static readonly Encoding DefaultEncoding = new UTF8Encoding(false, true);
+
     /// <summary>Receives the report once when a load completes, including when there are no diagnostics.</summary>
     public Action<OfficeConversionReport>? OnReport { get; set; }
 
@@ -18,8 +21,14 @@ public sealed class ContentLineLoadOptions {
     public int MaxProperties { get; set; } = 1000000;
     /// <summary>Maximum component nesting depth, up to the model traversal limit of 256. Defaults to 32.</summary>
     public int MaxNestingDepth { get; set; } = 32;
-    /// <summary>Encoding used to decode the source. UTF-8 without replacement fallback is the default.</summary>
-    public Encoding Encoding { get; set; } = new UTF8Encoding(false, true);
+    /// <summary>
+    /// Encoding used to decode the source. With the default, strict UTF-8, a byte order mark selects UTF-16, and a source that is
+    /// not valid UTF-8 is read with the CHARSET of each property, or as Windows-1252.
+    /// </summary>
+    public Encoding Encoding { get; set; } = DefaultEncoding;
+
+    /// <summary>Whether the source decides about its encoding, because the caller did not.</summary>
+    internal bool DetectsEncoding => ReferenceEquals(Encoding, DefaultEncoding);
 
     /// <summary>Limits for one source size, so that a line can be as long as the source.</summary>
     internal static ContentLineLoadOptions ForSize(long maxBytes) => new ContentLineLoadOptions {

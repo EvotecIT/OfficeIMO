@@ -186,14 +186,19 @@ internal static class EmailConversionAnalyzer {
         }
     }
 
-    /// <summary>Reports bodies and attachments whose encoded source would be written as if it were their content.</summary>
+    /// <summary>Reports bodies and attachments whose encoded source would be written as if it were their content, and rich text that a joined body lacks.</summary>
     internal static IEnumerable<EmailDiagnostic> AnalyzeUndecodedContent(EmailDocument document, bool writesMime,
         OfficeLossPolicy lossPolicy) {
         // MIME output keeps an undecoded body in its original transfer encoding.
         if (!writesMime) {
-            if (document.Body.UndecodedText != null) yield return CreateBodyDiagnostic("text");
-            if (document.Body.UndecodedHtml != null) yield return CreateBodyDiagnostic("html");
+            if (document.Body.HasUndecodedText) yield return CreateBodyDiagnostic("text");
+            if (document.Body.HasUndecodedHtml) yield return CreateBodyDiagnostic("html");
             if (document.Body.UndecodedRtf != null) yield return CreateBodyDiagnostic("rtf");
+            if (document.Body.Sequence?.Blocks.Any(block => block.Body.Rtf != null && block.Body.Html == null) == true) {
+                yield return CreateLossDiagnostic(lossPolicy, "EMAIL_BODY_RTF_FORMATTING_NOT_REPRESENTED",
+                    "The message has several bodies, and one of them is rich text. The output holds one body, which gets its text without the formatting.",
+                    "body/rtf");
+            }
         }
         for (int index = 0; index < document.Attachments.Count; index++) {
             EmailAttachment attachment = document.Attachments[index];

@@ -37,6 +37,28 @@ public sealed class ArchiveCodecContractTests {
         Assert.Equal(Content, asyncPlain.ToArray());
     }
 
+    // Records whose fields repeat only in short pieces from far back, where taking the longest match costs more than it saves.
+    [Theory]
+    [InlineData(ArchiveCompression.Zstandard)]
+    [InlineData(ArchiveCompression.Brotli)]
+    public void BestIsNotLargerThanTheDefault(ArchiveCompression method) {
+        var random = new Random(7);
+        var text = new StringBuilder();
+        for (int row = 0; row < 40_000; row++) text.Append(row).Append(',').Append(random.Next(1_000_000)).Append(',').Append(random.Next(100)).Append('\n');
+        byte[] content = Encoding.ASCII.GetBytes(text.ToString());
+
+        long[] sizes = new[] { ArchiveCompressionLevel.Default, ArchiveCompressionLevel.Best }.Select(level => {
+            using var packed = new MemoryStream();
+            ArchiveCodec.Compress(new MemoryStream(content), packed, method, new ArchiveCompressionOptions { CompressionLevel = level });
+            packed.Position = 0;
+            using var plain = new MemoryStream();
+            ArchiveCodec.Decompress(packed, plain, new ArchiveDecompressionOptions { Method = method });
+            Assert.Equal(content, plain.ToArray());
+            return packed.Length;
+        }).ToArray();
+        Assert.True(sizes[1] <= sizes[0], $"Best {sizes[1]}, Default {sizes[0]}");
+    }
+
     [Fact]
     public void BrotliWithoutANamedMethodAndContainerMethodsAreRefused() {
         using var packed = new MemoryStream();

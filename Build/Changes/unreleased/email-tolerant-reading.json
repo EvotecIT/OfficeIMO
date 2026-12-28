@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "More mail, calendars and contacts open: vCards in Latin-1 or UTF-16, calendars that name a time zone as Outlook shows it or with a globally unique prefix, rules that end with a semicolon, addresses followed by other text, blank categories, damaged language and time zone values, and control characters. Text labelled ISO-8859-1 is read as Windows-1252, as browsers do, and an unescaped sentence that starts with `From ` stays in its mbox message."
+}

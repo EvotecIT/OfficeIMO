@@ -1,3 +1,10 @@
+using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
+#if NET8_0_OR_GREATER
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+#endif
+
 namespace OfficeIMO.Archives.Compression;
 
 internal sealed partial class BZip2Decoder {
@@ -8,10 +15,19 @@ internal sealed partial class BZip2Decoder {
     private const int FastBits = 10;
     private const int AlphabetCapacity = 258;
 
+    /// <summary>Input that a whole group of tokens can't read past, with the word that its last code is read from.</summary>
+    private const int GroupBytes = GroupSize * MaximumCodeLength / 8 + sizeof(ulong) + 1;
+    /// <summary>How many bytes the move-to-front list has before and after its 256, so that it is moved in whole vectors.</summary>
+    private const int SymbolMargin = 16;
+
     private byte[] _column = Array.Empty<byte>();
+    // The column's own part of its buffer; a large one is followed by room for the walk that reuses it.
+    private int _columnCapacity;
     private int[] _next = Array.Empty<int>();
     private byte[] _selectors = Array.Empty<byte>();
-    private readonly byte[] _symbols = new byte[256];
+    // The values in move-to-front order, from SymbolMargin on.
+    private readonly byte[] _symbols = new byte[256 + 2 * SymbolMargin];
+    private readonly ushort[] _group = new ushort[GroupSize];
     private readonly int[] _occurrences = new int[256];
     private readonly HuffmanTable?[] _trees = new HuffmanTable?[MaximumTrees];
     private readonly byte[] _lengths = new byte[AlphabetCapacity];
@@ -55,9 +71,9 @@ internal sealed partial class BZip2Decoder {
         ReadSelectors(treeCount, selectorCount);
         ReadTrees(treeCount, byteCount + 2);
 
-        int length = 0, runLength = 0, runWeight = 1;
-        int selectorIndex = 1, tokensLeft = GroupSize;
-        HuffmanTable tree = _trees[_selectors[0]]!;
+        var column = new ColumnState { RunWeight = 1 };
+        int selectorIndex = 0, tokensLeft = 0;
+        HuffmanTable? tree = null;
 
         while (true) {
             long tokenOffset = _input.Offset;
@@ -67,47 +83,112 @@ internal sealed partial class BZip2Decoder {
                 tree = _trees[_selectors[selectorIndex++]]!;
                 tokensLeft = GroupSize;
             }
+            if (_input.Buffered >= GroupBytes) {
+                // This leaves the first token that is damaged, ends the block or needs a larger column to the code below.
+                tokensLeft -= DecodeGroup(tree!, tokensLeft, ref column, blockCapacity, endOfBlock);
+                if (tokensLeft == 0) continue;
+                tokenOffset = _input.Offset;
+            }
             tokensLeft--;
 
-            int symbol = tree.Read(_input, tokenOffset);
+            int symbol = tree!.Read(_input, tokenOffset);
             if (symbol < 2) {
                 // RUNA and RUNB are bijective base-two digits one and two, least significant digit first.
                 int digit = symbol + 1;
-                if (runWeight > (blockCapacity - length - runLength) / digit)
+                if (column.RunWeight > (blockCapacity - column.Length - column.RunLength) / digit)
                     throw Corrupt(tokenOffset, "a zero run within the declared block capacity");
-                runLength += runWeight * digit;
+                column.RunLength += column.RunWeight * digit;
                 // The capacity check also bounds the weight to at most 900,000 before doubling.
-                runWeight *= 2;
+                column.RunWeight *= 2;
                 continue;
             }
 
-            if (runLength > 0) {
-                Charge(0, runLength);
-                EnsureColumnCapacity(length + runLength, blockCapacity);
-                byte front = _symbols[0];
+            if (column.RunLength > 0) {
+                int count = column.RunLength;
+                Charge(0, count);
+                EnsureColumnCapacity(column.Length + count, blockCapacity);
+                byte front = _symbols[SymbolMargin];
                 // Both count the run or neither does, so a refusal above can't take work back.
-                _occurrences[front] += runLength;
-                _chargedRuns += runLength;
-                int end = length + runLength;
-                while (length < end) {
-                    if ((length & 4095) == 0) _token.ThrowIfCancellationRequested();
-                    _column[length++] = front;
-                }
-                runLength = 0;
-                runWeight = 1;
+                _occurrences[front] += count;
+                _chargedRuns += count;
+                new Span<byte>(_column, column.Length, count).Fill(front);
+                column.Length += count;
+                column.RunLength = 0;
+                column.RunWeight = 1;
             }
 
             if (symbol == endOfBlock) {
-                if (length == 0) throw Corrupt(tokenOffset, "a nonempty bzip2 block");
-                return length;
+                if (column.Length == 0) throw Corrupt(tokenOffset, "a nonempty bzip2 block");
+                return column.Length;
             }
 
-            if (length == blockCapacity) throw Corrupt(tokenOffset, "a literal within the declared block capacity");
-            byte value = MoveToFront(_symbols, symbol - 1);
-            EnsureColumnCapacity(length + 1, blockCapacity);
-            _column[length++] = value;
+            if (column.Length == blockCapacity) throw Corrupt(tokenOffset, "a literal within the declared block capacity");
+            byte value = MoveToFront(_symbols, SymbolMargin, symbol - 1);
+            EnsureColumnCapacity(column.Length + 1, blockCapacity);
+            _column[column.Length++] = value;
             _occurrences[value]++;
         }
+    }
+
+    /// <summary>The column decoded so far and the zero run whose digits are being read.</summary>
+    private struct ColumnState {
+        internal int Length;
+        internal int RunLength;
+        internal int RunWeight;
+    }
+
+    /// <summary>Decodes the rest of a group of tokens, which lies inside the input buffer, up to the first one that is
+    /// damaged, ends the block or needs a larger column. The input stops in front of that token.</summary>
+    /// <returns>How many tokens were decoded.</returns>
+    private int DecodeGroup(HuffmanTable tree, int count, ref ColumnState state, int blockCapacity, int endOfBlock) {
+        ushort[] group = _group;
+        long bit = _input.BufferedBit;
+        int tokens = tree.ReadGroup(_input.Buffer, bit, group, count);
+        int capacity = Math.Min(_columnCapacity, blockCapacity), length = state.Length, runLength = state.RunLength, runWeight = state.RunWeight;
+        int runs = 0, token = 0;
+        byte[] column = _column, symbols = _symbols;
+        int[] occurrences = _occurrences;
+        for (; token < tokens; token++) {
+            int entry = group[token], symbol = entry >> 5;
+            if (symbol < 2) {
+                int digit = symbol + 1;
+                if ((long)runWeight * digit > blockCapacity - length - runLength) break;
+                runLength += runWeight * digit;
+                runWeight *= 2;
+            } else {
+                if (symbol == endOfBlock || length + runLength >= capacity) break;
+                if (runLength > 0) {
+                    byte front = symbols[SymbolMargin];
+                    occurrences[front] += runLength;
+                    runs += runLength;
+                    if (runLength <= 4 && length <= column.Length - 4) {
+                        // Most runs are this short. What is written past the run is overwritten later.
+                        Unsafe.WriteUnaligned(ref column[length], front * 0x01010101U);
+                    } else {
+                        new Span<byte>(column, length, runLength).Fill(front);
+                    }
+                    length += runLength;
+                    runLength = 0;
+                    runWeight = 1;
+                }
+                byte value = MoveToFront(symbols, SymbolMargin, symbol - 1);
+                column[length++] = value;
+                occurrences[value]++;
+            }
+            bit += entry & 31;
+        }
+        state.Length = length;
+        state.RunLength = runLength;
+        state.RunWeight = runWeight;
+        _input.BufferedBit = bit;
+        // The runs of a group are filled before they are charged, which a refusal still counts through the occurrences.
+        if (runs > 0) {
+            Charge(0, runs);
+            _chargedRuns += runs;
+        } else {
+            _token.ThrowIfCancellationRequested();
+        }
+        return token;
     }
 
     private int ReadSymbolMap() {
@@ -118,7 +199,7 @@ internal sealed partial class BZip2Decoder {
             if ((groups & (0x8000U >> group)) == 0) continue;
             uint map = _input.Read(16, "the byte map for a present group");
             for (int entry = 0; entry < 16; entry++) {
-                if ((map & (0x8000U >> entry)) != 0) _symbols[count++] = (byte)(group * 16 + entry);
+                if ((map & (0x8000U >> entry)) != 0) _symbols[SymbolMargin + count++] = (byte)(group * 16 + entry);
             }
         }
         if (count == 0) throw Corrupt(offset, "at least one byte in the bzip2 symbol map");
@@ -137,7 +218,7 @@ internal sealed partial class BZip2Decoder {
             while (_input.Read(1, "a terminating zero in the Huffman selector") != 0) {
                 if (++rank == treeCount) throw Corrupt(offset, "a Huffman selector rank below the tree count");
             }
-            _selectors[index] = MoveToFront(_lengths, rank);
+            _selectors[index] = MoveToFront(_lengths, 0, rank);
         }
     }
 
@@ -164,27 +245,49 @@ internal sealed partial class BZip2Decoder {
             throw Corrupt(offset, "a Huffman code length between 1 and 20");
     }
 
-    private static byte MoveToFront(byte[] values, int index) {
-        byte value = values[index];
-        if (index > 0) {
-            Array.Copy(values, 0, values, 1, index);
-            values[0] = value;
+    /// <summary>Moves the value at <paramref name="index"/> of the list that begins at <paramref name="start"/> to its front.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static byte MoveToFront(byte[] values, int start, int index) {
+        byte value = values[start + index];
+#if NET8_0_OR_GREATER
+        if (Vector128.IsHardwareAccelerated && start >= SymbolMargin) {
+            ref byte front = ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(values), start);
+            for (; index >= Vector128<byte>.Count; index -= Vector128<byte>.Count) {
+                ref byte last = ref Unsafe.Add(ref front, index - Vector128<byte>.Count);
+                Unsafe.WriteUnaligned(ref Unsafe.Add(ref last, 1), Unsafe.ReadUnaligned<Vector128<byte>>(ref last));
+            }
+            // Shifts the first values up by one and keeps those after the index, without a branch on its size.
+            Vector128<byte> kept = Unsafe.ReadUnaligned<Vector128<byte>>(ref front);
+            Vector128<byte> moved = Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Subtract(ref front, 1));
+            Vector128<byte> positions = Vector128.Create((byte)0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
+            Vector128<byte> shifted = Vector128.LessThanOrEqual(positions, Vector128.Create((byte)index));
+            Unsafe.WriteUnaligned(ref front, Vector128.ConditionalSelect(shifted, moved, kept));
+            front = value;
+            return value;
         }
+#endif
+        if (index < 16) {
+            for (int position = start + index; position > start; position--) values[position] = values[position - 1];
+        } else {
+            Buffer.BlockCopy(values, start, values, start + 1, index);
+        }
+        values[start] = value;
         return value;
     }
 
     private void EnsureColumnCapacity(int required, int capacity) {
-        if (required <= _column.Length) return;
-        int newSize = Math.Min(capacity, Math.Max(required, Math.Max(256, _column.Length * 2)));
-        Charge(0, newSize + _column.Length);
-        Array.Resize(ref _column, newSize);
+        if (required <= _columnCapacity) return;
+        int newSize = Math.Min(capacity, Math.Max(required, Math.Max(256, _columnCapacity * 2)));
+        Charge(0, newSize + _columnCapacity);
+        Array.Resize(ref _column, newSize < SegmentedLength ? newSize : newSize + ChunkSlack);
+        _columnCapacity = newSize;
     }
 
     private void InvertBlock(int origin, int length) {
         // Counted column bytes, stable row permutation, and its traversal each scale with the BWT extent.
         Charge(0, 3L * length + _occurrences.Length);
         _columnUncharged = false;
-        if (_next.Length < length) _next = new int[_column.Length];
+        if (_next.Length <= length) _next = new int[_columnCapacity + 1];
         int first = 0;
         for (int symbol = 0; symbol < _occurrences.Length; symbol++) {
             int count = _occurrences[symbol];
@@ -192,32 +295,56 @@ internal sealed partial class BZip2Decoder {
             first += count;
         }
 
-        // Each entry holds the next row above its column byte (rows stay below 2^24), so the walk reads one entry per
+        // Each entry holds the next row above its column byte (rows stay below 2^20), so the walk reads one entry per
         // output byte instead of the row and then the column.
-        for (int row = 0; row < length; row++) {
-            if ((row & 4095) == 0) _token.ThrowIfCancellationRequested();
-            byte symbol = _column[row];
-            _next[_occurrences[symbol]++] = row << 8 | symbol;
-        }
+        LinkRows(length);
+        _repeats = 0;
+        _previous = 0;
+        ExpandRotation(origin, length);
+        if (_repeats == 4) throw Corrupt(_input.Offset, "an RLE count byte after the four final equal literals");
+    }
 
-        // A periodic column can revisit a rotation early. The length determines when to end the walk.
-        int nextRow = origin, repeats = 0;
-        byte previous = 0;
-        for (int decoded = 0; decoded < length; decoded++) {
-            if ((decoded & 4095) == 0) _token.ThrowIfCancellationRequested();
-            int entry = _next[nextRow];
-            nextRow = entry >> 8;
-            byte value = (byte)entry;
-            if (repeats == 4) {
-                AppendRun(previous, value);
-                repeats = 0;
-            } else {
-                AppendLiteral(value);
-                repeats = value == previous ? repeats + 1 : 1;
-                previous = value;
+    private void LinkRows(int length) {
+        // The occurrences are the column's own byte counts, so every byte's rows stay within its share of the table.
+        ref byte column = ref _column[0];
+        ref int next = ref _next[0];
+        ref int rows = ref _occurrences[0];
+        for (int start = 0; start < length; start += 4096) {
+            _token.ThrowIfCancellationRequested();
+            int end = Math.Min(length, start + 4096);
+            for (int row = start; row < end; row++) {
+                byte symbol = Unsafe.Add(ref column, row);
+                ref int target = ref Unsafe.Add(ref rows, (int)symbol);
+                Unsafe.Add(ref next, target++) = row << 8 | symbol;
             }
         }
-        if (repeats == 4) throw Corrupt(_input.Offset, "an RLE count byte after the four final equal literals");
+    }
+
+    /// <summary>Undoes the first run-length step: four equal bytes are followed by how many more there are.</summary>
+    private void Expand(int offset, int count) {
+        byte[] column = _column, output = _output;
+        int end = offset + count, repeats = _repeats;
+        byte previous = _previous;
+        while (offset < end) {
+            if (repeats == 4) {
+                AppendRun(previous, column[offset++]);
+                repeats = 0;
+                continue;
+            }
+            CheckOutput(1);
+            int position = _outputCount;
+            int last = position + (int)Math.Min(Math.Min(end - offset, output.Length - position), _maximumOutput - _total - position);
+            do {
+                byte value = column[offset++];
+                output[position++] = value;
+                repeats = value == previous ? repeats + 1 : 1;
+                previous = value;
+            } while (position < last && repeats < 4);
+            _outputCount = position;
+            if (position == output.Length) FlushOutput();
+        }
+        _repeats = repeats;
+        _previous = previous;
     }
 
     private sealed class HuffmanTable {
@@ -227,7 +354,7 @@ internal sealed partial class BZip2Decoder {
         private readonly int[] _writeIndices = new int[MaximumCodeLength + 1];
         private readonly int[] _orderedSymbols = new int[AlphabetCapacity];
         // Codes of at most FastBits bits, indexed by the next FastBits input bits: symbol << 5 | width, or 0.
-        private readonly int[] _fast = new int[1 << FastBits];
+        private readonly ushort[] _fast = new ushort[1 << FastBits];
         private int _minimumWidth;
         private int _maximumWidth;
 
@@ -260,11 +387,48 @@ internal sealed partial class BZip2Decoder {
             for (int width = 1; width <= FastBits; width++) {
                 for (int rank = 0; rank < _counts[width]; rank++) {
                     int first = (_firstCodes[width] + rank) << (FastBits - width);
-                    int entry = _orderedSymbols[_firstIndices[width] + rank] << 5 | width;
-                    for (int fill = 0; fill < 1 << (FastBits - width); fill++) _fast[first + fill] = entry;
+                    ushort entry = (ushort)(_orderedSymbols[_firstIndices[width] + rank] << 5 | width);
+                    new Span<ushort>(_fast, first, 1 << (FastBits - width)).Fill(entry);
                 }
             }
         }
+
+        /// <summary>Reads the codes of a group, which the caller knows to lie inside <paramref name="input"/>, as
+        /// symbol &lt;&lt; 5 | width. Stops at a code that the tree doesn't assign.</summary>
+        /// <returns>How many codes were read.</returns>
+        internal int ReadGroup(byte[] input, long bit, ushort[] group, int count) {
+            const int codesPerWord = 5; // Each word has at least 57 bits left, and a short code takes at most FastBits.
+            ushort[] fast = _fast;
+            for (int token = 0; token < count;) {
+                ulong word = WordAt(input, bit);
+                for (int end = Math.Min(count, token + codesPerWord); token < end; token++) {
+                    int entry = fast[(int)(word >> (64 - FastBits))];
+                    if (entry == 0) {
+                        entry = FindLongCode(WordAt(input, bit));
+                        if (entry == 0) return token;
+                        bit += entry & 31;
+                        word = WordAt(input, bit);
+                    } else {
+                        bit += entry & 31;
+                        word <<= entry & 31;
+                    }
+                    group[token] = (ushort)entry;
+                }
+            }
+            return count;
+        }
+
+        private int FindLongCode(ulong word) {
+            for (int width = FastBits + 1; width <= _maximumWidth; width++) {
+                int relative = (int)(word >> (64 - width)) - _firstCodes[width];
+                if ((uint)relative < (uint)_counts[width]) return _orderedSymbols[_firstIndices[width] + relative] << 5 | width;
+            }
+            return 0;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static ulong WordAt(byte[] input, long bit) =>
+            BinaryPrimitives.ReadUInt64BigEndian(new ReadOnlySpan<byte>(input, (int)(bit >> 3), sizeof(ulong))) << (int)(bit & 7);
 
         internal int Read(BitInput input, long offset) {
             const string field = "a Huffman code assigned by the selected tree";

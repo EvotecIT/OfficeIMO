@@ -59,6 +59,11 @@ internal static class EmailExplainer {
         }
         EmailHtmlInspection inspection = options.HtmlInspector!.Inspect(body!, options.MaxLinks == int.MaxValue ? int.MaxValue : options.MaxLinks + 1, cancellationToken)
             ?? throw new InvalidOperationException("The HtmlInspector returned no result.");
+        if (document.Body.HasUndecodedHtml) {
+            const string partly = "A part of the HTML body could not be decoded and was not checked.";
+            findings.NotChecked(EmailExplanationArea.HiddenText, partly);
+            findings.Gap(EmailExplanationArea.Links, partly);
+        }
         if (inspection.LinksIncompleteReason != null) findings.Gap(EmailExplanationArea.Links, inspection.LinksIncompleteReason);
         if (inspection.HiddenTextIncompleteReason != null) findings.Gap(EmailExplanationArea.HiddenText, inspection.HiddenTextIncompleteReason);
         return inspection;

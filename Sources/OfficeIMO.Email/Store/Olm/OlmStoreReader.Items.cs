@@ -226,6 +226,8 @@ internal sealed partial class OlmStoreReader {
             string? contentId = Attribute(attachment, "OPFAttachmentContentID");
             AddAttachment(document, path, name, type, contentId, location);
         }
+        EmailAttachmentPlacement.Apply(document);
+        foreach (EmailAttachment attachment in document.Attachments) attachment.IsMimeRelated = attachment.IsInline;
     }
 
     private void AddAttachment(EmailDocument document, string? sourcePath, string? fileName,
@@ -239,9 +241,7 @@ internal sealed partial class OlmStoreReader {
             FileName = fileName,
             ContentType = contentType,
             ContentId = TrimContentId(contentId),
-            ContentLocation = sourcePath,
-            IsInline = !string.IsNullOrWhiteSpace(contentId),
-            IsMimeRelated = !string.IsNullOrWhiteSpace(contentId)
+            ContentLocation = sourcePath
         };
         document.AttachmentList.Add(attachment);
         if (sourcePath == null || sourcePath.Trim().Length == 0) {

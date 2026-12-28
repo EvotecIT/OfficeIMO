@@ -536,7 +536,7 @@ internal static class MsgProjection {
         if (value is string scalar) {
             AddDelimited(target, scalar);
         } else if (value is object[] values) {
-            foreach (string item in values.OfType<string>()) target.Add(item);
+            foreach (string item in values.OfType<string>().Where(item => !string.IsNullOrWhiteSpace(item))) target.Add(item);
         }
     }
 

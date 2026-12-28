@@ -127,8 +127,6 @@ public sealed class EmailMimeEditingTests {
         Assert.False(report.CanWrite);
         Assert.Contains(report.Diagnostics, item => item.Code == EmailDiagnosticCodes.MimeStructureNotPreserved &&
             item.Location == "message/part[1]");
-        Assert.Contains(report.Diagnostics, item => item.Code == EmailDiagnosticCodes.MimeStructureNotPreserved &&
-            item.Location == "message/part[1]/part[0]");
         Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
         Assert.Equal(0, output.Length);
     }

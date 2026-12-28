@@ -25,6 +25,10 @@ internal sealed partial class PstStoreReader {
         MapiKnownProperties.PidTag.RtfCompressed.PropertyId!.Value,
         MapiKnownProperties.PidTag.Html.PropertyId!.Value
     };
+    private static readonly ISet<ushort> PlacementPropertyIds = PropertyIds(
+        MapiKnownProperties.PidTag.RtfCompressed, MapiKnownProperties.PidTag.Html,
+        MapiKnownProperties.PidTag.InternetCodepage, MapiKnownProperties.PidTag.CodePageId,
+        MapiKnownProperties.PidTag.MessageCodepage);
     private static readonly ISet<ushort> AttachmentMetadataPropertyIds = PropertyIds(
         MapiKnownProperties.PidTag.AttachSize, MapiKnownProperties.PidTag.DisplayName,
         MapiKnownProperties.PidTag.CreationTime, MapiKnownProperties.PidTag.LastModificationTime,
@@ -33,7 +37,7 @@ internal sealed partial class PstStoreReader {
         MapiKnownProperties.PidTag.RenderingPosition, MapiKnownProperties.PidTag.AttachLongPathname,
         MapiKnownProperties.PidTag.AttachMimeTag, MapiKnownProperties.PidTag.AttachContentId,
         MapiKnownProperties.PidTag.AttachContentLocation, MapiKnownProperties.PidTag.AttachmentHidden,
-        MapiKnownProperties.PidTag.AttachmentContactPhoto,
+        MapiKnownProperties.PidTag.AttachmentContactPhoto, MapiKnownProperties.PidTag.AttachFlags,
         MapiKnownProperties.PidTag.InternetCodepage, MapiKnownProperties.PidTag.CodePageId,
         MapiKnownProperties.PidTag.MessageCodepage);
     private static readonly ISet<ushort> DeferredAttachmentPropertyIds =
@@ -56,6 +60,7 @@ internal sealed partial class PstStoreReader {
     private CancellationToken _cancellationToken;
     private PstNdbReader? _ndb;
     private PstNamedPropertyMap _namedProperties = PstNamedPropertyMap.Empty;
+    private ISet<ushort> _attachmentMetadataPropertyIds = AttachmentMetadataPropertyIds;
     private ushort? _headerItemPropertyId;
     private ushort? _globalObjectIdPropertyId;
     private ushort? _cleanGlobalObjectIdPropertyId;
@@ -95,6 +100,7 @@ internal sealed partial class PstStoreReader {
         _mailboxMigrationFolders = null;
         _mailboxFallbackItems = null;
         _namedProperties = PstNamedPropertyMap.Empty;
+        _attachmentMetadataPropertyIds = AttachmentMetadataPropertyIds;
         _headerItemPropertyId = null;
         _globalObjectIdPropertyId = null;
         _cleanGlobalObjectIdPropertyId = null;
@@ -120,6 +126,10 @@ internal sealed partial class PstStoreReader {
                 out propertyId)) _cleanGlobalObjectIdPropertyId = propertyId;
             if (_namedProperties.TryGetPropertyId(MapiKnownProperties.PidLid.TaskGlobalId,
                 out propertyId)) _taskGlobalIdPropertyId = propertyId;
+            _attachmentMetadataPropertyIds = new HashSet<ushort>(AttachmentMetadataPropertyIds);
+            foreach (MapiPropertyKey<string> field in new[] { EmailAttachmentPlacement.ContentTypeField, EmailAttachmentPlacement.ContentDispositionField }) {
+                if (_namedProperties.TryGetPropertyId(field, out propertyId)) _attachmentMetadataPropertyIds.Add(propertyId);
+            }
         }
 
         IReadOnlyList<MapiProperty> storeProperties = Array.Empty<MapiProperty>();

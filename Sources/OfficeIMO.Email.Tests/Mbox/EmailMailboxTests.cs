@@ -407,8 +407,39 @@ public sealed class EmailMailboxTests {
         Assert.Equal(nameof(EmailMailboxLoadOptions.MaxInputBytes), asynchronous.LimitName);
     }
 
+    [Theory]
+    [InlineData("From -\r\n1-Trace: value\r\nSubject: Second\r\n\r\nbody\r\n", 2)]
+    [InlineData("From -\r\nX-{0}: value\r\nSubject: Second\r\n\r\nbody\r\n", 2)]
+    [InlineData("From b@example.test 2026-03-02T10:00:00+01:00\r\n\r\nbody\r\n", 2)]
+    [InlineData("From two o'clock\r\n2:30 at the latest\r\n", 1)]
+    public void BothReadersFindTheSameNextMessage(string next, int count) {
+        byte[] source = Encoding.ASCII.GetBytes("From -\r\nSubject: First\r\n\r\nbody\r\n" + next.Replace("{0}", new string('X', 700)));
+        var reader = new EmailMailboxReader();
+
+        Assert.Equal(count, reader.Read(source).Mailbox.Messages.Count);
+        Assert.Equal(count, reader.ReadEntries(new MemoryStream(source)).Count());
+    }
+
+    [Theory]
+    [InlineData("", 20, int.MaxValue)]
+    [InlineData("Content-Length: 6\r\n", 0, int.MaxValue)]
+    [InlineData("", 5000, 64)]
+    public void LookingForTheNextMessageReadsNoMoreThanItNeeds(string framing, int remaining, int messageLimit) {
+        byte[] start = Encoding.ASCII.GetBytes("From -\r\nSubject: First\r\n" + framing + "\r\nbody\r\nFrom -\r\n");
+        byte[] source = start.Concat(Enumerable.Repeat((byte)'X', 10_000)).ToArray();
+        var input = new ForwardOnlyStream(source);
+        var options = new EmailMailboxLoadOptions { MaxInputBytes = start.Length + remaining + 20, LoadOptions = new EmailLoadOptions { MaxInputBytes = messageLimit } };
+
+        using IEnumerator<EmailMailboxEntryReadResult> entries = new EmailMailboxReader(options).ReadEntries(input).GetEnumerator();
+
+        // The declared length ends the first message. Without one, the next line decides.
+        if (framing.Length > 0) Assert.True(entries.MoveNext());
+        else Assert.Throws<OfficeLimitExceededException>(() => { while (entries.MoveNext()) { } });
+        Assert.InRange(input.BytesRead, start.Length, start.Length + Math.Min(remaining + 20, messageLimit) + 1);
+    }
+
     [Fact]
-    public void AcceptsUtf8BomAndRecoversUnescapedBodyFromLinesAsEntries() {
+    public void AcceptsUtf8BomAndKeepsAnUnescapedSentenceInItsMessage() {
         byte[] source = new byte[] { 0xEF, 0xBB, 0xBF }.Concat(Encoding.ASCII.GetBytes(
             "From -\r\nSubject: First\r\n\r\nFrom Russia with love\r\n" +
             "From -\r\nSubject: Second\r\n\r\nbody\r\n")).ToArray();
@@ -417,14 +448,10 @@ public sealed class EmailMailboxTests {
         EmailMailboxReadResult aggregate = reader.Read(source);
         EmailMailboxEntryReadResult[] streamed = reader.ReadEntries(new MemoryStream(source)).ToArray();
 
-        Assert.Equal(3, aggregate.Mailbox.Messages.Count);
-        Assert.Equal(3, streamed.Length);
-        Assert.Equal("First", aggregate.Mailbox.Messages[0].Document.Subject);
-        Assert.Equal("Second", aggregate.Mailbox.Messages[2].Document.Subject);
-        Assert.Contains(aggregate.Diagnostics, diagnostic =>
-            diagnostic.Code == "EMAIL_MBOX_MESSAGE_HEADERS_MISSING");
-        Assert.DoesNotContain(streamed.SelectMany(entry => entry.Diagnostics), diagnostic =>
-            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
+        Assert.Equal(new[] { "First", "Second" }, aggregate.Mailbox.Messages.Select(entry => entry.Document.Subject));
+        Assert.Equal(new[] { "First", "Second" }, streamed.Select(entry => entry.Entry.Document.Subject));
+        Assert.StartsWith("From Russia with love", aggregate.Mailbox.Messages[0].Document.Body.Text, StringComparison.Ordinal);
+        Assert.StartsWith("From Russia with love", streamed[0].Entry.Document.Body.Text, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -548,6 +575,7 @@ public sealed class EmailMailboxTests {
 
     private sealed class ForwardOnlyStream : MemoryStream {
         internal ForwardOnlyStream(byte[] bytes) : base(bytes) { }
+        internal long BytesRead => base.Position;
         public override bool CanSeek => false;
         public override long Length => throw new NotSupportedException();
         public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
