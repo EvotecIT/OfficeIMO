@@ -13,9 +13,7 @@
     "other": {
       "ExtractText": "text only, without a document model",
       "ReaderText": "text and metadata through OfficeIMO.Reader",
-      "ReaderStreamedText": "text only through OfficeIMO.Reader",
-      "StreamedBodyText": "body text only, an internal step",
-      "PackageReader": "file reader only, an internal step"
+      "ReaderStreamedText": "text only through OfficeIMO.Reader"
     },
     "note": "The Open XML SDK wrote the documents."
   },
@@ -32,8 +30,6 @@
         "OfficeIMO",
         "OfficeIMOReaderText",
         "OfficeIMOReaderStreamedText",
-        "OfficeIMOPackageReader",
-        "OfficeIMOStreamedBodyText",
         "DocX",
         "NPOI",
         "OpenXmlSdk",
@@ -43,5 +39,5 @@
       "parameters": { "ItemCount": ["100", "1000", "10000"] }
     }
   ],
-  "remarks": "OfficeIMOReader* are OfficeIMO.Reader's text projections of the same paragraphs; OfficeIMOPackageReader and OfficeIMOStreamedBodyText are the SDK-free package reader and body-text pass underneath them."
+  "remarks": "OfficeIMOReader* are OfficeIMO.Reader's text projections of the same paragraphs."
 }

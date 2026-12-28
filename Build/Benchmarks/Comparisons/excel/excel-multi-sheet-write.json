@@ -8,9 +8,10 @@
     "work": "Writes sheets with 5,000 rows and 4 columns each to an XLSX file in memory.",
     "values": {
       "SheetCount": { "*": "{0} sheets" },
-      "Case": { "Default": "", "TypedNoTable": "" }
+      "Case": { "Default": "", "Compact": "" }
     },
-    "other": { "Typed": "with a filterable table on every sheet", "Editable": "editable workbook, then save" }
+    "other": { "Typed": "with a filterable table on every sheet", "Editable": "editable workbook, then save" },
+    "note": "Every cell can carry its address in the file. That is optional: MiniExcel always writes it, the others leave it out here."
   },
   "libraries": ["OfficeIMO", "SpreadCheetah", "ExcelReader.NET", "MiniExcel", "LargeXlsx"],
   "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
@@ -23,7 +24,7 @@
       "parameters": { "SheetCount": ["10", "50"], "RowsPerSheet": ["5000"] }
     },
     {
-      "methods": ["OfficeIMO_TypedNoTable"],
+      "methods": ["OfficeIMO_Compact"],
       "parameters": { "SheetCount": ["10", "50"], "RowsPerSheet": ["5000"] }
     },
     {

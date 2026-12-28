@@ -7,7 +7,7 @@
     "task": "read",
     "work": "Turns 100,000 rows with 10 columns into typed objects and keeps their order.",
     "values": {
-      "DegreeOfParallelism": { "1": "parallel readers held to 1 thread", "*": "up to {0} threads" }
+      "DegreeOfParallelism": { "*": "up to {0} threads" }
     },
     "note": "OfficeIMO wrote the CSV data that is read."
   },
@@ -19,7 +19,7 @@
   "expectedCases": [
     {
       "methods": ["OfficeIMOParallel", "RecordParserParallel", "SepParallel"],
-      "parameters": { "DegreeOfParallelism": ["1", "4", "8", "16"] }
+      "parameters": { "DegreeOfParallelism": ["4", "8", "16"] }
     }
   ]
 }

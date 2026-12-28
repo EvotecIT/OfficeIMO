@@ -298,7 +298,8 @@ public class CsvAutomaticMappingBenchmarks {
 public class CsvParallelScalingBenchmarks {
     private CsvTypedMaterializationFixture _fixture = null!;
 
-    [Params(1, 4, 8, 16)]
+    // CsvTypedSequentialBenchmarks reads the same 100,000 rows on one thread, through the serial readers.
+    [Params(4, 8, 16)]
     public int DegreeOfParallelism { get; set; }
 
     [GlobalSetup]

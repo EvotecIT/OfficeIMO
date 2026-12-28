@@ -9,7 +9,7 @@
     "values": {
       "Scale": { "Small": "one 4 KB attachment", "Normal": "four 32 KB attachments" }
     },
-    "note": "MimeKit's message structure is prepared before the clock starts, while OneMail builds it during the timed call."
+    "note": "MimeKit's message structure is prepared before the clock starts, while the other libraries build it during the timed call."
   },
   "libraries": ["OfficeIMO", "MimeKit", "OneMail", "Meziantou.Framework.Email"],
   "project": "Sources/OfficeIMO.Email.Benchmarks.Comparisons/OfficeIMO.Email.Benchmarks.Comparisons.csproj",

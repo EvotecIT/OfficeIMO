@@ -1124,7 +1124,7 @@ Workload: Case=Default
 | --- | ---: | ---: | ---: | ---: | ---: |
 | XLS 65K typed reading | **26.3 ms** | 29.2 ms (1.11×) | 31.3 ms (1.19×) | 39.0 ms (1.48×) | 130 ms (5.0×) |
 
-- **OfficeIMO is about even with the fastest in 1 of 1 variant**
+- **OfficeIMO is about even with the fastest**
 - Times are medians; results whose confidence intervals overlap are reported as even.
 - Runner: BenchmarkDotNet · median · 5 warmups · 15 iterations · 1 launch · sequential
 
@@ -1139,7 +1139,7 @@ Windows · net10.0 · Standard run · 2026-11-19 · AMD Ryzen 9 9950X3D2 (32 thr
 | SinglePass | **19.4 ms** | — | — | — | — | — |
 | TypedStyles | — | — | — | **106 ms** | — | — |
 
-- **OfficeIMO is about even with the fastest in 1 of 1 variant**
+- **OfficeIMO is about even with the fastest**
 - Times are medians; results whose confidence intervals overlap are reported as even.
 - Runner: BenchmarkDotNet · median · 5 warmups · 15 iterations · 1 launch · sequential
 
@@ -1173,7 +1173,7 @@ Workload: RowCount=25000 · Case=Default
 | --- | ---: | ---: | ---: | ---: | ---: |
 | XLSX data-reader writing | **16.9 ms** | 20.1 ms (1.18×) | 23.9 ms (1.41×) | 28.6 ms (1.69×) | 33.9 ms (2.0×) |
 
-- **OfficeIMO is fastest in 1 of 1 variant**
+- **OfficeIMO is fastest**
 - Times are medians; results whose confidence intervals overlap are reported as even.
 - Runner: BenchmarkDotNet · median · 5 warmups · 15 iterations · 1 launch · sequential
 <!-- officeimo-excel-benchmark-table:end -->

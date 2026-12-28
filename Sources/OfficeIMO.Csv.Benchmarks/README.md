@@ -300,7 +300,7 @@ Workload: Case=Default
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | CSV 65K typed reading | **15.6 ms** | 22.0 ms (1.41×) | 24.6 ms (1.58×) | 27.6 ms (1.76×) | 35.2 ms (2.3×) | 41.6 ms (2.7×) | 53.0 ms (3.4×) |
 
-- **OfficeIMO is fastest in 1 of 1 variant**
+- **OfficeIMO is fastest**
 - Times are medians; results whose confidence intervals overlap are reported as even.
 - Runner: BenchmarkDotNet · median · 5 warmups · 15 iterations · 1 launch · sequential
 <!-- officeimo-csv-benchmark-table:end -->
