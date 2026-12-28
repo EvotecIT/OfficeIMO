@@ -42,9 +42,10 @@ final class PageScrollView: NSScrollView {
     let tiles = PageTiles()
     private let session: DocumentSession
     private let pages = AccessiblePagesView()
-    private var handledRequest: UUID?
     private var pendingRequest: CanvasRequest?
     private var laidOutWidth: CGFloat = 0
+    /// While the pages are laid out, the system reports positions nobody scrolled to.
+    private var isPlacing = false
     private var fitZoom: CGFloat = 1
     private var isMagnifying = false
     private lazy var markup = MarkupInkView(session: session) { [weak self] in self?.tiles.layout ?? PageLayout(pages: []) }
@@ -114,9 +115,9 @@ final class PageScrollView: NSScrollView {
     }
 
     func handle(_ request: CanvasRequest) {
-        guard request.id != handledRequest else { return }
+        guard request.id != session.handledCanvasRequest else { return }
         guard laidOutWidth > 0 else { pendingRequest = request; return }
-        handledRequest = request.id
+        session.handledCanvasRequest = request.id
         pendingRequest = nil
         switch request.kind {
         case .showPage(let page): scroll(toPage: page)
@@ -147,14 +148,17 @@ final class PageScrollView: NSScrollView {
         let available = contentSize.width
         guard tiles.layout.size.width > 0, available > 0 else { return }
         if available != laidOutWidth {
-            // A new width keeps the page and the zoom relative to the width.
+            // A new width keeps the place and the zoom relative to the width.
             let page = session.currentPage
+            let place = session.readingPlace
+            isPlacing = true
             laidOutWidth = available
             fitZoom = available / tiles.layout.size.width
             minMagnification = min(fitZoom / 2, 0.25)
             maxMagnification = max(fitZoom * 4, 8)
             magnification = min(max(fitZoom * session.zoomToFit, minMagnification), maxMagnification)
-            scroll(toPage: page)
+            if let place, place.page == page { scroll(to: place) } else { scroll(toPage: page) }
+            isPlacing = false
             viewChanged()
         }
         updateTiles()
@@ -216,6 +220,7 @@ final class PageScrollView: NSScrollView {
 
     @objc private func viewChanged() {
         updateTiles()
+        guard !isPlacing, laidOutWidth > 0 else { return }
         var visible = pages.visibleRect
         let hidden = contentInsets.top / magnification
         visible.origin.y += hidden
@@ -225,6 +230,7 @@ final class PageScrollView: NSScrollView {
         // Notes and stamps go in the middle of the part of the page in view.
         guard tiles.layout.frames.indices.contains(page - 1) else { return }
         let frame = tiles.layout.frames[page - 1]
+        session.readingPlace = ReadingPlace(visible: visible, frame: frame, page: page, zoom: magnification / fitZoom)
         let middle = CGPoint(x: min(max(visible.midX, frame.minX + 24), frame.maxX - 24), y: min(max(visible.midY, frame.minY + 24), frame.maxY - 24))
         session.viewCenterOnPage = tiles.layout.pagePoint(middle, page: page)
     }
@@ -245,6 +251,14 @@ final class PageScrollView: NSScrollView {
         guard tiles.layout.frames.indices.contains(page - 1) else { return }
         let top = tiles.layout.frames[page - 1].minY - PageLayout.spacing / 2 - contentInsets.top / magnification
         contentView.scroll(to: CGPoint(x: contentView.bounds.minX, y: top))
+        reflectScrolledClipView(contentView)
+    }
+
+    private func scroll(to place: ReadingPlace) {
+        guard tiles.layout.frames.indices.contains(place.page - 1) else { return }
+        let point = place.point(in: tiles.layout.frames[place.page - 1])
+        let origin = CGPoint(x: point.x - contentView.bounds.width / 2, y: point.y - contentInsets.top / magnification)
+        contentView.scroll(to: contentView.constrainBoundsRect(CGRect(origin: origin, size: contentView.bounds.size)).origin)
         reflectScrolledClipView(contentView)
     }
 

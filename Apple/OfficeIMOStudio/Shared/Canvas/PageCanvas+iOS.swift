@@ -63,9 +63,10 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
     private(set) lazy var textSelection = TextSelectionController(session: session, scrollView: self)
     private(set) lazy var forms = FormController(session: session, scrollView: self)
     private(set) lazy var drag = PageDragController(session: session, scrollView: self)
-    private var handledRequest: UUID?
     private var pendingRequest: CanvasRequest?
     private var laidOutWidth: CGFloat = 0
+    /// While the pages are laid out, the system reports positions nobody scrolled to.
+    private var isPlacing = false
     private var fitZoom: CGFloat = 1
 
     init(session: DocumentSession) {
@@ -137,9 +138,9 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
     }
 
     func handle(_ request: CanvasRequest) {
-        guard request.id != handledRequest else { return }
+        guard request.id != session.handledCanvasRequest else { return }
         guard laidOutWidth > 0 else { pendingRequest = request; return }
-        handledRequest = request.id
+        session.handledCanvasRequest = request.id
         pendingRequest = nil
         switch request.kind {
         case .showPage(let page): scroll(toPage: page, animated: true)
@@ -170,15 +171,19 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
         let available = bounds.width - safeAreaInsets.left - safeAreaInsets.right
         guard tiles.layout.size.width > 0, available > 0 else { return }
         if available != laidOutWidth {
-            // A new width, from rotation, resizing or folding, keeps the page and the zoom relative to the width.
+            // A new width, from rotation, resizing or folding, keeps the place and the zoom relative to the width.
             let page = session.currentPage
+            let place = session.readingPlace
+            isPlacing = true
             laidOutWidth = available
             fitZoom = available / tiles.layout.size.width
             minimumZoomScale = min(fitZoom / 2, 0.25)
             maximumZoomScale = max(fitZoom * 4, 8)
             zoomScale = min(max(fitZoom * session.zoomToFit, minimumZoomScale), maximumZoomScale)
             centerContent()
-            scroll(toPage: page, animated: false)
+            if let place, place.page == page { scroll(to: place) } else { scroll(toPage: page, animated: false) }
+            isPlacing = false
+            reportPage()
         }
         centerContent()
         updateTiles(settled: !isZooming && !isZoomBouncing)
@@ -254,6 +259,17 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
         setContentOffset(CGPoint(x: contentOffset.x, y: min(top, bottom)), animated: animated)
     }
 
+    private func scroll(to place: ReadingPlace) {
+        guard tiles.layout.frames.indices.contains(place.page - 1) else { return }
+        let point = place.point(in: tiles.layout.frames[place.page - 1])
+        let inset = adjustedContentInset
+        let width = bounds.width - inset.left - inset.right
+        let right = max(-inset.left, contentSize.width + inset.right - bounds.width)
+        let bottom = max(-inset.top, contentSize.height + inset.bottom - bounds.height)
+        contentOffset = CGPoint(x: min(max(point.x * zoomScale - width / 2 - inset.left, -inset.left), right),
+                                y: min(max(point.y * zoomScale - inset.top, -inset.top), bottom))
+    }
+
     /// Centers pages narrower than the view; the system's safe area insets keep them clear of the bars.
     private func centerContent() {
         let available = bounds.width - safeAreaInsets.left - safeAreaInsets.right
@@ -269,11 +285,13 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
     }
 
     private func reportPage() {
+        guard !isPlacing, laidOutWidth > 0 else { return }
         let visible = convert(bounds.inset(by: adjustedContentInset), to: content)
         let page = tiles.layout.mostVisiblePage(in: visible)
         if page != session.currentPage { session.currentPage = page }
         guard tiles.layout.frames.indices.contains(page - 1) else { return }
         let frame = tiles.layout.frames[page - 1]
+        session.readingPlace = ReadingPlace(visible: visible, frame: frame, page: page, zoom: zoomScale / fitZoom)
         let middle = CGPoint(x: min(max(visible.midX, frame.minX + 24), frame.maxX - 24), y: min(max(visible.midY, frame.minY + 24), frame.maxY - 24))
         session.viewCenterOnPage = tiles.layout.pagePoint(middle, page: page)
     }

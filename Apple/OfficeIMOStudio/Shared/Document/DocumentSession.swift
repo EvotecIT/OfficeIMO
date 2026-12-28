@@ -99,6 +99,10 @@ final class DocumentSession {
         }
     }
     private(set) var canvasRequest: CanvasRequest?
+    /// The last request carried out, so a page view made later, such as after the Pages task, doesn't repeat it.
+    @ObservationIgnored var handledCanvasRequest: UUID?
+    /// The part of the document in view, reported by the page view, which a new page view continues from.
+    @ObservationIgnored var readingPlace: ReadingPlace?
     /// The window's undo manager, which the system's Edit menu, undo gestures and edited state follow.
     @ObservationIgnored weak var undoManager: UndoManager?
 
@@ -233,6 +237,11 @@ final class DocumentSession {
             let engine = try await document.openEngine(password: password, originalURL: originalURL)
             self.engine = engine
             facts = try await engine.facts()
+            if readingPlace == nil, let place = ReadingPlaces.place(for: originalURL), (1...max(pageCount, 1)).contains(place.page) {
+                currentPage = place.page
+                zoomToFit = place.zoom
+                readingPlace = place
+            }
             needsRecoveryDecision = facts?.hasRecovery == true
             state = .ready
         } catch let error as EngineError where error.status == .passwordRequired || error.status == .invalidPassword {

@@ -1,4 +1,5 @@
 #if os(iOS)
+import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
@@ -9,6 +10,15 @@ import UniformTypeIdentifiers
 enum LaunchDocuments {
     /// What the next document window tells the user about the file it opens.
     static var pendingNotice: String?
+
+    /// What the user came from, shown again when the document opened from there closes: the list of tools as it was
+    /// left, or the viewed document a PDF was made from.
+    private enum Origin {
+        case tools(UIViewController)
+        case document(bookmark: Data)
+    }
+
+    private static var origin: (place: Origin, opened: URL)?
 
     static func start(_ tool: StudioTool) {
         switch tool {
@@ -30,17 +40,58 @@ enum LaunchDocuments {
         Task {
             let types = tool == nil ? [.pdf] + ViewerFormats.identifiers.map { UTType(importedAs: $0) } : [UTType.pdf]
             guard let url = await DocumentPickerSession(types: types, allowsMultiple: false, asCopy: false).run().first,
+                  case let tools = await closeTools(),
                   let browser = await uncoveredBrowser() ?? documentBrowser() else { return }
+            origin = tools.map { (.tools($0), url) }
             if let tool { ToolRequest.shared.set(tool, for: url) } else { ToolRequest.shared.cancel(for: url) }
             browser.delegate?.documentBrowser?(browser, didPickDocumentsAt: [url])
         }
     }
 
-    static func open(_ prepare: @escaping @MainActor () async throws -> URL?) {
+    /// Closes the list of tools before a document opens, and returns it as the user left it.
+    private static func closeTools() async -> UIViewController? {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        for window in windows {
+            var top = window.rootViewController
+            while let controller = top {
+                if controller is UIHostingController<ToolGallerySheet> {
+                    await withCheckedContinuation { done in controller.dismiss(animated: true) { done.resume() } }
+                    return controller
+                }
+                top = controller.presentedViewController
+            }
+        }
+        return nil
+    }
+
+    /// Leads back to where a closed document was opened from.
+    static func documentClosed(_ url: URL?) {
+        NotificationCenter.default.post(name: StartAnchorView.documentClosed, object: nil)
+        guard let last = origin else { return }
+        Task {
+            // A window can also disappear while its document stays open, under a panel over the whole screen.
+            guard let browser = await uncoveredBrowser(), let current = origin, current.opened == last.opened else { return }
+            origin = nil
+            guard let url, url.standardizedFileURL == last.opened.standardizedFileURL else { return }
+            switch last.place {
+            case .tools(let tools): _ = await ScanSources.present(tools)
+            case .document(let bookmark):
+                var isStale = false
+                guard let source = try? URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &isStale) else { return }
+                browser.delegate?.documentBrowser?(browser, didPickDocumentsAt: [source])
+            }
+        }
+    }
+
+    /// Opens a PDF made by the app. One made from a viewed document leads back to it, and starts at the page in view.
+    static func open(from source: URL? = nil, at place: ReadingPlace? = nil, _ prepare: @escaping @MainActor () async throws -> URL?) {
+        // Made while the viewed document is open, as the app may lose access to the file once it closes.
+        let bookmark = try? source?.bookmarkData()
         Task {
             do {
                 guard let output = try await prepare() else { return }
                 defer { StudioTemporaryFiles.removeGeneratedPDF(output) }
+                let tools = await closeTools()
                 let uncovered = await uncoveredBrowser()
                 guard uncovered != nil || documentBrowser() != nil else { throw CocoaError(.featureUnsupported) }
                 let kept = try keep(output)
@@ -53,6 +104,9 @@ enum LaunchDocuments {
                     return
                 }
                 if output != SampleDocument.url { pendingNotice = saved }
+                if let place { ReadingPlaces.keep(place, for: kept) }
+                let from: Origin? = bookmark.map { .document(bookmark: $0) } ?? tools.map { .tools($0) }
+                origin = from.map { ($0, kept) }
                 browser.delegate?.documentBrowser?(browser, didPickDocumentsAt: [kept])
             } catch {
                 let alert = UIAlertController(title: nil, message: error.localizedDescription, preferredStyle: .alert)

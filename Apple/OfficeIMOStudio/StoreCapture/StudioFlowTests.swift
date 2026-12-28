@@ -2,7 +2,8 @@ import XCTest
 
 /// Drives the iPhone app through its start screen and the system's file picker, as a person does. The development
 /// harness opens documents without either, so only these tests cover moving between documents.
-/// "Quarterly Sales.xlsx", "Sample Form.pdf" and "Customer Letter.docx", a letter with an author and a comment, must be in
+/// "Quarterly Sales.xlsx", "Sample Form.pdf", "Travel Guide.pdf", which has several pages, and "Customer Letter.docx", a
+/// letter with an author and a comment, must be in
 /// On My iPhone ▸ Studio Samples.
 @MainActor
 final class StudioFlowTests: XCTestCase {
@@ -43,11 +44,7 @@ final class StudioFlowTests: XCTestCase {
         pick("Quarterly Sales, xlsx")
         XCTAssertTrue(app.buttons["Edit as PDF"].waitForExistence(timeout: 30), app.debugDescription)
         app.navigationBars.buttons["Back"].firstMatch.tap()
-        let search = app.buttons["Search"].firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 15), app.debugDescription)
-        let shown = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in search.isHittable }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [shown], timeout: 5), .completed, "The start view covers the recent files.")
-        snap("recents")
+        checkRecentFiles("recents")
     }
 
     func testPDFOpensAfterAnOfficeDocument() {
@@ -108,6 +105,149 @@ final class StudioFlowTests: XCTestCase {
         snap("form-after-recovery")
     }
 
+    /// Leaving a tool, before or after its document opened, leads back to the list of tools where it was left.
+    func testLeavingAToolLeadsBackToTheTools() {
+        let tool = app.buttons["studio.tool.flatten"].firstMatch
+        openTool("flatten")
+        pick("Sample Form, pdf")
+        let sheet = app.navigationBars["Flatten"].firstMatch
+        XCTAssertTrue(sheet.waitForExistence(timeout: 20), app.debugDescription)
+        sheet.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), app.debugDescription)
+        app.navigationBars.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(tool.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(tool.isHittable, "The list of tools started again from the top.")
+        snap("tools-again")
+    }
+
+    func testPDFMadeFromADocumentLeadsBackToIt() {
+        start("open")
+        pick("Quarterly Sales, xlsx")
+        let edit = app.buttons["Edit as PDF"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 30), app.debugDescription)
+        edit.tap()
+        let pages = app.descendants(matching: .any)[StudioAccessibilityID.pages].firstMatch
+        XCTAssertTrue(pages.waitForExistence(timeout: 15), app.debugDescription)
+        app.navigationBars.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(edit.waitForExistence(timeout: 30), app.debugDescription)
+        snap("document-again")
+        // From there, Back leads to the start screen.
+        app.navigationBars.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["studio.start.open"].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertFalse(edit.waitForExistence(timeout: 4), app.debugDescription)
+    }
+
+    /// The page in view stays after the Pages task and when the document is opened again.
+    func testPageInViewIsKept() {
+        start("open")
+        pick("Travel Guide, pdf")
+        let pages = app.descendants(matching: .any)[StudioAccessibilityID.pages].firstMatch
+        XCTAssertTrue(pages.waitForExistence(timeout: 20), app.debugDescription)
+        app.swipeUp()
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 2)
+        let left = pageInView
+        XCTAssertNotEqual(left, "", app.debugDescription)
+        XCTAssertFalse(left.hasPrefix("Page 1 "), left)
+        snap("left")
+
+        let task = app.segmentedControls[StudioAccessibilityID.taskPicker].firstMatch
+        task.buttons["Pages"].tap()
+        Thread.sleep(forTimeInterval: 1)
+        task.buttons["Read"].tap()
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(pageInView, left)
+        snap("after-pages")
+
+        app.navigationBars.buttons["Back"].firstMatch.tap()
+        start("open")
+        pick("Travel Guide, pdf")
+        XCTAssertTrue(pages.waitForExistence(timeout: 20), app.debugDescription)
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(pageInView, left)
+        snap("opened-again")
+    }
+
+    private var pageInView: String {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES 'Page [0-9]+ of [0-9]+'")).firstMatch.label
+    }
+
+    /// Closing a document with the drawing tools or the keyboard open must leave the start screen complete.
+    func testRecentFilesReturnAfterTyping() throws {
+        try XCTSkipIf(isPad, "iPad shows the start view beside the recent files, so it can't cover them.")
+        openTool("fillForm")
+        pick("Sample Form, pdf")
+        let field = app.buttons["Reviewer"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 20), app.debugDescription)
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.textFields["Reviewer"].waitForExistence(timeout: 10), app.debugDescription)
+        app.navigationBars.buttons["Back"].firstMatch.tap()
+        let done = app.buttons["Done"].firstMatch
+        if done.waitForExistence(timeout: 10) { done.tap() }
+        checkRecentFiles("recents-after-typing")
+    }
+
+    func testBackLeavesMarkupBeforeTheDocument() throws {
+        try XCTSkipIf(isPad, "iPad shows the start view beside the recent files, so it can't cover them.")
+        start("open")
+        pick("Travel Guide, pdf")
+        let task = app.segmentedControls[StudioAccessibilityID.taskPicker].firstMatch
+        XCTAssertTrue(task.waitForExistence(timeout: 20), app.debugDescription)
+        task.buttons["Markup"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(task.exists, "Markup hides the way back to reading.")
+        snap("markup")
+        // Back leads from Markup and Pages to reading, and from there out of the document.
+        let back = app.navigationBars["Travel Guide"].buttons["Back"].firstMatch
+        XCTAssertEqual(app.navigationBars["Travel Guide"].buttons.matching(identifier: "Back").count, 1, app.debugDescription)
+        for name in ["Markup", "Pages"] {
+            task.buttons[name].tap()
+            back.tap()
+            XCTAssertTrue(task.buttons["Read"].waitForExistence(timeout: 5), app.debugDescription)
+            Thread.sleep(forTimeInterval: 1)
+            XCTAssertTrue(task.buttons["Read"].isSelected, app.debugDescription)
+        }
+        snap("read-again")
+        back.tap()
+        XCTAssertTrue(task.waitForNonExistence(timeout: 10), "Back does not close the document.")
+        checkRecentFiles("recents-after-markup")
+    }
+
+    func testDrawingIsSavedWhenBackClosesTheDocument() throws {
+        let folder = try XCTUnwrap(ProcessInfo.processInfo.environment["STUDIO_SAMPLES_FOLDER"], "The folder with the samples")
+        let file = URL(fileURLWithPath: "\(folder)/Travel Guide.pdf")
+        let before = try Data(contentsOf: file)
+        start("open")
+        pick("Travel Guide, pdf")
+        let task = app.segmentedControls[StudioAccessibilityID.taskPicker].firstMatch
+        XCTAssertTrue(task.waitForExistence(timeout: 20), app.debugDescription)
+        task.buttons["Markup"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.45))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.55)))
+        snap("drawn")
+        let back = app.navigationBars["Travel Guide"].buttons["Back"].firstMatch
+        back.tap()
+        Thread.sleep(forTimeInterval: 1)
+        back.tap()
+        XCTAssertTrue(task.waitForNonExistence(timeout: 10), "Back does not close the document.")
+        let saved = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in (try? Data(contentsOf: file)).map { $0 != before } ?? false }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [saved], timeout: 10), .completed, "The drawing was not saved.")
+        start("open")
+        pick("Travel Guide, pdf")
+        XCTAssertTrue(task.waitForExistence(timeout: 20), app.debugDescription)
+        Thread.sleep(forTimeInterval: 2)
+        snap("drawing-saved")
+    }
+
+    private func checkRecentFiles(_ name: String) {
+        Thread.sleep(forTimeInterval: 4)
+        snap(name)
+        // A covered button still counts as one that can be tapped, so only what the tap does tells.
+        app.buttons["Search"].firstMatch.tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5), "The start view covers the recent files.")
+    }
+
     /// Starts with new copies of the samples: a simulator kept on another volume can't pick a PDF again once it was edited.
     private func refreshSamples() {
         let environment = ProcessInfo.processInfo.environment
@@ -156,7 +296,13 @@ final class StudioFlowTests: XCTestCase {
                 if file.waitForNonExistence(timeout: 3) {
                     // A test that ended with unsaved changes leaves a recovery copy, and the tool opens after the choice.
                     let discard = app.buttons["Discard Recovery Copy"].firstMatch
-                    if discardsRecovery, discard.waitForExistence(timeout: 3) { discard.tap() }
+                    if discardsRecovery, discard.waitForExistence(timeout: 3) {
+                        // A tap is lost while the question is still moving in, too.
+                        for _ in 0..<3 where discard.exists {
+                            discard.tap()
+                            _ = discard.waitForNonExistence(timeout: 3)
+                        }
+                    }
                     return
                 }
                 continue

@@ -17,6 +17,7 @@ struct DocumentWindow: View {
     @State private var importPassword = ""
     @Environment(\.undoManager) private var undoManager
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -63,6 +64,13 @@ struct DocumentWindow: View {
     }
     #endif
 
+    /// Remembers the part of the document in view for the next time it opens.
+    private func keepPlace() {
+        guard session.isReady else { return }
+        let place = session.readingPlace.flatMap { $0.page == session.currentPage ? $0 : nil }
+        ReadingPlaces.keep(place ?? ReadingPlace(page: session.currentPage, zoom: session.zoomToFit), for: fileURL)
+    }
+
     private func cancelOpening() {
         requestedTool = nil
         session.cancelOpening()
@@ -83,7 +91,14 @@ struct DocumentWindow: View {
             .onAppear { dismissWindow(id: StartWindow.id) }
             .onChange(of: ToolRequest.shared.id) { takeToolForOpenWindow() }
             #endif
-            .onDisappear { toolLaunch?.cancel() }
+            .onDisappear {
+                toolLaunch?.cancel()
+                keepPlace()
+                #if os(iOS)
+                LaunchDocuments.documentClosed(fileURL)
+                #endif
+            }
+            .onChange(of: scenePhase) { _, phase in if phase != .active { keepPlace() } }
             .focusedSceneValue(\.documentSession, session)
             .task {
                 if session.isPageListShown == nil { session.isPageListShown = !isCompact }
@@ -276,6 +291,8 @@ struct DocumentWindow: View {
             }
             .modifier(OptionalTitle(title: title))
             #if os(iOS)
+            // Back leaves Markup or Pages for reading first, and closes the document only from there.
+            .background { BackToReading(isActive: session.isReady && session.task != .read) { session.task = .read } }
             .toolbarTitleDisplayMode(.inline)
             #endif
     }
@@ -316,15 +333,13 @@ struct DocumentWindow: View {
     /// What sits above the pages: the tasks on iPad and iPhone, search when it is open, and short notices.
     @ViewBuilder private var taskHeader: some View {
         #if os(iOS)
-        if session.task != .markup {
-            Picker("Task", selection: $session.task) {
-                ForEach(StudioTask.allCases) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier(StudioAccessibilityID.taskPicker)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
+        Picker("Task", selection: $session.task) {
+            ForEach(StudioTask.allCases) { Text($0.title).tag($0) }
         }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier(StudioAccessibilityID.taskPicker)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
         if session.isSearchFocused, session.task != .pages { SearchField(session: session) }
         #endif
         if let notice = session.transientNotice {

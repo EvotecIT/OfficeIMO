@@ -116,19 +116,20 @@ private struct StartTile: View {
     }
 }
 
-/// Every tool, over the start screen.
+/// Every tool, over the start screen. It stays under what a tool shows, so leaving the tool leads back to the same place
+/// in the list, and returns when a document opened from it closes.
 struct ToolGallerySheet: View {
-    let close: ((@MainActor @escaping () -> Void) -> Void)
+    let close: @MainActor () -> Void
     @State private var query = ""
 
     var body: some View {
         NavigationStack {
-            ToolGallery(query: query) { tool in close { LaunchDocuments.start(tool) } }
+            ToolGallery(query: query) { LaunchDocuments.start($0) }
                 .background(Color(uiColor: .systemGroupedBackground))
                 .navigationTitle("Tools")
                 .searchable(text: $query)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Done") { close {} } }
+                    ToolbarItem(placement: .cancellationAction) { Button("Done", action: close) }
                 }
         }
     }
@@ -136,9 +137,7 @@ struct ToolGallerySheet: View {
     @MainActor static func present() {
         // Weak, as the view's own closure refers to it and swiping the sheet away never calls that closure.
         weak var host: UIHostingController<ToolGallerySheet>?
-        let controller = UIHostingController(rootView: ToolGallerySheet { action in
-            host?.dismiss(animated: true) { action() }
-        })
+        let controller = UIHostingController(rootView: ToolGallerySheet { host?.dismiss(animated: true) })
         controller.modalPresentationStyle = .pageSheet
         host = controller
         Task { _ = await ScanSources.present(controller) }
@@ -167,17 +166,32 @@ struct StartViewInstaller: UIViewRepresentable {
 
 final class StartAnchorView: UIView {
     let area = StartArea()
+    /// Posted when a document's window goes away.
+    static let documentClosed = Notification.Name("StudioDocumentClosed")
+
     private var startView: UIView?
+    private var installing: Task<Void, Never>?
+    private var closing: (any NSObjectProtocol)? {
+        didSet { if let oldValue { NotificationCenter.default.removeObserver(oldValue) } }
+    }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        guard window != nil else { return }
-        install()
-        Task { [weak self] in
-            // The browser joins the screen shortly after its background, and again after each document closes.
-            for _ in 0..<40 where self?.window != nil {
-                try? await Task.sleep(for: .milliseconds(50))
+        guard window != nil else { return closing = nil }
+        closing = NotificationCenter.default.addObserver(forName: Self.documentClosed, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.keepInstalled() }
+        }
+        keepInstalled()
+    }
+
+    /// The browser joins the screen shortly after its background, and again after each document closes. After a document
+    /// that had the keyboard or the drawing tools open, the system puts it underneath without updating this background.
+    private func keepInstalled() {
+        installing?.cancel()
+        installing = Task { [weak self] in
+            for _ in 0..<80 where !Task.isCancelled && self?.window != nil {
                 self?.install()
+                try? await Task.sleep(for: .milliseconds(50))
             }
         }
     }

@@ -46,7 +46,7 @@ struct OfficeIMOStudioApp: App {
 
         // Word, Excel, PowerPoint and other documents open read-only, as their PDF conversion.
         DocumentGroup(viewing: ViewerDocument.self) { configuration in
-            ViewerWindow(document: configuration.document)
+            ViewerWindow(document: configuration.document, fileURL: configuration.fileURL)
         }
         #if os(macOS)
         .defaultSize(width: 980, height: 820)
