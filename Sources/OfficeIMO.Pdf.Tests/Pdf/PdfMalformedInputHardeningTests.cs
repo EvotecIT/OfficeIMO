@@ -286,6 +286,39 @@ public sealed class PdfMalformedInputHardeningTests {
     }
 
     [Fact]
+    public void ImageEditing_ReadsARepeatedContentArrayEachTimeAndRefusesEndlessNesting() {
+        // The second pass over the first array closes the marked content that the other array opened.
+        PdfDocument repeated = Document("[8 0 R 9 0 R 8 0 R 7 0 R]", "[5 0 R]", "[6 0 R]");
+        PdfImageEditResult removed = repeated.Images.Remove(Assert.Single(repeated.Images.GetPlacements()));
+        Assert.Empty(removed.Document.Images.GetPlacements());
+
+        // Every array names the next one twice, so 40 small objects stand for 2^40 streams.
+        string[] doubling = Enumerable.Range(0, 40).Select(static index => index == 39 ? "[5 0 R]" : $"[{index + 9} 0 R {index + 9} 0 R]").ToArray();
+        PdfDocument endless = Document("[7 0 R 8 0 R]", doubling);
+        Assert.Throws<OfficeLimitExceededException>(() => endless.Images.Remove(Assert.Single(endless.Images.GetPlacements())));
+
+        static PdfDocument Document(string contents, params string[] arrays) => PdfDocument.Load(new MemoryStream(BuildPdf(new string?[] {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /XObject << /Im1 4 0 R >> >> /Contents " + contents + " >>",
+            "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>\nstream\nA\nendstream",
+            Stream("EMC"),
+            Stream("/Span BMC"),
+            Stream("q 20 0 0 20 10 10 cm /Im1 Do Q")
+        }.Concat(arrays).ToArray())));
+    }
+
+    [Fact]
+    public void CatalogMetadata_IsRefusedForAWrongGenerationBesideAValidReference() {
+        var map = new Dictionary<int, PdfIndirectObject> { [5] = new PdfIndirectObject(5, 0, new PdfDictionary()) };
+        var intents = new PdfArray();
+        intents.Items.Add(new PdfReference(5, 1));
+        intents.Items.Add(new PdfReference(5, 0));
+
+        Assert.False(PdfSyntax.IsSupportedCatalogMetadataGraph(map, intents, new HashSet<int>(), CancellationToken.None));
+    }
+
+    [Fact]
     public void Optimize_LinearizesLongObjectChainsWithoutRecursion() {
         byte[] pdf = BuildPdf(LongChain("<< /Type /Catalog /Pages 2 0 R /Outlines 5 0 R >>",
             static next => "<< /Title (Item) /Dest [3 0 R /Fit] /Next " + next + " >>"));

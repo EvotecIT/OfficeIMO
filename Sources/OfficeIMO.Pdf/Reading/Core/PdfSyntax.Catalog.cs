@@ -221,9 +221,9 @@ internal static partial class PdfSyntax {
                 case PdfNull:
                     break;
                 case PdfReference reference:
-                    if (!visitedReferences.Add(reference.ObjectNumber)) break;
+                    // Look up first: a second reference with a wrong generation has to fail even when the object was seen.
                     if (!PdfObjectLookup.TryGet(map, reference, out var indirect)) return false;
-                    pending.Push(indirect.Value);
+                    if (visitedReferences.Add(reference.ObjectNumber)) pending.Push(indirect.Value);
                     break;
                 case PdfArray array:
                     foreach (PdfObject item in array.Items) pending.Push(item);

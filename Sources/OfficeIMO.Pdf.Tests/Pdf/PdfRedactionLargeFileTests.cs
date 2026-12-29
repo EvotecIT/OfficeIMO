@@ -55,7 +55,7 @@ public sealed class PdfRedactionLargeFileTests {
         PdfDocument document = PdfDocument.Load(BuildScannedPdf(width, height, paintings, "Again ALPHA-17 and BETA-42"));
         PdfRedactionPlan plan = document.Redactions.Search(new PdfRedactionSearchOptions {
             TextSelection = PdfRedactionTextSelection.MatchedGlyphs
-        }.AddLiteral("ALPHA-17").AddLiteral("BETA-42"));
+        }.AddLiteral("ALPHA-17").AddRegex("ALPHA-[0-9]+").AddLiteral("BETA-42"));
 
         byte[] redacted = document.Redactions.Apply(plan).ToDocument().ToBytes();
 

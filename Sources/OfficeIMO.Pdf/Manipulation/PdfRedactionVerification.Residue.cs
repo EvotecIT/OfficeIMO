@@ -35,14 +35,14 @@ internal static partial class PdfRedactionVerification {
         }
     }
 
-    /// <summary>Finds which markers the data holds as raw bytes or inside a literal or hex string. Each string is decoded once for all markers.</summary>
+    /// <summary>Finds which markers the data holds as raw bytes or inside a literal or hex string. Each string is decoded once for all markers, and the scan ends when none is left to find.</summary>
     private static void FindMarkers(byte[] data, byte[][][] markers, bool[] found, bool matchCase, CancellationToken cancellationToken) {
-        Mark(data);
+        if (Mark(data)) return;
         for (int index = 0; index < data.Length; index++) {
             if ((index & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
             if (data[index] == (byte)'(') {
                 bool closed = TryReadLiteralStringBytes(data, index, cancellationToken, out byte[] literal, out int end);
-                Mark(literal);
+                if (Mark(literal)) return;
                 // Without a closing parenthesis the decoded rest already covers every string that starts later. Reading
                 // it again from each of them would take quadratic time in binary data.
                 if (!closed) break;
@@ -54,20 +54,23 @@ internal static partial class PdfRedactionVerification {
             if (data[index] != (byte)'<' || (index + 1 < data.Length && data[index + 1] == (byte)'<')) continue;
             int end = FindHexStringEnd(data, index + 1, cancellationToken);
             if (end < 0) continue;
-            Mark(ReadHexStringBytes(data, index + 1, end, cancellationToken));
+            if (Mark(ReadHexStringBytes(data, index + 1, end, cancellationToken))) return;
             index = end;
         }
 
-        void Mark(byte[] bytes) {
+        bool Mark(byte[] bytes) {
+            bool complete = true;
             for (int marker = 0; marker < markers.Length; marker++) {
                 if (found[marker]) continue;
                 foreach (byte[] encoding in markers[marker]) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (!ContainsBytes(bytes, encoding, matchCase)) continue;
+                    if (!ContainsBytes(bytes, encoding, matchCase, cancellationToken)) continue;
                     found[marker] = true;
                     break;
                 }
+                complete &= found[marker];
             }
+            return complete;
         }
     }
 
@@ -84,6 +87,7 @@ internal static partial class PdfRedactionVerification {
 
         foreach (PdfIndirectObject indirect in objects.Values) {
             cancellationToken.ThrowIfCancellationRequested();
+            if (Array.TrueForAll(found, static marker => marker)) break;
             if (indirect.Value is PdfStream { DecodingFailed: false } stream &&
                 StreamDecoder.TryDecode(stream, readOptions.Limits.MaxDecodedStreamBytes, out byte[] decoded, objects)) {
                 FindMarkers(decoded, markers, found, matchCase, cancellationToken);
@@ -227,12 +231,23 @@ internal static partial class PdfRedactionVerification {
         encodings.Add(candidate);
     }
 
-    private static bool ContainsBytes(byte[] haystack, byte[] needle, bool matchCase) {
+    private static bool ContainsBytes(byte[] haystack, byte[] needle, bool matchCase, CancellationToken cancellationToken) {
         if (needle.Length == 0) return false;
-        if (matchCase) return haystack.AsSpan().IndexOf(needle) >= 0;
+        if (matchCase) {
+            // Overlapping pieces keep a long search open to cancellation.
+            const int startsPerPiece = 64 * 1024;
+            for (int start = 0; start <= haystack.Length - needle.Length; start += startsPerPiece) {
+                cancellationToken.ThrowIfCancellationRequested();
+                int length = (int)Math.Min((long)startsPerPiece + needle.Length - 1, haystack.Length - start);
+                if (haystack.AsSpan(start, length).IndexOf(needle) >= 0) return true;
+            }
+            return false;
+        }
         byte upper = ToUpperAsciiLetter(needle[0]);
         byte lower = upper >= (byte)'A' && upper <= (byte)'Z' ? (byte)(upper + 32) : upper;
+        int candidates = 0;
         for (int start = 0; start <= haystack.Length - needle.Length; start++) {
+            if ((candidates++ & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
             int next = haystack.AsSpan(start, haystack.Length - needle.Length - start + 1).IndexOfAny(upper, lower);
             if (next < 0) return false;
             start += next;
