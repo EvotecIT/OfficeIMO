@@ -424,7 +424,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                             sourceShape.OleObject, projected.Part, projected.Element)
                         : null,
                     sourceShape.Kind == LegacyPptShapeKind.TextBox
-                        ? LegacyPptTextLayout.Create(projected.Element)
+                        ? LegacyPptTextLayout.Create(projected)
                         : null,
                     projectedShape.GetInheritedBounds(),
                     LegacyPptShapeProjection.CreatePlaceholderFingerprint(projected)));

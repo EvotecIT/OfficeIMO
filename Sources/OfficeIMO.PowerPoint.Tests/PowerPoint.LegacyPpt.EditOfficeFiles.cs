@@ -79,6 +79,24 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
     }
 
     [Fact]
+    public void TextTypedIntoAnEmptyParagraphTakesTheFormattingOfThatParagraph() {
+        using PowerPointDocument created = PowerPointDocument.Create();
+        PowerPointTextBox box = created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("First");
+        box.AddParagraph(string.Empty).Alignment = OfficeAlignment.Center;
+        box.AddParagraph("Last").Alignment = OfficeAlignment.Right;
+        using PowerPointDocument deck = Load(Save(created));
+        PowerPointTextBox loaded = deck.Slides[0].TextBoxes.Single();
+        Assert.Single(loaded.Paragraphs[1].Runs).Text = "Typed";
+
+        using PowerPointDocument reloaded = Load(Save(deck));
+
+        IReadOnlyList<PowerPointParagraph> paragraphs = reloaded.Slides[0].TextBoxes.Single().Paragraphs;
+        Assert.Equal(new[] { "First", "Typed", "Last" }, paragraphs.Select(paragraph => paragraph.Text));
+        Assert.Equal(OfficeAlignment.Center, paragraphs[1].Alignment);
+        Assert.Equal(OfficeAlignment.Right, paragraphs[2].Alignment);
+    }
+
+    [Fact]
     public void MovingATableChangesOnlyItsFrame() {
         byte[] source = Read(Desktop);
         using PowerPointDocument deck = Load(source);

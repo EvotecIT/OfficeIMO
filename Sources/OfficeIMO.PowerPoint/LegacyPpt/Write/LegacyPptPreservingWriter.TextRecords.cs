@@ -15,7 +15,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private static LegacyPptTextReplacement? CreateTextReplacement(LegacyPptProjectedShape current,
             LegacyPptShapeProjection original, bool sameFormatting,
             LegacyPptWriter.LegacyPptWriterShapeInteractions interactions) {
-            LegacyPptTextLayout? layout = LegacyPptTextLayout.Create(current.Element);
+            LegacyPptTextLayout? layout = LegacyPptTextLayout.Create(current);
             if (layout == null || original.TextLayout == null) return null;
             LegacyPptTextReplacement? replacement = original.TextLayout.CompareWith(layout, sameFormatting);
             // The links go with the text they were on, unless the new text has links of its own.

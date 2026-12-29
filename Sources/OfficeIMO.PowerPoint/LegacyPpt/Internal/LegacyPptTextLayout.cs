@@ -22,7 +22,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         /// <summary>Gets whether every paragraph and run carries the formatting of the first one, and no run is a field.</summary>
         private bool IsUniform { get; }
 
-        internal static LegacyPptTextLayout? Create(OfficeXmlNode shape) {
+        internal static LegacyPptTextLayout? Create(LegacyPptProjectedShape projected) {
+            OfficeXmlNode shape = projected.Element;
             OfficeXmlNode body = shape.Is(LegacyPptXml.P, "sp") ? shape.Child(LegacyPptXml.P, "txBody") : default;
             if (body.IsNone) return null;
             var segments = new List<string>();
@@ -30,7 +31,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             string? firstRun = null;
             bool uniform = true;
             foreach (OfficeXmlNode paragraph in body.Children(A, "p")) {
-                string paragraphFormatting = Digest(paragraph.Child(A, "pPr")) + "\n" + Digest(paragraph.Child(A, "endParaRPr"));
+                string paragraphFormatting = Digest(paragraph.Child(A, "pPr")) + "\n" + Digest(paragraph.Child(A, "endParaRPr"))
+                    + "\n" + LegacyPptShapeProjection.CreatePictureBulletImageFingerprint(paragraph, projected.Part);
                 if (firstParagraph != null) segments.Add("\n");
                 firstParagraph ??= paragraphFormatting;
                 uniform &= string.Equals(paragraphFormatting, firstParagraph, StringComparison.Ordinal);
@@ -54,7 +56,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             // The first character is the end of an empty paragraph when no run comes before it.
             string? text = segments.FirstOrDefault(segment => segment.Length > 0);
             bool startsWithRun = text != null && text != "\n" && segments[0].Length > 0;
-            return new LegacyPptTextLayout(segments, firstParagraph, startsWithRun ? firstRun : null, uniform);
+            return new LegacyPptTextLayout(segments, Digest(body.Child(A, "lstStyle")) + "\n" + firstParagraph, startsWithRun ? firstRun : null, uniform);
         }
 
         /// <summary>
@@ -129,7 +131,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             int currentStart = 0;
             for (int index = 0; index < _original.Count; index++) {
                 int length = _original[index].Length;
-                if (offset < originalStart + length) {
+                // Text typed into an empty paragraph belongs to that paragraph, whose mark comes next.
+                if (offset < originalStart + length || length == 0 && offset == originalStart) {
                     return currentStart + Math.Min(offset - originalStart, _current[index].Length);
                 }
                 originalStart += length;
@@ -144,7 +147,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             int position = 0;
             for (int index = 0; index < _original.Count; index++) {
                 int segmentEnd = position + _original[index].Length;
-                if (position < end && segmentEnd > start
+                if (position < end && (segmentEnd > start || segmentEnd == position && position == start)
                     && !string.Equals(_original[index], _current[index], StringComparison.Ordinal)) return true;
                 position = segmentEnd;
             }
