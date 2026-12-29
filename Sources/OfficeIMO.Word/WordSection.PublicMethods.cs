@@ -59,21 +59,25 @@ namespace OfficeIMO.Word {
         [PowerForge.Fluent.FluentScope]
         public WordWatermark AddWatermark(WordWatermarkOptions options) {
             WordWatermark.Validate(options);
+            // A picture that can't be read must not leave the section with other headers than it had.
+            WordWatermark.ValidateImage(options);
+            var types = new List<OfficeHeaderFooterKind> { OfficeHeaderFooterKind.Default };
+            if (PageSetup.DifferentFirstPage) types.Insert(0, OfficeHeaderFooterKind.First);
+            if (DocumentOddEvenSettingEnabled) types.Insert(types.Count - 1, OfficeHeaderFooterKind.Even);
+            // Read before the first header is separated, after which another type of page may no longer share its header.
+            bool[] fromOtherSection = types.Select(type => IsLinkedToPrevious(header: true, type) || SharesStoryWithAnotherSection(header: true, type)).ToArray();
             var copies = new List<WordWatermark>();
-            var inherited = new List<WordWatermark>();
-            if (PageSetup.DifferentFirstPage) copies.Add(new WordWatermark(_document, HeaderForWatermark(OfficeHeaderFooterKind.First, inherited), options));
-            if (DocumentOddEvenSettingEnabled) copies.Add(new WordWatermark(_document, HeaderForWatermark(OfficeHeaderFooterKind.Even, inherited), options));
-            var watermark = new WordWatermark(_document, HeaderForWatermark(OfficeHeaderFooterKind.Default, inherited), options, copies);
-            // Only now, so that a picture that can't be read leaves the section with the watermark it showed.
-            foreach (WordWatermark replaced in inherited) replaced.Remove();
-            return watermark;
+            for (int index = 0; index < types.Count - 1; index++) {
+                copies.Add(new WordWatermark(_document, HeaderForWatermark(types[index], fromOtherSection[index]), options));
+            }
+            return new WordWatermark(_document, HeaderForWatermark(OfficeHeaderFooterKind.Default, fromOtherSection[types.Count - 1]), options, copies);
         }
 
         /// <summary>
-        /// The section's own header of a type, which no other section shows. Watermarks in a header that was copied from
-        /// another section are added to <paramref name="inheritedWatermarks"/>.
+        /// The section's own header of a type, which no other section shows, without the watermarks of a header it showed
+        /// together with another section.
         /// </summary>
-        private WordHeader HeaderForWatermark(OfficeHeaderFooterKind type, List<WordWatermark> inheritedWatermarks) {
+        private WordHeader HeaderForWatermark(OfficeHeaderFooterKind type, bool fromOtherSection) {
             IReadOnlyList<WordSection> sections = _document.Sections;
             for (int index = GetSectionOrdinal() + 1; index < sections.Count && sections[index].IsLinkedToPrevious(header: true, type); index++) {
                 // A section without a first page of its own doesn't show that header, but passes it on to the next one.
@@ -81,17 +85,13 @@ namespace OfficeIMO.Word {
                 sections[index].SetLinkedToPrevious(header: true, type, linked: false);
                 break;
             }
-            bool inherited = IsLinkedToPrevious(header: true, type);
-            if (inherited) SetLinkedToPrevious(header: true, type, linked: false);
-            else if (SeparateSharedStory(header: true, type)) inherited = true;
-            else TryAddOwnedStory(header: true, RunningStoryTypeToken(type));
+            if (IsLinkedToPrevious(header: true, type)) SetLinkedToPrevious(header: true, type, linked: false);
+            else if (!SeparateSharedStory(header: true, type)) TryAddOwnedStory(header: true, RunningStoryTypeToken(type));
             WordHeader header = PageSetup.GetHeader(type) ?? throw new InvalidOperationException("The section's header is missing.");
-            if (inherited) {
+            if (fromOtherSection) {
                 // The list also has controls that start with another picture, such as a logo, which belong to the header.
-                List<WordWatermark> blocks = header.Watermarks.Where(item => WordWatermark.IsBuildingBlock(item.BlockNode)).ToList();
-                inheritedWatermarks.AddRange(blocks);
-                var inBlocks = new HashSet<OfficeXmlNode>(blocks.SelectMany(block => WordXmlNodes.Descendants(block.BlockNode)));
-                inheritedWatermarks.AddRange(WordWatermark.FromPictures(_document, header.StoryRoot).Where(picture => !inBlocks.Contains(picture.BlockNode)));
+                foreach (WordWatermark watermark in header.Watermarks.Where(item => WordWatermark.IsBuildingBlock(item.BlockNode)).ToList()) watermark.Remove();
+                foreach (WordWatermark watermark in WordWatermark.FromPictures(_document, header.StoryRoot).ToList()) watermark.Remove();
             }
             return header;
         }

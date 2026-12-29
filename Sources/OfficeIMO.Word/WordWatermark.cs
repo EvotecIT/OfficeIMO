@@ -271,6 +271,13 @@ namespace OfficeIMO.Word {
             if (options.Scale <= 0D || double.IsNaN(options.Scale) || double.IsInfinity(options.Scale)) throw new ArgumentOutOfRangeException(nameof(options), "Scale must be a positive finite number.");
         }
 
+        /// <summary>Throws what adding the picture would throw when it is missing or can't be read.</summary>
+        internal static void ValidateImage(WordWatermarkOptions options) {
+            if (options.Text != null) return;
+            using Stream image = options.ImagePath != null ? File.OpenRead(options.ImagePath) : new MemoryStream(options.ImageBytes!, writable: false);
+            WordImage.ValidateImagePayload(image, options.ImagePath != null ? Path.GetFileName(options.ImagePath) : WordParagraph.ResolveImageFileName(image, null));
+        }
+
         internal WordWatermark(WordDocument document, WordHeader header, WordWatermarkOptions options, IReadOnlyList<WordWatermark>? copies = null) {
             Validate(options);
             WordWatermarkStyle style = options.Text != null ? WordWatermarkStyle.Text : WordWatermarkStyle.Image;

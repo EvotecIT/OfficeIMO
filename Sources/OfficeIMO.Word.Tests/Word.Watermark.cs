@@ -349,6 +349,30 @@ namespace OfficeIMO.Tests {
 
             WordHeader header = second.ResolveDefaultHeader()!;
             Assert.Equal("DRAFT", Assert.Single(WordWatermark.FromPictures(document, header.StoryRoot)).Text);
+            second.AddWatermark(new WordWatermarkOptions { Text = "FINAL" });
+            Assert.Equal("FINAL", Assert.Single(WordWatermark.FromPictures(document, second.ResolveDefaultHeader()!.StoryRoot)).Text);
+            Assert.Empty(document.ValidateDocument());
+        }
+
+        [Fact]
+        public void AWatermarkReplacesTheOneOfAHeaderSharedByAllPagesOfTwoSections() {
+            using WordDocument created = WordDocument.Create();
+            WordSection second = created.AddSection();
+            created.PageSetup.Header.AddWatermark(new WordWatermarkOptions { Text = "OLD" });
+            second.PageSetup.DifferentFirstPage = true;
+            HeaderReference reference = WordPartXml.SectionProperties(created.Sections[0]).Elements<HeaderReference>().Single();
+            WordPartXml.EditSectionProperties(second, properties => {
+                properties.RemoveAllChildren<HeaderReference>();
+                foreach (HeaderFooterValues type in new[] { HeaderFooterValues.First, HeaderFooterValues.Default })
+                    properties.PrependChild(new HeaderReference { Id = reference.Id, Type = type });
+            });
+            using WordDocument document = WordDocument.Load(new MemoryStream(created.ToBytes()));
+
+            document.Sections[1].AddWatermark(new WordWatermarkOptions { Text = "NEW" });
+
+            string Shown(int section, OfficeHeaderFooterKind type) =>
+                Assert.Single(WordWatermark.FromPictures(document, document.Sections[section].PageSetup.GetHeader(type)!.StoryRoot)).Text;
+            Assert.Equal(("OLD", "NEW", "NEW"), (Shown(0, OfficeHeaderFooterKind.Default), Shown(1, OfficeHeaderFooterKind.First), Shown(1, OfficeHeaderFooterKind.Default)));
             Assert.Empty(document.ValidateDocument());
         }
 

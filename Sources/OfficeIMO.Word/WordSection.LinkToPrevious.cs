@@ -37,25 +37,32 @@ public partial class WordSection {
         AddStoryCopy(model, header, token, source);
     }
 
+    /// <summary>Whether another section refers to the same header or footer part as this section does for a type of page.</summary>
+    internal bool SharesStoryWithAnotherSection(bool header, OfficeHeaderFooterKind type) =>
+        StoryPartOf(header, type) is { } part && _document.Sections.Any(section => section != this && section.CountStoryReferences(header, part) > 0);
+
     /// <summary>
     /// Gives the section its own copy of a header or footer part that another section, or another type of page, refers to as
     /// well. Returns whether the part was shared.
     /// </summary>
     internal bool SeparateSharedStory(bool header, OfficeHeaderFooterKind type) {
-        if (_document._ownedModel is not { } model) return false;
-        string token = RunningStoryTypeToken(type), referenceName = header ? "headerReference" : "footerReference";
-        string? source = PartOf(FindChild(SectionNode, WStory, referenceName, node => (node.Attribute(WStory, "type") ?? "default") == token));
-        if (source == null || !model.Package.PartExists(source)) return false;
-        int references = _document.Sections.Sum(section => section.SectionNode.Elements(WStory, referenceName)
-            .Count(node => string.Equals(PartOf(node), source, StringComparison.OrdinalIgnoreCase)));
-        if (references < 2) return false;
+        if (_document._ownedModel is not { } model || StoryPartOf(header, type) is not { } source || !model.Package.PartExists(source)) return false;
+        if (_document.Sections.Sum(section => section.CountStoryReferences(header, source)) < 2) return false;
+        string token = RunningStoryTypeToken(type);
         Unreference(model, header, token);
         AddStoryCopy(model, header, token, source);
         return true;
-
-        string? PartOf(OfficeXmlNode reference) => reference.Attribute(OfficeXmlNamespaces.Relationships, "id") is { } id
-            ? model.Package.GetRelationshipTarget(model.MainPartName, id) : null;
     }
+
+    private string? StoryPartOf(bool header, OfficeHeaderFooterKind type) => StoryPartOf(FindChild(SectionNode, WStory,
+        header ? "headerReference" : "footerReference", node => (node.Attribute(WStory, "type") ?? "default") == RunningStoryTypeToken(type)));
+
+    private string? StoryPartOf(OfficeXmlNode reference) =>
+        reference.Attribute(OfficeXmlNamespaces.Relationships, "id") is { } id && _document._ownedModel is { } model
+            ? model.Package.GetRelationshipTarget(model.MainPartName, id) : null;
+
+    private int CountStoryReferences(bool header, string part) => SectionNode.Elements(WStory, header ? "headerReference" : "footerReference")
+        .Count(node => string.Equals(StoryPartOf(node), part, StringComparison.OrdinalIgnoreCase));
 
     private void AddStoryCopy(WordPackageModel model, bool header, string token, string source) {
         // Identifiers in use are read before the copy exists, so its bookmarks and paragraphs get their own.
