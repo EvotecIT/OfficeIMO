@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteAxisStart(0);
             if (hasTwoValueAxes) WriteValueRange(categories, crossingAxis: values);
             else WriteCategoryRange(categories, values);
-            WriteAxisAppearance(categories, 0);
+            WriteAxisAppearance(categories, hasTwoValueAxes ? 3 : 0);
             End();
             WriteAxisStart(1);
             WriteValueRange(values, crossingAxis: categories);

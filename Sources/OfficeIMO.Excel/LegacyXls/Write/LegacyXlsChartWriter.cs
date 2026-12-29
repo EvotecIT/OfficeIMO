@@ -165,6 +165,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private void WriteChart() {
             WriteRecord(0x0809, ChartBof);
+            // Newer records may appear only after this one, which names the writing version (Office 2010) and the ranges of their ids.
+            WriteRecord(0x0850, 0x0850, 0, 0x0e0e, 4, 0x0850, 0x085a, 0x0861, 0x0861, 0x086a, 0x086b, 0x089d, 0x08a6);
             WriteRecord(0x0014);
             WriteRecord(0x0015);
             WriteRecord(0x0083, 0);
@@ -297,7 +299,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     break;
             }
             WriteRecord(0x1022, 0, 0, 0, 0, 0x000f);
-            EnterBlock(ChartGroupBlock, index);
+            EnterBlock(ChartGroupBlock, 0, group.IsSecondary ? 1 : 0);
             if (index == 0) WriteLegend();
             LeaveBlock();
             End();

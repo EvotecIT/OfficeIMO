@@ -368,7 +368,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             Begin();
             WritePosition(5, 2, x, y, 0, 0);
             WriteText(style, link: null);
-            EnterBlock(LegendBlock);
+            EnterBlock(LegendBlock, 1);
             WriteFrame(legend.Child(C, "spPr"), sizesItself: true, defaultFill: null, defaultLine: null, number: 0);
             LeaveBlock();
             End();

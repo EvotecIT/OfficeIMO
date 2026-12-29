@@ -1,9 +1,11 @@
 using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
+using OfficeIMO.Excel.LegacyXls.Biff;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -185,6 +187,65 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
 
         static XElement Border(int width) => new(C + "spPr", new XElement(A + "ln", new XAttribute("w", width),
             new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "123456")))));
+    }
+
+    /// <summary>Excel cannot open a workbook whose newer chart records come undeclared or outside the block of their part.</summary>
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered, false)]
+    [InlineData(OfficeChartType.ColumnClustered, true)]
+    [InlineData(OfficeChartType.Line, false)]
+    [InlineData(OfficeChartType.Scatter, false)]
+    public void XlsChartsDeclareTheirNewerRecordsAndNameTheirParts(OfficeChartType type, bool hasSecondaryAxis) {
+        using ExcelDocument created = CreateWorkbook(type, out ExcelChart chart);
+        if (hasSecondaryAxis) {
+            created.Sheets.Single().Charts.Single().Remove();
+            chart = created.Sheets.Single().AddChart(type, new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
+                new OfficeSeries("Count", new[] { 100D, 140D }),
+                new OfficeSeries("Ratio", new[] { 0.2D, 0.5D }) { ChartType = OfficeChartType.Line, AxisGroup = OfficeChartAxisGroup.Secondary }
+            }), new ExcelChartOptions { Title = "Sales", Row = 2, Column = 5 });
+        }
+        chart.SetSeriesLineColor(0, OfficeColor.FromRgb(0x65, 0x43, 0x21), OfficeLength.Points(4.5D));
+        using ExcelDocument document = EditPart(created, "charts/chart", content => {
+            XElement border = new(C + "spPr", new XElement(A + "ln", new XAttribute("w", 22225),
+                new XElement(A + "solidFill", new XElement(A + "srgbClr", new XAttribute("val", "123456")))));
+            foreach (XElement axis in content.Descendants().Where(item => item.Name == C + "catAx" || item.Name == C + "valAx").ToArray()) {
+                axis.Elements(C + "spPr").Remove();
+                (axis.Element(C + "txPr") ?? axis.Element(C + "crossAx"))!.AddBeforeSelf(border);
+            }
+            XElement legend = content.Descendants(C + "legend").Single();
+            legend.Elements(C + "spPr").Remove();
+            if (legend.Element(C + "txPr") is { } text) text.AddBeforeSelf(border); else legend.Add(border);
+        });
+        byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+        Assert.True(OfficeCompoundFileReader.TryRead(workbook, out OfficeCompoundFile? file, out string? error), error);
+        BiffRecord[] records = BiffRecordReader.ReadRecords(file!.Streams["Workbook"], new())
+            .SkipWhile(record => record.Type != 0x0809 || record.Payload[2] != 0x20).TakeWhile(record => record.Type != 0x000a).Skip(1).ToArray();
+
+        // As in the files Excel saves: the declaration first, then every newer record in the block of the part it describes.
+        BiffRecord[] newer = records.Where(record => record.Type >= 0x0800 && record.Type < 0x0900).ToArray();
+        Assert.Equal("500800000E0E040050085A08610861086A086B089D08A608", BitConverter.ToString(newer[0].Payload).Replace("-", string.Empty));
+        var open = new Stack<(int Kind, int Depth)>();
+        var parts = new List<string>();
+        int depth = 0;
+        foreach (BiffRecord record in records) {
+            int Value(int index) => record.Payload[index] | record.Payload[index + 1] << 8;
+            if (record.Type == 0x1033) depth++;
+            else if (record.Type == 0x1034) depth--;
+            else if (record.Type == 0x0852) {
+                open.Push((Value(4), depth));
+                parts.Add($"{Value(4)}/{Value(6)}/{Value(8)}/{Value(10)}");
+            } else if (record.Type == 0x0853) Assert.Equal(Value(4), open.Pop().Kind);
+            else if (record.Type == 0x08a4) Assert.Equal(depth, open.Peek().Depth);
+            else if (record.Type == 0x08a7) Assert.Equal((0x0d, 1), (Assert.Single(open).Kind, depth));
+        }
+        Assert.Empty(open);
+
+        string category = type == OfficeChartType.Scatter ? "4/0/3/0" : "4/0/0/0";
+        string[] axes = { category, "4/0/1/0" };
+        // The second category axis is hidden, so it has no line.
+        string[] secondary = hasSecondaryAxis ? new[] { "0/0/1/0", "4/0/1/0" } : Array.Empty<string>();
+        Assert.Equal(new[] { "0/0/0/0" }.Concat(axes).Concat(new[] { "5/0/0/0", "9/1/0/0", "7/0/0/0" }).Concat(secondary),
+            parts.Where(part => part[0] is '0' or '4' or '5' or '9' || part == "7/0/0/0"));
     }
 
     [Fact]
