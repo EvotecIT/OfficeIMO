@@ -99,6 +99,11 @@ namespace OfficeIMO.Tests {
             slide.RemoveClassicAnimation(first);
 
             Assert.Equal(new[] { ("exit", first.Id), ("entr", second.Id) }, Targets(Timing(deck.ToBytes(), 0)));
+
+            slide.AddClassicAnimation(second, PowerPointClassicAnimationEffect.Fade);
+
+            XElement entrance = Assert.Single(Effects(Timing(deck.ToBytes(), 0)), effect => (string?)effect.Attribute("presetClass") == "entr");
+            Assert.Equal("10", (string?)entrance.Attribute("presetID"));
         }
 
         [Fact]

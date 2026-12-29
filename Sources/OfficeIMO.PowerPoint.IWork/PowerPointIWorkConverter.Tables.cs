@@ -28,7 +28,7 @@ public static partial class PowerPointIWorkConverter {
             for (int column = 1; column <= source.ColumnCount; column++) {
                 PowerPointTableCell fillTarget = table.GetCell(row - 1, column - 1);
                 fillTarget.NoFill = true;
-                fillTarget.HideBorders(PowerPointTableCellBorders.All);
+                fillTarget.HideBorders(PowerPointTableCellBorders.All, shared: false);
                 ApplyTableBorders(fillTarget, mergedBorders.TryGetValue((row, column), out var perimeter)
                     ? perimeter : source.GetBorders(row, column));
                 if (source.GetFill(row, column) is { } fill) {

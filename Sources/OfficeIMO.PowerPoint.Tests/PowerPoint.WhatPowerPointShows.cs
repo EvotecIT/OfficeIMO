@@ -19,6 +19,12 @@ namespace OfficeIMO.Tests {
             box.AddNumberedList(new[] { "One", "Two" }, PowerPointNumberingScheme.RomanUpperCharacterPeriod);
 
             Assert.Equal(new int?[] { 3, 3, 3, 1, null }, box.Paragraphs.Select(paragraph => paragraph.NumberingStartAt));
+
+            // A list on a lower level has a count of its own.
+            PowerPointTextBox nested = deck.Slides[0].AddTextBox("");
+            nested.SetNumberedList(new[] { "Third" }, 3);
+            nested.AddNumberedList(new[] { "One", "Two" }, start: 1, level: 1);
+            Assert.Equal(new int?[] { 3, 1, null }, nested.Paragraphs.Select(paragraph => paragraph.NumberingStartAt));
         }
 
         [Fact]
@@ -39,7 +45,15 @@ namespace OfficeIMO.Tests {
             PowerPointTableCell cell = table.GetCell(1, 1);
             cell.Borders(PowerPointTableCellBorders.All, OfficeColor.Red, Points(4));
 
-            Assert.Equal(new[] { "0,1 lnB", "0,2 lnB", "1,0 lnR", "1,1 lnB", "1,1 lnL", "1,1 lnR", "1,1 lnT", "1,3 lnL", "2,0 lnR", "2,3 lnL", "3,1 lnT", "3,2 lnT" }, Lines(deck));
+            string[] outline = {
+                "0,1 lnB", "0,2 lnB", "1,0 lnR", "1,1 lnB", "1,1 lnL", "1,1 lnR", "1,1 lnT", "1,2 lnR", "1,2 lnT", "1,3 lnL",
+                "2,0 lnR", "2,1 lnB", "2,1 lnL", "2,2 lnB", "2,2 lnR", "2,3 lnL", "3,1 lnT", "3,2 lnT"
+            };
+            Assert.Equal(outline, Lines(deck));
+
+            // The left side of a covered cell is inside the merged cell, so its neighbour's line is not on it.
+            table.GetCell(1, 2).ClearBorders(PowerPointTableCellBorders.Left);
+            Assert.Equal(outline, Lines(deck));
 
             cell.ClearBorders(PowerPointTableCellBorders.All);
 
@@ -131,8 +145,17 @@ namespace OfficeIMO.Tests {
             grows.TextAutoFit = PowerPointTextAutoFit.Shape;
             stated.TextAutoFitOptions = new PowerPointTextAutoFitOptions(90);
             foreach (PowerPointTextBox box in new[] { shrinks, grows, stated }) box.FontSize = Points(20);
+            var copy = (PowerPointTextBox)slide.DuplicateShape(shrinks);
+            var turned = (PowerPointTextBox)slide.DuplicateShape(grows);
+            turned.Rotation = 90D;
+            (double Left, double Top) middle = (turned.Left.ToPoints() + 150D, turned.Top.ToPoints() + 50D);
 
             deck.ToBytes();
+
+            Assert.Equal(shrinks.TextAutoFitOptions!.Value.FontScalePercent, copy.TextAutoFitOptions!.Value.FontScalePercent);
+            // The top of a box that lies on its right side is its right edge, which stays where it was.
+            Assert.Equal(middle.Left + 50D, turned.Left.ToPoints() + 150D + turned.Height.ToPoints() / 2D, 1);
+            Assert.Equal(middle.Top, turned.Top.ToPoints() + turned.Height.ToPoints() / 2D, 1);
 
             Assert.InRange(shrinks.TextAutoFitOptions!.Value.FontScalePercent!.Value, 25D, 80D);
             Assert.InRange(grows.Height.ToPoints(), 200D, 500D);

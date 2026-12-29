@@ -14,8 +14,9 @@ namespace OfficeIMO.PowerPoint {
             // Text that comes in by paragraph has an effect for each of them.
             var shapes = new List<uint>();
             foreach (OfficeXmlNode effect in nodes.Where(node => node.LocalName == "animEffect")) {
-                uint id = TryReadClassicShapeId(TimingNodesNamed(effect, "spTgt").FirstOrDefault(), out uint parsed) ? parsed : uint.MaxValue;
-                if (shapes.Count > 0 && shapes[shapes.Count - 1] == id && animations.Any(animation => animation.ShapeId == id && IsParagraphBuild(animation))) continue;
+                OfficeXmlNode target = TimingNodesNamed(effect, "spTgt").FirstOrDefault();
+                uint id = TryReadClassicShapeId(target, out uint parsed) ? parsed : uint.MaxValue;
+                if (target.Exists && target.FirstChild.Exists && shapes.Count > 0 && shapes[shapes.Count - 1] == id && animations.Any(animation => animation.ShapeId == id && IsParagraphBuild(animation))) continue;
                 shapes.Add(id);
             }
             return shapes.SequenceEqual(animations.Select(animation => animation.ShapeId)) && HasOnlyClassicStandardActions(nodes, animations);

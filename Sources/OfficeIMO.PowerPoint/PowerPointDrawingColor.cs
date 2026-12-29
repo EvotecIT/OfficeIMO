@@ -22,7 +22,7 @@ internal static partial class PowerPointDrawingColor {
             }
         }
         PowerPointThemeScope scope = PowerPointThemeScope.For(owner);
-        return document.ReadLayoutTheme(scope.Master.IsNone ? document.MasterPartRef(0) : scope.Master, scope.ColorScheme, scope.FontScheme).Theme;
+        return document.ReadLayoutTheme(scope.Master.IsNone ? document.MasterPartRef(0) : scope.Master, scope.ColorScheme, scope.FontScheme, scope.ColorMap).Theme;
     }
 
     /// <summary>

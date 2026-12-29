@@ -35,13 +35,13 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Reads a master's current colours and fonts without restyling its native layouts.</summary>
-        internal PowerPointLayoutTheme ReadLayoutTheme(int masterIndex = 0) => ReadLayoutTheme(MasterPartRef(masterIndex), default, default);
+        internal PowerPointLayoutTheme ReadLayoutTheme(int masterIndex = 0) => ReadLayoutTheme(MasterPartRef(masterIndex), default, default, default);
 
         /// <summary>
         /// Reads a master's current colours and fonts, with the colour and font schemes a theme override puts in their
-        /// place when given.
+        /// place when given, through the color map of the slide or layout, else the one of the master.
         /// </summary>
-        internal PowerPointLayoutTheme ReadLayoutTheme(PowerPointPartRef master, OfficeXmlNode colorsOverride, OfficeXmlNode fontsOverride) {
+        internal PowerPointLayoutTheme ReadLayoutTheme(PowerPointPartRef master, OfficeXmlNode colorsOverride, OfficeXmlNode fontsOverride, OfficeXmlNode map) {
             OfficeTheme theme = _layoutTheme?.Theme ?? _baseTheme ?? OfficeTheme.Default;
             OfficeXmlNode nativeTheme = master.IsNone ? default : master.RelatedPart(PowerPointPartRef.ThemeRelationshipType).Root;
             OfficeXmlNode elements = nativeTheme.Child(OfficeXmlNamespaces.DrawingML, "themeElements");
@@ -60,7 +60,7 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
-            OfficeXmlNode map = master.IsNone ? default : PowerPointColorMap.Of(master.Root);
+            if (map.IsNone && !master.IsNone) map = PowerPointColorMap.Of(master.Root);
             OfficeThemePalette palette = theme.Palette.With(
                 background: Read(PowerPointColorMap.Slot(map, "bg1")),
                 text: Read(PowerPointColorMap.Slot(map, "tx1")),

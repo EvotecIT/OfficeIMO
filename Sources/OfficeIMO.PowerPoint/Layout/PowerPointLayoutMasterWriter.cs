@@ -46,7 +46,7 @@ namespace OfficeIMO.PowerPoint {
                 if (!selectedMaster.IsNone && !masterPart.Equals(selectedMaster)) continue;
                 PowerPointPartRef themePart = masterPart.RelatedPart(PowerPointPartRef.ThemeRelationshipType);
                 if (!keepMasterContent) PowerPointColorMap.SetDark(masterPart.Root, theme.Theme.IsDark);
-                else if (PowerPointColorMap.Slot(PowerPointColorMap.Of(masterPart.Root), "bg1") != (theme.Theme.IsDark ? "dk1" : "lt1")) PowerPointColorMap.Turn(presentationPart, masterPart);
+                else if (PowerPointColorMap.Slot(PowerPointColorMap.Of(masterPart.Root), "bg1") == (theme.Theme.IsDark ? "lt1" : "dk1")) PowerPointColorMap.Turn(presentationPart, masterPart);
                 if (!themePart.IsNone) WriteTheme(themePart, theme, PowerPointColorMap.Of(masterPart.Root));
                 if (keepMasterContent) {
                     WriteTextStyles(masterPart, theme);

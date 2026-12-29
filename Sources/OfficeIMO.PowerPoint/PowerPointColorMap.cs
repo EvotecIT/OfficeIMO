@@ -59,7 +59,26 @@ internal static class PowerPointColorMap {
                 map.SetAttribute(name, Slot(map, name) switch { "dk1" => "lt1", "lt1" => "dk1", "dk2" => "lt2", "lt2" => "dk2", string other => other });
             }
         }
-        foreach (PowerPointPartRef part in parts) part.MarkEdited();
+        // Colors a slide or layout has of its own trade places with the map, so it looks as before.
+        foreach (PowerPointPartRef part in parts) {
+            PowerPointPartRef themeOverride = part.RelatedPart(PowerPointPartRef.ThemeOverrideRelationshipType);
+            OfficeXmlNode colors = themeOverride.IsNone ? default : themeOverride.Root.Child(OfficeXmlNamespaces.DrawingML, "clrScheme");
+            if (colors.Exists) {
+                Exchange(colors.Child(OfficeXmlNamespaces.DrawingML, "dk1"), colors.Child(OfficeXmlNamespaces.DrawingML, "lt1"));
+                Exchange(colors.Child(OfficeXmlNamespaces.DrawingML, "dk2"), colors.Child(OfficeXmlNamespaces.DrawingML, "lt2"));
+                themeOverride.MarkEdited();
+            }
+            part.MarkEdited();
+        }
+    }
+
+    private static void Exchange(OfficeXmlNode first, OfficeXmlNode second) {
+        OfficeXmlNode firstColor = first.FirstChild, secondColor = second.FirstChild;
+        if (firstColor.IsNone || secondColor.IsNone) return;
+        first.InsertBefore(secondColor.Clone(), firstColor);
+        second.InsertBefore(firstColor.Clone(), secondColor);
+        firstColor.Remove();
+        secondColor.Remove();
     }
 
     private static void NameByUse(PowerPointPartRef part, OfficeXmlNode map) {

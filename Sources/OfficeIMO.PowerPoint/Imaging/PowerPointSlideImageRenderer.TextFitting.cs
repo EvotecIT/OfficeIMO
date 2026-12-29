@@ -5,7 +5,8 @@ namespace OfficeIMO.PowerPoint {
     internal static partial class PowerPointSlideImageRenderer {
         internal static double? MeasureTextBoxContentHeight(PowerPointTextBox textBox,
             CancellationToken cancellationToken) {
-            double width = textBox.Width.ToPoints()
+            if (!textBox.TryGetExportBoundsPoints(out _, out _, out double width, out _)) width = textBox.Width.ToPoints();
+            width = width
                 - TextInset(textBox, "lIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints)
                 - TextInset(textBox, "rIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints);
             if (width <= 0D) return null;

@@ -114,6 +114,9 @@ namespace OfficeIMO.PowerPoint {
             foreach (OfficeXmlNode runProps in chartText.ContentDescendants(ANs, "rPr")) {
                 ClearTextStyle(runProps);
             }
+            // A replaced title keeps the format of the old one in its paragraph.
+            foreach (OfficeXmlNode defaults in chartText.ContentDescendants(ANs, "defRPr")) ClearTextStyle(defaults);
+            OfficeOpenXmlChartThemeWriter.ApplyTitle(chartText.Parent, ColorTheme);
 
             MarkChartEdited();
             return this;

@@ -173,9 +173,13 @@ namespace OfficeIMO.PowerPoint {
                     item.ShapeId == animation.ShapeId && item.Order == animation.Order);
                 bool sameSound = next != null && next.PlaysSound == animation.PlaysSound && next.StopsSound == animation.StopsSound
                     && next.SoundRelationshipId == animation.SoundRelationshipId && next.SoundName == animation.SoundName;
-                if (next != null && (sameSound || unchanged)) {
+                bool sameEffect = next != null && next.Effect == animation.Effect && next.Direction == animation.Direction && next.AfterEffect == animation.AfterEffect
+                    && next.TextBuild == animation.TextBuild && next.RawDimColor == animation.RawDimColor;
+                bool samePlace = next != null && next.BuildType == animation.BuildType && next.Reverse == animation.Reverse
+                    && next.AnimateBackground == animation.AnimateBackground && next.Automatic == animation.Automatic && next.DelayMilliseconds == animation.DelayMilliseconds;
+                if (next != null && samePlace && (sameSound && sameEffect || unchanged)) {
                     added.Remove(next);
-                    if (sameSound) continue;
+                    if (sameSound && sameEffect) continue;
                     // The effects that go give their identifiers back.
                     foreach (OfficeXmlNode time in effects.SelectMany(item => TimingNodesNamed(item.Effect, "cTn")).ToList()) time.SetAttribute("id", null);
                     List<OfficeXmlNode> replacements = CreateClassicEffects(next, steps, GetNextTimingId(slide));
@@ -205,13 +209,21 @@ namespace OfficeIMO.PowerPoint {
                 OfficeXmlNode actions = owner.Child(p, list);
                 foreach (OfficeXmlNode expected in written.Child(p, "cTn").Child(p, list).Children().ToList()) {
                     string description = DescribeTiming(expected);
-                    OfficeXmlNode match = actions.Children().ToList().Find(action => DescribeTiming(action) == description);
+                    // PowerPoint may change a duration, so one that differs counts only when no action has the written one.
+                    List<OfficeXmlNode> matches = actions.Children().ToList().FindAll(action => DescribeTiming(action) == description);
+                    OfficeXmlNode match = matches.Find(action => Durations(action).SequenceEqual(Durations(expected)));
+                    if (match.IsNone) match = matches.FirstOrDefault();
                     if (match.Exists) match.Remove();
                 }
                 if (list == "subTnLst" && actions.Exists && actions.FirstChild.IsNone) actions.Remove();
             }
-            if (owner.Child(p, "childTnLst").FirstChild.IsNone) RemoveWithEmptyGroups(effect);
+            if (owner.Child(p, "childTnLst").FirstChild.IsNone) {
+                if (owner.Child(p, "subTnLst").IsNone) RemoveWithEmptyGroups(effect);
+                else owner.RemoveChildren(p, "childTnLst");
+            }
             ReflowAfterPreviousGroups(clickGroup);
+
+            static IEnumerable<string?> Durations(OfficeXmlNode action) => TimingNodesNamed(action, "cTn").Select(time => time.Attribute("dur"));
         }
 
         internal bool HasOnlyClassicAnimationTiming() =>
