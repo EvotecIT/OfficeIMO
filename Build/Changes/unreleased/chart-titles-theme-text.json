@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Word"
+  ],
+  "description": "The title of a new chart shows in the font, size and color of the theme. Before, PowerPoint and Excel drew it in black Arial, unreadable on a dark slide. Axis titles on slides follow the text of the chart too."
+}
