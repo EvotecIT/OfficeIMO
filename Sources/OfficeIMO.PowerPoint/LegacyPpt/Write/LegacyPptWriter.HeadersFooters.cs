@@ -171,15 +171,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             internal string HeaderText { get; }
             internal string FooterText { get; }
 
-            internal static LegacyPptWriterHeaderFooter? FromLegacy(
-                OfficeIMO.PowerPoint.LegacyPpt.Model.LegacyPptHeaderFooterSettings? source) {
-                if (source == null) return null;
-                return new LegacyPptWriterHeaderFooter(source.DateTimeFormatId,
-                    source.ShowDate, source.UseAutomaticDateTime, source.UseUserDate,
-                    source.ShowSlideNumber, source.ShowHeader, source.ShowFooter,
-                    source.UserDateText, source.HeaderText, source.FooterText);
-            }
-
             internal bool IsEquivalentTo(LegacyPptWriterHeaderFooter? other) =>
                 other != null
                 && FormatId == other.FormatId

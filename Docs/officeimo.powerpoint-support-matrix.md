@@ -115,18 +115,32 @@ Columns:
 
 ## What a PPT file cannot carry
 
-A `.ppt` file loads into the same model as a `.pptx` file and is drawn by the same code, so its slides, text, bullets, tables, groups and pictures give the same images and PDF pages. The PowerPoint 97-2003 format has no place for the features below, so saving a deck that uses them as `.ppt` stops by default and names what would be lost. With `LossPolicy = OfficeLossPolicy.Report` the file is saved with the reductions below, and the report lists them.
+A `.ppt` file loads into the same model as a `.pptx` file and is drawn by the same code, so its slides, text, bullets, tables, groups and pictures give the same images and PDF pages. Tables, merged cells and the fills, borders and text of their table styles are saved as editable tables. The PowerPoint 97-2003 format has no place for the features below, so saving a deck that uses them as `.ppt` stops by default and names what would be lost. With `LossPolicy = OfficeLossPolicy.Report` the file is saved with the reductions below, and the report lists them.
 
 | Feature | In a `.ppt` file saved with accepted loss |
 | --- | --- |
 | Charts and SmartArt | A picture, or an embedded object with a preview picture. |
+| Different borders on the two sides of one cell edge, dashed and double cell borders | The table stays editable with the closest border, and the wider of two different ones is kept. A table with diagonal borders is a picture. |
 | Shrink text on overflow | The text gets the reduced size it shows, in whole points, and does not shrink further when it is edited. Text is not made smaller than a quarter of its size, and text that no smaller size makes fit keeps its full size. |
-| Glows, soft edges, inner shadows and scaled or slanted shadows | Pictures below the shape or in its fill. Glows and scaled or slanted shadows of animated shapes, soft edges and inner shadows of groups, and reflections are not stored. |
+| Glows, soft edges, inner shadows and scaled or slanted shadows | Pictures below the shape or in its fill. An outline covers the inner shadow that falls on it. Glows and scaled or slanted shadows of animated shapes, soft edges and inner shadows of groups, and reflections are not stored. |
 | Custom geometry and shapes newer than PowerPoint 2003 | Stored as freeform shapes. |
 | Warped text | Stored as ordinary text. |
 | Tiled, cropped or recolored background pictures and pattern backgrounds | Only solid, gradient and stretched picture backgrounds are stored. |
 | Embedded video | Only links to video files are stored. |
 | Sections, threaded comments and custom XML | Not stored. |
 | Newer transitions | Only the transitions of PowerPoint 97-2003 are stored. |
+
+## Editing a PPT file that PowerPoint wrote
+
+Moving or resizing a shape, picture or table, or changing the text of a title, body or text box, adds the changed records to the end of the file. Everything else stays byte for byte as PowerPoint stored it, including content OfficeIMO does not read.
+
+| Edit | What is saved |
+| --- | --- |
+| Position and size | Only the anchor of the shape. A connector attached to a moved shape follows it. |
+| Text | The new text with the formatting it had. Text that is replaced as a whole takes the formatting of its first character. |
+| Table cells, rows, columns and cell formatting | Refused, because the original table records would be lost. |
+| Formatting or links of titles and body text that PowerPoint keeps in the outline | Refused. The text itself can be changed. |
+
+A refused save names the slide and shape and the reason. Embedded objects stay in the file and can be moved. Changing the data or display settings of one, or saving a file that has linked objects, ActiveX controls, macros, linked media or external links, needs `LossPolicy = OfficeLossPolicy.Report`.
 
 Linked objects, ActiveX controls and linked media in a `.ppt` file are kept when the file is saved as `.ppt` again, but they are not drawn.

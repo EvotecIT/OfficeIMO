@@ -175,7 +175,7 @@ namespace OfficeIMO.Tests {
             ExcelChart chart = sheet.AddChart(OfficeChartType.Funnel, new OfficeChartData(
                     new[] { "A" },
                     new[] { new OfficeSeries("Value", new[] { 1d }) }));
-            ReaderWriterLockSlim workbookLock = document.EnsureLock();
+            ExcelDocumentLock workbookLock = document.EnsureLock();
             workbookLock.EnterWriteLock();
             Task<ExcelChart>? mutation = null;
             try {

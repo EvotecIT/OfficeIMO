@@ -419,8 +419,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             rebuiltRecord = LegacyPptRecordReader.ReadSingle(withExtensions, 0,
                 new LegacyPptImportOptions());
             if (!TryRewriteDocumentPictureBullets(rebuiltRecord,
-                    pictureBullets, replaceExisting: true,
-                    out byte[] withPictureBullets)) {
+                    pictureBullets, Array.Empty<ushort>(), out byte[] withPictureBullets)) {
                 throw new InvalidDataException(
                     "The embedded document template has malformed picture-bullet extension records.");
             }

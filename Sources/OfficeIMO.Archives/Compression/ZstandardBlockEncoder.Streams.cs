@@ -1,5 +1,5 @@
-#if NET8_0_OR_GREATER
 using System.Runtime.CompilerServices;
+#if NET8_0_OR_GREATER
 using System.Runtime.InteropServices;
 #endif
 
@@ -41,20 +41,17 @@ internal sealed partial class ZstandardBlockEncoder {
             pending += matchExtraBits >> 24;
             bits |= (ulong)(uint)(sequence.Offset - (1 << offsetCode)) << pending;
             pending += offsetCode;
-            // At most 7 carried bits, 16+16 length bits and 24 offset bits.
-            // Leave room for all three state transitions (8+9+9 bits).
-            if (pending > 38) Store(payload, limit, ref cursor, ref bits, ref pending);
+            // At most 7 carried bits, 16+16 length bits and 24 offset bits. Whether the state transitions (8+9+9 bits) still
+            // fit after them is hard to predict, so the whole bytes are always stored first.
+            if (cursor > payload.Length - 2 * sizeof(ulong)) return payload.Length;
+            StoreBytes(payload, ref cursor, ref bits, ref pending);
             if (--index < 0) break;
 
             // The states that lead here from the previous sequence, with the bits the reader uses to move.
             offsetState = offsets.Precede(offsetCodes[index], offsetState, ref bits, ref pending);
             matchState = matches.Precede(matchCodes[index], matchState, ref bits, ref pending);
             literalState = literals.Precede(literalCodes[index], literalState, ref bits, ref pending);
-            if (cursor > payload.Length - sizeof(ulong)) return payload.Length;
-            System.Buffers.Binary.BinaryPrimitives.WriteUInt64LittleEndian(payload.AsSpan(cursor, sizeof(ulong)), bits);
-            cursor += pending >> 3;
-            bits = pending == 64 ? 0 : bits >> (pending & ~7);
-            pending &= 7;
+            StoreBytes(payload, ref cursor, ref bits, ref pending);
         }
         bits |= (ulong)(uint)matchState << pending;
         pending += matchStates.AccuracyLog;
@@ -174,6 +171,15 @@ internal sealed partial class ZstandardBlockEncoder {
         cursor += sizeof(uint);
         bits >>= 32;
         pending -= 32;
+    }
+
+    /// <summary>Stores the whole bytes of at most 63 bits and keeps the rest.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void StoreBytes(byte[] payload, ref int cursor, ref ulong bits, ref int pending) {
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt64LittleEndian(payload.AsSpan(cursor, sizeof(ulong)), bits);
+        cursor += pending >> 3;
+        bits >>= pending & ~7;
+        pending &= 7;
     }
 
     /// <summary>Adds the end marker and stores the remaining bytes.</summary>

@@ -94,7 +94,9 @@ internal sealed class ZstandardWriteStream : CompressionWriteStream {
             while (true) {
                 cancellationToken.ThrowIfCancellationRequested();
                 // A source that knows its length needs no more room than that; one byte shows its end.
-                ArraySegment<byte> target = Target(source.CanSeek ? (int)Math.Max(1, Math.Min(_blockSize, source.Length - source.Position)) : _blockSize);
+                long left = source.CanSeek ? Math.Max(1, source.Length - source.Position) : _blockSize;
+                if (_encoder != null) _encoder.ExpectedInput = Math.Max(0, left - _blockSize);
+                ArraySegment<byte> target = Target((int)Math.Min(_blockSize, left));
                 int read = source.Read(target.Array!, target.Offset + _count, Math.Min(_blockSize, target.Count) - _count);
                 // A cancellation requested during the read stops before the block it filled is written.
                 cancellationToken.ThrowIfCancellationRequested();

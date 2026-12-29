@@ -25,7 +25,7 @@ namespace OfficeIMO.Excel {
         /// already holds the lock in any mode, or has opted out of locking, reads under what it holds: the lock allows no
         /// recursion. Take it outside any monitor a reader can wait on, and never ask for the write lock inside it.
         /// </summary>
-        public static ReadScope EnterRead(ReaderWriterLockSlim lck) {
+        public static ReadScope EnterRead(ExcelDocumentLock lck) {
             if (lck.IsWriteLockHeld || lck.IsUpgradeableReadLockHeld || lck.IsReadLockHeld || IsNoLock) return default;
             lck.EnterReadLock();
             return new ReadScope(lck);
@@ -33,9 +33,9 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The read lock <see cref="EnterRead"/> took, if any; disposing it leaves the lock.</summary>
         internal readonly struct ReadScope : IDisposable {
-            private readonly ReaderWriterLockSlim? _taken;
+            private readonly ExcelDocumentLock? _taken;
 
-            internal ReadScope(ReaderWriterLockSlim taken) => _taken = taken;
+            internal ReadScope(ExcelDocumentLock taken) => _taken = taken;
 
             /// <summary>Whether this scope entered the read lock itself.</summary>
             internal bool Taken => _taken != null;
@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Serialize the short apply-to-DOM stage only.</summary>
-        public static void ExecuteWrite(ReaderWriterLockSlim? lck, Action apply) {
+        public static void ExecuteWrite(ExcelDocumentLock? lck, Action apply) {
             if (IsNoLock || lck is null || lck.IsWriteLockHeld) {
                 apply();
                 return;
@@ -59,7 +59,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Serialize the short apply-to-DOM stage only, passing state so a hot caller needs no closure.</summary>
-        public static void ExecuteWrite<TState>(ReaderWriterLockSlim? lck, TState state, Action<TState> apply) {
+        public static void ExecuteWrite<TState>(ExcelDocumentLock? lck, TState state, Action<TState> apply) {
             if (IsNoLock || lck is null || lck.IsWriteLockHeld) {
                 apply(state);
                 return;
@@ -74,7 +74,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Serialize the short apply-to-DOM stage only with return value.</summary>
-        public static T ExecuteWrite<T>(ReaderWriterLockSlim? lck, Func<T> apply) {
+        public static T ExecuteWrite<T>(ExcelDocumentLock? lck, Func<T> apply) {
             if (IsNoLock || lck is null || lck.IsWriteLockHeld) {
                 return apply();
             }
@@ -92,7 +92,7 @@ namespace OfficeIMO.Excel {
         /// reads the package stream and fills the part, which two readers can't do at once, so these reads take the
         /// upgradeable lock: one at a time, beside plain readers, and still able to upgrade to a write.
         /// </summary>
-        public static T ExecuteRead<T>(ReaderWriterLockSlim? lck, Func<T> read) {
+        public static T ExecuteRead<T>(ExcelDocumentLock? lck, Func<T> read) {
             if (IsNoLock || lck is null || lck.IsWriteLockHeld || lck.IsReadLockHeld || lck.IsUpgradeableReadLockHeld) {
                 return read();
             }
@@ -106,7 +106,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Execute a read of the package model with optional locking, one reader at a time.</summary>
-        public static void ExecuteRead(ReaderWriterLockSlim? lck, Action read) {
+        public static void ExecuteRead(ExcelDocumentLock? lck, Action read) {
             if (IsNoLock || lck is null || lck.IsWriteLockHeld || lck.IsReadLockHeld || lck.IsUpgradeableReadLockHeld) {
                 read();
                 return;

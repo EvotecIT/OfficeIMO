@@ -108,7 +108,7 @@ namespace OfficeIMO.Excel {
         // Another workbook can rent the storage as soon as it is returned. While a save or another thread may still read
         // the cells, the storage is left to the collector instead.
         private void ReleasePooledCells() {
-            ReaderWriterLockSlim? documentLock = Volatile.Read(ref _lock);
+            ExcelDocumentLock? documentLock = Volatile.Read(ref _lock);
             bool unused = documentLock == null || !documentLock.IsReadLockHeld && !documentLock.IsUpgradeableReadLockHeld
                 && !documentLock.IsWriteLockHeld && documentLock.TryEnterWriteLock(0);
             try {

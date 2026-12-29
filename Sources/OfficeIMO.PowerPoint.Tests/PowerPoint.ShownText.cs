@@ -158,12 +158,14 @@ namespace OfficeIMO.Tests {
         [InlineData(false, true, true, "#0000FF")]
         [InlineData(true, true, true, "#0000FF")]
         [InlineData(true, true, false, "#0000FF")]
-        [InlineData(true, false, true, "#000000")]
+        [InlineData(true, false, true, "#1B2433")]
         public void ToImage_DrawsAnEquationInTheStyleOfItsParagraph(bool table, bool styledParagraph, bool afterRun, string color) {
             string inlines = (styledParagraph ? "<a:pPr><a:defRPr sz=\"2400\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:defRPr></a:pPr>" : "")
                 + (afterRun ? "<a:r><a:rPr sz=\"1200\" b=\"1\"><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill><a:latin typeface=\"Courier New\"/></a:rPr><a:t>Before</a:t></a:r>" : "")
                 + PowerPointShownText.Equation;
             using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(table ? PowerPointShownText.CreateTable(inlines) : PowerPointShownText.Create(inlines)));
+            // The style of the table gives its heading row a color and weight of its own.
+            foreach (PowerPointTable shown in presentation.Slides[0].Tables) shown.FirstRow = false;
 
             string svg = System.Text.Encoding.UTF8.GetString(presentation.Slides[0].ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
 

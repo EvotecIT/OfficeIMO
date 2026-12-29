@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel {
         private static readonly Lazy<byte[]> DefaultThemeBytes = new(CreateDefaultThemeBytes);
         // Allocated only when an operation actually needs a serialized apply stage.
         // Publication must be atomic because the first operation may itself be concurrent.
-        internal ReaderWriterLockSlim? _lock;
+        internal ExcelDocumentLock? _lock;
         internal List<uint> id = new List<uint>() { 0 };
         private readonly Dictionary<string, int> _sharedStringCache = new Dictionary<string, int>();
         private Dictionary<string, bool>? _sharedStringLineBreakCache;
@@ -121,11 +121,11 @@ namespace OfficeIMO.Excel {
                 ? CoerceValueHelper.DateTimeOffsetTextStrategy
                 : _dateTimeOffsetWriteStrategy;
 
-        internal ReaderWriterLockSlim EnsureLock() {
-            ReaderWriterLockSlim? existing = Volatile.Read(ref _lock);
+        internal ExcelDocumentLock EnsureLock() {
+            ExcelDocumentLock? existing = Volatile.Read(ref _lock);
             if (existing != null) return existing;
 
-            var created = new ReaderWriterLockSlim(); // default: NoRecursion
+            var created = new ExcelDocumentLock();
             existing = Interlocked.CompareExchange(ref _lock, created, null);
             if (existing == null) return created;
 
@@ -298,7 +298,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void EnsureSheetCacheInitialized(ReaderWriterLockSlim? lck)
+        private void EnsureSheetCacheInitialized(ExcelDocumentLock? lck)
         {
             if (!(_sheetCacheDirty || _cachedSheets == null)) return;
 

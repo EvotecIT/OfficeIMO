@@ -168,8 +168,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             int position = 0;
             for (int paragraphIndex = 0; paragraphIndex < paragraphs.Count; paragraphIndex++) {
                 foreach (OfficeXmlNode child in paragraphs[paragraphIndex].Children()) {
-                    bool isRun = child.Is(LegacyPptXml.A, "r");
-                    bool isField = child.Is(LegacyPptXml.A, "fld");
+                    // A field of a kind the format does not know is written as a run with what it shows.
+                    bool isField = child.Is(LegacyPptXml.A, "fld") && IsWritableField(child);
+                    bool isRun = !isField && (child.Is(LegacyPptXml.A, "r") || child.Is(LegacyPptXml.A, "fld"));
                     string text = isRun
                         ? child.Child(LegacyPptXml.A, "t").InnerText
                         : isField ? "*"

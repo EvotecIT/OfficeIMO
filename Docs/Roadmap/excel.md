@@ -29,7 +29,6 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 ## XLSB
 
 - **Chart sheets and newer drawings**: Write chart sheets, newer chart types such as waterfall and treemap (ChartEx), and SmartArt when saving as XLSB. The [XLSB matrix](../Compatibility/generated/excel-xlsb.md) lists what is refused today.
-- **Extended data validation**: Read and write the validation rules that Excel 2010 and later store in `BrtDVal14` records.
 - **Slicers, timelines and pivots**: Write slicers and timelines with their caches, and pivot tables with OLAP or external sources, consolidated ranges, calculated fields and items, or attached conditional formatting.
 - **Formulas `.xlsb` can't store yet**: Of the 169,284 formulas in this repository's workbooks, a save leaves out 94 with a `LAMBDA` that is called where it is written, such as `LAMBDA(x,x+1)(5)`, 17 with trimmed ranges such as `A1.:.B9`, 6 with a name the workbook doesn't define and 1 with a multi-sheet reference that starts at a chart sheet. The published format doesn't describe how to store them. Calls of functions from the workbook's own VBA project are left out as well.
 - **Edits to loaded XLSB workbooks**: Save the edits that are still refused: new named cell styles, workbook properties, protection with a modern password hash, new printer settings, table columns removed while a slicer or an unreadable formula uses them, notes beside other drawing objects, and removed or reordered external link entries.
@@ -50,7 +49,6 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 ## Speed and memory
 
 - **Opening and scanning XLSX**: Lower the cost of the first workbook opened in a process, which is mostly just-in-time compilation, and the first-row delay for shared-string tables that need the general XML reader. The checks that run before the first row stay the same.
-- **Large typed reads**: Read XLSB sheets that span all 16,384 columns but fill only a few without storing and checking every blank cell, as XLSX sheets are read. Do the same for XLSX sheets whose rows are out of order.
 - **CSV first use**: Shorten the first read and write in a new process. The time is just-in-time compilation spread over 130 to 210 small methods, so it needs fewer methods on that path. Precompiled (ReadyToRun) packages don't help: on .NET 10 on an Arm64 Mac, loading the larger Core library took back what they saved, and reading was about 10% slower once warm. Measure CSV reading and writing on Windows and Linux too.
 - **Tabular benchmarks**: Extend the Windows .NET 10 reading benchmarks to native Linux and macOS and the remaining sizes, covering first-row delay, peak memory and high-cardinality strings. Compared readers must return equivalent, validated output.
 - **Database pipelines**: Benchmark SQL query results to Excel and CSV, and Excel and CSV into bulk copy for SQL Server, PostgreSQL, MySQL and SQLite, against common alternatives. DbaClientX is a benchmark reference only.

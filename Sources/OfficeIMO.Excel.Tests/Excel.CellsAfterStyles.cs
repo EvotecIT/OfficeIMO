@@ -127,6 +127,38 @@ namespace OfficeIMO.Tests {
             Assert.False(style.Italic);
         }
 
+        [Fact]
+        public async Task ThreadsJoiningTheOneThatStartedTheSheetLoseNoCell() {
+            const int writers = 4, rows = 2_000;
+            for (int round = 0; round < 10; round++) {
+                using var document = ExcelDocument.Create();
+                ExcelSheet sheet = WriteStyledRows(document);
+                using var joining = new ManualResetEventSlim();
+                Task[] others = Enumerable.Range(1, writers - 1).Select(writer => Task.Factory.StartNew(() => {
+                    joining.Wait();
+                    WriteRows(writer);
+                }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
+                // This thread made the workbook. It is in the middle of its rows when the others start on theirs.
+                WriteRows(0);
+                await Task.WhenAll(others);
+
+                using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
+                ExcelSheet read = saved.Sheets[0];
+                for (int row = 1; row <= writers * rows; row++) {
+                    Assert.Equal((double)row, read.Cell(FirstRows + row, 1).GetValue().Value);
+                    Assert.Equal("Text " + row, read.Cell(FirstRows + row, 2).GetValue().Value);
+                }
+
+                void WriteRows(int writer) {
+                    for (int row = writer * rows + 1; row <= (writer + 1) * rows; row++) {
+                        sheet.Cell(FirstRows + row, 1).Value(row);
+                        sheet.Cell(FirstRows + row, 2).Value("Text " + row);
+                        if (row == rows / 4) joining.Set();
+                    }
+                }
+            }
+        }
+
         private static ExcelSheet WriteStyledRows(ExcelDocument document) {
             ExcelSheet sheet = document.AddSheet("Data");
             for (int row = 1; row <= FirstRows; row++) {

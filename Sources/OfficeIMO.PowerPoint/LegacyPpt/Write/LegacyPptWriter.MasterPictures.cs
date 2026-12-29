@@ -59,8 +59,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     contentType = pictureContentType!;
                 } else if (convertUnsupportedTables
                     && shape is PowerPointTable table
-                    && !TryReadTableForWrite(table, tableFonts,
-                        pictureBullets, out _)) {
+                    && !WritesNativeTable(table, tableFonts, pictureBullets)) {
                     if (!TryRenderTablePicture(table, out imageBytes,
                             out reason)) {
                         failureFeature = PptFeature.Tables;

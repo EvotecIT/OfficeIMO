@@ -74,13 +74,13 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide(
                 PowerPointSlideLayoutType.Blank);
             PowerPointTable sourceTable = slide.AddTable(2,2);
-            sourceTable.GetCell(0, 0).Text = "Merged master";
-            sourceTable.MergeCells(0, 0, 0, 1);
+            sourceTable.GetCell(0, 0).Text = "Crossed out";
+            sourceTable.GetCell(0, 0).Borders(PowerPointTableCellBorders.DiagonalDown, OfficeColor.Parse("C1121F"));
             const int p = OfficeXmlNamespaces.PresentationML;
             OfficeXmlNode masterTable = sourceTable.XmlElement.Clone(preserveMarkup: true);
             OfficeXmlNode drawing = PowerPointShape.NonVisualDrawingElement(masterTable, create: false);
             drawing.SetAttribute("id", "100");
-            drawing.SetAttribute("name", "Merged master table");
+            drawing.SetAttribute("name", "Master table");
             sourceTable.Remove();
             var masterPart = MainMaster(presentation);
             masterPart.Root.Child(p, "cSld").Child(p, "spTree").Append(masterTable);

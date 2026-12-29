@@ -124,14 +124,8 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
         internal void AddFeatureElement(OfficeXmlNode element) => _featureElements.Add(element);
 
-        /// <summary>
-        /// True when the source holds data validations that could not be decoded, so none were projected and the native
-        /// records may only be copied unchanged.
-        /// </summary>
+        /// <summary>True when the source holds data validations that could not be decoded, so its native records may only be copied unchanged.</summary>
         internal bool HasUndecodedDataValidations { get; set; }
-
-        /// <summary>True when the worksheet keeps Office 2010 data validations (DVALS14) as native, unprojected records.</summary>
-        internal bool HasExtendedDataValidations { get; set; }
 
         /// <summary>
         /// True when the worksheet has conditional formatting that is kept as native records without a projection, such as
