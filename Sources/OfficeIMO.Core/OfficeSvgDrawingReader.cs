@@ -48,13 +48,13 @@ public static partial class OfficeSvgDrawingReader {
         unsupportedFeatureCount = 0;
         options?.CancellationToken.ThrowIfCancellationRequested();
         int maximumGeometryCommands = options?.MaxGeometryCommands ?? MaximumSvgPathCommands;
-        if (maximumGeometryCommands < 1 || maximumGeometryCommands > 1000000) return false;
+        if (maximumGeometryCommands < 1 || maximumGeometryCommands > OfficeSvgDrawingReaderOptions.MaxAllowedGeometryCommands) return false;
         if (!TryResolveDefaultFontFamily(options, out string defaultFontFamily)) return false;
         if (!TryReadBoundedDocument(
                 bytes,
                 options,
                 allowUnresolvedViewport,
-                MaxInputBytes,
+                options?.MaxGeneratedInputBytes ?? MaxInputBytes,
                 out XElement root,
                 out int maximumElements,
                 out double maximumViewportDimension,
@@ -296,7 +296,7 @@ public static partial class OfficeSvgDrawingReader {
         maximumViewportDimension = options?.MaxViewportDimension ?? OfficeSvgDrawingReaderOptions.DefaultMaxViewportDimension;
         maximumViewportPixels = options?.MaxViewportPixels ?? OfficeSvgDrawingReaderOptions.DefaultMaxViewportPixels;
         viewX = viewY = viewWidth = viewHeight = viewportWidth = viewportHeight = 0D;
-        if (bytes == null || bytes.Length == 0 || bytes.Length > MaxInputBytes || maximumCharactersInDocument <= 0L) return false;
+        if (bytes == null || bytes.Length == 0 || bytes.Length > (options?.MaxGeneratedInputBytes ?? MaxInputBytes) || maximumCharactersInDocument <= 0L) return false;
         if (maximumElements <= 0 || maximumElements > OfficeSvgDrawingReaderOptions.MaxAllowedElements) return false;
         if (maximumViewportDimension <= 0D || maximumViewportDimension > OfficeSvgDrawingReaderOptions.MaxAllowedViewportDimension ||
             maximumViewportPixels <= 0D || maximumViewportPixels > OfficeSvgDrawingReaderOptions.MaxAllowedViewportPixels) return false;
@@ -327,7 +327,7 @@ public static partial class OfficeSvgDrawingReader {
             // Legacy SVG exports commonly declare the SVG 1.1 DTD. Ignore the declaration without resolving it.
             DtdProcessing = DtdProcessing.Ignore,
             XmlResolver = null,
-            MaxCharactersInDocument = Math.Min(MaxInputBytes, maximumCharactersInDocument)
+            MaxCharactersInDocument = maximumCharactersInDocument
         };
         using var stream = new MemoryStream(bytes, writable: false);
         using XmlReader reader = XmlReader.Create(stream, settings);

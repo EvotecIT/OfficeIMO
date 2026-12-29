@@ -52,6 +52,24 @@ public partial class Excel {
         Assert.Contains("page projection", error.Message);
     }
 
+    [Theory]
+    [InlineData(ExcelPdfWorksheetLayoutMode.FlowTable)]
+    [InlineData(ExcelPdfWorksheetLayoutMode.WorksheetCanvas)]
+    public void SaveAsPdf_PrintAreasOfOneSheetShareTheRepeatedTitleAllowance(ExcelPdfWorksheetLayoutMode layout) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Report");
+        sheet.Cell(1000, 1).Value("End");
+        // Each area repeats about 680,000 title cells: within the allowance alone, over it together.
+        sheet.PageSetup.PrintArea = "A1:A1000,C1:C1000";
+        sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 800, firstColumn: null, lastColumn: null);
+        for (int row = 1; row < 1000; row++) sheet.AddManualRowPageBreak(row);
+        ExcelPdfExportOptions Options() => new() { HeaderRowCount = 0, WorksheetLayout = layout };
+
+        OfficeIMO.OfficeLimitExceededException error = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => document.ToPdf(Options()).ToBytes());
+
+        Assert.Contains("page projection", error.Message);
+    }
+
     [Fact]
     public void SaveAsPdf_ProjectionUsesConfiguredWorksheetCellBudget() {
         using ExcelDocument document = ExcelDocument.Create();

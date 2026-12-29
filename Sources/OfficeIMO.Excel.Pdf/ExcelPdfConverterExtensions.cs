@@ -77,6 +77,7 @@ namespace OfficeIMO.Excel.Pdf {
                     ApplyWorksheetPageSetup(page, firstPlan.PageSetup, options);
                     ApplyWorksheetHeaderFooter(page, firstPlan.HeaderFooter, firstPlan.SheetName, workbookPath, options, firstPlan.PageSetup);
                     page.Content(content => content.Item(item => {
+                        var repeatedTitles = new RepeatedTitleAllowance(options);
                         for (int areaIndex = 0; areaIndex < worksheetPlans.Length; areaIndex++) {
                             WorksheetPdfExportPlan plan = worksheetPlans[areaIndex];
                             object?[,] values = plan.ExportData.Values;
@@ -102,7 +103,8 @@ namespace OfficeIMO.Excel.Pdf {
 
                             if (plan.HasTable) {
                                 IReadOnlyList<TableChunk> chunks = CreateTableChunks(plan, options, columns,
-                                    maximumProjectedCells: options.GetMaxProjectedCells((long)plan.ExportedRows * columns));
+                                    maximumProjectedCells: repeatedTitles.GetMaxProjectedCells(plan, columns));
+                                repeatedTitles.Use(plan, columns, chunks.Sum(static chunk => (long)chunk.RowIndexes.Count * chunk.ColumnIndexes.Count));
                                 for (int chunkIndex = 0; chunkIndex < chunks.Count; chunkIndex++) {
                                     cancellationToken.ThrowIfCancellationRequested();
                                     TableChunk chunk = chunks[chunkIndex];

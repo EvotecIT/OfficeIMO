@@ -160,11 +160,11 @@ namespace OfficeIMO.Excel.Pdf {
         private long? _maxMaterializedWorksheetCells;
 
         /// <summary>
-        /// Cells laid out across the pages of one sheet. Repeated print titles can multiply a small sheet, so unless the caller
-        /// set a limit they may add at most a million cells to its own.
+        /// The most cells laid out across the pages of one print area. Repeated print titles can multiply a small sheet, so unless
+        /// the caller set a limit they may add only <paramref name="repeatedCells"/> to the area's own.
         /// </summary>
-        internal long GetMaxProjectedCells(long worksheetCells) =>
-            _maxMaterializedWorksheetCells ?? worksheetCells + 1_000_000L;
+        internal long GetMaxProjectedCells(long areaCells, long repeatedCells) =>
+            _maxMaterializedWorksheetCells ?? areaCells + repeatedCells;
 
         /// <summary>
         /// How much of each worksheet is read. Defaults to <see cref="ExcelPdfWorksheetRead.Full"/>;

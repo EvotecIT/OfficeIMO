@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Pdf"],
-  "description": "PDF pages with more than 100,000 characters can be drawn and exported, and a search can return up to 1,000,000 matches by default instead of failing after 100,000. `PdfLoadOptions.UntrustedDefaults` keeps the earlier limits."
+  "description": "PDF pages with more than 100,000 characters can be drawn and exported, and a search can return up to 1,000,000 matches by default instead of failing after 100,000. `PdfLoadOptions.UntrustedDefaults` keeps the earlier limits.",
+  "pr": 5167
 }

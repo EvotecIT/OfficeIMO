@@ -34,6 +34,30 @@ public sealed class PdfLargeDocumentLimitTests {
             diagnostic.Message.StartsWith("Page 1:", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void APageWhoseBordersNeedTooMuchWorkStillConverts(bool overlappingFills) {
+        var content = new StringBuilder("0.3 w 0 G 0.9 g\n");
+        if (overlappingFills) {
+            // Every border crosses thousands of backgrounds.
+            for (int fill = 0; fill < 17_000; fill++) content.Append("10 10 400 400 re f\n");
+            foreach (int position in new[] { 100, 200, 300 })
+                content.Append(FormattableString.Invariant($"50 {position} m 350 {position} l S {position} 50 m {position} 350 l S\n"));
+        } else {
+            // Every triangle is compared with each border drawn before it.
+            for (int line = 0; line < 5_000; line++)
+                content.Append(FormattableString.Invariant($"{10 + line % 50 * 5} {10 + line / 50 * 5} m {14 + line % 50 * 5} {10 + line / 50 * 5} l S\n"));
+            for (int triangle = 0; triangle < 2_100; triangle++) content.Append("400 600 m 500 600 l 450 700 l h f\n");
+        }
+        content.Append("0 g BT /F1 10 Tf 1 0 0 1 20 780 Tm (Schedule of parts) Tj ET");
+
+        PdfHtmlConversionResult result = PdfDocument.Load(OnePage(content.ToString())).ToHtmlResult();
+
+        Assert.Contains("Schedule of parts", result.Value, StringComparison.Ordinal);
+        Assert.Contains(result.Report.Diagnostics, static diagnostic => diagnostic.Code == "pdf-table-borders-skipped");
+    }
+
     [Fact]
     public void TheHtmlOutputLimitGrowsWithThePagesUnlessItIsSet() {
         var unset = new PdfHtmlExportOptions().Clone();

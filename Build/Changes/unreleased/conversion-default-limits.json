@@ -1,5 +1,6 @@
 {
   "kind": "changed",
   "packages": ["OfficeIMO.Excel.Pdf", "OfficeIMO.Html.Pdf", "OfficeIMO.DjVu.Pdf", "OfficeIMO.Xps", "OfficeIMO.Xps.Pdf"],
-  "description": "Large documents convert with the default limits: Excel to PDF accepts 5,000,000 cells, the output limits of PDF to HTML and DjVu to PDF grow with the number of pages, and XPS drawings can have up to 1,000,000 path commands per page and 5,000,000 per document. A limit you set stays as set."
+  "description": "Large documents convert with the default limits: Excel to PDF accepts 5,000,000 cells, the output limits of PDF to HTML and DjVu to PDF grow with the number of pages, and XPS drawings can have up to 1,000,000 path commands per page and 5,000,000 per document. A limit you set stays as set.",
+  "pr": 5167
 }

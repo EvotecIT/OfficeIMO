@@ -16,8 +16,6 @@ public sealed partial class PdfReadPage {
         private const double MinimumRuleLength = 1D;
         private const int MaximumFills = 65_536;
         private const int MaximumRules = 32_768;
-        // Its share of the page's work budget. Borders are optional, so a page that needs more keeps its text tables.
-        private const long MaximumBuildWork = 4_000_000;
         // Colour channels closer than this are treated as the same paint (white borders on a white page).
         private const int MinimumContrast = 16;
         private const int BucketsPerAxis = 32;
@@ -40,6 +38,15 @@ public sealed partial class PdfReadPage {
 
         internal void Add(PdfPageVisualPrimitive primitive, PdfUnderstandingPageContext context) {
             if (_overflow) return;
+            // Borders are optional: a page that needs more work than their budget keeps its text tables.
+            try {
+                using (context.UseBorderBudget()) AddPrimitive(primitive, context);
+            } catch (OfficeLimitExceededException) when (context.IsBorderBudgetExhausted) {
+                _overflow = _tooMany = true;
+            }
+        }
+
+        private void AddPrimitive(PdfPageVisualPrimitive primitive, PdfUnderstandingPageContext context) {
             context.ConsumeWork();
             var clip = new PdfVisualBounds(0D, 0D, _pageWidth, _pageHeight);
             if (primitive.ClipPath is PdfPageClipPath clipPath) {
@@ -130,6 +137,7 @@ public sealed partial class PdfReadPage {
             foreach (var candidate in boxes) {
                 if (Math.Min(candidate.Right - candidate.Left, candidate.Bottom - candidate.Top) > MaximumRuleThickness) cellSized++;
             }
+            if (cellSized is > 1 and <= MaximumCompoundBoxes) context.ConsumeWork(1L + (long)cellSized * boxes.Count / 8);
             bool cover = cellSized <= 1 || (cellSized <= MaximumCompoundBoxes && !HasNestedBox(boxes));
             if (!cover && alpha >= 1D) {
                 // An opaque frame paints the ring around its hole. One hole is four bands; with more, the painted
@@ -335,7 +343,15 @@ public sealed partial class PdfReadPage {
         internal IReadOnlyList<PdfTableRuling> Build(PdfUnderstandingPageContext context) {
             if (_tooMany) context.SkippedTableBorders = true;
             if (_overflow || _rules.Count < 4) return Array.Empty<PdfTableRuling>();
-            long workLimit = context.WorkUnitsConsumed + MaximumBuildWork;
+            try {
+                using (context.UseBorderBudget()) return BuildVisible(context);
+            } catch (OfficeLimitExceededException) when (context.IsBorderBudgetExhausted) {
+                context.SkippedTableBorders = true;
+                return Array.Empty<PdfTableRuling>();
+            }
+        }
+
+        private IReadOnlyList<PdfTableRuling> BuildVisible(PdfUnderstandingPageContext context) {
             List<Fill> fills = _fills;
             double? sourceHeight = null;
             foreach (PdfImagePlacement image in context.ImagePlacements) {
@@ -361,8 +377,7 @@ public sealed partial class PdfReadPage {
                 fills.Add(new Fill(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.X, b.X), Math.Max(a.Y, b.Y),
                     image.PaintOrder, FillPhase, null, opaque ? 1D : 0D));
             }
-            using var index = new FillIndex(fills, context, workLimit);
-            if (index.IsIncomplete) return Skip();
+            using var index = new FillIndex(fills, context);
             // Rules by orientation and whole-point position, so a rule finds the later rules painted over it.
             var byLine = new Dictionary<long, List<int>>();
             for (int ruleIndex = 0; ruleIndex < _rules.Count; ruleIndex++) {
@@ -379,7 +394,6 @@ public sealed partial class PdfReadPage {
             for (int ruleIndex = 0; ruleIndex < _rules.Count; ruleIndex++) {
                 Rule rule = _rules[ruleIndex];
                 context.ConsumeWork();
-                if (context.WorkUnitsConsumed > workLimit) return Skip();
                 cuts.Clear();
                 under.Clear();
                 over.Clear();
@@ -387,9 +401,8 @@ public sealed partial class PdfReadPage {
                 double right = rule.Horizontal ? rule.Hi : rule.Position + rule.Half;
                 double bottom = rule.Horizontal ? rule.Position - rule.Half : rule.Lo;
                 double top = rule.Horizontal ? rule.Position + rule.Half : rule.Hi;
-                index.Query(left, bottom, right, top, candidates);
+                index.Query(left, bottom, right, top, candidates, context);
                 foreach (int candidate in candidates) {
-                    context.ConsumeWork();
                     Fill fill = fills[candidate];
                     if (Before(fill.Order, fill.Phase, rule.Order, rule.Phase)) {
                         // Paint beneath the rule's centre line is its backdrop over that stretch. Translucent paint
@@ -454,14 +467,12 @@ public sealed partial class PdfReadPage {
                     if (backdrop is { } colour && !Contrasts(rule.Color, shown, colour)) cuts.Add((from, to));
                 }
                 AddVisible(rule, cuts, result, context);
-                if (result.Count > MaximumRules) return Skip();
+                if (result.Count > MaximumRules) {
+                    context.SkippedTableBorders = true;
+                    return Array.Empty<PdfTableRuling>();
+                }
             }
             return result;
-
-            IReadOnlyList<PdfTableRuling> Skip() {
-                context.SkippedTableBorders = true;
-                return Array.Empty<PdfTableRuling>();
-            }
 
             (double X, double Y) ToFrame(double x, double y) =>
                 context.ReadingFrame is null ? (x, y) : context.ReadingFrame.ToFrame(x, y);
@@ -538,10 +549,7 @@ public sealed partial class PdfReadPage {
             private readonly int _fillCount;
             private int _stamp;
 
-            /// <summary>True when the fills cover more of the page than the work limit allows to index.</summary>
-            internal bool IsIncomplete { get; }
-
-            internal FillIndex(List<Fill> fills, PdfUnderstandingPageContext context, long workLimit) {
+            internal FillIndex(List<Fill> fills, PdfUnderstandingPageContext context) {
                 _fillCount = fills.Count;
                 if (fills.Count == 0) { _cellWidth = _cellHeight = 1D; _entries = _stamps = Array.Empty<int>(); return; }
                 _stamps = System.Buffers.ArrayPool<int>.Shared.Rent(fills.Count);
@@ -559,11 +567,6 @@ public sealed partial class PdfReadPage {
                 for (int fillIndex = 0; fillIndex < fills.Count; fillIndex++) {
                     Fill fill = fills[fillIndex];
                     (int x0, int y0, int x1, int y1) = Cells(fill.Left, fill.Bottom, fill.Right, fill.Top);
-                    if (context.WorkUnitsConsumed > workLimit) {
-                        _entries = Array.Empty<int>();
-                        IsIncomplete = true;
-                        return;
-                    }
                     for (int y = y0; y <= y1; y++) {
                         for (int x = x0; x <= x1; x++) {
                             context.ConsumeWork();
@@ -589,11 +592,11 @@ public sealed partial class PdfReadPage {
 
             public void Dispose() {
                 if (_fillCount == 0) return;
-                if (!IsIncomplete) System.Buffers.ArrayPool<int>.Shared.Return(_entries);
+                System.Buffers.ArrayPool<int>.Shared.Return(_entries);
                 System.Buffers.ArrayPool<int>.Shared.Return(_stamps);
             }
 
-            internal void Query(double left, double bottom, double right, double top, List<int> found) {
+            internal void Query(double left, double bottom, double right, double top, List<int> found, PdfUnderstandingPageContext context) {
                 found.Clear();
                 if (_fillCount == 0) return;
                 _stamp++;
@@ -601,6 +604,9 @@ public sealed partial class PdfReadPage {
                 for (int y = y0; y <= y1; y++) {
                     for (int x = x0; x <= x1; x++) {
                         int bucket = y * BucketsPerAxis + x;
+                        // A fill that spans buckets is met in each of them.
+                        int listed = _bucketStarts[bucket + 1] - _bucketStarts[bucket];
+                        if (listed > 0) context.ConsumeWork(listed);
                         for (int entry = _bucketStarts[bucket]; entry < _bucketStarts[bucket + 1]; entry++) {
                             int fill = _entries[entry];
                             if (_stamps[fill] == _stamp) continue;

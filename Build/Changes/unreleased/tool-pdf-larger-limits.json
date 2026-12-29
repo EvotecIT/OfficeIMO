@@ -1,5 +1,6 @@
 {
   "kind": "changed",
   "packages": ["OfficeIMO.Tool"],
-  "description": "The PDF and image commands and MCP tools accept `--max-pages` up to 100,000 and input and output limits up to 2 GB. The defaults are unchanged. `officeimo_export_pdf_pages` now takes `maxInputBytes` and `maxOutputBytes`."
+  "description": "The PDF and image commands and MCP tools accept `--max-pages` up to 100,000 and input and output limits up to 2 GB. The defaults are unchanged. `officeimo_export_pdf_pages` now takes `maxInputBytes` and `maxOutputBytes`.",
+  "pr": 5167
 }

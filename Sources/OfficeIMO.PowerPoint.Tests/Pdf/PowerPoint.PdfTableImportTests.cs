@@ -167,6 +167,29 @@ public class PowerPointPdfTableImportTests {
     }
 
     [Theory]
+    [InlineData(PowerPointPdfImportMode.EditableTables)]
+    [InlineData(PowerPointPdfImportMode.HybridVisualAndEditableTables)]
+    [InlineData(PowerPointPdfImportMode.EditableContent)]
+    [InlineData(PowerPointPdfImportMode.Auto)]
+    public void PdfDocument_ToPowerPointDocument_ReportsSkippedTableBorders(PowerPointPdfImportMode mode) {
+        string content = "0.3 w 0 G\n" + string.Concat(Enumerable.Range(0, 10_000).Select(static cell =>
+            FormattableString.Invariant($"{10 + cell % 20 * 25} {10 + cell / 20 * 1.5} 25 1.5 re S\n"))) +
+            "BT /F1 10 Tf 1 0 0 1 20 780 Tm (Schedule of parts) Tj ET";
+        byte[] pdf = System.Text.Encoding.ASCII.GetBytes(
+            "%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n" +
+            "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n" +
+            FormattableString.Invariant($"5 0 obj\n<< /Length {content.Length} >>\nstream\n") + content + "\nendstream\nendobj\n" +
+            "trailer\n<< /Root 1 0 R /Size 6 >>\n%%EOF");
+
+        PdfPowerPointConversionResult result = PdfCore.PdfDocument.Load(pdf)
+            .ConvertToPowerPointWithEvidence(new PdfPowerPointExportOptions { Mode = mode });
+        using var presentation = result.Value;
+
+        Assert.Single(result.Report.Warnings, static warning => warning.Code == "pdf-table-borders-skipped");
+    }
+
+    [Theory]
     [InlineData(PowerPointPdfImportMode.VisualPages)]
     [InlineData(PowerPointPdfImportMode.EditableTables)]
     [InlineData(PowerPointPdfImportMode.HybridVisualAndEditableTables)]

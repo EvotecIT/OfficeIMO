@@ -4,6 +4,20 @@ using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
+        /// <summary>The cells that repeated print titles may still add to one sheet, shared by all its print areas.</summary>
+        private sealed class RepeatedTitleAllowance {
+            private readonly ExcelPdfExportOptions _options;
+            private long _remaining = 1_000_000L;
+
+            public RepeatedTitleAllowance(ExcelPdfExportOptions options) => _options = options;
+
+            public long GetMaxProjectedCells(WorksheetPdfExportPlan plan, int columns) =>
+                _options.GetMaxProjectedCells((long)plan.ExportedRows * columns, _remaining);
+
+            public void Use(WorksheetPdfExportPlan plan, int columns, long projectedCells) =>
+                _remaining = Math.Max(0L, _remaining - Math.Max(0L, projectedCells - (long)plan.ExportedRows * columns));
+        }
+
         private sealed class WorksheetPdfExportPlan {
             public WorksheetPdfExportPlan(string sheetName, ExcelSheetPageSetup? pageSetup, ExcelSheet.ExcelHeaderFooterInfo? headerFooter, SheetExportData exportData, IReadOnlyList<WorksheetImageExportData> images, IReadOnlyList<WorksheetChartExportData> charts, bool hasTable, int exportedRows, IReadOnlyList<int> manualRowBreaks, IReadOnlyList<int> manualColumnBreaks, string bookmarkName, WorksheetGeometryData geometry, bool clipToExportRange) {
                 SheetName = sheetName;

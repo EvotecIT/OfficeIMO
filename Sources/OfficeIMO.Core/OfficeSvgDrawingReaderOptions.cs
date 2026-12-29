@@ -84,8 +84,13 @@ public sealed class OfficeSvgDrawingReaderOptions {
     /// </summary>
     public int MaxElements { get; set; } = DefaultMaxElements;
 
-    /// <summary>Maximum geometric path/polygon commands, including expanded references. Defaults to 20000; explicitly bounded fixed-page imports can request up to 1000000. Text, effects, and raster safety retain their separate limits.</summary>
+    /// <summary>Maximum geometric path/polygon commands, including expanded references. Defaults to 20000; explicitly bounded fixed-page imports can request up to 4000000. Text, effects, and raster safety retain their separate limits.</summary>
     public int MaxGeometryCommands { get; set; } = 20000;
+
+    internal const int MaxAllowedGeometryCommands = 4_000_000;
+
+    /// <summary>Input size accepted for SVG the library wrote itself within its own output limit, instead of the 8 MiB for other input.</summary>
+    internal int? MaxGeneratedInputBytes { get; set; }
 
     /// <summary>Maximum SVG viewport width or height. Increase this only for trusted SVG input.</summary>
     public double MaxViewportDimension { get; set; } = DefaultMaxViewportDimension;
