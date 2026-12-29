@@ -80,6 +80,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// </summary>
         internal List<uint> ValueMetadataBlocks { get; } = new();
 
+        /// <summary>Whether a value-metadata block names something besides a rich value, so that the blocks can't be written again.</summary>
+        internal bool HasOtherValueMetadata { get; set; }
+
         /// <summary>The position of <see cref="ValueMetadataBlocks"/> for a one-based value-metadata block, or 0.</summary>
         internal uint FindRichValue(uint block) => block >= 1U && block <= (uint)ValueMetadataBlocks.Count ? ValueMetadataBlocks[(int)block - 1] : 0U;
 

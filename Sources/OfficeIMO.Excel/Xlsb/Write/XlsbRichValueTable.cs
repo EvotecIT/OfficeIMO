@@ -23,6 +23,8 @@ internal sealed class XlsbRichValueTable {
     private readonly Dictionary<uint, uint> _valueBlocks = new();
     private readonly List<uint> _addedValues = new();
     private readonly bool _refusesNew;
+    // The copied parts changed, but the loaded ones have to stay.
+    private readonly bool _refusesChanges;
     private bool _refused;
 
     internal XlsbRichValueTable(ExcelDocument document, XlsbWorkbook? source = null, XlsbRewriteParts? package = null) {
@@ -50,9 +52,10 @@ internal sealed class XlsbRichValueTable {
                 uint position = source.ValueMetadataBlocks[index];
                 if (position != 0U && !_valueBlocks.ContainsKey(carried[(int)position - 1])) _valueBlocks.Add(carried[(int)position - 1], (uint)index + 1U);
             }
-        } else if (values == null || source.ValueMetadataBlocks.Contains(0U)) {
-            // Blocks for something else, such as cube values, keep their numbers and can't be written again.
+        } else if (values == null || source.HasOtherValueMetadata || source.ValueMetadataBlocks.Contains(0U)) {
+            // Blocks that name something else, such as cube values or an unknown error, keep their numbers and can't be written again.
             _refusesNew = true;
+            _refusesChanges = source.CarriedRichValues != null;
         } else {
             Renumbers = !_refusesNew;
         }
@@ -86,6 +89,8 @@ internal sealed class XlsbRichValueTable {
         uint position = source.RichValueIndex;
         if (!_copies) return _errors.Find(valueMetadata)?.Key == (position == 0U ? null : _source!.RichErrors[(int)position - 1].Key);
         uint? value = FindValue(valueMetadata);
+        // The cell keeps what it was loaded with, which may be another picture than the one it shows now.
+        if (_refusesChanges && value != null && position != 0U) _refused = true;
         // The numbers of changed parts can't be compared. GetBlock then gives the cell its current rich value.
         return Renumbers || _refusesNew || position == 0U || _source!.CarriedRichValues == null
             ? value == null == (position == 0U) : value == _source.CarriedRichValues[(int)position - 1];
@@ -101,7 +106,7 @@ internal sealed class XlsbRichValueTable {
     internal void RewriteParts(XlsbRewriteParts package, string workbookPart, Func<string, byte[]> readPart, IDictionary<string, byte[]> replacements) {
         if (_refused) {
             XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.CellValue, null,
-                "The rich values of the loaded XLSB file or their metadata can't be read or changed, so errors such as #SPILL!, pictures and linked data can't be added to cells. The cells show their plain value, such as #VALUE!, instead.");
+                "The rich values of the loaded XLSB file or their metadata can't be read or changed, so errors such as #SPILL!, pictures and linked data can't be added to cells or changed. The cells keep what they were loaded with or show their plain value, such as #VALUE!, instead.");
         }
         if (_added.Count == 0 && _addedValues.Count == 0 && !Renumbers) return;
         string[] removed = Renumbers ? _source!.RichValueParts.ConvertAll(static part => part.Id).ToArray() : Array.Empty<string>();

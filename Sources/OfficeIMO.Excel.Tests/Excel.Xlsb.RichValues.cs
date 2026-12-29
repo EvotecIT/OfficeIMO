@@ -81,6 +81,49 @@ namespace OfficeIMO.Tests {
             Assert.Equal(hasError ? new[] { "Data!G1=#CALC!" } : Array.Empty<string>(), ShownErrors(reloaded));
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void XlsbRichValues_PictureChangesAreReportedWhenOtherMetadataCannotBeWrittenAgain(bool inPictureBlock) {
+            using ExcelDocument source = ExcelDocument.Create();
+            source.AddSheet("Data").SetInCellImage(2, 2, TinyPng, altText: "Logo");
+            // A second metadata type, named by the picture's own block or by a block of its own.
+            byte[] file = EditPart(source.ToBytes(RichXlsb), "metadata.bin", content => {
+                var records = OfficeIMO.Excel.Xlsb.Biff12.XlsbRecordReader.ReadAll(new MemoryStream(content)).Select(record => (record.Type, record.Data)).ToList();
+                int type = records.FindIndex(record => record.Type == 335);
+                records.Insert(type + 1, (335, records[type].Data.Take(8).Concat(new byte[] { 5, 0, 0, 0 }).Concat(Encoding.Unicode.GetBytes("XLMDX")).ToArray()));
+                Increase(334);
+                byte[] other = { 2, 0, 0, 0, 0, 0, 0, 0 };
+                int block = records.FindIndex(record => record.Type == 51);
+                if (inPictureBlock) {
+                    records[block] = (51, new byte[] { 2, 0, 0, 0 }.Concat(records[block].Data.Skip(4)).Concat(other).ToArray());
+                } else {
+                    records.Insert(block + 1, (51, new byte[] { 1, 0, 0, 0 }.Concat(other).ToArray()));
+                    Increase(records[block - 1].Type);
+                }
+                using var output = new MemoryStream();
+                foreach (var record in records) OfficeIMO.Excel.Xlsb.Biff12.XlsbRecordWriter.Write(output, record.Type, record.Data);
+                return output.ToArray();
+
+                void Increase(int collection) => records.Single(record => record.Type == collection).Data[0]++;
+            });
+            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(file));
+            string[] original = ShownPictures(loaded);
+            Assert.Single(original);
+            loaded["Data"].Cell(9, 1).SetValue("x");
+            byte[] edited = loaded.ToBytes(RichXlsb);
+            Assert.Equal(ReadParts(file, "metadata.bin"), ReadParts(edited, "metadata.bin"));
+
+            loaded["Data"].SetInCellImage(2, 2, OtherPng, altText: "Logo");
+
+            var refused = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(RichXlsb));
+            Assert.Contains("rich values", refused.Message, StringComparison.Ordinal);
+            byte[] reported = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report });
+            Assert.Equal(ReadParts(file, "metadata.bin"), ReadParts(reported, "metadata.bin"));
+            using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(reported));
+            Assert.Equal(original, ShownPictures(reloaded));
+        }
+
         [Fact]
         public void XlsbRichValues_LinkedDataKeepsItsPartsAndPlainValues() {
             byte[] xlsx = CreateLinkedData();

@@ -1,5 +1,6 @@
 {
   "kind": "added",
+  "pr": 5124,
   "packages": ["OfficeIMO.Excel"],
   "description": "XLSB workbooks keep pictures in cells and linked data types, such as stocks, when they are read, edited, saved and converted to or from XLSX. Before, the cells kept only their plain value, such as #VALUE!."
 }

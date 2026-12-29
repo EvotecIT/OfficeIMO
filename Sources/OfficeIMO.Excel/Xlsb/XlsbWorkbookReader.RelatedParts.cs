@@ -144,7 +144,7 @@ internal static partial class XlsbWorkbookReader {
             if (Find(XlsbCellMetadata.RelationshipType) is string metadata) {
                 if (parts.GetContentType(metadata) != XlsbCellMetadata.ContentType) throw new InvalidDataException("The XLSB metadata part has an invalid content type.");
                 workbook.MetadataPartName = metadata;
-                XlsbCellMetadata.Read(ReadRecords(parts.ReadPart(metadata, options.CancellationToken), options, recordBudget), options, workbook.DynamicArrayBlocks, richValues);
+                workbook.HasOtherValueMetadata = XlsbCellMetadata.Read(ReadRecords(parts.ReadPart(metadata, options.CancellationToken), options, recordBudget), options, workbook.DynamicArrayBlocks, richValues);
             }
             workbook.RichValuesPartName = Find(ExcelPackagePartTypes.Get(ExcelPartKind.RichValues).RelationshipType);
             workbook.RichStructuresPartName = Find(ExcelPackagePartTypes.Get(ExcelPartKind.RichValueStructures).RelationshipType);

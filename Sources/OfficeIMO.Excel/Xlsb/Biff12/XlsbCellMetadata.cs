@@ -103,7 +103,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             int End(int begin, int type) => records.FindIndex(begin, record => record.Type == type);
         }
 
-        /// <summary>The records without the rich values and the value-metadata blocks, for a part whose value-metadata blocks all name rich values.</summary>
+        /// <summary>The records without the rich values and the value-metadata blocks, for a part whose value-metadata blocks name nothing but rich values.</summary>
         internal static IReadOnlyList<XlsbRecord> WithoutRichValues(IReadOnlyList<XlsbRecord> records) {
             var kept = new List<XlsbRecord>(records.Count);
             int skippedEnd = 0;
@@ -124,7 +124,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         /// order, the zero-based rich value it names, or null when it names none. A part with missing boundaries, wrong counts or
         /// references to entries it doesn't have is damaged and throws; the blocks read before that stay added.
         /// </summary>
-        internal static void Read(IReadOnlyList<XlsbRecord> records, XlsbImportOptions options, ISet<uint> dynamicArrays, ICollection<uint?> richValues) {
+        /// <returns>Whether a value-metadata block names something besides a rich value, such as a cube value.</returns>
+        internal static bool Read(IReadOnlyList<XlsbRecord> records, XlsbImportOptions options, ISet<uint> dynamicArrays, ICollection<uint?> richValues) {
             if (records.Count < 2 || records[0].Type != BrtBeginMetadata || records[records.Count - 1].Type != BrtEndMetadata) throw Damaged("has no boundaries");
             var typeNames = new List<string>();
             var dynamicValues = new HashSet<uint>();
@@ -132,7 +133,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             var futureCounts = new Dictionary<string, uint>(StringComparer.Ordinal);
             var kinds = new HashSet<uint>();
             string store = string.Empty;
-            bool hasTypes = false, inCellBlocks = false;
+            bool hasTypes = false, inCellBlocks = false, hasOtherValues = false;
             int end = 0;
             uint declared = 0, count = 0;
             foreach (XlsbRecord record in records) {
@@ -184,7 +185,10 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                             if (inCellBlocks && name == TypeName && dynamicValues.Contains(value)) dynamicArrays.Add(count);
                             else if (!inCellBlocks && name == RichTypeName && richBlocks.TryGetValue(value, out uint named)) richValue = named;
                         }
-                        if (!inCellBlocks) richValues.Add(richValue);
+                        if (!inCellBlocks) {
+                            richValues.Add(richValue);
+                            hasOtherValues |= richValue == null || references != 1U;
+                        }
                         break;
                     case BrtEndEsmdtinfo or BrtEndEsfmd or BrtEndEsmdb:
                         if (end != record.Type || declared != count) throw Damaged("has a collection with a wrong count");
@@ -194,6 +198,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 }
             }
             if (end != 0) throw Damaged("has a collection without an end");
+            return hasOtherValues;
 
             void Begin(int endType, uint entries) {
                 if (end != 0) throw Damaged("has a collection without an end");
