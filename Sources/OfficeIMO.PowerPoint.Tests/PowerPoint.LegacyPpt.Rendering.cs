@@ -52,25 +52,38 @@ public sealed class PowerPointLegacyPptRenderingTests {
         using PowerPointDocument deck = PowerPointDocument.Load(Path.Combine(RepositoryTestPaths.Find(), "Assets",
             "PowerPointTemplates", "PowerPointWithTablesAndCharts.pptx"));
         deck.Slides[0].TextBoxes.First(box => box.PlaceholderType == PowerPointPlaceholderType.CenteredTitle).Text = "Harbour";
-        PowerPointTextBox number = deck.Slides[^1].AddTextBox("Page ", OfficeLength.Points(20D), OfficeLength.Points(20D),
+        PowerPointTextBox number = deck.Slides[deck.Slides.Count - 1].AddTextBox("Page ", OfficeLength.Points(20D), OfficeLength.Points(20D),
             OfficeLength.Points(200D), OfficeLength.Points(30D));
         number.Paragraphs[0].AddField("slidenum", "0");
+        PowerPointTextBox moved = deck.Slides[1].TextBoxes.First(box => box.PlaceholderType == PowerPointPlaceholderType.Title);
+        moved.Left = OfficeLength.Points(100D);
         using PowerPointDocument binary = SaveAsPpt(deck);
 
+        // A placeholder that only states its position takes its size from the layout.
+        PowerPointShape movedCopy = binary.Slides[1].Shapes.First(shape => shape.ShapePlaceholderType == PowerPointPlaceholderType.Title);
+        Assert.Equal(100D, movedCopy.Left.ToPoints(), 0.5D);
+        Assert.True(movedCopy.Width.ToPoints() > 400D);
         // The title takes its place, size, alignment and anchor from the layout.
         AssertSameSpan(deck.Slides[3], binary.Slides[3], "This is a slide");
         PowerPointTextSpanInfo title = AssertSameSpan(deck.Slides[0], binary.Slides[0], "Harbour");
         Assert.Equal(60D, title.FontSize, 0.1D);
         // PowerPoint adds a note about the resolution to the pictures it inserts.
         Assert.Single(binary.Slides[3].Shapes.OfType<PowerPointImage>());
-        Assert.Contains(binary.Slides[^1].CreateVisualSnapshot().TextSpans,
+        Assert.Contains(binary.Slides[binary.Slides.Count - 1].CreateVisualSnapshot().TextSpans,
             span => span.Text.Contains(deck.Slides.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
     }
 
     [Fact]
     public void FillsOutlinesAndTextOfStyledShapesKeepTheirLookWhenSavedAsPpt() {
         using PowerPointDocument deck = PowerPointDocument.Load(Asset("SlideAppearance", "slide-appearance.pptx"));
+        PowerPointShape joined = deck.Slides[17].Shapes[1];
+        OfficeXmlNode outline = joined.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr")
+            .AppendNew(OfficeXmlNamespaces.DrawingML, "ln");
+        outline.AppendNew(OfficeXmlNamespaces.DrawingML, "miter").SetInt32Attribute("lim", 800000);
+        joined.OwnerPartRef.MarkEdited();
         using PowerPointDocument binary = SaveAsPpt(deck);
+        Assert.True(binary.Slides[17].Shapes[1].XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr")
+            .Child(OfficeXmlNamespaces.DrawingML, "ln").Child(OfficeXmlNamespaces.DrawingML, "miter").Exists);
         // Every shape on this slide takes its fill, line and text color from its style.
         PowerPointShape source = deck.Slides[17].Shapes[1], saved = binary.Slides[17].Shapes[1];
         Assert.NotNull(source.ResolveFillColorForExport());
@@ -79,6 +92,18 @@ public sealed class PowerPointLegacyPptRenderingTests {
         Assert.Equal(source.GeometryPropertiesForExport().Child(OfficeXmlNamespaces.DrawingML, "prstGeom").Attribute("prst"),
             saved.GeometryPropertiesForExport().Child(OfficeXmlNamespaces.DrawingML, "prstGeom").Attribute("prst"));
         Assert.Equal("#FFFFFF", AssertSameSpan(deck.Slides[17], binary.Slides[17], "Style").Color?.ToString());
+    }
+
+    [Fact]
+    public void TranslucentStyleTextColorIsWrittenOpaqueWhenLossIsAccepted() {
+        using PowerPointDocument deck = PowerPointDocument.Load(Asset("SlideAppearance", "slide-appearance.pptx"));
+        PowerPointShape shape = deck.Slides[17].Shapes[1];
+        OfficeXmlNode color = shape.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "style")
+            .Child(OfficeXmlNamespaces.DrawingML, "fontRef").FirstChild;
+        color.AppendNew(OfficeXmlNamespaces.DrawingML, "alpha").SetInt32Attribute("val", 50000);
+        shape.OwnerPartRef.MarkEdited();
+        using PowerPointDocument binary = SaveAsPpt(deck);
+        Assert.Equal("#FFFFFF", Find(binary.Slides[17].CreateVisualSnapshot(), "Style").Color?.ToString());
     }
 
     [Fact]

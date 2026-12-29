@@ -157,7 +157,9 @@ namespace OfficeIMO.PowerPoint {
             if (placeholder.IsNone || TransformPoint("ext", create: false).Exists) return own;
             PowerPointPartRef layout = OwnerPartRef.Kind == PowerPointPartKind.SlideLayout ? OwnerPartRef
                 : OwnerPartRef.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType);
-            return layout.IsNone ? own : PowerPointSlide.GetExportPlaceholderBounds(layout, placeholder) ?? own;
+            OfficeRect? inherited = layout.IsNone ? null : PowerPointSlide.GetExportPlaceholderBounds(layout, placeholder);
+            if (inherited is not OfficeRect bounds) return own;
+            return TransformPoint("off", create: false).Exists ? new OfficeRect(Left, Top, bounds.Width, bounds.Height) : bounds;
         }
 
         internal bool HasPlaceholderShape => !ShapePlaceholderElement.IsNone;

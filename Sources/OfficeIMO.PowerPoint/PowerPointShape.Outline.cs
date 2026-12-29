@@ -216,7 +216,7 @@ namespace OfficeIMO.PowerPoint {
                     break;
                 }
             }
-            if (opacity != null && !themeFill.IsNone && HasTransformedPlaceholderColor(themeFill)) {
+            if (opacity != null && !themeFill.IsNone && !HasExplicitFillChoice(GetOutline()) && HasTransformedPlaceholderColor(themeFill)) {
                 throw new NotSupportedException(
                     "Outline transparency cannot be changed while the inherited theme line applies transparency transforms to phClr. Materialize a local fixed-color outline first.");
             }

@@ -722,11 +722,19 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (outlines.Select(item => item.Attribute(name)).FirstOrDefault(value => value != null) is string value) outline.SetAttribute(name, value);
             }
             AppendRgbFill(outline, line);
-            foreach (string name in new[] { "prstDash", "headEnd", "tailEnd" }) {
+            CopyPart("prstDash");
+            // The format has no limit for a miter join, so only the kind of the join is kept.
+            string? join = outlines.SelectMany(item => item.Children().ToList()).Where(item => item.NamespaceId == LegacyPptXml.A)
+                .Select(item => item.LocalName).FirstOrDefault(name => name is "round" or "bevel" or "miter");
+            if (join != null) outline.AppendNew(LegacyPptXml.A, join);
+            CopyPart("headEnd");
+            CopyPart("tailEnd");
+            return copy;
+
+            void CopyPart(string name) {
                 OfficeXmlNode part = outlines.Select(item => item.Child(LegacyPptXml.A, name)).FirstOrDefault(item => item.Exists);
                 if (part.Exists) outline.Append(Copy(part));
             }
-            return copy;
         }
 
         private static void AppendRgbFill(OfficeXmlNode owner, OfficeColor color) {

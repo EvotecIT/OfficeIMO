@@ -95,7 +95,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         // Gives runs without a color the one of the shape's style, which the format has no field for.
-        private static void WriteStyleTextColor(OfficeXmlNode body, OfficeColor color) {
+        // Binary text has no transparency, so the color is written opaque like that of other simplified text.
+        private static void WriteStyleTextColor(OfficeXmlNode body, OfficeColor styleColor) {
+            OfficeColor color = OfficeColor.FromRgb(styleColor.R, styleColor.G, styleColor.B);
             foreach (OfficeXmlNode paragraph in body.Children(A, "p").ToList()) {
                 foreach (OfficeXmlNode run in paragraph.Children().ToList()) {
                     if (!run.Is(A, "r") && !run.Is(A, "br") && !run.Is(A, "fld")) continue;

@@ -44,7 +44,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 reason = null;
                 return true;
             }
-            return TryReadBackground(presentation, ownerPart, source, "slide or layout",
+            // A slide shows the background of its layout with its own color map.
+            return TryReadBackground(presentation, ownerPart, slidePart, source, "slide or layout",
                 out background, out reason);
         }
 
@@ -69,15 +70,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 reason = null;
                 return true;
             }
-            return TryReadBackground(presentation, part, source, ownerName,
+            return TryReadBackground(presentation, part, part, source, ownerName,
                 out background, out reason);
         }
 
         private static bool TryReadBackground(PowerPointDocument presentation,
-            LegacyPptPartView ownerPart, OfficeXmlNode source, string ownerName,
+            LegacyPptPartView ownerPart, LegacyPptPartView shownPart, OfficeXmlNode source, string ownerName,
             out LegacyPptWriterBackground? background, out string? reason) {
             OfficeXmlNode colorScheme = GetBackgroundColorScheme(ownerPart);
-            OfficeXmlNode colorMap = PowerPointThemeScope.For(PowerPointPartRef.Package(presentation, ownerPart.Name)).ColorMap;
+            OfficeXmlNode colorMap = PowerPointThemeScope.For(PowerPointPartRef.Package(presentation, shownPart.Name)).ColorMap;
             OfficeXmlNode placeholderColor = source.Child(Pml, "bgRef");
             OfficeXmlNode fill = GetBackgroundFill(ownerPart, source,
                 out LegacyPptPartView fillOwnerPart);
