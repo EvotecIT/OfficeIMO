@@ -146,8 +146,8 @@ namespace OfficeIMO.Excel {
             if (_unreadable) return false;
             if (known) return CallLambda(array, arguments);
             // Only a LAMBDA saved as a name is called with a sheet in front. A space makes it an intersection with the parentheses.
-            if (qualified) return onSheet && start == end;
-            return IsNamedLambda(name, _definedName) || Call(name, arguments, start);
+            if (qualified) return onSheet && start == end && CallLambda(returnsArray: false, arguments);
+            return IsNamedLambda(name, _definedName) ? CallLambda(returnsArray: false, arguments) : Call(name, arguments, start);
         }
 
         // Excel takes what a LAMBDA returns for a possible array, and stores one that works with an array as an array
@@ -167,11 +167,14 @@ namespace OfficeIMO.Excel {
                     if (formula[first] == '\'') first--;
                 }
             } else {
-                while (first > 0 && IsNamePart(formula[first - 1])) first--;
+                while (first > 0 && (IsNamePart(formula[first - 1]) || formula[first - 1] > '\x7f')) first--;
+                if (first > 0 && formula[first - 1] == ']') return false;
             }
             if (first < 0) return false;
             string sheet = formula.Substring(first, end - first);
-            return sheet.IndexOf(']') < 0 && sheet.IndexOf(".xl", StringComparison.OrdinalIgnoreCase) < 0;
+            if (sheet.IndexOf(']') >= 0) return false;
+            string extension = sheet.Substring(Math.Max(sheet.LastIndexOf('.'), 0)).TrimEnd('\'').ToUpperInvariant();
+            return extension is not (".XLA" or ".XLAM" or ".XLL" or ".XLS" or ".XLSB" or ".XLSM" or ".XLSX");
         }
 
         // Built-in functions win over a name spelled like them.

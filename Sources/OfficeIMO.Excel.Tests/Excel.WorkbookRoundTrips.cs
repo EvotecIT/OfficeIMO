@@ -185,7 +185,12 @@ public sealed class ExcelWorkbookRoundTrips {
     [InlineData("AddOne(2)", true)]
     [InlineData("SUM(AddOne(2))", false)]
     [InlineData("SUM(Data!AddOne(2))", false)]
+    [InlineData("SUM(AddOne(SEQUENCE(3)))", true)]
+    [InlineData("SUM(Data!AddOne(SEQUENCE(3)))", true)]
+    [InlineData("'Q1.xlabel'!AddOne(2)", true)]
     [InlineData("Tools.xlam!Rate(2)", false)]
+    [InlineData("'Old rates.xlsm'!Rate(2)", false)]
+    [InlineData("[Book.xlsx]Data!Rate(2)", false)]
     public void FormulaWithAnArrayInsideIsStoredAsExcelStoresIt(string formula, bool dynamic) {
         using var doc = ExcelDocument.Create();
         doc.AddSheet("SORT(");
