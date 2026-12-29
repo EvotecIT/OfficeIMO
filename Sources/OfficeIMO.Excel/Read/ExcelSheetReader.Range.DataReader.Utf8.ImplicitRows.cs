@@ -49,6 +49,34 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
+            /// <summary>
+            /// Indexes a row with its own number, whose metadata is initialized. Its cells may still leave out their
+            /// references, so a row that starts with such a cell first takes the path of rows without any.
+            /// </summary>
+            private bool TryIndexNumberedDenseRow(ref int position, int rowIndex, int rowOffset, CancellationToken ct) {
+                if (StartsWithCellWithoutReference(position)) {
+                    if (TryIndexCanonicalImplicitDenseRow(ref position, rowIndex, rowOffset, ct)) return true;
+                    InitializeMetadataRow(rowOffset);
+                }
+#if NET8_0_OR_GREATER
+                return TryIndexCanonicalDenseRow(ref position, rowIndex, rowOffset, ct);
+#else
+                return TryIndexDenseRowDownLevel(ref position, rowIndex, rowOffset, ct);
+#endif
+            }
+
+            /// <summary>
+            /// Whether the next tag is a cell whose first attribute is not its reference. One that has the reference
+            /// after other attributes also matches, and the implicit indexer declines it at that cell.
+            /// </summary>
+            private bool StartsWithCellWithoutReference(int position) {
+                SkipWhitespaceInsideRow(ref position);
+                int name = position + 1 + _worksheetPrefixLength;
+                if (name >= _length - 2 || _buffer![position] != (byte)'<' || _buffer[name] != (byte)'c') return false;
+                byte next = _buffer[name + 1];
+                return next is (byte)'>' or (byte)'/' || next == (byte)' ' && _buffer[name + 2] != (byte)'r';
+            }
+
             private bool TryIndexCanonicalImplicitDenseRowCore(
                 ref int position,
                 int rowIndex,

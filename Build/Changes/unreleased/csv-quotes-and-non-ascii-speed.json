@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Csv"
+  ],
+  "description": "CSV text with many quotes, such as JSON in a column, writes up to five times faster with the default quoting. Short fields with accented or non-Latin letters read about 10% faster.",
+  "pr": 0
+}

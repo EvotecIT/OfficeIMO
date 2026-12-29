@@ -525,7 +525,33 @@ internal static partial class CsvParser
         private readonly string DecodeString(int start, int length)
         {
             ReadOnlySpan<byte> bytes = _buffer.AsSpan(start, length);
-            return Ascii.IsValid(bytes) ? CreateAsciiString(_buffer, start, length) : _encoding.GetString(bytes);
+            return Ascii.IsValid(bytes) ? CreateAsciiString(_buffer, start, length) : DecodeNonAscii(bytes);
+        }
+
+#if NET8_0_OR_GREATER
+        /// <summary>Reused because clearing a stack buffer costs more than the second pass it saves.</summary>
+        [ThreadStatic]
+        private static char[]? _decodedText;
+#endif
+
+        /// <summary>
+        /// Decodes text up to 256 bytes in one pass, where the encoding first counts its characters. Invalid bytes are
+        /// left to the encoding, which replaces or rejects them.
+        /// </summary>
+        private readonly string DecodeNonAscii(ReadOnlySpan<byte> bytes)
+        {
+#if NET8_0_OR_GREATER
+            const int MaximumLength = 256;
+            if (bytes.Length <= MaximumLength)
+            {
+                Span<char> characters = _decodedText ??= new char[MaximumLength];
+                if (System.Text.Unicode.Utf8.ToUtf16(bytes, characters, out _, out int written, replaceInvalidSequences: false) == OperationStatus.Done)
+                {
+                    return new string(characters.Slice(0, written));
+                }
+            }
+#endif
+            return _encoding.GetString(bytes);
         }
 
         /// <summary>Decodes quoted text whose escaped quote pairs each become one quote, or text with backslash escapes.</summary>
@@ -571,7 +597,7 @@ internal static partial class CsvParser
             ReadOnlySpan<byte> unescaped = bytes.Slice(0, written);
             string value = _allFieldsAscii || Ascii.IsValid(unescaped)
                 ? CsvAsciiText.GetString(unescaped)
-                : _encoding.GetString(unescaped);
+                : DecodeNonAscii(unescaped);
             if (rented is not null)
             {
                 ArrayPool<byte>.Shared.Return(rented);

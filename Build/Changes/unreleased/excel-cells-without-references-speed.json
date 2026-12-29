@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "XLSX worksheets whose rows are numbered but whose cells leave out their references read in about half the time.",
+  "pr": 0
+}

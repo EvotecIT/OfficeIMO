@@ -142,7 +142,7 @@ internal static partial class CsvWriter
             destination[text.Length + 1] = '"';
             return text.Length + 2;
         }
-        int written = EscapeQuotedChunk(text.AsSpan(), destination.Slice(1));
+        int written = DoubleQuotes(text.AsSpan(), destination.Slice(1));
         destination[written + 1] = '"';
         return written + 2;
     }
@@ -199,21 +199,6 @@ internal static partial class CsvWriter
         buffer.Append('"');
     }
 
-#if NET6_0_OR_GREATER
-    // Callers reserve enough room to double every quote. The field's closing
-    // quote follows the escaped contents.
-    private static int EscapeQuotedChunk(ReadOnlySpan<char> text, Span<char> escaped)
-    {
-        int count = 0;
-        foreach (char character in text)
-        {
-            escaped[count++] = character;
-            if (character == '"') escaped[count++] = '"';
-        }
-        return count;
-    }
-#endif
-
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static void AppendDenseQuotedText(StringBuilder buffer, string text, int start)
     {
@@ -269,7 +254,7 @@ internal static partial class CsvWriter
         while (!remaining.IsEmpty)
         {
             int length = Math.Min(remaining.Length, 256);
-            int written = EscapeQuotedChunk(remaining.Slice(0, length), escaped);
+            int written = DoubleQuotes(remaining.Slice(0, length), escaped);
             buffer.Append(escaped.Slice(0, written));
             remaining = remaining.Slice(length);
         }
@@ -314,7 +299,7 @@ internal static partial class CsvWriter
         while (!remaining.IsEmpty)
         {
             int length = Math.Min(remaining.Length, 256);
-            int written = EscapeQuotedChunk(remaining.Slice(0, length), escaped);
+            int written = DoubleQuotes(remaining.Slice(0, length), escaped);
             writer.Write(escaped.Slice(0, written));
             remaining = remaining.Slice(length);
         }
