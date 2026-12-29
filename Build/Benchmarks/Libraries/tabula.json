@@ -8,5 +8,7 @@
   },
   "licenseSource": "package",
   "restriction": "open",
-  "reason": "MIT."
+  "reason": "MIT.",
+  "about": "Extracts tables from PDFs",
+  "link": "https://github.com/BobLd/tabula-sharp"
 }
