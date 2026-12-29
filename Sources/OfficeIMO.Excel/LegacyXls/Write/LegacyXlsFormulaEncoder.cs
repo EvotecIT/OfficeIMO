@@ -1204,6 +1204,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return trimmed;
         }
 
+        /// <summary>
+        /// Whether an area runs from its first row or column to its last. A relative start in the second half of the sheet counts
+        /// back from the cell that uses the name, so it also comes before an end in the first half.
+        /// </summary>
+        private static bool IsInOrder(int first, int last, bool firstRelative, int size) =>
+            first <= last || firstRelative && first >= size / 2 && last < size / 2;
+
         private static bool TryParseAreaReference(string text, out FormulaReference first, out FormulaReference last) {
             first = default;
             last = default;
@@ -1217,12 +1224,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             string lastText = text.Substring(separator + 1).Trim();
             if (TryParseCellReference(firstText, out first)
                 && TryParseCellReference(lastText, out last)) {
-                return first.Row <= last.Row && first.Column <= last.Column;
+                return IsInOrder(first.Row, last.Row, first.RowRelative, 65536) && IsInOrder(first.Column, last.Column, first.ColumnRelative, 256);
             }
 
             if (TryParseColumnReference(firstText, out ushort firstColumn, out bool firstColumnRelative)
                 && TryParseColumnReference(lastText, out ushort lastColumn, out bool lastColumnRelative)
-                && firstColumn <= lastColumn) {
+                && IsInOrder(firstColumn, lastColumn, firstColumnRelative, 256)) {
                 // Whole columns have no row to be relative, and whole rows no column. Names, rules and shared formulas would move with the cell.
                 first = new FormulaReference(0, firstColumn, rowRelative: false, firstColumnRelative);
                 last = new FormulaReference(65535, lastColumn, rowRelative: false, lastColumnRelative);
@@ -1231,7 +1238,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             if (TryParseRowReference(firstText, out ushort firstRow, out bool firstRowRelative)
                 && TryParseRowReference(lastText, out ushort lastRow, out bool lastRowRelative)
-                && firstRow <= lastRow) {
+                && IsInOrder(firstRow, lastRow, firstRowRelative, 65536)) {
                 first = new FormulaReference(firstRow, 0, firstRowRelative, columnRelative: false);
                 last = new FormulaReference(lastRow, 255, lastRowRelative, columnRelative: false);
                 return true;
@@ -1523,9 +1530,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             internal ushort Column { get; }
 
-            private bool RowRelative { get; }
+            internal bool RowRelative { get; }
 
-            private bool ColumnRelative { get; }
+            internal bool ColumnRelative { get; }
 
             internal ushort ColumnBits {
                 get {

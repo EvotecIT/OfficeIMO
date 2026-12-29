@@ -246,6 +246,31 @@ public sealed class ExcelDataValidationAlertTests {
         Assert.Contains("COUNTIF($A:$A,$A1)>1", Encoding.UTF8.GetString(PackageEntries.ReadBytes(loaded.ToBytes(ExcelFileFormat.Xlsx), "xl/worksheets/sheet2.xml")).Replace("&gt;", ">"));
     }
 
+    [Theory]
+    [InlineData("A:A", "00-00-FF-FF-FE-40-FE-40", "00-00-FF-FF-FE-7F-FE-7F", "XFC:XFC")]
+    [InlineData("1:1", "FE-FF-FE-FF-00-80-FF-80", "FE-FF-FE-FF-00-80-FF-80", "1048575:1048575")]
+    [InlineData("A1:A5", "FE-FF-02-00-FE-C0-FE-C0", "FE-FF-02-00-FE-FF-FE-FF", "XFC1048575:XFC3")]
+    public void Relative_ranges_in_xls_count_from_the_cell_of_the_rule(string range, string inName, string inRule, string fromA1) {
+        using ExcelDocument document = ExcelDocument.Create();
+        document.AddSheet("Lists");
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Range("C3:D4").Validation().ListRange(range, "Lists");
+        sheet.Range("C3:D4").ConditionalFormat().Formula("COUNTIF(" + range + ",C3)>1", OfficeColor.Parse("FF0000"));
+        document.SetNamedFormula("Mine", "Lists!" + fromA1, save: false);
+
+        byte[] saved = document.ToBytes(ExcelFileFormat.Xls);
+        Assert.True(OfficeCompoundFileReader.TryRead(saved, out OfficeCompoundFile? compound, out _));
+        string stream = BitConverter.ToString(compound!.Streams["Workbook"].ToArray());
+        // Seen from C3, column A and row 1 are two back: the second column of the rule gets the next column of the list.
+        // The name of the rule and the one defined above are the same reference to the sheet Lists.
+        Assert.Equal(3, stream.Split(new[] { "-3B-00-00-" + inName }, StringSplitOptions.None).Length);
+        Assert.Contains("-2D-" + inRule, stream);
+
+        using ExcelDocument loaded = Load(saved);
+        Assert.Equal("Lists!" + fromA1, loaded.GetNamedRangeText("Mine")!.Replace("'", ""));
+        Assert.Equal("Lists!" + fromA1, loaded.GetNamedRangeText("ValidationList1", loaded["Data"])!.Replace("'", ""));
+    }
+
     [Fact]
     public void An_xls_save_reports_every_reason_and_keeps_the_other_rules() {
         using ExcelDocument document = ExcelDocument.Create();
