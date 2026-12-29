@@ -1223,16 +1223,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (TryParseColumnReference(firstText, out ushort firstColumn, out bool firstColumnRelative)
                 && TryParseColumnReference(lastText, out ushort lastColumn, out bool lastColumnRelative)
                 && firstColumn <= lastColumn) {
-                first = new FormulaReference(0, firstColumn, rowRelative: true, firstColumnRelative);
-                last = new FormulaReference(65535, lastColumn, rowRelative: true, lastColumnRelative);
+                // Whole columns have no row to be relative, and whole rows no column. Names, rules and shared formulas would move with the cell.
+                first = new FormulaReference(0, firstColumn, rowRelative: false, firstColumnRelative);
+                last = new FormulaReference(65535, lastColumn, rowRelative: false, lastColumnRelative);
                 return true;
             }
 
             if (TryParseRowReference(firstText, out ushort firstRow, out bool firstRowRelative)
                 && TryParseRowReference(lastText, out ushort lastRow, out bool lastRowRelative)
                 && firstRow <= lastRow) {
-                first = new FormulaReference(firstRow, 0, firstRowRelative, columnRelative: true);
-                last = new FormulaReference(lastRow, 255, lastRowRelative, columnRelative: true);
+                first = new FormulaReference(firstRow, 0, firstRowRelative, columnRelative: false);
+                last = new FormulaReference(lastRow, 255, lastRowRelative, columnRelative: false);
                 return true;
             }
 

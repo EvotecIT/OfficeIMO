@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Drop-down lists now work in XLS files: 4.1.0 stored a typed list as a single choice, and lists from ranges, names or formulas showed nothing in Excel. Lists over whole columns end at the last row XLS has. Rules that refer to another sheet now use a defined name, rules XLS can't hold are left out and reported, and lists calculated by a formula are loaded from XLS."
+  "description": "Drop-down lists now work in XLS files: 4.1.0 stored a typed list as a single choice, and lists from ranges, names or formulas showed nothing in Excel. Lists over whole columns end at the last row XLS has. References to a whole column or row, such as $A:$A, now stay complete: in names, conditional formats, validation rules and shared formulas, Excel used only two rows or columns of them outside the first cell. Rules that refer to another sheet now use a defined name, rules XLS can't hold are left out and reported, and lists calculated by a formula are loaded from XLS."
 }

@@ -192,6 +192,42 @@ public sealed class ExcelDataValidationAlertTests {
     }
 
     [Fact]
+    public void Whole_columns_and_rows_in_xls_stay_the_same_for_every_cell() {
+        using ExcelDocument document = ExcelDocument.Create();
+        document.AddSheet("Lists");
+        ExcelSheet sheet = document.AddSheet("Data");
+        document.SetNamedFormula("WholeColumn", "Lists!$A:$A", save: false);
+        document.SetNamedFormula("WholeRow", "Lists!$1:$1", save: false);
+        sheet.Range("A1:A3").ConditionalFormat().Formula("COUNTIF($A:$A,$A1)>1", OfficeColor.Parse("FF0000"));
+        sheet.Range("C1:C3").Validation().CustomFormula("COUNTIF(C:C,C1)=1");
+        for (int row = 1; row <= 3; row++) {
+            sheet.Cell(row, 4).Formula("SUM(A:A)");
+            ExcelGridFormula formula = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "D" + row).CellFormula!;
+            formula.FormulaType = ExcelFormulaKind.Shared;
+            formula.SharedIndex = 0U;
+            if (row == 1) formula.Reference = "D1:D3";
+            else formula.Text = string.Empty;
+        }
+
+        byte[] saved = document.ToBytes(ExcelFileFormat.Xls);
+        Assert.True(OfficeCompoundFileReader.TryRead(saved, out OfficeCompoundFile? compound, out _));
+        string stream = BitConverter.ToString(compound!.Streams["Workbook"].ToArray());
+        // First and last row, then the columns with 0x8000 for a relative row and 0x4000 for a relative column. A row of a
+        // whole column that counts as relative moves the range with the cell, so only the first cell gets all of it.
+        Assert.Contains("-3B-00-00-00-00-FF-FF-00-00-00-00-", stream);
+        Assert.Contains("-3B-00-00-00-00-00-00-00-00-FF-00-", stream);
+        Assert.Contains("-25-00-00-FF-FF-00-00-00-00-", stream);
+        Assert.Contains("-2D-00-00-FF-FF-00-40-00-40-", stream);
+        Assert.Contains("-2D-00-00-FF-FF-FD-7F-FD-7F-", stream);
+
+        using ExcelDocument loaded = Load(saved);
+        Assert.EndsWith("$A:$A", loaded.GetNamedRangeText("WholeColumn"));
+        Assert.EndsWith("$1:$1", loaded.GetNamedRangeText("WholeRow"));
+        Assert.Contains("COUNTIF(C:C,C1)=1", Assert.Single(loaded["Data"].GetDataValidations()).Formula1);
+        Assert.Contains("COUNTIF($A:$A,$A1)>1", Encoding.UTF8.GetString(PackageEntries.ReadBytes(loaded.ToBytes(ExcelFileFormat.Xlsx), "xl/worksheets/sheet2.xml")).Replace("&gt;", ">"));
+    }
+
+    [Fact]
     public void An_xls_save_reports_every_reason_and_keeps_the_other_rules() {
         using ExcelDocument document = ExcelDocument.Create();
         // The report counts a reason as seen when it names the cell. Neither the sheet name nor "BIFF8" does that.
