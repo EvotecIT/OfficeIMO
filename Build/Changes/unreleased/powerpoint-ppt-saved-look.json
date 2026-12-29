@@ -5,5 +5,5 @@
     "OfficeIMO.PowerPoint.Pdf"
   ],
   "description": "Presentations saved as `.ppt` with accepted loss look much closer to the original: theme and style colors, outlines, fonts, layout positions, title sizes, shapes with text, pictures inserted by PowerPoint, dark backgrounds and Office 2016 charts are kept. Slide numbers of opened `.ppt` files show the number instead of `*`. Images and PDFs of slides draw text without a size, font or color with the defaults of the presentation instead of those of the first text in its box.",
-  "pr": 0
+  "pr": 5102
 }
