@@ -38,7 +38,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 ## PDF export
 
 - **Excel to PDF fidelity**: Improve charts, pivot table snapshots, conditional formatting, stored values from external links and advanced page setup, checked against Excel-produced pages.
-- **Large sheets to PDF**: Compose pages of sheets with pictures, charts or drawings, and of workbooks whose pivot tables are calculated for the PDF, while the PDF is written, as other pages are, and keep less of the opened workbook in memory during the export. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
+- **Large sheets to PDF**: Compose pages with charts or drawings, and those of workbooks whose pivot tables are calculated for the PDF, while the PDF is written, as other pages are. Hold less memory while the file with conditional colours, bars and icons is put together, which takes a 50,000-row sheet to 1.2 GB instead of 0.8 GB, and keep less of the opened workbook in memory during the export. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
 
 ## Other formats and data sources
 
