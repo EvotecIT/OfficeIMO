@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing.Binary;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
+using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using OfficeIMO.PowerPoint.OpenXml;
 using static OfficeIMO.PowerPoint.LegacyPpt.Internal.LegacyPptXml;
 
@@ -14,8 +15,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         internal static bool TryRewriteDocumentPictureBullets(
             LegacyPptRecord document,
-            LegacyPptWriterPictureBulletCatalog catalog,
-            bool replaceExisting, out byte[] bytes) {
+            LegacyPptWriterPictureBulletCatalog catalog, IReadOnlyCollection<ushort> removed, out byte[] bytes) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(catalog);
             bytes = document.CopyRecordBytes();
@@ -27,8 +27,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             byte[]? rewrittenInfo = null;
             if (infoLists.Length == 1) {
                 if (!TryRewritePictureBulletInfoList(infoLists[0],
-                        collection, replaceExisting,
-                        out rewrittenInfo)) return false;
+                        collection, removed, out rewrittenInfo)) return false;
             } else if (collection != null) {
                 rewrittenInfo = BuildContainer(RecordDocumentInfoList,
                     instance: 0, new[] {
@@ -67,8 +66,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static bool TryRewritePictureBulletInfoList(
-            LegacyPptRecord infoList, byte[]? collection,
-            bool replaceExisting, out byte[] bytes) {
+            LegacyPptRecord infoList, byte[]? collection, IReadOnlyCollection<ushort> removed, out byte[] bytes) {
             bytes = infoList.CopyRecordBytes();
             if (infoList.Version != 0x0F || infoList.Instance != 0) {
                 return false;
@@ -79,8 +77,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             byte[]? rewrittenTags = null;
             if (tagLists.Length == 1) {
                 if (!TryRewritePictureBulletProgTags(tagLists[0],
-                        collection, replaceExisting,
-                        out rewrittenTags)) return false;
+                        collection, removed, out rewrittenTags)) return false;
             } else if (collection != null) {
                 rewrittenTags = BuildContainer(RecordProgTags, instance: 0,
                     new[] {
@@ -103,8 +100,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static bool TryRewritePictureBulletProgTags(
-            LegacyPptRecord progTags, byte[]? collection,
-            bool replaceExisting, out byte[] bytes) {
+            LegacyPptRecord progTags, byte[]? collection, IReadOnlyCollection<ushort> removed, out byte[] bytes) {
             bytes = progTags.CopyRecordBytes();
             if (progTags.Version != 0x0F || progTags.Instance != 0) {
                 return false;
@@ -115,8 +111,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             byte[]? rewrittenPpt9 = null;
             if (ppt9Tags.Length == 1) {
                 if (!TryRewritePictureBulletBinaryTag(ppt9Tags[0],
-                        collection, replaceExisting,
-                        out rewrittenPpt9)) return false;
+                        collection, removed, out rewrittenPpt9)) return false;
             } else if (collection != null) {
                 rewrittenPpt9 = BuildPictureBulletPpt9BinaryTag(collection);
             }
@@ -136,8 +131,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static bool TryRewritePictureBulletBinaryTag(
-            LegacyPptRecord binaryTag, byte[]? collection,
-            bool replaceExisting, out byte[] bytes) {
+            LegacyPptRecord binaryTag, byte[]? collection, IReadOnlyCollection<ushort> removed, out byte[] bytes) {
             bytes = binaryTag.CopyRecordBytes();
             LegacyPptRecord[] blobs = binaryTag.Children.Where(record =>
                 record.Type == RecordBinaryTagDataBlob).ToArray();
@@ -161,13 +155,22 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             var rewritten = new List<byte[]>(records.Count
                 + (collection == null ? 0 : 1));
-            if (collection != null) rewritten.Add(collection);
+            LegacyPptRecord? existing = records.FirstOrDefault(record =>
+                record.Type == RecordBlipCollection9ForWrite);
+            if (collection != null && existing == null) rewritten.Add(collection);
             foreach (LegacyPptRecord record in records) {
-                if (replaceExisting
-                    && record.Type == RecordBlipCollection9ForWrite) {
+                // Paragraphs refer to pictures by number, so the pictures of an existing collection stay ahead of new ones.
+                if (!ReferenceEquals(record, existing)) {
+                    rewritten.Add(record.CopyRecordBytes());
                     continue;
                 }
-                rewritten.Add(record.CopyRecordBytes());
+                List<byte[]> pictures = record.Children
+                    .Where(picture => !removed.Contains(picture.Instance))
+                    .Select(picture => picture.CopyRecordBytes()).ToList();
+                if (collection != null) pictures.Add(collection.Skip(8).ToArray());
+                if (pictures.Count != 0) {
+                    rewritten.Add(BuildRecord(record.Version, record.Instance, record.Type, Concat(pictures)));
+                }
             }
             byte[] blob = BuildRecord(blobs[0].Version,
                 blobs[0].Instance, blobs[0].Type, Concat(rewritten));
@@ -214,11 +217,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// <summary>
         /// Reads the picture-bullet catalog; with <paramref name="omitUnsupported"/>, a bullet the format can't carry is
         /// recorded as omitted, so its paragraph keeps a plain bullet, and <paramref name="reason"/> names the first one.
+        /// The pictures in <paramref name="existing"/> are in the presentation file already and keep their numbers.
         /// </summary>
         internal static bool TryReadPictureBulletCatalog(
             LegacyPptPackageView view, PowerPointDocument? liveDocument, bool omitUnsupported,
             out LegacyPptWriterPictureBulletCatalog catalog,
-            out string? reason) {
+            out string? reason, IReadOnlyList<LegacyPptPictureBullet>? existing = null) {
             ArgumentNullException.ThrowIfNull(view);
             if (view.Presentation.IsNone) {
                 catalog = LegacyPptWriterPictureBulletCatalog.Empty;
@@ -231,6 +235,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             var byHash = new Dictionary<string,
                 List<LegacyPptWriterPictureBulletEntry>>(
                 StringComparer.Ordinal);
+            foreach (LegacyPptPictureBullet picture in existing ?? Array.Empty<LegacyPptPictureBullet>()) {
+                byte[] imageBytes = picture.ImageBytes;
+                var entry = new LegacyPptWriterPictureBulletEntry(picture.Index, picture.PreferredBlipType,
+                    picture.ContentType ?? string.Empty, imageBytes, blipRecord: null);
+                entries.Add(entry);
+                string key = PictureBulletKey(entry.ContentType, imageBytes);
+                if (!byHash.TryGetValue(key, out List<LegacyPptWriterPictureBulletEntry>? matches)) {
+                    byHash.Add(key, matches = new List<LegacyPptWriterPictureBulletEntry>());
+                }
+                matches.Add(entry);
+            }
             var omitted = new HashSet<OfficeXmlNode>();
             string? omissionReason = null;
             foreach (LegacyPptPackageParts.Part part in view.PresentationParts) {
@@ -376,21 +391,25 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 reason = exception.Message;
                 return false;
             }
-            string key = contentType.ToLowerInvariant() + ":"
-                + ComputePictureBulletHash(imageBytes);
+            string key = PictureBulletKey(contentType, imageBytes);
             if (byHash.TryGetValue(key,
                     out List<LegacyPptWriterPictureBulletEntry>? matches)) {
                 entry = matches.FirstOrDefault(candidate => candidate
                     .ImageBytes.SequenceEqual(imageBytes));
             }
-            if (entry != null) return true;
-            if (entries.Count >= 0x81) {
+            if (entry != null) {
+                entry.IsUsed = true;
+                return true;
+            }
+            int index = 0;
+            while (entries.Any(candidate => candidate.Index == index)) index++;
+            if (index >= 0x81) {
                 reason = "Classic binary PowerPoint supports at most 129 distinct PPT9 picture bullets.";
                 return false;
             }
             entry = new LegacyPptWriterPictureBulletEntry(
-                checked((ushort)entries.Count), preferredType,
-                contentType, imageBytes, blipRecord);
+                checked((ushort)index), preferredType,
+                contentType, imageBytes, blipRecord) { IsUsed = true };
             entries.Add(entry);
             if (matches == null) {
                 matches = new List<LegacyPptWriterPictureBulletEntry>();
@@ -413,6 +432,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             return true;
         }
+
+        private static string PictureBulletKey(string contentType, byte[] imageBytes) =>
+            contentType.ToLowerInvariant() + ":" + ComputePictureBulletHash(imageBytes);
 
         private static string ComputePictureBulletHash(byte[] bytes) {
             using SHA256 sha = SHA256.Create();
@@ -486,32 +508,44 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return false;
             }
 
-            internal byte[]? BuildCollectionRecord() => Entries.Count == 0
+            /// <summary>Whether the presentation file does not hold all of these pictures yet.</summary>
+            internal bool HasAddedEntries => Entries.Any(entry => entry.IsAdded);
+
+            /// <summary>Gets the numbers of the pictures that paragraphs of the document model show.</summary>
+            internal IReadOnlyList<ushort> UsedIndexes => Entries.Where(entry => entry.IsUsed).Select(entry => entry.Index).ToArray();
+
+            /// <summary>Builds a collection of the pictures that the presentation file does not hold yet.</summary>
+            internal byte[]? BuildCollectionRecord() => !HasAddedEntries
                 ? null
                 : BuildContainer(RecordBlipCollection9ForWrite, instance: 0,
-                    Entries.Select(entry => entry.BuildEntityRecord()));
+                    Entries.Where(entry => entry.IsAdded).Select(entry => entry.BuildEntityRecord()));
         }
 
         internal sealed class LegacyPptWriterPictureBulletEntry {
             private readonly byte[] _imageBytes;
-            private readonly byte[] _blipRecord;
+            private readonly byte[]? _blipRecord;
 
             internal LegacyPptWriterPictureBulletEntry(ushort index,
                 byte preferredType, string contentType, byte[] imageBytes,
-                byte[] blipRecord) {
+                byte[]? blipRecord) {
                 Index = index;
                 PreferredType = preferredType;
                 ContentType = contentType;
                 _imageBytes = imageBytes.ToArray();
-                _blipRecord = blipRecord.ToArray();
+                _blipRecord = blipRecord?.ToArray();
             }
 
             internal ushort Index { get; }
             internal byte PreferredType { get; }
             internal string ContentType { get; }
             internal byte[] ImageBytes => _imageBytes.ToArray();
+            internal bool IsAdded => _blipRecord != null;
+
+            /// <summary>Whether a paragraph of the document model shows the picture.</summary>
+            internal bool IsUsed { get; set; }
 
             internal byte[] BuildEntityRecord() {
+                if (_blipRecord == null) throw new InvalidOperationException("The picture is in the presentation file already.");
                 var payload = new byte[checked(2 + _blipRecord.Length)];
                 payload[0] = PreferredType;
                 Buffer.BlockCopy(_blipRecord, 0, payload, 2,

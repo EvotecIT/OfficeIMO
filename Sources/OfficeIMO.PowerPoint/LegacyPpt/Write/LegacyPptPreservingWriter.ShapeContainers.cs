@@ -44,6 +44,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             bool hasTertiaryFopt = shapeContainer.Children.Any(
                 child => child.Type == OfficeArtTertiaryFopt);
             bool patchedText = edit.Text == null
+                && edit.TextReplacement == null
                 && edit.TextFormatting == null
                 && edit.Interactions?.RewriteTextInteractions != true;
             bool patchedShapeInteractions = edit.Interactions?
@@ -142,14 +143,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     }
                 } else if (!patchedText
                            && child.Type == OfficeArtClientTextbox) {
-                    bool rewritten = edit.TextFormatting != null
+                    bool rewritten = edit.TextReplacement != null
+                        ? TryReplaceTextBoxText(child, edit.TextReplacement,
+                            out byte[] textbox)
+                        : edit.TextFormatting != null
                         ? TryRewriteTextBoxFormatting(child, textContent!,
                             edit.Interactions?.RewriteTextInteractions
                                 == true,
                             edit.Interactions?.Interactions.TextInteractions
                                 ?? Array.Empty<LegacyPptWriter
                                     .LegacyPptWriterTextInteraction>(),
-                            out byte[] textbox)
+                            out textbox)
                         : edit.Interactions?
                         .RewriteTextInteractions == true
                         ? TryRewriteTextInteractions(child,
