@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing;
 using System.Text;
 using System.Xml.Linq;
+using static OfficeIMO.Drawing.OfficeDiagramLayoutDefinitions;
 
 namespace OfficeIMO.PowerPoint;
 

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5157,
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "SmartArt diagrams show their labels in Word instead of prompts such as [Text], and processes, cycles and hierarchies are drawn as such instead of as a list of blocks."
+}

@@ -13,10 +13,10 @@ internal static partial class WordFieldUpdater {
     /// <summary>The text a new field shows until it is calculated.</summary>
     internal static string PlaceholderText(WordFieldType type) => "[Document " + type + "]";
 
-    /// <summary>Whether the field shows a document property or variable that saving can fill in.</summary>
+    /// <summary>Whether the field shows a document property, variable or source that saving can fill in.</summary>
     internal static bool ShowsDocumentProperty(WordFieldType? type) => type is WordFieldType.Title or WordFieldType.Author or
         WordFieldType.Subject or WordFieldType.Keywords or WordFieldType.Comments or WordFieldType.CreateDate or
-        WordFieldType.DocProperty or WordFieldType.DocVariable;
+        WordFieldType.DocProperty or WordFieldType.DocVariable or WordFieldType.Citation or WordFieldType.Bibliography;
 
     /// <summary>
     /// Whether Word shows nothing for a field that has no value to show. An empty value is always blank. Without any value,
@@ -105,7 +105,7 @@ internal static partial class WordFieldUpdater {
         bool filled = mark is null or "false" && last == text;
         if (!filled && !(mark == PlaceholderMark && text == placeholder)) return false;
 
-        state ??= new FieldEvaluationState(document) { IncludePendingDocumentProperties = true };
+        state ??= new FieldEvaluationState(document) { IncludePendingDocumentProperties = true, FillsNewFields = true };
         if (TryEvaluate(document, candidate, parsed, state, DateTime.Now, out value, out _, out _, out _)) return true;
         bool blank = IsBlankInWord(document, parsed, filled);
         value = blank ? string.Empty : null;

@@ -174,7 +174,7 @@ internal static class PowerPointLook {
                     PowerPointAutoShape shape = slide.AddShape(part[index], Cm(left), Cm(top), Cm(2.4), Cm(2));
                     shape.FillColor = Pale;
                     shape.StrokeColor = Navy;
-                    PowerPointTextBox name = slide.AddTextBox(part[index].ToString(), Box(left - 0.4, top + 2.05, 3.2, 1.2));
+                    PowerPointTextBox name = slide.AddTextBox(System.Text.RegularExpressions.Regex.Replace(part[index].ToString(), "(?<=[a-z0-9])(?=[A-Z])", " "), Box(left - 0.4, top + 2.05, 3.2, 1.2));
                     name.FontSize = Pt(7);
                 }
             });

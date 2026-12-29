@@ -250,7 +250,7 @@ internal static class WordLook {
         foreach ((string family, string look) in new[] {
             ("GridTable1Light", "thin light grid on all cells, bold header"),
             ("GridTable2", "horizontal lines, light bands on every second row"),
-            ("GridTable3", "full grid, light bands on every second row, white first column"),
+            ("GridTable3", "grid and light bands to the right of the first column, which has neither and is in italics at the right"),
             ("GridTable4", "header with a dark fill and white text, light bands on every second row, full grid"),
             ("GridTable5Dark", "header and first column with a dark fill and white text, all other cells filled"),
             ("GridTable6Colorful", "full grid, colored text, light bands on every second row"),
@@ -610,10 +610,10 @@ internal static class WordLook {
             }
             document.AddRepeatingSection("Supplies", "Supplies", "supplies").TextItems(new[] { "Rope", "Paint", "Oil" });
         });
-        pages.Page("WF03", "Older form fields", "A gray text field, a check box and a drop-down field, each after its name.", () => {
+        pages.Page("WF03", "Older form fields", "A gray text field, a check box and a drop-down field that shows Crew, each after its name.", () => {
             document.AddParagraph("Name ").AddFormField(WordFormFieldType.Text, "Name");
             document.AddParagraph("Member ").AddFormField(WordFormFieldType.CheckBox, "Member");
-            document.AddParagraph("Group ").AddFormField(WordFormFieldType.DropDown, "Group");
+            document.AddParagraph("Group ").AddFormField(WordFormFieldType.DropDown, "Group").Items = new[] { "Crew", "Guest", "Office" };
         });
         pages.Page("WF04", "Embedded workbook", "An icon or preview of an Excel workbook. A double-click opens it with the value 42 in A1.", () => {
             string folder = Directory.CreateTempSubdirectory("office-look-").FullName;
@@ -703,7 +703,7 @@ internal static class WordLook {
                 document.AddParagraph("Author: ").AddField(WordFieldType.Author);
                 document.UpdateFields();
             });
-            pages.Page("WR13", "Citation and bibliography", "A sentence that ends with a citation in brackets such as (Vale, 2024), and below it a list with the source \"Tides of the North\".", () => {
+            pages.Page("WR13", "Citation and bibliography", "A sentence that ends with a citation in brackets such as (Robin Vale, 2024), and below it a list with the source \"Tides of the North\".", () => {
                 document.AddBibliographySource(new WordBibliographySource("Vale24", WordBibliographySourceType.Book) { Author = "Robin Vale", Title = "Tides of the North", Year = "2024" });
                 document.AddParagraph("The tide is late in May ").AddCitation("Vale24");
                 document.AddField(WordFieldType.Bibliography);
@@ -744,6 +744,9 @@ internal static class WordLook {
                 document.Properties.Title = "Harbour book";
                 document.Properties.Subject = "Log of the year";
                 document.Properties.Author = "Robin Vale";
+                document.Properties.Category = "Harbour work";
+                document.CoverPageProperties.CompanyAddress = "1 Quay Street, Exampleton";
+                document.CoverPageProperties.CompanyEmail = "office@example.com";
                 document.ApplicationProperties.Company = "Example Harbour";
                 document.CoverPageProperties.PublishDate = "2026-05-04";
                 document.CoverPageProperties.Abstract = "All arrivals and departures in one place.";
