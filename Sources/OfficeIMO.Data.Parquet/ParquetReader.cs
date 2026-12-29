@@ -185,7 +185,10 @@ public sealed class ParquetReader : DbDataReader {
         System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties |
         System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields)]
 #endif
-    public override Type GetFieldType(int ordinal) => Values.ClrType(Schema[ordinal], _options.TemporalAsInteger);
+    public override Type GetFieldType(int ordinal) {
+        Type type = Values.ClrType(Schema[ordinal], _options.TemporalAsInteger);
+        return _options.WideDecimalAsDecimal && type == typeof(ParquetDecimal) ? typeof(decimal) : type;
+    }
     /// <inheritdoc />
     public override string GetDataTypeName(int ordinal) => Schema[ordinal].Type.ToString();
     /// <inheritdoc />
@@ -201,6 +204,7 @@ public sealed class ParquetReader : DbDataReader {
     public override object GetValue(int ordinal) {
         object? value = Current(ordinal);
         if (ReferenceEquals(value, Unboxed)) return _rowColumns[ordinal]!.Values.Box(_valueIndex[ordinal]);
+        if (value is ParquetDecimal wide && _options.WideDecimalAsDecimal) return Values.ToDecimal(wide);
         return value ?? DBNull.Value;
     }
 
@@ -234,8 +238,15 @@ public sealed class ParquetReader : DbDataReader {
     /// <inheritdoc />
     public override double GetDouble(int ordinal) =>
         IsTyped(ordinal, ColumnLane.Double) ? _rowColumns[ordinal]!.Values.Double(_valueIndex[ordinal]) : (double)GetValue(ordinal);
+    /// <summary>Gets a decimal, also from a column declared with more than 28 digits.</summary>
+    /// <exception cref="OverflowException">The value has more digits than <see cref="decimal"/> holds.</exception>
+    public override decimal GetDecimal(int ordinal) => GetValue(ordinal) switch {
+        ParquetDecimal wide => Values.ToDecimal(wide),
+        var value => (decimal)value
+    };
     /// <inheritdoc />
-    public override decimal GetDecimal(int ordinal) => (decimal)GetValue(ordinal);
+    public override T GetFieldValue<T>(int ordinal) =>
+        typeof(T) == typeof(decimal) ? (T)(object)GetDecimal(ordinal) : base.GetFieldValue<T>(ordinal);
     /// <inheritdoc />
     public override string GetString(int ordinal) => (string)GetValue(ordinal);
     /// <inheritdoc />
@@ -277,11 +288,17 @@ public sealed class ParquetReader : DbDataReader {
         table.Columns.Add(SchemaTableColumn.ColumnName, typeof(string));
         table.Columns.Add(SchemaTableColumn.ColumnOrdinal, typeof(int));
         table.Columns.Add(SchemaTableColumn.ColumnSize, typeof(int));
+        table.Columns.Add(SchemaTableColumn.NumericPrecision, typeof(short));
+        table.Columns.Add(SchemaTableColumn.NumericScale, typeof(short));
         table.Columns.Add(SchemaTableColumn.DataType, typeof(Type));
         table.Columns.Add(SchemaTableColumn.AllowDBNull, typeof(bool));
-        for (int i = 0; i < FieldCount; i++)
+        for (int i = 0; i < FieldCount; i++) {
+            ParquetField field = Schema[i];
+            bool hasPrecision = field.Type == ParquetType.Decimal && field.Precision <= short.MaxValue && field.Scale <= short.MaxValue;
             // DataTable.Load requires a size for text columns; -1 means no limit.
-            table.Rows.Add(GetName(i), i, -1, GetFieldType(i), Schema[i].IsNullable);
+            table.Rows.Add(GetName(i), i, -1, hasPrecision ? (short)field.Precision : DBNull.Value, hasPrecision ? (short)field.Scale : DBNull.Value,
+                GetFieldType(i), field.IsNullable);
+        }
         return table;
     }
 

@@ -14,9 +14,11 @@ public sealed partial class CsvRowWriter
     /// </summary>
     private void WriteDataReaderRecords(IDataReader reader, CsvWriter.DataReaderFieldKind[] fieldKinds, CancellationToken cancellationToken)
     {
-        // Data table rows look values up per call; one boxed read answers both the null check and the value.
+        // Data table rows look values up per call; one boxed read answers both the null check and the value. A reader that
+        // types each value converts on a typed read, so its values are taken as they are.
         Type readerType = reader.GetType();
-        bool boxedValues = readerType == typeof(DataTableReader) || readerType == typeof(CsvDataTableRowReader);
+        bool boxedValues = readerType == typeof(DataTableReader) || readerType == typeof(CsvDataTableRowReader)
+            || DataReaderValueTypes.VaryByRow(reader);
         bool rowPending = false;
 #if NET8_0_OR_GREATER
         CsvWriter.InvariantRecordLayout layout = _delimiter == ',' && ReferenceEquals(_options.ValueCulture, CultureInfo.InvariantCulture)

@@ -1,0 +1,44 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvdatabaseimport",
+  "title": "CSV to SQLite table",
+  "page": {
+    "title": "Import a CSV file into a database",
+    "task": "read",
+    "work": "Reads a CSV file with 7 columns of text, numbers, dates, decimals, binary values and nulls and inserts every row into a SQLite table. The time includes the inserts, which are the same for every library.",
+    "values": {
+      "RowCount": {
+        "*": "{0} rows"
+      },
+      "Case": {
+        "Default": ""
+      }
+    }
+  },
+  "libraries": [
+    "OfficeIMO",
+    "Sylvan.Data.Csv",
+    "CsvHelper"
+  ],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*.CsvDatabaseImportBenchmarks.*",
+  "suite": "OfficeIMO.Csv.DatabaseImport",
+  "frameworks": [
+    "net10.0"
+  ],
+  "expectedCases": [
+    {
+      "methods": [
+        "OfficeIMO",
+        "Sylvan",
+        "CsvHelper"
+      ],
+      "parameters": {
+        "RowCount": [
+          "1000",
+          "100000"
+        ]
+      }
+    }
+  ]
+}

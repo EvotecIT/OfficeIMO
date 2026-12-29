@@ -34,6 +34,7 @@ public static partial class DbDataReaderArrowExtensions {
         Schema schema = CreateSchema(reader, columns, columnNullability);
         IDataReaderFastValueSource? fastValueSource =
             (reader as IDataReaderFastValueSource)?.FastValueSource;
+        Type[]? checkedTypes = GetCheckedTypes(reader, columnTypes);
 
         while (true) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -44,7 +45,7 @@ public static partial class DbDataReaderArrowExtensions {
             int rowCount = 0;
             do {
                 cancellationToken.ThrowIfCancellationRequested();
-                AppendRow(reader, builders);
+                AppendRow(reader, builders, checkedTypes);
                 cancellationToken.ThrowIfCancellationRequested();
                 rowCount++;
             } while (rowCount < effectiveOptions.BatchSize && reader.Read());
@@ -77,6 +78,7 @@ public static partial class DbDataReaderArrowExtensions {
         Schema schema = CreateSchema(reader, columns, columnNullability);
         IDataReaderFastValueSource? fastValueSource =
             (reader as IDataReaderFastValueSource)?.FastValueSource;
+        Type[]? checkedTypes = GetCheckedTypes(reader, columnTypes);
 
         while (true) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -87,7 +89,7 @@ public static partial class DbDataReaderArrowExtensions {
             int rowCount = 0;
             do {
                 cancellationToken.ThrowIfCancellationRequested();
-                AppendRow(reader, builders);
+                AppendRow(reader, builders, checkedTypes);
                 cancellationToken.ThrowIfCancellationRequested();
                 rowCount++;
             } while (rowCount < effectiveOptions.BatchSize &&
@@ -172,8 +174,22 @@ public static partial class DbDataReaderArrowExtensions {
         return builders;
     }
 
-    private static void AppendRow(DbDataReader reader, ArrowColumnBuilder[] builders) {
+    /// <summary>The column types to check each value against when the reader types values one by one, otherwise null.</summary>
+    private static Type[]? GetCheckedTypes(DbDataReader reader, Type[]? columnTypes) {
+        if (!DataReaderValueTypes.VaryByRow(reader)) return null;
+        var types = new Type[reader.FieldCount];
+        for (int ordinal = 0; ordinal < types.Length; ordinal++) {
+            Type type = columnTypes?[ordinal] ?? reader.GetFieldType(ordinal);
+            types[ordinal] = Nullable.GetUnderlyingType(type) ?? type;
+        }
+        return types;
+    }
+
+    private static void AppendRow(DbDataReader reader, ArrowColumnBuilder[] builders, Type[]? checkedTypes) {
         for (int ordinal = 0; ordinal < builders.Length; ordinal++) {
+            if (checkedTypes != null && !reader.IsDBNull(ordinal)) {
+                DataReaderValueTypes.ThrowIfReadChangesValue(reader, ordinal, checkedTypes[ordinal]);
+            }
             if (builders[ordinal].HandlesNulls) {
                 builders[ordinal].Append(reader, ordinal);
             } else if (reader.IsDBNull(ordinal)) {
