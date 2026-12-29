@@ -18,8 +18,15 @@ namespace OfficeIMO.Tests {
             using (var document = WordDocument.Load(filePath)) {
                 var numbering = WordPartXml.Numbering(document);
                 Assert.NotNull(numbering);
-                Assert.NotNull(numbering!.Elements<NumberingPictureBullet>().FirstOrDefault());
+                NumberingPictureBullet bullet = Assert.Single(numbering!.Elements<NumberingPictureBullet>());
                 Assert.Single(document.Lists);
+
+                // Word refuses the file without the bullet mark and shows no picture without a character on the level.
+                var shape = Assert.Single(bullet.Descendants<DocumentFormat.OpenXml.Vml.Shape>());
+                Assert.True(shape.Bullet!.Value);
+                Assert.Equal("#" + Assert.Single(bullet.Descendants<DocumentFormat.OpenXml.Vml.Shapetype>()).Id!.Value, shape.Type!.Value);
+                Level level = Assert.Single(numbering.Descendants<Level>(), candidate => candidate.LevelPictureBulletId != null);
+                Assert.NotEmpty(level.LevelText!.Val!.Value!);
             }
         }
 
