@@ -46,7 +46,7 @@ internal static class XlsbMovedCellCheck {
             kept.Add("formulas that could not be read");
         AddRecords(kept, part, moved, workbook);
         if (source.HasUnprojectedConditionalFormatting) kept.Add("conditional formatting");
-        if (source.HasUndecodedDataValidations || source.HasExtendedDataValidations) kept.Add("data validations");
+        if (source.HasUndecodedDataValidations) kept.Add("data validations");
         if (source.HasUnprojectedSparklines) kept.Add("sparklines");
         if (source.HasUnreadableTables) kept.Add("tables that could not be read");
         else if (source.Tables.Values.Any(static table => table.HasUnreadFormula)) kept.Add("table formulas that could not be read");
