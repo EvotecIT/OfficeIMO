@@ -7,11 +7,6 @@ using System.Runtime.InteropServices;
 namespace OfficeIMO.Excel.Utilities;
 
 internal static partial class ExcelSanitizer {
-#if NET8_0_OR_GREATER
-    // Rewritten characters often stand close together, so the next few are looked at one by one first.
-    private const int NearbyCharacters = 16;
-#endif
-
     /// <summary>
     /// Returns the next character that writing cell text may change, or -1: XML text escapes, carriage returns, invalid
     /// controls, underscores, surrogates and U+FFFE/U+FFFF. Tabs and line feeds are written as they are.
@@ -22,23 +17,14 @@ internal static partial class ExcelSanitizer {
 #endif
     internal static int IndexOfRewrittenText(string value, int index) {
 #if NET8_0_OR_GREATER
-        if (value.Length - index > NearbyCharacters + Vector<ushort>.Count) {
-            for (int end = index + NearbyCharacters; index < end; index++) {
-                if (MayBeRewritten(value[index])) return index;
-            }
+        if (value.Length - index >= Vector<ushort>.Count) {
             ref ushort text = ref Unsafe.As<char, ushort>(ref MemoryMarshal.GetReference(value.AsSpan()));
-            for (int last = value.Length - Vector<ushort>.Count; index <= last; index += Vector<ushort>.Count) {
-                Vector<ushort> characters = Vector.LoadUnsafe(ref text, (nuint)index);
-                Vector<ushort> found = Vector.LessThan(characters, new Vector<ushort>(' '))
-                        & ~(Vector.Equals(characters, new Vector<ushort>('\n')) | Vector.Equals(characters, new Vector<ushort>('\t')))
-                    | Vector.Equals(characters, new Vector<ushort>('&'))
-                    | Vector.Equals(characters, new Vector<ushort>('<'))
-                    | Vector.Equals(characters, new Vector<ushort>('>'))
-                    | Vector.Equals(characters, new Vector<ushort>('_'))
-                    | Vector.LessThan(characters - new Vector<ushort>(0xD800), new Vector<ushort>(0x0800))
-                    | Vector.GreaterThanOrEqual(characters, new Vector<ushort>(0xFFFE));
-                if (found != Vector<ushort>.Zero) break;
+            int last = value.Length - Vector<ushort>.Count;
+            for (; index <= last; index += Vector<ushort>.Count) {
+                if (HasRewrittenText(Vector.LoadUnsafe(ref text, (nuint)index))) break;
             }
+            // The last vector overlaps the one before it, so no characters are left over.
+            if (index > last && !HasRewrittenText(Vector.LoadUnsafe(ref text, (nuint)last))) return -1;
         }
 #endif
         for (; index < value.Length; index++) {
@@ -47,10 +33,24 @@ internal static partial class ExcelSanitizer {
         return -1;
     }
 
+#if NET8_0_OR_GREATER
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool HasRewrittenText(Vector<ushort> characters) =>
+        (Vector.LessThan(characters, new Vector<ushort>(' '))
+                & ~(Vector.Equals(characters, new Vector<ushort>('\n')) | Vector.Equals(characters, new Vector<ushort>('\t')))
+            | Vector.Equals(characters, new Vector<ushort>('&'))
+            | Vector.Equals(characters, new Vector<ushort>('<'))
+            | Vector.Equals(characters, new Vector<ushort>('>'))
+            | Vector.Equals(characters, new Vector<ushort>('_'))
+            | Vector.LessThan(characters - new Vector<ushort>(0xD800), new Vector<ushort>(0x0800))
+            | Vector.GreaterThanOrEqual(characters, new Vector<ushort>(0xFFFE))) != Vector<ushort>.Zero;
+#endif
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool MayBeRewritten(char value) =>
-        value < ' ' ? value != '\n' && value != '\t'
-            : value is '&' or '<' or '>' or '_' || value >= '\uD800' && (value <= '\uDFFF' || value >= '\uFFFE');
+        // Lowercase letters and most other scripts need only the first comparison.
+        (uint)(value - '`') >= 0xD800 - '`' && (value < ' ' ? value != '\n' && value != '\t'
+            : value is '&' or '<' or '>' or '_' || value >= '\uD800' && (value <= '\uDFFF' || value >= '\uFFFE'));
 
     /// <summary>
     /// Whether the character found by <see cref="IndexOfRewrittenText"/> is written as it is, and how many characters that

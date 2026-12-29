@@ -89,14 +89,15 @@ namespace OfficeIMO.Excel {
                 int plainCharacters = 0;
                 for (int index = start; index < value.Length; index++) {
                     char current = value[index];
-                    if (IsXmlTextEscape(current)) {
-                        if (index > start) WriteSlice(writer, value, start, index - start);
-                        WriteEscapedTextCharacter(writer, current);
-                        start = index + 1;
-                        plainCharacters = 0;
-                    } else if (++plainCharacters == 32 || Utilities.ExcelSanitizer.MayBeRewritten(current)) {
-                        break;
+                    if (!Utilities.ExcelSanitizer.MayBeRewritten(current)) {
+                        if (++plainCharacters == 16) break;
+                        continue;
                     }
+                    if (!IsXmlTextEscape(current)) break;
+                    if (index > start) WriteSlice(writer, value, start, index - start);
+                    WriteEscapedTextCharacter(writer, current);
+                    start = index + 1;
+                    plainCharacters = 0;
                 }
                 return start;
             }
