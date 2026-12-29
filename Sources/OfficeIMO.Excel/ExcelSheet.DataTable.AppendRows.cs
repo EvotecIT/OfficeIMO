@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel {
             }
 
             bool applied = false;
-            System.Threading.ReaderWriterLockSlim? lck = _excelDocument._lock;
+            ExcelDocumentLock? lck = _excelDocument._lock;
             if (lck == null) {
                 try { lck = _excelDocument.EnsureLock(); } catch { lck = null; }
             }
@@ -136,7 +136,7 @@ namespace OfficeIMO.Excel {
             }
 
             bool applied = false;
-            System.Threading.ReaderWriterLockSlim? lck = _excelDocument._lock;
+            ExcelDocumentLock? lck = _excelDocument._lock;
             if (lck == null) {
                 try { lck = _excelDocument.EnsureLock(); } catch { lck = null; }
             }
