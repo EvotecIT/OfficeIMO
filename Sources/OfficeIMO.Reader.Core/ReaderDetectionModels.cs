@@ -131,7 +131,7 @@ public sealed class ReaderDetectionResult {
     /// </summary>
     public bool IsMismatch =>
         ExtensionKind != ReaderInputKind.Unknown &&
-        ContentKind != ReaderInputKind.Unknown &&
+        (ContentKind != ReaderInputKind.Unknown || ContentExtension != null) &&
         ExtensionKind != ContentKind &&
         ContentInspected &&
         ContentConfidence >= ReaderDetectionConfidence.Medium;

@@ -505,7 +505,7 @@ internal static partial class DocumentReaderEngine {
             content.Confidence >= ReaderDetectionConfidence.Medium) {
             effectiveConfidence = ReaderDetectionConfidence.High;
         } else if (mode == ReaderDetectionMode.PreferContent &&
-            content.Kind != ReaderInputKind.Unknown &&
+            (content.Kind != ReaderInputKind.Unknown || content.ContentExtension != null) &&
             content.Confidence >= ReaderDetectionConfidence.Medium) {
             effectiveKind = content.Kind;
             effectiveConfidence = content.Confidence;

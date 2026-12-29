@@ -119,16 +119,17 @@ internal static partial class EmailReaderProjection {
             }
             string? decodedText = decoded?.Text;
             if (filterHtml) decodedText = WithoutConcealedText(decodedText!, attachmentPath, projection);
-            // Filtering drops the root element, which an unnamed page is recognized by when it is read.
-            if (filterHtml && !NamesFormat(sourceName)) decodedText = "<html>" + decodedText;
+            // Filtering drops the root element, so neither the content nor another extension leads to the HTML handler any more.
+            string readName = filterHtml && hasHandler && DocumentReaderEngine.DetectKind(sourceName) != ReaderInputKind.Html &&
+                ReaderNestedContent.CanRead(sourceName + ".html") ? sourceName + ".html" : sourceName;
             using Stream stream = filterArchive
                 ? WithoutConcealedArchiveText(attachment, attachmentPath, projection, options, cancellationToken)
                 : decodedText != null
-                ? new MemoryStream(EncodeAttachmentProjection(decodedText, sourceName), writable: false)
+                ? new MemoryStream(EncodeAttachmentProjection(decodedText, readName), writable: false)
                 : attachment.OpenContentStream();
             IReadOnlyList<ReaderChunk> nested;
             if (hasHandler) {
-                nested = ReaderNestedContent.ReadDocumentInContainer(stream, sourceName, attachmentPath, CloneWithoutHashes(options), cancellationToken).Chunks;
+                nested = ReaderNestedContent.ReadDocumentInContainer(stream, readName, attachmentPath, CloneWithoutHashes(options), cancellationToken).Chunks;
             } else {
                 using (ReaderReadScope.Enter(options, nested: true)) {
                     ReaderNestedContent.ReserveDecodedInput(Encoding.UTF8.GetByteCount(decodedText!));
@@ -137,7 +138,7 @@ internal static partial class EmailReaderProjection {
             }
 
             for (int index = 0; index < nested.Count; index++) {
-                ReaderChunk child = nested[index].CopyForContainer(attachmentPath, sourceName);
+                ReaderChunk child = nested[index].CopyForContainer(attachmentPath, readName);
                 int blockIndex = cursor.NextBlockIndex++;
                 child.Id = $"email:attachment-content:{blockIndex.ToString("D6", CultureInfo.InvariantCulture)}:{index.ToString("D4", CultureInfo.InvariantCulture)}";
                 child.Location = CloneNestedLocation(child.Location, child.Location.Path!,

@@ -179,6 +179,29 @@ public sealed class ReaderContentLossTests {
         Assert.Equal(ReaderInputKind.Xml, ReaderTestReaders.All.ReadDocument(padded).Kind);
     }
 
+    [Theory]
+    [InlineData("<root/>", 6)]
+    [InlineData("<root />", 7)]
+    [InlineData("<root a=\"1\" />", 13)]
+    public void UnnamedXmlIsRecognizedWhenTheInspectedPartEndsBeforeItsClosingBracket(string xml, int inspected) {
+        var options = new ReaderOptions { DetectionMaxProbeBytes = inspected };
+        Assert.Equal(ReaderInputKind.Xml, ReaderTestReaders.All.ReadDocument(Encoding.UTF8.GetBytes(xml), options: options).Kind);
+    }
+
+    [Fact]
+    public void PreferredContentRecognizesAnImageBehindATextExtension() {
+        byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+        var options = new ReaderOptions { DetectionMode = ReaderDetectionMode.PreferContent };
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-mislabeled-" + Guid.NewGuid().ToString("N") + ".txt");
+        try {
+            File.WriteAllBytes(path, png);
+            foreach (OfficeDocumentReadResult result in new[] { ReaderTestReaders.All.ReadDocument(png, "x.txt", options), ReaderTestReaders.All.ReadDocument(path, options) }) {
+                Assert.Contains("officeimo.reader.image", result.CapabilitiesUsed);
+                Assert.Contains(result.Diagnostics, value => value.Code == "input-kind-mismatch" && value.Message.Contains("image/png"));
+            }
+        } finally { File.Delete(path); }
+    }
+
     [Fact]
     public void UnnamedJsonIsRecognizedWhenItsFirstStringIsLongerThanTheInspectedPart() {
         string value = new string('x', 100_000);

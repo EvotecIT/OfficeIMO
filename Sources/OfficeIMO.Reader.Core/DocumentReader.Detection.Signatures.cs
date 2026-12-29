@@ -225,6 +225,7 @@ internal static partial class DocumentReaderEngine {
             int nameEnd = position;
             SkipWhitespace();
             if (position == text.Length) return true;
+            if (text[position] == '/') return position + 1 == text.Length;
             if (position == nameEnd || !SkipName()) return false;
             SkipWhitespace();
             if (position == text.Length) return true;

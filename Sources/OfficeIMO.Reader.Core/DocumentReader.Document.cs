@@ -517,7 +517,7 @@ internal static partial class DocumentReaderEngine {
                 Severity = OfficeDiagnosticSeverity.Warning,
                 Category = OfficeDocumentDiagnosticCategory.Detection,
                 Code = "input-kind-mismatch",
-                Message = $"Content was detected as {detection.ContentKind} but the source extension indicates {detection.ExtensionKind}.",
+                Message = $"Content was detected as {(detection.ContentKind == ReaderInputKind.Unknown ? detection.MediaType : detection.ContentKind.ToString())} but the source extension indicates {detection.ExtensionKind}.",
                 Source = "officeimo.reader.detection",
                 IsRecoverable = true,
                 Location = new ReaderLocation { Path = detection.SourceName },

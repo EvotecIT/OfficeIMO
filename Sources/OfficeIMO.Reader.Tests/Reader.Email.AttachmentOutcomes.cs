@@ -3,6 +3,7 @@ using OfficeIMO.Reader;
 using OfficeIMO.Reader.Email;
 using OfficeIMO.Reader.Html;
 using OfficeIMO.Reader.Json;
+using OfficeIMO.Reader.Xml;
 using System.Text;
 using Xunit;
 
@@ -61,19 +62,20 @@ public sealed class ReaderEmailAttachmentOutcomeTests {
     }
 
     [Theory]
-    [InlineData("page")]
-    [InlineData("page.bin")]
-    public void UnnamedHtmlAttachmentIsStillReadAsHtmlWithoutItsConcealedText(string name) {
+    [InlineData("page", "application/octet-stream")]
+    [InlineData("page.bin", "application/octet-stream")]
+    [InlineData("page.xml", "text/html")]
+    public void HtmlAttachmentIsStillReadAsHtmlWithoutItsConcealedText(string name, string contentType) {
         var message = EmailDocument.Create();
         message.Body.Text = "Readable body";
-        message.AddAttachment(new EmailAttachment { FileName = name, ContentType = "application/octet-stream",
-            Content = Encoding.UTF8.GetBytes("<html><body><p>Visible page</p><div style='display:none'>Hidden page</div></body></html>") });
-        var reader = new OfficeDocumentReaderBuilder().AddHtmlHandler().AddEmailHandler(new ReaderEmailOptions {
+        message.AddAttachment(new EmailAttachment { FileName = name, ContentType = contentType,
+            Content = Encoding.UTF8.GetBytes("<html><body><p>Visible page</p><p>Second line</p><div style='display:none'>Hidden page</div></body></html>") });
+        var reader = new OfficeDocumentReaderBuilder().AddHtmlHandler().AddXmlHandler().AddEmailHandler(new ReaderEmailOptions {
             ConcealedTextPolicy = EmailConcealedTextPolicy.ExcludeRemovable
         }).Build();
         var result = reader.ReadDocument(message.ToBytes(), "message.eml");
         Assert.Contains(result.Diagnostics, value => value.Code == "EMAIL_ATTACHMENT_READER_SUCCEEDED");
-        Assert.Contains(result.Chunks, chunk => chunk.Text.Contains("Visible page"));
+        Assert.Contains(result.Chunks, chunk => chunk.Text.Contains("Visible page") && chunk.Location.Path == "message.eml!/" + name);
         Assert.DoesNotContain(result.Chunks, chunk => chunk.Text.Contains("Hidden page") || chunk.Text.Contains("<p>"));
     }
 
