@@ -16,14 +16,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             LegacyPptWriterFontCatalog fonts, LegacyPptWriterPictureBulletCatalog pictureBullets) {
             if (IsLayoutPrompt(textBox)) return BuildEmptyTextBoxContent(textBox, fonts);
             OfficeColor? styleColor = OmitsLoss ? textBox.ResolveStyleTextColorForExport() : null;
-            string? reason = "The text takes its color from the style of its shape.";
+            bool shrinks = OmitsLoss && ShrinksLikeItsLayout(textBox);
+            string? reason = shrinks ? "The text shrinks as its layout says." : "The text takes its color from the style of its shape.";
             LegacyPptWriterTextBoxContent? content;
             OfficeXmlNode inherited = CopyWithPlaceholderText(textBox, ref pictureBullets);
-            if (!styleColor.HasValue && inherited.Exists
+            if (!styleColor.HasValue && !shrinks && inherited.Exists
                 && TryBuildTextBoxContent(inherited, textBox, fonts, pictureBullets, out content, out _)) return content!;
             if (TryBuildTextBoxContent(textBox, fonts, pictureBullets, out content, out string? refusal)) {
                 if (inherited.Exists && OmitsLoss) return BuildSimplified(ref pictureBullets);
-                if (!styleColor.HasValue) return content!;
+                if (!styleColor.HasValue && !shrinks) return content!;
             } else {
                 reason = refusal;
             }
@@ -39,6 +40,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return simplified!;
             }
         }
+
+        // A layout or master can store the reduced size that the text of its placeholders shows.
+        private static bool ShrinksLikeItsLayout(PowerPointTextBox textBox) =>
+            PowerPointEffectiveRunStyleResolver.ResolveAutoFit(textBox, out bool inherited) is var autofit && inherited && autofit.Is(A, "normAutofit")
+            && (autofit.Attribute("fontScale") ?? autofit.Attribute("lnSpcReduction")) != null;
 
         // The layout and master placeholders a slide's placeholder follows. A binary slide takes text values only from its
         // master's text styles, so the values of these shapes go to the slide's own text.
@@ -142,8 +148,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             foreach (OfficeXmlNode paragraph in paragraphs) {
                 if (paragraph.Child(A, "endParaRPr").IsNone) paragraph.Append(paragraph.CreateElement(A, "endParaRPr"));
             }
-            OfficeXmlNode autofit = bodyProperties.Child(A, "normAutofit");
-            if (autofit.Exists) WriteShrunkTextSizes(textBox, paragraphs, autofit);
+            OfficeXmlNode autofit = PowerPointEffectiveRunStyleResolver.ResolveAutoFit(textBox, out bool inheritedAutofit);
+            if (autofit.Is(A, "normAutofit")) WriteShrunkTextSizes(textBox, paragraphs, autofit, inheritedAutofit);
             foreach (OfficeXmlNode paragraph in paragraphs) {
                 MoveListDefaultsToParagraph(paragraph, body.Child(A, "lstStyle"), ref pictureBullets);
             }
@@ -306,11 +312,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// spacing, as the format has no setting that keeps shrinking.
         /// </summary>
         private static void WriteShrunkTextSizes(PowerPointTextBox textBox, IReadOnlyList<OfficeXmlNode> copies,
-            OfficeXmlNode autofit) {
+            OfficeXmlNode autofit, bool inherited) {
             PowerPointTextAutoFitOptions options = PowerPointTextAutoFitOptions.FromOpenXmlValues(
                 autofit.Int("fontScale"), autofit.Int("lnSpcReduction"));
-            double scale = (options.FontScalePercent ?? 100D) / 100D;
+            // Text whose own setting has no stored size yet shows at the size that fits.
             double reduction = options.LineSpaceReductionPercent ?? 0D;
+            double scale = !inherited && options.FontScalePercent == null ? PowerPointSlideImageRenderer.MeasureShrinkScale(textBox, reduction / 100D) : (options.FontScalePercent ?? 100D) / 100D;
             if (scale >= 1D && reduction <= 0D) return;
             OfficeXmlNode listStyle = PowerPointEffectiveRunStyleResolver.TextBoxListStyle(textBox);
             OfficeXmlNode masterStyle = PowerPointEffectiveRunStyleResolver.TextBoxMasterStyle(textBox);

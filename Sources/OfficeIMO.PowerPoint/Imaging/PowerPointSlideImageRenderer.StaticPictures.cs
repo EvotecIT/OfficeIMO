@@ -1,0 +1,57 @@
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO.PowerPoint;
+
+/// <summary>What a drawing of a shape or group holds.</summary>
+internal enum PowerPointDrawnPart {
+    /// <summary>Everything the shape shows.</summary>
+    All,
+    /// <summary>Only the shadow and glow, which lie below the shape.</summary>
+    EffectsBelow,
+    /// <summary>The shape with its soft edges and inner shadow, without what lies below it.</summary>
+    Body
+}
+
+// Drawings for formats that store a picture where they have no such object or effect.
+internal static partial class PowerPointSlideImageRenderer {
+    /// <summary>Draws the shapes its producer stored for a SmartArt diagram in a drawing of the size of its frame, not turned or mirrored, or returns null when there are none.</summary>
+    internal static OfficeDrawing? CreateSmartArtDrawing(PowerPointSmartArt smartArt, int maximumImageBytes) {
+        if (smartArt.OwnerSlide == null || !smartArt.TryCreateCachedDrawing(out PowerPointGroupShape shapes, out _)
+            || !smartArt.TryGetExportBoundsPoints(out double left, out double top, out double width, out double height)
+            || !(width > 0D && height > 0D)) return null;
+        // The saved picture carries the turn of the frame.
+        OfficeXmlNode transform = PowerPointGroupGeometry.FindTransform(shapes.XmlElement);
+        foreach (string name in new[] { "rot", "flipH", "flipV" }) transform.RemoveAttribute(name);
+        var drawing = new OfficeDrawing(width, height);
+        AddSlideContent(new[] { shapes }, drawing, new List<OfficeDiagnostic>(), new PowerPointShapeBoundsMapping(-left, -top, 1D, 1D),
+            GetSlideColorScheme(smartArt.OwnerSlide), new PowerPointImageExportOptions(), new PowerPointEmbeddedImageReadBudget(maximumImageBytes, maximumImageBytes), 0);
+        return drawing.Elements.Count == 0 ? null : drawing;
+    }
+
+    /// <summary>
+    /// Draws one part of a shape or group for a frame of the given size on the slide in points, or returns null when it can't be drawn. Effects
+    /// below the shape are turned with it and can lie beyond the frame.
+    /// </summary>
+    internal static OfficeDrawing? CreatePartDrawing(PowerPointShape shape, double width, double height, PowerPointDrawnPart part, int maximumImageBytes) {
+        var budget = new PowerPointEmbeddedImageReadBudget(maximumImageBytes, maximumImageBytes);
+        PowerPointShapePaintContext context = CreatePaintContext(shape, 0D, 0D, new List<OfficeDiagnostic>(), budget.Read, default, budget.Recolor);
+        try {
+            if (shape is PowerPointGroupShape group) return CreateGroupEffectsDrawing(group, width, height, context, new PowerPointImageExportOptions(), budget, 0);
+            if (shape is not PowerPointImage picture) {
+                // The letters cast effects too when the fill lets them through.
+                OfficeDrawing? text = part == PowerPointDrawnPart.EffectsBelow && shape is PowerPointTextBox box && !string.IsNullOrEmpty(ResolvePowerPointDisplayText(box))
+                    ? CreateFittedTextBoxDrawing(box, width, height, context.Diagnostics, box.OwnerSlide == null ? default : GetSlideColorScheme(box.OwnerSlide),
+                        OfficeDrawingTextLayout.CreateMetrics((OfficeFontFaceCollection?)null).MeasureText, null, default, context.ScaleX, context.ScaleY, context) : null;
+                return CreateShapeDrawing(shape, width, height, context, out _, text: text, drawn: part);
+            }
+            byte[] bytes = picture.GetImageBytes(budget.Read);
+            if (bytes.Length == 0) return null;
+            string? contentType = picture.ContentType;
+            byte[] recolored = RecolorPicture(picture, bytes, context, () => ReadRasterFallback(picture, budget));
+            if (!ReferenceEquals(recolored, bytes) && OfficeImageReader.TryIdentifyByContent(bytes = recolored, null, out OfficeImageInfo drawn)) contentType = drawn.ContentType;
+            return CreatePictureDrawing(picture, bytes, contentType, new OfficeImagePlacement(0D, 0D, width, height), width, height, context, null, out _, drawn: part);
+        } catch (Exception exception) when (exception is ArgumentException or OfficeLimitExceededException or InvalidOperationException or InvalidDataException) {
+            return null;
+        }
+    }
+}

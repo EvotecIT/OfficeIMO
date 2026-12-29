@@ -91,6 +91,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             LegacyPptWriterPictureCatalog? pictureCatalog, int depth) {
             int count = 0;
             foreach (PowerPointShape shape in shapes) {
+                if (pictureCatalog?.FindEffect(shape) != null) count = checked(count + 1);
                 if (shape is PowerPointGroupShape group) {
                     if (depth >= MaximumGroupNestingDepth) {
                         throw new NotSupportedException(
@@ -153,6 +154,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     descriptorChildren)
             };
             foreach (PowerPointShape child in groupChildren) {
+                AddEffectPictureRecord(children, child, ref nextShapeId, pictureCatalog);
                 children.Add(child is PowerPointGroupShape nested
                     ? BuildGroupRecord(nested, ref nextShapeId,
                         interactionCatalog, animationCatalog, shapeContext,
