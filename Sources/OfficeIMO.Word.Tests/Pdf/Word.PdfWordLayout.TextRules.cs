@@ -154,6 +154,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(20D, bar.Height, 0.05D);
     }
 
+    // A heading that shows a document property counts for its page like any other, with the value it shows.
+    [Theory]
+    [InlineData("")]
+    [InlineData("<w:r><w:t xml:space=\"preserve\">PART </w:t></w:r>")]
+    public void SaveAsPdf_HeaderFieldShowsThePropertyInAHeading(string text) {
+        using WordDocument document = Load(Line("<w:pStyle w:val=\"Heading1\"/>", "ONE") + "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/><w:pageBreakBefore/></w:pPr>" + text + BoundTitle("<w:r><w:t>STORED</w:t></w:r>") + "</w:p>",
+            "<w:p>" + FieldRuns("STYLEREF 1", "OLD") + "</w:p>");
+        document.Properties.Title = "TITLE";
+        using PdfPigDocument pdf = Export(document);
+        Assert.Equal(new[] { "ONE", text.Length > 0 ? "PART TITLE" : "TITLE" }, ReadHeaders(pdf));
+    }
+
+    // The entry that a drop-down field shows takes the place of all it stores, a document property and a line break included.
     [Fact]
     public void SaveAsPdf_FormFieldLeavesOutThePropertyInItsStoredResult() {
         string field = FormField("FORMDROPDOWN", "<w:ddList><w:result w:val=\"1\"/><w:listEntry w:val=\"FIRST\"/><w:listEntry w:val=\"SECOND\"/></w:ddList>", "<w:t>STORED</w:t>");
@@ -169,6 +182,42 @@ public sealed partial class WordPdfWordLayoutTests {
 
     private static string BoundTitle(string content, string format = "") => "<w:sdt><w:sdtPr>" + format + "<w:alias w:val=\"Title\"/><w:dataBinding w:xpath=\"/ns1:coreProperties[1]/ns0:title[1]\" w:storeItemID=\"{6C3C8BC8-F283-45AE-878A-BAB7291924A1}\"/><w:text/></w:sdtPr><w:sdtContent>" +
         content + "</w:sdtContent></w:sdt>";
+
+    // Word gives the value of a property the formatting of its control, whatever the stored text had: hidden, deleted or in another color.
+    [Theory]
+    [InlineData("<w:r><w:rPr><w:color w:val=\"00FF00\"/></w:rPr><w:t>OLD</w:t></w:r>")]
+    [InlineData("<w:r><w:rPr><w:vanish/></w:rPr><w:t>HIDDEN</w:t></w:r><w:r><w:rPr><w:color w:val=\"00FF00\"/></w:rPr><w:t>OLD</w:t></w:r>")]
+    [InlineData("<w:r><w:rPr><w:vanish/></w:rPr><w:t>HIDDEN</w:t></w:r>")]
+    [InlineData("<w:r><w:rPr><w:vanish/></w:rPr><w:t>TITLE</w:t></w:r>")]
+    [InlineData("<w:r><w:rPr><w:vanish/></w:rPr><w:t>HIDDEN</w:t></w:r><w:del w:id=\"9\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:rPr><w:color w:val=\"00FF00\"/></w:rPr><w:delText>OLD</w:delText></w:r></w:del>")]
+    public void SaveAsPdf_PropertyTakesTheFormattingOfItsControl(string stored) {
+        foreach (string format in new[] { "", "<w:rPr><w:color w:val=\"FF0000\"/></w:rPr>" })
+            foreach (bool block in new[] { false, true }) {
+                using WordDocument document = Load(Line(string.Empty, "PLAIN") + (block ? BoundTitle("<w:p>" + stored + "</w:p>", format) : "<w:p>" + BoundTitle(stored, format) + "</w:p>"));
+                document.Properties.Title = "TITLE";
+                using PdfPigDocument pdf = Export(document);
+                var words = pdf.GetPage(1).GetWords().ToList();
+                Assert.Equal(new[] { "PLAIN", "TITLE" }, words.Select(word => word.Text));
+                var color = words[1].Letters[0].Color.ToRGBValues();
+                Assert.Equal(format.Length > 0 ? (1D, 0D, 0D) : words[0].Letters[0].Color.ToRGBValues(), color);
+            }
+    }
+
+    // Text that already shows the property keeps its own formatting.
+    [Theory]
+    [InlineData("")]
+    [InlineData("<w:r><w:rPr><w:vanish/></w:rPr><w:t>HIDDEN</w:t></w:r>")]
+    public void SaveAsPdf_CurrentTextOfAPropertyKeepsItsFormatting(string before) {
+        foreach (bool block in new[] { false, true }) {
+            string stored = before + "<w:r><w:rPr><w:color w:val=\"FF0000\"/></w:rPr><w:t>TITLE</w:t></w:r>";
+            using WordDocument document = Load(block ? BoundTitle("<w:p>" + stored + "</w:p>") : "<w:p>" + BoundTitle(stored) + "</w:p>");
+            document.Properties.Title = "TITLE";
+            using PdfPigDocument pdf = Export(document);
+            var word = Assert.Single(pdf.GetPage(1).GetWords());
+            Assert.Equal("TITLE", word.Text);
+            Assert.Equal((1D, 0D, 0D), word.Letters[0].Color.ToRGBValues());
+        }
+    }
 
     // The result of a header field can end in the next paragraph. The text it stores there goes with the rest of it.
     [Fact]

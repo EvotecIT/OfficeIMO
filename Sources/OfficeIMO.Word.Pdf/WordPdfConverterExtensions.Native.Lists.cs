@@ -662,12 +662,7 @@ namespace OfficeIMO.Word.Pdf {
                     } else if (HasNativeFieldMark(element)) {
                         nested = element.WChild("sdtContent");
                     } else if (fieldVisibility.IsVisible) {
-                        if (TryGetNativeReplacingPropertyValue(paragraph._document, element, out string? propertyValue)) {
-                            OfficeXmlNode resolvedRun = CreateNativeResolvedSdtRun(paragraphNode, element, propertyValue!);
-                            runs.Add(paragraph._document.RunView(paragraphNode, resolvedRun, frame.Hyperlink));
-                        } else {
-                            nested = element.WChild("sdtContent");
-                        }
+                        nested = element.WChild("sdtContent");
                     }
                 } else {
                     nested = GetNativeInlineContainer(element);
