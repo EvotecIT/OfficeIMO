@@ -1442,12 +1442,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteUInt32(payload, 0, checked((uint)(dbCellPosition - firstRowPosition)));
             long priorPosition = firstRowPosition + 20;
             for (int index = 0; index < firstCellPositions.Count; index++) {
-                long offset = firstCellPositions[index] - priorPosition;
-                WriteUInt16(payload, 4 + (index * 2), checked((ushort)offset));
-                priorPosition = firstCellPositions[index];
+                ushort offset = GetDbCellOffset(firstCellPositions[index] - priorPosition);
+                WriteUInt16(payload, 4 + (index * 2), offset);
+                priorPosition += offset;
             }
             return payload;
         }
+
+        /// <summary>
+        /// The distance from the previous row's first cell. A block always covers 32 rows, so a row that starts too far away for
+        /// the two-byte field repeats the last position that fits, from which a reader finds it further on.
+        /// </summary>
+        private static ushort GetDbCellOffset(long distance) => distance > ushort.MaxValue ? (ushort)0 : checked((ushort)distance);
 
         private static void PatchIndexRecord(
             Stream stream,

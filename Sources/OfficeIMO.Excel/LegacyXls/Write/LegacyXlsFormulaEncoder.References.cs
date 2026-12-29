@@ -36,9 +36,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static bool StartsWithSheetQualifier(string text) {
             int index = 0;
             if (TrySkipQuotedSheetName(text, ref index)) index++;
-            else while (index < text.Length && (char.IsLetterOrDigit(text[index]) || text[index] is '_' or '.' or ':')) index++;
+            else while (index < text.Length && (IsPlainSheetNameCharacter(text[index]) || text[index] == ':')) index++;
             return index > 0 && index < text.Length && text[index] == '!' && text.IndexOf('!', index + 1) < 0;
         }
+
+        // Every operator is ASCII. Combining marks and surrogate pairs are not, and aren't letters either.
+        private static bool IsPlainSheetNameCharacter(char value) => char.IsLetterOrDigit(value) || value is '_' or '.' or > '\x7f';
 
         /// <summary>
         /// Whether the text is a reference whose sheet (#REF!A1) or cells (Sheet1!#REF!) were deleted. Excel keeps both
@@ -61,7 +64,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return index == separator - 1;
             }
 
-            while (index < separator && (char.IsLetterOrDigit(text[index]) || text[index] is '_' or '.')) index++;
+            while (index < separator && IsPlainSheetNameCharacter(text[index])) index++;
             return index == separator;
         }
 

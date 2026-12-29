@@ -267,6 +267,7 @@ namespace OfficeIMO.Excel {
                 if (string.IsNullOrWhiteSpace(stored)) throw new ArgumentException("The formula is empty.", nameof(formula));
                 if (_native != null) {
                     EnsureActiveRow();
+                    if (_columnIndex >= _cellReferencePrefixes.Length) ThrowTooManyCells();
                     byte[]? encoded = _native.EncodeFormula(stored, _rowIndex, _columnIndex + 1);
                     if (encoded == null) return WriteBlank();
                     BeginCell();

@@ -387,9 +387,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             int priorPosition = firstRowPosition + 20;
             int offsetPosition = position + 8;
             for (int index = 0; index < firstCellPositions.Length; index++) {
-                int cellPosition = firstCellPositions[index];
-                WriteUInt16(output, offsetPosition, checked((ushort)(cellPosition - priorPosition)));
-                priorPosition = cellPosition;
+                ushort offset = GetDbCellOffset(firstCellPositions[index] - priorPosition);
+                WriteUInt16(output, offsetPosition, offset);
+                priorPosition += offset;
                 offsetPosition += 2;
             }
             position = offsetPosition;

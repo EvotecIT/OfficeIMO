@@ -13,6 +13,8 @@ internal sealed class ExcelStreamingFormulas {
     /// <summary>The XLSB reference table starts with the workbook and #REF! entries.</summary>
     private const int XlsbReferenceOffset = 2;
     private const int MaximumListedCells = 100;
+    /// <summary>The references of six bytes that fit the XLS EXTERNSHEET record after its count.</summary>
+    private const int MaximumXlsReferences = 1370;
 
     private readonly bool _xlsb;
     private readonly OfficeLossPolicy _lossPolicy;
@@ -37,20 +39,38 @@ internal sealed class ExcelStreamingFormulas {
     /// <exception cref="OfficeConversionException">The format can't hold the formula and the loss policy refuses that.</exception>
     internal bool TryEncode(string formula, int row, int column, out byte[] tokens, out byte[] extraData) {
         ExcelStreamingFormulaReferences.Position position = References.Mark();
-        extraData = Array.Empty<byte>();
-        bool encoded = _xlsb
-            ? XlsbFormulaEncoder.TryEncode(formula, _index, -1, static index => checked((ushort)(index + XlsbReferenceOffset)), out tokens, out string? reason,
-                futureFunctions: name => References.AddFutureFunction(name))
-            : LegacyXlsFormulaEncoder.TryEncodeFormulaRecord(formula, _index, -1, out tokens, out extraData, out reason)
-                && LegacyXlsWriter.FitsFormulaRecord(tokens, extraData, out reason);
+        string? reason;
+        bool encoded = false;
+        try {
+            encoded = TryEncode(formula, out tokens, out extraData, out reason);
+        } catch (OverflowException) {
+            tokens = extraData = Array.Empty<byte>();
+            reason = "A row, reference or length in it is larger than the format can store.";
+        } finally {
+            if (!encoded) References.ReturnTo(position);
+        }
         if (encoded) return true;
 
-        References.ReturnTo(position);
         string cell = ExcelA1.CellReference(row, column);
         string message = $"Native {FormatName} generation cannot encode formula '{formula}' at {_sheetName}!{cell}. {reason}";
         if (_lossPolicy != OfficeLossPolicy.Report)
-            throw _report.Refused(message + " Write the value instead, use XLSX, or set LossPolicy to Report to leave such formulas out.");
+            throw _report.Refused(message + " Write the value instead, use XLSX, or set LossPolicy to Report to leave such formulas out.",
+                new Omission(_sheetName, message, cell).ToDiagnostic(Code, Format));
         Omit(message, cell);
+        return false;
+    }
+
+    private bool TryEncode(string formula, out byte[] tokens, out byte[] extraData, out string? reason) {
+        extraData = Array.Empty<byte>();
+        if (_xlsb) {
+            return XlsbFormulaEncoder.TryEncode(formula, _index, -1, static index => checked((ushort)(index + XlsbReferenceOffset)), out tokens, out reason,
+                futureFunctions: name => References.AddFutureFunction(name));
+        }
+
+        if (!LegacyXlsFormulaEncoder.TryEncodeFormulaRecord(formula, _index, -1, out tokens, out extraData, out reason)
+            || !LegacyXlsWriter.FitsFormulaRecord(tokens, extraData, out reason)) return false;
+        if (References.Count <= MaximumXlsReferences) return true;
+        reason = $"The formulas of the workbook would refer to more than {MaximumXlsReferences} different worksheets and worksheet ranges.";
         return false;
     }
 
@@ -59,9 +79,10 @@ internal sealed class ExcelStreamingFormulas {
         List<string> missing = References.MissingSheets(sheetNames);
         if (missing.Count != 0) {
             string message = "Formulas refer to worksheets that the writer did not write: " + string.Join(", ", missing) + ".";
-            if (_lossPolicy != OfficeLossPolicy.Report) throw _report.Refused(message);
-            _report.Add(new OfficeDiagnostic(Code, OfficeDiagnosticSeverity.Warning, message + " Those references are #REF!.", null, Format,
-                OfficeConversionLossKind.Approximation));
+            var finding = new OfficeDiagnostic(Code, OfficeDiagnosticSeverity.Warning, message + " Those references are #REF!.", null, Format,
+                OfficeConversionLossKind.Approximation);
+            if (_lossPolicy != OfficeLossPolicy.Report) throw _report.Refused(message, finding);
+            _report.Add(finding);
         }
         foreach (Omission omission in _omissions) _report.Add(omission.ToDiagnostic(Code, Format));
     }
@@ -71,7 +92,10 @@ internal sealed class ExcelStreamingFormulas {
     private string Code => _xlsb ? XlsbWriteLoss.Codes.Formula : LegacyXlsWritePreflight.Codes.Formula;
 
     private void Omit(string message, string cell) {
-        if (_omissions.Count == 0 || _omissions[_omissions.Count - 1].Sheet != _sheetName) _omissions.Add(new Omission(_sheetName, message));
+        if (_omissions.Count == 0 || _omissions[_omissions.Count - 1].Sheet != _sheetName) {
+            _omissions.Add(new Omission(_sheetName, message, cell));
+            return;
+        }
         Omission omission = _omissions[_omissions.Count - 1];
         omission.Count++;
         if (omission.Cells.Count < MaximumListedCells) omission.Cells.Add(cell);
@@ -81,10 +105,10 @@ internal sealed class ExcelStreamingFormulas {
     private sealed class Omission {
         private readonly string _message;
 
-        internal Omission(string sheet, string message) { Sheet = sheet; _message = message; }
+        internal Omission(string sheet, string message, string cell) { Sheet = sheet; _message = message; Cells.Add(cell); }
 
         internal string Sheet { get; }
-        internal long Count { get; set; }
+        internal long Count { get; set; } = 1;
         internal List<string> Cells { get; } = new();
 
         internal OfficeDiagnostic ToDiagnostic(string code, string format) {
@@ -111,7 +135,8 @@ internal sealed class ExcelStreamingFormulaReferences {
 
     internal readonly record struct Position(int References, int FutureFunctions, int AddInFunctions);
 
-    internal bool HasReferences => _references.Items.Count != 0;
+    internal int Count => _references.Items.Count;
+    internal bool HasReferences => Count != 0;
     internal IReadOnlyList<string> FutureFunctions => _futureFunctions.Items;
     internal IReadOnlyList<string> AddInFunctions => _addInFunctions.Items;
 
@@ -159,9 +184,7 @@ internal sealed class ExcelStreamingFormulaReferences {
         .SelectMany(static reference => reference.Split(Separator)).Distinct(StringComparer.OrdinalIgnoreCase)
         .Where(name => SheetNameLookup.IndexOf(sheetNames, name) < 0).ToList();
 
-    // The error literal #REF! reads like a sheet called #REF.
-    private static bool IsSheetName(string name) => !string.IsNullOrWhiteSpace(name) && name.IndexOfAny(InvalidSheetNameCharacters) < 0
-        && !name.Equals("#REF", StringComparison.OrdinalIgnoreCase);
+    private static bool IsSheetName(string name) => !string.IsNullOrWhiteSpace(name) && name.IndexOfAny(InvalidSheetNameCharacters) < 0;
 
     private sealed class UniqueNames {
         private readonly Dictionary<string, int> _positions = new(StringComparer.OrdinalIgnoreCase);
