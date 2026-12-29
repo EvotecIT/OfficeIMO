@@ -106,6 +106,9 @@ internal static partial class PdfTaggedPageOrganizer {
             }
         }
 
+        List<int> added = SplitStructureTrees(objects, root, token);
+        shared?.AddedObjects.AddRange(added);
+
         PdfObject? Prune(PdfObject item, int? inheritedPage, int depth) {
             token.ThrowIfCancellationRequested();
             RequireStructureDepth(depth);

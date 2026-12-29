@@ -55,6 +55,13 @@ internal sealed class WordBibliography {
         return new WordBibliography(new OfficeXmlNode(empty, empty.Root), partName: null);
     }
 
+    /// <summary>Whether the document cites in APA style, which is Word's default.</summary>
+    internal static bool UsesDefaultStyle(WordDocument document) {
+        _ = document.BibliographySourceValues;
+        string? style = document.Bibliography!._root.Attribute("SelectedStyle");
+        return string.IsNullOrEmpty(style) || style!.IndexOf("APA", StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
     private static bool IsBibliographyType(string? type) =>
         string.Equals(type, BibliographyMediaType, StringComparison.OrdinalIgnoreCase);
 

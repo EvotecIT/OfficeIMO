@@ -5,9 +5,14 @@ internal static partial class PdfSyntax {
 
     private sealed class XrefObjectScanBudget {
         private readonly long _maximum;
+        private readonly PdfReadLimits _limits;
+        private readonly System.Diagnostics.Stopwatch? _parseTimer;
         private long _used;
+        private int _steps;
 
-        internal XrefObjectScanBudget(PdfReadLimits limits) {
+        internal XrefObjectScanBudget(PdfReadLimits limits, System.Diagnostics.Stopwatch? parseTimer = null) {
+            _limits = limits;
+            _parseTimer = parseTimer;
             MaximumPerObject = Math.Min(MaximumXrefObjectCharacters, limits.MaxObjectCharacters);
             _maximum = limits.MaxInputBytes;
         }
@@ -16,6 +21,11 @@ internal static partial class PdfSyntax {
 
         /// <summary>Cross-reference streams of earlier revisions that a later one freed or replaced, by offset.</summary>
         internal Dictionary<int, PdfIndirectObject> FormerXrefStreams { get; } = new();
+
+        /// <summary>Checks the parsing time now and then; called for every entry.</summary>
+        internal void CheckTime() {
+            if (_parseTimer is not null && (++_steps & 1023) == 0) ThrowIfParsingTimeExceeded(_parseTimer, _limits);
+        }
 
         internal void Charge(long characters) {
             if (characters <= 0) return;
@@ -95,7 +105,7 @@ internal static partial class PdfSyntax {
             cancellationToken.ThrowIfCancellationRequested();
             ApplyClassicXrefTableEntries(map, parsedOffsets, text, table.Entries, scanBudget, activeObjectNumbers, parsedObjectsByOffset, cancellationToken);
             if (table.XrefStreamOffset.HasValue) {
-                appliedXrefStream = ApplyXrefStreamAtOffset(map, parsedOffsets, text, table.XrefStreamOffset.Value, limits, scanBudget, decodedStreamBudget, reportIncompleteXref, cancellationToken) || appliedXrefStream;
+                appliedXrefStream = ApplyXrefStreamAtOffset(map, parsedOffsets, text, table.XrefStreamOffset.Value, parsedObjectsByOffset, scanBudget, decodedStreamBudget, reportIncompleteXref, cancellationToken) || appliedXrefStream;
             }
         }
 
@@ -465,16 +475,17 @@ internal static partial class PdfSyntax {
         List<XrefSection> sections = GetXrefChain(text, xrefStreams, activeXrefOffset, map, scanBudget, limits, out _, cancellationToken);
         if (!sections.Exists(static section => section.Stream is not null)) return false;
 
-        var parsedObjectsByOffset = new Dictionary<int, PdfIndirectObject?>();
+        // One index serves every section; each section adds what it parses.
+        var parsedObjectsByOffset = CreateParsedObjectsByOffset(map, parsedOffsets, cancellationToken);
         foreach (XrefSection section in sections) {
             cancellationToken.ThrowIfCancellationRequested();
             if (section.Stream is not null) {
-                ApplyXrefStreamObjectEntries(map, parsedOffsets, text, section.Stream, limits, scanBudget, decodedStreamBudget, reportIncompleteXref, cancellationToken);
+                ApplyXrefStreamObjectEntries(map, parsedOffsets, text, section.Stream, parsedObjectsByOffset, scanBudget, decodedStreamBudget, reportIncompleteXref, cancellationToken);
                 continue;
             }
             ApplyClassicXrefTableEntries(map, parsedOffsets, text, section.Entries, scanBudget, parsedObjectsByOffset: parsedObjectsByOffset, cancellationToken: cancellationToken);
             if (section.HybridStreamOffset.HasValue) {
-                ApplyXrefStreamAtOffset(map, parsedOffsets, text, section.HybridStreamOffset.Value, limits, scanBudget, decodedStreamBudget, reportIncompleteXref, cancellationToken);
+                ApplyXrefStreamAtOffset(map, parsedOffsets, text, section.HybridStreamOffset.Value, parsedObjectsByOffset, scanBudget, decodedStreamBudget, reportIncompleteXref, cancellationToken);
             }
         }
 
@@ -506,10 +517,12 @@ internal static partial class PdfSyntax {
         foreach (XrefSection section in sections) if (section.Stream is not null) entryCapacity = Math.Max(entryCapacity, GetXrefEntryCapacity(section.Stream.Dictionary, limits, maximumRows: UndecodedXrefPresizeLimit));
         // Dictionary enumeration follows insertion and removal order, never capacity, so presizing keeps entry order.
         var activeEntries = new Dictionary<int, XrefStreamEntry>(entryCapacity);
+        // The object streams are not decoded yet, so the file size alone bounds the entries.
+        int maximumObjects = limits.GetMaxCompressedObjects(text.Length);
         foreach (XrefSection section in sections) {
             cancellationToken.ThrowIfCancellationRequested();
             if (section.Stream is not null) {
-                UpdateActiveCompressedEntries(activeEntries, section.Stream, map, decodedStreamBudget, limits,
+                UpdateActiveCompressedEntries(activeEntries, section.Stream, map, maximumObjects, decodedStreamBudget, limits,
                     () => reportUnreadable(section.StreamObjectNumber), cancellationToken);
                 continue;
             }
@@ -518,7 +531,7 @@ internal static partial class PdfSyntax {
             if (section.HybridStreamOffset.HasValue) {
                 var xrefStream = xrefStreams.FirstOrDefault(item => item.Offset == section.HybridStreamOffset.Value);
                 if (xrefStream.Stream is not null)
-                    UpdateActiveCompressedEntries(activeEntries, xrefStream.Stream, map, decodedStreamBudget, limits,
+                    UpdateActiveCompressedEntries(activeEntries, xrefStream.Stream, map, maximumObjects, decodedStreamBudget, limits,
                         () => reportUnreadable(xrefStream.ObjectNumber), cancellationToken);
             }
             for (int i = 0; i < section.Entries.Length; i++) {
@@ -527,6 +540,7 @@ internal static partial class PdfSyntax {
             }
         }
 
+        if (activeEntries.Count > maximumObjects) throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), maximumObjects, activeEntries.Count);
         bool applied = false;
         if (activeEntries.Count == 0) return false;
 #if NET8_0_OR_GREATER
@@ -538,6 +552,7 @@ internal static partial class PdfSyntax {
         var deferredScan = new DeferredObjectScan();
         foreach (XrefStreamEntry entry in activeEntries.Values) {
             cancellationToken.ThrowIfCancellationRequested();
+            scanBudget.CheckTime();
             if (entry.Field1 < 0 ||
                 entry.Field1 > int.MaxValue ||
                 entry.Field2 < 0 ||
@@ -548,7 +563,7 @@ internal static partial class PdfSyntax {
 
             int objectStreamNumber = (int)entry.Field1;
             int objectStreamIndex = (int)entry.Field2;
-            if (TryParseObjectFromObjectStream(map, parsedOffsets, objectStreamNumber, objectStreamIndex, entry.ObjectNumber, limits, decodedStreamBudget, out PdfIndirectObject parsed, out int objectStreamOffset, headerMemo, deferredScan, reportRelocated, rejectRelocation, cancellationToken)) {
+            if (TryParseObjectFromObjectStream(map, parsedOffsets, objectStreamNumber, objectStreamIndex, entry.ObjectNumber, text.Length, limits, decodedStreamBudget, out PdfIndirectObject parsed, out int objectStreamOffset, headerMemo, deferredScan, reportRelocated, rejectRelocation, cancellationToken)) {
                 // A deferred object passed the complete-syntax scan, so only eagerly parsed objects can be incomplete.
                 if (parsed.IsValueBuilt && parsed.Value.HasIncompleteSyntax) reportUnreadable(entry.ObjectNumber);
                 map[entry.ObjectNumber] = parsed;
@@ -564,6 +579,7 @@ internal static partial class PdfSyntax {
         Dictionary<int, XrefStreamEntry> activeEntries,
         PdfStream xrefStream,
         Dictionary<int, PdfIndirectObject> map,
+        int maximumObjects,
         PdfDecodedStreamBudget decodedStreamBudget,
         PdfReadLimits limits,
         Action reportIncompleteXref,
@@ -576,10 +592,15 @@ internal static partial class PdfSyntax {
         int capacity = GetXrefEntryCapacity(xrefStream.Dictionary, limits, rows);
         if (capacity > 0) activeEntries.EnsureCapacity(activeEntries.Count + capacity);
 #endif
+        // A revision can add objects before it frees older ones, so the caller checks the limit after the last one.
+        // Here the entries stop at twice that, whatever the stream decodes to.
+        long maximumEntries = maximumObjects * 2L;
         foreach (XrefStreamEntry entry in ReadXrefStreamEntries(xrefStream.Dictionary, data, reportIncompleteXref, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (entry.Type == 2) {
                 activeEntries[entry.ObjectNumber] = entry;
+                if (activeEntries.Count > maximumEntries)
+                    throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), maximumObjects, activeEntries.Count);
             } else {
                 activeEntries.Remove(entry.ObjectNumber);
             }
@@ -591,31 +612,22 @@ internal static partial class PdfSyntax {
         Dictionary<int, int> parsedOffsets,
         PdfByteContentText text,
         int xrefStreamOffset,
-        PdfReadLimits limits,
+        Dictionary<int, PdfIndirectObject?> parsedObjectsByOffset,
         XrefObjectScanBudget scanBudget,
         PdfDecodedStreamBudget decodedStreamBudget,
         Action reportIncompleteXref,
         System.Threading.CancellationToken cancellationToken) {
-        PdfStream? targetStream = null;
-        foreach (var entry in map.Values) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!parsedOffsets.TryGetValue(entry.ObjectNumber, out int offset) ||
-                offset != xrefStreamOffset ||
-                IsUnbuiltWithOtherType(entry, "XRef") ||
-                entry.Value is not PdfStream stream ||
-                stream.Dictionary.Get<PdfName>("Type")?.Name != "XRef") {
-                continue;
-            }
-
-            targetStream = stream;
-            break;
-        }
-
-        if (targetStream is null) {
+        if (!parsedObjectsByOffset.TryGetValue(xrefStreamOffset, out PdfIndirectObject? indexed) || indexed is null ||
+            !map.TryGetValue(indexed.ObjectNumber, out PdfIndirectObject? entry) ||
+            !parsedOffsets.TryGetValue(indexed.ObjectNumber, out int offset) ||
+            offset != xrefStreamOffset ||
+            IsUnbuiltWithOtherType(entry, "XRef") ||
+            entry.Value is not PdfStream targetStream ||
+            targetStream.Dictionary.Get<PdfName>("Type")?.Name != "XRef") {
             return false;
         }
 
-        ApplyXrefStreamObjectEntries(map, parsedOffsets, text, targetStream, limits, scanBudget, decodedStreamBudget, reportIncompleteXref, cancellationToken);
+        ApplyXrefStreamObjectEntries(map, parsedOffsets, text, targetStream, parsedObjectsByOffset, scanBudget, decodedStreamBudget, reportIncompleteXref, cancellationToken);
         return true;
     }
 
@@ -624,17 +636,15 @@ internal static partial class PdfSyntax {
         Dictionary<int, int> parsedOffsets,
         PdfByteContentText text,
         PdfStream xrefStream,
-        PdfReadLimits limits,
+        Dictionary<int, PdfIndirectObject?> parsedObjectsByOffset,
         XrefObjectScanBudget scanBudget,
         PdfDecodedStreamBudget decodedStreamBudget,
         Action reportIncompleteXref,
         System.Threading.CancellationToken cancellationToken) {
         byte[] data = decodedStreamBudget.Decode(xrefStream, map, int.MaxValue, cancellationToken);
-        var entries = new List<XrefStreamEntry>(GetXrefEntryCapacity(xrefStream.Dictionary, limits, GetXrefRowCount(xrefStream.Dictionary, data.Length)));
-        entries.AddRange(ReadXrefStreamEntries(xrefStream.Dictionary, data, reportIncompleteXref, cancellationToken));
-        var parsedObjectsByOffset = CreateParsedObjectsByOffset(map, parsedOffsets, cancellationToken);
-        foreach (var entry in entries) {
-            cancellationToken.ThrowIfCancellationRequested();
+        // The rows are read twice instead of kept: a short stream can decode to millions of them.
+        foreach (var entry in ReadXrefStreamEntries(xrefStream.Dictionary, data, reportIncompleteXref, cancellationToken)) {
+            scanBudget.CheckTime();
             if (entry.Type == 0 &&
                 entry.ObjectNumber != 0 &&
                 !IsSameStream(map, entry.ObjectNumber, xrefStream)) {
@@ -646,11 +656,11 @@ internal static partial class PdfSyntax {
             }
         }
 
-        foreach (var entry in entries) {
-            cancellationToken.ThrowIfCancellationRequested();
+        foreach (var entry in ReadXrefStreamEntries(xrefStream.Dictionary, data, static () => { }, cancellationToken)) {
+            scanBudget.CheckTime();
             if (entry.Type != 1 ||
                 entry.Field1 < 0 ||
-                entry.Field1 > int.MaxValue ||
+                entry.Field1 >= text.Length ||
                 entry.Field2 < 0 ||
                 entry.Field2 > int.MaxValue) {
                 continue;
@@ -835,6 +845,7 @@ internal static partial class PdfSyntax {
         int objectStreamNumber,
         int objectStreamIndex,
         int expectedObjectNumber,
+        int sourceLength,
         PdfReadLimits limits,
         PdfDecodedStreamBudget decodedStreamBudget,
         out PdfIndirectObject parsed,
@@ -864,22 +875,29 @@ internal static partial class PdfSyntax {
             pairs = resolved.Pairs;
             if (objectStreamIndex < 0 || objectStreamIndex >= n) return false;
         } else {
+            // Every entry that points at an unreadable object stream would otherwise read its header again.
+            if (headerMemo is not null && headerMemo.IsUnreadable(objectStreamNumber, objectStreamIndirect)) return false;
             if (objectStreamIndirect.Value is not PdfStream stream ||
                 stream.Dictionary.Get<PdfName>("Type")?.Name != "ObjStm") {
+                headerMemo?.SetUnreadable(objectStreamNumber, objectStreamIndirect);
                 return false;
             }
 
             objectStream = stream;
             data = decodedStreamBudget.Decode(objectStream, map, int.MaxValue, cancellationToken);
-            if (!TryReadObjectStreamLayout(objectStream.Dictionary, data.Length, limits, out n, out first)
-                || objectStreamIndex < 0 || objectStreamIndex >= n) {
+            if (!TryReadObjectStreamLayout(objectStream.Dictionary, sourceLength, data.Length, limits, out n, out first)) {
+                headerMemo?.SetUnreadable(objectStreamNumber, objectStreamIndirect);
                 return false;
             }
+            if (objectStreamIndex < 0 || objectStreamIndex >= n) return false;
 
             pairs = headerMemo?.TryGet(objectStream, data, n, first);
             if (pairs is null) {
                 pairs = ParsePairs(data, first, n, out bool completeHeader, cancellationToken);
-                if (!completeHeader) return false;
+                if (!completeHeader) {
+                    headerMemo?.SetUnreadable(objectStreamNumber, objectStreamIndirect);
+                    return false;
+                }
                 headerMemo?.Add(objectStream, data, n, first, pairs);
             }
             resolved = headerMemo?.SetResolved(objectStreamNumber, objectStreamIndirect, objectStream, data, n, first, pairs);
@@ -999,6 +1017,13 @@ internal static partial class PdfSyntax {
             internal List<(int Obj, int Off)> Pairs { get; }
             internal PdfDeferredObjectSource? DeferredSource { get; set; }
         }
+
+        private readonly Dictionary<int, PdfIndirectObject> _unreadable = new();
+
+        internal bool IsUnreadable(int objectNumber, PdfIndirectObject indirect) =>
+            _unreadable.TryGetValue(objectNumber, out PdfIndirectObject? unreadable) && ReferenceEquals(unreadable, indirect);
+
+        internal void SetUnreadable(int objectNumber, PdfIndirectObject indirect) => _unreadable[objectNumber] = indirect;
 
         // Answers only for the exact map entry that was resolved, so a replaced object is resolved again.
         internal bool TryGetResolved(int objectNumber, PdfIndirectObject indirect, out ResolvedObjectStream resolved) =>

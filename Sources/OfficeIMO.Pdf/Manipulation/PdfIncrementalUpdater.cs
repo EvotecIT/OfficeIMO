@@ -247,16 +247,13 @@ internal static partial class PdfIncrementalUpdater {
         changedObjectNumbers.Add(metadataObjectNumber);
     }
 
-    internal static bool CanPreserveXmpMetadataAppendOnly(byte[] pdf, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
-        PdfDocumentSecurityInfo security = PdfSyntax.ReadDocumentSecurityInfo(pdf, readOptions, cancellationToken: cancellationToken);
+    internal static bool CanPreserveXmpMetadataAppendOnly(Dictionary<int, PdfIndirectObject> objects, PdfDocumentSecurityInfo security,
+        PdfXmpMetadataInfo? existingXmp) {
         if (!security.RootObjectNumber.HasValue) return false;
-        var (objects, _) = PdfSyntax.ParseObjects(pdf, readOptions, out _, out _, cancellationToken);
         if (!objects.TryGetValue(security.RootObjectNumber.Value, out PdfIndirectObject? catalogObject) ||
             catalogObject.Value is not PdfDictionary catalog) return false;
         PdfReference? metadataReference = catalog.Get<PdfReference>("Metadata");
         if (metadataReference is null) return true;
-        PdfXmpMetadataInfo? existingXmp = PdfInspector.Inspect(pdf, PdfReadDocument.Open(pdf, readOptions, cancellationToken), cancellationToken).XmpMetadata;
         return TryGetPreservableXmpMetadata(objects, metadataReference, existingXmp, out _, out _);
     }
 

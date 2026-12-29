@@ -328,6 +328,82 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CitationsAndBibliographiesShowTheirSourcesWhenSaved() {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("Tide ").AddCitation("B");
+            document.AddCitation("Missing");
+            document.AddField(WordFieldType.Bibliography);
+            document.AddBibliographySource(new WordBibliographySource("B", WordBibliographySourceType.Book) { Author = "Robin Vale", Title = "Tides", Year = "2024" });
+            document.AddBibliographySource(new WordBibliographySource("A", WordBibliographySourceType.Book) { Title = "Atlas" });
+
+            using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            Assert.Equal(new[] { "(Robin Vale, 2024)", "[Document Citation]", "Atlas. (n.d.).\nRobin Vale. (2024). Tides." }, saved.Fields.Select(field => field.Text));
+
+            // Word shows a line feed in a text as a space, so the entries need a break between them.
+            using (WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false)) {
+                Assert.DoesNotContain(package.MainDocumentPart!.Document!.Descendants<Text>(), text => text.Text.Contains('\n'));
+                Assert.Single(package.MainDocumentPart.Document.Descendants<Break>());
+            }
+            document.AddBibliographySource(new WordBibliographySource("C", WordBibliographySourceType.Book) { Title = "Coasts" });
+            using (WordDocument again = WordDocument.Load(new MemoryStream(document.ToBytes())))
+                Assert.Equal("Atlas. (n.d.).\nCoasts. (n.d.).\nRobin Vale. (2024). Tides.", again.Fields[2].Text);
+
+            using (WordDocument formatted = WordDocument.Create()) {
+                formatted.AddBibliographySource(new WordBibliographySource("B", WordBibliographySourceType.Book) { Author = "Robin Vale", Year = "2024" });
+                formatted.AddField(WordFieldType.Citation, WordFieldFormat.Upper, parameters: new List<string> { "B" });
+                using WordDocument reopened = WordDocument.Load(new MemoryStream(formatted.ToBytes()));
+                Assert.Equal("(ROBIN VALE, 2024)", Assert.Single(reopened.Fields).Text);
+            }
+
+            // What Word or the user wrote into the field stays.
+            saved.Fields[0].Text = "(Vale, 2024, p. 5)";
+            // Counting words reads the live document, which must not touch the citation either.
+            saved.AddField(WordFieldType.NumWords);
+            saved.UpdateFields();
+            Assert.Equal("(Vale, 2024, p. 5)", saved.Fields[0].Text);
+        }
+
+        /// <summary>The expected texts are what Word 16 writes when it updates the same fields.</summary>
+        [Fact]
+        public void CitationsNamePeopleAsWordDoes() {
+            using WordDocument document = WordDocument.Create();
+            document.AddBibliographySource(new WordBibliographySource("X", WordBibliographySourceType.Book) { Title = "Placeholder" });
+            foreach (string tag in new[] { "Two", "Three", "Six", "Same", "NoYear" }) document.AddCitation(tag);
+            document.AddField(WordFieldType.Bibliography);
+            string sources = Source("Two", "2024", "Aa", "Ab") + Source("Three", "2024", "Ba", "Bb", "Bc") + Source("Six", "2024", "Ca", "Cb", "Cc", "Cd", "Ce", "Cf") +
+                Source("Same", "2024", "Da") + Source("Uncited", "2023", "Da", "Db") + Source("NoYear", null, "Ea") + Source("Eight", "2024", "Fa", "Fb", "Fc", "Fd", "Fe", "Ff", "Fg", "Fh");
+            var saved = new MemoryStream();
+            using (var source = new MemoryStream(document.ToBytes())) source.CopyTo(saved);
+            using (var zip = new System.IO.Compression.ZipArchive(saved, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+                foreach (var entry in zip.Entries.Where(entry => entry.FullName.EndsWith(".xml", StringComparison.Ordinal)).ToList()) {
+                    string text;
+                    using (var reader = new StreamReader(entry.Open())) text = reader.ReadToEnd();
+                    string changed = System.Text.RegularExpressions.Regex.Replace(text, @"<(\w+:)?Source .*</(\w+:)?Source>", sources, System.Text.RegularExpressions.RegexOptions.Singleline);
+                    if (changed == text) continue;
+                    using var writer = new StreamWriter(entry.Open());
+                    writer.Write(changed);
+                    writer.Flush();
+                    writer.BaseStream.SetLength(writer.BaseStream.Position);
+                }
+            }
+            saved.Position = 0;
+            using WordDocument loaded = WordDocument.Load(saved);
+            loaded.Fields[5].Text = "[Document Bibliography]";
+            loaded.UpdateFields();
+            Assert.Equal(new[] { "(Aa & Ab, 2024)", "(Ba, Bb, & Bc, 2024)", "(Ca, et al., 2024)", "(Da, Title of Same, 2024)", "(Ea)" },
+                loaded.Fields.Take(5).Select(field => field.Text));
+            string list = loaded.Fields[5].Text!;
+            Assert.Contains("Aa, K., & Ab, K. (2024). Title of Two.", list);
+            Assert.Contains("Ea, K. (n.d.). Title of NoYear.", list);
+            Assert.Contains("Fa, K., Fb, K., Fc, K., Fd, K., Fe, K., Ff, K., . . . Fh, K. (2024).", list);
+
+            static string Source(string tag, string? year, params string[] names) =>
+                "<Source xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/bibliography\"><Tag>" + tag + "</Tag><SourceType>Book</SourceType><Author><Author><NameList>" +
+                string.Concat(names.Select(name => "<Person><Last>" + name + "</Last><First>Kim</First></Person>")) +
+                "</NameList></Author></Author><Title>Title of " + tag + "</Title>" + (year == null ? string.Empty : "<Year>" + year + "</Year>") + "</Source>";
+        }
+
+        [Fact]
         public void Test_BibliographyAndCitation() {
             using (WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "DocumentWithCitation.docx"))) {
                 var src = new WordBibliographySource("S1", WordBibliographySourceType.Book) {

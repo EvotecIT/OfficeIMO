@@ -16,6 +16,12 @@ public sealed partial class PdfLoadOptions {
             includeImagesOverride, includeFormWidgetsOverride, includeInput);
     }
 
+    /// <summary>These options for a document that was read with <paramref name="loadedObjects"/> objects.</summary>
+    internal PdfLoadOptions WithLoadedObjects(int loadedObjects) {
+        PdfReadLimits limits = Limits.WithLoadedObjects(loadedObjects);
+        return ReferenceEquals(limits, Limits) ? this : Copy(limits, null, null, null, null, includeInput: true);
+    }
+
     private PdfLoadOptions Copy(PdfReadLimits limits, string? passwordOverride, PdfPermissionPolicy? permissionPolicyOverride,
         bool? includeImagesOverride, bool? includeFormWidgetsOverride, bool includeInput) {
         return new PdfLoadOptions {

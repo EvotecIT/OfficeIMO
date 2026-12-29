@@ -390,6 +390,9 @@ internal static class PdfInspector {
             // A plan keeps its preflight beyond this call, so the proofs own no caller token and never cache a failure.
             RedactionNavigationProof = new Lazy<bool>(() => readDocument is not null &&
                 PdfRedactionNavigation.CanPreserve(readDocument, CancellationToken.None), LazyThreadSafetyMode.PublicationOnly),
+            XmpMetadataAppendProof = proofCancellation => readDocument is not null && info is not null &&
+                PdfIncrementalUpdater.CanPreserveXmpMetadataAppendOnly(rewriteMarkerSource.Parse(proofCancellation).Map,
+                    readDocument.Security, info.XmpMetadata),
             RedactionObjectGraphProof = new Lazy<bool>(() => readDocument is not null &&
                 PdfSyntax.CanNormalizeRedactionObjectGraph(pdf, readDocument, CancellationToken.None), LazyThreadSafetyMode.PublicationOnly),
             CatalogPreservingExtractionGraphFailure = new Lazy<string?>(() =>
@@ -731,42 +734,50 @@ internal static class PdfInspector {
         var widgetsByPage = BuildFormWidgetsByPage(document.UncheckedFormFields, cancellationToken);
         for (int i = 0; i < pageNumbers.Length; i++) {
             cancellationToken.ThrowIfCancellationRequested();
-            int pageNumber = pageNumbers[i];
-            PdfReadPage page = document.Pages[pageNumber - 1];
-            PdfPageGeometry geometry = page.GetGeometry();
-            var (width, height) = PdfReadPage.GetPageSize(geometry);
-            int rotation = page.RotationDegrees;
-            var pageLinks = page.GetLinkAnnotationsUnchecked(cancellationToken);
-            var links = new List<PdfLinkAnnotation>(pageLinks.Count);
-            for (int j = 0; j < pageLinks.Count; j++) {
-                cancellationToken.ThrowIfCancellationRequested();
-                PdfLinkAnnotation link = pageLinks[j].WithPageNumber(pageNumber);
-                if (link.DestinationPageObjectNumber.HasValue) {
-                    link = link.WithDestinationPageNumber(document.GetPageNumberForObject(link.DestinationPageObjectNumber.Value, cancellationToken));
-                }
-
-                links.Add(link);
-            }
-
-            var pageAnnotations = page.GetAnnotationsUnchecked(cancellationToken);
-            var annotations = new List<PdfAnnotation>(pageAnnotations.Count);
-            for (int j = 0; j < pageAnnotations.Count; j++) {
-                cancellationToken.ThrowIfCancellationRequested();
-                annotations.Add(pageAnnotations[j].WithPageNumber(pageNumber));
-            }
-
-            var pageActions = page.GetPageActionsUnchecked(cancellationToken);
-            var actions = new List<PdfPageAction>(pageActions.Count);
-            for (int j = 0; j < pageActions.Count; j++) {
-                cancellationToken.ThrowIfCancellationRequested();
-                actions.Add(pageActions[j].WithPageNumber(pageNumber));
-            }
-
-            widgetsByPage.TryGetValue(pageNumber, out IReadOnlyList<PdfFormWidget>? formWidgets);
-            pages.Add(new PdfPageInfo(pageNumber, width, height, rotation, geometry, links, formWidgets, annotations, actions));
+            pages.Add(ReadPageInfo(document, pageNumbers[i], widgetsByPage, cancellationToken));
         }
 
         return new PdfDocumentInfo(pages.AsReadOnly(), document.UncheckedMetadata, outlines, pageLabels, namedDestinations, catalogActions, attachments, outputIntents, outputIntentsAreComplete, xmpMetadata, taggedContent, optionalContent, openAction, document.ViewerPreferences, formFields, document.UncheckedAcroFormDefaultAppearance, document.UncheckedAcroFormQuadding, document.UncheckedAcroFormXfa, document.UncheckedAcroFormNeedAppearances, document.UncheckedAcroFormSignatureFlags, document.Security, probe.HeaderVersion, document.CatalogPageMode, document.CatalogPageLayout, document.CatalogVersion, document.CatalogLanguage, document.Security.HasSignatures || probe.HasSignatures, probe.HasForms || document.UncheckedAcroFormXfa is not null, probe.HasAnnotations, probe.HasBookmarks, probe.HasCatalogViewSettings, probe.HasPageLabels, probe.HasCatalogNameTrees, probe.HasNamedDestinations, probe.HasOpenActions, probe.HasViewerPreferences, probe.HasTaggedContent, probe.HasXmpMetadata, probe.HasCatalogUri, probe.HasOutputIntents, probe.HasEmbeddedFiles, probe.HasOptionalContent, probe.HasActiveContent, useDocumentWideObjects && document.HasOnlyFormOwnedActiveContent(), useDocumentWideObjects ? document.UncheckedPortfolio : null);
+    }
+
+    /// <summary>One page of an opened document, without inspecting the rest of it.</summary>
+    internal static PdfPageInfo ReadPageInfo(PdfReadDocument document, int pageNumber, CancellationToken cancellationToken) =>
+        ReadPageInfo(document, pageNumber, BuildFormWidgetsByPage(document.UncheckedFormFields, cancellationToken), cancellationToken);
+
+    private static PdfPageInfo ReadPageInfo(PdfReadDocument document, int pageNumber,
+        Dictionary<int, IReadOnlyList<PdfFormWidget>> widgetsByPage, CancellationToken cancellationToken) {
+        PdfReadPage page = document.Pages[pageNumber - 1];
+        PdfPageGeometry geometry = page.GetGeometry();
+        var (width, height) = PdfReadPage.GetPageSize(geometry);
+        int rotation = page.RotationDegrees;
+        var pageLinks = page.GetLinkAnnotationsUnchecked(cancellationToken);
+        var links = new List<PdfLinkAnnotation>(pageLinks.Count);
+        for (int j = 0; j < pageLinks.Count; j++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            PdfLinkAnnotation link = pageLinks[j].WithPageNumber(pageNumber);
+            if (link.DestinationPageObjectNumber.HasValue) {
+                link = link.WithDestinationPageNumber(document.GetPageNumberForObject(link.DestinationPageObjectNumber.Value, cancellationToken));
+            }
+
+            links.Add(link);
+        }
+
+        var pageAnnotations = page.GetAnnotationsUnchecked(cancellationToken);
+        var annotations = new List<PdfAnnotation>(pageAnnotations.Count);
+        for (int j = 0; j < pageAnnotations.Count; j++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            annotations.Add(pageAnnotations[j].WithPageNumber(pageNumber));
+        }
+
+        var pageActions = page.GetPageActionsUnchecked(cancellationToken);
+        var actions = new List<PdfPageAction>(pageActions.Count);
+        for (int j = 0; j < pageActions.Count; j++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            actions.Add(pageActions[j].WithPageNumber(pageNumber));
+        }
+
+        widgetsByPage.TryGetValue(pageNumber, out IReadOnlyList<PdfFormWidget>? formWidgets);
+        return new PdfPageInfo(pageNumber, width, height, rotation, geometry, links, formWidgets, annotations, actions);
     }
 
     private static Dictionary<int, IReadOnlyList<PdfFormWidget>> BuildFormWidgetsByPage(

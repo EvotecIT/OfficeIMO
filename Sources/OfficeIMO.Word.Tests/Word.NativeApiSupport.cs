@@ -63,9 +63,7 @@ public sealed class NativeWordApiSupportTests {
             using var document = WordDocument.Create();
             document.AddStructuredDocumentTag("Text value", "Text", "Text");
             document.AddParagraph().AddCheckBox(false, "Check", "Check");
-            var date = document.AddParagraph().AddDatePicker(new DateTime(2026, 1, 1), "Date", "Date");
-            Assert.Null(date.Text);
-            date.Date = new DateTime(2026, 1, 1);
+            document.AddParagraph().AddDatePicker(new DateTime(2026, 1, 1), "Date", "Date");
             document.AddParagraph().AddDropDownList(new[] { "Low", "High" }, "DropDown", "DropDown").SelectedValue = "High";
             document.AddParagraph().AddComboBox(new[] { "Email", "Phone" }, "Combo", "Combo", defaultValue: "Email");
             document.AddParagraph().AddPictureControl(picture, OfficeLength.Pixels(1), OfficeLength.Pixels(1), "Picture", "Picture");

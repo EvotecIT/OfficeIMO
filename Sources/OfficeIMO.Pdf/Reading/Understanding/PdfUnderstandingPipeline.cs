@@ -158,7 +158,7 @@ internal sealed partial class PdfUnderstandingPipeline {
         CancellationToken cancellationToken) {
         Guard.NotNull(document, nameof(document));
         Guard.NotNull(pageNumbers, nameof(pageNumbers));
-        if (pageNumbers.Length > _maxPages) throw PdfReadLimit.Exceeded(nameof(PdfUnderstandingPipelineOptions.MaxPages), _maxPages, pageNumbers.Length);
+        if (pageNumbers.Length > _maxPages) throw PdfReadLimit.ExceededOption(nameof(PdfUnderstandingPipelineOptions), nameof(PdfUnderstandingPipelineOptions.MaxPages), _maxPages, pageNumbers.Length);
         if (skipPaintedBorders is { Count: >= 2 } && CanOverlapPageLayout(pageNumbers, sharePageOperations) &&
             Interlocked.CompareExchange(ref s_layoutOverlapReserved, 1, 0) == 0) {
             try {

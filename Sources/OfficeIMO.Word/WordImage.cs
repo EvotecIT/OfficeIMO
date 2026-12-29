@@ -224,18 +224,25 @@ namespace OfficeIMO.Word {
         public double? Rotation {
             get => ImageTransform.Int32Attribute("rot") is int rot ? rot / (double)DrawingAngleUnitsPerDegree : null;
             set {
-                if (!value.HasValue) {
-                    SetPictureAttribute(ImageTransform, "rot", null);
-                    return;
-                }
-                int angle = checked((int)Math.Round(value.Value * DrawingAngleUnitsPerDegree, MidpointRounding.AwayFromZero));
-                OfficeXmlNode picture = ImagePicture;
-                OfficeXmlNode shape = ImageShapeProperties;
-                if (shape.IsNone && !picture.IsNone)
-                    shape = WordParagraph.InsertBeforeTerminalExtension(picture, picture.CreateElement(WordXml.Pic, "spPr"));
-                if (!shape.IsNone)
-                    SetPictureAttribute(shape.GetOrPrependChild(WordXml.A, "xfrm"), "rot", angle.ToString(CultureInfo.InvariantCulture));
+                OfficeXmlNode frame = ImageFrame;
+                (long, long) room = WordRotatedFrame.Room(frame, Rotation);
+                WriteRotation(value);
+                if (!frame.IsNone) WordRotatedFrame.Update(frame, room, WordRotatedFrame.Room(frame, Rotation));
             }
+        }
+
+        private void WriteRotation(double? value) {
+            if (!value.HasValue) {
+                SetPictureAttribute(ImageTransform, "rot", null);
+                return;
+            }
+            int angle = checked((int)Math.Round(value.Value * DrawingAngleUnitsPerDegree, MidpointRounding.AwayFromZero));
+            OfficeXmlNode picture = ImagePicture;
+            OfficeXmlNode shape = ImageShapeProperties;
+            if (shape.IsNone && !picture.IsNone)
+                shape = WordParagraph.InsertBeforeTerminalExtension(picture, picture.CreateElement(WordXml.Pic, "spPr"));
+            if (!shape.IsNone)
+                SetPictureAttribute(shape.GetOrPrependChild(WordXml.A, "xfrm"), "rot", angle.ToString(CultureInfo.InvariantCulture));
         }
 
         private void WriteFlip(bool? value, string name) {

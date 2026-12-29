@@ -5,6 +5,7 @@ internal static partial class PdfSyntax {
         Dictionary<int, PdfIndirectObject> map,
         Dictionary<int, int> parsedOffsets,
         HashSet<int>? allowedObjectStreamNumbers,
+        int sourceLength,
         PdfReadLimits limits,
         PdfDecodedStreamBudget decodedStreamBudget,
         Action<int> reportUnreadable,
@@ -48,7 +49,7 @@ internal static partial class PdfSyntax {
 
             // Decode object stream bytes (flate only for now)
             var data = decodedStreamBudget.Decode(s, map, limits.MaxDecodedStreamBytes, cancellationToken);
-            if (!TryReadObjectStreamLayout(s.Dictionary, data.Length, limits, out int n, out int first)) {
+            if (!TryReadObjectStreamLayout(s.Dictionary, sourceLength, data.Length, limits, out int n, out int first)) {
                 reportUnreadable(id);
                 continue;
             }
@@ -85,9 +86,15 @@ internal static partial class PdfSyntax {
                     effectiveOffsets[objNum] = objectStreamOffset;
                 } else reportUnreadable(objNum);
             }
+            // What later streams decode to can still raise the limit, so only the bound of the file size applies here.
+            ThrowIfTooManyObjects(map, limits.GetMaxCompressedObjects(sourceLength));
         }
 
         int GetSourceOffset(int objectNumber) => parsedOffsets.TryGetValue(objectNumber, out int offset) ? offset : int.MaxValue;
+    }
+
+    private static void ThrowIfTooManyObjects(Dictionary<int, PdfIndirectObject> map, int maximumObjects) {
+        if (map.Count > maximumObjects) throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxIndirectObjects), maximumObjects, map.Count);
     }
 
     // The same test the expansion loop applies before it decodes anything.
@@ -105,8 +112,10 @@ internal static partial class PdfSyntax {
         return false;
     }
 
+    // The declared count is checked against what a file of this size may hold, whichever streams were decoded before it.
     private static bool TryReadObjectStreamLayout(
         PdfDictionary dictionary,
+        long sourceLength,
         int decodedLength,
         PdfReadLimits limits,
         out int objectCount,
@@ -122,10 +131,11 @@ internal static partial class PdfSyntax {
             || rawObjectCount < 0D || rawObjectCount != Math.Truncate(rawObjectCount)) {
             return false;
         }
-        if (rawObjectCount > limits.MaxIndirectObjects) {
+        int maximumObjects = limits.GetMaxCompressedObjects(sourceLength);
+        if (rawObjectCount > maximumObjects) {
             throw PdfReadLimit.Exceeded(
                 nameof(limits.MaxIndirectObjects),
-                limits.MaxIndirectObjects,
+                maximumObjects,
                 rawObjectCount > long.MaxValue ? long.MaxValue : (long)rawObjectCount);
         }
         if (double.IsNaN(rawFirstOffset) || double.IsInfinity(rawFirstOffset)
@@ -137,8 +147,8 @@ internal static partial class PdfSyntax {
         objectCount = (int)rawObjectCount;
         firstObjectOffset = (int)rawFirstOffset;
         if (objectCount == 0) return decodedLength == firstObjectOffset;
-        if (firstObjectOffset == 0) return false;
-        return true;
+        // A pair takes at least four bytes, as in "1 0 "; only the last one may go without its separator.
+        return objectCount <= (firstObjectOffset + 1) / 4;
     }
 
     /// <summary>Reads the object-number and offset pairs from the first <paramref name="length"/> decoded bytes of an object stream.</summary>
