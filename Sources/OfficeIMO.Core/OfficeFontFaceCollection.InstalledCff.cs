@@ -25,11 +25,11 @@ public sealed partial class OfficeFontFaceCollection {
         if (nativeSelection) foreach (string path in candidates) {
             cancellationToken.ThrowIfCancellationRequested();
             OfficeFontFace? previous = null;
-            // Only an exact face can win without comparing the other candidates.
+            // Only an exact face of the family itself can win without comparing the other candidates.
             // A prior fallback may lose when another alias or candidate set is used.
             if (_installedCffSources.TryGetValue(path, out var retainedFaces))
                 previous = retainedFaces.Find(face => face.Descriptor == requested);
-            if (previous != null && OfficeFontNameMetadata.MatchesFamily(previous.DataSnapshot, key, cancellationToken)) {
+            if (previous != null && OfficeFontNameMetadata.MatchesFamily(previous.DataSnapshot, key, cancellationToken, ownNameOnly: true)) {
                 RegisterInstalledCffAlias(family, previous);
                 return true;
             }
@@ -37,7 +37,7 @@ public sealed partial class OfficeFontFaceCollection {
         string? selectedPath = null;
         byte[]? selectedData = null;
         OfficeFontFaceDescriptor selectedDescriptor = default;
-        bool selectedVariable = false;
+        bool selectedVariable = false, selectedOwnName = false;
         foreach (string path in candidates) {
             cancellationToken.ThrowIfCancellationRequested();
             _installedCffSources.TryGetValue(path, out List<OfficeFontFace>? retained);
@@ -58,11 +58,17 @@ public sealed partial class OfficeFontFaceCollection {
             bool variable = reader.TryGetTable("fvar", out _, out _);
             OfficeFontFaceDescriptor descriptor = reader.ReadFaceDescriptor();
             if (variable) descriptor = new OfficeFontFaceDescriptor(requested.Weight, descriptor.StretchPercent, descriptor.Slant);
-            if (selectedData != null && OfficeFontFaceMatcher.Compare(descriptor, selectedDescriptor, requested) >= 0) continue;
+            // Between equal faces the family itself wins over a relative that shares its typographic family name.
+            bool ownName = OfficeFontNameMetadata.MatchesFamily(data, key, cancellationToken, ownNameOnly: true);
+            if (selectedData != null) {
+                int comparison = OfficeFontFaceMatcher.Compare(descriptor, selectedDescriptor, requested);
+                if (comparison > 0 || comparison == 0 && (selectedOwnName || !ownName)) continue;
+            }
             selectedPath = path;
             selectedData = data;
             selectedDescriptor = descriptor;
             selectedVariable = variable;
+            selectedOwnName = ownName;
         }
         if (selectedData == null || selectedPath == null) return false;
         string resource = selectedDescriptor == OfficeFontFaceDescriptor.Regular ? family
