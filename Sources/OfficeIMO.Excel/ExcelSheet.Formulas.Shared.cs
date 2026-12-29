@@ -171,8 +171,14 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Relocates a shared formula for evaluation and native serialization through the same reference rules.</summary>
+        /// <param name="formula">The formula to relocate.</param>
+        /// <param name="rowOffset">Rows to move relative references down.</param>
+        /// <param name="columnOffset">Columns to move relative references to the right.</param>
+        /// <param name="wrap">
+        /// Continues at the other side of the sheet. The result can be longer than a formula may be, and has to go back to what it was.
+        /// </param>
         internal string TranslateSharedFormula(string formula, int rowOffset, int columnOffset, bool wrap = false) {
-            if (formula.Length == 0 || formula.Length > MaxSupportedFormulaLength
+            if (formula.Length == 0 || !wrap && formula.Length > MaxSupportedFormulaLength
                 || (rowOffset == 0 && columnOffset == 0)) {
                 return formula;
             }
@@ -285,8 +291,9 @@ namespace OfficeIMO.Excel {
             return translated;
         }
 
-        /// <summary>References in defined names continue at the other side of the grid; shared formulas leave it.</summary>
-        private static int WrapSharedFormulaIndex(int index, int count, bool wrap) => wrap && index > count ? index - count : index;
+        /// <summary>References in defined names and in rules continue at the other side of the grid; shared formulas leave it.</summary>
+        private static int WrapSharedFormulaIndex(int index, int count, bool wrap) =>
+            !wrap ? index : index > count ? index - count : index < 1 ? index + count : index;
 
         private static string TranslateSharedFormulaCell(ExcelReferencePoint point, int rowOffset, int columnOffset, bool wrap) {
             int targetRow = point.RowAbsolute ? point.Row : WrapSharedFormulaIndex(point.Row + rowOffset, ExcelA1.MaxRows, wrap);

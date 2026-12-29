@@ -11,13 +11,18 @@ namespace OfficeIMO.Excel {
                 TransformColumnReference(reference, firstColumn, lastDeletedColumn, count, deleting);
 
             editedSheet.RemapWorksheetAutoFilterColumns(firstColumn, count, deleting);
+            editedSheet.StateRuleFormulasForFirstCell(deleting ? WholeColumns(firstColumn, lastDeletedColumn) : null);
             // The calculation chain is not rewritten: the column mutation removes it after every reference moves.
             RewriteMutationReferencesAcrossPackage(
                 editedSheet,
                 Transform,
                 ExcelFormulaAxisShift.Columns(firstColumn, count, deleting));
+            editedSheet.StateRuleFormulasForOrigin();
             RewriteDrawingColumns(ExcelPartRef.Worksheet(editedSheet).Drawings, firstColumn, count, deleting);
         }
+
+        internal static ExcelReference WholeColumns(int first, int last) =>
+            ExcelReference.Parse(ExcelA1.CellReference(1, first) + ":" + ExcelA1.CellReference(ExcelA1.MaxRows, last));
 
         internal void RewriteMovedRangeReferences(
             ExcelSheet editedSheet,
@@ -29,7 +34,9 @@ namespace OfficeIMO.Excel {
                 TransformMovedRangeReference(reference, source, destinationRow, destinationColumn, transpose);
             editedSheet.RemapMovedConnectionParameters(source, destinationRow, destinationColumn, transpose);
             editedSheet.RemapMutationCommentVml(Transform);
+            editedSheet.StateRuleFormulasForFirstCell();
             RewriteMutationReferencesAcrossPackage(editedSheet, Transform);
+            editedSheet.StateRuleFormulasForOrigin();
             editedSheet.CleanupCommentArtifacts();
         }
 
@@ -70,8 +77,10 @@ namespace OfficeIMO.Excel {
             ExcelReference? Transform(ExcelReference reference) =>
                 TransformCellShiftReference(reference, affected, direction, inserting);
             editedSheet.RemapCellShiftConnectionParameters(affected, direction, inserting);
+            editedSheet.StateRuleFormulasForFirstCell(inserting ? null : affected);
             editedSheet.RemapMutationCommentVml(Transform);
             RewriteMutationReferencesAcrossPackage(editedSheet, Transform);
+            editedSheet.StateRuleFormulasForOrigin();
             editedSheet.CleanupCommentArtifacts();
         }
 
@@ -169,8 +178,11 @@ namespace OfficeIMO.Excel {
                 bool ownerIsEdited = string.Equals(sheetElement.Attribute("name"), editedSheet.Name, StringComparison.OrdinalIgnoreCase);
                 ExcelSheet owner = ownerIsEdited ? editedSheet : GetWorksheetForPart(worksheetPart);
                 ExcelWorksheetGrid grid = owner.GetOrCreateSheetData();
+                var ruleFormulas = ownerIsEdited ? null : owner.StateRuleFormulasForOtherSheet();
                 RewriteMutationFormulaLeaves(owner.WorksheetMetadataRoot, editedSheet.Name, ownerIsEdited, transform, plainFormulaShift, grid);
                 RewriteMutationHyperlinks(worksheetPart.Root, editedSheet.Name, ownerIsEdited, transform);
+                owner.RewriteFormulaThresholds(text => RewriteMutationFormula(text, editedSheet.Name, ownerIsEdited, transform));
+                if (ruleFormulas != null) owner.RestoreRuleFormulas(ruleFormulas);
                 OfficeXmlNode worksheetMetadata = owner.WorksheetMetadataRoot;
                 RewriteMutationDataConsolidationReferences(
                     worksheetMetadata,

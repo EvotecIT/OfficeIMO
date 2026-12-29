@@ -69,24 +69,12 @@ namespace OfficeIMO.Excel {
 
             RemapSortedComments(rowMap, firstRow, lastRow, firstColumn, lastColumn);
             RemapSortedHyperlinks(rowMap, firstRow, lastRow, firstColumn, lastColumn);
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode worksheet = WorksheetMetadataRoot;
-            OfficeXmlNode validations = worksheet.Child(spreadsheet, "dataValidations");
-            foreach (OfficeXmlNode validation in validations.Children(spreadsheet, "dataValidation")) RemapReferences(validation);
-            foreach (OfficeXmlNode formatting in worksheet.Children(spreadsheet, "conditionalFormatting")) RemapReferences(formatting);
-            foreach ((OfficeXmlNode rule, bool extended) in EnumerateDataValidationRules(worksheet)) {
-                if (!extended) continue;
-                OfficeXmlNode sqref = rule.Child(ExcelFormulaNamespace, "sqref");
-                if (TryRemapReferenceListForSortedRange(sqref.InnerText, rowMap, firstRow, lastRow, firstColumn, lastColumn, out string remapped)) {
-                    sqref.SetInnerText(remapped);
-                }
-            }
-
-            void RemapReferences(OfficeXmlNode rule) {
-                if (rule.Attribute("sqref") is string references
-                    && TryRemapReferenceListForSortedRange(references, rowMap, firstRow, lastRow, firstColumn, lastColumn, out string remapped)) {
-                    rule.SetAttribute("sqref", remapped);
-                }
+            foreach ((OfficeXmlNode rule, string references) in ReadRuleRanges()) {
+                if (!TryRemapReferenceListForSortedRange(references, rowMap, firstRow, lastRow, firstColumn, lastColumn, out string remapped)) continue;
+                if (rule.NamespaceUri == Spreadsheet2010Namespace) rule.Child(ExcelFormulaNamespace, "sqref").SetInnerText(remapped);
+                else rule.SetAttribute("sqref", remapped);
+                // Each cell keeps the distance to the cells its rule reads.
+                RebaseRuleFormulas(rule, references, remapped);
             }
         }
 
