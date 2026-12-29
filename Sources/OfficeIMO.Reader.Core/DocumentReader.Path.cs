@@ -211,12 +211,13 @@ internal static partial class DocumentReaderEngine {
         ReaderFolderOptions effectiveFolder = NormalizeFolderOptions(folderOptions);
         HashSet<string> allowedExtensions = NormalizeExtensions(effectiveFolder.Extensions);
         var state = new FolderIngestState();
-        foreach (string file in EnumerateFilesSafeDeterministic(folderPath, effectiveFolder, cancellationToken)) {
+        string? limitWarning = null;
+        using IEnumerator<string> files = EnumerateFilesSafeDeterministic(folderPath, effectiveFolder, cancellationToken)
+            .Where(file => allowedExtensions.Contains(GetRoutingExtension(file)) ||
+                string.Equals(Path.GetFileName(file), "winmail.dat", StringComparison.OrdinalIgnoreCase)).GetEnumerator();
+        while (state.FilesScanned < effectiveFolder.MaxFiles && files.MoveNext()) {
+            string file = files.Current;
             cancellationToken.ThrowIfCancellationRequested();
-            if (state.FilesScanned >= effectiveFolder.MaxFiles) break;
-            string extension = GetRoutingExtension(file);
-            if (!allowedExtensions.Contains(extension) &&
-                !string.Equals(Path.GetFileName(file), "winmail.dat", StringComparison.OrdinalIgnoreCase)) continue;
             state.FilesScanned++;
             SourceInfo source = BuildSourceInfoFromPath(file, computeHash: false, cancellationToken);
             NotifyProgress(onProgress, ReaderProgressEventKind.FileStarted, state, source, null, null);
@@ -247,6 +248,12 @@ internal static partial class DocumentReaderEngine {
                 document = BuildSourceDocument(source, false, new[] { warningChunk }, document.Warnings);
                 document.ErrorCode = errorCode;
             }
+            // Only a file that exists beyond the limit makes the read incomplete. The last document read carries the
+            // warning, so consumers of documents, of chunks and of the summary all receive it.
+            if (state.FilesScanned == effectiveFolder.MaxFiles && HasFurtherFile(files)) {
+                limitWarning = $"The folder read stopped at MaxFiles ({effectiveFolder.MaxFiles}). Further files were not read. Raise MaxFiles to read them.";
+                AddDocumentWarning(document, limitWarning);
+            }
             if (document.Parsed) {
                 state.FilesParsed++;
                 state.BytesRead += document.SourceLength ?? 0;
@@ -260,7 +267,24 @@ internal static partial class DocumentReaderEngine {
             }
             yield return document;
         }
-        NotifyProgress(onProgress, ReaderProgressEventKind.Completed, state, null, null, null);
+        NotifyProgress(onProgress, ReaderProgressEventKind.Completed, state, null, limitWarning, null);
+    }
+
+    private static bool HasFurtherFile(IEnumerator<string> files) {
+        try {
+            return files.MoveNext();
+        } catch (OfficeLimitExceededException exception) when (exception.LimitName == nameof(ReaderFolderOptions.MaxTraversalEntries)) {
+            // The requested files were read. Looking for one more must not turn that into a failure.
+            return true;
+        }
+    }
+
+    private static void AddDocumentWarning(ReaderSourceDocument document, string warning) {
+        document.Warnings = (document.Warnings ?? Array.Empty<string>()).Append(warning).ToArray();
+        if (document.Chunks.Count > 0) {
+            ReaderChunk last = document.Chunks[document.Chunks.Count - 1];
+            last.Warnings = (last.Warnings ?? Array.Empty<string>()).Append(warning).ToArray();
+        }
     }
 
     private static ReaderSourceDocument ReadSingleDocument(string path, ReaderOptions? options, CancellationToken cancellationToken,

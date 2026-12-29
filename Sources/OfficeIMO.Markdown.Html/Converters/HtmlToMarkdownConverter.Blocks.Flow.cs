@@ -71,45 +71,64 @@ internal sealed partial class HtmlToMarkdownConverter {
         if (ordered) {
             var list = new OrderedListBlock();
             list.MarkerStyle = ParseOrderedListMarkerStyle(element.GetLowerCaseNamedAttribute("type"));
-            List<IElement> itemElements = FindListItems(element, context);
+            List<(IElement? Element, ListItem Item)> items = ConvertListItems(element, context);
             bool reversed = element.HasAttribute("reversed");
             list.Reversed = reversed;
-            int currentValue = reversed ? itemElements.Count : 1;
+            int currentValue = reversed ? items.Count(static item => item.Element != null) : 1;
             if (HtmlIntegerSemantics.TryParseInteger(element.GetLowerCaseNamedAttribute("start"), out int start)) {
                 currentValue = start;
             }
             list.Start = currentValue;
             int step = reversed ? -1 : 1;
 
-            foreach (IElement itemElement in itemElements) {
-                if (HtmlIntegerSemantics.TryParseInteger(itemElement.GetAttribute("value"), out int itemValue)) {
+            foreach ((IElement? itemElement, ListItem item) in items) {
+                if (HtmlIntegerSemantics.TryParseInteger(itemElement?.GetAttribute("value"), out int itemValue)) {
                     currentValue = itemValue;
                 }
-                ListItem item = ConvertListItem(itemElement, context);
                 item.MarkerText = currentValue.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".";
                 list.AddItem(item);
-                currentValue = HtmlIntegerSemantics.AdvanceSaturating(currentValue, step);
+                if (itemElement != null) currentValue = HtmlIntegerSemantics.AdvanceSaturating(currentValue, step);
             }
 
             return list;
         }
 
         var unordered = new UnorderedListBlock();
-        foreach (var item in FindListItems(element, context)) {
-            unordered.AddItem(ConvertListItem(item, context));
+        foreach ((_, ListItem item) in ConvertListItems(element, context)) {
+            unordered.AddItem(item);
         }
         return unordered;
     }
 
-    private static List<IElement> FindListItems(IElement list, ConversionContext context) {
-        var items = new List<IElement>();
-        var childNodes = list.ChildNodes;
-        for (int i = 0; i < childNodes.Length; i++) {
-            if (childNodes[i] is IElement child && HasEffectiveTagName(child, context, "LI")) {
-                items.Add(child);
+    /// <summary>
+    /// Converts the items of a list. Content placed directly in the list, such as <c>&lt;ul&gt;&lt;li&gt;A&lt;/li&gt;&lt;ul&gt;…</c>
+    /// where a nested list belongs inside the item, joins the item before it. Without one it becomes an item of its own.
+    /// </summary>
+    private static List<(IElement? Element, ListItem Item)> ConvertListItems(IElement list, ConversionContext context) {
+        var items = new List<(IElement? Element, ListItem Item)>();
+        var stray = new List<INode>();
+        void FlushStray() {
+            if (stray.Count == 0) return;
+            List<IMarkdownBlock> blocks = ConvertNodesToBlocks(stray, context);
+            stray.Clear();
+            if (blocks.Count == 0) return;
+            if (items.Count == 0) {
+                items.Add((null, CreateListItem(blocks, isTask: false, isChecked: false)));
+                return;
+            }
+            foreach (IMarkdownBlock block in blocks) items[items.Count - 1].Item.AddNestedBlock(block);
+        }
+
+        foreach (INode child in list.ChildNodes) {
+            if (child is IElement element && HasEffectiveTagName(element, context, "LI")) {
+                FlushStray();
+                items.Add((element, ConvertListItem(element, context)));
+            } else if (child is IElement || child is IText text && !string.IsNullOrWhiteSpace(text.Data)) {
+                stray.Add(child);
             }
         }
 
+        FlushStray();
         return items;
     }
 
@@ -135,6 +154,10 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         var blocks = ConvertNodesToBlocks(filteredNodes ?? (IEnumerable<INode>)childNodes, context);
+        return CreateListItem(blocks, isTask, isChecked);
+    }
+
+    private static ListItem CreateListItem(List<IMarkdownBlock> blocks, bool isTask, bool isChecked) {
         InlineSequence firstParagraph;
         int index = 0;
         if (blocks.Count > 0 && blocks[0] is ParagraphBlock first) {

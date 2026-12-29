@@ -72,6 +72,10 @@ internal static class HtmlLogicalDocumentBuilder {
             HtmlLogicalNode? childNode = Build(child, counts, capabilities, accessibleNames, cancellationToken: cancellationToken);
             if (childNode != null) {
                 node.AddChild(childNode);
+            } else if (SeparatesText(child)) {
+                // The dropped node held no text, but the texts around it must not run together.
+                if (node.Children.Count > 0) node.Children[node.Children.Count - 1].SeparatedAfter = true;
+                else node.SeparatedBefore = true;
             }
         }
 
@@ -90,6 +94,18 @@ internal static class HtmlLogicalDocumentBuilder {
         return node;
     }
 
+    private static bool SeparatesText(INode dropped) {
+        if (dropped is IText text) return text.Data.Length > 0;
+        return dropped is IElement element && !IsNonDocumentLogicalElement(element.TagName) &&
+            (IsLineBreak(element) || IsBlockLevel(element) || element.ChildNodes.Any(SeparatesText));
+    }
+
+    private static bool IsLineBreak(IElement element) => element.TagName.Equals("br", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsBlockLevel(IElement element) =>
+        HtmlElementDisplay.IsDefaultBlockTag(element.TagName) || element.TagName.ToLowerInvariant() is
+            "tr" or "td" or "th" or "thead" or "tbody" or "tfoot" or "caption" or "legend" or "option" or "optgroup";
+
     private static bool ShouldRetain(HtmlLogicalNode node) {
         return node.Kind != HtmlLogicalNodeKind.Unknown || node.Children.Count > 0 || node.Text.Length > 0;
     }
@@ -103,7 +119,8 @@ internal static class HtmlLogicalDocumentBuilder {
     private static HtmlLogicalNode CreateNode(INode source) {
         if (source.NodeType == NodeType.Text) {
             string text = NormalizeText(source.TextContent);
-            return new HtmlLogicalNode(text.Length == 0 ? HtmlLogicalNodeKind.Unknown : HtmlLogicalNodeKind.Text, "#text", text);
+            return Separate(new HtmlLogicalNode(text.Length == 0 ? HtmlLogicalNodeKind.Unknown : HtmlLogicalNodeKind.Text, "#text", text),
+                source.TextContent, isBlockLevel: false);
         }
 
         if (source is IHtmlDocument) {
@@ -117,9 +134,43 @@ internal static class HtmlLogicalDocumentBuilder {
         string name = element.TagName.ToLowerInvariant();
         HtmlLogicalNodeKind kind = MapKind(name, element);
         string capturedText = kind == HtmlLogicalNodeKind.Text
-            ? NormalizeText(element.TextContent)
+            ? NormalizeText(ReadSeparatedText(element))
             : CaptureText(name, element, kind);
-        return new HtmlLogicalNode(kind, name, capturedText);
+        return Separate(new HtmlLogicalNode(kind, name, capturedText),
+            kind == HtmlLogicalNodeKind.Text ? element.TextContent : string.Empty, IsBlockLevel(element));
+    }
+
+    private static HtmlLogicalNode Separate(HtmlLogicalNode node, string sourceText, bool isBlockLevel) {
+        node.IsBlockLevel = isBlockLevel;
+        node.SeparatedBefore = isBlockLevel || sourceText.Length > 0 && WhitespaceSeparators.Contains(sourceText[0]);
+        node.SeparatedAfter = isBlockLevel || sourceText.Length > 0 && WhitespaceSeparators.Contains(sourceText[sourceText.Length - 1]);
+        return node;
+    }
+
+    /// <summary>Reads an element's text with a separator where a line break or block boundary separates it.</summary>
+    private static string ReadSeparatedText(IElement element, char separator = ' ') {
+        if (element.Children.Length == 0) return element.TextContent;
+        var builder = new StringBuilder();
+        AppendSeparatedText(element, builder, separator, static _ => true);
+        return builder.ToString();
+    }
+
+    private static void AppendSeparatedText(INode node, StringBuilder builder, char separator, Func<IElement, bool> include) {
+        foreach (INode child in node.ChildNodes) {
+            if (child is IText text) {
+                builder.Append(text.Data);
+            } else if (child is IElement element && !IsNonDocumentLogicalElement(element.TagName) && include(element)) {
+                if (IsLineBreak(element)) {
+                    builder.Append(separator);
+                    continue;
+                }
+                // Preformatted text already carries its own line structure.
+                bool isBlock = separator == ' ' && IsBlockLevel(element);
+                if (isBlock) builder.Append(separator);
+                AppendSeparatedText(element, builder, separator, include);
+                if (isBlock) builder.Append(separator);
+            }
+        }
     }
 
     private static HtmlLogicalNodeKind MapKind(string name, IElement element) {
@@ -225,9 +276,9 @@ internal static class HtmlLogicalDocumentBuilder {
     }
 
     private static string CaptureText(string name, IElement element, HtmlLogicalNodeKind kind) {
-        if (kind == HtmlLogicalNodeKind.Heading) return NormalizeText(element.TextContent);
-        if (kind == HtmlLogicalNodeKind.Code) return NormalizePreformattedText(element.TextContent);
-        if (kind == HtmlLogicalNodeKind.Quote) return NormalizeText(element.TextContent);
+        if (kind == HtmlLogicalNodeKind.Heading) return NormalizeText(ReadSeparatedText(element));
+        if (kind == HtmlLogicalNodeKind.Code) return NormalizePreformattedText(ReadSeparatedText(element, '\n'));
+        if (kind == HtmlLogicalNodeKind.Quote) return NormalizeText(ReadSeparatedText(element));
         if (kind == HtmlLogicalNodeKind.Footnote) return CaptureFootnoteText(element);
         switch (name) {
             case "h1":
@@ -241,7 +292,7 @@ internal static class HtmlLogicalDocumentBuilder {
             case "figcaption":
             case "caption":
             case "label":
-                return NormalizeText(element.TextContent);
+                return NormalizeText(ReadSeparatedText(element));
             default:
                 return string.Empty;
         }
@@ -347,25 +398,15 @@ internal static class HtmlLogicalDocumentBuilder {
 
     private static string CaptureFootnoteText(IElement element) {
         var builder = new StringBuilder();
-        AppendFootnoteText(element, builder);
+        AppendSeparatedText(element, builder, ' ', static child => !IsBacklink(child));
         return NormalizeText(builder.ToString());
     }
 
-    private static void AppendFootnoteText(INode node, StringBuilder builder) {
-        foreach (INode child in node.ChildNodes) {
-            if (child is IElement element) {
-                if (HtmlAccessibilitySemantics.HasRole(element, "doc-backlink")
-                    || HtmlAccessibilitySemantics.HasEpubType(element, "backlink")
-                    || element.HasAttribute("data-footnote-backref")
-                    || element.ClassList.Contains("footnote-backref")) {
-                    continue;
-                }
-                AppendFootnoteText(element, builder);
-            } else if (child is IText text) {
-                builder.Append(text.Data);
-            }
-        }
-    }
+    private static bool IsBacklink(IElement element) =>
+        HtmlAccessibilitySemantics.HasRole(element, "doc-backlink")
+        || HtmlAccessibilitySemantics.HasEpubType(element, "backlink")
+        || element.HasAttribute("data-footnote-backref")
+        || element.ClassList.Contains("footnote-backref");
 
     private static string NormalizePreformattedText(string? text) {
         if (string.IsNullOrEmpty(text)) return string.Empty;

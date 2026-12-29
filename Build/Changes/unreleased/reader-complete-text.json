@@ -1,0 +1,15 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Core",
+    "OfficeIMO.Reader.Csv",
+    "OfficeIMO.Reader.Epub",
+    "OfficeIMO.Reader.Html",
+    "OfficeIMO.Reader.Markdown",
+    "OfficeIMO.Reader.Email",
+    "OfficeIMO.Csv",
+    "OfficeIMO.Html",
+    "OfficeIMO.Markdown.Html"
+  ],
+  "description": "`GetText()` keeps the text after a Markdown table, shows tables from HTML, EPUB and MHTML once, and gives the same text after `ToJson()` and `Parse()`. HTML reads keep text outside paragraphs, text around line breaks and lists nested directly in lists, put values of tables with merged cells under their own headings and no longer take a first record with row headers for the headings. CSV reads recognise semicolon files with decimal commas, honour a `sep=;` line, keep rows apart when a value holds a stray quote and accept `ReaderCsvOptions.Delimiter`. Folder reads take up to 10,000 files instead of 500 and warn when `MaxFiles` leaves files out."
+}

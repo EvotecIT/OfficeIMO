@@ -6,6 +6,12 @@ namespace OfficeIMO.Reader.Csv;
 [PowerForge.Fluent.Fluent]
 public sealed class ReaderCsvOptions {
     /// <summary>
+    /// Field delimiter. Null, the default, uses the delimiter named by a leading <c>sep=;</c> line, otherwise the one
+    /// that fits the first records: comma, semicolon, pipe or tab. TSV files use the tab.
+    /// </summary>
+    public char? Delimiter { get; set; }
+
+    /// <summary>
     /// Maximum columns accepted from one CSV record. Default: 4,096.
     /// </summary>
     public int MaxColumns { get; set; } = 4_096;

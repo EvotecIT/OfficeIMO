@@ -409,6 +409,26 @@ internal static partial class CsvParser
         return true;
     }
 
+    private static void PrependContinuations(Queue<CsvLine> pendingLines, List<CsvLine> continuations)
+    {
+        if (continuations.Count == 0)
+        {
+            return;
+        }
+
+        var existing = pendingLines.Count == 0 ? Array.Empty<CsvLine>() : pendingLines.ToArray();
+        pendingLines.Clear();
+        foreach (var continuation in continuations)
+        {
+            pendingLines.Enqueue(continuation);
+        }
+
+        foreach (var line in existing)
+        {
+            pendingLines.Enqueue(line);
+        }
+    }
+
 #if NET8_0_OR_GREATER
     private static bool TryParseQuotedRecordContinuations(
         CsvLineReader reader,
@@ -640,26 +660,6 @@ internal static partial class CsvParser
             builder ??= new StringBuilder(currentLine.Length - currentStart + currentSeparator.Length + line.Length + 128);
             builder.Append(currentLine, currentStart, currentLine.Length - currentStart);
             builder.Append(currentSeparator);
-        }
-    }
-
-    private static void PrependContinuations(Queue<CsvLine> pendingLines, List<CsvLine> continuations)
-    {
-        if (continuations.Count == 0)
-        {
-            return;
-        }
-
-        var existing = pendingLines.Count == 0 ? Array.Empty<CsvLine>() : pendingLines.ToArray();
-        pendingLines.Clear();
-        foreach (var continuation in continuations)
-        {
-            pendingLines.Enqueue(continuation);
-        }
-
-        foreach (var line in existing)
-        {
-            pendingLines.Enqueue(line);
         }
     }
 

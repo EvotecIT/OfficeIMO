@@ -47,6 +47,9 @@ foreach (var chunk in reader.Enumerate("people.csv", new ReaderOptions {
 }
 ```
 
+The reader finds the delimiter itself: it honours a leading `sep=;` line, otherwise it takes the comma, semicolon,
+pipe or tab that fits the first records. Set `ReaderCsvOptions.Delimiter` to name another one.
+
 ### Read a stream from an upload
 
 ```csharp
