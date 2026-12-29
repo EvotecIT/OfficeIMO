@@ -15,6 +15,7 @@ namespace OfficeIMO.Tests {
         [InlineData("other sheet")]
         [InlineData("same sheet")]
         [InlineData("opened package")]
+        [InlineData("UTF-16")]
         public void SavingAWorkbookFromAnEarlierVersionCorrectsItsExtensionIds(string change) {
             const string foreign = "{0a1b2c3d-1111-4AAA-8bbb-0123456789ab}";
             string[] ids = {
@@ -56,6 +57,9 @@ namespace OfficeIMO.Tests {
                     using Stream target = entry.Open();
                     target.SetLength(0);
                     byte[] bytes = Encoding.UTF8.GetBytes(old);
+                    if (change == "UTF-16") {
+                        bytes = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(Regex.Replace(old, "^<\\?xml.*?\\?>", string.Empty))).ToArray();
+                    }
                     target.Write(bytes, 0, bytes.Length);
                 }
             }

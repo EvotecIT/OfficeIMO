@@ -67,6 +67,8 @@ namespace OfficeIMO.Excel {
             int kept = 0, read;
             while ((read = content.Read(buffer, kept, buffer.Length - kept)) > 0) {
                 int length = kept + read;
+                // A part in UTF-16 starts with a byte order mark or has a zero in its first character; it is parsed instead.
+                if (length > 1 && (buffer[0] >= 0xFE || buffer[0] == 0 || buffer[1] == 0)) return true;
                 foreach (byte[] id in CapitalizedExtensionIds) {
                     if (buffer.AsSpan(0, length).IndexOf(id) >= 0) return true;
                 }

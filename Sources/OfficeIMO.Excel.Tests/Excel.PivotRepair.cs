@@ -69,5 +69,40 @@ namespace OfficeIMO.Tests {
             Assert.Equal(cacheId, Assert.Single(All(timeline, "state")).Attribute("pivotCacheId")!.Value);
             Assert.Empty(All(timeline, "selection"));
         }
+
+        [Fact]
+        public void RepairingAnEarlierPivotKeepsAnUnreadableCacheOfAnotherPivot() {
+            const string broken = "<pivotCacheDefinition xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><cacheFields></pivotCacheDefinition>";
+            using var workbook = new MemoryStream();
+            using (FileStream file = File.OpenRead(Path.Combine(_directoryDocuments, "ExcelPivotInteractions", "slicers-timeline-4.1.0.xlsx"))) file.CopyTo(workbook);
+            using (var package = new ZipArchive(workbook, ZipArchiveMode.Update, leaveOpen: true)) {
+                void Edit(string part, Func<string, string> change) {
+                    ZipArchiveEntry entry = package.GetEntry(part) ?? package.CreateEntry(part);
+                    string xml;
+                    using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+                    using Stream target = entry.Open();
+                    target.SetLength(0);
+                    using var writer = new StreamWriter(target);
+                    writer.Write(change(xml));
+                }
+                Edit("xl/pivotCache/broken.xml", _ => broken);
+                Edit("[Content_Types].xml", xml => xml.Replace("</Types>",
+                    "<Override PartName=\"/xl/pivotCache/broken.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.pivotCacheDefinition+xml\"/></Types>"));
+                Edit("xl/_rels/workbook.xml.rels", xml => xml.Replace("</Relationships>",
+                    "<Relationship Id=\"broken\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/pivotCacheDefinition\" Target=\"pivotCache/broken.xml\"/></Relationships>"));
+                Edit("xl/workbook.xml", xml => xml.Replace("</x:pivotCaches>",
+                    "<x:pivotCache cacheId=\"9\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:id=\"broken\"/></x:pivotCaches>"));
+            }
+
+            using var saved = new MemoryStream();
+            workbook.Position = 0;
+            using (ExcelDocument document = ExcelDocument.Load(workbook)) document.Save(saved);
+
+            using var result = new ZipArchive(saved, ZipArchiveMode.Read);
+            string[] caches = result.Entries.Where(entry => entry.FullName.Contains("pivotCache/") && !entry.FullName.Contains("_rels"))
+                .Select(entry => { using var reader = new StreamReader(entry.Open()); return reader.ReadToEnd(); }).ToArray();
+            Assert.Contains(broken, caches);
+            Assert.Contains(caches, xml => xml.Contains("{725AE2AE-9491-48be-B2B4-4EB974FC3084}"));
+        }
     }
 }

@@ -23,20 +23,17 @@ namespace OfficeIMO.Excel {
 
             Locking.ExecuteWrite(EnsureLock(), () => {
                 if (_packageValue is { } open ? !HasEarlierPivots(open.Opc) : !IsPackageDeferred) return;
-                var caches = new HashSet<PivotXml.PivotCacheDefinition>();
+                var caches = new Dictionary<ExcelPartRef, PivotXml.PivotCacheDefinition>();
                 foreach (ExcelPartRef part in AllWorkbookPartsOfKind(ExcelPartKind.PivotCacheDefinition)) {
-                    if (part.ReadPivotXml<PivotXml.PivotCacheDefinition>() is { } cache && IsEarlierPivotCache(cache)) {
+                    if (ReadIfReadable<PivotXml.PivotCacheDefinition>(part) is { } cache && IsEarlierPivotCache(cache)) {
                         RepairEarlierPivotCache(part, cache);
-                        caches.Add(cache);
+                        caches[part] = cache;
                     }
                 }
                 if (caches.Count == 0) return;
 
                 using (Locking.EnterNoLockScope()) {
-                    foreach (ExcelPivotTableInfo pivot in ExcelSheet.ReadPivotTables(this, Sheets)) {
-                        ExcelPartRef pivotPart = FindPivotTablePartRef(pivot);
-                        if (pivotPart.FirstPartOfKind(ExcelPartKind.PivotCacheDefinition)
-                                .ReadPivotXml<PivotXml.PivotCacheDefinition>() is not { } cache || !caches.Contains(cache)) continue;
+                    foreach ((ExcelPartRef pivotPart, ExcelPivotTableInfo pivot) in ExcelSheet.ReadPivotTablesOf(this, Sheets, caches.Keys)) {
                         ExcelSheet.RepairEarlierPivotTable(pivotPart.ReadPivotXml<PivotXml.PivotTableDefinition>()!);
                         RepairEarlierSlicers(pivot, pivotPart);
                         RepairEarlierTimelines(pivot, pivotPart);
@@ -44,7 +41,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                foreach (PivotXml.PivotCacheDefinition cache in caches) {
+                foreach (PivotXml.PivotCacheDefinition cache in caches.Values) {
                     PivotXml.PivotCacheDefinitionExtensionList? list = cache.PivotCacheDefinitionExtensionList;
                     foreach (PivotXml.PivotCacheDefinitionExtension extension in
                         list?.Elements<PivotXml.PivotCacheDefinitionExtension>().ToArray() ?? Array.Empty<PivotXml.PivotCacheDefinitionExtension>()) {
@@ -77,6 +74,15 @@ namespace OfficeIMO.Excel {
                 }
             }
             return false;
+        }
+
+        // A broken part that the repair does not need must not stop the save.
+        private static T? ReadIfReadable<T>(ExcelPartRef part) where T : PivotXml.Element, new() {
+            try {
+                return part.ReadPivotXml<T>();
+            } catch (Exception exception) when (exception is InvalidDataException or XmlException or IOException) {
+                return null;
+            }
         }
 
         private static bool IsEarlierPivotCache(PivotXml.PivotCacheDefinition cache) =>
@@ -113,7 +119,7 @@ namespace OfficeIMO.Excel {
 
         private void RepairEarlierSlicers(ExcelPivotTableInfo pivot, ExcelPartRef pivotPart) {
             foreach (ExcelPartRef part in ExcelPartRef.Workbook(this).PartsOfKind(ExcelPartKind.SlicerCache).ToList()) {
-                if (part.ReadPivotXml<PivotXml.SlicerCacheDefinition>() is not { } slicer
+                if (ReadIfReadable<PivotXml.SlicerCacheDefinition>(part) is not { } slicer
                     || slicer.SlicerCachePivotTables?.Elements<PivotXml.SlicerCachePivotTable>()
                         .Any(target => TargetsPivot(target.Name, target.TabId, pivot)) != true
                     || PrepareEarlierInteractionField(pivot, pivotPart, slicer.SourceName) is not uint pivotCacheId) continue;
@@ -129,7 +135,7 @@ namespace OfficeIMO.Excel {
 
         private void RepairEarlierTimelines(ExcelPivotTableInfo pivot, ExcelPartRef pivotPart) {
             foreach (ExcelPartRef part in ExcelPartRef.Workbook(this).PartsOfKind(ExcelPartKind.TimelineCache).ToList()) {
-                if (part.ReadPivotXml<PivotXml.TimelineCacheDefinition>() is not { } timeline
+                if (ReadIfReadable<PivotXml.TimelineCacheDefinition>(part) is not { } timeline
                     || timeline.TimelineCachePivotTables?.Elements<PivotXml.TimelineCachePivotTable>()
                         .Any(target => TargetsPivot(target.Name, target.TabId, pivot)) != true
                     || PrepareEarlierInteractionField(pivot, pivotPart, timeline.SourceName) is not uint pivotCacheId) continue;

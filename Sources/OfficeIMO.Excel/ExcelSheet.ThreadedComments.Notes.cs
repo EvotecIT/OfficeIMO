@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -174,10 +175,20 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlAttribute attribute in comments.Attributes()) {
                 if (attribute.NamespaceUri == MarkupCompatibilityNamespaceUri && attribute.LocalName == "Ignorable") ignorable = attribute.Value;
             }
-            if (ignorable.Split(' ').Contains("xr")) return;
-            comments.DeclareNamespace("mc", MarkupCompatibilityNamespaceUri);
-            comments.DeclareNamespace("xr", RevisionNamespace);
-            ExcelPartRef.SetQualifiedAttribute(comments, MarkupCompatibilityNamespaceUri, "Ignorable", (ignorable + " xr").Trim());
+            string revision = DeclareFreePrefix(comments, "xr", RevisionNamespace);
+            if (ignorable.Split(' ').Contains(revision)) return;
+            DeclareFreePrefix(comments, "mc", MarkupCompatibilityNamespaceUri);
+            ExcelPartRef.SetQualifiedAttribute(comments, MarkupCompatibilityNamespaceUri, "Ignorable", (ignorable + " " + revision).Trim());
+        }
+
+        // The part may already use the usual prefix for another namespace.
+        private static string DeclareFreePrefix(OfficeXmlNode element, string preferred, string namespaceUri) {
+            string prefix = preferred;
+            for (int number = 1; element.Attribute(OfficeXmlNamespaces.Xmlns, prefix) is string bound && bound != namespaceUri; number++) {
+                prefix = preferred + number.ToString(CultureInfo.InvariantCulture);
+            }
+            element.DeclareNamespace(prefix, namespaceUri);
+            return prefix;
         }
 
         /// <summary>

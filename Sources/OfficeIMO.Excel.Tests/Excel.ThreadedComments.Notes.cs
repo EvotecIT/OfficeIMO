@@ -48,6 +48,30 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void AThreadCanBeAddedWhereTheUsualPrefixesHaveAnotherMeaning() {
+            using var workbook = new MemoryStream();
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                document.AddSheet("Review").AddComment("A1", "Own note", "Robin Vale");
+                document.Save(workbook);
+            }
+            workbook.Position = 0;
+            using (SpreadsheetDocument package = SpreadsheetDocument.Open(workbook, true)) {
+                Comments comments = package.WorkbookPart!.WorksheetParts.Single().WorksheetCommentsPart!.Comments!;
+                comments.AddNamespaceDeclaration("mc", "urn:first");
+                comments.AddNamespaceDeclaration("xr", "urn:second");
+            }
+
+            using var saved = new MemoryStream();
+            workbook.Position = 0;
+            string thread;
+            using (ExcelDocument document = ExcelDocument.Load(workbook)) {
+                thread = document["Review"].AddThreadedComment("B2", "Is this final?", "Robin Vale").Id;
+                document.Save(saved);
+            }
+            AssertNotes(saved, ("A1", null, "Own note"), ("B2", thread, "Comment:\n    Is this final?"));
+        }
+
+        [Fact]
         public void SortingMovesAThreadWithTheNoteBehindIt() {
             using var saved = new MemoryStream();
             string thread;
