@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Data.Arrow"
+  ],
+  "description": "`OpenDataReader` reads Apache Arrow record batches as a `DbDataReader`, so `ExcelWorkbookWriter.WriteTable` can write them to XLSX one batch at a time."
+}

@@ -24,7 +24,7 @@ OfficeIMO keeps document engines first-party and optional integrations isolated.
 | Optional QR codes and barcodes (`OfficeIMO.CodeGlyphX` and its Word, Excel, PowerPoint and PDF adapters) | CodeGlyphX | Conversion of symbols to drawings, and placement in documents |
 | Optional text shaping (`OfficeIMO.Drawing.HarfBuzz`) | HarfBuzzSharp and its native files for Windows, Linux, macOS and WebAssembly | The shaping contract, and a managed fallback in Core |
 | Browser PDF rendering (`OfficeIMO.Html.Pdf.Browser`) | HtmlTinkerX, which drives Chromium | The hand-over from HTML to the browser and the PDF result |
-| Apache Arrow adapter (`OfficeIMO.Data.Arrow`) | Apache.Arrow | Bounded record batches from any `DbDataReader` |
+| Apache Arrow adapter (`OfficeIMO.Data.Arrow`) | Apache.Arrow | Bounded record batches from any `DbDataReader`, and record batches read back as one |
 | DBF reading (`OfficeIMO.Reader.Dbf`, and the packages that include it: `OfficeIMO.Reader.All`, `OfficeIMO.Workflows` and `OfficeIMO`) | DBAClientX.Dbf | Reader tables, chunks and limits |
 | Configuration providers (`OfficeIMO.Yaml.Configuration`, `OfficeIMO.Toml.Configuration`) | `Microsoft.Extensions.Configuration.FileExtensions` | YAML and TOML parsing and key mapping |
 | Command-line and MCP tool (`OfficeIMO.Tool`) | ModelContextProtocol and `Microsoft.Extensions.Hosting`, plus those of the packages it includes | Commands and MCP tools over the OfficeIMO packages |

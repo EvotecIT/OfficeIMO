@@ -4,6 +4,8 @@ namespace OfficeIMO.Data.Arrow;
 
 /// <summary>Checks the final Arrow coefficient and removes representation-only excess scale.</summary>
 internal static class ArrowDecimalValue {
+    private const int MaximumDecimalScale = 28;
+    private static readonly BigInteger MaximumDecimalCoefficient = new(decimal.MaxValue);
     private static readonly BigInteger[] PowersOfTen = CreatePowersOfTen();
 
     internal static decimal NormalizeExact(decimal value, int ordinal, int scale, int precision, BigInteger precisionLimit) {
@@ -30,6 +32,26 @@ internal static class ArrowDecimalValue {
                 $"Decimal value in column {ordinal} exceeds Arrow precision {precision} at scale {scale}.");
         }
         return value;
+    }
+
+    /// <summary>Converts a little-endian coefficient without rounding, dropping zeros at its end only when it needs the room.</summary>
+    /// <exception cref="OverflowException">The value has more digits than a decimal holds.</exception>
+    internal static decimal ToDecimalExact(ReadOnlySpan<byte> coefficientBytes, int scale) {
+        var coefficient = new BigInteger(coefficientBytes);
+        if (scale < 0) {
+            coefficient *= BigInteger.Pow(10, -scale);
+            scale = 0;
+        }
+
+        while (scale > MaximumDecimalScale || (scale > 0 && BigInteger.Abs(coefficient) > MaximumDecimalCoefficient)) {
+            coefficient = BigInteger.DivRem(coefficient, 10, out BigInteger digit);
+            if (!digit.IsZero) throw new OverflowException("The value has more digits than a decimal holds.");
+            scale--;
+        }
+
+        Span<int> bits = stackalloc int[4];
+        decimal.GetBits((decimal)BigInteger.Abs(coefficient), bits);
+        return new decimal(bits[0], bits[1], bits[2], coefficient.Sign < 0, (byte)scale);
     }
 
     private static BigInteger[] CreatePowersOfTen() {
