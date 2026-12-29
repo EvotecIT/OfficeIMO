@@ -28,6 +28,10 @@ internal static class ExcelLook {
                 sheet.Range(fitsPage ? "A2:I2" : "A2:N2").Merge();
                 sheet.Cell("A2").Value("Should show: " + expected).Italic().Color(Gray).WrapText().VerticalAlignment(ExcelVerticalAlignment.Top);
                 sheet.RowHeight(2, Pt(fitsPage ? 64 : 48));
+                if (!fitsPage) {
+                    sheet.PageSetup.FitToWidth = 1;
+                    sheet.PageSetup.FitToHeight = 0;
+                }
                 body(sheet);
             });
         }
@@ -77,9 +81,11 @@ internal static class ExcelLook {
             sheet.AddChart(OfficeChartType.ColumnClustered, Quarters(), At("Data labels"))
                 .SetSeriesDataLabels(0, new OfficeChartDataLabelTemplate { ShowValue = true, Position = OfficeChartDataLabelPosition.OutsideEnd, FillColor = OfficeColor.Parse("FFF2CC"), LineColor = Gold, LineWidth = Pt(0.75) })
                 .SetSeriesDataLabels(0, 3, new OfficeChartDataLabelTemplate { ShowValue = true, Position = OfficeChartDataLabelPosition.OutsideEnd, FontSize = Pt(16), Bold = true, TextColor = Red }));
-        Page("Pie labels, angle and pulled slice", "The slices carry name and percentage outside the pie. The Rent slice is pulled out. The first slice starts at three o'clock.", sheet =>
+        Page("Pie labels, angle and pulled slice", "The slices carry name and percentage outside the pie. The Rent slice is pulled out. The first slice starts at three o'clock. No label lies on the legend at the right.", sheet =>
             sheet.AddChart(OfficeChartType.Pie, OneSeries(), At("Pie labels")).RadialLayout(new OfficeChartRadialLayout(90)).SetDataPointExplosion(0, 0, 25)
-                .DataLabels(new OfficeChartDataLabelTemplate { ShowPercent = true, ShowCategoryName = true, ShowValue = false, Position = OfficeChartDataLabelPosition.OutsideEnd }));
+                .DataLabels(new OfficeChartDataLabelTemplate { ShowPercent = true, ShowCategoryName = true, ShowValue = false, Position = OfficeChartDataLabelPosition.OutsideEnd })
+                // Below the pie, Excel puts the label of the pulled slice on the legend.
+                .Legend(OfficeChartLegendPosition.Right));
         Page("Doughnut hole", "A thin ring: the hole takes about 80% of its width.", sheet =>
             sheet.AddChart(OfficeChartType.Doughnut, OneSeries(), At("Thin ring")).RadialLayout(new OfficeChartRadialLayout(0, 80)));
         Page("Column and line, second axis", "Blue columns for Tons on the left axis, and an orange line for Price on its own axis at the right (0 to about 6).", sheet =>
