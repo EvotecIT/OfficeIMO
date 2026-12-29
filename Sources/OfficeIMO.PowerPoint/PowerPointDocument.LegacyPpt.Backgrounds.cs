@@ -226,7 +226,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>
         /// MS-ODRAW runs the colors from the bottom to the top at 0 degrees. PowerPoint turns a negative angle by another half
-        /// circle, which the specification does not say; LibreOffice writes such angles.
+        /// circle, which the specification does not say; other applications write such angles.
         /// </summary>
         private static double ToOpenXmlGradientAngle(double angle) {
             double result = ((angle < 0D ? 90D : 270D) - angle) % 360D;

@@ -1,7 +1,10 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
+using OfficeIMO.Drawing.Binary;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.LegacyPpt;
+using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using OfficeIMO.PowerPoint.OpenXml;
 using Xunit;
 
@@ -135,6 +138,38 @@ public sealed class PowerPointLegacyPptRenderingTests {
         slide.GroupShapes(new[] { box, picture });
         using PowerPointDocument binary = SaveAsPpt(deck);
         Assert.IsNotType<PowerPointImage>(Assert.Single(GroupOf(binary).Shapes));
+    }
+
+    [Theory]
+    [InlineData("100000", 0D, 10D)]
+    [InlineData("90%", -5D, 10D)]
+    [InlineData("50%", 0D, 0D)]
+    public void PictureStoredAsAFillKeepsItsLocksAndTurnedShadowWhenSavedAsPpt(string scale, double x, double y) {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointImage picture = deck.AddSlide(PowerPointSlideLayoutType.Blank).AddImage(new OfficeRasterImage(4, 4, OfficeColor.Red).ToBytes(OfficeImageExportFormat.Png),
+            OfficeLength.Points(200D), OfficeLength.Points(80D), OfficeLength.Points(100D), OfficeLength.Points(100D));
+        picture.Rotation = 90D;
+        OfficeXmlNode properties = picture.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr");
+        properties.Child(OfficeXmlNamespaces.DrawingML, "prstGeom").SetAttribute("prst", "roundRect");
+        // Ten points to the right before the picture is turned.
+        OfficeXmlNode shadow = properties.AppendNew(OfficeXmlNamespaces.DrawingML, "effectLst").AppendNew(OfficeXmlNamespaces.DrawingML, "outerShdw");
+        shadow.SetAttribute("dist", "127000");
+        shadow.SetAttribute("sy", scale);
+        shadow.SetAttribute("algn", "b");
+        shadow.AppendNew(OfficeXmlNamespaces.DrawingML, "srgbClr").SetAttribute("val", "000000");
+        OfficeXmlNode details = picture.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "nvPicPr").Child(OfficeXmlNamespaces.PresentationML, "cNvPicPr");
+        details.RemoveChildren(OfficeXmlNamespaces.DrawingML, "picLocks");
+        details.AppendNew(OfficeXmlNamespaces.DrawingML, "picLocks").SetAttribute("noMove", "1");
+        picture.OwnerPartRef.MarkEdited();
+
+        LegacyPptShape saved = Assert.Single(Assert.Single(LegacyPptDocument.Load(
+            deck.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report })).Slides).Shapes);
+        Assert.NotNull(saved.FillPicture);
+        Assert.True(OfficeArtShapeProtection.Decode(saved.Style.Properties).LockPosition);
+        Assert.Equal(x, Points(0x0205), 0.1D);
+        Assert.Equal(y, Points(0x0206), 0.1D);
+
+        double Points(ushort id) => saved.Style.Properties.Where(property => property.PropertyId == id).Select(property => unchecked((int)property.Value) / 12700D).FirstOrDefault();
     }
 
     // The share of blocks of 4 by 4 pixels whose average color differs clearly, so that moved edges count little.

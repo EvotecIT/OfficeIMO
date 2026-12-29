@@ -780,6 +780,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             ushort? officeArtShapeType = null, LegacyPptWriterPictureCatalog? pictureCatalog = null) {
             var properties = new List<LegacyPptWriterFoptProperty>();
             AddShapeFormattingProperties(properties, shape, pictureCatalog);
+            if (shape is PowerPointImage && pictureCatalog?.FindFill(shape) != null) {
+                if (TryReadPictureProtectionForWrite(ShapeXml(shape), out _, out string? unsupported)) AddPictureProtectionProperties(properties, ShapeXml(shape));
+                else OmitOrRefuse(PptFeature.RasterPictures, "ppt-write-picture", unsupported);
+            }
             if (officeArtShapeType == FreeformShapeType) {
                 if (TryReadFreeform(shape, out IReadOnlyList<LegacyPptWriterFoptProperty> paths)) properties.AddRange(paths);
             } else if (officeArtShapeType.HasValue) {

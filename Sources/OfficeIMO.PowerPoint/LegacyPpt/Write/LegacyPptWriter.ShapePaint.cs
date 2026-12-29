@@ -175,17 +175,20 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (parent.Is(LegacyPptXml.P, "grpSp")) shadow = parent.Path(LegacyPptXml.P, "grpSpPr").Child(LegacyPptXml.A, "effectLst").Child(LegacyPptXml.A, "outerShdw");
             }
             if (shadow.IsNone || shape.ResolveExportColor(shadow, placeholder) is not { A: > 0 } color) return null;
-            double scaleX = (shadow.Int("sx") ?? 100000) / 100000D, scaleY = (shadow.Int("sy") ?? 100000) / 100000D;
+            double Share(string name) => (OfficeDrawingColorTransforms.ParsePercentage(shadow.Attribute(name)) ?? 100000) / 100000D;
+            double scaleX = Share("sx"), scaleY = Share("sy");
             if (Math.Abs(scaleX - 1D) > 0.25D || Math.Abs(scaleY - 1D) > 0.25D || (shadow.Int("kx") ?? 0) != 0 || (shadow.Int("ky") ?? 0) != 0) return null;
 
             double distance = shadow.Long("dist") ?? 0L, blur = Math.Max(0L, Math.Min(int.MaxValue, shadow.Long("blurRad") ?? 0L));
-            double direction = (shadow.Int("dir") ?? 0) / 60000D + (shadow.Bool("rotWithShape") == false ? 0D : shape.Rotation ?? 0D);
+            double direction = (shadow.Int("dir") ?? 0) / 60000D * Math.PI / 180D;
+            double turn = (shadow.Bool("rotWithShape") == false ? 0D : shape.Rotation ?? 0D) * Math.PI / 180D;
             // A scaled shadow grows from the aligned point of the frame, which moves its middle.
             OfficeRect bounds = shape.GetInheritedBounds();
             double width = bounds.Width.ToEmus(), height = bounds.Height.ToEmus();
             (double anchorX, double anchorY) = PowerPointBackgroundTiles.Anchor(shadow.Attribute("algn") ?? "b", width, height);
-            double offsetX = Math.Cos(direction * Math.PI / 180D) * distance + (scaleX - 1D) * (width / 2D - anchorX);
-            double offsetY = Math.Sin(direction * Math.PI / 180D) * distance + (scaleY - 1D) * (height / 2D - anchorY);
+            double x = Math.Cos(direction) * distance + (scaleX - 1D) * (width / 2D - anchorX);
+            double y = Math.Sin(direction) * distance + (scaleY - 1D) * (height / 2D - anchorY);
+            double offsetX = x * Math.Cos(turn) - y * Math.Sin(turn), offsetY = x * Math.Sin(turn) + y * Math.Cos(turn);
             if (!(Math.Abs(offsetX) < int.MaxValue && Math.Abs(offsetY) < int.MaxValue)) return null;
             return new[] {
                 new LegacyPptWriterFoptProperty(0x0200, 0U),
