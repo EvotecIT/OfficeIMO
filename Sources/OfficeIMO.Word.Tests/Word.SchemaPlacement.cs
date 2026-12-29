@@ -41,6 +41,39 @@ public sealed class WordSchemaPlacementTests {
     }
 
     [Fact]
+    public void SectionSettingsInsideAlternateContentAreReadAndReplacedInPlace() {
+        using WordDocument created = WordDocument.Create();
+        created.AddParagraph("Text");
+        using var stream = new MemoryStream();
+        created.Save(stream);
+        using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+            SectionProperties section = package.MainDocumentPart!.Document!.Body!.GetFirstChild<SectionProperties>()!;
+            section.InnerXml = "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" +
+                "<mc:Fallback><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:docGrid w:linePitch=\"360\"/></mc:Fallback></mc:AlternateContent>";
+        }
+        using WordDocument document = WordDocument.Load(new MemoryStream(stream.ToArray()));
+        WordSection loaded = document.Sections[0];
+
+        for (int pass = 0; pass < 2; pass++) {
+            loaded.PageSetup.Margins.Type = WordMargin.Narrow;
+            loaded.ColumnCount = 2;
+            loaded.ColumnsSpace = OfficeLength.Points(12);
+            loaded.PageSetup.DifferentFirstPage = true;
+        }
+
+        Assert.Equal(WordMargin.Narrow, loaded.PageSetup.Margins.Type);
+        Assert.Equal(2, loaded.ColumnCount);
+        Assert.True(loaded.PageSetup.DifferentFirstPage);
+        using var saved = new MemoryStream(document.ToBytes(), writable: false);
+        using WordprocessingDocument reopened = WordprocessingDocument.Open(saved, false);
+        string markup = reopened.MainDocumentPart!.Document!.Body!.OuterXml;
+        foreach (string name in new[] { "<w:pgMar ", "<w:cols ", "<w:titlePg" })
+            Assert.Equal(1, markup.Split(new[] { name }, StringSplitOptions.None).Length - 1);
+        loaded.PageSetup.DifferentFirstPage = false;
+        Assert.False(loaded.PageSetup.DifferentFirstPage);
+    }
+
+    [Fact]
     public void ABackgroundPictureIsSavedAsTheVmlFillWordReads() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Text");

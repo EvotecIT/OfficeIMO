@@ -45,12 +45,12 @@ namespace OfficeIMO.Word {
         /// </summary>
         public bool DifferentFirstPage {
             get {
-                OfficeXmlNode titlePage = _section.SectionNode.Child(W, "titlePg");
+                OfficeXmlNode titlePage = WordSection.FindSectionChild(_section.SectionNode, "titlePg");
                 return titlePage.Exists && (titlePage.Attribute(W, "val") is null or "true" or "1" or "on");
             }
             set {
                 OfficeXmlNode section = _section.EditSectionNode();
-                OfficeXmlNode titlePage = section.Child(W, "titlePg");
+                OfficeXmlNode titlePage = WordSection.FindSectionChild(section, "titlePg");
                 if (!value) {
                     if (titlePage.Exists) titlePage.Remove();
                     return;
