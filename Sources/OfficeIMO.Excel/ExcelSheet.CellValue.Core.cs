@@ -98,7 +98,7 @@ namespace OfficeIMO.Excel {
 
             var cell = GetWritableValueCell(row, column);
             ClearCellValueMetadata(cell);
-            cell.ValueText = cellValue;
+            ExcelWorksheetScan.SetValueText(cell, cellValue);
             cell.ValueType = dataType;
             ApplyAutomaticCellFormatting(cell, value, dataType == ExcelCellValueType.Number);
             CompleteCellValueMutation(row, column);
@@ -170,7 +170,6 @@ namespace OfficeIMO.Excel {
             ClearCellValueMetadata(cell);
             ExcelWorksheetScan.SetValueText(cell, string.Empty);
             cell.ValueType = ExcelCellValueType.String;
-            ExcelWorksheetScan.RemoveInlineString(cell);
             CompleteCellValueMutation(row, column);
         }
 
@@ -181,7 +180,6 @@ namespace OfficeIMO.Excel {
         private void SetExistingCellSharedStringValue(ExcelGridCell cell, int sharedStringIndex, bool containsLineBreak) {
             ExcelWorksheetScan.SetValueText(cell, SharedStringIndexText.Get(sharedStringIndex));
             cell.ValueType = ExcelCellValueType.SharedString;
-            ExcelWorksheetScan.RemoveInlineString(cell);
             if (containsLineBreak) {
                 ApplyWrapText(cell);
             }
@@ -191,7 +189,6 @@ namespace OfficeIMO.Excel {
             CoerceValueHelper.ValidateSharedStringLength(value, nameof(value));
             ExcelWorksheetScan.SetValueText(cell, Utilities.ExcelSanitizer.EncodeXString(value));
             cell.ValueType = ExcelCellValueType.String;
-            ExcelWorksheetScan.RemoveInlineString(cell);
             if (value.IndexOf('\n') >= 0 || value.IndexOf('\r') >= 0) {
                 ApplyWrapText(cell);
             }
@@ -204,7 +201,6 @@ namespace OfficeIMO.Excel {
                 ClearCellValueMetadata(errorCell);
                 ExcelWorksheetScan.SetValueText(errorCell, NonFiniteNumberErrorText);
                 errorCell.ValueType = ExcelCellValueType.Error;
-                ExcelWorksheetScan.RemoveInlineString(errorCell);
                 CompleteCellValueMutation(row, column);
                 return;
             }
@@ -304,7 +300,7 @@ namespace OfficeIMO.Excel {
             if (numericText != null) {
                 var numericCell = GetWritableValueCell(row, column);
                 ClearCellValueMetadata(numericCell);
-                numericCell.ValueText = numericText;
+                ExcelWorksheetScan.SetValueText(numericCell, numericText);
                 numericCell.ValueType = ExcelCellValueType.Number;
 
                 uint baseStyleIndex = numericCell.StyleIndex ?? 0U;
@@ -359,6 +355,7 @@ namespace OfficeIMO.Excel {
                 ExcelGridCell cell = GetWritableValueCell(row, column);
                 retainsCachedValue = cell.ValueText != null;
                 ClearCellValueMetadata(cell);
+                ExcelWorksheetScan.ClearInlineText(cell);
                 // Excel formulas in XML should not start with '=' and must not include illegal control characters
                 // Build the formula element in the cell's own markup rather than importing a separately built one.
                 cell.CellFormula?.Remove();
@@ -514,6 +511,7 @@ namespace OfficeIMO.Excel {
                 var topLeft = GetCell(r1, c1);
                 bool retainsCachedValue = topLeft.ValueText != null;
                 ClearCellValueMetadata(topLeft);
+                ExcelWorksheetScan.ClearInlineText(topLeft);
                 topLeft.CellMetadataIndex = dynamic ? EnsureDynamicArrayMetadata() : null;
                 topLeft.CellFormula = new ExcelGridFormula(safeFormula) {
                     FormulaType = ExcelFormulaKind.Array,
@@ -533,6 +531,7 @@ namespace OfficeIMO.Excel {
                         ClearCellValueMetadata(cell);
                         cell.CellFormula = null;
                         cell.ValueText = null;
+                        ExcelWorksheetScan.ClearInlineText(cell);
                     }
                 }
 
@@ -629,6 +628,7 @@ namespace OfficeIMO.Excel {
                                 continue;
                             spillCell.CellFormula = null;
                             spillCell.ValueText = null;
+                            ExcelWorksheetScan.RemoveInlineString(spillCell);
                             ClearCellValueMetadataAttribute(spillCell);
                             spillCell.ValueType = null;
                             if (ReferenceEquals(spillCell, cell)) spillCell.CellMetadataIndex = null;
