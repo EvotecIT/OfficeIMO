@@ -157,6 +157,19 @@ public sealed class WordXmlInterchangeTests {
     }
 
     [Fact]
+    public void WordMl2003LoadsLongDocumentsUpToTheByteLimitOfTheOptions() {
+        const int count = 100_000;
+        var xml = new StringBuilder("<w:wordDocument xmlns:w=\"http://schemas.microsoft.com/office/word/2003/wordml\"><w:body>");
+        for (int index = 0; index < count; index++) xml.Append("<w:p><w:r><w:t>Row</w:t></w:r></w:p>");
+        byte[] bytes = Encoding.UTF8.GetBytes(xml.Append("</w:body></w:wordDocument>").ToString());
+
+        using (WordDocument document = WordDocument.Load(new MemoryStream(bytes))) Assert.Equal(count, document.Paragraphs.Count);
+        var exception = Assert.Throws<OfficeLimitExceededException>(() =>
+            WordDocument.Load(new MemoryStream(bytes), new WordLoadOptions { MaxLegacyInputBytes = bytes.Length - 1 }));
+        Assert.Equal(nameof(WordLoadOptions.MaxLegacyInputBytes), exception.LimitName);
+    }
+
+    [Fact]
     public void WordMl2003ProjectsBlocksAndReportsLossBeforeStrictConversion() {
         const string wordMl = """
             <?xml version="1.0"?>

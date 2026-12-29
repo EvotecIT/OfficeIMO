@@ -47,12 +47,12 @@ public partial class WordDocument {
             }
             byte[] bytes = ToWordBytes(WordFileFormat.Docx, effective);
             OfficePackageSecurityInspector.Validate(bytes, new OfficePackageSecurityOptions {
-                MaxPackageBytes = WordXmlInterchange.MaxXmlBytes,
-                MaxTotalUncompressedBytes = WordXmlInterchange.MaxXmlBytes,
-                MaxPartUncompressedBytes = WordXmlInterchange.MaxXmlBytes
+                MaxPackageBytes = int.MaxValue,
+                MaxTotalUncompressedBytes = int.MaxValue,
+                MaxPartUncompressedBytes = int.MaxValue
             });
             using var package = new MemoryStream(bytes, writable: false);
-            using var xml = new OfficeBoundedMemoryStream(WordXmlInterchange.MaxXmlBytes);
+            using var xml = new OfficeBoundedMemoryStream(int.MaxValue);
             using (var limited = new OfficeLimitedWriteStream(xml, effective.MaxOutputBytes, leaveOpen: true))
             using (XmlWriter writer = XmlWriter.Create(limited, new XmlWriterSettings { Encoding = new UTF8Encoding(false) })) {
                 WordFlatOpc.Export(package).Save(writer);
@@ -80,14 +80,15 @@ public partial class WordDocument {
     }
 
     private static WordDocument? TryLoadWordXml(byte[] bytes, string? sourcePath, WordLoadOptions options, CancellationToken cancellationToken = default) {
-        XDocument? xml = WordXmlInterchange.TryRead(bytes, options.MaxInputBytes, cancellationToken);
+        XDocument? xml = WordXmlInterchange.TryRead(bytes, options, cancellationToken);
         if (xml == null) return null;
         if (options.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose) {
             throw new NotSupportedException("Word XML input is detached. Save explicitly to a Word package or export Flat OPC.");
         }
 
         OfficePackageSecurityOptions policy = options.PackageSecurity?.Snapshot() ?? OfficePackageSecurityOptions.SecureDefaults;
-        const long maximumPackageBytes = WordXmlInterchange.MaxXmlBytes;
+        // The package may be larger than a small source, and no larger than the source may be otherwise.
+        long maximumPackageBytes = Math.Max(WordXmlInterchange.MinimumPackageBytes, WordXmlInterchange.MaxInputBytes(options));
         policy.MaxPackageBytes = maximumPackageBytes;
         using var package = new OfficeBoundedContentStream(maximumPackageBytes);
         bool isFlatOpc = xml.Root!.Name == WordXmlInterchange.FlatOpcPackage;
@@ -122,25 +123,28 @@ public partial class WordDocument {
 }
 
 internal static class WordXmlInterchange {
-    internal const long MaxXmlBytes = 64L * 1024 * 1024;
-    internal const int MaximumXmlElements = 250_000;
+    internal const long MinimumPackageBytes = 64L * 1024 * 1024;
+    /// <summary>The elements any source may have, and may be given. A larger source may have more, up to one for every eight bytes.</summary>
+    internal const int BaseXmlElements = 250_000;
     private static readonly XNamespace FlatOpc = "http://schemas.microsoft.com/office/2006/xmlPackage";
     internal static readonly XNamespace WordMl = "http://schemas.microsoft.com/office/word/2003/wordml";
     internal static readonly XName FlatOpcPackage = FlatOpc + "package";
     private static readonly XName WordMlDocument = WordMl + "wordDocument";
 
-    internal static XDocument? TryRead(byte[] bytes, long maximumInputBytes, CancellationToken token) {
+    internal static long MaxInputBytes(WordLoadOptions options) => Math.Min(options.MaxInputBytes, options.MaxLegacyInputBytes);
+
+    internal static XDocument? TryRead(byte[] bytes, WordLoadOptions options, CancellationToken token) {
         if (WordDocumentLoadRouting.HasZipSignature(bytes) || WordDocumentLoadRouting.HasOleCompoundSignature(bytes)) {
             return null;
         }
         var settings = new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,
-            MaxCharactersInDocument = Math.Min(maximumInputBytes, MaxXmlBytes)
+            MaxCharactersInDocument = Math.Max(1, bytes.LongLength)
         };
         using var source = new MemoryStream(bytes, writable: false);
         using var reader = new OfficeXmlLimitingReader(XmlReader.Create(source, settings), "Word XML",
-            maxDepth: 128, maxElements: MaximumXmlElements, maxAttributes: 1_000_000, cancellationToken: token);
+            maxDepth: 128, maxElements: BaseXmlElements + bytes.Length / 8, maxAttributes: 1_000_000 + bytes.Length / 8, cancellationToken: token);
         try {
             if (reader.MoveToContent() != XmlNodeType.Element) return null;
         } catch (XmlException) {
@@ -148,8 +152,11 @@ internal static class WordXmlInterchange {
         }
         XName name = XName.Get(reader.LocalName, reader.NamespaceURI);
         if (name != FlatOpcPackage && name != WordMlDocument) return null;
-        if (bytes.LongLength > MaxXmlBytes) {
-            throw new InvalidDataException("Word XML exceeds the supported input size.");
+        long limit = MaxInputBytes(options);
+        if (bytes.LongLength > limit) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Word,
+                options.MaxLegacyInputBytes < options.MaxInputBytes ? nameof(WordLoadOptions.MaxLegacyInputBytes) : nameof(WordLoadOptions.MaxInputBytes),
+                limit, bytes.LongLength, "Word XML exceeds the configured input size.");
         }
         try {
             return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
@@ -160,7 +167,7 @@ internal static class WordXmlInterchange {
 
     internal static string ValidateFlatOpc(XElement root, OfficePackageSecurityOptions policy, CancellationToken token) {
         var parts = new Dictionary<string, XElement>(StringComparer.OrdinalIgnoreCase);
-        long aggregateLimit = Math.Min(MaxXmlBytes, policy.MaxTotalUncompressedBytes);
+        long aggregateLimit = Math.Min(policy.MaxPackageBytes, policy.MaxTotalUncompressedBytes);
         long aggregate = 0;
         foreach (XElement part in root.Elements()) {
             token.ThrowIfCancellationRequested();

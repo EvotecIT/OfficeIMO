@@ -1119,7 +1119,8 @@ using var document = WordDocument.Load("report.docx");
 File.WriteAllBytes("report.xml", document.ExportFlatOpc());
 ```
 
-Word XML interchange has a 64 MiB input and reconstructed package limit. Flat OPC
+`WordLoadOptions.MaxLegacyInputBytes` limits Word XML input and the package made
+from it (512 MiB by default). Flat OPC
 export follows the signed-document save policy and emits clear XML. Set the save
 password explicitly to null to export an encrypted source as clear XML.
 

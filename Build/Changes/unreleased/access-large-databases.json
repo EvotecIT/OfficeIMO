@@ -1,0 +1,7 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Access"
+  ],
+  "description": "Access databases up to 512 MiB load and save by default instead of 64 MiB, with matching room for pages, objects and rows. `AccessLoadOptions.UntrustedDefaults` keeps the smaller limits."
+}

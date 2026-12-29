@@ -1,0 +1,7 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Visio"
+  ],
+  "description": "Visio pages up to 256 million characters of XML load by default, and a higher `VisioLoadOptions` limit now takes effect. `VisioLoadOptions.UntrustedDefaults` keeps 30 million."
+}

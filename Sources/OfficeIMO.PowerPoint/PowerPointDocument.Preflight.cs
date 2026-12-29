@@ -239,45 +239,37 @@ namespace OfficeIMO.PowerPoint {
             PowerPointDeckPreflightOptions options, IList<PowerPointDeckPreflightFinding> findings,
             int? containingShapeIndex) {
             double tolerance = options.CollisionTolerance.ToEmus();
-            for (int leftIndex = 0; leftIndex < shapes.Count; leftIndex++) {
-                PowerPointShape left = shapes[leftIndex];
-                if (ShouldSkipCollisionShape(left)) continue;
-
-                for (int rightIndex = leftIndex + 1; rightIndex < shapes.Count; rightIndex++) {
-                    PowerPointShape right = shapes[rightIndex];
-                    if (ShouldSkipCollisionShape(right)) continue;
-
-                    OfficeRect leftBounds = left.Bounds;
-                    OfficeRect rightBounds = right.Bounds;
-                    if (options.IgnoreContainedShapeCollisions &&
-                        (Contains(leftBounds, rightBounds, tolerance) || Contains(rightBounds, leftBounds, tolerance))) {
-                        continue;
-                    }
-
-                    long intersectionWidth = Math.Min(leftBounds.Right.ToEmus(), rightBounds.Right.ToEmus()) -
-                                             Math.Max(leftBounds.Left.ToEmus(), rightBounds.Left.ToEmus());
-                    long intersectionHeight = Math.Min(leftBounds.Bottom.ToEmus(), rightBounds.Bottom.ToEmus()) -
-                                              Math.Max(leftBounds.Top.ToEmus(), rightBounds.Top.ToEmus());
-                    if (intersectionWidth <= tolerance || intersectionHeight <= tolerance) {
-                        continue;
-                    }
-
-                    double intersectionArea = intersectionWidth * (double)intersectionHeight;
-                    double smallerArea = Math.Min(leftBounds.Width.ToEmus() * (double)leftBounds.Height.ToEmus(),
-                        rightBounds.Width.ToEmus() * (double)rightBounds.Height.ToEmus());
-                    if (smallerArea <= 0D || intersectionArea / smallerArea < options.MinimumCollisionOverlapRatio) {
-                        continue;
-                    }
-
-                    string rightLabel = string.IsNullOrWhiteSpace(right.Name)
-                        ? "shape " + rightIndex.ToString(CultureInfo.InvariantCulture)
-                        : "'" + right.Name + "'";
-                    findings.Add(CreateFinding(OfficeDiagnosticSeverity.Warning, "layout-shape-collision",
-                        "Shape significantly overlaps " + rightLabel + ".", slideIndex,
-                        containingShapeIndex ?? leftIndex, left,
-                        leftBounds));
+            OfficeRect[] bounds = shapes.Select(shape => shape.Bounds).ToArray();
+            // From left to right, a shape needs comparing only with those that start before it ends.
+            int[] order = Enumerable.Range(0, shapes.Count).Where(index => !ShouldSkipCollisionShape(shapes[index]))
+                .OrderBy(index => bounds[index].Left.ToEmus()).ToArray();
+            var collisions = new List<(int Left, int Right)>();
+            for (int position = 0; position < order.Length; position++) {
+                for (int next = position + 1; next < order.Length; next++) {
+                    if (bounds[order[position]].Right.ToEmus() - bounds[order[next]].Left.ToEmus() <= tolerance) break;
+                    int leftIndex = Math.Min(order[position], order[next]), rightIndex = Math.Max(order[position], order[next]);
+                    if (Collide(bounds[leftIndex], bounds[rightIndex], tolerance, options)) collisions.Add((leftIndex, rightIndex));
                 }
             }
+            foreach ((int leftIndex, int rightIndex) in collisions.OrderBy(pair => pair.Left).ThenBy(pair => pair.Right)) {
+                PowerPointShape right = shapes[rightIndex];
+                string rightLabel = string.IsNullOrWhiteSpace(right.Name)
+                    ? "shape " + rightIndex.ToString(CultureInfo.InvariantCulture)
+                    : "'" + right.Name + "'";
+                findings.Add(CreateFinding(OfficeDiagnosticSeverity.Warning, "layout-shape-collision",
+                    "Shape significantly overlaps " + rightLabel + ".", slideIndex,
+                    containingShapeIndex ?? leftIndex, shapes[leftIndex],
+                    bounds[leftIndex]));
+            }
+        }
+
+        private static bool Collide(OfficeRect left, OfficeRect right, double tolerance, PowerPointDeckPreflightOptions options) {
+            if (options.IgnoreContainedShapeCollisions && (Contains(left, right, tolerance) || Contains(right, left, tolerance))) return false;
+            long intersectionWidth = Math.Min(left.Right.ToEmus(), right.Right.ToEmus()) - Math.Max(left.Left.ToEmus(), right.Left.ToEmus());
+            long intersectionHeight = Math.Min(left.Bottom.ToEmus(), right.Bottom.ToEmus()) - Math.Max(left.Top.ToEmus(), right.Top.ToEmus());
+            if (intersectionWidth <= tolerance || intersectionHeight <= tolerance) return false;
+            double smallerArea = Math.Min(left.Width.ToEmus() * (double)left.Height.ToEmus(), right.Width.ToEmus() * (double)right.Height.ToEmus());
+            return smallerArea > 0D && intersectionWidth * (double)intersectionHeight / smallerArea >= options.MinimumCollisionOverlapRatio;
         }
 
         private static bool ShouldSkipCollisionShape(PowerPointShape shape) =>

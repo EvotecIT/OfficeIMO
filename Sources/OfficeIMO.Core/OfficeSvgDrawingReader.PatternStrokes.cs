@@ -73,7 +73,7 @@ public static partial class OfficeSvgDrawingReader {
         var commands = new List<OfficePathCommand>();
         foreach (OfficeFlattenedPathContour contour in GetStrokeContours(shape)) {
             if (!AppendStrokeOutline(commands, contour.Points, contour.Closed, shape, references)) return false;
-            if (commands.Count > MaximumSvgPathCommands) return false;
+            if (commands.Count > MaximumPatternStrokeCommands) return false;
         }
         if (commands.Count == 0) return false;
         try {
@@ -224,7 +224,7 @@ public static partial class OfficeSvgDrawingReader {
             if (length <= 0D) continue;
             double consumed = 0D;
             while (consumed < length) {
-                if (!references.TryChargePatternStrokeOperation() || commands.Count > MaximumSvgPathCommands) return false;
+                if (!references.TryChargePatternStrokeOperation() || commands.Count > MaximumPatternStrokeCommands) return false;
                 ResolveDashPosition(pattern, patternPosition, out int patternIndex, out double within);
                 double available = pattern[patternIndex] - within;
                 if (available <= 0D) return false;

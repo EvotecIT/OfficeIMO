@@ -11,8 +11,8 @@ public partial class ExcelDocument {
     private LegacyXlsWorkbook? PrepareNativeLegacyXlsAdoption(byte[] bytes, CancellationToken token, string? password = null) {
         if (SourceFormat != ExcelFileFormat.Xls) return null;
         var workbook = LegacyXlsWorkbook.Load(bytes, new LegacyXlsImportOptions {
-            MaxInputBytes = Math.Max(64 * 1024 * 1024, bytes.Length),
-            MaxDecodedImageBytes = Math.Max(64 * 1024 * 1024, bytes.Length),
+            MaxInputBytes = Math.Max(LegacyXlsImportOptions.DefaultMaxInputBytes, bytes.Length),
+            MaxDecodedImageBytes = Math.Max(LegacyXlsImportOptions.DefaultMaxInputBytes, bytes.Length),
             CancellationToken = token, Password = password
         });
         var errors = workbook.Diagnostics.Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error).ToArray();

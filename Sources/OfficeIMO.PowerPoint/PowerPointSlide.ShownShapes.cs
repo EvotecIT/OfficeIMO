@@ -16,14 +16,12 @@ namespace OfficeIMO.PowerPoint {
         internal IEnumerable<PowerPointShape> EnumerateShownShapes(bool includeHidden = false, bool drawnCharts = true) =>
             CountAlternateContentShapes().Shapes == 0
                 ? EnumerateShapesDeep(Shapes, includeHidden)
-                : EnumerateShownShapes(ShapeTreeNode, PartRef, includeHidden, 0, new int[1], drawnCharts);
+                : EnumerateShownShapes(ShapeTreeNode, PartRef, includeHidden, 0, drawnCharts);
 
         /// <summary>The visible shapes of the layout and master the slide shows, with the shapes of their groups.</summary>
-        internal IEnumerable<PowerPointShape> EnumerateShownInheritedShapes() {
-            var count = new int[1];
-            return InheritedShapeParts().SelectMany(part => EnumerateShownShapes(ShapeTree(part), part, includeHidden: false, 0, count))
+        internal IEnumerable<PowerPointShape> EnumerateShownInheritedShapes() =>
+            InheritedShapeParts().SelectMany(part => EnumerateShownShapes(ShapeTree(part), part, includeHidden: false, 0))
                 .Where(shape => !shape.HasPlaceholderShape);
-        }
 
         /// <summary>The top-level shapes among <see cref="EnumerateShownShapes(bool, bool)"/>, hidden ones included.</summary>
         internal IReadOnlyList<PowerPointShape> ShownTopLevelShapes =>
@@ -80,18 +78,15 @@ namespace OfficeIMO.PowerPoint {
 
         private OfficeXmlNode ShapeTreeNode => ShapeTree(PartRef);
 
-        private IEnumerable<PowerPointShape> EnumerateShownShapes(OfficeXmlNode container, PowerPointPartRef owner, bool includeHidden, int depth, int[] count, bool drawnCharts = true) {
+        private IEnumerable<PowerPointShape> EnumerateShownShapes(OfficeXmlNode container, PowerPointPartRef owner, bool includeHidden, int depth, bool drawnCharts = true) {
             if (depth > PowerPointSlideReader.MaxGroupDepth) {
                 throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxGroupDepth", PowerPointSlideReader.MaxGroupDepth, message: "The grouped-shape nesting depth exceeds the configured limit.");
             }
             foreach (OfficeXmlNode element in ShownElements(container, drawnCharts ? owner : default)) {
                 if (WrapSlideShape(element, owner) is not { } shape || (!includeHidden && shape.Hidden)) continue;
-                if (++count[0] > PowerPointSlideReader.MaxShapeCount) {
-                    throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxShapeCount", PowerPointSlideReader.MaxShapeCount, message: "The shape count exceeds the configured inspection limit.");
-                }
                 yield return shape;
                 if (shape is not PowerPointGroupShape) continue;
-                foreach (PowerPointShape child in EnumerateShownShapes(element, owner, includeHidden, depth + 1, count, drawnCharts)) yield return child;
+                foreach (PowerPointShape child in EnumerateShownShapes(element, owner, includeHidden, depth + 1, drawnCharts)) yield return child;
             }
         }
 

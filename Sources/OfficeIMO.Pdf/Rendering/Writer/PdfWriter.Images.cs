@@ -190,7 +190,9 @@ internal static partial class PdfWriter {
             return false;
         }
 
-        if (!TryValidatePngResourceLimits(width, height, bitDepth, colorType, out unsupportedReason)) {
+        // Opaque gray and RGB rows go into the PDF as they are stored and are only read through, so their size needs no limit.
+        bool keepsStoredRows = interlace == 0 && transparency == null && (colorType == 0 || colorType == 2) && bitDepth <= 8;
+        if (!keepsStoredRows && !TryValidatePngResourceLimits(width, height, bitDepth, colorType, out unsupportedReason)) {
             return false;
         }
 

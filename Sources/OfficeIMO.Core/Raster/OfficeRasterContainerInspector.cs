@@ -260,10 +260,14 @@ internal static class OfficeRasterContainerInspector {
             if (activeColorCount == 0) return false;
             if (cursor >= bytes.Length) return false;
             int minimumCodeSize = bytes[cursor++];
-            if (!OfficeRasterGuards.TryEnsurePixelCount(width, height, out int framePixels) ||
-                decodedFramePixels > options.MaximumInspectionWorkPixels - framePixels) return false;
-            decodedFramePixels += framePixels;
-            if (!OfficeGifReader.TryValidateImageData(
+            if (!OfficeRasterGuards.TryEnsurePixelCount(width, height, out int framePixels)) return false;
+            // A long animation only has the frames up to the wanted one, and later ones that fit the limit, checked in full.
+            bool checkPixels = decodedFramePixels <= options.MaximumInspectionWorkPixels - framePixels;
+            if (!checkPixels && frames.Count <= options.FrameIndex) return false;
+            if (checkPixels) decodedFramePixels += framePixels;
+            if (!checkPixels) {
+                if (!SkipSubBlocks(bytes, ref cursor, options.CancellationToken)) return false;
+            } else if (!OfficeGifReader.TryValidateImageData(
                     bytes,
                     ref cursor,
                     minimumCodeSize,
@@ -506,17 +510,20 @@ internal static class OfficeRasterContainerInspector {
                 if ((flags & 0xFC) != 0 || width < 1 || height < 1 ||
                     x > imageInfo.Width - width || y > imageInfo.Height - height) return false;
                 long framePixels = checked((long)width * height);
-                if (framePixels > options.MaxDecodedPixels - validatedFramePixels) {
-                    exceedsPixelLimit = true;
+                // As for GIF, a long animation has its later frames listed without decoding them. An inspection with a lower
+                // limit set by the caller applies it to all frames.
+                bool checkPixels = framePixels <= System.Math.Min(options.MaxDecodedPixels, options.MaximumInspectionWorkPixels) - validatedFramePixels;
+                if (!checkPixels && (frames.Count <= options.FrameIndex ||
+                        validateDecodedPayload && options.MaxDecodedPixels < OfficeRasterGuards.MaxPixels)) {
+                    exceedsPixelLimit = framePixels > options.MaxDecodedPixels - validatedFramePixels;
                     return false;
                 }
-                if (framePixels > System.Math.Min(options.MaxDecodedPixels, options.MaximumInspectionWorkPixels) - validatedFramePixels ||
-                    !TryValidateWebpAnimationFramePayload(
+                if (!TryValidateWebpAnimationFramePayload(
                         bytes, data + 16, length - 16, width, height,
                         checked(options.RetainedManagedBytes + (frames.Count + 1L) * 128L),
-                        validateDecodedPayload,
+                        validateDecodedPayload && checkPixels,
                         options.CancellationToken)) return false;
-                validatedFramePixels += framePixels;
+                if (checkPixels) validatedFramePixels += framePixels;
                 frames.Add(new OfficeRasterFrameInfo(
                     frames.Count,
                     OfficeRasterFrameKind.AnimationFrame,

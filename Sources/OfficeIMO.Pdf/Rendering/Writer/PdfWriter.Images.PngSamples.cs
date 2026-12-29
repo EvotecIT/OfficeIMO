@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Pdf.Filters;
 
 namespace OfficeIMO.Pdf;
 
@@ -6,32 +7,31 @@ internal static partial class PdfWriter {
     // PNG and PDF PNG predictors share byte-oriented rows, including packed gray samples.
     // Validate the complete payload before retaining it as a PDF image stream.
     private static bool TryValidatePngPassThroughData(byte[] compressedData, int width, int height, int colors, int bitDepth, CancellationToken cancellationToken, out string? unsupportedReason) {
-        if (!TryDecodePngData(compressedData, cancellationToken, out byte[] decoded, out unsupportedReason)) {
-            return false;
-        }
-
-        if (!TryGetPngRowByteCount(width, colors * bitDepth, out int rowBytes) ||
-            !TryGetPngScanlineLength(rowBytes, height, out int expectedLength)) {
+        if (!TryGetPngRowByteCount(width, colors * bitDepth, out int rowBytes)) {
             unsupportedReason = "PNG dimensions exceed supported limits.";
             return false;
         }
 
-        if (decoded.Length != expectedLength) {
-            unsupportedReason = "PNG image data length does not match the expected scanline size.";
-            return false;
-        }
-
-        int rowLength = rowBytes + 1;
-        for (int row = 0; row < height; row++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            int filter = decoded[row * rowLength];
-            if (filter > 4) {
-                unsupportedReason = "Unsupported PNG scanline filter: " + filter.ToString(CultureInfo.InvariantCulture) + ".";
-                return false;
+        long rowLength = rowBytes + 1L;
+        long expectedLength = rowLength * height;
+        long position = 0;
+        long nextFilter = 0;
+        int badFilter = -1;
+        bool complete = FlateDecoder.TryRead(compressedData, (buffer, count) => {
+            for (; nextFilter < position + count && nextFilter < expectedLength; nextFilter += rowLength) {
+                if (buffer[(int)(nextFilter - position)] > 4) {
+                    badFilter = buffer[(int)(nextFilter - position)];
+                    return false;
+                }
             }
-        }
+            position += count;
+            return position <= expectedLength;
+        }, cancellationToken);
 
-        return true;
+        unsupportedReason = badFilter >= 0 ? "Unsupported PNG scanline filter: " + badFilter.ToString(CultureInfo.InvariantCulture) + "."
+            : !complete || position != expectedLength ? "PNG image data length does not match the expected scanline size."
+            : null;
+        return unsupportedReason == null;
     }
 
     private static bool TryExpandPackedGrayscalePng(byte[] compressedData, int width, int height, int bitDepth, byte[]? transparency, CancellationToken cancellationToken, out PdfImageStream image, out string? unsupportedReason) {

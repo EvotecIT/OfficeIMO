@@ -4,7 +4,23 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class DrawingRasterTests {
         [Fact]
-        public void DrawingRendererCountsGifFrameValidationAgainstRemainingRasterWork() {
+        public void LongGifAnimationKeepsItsInventoryAndShowsItsFirstFrame() {
+            const int frames = 51;
+            OfficeColor[] palette = { OfficeColor.Red, OfficeColor.Lime, OfficeColor.Blue, OfficeColor.White };
+            byte[] single = CreateIndexedGif(1000, 1000, palette, new byte[1_000_000]);
+            const int imageDescriptorOffset = 25;
+            var gif = new List<byte>(single.Take(single.Length - 1));
+            for (int index = 1; index < frames; index++) gif.AddRange(single.Skip(imageDescriptorOffset).Take(single.Length - imageDescriptorOffset - 1));
+            gif.Add(0x3B);
+
+            Assert.True(OfficeRasterContainerInspector.TryInspect(gif.ToArray(), out OfficeRasterContainerInfo? container));
+            Assert.Equal(frames, container!.Count);
+            Assert.True(OfficeRasterImageDecoder.TryDecode(gif.ToArray(), out OfficeRasterImage? first));
+            Assert.Equal(OfficeColor.Red, first!.GetPixel(999, 999));
+        }
+
+        [Fact]
+        public void DrawingRendererChecksOnlyTheGifFrameItDrawsWithinItsRasterWork() {
             byte[] gif = CreateTwoFrameGif();
             var drawing = new OfficeDrawing(1, 1).AddImage(gif, "image/gif",
                 new OfficeImageProjection(new OfficeImagePlacement(0, 0, 1, 1)));
@@ -15,13 +31,7 @@ namespace OfficeIMO.Tests {
                     ImageCodec = new UnexpectedGifCodec()
                 });
 
-            Assert.Equal(OfficeColor.Transparent, rendered.GetPixel(0, 0));
-            Assert.Throws<NotSupportedException>(() => OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions {
-                    MaxRasterPixels = 1,
-                    ThrowOnImageDecodeFailure = true,
-                    ImageCodec = new UnexpectedGifCodec()
-                }));
+            Assert.Equal(OfficeColor.Red, rendered.GetPixel(0, 0));
         }
 
         [Fact]

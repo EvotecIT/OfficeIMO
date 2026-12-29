@@ -165,12 +165,13 @@ internal sealed partial class WordMl2003Projection {
         if (length > _remainingReconstructionBytes) throw ReconstructionBudgetExceeded(length, message);
     }
 
-    // The reconstruction budget is the caller's total size limit unless the fixed WordML size bound is lower.
+    // The reconstruction budget is the caller's total size limit unless the package size it allows is lower.
     private Exception ReconstructionBudgetExceeded(long length, string message) =>
-        _resourcePolicy.MaxTotalUncompressedBytes <= WordXmlInterchange.MaxXmlBytes
+        _resourcePolicy.MaxTotalUncompressedBytes <= _resourcePolicy.MaxPackageBytes
             ? new OfficeLimitExceededException(OfficeLimitOwners.Word, nameof(OfficePackageSecurityOptions.MaxTotalUncompressedBytes),
                 _resourcePolicy.MaxTotalUncompressedBytes, length, message)
-            : new InvalidDataException(message);
+            : new OfficeLimitExceededException(OfficeLimitOwners.Word, nameof(WordLoadOptions.MaxLegacyInputBytes),
+                _resourcePolicy.MaxPackageBytes, length, message);
 
     private void ReserveRelationship(string? owner, bool createsPart = false) {
         bool firstRelationship = !_relationshipOwners.Contains(owner);

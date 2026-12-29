@@ -8,7 +8,6 @@ using OfficeIMO.PowerPoint.OpenXml;
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointSlideReader {
         // The same shape and nesting limits PowerPointSlide.EnumerateShapesDeep applies to a loaded slide.
-        internal const int MaxShapeCount = 10000;
         internal const int MaxGroupDepth = 128;
 
         // Strict namespaces read as their transitional equivalents, so one id covers both spellings.
@@ -177,7 +176,6 @@ namespace OfficeIMO.PowerPoint {
                     shape.Kind = shape.FrameKind.Value;
                     break;
             }
-            context.Count();
         }
 
         // Reads the first non-visual drawing properties and placeholder of a shape's non-visual property group.
@@ -706,7 +704,6 @@ namespace OfficeIMO.PowerPoint {
             private readonly PowerPointSlideReader _reader;
             private readonly string _slidePart;
             private readonly List<ShapeBuilder?> _shapes = new();
-            private int _count;
 
             internal SlideContext(PowerPointSlideReader reader, string slidePart, CancellationToken cancellationToken) {
                 _reader = reader;
@@ -769,12 +766,6 @@ namespace OfficeIMO.PowerPoint {
             // A frame that turned out not to be a shape leaves its slot, and any children it recorded, unused.
             internal void Release(int position) {
                 for (int index = position; index < _shapes.Count; index++) _shapes[index] = null;
-            }
-
-            internal void Count() {
-                if (++_count > MaxShapeCount) {
-                    throw new InvalidOperationException("The shape count exceeds the configured inspection limit.");
-                }
             }
 
             private OfficeOpcRelationship? GetRelationship(string relationshipId) =>

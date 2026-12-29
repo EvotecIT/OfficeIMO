@@ -6,12 +6,17 @@ using OfficeIMO.Core.Internal.OpenXml;
 namespace OfficeIMO.PowerPoint;
 
 internal static class PowerPointXmlReader {
-    internal const long MaximumPackageXmlCharacters = 16L * 1024L * 1024L;
+    /// <summary>The most characters of an XML part unless the caller sets another number.</summary>
+    internal const long DefaultMaxXmlCharacters = 256L * 1024L * 1024L;
+
+    /// <summary>The number of characters a caller allows in one part; zero stands for the default.</summary>
+    internal static long ResolveMaxCharacters(long? maximumCharactersInPart) =>
+        maximumCharactersInPart > 0 ? maximumCharactersInPart.Value : DefaultMaxXmlCharacters;
 
     private static readonly XmlReaderSettings PackageXmlReaderSettings = new() {
         DtdProcessing = DtdProcessing.Prohibit,
         XmlResolver = null,
-        MaxCharactersInDocument = MaximumPackageXmlCharacters
+        MaxCharactersInDocument = DefaultMaxXmlCharacters
     };
 
     internal static XDocument LoadPackagePartXml(Stream stream, LoadOptions options = LoadOptions.None) {
@@ -36,9 +41,7 @@ internal static class PowerPointXmlReader {
         var settings = new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,
-            MaxCharactersInDocument = maximumCharactersInPart > 0
-                ? Math.Min(MaximumPackageXmlCharacters, maximumCharactersInPart)
-                : MaximumPackageXmlCharacters
+            MaxCharactersInDocument = ResolveMaxCharacters(maximumCharactersInPart)
         };
         // A part can't hold more characters than bytes, so a part within the limit needs only its root element.
         bool withinLimit = stream.CanSeek && stream.Length <= settings.MaxCharactersInDocument;

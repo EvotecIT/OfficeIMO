@@ -9,10 +9,10 @@ namespace OfficeIMO.PowerPoint {
         private OfficeLength _collisionTolerance = OfficeLength.Points(1);
         private OfficeLength _defaultFontSize = OfficeLength.Points(18);
         private OfficeLength _maximumDecorativeBleed = OfficeLength.Points(36);
-        private int _maximumShapeCount = 10000;
+        private int _maximumShapeCount = 1_000_000;
         private int _maximumGroupDepth = 128;
 
-        /// <summary>Maximum number of shapes inspected across the presentation.</summary>
+        /// <summary>Maximum number of shapes inspected across the presentation. Default: 1,000,000.</summary>
         public int MaxShapeCount {
             get => _maximumShapeCount;
             set => _maximumShapeCount = RequirePositive(value, nameof(MaxShapeCount));

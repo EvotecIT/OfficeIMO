@@ -140,6 +140,33 @@ public class PowerPointPackagePartTests {
     }
 
     [Fact]
+    public void Slides_with_more_than_ten_thousand_shapes_and_sixteen_million_characters_load_unless_the_source_is_untrusted() {
+        const int count = 10_050;
+        string text = new string('x', 1700);
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            PowerPointSlide slide = presentation.AddSlide();
+            slide.AddTextBox("first");
+            PowerPointPackagePart part = presentation.GetPackagePart("/ppt/slides/slide1.xml")!;
+            string xml = part.ReadXml();
+            int start = xml.IndexOf("<p:sp>", StringComparison.Ordinal), end = xml.IndexOf("</p:sp>", StringComparison.Ordinal) + "</p:sp>".Length;
+            string shape = xml.Substring(start, end - start).Replace("first", text);
+            var all = new StringBuilder(xml.Substring(0, start), xml.Length + shape.Length * count);
+            for (int index = 0; index < count; index++) all.Append(shape);
+            part.ReplaceXml(all.Append(xml, end, xml.Length - end).ToString());
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using (PowerPointDocument loaded = PowerPointDocument.Load(stream)) Assert.Equal(count, loaded.Slides[0].Shapes.Count);
+        stream.Position = 0;
+        Assert.ThrowsAny<Exception>(() => {
+            using PowerPointDocument untrusted = PowerPointDocument.Load(stream, PowerPointLoadOptions.UntrustedDefaults);
+            _ = untrusted.Slides[0].Shapes.Count;
+        });
+    }
+
+    [Fact]
     public void An_image_added_after_its_part_was_replaced_gets_its_own_content() {
         byte[] red = PdfPngTestImages.CreateRgbPng(255, 0, 0), blue = PdfPngTestImages.CreateRgbPng(0, 0, 255);
         using var stream = new MemoryStream();

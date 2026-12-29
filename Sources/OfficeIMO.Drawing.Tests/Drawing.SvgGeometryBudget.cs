@@ -6,14 +6,14 @@ namespace OfficeIMO.Tests;
 
 public class DrawingSvgGeometryBudgetTests {
     [Fact]
-    public void FixedPageImportCanExplicitlyIncreaseGeometryBudgetWithoutChangingDefault() {
-        string geometry = "M0 0 " + string.Concat(Enumerable.Repeat("L1 1 L2 1 L1 2 ", 7000)) + "Z";
+    public void CallersCanRaiseOrLowerTheGeometryBudget() {
+        string geometry = "M0 0 " + string.Concat(Enumerable.Repeat("L1 1 L2 1 L1 2 ", 90_000)) + "Z";
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><path d='" + geometry + "'/></svg>");
         Assert.False(OfficeSvgDrawingReader.TryRead(svg, out _));
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, new OfficeSvgDrawingReaderOptions { MaxGeometryCommands = 22000 }, out var drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, new OfficeSvgDrawingReaderOptions { MaxGeometryCommands = 280_000 }, out var drawing, out int unsupported));
         Assert.NotNull(drawing);
         Assert.Equal(0, unsupported);
-        Assert.False(OfficeSvgDrawingReader.TryRead(svg, out _, new OfficeSvgDrawingReaderOptions { MaxGeometryCommands = 21000 }));
+        Assert.False(OfficeSvgDrawingReader.TryRead(svg, out _, new OfficeSvgDrawingReaderOptions { MaxGeometryCommands = 270_000 }));
         Assert.False(OfficeSvgDrawingReader.TryRead(svg, out _, new OfficeSvgDrawingReaderOptions { MaxGeometryCommands = 1000001 }));
     }
     [Fact]

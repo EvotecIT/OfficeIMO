@@ -9,9 +9,10 @@ namespace OfficeIMO.Drawing;
 /// Reads a bounded subset of SVG into the shared dependency-free drawing scene.
 /// </summary>
 public static partial class OfficeSvgDrawingReader {
-    private const int MaxInputBytes = 8 * 1024 * 1024;
+    private const int MaxInputBytes = 32 * 1024 * 1024;
     private const int MaximumSvgNestingDepth = 64;
-    private const int MaximumSvgPathCommands = 20000;
+    internal const int MaximumSvgPathCommands = 250000;
+    private const int MaximumPatternStrokeCommands = 20000;
     private const double MaximumSvgTransformCoefficient = 1024D;
     private const double MaximumSvgTransformOffset = 1000000D;
 
