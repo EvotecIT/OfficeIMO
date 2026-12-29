@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         private const int AtomPrecedence = 10;
 
         /// <remarks>extra is the formula's rgcb; PtgArray values (PtgExtraArray) are read from it in token order.</remarks>
-        internal static bool TryRead(byte[] tokens, out string? formulaText, XlsbWorkbook? workbook = null, int sheetIndex = -1, byte[]? extra = null) {
+        internal static bool TryRead(byte[] tokens, out string? formulaText, XlsbWorkbook? workbook = null, int sheetIndex = -1, byte[]? extra = null, bool definesName = false) {
             ArgumentNullException.ThrowIfNull(tokens);
 
             formulaText = null;
@@ -153,9 +153,10 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                         if (!TryReadUInt32(tokens, ref offset, out uint nameId) || workbook == null || nameId == 0 || nameId > workbook.DefinedNames.Count) return false;
                         var name = workbook.DefinedNames[(int)nameId - 1];
                         // A bare name resolves against the formula's sheet, so a name of another sheet states its own. Preserve
-                        // native tokens when a workbook name would select a different scoped binding.
+                        // native tokens when a workbook name would select a different scoped binding. Inside the formula of a
+                        // name, XLSX needs the sheet for its own names too.
                         string nameText = name.Name;
-                        if (name.LocalSheetIndex != uint.MaxValue && name.LocalSheetIndex != sheetIndex) {
+                        if (name.LocalSheetIndex != uint.MaxValue && (name.LocalSheetIndex != sheetIndex || definesName && !name.BuiltIn)) {
                             if (name.BuiltIn || name.LocalSheetIndex >= workbook.Sheets.Count) return false;
                             nameText = "'" + workbook.Sheets[(int)name.LocalSheetIndex].Name.Replace("'", "''") + "'!" + nameText;
                         }

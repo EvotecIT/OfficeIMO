@@ -1,4 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.LegacyXls.Biff;
+using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.OpenXml.Internal;
 using System.Text;
 using System.Xml;
@@ -193,7 +195,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 typeCode,
                 operatorCode,
                 errorStyleCode,
-                IsExplicitList(type, formula1),
+                type == "list" && formula1Tokens[0] == 0x17,
                 IsTrue(allowBlank),
                 type == "list" && IsTrue(showDropDown),
                 IsTrue(showInputMessage),
@@ -315,6 +317,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
+            // The choices of a typed list are separated by NUL. A comma would be a part of one choice.
+            if (type == "list" && Xlsb.Biff12.XlsbFutureFunctions.TryReadTextConstant(formula, out string choices)) {
+                formula = "\"" + string.Join("\0", choices.Split(',').Select(static choice => choice.Trim())).Replace("\"", "\"\"") + "\"";
+            }
+
             string? formulaReason;
             bool encoded = type == "list"
                 ? LegacyXlsFormulaEncoder.TryEncodeListSourceWithRelativeReferenceAnchor(formula, formulaNameIndex, sheetIndex, anchorRow, anchorColumn, out tokens, out formulaReason)
@@ -324,12 +331,30 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
+            if (!SupportsRuleTokens(type == "list", tokens)) {
+                reason = "data validation formulas with references that .xls rules can't hold, such as other workbooks, unions and intersections";
+                return false;
+            }
+
             if (tokens.Length > ushort.MaxValue) {
                 reason = "data validation formula token payload lengths outside BIFF8 limits";
                 return false;
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Whether the tokens are among those a rule may have. Another sheet can only be the whole source of a list, as an area.
+        /// </summary>
+        private static bool SupportsRuleTokens(bool isList, byte[] tokens) {
+            const int cell3d = 0x1a, area3d = 0x1b, cellError3d = 0x1c, areaError3d = 0x1d, externalName = 0x19;
+            int first = tokens[0] >= 0x20 ? tokens[0] & 0x1f : 0;
+            if (isList && first == area3d && tokens.Length == 11) return true;
+            var scanned = new List<LegacyXlsFormulaTokenRecord>();
+            BiffFormulaTokenScanner.ScanTokens(tokens, "DataValidation", null, null, 0, 0x01be, scanned);
+            return scanned.All(static token => token.Token is not (0x0f or 0x10)
+                && (token.Token < 0x20 || (token.Token & 0x1f) is not (0 or cell3d or area3d or cellError3d or areaError3d or externalName)));
         }
 
         private static bool TryParseRanges(string? sequenceOfReferences, out IReadOnlyList<CellRange> ranges, out string? reason) {
@@ -451,15 +476,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             return true;
-        }
-
-        private static bool IsExplicitList(string type, string formula) {
-            return type == "list" && IsQuotedStringLiteral(formula);
-        }
-
-        private static bool IsQuotedStringLiteral(string formula) {
-            string trimmed = formula.Trim();
-            return trimmed.Length >= 2 && trimmed[0] == '"' && trimmed[trimmed.Length - 1] == '"';
         }
 
         private static void WriteFormula(Stream stream, byte[] tokens) {

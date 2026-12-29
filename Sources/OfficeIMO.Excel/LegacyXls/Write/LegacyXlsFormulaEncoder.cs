@@ -104,11 +104,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (TryEncodeOperand(normalized, allowArea: true, nameIndex, formulaSheetIndex, out tokens)) {
-                return true;
-            }
-
-            return TryEncode(normalized, nameIndex, formulaSheetIndex, out tokens, out reason);
+            // A list source and a defined name give cells. With a value class, Excel shows no list and takes one cell of a name.
+            return (TryEncodeOperand(normalized, allowArea: true, nameIndex, formulaSheetIndex, out tokens)
+                    || TryEncode(normalized, nameIndex, formulaSheetIndex, out tokens, out reason))
+                && ExcelNativeFormulaOperandTypes.TryApply(tokens, binary12: false, ExcelNativeFormulaOperandTypes.Reference, out reason);
         }
 
         internal static bool TryEncodeListSourceWithRelativeReferenceAnchor(
@@ -245,7 +244,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     case 0x4c:
                     case 0x6c:
                         if (offset + 4 > relativeTokens.Length) return false;
-                        relativeTokens[tokenStart] = (byte)((token & 0x60) | 0x0c);
+                        // Excel keeps the plain token for a reference with fixed row and column.
+                        if (!IsFixedReference(relativeTokens, offset + 2)) relativeTokens[tokenStart] = (byte)((token & 0x60) | 0x0c);
                         ConvertRelativeReference(relativeTokens, offset, offset + 2, anchorRow, anchorColumn);
                         offset += 4;
                         break;
@@ -256,7 +256,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     case 0x4d:
                     case 0x6d:
                         if (offset + 8 > relativeTokens.Length) return false;
-                        relativeTokens[tokenStart] = (byte)((token & 0x60) | 0x0d);
+                        if (!IsFixedReference(relativeTokens, offset + 4) || !IsFixedReference(relativeTokens, offset + 6)) relativeTokens[tokenStart] = (byte)((token & 0x60) | 0x0d);
                         ConvertRelativeReference(relativeTokens, offset, offset + 4, anchorRow, anchorColumn);
                         ConvertRelativeReference(relativeTokens, offset + 2, offset + 6, anchorRow, anchorColumn);
                         offset += 8;
@@ -291,6 +291,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             return offset == relativeTokens.Length;
         }
+
+        private static bool IsFixedReference(byte[] tokens, int columnOffset) => (ReadUInt16(tokens, columnOffset) & 0xc000) == 0;
 
         private static void ConvertRelativeReference(byte[] tokens, int rowOffset, int columnOffset, ushort anchorRow, ushort anchorColumn) {
             ushort row = ReadUInt16(tokens, rowOffset);
@@ -1144,6 +1146,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             tokens = Array.Empty<byte>();
             if (!SheetNameLookup.TryParseSheetQualifiedReference(text, out string sheetName, out string name, allowExternalWorkbookReferences: false)
                 || !IsValidExternalNameOperand(name)) return false;
+            if (nameIndex.TryGetOwnSheetNameIndex(sheetName, name, formulaSheetIndex, out uint ownNameIndex)) {
+                tokens = BuildDefinedNameToken(ownNameIndex);
+                return true;
+            }
             if (nameIndex.TryGetSheetNameIndex(sheetName, name, out ushort externSheetIndex, out uint sheetNameIndex)) {
                 tokens = BuildExternalDefinedNameToken(externSheetIndex, sheetNameIndex);
                 return true;

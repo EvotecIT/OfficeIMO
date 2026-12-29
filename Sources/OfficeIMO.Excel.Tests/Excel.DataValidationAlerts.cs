@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
 using Xunit;
@@ -83,15 +84,64 @@ public sealed class ExcelDataValidationAlertTests {
         foreach (ExcelFileFormat format in new[] { ExcelFileFormat.Xlsx, ExcelFileFormat.Xlsb }) {
             using ExcelDocument saved = Load(document.ToBytes(format));
             string name = Assert.Single(saved["Data"].GetDataValidations()).Formula1!;
-            Assert.Equal("INDEX(Choices,1):INDEX(Choices,3)", saved.GetNamedRangeText(name, saved["Data"]));
             Assert.Null(saved.GetNamedRangeText(name, null));
+            // Excel gives #NAME? in XLSX when the sheet of such a name is missing, also after a conversion.
+            using ExcelDocument converted = Load(saved.ToBytes(ExcelFileFormat.Xlsx));
+            Assert.Equal("INDEX('Data'!Choices,1):INDEX('Data'!Choices,3)", converted.GetNamedRangeText(name, converted["Data"]));
         }
+    }
+
+    [Fact]
+    public void Xls_lists_are_stored_the_way_Excel_reads_them() {
+        using ExcelDocument document = ExcelDocument.Create();
+        document.AddSheet("Lists");
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.SetNamedRange("Choices", "H2:H6", save: false);
+        sheet.Range("A2").Validation().List("Red", "Green");
+        sheet.Range("B2").Validation().ListRange("$A$1:$A$5", "Lists");
+        sheet.Range("C2").Validation().ListNamedRange("Choices");
+        sheet.Range("D2").Validation().ListRange("OFFSET($A$1,1,0,3)", "Lists");
+        sheet.Range("E2").Validation().CustomFormula("COUNTIF(Lists!$A$1:$A$5,E2)>0");
+        sheet.Range("F2").Validation().ListRange("$H$2:$H$6");
+
+        byte[] saved = document.ToBytes(ExcelFileFormat.Xls);
+        Assert.True(OfficeCompoundFileReader.TryRead(saved, out OfficeCompoundFile? compound, out _));
+        byte[] stream = compound!.Streams["Workbook"].ToArray();
+        var rules = new Dictionary<int, string>();
+        var names = new List<string>();
+        for (int at = 0; at + 4 <= stream.Length; at += 4 + BitConverter.ToUInt16(stream, at + 2)) {
+            int type = BitConverter.ToUInt16(stream, at), start = at + 4;
+            if (type == 0x18) {
+                int text = stream[start + 3] * (1 + (stream[start + 14] & 1));
+                names.Add(BitConverter.ToString(stream, start + 15 + text, BitConverter.ToUInt16(stream, start + 4)));
+            } else if (type == 0x1be) {
+                // Flags, four empty texts, then each formula with its length and an unused field; the first column is the last field but one.
+                int end = start + BitConverter.ToUInt16(stream, at + 2);
+                rules[BitConverter.ToUInt16(stream, end - 4)] = BitConverter.ToString(stream, start + 20, BitConverter.ToUInt16(stream, start + 16));
+            }
+        }
+        // As in files that Excel wrote: NUL between typed choices, and the reference class for everything that gives cells.
+        Assert.Equal("17-09-00-52-65-64-00-47-72-65-65-6E", rules[0]);
+        Assert.Equal("3B-00-00-00-00-04-00-00-00-00-00", rules[1]);
+        Assert.Equal("23-01-00-00-00", rules[2]);
+        // A rule can't hold a formula that refers to another sheet, so it uses a name.
+        Assert.Equal("23-02-00-00-00", rules[3]);
+        Assert.Equal("43-03-00-00-00", rules[4]);
+        Assert.Equal("25-01-00-05-00-07-00-07-00", rules[5]);
+        Assert.Equal("3B-01-00-01-00-05-00-07-00-07-00", names[0]);
+        Assert.EndsWith("-22-04-4E-00", names[1]);
+
+        using ExcelDocument loaded = Load(saved);
+        Assert.Equal(new[] { "\"Red,Green\"", "='Lists'!$A$1:$A$5", "=Choices", "=ValidationList1", "ValidationFormula1", "=$H$2:$H$6" },
+            "ABCDEF".Select(column => Assert.Single(loaded["Data"].GetDataValidations(column + "2")).Formula1));
+        Assert.Null(document.GetNamedRangeText("ValidationList1", document["Data"]));
     }
 
     [Fact]
     public void An_xls_save_reports_every_reason_and_keeps_the_other_rules() {
         using ExcelDocument document = ExcelDocument.Create();
-        ExcelSheet sheet = document.AddSheet("Data");
+        // The report counts a reason as seen when it names the cell, and a sheet name must not pass for one.
+        ExcelSheet sheet = document.AddSheet("A1 B65537");
         foreach (string cell in new[] { "A1", "B65537", "C1" }) sheet.Range(cell).Validation().List("Red", "Green");
         // The record holds 8,224 bytes, two for each character.
         sheet.UpdateDataValidations("A1", static rule => { rule.Prompt = new string('p', 5000); rule.ShowInputMessage = true; });
@@ -100,7 +150,7 @@ public sealed class ExcelDataValidationAlertTests {
         using ExcelDocument saved = Load(document.ToBytes(new ExcelSaveOptions {
             Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report, OnReport = value => report = value
         }));
-        Assert.Equal("C1", Assert.Single(saved["Data"].GetDataValidations()).Range);
+        Assert.Equal("C1", Assert.Single(saved["A1 B65537"].GetDataValidations()).Range);
         OfficeDiagnostic finding = Assert.Single(report!.Diagnostics, static item => item.Code == "xls-write-data-validation");
         Assert.Contains("A1, B65537", finding.Message);
         Assert.Equal(2, finding.Message.Split(new[] { "does not yet support" }, StringSplitOptions.None).Length - 1);

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5148,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Drop-down lists now work in XLS files: 4.1.0 stored a typed list as a single choice, and lists from ranges, names or formulas showed nothing in Excel. Rules that refer to another sheet now use a defined name where XLS needs one, rules XLS can't hold are left out and reported, and lists calculated by a formula are loaded from XLS."
+}

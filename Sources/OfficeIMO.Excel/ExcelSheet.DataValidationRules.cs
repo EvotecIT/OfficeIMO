@@ -174,12 +174,54 @@ namespace OfficeIMO.Excel {
         private void NameCalculatedRange(ExcelDataValidation rule) {
             if (rule.Type != ExcelDataValidationType.List || rule.Formula1 is not { } source || !IsCalculatedRange(source)
                 || !TryGetRuleOrigin(rule.Range, out var origin)) return;
+            rule.Formula1 = NameRuleFormula(source, origin, "ValidationList");
+        }
+
+        /// <summary>Stores the formula of a rule as a new name of this sheet and gives that name.</summary>
+        private string NameRuleFormula(string source, (int Row, int Column) origin, string prefix) {
             // A name counts its relative references from A1. It belongs to this sheet, so that the names defined only here resolve.
             source = QualifyReferences(RebaseRuleFormula(source.Trim().TrimStart('='), origin, (1, 1)), Name);
             int number = 1;
-            while (_excelDocument.GetNamedRangeText("ValidationList" + number, this) != null) number++;
-            rule.Formula1 = "ValidationList" + number;
-            _excelDocument.SetNamedFormula(rule.Formula1, source, this, save: false);
+            while (_excelDocument.GetNamedRangeText(prefix + number, this) != null) number++;
+            _excelDocument.SetNamedFormula(prefix + number, source, this, save: false);
+            return prefix + number;
+        }
+
+        /// <summary>
+        /// Whether a .xls rule can hold the formula only through a name. Its records refer to another sheet only as the whole
+        /// source of a list, with fixed rows and columns, and never to a name of another sheet or to another workbook.
+        /// </summary>
+        internal static bool NeedsNameInXls(string? formula, bool isList) {
+            if (formula == null || formula.IndexOf('!') < 0 && formula.IndexOf('[') < 0) return false;
+            string text = formula.Trim().TrimStart('=');
+            ExcelFormulaSyntaxNode? previous = null;
+            foreach (ExcelFormulaSyntaxNode node in ExcelFormulaSyntaxTree.Parse(text).Nodes) {
+                // [Other.xlsx]Name is read as a bracketed part and a name.
+                if (node is ExcelFormulaNameSyntax name && (name.Name.IndexOf('!') >= 0 || previous is ExcelFormulaStructuredReferenceSyntax { TableName: null })
+                    || node is ExcelFormulaReferenceSyntax { Reference.IsQualified: true } area && !(isList && IsFixedArea(area, text.Trim()))) return true;
+                previous = node;
+            }
+            return false;
+        }
+
+        private static bool IsFixedArea(ExcelFormulaReferenceSyntax area, string formula) =>
+            area.Text.Length == formula.Length && area.Reference is {
+                Kind: ExcelReferenceKind.Range, Start: { RowAbsolute: true, ColumnAbsolute: true }, End: { RowAbsolute: true, ColumnAbsolute: true } };
+
+        /// <summary>Moves the rule formulas that .xls records can't hold to names of this sheet.</summary>
+        internal void NameRuleFormulasForXls() {
+            bool changed = false;
+            foreach ((OfficeXmlNode rule, bool extended) in EnumerateDataValidationRules(WorksheetMetadataRoot).ToList()) {
+                bool isList = rule.Attribute("type") == "list";
+                foreach (string part in new[] { "formula1", "formula2" }) {
+                    string? formula = ReadDataValidationFormula(rule, extended, part);
+                    if (!NeedsNameInXls(formula, isList) || ReadRefusedListReason(isList ? formula : null) != null
+                        || !TryGetRuleOrigin(ReadDataValidationReferences(rule, extended), out var origin)) continue;
+                    WriteDataValidationFormula(rule, extended, part, NameRuleFormula(formula!, origin, isList ? "ValidationList" : "ValidationFormula"));
+                    changed = true;
+                }
+            }
+            if (changed) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
         }
 
         private static string QualifyReferences(string formula, string sheetName) => ExcelFormulaReferenceRewriter.RewriteReferences(formula,

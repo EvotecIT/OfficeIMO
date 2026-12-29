@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
                     options.Range("B1:B3").Validation().ListRange("A1:A3");
 
                     document.SetNamedRange("StatusOptions", "'Options'!A1:A3", save: false);
-                    input.Range("B2:B5").Validation().ListRange("A1:A3", "Options");
+                    input.Range("B2:B5").Validation().ListRange("$A$1:$A$3", "Options");
                     input.Range("C2:C5").Validation().ListNamedRange("StatusOptions");
 
                     document.Save(xlsOutputPath);
@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests {
 
                 ExcelDataValidation projectedCrossSheet = Assert.Single(result.Document.Sheets[1].GetDataValidations("B2:B5"));
                 Assert.Equal(ExcelDataValidationType.List, projectedCrossSheet.Type);
-                Assert.Equal("='Options'!A1:A3", projectedCrossSheet.Formula1);
+                Assert.Equal("='Options'!$A$1:$A$3", projectedCrossSheet.Formula1);
 
                 ExcelDataValidation projectedNamedRange = Assert.Single(result.Document.Sheets[1].GetDataValidations("C2:C5"));
                 Assert.Equal(ExcelDataValidationType.List, projectedNamedRange.Type);
@@ -159,10 +159,10 @@ namespace OfficeIMO.Tests {
 
                 byte[] payload = Assert.Single(GetBiffRecordPayloads(xlsOutputPath, 0x01be));
                 byte[] formulaTokens = ReadDataValidationFormulaTokens(payload, formulaIndex: 0);
-                Assert.Contains((byte)0x4d, formulaTokens);
-                Assert.DoesNotContain((byte)0x45, formulaTokens);
+                Assert.Contains((byte)0x2d, formulaTokens);
+                Assert.DoesNotContain((byte)0x25, formulaTokens);
 
-                int areaOffset = Array.IndexOf(formulaTokens, (byte)0x4d);
+                int areaOffset = Array.IndexOf(formulaTokens, (byte)0x2d);
                 Assert.True(areaOffset >= 0);
                 Assert.Equal((ushort)0, ReadUInt16(formulaTokens, areaOffset + 1));
                 Assert.Equal((ushort)2, ReadUInt16(formulaTokens, areaOffset + 3));
@@ -243,7 +243,7 @@ namespace OfficeIMO.Tests {
 
                 ExcelDataValidation projectedValidation = Assert.Single(result.Document.Sheets[0].GetDataValidations("A1:A5"));
                 Assert.Equal(ExcelDataValidationType.List, projectedValidation.Type);
-                Assert.Equal("='Region 1:Region 2'!A1:A2", projectedValidation.Formula1);
+                Assert.Equal("='Region 1:Region 2'!$A$1:$A$2", projectedValidation.Formula1);
             } finally {
                 TryDelete(openXmlPath);
                 TryDelete(xlsOutputPath);
@@ -283,7 +283,9 @@ namespace OfficeIMO.Tests {
                 LegacyXlsWorksheet legacySheet = Assert.Single(result.Workbook.Worksheets);
                 LegacyXlsDataValidation validation = Assert.Single(legacySheet.DataValidations);
                 Assert.Equal(LegacyXlsDataValidationType.Custom, validation.Type);
-                Assert.Equal("COUNTIF('[Other.xlsx]Data'!$A$1:$A$3,\">0\")>0", validation.Formula1);
+                // A rule can't refer to another workbook, so a name of the sheet does.
+                Assert.Equal("ValidationFormula1", validation.Formula1);
+                Assert.Equal("COUNTIF('[Other.xlsx]Data'!$A$1:$A$3,\">0\")>0", Assert.Single(result.Workbook.DefinedNames).Reference);
                 Assert.Equal("A2", Assert.Single(validation.Ranges));
             } finally {
                 TryDelete(openXmlPath);
@@ -324,7 +326,9 @@ namespace OfficeIMO.Tests {
 
                 LegacyXlsWorksheet legacySheet = Assert.Single(result.Workbook.Worksheets);
                 LegacyXlsDataValidation validation = Assert.Single(legacySheet.DataValidations);
-                Assert.Equal("COUNTIF('Other.xlsx'!HasPositiveValues,\">0\")>0", validation.Formula1);
+                // A rule can't refer to another workbook, so a name of the sheet does.
+                Assert.Equal("ValidationFormula1", validation.Formula1);
+                Assert.Equal("COUNTIF('Other.xlsx'!HasPositiveValues,\">0\")>0", Assert.Single(result.Workbook.DefinedNames).Reference);
                 Assert.Equal("A2", Assert.Single(validation.Ranges));
             } finally {
                 TryDelete(openXmlPath);
@@ -367,7 +371,9 @@ namespace OfficeIMO.Tests {
 
                 LegacyXlsWorksheet legacySheet = Assert.Single(result.Workbook.Worksheets);
                 LegacyXlsDataValidation validation = Assert.Single(legacySheet.DataValidations);
-                Assert.Equal("COUNTIF('[Other.xlsx]Feb'!HasPositiveValues,\">0\")>0", validation.Formula1);
+                // A rule can't refer to another workbook, so a name of the sheet does.
+                Assert.Equal("ValidationFormula1", validation.Formula1);
+                Assert.Equal("COUNTIF('[Other.xlsx]Feb'!HasPositiveValues,\">0\")>0", Assert.Single(result.Workbook.DefinedNames).Reference);
                 Assert.Equal("A2", Assert.Single(validation.Ranges));
             } finally {
                 TryDelete(openXmlPath);

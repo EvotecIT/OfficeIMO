@@ -66,8 +66,9 @@ namespace OfficeIMO.Excel {
                 finding.AddMessage(message);
                 _omitted.Add((code, sheet?.Name), finding);
                 _findings.Add(finding);
-            } else if (cell == null || message.IndexOf(cell, StringComparison.OrdinalIgnoreCase) < 0) {
+            } else if (cell == null || (sheet == null ? message : message.Replace("'" + sheet.Name + "'", string.Empty)).IndexOf(cell, StringComparison.OrdinalIgnoreCase) < 0) {
                 // A sentence that names its cell stays the only example; otherwise the report would repeat it for every cell.
+                // The name of the sheet doesn't count, because it can look like a cell.
                 finding.AddMessage(message);
             }
             if (cell != null && finding.Seen.Add(cell)) finding.Cells.Add(cell);
