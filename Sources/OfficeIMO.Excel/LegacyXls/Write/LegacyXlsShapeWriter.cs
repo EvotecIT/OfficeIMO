@@ -13,6 +13,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private const ushort GroupObject = 0x0000, RectangleObject = 0x0002, OvalObject = 0x0003, TextObject = 0x0006, OfficeArtObject = 0x001e;
         private const uint HasAnchor = 0x200U, HasShapeType = 0x800U, IsConnector = 0x100U, IsChild = 0x2U, IsGroup = 0x1U;
         private const double EmusPerPoint = 12700D;
+        private const uint FillTurnsWithShape = 0x00200020U;
         private const int PatternPixels = 8, LongestPaintedSide = 1024;
 
         private readonly ExcelSheet _sheet;
@@ -170,10 +171,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (isKnown) {
                 IReadOnlyDictionary<string, long> adjustments = OfficeDrawingGeometryReader.ReadAdjustmentValues(preset.Child(A, "avLst"));
                 isAdjusted = adjustments.Count != 0;
-                int shared = OfficeArtPresetShapes.GetSharedAdjustmentCount(shapeType);
-                if (!isAdjusted || adjustments.Keys.All(name => AdjustmentIndex(name) is int index && index >= 0 && index < shared)) {
-                    foreach (KeyValuePair<string, long> adjustment in adjustments) {
-                        table.Add((ushort)(0x0147 + AdjustmentIndex(adjustment.Key)), OfficeArtPresetShapes.ToOfficeArtAdjustment(adjustment.Value));
+                IReadOnlyList<OfficeArtPresetAdjustment> known = OfficeArtPresetShapes.GetAdjustments(shapeType);
+                if (!isAdjusted || adjustments.Keys.All(name => known.Any(item => IsNamed(item, name)))) {
+                    foreach (OfficeArtPresetAdjustment item in known.OrderBy(static item => item.Slot)) {
+                        long? own = adjustments.Where(pair => IsNamed(item, pair.Key)).Select(static pair => (long?)pair.Value).FirstOrDefault();
+                        // The defaults of the two formats differ, so a shape without adjustments can need one here.
+                        if (item.FromDrawing(own, placement.Width, placement.Height) is int value) table.Add((ushort)(0x0147 + item.Slot), unchecked((uint)value));
                     }
                     return true;
                 }
@@ -192,8 +195,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         // The first adjustment is called adj or adj1.
-        private static int AdjustmentIndex(string name) => name == "adj" ? 0
-            : name.StartsWith("adj", StringComparison.Ordinal) && int.TryParse(name.Substring(3), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int number) ? number - 1 : -1;
+        private static bool IsNamed(OfficeArtPresetAdjustment adjustment, string name) => adjustment.Name == name || adjustment.Name is "adj" or "adj1" && name is "adj" or "adj1";
 
         private static uint Flips(OfficeXmlNode transform) =>
             (transform.BooleanAttribute("flipH") == true ? 0x40U : 0U) | (transform.BooleanAttribute("flipV") == true ? 0x80U : 0U);
@@ -229,10 +231,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private byte[] BuildContainer(Placement placement, ushort shapeType, uint flags, ushort objectId, OfficeArtPropertyTableWriter table, bool hasText, byte[]? groupRectangle = null) {
+            // Excel stores that a fill turns with its shape in a table of its own.
+            OfficeArtPropertyTableWriter main = new(), other = new();
+            foreach ((ushort id, uint value, byte[]? data) in table.Properties) {
+                main.Add(id, id == 0x01bf ? value & ~FillTurnsWithShape : value, data);
+                if (id == 0x01bf && (value & FillTurnsWithShape) == FillTurnsWithShape) other.Add(id, FillTurnsWithShape);
+            }
             byte[] content = Combine(
                 groupRectangle ?? Array.Empty<byte>(),
                 BuildOfficeArtRecord(0xf00a, shapeType, version: 0x02, BuildShapePayload(_shapeIdBase + objectId, flags | (placement.IsChild ? IsChild : 0U))),
-                BuildOfficeArtRecord(0xf00b, checked((ushort)table.Count), version: 0x03, table.ToPayload()),
+                BuildOfficeArtRecord(0xf00b, checked((ushort)main.Count), version: 0x03, main.ToPayload()),
+                other.Count == 0 ? Array.Empty<byte>() : BuildOfficeArtRecord(0xf122, checked((ushort)other.Count), version: 0x03, other.ToPayload()),
                 placement.Record,
                 BuildOfficeArtRecord(0xf011, instance: 0, version: 0x00, Array.Empty<byte>()));
             // The container counts the text box record, which follows the object in a record of its own.

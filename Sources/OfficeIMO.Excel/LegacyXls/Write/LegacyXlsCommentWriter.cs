@@ -299,40 +299,23 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
 
                 string? objectType = (string?)clientData.Attribute("ObjectType");
+                if (objectType is "Button" or "Checkbox" or "Dialog" or "Drop" or "Edit" or "GBox" or "Label" or "List" or "Radio" or "Scroll" or "Spin") {
+                    LegacyXlsPictureWriter.Omit(sheet, "form controls");
+                    continue;
+                }
+
                 if (!string.Equals(objectType, "Note", StringComparison.OrdinalIgnoreCase)) {
                     reason = "legacy VML drawings or shapes";
                     return shapes;
                 }
 
-                if (!SupportsCommentShapeMetadata(shape, v)) {
-                    reason = "comment object shape metadata";
-                    return shapes;
-                }
-
-                if (!SupportsCommentShapeFillMetadata(shape, v)) {
-                    reason = "comment object fill metadata";
-                    return shapes;
-                }
-
-                if (!SupportsCommentShapeLineMetadata(shape, v)) {
-                    reason = "comment object line metadata";
-                    return shapes;
-                }
-
-                if (!SupportsCommentShapeShadowMetadata(shape, v)) {
-                    reason = "comment object shadow metadata";
-                    return shapes;
-                }
-
-                if (!SupportsCommentShapeTextboxMetadata(shape, v)) {
-                    reason = "comment object textbox metadata";
-                    return shapes;
-                }
-
-                if (!SupportsCommentShapeClientDataMetadata(clientData, x)) {
-                    reason = "comment object client metadata";
-                    return shapes;
-                }
+                // The box of a comment can look different and still hold the same comment.
+                if (!SupportsCommentShapeMetadata(shape, v)) LoseLook("shape");
+                if (!SupportsCommentShapeFillMetadata(shape, v)) LoseLook("fill");
+                if (!SupportsCommentShapeLineMetadata(shape, v)) LoseLook("line");
+                if (!SupportsCommentShapeShadowMetadata(shape, v)) LoseLook("shadow");
+                if (!SupportsCommentShapeTextboxMetadata(shape, v)) LoseLook("textbox");
+                if (!SupportsCommentShapeClientDataMetadata(clientData, x)) LoseLook("client");
 
                 if (!TryParseInt(clientData.Element(x + "Row")?.Value, out int zeroBasedRow)
                     || !TryParseInt(clientData.Element(x + "Column")?.Value, out int zeroBasedColumn)
@@ -357,13 +340,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             return shapes;
+
+            void LoseLook(string detail) => LegacyXlsPictureWriter.Omit(sheet, $"comment object {detail} metadata");
         }
 
         private static bool SupportsCommentShapeMetadata(XElement shape, XNamespace v) {
-            if (!IsDefaultOrEmptyStyle(
-                    (string?)shape.Attribute("style"),
-                    "position:absolute;margin-left:0pt;margin-top:0pt;width:108pt;height:59pt;z-index:1;visibility:hidden",
-                    "position:absolute;margin-left:0pt;margin-top:0pt;width:108pt;height:59pt;z-index:1;visibility:visible")) {
+            // The anchor of the comment has its place and size, so those of the style don't matter.
+            if (NormalizeStyle((string?)shape.Attribute("style")).Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Any(static part => part.Split(':')[0].Trim().ToLowerInvariant() is not ("position" or "margin-left" or "margin-top" or "left" or "top"
+                        or "width" or "height" or "z-index" or "visibility" or "mso-wrap-style" or "mso-wrap-edited"))) {
                 return false;
             }
 
@@ -413,7 +398,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool SupportsCommentShapeFillMetadata(XElement shape, XNamespace v) {
-            const string defaultFillColor = "#ffffe1";
+            // Excel writes the system colors of tooltips.
+            string[] defaultFillColor = { "#ffffe1", "infoBackground", "infoBackground [80]" };
             if (!IsDefaultOrEmptyColor((string?)shape.Attribute("fillcolor"), defaultFillColor)) {
                 return false;
             }
@@ -429,7 +415,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static bool SupportsCommentShapeLineMetadata(XElement shape, XNamespace v) {
-            if (!IsDefaultOrEmptyColor((string?)shape.Attribute("strokecolor"), "#000000", "black", "windowText")) {
+            if (!IsDefaultOrEmptyColor((string?)shape.Attribute("strokecolor"), DefaultInkColors)) {
                 return false;
             }
 
@@ -442,7 +428,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 string localName = attribute.Name.LocalName;
                 if (string.Equals(localName, "color", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(localName, "color2", StringComparison.OrdinalIgnoreCase)) {
-                    if (!IsDefaultOrEmptyColor(attribute.Value, "#000000", "black", "windowText")) {
+                    if (!IsDefaultOrEmptyColor(attribute.Value, DefaultInkColors)) {
                         return false;
                     }
 
@@ -474,7 +460,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
 
                 if (string.Equals(localName, "color", StringComparison.OrdinalIgnoreCase)) {
-                    if (!IsDefaultOrEmptyColor(attribute.Value, "black", "#000000")) {
+                    if (!IsDefaultOrEmptyColor(attribute.Value, DefaultInkColors)) {
                         return false;
                     }
 
@@ -604,13 +590,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static bool IsDefaultOrEmptyColor(string? value, string defaultValue) {
-            string trimmed = value?.Trim() ?? string.Empty;
-            return trimmed.Length == 0
-                || string.Equals(trimmed, defaultValue, StringComparison.OrdinalIgnoreCase);
-        }
+        private static readonly string[] DefaultInkColors = { "#000000", "black", "windowText", "windowText [64]", "none", "none [81]", "infoText", "infoText [81]" };
 
-        private static bool IsDefaultOrEmptyColor(string? value, params string[] defaultValues) {
+        private static bool IsDefaultOrEmptyColor(string? value, string[] defaultValues) {
             string trimmed = value?.Trim() ?? string.Empty;
             if (trimmed.Length == 0) {
                 return true;

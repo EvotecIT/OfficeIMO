@@ -116,7 +116,8 @@ internal sealed partial class LegacyXlsPreservationSnapshot {
             ExcelPartRef part = queue.Dequeue();
             if (!visited.Add(part)) continue;
             foreach (var item in part.Parts) queue.Enqueue(item.Part);
-            if (part.Kind is ExcelPartKind.SharedStrings or ExcelPartKind.WorkbookStyles) continue;
+            // The core properties are compared by their values, since a save to another format creates their part.
+            if (part.Kind is ExcelPartKind.SharedStrings or ExcelPartKind.WorkbookStyles or ExcelPartKind.CoreProperties) continue;
             ExcelWorksheetGrid? grid = part.Kind == ExcelPartKind.Worksheet ? document.GetWorksheetForPart(part).GetOrCreateSheetData() : null;
             OfficeXmlNode root = part.Root;
             result.Add(part.Name, ExcelPackagePartFingerprint.Compute(part,
@@ -139,7 +140,8 @@ internal sealed partial class LegacyXlsPreservationSnapshot {
     private static void WriteWorksheetMetadata(XmlWriter writer, OfficeXmlNode worksheet, ExcelWorksheetGrid grid, CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? renames) {
         writer.WriteStartElement("worksheetSnapshot"); WriteAttributes(writer, worksheet);
         ExcelPartRef.WriteMaterializedChildren(worksheet, writer, child => {
-            if (child.Is(Ns, "sheetCalcPr")) return;
+            // The dimension follows from the cells, and every save brings it up to date.
+            if (child.Is(Ns, "sheetCalcPr") || child.Is(Ns, "dimension")) return;
             if (!child.Is(Ns, "sheetData")) {
                 ExcelPartRef.WriteMarkup(ExcelPackageReferenceNormalizer.Copy(child, renames), writer);
                 return;

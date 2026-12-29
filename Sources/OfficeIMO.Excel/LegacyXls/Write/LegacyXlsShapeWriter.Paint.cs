@@ -25,11 +25,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 case OfficeShapeFillKind.LinearGradient:
                     OfficeGradientStop[] stops = fill.GradientStops.OrderBy(static stop => stop.Offset).ToArray();
                     if (OfficeArtPaintWriter.TryAddLinearGradient(table, stops, fill.GradientAngleDegrees, direct.Child(A, "lin").BooleanAttribute("scaled") == true, rotates)) return;
-                    AddPaintedFill(table, fill, rotates, placement);
+                    AddPaintedFill(table, fill, rotates, placement, default, string.Empty);
                     return;
                 case OfficeShapeFillKind.PathGradient:
-                    AddPaintedFill(table, fill, rotates, placement, fill.GradientPath == OfficeGradientPathShape.Rectangle
-                        || fill.GradientPath == OfficeGradientPathShape.Shape && (properties.Child(A, "prstGeom").Attribute("prst") ?? "rect") == "rect");
+                    AddPaintedFill(table, fill, rotates, placement, direct.Child(A, "path"), properties.Child(A, "prstGeom").Attribute("prst") ?? "rect");
                     return;
                 case OfficeShapeFillKind.Pattern:
                     AddImage(table, CreatePatternTile(fill), "image/png", OfficeArtPaintWriter.PatternFill, 1D, rotates, fill);
@@ -68,28 +67,44 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         // A gradient the format can't describe is stored as it looks.
-        private void AddPaintedFill(OfficeArtPropertyTableWriter table, OfficeShapeFill fill, bool rotates, Placement placement, bool isRectangular = false) {
+        private void AddPaintedFill(OfficeArtPropertyTableWriter table, OfficeShapeFill fill, bool rotates, Placement placement, OfficeXmlNode path, string preset) {
             double width = Math.Max(1D, placement.Width / EmusPerPoint), height = Math.Max(1D, placement.Height / EmusPerPoint);
             double scale = Math.Min(96D / 72D, LongestPaintedSide / Math.Max(width, height));
             OfficeShape area = OfficeShape.Rectangle(width, height);
             area.StrokeColor = null;
             area.StrokeWidth = 0D;
             ExcelRangeImageRenderer.ApplyGradientFill(area, fill);
+            bool isRectangular = false;
+            double left = Share("l"), top = Share("t"), right = Share("r"), bottom = Share("b");
+            if (path.Exists && area.FillRadialGradient is { } radial) {
+                isRectangular = fill.GradientPath == OfficeGradientPathShape.Rectangle || fill.GradientPath == OfficeGradientPathShape.Shape && preset == "rect";
+                // Circles grow until they reach the farthest corner, or the edge of an ellipse.
+                bool isEllipse = fill.GradientPath == OfficeGradientPathShape.Shape && preset == "ellipse";
+                double x = Math.Max(0D, Math.Min(1D, (left + 1D - right) / 2D)), y = Math.Max(0D, Math.Min(1D, (top + 1D - bottom) / 2D));
+                double reachX = Math.Max(x, 1D - x), reachY = Math.Max(y, 1D - y);
+                area.FillRadialGradient = new OfficeRadialGradient(x, y, 0D, x, y, isEllipse ? Math.Max(reachX, reachY) : Math.Sqrt(reachX * reachX + reachY * reachY), radial.Stops);
+            }
             var drawing = new OfficeDrawing(width, height);
             drawing.AddShape(area, 0D, 0D);
             OfficeRasterImage image = isRectangular
-                ? PaintRectangularGradient(area.FillRadialGradient!.Stops, Math.Max(1, (int)Math.Round(width * scale)), Math.Max(1, (int)Math.Round(height * scale)))
+                ? PaintRectangularGradient(area.FillRadialGradient!.Stops, left, top, right, bottom, Math.Max(1, (int)Math.Round(width * scale)), Math.Max(1, (int)Math.Round(height * scale)))
                 : OfficeDrawingRasterRenderer.Render(drawing, scale);
             Approximate("gradients that don't run evenly in one direction, which are saved as pictures");
             AddImage(table, OfficePngWriter.Encode(image), "image/png", OfficeArtPaintWriter.PictureFill, 1D, rotates);
+
+            // The rectangle the gradient starts from, as shares of the shape from each side. Gradients from a corner have it there.
+            double Share(string side) => (OfficeDrawingColorTransforms.ParsePercentage(path.Child(A, "fillToRect").Attribute(side)) ?? 0) / 100000D;
         }
 
-        // Rectangles inside each other, from the first color in the middle to the last one at the edges.
-        private static OfficeRasterImage PaintRectangularGradient(IReadOnlyList<OfficeGradientStop> stops, int width, int height) {
+        // Rectangles inside each other, from the inner one with the first color to the edges with the last one.
+        private static OfficeRasterImage PaintRectangularGradient(IReadOnlyList<OfficeGradientStop> stops, double left, double top, double right, double bottom, int width, int height) {
             var image = new OfficeRasterImage(width, height);
-            double Distance(int place, int length) => Math.Abs((2D * place + 1D) / length - 1D);
+            double Distance(int place, int length, double before, double after) {
+                double position = (place + 0.5D) / length;
+                return position < before ? (before - position) / before : position > 1D - after ? (position - 1D + after) / after : 0D;
+            }
             for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) image.SetPixel(x, y, OfficeRasterCanvas.InterpolateGradientStops(stops, Math.Max(Distance(x, width), Distance(y, height))));
+                for (int x = 0; x < width; x++) image.SetPixel(x, y, OfficeRasterCanvas.InterpolateGradientStops(stops, Math.Max(Distance(x, width, left, right), Distance(y, height, top, bottom))));
             }
             return image;
         }
@@ -99,7 +114,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             for (int y = 0; y < PatternPixels; y++) {
                 for (int x = 0; x < PatternPixels; x++) tile.SetPixel(x, y, OfficePresetPatterns.IsForeground(fill.Pattern, x, y) ? OfficeColor.White : OfficeColor.Black);
             }
-            return OfficePngWriter.Encode(tile, new OfficePngEncodeOptions { DpiX = 96D, DpiY = 96D });
+            // Without a resolution, Excel draws a dot of the tile as a dot of the screen instead of scaling it.
+            return OfficePngWriter.Encode(tile, new OfficePngEncodeOptions { WritePhysicalResolution = false });
         }
 
         private void ReportLostPictureFill(OfficeXmlNode fill) {

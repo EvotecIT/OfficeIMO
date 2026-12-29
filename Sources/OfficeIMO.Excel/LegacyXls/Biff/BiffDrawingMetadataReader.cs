@@ -253,7 +253,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 // Group bounds are laid out as the anchor of a shape in a group.
                 LegacyXlsDrawingChildAnchor? groupBounds = null;
                 if (recordType == 0xF009) TryReadChildAnchor(payload, contentStart, contentEnd, out groupBounds);
-                officeArtRecords.Add(new LegacyXlsDrawingOfficeArtRecord(recordType, instance, version, recordLength, depth, groupBounds));
+                var record = new LegacyXlsDrawingOfficeArtRecord(recordType, instance, version, recordLength, depth, groupBounds);
+                if (recordType == 0xF122) TryReadShapeProperties(payload, contentStart, contentEnd, instance, record.MoreProperties);
+                officeArtRecords.Add(record);
 
                 if (recordType == 0xF007 && TryReadBlipStoreEntry(payload, contentStart, contentEnd, instance, out LegacyXlsDrawingBlipStoreEntry? blipEntry, decodedImageBudget)) {
                     blipStoreEntries.Add(blipEntry!);

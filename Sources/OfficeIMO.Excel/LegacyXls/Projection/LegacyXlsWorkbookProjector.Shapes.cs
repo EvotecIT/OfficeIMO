@@ -82,6 +82,10 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                         } else if (group.IsNone) {
                             legacySheet.ProjectedDrawings.Add(drawing.RecordOffset);
                         }
+                        if (node.Exists && !source.IsGroup && OfficeArtPresetShapes.LosesAdjustments(source.Shape.ShapeType, source.Properties.Select(static property => property.Property).ToArray())) {
+                            workbook.MutableUnsupportedFeatures.Add(new XlsUnsupportedFeature(XlsUnsupportedFeatureKind.DrawingObject, "xls-biff-feature-shape-adjustments",
+                                "This shape has changed proportions that can't be converted and gets its usual ones.", legacySheet.Name, drawing.RecordOffset, (ushort)Biff.BiffRecordType.Drawing, "Drawing:Shape"));
+                        }
                     }
                     if (source.IsGroup) {
                         groups.Push(new OpenGroup(node, source.GroupEnd));
@@ -133,6 +137,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                         break;
                     case 0xF00A when current != null && shape < drawing.ShapeEntries.Count:
                         current.Shape = drawing.ShapeEntries[shape++];
+                        break;
+                    case 0xF122 when current != null:
+                        current.Properties.AddRange(record.MoreProperties);
                         break;
                     case 0xF00B when current != null:
                         for (int count = record.RecordInstance; count > 0 && property < drawing.ShapeProperties.Count; count--) current.Properties.Add(drawing.ShapeProperties[property++]);
@@ -265,10 +272,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             if (shapeType != OfficeArtPresetShapes.TextBox && !OfficeArtPresetShapes.TryGetPreset(shapeType, out preset)) return false;
             OfficeXmlNode geometry = shapeProperties.New(A, "prstGeom").Attr("prst", preset.ToOpenXmlToken()), list = geometry.New(A, "avLst");
             IReadOnlyList<int?> values = OfficeArtShapeGeometry.Decode(properties).AdjustmentValues;
-            for (int index = 0; index < OfficeArtPresetShapes.GetSharedAdjustmentCount(shapeType); index++) {
-                if (values[index] is not int value) continue;
-                string name = shapeType is OfficeArtPresetShapes.RoundRectangle or OfficeArtPresetShapes.Donut ? "adj" : "adj" + (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                list.With(list.New(A, "gd").Attr("name", name).Attr("fmla", "val " + OfficeArtPresetShapes.FromOfficeArtAdjustment(value).ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            foreach (OfficeArtPresetAdjustment adjustment in OfficeArtPresetShapes.GetAdjustments(shapeType)) {
+                if (adjustment.ToDrawing(values[adjustment.Slot], width, height) is not long value) continue;
+                list.With(list.New(A, "gd").Attr("name", adjustment.Name).Attr("fmla", "val " + value.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             }
             shapeProperties.With(geometry.With(list));
             return true;
@@ -325,14 +331,14 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
         }
 
         // The preset pattern a picture tile of eight by eight dots shows. A black and white tile takes the colors of the shape, white for the
-        // first one; a tile that has its own two colors is a pattern as well.
+        // first one, and Excel smooths diagonals with gray; a tile that has its own two colors is a pattern as well.
         private static OfficeShapeFill? FindPattern(byte[] bytes, (OfficeColor Front, OfficeColor Back)? colors) {
             if (!OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? tile) || tile!.Width != 8 || tile.Height != 8) return null;
             OfficeColor[] own = Enumerable.Range(0, 64).Select(place => tile.GetPixel(place & 7, place >> 3)).Distinct().Take(3).ToArray();
             if (colors == null && own.Length != 2) return null;
             foreach (OfficePresetPatternType pattern in global::OfficeIMO.Internal.EnumCompat.GetValues<OfficePresetPatternType>()) {
                 if (colors is { } named) {
-                    if (Shows(pattern, static color => color.R >= 128)) return OfficeShapeFill.Patterned(pattern, named.Front, named.Back);
+                    if (Shows(pattern, static color => color.R > 128)) return OfficeShapeFill.Patterned(pattern, named.Front, named.Back);
                 } else if (Shows(pattern, color => color == own[0])) {
                     return OfficeShapeFill.Patterned(pattern, own[0], own[1]);
                 } else if (Shows(pattern, color => color == own[1])) {

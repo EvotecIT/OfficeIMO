@@ -23,8 +23,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (text.Length == 0 && !isTextBox) return null;
             if (text.Length > ushort.MaxValue) {
                 Approximate("shape text longer than 65,535 characters, which ends there");
-                text.Length = ushort.MaxValue;
-                runs.RemoveAll(static run => run.Start >= ushort.MaxValue);
+                text.Length = char.IsHighSurrogate(text[ushort.MaxValue - 1]) ? ushort.MaxValue - 1 : ushort.MaxValue;
+                runs.RemoveAll(run => run.Start >= text.Length);
             }
             if (runs.Count > MaximumRuns) {
                 Approximate("more than 8,190 changes of the text format in one shape");
@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             foreach (OfficeXmlNode paragraph in body.Children(A, "p")) {
                 if (!isFirst) text.Append('\n');
                 isFirst = false;
-                OfficeXmlNode properties = paragraph.Child(A, "pPr");
+                var properties = new ParagraphProperties(paragraph);
                 List<OfficeXmlNode> content = paragraph.Children().ToList();
                 bool hasText = content.Any(static child => (child.Is(A, "r") || child.Is(A, "fld")) && !string.IsNullOrEmpty(child.ChildText(A, "t")));
                 if (hasText && (properties.Attribute("algn") ?? "l") != first) Approximate("different alignments of the paragraphs in one shape, which all get the first one");
@@ -76,16 +76,21 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private ushort GetFont(OfficeXmlNode own, OfficeXmlNode paragraph, string baseFont, OfficeColor baseColor, double scale) {
             ExcelRichTextRun format = ExcelDrawingShapeReader.ReadInheritedRun(own, paragraph, _workbookPart);
             OfficeColor color = format.Color ?? baseColor;
-            string? underline = own.Attribute("u") ?? paragraph.Child(A, "pPr").Child(A, "defRPr").Attribute("u") ?? ExcelDrawingShapeReader.GetListLevel(paragraph).Child(A, "defRPr").Attribute("u");
-            if (color.A != byte.MaxValue || (own.Attribute("cap") ?? "none") != "none" || (own.Int32Attribute("spc") ?? 0) != 0
-                || own.Children().ToList().Any(static child => child.LocalName is "ln" or "gradFill" or "blipFill" or "pattFill" or "noFill" or "highlight" || child.LocalName == "effectLst" && child.FirstChild.Exists)) {
+            // What the text leaves out comes from its paragraph, and then from the list level.
+            OfficeXmlNode[] sources = { own, paragraph.Child(A, "pPr").Child(A, "defRPr"), ExcelDrawingShapeReader.GetListLevel(paragraph).Child(A, "defRPr") };
+            string? Inherited(string name) => sources.Select(source => source.Attribute(name)).FirstOrDefault(static value => value != null);
+            OfficeXmlNode First(params string[] names) => FindFirst(names, sources);
+            string? underline = Inherited("u");
+            if (color.A != byte.MaxValue || (Inherited("cap") ?? "none") != "none" || (Inherited("spc") ?? "0") != "0"
+                || First("solidFill", "gradFill", "blipFill", "pattFill", "noFill") is { Exists: true } fill && fill.LocalName != "solidFill"
+                || First("ln") is { Exists: true } outline && outline.Child(A, "noFill").IsNone || First("highlight").Exists || First("effectLst").FirstChild.Exists) {
                 Approximate("transparent, outlined, gradient, highlighted, spaced and capitalized text and other text effects of shapes");
             }
             if (underline is not (null or "none" or "sng" or "dbl")) Approximate("underlines of shape text other than single and double ones");
             if (own.Children().ToList().Any(static child => child.LocalName.StartsWith("hlink", StringComparison.Ordinal))) LegacyXlsPictureWriter.Omit(_sheet, "hyperlinks on shapes");
             ushort colorIndex = _fonts.GetNearestColorIndex(OfficeColor.FromRgb(color.R, color.G, color.B), out bool isExact);
             if (!isExact) Approximate("the exact colors of shape text, because the workbook already uses the 56 the format has room for");
-            int baseline = OfficeDrawingColorTransforms.ParsePercentage(own.Attribute("baseline")) ?? 0;
+            int baseline = OfficeDrawingColorTransforms.ParsePercentage(Inherited("baseline")) ?? 0;
             double size = Math.Max(1D, (format.FontSize?.ToPoints() ?? DefaultFontSize) * scale);
             if (size > MaximumFontSize) {
                 Approximate("text of shapes larger than 409 points, which gets that size");
@@ -97,31 +102,31 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         // The format has no lists, so a bullet or number becomes part of the text.
-        private string ReadLabel(OfficeXmlNode properties, bool hasText, ref int number) {
-            OfficeXmlNode numbering = properties.Child(A, "buAutoNum"), bullet = properties.Child(A, "buChar");
-            if (!hasText || numbering.IsNone && bullet.IsNone && properties.Child(A, "buBlip").IsNone) {
+        private string ReadLabel(ParagraphProperties properties, bool hasText, ref int number) {
+            OfficeXmlNode bullet = properties.FirstOf("buNone", "buAutoNum", "buChar", "buBlip");
+            if (!hasText || bullet.IsNone || bullet.LocalName == "buNone") {
                 if (hasText) number = 0;
                 return string.Empty;
             }
             Approximate("bullets and numbers of lists in shapes, which become part of the text");
-            if (numbering.Exists) {
-                number = number == 0 ? Math.Max(1, numbering.Int32Attribute("startAt") ?? 1) : number + 1;
+            if (bullet.LocalName == "buAutoNum") {
+                number = number == 0 ? Math.Max(1, bullet.Int32Attribute("startAt") ?? 1) : number + 1;
                 return number.ToString(CultureInfo.InvariantCulture) + ". ";
             }
             number = 0;
             // Symbol fonts use other characters for their bullets.
-            string? font = properties.Child(A, "buFont").Attribute("typeface");
+            string? font = properties.FirstOf("buFont", "buFontTx").Attribute("typeface");
             bool isSymbol = font != null && (font.StartsWith("Wingdings", StringComparison.OrdinalIgnoreCase) || font.Equals("Symbol", StringComparison.OrdinalIgnoreCase) || font.Equals("Webdings", StringComparison.OrdinalIgnoreCase));
             return (isSymbol || bullet.Attribute("char") is not { Length: > 0 } character ? "\u2022" : character) + " ";
         }
 
-        private void ReportLostParagraph(OfficeXmlNode properties) {
+        private void ReportLostParagraph(ParagraphProperties properties) {
             bool HasSpacing(string name, string plain) {
-                OfficeXmlNode spacing = properties.Child(A, name);
+                OfficeXmlNode spacing = properties.FirstOf(name);
                 return spacing.Exists && (spacing.Child(A, "spcPts").Exists ? (spacing.Child(A, "spcPts").Int32Attribute("val") ?? 0) != 0
                     : spacing.Child(A, "spcPct").Attribute("val") is { } share && share != plain && share != plain.Replace("000", string.Empty) + "%");
             }
-            if ((properties.Int32Attribute("marL") ?? 0) != 0 || (properties.Int32Attribute("indent") ?? 0) != 0 || HasContent(properties.Child(A, "tabLst"))
+            if ((properties.Attribute("marL") ?? "0") != "0" || (properties.Attribute("indent") ?? "0") != "0" || HasContent(properties.FirstOf("tabLst"))
                 || HasSpacing("lnSpc", "100000") || HasSpacing("spcBef", "0") || HasSpacing("spcAft", "0")) Approximate("indents, tab stops and spacing of the paragraphs in shapes");
         }
 
@@ -130,7 +135,30 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             List<OfficeXmlNode> paragraphs = body.Children(A, "p").ToList();
             OfficeXmlNode paragraph = paragraphs.FirstOrDefault(static item => ExcelDrawingShapeReader.GetParagraphText(item, string.Empty).Length != 0);
             if (paragraph.IsNone) paragraph = paragraphs.FirstOrDefault();
-            return paragraph.Child(A, "pPr").Attribute("algn") ?? "l";
+            return new ParagraphProperties(paragraph).Attribute("algn") ?? "l";
+        }
+
+        /// <summary>The properties of a paragraph, with those of its list level for what it leaves out.</summary>
+        private readonly struct ParagraphProperties {
+            private readonly OfficeXmlNode _own, _level;
+
+            internal ParagraphProperties(OfficeXmlNode paragraph) {
+                _own = paragraph.Child(A, "pPr");
+                _level = paragraph.Exists ? ExcelDrawingShapeReader.GetListLevel(paragraph) : default;
+            }
+
+            internal string? Attribute(string name) => _own.Attribute(name) ?? _level.Attribute(name);
+
+            /// <summary>The first element with one of the names, of which a paragraph can have only one.</summary>
+            internal OfficeXmlNode FirstOf(params string[] names) => FindFirst(names, _own, _level);
+        }
+
+        private static OfficeXmlNode FindFirst(string[] names, params OfficeXmlNode[] sources) {
+            foreach (OfficeXmlNode source in sources) {
+                OfficeXmlNode found = source.Children().ToList().FirstOrDefault(child => child.NamespaceId == A && names.Contains(child.LocalName));
+                if (found.Exists) return found;
+            }
+            return default;
         }
 
         private void AddTextFrame(OfficeArtPropertyTableWriter table, OfficeXmlNode properties, OfficeXmlNode body) {
@@ -138,7 +166,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             // Lines are always a full line apart, and Excel cuts what doesn't fit. Centered text stays in its place without the space above and below.
             bool isTight = properties.Attribute("anchor") == "ctr" && (properties.Int32Attribute("tIns") ?? 45720) == (properties.Int32Attribute("bIns") ?? 45720)
                 && body.Children(A, "p").ToList().Any(static paragraph => OfficeDrawingColorTransforms.ParsePercentage(
-                    paragraph.Child(A, "pPr").Child(A, "lnSpc").Child(A, "spcPct").Attribute("val")) is < 100000);
+                    new ParagraphProperties(paragraph).FirstOf("lnSpc").Child(A, "spcPct").Attribute("val")) is < 100000);
             (ushort Id, string Name)[] insets = { (0x0081, "lIns"), (0x0082, "tIns"), (0x0083, "rIns"), (0x0084, "bIns") };
             foreach ((ushort id, string name) in insets) {
                 int? inset = isTight && (id is 0x0082 or 0x0084) ? 0 : properties.Int32Attribute(name);
@@ -147,7 +175,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 flags = 0x00080000U; // Has insets of its own.
             }
             if (properties.Attribute("wrap") == "none") table.Add(0x0085, 2U);
-            if (body.Child(A, "p").Child(A, "pPr").BooleanAttribute("rtl") == true) table.Add(0x008b, 1U);
+            if (new ParagraphProperties(body.Child(A, "p")).Attribute("rtl") is "1" or "true") table.Add(0x008b, 1U);
             if (properties.Child(A, "spAutoFit").Exists) flags |= 0x00020002U; // The shape grows with its text.
             if (flags != 0U) table.Add(0x00bf, flags);
             if ((properties.Int32Attribute("rot") ?? 0) != 0 || (properties.Int32Attribute("numCol") ?? 1) > 1 || properties.BooleanAttribute("anchorCtr") == true || properties.BooleanAttribute("upright") == true
@@ -190,8 +218,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 // Each record says how it stores its characters.
                 bool isWide = _text.Any(static character => character > 0x7f);
                 int limit = isWide ? (MaximumRecordLength - 1) / 2 : MaximumRecordLength - 1;
-                for (int offset = 0; offset < _text.Length; offset += limit) {
-                    string part = _text.Substring(offset, Math.Min(limit, _text.Length - offset));
+                for (int offset = 0, length; offset < _text.Length; offset += length) {
+                    length = Math.Min(limit, _text.Length - offset);
+                    // The two halves of a character stay together.
+                    if (offset + length < _text.Length && char.IsHighSurrogate(_text[offset + length - 1]) && char.IsLowSurrogate(_text[offset + length])) length--;
+                    string part = _text.Substring(offset, length);
                     yield return (0x003c, Combine(new[] { (byte)(isWide ? 1 : 0) }, isWide ? Encoding.Unicode.GetBytes(part) : Encoding.ASCII.GetBytes(part)));
                 }
 

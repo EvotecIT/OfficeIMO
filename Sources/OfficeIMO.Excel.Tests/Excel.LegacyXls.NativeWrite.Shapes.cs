@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
+using System.Globalization;
 using System.IO.Compression;
 using System.Xml.Linq;
 using Xunit;
@@ -251,6 +252,98 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void PresetShapesKeepTheirProportions() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.AddShape("B2:F6", new ExcelShapeOptions { Name = "Long", ShapeType = OfficePresetShapeType.RightArrow });
+            sheet.AddShape("B8:F12", new ExcelShapeOptions { Name = "Plain", ShapeType = OfficePresetShapeType.RightArrow });
+            using ExcelDocument adjusted = EditDrawing(document, drawing => drawing.Descendants(A + "avLst").First().Add(
+                new XElement(A + "gd", new XAttribute("name", "adj1"), new XAttribute("fmla", "val 30000")),
+                new XElement(A + "gd", new XAttribute("name", "adj2"), new XAttribute("fmla", "val 120000"))));
+            using ExcelDocument saved = SaveAsXls(adjusted);
+            // The old format measures the head along the arrow, so the plain arrow needs a value there to look the same.
+            (string Preset, Dictionary<string, double> Values)[] shapes = Drawing(saved).Descendants(A + "prstGeom").Select(shape => ((string)shape.Attribute("prst")!,
+                shape.Descendants(A + "gd").ToDictionary(guide => (string)guide.Attribute("name")!, guide => double.Parse(((string)guide.Attribute("fmla")!).Substring(4), CultureInfo.InvariantCulture)))).ToArray();
+            Assert.Equal(new[] { "rightArrow", "rightArrow" }, shapes.Select(shape => shape.Preset));
+            Assert.InRange(shapes[0].Values["adj1"], 29900, 30100);
+            Assert.InRange(shapes[0].Values["adj2"], 119000, 121000);
+            Assert.InRange(shapes[1].Values.TryGetValue("adj2", out double head) ? head : 50000, 49500, 50500);
+        }
+
+        [Fact]
+        public void TextKeepsWholeCharactersAndTheFormatOfItsListLevel() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            // One record holds 4,111 characters, so the emoji lies on its limit.
+            string text = new string('a', 4110) + "\U0001F600b";
+            sheet.AddShape("B2:F12", new ExcelShapeOptions { Text = text });
+            sheet.AddShape("H2:L12", new ExcelShapeOptions { Text = "Item" });
+            using ExcelDocument listed = EditDrawing(document, drawing => {
+                XElement body = drawing.Descendants(Xdr + "txBody").Last();
+                body.Descendants(A + "pPr").Remove();
+                body.Element(A + "lstStyle")!.Add(new XElement(A + "lvl1pPr", new XAttribute("algn", "r"), new XAttribute("marL", "342900"),
+                    new XElement(A + "buChar", new XAttribute("char", "•")), new XElement(A + "defRPr", new XAttribute("cap", "all"))));
+            });
+            var messages = new List<string>();
+            using ExcelDocument saved = SaveAsXls(listed, messages);
+            Assert.Equal(new[] { text, "• Item" }, saved.Sheets[0].Shapes.Select(shape => shape.Text));
+            Assert.Equal("r", (string)Drawing(saved).Descendants(A + "pPr").Last().Attribute("algn")!);
+            Assert.Contains(messages, message => message.Contains("indents", StringComparison.Ordinal));
+            Assert.Contains(messages, message => message.Contains("text effects", StringComparison.Ordinal) || message.Contains("capital", StringComparison.Ordinal));
+        }
+
+        // A save to another format brings the time, the properties and the dimension up to date, which is no edit of the shapes.
+        [Fact]
+        public void ShapesFromExcelStayAsTheyAreAfterASaveInAnotherFormat() {
+            byte[] original = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "ExcelPreservationCorpus", "excel-shape-transforms.xls"));
+            using ExcelDocument document = ExcelDocument.Load(new MemoryStream(original));
+            document.Sheets[0].Cell(30, 1).Value("Changed");
+            document.ToBytes();
+            byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+            // The DrawingML that Excel keeps beside a shape is only there while its records are untouched.
+            int package = Find(original, new byte[] { (byte)'P', (byte)'K', 3, 4 });
+            Find(saved, original.AsSpan(package, 200).ToArray());
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CommentsFromExcelStayBesideFormControls(bool hasControl) {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").Cell(1, 1).Value("A");
+            document.Sheets[0].SetLegacyComment(1, 1, "Kept", "Reviewer", visible: false);
+            using ExcelDocument edited = EditPart(document, ".vml", vml => {
+                XNamespace v = "urn:schemas-microsoft-com:vml", x = "urn:schemas-microsoft-com:office:excel";
+                XElement note = vml.Elements(v + "shape").Single();
+                note.SetAttributeValue("style", "position:absolute;margin-left:11pt;margin-top:74pt;width:104pt;height:45pt;z-index:1;visibility:hidden");
+                note.SetAttributeValue("fillcolor", "infoBackground [80]");
+                note.SetAttributeValue("strokecolor", "none [81]");
+                if (hasControl) note.AddAfterSelf(new XElement(v + "shape", new XAttribute("id", "Check"), new XElement(x + "ClientData", new XAttribute("ObjectType", "Checkbox"))));
+            });
+            var messages = new List<string>();
+            using ExcelDocument saved = SaveAsXls(edited, hasControl ? messages : null);
+            Assert.Equal("Kept", Assert.Single(saved.Sheets[0].GetComments()).Text);
+            Assert.Equal(hasControl, messages.Any(message => message.Contains("form controls", StringComparison.Ordinal)));
+        }
+
+        [Fact]
+        public void AGradientFromACornerStartsThere() {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").AddShape("B2:F12", new ExcelShapeOptions {
+                Fill = OfficeShapeFill.PathGradient(OfficeGradientPathShape.Rectangle, new[] { new OfficeGradientStop(0, Red), new OfficeGradientStop(1, Yellow) })
+            });
+            using ExcelDocument corner = EditDrawing(document, drawing => {
+                XElement path = drawing.Descendants(A + "path").Single();
+                path.Elements().Remove();
+                path.Add(new XElement(A + "fillToRect", new XAttribute("r", "100000"), new XAttribute("b", "100000")));
+            });
+            using ExcelDocument saved = SaveAsXls(corner, new List<string>());
+            Assert.True(OfficeRasterImageDecoder.TryDecode(saved.Sheets[0].Shapes[0].Fill!.ImageBytes!, out OfficeRasterImage? image));
+            Assert.InRange(image!.GetPixel(0, 0).G, 30, 40);
+            Assert.InRange(image.GetPixel(image.Width - 1, image.Height - 1).G, 220, 230);
+        }
+
+        [Fact]
         public void ARectangularGradientBecomesAPictureOfRectangles() {
             using ExcelDocument document = ExcelDocument.Create();
             document.AddSheet("Data").AddShape("B2:F12", new ExcelShapeOptions {
@@ -334,12 +427,14 @@ namespace OfficeIMO.Tests {
             return start + place;
         }
 
-        private static ExcelDocument EditDrawing(ExcelDocument document, Action<XElement> edit) {
+        private static ExcelDocument EditDrawing(ExcelDocument document, Action<XElement> edit) => EditPart(document, "xl/drawings/drawing", edit);
+
+        private static ExcelDocument EditPart(ExcelDocument document, string name, Action<XElement> edit) {
             var package = new MemoryStream();
             byte[] bytes = document.ToBytes();
             package.Write(bytes, 0, bytes.Length);
             using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
-                ZipArchiveEntry entry = archive.Entries.Single(item => item.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal));
+                ZipArchiveEntry entry = archive.Entries.Single(item => item.FullName.StartsWith(name, StringComparison.Ordinal) || item.FullName.EndsWith(name, StringComparison.Ordinal));
                 using Stream part = entry.Open();
                 XElement drawing = XElement.Load(part);
                 edit(drawing);

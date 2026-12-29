@@ -105,10 +105,11 @@ Pictures keep their image, place, size, name, alternative text, crop, rotation a
 
 Text boxes, shapes, connectors and groups keep their text and fonts, fill, line, arrowheads, the shadows of single shapes, rotation, flips, place, size, name and alternative text, and their order among pictures and charts. Loading an `.xls` file brings them back as shapes that can be edited. What the format has no room for is reported:
 
-- A preset shape newer than the format, or one with changed adjustments, becomes a freeform shape with the same outline. A SmartArt diagram becomes a group of its shapes.
+- A preset shape newer than the format, or one whose adjustments the format measures in a way this library doesn't convert, becomes a freeform shape with the same outline. Arrows, rounded rectangles and the other common shapes keep their adjustments. A SmartArt diagram becomes a group of its shapes.
 - A gradient that doesn't run evenly in one direction becomes a picture of itself inside the shape, and a gradient or pattern on a line becomes one color.
 - Shadows of whole groups, glows, reflections, soft edges, 3-D effects, text effects, indents and spacing of paragraphs, and mixed alignments in one shape are dropped. Text larger than 409 points gets that size. Bullets and numbers become part of the text, and East Asian vertical text is turned instead. A connector stays where it is but no longer follows the shapes it joins, and text linked to a cell keeps what it shows now.
-- Links on shapes, form controls and charts inside groups are left out.
+- Links on shapes, form controls and charts inside groups are left out. Comments on the same sheet stay; a box with its own colors or line gets the standard look, which is reported.
+- When only cells of a loaded `.xls` file change, its shapes keep their original records when it is saved as `.xls` again, also after it was saved in another format in between.
 
 Column, bar, line, area, pie and scatter charts, and combinations of columns, lines and areas, stay charts that follow their cells. They keep their place and size, title, axis titles, scales, gridlines, tick marks, number formats, legend, data labels, series and point colors, markers, smooth lines, exploded slices, secondary axes and the values they showed last. The format ties the corners of charts and shapes to cells, so their size changes a little when Excel gives columns and rows without a set size other dimensions, for example on a scaled display.
 

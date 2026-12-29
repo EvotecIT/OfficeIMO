@@ -44,6 +44,9 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>Gets the coordinates that the shapes of a group use, when this record holds them.</summary>
         public LegacyXlsDrawingChildAnchor? GroupBounds { get; }
 
+        /// <summary>The properties of a shape that newer versions of Excel keep in a table of their own, when this record holds them.</summary>
+        internal List<LegacyXlsDrawingShapeProperty> MoreProperties { get; } = new();
+
         /// <summary>Gets whether this record is an OfficeArt container.</summary>
         public bool IsContainer => RecordVersion == 0x0f;
     }
