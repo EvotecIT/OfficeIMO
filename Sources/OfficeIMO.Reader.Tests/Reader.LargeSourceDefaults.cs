@@ -59,9 +59,12 @@ public sealed class ReaderLargeSourceDefaultsTests {
         var options = new ReaderRtfOptions();
         options.LoadOptions!.HyperlinkPolicy = RtfHyperlinkReadPolicy.AllowAll;
         var raised = new ReaderRtfOptions { LoadOptions = new RtfLoadOptions() };
+        var assigned = new ReaderRtfOptions();
+        assigned.LoadOptions!.Limits.MaxTextCharacters = new RtfReadLimits().MaxTextCharacters;
 
         Assert.Equal("MaxTextCharacters", Assert.Throws<OfficeLimitExceededException>(() => Read(options)).LimitName);
         Assert.NotEmpty(Read(raised));
+        Assert.NotEmpty(Read(assigned));
 
         IReadOnlyList<ReaderChunk> Read(ReaderRtfOptions format) => new OfficeDocumentReaderBuilder().AddRtfHandler(format).Build()
             .ReadDocument(new MemoryStream(rtf), "book.rtf", ReaderOptions.CreateSafeIngestion()).Chunks;

@@ -139,7 +139,7 @@ claim conformance without passing external validator evidence.
             options.BaseUri = bundle.BaseUri;
             conversion = await bundle.ToPdfAsync(options, cancellationToken).ConfigureAwait(false);
         } else if (arguments.ResolveInputFormat() == HtmlInputFormat.Mhtml) {
-            MhtmlDocument document = await MhtmlDocument.LoadAsync(inputStream, cancellationToken: cancellationToken).ConfigureAwait(false);
+            MhtmlDocument document = await MhtmlDocument.LoadAsync(inputStream, CreateMhtmlOptions(arguments), cancellationToken).ConfigureAwait(false);
             conversion = await document.ToPdfAsync(options, cancellationToken).ConfigureAwait(false);
         } else {
             var documentOptions = new HtmlLoadOptions {
@@ -223,7 +223,7 @@ claim conformance without passing external validator evidence.
             htmlDocument = bundle.HtmlDocument;
             options.BaseUri = bundle.BaseUri;
         } else if (arguments.ResolveInputFormat() == HtmlInputFormat.Mhtml) {
-            MhtmlDocument mhtml = await MhtmlDocument.LoadAsync(inputStream, cancellationToken: cancellationToken).ConfigureAwait(false);
+            MhtmlDocument mhtml = await MhtmlDocument.LoadAsync(inputStream, CreateMhtmlOptions(arguments), cancellationToken).ConfigureAwait(false);
             mhtml.ConfigureRenderOptions(options);
             htmlDocument = mhtml.HtmlDocument;
             inputDiagnostics = mhtml.MimeDiagnostics.Select(MapMhtmlDiagnostic).ToArray();
@@ -268,6 +268,9 @@ claim conformance without passing external validator evidence.
             ? (int)OfficeImoToolExitCode.OutputFailed
             : (int)OfficeImoToolExitCode.Success;
     }
+
+    private static MhtmlLoadOptions CreateMhtmlOptions(HtmlArguments arguments) =>
+        new() { MimeOptions = new() { MaxInputBytes = arguments.MaxInputBytes } };
 
     private static async Task<HtmlSiteBundle> LoadBundleInputAsync(Stream source, HtmlArguments arguments,
         CancellationToken cancellationToken) {

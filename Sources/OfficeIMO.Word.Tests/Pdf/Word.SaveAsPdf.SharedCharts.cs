@@ -109,6 +109,27 @@ public sealed class WordSharedChartPdfTests {
     }
 
     [Fact]
+    public void LineChartWithThousandsOfLabelsStaysInThePdf() {
+        const int points = 6_000;
+        using var document = WordDocument.Create();
+        WordChart chart = document.AddChart(OfficeChartType.Line, new OfficeChartData(
+            Enumerable.Range(0, points).Select(index => "P" + index).ToArray(),
+            new[] { new OfficeSeries("Dense", Enumerable.Range(0, points).Select(index => (double)(index % 7)).ToArray()) }));
+        WordChartXml.Edit(document, chart, space => {
+            foreach (C.DataLabels old in space.Descendants<C.DataLabels>().ToList()) old.Remove();
+            C.LineChartSeries series = space.Descendants<C.LineChartSeries>().Single();
+            series.AddChild(new C.DataLabels(
+                new C.ShowLegendKey { Val = false }, new C.ShowValue { Val = true }, new C.ShowCategoryName { Val = false },
+                new C.ShowSeriesName { Val = false }, new C.ShowPercent { Val = false }, new C.ShowBubbleSize { Val = false }), true);
+        });
+
+        var conversion = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
+
+        Assert.DoesNotContain(conversion.Report.Warnings, warning => warning.Code == "unsupported-chart");
+        Assert.Contains(conversion.Report.Warnings, warning => warning.Code == "chart-quality" && warning.Message.Contains("too many overlapping labels"));
+    }
+
+    [Fact]
     public void ImportedPieLegendFrameUsesQualifiedSharedStyleInPdf() {
         OfficeIMO.Pdf.PdfConversionReport conversionReport;
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "Charts", "LibreOffice", "status-pie.docx");

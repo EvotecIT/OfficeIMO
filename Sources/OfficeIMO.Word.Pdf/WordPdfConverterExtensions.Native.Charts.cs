@@ -72,13 +72,20 @@ namespace OfficeIMO.Word.Pdf {
                 foreach (OfficeDiagnostic diagnostic in renderDiagnostics)
                     AddNativeExportWarning(options, diagnostic.Code, source, diagnostic.Message);
             }
-            OfficeDrawingQualityReport quality = OfficeDrawingQualityAnalyzer.Analyze(drawing);
-            if (quality.HasIssues && options != null) {
-                AddNativeExportWarning(
-                    options,
-                    "chart-quality",
-                    source,
-                    "Exported Word chart '" + GetNativeWordChartDisplayName(snapshot!) + "' with shared drawing quality warnings: " + string.Join("; ", quality.Issues.Select(issue => issue.ToString())));
+            if (options == null) return drawing;
+            try {
+                OfficeDrawingQualityReport quality = OfficeDrawingQualityAnalyzer.Analyze(drawing);
+                if (quality.HasIssues) {
+                    AddNativeExportWarning(
+                        options,
+                        "chart-quality",
+                        source,
+                        "Exported Word chart '" + GetNativeWordChartDisplayName(snapshot!) + "' with shared drawing quality warnings: " + string.Join("; ", quality.Issues.Select(issue => issue.ToString())));
+                }
+            } catch (NotSupportedException) {
+                // A chart with thousands of labels goes past the limits of the overlap check. The chart itself is fine.
+                AddNativeExportWarning(options, "chart-quality", source,
+                    "Exported Word chart '" + GetNativeWordChartDisplayName(snapshot!) + "' has too many overlapping labels to list.");
             }
 
             return drawing;

@@ -24,20 +24,23 @@ internal static class HtmlRenderInputGuard {
             options.MaxInputCharacters);
     }
 
-    /// <summary>Checks the node limit and returns the number of nodes.</summary>
+    /// <summary>Checks the node limit and returns the size the work limits scale with: the nodes, plus the tags inside frames.</summary>
     internal static int ValidateDocument(IHtmlDocument document, HtmlRenderOptions options, CancellationToken cancellationToken) {
         var limits = new HtmlDomLimitTracker(options.MaxHtmlNodes, null);
         var pending = new Stack<INode>();
         PushChildren(document, pending);
-        int nodes = 0;
+        int size = 0;
         while (pending.Count > 0) {
             cancellationToken.ThrowIfCancellationRequested();
             INode node = pending.Pop();
             limits.RecordNode();
-            nodes++;
+            size++;
+            if (node is IHtmlInlineFrameElement frame && frame.GetAttribute("srcdoc") is string content) {
+                foreach (char character in content) if (character == '<') size++;
+            }
             PushChildren(node, pending);
         }
-        return nodes;
+        return size;
     }
 
     private static void PushChildren(INode node, Stack<INode> pending) {

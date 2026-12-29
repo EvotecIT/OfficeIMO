@@ -36,7 +36,7 @@ public sealed class ReaderRtfOptions {
     }
 
     private RtfLoadOptions? _loadOptions;
-    // Reading the property only creates the defaults, so safe ingestion still tightens the limits left at them.
+    // Reading the property only creates the defaults, so safe ingestion still tightens the limits the caller did not assign.
     private bool _createdByReading;
 
     /// <summary>The options to read with: a copy of the caller's, or the defaults for ordinary or safe ingestion.</summary>
@@ -44,8 +44,8 @@ public sealed class ReaderRtfOptions {
         if (_loadOptions == null) return strict ? RtfLoadOptions.UntrustedDefaults : new RtfLoadOptions();
         RtfLoadOptions result = CloneReadOptions(_loadOptions)!;
         if (strict && _createdByReading) {
-            if (result.MaxInputBytes == new RtfLoadOptions().MaxInputBytes) result.MaxInputBytes = RtfLoadOptions.UntrustedDefaults.MaxInputBytes;
-            result.Limits.TightenDefaults();
+            if (!result.HasAssignedMaxInputBytes) result.MaxInputBytes = RtfLoadOptions.UntrustedDefaults.MaxInputBytes;
+            result.Limits.TightenUnassigned();
         }
         return result;
     }
@@ -104,6 +104,7 @@ public sealed class ReaderRtfOptions {
             DeferBinaryPayloads = options.DeferBinaryPayloads,
             Limits = (options.Limits ?? throw new ArgumentNullException(nameof(options.Limits))).Clone(),
             MaxInputBytes = options.MaxInputBytes,
+            HasAssignedMaxInputBytes = options.HasAssignedMaxInputBytes,
             ReadEmbeddedObjects = options.ReadEmbeddedObjects,
             ReadFileReferences = options.ReadFileReferences,
             HyperlinkPolicy = options.HyperlinkPolicy,

@@ -210,7 +210,7 @@ public static partial class OfficeConverter {
                     : id == "markdown-docx" ? settings.MarkdownWord?.AssignedReaderOptions : null;
                 MarkdownLoadOptions load = id == "markdown-html" ? callerLoad?.Clone() ?? new()
                     : id == "markdown-docx" ? (settings.MarkdownWord ?? new()).CreateReaderOptions() : new();
-                load.MaxInputBytes = Math.Min(load.MaxInputBytes, settings.MaxInputBytes);
+                load.MaxInputBytes = callerLoad == null ? settings.MaxInputBytes : Math.Min(callerLoad.MaxInputBytes, settings.MaxInputBytes);
                 // The document is converted once and disposed, so only caller code can read its source
                 // information: HTML renderers and extensions receive parsed blocks with their source spans.
                 // Reader options the caller passed keep their own setting.
