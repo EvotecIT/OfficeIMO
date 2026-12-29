@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel.Pdf {
                     page.Content(content => content.Item(item => item.Bookmark(plan.BookmarkName)));
                     IReadOnlyList<WorksheetScenePage> pages = CreateWorksheetScenePages(plan, chunks, options,
                         availableWidth, availableHeight, worksheetScale);
-                    bool composeWhileSaving = ComposesPagesWhileSaving(plan, options);
+                    bool composeWhileSaving = ComposesPagesWhileSaving(options);
                     for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
                         if (pageIndex > 0) page.Content(content => content.Item(item => item.PageBreak()));
                         WorksheetScenePage scenePage = pages[pageIndex];
@@ -55,7 +55,7 @@ namespace OfficeIMO.Excel.Pdf {
                             defaultFontFamily, margins, availableWidth, availableHeight, worksheetScale,
                             headingHeight, firstPageForSheet, dateSystem,
                             tile.OffsetX, tile.OffsetY, tile.Width, tile.Height);
-                        if (composeWhileSaving) page.DeferredCanvas(compose);
+                        if (composeWhileSaving && !tile.HasChartsOrDrawings) page.DeferredCanvas(compose);
                         else page.Canvas(compose);
                     }
                 }
@@ -63,13 +63,12 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         /// <summary>
-        /// Whether each page of the sheet is composed when the PDF writer reaches it and then dropped, instead of all of them
-        /// before the first is written. Pictures, charts and drawings are shared between pages, and custom insets can report
-        /// findings, so sheets with any of them are composed up front.
+        /// Whether the pages of cells and pictures are composed when the PDF writer reaches them and then dropped, instead of
+        /// before the first is written. Composing a chart, a drawing or custom insets can report findings, which belong to the
+        /// conversion, so pages with a chart or drawing and all pages of a sheet with custom insets are composed up front.
         /// </summary>
-        private static bool ComposesPagesWhileSaving(WorksheetPdfExportPlan plan, ExcelPdfExportOptions options) =>
-            options.SavesModelOnce && options.WorksheetCellInsets == null &&
-            plan.Images.Count == 0 && plan.Charts.Count == 0 && plan.DrawingObjects.Count == 0;
+        private static bool ComposesPagesWhileSaving(ExcelPdfExportOptions options) =>
+            options.SavesModelOnce && options.WorksheetCellInsets == null;
 
         private static void RenderWorksheetScene(
             PdfCore.PdfPageCanvas canvas,
@@ -657,13 +656,8 @@ namespace OfficeIMO.Excel.Pdf {
                 return true;
             }
 
-            int localRow = -1;
-            for (int index = 0; index < chunk.RowIndexes.Count; index++) {
-                if (GetOriginalRowNumber(references, chunk.RowIndexes[index]) == sourceRow) {
-                    localRow = index;
-                    break;
-                }
-            }
+            int[] sourceRows = chunk.GetSourceRows(references);
+            int localRow = Array.IndexOf(sourceRows, sourceRow);
 
             if (localRow >= 0 &&
                 chunk.RowIndexes[localRow] < plan.ExportData.HeaderRowCount &&
@@ -675,10 +669,10 @@ namespace OfficeIMO.Excel.Pdf {
                 // An object anchored on an earlier page continues into this page's rows.
                 y = bandY;
             } else if (localRow < 0 && objectTop < 0D && !IsLastWorksheetRowChunk(plan, chunk) &&
-                sourceRow > GetOriginalRowNumber(references, chunk.RowIndexes[chunk.RowIndexes.Count - 1])) {
+                sourceRow > sourceRows[sourceRows.Length - 1]) {
                 // A rotated frame can reach back from a later band. Position the
                 // original anchor beyond this band and let its clip cut the drawing.
-                int lastRow = GetOriginalRowNumber(references, chunk.RowIndexes[chunk.RowIndexes.Count - 1]);
+                int lastRow = sourceRows[sourceRows.Length - 1];
                 if (lastRow <= 0) return false;
                 double gap = GetWorksheetRowHeightRangePoints(plan.Geometry, lastRow + 1, sourceRow);
                 if (gap + objectTop >= -0.01D) return false;
@@ -704,14 +698,7 @@ namespace OfficeIMO.Excel.Pdf {
                 }
             }
 
-            int localColumn = -1;
-            for (int index = 0; index < chunk.ColumnIndexes.Count; index++) {
-                int exportedColumn = chunk.ColumnIndexes[index];
-                if (GetOriginalColumnNumber(references, exportedColumn, Math.Min(plan.ExportedRows, references.GetLength(0))) == sourceColumn) {
-                    localColumn = index;
-                    break;
-                }
-            }
+            int localColumn = Array.IndexOf(chunk.GetSourceColumns(references, Math.Min(plan.ExportedRows, references.GetLength(0))), sourceColumn);
 
             if (localColumn >= 0) {
                 for (int index = 0; index < localColumn; index++) {
@@ -781,12 +768,16 @@ namespace OfficeIMO.Excel.Pdf {
             out double y) {
             y = 0D;
             if (IsInitialWorksheetRowChunk(plan, chunk) || chunk.HeaderRowCount >= chunk.RowIndexes.Count) return false;
-            int firstBodySourceRow = GetOriginalRowNumber(references, chunk.RowIndexes[chunk.HeaderRowCount]);
+            int firstBodySourceRow = chunk.GetSourceRows(references)[chunk.HeaderRowCount];
             if (firstBodySourceRow <= 0 || sourceRow >= firstBodySourceRow || sourceRow < plan.Geometry.FirstRow) return false;
             double headerHeight = 0D;
             for (int index = 0; index < chunk.HeaderRowCount; index++) headerHeight += rowHeights[index];
             double distance = 0D;
-            for (int row = sourceRow; row < firstBodySourceRow; row++) distance += GetWorksheetRowHeightPoints(plan.Geometry, row);
+            // Heights only add up, so an object that ends before this page is known after the first rows below it.
+            for (int row = sourceRow; row < firstBodySourceRow; row++) {
+                distance += GetWorksheetRowHeightPoints(plan.Geometry, row);
+                if (distance > objectBottom) return false;
+            }
             y = headerHeight - distance;
             return y + objectBottom > headerHeight + 0.01D;
         }
