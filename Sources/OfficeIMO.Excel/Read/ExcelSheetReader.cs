@@ -153,7 +153,7 @@ namespace OfficeIMO.Excel {
                 try {
                     _sst.EnsureLoaded();
                 } catch (Exception) {
-                    // The cell's own checks load the tables in order again and report the first error.
+                    // The cell's own checks follow in their usual order and report the first error; the string table keeps its own.
                 }
             }, _opt.CancellationToken);
         }

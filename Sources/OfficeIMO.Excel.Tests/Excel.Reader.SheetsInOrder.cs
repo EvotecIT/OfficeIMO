@@ -107,7 +107,7 @@ public sealed class ExcelSheetsInOrderTests {
         WriteStoredBlock(0, content, isLast: false);
         for (int block = 0; block < 200_000; block++) WriteStoredBlock(5 + content.Length + 5 * block, Array.Empty<byte>(), isLast: false);
         WriteStoredBlock(payload.Length - 5, Array.Empty<byte>(), isLast: true);
-        byte[] bytes = CreateDeflatedPackage("part.xml", payload, content.Length);
+        byte[] bytes = CreateDeflatedPackage("part.xml", payload, content);
         using var package = new CancelingStream(bytes);
         using OpenXmlPackagePartBufferReader index = OpenXmlPackagePartBufferReader.TryOpen(bytes)!;
         // Reading ahead uses its own reader over the same package.
@@ -118,6 +118,8 @@ public sealed class ExcelSheetsInOrderTests {
         OpenXmlPartBufferPool.Return(buffer);
         Assert.False(parts.HasOrdinarySize("part.xml", 0, int.MaxValue));
 
+        // From .NET 11 on, ZipArchive reads the part and finishes the blocks first; the size check above bounds them there.
+        if (Environment.Version.Major >= 11) return;
         package.CancelAt = package.BytesRead + 100_000;
         Assert.ThrowsAny<OperationCanceledException>(() => parts.TryRead("part.xml", int.MaxValue, package.Token, out _, out _));
         Assert.InRange(package.BytesRead, package.CancelAt, package.CancelAt + 200_000);
@@ -130,20 +132,46 @@ public sealed class ExcelSheetsInOrderTests {
         }
     }
 
-    /// <summary>Stores the payload with <see cref="ZipArchive"/>, then marks it as deflated with the given size.</summary>
-    private static byte[] CreateDeflatedPackage(string name, byte[] payload, int length) {
+    /// <summary>
+    /// Writes a package with one deflated part. <see cref="ZipArchive"/> can't store a finished payload: .NET Framework
+    /// compresses it again even without compression.
+    /// </summary>
+    private static byte[] CreateDeflatedPackage(string name, byte[] payload, byte[] content) {
+        byte[] path = Encoding.ASCII.GetBytes(name);
         using var stream = new MemoryStream();
-        using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true)) {
-            using Stream entry = archive.CreateEntry(name, CompressionLevel.NoCompression).Open();
-            entry.Write(payload, 0, payload.Length);
+        using (var writer = new BinaryWriter(stream, Encoding.ASCII, leaveOpen: true)) {
+            writer.Write(0x04034B50);
+            WriteEntryFields();
+            writer.Write(path);
+            writer.Write(payload);
+            int directory = (int)stream.Position;
+            writer.Write(0x02014B50);
+            writer.Write((ushort)20); // version made by
+            WriteEntryFields();
+            writer.Write(new byte[14]); // comment length, disk, attributes and the offset of the first entry
+            writer.Write(path);
+            int directoryLength = (int)stream.Position - directory;
+            writer.Write(0x06054B50);
+            writer.Write(0); // disk numbers
+            writer.Write((ushort)1);
+            writer.Write((ushort)1);
+            writer.Write(directoryLength);
+            writer.Write(directory);
+            writer.Write((ushort)0);
+
+            void WriteEntryFields() {
+                writer.Write((ushort)20); // version needed
+                writer.Write((ushort)0); // flags
+                writer.Write((ushort)8); // deflate
+                writer.Write(0x00210000); // 1 January 1980
+                writer.Write(OfficeIMO.Drawing.OfficeCrc32.Compute(content, 0, content.Length)); // .NET 11 checks it
+                writer.Write(payload.Length);
+                writer.Write(content.Length);
+                writer.Write((ushort)path.Length);
+                writer.Write((ushort)0); // extra field length
+            }
         }
-        byte[] package = stream.ToArray();
-        int central = package.AsSpan().LastIndexOf(new byte[] { 0x50, 0x4B, 1, 2 });
-        foreach ((int method, int size) in new[] { (8, 22), (central + 10, central + 24) }) {
-            package[method] = 8;
-            BitConverter.GetBytes(length).CopyTo(package, size);
-        }
-        return package;
+        return stream.ToArray();
     }
 
     /// <summary>Cancels its token once this many bytes have been read.</summary>
