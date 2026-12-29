@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Presentations saved as `.ppt` with accepted loss keep SmartArt made by PowerPoint as a picture, the reduced size of text that shrinks to fit its shape, and glows, soft edges, inner shadows and scaled or slanted shadows."
+}

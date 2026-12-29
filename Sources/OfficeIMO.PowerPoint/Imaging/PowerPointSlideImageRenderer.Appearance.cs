@@ -17,8 +17,9 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="picture">What fills the outline over the fill of the shape, for pictures.</param>
         /// <param name="text">The placed text, which casts a shadow too when the fill of the shape lets it through.</param>
         /// <param name="placed">What the shape turns with, when that is not the shape itself.</param>
+        /// <param name="drawn">What to draw. The body alone is not turned or mirrored.</param>
         internal static OfficeDrawing? CreateShapeDrawing(PowerPointShape shape, double width, double height, PowerPointShapePaintContext context,
-            out string? reason, OfficeDrawing? picture = null, OfficeDrawing? text = null, PowerPointShape? placed = null) {
+            out string? reason, OfficeDrawing? picture = null, OfficeDrawing? text = null, PowerPointShape? placed = null, PowerPointDrawnPart drawn = PowerPointDrawnPart.All) {
             if (!TryCreateShapeGeometry(shape, width, height, context, out OfficePresetGeometry? geometry, out reason)) return null;
 
             double frameWidth = Math.Max(width, 0.01D), frameHeight = Math.Max(height, 0.01D);
@@ -58,12 +59,13 @@ namespace OfficeIMO.PowerPoint {
                 AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, "Rendered a PowerPoint shape flat, without its bevel or depth.", OfficeConversionLossKind.Approximation);
             // The preview of an embedded object turns with the frame of the object.
             placed ??= shape;
-            var frame = new OfficeImageFrameTransform(placed.Rotation ?? 0D, width / 2D, height / 2D, placed.HorizontalFlip == true, placed.VerticalFlip == true);
+            OfficeImageFrameTransform frame = drawn == PowerPointDrawnPart.Body ? default
+                : new OfficeImageFrameTransform(placed.Rotation ?? 0D, width / 2D, height / 2D, placed.HorizontalFlip == true, placed.VerticalFlip == true);
             OfficeXmlNode effects = shape.EffectsForExport(out OfficeXmlNode placeholder);
             var result = new OfficeDrawing(frameWidth, frameHeight);
             if (picture == null && body.Elements.Count == 1 && body.Elements[0] is OfficeDrawingShape { Shape: var only }) {
                 if (frame.HasTransform) only.Transform = frame.CreateDestinationTransform();
-                if (TryApplyShapeEffects(only, effects, placeholder, shape, context)) {
+                if (drawn == PowerPointDrawnPart.All && TryApplyShapeEffects(only, effects, placeholder, shape, context)) {
                     result.AddShapeForRendering(only);
                     return result;
                 }
@@ -75,7 +77,7 @@ namespace OfficeIMO.PowerPoint {
 
             bool textCastsEffects = text != null && picture == null && fill.IsTranslucent;
             if (body.Elements.Count > 0 || textCastsEffects)
-                AddDrawingEffects(result, body, textCastsEffects ? text : null, effects, placeholder, shape, width, height, frame.RotationDegrees, context);
+                AddDrawingEffects(result, body, textCastsEffects ? text : null, effects, placeholder, shape, width, height, frame.RotationDegrees, context, drawn);
             return result;
 
             static bool HasPaint(OfficeShape candidate) => candidate.FillColor.HasValue || candidate.FillGradient != null || candidate.FillRadialGradient != null || HasLine(candidate);

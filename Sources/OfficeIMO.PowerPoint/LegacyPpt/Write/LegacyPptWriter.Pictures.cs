@@ -59,7 +59,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     return false;
                 }
                 LegacyPptPartView slidePart = view.Part(slide.PartRef.Name);
+                HashSet<uint>? animated = omitUnsupported ? ReadAnimatedShapeIds(slide) : null;
                 foreach (PowerPointShape shape in shapes) {
+                    if (animated != null) AddEffectPicture(catalog, shape, animated);
                     if (shape is PowerPointImage
                         && IsLayoutShape(shape)) {
                         materializedLayoutPictures.Add(ElementPath(
@@ -277,13 +279,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             out string? reason) {
             ArgumentNullException.ThrowIfNull(smartArt);
             pngBytes = Array.Empty<byte>();
-            if (!smartArt.TryGetOfficeDiagramSnapshot(
-                    out OfficeDiagramSnapshot snapshot)) {
-                reason = "The SmartArt data model has no readable semantic nodes for static conversion.";
-                return false;
-            }
             try {
-                OfficeDrawing drawing = OfficeDiagramDrawingRenderer.Render(snapshot);
+                // The shapes the producer laid out show the diagram as it is; its data alone gives a plain layout.
+                OfficeDrawing? drawing = PowerPointSlideImageRenderer.CreateSmartArtDrawing(smartArt, MaximumPictureBytes);
+                if (drawing == null) {
+                    if (!smartArt.TryGetOfficeDiagramSnapshot(
+                            out OfficeDiagramSnapshot snapshot)) {
+                        reason = "The SmartArt data model has no readable semantic nodes for static conversion.";
+                        return false;
+                    }
+                    drawing = OfficeDiagramDrawingRenderer.Render(snapshot);
+                }
                 return TryRasterizeStaticVisual(drawing, "SmartArt diagram",
                     out pngBytes, out reason);
             } catch (Exception exception) when (exception is ArgumentException
@@ -629,16 +635,32 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             private readonly Dictionary<object, LegacyPptWriterFillPicture> _fills = new();
 
             /// <summary>Stores the image that fills a shape.</summary>
-            internal bool TryAddFill(PowerPointShape shape, byte[] imageBytes, string contentType, uint fillType, double opacity, out string? reason) {
+            internal bool TryAddFill(PowerPointShape shape, byte[] imageBytes, string contentType, uint fillType, double opacity, out string? reason, bool holdsLine = false) {
                 object key = (ShapeKey(shape), "fill");
                 if (!TryAdd(key, imageBytes, contentType, out reason)) return false;
-                _fills[ShapeKey(shape)] = new LegacyPptWriterFillPicture(Get(key).OneBasedStoreIndex, fillType, opacity);
+                _fills[ShapeKey(shape)] = new LegacyPptWriterFillPicture(Get(key).OneBasedStoreIndex, fillType, opacity, holdsLine);
                 return true;
             }
 
             /// <summary>The image that fills a shape, or null.</summary>
             internal LegacyPptWriterFillPicture? FindFill(PowerPointShape shape) =>
                 _fills.TryGetValue(ShapeKey(shape), out LegacyPptWriterFillPicture? fill) ? fill : null;
+
+            private readonly Dictionary<object, LegacyPptWriterEffectPicture> _effects = new();
+
+            /// <summary>Stores the image of what lies below a shape, such as its glow.</summary>
+            internal bool TryAddEffect(PowerPointShape shape, byte[] imageBytes, OfficeRect bounds) {
+                object key = (ShapeKey(shape), "effect");
+                if (!TryAdd(key, imageBytes, "image/png", out _)) return false;
+                _effects[ShapeKey(shape)] = new LegacyPptWriterEffectPicture(Get(key).OneBasedStoreIndex, bounds);
+                return true;
+            }
+
+            /// <summary>The image of what lies below a shape, or null.</summary>
+            internal LegacyPptWriterEffectPicture? FindEffect(PowerPointShape shape) => FindEffect(ShapeKey(shape));
+
+            internal LegacyPptWriterEffectPicture? FindEffect(object key) =>
+                _effects.TryGetValue(key, out LegacyPptWriterEffectPicture? effect) ? effect : null;
 
             private readonly HashSet<object> _omitted = new();
 

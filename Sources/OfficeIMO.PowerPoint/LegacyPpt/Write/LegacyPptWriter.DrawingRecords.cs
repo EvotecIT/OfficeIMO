@@ -45,6 +45,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 pictureCatalog);
             uint nextShapeId = checked(baseShapeId + 2U);
             foreach (PowerPointShape shape in shapes) {
+                AddEffectPictureRecord(spgrChildren, shape, ref nextShapeId, pictureCatalog);
                 spgrChildren.Add(shape is PowerPointGroupShape group
                     ? BuildGroupRecord(group, ref nextShapeId,
                         interactionCatalog, animationCatalog, shapeContext,
@@ -332,13 +333,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return BuildRecord(version: 2, shapeType, OfficeArtFsp, payload);
         }
 
-        private static byte[] BuildAnchor(PowerPointShape shape) {
-            OfficeRect bounds = shape.GetInheritedBounds();
+        private static byte[] BuildAnchor(PowerPointShape shape) => BuildAnchor(shape.GetInheritedBounds(), IsGroupChild(shape));
+
+        private static byte[] BuildAnchor(OfficeRect bounds, bool isGroupChild) {
             int left = ToMasterUnits(bounds.Left.ToEmus());
             int top = ToMasterUnits(bounds.Top.ToEmus());
             int right = checked(left + ToMasterUnits(bounds.Width.ToEmus()));
             int bottom = checked(top + ToMasterUnits(bounds.Height.ToEmus()));
-            if (IsGroupChild(shape)) {
+            if (isGroupChild) {
                 var childPayload = new byte[16];
                 WriteInt32(childPayload, 0, left);
                 WriteInt32(childPayload, 4, top);
