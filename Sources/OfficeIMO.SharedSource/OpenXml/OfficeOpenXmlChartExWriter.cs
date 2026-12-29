@@ -116,6 +116,15 @@ namespace OfficeIMO.OpenXml.Internal {
                     element.Add(new XElement(cx + "spPr", new XElement(a + "solidFill",
                         new XElement(a + "srgbClr", new XAttribute("val", fill)))));
                 }
+                // Without a line of its own a box draws its median, whiskers and average in the color of its fill.
+                if (kind == OfficeChartType.BoxWhisker) {
+                    XNamespace a = DrawingNamespace;
+                    XElement? properties = element.Element(cx + "spPr");
+                    if (properties == null) element.Add(properties = new XElement(cx + "spPr"));
+                    properties.Add(new XElement(a + "ln", new XAttribute("w", "9525"), new XElement(a + "solidFill",
+                        new XElement(a + "schemeClr", new XAttribute("val", "tx1"),
+                            new XElement(a + "lumMod", new XAttribute("val", "75000")), new XElement(a + "lumOff", new XAttribute("val", "25000"))))));
+                }
                 // These two have no axes, so the categories are named on the plot, in the theme's light text color as Office
                 // does for a new chart. The shared chart style's label color is too dark to read on the filled areas.
                 if (kind is OfficeChartType.Treemap or OfficeChartType.Sunburst) {

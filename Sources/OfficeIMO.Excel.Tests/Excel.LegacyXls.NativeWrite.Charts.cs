@@ -159,6 +159,17 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     }
 
     [Fact]
+    public void XlsChartsKeepExactLineWidths() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.Line, out ExcelChart chart);
+        chart.SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.FromRgb(0x12, 0x34, 0x56), lineWidth: OfficeLength.Points(1.75D));
+        chart.SetSeriesLineColor(0, OfficeColor.FromRgb(0x65, 0x43, 0x21), OfficeLength.Points(2.25D));
+
+        XElement read = Assert.Single(ReadCharts(document, strict: true, out _));
+        Assert.Equal("28575", read.Descendants(C + "ser").First().Element(C + "spPr")!.Element(A + "ln")!.Attribute("w")!.Value);
+        Assert.Equal("22225", read.Descendants(C + "valAx").Single().Element(C + "majorGridlines")!.Descendants(A + "ln").Single().Attribute("w")!.Value);
+    }
+
+    [Fact]
     public void AddedMinorGridlinesStandWhereExcelReadsThem() {
         using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);
         chart.SetCategoryAxisGridlines(showMajor: true, showMinor: true);

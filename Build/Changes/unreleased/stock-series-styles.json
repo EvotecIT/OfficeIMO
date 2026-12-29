@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5155,
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "The line, color and markers set on a series of a stock chart are written, and stay when only the values change."
+}

@@ -11,6 +11,7 @@ internal sealed class LegacyXlsEditableChart {
         internal ushort? GroupIndex;
         internal OfficeChartType Type;
         internal LegacyXlsChartLineFormat? Line;
+        internal OfficeLength? LineWidth;
         internal LegacyXlsChartMarkerFormat? Marker;
         internal LegacyXlsChartAttachedLabel? Labels;
         internal ushort? Order;
@@ -25,6 +26,7 @@ internal sealed class LegacyXlsEditableChart {
     /// <summary>What the records of one axis say about its lines, tick marks and labels.</summary>
     internal sealed class Axis {
         internal readonly Dictionary<ushort, LegacyXlsChartLineFormat> Lines = new();
+        internal readonly Dictionary<ushort, OfficeLength> ExactWidths = new();
         internal LegacyXlsChartTick? Tick;
         internal TextLook? Labels, Title;
         internal LegacyXlsChartCategorySeriesRange? Categories;
@@ -130,6 +132,9 @@ internal sealed class LegacyXlsEditableChart {
                 look.Categories ??= record.CategorySeriesRange;
                 look.Values ??= record.ValueRange;
                 if (record.LineFormat is { } axisLineFormat && axisLine is ushort target) look.Lines[target] = axisLineFormat;
+                foreach ((ushort context, OfficeLength width) in record.ExactLines) {
+                    if (look.Lines.TryGetValue(context, out LegacyXlsChartLineFormat? rounded) && IsWidthOf(width, rounded)) look.ExactWidths[context] = width;
+                }
                 if (record.LineFormat != null || record.AxisLineFormat != null) axisLine = record.AxisLineFormat?.TargetId;
             }
             if (record.ValueRange is { } scale) axes[(axisGroup, axis)] = scale;
@@ -256,7 +261,7 @@ internal sealed class LegacyXlsEditableChart {
             if (_type == OfficeChartType.Scatter || series.Type is OfficeChartType.Line or OfficeChartType.LineStacked or OfficeChartType.LineStacked100) {
                 if (series.Line is { Style: 5 }) chart.SetSeriesNoFill(index);
                 else if (series.Line is { Automatic: false } stroke && OfficeColor.TryParse(stroke.RgbHex, out OfficeColor lineColor))
-                    chart.SetSeriesLineColor(index, lineColor, stroke.Width);
+                    chart.SetSeriesLineColor(index, lineColor, series.LineWidth ?? stroke.Width);
                 if (series.Marker is { MarkerType: 0 }) chart.SetSeriesMarker(index, OfficeChartMarkerShape.None);
                 else if (series.Marker is { Automatic: false } marker && MarkerShape(marker.MarkerType) is { } shape)
                     chart.SetSeriesMarker(index, shape);
@@ -357,10 +362,16 @@ internal sealed class LegacyXlsEditableChart {
         }
         if (record.AttachedLabel != null) series.Labels = record.AttachedLabel;
         if (record.LineFormat != null) series.Line = record.LineFormat;
+        foreach ((ushort context, OfficeLength width) in record.ExactLines) {
+            if (context == 0 && IsWidthOf(width, series.Line)) series.LineWidth = width;
+        }
         if (record.MarkerFormat != null) series.Marker = record.MarkerFormat;
         if (record.SeriesFormat?.SmoothLine == true) series.Smooth = true;
         series.Color = FillColor(record) ?? series.Color;
     }
+
+    // A program that doesn't know the exact width can have changed the line since.
+    private static bool IsWidthOf(OfficeLength exact, LegacyXlsChartLineFormat? line) => line?.Weight == LegacyXlsChartLineFormat.GetWeight(exact.ToPoints());
 
     private static string? FillColor(LegacyXlsChartRecord record) {
         if (record.AreaFormat is { Pattern: 1, Automatic: false } fill) return fill.ForegroundRgbHex;

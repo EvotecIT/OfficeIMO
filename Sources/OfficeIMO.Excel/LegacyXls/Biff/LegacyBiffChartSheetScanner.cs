@@ -119,6 +119,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         isSupportedDrawingMetadata = drawingRecord!.HasSupportedDrawingMetadata;
                     }
 
+                    BiffChartMetadataReader.ReadExactLine(record, chartRecords);
                     int chartRecordCountBefore = chartRecords.Count;
                     if (BiffChartMetadataReader.TryRead(record, sheet.Name, chartRecords, chartMetadataState, externSheets, externalReferences, sheetNames, definedNames, decodedImageBudget)
                         && chartRecords.Count > chartRecordCountBefore) {

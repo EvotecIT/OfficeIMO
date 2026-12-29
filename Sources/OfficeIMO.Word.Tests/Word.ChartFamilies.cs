@@ -38,6 +38,29 @@ public sealed class WordChartFamilyTests {
     }
 
     [Fact]
+    public void StockChart_KeepsTheLineAndMarkerGivenToASeries() {
+        OfficeChartData data = Data(new[] { "High", "Low", "Close" }, 0);
+        OfficeColor red = OfficeColor.FromRgb(0xC0, 0x00, 0x00);
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Stock, new OfficeChartData(data.Categories, data.Series.Select((series, index) =>
+            index == 2 ? series with { Color = red, MarkerShape = OfficeChartMarkerShape.Diamond } : series).ToArray()));
+
+        using WordDocument reopened = Reload(document);
+        AssertStyles(reopened);
+        // New values alone leave the look alone.
+        reopened.Charts.Single().UpdateData(Data(new[] { "High", "Low", "Close" }, 10));
+        AssertStyles(reopened);
+
+        static void AssertStyles(WordDocument source) {
+            using WordprocessingDocument saved = WordPackageXml.OpenSaved(source);
+            C.LineChartSeries[] series = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.LineChartSeries>().ToArray();
+            string[] lines = series.Select(item => item.ChartShapeProperties!.Descendants<DocumentFormat.OpenXml.Drawing.Outline>().Single().FirstChild!.LocalName).ToArray();
+            Assert.Equal(new[] { "noFill", "noFill", "solidFill" }, lines);
+            Assert.Equal(C.MarkerStyleValues.Diamond, series[2].Marker!.Symbol!.Val!.Value);
+        }
+    }
+
+    [Fact]
     public void ContourChart_UpdatedToAColumnChartDropsTheTopDownView() {
         string[] names = { "Low", "Mid", "High" };
         using WordDocument document = WordDocument.Create();
@@ -49,6 +72,8 @@ public sealed class WordChartFamilyTests {
         using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
         C.View3D view = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.View3D>().Single();
         Assert.NotEqual((sbyte)90, view.RotateX!.Val!.Value);
+        Assert.Equal(C.TickLabelPositionValues.NextTo, saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.ValueAxis>().Single()
+            .GetFirstChild<C.TickLabelPosition>()!.Val!.Value);
     }
 
     [Fact]

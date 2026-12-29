@@ -157,6 +157,25 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             return true;
         }
 
+        // The DrawingML form of a line, which holds widths that the LineFormat record rounds. A series numbers itself 0 and its
+        // markers 1; an axis numbers its line 0 and its gridlines 1 and 2.
+        internal static void ReadExactLine(BiffRecord record, List<LegacyXlsChartRecord> records) {
+            if (records.Count > 0 && ReadExactLine(record) is { } line) records[records.Count - 1].AddExactLine(line);
+        }
+
+        private static (ushort Context, OfficeLength Width)? ReadExactLine(BiffRecord record) {
+            if (record.Type != 0x08a4 || record.Payload.Length < 24) return null;
+            uint count = BiffRecordReader.ReadUInt32(record.Payload, 20);
+            if (count > record.Payload.Length - 24) return null;
+            string xml = System.Text.Encoding.ASCII.GetString(record.Payload, 24, (int)count);
+            const string Start = "<a:ln w=\"";
+            int start = xml.IndexOf(Start, StringComparison.Ordinal) + Start.Length;
+            int end = start < Start.Length ? -1 : xml.IndexOf('"', start);
+            return end > start && long.TryParse(xml.Substring(start, end - start), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out long emus) && emus <= 20116800L
+                ? (BiffRecordReader.ReadUInt16(record.Payload, 12), OfficeLength.Emus(emus)) : null;
+        }
+
         private static string? ReadSeriesText(BiffRecord record) {
             if (record.Type != 0x100d || record.Payload.Length < 4) return null;
             int offset = 3;

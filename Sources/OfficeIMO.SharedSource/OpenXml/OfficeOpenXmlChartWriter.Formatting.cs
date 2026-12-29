@@ -124,7 +124,7 @@ namespace OfficeIMO.OpenXml.Internal {
 
         private static bool IsSharedChartLayer(OfficeXmlNode element) =>
             element.NamespaceId == NsC && element.LocalName is "barChart" or "lineChart" or "areaChart" or
-                "radarChart" or "pieChart" or "ofPieChart" or "doughnutChart" or "bubbleChart" or
+                "radarChart" or "pieChart" or "ofPieChart" or "doughnutChart" or "bubbleChart" or "stockChart" or
                 "bar3DChart" or "line3DChart" or "area3DChart" or "pie3DChart";
 
         private static bool AreCompatibleSharedChartLayers(OfficeXmlNode source,
@@ -142,6 +142,10 @@ namespace OfficeIMO.OpenXml.Internal {
                 case "line3DChart":
                 case "area3DChart":
                     if (source.ChildVal(NsC, "grouping") != replacement.ChildVal(NsC, "grouping")) return false;
+                    break;
+                case "stockChart":
+                    // An opening series adds the up/down bars, and removing it takes them away.
+                    if (SharedSeriesOf(source).Count != SharedSeriesOf(replacement).Count) return false;
                     break;
             }
 

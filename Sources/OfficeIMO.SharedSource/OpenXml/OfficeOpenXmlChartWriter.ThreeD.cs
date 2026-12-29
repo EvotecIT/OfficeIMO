@@ -93,6 +93,7 @@ namespace OfficeIMO.OpenXml.Internal {
         // view keeps its rotation.
         private static void EnsureSharedView3D(OfficeXmlNode chart, OfficeChartType kind, bool previousContour = false) {
             bool contour = IsContourKind(kind);
+            if (contour != previousContour) ShowSharedValueAxisLabels(chart, show: !contour);
             OfficeXmlNode existing = chart.Child(NsC, "view3D");
             // A chart changed from a contour to another kind drops the top-down view; any other view, and a top-down view
             // another kind was given, is kept.
@@ -113,6 +114,14 @@ namespace OfficeIMO.OpenXml.Internal {
             if (before.IsNone) before = chart.Child(NsC, "backWall");
             if (before.IsNone) before = chart.Child(NsC, "plotArea");
             chart.InsertBefore(view, before);
+        }
+
+        // Seen from above, every number of the value axis stands on the same spot. The legend names the values.
+        private static void ShowSharedValueAxisLabels(OfficeXmlNode chart, bool show) {
+            foreach (OfficeXmlNode axis in chart.Child(NsC, "plotArea").Children(NsC, "valAx")) {
+                OfficeXmlNode position = axis.Child(NsC, "tickLblPos");
+                if (!position.IsNone) position.SetAttribute("val", show ? "nextTo" : "none");
+            }
         }
 
         private static bool IsContourView(OfficeXmlNode view) =>
