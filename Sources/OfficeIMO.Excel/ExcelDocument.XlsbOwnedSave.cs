@@ -34,13 +34,7 @@ namespace OfficeIMO.Excel {
                             sheetEdits, maximumBytes, out byte[] nativeBytes)) return false;
                     XlsbWorkbook native = ReferenceEquals(nativeBytes, _xlsbOriginalPackageBytes)
                         ? _xlsbAdvancedWorkbook
-                        : XlsbWorkbookReader.Load(nativeBytes, new XlsbImportOptions {
-                            MaxPackageBytes = _xlsbAdvancedWorkbook.MaxPackageBytes,
-                            MaxPartBytes = _xlsbAdvancedWorkbook.MaxPartBytes,
-                            // The edits may add records, so a lower limit of the caller does not stop the save.
-                            MaxRecordCount = Math.Max(new XlsbImportOptions().MaxRecordCount, _xlsbAdvancedWorkbook.MaxRecordCount),
-                            CancellationToken = cancellationToken
-                        });
+                        : XlsbWorkbookReader.Load(nativeBytes, XlsbImportOptions.ForWrittenPackage(reportPreservedRecords: true, cancellationToken));
                     byte[] projection;
                     try {
                         if (!TryCreateDeferredPackageBytesCore(taken, maximumBytes, out ExcelFinishedPackage? package)) return false;

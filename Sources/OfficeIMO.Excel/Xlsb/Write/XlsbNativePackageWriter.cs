@@ -12,7 +12,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
     /// </summary>
     internal static partial class XlsbNativePackageWriter {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-        private const int MaxWorksheetPartBytes = 128 * 1024 * 1024;
         private const string HyperlinkRelationshipSuffix = "/hyperlink";
         private static readonly DateTimeOffset ReproducibleEntryTime =
             new DateTimeOffset(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
@@ -101,7 +100,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         ?? throw new InvalidDataException($"The source XLSB worksheet '{sourceSheet.Name}' has no resolved package part.");
                     ZipArchiveEntry sourceEntry = FindEntry(archive, partName)
                         ?? throw new InvalidDataException($"The source XLSB worksheet part '{partName}' is missing.");
-                    byte[] originalPart = ReadEntry(sourceEntry, (int)Math.Min(maximumBytes, MaxWorksheetPartBytes));
+                    byte[] originalPart = ReadEntry(sourceEntry, (int)Math.Min(maximumBytes, sourceWorkbook.MaxPartBytes));
                     byte[] reboundPart = XlsbFormulaRecordRebinder.RebindPart(originalPart, structure.References, maximumBytes);
                     IReadOnlyList<XlsbWriteCell> cells = XlsbWorksheetCellExtractor.Extract(
                         document,
@@ -185,19 +184,31 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             if (replacements.Count == 0 && deletions.Count == 0) return sourcePackageBytes;
+            (int maxPartBytes, long maxPackageBytes) = GetRewriteLimits(sourceWorkbook, replacements);
             byte[] rewritten = RewritePackage(
                 sourcePackageBytes,
                 replacements,
-                sourceWorkbook.MaxPartBytes,
-                sourceWorkbook.MaxPackageBytes,
+                maxPartBytes,
+                maxPackageBytes,
                 deletions, maximumBytes);
             if (!XlsbPackageDetector.TryFindWorkbookPart(rewritten, out _)) {
                 throw new InvalidDataException("The rewritten package no longer satisfies the XLSB package contract.");
             }
 
             // Re-read the result before exposing it so record framing, relationships, and projected cells are proven.
-            XlsbWorkbookReader.Load(rewritten, new XlsbImportOptions { ReportPreservedRecords = false });
+            XlsbWorkbookReader.Load(rewritten, XlsbImportOptions.ForWrittenPackage());
             return rewritten;
+        }
+
+        /// <summary>The limits the source was loaded under, widened by the parts written here: edits may outgrow them.</summary>
+        private static (int MaxPartBytes, long MaxPackageBytes) GetRewriteLimits(XlsbWorkbook source, IReadOnlyDictionary<string, byte[]> replacements) {
+            int part = source.MaxPartBytes;
+            long written = 0;
+            foreach (byte[] replacement in replacements.Values) {
+                part = Math.Max(part, replacement.Length);
+                written += replacement.Length;
+            }
+            return (part, source.MaxPackageBytes > long.MaxValue - written ? long.MaxValue : source.MaxPackageBytes + written);
         }
 
         /// <summary>
