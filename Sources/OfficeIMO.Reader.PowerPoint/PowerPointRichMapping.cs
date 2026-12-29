@@ -176,7 +176,7 @@ internal static partial class PowerPointRichMapping {
             return;
         }
 
-        var numberingState = new Dictionary<int, int>();
+        var numberingState = new Dictionary<int, (int Number, int? StartAt, PowerPointNumberingScheme? Scheme)>();
         // A text body holds its own lists; a paragraph that is not a list item ends the list before it.
         var lists = new ReaderListIdentitySequence(shapeLocation.BlockAnchor + "-");
         for (int paragraphIndex = 0; paragraphIndex < paragraphs.Count; paragraphIndex++) {
@@ -195,9 +195,7 @@ internal static partial class PowerPointRichMapping {
                              .ToArray()) {
                     numberingState.Remove(nestedLevel);
                 }
-                int number = paragraph.NumberingStartAt
-                    ?? (numberingState.TryGetValue(level, out int previous) ? previous + 1 : 1);
-                numberingState[level] = number;
+                int number = PowerPointParagraphNumberingState.Next(numberingState, level, paragraph.NumberingStartAt, paragraph.NumberingScheme);
                 marker = PowerPointNumberingFormatter.FormatMarker(number,
                     paragraph.NumberingScheme);
             } else {

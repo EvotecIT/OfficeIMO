@@ -56,9 +56,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (line.Child(A, "gradFill").Exists || line.Child(A, "pattFill").Exists) Lose("gradient and pattern lines");
             if (color == null) return new Line(null, 5, -1);
             double width = line.Int64Attribute("w") / EmusPerPoint ?? automaticWidth;
-            // The format has four widths: a hairline and about 0.75, 1.5 and 2.25 points.
-            short weight = width < 0.375d ? (short)-1 : width < 1.125d ? (short)0 : width < 1.875d ? (short)1 : (short)2;
-            if (width > 3d) Lose("lines wider than about 2 points");
+            // The format has four widths, about 0.25, 1, 2 and 3 points. Excel rounds down to one of them.
+            short weight = width < 0.99d ? (short)-1 : width < 1.99d ? (short)0 : width < 2.99d ? (short)1 : (short)2;
+            if (width > 3.01d) Lose("lines wider than 3 points");
             ushort dash = line.ChildVal(A, "prstDash") switch {
                 "dash" or "sysDash" or "lgDash" => 1,
                 "dot" or "sysDot" => 2,

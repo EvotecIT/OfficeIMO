@@ -522,6 +522,13 @@ public sealed class IppEvePrinterTests {
         public Uri SecureUri => new($"ipps://localhost:{Uri.Port}/ipp/print");
 
         private static EvePrinter Start(bool record, string[] options) {
+            for (int attempt = 1; ; attempt++) {
+                if (TryStart(record, options, isLastAttempt: attempt == 5) is { } printer) return printer;
+            }
+        }
+
+        // The result is null when the printer stops at once, as it does when another program took its port in the meantime.
+        private static EvePrinter? TryStart(bool record, string[] options, bool isLastAttempt) {
             string spool = Path.Combine(Path.GetTempPath(), "officeimo-ippeve-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(spool);
             if (record) {
@@ -553,7 +560,9 @@ public sealed class IppEvePrinterTests {
                 } catch (SocketException) when (clock.Elapsed < TimeSpan.FromSeconds(15) && !process.HasExited) {
                     Thread.Sleep(100);
                 } catch {
+                    bool stopped = process.HasExited;
                     printer.Dispose();
+                    if (stopped && !isLastAttempt) return null;
                     throw;
                 }
             }

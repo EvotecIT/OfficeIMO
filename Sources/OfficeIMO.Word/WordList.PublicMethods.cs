@@ -365,19 +365,22 @@ namespace OfficeIMO.Word {
             pictureId++;
             document.GetNextNumberingIds(numbering, out _, out _);
 
+            // Word draws the picture as high as the text when the shape has the size of the picture itself, up to its largest page.
+            double width = 12D, height = 12D;
             string relationshipId = Helpers.UseSeekableImageStream(imageStream, preparedImageStream => {
                 var image = Helpers.GetImageCharacteristics(preparedImageStream, fileName);
+                if (image.Width > 0 && image.Height > 0) {
+                    double scale = 0.75D * Math.Min(1D, 1584D / 0.75D / Math.Max(image.Width, image.Height));
+                    width = image.Width * scale;
+                    height = image.Height * scale;
+                }
                 preparedImageStream.Position = 0;
                 return document.AddNumberingImage(preparedImageStream, image.Type);
             });
 
             OfficeXmlNode pictureBullet = AppendNumberingElement(numbering, "numPicBullet");
             pictureBullet.SetAttribute(WList, "numPicBulletId", pictureId.ToString(CultureInfo.InvariantCulture));
-            OfficeXmlNode picture = AppendNumberingElement(pictureBullet, "pict");
-            OfficeXmlNode shape = WordParagraph.InsertBeforeTerminalExtension(picture, picture.CreateElement(WordXml.V, "shape"));
-            shape.SetAttribute("style", "width:12pt;height:12pt");
-            OfficeXmlNode imageData = WordParagraph.InsertBeforeTerminalExtension(shape, shape.CreateElement(WordXml.V, "imagedata"));
-            imageData.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationshipId);
+            WordEmbeddedObject.AppendPictureBulletShape(pictureBullet, pictureId, relationshipId, width, height);
 
             var list = document.AddList(WordListStyle.Custom);
             list.Numbering.RemoveAllLevels();

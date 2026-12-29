@@ -99,15 +99,15 @@ namespace OfficeIMO.PowerPoint {
             else if (string.Equals(hex, _theme.Accent3, StringComparison.OrdinalIgnoreCase)) scheme = "accent3";
             // Only a theme part written here is known to hold these two; another presentation can use the slots differently.
             else if (!_slide.OwnerDocument.OwnsLayoutTheme) return null;
-            else if (string.Equals(hex, _theme.TextMuted, StringComparison.OrdinalIgnoreCase)) scheme = "dk2";
-            else if (string.Equals(hex, _theme.Surface, StringComparison.OrdinalIgnoreCase)) scheme = "lt2";
+            else if (string.Equals(hex, _theme.TextMuted, StringComparison.OrdinalIgnoreCase)) scheme = "tx2";
+            else if (string.Equals(hex, _theme.Surface, StringComparison.OrdinalIgnoreCase)) scheme = "bg2";
             return scheme;
         }
 
         private string ExplicitColorXml(OfficeColor color, double alpha) {
             if (color.ThemeSlot is string slot) {
                 string slotOpacity = alpha < 0.999D ? "<a:alpha val=\"" + I(alpha * 100000D) + "\"/>" : string.Empty;
-                return "<a:schemeClr val=\"" + slot + "\">" + slotOpacity + "</a:schemeClr>";
+                return "<a:schemeClr val=\"" + PowerPointColorMap.Mapped(slot) + "\">" + slotOpacity + "</a:schemeClr>";
             }
             string rgb;
             if (color.IsThemeRole) {
@@ -300,7 +300,7 @@ namespace OfficeIMO.PowerPoint {
             Slide.BackgroundColor = (_slide.OwnerDocument.OwnsLayoutTheme ? SchemeOf(hex) : null) switch {
                 "tx1" => OfficeColor.Text,
                 "bg1" => OfficeColor.Background,
-                "lt2" => OfficeColor.Background2,
+                "bg2" => OfficeColor.Background2,
                 "accent1" => OfficeColor.Accent1,
                 _ => OfficeColor.Parse(hex)
             };

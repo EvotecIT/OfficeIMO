@@ -1,11 +1,11 @@
 using System.Net;
-using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using OfficeIMO.Pdf;
 using OfficeIMO.Security;
+using OfficeIMO.TestSupport;
 using OfficeIMO.Tool.Agent;
 using OfficeIMO.Tool.Commands.Pdf;
 using Org.BouncyCastle.Asn1;
@@ -163,22 +163,18 @@ public sealed class PdfSigningCommandTests : IDisposable {
 
     /// <summary>An RFC 3161 authority on this computer. Its certificate is made for the test and trusted by nobody.</summary>
     internal sealed class TimestampAuthority : IDisposable {
-        private readonly HttpListener _listener = new();
+        private readonly HttpListener _listener;
         private readonly X509Certificate2 _certificate;
         private int _requests;
 
         internal TimestampAuthority() {
-            using (var probe = new TcpListener(IPAddress.Loopback, 0)) {
-                probe.Start();
-                Address = "http://localhost:" + ((IPEndPoint)probe.LocalEndpoint).Port + "/";
-            }
             using RSA rsa = RSA.Create(2048);
             var request = new CertificateRequest("CN=OfficeIMO Test Timestamp Authority", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
             request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, true));
             request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension(new OidCollection { new Oid("1.3.6.1.5.5.7.3.8") }, true));
             _certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddDays(1));
-            _listener.Prefixes.Add(Address);
-            _listener.Start();
+            _listener = LocalHttpListener.Start("localhost", out int port);
+            Address = "http://localhost:" + port + "/";
             _ = ServeAsync();
         }
 

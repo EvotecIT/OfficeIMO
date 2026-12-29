@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5143,
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Saving a presentation stores the text scale and box height for text boxes set to TextAutoFit Normal or Shape, so PowerPoint shows the fitted text at once instead of only after an edit."
+}

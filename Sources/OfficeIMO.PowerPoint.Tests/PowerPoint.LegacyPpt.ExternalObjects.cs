@@ -1,3 +1,4 @@
+using P = DocumentFormat.OpenXml.Presentation;
 using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
@@ -274,7 +275,7 @@ namespace OfficeIMO.Tests {
                 slide.AddTextBox("Editable companion");
                 using var storage = new MemoryStream(storageBytes,
                     writable: false);
-                slide.AddEmbeddedObject(storage, "Package");
+                SetOlePreviewFill(slide.AddEmbeddedObject(storage, "Package"), new P.BlipFill());
                 embeddedBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             if (compressed) {

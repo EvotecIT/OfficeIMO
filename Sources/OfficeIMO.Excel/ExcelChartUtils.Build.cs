@@ -26,6 +26,8 @@ namespace OfficeIMO.Excel {
         private static OfficeXmlNode CreateChartElement(OfficeXmlNode chartSpace, string? title) {
             chartSpace.Append(chartSpace.NewVal(C, "date1904", false));
             chartSpace.Append(chartSpace.NewVal(C, "lang", "en-US"));
+            // Without the element Excel rounds the corners of the chart.
+            chartSpace.Append(chartSpace.NewVal(C, "roundedCorners", false));
 
             OfficeXmlNode chart = chartSpace.New(C, "chart");
             if (!string.IsNullOrWhiteSpace(title)) {
@@ -655,7 +657,7 @@ namespace OfficeIMO.Excel {
 
             OfficeXmlNode stockChart = parent.New(C, "stockChart");
             foreach (var descriptor in seriesDescriptors) {
-                stockChart.Append(CreateLineChartSeries(stockChart, descriptor.Index, range, descriptor.Series));
+                stockChart.Append(CreateStockChartSeries(stockChart, descriptor.Index, seriesDescriptors.Count, range, descriptor.Series));
             }
 
             stockChart.Append(CreateDefaultDataLabels(stockChart));
@@ -666,6 +668,25 @@ namespace OfficeIMO.Excel {
             stockChart.Append(NewAxisId(stockChart, categoryAxisId));
             stockChart.Append(NewAxisId(stockChart, valueAxisId));
             return stockChart;
+        }
+
+        // The high-low lines and up/down bars draw the chart, so the series have no line. A high-low-close chart marks the closing value.
+        private static OfficeXmlNode CreateStockChartSeries(OfficeXmlNode chart, int seriesIndex, int seriesCount, ExcelChartDataRange range, ExcelChartSeries? series) {
+            OfficeXmlNode element = CreateLineChartSeries(chart, seriesIndex, range, series);
+            OfficeXmlNode properties = element.New(C, "spPr");
+            OfficeXmlNode line = properties.Append(properties.New(A, "ln"));
+            line.SetAttribute("w", "28575");
+            line.Append(line.New(A, "noFill"));
+            element.SetOrdered(properties, CLineSerView.Order);
+            element.SetOrdered(CreateStockMarker(element, isClose: seriesCount == 3 && seriesIndex == 2), CLineSerView.Order);
+            return element;
+        }
+
+        private static OfficeXmlNode CreateStockMarker(OfficeXmlNode series, bool isClose) {
+            OfficeXmlNode marker = series.New(C, "marker");
+            marker.Append(marker.NewVal(C, "symbol", isClose ? "dash" : "none"));
+            if (isClose) marker.Append(marker.NewVal(C, "size", 5));
+            return marker;
         }
 
         private static OfficeXmlNode CreateUpDownBars(OfficeXmlNode stockChart, uint gapWidth) {
@@ -783,7 +804,7 @@ namespace OfficeIMO.Excel {
                     range,
                     descriptor.Series,
                     seriesXValues ?? xValues,
-                    ShouldUseLiteralXValues(seriesXValues, xValues)));
+                    ShouldUseLiteralXValues(seriesXValues, data?.Categories)));
             }
 
             scatterChart.Append(CreateDefaultDataLabels(scatterChart));
@@ -968,19 +989,9 @@ namespace OfficeIMO.Excel {
             return categories;
         }
 
-        private static bool ShouldUseLiteralXValues(IReadOnlyList<double>? seriesXValues, IReadOnlyList<double>? categoryXValues) {
-            if (seriesXValues == null || categoryXValues == null || seriesXValues.Count != categoryXValues.Count) {
-                return seriesXValues != null;
-            }
-
-            for (int i = 0; i < seriesXValues.Count; i++) {
-                if (!seriesXValues[i].Equals(categoryXValues[i])) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        // Series refer to the category cells when those cells hold the same X values.
+        private static bool ShouldUseLiteralXValues(IReadOnlyList<double>? seriesXValues, IReadOnlyList<string>? categories) =>
+            seriesXValues != null && (categories == null || !HasNumericCategories(categories) || !seriesXValues.SequenceEqual(ParseNumericCategories(categories)));
 
         private static OfficeXmlNode CreateXValues(OfficeXmlNode series, ExcelChartDataRange range, IReadOnlyList<double>? xValues, bool useLiteralXValues = false) {
             OfficeXmlNode element = series.New(C, "xVal");

@@ -125,7 +125,8 @@ namespace OfficeIMO.Tests {
                     Assert.True(paragraphs[2].IsNumbered);
                     Assert.Equal(2, paragraphs[2].NumberingStartAt);
                     Assert.True(paragraphs[3].IsNumbered);
-                    Assert.Null(paragraphs[3].NumberingStartAt);
+                    // PowerPoint starts again at one for an item without the start value of its list.
+                    Assert.Equal(2, paragraphs[3].NumberingStartAt);
                 }
             } finally {
                 if (File.Exists(filePath)) {

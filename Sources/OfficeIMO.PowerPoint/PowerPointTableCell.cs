@@ -380,16 +380,17 @@ namespace OfficeIMO.PowerPoint {
         ///     Applies border styling, retaining the existing width or dash when omitted.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal void SetBorders(PowerPointTableCellBorders borders, OfficeColor color, OfficeLength? width = null, OfficeStrokeDashStyle? dash = null) {
+        internal void SetBorders(PowerPointTableCellBorders borders, OfficeColor color, OfficeLength? width = null, OfficeStrokeDashStyle? dash = null) =>
+            SetBorders(borders, color, width, dash, shared: true);
+
+        internal void SetBorders(PowerPointTableCellBorders borders, OfficeColor color, OfficeLength? width, OfficeStrokeDashStyle? dash, bool shared) {
             ValidateBorderStyle(borders, color, width);
             string? dashToken = dash is { } dashStyle ? PowerPointStrokeDash.ToToken(dashStyle) : null;
             int? lineWidth = width.HasValue ? PowerPointShape.ToDrawingLineWidth(width.Value, nameof(width)) : null;
             OfficeTheme? theme = ThemeFor(color);
 
-            OfficeXmlNode properties = EnsureProperties();
-            foreach ((PowerPointTableCellBorders side, string name) in BorderElements) {
-                if (!borders.HasFlag(side)) continue;
-                OfficeXmlNode line = properties.GetOrAddChild(D, name, ATableCellPropertiesView.Order);
+            foreach ((OfficeXmlNode cell, string name) in EdgesOf(borders, shared)) {
+                OfficeXmlNode line = cell.GetOrAddChild(D, "tcPr", ATableCellView.Order).GetOrAddChild(D, name, ATableCellPropertiesView.Order);
                 SetBorderLineFill(line, PowerPointDrawingColor.CreateFill(line, color, theme));
                 if (lineWidth != null) line.SetInt32Attribute("w", lineWidth);
                 if (dashToken != null) {
@@ -404,10 +405,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Clears borders on the specified sides.
         /// </summary>
         public void ClearBorders(PowerPointTableCellBorders borders) {
-            OfficeXmlNode properties = EnsureProperties();
-            foreach ((PowerPointTableCellBorders side, string name) in BorderElements) {
-                if (borders.HasFlag(side)) properties.RemoveChildren(D, name);
-            }
+            foreach ((OfficeXmlNode cell, string name) in EdgesOf(borders)) cell.Child(D, "tcPr").RemoveChildren(D, name);
             MarkEdited();
         }
 
