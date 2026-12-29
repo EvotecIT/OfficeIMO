@@ -80,6 +80,44 @@ namespace OfficeIMO.Tests {
             Assert.Empty(deck.ValidateWithSchema());
         }
 
+        // PowerPoint draws a typed title without defaults in its paragraph in black, also on a dark slide.
+        [Fact]
+        public void TypedChartTitlesHaveTheThemeColor() {
+            using var deck = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = OfficeTheme.Dark });
+            PowerPointChart chart = deck.AddSlide().AddChart(OfficeChartType.ColumnClustered,
+                new OfficeChartData(new[] { "Q1" }, new[] { new OfficeSeries("North", new[] { 4D }) }));
+            chart.Title = "Tons";
+            chart.Title = "Tons by quarter";
+            chart.ValueAxisTitle("Tons");
+
+            byte[] saved = deck.ToBytes();
+            XDocument part = PackageEntries.ReadXml(saved, PackageEntries.Names(saved).Single(name => name.StartsWith("ppt/charts/chart", StringComparison.Ordinal)));
+            XElement[] titles = part.Descendants().Where(element => element.Name.LocalName == "title").ToArray();
+            Assert.Equal(2, titles.Length);
+            Assert.All(titles, title => Assert.NotNull(title.Descendants(A + "p").Single().Element(A + "pPr")?.Element(A + "defRPr")));
+            Assert.Equal(OfficeTheme.Dark.Palette.Text.ToRgbHex(), (string?)titles[0].Descendants(A + "srgbClr").Single().Attribute("val"));
+            Assert.Empty(deck.ValidateWithSchema());
+        }
+
+        // The widths are those of the real Aptos, whichever font this machine measures with. PowerPoint draws whole point sizes.
+        [Fact]
+        public void TheStoredFitLeavesRoomForTheRealFont() {
+            const string text = "The harbour office keeps a short log of every boat that arrives before noon. Each entry names the crew, the cargo and the berth.";
+            using var deck = PowerPointDocument.Create();
+            PowerPointSlide slide = deck.AddSlide();
+            PowerPointTextBox shrinks = slide.AddTextBox(text + " " + text, Points(260), Points(80), Points(300), Points(100));
+            PowerPointTextBox grows = slide.AddTextBox(text, Points(600), Points(80), Points(300), Points(40));
+            foreach (PowerPointTextBox box in new[] { shrinks, grows }) box.FontSize = Points(20);
+            shrinks.TextAutoFit = PowerPointTextAutoFit.Normal;
+            grows.TextAutoFit = PowerPointTextAutoFit.Shape;
+
+            deck.ToBytes();
+
+            // Six lines at 13 points and five lines at 20 points, at 1.2 times the size, in insets of 3.6 points.
+            Assert.InRange(shrinks.TextAutoFitOptions!.Value.FontScalePercent!.Value, 50D, 67.4D);
+            Assert.InRange(grows.Height.ToPoints(), 127D, 152D);
+        }
+
         // PowerPoint works out a fit only while someone edits the text.
         [Fact]
         public void SavingStoresHowTextFits() {

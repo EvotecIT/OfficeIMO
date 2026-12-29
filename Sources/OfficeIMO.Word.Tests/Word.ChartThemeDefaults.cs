@@ -52,7 +52,7 @@ public sealed class WordChartThemeDefaultsTests {
         Assert.Equal(OfficeTheme.Default.ChartStyle.AxisFont.Family, font.GetFirstChild<A.LatinFont>()!.Typeface!.Value);
         Assert.Equal(OfficeTheme.Default.ChartStyle.BarGapPercent, space.Descendants<C.GapWidth>().Single().Val!.Value);
         Assert.Equal((int)(OfficeTheme.Default.ChartStyle.TitleFontSize.ToPoints() * 100D),
-            space.Descendants<C.Title>().Single().GetFirstChild<C.TextProperties>()!.Descendants<A.DefaultRunProperties>().Single().FontSize!.Value);
+            space.Descendants<C.Title>().Single().GetFirstChild<C.ChartText>()!.Descendants<A.DefaultRunProperties>().Single().FontSize!.Value);
         Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Office2019).Validate(saved));
     }
 }

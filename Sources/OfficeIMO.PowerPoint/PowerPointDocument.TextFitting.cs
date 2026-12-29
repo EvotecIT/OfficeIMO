@@ -30,8 +30,7 @@ namespace OfficeIMO.PowerPoint {
         private void FitTextOnSave(bool fit) => SlidePartRef.Document?.FitTextOnSave(this, fit);
 
         internal void StoreShrinkScale() {
-            // PowerPoint scales text in steps as well.
-            double scale = Math.Max(0.25D, Math.Floor(PowerPointSlideImageRenderer.MeasureShrinkScale(this, 0D) * 40D + 0.0001D) / 40D);
+            double scale = PowerPointSlideImageRenderer.MeasureShrinkScale(this, 0D, inSteps: true);
             OfficeXmlNode normal = BodyPropertiesElement.Child(OfficeXmlNamespaces.DrawingML, "normAutofit");
             int? stored = scale < 1D ? (int)Math.Round(scale * 100000D) : null;
             if (normal.Int32Attribute("fontScale") == stored) return;

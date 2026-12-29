@@ -62,8 +62,7 @@ namespace OfficeIMO.PowerPoint {
 
             OfficeXmlNode existing = chart.Child(CNs, "title");
             OfficeXmlNode chartTitle = existing.Exists ? existing : chart.CreateElement(CNs, "title");
-            chartTitle.RemoveChildren(CNs, "tx");
-            OfficeChartXml.SetOrdered(chartTitle, CreateChartText(chartTitle, title), CTitleView.Order);
+            OfficeOpenXmlChartThemeWriter.ReplaceTitleText(chartTitle, CreateChartText(chartTitle, title));
             if (chartTitle.Child(CNs, "layout").IsNone) {
                 chartTitle.AddOrdered(CNs, "layout", CTitleView.Order);
             }
