@@ -63,4 +63,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.NotEmpty(lines);
         Assert.All(lines, widths => Assert.Equal(3D, widths[2], .26D));
     }
+
+    // The row that opens a page has the table's thin line above it. An empty turned cell that makes the row tall gives up the room of the
+    // usual thick line, as a cell with a line of the same height does.
+    [Fact]
+    public void SaveAsPdf_TurnedCellInARowThatOpensAPageHasNoRoomForTheUsualLine() {
+        double After(string? direction) {
+            static string Side(string side, int size) => $"<w:{side} w:val=\"single\" w:sz=\"{size}\" w:space=\"0\" w:color=\"000000\"/>";
+            string nested = Table(100D, Row(Cell(100D, Exact("IN", 20D)))) + Exact("A", 20D);
+            using var pdf = Render(Table(300D, Row(Cell(200D, Exact("FIRST", 752D)) + Cell(100D, Exact("", 20D))) +
+                Row(Cell(200D, nested) + Cell(100D, Exact("", 80D), direction)).Replace("<w:tr>", "<w:tr><w:trPr><w:cantSplit/></w:trPr>") +
+                Row(Cell(200D, Exact("AFTER", 20D)) + Cell(100D, Exact("", 20D))), "<w:tblBorders>" + Side("top", 4) + Side("bottom", 4) + Side("insideH", 48) + "</w:tblBorders>"));
+            return Baseline(pdf.GetPage(2), "AFTER");
+        }
+        Assert.Equal(After(null), After("<w:textDirection w:val=\"btLr\"/>"), .1D);
+    }
 }
