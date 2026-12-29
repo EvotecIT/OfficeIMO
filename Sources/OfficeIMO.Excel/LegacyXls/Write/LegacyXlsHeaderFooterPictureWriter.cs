@@ -49,7 +49,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             var sections = new HashSet<string>(StringComparer.Ordinal);
             var shapes = new List<byte[]>();
-            bool lost = false;
+            bool lost = false, changed = false;
             foreach ((string section, string text, ExcelHeaderFooterImageInfo? picture) in new[] {
                 ("LH", info.HeaderLeft, info.HeaderLeftImage), ("CH", info.HeaderCenter, info.HeaderCenterImage), ("RH", info.HeaderRight, info.HeaderRightImage),
                 ("LF", info.FooterLeft, info.FooterLeftImage), ("CF", info.FooterCenter, info.FooterCenterImage), ("RF", info.FooterRight, info.FooterRightImage)
@@ -60,10 +60,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     lost = true;
                     continue;
                 }
+                changed |= picture!.HasPictureEffects;
                 sections.Add(section);
-                shapes.Add(BuildShape(section, picture!, image, checked(shapeIdBase + (uint)shapes.Count + 1U)));
+                shapes.Add(BuildShape(section, picture, image, checked(shapeIdBase + (uint)shapes.Count + 1U)));
             }
             if (lost) Omit(sheet, images == null ? "header or footer pictures beyond the BIFF8 drawing identifier limit" : "header or footer pictures whose image is missing or has a format that can't be saved");
+            if (changed) {
+                LegacyXlsWriter.ApproximateOrRefuse(LegacyXlsWritePreflight.Codes.HeaderFooterImage, sheet,
+                    "Native XLS saving does not yet keep the crop and color changes of header and footer pictures, so the whole picture is saved in its own colors.");
+            }
             if (info.DifferentFirstPage && HasPicture(info.FirstHeaderLeft, info.FirstHeaderCenter, info.FirstHeaderRight, info.FirstFooterLeft, info.FirstFooterCenter, info.FirstFooterRight)
                 || info.DifferentOddAndEvenPages && HasPicture(info.EvenHeaderLeft, info.EvenHeaderCenter, info.EvenHeaderRight, info.EvenFooterLeft, info.EvenFooterCenter, info.EvenFooterRight)) {
                 Omit(sheet, "pictures in the header or footer of the first page or of even pages");

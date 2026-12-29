@@ -216,7 +216,8 @@ namespace OfficeIMO.Excel {
                     imageData.Attribute(HeaderFooterOfficeNamespace + "relid")?.Value
                 }.Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value!).Distinct(StringComparer.Ordinal)) {
                     if (TryReadHeaderFooterImage(readImage, relationshipId, shape.Attribute("style")?.Value, position, ref remainingSourceImageBytes, out ExcelHeaderFooterImageInfo? image)) {
-                        images[shapeId!] = image!;
+                        image!.HasPictureEffects = HasPictureEffects(imageData);
+                        images[shapeId!] = image;
                         break;
                     }
                 }
@@ -224,6 +225,18 @@ namespace OfficeIMO.Excel {
 
             return images;
         }
+
+        private static bool HasPictureEffects(XElement imageData) => imageData.Attributes().Any(attribute => {
+            string value = attribute.Value.Trim();
+            // A number followed by f counts in parts of 65,536.
+            double number = double.TryParse(value.TrimEnd('f'), NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed) ? parsed : double.NaN;
+            return attribute.Name.LocalName switch {
+                "cropleft" or "croptop" or "cropright" or "cropbottom" or "blacklevel" => number != 0d,
+                "gain" or "gamma" => number != (value.EndsWith("f", StringComparison.Ordinal) ? 65536d : 1d),
+                "grayscale" or "bilevel" => value is "t" or "true",
+                _ => false
+            };
+        });
 
         /// <summary>
         /// Reads header/footer VML with the standard relationship prefix available to legacy

@@ -82,7 +82,7 @@ public partial class ExcelSheet {
         value.ChildText(WorksheetMarkup, HeaderFooterElementName(kind));
 
     private static void SetHeaderFooterText(OfficeXmlNode value, ExcelHeaderFooterKind kind, string? text) =>
-        value.SetChildText(WorksheetMarkup, HeaderFooterElementName(kind), text, HeaderFooterOrder);
+        value.SetChildText(WorksheetMarkup, HeaderFooterElementName(kind), text == null ? null : ShortenPictureCodes(text), HeaderFooterOrder);
 
     private void UpdateHeaderFooterSections(bool header, string? left, string? center, string? right,
         bool? differentFirstPage, bool? differentOddEven, bool? alignWithMargins, bool? scaleWithDocument) {
