@@ -37,7 +37,7 @@ internal static partial class PdfRedactionApplier {
             .ToDictionary(static group => group.Key, static group => group.ToArray());
         var selectedKinds = new HashSet<PdfLogicalElementKind>(kinds);
         StringComparison comparison = plan.SearchMatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-        var workBudget = new PdfRedactionSearchWorkBudget("search verification");
+        var workBudget = new PdfRedactionSearchWorkBudget("search verification", rewritten.Pages.Count);
         try {
             foreach (KeyValuePair<int, PdfRedactionArea[]> page in areasByPage) {
                 int pageNumber = page.Key;
@@ -56,7 +56,7 @@ internal static partial class PdfRedactionApplier {
                         IncludeTextRenderingMode3 = true,
                         PageSelector = OfficePageSelector.From(pageNumber)
                     };
-                    if (PdfTextEditor.Find(output, literal, nativeOptions, outputOptions, workBudget, cancellationToken).Count > 0)
+                    if (PdfTextEditor.Find(output, literal, nativeOptions, outputOptions, workBudget, rewritten, cancellationToken).Count > 0)
                         ThrowSurvivingText(pageNumber);
                 }
                 PdfLogicalTextBlock[] rewrittenBlocks = rewrittenBlocksByPage != null &&
@@ -75,22 +75,22 @@ internal static partial class PdfRedactionApplier {
                 if (page.Value.Any(static area => area.RequiresGlyphRewrite)) {
                     foreach (Regex regex in regexes) {
                         cancellationToken.ThrowIfCancellationRequested();
-                        if (PdfTextEditor.HasRegexRedactionMatch(output, regex, pageNumber, outputOptions, workBudget, cancellationToken))
+                        if (PdfTextEditor.HasRegexRedactionMatch(output, rewritten, regex, pageNumber, outputOptions, workBudget, cancellationToken))
                             ThrowSurvivingText(pageNumber);
                     }
                     foreach (PdfRedactionEntitySearch entities in page.Value.Select(static area => area.SearchCriteria?.Entities).OfType<PdfRedactionEntitySearch>().Distinct()) {
-                        if (PdfTextEditor.HasEntityRedactionMatch(output, entities, pageNumber, outputOptions, workBudget, cancellationToken))
+                        if (PdfTextEditor.HasEntityRedactionMatch(output, rewritten, entities, pageNumber, outputOptions, workBudget, cancellationToken))
                             ThrowSurvivingText(pageNumber);
                     }
                 }
                 foreach (string literal in literals) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (PdfTextEditor.HasHiddenLayerRedactionMatch(output, literal, plan.SearchMatchCase, pageNumber, outputOptions, workBudget, cancellationToken))
+                    if (PdfTextEditor.HasHiddenLayerRedactionMatch(output, rewritten, literal, plan.SearchMatchCase, pageNumber, outputOptions, workBudget, cancellationToken))
                         ThrowSurvivingText(pageNumber);
                 }
                 foreach (Regex regex in regexes) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (PdfTextEditor.HasHiddenLayerRegexRedactionMatch(output, regex, pageNumber, outputOptions, workBudget, cancellationToken))
+                    if (PdfTextEditor.HasHiddenLayerRegexRedactionMatch(output, rewritten, regex, pageNumber, outputOptions, workBudget, cancellationToken))
                         ThrowSurvivingText(pageNumber);
                 }
                 if (sourceLogical != null) {
