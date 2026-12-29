@@ -47,6 +47,8 @@
     <PackageReference Include="Sylvan.Data.Excel" Version="$(SylvanExcelBenchmarkVersion)" />
     <PackageReference Include="Sylvan.Data.Csv" Version="1.4.4" />
     <PackageReference Include="XLibur.Bundle" Version="0.961.0" />
+    <!-- An in-memory database for the query-to-file and file-to-table lanes; no package uses it. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="[10.0.16]" />
   </ItemGroup>
 
   <!-- OneDocument ships net10.0 only, so its comparison lanes compile only for that target. -->
@@ -70,6 +72,7 @@
     <Compile Include="..\Benchmarks\BenchmarkProcessPriority.cs" Link="Shared\BenchmarkProcessPriority.cs" />
     <Compile Include="..\Benchmarks\MarkPflug65KFixture.cs" Link="Shared\MarkPflug65KFixture.cs" />
     <Compile Include="..\Benchmarks\SalesMappingFixture.cs" Link="Shared\SalesMappingFixture.cs" />
+    <Compile Include="..\Benchmarks\DatabaseTransferFixture.cs" Link="Shared\DatabaseTransferFixture.cs" />
   </ItemGroup>
 
   <ItemGroup>

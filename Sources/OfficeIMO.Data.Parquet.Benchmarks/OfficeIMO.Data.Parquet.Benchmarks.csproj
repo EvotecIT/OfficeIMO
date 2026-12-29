@@ -7,5 +7,8 @@
   <ItemGroup>
     <ProjectReference Include="../OfficeIMO.Data.Parquet/OfficeIMO.Data.Parquet.csproj" />
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+    <!-- An in-memory database for the query-to-file and file-to-table lanes; no package uses it. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="[10.0.16]" />
+    <Compile Include="../Benchmarks/DatabaseTransferFixture.cs" Link="Shared/DatabaseTransferFixture.cs" />
   </ItemGroup>
 </Project>

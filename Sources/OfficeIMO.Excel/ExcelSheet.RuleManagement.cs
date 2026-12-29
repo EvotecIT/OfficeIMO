@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
         private IEnumerable<(OfficeXmlNode Owner, bool Extended)> ReadConditionalFormattingOwners() {
             foreach (OfficeXmlNode owner in SelectedWorksheetMetadataChildren(WorksheetMetadataRoot, "conditionalFormatting"))
                 yield return (owner, false);
-            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Office2010ConditionalFormattingExtensionUri, "conditionalFormattings")) {
+            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(ExcelExtensionUris.ConditionalFormatting, "conditionalFormattings")) {
                 foreach (OfficeXmlNode owner in ConditionalChildren(group, "conditionalFormatting", extended: true))
                     yield return (owner, true);
             }

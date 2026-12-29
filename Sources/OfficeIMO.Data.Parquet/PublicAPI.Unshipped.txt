@@ -92,6 +92,7 @@ override OfficeIMO.Data.Parquet.ParquetReader.GetDecimal(int ordinal) -> decimal
 override OfficeIMO.Data.Parquet.ParquetReader.GetDouble(int ordinal) -> double
 override OfficeIMO.Data.Parquet.ParquetReader.GetEnumerator() -> System.Collections.IEnumerator!
 override OfficeIMO.Data.Parquet.ParquetReader.GetFieldType(int ordinal) -> System.Type!
+override OfficeIMO.Data.Parquet.ParquetReader.GetFieldValue<T>(int ordinal) -> T
 override OfficeIMO.Data.Parquet.ParquetReader.GetFloat(int ordinal) -> float
 override OfficeIMO.Data.Parquet.ParquetReader.GetGuid(int ordinal) -> System.Guid
 override OfficeIMO.Data.Parquet.ParquetReader.GetInt16(int ordinal) -> short
@@ -142,6 +143,8 @@ OfficeIMO.Data.Parquet.ParquetReaderOptions.RowGroups.get -> System.Collections.
 OfficeIMO.Data.Parquet.ParquetReaderOptions.RowGroups.set -> void
 OfficeIMO.Data.Parquet.ParquetReaderOptions.TemporalAsInteger.get -> bool
 OfficeIMO.Data.Parquet.ParquetReaderOptions.TemporalAsInteger.set -> void
+OfficeIMO.Data.Parquet.ParquetReaderOptions.WideDecimalAsDecimal.get -> bool
+OfficeIMO.Data.Parquet.ParquetReaderOptions.WideDecimalAsDecimal.set -> void
 OfficeIMO.Data.Parquet.ParquetReaderOptionsFluent
 OfficeIMO.Data.Parquet.ParquetWriterOptions
 OfficeIMO.Data.Parquet.ParquetWriterOptions.Clone() -> OfficeIMO.Data.Parquet.ParquetWriterOptions!
@@ -189,6 +192,7 @@ static OfficeIMO.Data.Parquet.ParquetReaderOptionsFluent.MaxRowGroups(this Offic
 static OfficeIMO.Data.Parquet.ParquetReaderOptionsFluent.MaxRowsPerGroup(this OfficeIMO.Data.Parquet.ParquetReaderOptions! parquetReaderOptions, int value) -> OfficeIMO.Data.Parquet.ParquetReaderOptions!
 static OfficeIMO.Data.Parquet.ParquetReaderOptionsFluent.RowGroups(this OfficeIMO.Data.Parquet.ParquetReaderOptions! parquetReaderOptions, System.Collections.Generic.IReadOnlyList<int>? value) -> OfficeIMO.Data.Parquet.ParquetReaderOptions!
 static OfficeIMO.Data.Parquet.ParquetReaderOptionsFluent.TemporalAsInteger(this OfficeIMO.Data.Parquet.ParquetReaderOptions! parquetReaderOptions, bool value = true) -> OfficeIMO.Data.Parquet.ParquetReaderOptions!
+static OfficeIMO.Data.Parquet.ParquetReaderOptionsFluent.WideDecimalAsDecimal(this OfficeIMO.Data.Parquet.ParquetReaderOptions! parquetReaderOptions, bool value = true) -> OfficeIMO.Data.Parquet.ParquetReaderOptions!
 static OfficeIMO.Data.Parquet.ParquetWriterOptionsFluent.Compression(this OfficeIMO.Data.Parquet.ParquetWriterOptions! parquetWriterOptions, OfficeIMO.Data.Parquet.ParquetCompression value) -> OfficeIMO.Data.Parquet.ParquetWriterOptions!
 static OfficeIMO.Data.Parquet.ParquetWriterOptionsFluent.Configure(this OfficeIMO.Data.Parquet.ParquetWriterOptions! parquetWriterOptions, System.Action<OfficeIMO.Data.Parquet.ParquetWriterOptions!>! configure) -> OfficeIMO.Data.Parquet.ParquetWriterOptions!
 static OfficeIMO.Data.Parquet.ParquetWriterOptionsFluent.DeltaEncoding(this OfficeIMO.Data.Parquet.ParquetWriterOptions! parquetWriterOptions, bool value = true) -> OfficeIMO.Data.Parquet.ParquetWriterOptions!

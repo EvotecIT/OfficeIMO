@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Projection;
@@ -14,7 +15,6 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         private const int BrtFRTEnd = 36;
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const string VersionNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2024/workbookCompatibilityVersion";
-        private const string ExtensionUri = "{D14903EA-33C4-47F7-8F05-3474C54BE107}";
         // FRTProductVersion as Excel writes it around other future records.
         private static readonly byte[] ProductVersion = { 0x02, 0x0E, 0x00, 0x00 };
 
@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             OfficeXmlNode extensions = XlsbWorkbookMarkup.Child(workbook, "extLst");
             if (extensions.IsNone) extensions = XlsbWorkbookMarkup.Add(workbook, "extLst");
             OfficeXmlNode extension = XlsbWorksheetMarkup.Append(extensions, "ext");
-            extension.SetAttribute("uri", ExtensionUri);
+            extension.SetAttribute("uri", ExcelExtensionUris.CompatibilityVersion);
             OfficeXmlNode version = extension.Append(extension.CreateElement(VersionNamespace, "version", "xlwcv"));
             version.SetUInt32Attribute("warnBelowVersion", value.WarnBelow);
             version.SetUInt32Attribute("setVersion", value.Set);

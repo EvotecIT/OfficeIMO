@@ -16,6 +16,10 @@
     <Using Include="Xunit" />
     <None Update="Fixtures/**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <ProjectReference Include="../OfficeIMO.Data.Arrow/OfficeIMO.Data.Arrow.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="[10.0.16]" />
+  </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
     <Reference Include="System.Numerics" />
   </ItemGroup>

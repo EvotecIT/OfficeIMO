@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Data.Parquet"],
+  "description": "`ParquetReaderOptions.WideDecimalAsDecimal` returns top-level decimals declared with more than 28 digits as .NET `decimal`, the type bulk copy accepts. A value too large for `decimal` throws an `OverflowException` when it is read.",
+  "pr": 5135
+}
