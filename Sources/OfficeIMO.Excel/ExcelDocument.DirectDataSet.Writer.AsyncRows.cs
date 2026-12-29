@@ -34,7 +34,7 @@ namespace OfficeIMO.Excel {
                     writer = new PooledUtf8TextWriter(stream, Utf8NoBom, XmlWriterBufferSize, leaveOpen: true);
                     if (!patchable) writer.Write(StreamingWorksheetRoot);
                     if (sheet.StreamingLayout != null) writer.Write(sheet.StreamingLayout.ViewsXml);
-                    WriteDeclaredColumns(writer, sheet.ColumnWidths, declaredStyles, sheet.StreamingLayout?.FirstColumn ?? 1);
+                    WriteDeclaredColumns(writer, sheet, sheet.ColumnWidths, declaredStyles, sheet.StreamingLayout?.FirstColumn ?? 1);
                     writer.Write("<sheetData>");
 
                     int count = await WriteAsyncSheetData(writer, sheet, dateTimeOffsetWriteStrategy, dateSystem,

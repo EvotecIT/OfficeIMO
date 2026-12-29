@@ -979,8 +979,11 @@ namespace OfficeIMO.Excel {
             var indicators = new Dictionary<string, ExcelVisualCommentIndicator>(StringComparer.OrdinalIgnoreCase);
             var bodies = new List<ExcelVisualCommentBody>();
             Dictionary<string, ExcelCommentInfo> comments = ExcelWorksheetCommentResolver.BuildLegacyCommentMap(ExcelPartRef.Worksheet(sheet));
+            IReadOnlyList<ExcelThreadedCommentInfo> messages = sheet.GetThreadedComments();
+            var threadCells = new HashSet<string>(messages.Select(message => message.CellReference), StringComparer.OrdinalIgnoreCase);
             foreach (KeyValuePair<string, ExcelCommentInfo> pair in comments.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)) {
                 string reference = pair.Key;
+                if (threadCells.Contains(reference) && ExcelSheet.IsThreadPlaceholder(pair.Value)) continue;
                 if (!TryResolveVisibleExportCell(reference, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, out string sourceCell)) {
                     continue;
                 }
@@ -1012,7 +1015,7 @@ namespace OfficeIMO.Excel {
                     source));
             }
 
-            var threadedComments = sheet.GetThreadedComments()
+            var threadedComments = messages
                 .GroupBy(comment => comment.CellReference, StringComparer.OrdinalIgnoreCase)
                 .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase);
             foreach (var group in threadedComments) {

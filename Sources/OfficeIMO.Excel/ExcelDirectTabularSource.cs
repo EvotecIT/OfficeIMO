@@ -103,7 +103,9 @@ namespace OfficeIMO.Excel {
             IExcelSheetTabularRowSource rows,
             bool includeHeaderRow,
             bool preserveMissingValues,
-            bool useCellValueNumberFormats = false) {
+            bool useCellValueNumberFormats = false,
+            double[]? dateColumnWidths = null) {
+            DateColumnWidths = dateColumnWidths;
             SheetName = sheetName ?? throw new ArgumentNullException(nameof(sheetName));
             Rows = rows ?? throw new ArgumentNullException(nameof(rows));
             IncludeHeaderRow = includeHeaderRow;
@@ -112,6 +114,9 @@ namespace OfficeIMO.Excel {
         }
 
         internal string SheetName { get; }
+
+        /// <summary>The widths of the date columns that don't fit the default width, zero for the others, or null.</summary>
+        internal double[]? DateColumnWidths { get; }
 
         internal IExcelSheetTabularRowSource Rows { get; }
 

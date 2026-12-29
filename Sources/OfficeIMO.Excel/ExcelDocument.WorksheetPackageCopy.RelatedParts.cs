@@ -44,6 +44,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode worksheet = copiedPart.Root;
             if (worksheet.IsNone) throw new InvalidOperationException("Worksheet is missing.");
             sourceSheet.CommitCommentVmlChanges();
+            _extensionIdsUnchecked = true;
             var cloner = new RelatedPartCloner();
 
             CloneWorksheetRelatedParts(worksheet, "drawing", ExcelPartKind.Drawings);
