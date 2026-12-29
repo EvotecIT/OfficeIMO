@@ -404,7 +404,8 @@ namespace OfficeIMO.Excel {
         private ExcelChart UpdateData(ExcelChartData data, ExcelChartDataRange? dataRange, bool writeToSheet) {
 
             ExcelPartRef chartPart = ChartPartRef();
-            ExcelChartDataRange? resolved = dataRange ?? _dataRange ?? ExcelChartUtils.TryExtractDataRange(chartPart);
+            ExcelChartDataRange? resolved = dataRange ?? _dataRange
+                ?? ExcelChartUtils.TryExtractDataRange(chartPart, chartDataSheet: _document.GetOwnedChartDataSheetName());
             if (resolved == null) {
                 throw new InvalidOperationException("Chart data range could not be resolved. Provide a data range explicitly.");
             }
@@ -413,7 +414,7 @@ namespace OfficeIMO.Excel {
 
             if (writeToSheet) {
                 var targetSheet = _document[resolved.SheetName];
-                bool numericCategories = chartPart.Root.Child(C, "chart").Child(C, "plotArea").Child(C, "scatterChart").Exists;
+                bool numericCategories = ExcelChartUtils.NeedsNumericCategories(chartPart.Root.Child(C, "chart").Child(C, "plotArea"), data);
                 targetSheet.WriteChartData(data, resolved.StartRow, resolved.StartColumn, includeHeaderRow: resolved.HasHeaderRow, numericCategories: numericCategories, orientation: resolved.Orientation);
             }
 

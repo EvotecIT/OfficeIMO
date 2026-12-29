@@ -206,23 +206,11 @@ namespace OfficeIMO.Excel {
             ReportChartTiming(stageWatch, "AddChart.ReserveChartData");
 
             stageWatch?.Restart();
-            bool numericCategories = RequiresNumericScatterCategories(data.Series, type);
+            bool numericCategories = ExcelChartUtils.NeedsNumericCategories(data, type);
             ExcelChartDataRange range = dataSheet.WriteChartData(data, startRow, 1, numericCategories: numericCategories);
             ReportChartTiming(stageWatch, "AddChart.WriteChartData");
 
             return AddChartInternal(range, row, column, width.Value, height.Value, type, data, title, preserveDeferredDataSetCandidate: true);
-        }
-
-        private static bool RequiresNumericScatterCategories(IReadOnlyList<ExcelChartSeries> series,
-            OfficeChartType defaultType) {
-            for (int i = 0; i < series.Count; i++) {
-                ExcelChartSeries item = series[i];
-                if ((item.ChartType ?? defaultType) == OfficeChartType.Scatter && item.XValues == null) {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         /// <summary>
