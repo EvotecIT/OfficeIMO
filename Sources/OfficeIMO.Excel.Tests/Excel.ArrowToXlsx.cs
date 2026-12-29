@@ -248,6 +248,23 @@ public partial class Excel {
         Assert.Throws<InvalidCastException>(() => rows.GetBytes(2, 0, data, 0, 2));
     }
 
+    [Fact]
+    public void ArrowBatches_LoadIntoADataTable() {
+        Schema schema = new Schema.Builder().Field(new Field("Id", Int32Type.Default, false))
+            .Field(new Field("Name", StringType.Default, true)).Field(new Field("Data", BinaryType.Default, true)).Build();
+        using var batch = new RecordBatch(schema, [
+            new Int32Array.Builder().Append(1).Append(2).Build(),
+            new StringArray.Builder().Append("Łódź").AppendNull().Build(),
+            new BinaryArray.Builder().Append(new byte[] { 1, 2 }.AsSpan()).AppendNull().Build()
+        ], 2);
+        using var table = new System.Data.DataTable();
+        using (DbDataReader rows = new[] { batch }.OpenDataReader(schema)) table.Load(rows);
+
+        Assert.Equal([1, "Łódź", new byte[] { 1, 2 }], table.Rows[0].ItemArray);
+        Assert.Equal([2, DBNull.Value, DBNull.Value], table.Rows[1].ItemArray);
+        Assert.Equal([false, true, true], table.Columns.Cast<System.Data.DataColumn>().Select(column => column.AllowDBNull));
+    }
+
     private static RecordBatch IntBatch(Schema schema, params int[] values) =>
         new(schema, [new Int32Array.Builder().AppendRange(values).Build()], values.Length);
 

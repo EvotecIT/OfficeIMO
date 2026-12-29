@@ -204,10 +204,12 @@ internal sealed class RecordBatchDataReader : DbDataReader {
         var table = new DataTable("SchemaTable") { Locale = System.Globalization.CultureInfo.InvariantCulture };
         table.Columns.Add(SchemaTableColumn.ColumnName, typeof(string));
         table.Columns.Add(SchemaTableColumn.ColumnOrdinal, typeof(int));
+        table.Columns.Add(SchemaTableColumn.ColumnSize, typeof(int));
         table.Columns.Add(SchemaTableColumn.DataType, typeof(Type));
         table.Columns.Add(SchemaTableColumn.AllowDBNull, typeof(bool));
         for (int ordinal = 0; ordinal < _columns.Length; ordinal++) {
-            table.Rows.Add(GetName(ordinal), ordinal, GetFieldType(ordinal), _schema.GetFieldByIndex(ordinal).IsNullable);
+            // DataTable.Load requires a size for text columns; -1 means no limit.
+            table.Rows.Add(GetName(ordinal), ordinal, -1, GetFieldType(ordinal), _schema.GetFieldByIndex(ordinal).IsNullable);
         }
         return table;
     }
