@@ -30,7 +30,7 @@ public sealed partial class OfficeTheme {
             if (masterId == null) throw new InvalidDataException("The presentation has no declared slide master.");
             mainPart = ReadThemeRelationship(package, mainPart, "slideMaster", masterId);
             // A dark design maps its text to the light slots.
-            colorMap = ReadThemePart(package, mainPart).Root?.Elements().FirstOrDefault(element => element.Name.LocalName == "clrMap");
+            if (package.GetEntry(mainPart) != null) colorMap = ReadThemePart(package, mainPart).Root?.Elements().FirstOrDefault(element => element.Name.LocalName == "clrMap");
         }
         XDocument nativeTheme = ReadThemePart(package, ReadThemeRelationship(package, mainPart, "theme"));
         XElement root = nativeTheme.Root ?? throw new InvalidDataException("The theme is empty.");

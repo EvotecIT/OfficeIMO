@@ -108,6 +108,60 @@ namespace OfficeIMO.Tests {
             Assert.Empty(deck.ValidateWithSchema());
         }
 
+        // Versions 4.0 and 4.1 kept the light color of a dark deck in the dark slot, and named the slots in the slides.
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void ADarkDeckOfVersion41KeepsItsColors(bool toDark) {
+            OfficeThemePalette palette = OfficeTheme.Dark.Palette;
+            byte[] bytes;
+            using (var made = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = OfficeTheme.Dark })) {
+                made.AddSlide().AddTextBox("Night watch").Color = OfficeColor.Text;
+                bytes = made.ToBytes();
+            }
+            bytes = PackageEntries.Rewrite(bytes, "ppt/slides/slide1.xml", xml => xml.Replace("\"tx1\"", "\"dk1\""));
+            bytes = PackageEntries.Rewrite(bytes, "ppt/slideMasters/slideMaster1.xml", xml => xml.Replace("bg1=\"dk1\" tx1=\"lt1\" bg2=\"dk2\" tx2=\"lt2\"", "bg1=\"lt1\" tx1=\"dk1\" bg2=\"lt2\" tx2=\"dk2\""));
+            bytes = PackageEntries.Rewrite(bytes, "ppt/theme/theme1.xml", xml => xml.Replace("lt1>", "xx1>"));
+            bytes = PackageEntries.Rewrite(bytes, "ppt/theme/theme1.xml", xml => xml.Replace("dk1>", "lt1>"));
+            bytes = PackageEntries.Rewrite(bytes, "ppt/theme/theme1.xml", xml => xml.Replace("xx1>", "dk1>"));
+            using var deck = PowerPointDocument.Load(new MemoryStream(bytes));
+
+            Assert.Equal((palette.Background, palette.Text), (deck.GetThemeColor(OfficeColorRole.Background)!.Value, deck.GetThemeColor(OfficeColorRole.Text)!.Value));
+            byte[] saved = deck.ToBytes();
+            Assert.Equal(PackageEntries.ReadXml(bytes, "ppt/theme/theme1.xml").ToString(), PackageEntries.ReadXml(saved, "ppt/theme/theme1.xml").ToString());
+            Assert.Equal("lt1", (string?)Map(saved).Attribute("bg1"));
+
+            OfficeTheme theme = toDark ? OfficeTheme.Dark : OfficeTheme.Modern;
+            deck.ApplyTheme(theme);
+
+            saved = deck.ToBytes();
+            Assert.Equal(toDark ? ("dk1", "lt1") : ("lt1", "dk1"), ((string)Map(saved).Attribute("bg1")!, (string)Map(saved).Attribute("tx1")!));
+            using var reopened = PowerPointDocument.Load(new MemoryStream(saved));
+            Assert.Equal((theme.Palette.Background, theme.Palette.Text), (reopened.GetTheme().Palette.Background, reopened.GetTheme().Palette.Text));
+            Assert.Equal(theme.Palette.Text, reopened.Slides[0].TextBoxes.Single(box => box.Text == "Night watch").Color!.Value.Resolve(reopened.GetTheme()));
+            if (toDark) Assert.DoesNotContain("dk1", Slide(deck).Descendants(A + "schemeClr").Select(color => (string?)color.Attribute("val")));
+
+            static XElement Map(byte[] package) => PackageEntries.ReadXml(package, "ppt/slideMasters/slideMaster1.xml").Root!.Element(P + "clrMap")!;
+        }
+
+        [Theory]
+        [InlineData(OfficeDiagramKind.Process)]
+        [InlineData(OfficeDiagramKind.HorizontalList)]
+        public void ACopiedDiagramIsEditedOnItsOwn(OfficeDiagramKind kind) {
+            using var deck = PowerPointDocument.Create();
+            PowerPointSlide slide = deck.AddSlide();
+            PowerPointSmartArt original = slide.AddSmartArt(kind, new[] { "Arrive", "Leave" });
+            var copy = (PowerPointSmartArt)original.Duplicate();
+
+            original.NodeTexts[0] = "Unload";
+
+            using var reopened = PowerPointDocument.Load(new MemoryStream(deck.ToBytes()));
+            Assert.Equal(new[] { "Unload", "Arrive" }, reopened.Slides[0].SmartArts.Select(diagram => diagram.NodeTexts[0]));
+            original.Remove();
+            Assert.Equal("Arrive", copy.NodeTexts[0]);
+            Assert.Empty(deck.ValidateWithSchema());
+        }
+
         private static string[] Lines(PowerPointDocument deck) => Slide(deck).Descendants(A + "tr").SelectMany((row, r) => row.Elements(A + "tc").SelectMany((cell, c) =>
             cell.Element(A + "tcPr")?.Elements().Where(line => line.Name.LocalName.StartsWith("ln", StringComparison.Ordinal)).Select(line => $"{r},{c} {line.Name.LocalName}")
             ?? Array.Empty<string>())).OrderBy(line => line, StringComparer.Ordinal).ToArray();

@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "PowerPoint shows numbered lists that start above one with all their numbers, reflections below the shape, the border of a table cell on all sides, and the date, footer and slide number on one line. An embedded or linked object without a preview gets a picture that names its content."
+}

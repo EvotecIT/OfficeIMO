@@ -45,8 +45,8 @@ namespace OfficeIMO.PowerPoint {
             foreach (PowerPointPartRef masterPart in presentationPart.RelatedParts(PowerPointPartRef.SlideMasterRelationshipType).ToList()) {
                 if (!selectedMaster.IsNone && !masterPart.Equals(selectedMaster)) continue;
                 PowerPointPartRef themePart = masterPart.RelatedPart(PowerPointPartRef.ThemeRelationshipType);
-                // The content of a loaded deck may name the theme slots directly, so its map stays.
                 if (!keepMasterContent) PowerPointColorMap.SetDark(masterPart.Root, theme.Theme.IsDark);
+                else if (PowerPointColorMap.Slot(PowerPointColorMap.Of(masterPart.Root), "bg1") != (theme.Theme.IsDark ? "dk1" : "lt1")) PowerPointColorMap.Turn(presentationPart, masterPart);
                 if (!themePart.IsNone) WriteTheme(themePart, theme, PowerPointColorMap.Of(masterPart.Root));
                 if (keepMasterContent) {
                     WriteTextStyles(masterPart, theme);

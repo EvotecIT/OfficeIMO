@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint;
 
@@ -30,5 +31,47 @@ internal static class PowerPointColorMap {
         map.SetAttribute("tx1", dark ? "lt1" : "dk1");
         map.SetAttribute("bg2", dark ? "dk2" : "lt2");
         map.SetAttribute("tx2", dark ? "lt2" : "dk2");
+    }
+
+    /// <summary>
+    /// Makes a loaded deck fit for a design of the other kind: exchanges the dark and light slots in the maps of the master and
+    /// of its layouts and slides. Content that names a slot itself, as text of earlier versions does, first gets the name that
+    /// means the slot now, so it stays text or background. The colors of a shape's style keep their slots, as in PowerPoint.
+    /// </summary>
+    internal static void Turn(PowerPointPartRef presentation, PowerPointPartRef master) {
+        OfficeXmlNode masterMap = Of(master.Root);
+        if (masterMap.IsNone) return;
+        List<PowerPointPartRef> layouts = master.RelatedParts(PowerPointPartRef.SlideLayoutRelationshipType).ToList();
+        var parts = new List<PowerPointPartRef> { master };
+        parts.AddRange(layouts);
+        parts.AddRange(presentation.RelatedParts(PowerPointPartRef.SlideRelationshipType)
+            .Where(slide => layouts.Contains(slide.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType))));
+        var maps = new List<OfficeXmlNode> { masterMap };
+        foreach (PowerPointPartRef part in parts) {
+            OfficeXmlNode own = part.Root.Child(OfficeXmlNamespaces.PresentationML, "clrMapOvr").Child(OfficeXmlNamespaces.DrawingML, "overrideClrMapping");
+            if (own.Exists) maps.Add(own);
+            OfficeXmlNode map = PowerPointThemeScope.For(part).ColorMap;
+            NameByUse(part, map);
+            foreach (PowerPointPartRef chart in part.RelatedParts(PowerPointDocument.AuthoredChartRelationship)) NameByUse(chart, map);
+        }
+        foreach (OfficeXmlNode map in maps) {
+            foreach (string name in new[] { "bg1", "tx1", "bg2", "tx2" }) {
+                map.SetAttribute(name, Slot(map, name) switch { "dk1" => "lt1", "lt1" => "dk1", "dk2" => "lt2", "lt2" => "dk2", string other => other });
+            }
+        }
+        foreach (PowerPointPartRef part in parts) part.MarkEdited();
+    }
+
+    private static void NameByUse(PowerPointPartRef part, OfficeXmlNode map) {
+        bool changed = false;
+        foreach (OfficeXmlNode color in part.Root.Descendants(OfficeXmlNamespaces.DrawingML, "schemeClr")) {
+            if (color.Attribute("val") is not ("dk1" or "lt1" or "dk2" or "lt2") || color.Parent.LocalName is "fontRef" or "lnRef" or "fillRef" or "effectRef") continue;
+            string slot = color.Attribute("val")!;
+            string? name = new[] { "tx1", "bg1", "tx2", "bg2" }.FirstOrDefault(candidate => Slot(map, candidate) == slot);
+            if (name == null) continue;
+            color.SetAttribute("val", name);
+            changed = true;
+        }
+        if (changed) part.MarkEdited();
     }
 }

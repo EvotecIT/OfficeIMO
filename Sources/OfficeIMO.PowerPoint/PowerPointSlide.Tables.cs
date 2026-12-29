@@ -415,9 +415,12 @@ namespace OfficeIMO.PowerPoint {
         // Medium Style 2 - Accent 1, whose header is written in the light color of the theme on the first accent. On an accent
         // too bright for that, as dark themes have, the header stands on the dark color instead.
         private string DefaultTableStyleId() {
-            OfficeThemePalette palette = AuthoringTheme.Palette;
-            return AuthoringTheme.IsDark && OfficeColorContrast.ContrastRatio(palette.Text, palette.Accent1) < 3D
-                ? "{073A0DAA-6AF3-43AB-8588-CEC1D06C72B9}" : "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}";
+            const string accented = "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}";
+            if (!AuthoringTheme.IsDark) return accented;
+            // A dark deck of an earlier version has its light color in the dark slot; there only Dark Style 1 writes dark on pale.
+            if (PowerPointColorMap.Slot(PowerPointThemeScope.For(PartRef).ColorMap, "bg1") == "lt1") return "{E8034E78-7F5D-4C2E-B375-FC64B27BC917}";
+            return OfficeColorContrast.ContrastRatio(AuthoringTheme.Palette.Text, AuthoringTheme.Palette.Accent1) < 3D
+                ? "{073A0DAA-6AF3-43AB-8588-CEC1D06C72B9}" : accented;
         }
     }
 }
