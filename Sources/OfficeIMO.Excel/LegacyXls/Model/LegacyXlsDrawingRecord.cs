@@ -258,6 +258,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         public bool HasSupportedPartialOfficeArtContainerMetadata =>
             Kind == LegacyXlsDrawingRecordKind.Drawing
             && (EscherRecordTypeKind == LegacyXlsDrawingEscherRecordType.OfficeArtDgContainer
+                || EscherRecordTypeKind == LegacyXlsDrawingEscherRecordType.OfficeArtSpgrContainer
                 || EscherRecordTypeKind == LegacyXlsDrawingEscherRecordType.OfficeArtSpContainer)
             && EscherPayloadLength.HasValue
             && !OfficeArtPayloadFullyTraversed

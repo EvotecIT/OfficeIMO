@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -321,11 +322,11 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode extensions = worksheet.Child(WorksheetMarkup, "extLst");
             if (extensions.IsNone) extensions = AppendConditionalMarkup(worksheet, "extLst");
             OfficeXmlNode extension = extensions.Children(WorksheetMarkup, "ext").ToList().FirstOrDefault(candidate =>
-                string.Equals(candidate.Attribute("uri"), Office2010ConditionalFormattingExtensionUri, StringComparison.OrdinalIgnoreCase));
+                string.Equals(candidate.Attribute("uri"), ExcelExtensionUris.ConditionalFormatting, StringComparison.OrdinalIgnoreCase));
             if (extension.IsNone) {
                 extension = AppendConditionalMarkup(extensions, "ext");
-                extension.SetAttribute("uri", Office2010ConditionalFormattingExtensionUri);
             }
+            extension.SetAttribute("uri", ExcelExtensionUris.ConditionalFormatting);
             OfficeXmlNode group = extension.Child(Spreadsheet2010Namespace, "conditionalFormattings");
             return group.Exists ? group : extension.Append(CreateConditionalElement(extension, "conditionalFormattings", extended: true));
         }
@@ -396,7 +397,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void CleanupEmptyConditionalFormattingOwners() {
-            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Office2010ConditionalFormattingExtensionUri, "conditionalFormattings").ToList()) {
+            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(ExcelExtensionUris.ConditionalFormatting, "conditionalFormattings").ToList()) {
                 if (group.FirstChild.IsNone) group.RemoveKeepingLeadingMarkup(keepEmptyElementMarkup: true);
             }
             CleanupEmptyMetadataExtensions();

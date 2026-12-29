@@ -27,10 +27,7 @@ internal static class OfficeArtLinearGradientProjector {
             foreach (OfficeArtGradientStop stop in style.FillGradientStops)
                 stops.Add(new OfficeGradientStop(stop.Position, Opacity(resolve(stop.Color) ?? OfficeColor.White,
                     foregroundOpacity, opacity, ref opacityApproximated)));
-            // Missing endpoint entries use the nearest declared color, as a
-            // padded gradient does. Explicit duplicate positions stay ordered.
-            if (stops[0].Offset > 0) stops.Insert(0, new OfficeGradientStop(0, stops[0].Color));
-            if (stops[stops.Count - 1].Offset < 1) stops.Add(new OfficeGradientStop(1, stops[stops.Count - 1].Color));
+            AddEndStops(stops);
         } else {
             stops.Add(new OfficeGradientStop(0, Opacity(Resolve(style.FillColor, resolve), foregroundOpacity, opacity, ref opacityApproximated)));
             stops.Add(new OfficeGradientStop(1, Opacity(Resolve(style.FillBackColor, resolve), backgroundOpacity, opacity, ref opacityApproximated)));
@@ -70,8 +67,17 @@ internal static class OfficeArtLinearGradientProjector {
     private static bool InvalidOpacity(OfficeArtShapeStyle style, ushort id) =>
         OfficeArtProperty.GetScalarProperty(style.Properties, id)?.Value > 65536;
 
-    private static List<OfficeGradientStop> ApplyFocus(List<OfficeGradientStop> stops, int focus) {
+    // Missing endpoint entries use the nearest declared color, as a
+    // padded gradient does. Explicit duplicate positions stay ordered.
+    private static void AddEndStops(List<OfficeGradientStop> stops) {
+        if (stops[0].Offset > 0) stops.Insert(0, new OfficeGradientStop(0, stops[0].Color));
+        if (stops[stops.Count - 1].Offset < 1) stops.Add(new OfficeGradientStop(1, stops[stops.Count - 1].Color));
+    }
+
+    /// <summary>Mirrors the colors around the focus. The result has at most twice as many stops as the source with both end stops.</summary>
+    internal static List<OfficeGradientStop> ApplyFocus(List<OfficeGradientStop> stops, int focus) {
         if (focus == 0) return stops;
+        AddEndStops(stops);
         if (focus is 100 or -100) return stops.AsEnumerable().Reverse()
             .Select(stop => new OfficeGradientStop(1 - stop.Offset, stop.Color)).ToList();
         var result = new List<OfficeGradientStop>(stops.Count * 2 - 1);

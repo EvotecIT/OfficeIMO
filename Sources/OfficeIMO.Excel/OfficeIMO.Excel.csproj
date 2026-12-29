@@ -45,6 +45,7 @@
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\IOfficeChartPart.cs" Link="SharedSource\OpenXml\IOfficeChartPart.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeXmlThemeColors.cs" Link="SharedSource\OpenXml\OfficeXmlThemeColors.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeDrawingGeometryReader.cs" Link="SharedSource\OpenXml\OfficeDrawingGeometryReader.cs" />
+        <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeDrawingGeometryWriter.cs" Link="SharedSource\OpenXml\OfficeDrawingGeometryWriter.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeSmartArtDrawing.cs" Link="SharedSource\OpenXml\OfficeSmartArtDrawing.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeXmlNode.cs" Link="SharedSource\OpenXml\OfficeXmlNode.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlThemeColorResolver.cs" Link="SharedSource\OpenXml\OfficeOpenXmlThemeColorResolver.cs" />

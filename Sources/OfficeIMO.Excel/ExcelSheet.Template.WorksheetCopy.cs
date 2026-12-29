@@ -90,7 +90,7 @@ namespace OfficeIMO.Excel {
 
             foreach (OfficeXmlNode extension in worksheet.Child(WorksheetMarkup, "extLst").Children(WorksheetMarkup, "ext")) {
                 string? uri = extension.Attribute("uri");
-                if (string.Equals(uri, Validation2010Extension, StringComparison.OrdinalIgnoreCase)) {
+                if (string.Equals(uri, ExcelExtensionUris.DataValidation, StringComparison.OrdinalIgnoreCase)) {
                     foreach (OfficeXmlNode validation in extension.Child(Spreadsheet2010Namespace, "dataValidations").Children()) {
                         if (!validation.Is(Spreadsheet2010Namespace, "dataValidation")) continue;
                         OfficeXmlNode first = validation.Child(Spreadsheet2010Namespace, "formula1").Child(ExcelFormulaNamespace, "f");
@@ -98,7 +98,7 @@ namespace OfficeIMO.Excel {
                         if (first.Exists) yield return first;
                         if (second.Exists) yield return second;
                     }
-                } else if (string.Equals(uri, Office2010ConditionalFormattingExtensionUri, StringComparison.OrdinalIgnoreCase)) {
+                } else if (string.Equals(uri, ExcelExtensionUris.ConditionalFormatting, StringComparison.OrdinalIgnoreCase)) {
                     foreach (OfficeXmlNode formatting in extension.Child(Spreadsheet2010Namespace, "conditionalFormattings").Children()) {
                         if (!formatting.Is(Spreadsheet2010Namespace, "conditionalFormatting")) continue;
                         foreach (OfficeXmlNode rule in formatting.Children()) {

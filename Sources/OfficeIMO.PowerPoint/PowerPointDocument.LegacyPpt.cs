@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
+using OfficeIMO.Drawing.Binary;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
@@ -270,7 +271,7 @@ namespace OfficeIMO.PowerPoint {
                         pictureBullet => ProjectLegacyPictureBullet(
                             slidePart, pictureBullet));
                     if (shape.OfficeArtShapeType != 202
-                        && LegacyPptShapeGeometryMapper.TryGetPreset(shape.OfficeArtShapeType,
+                        && OfficeArtPresetShapes.TryGetPreset(shape.OfficeArtShapeType,
                             out OfficePresetShapeType textGeometry)
                         && textBox.XmlElement is { IsNone: false } textShape
                         && textShape.Is(LegacyPptXml.P, "sp")
@@ -290,12 +291,12 @@ namespace OfficeIMO.PowerPoint {
                     break;
                 case LegacyPptShapeKind.AutoShape:
                     OfficePresetShapeType geometry = OfficePresetShapeType.Rectangle;
-                    if (shape.Freeform != null || LegacyPptShapeGeometryMapper.TryGetPreset(shape.OfficeArtShapeType, out geometry)) {
+                    if (shape.Freeform != null || OfficeArtPresetShapes.TryGetPreset(shape.OfficeArtShapeType, out geometry)) {
                         projectedShape = slide.AddShape(geometry, OfficeIMO.OfficeLength.Emus(left), OfficeIMO.OfficeLength.Emus(top), OfficeIMO.OfficeLength.Emus(width), OfficeIMO.OfficeLength.Emus(height));
                     }
                     break;
                 case LegacyPptShapeKind.Connector:
-                    if (LegacyPptShapeGeometryMapper.TryGetPreset(shape.OfficeArtShapeType,
+                    if (OfficeArtPresetShapes.TryGetPreset(shape.OfficeArtShapeType,
                             out OfficePresetShapeType connectorGeometry)) {
                         projectedElement = slide.AddLegacyConnectionShape(connectorGeometry, left, top, width, height);
                     }
@@ -366,7 +367,7 @@ namespace OfficeIMO.PowerPoint {
                 ApplyLegacyShapeStyle(slide.PartRef, projectedProperties, shape);
                 ApplyLegacyShapeTransform(projectedProperties.GetOrAddChild(LegacyPptXml.A, "xfrm",
                     AShapePropertiesView.Order), shape);
-                shape.Freeform?.ApplyTo(projectedProperties);
+                if (shape.Freeform is { } freeform) OfficeDrawingGeometryWriter.SetCustomGeometry(projectedProperties, freeform.Width, freeform.Height, freeform.Paths, freeform.TextArea);
                 OfficeXmlNode preset = projectedProperties.Child(LegacyPptXml.A, "prstGeom");
                 if (!preset.IsNone) {
                     LegacyPptShapeGeometryMapper.ApplyExactPresetAdjustments(shape.OfficeArtShapeType,

@@ -32,15 +32,17 @@ namespace OfficeIMO.OpenXml.Internal {
                     if (package.GetParsedXml(name) == null) {
                         // Most charts have no such element, and reading them as XML would cost more than this look.
                         using OfficePooledBytes content = package.ReadPart(name);
-                        if (new ReadOnlySpan<byte>(content.Array, 0, content.Length).IndexOf("bubbleChart>"u8) < 0) continue;
+                        var bytes = new ReadOnlySpan<byte>(content.Array, 0, content.Length);
+                        bool isUtf16 = bytes.Length > 1 && (bytes[0] is 0 or 0xFE or 0xFF || bytes[1] == 0);
+                        if (!isUtf16 && bytes.IndexOf("bubbleChart>"u8) < 0) continue;
                     }
-                    OfficeXmlTree tree = package.GetXml(name, enforceCharacterLimit: false);
+                    OfficeXmlTree tree = package.GetXml(name);
                     foreach (OfficeXmlNode chart in new OfficeXmlNode(tree, tree.Root).Child(NsC, "chart").Child(NsC, "plotArea").Children(NsC, "bubbleChart")) {
                         OfficeXmlNode refused = chart.Child(NsC, "bubble3D");
                         if (refused.Exists && refused.Attribute("val") is "0" or "false") refused.Remove();
                     }
                 } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException) {
-                    // A damaged chart is reported where the chart itself is read.
+                    // A damaged or oversized chart is reported where the chart itself is read.
                 }
             }
         }

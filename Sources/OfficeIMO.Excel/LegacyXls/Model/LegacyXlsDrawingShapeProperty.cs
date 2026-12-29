@@ -19,6 +19,9 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             _property = property ?? throw new ArgumentNullException(nameof(property));
         }
 
+        /// <summary>The property as the shared OfficeArt decoders read it.</summary>
+        internal OfficeArtProperty Property => _property;
+
         /// <summary>Gets the zero-based index of this property entry inside its FOPT record.</summary>
         public int Index => _property.Index;
 

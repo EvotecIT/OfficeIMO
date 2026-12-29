@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Projection;
 using OfficeIMO.Excel.Xlsb.Styles;
@@ -30,7 +31,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 var collections = new List<OfficeXmlNode>();
                 for (_position = 0; _position < _records.Count;) collections.Add(ReadCollection());
                 if (collections.Count != 0) {
-                    OfficeXmlNode group = _owner.ExtensionGroup(ExcelSheet.Office2010ConditionalFormattingExtensionUri, W.ElementName);
+                    OfficeXmlNode group = _owner.ExtensionGroup(ExcelExtensionUris.ConditionalFormatting, W.ElementName);
                     foreach (OfficeXmlNode collection in collections) group.Append(collection);
                 }
             } catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException) {

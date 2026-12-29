@@ -100,14 +100,6 @@ public static partial class OfficeDrawingPortableExporter {
         double w = Length(shape.Width, location), h = Length(shape.Height, location);
         double r = shape.Kind == OfficeShapeKind.RoundedRectangle ? shape.CornerRadius : 0;
         if (r < 0 || r > Math.Min(w, h) / 2 || double.IsNaN(r)) Fail("DRAWING_RADIUS_INVALID", "Rounded rectangle radius is invalid.", location);
-        if (r == 0) return new[] { OfficePathCommand.MoveTo(0, 0), OfficePathCommand.LineTo(w, 0),
-            OfficePathCommand.LineTo(w, h), OfficePathCommand.LineTo(0, h), OfficePathCommand.Close() };
-        const double k = 0.5522847498307936;
-        double c = r * k;
-        return new[] { OfficePathCommand.MoveTo(r, 0), OfficePathCommand.LineTo(w-r, 0),
-            OfficePathCommand.CubicBezierTo(w-r+c, 0, w, r-c, w, r), OfficePathCommand.LineTo(w, h-r),
-            OfficePathCommand.CubicBezierTo(w, h-r+c, w-r+c, h, w-r, h), OfficePathCommand.LineTo(r, h),
-            OfficePathCommand.CubicBezierTo(r-c, h, 0, h-r+c, 0, h-r), OfficePathCommand.LineTo(0, r),
-            OfficePathCommand.CubicBezierTo(0, r-c, r-c, 0, r, 0), OfficePathCommand.Close() };
+        return OfficeShapePresets.CreateRoundedRectanglePath(w, h, r);
     }
 }

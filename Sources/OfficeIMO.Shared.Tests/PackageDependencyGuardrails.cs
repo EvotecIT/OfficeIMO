@@ -573,6 +573,7 @@ public sealed class PackageDependencyGuardrailTests {
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeChartXml.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeDrawingColorTransforms.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeDrawingGeometryReader.cs",
+                "Sources/OfficeIMO.SharedSource/OpenXml/OfficeDrawingGeometryWriter.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeMathText.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlThemeColorResolver.cs",
                 "Sources/OfficeIMO.SharedSource/OpenXml/OfficeSmartArtDrawing.cs",

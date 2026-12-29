@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Drawing.Binary;
 using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
@@ -292,9 +293,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     .ResolveTableColorForBinary(table, stop), out IReadOnlyList<LegacyPptWriterFoptProperty> fill)) {
                 OfficeColor color = PowerPointSlideImageRenderer
                     .ResolveTableCellFillColorForBinary(table, cell.Row, cell.Column);
-                var solid = new List<LegacyPptWriterFoptProperty> { new(0x0180, 0U), new(0x0181, PackOfficeArtColor(color)) };
-                if (color.A is > 0 and < 255) solid.Add(new(0x0182, PackOfficeArtOpacity(color.A)));
-                solid.Add(new(0x0183, PackOfficeArtColor(color)));
+                var solid = new List<LegacyPptWriterFoptProperty> { new(0x0180, 0U), new(0x0181, OfficeArtPaintWriter.PackColor(color)) };
+                if (color.A is > 0 and < 255) solid.Add(new(0x0182, OfficeArtPaintWriter.PackOpacity(color.A)));
+                solid.Add(new(0x0183, OfficeArtPaintWriter.PackColor(color)));
                 solid.Add(new(0x01BF, cell.Cell.NoFill || color.A == 0 ? 0x00100000U : 0x00100010U));
                 fill = solid;
             }
@@ -313,9 +314,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             bool isDouble = side.LineKind == OfficeBorderLineKind.Double;
             var properties = new List<LegacyPptWriterFoptProperty> {
                 new(0x0144, 4U),
-                new(0x01C0, PackOfficeArtColor(side.Color))
+                new(0x01C0, OfficeArtPaintWriter.PackColor(side.Color))
             };
-            if (side.IsVisible && side.Color.A < 255) properties.Add(new(0x01C1, PackOfficeArtOpacity(side.Color.A)));
+            if (side.IsVisible && side.Color.A < 255) properties.Add(new(0x01C1, OfficeArtPaintWriter.PackOpacity(side.Color.A)));
             // A double line has the width of both strokes and the gap between them.
             properties.Add(new(0x01CB, checked((uint)Math.Round(
                 side.Width.ToPoints() * (isDouble ? 3D : 1D) * 12700D,

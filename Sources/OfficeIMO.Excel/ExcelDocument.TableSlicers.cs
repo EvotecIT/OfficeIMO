@@ -5,9 +5,6 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
-        private const string TableSlicerCachesExtensionUri = "{46BE6895-7355-4a93-B00E-2C351335B9C9}";
-        private const string TableSlicerListExtensionUri = "{3A4CF648-6AED-40f4-86FF-DC5316D8AED3}";
-        private const string TableSlicerCacheExtensionUri = "{2F2917AC-EB37-4324-AD4E-5DD8C200BD13}";
 
         /// <summary>The table and column a table slicer filters.</summary>
         private readonly struct SlicerTableSource {
@@ -71,9 +68,9 @@ namespace OfficeIMO.Excel {
                     Style = ValidateBuiltInInteractionStyle(options.Style, "SlicerStyle", 6)
                 });
                 slicersPart.WritePivotXml(views);
-                EnsureWorksheetPartReference(worksheetPart, slicersPart, TableSlicerListExtensionUri, Excel2010PivotInteractionNamespace,
+                EnsureWorksheetPartReference(worksheetPart, slicersPart, ExcelExtensionUris.WorksheetTableSlicers, Excel2010PivotInteractionNamespace,
                     "slicerList", "slicer", "x14");
-                targetSheet.AddPivotInteractionDrawing(viewName, options.Row, options.Column, options.Width, options.Height, timeline: false);
+                targetSheet.AddPivotInteractionDrawing(viewName, options.Row, options.Column, options.Width, options.Height, timeline: false, tableSlicer: true);
                 ExcelPartRef.SaveWorksheetElement(targetSheet);
                 MarkMetadataPartChanged();
                 created = new ExcelPivotInteractionInfo(
@@ -136,7 +133,7 @@ namespace OfficeIMO.Excel {
             definition.Node.Add(new XElement(x14 + "extLst",
                 new XElement(PivotXml.Element.Main + "ext",
                     new XAttribute(XNamespace.Xmlns + "x15", x15.NamespaceName),
-                    new XAttribute("uri", TableSlicerCacheExtensionUri),
+                    new XAttribute("uri", ExcelExtensionUris.TableSlicerCache),
                     new XElement(x15 + "tableSlicerCache",
                         new XAttribute("tableId", table.TableId),
                         new XAttribute("column", columnId)))));
@@ -145,7 +142,7 @@ namespace OfficeIMO.Excel {
             // Excel gives every slicer cache a workbook name that evaluates to #N/A.
             AppendDefinedName(GetOrCreateDefinedNameList(workbook), name, SlicerCacheNameExpression, sheetIndex: null);
             InvalidateDefinedNameInputs();
-            EnsureWorkbookPartReference(part, TableSlicerCachesExtensionUri, Excel2013PivotInteractionNamespace,
+            EnsureWorkbookPartReference(part, ExcelExtensionUris.WorkbookTableSlicerCaches, Excel2013PivotInteractionNamespace,
                 "slicerCaches", "slicerCache", "x15", Excel2010PivotInteractionNamespace, "x14");
             return part;
         }
@@ -159,7 +156,7 @@ namespace OfficeIMO.Excel {
             return builder.ToString();
         }
 
-        /// <summary>Removes the workbook name Excel keeps for a slicer cache.</summary>
+        /// <summary>Removes the workbook name Excel keeps for a slicer or timeline cache.</summary>
         private void RemoveSlicerCacheName(OfficeXmlNode workbook, string cacheName) {
             OfficeXmlNode names = workbook.Child(OfficeXmlNamespaces.SpreadsheetML, "definedNames");
             bool removed = false;
@@ -192,7 +189,7 @@ namespace OfficeIMO.Excel {
             foreach (XElement extensionList in definition.Node.Elements()) {
                 if (extensionList.Name.LocalName != "extLst") continue;
                 foreach (XElement extension in extensionList.Elements()) {
-                    if (!string.Equals((string?)extension.Attribute("uri"), TableSlicerCacheExtensionUri, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!string.Equals((string?)extension.Attribute("uri"), ExcelExtensionUris.TableSlicerCache, StringComparison.OrdinalIgnoreCase)) continue;
                     XElement? binding = extension.Element(PivotXml.Element.Excel2013 + "tableSlicerCache");
                     if (binding != null
                         && uint.TryParse((string?)binding.Attribute("tableId"), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out uint tableId)
@@ -225,7 +222,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode extensionList = worksheetPart.Root.Child(OfficeXmlNamespaces.SpreadsheetML, "extLst");
             if (extensionList.IsNone) return default;
             OfficeXmlNode extension = FindPivotInteractionExtension(extensionList,
-                tableSlicers ? TableSlicerListExtensionUri : SlicerListExtensionUri);
+                tableSlicers ? ExcelExtensionUris.WorksheetTableSlicers : ExcelExtensionUris.WorksheetSlicers);
             OfficeXmlNode list = extension.IsNone ? default : extension.Child(Excel2010PivotInteractionNamespace, "slicerList");
             if (list.IsNone) return default;
             for (OfficeXmlNode reference = list.FirstChild; !reference.IsNone; reference = reference.NextSibling) {

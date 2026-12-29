@@ -1324,7 +1324,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).Value("Custom comment shape");
                 sheet.SetLegacyComment(1, 1, "Supported text with unsupported shape style", "Reviewer", visible: false, anchor: null);
             }, (package, worksheetPart) => {
-                SetCommentVmlShapeStyle(worksheetPart, "position:absolute;margin-left:4pt;margin-top:0pt;width:108pt;height:59pt;z-index:1;visibility:hidden");
+                SetCommentVmlShapeStyle(worksheetPart, "position:absolute;margin-left:4pt;margin-top:0pt;width:108pt;height:59pt;z-index:1;visibility:hidden;rotation:30");
             });
         }
 

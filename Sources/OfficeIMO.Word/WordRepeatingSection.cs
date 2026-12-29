@@ -53,7 +53,7 @@ public sealed class WordRepeatingSection : WordElement {
         List<OfficeXmlNode> oldItems = Items(content).ToList();
         OfficeXmlNode template = oldItems.FirstOrDefault(item => item.IsW("sdt") && TextElements(item).Any());
         // Documents from earlier versions hold the section inside a paragraph, so its items have no paragraphs of their own.
-        bool inline = content.Ancestor(WordXml.W, "p").Exists;
+        bool inline = !WordStructuredDocumentTag.IsBlockNode(Node);
         if (template.IsNone) template = oldItems.FirstOrDefault(item => item.IsW("sdt"));
         if (template.IsNone) {
             template = CreateItem(_document, content, default);
@@ -90,7 +90,7 @@ public sealed class WordRepeatingSection : WordElement {
         return item;
     }
 
-    private static IEnumerable<OfficeXmlNode> Items(OfficeXmlNode content) =>
+    internal static IEnumerable<OfficeXmlNode> Items(OfficeXmlNode content) =>
         content.SelectedChildren().Where(child => child.Is(WordXml.W15, "repeatingSectionItem") ||
             (child.IsW("sdt") && child.WChild("sdtPr").Elements(WordXml.W15, "repeatingSectionItem").Any()));
 

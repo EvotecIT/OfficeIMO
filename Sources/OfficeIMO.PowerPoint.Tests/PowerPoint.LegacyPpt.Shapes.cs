@@ -63,10 +63,10 @@ namespace OfficeIMO.Tests {
         [MemberData(nameof(RepresentativeOfficeArtPresets))]
         public void OfficeArtGeometryMapper_MapsRepresentativePresetFamilies(ushort officeArtType,
             OfficePresetShapeType expected) {
-            Assert.True(LegacyPptShapeGeometryMapper.TryGetPreset(officeArtType,
+            Assert.True(OfficeArtPresetShapes.TryGetPreset(officeArtType,
                 out OfficePresetShapeType actual));
             Assert.Equal(expected, actual);
-            Assert.True(LegacyPptShapeGeometryMapper.TryGetShapeType(expected,
+            Assert.True(OfficeArtPresetShapes.TryGetShapeType(expected,
                 out ushort roundTripType));
             Assert.Equal(officeArtType, roundTripType);
         }
@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
         [InlineData(201)]
         [InlineData(202)]
         public void OfficeArtGeometryMapper_DoesNotClaimUnsupportedGeometry(ushort officeArtType) {
-            Assert.False(LegacyPptShapeGeometryMapper.TryGetPreset(officeArtType, out _));
+            Assert.False(OfficeArtPresetShapes.TryGetPreset(officeArtType, out _));
         }
 
         [Theory]
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
         [InlineData(178)]
         [InlineData(181)]
         public void OfficeArtGeometryMapper_IdentifiesDocumentedApproximations(ushort officeArtType) {
-            Assert.True(LegacyPptShapeGeometryMapper.IsApproximation(officeArtType));
+            Assert.True(OfficeArtPresetShapes.IsApproximation(officeArtType));
         }
 
         [Fact]

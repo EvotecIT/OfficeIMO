@@ -82,14 +82,23 @@ public sealed class WordSharedChartAuthoringTests {
         Assert.Empty(document.ValidateDocument());
     }
 
-    [Fact]
-    public void SavingABubbleChartFromEarlierVersionsRepairsIt() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SavingABubbleChartFromEarlierVersionsRepairsIt(bool utf16) {
         using WordDocument created = WordDocument.Create();
         created.AddChart(OfficeChartType.Bubble, Data(OfficeChartType.Bubble, 0));
         using var stream = new MemoryStream();
         created.Save(stream);
         using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
             package.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.BubbleScale>().Single().InsertBeforeSelf(new C.Bubble3D { Val = false });
+        }
+        if (utf16) {
+            using WordprocessingDocument package = WordprocessingDocument.Open(stream, true);
+            ChartPart part = package.MainDocumentPart!.ChartParts.Single();
+            string xml = part.ChartSpace!.OuterXml;
+            using var writer = new StreamWriter(part.GetStream(FileMode.Create), System.Text.Encoding.Unicode);
+            writer.Write("<?xml version=\"1.0\" encoding=\"utf-16\"?>" + xml);
         }
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(stream.ToArray()));

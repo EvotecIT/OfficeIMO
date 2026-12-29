@@ -18,7 +18,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets the structured document tag contained in this paragraph, if present.</summary>
         public WordStructuredDocumentTag? StructuredDocumentTag => InlineControl.IsNone
-            ? null : new WordStructuredDocumentTag(_document, InlineControl);
+            ? null : new WordStructuredDocumentTag(_document, InlineControl, WordStructuredDocumentTag.IsBlockNode(InlineControl));
 
         /// <summary>Gets the checkbox contained in this paragraph, if present.</summary>
         public WordCheckBox? CheckBox => InlineControlProperties.Elements(WordXml.W14, "checkbox").Any()

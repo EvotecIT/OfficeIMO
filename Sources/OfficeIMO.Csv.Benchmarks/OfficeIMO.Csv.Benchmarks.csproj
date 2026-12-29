@@ -42,6 +42,8 @@
       <PackageReference Include="ExcelReader.NET" Version="$(ExcelReaderBenchmarkVersion)" ExcludeAssets="analyzers" />
     <PackageReference Include="RecordParser" Version="2.3.0" />
     <PackageReference Include="Sep" Version="$(SepBenchmarkVersion)" />
+    <!-- An in-memory database for the query-to-file and file-to-table lanes; no package uses it. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="[10.0.16]" />
   </ItemGroup>
 
   <ItemGroup>
@@ -58,6 +60,7 @@
     <Compile Include="..\Benchmarks\MarkPflug65KFixture.cs" Link="Shared\MarkPflug65KFixture.cs" />
     <Compile Include="..\Benchmarks\CsvReadObservation.cs" Link="Shared\CsvReadObservation.cs" />
     <Compile Include="..\Benchmarks\CsvBenchmarkData.cs" Link="Shared\CsvBenchmarkData.cs" />
+    <Compile Include="..\Benchmarks\DatabaseTransferFixture.cs" Link="Shared\DatabaseTransferFixture.cs" />
     <Compile Include="..\Benchmarks\PackageAssetsCsvFixture.cs" Link="Shared\PackageAssetsCsvFixture.cs" />
     <Compile Include="..\Benchmarks\CsvWriteBenchmarkBase.cs" Link="Shared\CsvWriteBenchmarkBase.cs" />
     <Compile Include="..\Benchmarks\CsvWriteComparisonData.cs" Link="Shared\CsvWriteComparisonData.cs" />

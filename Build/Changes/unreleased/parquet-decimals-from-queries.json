@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Data.Parquet"],
+  "description": "Decimal columns written from a query keep the precision and scale the query reports, up to 38 digits, so other tools can read them. `ParquetReader` reports them in its schema table, and `GetDecimal` works for every value that fits a `decimal`.",
+  "pr": 5135
+}

@@ -10,7 +10,6 @@ namespace OfficeIMO.Excel {
         internal static RichValueErrorLookup Empty => new RichValueErrorLookup(new Dictionary<uint, RichValueError>());
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         internal const string RichData = "http://schemas.microsoft.com/office/spreadsheetml/2017/richdata";
-        private const string RichValueExtension = "{3e2802c4-a4d2-4d8b-9148-e3be6c30e623}";
         private const int MaxEntries = 100_000;
         internal const int MaximumPartBytes = 16 * 1024 * 1024;
         private readonly Dictionary<uint, RichValueError> _errors;
@@ -190,7 +189,7 @@ namespace OfficeIMO.Excel {
 
         internal static OfficeXmlNode FindValueBlock(OfficeXmlNode futureBlock) {
             foreach (OfficeXmlNode extension in futureBlock.Child(Spreadsheet, "extLst").Children(Spreadsheet, "ext")) {
-                if (!string.Equals(extension.Attribute("uri"), RichValueExtension, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!string.Equals(extension.Attribute("uri"), ExcelExtensionUris.RichValue, StringComparison.OrdinalIgnoreCase)) continue;
                 OfficeXmlNode value = extension.Child(RichData, "rvb");
                 if (value.Exists) return value;
             }
