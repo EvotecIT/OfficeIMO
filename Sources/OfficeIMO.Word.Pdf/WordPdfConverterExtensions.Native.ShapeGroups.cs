@@ -148,12 +148,12 @@ namespace OfficeIMO.Word.Pdf {
                         var frame = new NativeVmlFrame(0D, 0D, scene.Width, scene.Height, cw, ch, cx, cy);
                         canvas.Effect(OfficeTransform.Translate(x, y), 1D, target =>
                             rendered = RenderNativeVmlCoverChildren(target, paragraph._document, fallback.Elements(),
-                                frame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options?.CancellationToken ?? default));
+                                frame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options));
                     } else {
                         // Children are placed at their page position, so visibility and clipping use the page bounds.
                         var frame = new NativeVmlFrame(x, y, scene.Width, scene.Height, cw, ch, cx, cy);
                         rendered = RenderNativeVmlCoverChildren(canvas, paragraph._document, fallback.Elements(),
-                            frame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options?.CancellationToken ?? default);
+                            frame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options);
                     }
                     if (!rendered) {
                         WarnNativeGroup(options, "native-shape-group-unsupported", "The shape group's VML fallback produced no visible content.");
@@ -272,7 +272,7 @@ namespace OfficeIMO.Word.Pdf {
             var frame = new NativeVmlFrame(0D, 0D, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(),
                 pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), 0D, 0D);
             var canvas = new PdfCore.PdfPageCanvas();
-            if (RenderNativeVmlGroup(canvas, paragraph._document, group, frame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options?.CancellationToken ?? default))
+            if (RenderNativeVmlGroup(canvas, paragraph._document, group, frame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options))
                 AddNativeGroupCanvas(style, canvas, paragraphRelative: !pageY, zOrder: zIndex);
             else WarnNativeGroup(options, "native-shape-group-unsupported", "The legacy shape group produced no visible content.");
         }
@@ -289,7 +289,7 @@ namespace OfficeIMO.Word.Pdf {
             (double cw, double ch) = GetNativeVmlCoordSize(fallback, width, height);
             (double cx, double cy) = GetNativeVmlCoordOrigin(fallback);
             return RenderNativeVmlCoverChildren(canvas, document, fallback.Elements(), new NativeVmlFrame(x, y, width, height, cw, ch, cx, cy),
-                pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options?.CancellationToken ?? default);
+                pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options);
         }
 
         private static bool HasNativeMultipleColumns(WordSection section) =>

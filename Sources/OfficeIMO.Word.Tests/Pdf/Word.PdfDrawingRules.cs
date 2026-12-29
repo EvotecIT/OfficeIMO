@@ -348,6 +348,19 @@ public partial class Word {
         Assert.Equal(shadowed, IsYellow(page.GetPixel(picture.Right + 8, picture.Bottom + 8)));
     }
 
+    // A picture inside a group of an older drawing reports what an ordinary picture reports, and once.
+    [Fact]
+    public void SaveAsPdf_ReportsUnsupportedEffectsOfAPictureInAnOlderGroup() {
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r><w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\">" +
+            "<v:group style=\"position:absolute;margin-left:100pt;margin-top:100pt;width:60pt;height:40pt;z-index:-1;mso-position-horizontal-relative:page;mso-position-vertical-relative:page\" coordsize=\"600,400\">" +
+            "<v:shape style=\"position:absolute;width:600;height:400\"><v:imagedata r:id=\"" + Regex.Match(drawing, "r:embed=\"([^\"]+)\"").Groups[1].Value + "\" chromakey=\"#010203\"/></v:shape></v:group></w:pict></w:r></w:p>");
+
+        PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(DrawingRuleOptions());
+
+        Assert.Contains("chromakey", Assert.Single(result.Report.Warnings, warning => warning.Code == "native-image-effect-unsupported").Message, StringComparison.Ordinal);
+        Assert.True(IsRed(RenderDrawingRulePage(document).GetPixel(130 * 4, 120 * 4)));
+    }
+
     /// <summary>Places an inline drawing in front of the text, below and to the right of the page margins.</summary>
     private static string FloatDrawing(string drawing) => Regex.Replace(Regex.Replace(drawing, "<wp:inline[^>]*>", "<wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" " +
             "behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"margin\"><wp:posOffset>254000</wp:posOffset></wp:positionH>" +
