@@ -70,11 +70,18 @@ public sealed class WordChartFamilyTests {
         Assert.Equal(C.MarkerStyleValues.Diamond, colored.Marker!.Symbol!.Val!.Value);
         Assert.Contains("0000C0", colored.Marker.OuterXml);
         Assert.DoesNotContain("C00000", colored.OuterXml);
+        Assert.Equal("noFill", Update(series => series with { ShowMarkerOutline = false }).Marker!
+            .Descendants<DocumentFormat.OpenXml.Drawing.Outline>().Single().FirstChild!.LocalName);
         Assert.Equal("noFill", Update(series => series with { ConnectLine = false }).ChartShapeProperties!
             .Descendants<DocumentFormat.OpenXml.Drawing.Outline>().Single().FirstChild!.LocalName);
+        Assert.Equal("noFill", Outline(Update(series => series)).FirstChild!.LocalName);
+        Assert.Contains("0000C0", Outline(Update(series => series with { ConnectLine = true })).GetFirstChild<DocumentFormat.OpenXml.Drawing.SolidFill>()!.OuterXml);
         Assert.Equal(C.MarkerStyleValues.None, Update(series => series with { ShowMarkers = false }).Marker!.Symbol!.Val!.Value);
         Assert.Equal(C.MarkerStyleValues.Dash, Update(series => series with { ShowMarkers = true }).Marker!.Symbol!.Val!.Value);
         Assert.Empty(document.ValidateDocument());
+
+        static DocumentFormat.OpenXml.Drawing.Outline Outline(C.LineChartSeries series) =>
+            series.ChartShapeProperties!.GetFirstChild<DocumentFormat.OpenXml.Drawing.Outline>()!;
 
         C.LineChartSeries Update(Func<OfficeSeries, OfficeSeries> change) {
             document.Charts.Single().UpdateData(Close(change));

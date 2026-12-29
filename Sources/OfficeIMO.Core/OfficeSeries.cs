@@ -14,6 +14,7 @@ namespace OfficeIMO;
 /// </remarks>
 public sealed partial record OfficeSeries {
     private bool _markerVisibilitySpecified;
+    private bool? _connectLine;
     private bool _showMarkers = true;
     private IReadOnlyList<double>? _xValues;
     private IReadOnlyList<double>? _bubbleSizes;
@@ -260,7 +261,7 @@ public sealed partial record OfficeSeries {
             ChartType = ChartType,
             AxisGroup = AxisGroup,
             ShowInLegend = ShowInLegend,
-            ConnectLine = ConnectLine,
+            _connectLine = _connectLine,
             Trendline = Trendline,
             ErrorBars = ErrorBars,
             LineDetails = LineDetails,
@@ -428,7 +429,13 @@ public sealed partial record OfficeSeries {
     public bool ShowInLegend { get; init; } = true;
 
     /// <summary>Whether this series should render connecting line segments when the chart family supports them.</summary>
-    public bool ConnectLine { get; init; } = true;
+    public bool ConnectLine {
+        get => _connectLine ?? true;
+        init => _connectLine = value;
+    }
+
+    /// <summary>Whether the caller asked for the connecting line, which a stock chart leaves out by default.</summary>
+    internal bool RequestsLine => _connectLine == true;
 
     private static IReadOnlyList<T>? Snapshot<T>(IReadOnlyList<T>? values) =>
         values == null ? null : new ReadOnlyCollection<T>(new List<T>(values));

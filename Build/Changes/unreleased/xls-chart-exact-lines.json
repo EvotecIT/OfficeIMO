@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Charts saved as `.xls` keep line widths such as 2.25 points in Excel instead of the nearest of four widths, also when OfficeIMO loads the file again. Markers keep their own border width instead of taking that of the line. The plot area is stored in the form that Excel uses."
+  "description": "Charts saved as `.xls` keep line widths such as 2.25 points in Excel instead of the nearest of four widths, also when OfficeIMO loads the file again. Markers keep their own border width instead of taking that of the line, and the plot area is stored in the form that Excel uses."
 }
