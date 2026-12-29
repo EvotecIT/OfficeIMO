@@ -458,6 +458,16 @@ internal static partial class CsvWriter
         }
 
         output.Write('"');
+#if NET8_0_OR_GREATER
+        while (text.Length > 0)
+        {
+            ReadOnlySpan<char> chunk = text.Slice(0, Math.Min(text.Length, QuotedChunkLength));
+            output.Length += DoubleQuotes(chunk, output.GetSpan(chunk.Length * 2));
+            text = text.Slice(chunk.Length);
+        }
+
+        output.Write('"');
+#else
         int quote = text.IndexOf('"');
         while (quote >= 0)
         {
@@ -469,5 +479,6 @@ internal static partial class CsvWriter
 
         output.Write(text);
         output.Write('"');
+#endif
     }
 }
