@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Moving or resizing a shape, or changing the text of a title, body or text box, can be saved in `.ppt` files made by PowerPoint that contain tables or keep their titles in the outline, which were refused before. Only the records of the edit change, and a refused save names the slide, the shape and the reason."
+}

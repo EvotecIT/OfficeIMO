@@ -19,9 +19,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             var findings = new List<PptWriteFinding>();
             AddPackagePartFindings(view, presentation, findings);
             int packageFindingCount = findings.Count;
+            string? refusal = null;
             bool canPreserve = presentation.CanPreserveOriginalLegacyPackage
                 || LegacyPptPreservingWriter.CanWriteDocument(
-                    presentation);
+                    presentation, out refusal);
             if (canPreserve) {
                 AddPreservedActiveContentFindings(presentation, findings);
             }
@@ -31,7 +32,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (presentation.LegacyPptPackage != null) {
                 findings.Add(new PptWriteFinding(PptFeature.UnknownRecordsAndStreams,
                     "ppt-write-import-loss",
-                    "The imported binary presentation contains edits that cannot be encoded without losing preserved content."));
+                    "The imported binary presentation contains edits that cannot be encoded without losing preserved content."
+                    + (refusal == null ? string.Empty : " " + refusal)));
             }
             if (presentation.GetSections().Count > 0) {
                 findings.Add(new PptWriteFinding(PptFeature.Sections, "ppt-write-sections",

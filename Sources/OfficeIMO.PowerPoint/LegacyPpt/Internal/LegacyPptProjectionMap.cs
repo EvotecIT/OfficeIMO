@@ -29,7 +29,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             bool customShowsAreEditable,
             IReadOnlyList<LegacyPptSound> sounds, uint? soundIdSeed,
             LegacyPptPropertySetProjection propertySets,
-            LegacyPptVbaProjectProjection vbaProject) {
+            LegacyPptVbaProjectProjection vbaProject,
+            IReadOnlyList<LegacyPptPictureBullet> pictureBullets,
+            IReadOnlyList<ushort> shownPictureBullets) {
+            PictureBullets = pictureBullets.ToArray();
+            ShownPictureBullets = shownPictureBullets;
             Slides = new ReadOnlyCollection<LegacyPptSlideProjection>(slides.ToArray());
             _slidesByPartUri = new ReadOnlyDictionary<string, LegacyPptSlideProjection>(slides.ToDictionary(
                 slide => slide.SlidePartUri, StringComparer.Ordinal));
@@ -98,6 +102,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         internal IReadOnlyList<LegacyPptSound> Sounds { get; }
 
         internal uint? SoundIdSeed { get; }
+
+        /// <summary>Gets the pictures that paragraphs of the presentation file refer to by number as bullets.</summary>
+        internal IReadOnlyList<LegacyPptPictureBullet> PictureBullets { get; }
+
+        /// <summary>Gets the numbers of the bullet pictures that the document model showed when it was loaded.</summary>
+        internal IReadOnlyList<ushort> ShownPictureBullets { get; }
 
         internal LegacyPptPropertySetProjection PropertySets { get; }
 
@@ -258,7 +268,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                     sourceSlide.LayoutType,
                     LayoutSignature(sourceSlide.LayoutPlaceholderTypes),
                     sourceSlide.Hidden, sourceSlide.FollowsMasterObjects,
-                    sourceSlide.HeaderFooter,
+                    LegacyPptWriter.ReadSlideHeaderFooter(slidePart),
                     hasExplicitBackground,
                     CreateSlideBackgroundFingerprint(slidePart,
                         hasExplicitBackground, inheritedBackgrounds),
@@ -275,6 +285,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             }
             IReadOnlyList<LegacyPptMasterProjection> titleMasters =
                 CreateTitleMasterProjections(shapes, view, legacy);
+            LegacyPptWriter.TryReadPictureBulletCatalog(view, liveDocument: null, omitUnsupported: true,
+                out LegacyPptWriter.LegacyPptWriterPictureBulletCatalog shownPictureBullets, out _,
+                legacy.PictureBullets);
             return new LegacyPptProjectionMap(slides,
                 CreateLayoutMasterMap(view, legacy),
                 LegacyPptOrdinaryLayoutProjection.Create(view,
@@ -287,7 +300,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 legacy.SoundIdSeed,
                 LegacyPptPropertySetCodec.CreateProjection(view,
                     legacy.Package),
-                LegacyPptVbaProjectProjection.Create(legacy.VbaProject));
+                LegacyPptVbaProjectProjection.Create(legacy.VbaProject),
+                legacy.PictureBullets, shownPictureBullets.UsedIndexes);
         }
 
         private static string CreateSlideBackgroundFingerprint(
@@ -408,7 +422,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                         && projectedShape is PowerPointEmbeddedObject
                         ? LegacyPptOleObjectProjection.Create(
                             sourceShape.OleObject, projected.Part, projected.Element)
-                        : null));
+                        : null,
+                    sourceShape.Kind == LegacyPptShapeKind.TextBox
+                        ? LegacyPptTextLayout.Create(projected.Element)
+                        : null,
+                    projectedShape.GetInheritedBounds(),
+                    LegacyPptShapeProjection.CreatePlaceholderFingerprint(projected)));
                 if (sourceShape.Kind != LegacyPptShapeKind.Group) continue;
                 if (projectedShape is not PowerPointGroupShape group) {
                     throw new InvalidDataException(

@@ -130,4 +130,17 @@ A `.ppt` file loads into the same model as a `.pptx` file and is drawn by the sa
 | Sections, threaded comments and custom XML | Not stored. |
 | Newer transitions | Only the transitions of PowerPoint 97-2003 are stored. |
 
+## Editing a PPT file that PowerPoint wrote
+
+Moving or resizing a shape, picture or table, or changing the text of a title, body or text box, adds the changed records to the end of the file. Everything else stays byte for byte as PowerPoint stored it, including content OfficeIMO does not read.
+
+| Edit | What is saved |
+| --- | --- |
+| Position and size | Only the anchor of the shape. A connector attached to a moved shape follows it. |
+| Text | The new text with the formatting it had. Text that is replaced as a whole takes the formatting of its first character. |
+| Table cells, rows, columns and cell formatting | Refused, because the original table records would be lost. |
+| Formatting or links of titles and body text that PowerPoint keeps in the outline | Refused. The text itself can be changed. |
+
+A refused save names the slide and shape and the reason. A file with embedded objects is saved with `LossPolicy = OfficeLossPolicy.Report`, and its report lists them; the objects are kept.
+
 Linked objects, ActiveX controls and linked media in a `.ppt` file are kept when the file is saved as `.ppt` again, but they are not drawn.
