@@ -32,6 +32,24 @@ public sealed class WordSharedChartAuthoringTests {
         }
     }
 
+    [Fact]
+    public void SavingABubbleChartFromEarlierVersionsRepairsIt() {
+        using WordDocument created = WordDocument.Create();
+        created.AddChart(OfficeChartType.Bubble, Data(OfficeChartType.Bubble, 0));
+        using var stream = new MemoryStream();
+        created.Save(stream);
+        using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+            package.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.BubbleScale>().Single().InsertBeforeSelf(new C.Bubble3D { Val = false });
+        }
+
+        using WordDocument loaded = WordDocument.Load(new MemoryStream(stream.ToArray()));
+        using WordprocessingDocument saved = WordprocessingDocument.Open(new MemoryStream(loaded.ToBytes()), false);
+
+        C.BubbleChart repaired = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.BubbleChart>().Single();
+        Assert.Null(repaired.GetFirstChild<C.Bubble3D>());
+        Assert.NotNull(repaired.GetFirstChild<C.BubbleChartSeries>()!.GetFirstChild<C.Bubble3D>());
+    }
+
     [Theory]
     [MemberData(nameof(SupportedKinds))]
     public void SharedChart_AuthorsReopensAndUpdatesNativeCachesAndEmbeddedWorkbook(OfficeChartType kind) {

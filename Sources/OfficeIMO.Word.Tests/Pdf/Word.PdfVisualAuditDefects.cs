@@ -174,7 +174,7 @@ public partial class Word {
         section.TextItems(new[] { "Collect source", "Generate document", "Validate output" });
 
         Assert.Equal(new[] { "Collect source", "Generate document", "Validate output" }, section.TextItems);
-        var items = WordPartXml.Body(document).Descendants<SdtRun>()
+        var items = WordPartXml.Body(document).Descendants<SdtBlock>()
             .Where(sdt => sdt.SdtProperties?.Elements<DocumentFormat.OpenXml.Office2013.Word.SdtRepeatedSectionItem>().Any() == true)
             .ToList();
         Assert.Equal(3, items.Count);

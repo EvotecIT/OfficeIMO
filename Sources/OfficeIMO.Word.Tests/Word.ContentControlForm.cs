@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
 
                 // Word writes each item as a content control whose properties carry
                 // w15:repeatingSectionItem; the item text lives in that control.
-                var repeatingItems = wordDocument.MainDocumentPart!.Document.Body!.Descendants<SdtRun>()
+                var repeatingItems = wordDocument.MainDocumentPart!.Document.Body!.Descendants<SdtBlock>()
                     .Where(sdt => sdt.SdtProperties?.Elements<DocumentFormat.OpenXml.Office2013.Word.SdtRepeatedSectionItem>().Any() == true)
                     .ToList();
                 Assert.True(repeatingItems.Count >= 3);

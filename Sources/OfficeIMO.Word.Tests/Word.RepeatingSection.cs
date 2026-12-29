@@ -1,3 +1,6 @@
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
 
@@ -36,6 +39,53 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Empty(document.RepeatingSections);
             }
+        }
+
+        [Fact]
+        public void RepeatingSectionsHoldWholeParagraphsBecauseWordRefusesThemInsideOne() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph empty = document.AddParagraph();
+            empty.Alignment = OfficeAlignment.Center;
+            empty.AddRepeatingSection("First", "First", "First").TextItems(new[] { "Rope", "Paint" });
+            document.AddParagraph("Tools:").AddRepeatingSection("Second", "Second", "Second").TextItems(new[] { "Saw" });
+            WordTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
+            cell.Paragraphs[0].AddRepeatingSection("Third", "Third", "Third").TextItems(new[] { "Cell" });
+            document.AddParagraph("After");
+            empty.AddText(" and rope ladder");
+
+            Assert.Equal(new[] { "First", "Second", "Third" }, document.RepeatingSections.Select(section => section.Tag));
+            Assert.Equal(new[] { "Third" }, document.Tables[0].RepeatingSections.Select(section => section.Tag));
+            Assert.Equal(2, document.ParagraphsRepeatingSections.Count);
+
+            using var stream = new MemoryStream(document.ToBytes(), writable: false);
+            using WordprocessingDocument package = WordprocessingDocument.Open(stream, false);
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Office2019).Validate(package).Select(error => error.Description));
+            Body body = package.MainDocumentPart!.Document!.Body!;
+            Assert.Empty(body.Descendants<SdtRun>());
+            Assert.IsType<SdtBlock>(Assert.Single(body.Descendants<TableCell>()).ChildElements.Single(child => child is not TableCellProperties));
+            Assert.Equal(new[] { "Rope and rope ladder|Paint", "Tools:", "Saw" }, body.ChildElements.Take(3).Select(block =>
+                string.Join("|", block is Paragraph paragraph ? new[] { paragraph.InnerText } : block.Descendants<Paragraph>().Select(paragraph => paragraph.InnerText))));
+            Assert.All(body.GetFirstChild<SdtBlock>()!.Descendants<Paragraph>(), paragraph =>
+                Assert.Equal(JustificationValues.Center, paragraph.ParagraphProperties!.Justification!.Val!.Value));
+            Assert.Equal("First", body.Descendants<DocumentFormat.OpenXml.Office2013.Word.SectionTitle>().First().Val!.Value);
+        }
+
+        [Fact]
+        public void ARepeatingSectionInTheLastParagraphOfASectionStaysInThatSection() {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("One");
+            document.AddSection();
+            document.AddParagraph("Two");
+            WordParagraph last = document.Sections[0].Paragraphs.Last();
+            last.AddRepeatingSection("Items", "Items", "Items").TextItems(new[] { "Rope" });
+
+            Assert.Single(document.Sections[0].RepeatingSections);
+            Assert.Empty(document.Sections[1].RepeatingSections);
+            Assert.Equal(2, document.Sections.Count);
+            Body body = WordPartXml.Body(document);
+            OpenXmlElement boundary = Assert.Single(body.Elements<Paragraph>(), paragraph => paragraph.ParagraphProperties?.SectionProperties != null);
+            Assert.True(body.GetFirstChild<SdtBlock>()!.IsBefore(boundary));
+            Assert.Empty(body.Descendants<SdtBlock>().SelectMany(block => block.Descendants<SectionProperties>()));
         }
     }
 }

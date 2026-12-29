@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
 
@@ -18,6 +19,30 @@ namespace OfficeIMO.OpenXml.Internal {
             chart.AppendVal(NsC, "axId", Text(xAxisId));
             chart.AppendVal(NsC, "axId", Text(yAxisId));
             return chart;
+        }
+
+        /// <summary>
+        /// Drops the chart-level <c>c:bubble3D</c> that versions 4.0 and 4.1.0 wrote, so that saving such a file again makes
+        /// it open in Office. The value was always off, which is also what a missing element means.
+        /// </summary>
+        internal static void RemoveRefusedBubbleElements(OfficeOpcEditablePackage package) {
+            foreach (string name in package.PartNames.ToArray()) {
+                if (package.GetContentType(name) != OfficeOpcContentTypes.Chart) continue;
+                try {
+                    if (package.GetParsedXml(name) == null) {
+                        // Most charts have no such element, and reading them as XML would cost more than this look.
+                        using OfficePooledBytes content = package.ReadPart(name);
+                        if (new ReadOnlySpan<byte>(content.Array, 0, content.Length).IndexOf("bubbleChart>"u8) < 0) continue;
+                    }
+                    OfficeXmlTree tree = package.GetXml(name, enforceCharacterLimit: false);
+                    foreach (OfficeXmlNode chart in new OfficeXmlNode(tree, tree.Root).Child(NsC, "chart").Child(NsC, "plotArea").Children(NsC, "bubbleChart")) {
+                        OfficeXmlNode refused = chart.Child(NsC, "bubble3D");
+                        if (refused.Exists && refused.Attribute("val") is "0" or "false") refused.Remove();
+                    }
+                } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException) {
+                    // A damaged chart is reported where the chart itself is read.
+                }
+            }
         }
 
         private static OfficeXmlNode CreateSharedBubbleSeries(OfficeXmlNode context, OfficeChartData data,

@@ -4,5 +4,5 @@
     "OfficeIMO.Word",
     "OfficeIMO.PowerPoint"
   ],
-  "description": "Documents and presentations with a bubble chart open in Word and PowerPoint. Since 4.0 both refused the whole file or offered to repair it."
+  "description": "Documents and presentations with a bubble chart open in Word and PowerPoint. Since 4.0 both refused the whole file or offered to repair it. Load and save a file made with 4.0 or later once to repair it."
 }
