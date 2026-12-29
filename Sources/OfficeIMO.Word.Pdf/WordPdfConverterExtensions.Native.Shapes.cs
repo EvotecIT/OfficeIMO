@@ -151,9 +151,10 @@ namespace OfficeIMO.Word.Pdf {
             if (legacy) drawing = shape.VmlShapeNode;
             if (!legacy && drawing.Child(Wp, "anchor").IsNone || shape.Hidden == true ||
                 !TryReadNativeDrawingLayout(shape._document, drawing, out layout) ||
-                !(legacy ? TryReadNativeVmlTextBoxExclusion(drawing, ParseNativeVmlStyle(drawing.Attr("style")), out exclusion)
-                    : TryReadNativeShapeExclusion(drawing, layout, out exclusion)) || GetNativeShapeDimensions(shape) is not { } stored) return false;
+                GetNativeShapeDimensions(shape) is not { } stored) return false;
             size = legacy ? stored : ResolveNativeRelativeShapeSize(drawing.Child(Wp, "anchor"), stored, pageSize, margins);
+            if (!(legacy ? TryReadNativeVmlTextBoxExclusion(drawing, ParseNativeVmlStyle(drawing.Attr("style")), out exclusion)
+                    : TryReadNativeShapeExclusion(drawing, layout, (Math.Max(layout.WidthPoints, size.Width), Math.Max(layout.HeightPoints, size.Height)), out exclusion))) return false;
             nativeShape = CreateNativeShape(shape, size);
             return nativeShape != null && TryResolveNativeAnchoredImageGeometry(shape._document, drawing, layout, section, pageSize,
                 margins, size.Width, size.Height, out placement);
@@ -163,15 +164,16 @@ namespace OfficeIMO.Word.Pdf {
         /// Reads the room that an anchored shape keeps free of text, which is null when it leaves the text alone. Besides a
         /// shape without wrapping, that is a straight line whose frame has no area with its text distances and effect extents.
         /// </summary>
-        private static bool TryReadNativeShapeExclusion(OfficeXmlNode drawing, WordDrawingLayoutInfo layout, out PdfCore.PdfImageTextExclusion? exclusion) {
+        private static bool TryReadNativeShapeExclusion(OfficeXmlNode drawing, WordDrawingLayoutInfo layout, (double Width, double Height) size,
+            out PdfCore.PdfImageTextExclusion? exclusion) {
             exclusion = null;
             if (layout.WrapKind == WordDrawingWrapKind.None) return true;
             OfficeXmlNode anchor = drawing.Child(Wp, "anchor");
             if (!TryReadNativeAnchoredImageExclusion(anchor, out exclusion, out _) || exclusion == null) return false;
             // A wrap polygon already encloses the shape's effects.
             if (exclusion.Polygon == null) exclusion = AddNativeEffectExtentToExclusion(anchor, exclusion);
-            if (!(layout.WidthPoints + exclusion.DistanceLeft + exclusion.DistanceRight > 0D) ||
-                !(layout.HeightPoints + exclusion.DistanceTop + exclusion.DistanceBottom > 0D)) exclusion = null;
+            if (!(size.Width + exclusion.DistanceLeft + exclusion.DistanceRight > 0D) ||
+                !(size.Height + exclusion.DistanceTop + exclusion.DistanceBottom > 0D)) exclusion = null;
             return true;
         }
 

@@ -570,6 +570,8 @@ namespace OfficeIMO.Word {
                 (RedlineStories.Active is not { } active || (!HoldsContentBesideText(source, target) || HoldsTextParagraphs(source) && HoldsTextParagraphs(target)) &&
                     (HasDescendant(source, W, "sdt") || !active.NeedsDeletedPicture(source)))) return false;
             EnsureCellHasParagraph(target);
+            // Read once: what the changes below add to the target comes from the source.
+            bool? besideText = null;
             var originalTables = ChildrenW(source, "tbl");
             var editedTables = ChildrenW(target, "tbl");
             if (originalTables.Count != editedTables.Count) {
@@ -638,7 +640,7 @@ namespace OfficeIMO.Word {
                         if (stories.ControlRevised(newLine)) continue;
                         bool keepPictures = stories.NeedsDeletedPicture(oldLine);
                         if (keepPictures || GetParagraphText(oldLine) != GetParagraphText(newLine)) {
-                            if (!keepPictures && !HasImageContent(oldLine) && !HasImageContent(newLine) && HoldsContentBesideText(source, target) &&
+                            if (!keepPictures && !HasImageContent(oldLine) && !HasImageContent(newLine) && (besideText ??= HoldsContentBesideText(source, target)) &&
                                 TryRewriteParagraphWithWordDiff(oldLine, newLine, options)) continue;
                             RedlineStories.SplitPictureRuns(newLine);
                             RewriteParagraphWithTrackedContent(oldLine, newLine, options, keepPictures);

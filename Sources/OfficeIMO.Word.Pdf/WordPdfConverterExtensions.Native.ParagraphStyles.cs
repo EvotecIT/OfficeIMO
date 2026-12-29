@@ -464,7 +464,8 @@ namespace OfficeIMO.Word.Pdf {
             const string office = "urn:schemas-microsoft-com:office:office";
             foreach (OfficeXmlNode run in paragraph.Node().WElements("r")) {
                 OfficeXmlNode shape = run.WChild("pict").Child(WordXml.V, "shape");
-                if (shape.IsNone || shape.Child(WordXml.V, "imagedata").IsNone || ParseNativeVmlBoolean(shape.Attr(office, "hr")) != true) continue;
+                if (shape.IsNone || shape.Child(WordXml.V, "imagedata").IsNone || ParseNativeVmlBoolean(shape.Attr(office, "hr")) != true ||
+                    IsNativeHiddenRunContent(paragraph._document, run)) continue;
                 return shape.Attr(office, "hralign") switch {
                     "center" => global::OfficeIMO.OfficeAlignment.Center,
                     "right" => global::OfficeIMO.OfficeAlignment.Right,

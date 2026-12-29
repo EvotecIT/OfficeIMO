@@ -126,6 +126,20 @@ public partial class Word {
         Assert.Equal(new[] { "Stored", "Chapter" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
+    // A table of contents whose old field is deleted but which has a live one is still made from the headings.
+    [Fact]
+    public void SaveAsPdf_MarkupRebuildsATableOfContentsWithALiveSimpleField() {
+        string body = "<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Table of Contents\"/><w:docPartUnique/></w:docPartObj></w:sdtPr><w:sdtContent>" +
+            "<w:p><w:del w:id=\"4\" " + ReviewMarkupRevision + "><w:r><w:delInstrText xml:space=\"preserve\"> TOC \\o \"1-2\" </w:delInstrText></w:r></w:del>" +
+            "<w:fldSimple w:instr=\" TOC \\o &quot;1-3&quot; \"><w:r><w:t>Stored</w:t></w:r></w:fldSimple></w:p></w:sdtContent></w:sdt>" +
+            "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>Chapter</w:t></w:r></w:p>";
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+        string[] words = pdf.GetPage(1).GetWords().Select(word => word.Text).ToArray();
+        Assert.DoesNotContain("Stored", words);
+        Assert.Equal(2, words.Count(word => word.StartsWith("Chapter", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public void SaveAsPdf_MarkupShowsDeletedTableRowText() {
         static string Cell(string text, bool deleted) => deleted

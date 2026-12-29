@@ -243,8 +243,17 @@ namespace OfficeIMO.Word {
         private static bool HoldsFieldMarkup(OfficeXmlNode run) =>
             run.Child(W, "fldChar").Exists || run.Child(W, "instrText").Exists;
 
-        private static string NormalizeFieldInstruction(string? instruction) =>
-            string.Join(" ", (instruction ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        /// <summary>The instruction with one space between its words. Spaces inside quotes are part of a name.</summary>
+        private static string NormalizeFieldInstruction(string? instruction) {
+            var text = new System.Text.StringBuilder();
+            bool quoted = false;
+            foreach (char character in instruction ?? string.Empty) {
+                if (character == '"' && (text.Length == 0 || text[text.Length - 1] != '\\')) quoted = !quoted;
+                if (quoted || !char.IsWhiteSpace(character)) text.Append(character);
+                else if (text.Length > 0 && text[text.Length - 1] != ' ') text.Append(' ');
+            }
+            return text.ToString().TrimEnd();
+        }
 
         private static void UnwrapSmartTag(OfficeXmlNode tag) {
             tag.RemoveChildren(W, "smartTagPr", keepLeadingMarkup: true);

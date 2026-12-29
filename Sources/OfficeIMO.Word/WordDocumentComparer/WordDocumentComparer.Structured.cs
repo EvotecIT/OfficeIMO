@@ -1135,11 +1135,12 @@ namespace OfficeIMO.Word {
             return string.Join("/", segments.ToArray());
         }
 
-        /// <summary>The siblings named like <paramref name="element"/> from <paramref name="first"/> up to it.</summary>
+        /// <summary>The siblings named like <paramref name="element"/> from <paramref name="first"/> up to it, or -1 when it is before <paramref name="first"/>.</summary>
         private static int CountSameNamed(OfficeXmlNode first, OfficeXmlNode element) {
             string namespaceUri = element.NamespaceUri, localName = element.LocalName;
             int count = 0;
-            for (OfficeXmlNode sibling = first; !sibling.IsNone && sibling != element; sibling = sibling.NextSibling) {
+            for (OfficeXmlNode sibling = first; sibling != element; sibling = sibling.NextSibling) {
+                if (sibling.IsNone) return -1;
                 if (string.Equals(sibling.LocalName, localName, StringComparison.Ordinal) &&
                     string.Equals(sibling.NamespaceUri, namespaceUri, StringComparison.Ordinal)) {
                     count++;
@@ -1149,18 +1150,28 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Ordinals among same-named siblings for elements asked about in document order. Each parent remembers the last
-        /// element counted, so the rows of a long table are counted once instead of again for every row.
+        /// Ordinals among same-named siblings. Each parent remembers the last element counted, so the rows of a long table are
+        /// counted once instead of again for every row. Notes follow their references, so one can be asked about after a
+        /// later one; its siblings are then all counted at once.
         /// </summary>
         private sealed class SiblingOrdinals {
             private readonly Dictionary<(OfficeXmlNode Parent, string LocalName, string NamespaceUri), (OfficeXmlNode Element, int Ordinal)> _last = new();
+            private readonly Dictionary<(OfficeXmlNode Parent, string LocalName, string NamespaceUri), Dictionary<OfficeXmlNode, int>> _all = new();
 
             internal int Of(OfficeXmlNode element, OfficeXmlNode parent) {
                 var key = (parent, element.LocalName, element.NamespaceUri);
+                if (_all.TryGetValue(key, out Dictionary<OfficeXmlNode, int>? all)) return all[element];
                 (OfficeXmlNode from, int ordinal) = _last.TryGetValue(key, out var last) ? last : (parent.FirstChild, 0);
-                ordinal += CountSameNamed(from, element);
-                _last[key] = (element, ordinal);
-                return ordinal;
+                int count = CountSameNamed(from, element);
+                if (count < 0) {
+                    _all[key] = all = new Dictionary<OfficeXmlNode, int>();
+                    foreach (OfficeXmlNode sibling in parent.Children()) {
+                        if (sibling.LocalName == key.LocalName && sibling.NamespaceUri == key.NamespaceUri) all[sibling] = all.Count;
+                    }
+                    return all[element];
+                }
+                _last[key] = (element, ordinal + count);
+                return ordinal + count;
             }
         }
 

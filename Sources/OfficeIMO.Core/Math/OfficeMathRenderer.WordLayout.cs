@@ -1,3 +1,5 @@
+using OfficeIMO.Internal;
+
 namespace OfficeIMO.Drawing;
 
 public static partial class OfficeMathRenderer {
@@ -19,6 +21,9 @@ public static partial class OfficeMathRenderer {
         private double WordFenceHeight(double height, double scale) => Math.Max(height * 0.79D, height - FontSize(scale) * 0.45D);
 
         /// <summary>Bars between the parts of a fence stand as tall as the fence, with no space beside them.</summary>
+        /// <summary>The lists whose fence the font can't stretch, with the scale they were tried at.</summary>
+        private readonly Dictionary<OfficeMathExpression, double> _listsWithoutFence = new(OfficeReferenceEqualityComparer<OfficeMathExpression>.Instance);
+
         private LayoutBox? WordBarList(OfficeMathExpression expression, double scale) {
             string separator = expression.SeparatorCharacter ?? ",";
             // The box-drawing line is how the file format names its default bar.

@@ -54,7 +54,8 @@ namespace OfficeIMO.Word {
             get {
                 OfficeXmlNode content = ContentNode;
                 if (content.IsNone) return false;
-                if (content.Descendants(TocNamespace, "delInstrText").Any() && !content.Descendants(TocNamespace, "instrText").Any()) return true;
+                if (content.Descendants(TocNamespace, "delInstrText").Any() && !content.Descendants(TocNamespace, "instrText").Any() &&
+                    content.Descendants(TocNamespace, "fldSimple").All(simple => simple.Ancestor(TocNamespace, "del").Exists)) return true;
                 if (ReadTocUpdateOnOpen()) return false;
                 foreach (OfficeXmlNode marker in WordFieldInventory.EnumerateFieldContent(content)) {
                     if (IsFieldMarker(marker) && WordFieldInventory.ReadFlag(marker, "dirty")) return false;

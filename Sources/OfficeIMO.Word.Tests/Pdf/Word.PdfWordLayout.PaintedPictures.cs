@@ -230,4 +230,11 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument pdf = Render($"<w:p><w:pPr><w:jc w:val=\"{(align == "left" ? "right" : "left")}\"/></w:pPr><w:r>{line}</w:r></w:p>");
         Assert.Equal(Margin + share * (pdf.GetPage(1).Width - 2D * Margin - 20D), PictureBox(pdf).Left, 0.2D);
     }
+
+    [Fact]
+    public void SaveAsPdf_HiddenPictureLineLeavesTheTextWhereItIs() {
+        string line = VmlPicture().Replace(" type=", " xmlns:o=\"urn:schemas-microsoft-com:office:office\" o:hr=\"t\" o:hralign=\"right\" type=");
+        using PdfPigDocument pdf = Render($"<w:p><w:r><w:t>LEFT</w:t></w:r><w:r><w:rPr><w:vanish/></w:rPr>{line}</w:r></w:p>");
+        Assert.Equal(Margin, Assert.Single(pdf.GetPage(1).GetWords()).BoundingBox.Left, 2D);
+    }
 }

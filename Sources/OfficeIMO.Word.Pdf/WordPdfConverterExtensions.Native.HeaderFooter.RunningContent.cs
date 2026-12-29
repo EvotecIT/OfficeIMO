@@ -265,7 +265,7 @@ public static partial class WordPdfConverterExtensions {
     private static bool CanPlaceNativeRunningFloatingShape(OfficeXmlNode drawing, WordParagraph paragraph, WordSection section,
         WordPdfExportOptions? options) =>
         WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) &&
-        TryReadNativeShapeExclusion(drawing, layout, out _) &&
+        TryReadNativeShapeExclusion(drawing, layout, (layout.WidthPoints, layout.HeightPoints), out _) &&
         TryResolveNativeAnchoredImageGeometry(paragraph._document, drawing, layout, section, GetNativePageSize(section, options),
             // The section margins alone: header expansion asks this admission again.
             GetNativeMargins(section, options, (0D, 0D)),

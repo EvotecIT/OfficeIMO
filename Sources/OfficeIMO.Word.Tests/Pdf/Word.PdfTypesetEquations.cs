@@ -296,6 +296,16 @@ public partial class Word {
         Assert.InRange(Assert.Single(EquationLines("<w:p>" + equation + "<w:r><w:t xml:space=\"preserve\"> </w:t></w:r></w:p>")!).Left, 71D, 74D);
     }
 
+    // Each level that can't stretch its fence is laid out another way once, not twice for every level around it.
+    [Fact]
+    public void NestedListsWithoutAStretchyFenceAreLaidOutInLinearTime() {
+        const int depth = 60;
+        string open = string.Concat(Enumerable.Repeat("<m:d><m:dPr><m:begChr m:val=\"a\"/><m:sepChr m:val=\"|\"/><m:endChr m:val=\"b\"/></m:dPr><m:e>", depth));
+        string close = string.Concat(Enumerable.Repeat("</m:e><m:e><m:r><m:t>y</m:t></m:r></m:e></m:d>", depth));
+        List<(double Left, double Baseline, string Text)>? lines = EquationLines("<w:p><m:oMath>" + open + "<m:r><m:t>x</m:t></m:r>" + close + "</m:oMath></w:p>");
+        if (lines != null) Assert.NotEmpty(lines);
+    }
+
     // A list number is text beside the equation, so the paragraph keeps its place at the left.
     [Theory]
     [InlineData("<m:oMath><m:r><m:t>x=1</m:t></m:r></m:oMath>")]
@@ -303,7 +313,10 @@ public partial class Word {
     public void SaveAsPdf_NumberedEquationStaysInTheLine(string equation) {
         using PdfPigDocument pdf = RenderTextFlow("<w:p xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><w:pPr><w:numPr>" +
             "<w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr>" + equation + "</w:p>", string.Format(TextFlowDefaults, string.Empty));
-        Assert.InRange(pdf.GetPage(1).Letters.Min(letter => letter.Location.X), 72D, 110D);
+        var number = pdf.GetPage(1).Letters.OrderBy(letter => letter.Location.X).First();
+        var first = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value.Normalize(NormalizationForm.FormKC) == "x");
+        Assert.InRange(first.Location.X, number.Location.X + 5D, 115D);
+        Assert.InRange(first.StartBaseLine.Y - number.StartBaseLine.Y, -1D, 1D);
     }
 
     [Fact]

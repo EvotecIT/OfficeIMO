@@ -4,6 +4,6 @@
     "OfficeIMO.Word.Pdf",
     "OfficeIMO.Pdf"
   ],
-  "description": "Word to PDF export uses less time and memory for paragraphs with very long text or very many runs. A paragraph with more than 1,000,000 runs is refused with an error that states the limit.",
+  "description": "Word to PDF export uses less time and memory for paragraphs with very long text or very many runs. A paragraph with more than 1,000,000 runs is refused with an `OfficeLimitExceededException` that states the limit, instead of an `InvalidDataException`.",
   "pr": 5120
 }

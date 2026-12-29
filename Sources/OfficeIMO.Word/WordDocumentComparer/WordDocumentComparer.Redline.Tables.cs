@@ -315,7 +315,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         private static void ReleaseLooseMerges(OfficeXmlNode container) {
             foreach (OfficeXmlNode table in container.DescendantElements(W, "tbl").ToList()) {
-                List<OfficeXmlNode> rows = table.Children(W, "tr").ToList();
+                List<OfficeXmlNode> rows = TableRows(table);
                 foreach (string hidden in new[] { "ins", "del" }) {
                     string shown = hidden == "ins" ? "del" : "ins";
                     var above = new HashSet<int>();
@@ -325,7 +325,7 @@ namespace OfficeIMO.Word {
                         bool tracked = properties.Child(W, shown).Exists;
                         var merged = new HashSet<int>();
                         int column = Number(properties.Child(W, "gridBefore"), 0);
-                        foreach (OfficeXmlNode cell in row.Children(W, "tc").ToList()) {
+                        foreach (OfficeXmlNode cell in RowCells(row)) {
                             OfficeXmlNode cellProperties = cell.Child(W, "tcPr");
                             OfficeXmlNode merge = cellProperties.Child(W, "vMerge");
                             if (merge.Exists) {

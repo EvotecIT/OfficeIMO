@@ -411,6 +411,15 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(PageHeight - 150D, fill.Top, 0.2D);
     }
 
+    // A line without a height of its own keeps the text out of the height the page gives it.
+    [Fact]
+    public void SaveAsPdf_TextStandsBelowALineWhoseHeightIsAShareOfThePage() {
+        string shape = AnchoredShape("line", 200D, 0D).Replace("<wp:wrapNone/>", "<wp:wrapTopAndBottom/>").Replace("</wp:anchor>",
+            "<wp14:sizeRelV xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" relativeFrom=\"page\"><wp14:pctHeight>50000</wp14:pctHeight></wp14:sizeRelV></wp:anchor>");
+        using PdfPigDocument pdf = Render(Exact("FIRST", 60D, content: $"<w:r>{shape}</w:r>") + Exact("SECOND", 100D) + Exact("THIRD", 20D));
+        Assert.True(Below(pdf.GetPage(1), "THIRD") > 150D + PageHeight / 2D);
+    }
+
     // A group whose text box is empty, above a paragraph that shows no text either, leaves the header without text.
     [Fact]
     public void SaveAsPdf_HeaderWithAnEmptyGroupedTextBoxIsExported() {
@@ -426,12 +435,13 @@ public sealed partial class WordPdfWordLayoutTests {
 
     // A legacy rectangle, rounded rectangle or ellipse that is positioned freely takes no room in the text.
     [Theory]
-    [InlineData("rect")]
-    [InlineData("roundrect")]
-    [InlineData("oval")]
-    public void SaveAsPdf_FloatingLegacyShapeLeavesTheTextInPlace(string element) {
+    [InlineData("rect", "300pt")]
+    [InlineData("rect", "25pc")]
+    [InlineData("roundrect", "300pt")]
+    [InlineData("oval", "300pt")]
+    public void SaveAsPdf_FloatingLegacyShapeLeavesTheTextInPlace(string element, string height) {
         string shape = $"<w:r><w:pict><v:{element} xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"s1\" style=\"position:absolute;margin-left:200pt;margin-top:150pt;" +
-            "width:120pt;height:300pt;z-index:1;mso-position-horizontal-relative:page;mso-position-vertical-relative:page\" fillcolor=\"#339382\" stroked=\"f\"/></w:pict></w:r>";
+            $"width:120pt;height:{height};z-index:1;mso-position-horizontal-relative:page;mso-position-vertical-relative:page\" fillcolor=\"#339382\" stroked=\"f\"/></w:pict></w:r>";
         using PdfPigDocument pdf = Render(Exact("FIRST", 20D, content: shape) + Exact("NEXT", 20D));
         Page page = pdf.GetPage(1);
         Assert.Equal(20D, Below(page, "NEXT") - Below(page, "FIRST"), 0.1D);

@@ -183,7 +183,10 @@ namespace OfficeIMO.Word {
             var accepted = new Dictionary<OfficeXmlNode, StyleLook>();
             var rejected = new Dictionary<OfficeXmlNode, StyleLook>();
             StyleLook originalDefaults = original.Defaults;
-            bool track = options.TrackFormattingFindings;
+            // A style changes how text looks, not the settings on the text.
+            bool track = options.TrackFormattingFindings && options.CompareEffectiveFormatting;
+            bool trackParagraphs = track && RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph);
+            bool trackRuns = track && options.CompareRunFormatting && RedlineStories.IncludesScope(options, WordComparisonScope.Run);
 
             foreach (OfficeXmlNode style in styles) Resolve(style, 0);
 
@@ -230,8 +233,8 @@ namespace OfficeIMO.Word {
                     rejected[style] = rejectedBase.With(style);
                     return;
                 }
-                if (!track) return;
                 foreach (KeyValuePair<string, OfficeXmlNode> entry in previous) {
+                    if (!(entry.Key == "pPr" ? trackParagraphs : trackRuns)) continue;
                     OfficeXmlNode properties = style.Child(W, entry.Key);
                     if (HaveSameSettings(properties, entry.Value) && rejected[style].Matches(accepted[style], entry.Key)) continue;
                     // Word reads the settings before a change on their own, without the defaults and the base style behind

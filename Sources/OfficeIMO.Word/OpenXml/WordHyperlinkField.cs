@@ -61,6 +61,8 @@ internal static class WordHyperlinkField {
                     other = true;
                     continue;
                 }
+                // A lock or a request to update belongs to a field someone made, which stays one.
+                if (content.Attribute(W, "fldLock") != null || content.Attribute(W, "dirty") != null) return;
                 mark = true;
                 if (kind == "separate") inResult = true;
                 ended = kind == "end";

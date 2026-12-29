@@ -655,8 +655,17 @@ namespace OfficeIMO.Word {
             SortedDictionary<int, OfficeXmlNode> appendedControls) {
             RedlineContentControlEntry entry = sourceControls[sourceIndex];
             if (deletedKind == SdtKind.Block) {
-                // The control goes before the first later paragraph the redline has a place for.
+                // The control goes before the first later paragraph the redline has a place for, or a later control it still has.
+                int later = sourceIndex + 1;
                 for (OfficeXmlNode next = entry.ContentControl.NextSibling; next.Exists; next = next.NextSibling) {
+                    if (next.Is(W, "sdt")) {
+                        // The controls are in document order, so each search goes on after the last one.
+                        int found = later;
+                        while (found < sourceControls.Count && sourceControls[found].ContentControl != next) found++;
+                        if (found == sourceControls.Count) continue;
+                        later = found + 1;
+                        if (FindMatchingTargetContentControl(sourceControls[found], targetControls, entry) != null) break;
+                    }
                     if (!next.Is(W, "p")) continue;
                     OfficeXmlNode anchor = RestorationAnchor(targetForSourceParagraph(next), block: true);
                     if (anchor.Exists && anchor.IsAttached && BlockContainer(anchor) is { } container &&

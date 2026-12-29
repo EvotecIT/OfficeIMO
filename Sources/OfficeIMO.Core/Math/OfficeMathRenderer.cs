@@ -504,7 +504,11 @@ public static partial class OfficeMathRenderer {
         }
 
         private LayoutBox DelimiterList(OfficeMathExpression expression, double scale) {
-            if (WordLayout && WordBarList(expression, scale) is { } bars) return bars;
+            if (WordLayout && !(_listsWithoutFence.TryGetValue(expression, out double tried) && tried == scale)) {
+                if (WordBarList(expression, scale) is { } bars) return bars;
+                // Laying the parts out again must not try the fences of the lists inside them again, which would double at every level.
+                _listsWithoutFence[expression] = scale;
+            }
             var content = new List<OfficeMathExpression>();
             for (int index = 0; index < expression.Children.Count; index++) {
                 if (index > 0) content.Add(OfficeMath.Operator(expression.SeparatorCharacter ?? ","));
