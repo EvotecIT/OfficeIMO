@@ -154,7 +154,6 @@ public sealed class WordRepeatingSection : WordElement {
         // Text that is already there keeps its runs, fields and formatting.
         if (value == ReadItemText(item)) return;
         List<OfficeXmlNode> texts = OwnTextElements(item);
-        if (texts.Count == 0 && value.Length == 0) return;
         OfficeXmlNode destination;
         if (texts.Count == 0) {
             OfficeXmlNode content = FirstOwnCell(item);
