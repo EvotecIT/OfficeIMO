@@ -99,6 +99,72 @@ public sealed class ExcelSheetsInOrderTests {
         }
     }
 
+    [Fact]
+    public void CancelingStopsAPartThatEndsInEmptyBlocks() {
+        // Content, then a megabyte of empty deflate blocks that inflate to nothing.
+        byte[] content = Encoding.UTF8.GetBytes(new string('a', 1000));
+        byte[] payload = new byte[5 + content.Length + 5 * 200_000 + 5];
+        WriteStoredBlock(0, content, isLast: false);
+        for (int block = 0; block < 200_000; block++) WriteStoredBlock(5 + content.Length + 5 * block, Array.Empty<byte>(), isLast: false);
+        WriteStoredBlock(payload.Length - 5, Array.Empty<byte>(), isLast: true);
+        byte[] bytes = CreateDeflatedPackage("part.xml", payload, content.Length);
+        using var package = new CancelingStream(bytes);
+        using OpenXmlPackagePartBufferReader index = OpenXmlPackagePartBufferReader.TryOpen(bytes)!;
+        // Reading ahead uses its own reader over the same package.
+        using OpenXmlPackagePartBufferReader parts = index.TryOpenIndependent(package)!;
+
+        Assert.True(parts.TryRead("part.xml", int.MaxValue, default, out byte[]? buffer, out int length));
+        Assert.Equal(content, buffer!.Take(length));
+        OpenXmlPartBufferPool.Return(buffer);
+        Assert.False(parts.HasOrdinarySize("part.xml", 0, int.MaxValue));
+
+        package.CancelAt = package.BytesRead + 100_000;
+        Assert.ThrowsAny<OperationCanceledException>(() => parts.TryRead("part.xml", int.MaxValue, package.Token, out _, out _));
+        Assert.InRange(package.BytesRead, package.CancelAt, package.CancelAt + 200_000);
+
+        void WriteStoredBlock(int offset, byte[] bytes, bool isLast) {
+            payload[offset] = isLast ? (byte)1 : (byte)0;
+            BitConverter.GetBytes((ushort)bytes.Length).CopyTo(payload, offset + 1);
+            BitConverter.GetBytes((ushort)~bytes.Length).CopyTo(payload, offset + 3);
+            bytes.CopyTo(payload, offset + 5);
+        }
+    }
+
+    /// <summary>Stores the payload with <see cref="ZipArchive"/>, then marks it as deflated with the given size.</summary>
+    private static byte[] CreateDeflatedPackage(string name, byte[] payload, int length) {
+        using var stream = new MemoryStream();
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true)) {
+            using Stream entry = archive.CreateEntry(name, CompressionLevel.NoCompression).Open();
+            entry.Write(payload, 0, payload.Length);
+        }
+        byte[] package = stream.ToArray();
+        int central = package.AsSpan().LastIndexOf(new byte[] { 0x50, 0x4B, 1, 2 });
+        foreach ((int method, int size) in new[] { (8, 22), (central + 10, central + 24) }) {
+            package[method] = 8;
+            BitConverter.GetBytes(length).CopyTo(package, size);
+        }
+        return package;
+    }
+
+    /// <summary>Cancels its token once this many bytes have been read.</summary>
+    private sealed class CancelingStream : MemoryStream {
+        private readonly CancellationTokenSource _cancellation = new();
+
+        internal CancelingStream(byte[] bytes) : base(bytes) { }
+
+        internal CancellationToken Token => _cancellation.Token;
+
+        internal long BytesRead { get; private set; }
+
+        internal long CancelAt { get; set; } = long.MaxValue;
+
+        public override int Read(byte[] buffer, int offset, int count) {
+            int read = base.Read(buffer, offset, count);
+            if ((BytesRead += read) >= CancelAt) _cancellation.Cancel();
+            return read;
+        }
+    }
+
     private static byte[] CreateWorkbook(string prefix, int damagedSheet = -1, string? styles = null, string? strings = null) {
         string declaration = prefix.Length == 0 ? "xmlns" : "xmlns:" + prefix.TrimEnd(':');
         using var stream = new MemoryStream();
