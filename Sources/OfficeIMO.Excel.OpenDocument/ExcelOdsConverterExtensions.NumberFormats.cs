@@ -156,6 +156,8 @@ public static partial class ExcelOdsConverterExtensions {
             index = Skip(tokens, index, fraction.Length);
             string denominator = fraction.Groups["denominator"].Value;
             bool fixedDenominator = denominator[0] is >= '1' and <= '9';
+            // ODF can't state that a whole number still shows its fraction, as in 5 0/1.
+            exact &= fraction.Groups["numerator"].Value != "0" && denominator != "0";
             return new XElement(OdfNamespaces.Number + "fraction",
                 fraction.Groups["integer"].Success ? Attribute("min-integer-digits", fraction.Groups["integer"].Value == "0" ? 1 : 0) : null,
                 Attribute("min-numerator-digits", fraction.Groups["numerator"].Length),
