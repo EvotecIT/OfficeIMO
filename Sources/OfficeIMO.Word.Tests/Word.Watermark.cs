@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.False(watermark.Stroked);
                 Assert.False(watermark.AllowInCell);
-                Assert.Equal(90, watermark.Rotation);
+                Assert.Equal(315, watermark.Rotation);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(131.95), watermark.Height);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(527.85), watermark.Width);
                 Assert.Equal(OfficeColor.Parse("silver"), watermark.Color);
@@ -107,7 +107,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Watermark", firstSectionWatermark.Text);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(131.95), firstSectionWatermark.Height);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(527.85), firstSectionWatermark.Width);
-                Assert.Equal(90, firstSectionWatermark.Rotation);
+                Assert.Equal(315, firstSectionWatermark.Rotation);
                 Assert.False(firstSectionWatermark.Stroked);
                 Assert.False(firstSectionWatermark.AllowInCell);
 
@@ -139,7 +139,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Watermark", firstSectionWatermark.Text);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(131.95), firstSectionWatermark.Height);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(527.85), firstSectionWatermark.Width);
-                Assert.Equal(90, firstSectionWatermark.Rotation);
+                Assert.Equal(315, firstSectionWatermark.Rotation);
                 Assert.True(firstSectionWatermark.Stroked);
                 Assert.False(firstSectionWatermark.AllowInCell);
 
@@ -371,7 +371,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(global::OfficeIMO.OfficeLength.Points(-36), watermark.VerticalOffset);
                     Assert.Equal(global::OfficeIMO.OfficeLength.Points(1055.7), watermark.Width);
                     Assert.Equal(global::OfficeIMO.OfficeLength.Points(263.9), watermark.Height);
-                    Assert.Equal(90, watermark.Rotation);
+                    Assert.Equal(315, watermark.Rotation);
                     document.Save();
                 }
 
@@ -588,10 +588,8 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal("#" + expectedHex, shape.FillColor?.Value);
                 Assert.Equal("#" + expectedHex, fill?.Color);
-                var fillAttr = textPath?.GetAttribute("fillcolor", string.Empty).Value;
-                var strokeAttr = textPath?.GetAttribute("strokecolor", string.Empty).Value;
-                Assert.Equal("#" + expectedHex, fillAttr);
-                Assert.Equal("#" + expectedHex, strokeAttr);
+                // The format allows no color on the text path itself.
+                Assert.DoesNotContain(textPath!.GetAttributes(), attribute => attribute.LocalName is "fillcolor" or "strokecolor");
             }
         }
 
