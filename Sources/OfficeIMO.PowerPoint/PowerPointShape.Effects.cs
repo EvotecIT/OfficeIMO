@@ -183,6 +183,8 @@ namespace OfficeIMO.PowerPoint {
             reflection.SetInt64Attribute("dist", resolvedDistance.ToEmus());
             reflection.SetInt32Attribute("dir", ToShadowAngle(directionDegrees));
             reflection.SetInt32Attribute("fadeDir", ToShadowAngle(fadeDirectionDegrees));
+            // Without the negative scale the image lies behind the shape instead of below it.
+            reflection.SetInt32Attribute("sy", -100000);
             reflection.SetAttribute("algn", (alignment ?? PowerPointRectangleAlignment.Bottom).ToOpenXmlToken());
             reflection.SetBooleanAttribute("rotWithShape", rotateWithShape);
             OwnerPartRef.MarkEdited();

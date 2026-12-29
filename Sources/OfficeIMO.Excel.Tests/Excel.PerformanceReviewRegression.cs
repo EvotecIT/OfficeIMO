@@ -3649,8 +3649,9 @@ namespace OfficeIMO.Tests
             var worksheetPart = spreadsheet.WorkbookPart!.WorksheetParts.First();
             var columns = worksheetPart.Worksheet.GetFirstChild<Columns>();
             Assert.NotNull(columns);
-            var column = Assert.Single(columns!.Elements<Column>());
-            Assert.Equal(2U, column.Min!.Value);
+            // The date column keeps the width it got on insertion; only the requested column is measured.
+            Assert.Equal(new[] { 2U, 3U }, columns!.Elements<Column>().Select(item => item.Min!.Value));
+            var column = columns.Elements<Column>().First();
             Assert.Equal(2U, column.Max!.Value);
             Assert.True(column.Width?.Value > 0D);
             Assert.True(column.CustomWidth?.Value);
@@ -5360,7 +5361,7 @@ namespace OfficeIMO.Tests
             var pivotPart = Assert.Single(spreadsheet.WorkbookPart!.WorksheetParts.First().PivotTableParts);
             var cacheDefinition = pivotPart.PivotTableCacheDefinitionPart!.PivotCacheDefinition!;
             Assert.True(cacheDefinition.SaveData!.Value);
-            Assert.False(cacheDefinition.RefreshOnLoad!.Value);
+            Assert.True(cacheDefinition.RefreshOnLoad!.Value);
             var cacheRecordsPart = Assert.Single(pivotPart.PivotTableCacheDefinitionPart!.GetPartsOfType<PivotTableCacheRecordsPart>());
             using var reader = new StreamReader(cacheRecordsPart.GetStream(FileMode.Open, FileAccess.Read));
             string cacheRecordsXml = reader.ReadToEnd();

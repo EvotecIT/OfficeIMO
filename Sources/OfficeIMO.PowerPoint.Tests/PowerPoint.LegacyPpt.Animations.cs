@@ -348,10 +348,8 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(hidden, set => set.Descendants<P.Condition>()
                     .Any(condition => condition.Event?.Value ==
                         P.TriggerEventValues.End));
-                Assert.Contains(hidden, set => set.Descendants<P.Condition>()
-                    .Any(condition => condition.Event?.Value ==
-                        P.TriggerEventValues.OnClick
-                        && condition.Descendants<P.SlideTarget>().Any()));
+                Assert.Contains(hidden, set => set.CommonBehavior!.CommonTimeNode!.MasterRelation!.Value
+                    == P.TimeNodeMasterRelationValues.NextClick);
                 Assert.True(slide.HasOnlyClassicAnimationTiming());
                 Assert.Empty(source.ValidateWithSchema());
                 pptx = source.ToBytes();
@@ -420,7 +418,8 @@ namespace OfficeIMO.Tests {
                     slide.ClassicAnimations);
                 Assert.Equal(PowerPointClassicAnimationEffect.Wipe,
                     animation.Effect);
-                Assert.Equal(3, animation.Direction);
+                // From the bottom in PowerPoint is towards the top in a binary file.
+                Assert.Equal(1, animation.Direction);
                 Assert.Equal(PowerPointClassicAnimationBuildType.ByLevel2Paragraph,
                     animation.BuildType);
                 Assert.False(animation.Automatic);
@@ -449,7 +448,7 @@ namespace OfficeIMO.Tests {
                 LegacyPptDocument.Load(bytes).Slides[0].Shapes[0].Animation);
             Assert.Equal(LegacyPptAnimationEffect.Wipe,
                 animationAtom.Effect);
-            Assert.Equal(3, animationAtom.EffectDirection);
+            Assert.Equal(1, animationAtom.EffectDirection);
             Assert.Equal(LegacyPptAnimationBuildType.ByLevel2Paragraph,
                 animationAtom.BuildType);
         }

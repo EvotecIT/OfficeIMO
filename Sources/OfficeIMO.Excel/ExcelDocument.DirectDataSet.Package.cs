@@ -496,6 +496,8 @@ namespace OfficeIMO.Excel {
                         break;
                     case "cols" when sheetModel.ColumnWidths is { Length: > 0 }:
                         break;
+                    case "cols" when !bufferedSheet && sheet.HasOnlyDateWidths(child):
+                        break;
                     case "cols" when bufferedSheet && !HasStyledColumn(child):
                         columnsXml = MarkupText(child);
                         break;

@@ -23,6 +23,17 @@ namespace OfficeIMO.Word {
         internal int _ownedBookmarkNode;
 
         /// <summary>
+        /// Whether the handle was made for one run, as by <see cref="AddText"/>. The handle a new paragraph is returned as
+        /// has its first run too, but stands for the paragraph.
+        /// </summary>
+        internal bool StandsForRun { get; private set; }
+
+        internal WordParagraph AsWholeParagraph() {
+            StandsForRun = false;
+            return this;
+        }
+
+        /// <summary>
         /// Initializes a new paragraph.
         /// </summary>
         /// <param name="document">Parent document.</param>
@@ -56,6 +67,7 @@ namespace OfficeIMO.Word {
                 _ownedParagraphNode = paragraph,
                 _ownedRunNode = run,
                 _ownedBookmarkNode = bookmark,
+                StandsForRun = run != NoNode,
             };
             if (document._ownedModel is { } model) model.ParagraphsHandedOut = true;
             return wordParagraph;

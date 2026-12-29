@@ -89,7 +89,7 @@ public partial class ExcelDocument {
             : GenerateBoundedEncryptedXlsbPackage(options, maximumBytes, cancellationToken);
         ThrowIfPackageMaterializationExceedsLimit(package.LongLength, options);
         XlsbWorkbook? state = SourceFormat == ExcelFileFormat.Xlsb && !ReferenceEquals(package, _xlsbOriginalPackageBytes)
-            ? XlsbWorkbookReader.Load(package, new XlsbImportOptions { MaxPartBytes = _xlsbAdvancedWorkbook!.MaxPartBytes, MaxPackageBytes = _xlsbAdvancedWorkbook.MaxPackageBytes }) : null;
+            ? XlsbWorkbookReader.Load(package, XlsbImportOptions.ForWrittenPackage(reportPreservedRecords: true, cancellationToken)) : null;
         return new PreparedEncryptedBinaryWorkbook(OfficeEncryption.EncryptPackage(package, password), null, state);
     }
 

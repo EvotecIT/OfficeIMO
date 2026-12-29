@@ -309,7 +309,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private string? GetOwnedChartDataSheetName() {
+        internal string? GetOwnedChartDataSheetName() {
             OfficeXmlNode marker = WorkbookDefinedNames(WorkbookRootNode.Child(SpreadsheetMl, "definedNames"), ChartDataOwnerDefinedName)
                 .FirstOrDefault(name => name.BooleanAttribute("hidden") == true);
             return ExcelChartUtils.TryParseSheetQualifiedRange(marker.IsNone ? null : marker.InnerText, out string sheetName, out string range)

@@ -104,7 +104,8 @@ public sealed class ExcelAutoFitCancellationTests {
         table.Rows.Add("Retained source", date);
         if (hasLaterRow) table.Rows.Add("Retained later row", date.AddDays(1));
         sheet.InsertDataTableAsTable(table, startRow: 1, startColumn: 1);
-        var widths = Array.Empty<(int Start, int End, double? Width, bool Custom)>();
+        // The width the date column gets when it is inserted.
+        var widths = new (int Start, int End, double? Width, bool Custom)[] { (2, 2, 18D, true) };
         using var cancellation = new CancellationTokenSource();
         bool measuredDate = false;
         document.DateTimeOffsetWriteStrategy = value => {

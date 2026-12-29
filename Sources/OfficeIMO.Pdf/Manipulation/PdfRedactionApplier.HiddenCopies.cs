@@ -203,7 +203,7 @@ internal static partial class PdfRedactionApplier {
         var pending = new Stack<(PdfStream Stream, PdfDictionary Resources)>();
         if (GetInheritedDictionary(objects, page, "Resources") is not PdfDictionary pageResources || !page.Items.TryGetValue("Contents", out PdfObject? contents)) return true;
         owners.Add(page);
-        foreach (PdfReference reference in EnumerateContentStreamReferences(objects, contents)) {
+        foreach (PdfReference reference in PdfPageContentReferences.Enumerate(objects, contents)) {
             if (PdfObjectLookup.TryGet(objects, reference, out PdfIndirectObject? indirect) && indirect.Value is PdfStream stream) pending.Push((stream, pageResources));
         }
         while (pending.Count > 0) {
@@ -253,7 +253,7 @@ internal static partial class PdfRedactionApplier {
     private static List<PdfStream> EnumeratePagePaintingStreams(Dictionary<int, PdfIndirectObject> objects, PdfDictionary page) {
         var streams = new List<PdfStream>();
         if (page.Items.TryGetValue("Contents", out PdfObject? contents)) {
-            foreach (PdfReference reference in EnumerateContentStreamReferences(objects, contents)) {
+            foreach (PdfReference reference in PdfPageContentReferences.Enumerate(objects, contents)) {
                 if (PdfObjectLookup.TryGet(objects, reference, out PdfIndirectObject? indirect) && indirect.Value is PdfStream stream) streams.Add(stream);
             }
         }

@@ -34,7 +34,6 @@ internal sealed partial class PdfReadDocument {
             parentTree = ResolveDict(parentTreeObject);
         }
 
-        var simpleElements = new SimpleStructureElementReader(cancellationToken);
         return new PdfTaggedContentInfo(
             markInfo is null ? null : TryReadBoolean(markInfo, "Marked"),
             markInfo is null ? null : TryReadBoolean(markInfo, "Suspects"),
@@ -43,9 +42,9 @@ internal sealed partial class PdfReadDocument {
             parentTreeObjectNumber,
             TryReadInteger(structTreeRoot, "ParentTreeNextKey"),
             ReadRoleMap(structTreeRoot, cancellationToken),
-            ReadStructureElementReferences(structTreeRoot.Items.TryGetValue("K", out PdfObject? kids) ? kids : null, simpleElements, cancellationToken),
+            ReadStructureElementReferences(structTreeRoot.Items.TryGetValue("K", out PdfObject? kids) ? kids : null, cancellationToken),
             parentTree is null ? Array.Empty<int>() : ReadParentTreeIndexes(parentTree, cancellationToken),
-            ReadStructureElements(structTreeRoot, simpleElements, cancellationToken));
+            ReadStructureElements(structTreeRoot, cancellationToken));
     }
 
     private bool? TryReadBoolean(PdfDictionary dictionary, string key) {
@@ -74,15 +73,13 @@ internal sealed partial class PdfReadDocument {
 
     private IReadOnlyList<PdfStructureElementInfo> ReadStructureElements(
         PdfDictionary structTreeRoot,
-        SimpleStructureElementReader simpleElements,
         System.Threading.CancellationToken cancellationToken) {
         var orderedElements = new List<(int ObjectNumber, PdfIndirectObject Indirect)>();
         bool inObjectOrder = true;
         int previousObjectNumber = int.MinValue;
         foreach (var item in _objects) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (simpleElements.Read(item.Value) is not null ||
-                item.Value.Value is PdfDictionary dictionary && TryReadName(dictionary, "Type") == "StructElem") {
+            if (IsStructElement(item.Value)) {
                 inObjectOrder &= previousObjectNumber < item.Key;
                 previousObjectNumber = item.Key;
                 orderedElements.Add((item.Key, item.Value));
@@ -101,13 +98,13 @@ internal sealed partial class PdfReadDocument {
         for (int index = 0; index < orderedElements.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             (int objectNumber, PdfIndirectObject indirect) = orderedElements[index];
-            if (simpleElements.Read(indirect) is { } simple &&
-                CreateSimpleStructureElement(objectNumber, simple, simpleElements, cancellationToken) is { } element) {
+            if (indirect.ReadSimpleStructureElement(cancellationToken) is { } simple &&
+                CreateSimpleStructureElement(objectNumber, simple, cancellationToken) is { } element) {
                 elements[index] = element;
                 continue;
             }
 
-            var dictionary = (PdfDictionary)indirect.Value;
+            var dictionary = (PdfDictionary)indirect.ReadOnce();
             string? structureType = TryReadName(dictionary, "S");
             int rowSpan = 1;
             int columnSpan = 1;
@@ -129,7 +126,7 @@ internal sealed partial class PdfReadDocument {
                 } else {
                     var references = new List<PdfMarkedContentReference>();
                     childElementObjectNumbers = ReadStructureChildren(
-                        kids, pageObjectNumber, references, ref objectReferenceCount, simpleElements, cancellationToken);
+                        kids, pageObjectNumber, references, ref objectReferenceCount, cancellationToken);
                     if (references.Count > 0) markedContentReferences = references.AsReadOnly();
                 }
             }
@@ -154,7 +151,6 @@ internal sealed partial class PdfReadDocument {
     private PdfStructureElementInfo? CreateSimpleStructureElement(
         int objectNumber,
         PdfSimpleStructureElement summary,
-        SimpleStructureElementReader simpleElements,
         System.Threading.CancellationToken cancellationToken) {
         long[] references = summary.References;
         int parentObjectNumber = (int)(references[0] >> 32);
@@ -164,38 +160,20 @@ internal sealed partial class PdfReadDocument {
         if (summary.MarkedContentId is int markedContentId) {
             markedContent = Array.AsReadOnly(new[] { new PdfMarkedContentReference(pageObjectNumber, markedContentId) });
         } else if (summary.FirstChildReference < references.Length) {
-            var childNumbers = new List<int>();
+            var childNumbers = new UniqueNumbers();
             for (int index = summary.FirstChildReference; index < references.Length; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 long reference = references[index];
                 int childNumber = (int)(reference >> 32);
                 int generation = unchecked((int)reference);
                 // Other targets can be marked-content references or further containers. The full reader handles them.
-                if (!IsStructElementReference(childNumber, generation, simpleElements)) return null;
-                AddUnique(childNumbers, childNumber, cancellationToken);
+                if (!IsStructElementReference(childNumber, generation)) return null;
+                childNumbers.Add(childNumber);
             }
-            children = childNumbers.AsReadOnly();
+            children = childNumbers.ToReadOnly();
         }
         return new PdfStructureElementInfo(objectNumber, summary.Role, parentObjectNumber, pageObjectNumber,
             null, null, children, markedContent, 0, 1, 1);
-    }
-
-    // Root traversal and element materialization ask about the same objects. Reuse plain metadata only within this read.
-    private sealed class SimpleStructureElementReader {
-        private readonly System.Threading.CancellationToken _cancellationToken;
-        private Dictionary<int, PdfSimpleStructureElement>? _elements;
-
-        internal SimpleStructureElementReader(System.Threading.CancellationToken cancellationToken) =>
-            _cancellationToken = cancellationToken;
-
-        internal PdfSimpleStructureElement? Read(PdfIndirectObject indirect) {
-            if (_elements?.TryGetValue(indirect.ObjectNumber, out PdfSimpleStructureElement? existing) == true) return existing;
-            PdfSimpleStructureElement? element = indirect.ReadSimpleStructureElement(_cancellationToken);
-            if (element is not null) {
-                (_elements ??= new Dictionary<int, PdfSimpleStructureElement>()).Add(indirect.ObjectNumber, element);
-            }
-            return element;
-        }
     }
 
     /// <summary>
@@ -261,11 +239,10 @@ internal sealed partial class PdfReadDocument {
     }
 
     private IReadOnlyList<int> ReadStructureElementReferences(
-        PdfObject? obj, SimpleStructureElementReader simpleElements, System.Threading.CancellationToken cancellationToken) {
+        PdfObject? obj, System.Threading.CancellationToken cancellationToken) {
         var markedContentReferences = new List<PdfMarkedContentReference>();
         int objectReferenceCount = 0;
-        return ReadStructureChildren(obj, null, markedContentReferences, ref objectReferenceCount, simpleElements,
-            cancellationToken, onlyStructureReferences: true);
+        return ReadStructureChildren(obj, null, markedContentReferences, ref objectReferenceCount, cancellationToken, onlyStructureReferences: true);
     }
 
     private IReadOnlyList<int> ReadStructureChildren(
@@ -273,30 +250,28 @@ internal sealed partial class PdfReadDocument {
         int? inheritedPageObjectNumber,
         List<PdfMarkedContentReference> markedContentReferences,
         ref int objectReferenceCount,
-        SimpleStructureElementReader simpleElements,
         System.Threading.CancellationToken cancellationToken,
         bool onlyStructureReferences = false) {
-        var childObjectNumbers = new List<int>();
+        var childObjectNumbers = new UniqueNumbers();
         AddStructureChildData(obj, inheritedPageObjectNumber, childObjectNumbers, markedContentReferences, ref objectReferenceCount,
-            onlyStructureReferences, new HashSet<PdfObject>(), 0, simpleElements, cancellationToken);
-        return childObjectNumbers.Count == 0 ? Array.Empty<int>() : childObjectNumbers.AsReadOnly();
+            onlyStructureReferences, new HashSet<PdfObject>(), 0, cancellationToken);
+        return childObjectNumbers.ToReadOnly();
     }
 
     private void AddStructureChildData(
         PdfObject? obj,
         int? inheritedPageObjectNumber,
-        List<int> childObjectNumbers,
+        UniqueNumbers childObjectNumbers,
         List<PdfMarkedContentReference> markedContentReferences,
         ref int objectReferenceCount,
         bool onlyStructureReferences,
         HashSet<PdfObject> ancestorContainers,
         int depth,
-        SimpleStructureElementReader simpleElements,
         System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         RequireTaggedContentDepth(depth);
-        if (obj is PdfReference reference && IsStructElementReference(reference.ObjectNumber, reference.Generation, simpleElements)) {
-            AddUnique(childObjectNumbers, reference.ObjectNumber, cancellationToken);
+        if (obj is PdfReference reference && IsStructElementReference(reference.ObjectNumber, reference.Generation)) {
+            childObjectNumbers.Add(reference.ObjectNumber);
             return;
         }
 
@@ -308,7 +283,7 @@ internal sealed partial class PdfReadDocument {
                 for (int i = 0; i < array.Items.Count; i++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     AddStructureChildData(array.Items[i], inheritedPageObjectNumber, childObjectNumbers, markedContentReferences,
-                        ref objectReferenceCount, onlyStructureReferences, ancestorContainers, depth + 1, simpleElements, cancellationToken);
+                        ref objectReferenceCount, onlyStructureReferences, ancestorContainers, depth + 1, cancellationToken);
                 }
             } finally {
                 ancestorContainers.Remove(array);
@@ -354,17 +329,21 @@ internal sealed partial class PdfReadDocument {
             try {
                 int? nestedPageObjectNumber = ReadReferenceObjectNumber(dictionary, "Pg") ?? inheritedPageObjectNumber;
                 AddStructureChildData(nestedKids, nestedPageObjectNumber, childObjectNumbers, markedContentReferences,
-                    ref objectReferenceCount, onlyStructureReferences, ancestorContainers, depth + 1, simpleElements, cancellationToken);
+                    ref objectReferenceCount, onlyStructureReferences, ancestorContainers, depth + 1, cancellationToken);
             } finally {
                 ancestorContainers.Remove(dictionary);
             }
         }
     }
 
-    private bool IsStructElementReference(int objectNumber, int generation, SimpleStructureElementReader simpleElements) =>
-        _objects.TryGetValue(objectNumber, out PdfIndirectObject? indirect) && indirect.Generation == generation &&
-        (simpleElements.Read(indirect) is not null ||
-            indirect.Value is PdfDictionary dictionary && TryReadName(dictionary, "Type") == "StructElem");
+    private bool IsStructElementReference(int objectNumber, int generation) =>
+        _objects.TryGetValue(objectNumber, out PdfIndirectObject? indirect) && indirect.Generation == generation && IsStructElement(indirect);
+
+    // The load scan recorded the type of an unbuilt value, unless a reference holds it, so nothing is built to find the elements.
+    private bool IsStructElement(PdfIndirectObject indirect) =>
+        indirect.TryGetUnbuiltSummary(out PdfDeferredObjectSummary summary) && (summary.KnownType is not null || !summary.MayCarrySignatureData)
+            ? summary.KnownType == "StructElem"
+            : indirect.ReadOnce() is PdfDictionary dictionary && TryReadName(dictionary, "Type") == "StructElem";
 
     private static int? ReadReferenceObjectNumber(PdfDictionary dictionary, string key) {
         return dictionary.Items.TryGetValue(key, out PdfObject? value) && value is PdfReference reference
@@ -373,12 +352,12 @@ internal sealed partial class PdfReadDocument {
     }
 
     private IReadOnlyList<int> ReadParentTreeIndexes(PdfDictionary parentTree, System.Threading.CancellationToken cancellationToken) {
-        var indexes = new List<int>();
+        var indexes = new UniqueNumbers();
         AddParentTreeIndexes(parentTree, indexes, new HashSet<int>(), 0, cancellationToken);
-        return indexes.Count == 0 ? Array.Empty<int>() : indexes.AsReadOnly();
+        return indexes.ToReadOnly();
     }
 
-    private void AddParentTreeIndexes(PdfObject? treeObject, List<int> indexes, HashSet<int> visitedReferences, int depth, System.Threading.CancellationToken cancellationToken) {
+    private void AddParentTreeIndexes(PdfObject? treeObject, UniqueNumbers indexes, HashSet<int> visitedReferences, int depth, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         RequireTaggedContentDepth(depth);
         if (treeObject is PdfReference reference) {
@@ -416,22 +395,34 @@ internal sealed partial class PdfReadDocument {
         }
     }
 
-    private void AddParentTreeNums(PdfArray nums, List<int> indexes, System.Threading.CancellationToken cancellationToken) {
+    private void AddParentTreeNums(PdfArray nums, UniqueNumbers indexes, System.Threading.CancellationToken cancellationToken) {
         for (int i = 0; i + 1 < nums.Items.Count; i += 2) {
             cancellationToken.ThrowIfCancellationRequested();
             if (ResolveObject(nums.Items[i]) is PdfNumber number &&
                 TryGetNonNegativeInteger(number, out int index)) {
-                AddUnique(indexes, index, cancellationToken);
+                indexes.Add(index);
             }
         }
     }
 
-    private static void AddUnique(List<int> values, int value, System.Threading.CancellationToken cancellationToken) {
-        foreach (int existing in values) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (existing == value) return;
+    // Distinct numbers in the order they were first added. Most elements have a few children, which are compared
+    // directly; a document element or parent tree can hold one for every page or link, which needs the set.
+    private sealed class UniqueNumbers {
+        private const int MaximumCompared = 16;
+        private readonly List<int> _values = new();
+        private HashSet<int>? _seen;
+
+        internal void Add(int value) {
+            if (_values.Count < MaximumCompared) {
+                if (_values.Contains(value)) return;
+            } else {
+                _seen ??= new HashSet<int>(_values);
+                if (!_seen.Add(value)) return;
+            }
+            _values.Add(value);
         }
-        values.Add(value);
+
+        internal IReadOnlyList<int> ToReadOnly() => _values.Count == 0 ? Array.Empty<int>() : _values.AsReadOnly();
     }
 
     private static System.Collections.ObjectModel.ReadOnlyDictionary<string, string> EmptyReadOnlyDictionary() {

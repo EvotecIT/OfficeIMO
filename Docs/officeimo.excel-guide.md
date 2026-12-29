@@ -460,7 +460,7 @@ When a workbook comes from an untrusted source, pass the bounded load profile be
 using var incoming = ExcelDocument.Load("upload.xlsx", ExcelLoadOptions.UntrustedDefaults);
 ```
 
-This profile rejects macros, embedded payloads, ActiveX, and external relationships. Ordinary load options retain compatibility with workbooks containing those parts; `PackageSecurity` can be set explicitly for a different policy.
+This profile rejects macros, embedded payloads, ActiveX, and external relationships. Ordinary load options retain compatibility with workbooks containing those parts; `PackageSecurity` can be set explicitly for a different policy. Without it, a load refuses only a package that unpacks to more than 1 GiB and more than 200 times its size; `FileBacked` loads have no such limit.
 
 Retain original-package evidence without a second file read:
 
@@ -1706,6 +1706,8 @@ Other grouped profiles and views without saved axis items remain
 unsupported. The public method throws `NotSupportedException` for those profiles;
 formula recalculation leaves them unsupported. `AddPivotTable` authors metadata
 and refresh-on-open settings; it does not populate an output view for lookup.
+Excel fills the pivot table when it opens the workbook for editing. In Protected
+View its cells stay empty, unless you call `MaterializePivotTable` before saving.
 
 For date items, use a `DateTime` or a numeric serial in the workbook's date system.
 Use serial `60` (or its time fraction) to select Excel's fictitious February 29,

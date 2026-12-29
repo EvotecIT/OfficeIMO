@@ -144,6 +144,8 @@ namespace OfficeIMO.Excel {
             if (TryLoadLegacySpreadsheet(bytes, options, filePath) is { } legacySpreadsheet) return legacySpreadsheet;
             if (options.PackageSecurity != null) {
                 OfficePackageSecurityInspector.Validate(bytes, options.PackageSecurity);
+            } else {
+                OfficePackageSecurityInspector.ValidateDefaultExpandedSize(bytes);
             }
 
             bool readOnly = options.AccessMode == OfficeDocumentAccessMode.ReadOnly;
@@ -195,6 +197,7 @@ namespace OfficeIMO.Excel {
                     ExcelDocument deferredDocument = CreateDeferredDocument(deferred, normalizedBytes, loadSettings, readOnly,
                         filePath, associatedStream, leaveOriginalStreamOpen, options.PersistenceMode);
                     deferredDocument._sourceMaxCharactersInPart = maxCharactersInPart;
+                    deferredDocument._extensionIdsUnchecked = true;
                     if (deferredContentTypes != null) {
                         deferredDocument._deferredContentTypes = new DeferredContentTypes(normalizedBytes, deferredContentTypes);
                     }
@@ -245,6 +248,7 @@ namespace OfficeIMO.Excel {
                     unchangedPackageBytes,
                     options.PersistenceMode);
                 document._sourceMaxCharactersInPart = maxCharactersInPart;
+                document._extensionIdsUnchecked = true;
                 document._openXmlOriginalPackageBytes = hasCompatibilityCarrier
                     ? (byte[])bytes.Clone()
                     : null;

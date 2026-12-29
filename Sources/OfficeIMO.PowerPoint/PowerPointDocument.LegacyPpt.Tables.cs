@@ -133,7 +133,7 @@ namespace OfficeIMO.PowerPoint {
                 return;
             }
             LegacyPptTableBorder value = border.Value;
-            cell.SetBorders(side, OfficeColor.Parse(value.Color), global::OfficeIMO.OfficeLength.Points(ToDrawingBorderPoints(value.WidthPoints)));
+            cell.SetBorders(side, OfficeColor.Parse(value.Color), global::OfficeIMO.OfficeLength.Points(ToDrawingBorderPoints(value.WidthPoints)), dash: null, shared: false);
             if (value.Style == null) return;
             OfficeXmlNode line = cell.Element.Child(LegacyPptXml.A, "tcPr").Child(LegacyPptXml.A, LegacyTableBorderName(side));
             if (value.Style.LineOpacity is < 1D) {

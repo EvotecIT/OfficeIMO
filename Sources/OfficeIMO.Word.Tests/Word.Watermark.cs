@@ -272,6 +272,183 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void SectionWatermarksShowOnEveryPageOfTheirSectionOnly() {
+            using WordDocument document = WordDocument.Create();
+            document.PageSetup.Header.AddParagraph("Harbour");
+            document.PageSetup.DifferentFirstPage = true;
+            document.PageSetup.FirstPageHeader.AddParagraph("Cover");
+            document.PageSetup.DifferentOddAndEvenPages = true;
+            document.AddParagraph("One");
+            WordSection middle = document.AddSection();
+            document.AddParagraph("Two");
+            WordSection last = document.AddSection();
+            last.PageSetup.DifferentFirstPage = false;
+            document.AddParagraph("Three");
+            middle.PageSetup.LinkHeaderToPrevious(OfficeHeaderFooterKind.Default);
+
+            WordWatermark first = document.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "DRAFT" });
+            Assert.Equal(new[] { 3, 0, 0 }, document.Sections.Select(section => section.Watermarks.Count));
+            WordWatermark second = middle.AddWatermark(new WordWatermarkOptions { Text = "FINAL" });
+            first.Text = "OLD";
+            first.Color = OfficeColor.Red;
+            first.Rotation = 0;
+
+            using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            Assert.All(saved.Sections[0].Watermarks, mark => Assert.Equal(("OLD", "FF0000", 0D), (mark.Text, mark.Color!.Value.ToRgbHex(), mark.Rotation)));
+            Assert.Equal(new[] { "OLD", "FINAL", null }, saved.Sections.Select(section => section.ResolveDefaultHeader()!.Watermarks.SingleOrDefault()?.Text));
+            Assert.Equal(new[] { "OLD", "FINAL", null }, saved.Sections.Select(section => section.ResolveEvenHeader()!.Watermarks.SingleOrDefault()?.Text));
+            Assert.Equal("OLD", Assert.Single(saved.Sections[0].ResolveFirstHeader()!.Watermarks).Text);
+            Assert.All(saved.Sections, section => Assert.Contains(section.ResolveDefaultHeader()!.Paragraphs, paragraph => paragraph.Text == "Harbour"));
+            Assert.Empty(WordPartXml.Body(saved).Descendants<V.Shape>());
+            Assert.Empty(saved.ValidateDocument());
+
+            first.Remove();
+            Assert.Empty(document.Sections[0].Watermarks);
+            Assert.NotEmpty(middle.Watermarks);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        public void AWatermarkLeavesASharedHeaderAndItsLogoAlone(int target) {
+            const string logo = "<w:sdt xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:v=\"urn:schemas-microsoft-com:vml\"><w:sdtPr/><w:sdtContent><w:p><w:r><w:pict>" +
+                "<v:rect id=\"Logo\" style=\"width:50pt;height:20pt\"/></w:pict></w:r><w:r><w:t>Harbour</w:t></w:r></w:p></w:sdtContent></w:sdt>";
+            using WordDocument created = WordDocument.Create();
+            created.AddParagraph("One");
+            WordSection second = created.AddSection();
+            created.AddParagraph("Two");
+            created.PageSetup.Header.Edit(created, root => root.PrependChild(new SdtBlock(logo)));
+            created.PageSetup.Header.AddWatermark(new WordWatermarkOptions { Text = "OLD" });
+            HeaderReference reference = WordPartXml.SectionProperties(created.Sections[0]).Elements<HeaderReference>().Single();
+            WordPartXml.EditSectionProperties(second, properties => {
+                properties.RemoveAllChildren<HeaderReference>();
+                properties.PrependChild(reference.CloneNode(true));
+            });
+            using WordDocument document = WordDocument.Load(new MemoryStream(created.ToBytes()));
+
+            document.Sections[target].AddWatermark(new WordWatermarkOptions { Text = "NEW" });
+
+            using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            for (int index = 0; index < 2; index++) {
+                WordHeader header = saved.Sections[index].ResolveDefaultHeader()!;
+                Assert.Equal(index == target ? "NEW" : "OLD", Assert.Single(WordWatermark.FromPictures(saved, header.StoryRoot)).Text);
+                Assert.Single(OfficeIMO.Word.OpenXml.WordXmlNodes.Descendants(header.StoryRoot), node => node.Attribute("id") == "Logo");
+            }
+            Assert.Empty(saved.ValidateDocument());
+        }
+
+        [Fact]
+        public void APictureThatCannotBeReadLeavesTheInheritedWatermark() {
+            using WordDocument document = WordDocument.Create();
+            document.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "DRAFT" });
+            WordSection second = document.AddSection();
+            string missing = Path.Combine(_directoryWithFiles, "missing-watermark.png");
+
+            Assert.Throws<FileNotFoundException>(() => second.AddWatermark(new WordWatermarkOptions { ImagePath = missing }));
+            Assert.ThrowsAny<Exception>(() => second.AddWatermark(new WordWatermarkOptions { ImageBytes = new byte[] { 1, 2, 3 } }));
+
+            WordHeader header = second.ResolveDefaultHeader()!;
+            Assert.Equal("DRAFT", Assert.Single(WordWatermark.FromPictures(document, header.StoryRoot)).Text);
+            second.AddWatermark(new WordWatermarkOptions { Text = "FINAL" });
+            Assert.Equal("FINAL", Assert.Single(WordWatermark.FromPictures(document, second.ResolveDefaultHeader()!.StoryRoot)).Text);
+            Assert.Empty(document.ValidateDocument());
+        }
+
+        [Fact]
+        public void AWatermarkReplacesTheOneOfAHeaderSharedByAllPagesOfTwoSections() {
+            using WordDocument created = WordDocument.Create();
+            WordSection second = created.AddSection();
+            created.PageSetup.Header.AddWatermark(new WordWatermarkOptions { Text = "OLD" });
+            second.PageSetup.DifferentFirstPage = true;
+            HeaderReference reference = WordPartXml.SectionProperties(created.Sections[0]).Elements<HeaderReference>().Single();
+            WordPartXml.EditSectionProperties(second, properties => {
+                properties.RemoveAllChildren<HeaderReference>();
+                foreach (HeaderFooterValues type in new[] { HeaderFooterValues.First, HeaderFooterValues.Default })
+                    properties.PrependChild(new HeaderReference { Id = reference.Id, Type = type });
+            });
+            using WordDocument document = WordDocument.Load(new MemoryStream(created.ToBytes()));
+
+            document.Sections[1].AddWatermark(new WordWatermarkOptions { Text = "NEW" });
+
+            string Shown(int section, OfficeHeaderFooterKind type) =>
+                Assert.Single(WordWatermark.FromPictures(document, document.Sections[section].PageSetup.GetHeader(type)!.StoryRoot)).Text;
+            Assert.Equal(("OLD", "NEW", "NEW"), (Shown(0, OfficeHeaderFooterKind.Default), Shown(1, OfficeHeaderFooterKind.First), Shown(1, OfficeHeaderFooterKind.Default)));
+            Assert.Empty(document.ValidateDocument());
+        }
+
+        [Fact]
+        public void ANewWatermarkNameSkipsVeryHighNumbers() {
+            using WordDocument document = WordDocument.Create();
+            WordHeader header = (WordHeader)document.PageSetup.Header;
+            foreach (string number in new[] { "1999999999", "2000000000" })
+                header.Edit(document, root => root.PrependChild(new Paragraph("<w:p xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:v=\"urn:schemas-microsoft-com:vml\"><w:r><w:pict>" +
+                    "<v:shape id=\"PowerPlusWaterMarkObject" + number + "\" style=\"width:50pt;height:20pt\"><v:textpath string=\"OLD\"/></v:shape></w:pict></w:r></w:p>")));
+            using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            loaded.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "NEW" });
+            Assert.Contains(OfficeIMO.Word.OpenXml.WordXmlNodes.Descendants(loaded.Sections[0].ResolveDefaultHeader()!.StoryRoot),
+                node => node.Attribute("id") == "PowerPlusWaterMarkObject2000000001");
+        }
+
+        [Fact]
+        public void EveryWatermarkShapeInADocumentHasItsOwnName() {
+            using WordDocument other = WordDocument.Create();
+            other.AddParagraph("Other");
+            other.Sections[0].AddWatermark(new WordWatermarkOptions { ImagePath = Path.Combine(_directoryWithImages, "EvotecLogo.png") });
+
+            byte[] Build() {
+                using WordDocument document = WordDocument.Create();
+                document.PageSetup.DifferentFirstPage = true;
+                document.PageSetup.DifferentOddAndEvenPages = true;
+                document.AddParagraph("One");
+                document.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "DRAFT" });
+                using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
+                WordSection next = loaded.AddSection();
+                loaded.AddParagraph("Two");
+                next.PageSetup.LinkHeaderToPrevious(OfficeHeaderFooterKind.Default, false);
+                loaded.AppendDocument(other);
+                loaded.AppendDocument(other);
+                Assert.Empty(loaded.ValidateDocument());
+                return loaded.ToBytes();
+            }
+            static string[] Names(byte[] bytes) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(bytes), false);
+                return package.MainDocumentPart!.HeaderParts.SelectMany(part => part.Header!.Descendants<V.Shape>()).Select(shape => shape.Id!.Value!).ToArray();
+            }
+
+            string[] names = Names(Build());
+
+            Assert.Equal(6, names.Length);
+            Assert.All(names, name => Assert.StartsWith("PowerPlusWaterMarkObject", name));
+            Assert.Equal(names.Length, names.Distinct().Count());
+            Assert.Equal(names, Names(Build()));
+        }
+
+        [Fact]
+        public void WatermarksInTheTextOfOlderFilesAreStillListedAndRemoved() {
+            using WordDocument created = WordDocument.Create();
+            created.AddParagraph("Text");
+            created.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "DRAFT" });
+            using var stream = new MemoryStream();
+            created.Save(stream);
+            using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+                Header header = package.MainDocumentPart!.HeaderParts.Select(part => part.Header!).Single(item => item.Descendants<V.Shape>().Any());
+                SdtBlock block = header.Elements<SdtBlock>().Single();
+                block.Remove();
+                Body body = package.MainDocumentPart.Document!.Body!;
+                body.InsertBefore(block, body.GetFirstChild<SectionProperties>());
+            }
+
+            using WordDocument document = WordDocument.Load(new MemoryStream(stream.ToArray()));
+            WordWatermark watermark = Assert.Single(document.Sections[0].Watermarks);
+            Assert.Equal("DRAFT", watermark.Text);
+            watermark.Text = "FINAL";
+            Assert.Equal("FINAL", Assert.Single(document.Watermarks).Text);
+            document.Sections[0].RemoveWatermark();
+            Assert.Empty(document.Watermarks);
+            Assert.Empty(WordPartXml.Body(document).Descendants<V.Shape>());
+        }
+
+        [Fact]
         public void Test_RemoveWatermarkFromAllHeaders() {
             string filePath = Path.Combine(_directoryWithFiles, "Test_RemoveWatermarkFromHeaders.docx");
 

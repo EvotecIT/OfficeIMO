@@ -86,16 +86,11 @@ namespace OfficeIMO.PowerPoint {
             bool first = true;
             foreach (string item in items) {
                 PowerPointParagraph paragraph = AddParagraph(item ?? string.Empty);
-                if (first) {
-                    paragraph.SetNumbered(style, start);
-                    first = false;
-                } else {
-                    paragraph.SetNumbered(style);
-                }
-
                 if (level > 0) {
                     paragraph.Level = level;
                 }
+                paragraph.SetNumbered(style, first || start != 1 ? start : null);
+                first = false;
 
                 PowerPointListParagraphDefaults.Apply(paragraph);
                 configure?.Invoke(paragraph);
@@ -125,16 +120,11 @@ namespace OfficeIMO.PowerPoint {
             bool first = true;
             return ReplaceTableCellParagraphs(items, (item, templateParagraph) => {
                 PowerPointParagraph paragraph = AppendParagraph(EnsureTextBody(), item ?? string.Empty, templateParagraph);
-                if (first) {
-                    paragraph.SetNumbered(style, start);
-                    first = false;
-                } else {
-                    paragraph.SetNumbered(style);
-                }
-
                 if (level > 0) {
                     paragraph.Level = level;
                 }
+                paragraph.SetNumbered(style, first || start != 1 ? start : null);
+                first = false;
 
                 PowerPointListParagraphDefaults.Apply(paragraph);
                 configure?.Invoke(paragraph);

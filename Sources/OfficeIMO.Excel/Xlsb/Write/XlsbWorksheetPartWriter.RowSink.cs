@@ -7,11 +7,12 @@ internal static partial class XlsbWorksheetPartWriter {
         private readonly int _columns;
         private readonly ExcelStreamingFormulas _formulas;
 
-        internal StreamingRowSink(Stream output, int columns, ExcelStreamingFormulas formulas) {
+        internal StreamingRowSink(Stream output, int columns, double[]? dateColumnWidths, ExcelStreamingFormulas formulas) {
             _formulas = formulas;
             _columns = columns;
             _writer = new XlsbDirectRecordWriter(output);
             _writer.WriteRecord(129); // BrtBeginSheet
+            WriteDirectColumnWidths(_writer, dateColumnWidths);
             _writer.WriteRecord(BrtBeginSheetData);
         }
 

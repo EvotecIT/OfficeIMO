@@ -97,6 +97,7 @@ namespace OfficeIMO.Excel {
             }
 
             CellValuesCore(cells, mode: null, CancellationToken.None, preserveMissingValues: true);
+            WidenDateColumns(1, headers.Length, index => plan.ColumnTypes[index], cellValueFormats: true);
             return true;
         }
 

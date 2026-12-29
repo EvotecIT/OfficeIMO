@@ -39,6 +39,9 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>Gets the raw line weight code.</summary>
         public short Weight { get; }
 
+        // The widths Excel draws the four weights with.
+        internal OfficeLength Width => OfficeLength.Points(Weight switch { < 0 => 0.25D, 0 => 1D, 1 => 2D, _ => 3D });
+
         /// <summary>Gets the decoded line weight name.</summary>
         public string WeightName { get; }
 

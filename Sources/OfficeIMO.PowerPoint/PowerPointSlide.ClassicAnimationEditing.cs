@@ -4,65 +4,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
-        private static void AppendClassicTiming(OfficeXmlNode timing, OfficeXmlNode nodes, OfficeXmlNode builds) {
-            const int p = ClassicPresentationNamespace;
-            OfficeXmlNode list = timing.Child(p, "tnLst");
-            if (list.IsNone) {
-                OfficeXmlNode reference = timing.Child(p, "bldLst");
-                list = timing.InsertBefore(timing.CreateElement(p, "tnLst"),
-                    reference.Exists ? reference : FindTerminalPresentationExtension(timing));
-            }
-
-            OfficeXmlNode root = default;
-            foreach (OfficeXmlNode candidate in list.Children(p, "par")) {
-                OfficeXmlNode common = candidate.Child(p, "cTn");
-                if (common.Attribute("nodeType") != "tmRoot") continue;
-                root = common;
-                break;
-            }
-            if (root.IsNone) {
-                OfficeXmlNode parallel = list.InsertBefore(list.CreateElement(p, "par"), FindTerminalPresentationExtension(list));
-                root = AppendClassicTimingRoot(parallel);
-            }
-
-            OfficeXmlNode target = root.Child(p, "childTnLst");
-            if (target.IsNone) {
-                OfficeXmlNode sublist = root.Child(p, "subTnLst");
-                target = root.InsertBefore(root.CreateElement(p, "childTnLst"),
-                    sublist.Exists ? sublist : FindTerminalPresentationExtension(root));
-            }
-            MoveClassicChildren(nodes, target);
-
-            if (builds.IsNone) return;
-            OfficeXmlNode targetBuilds = timing.Child(p, "bldLst");
-            if (targetBuilds.IsNone) {
-                targetBuilds = timing.InsertBefore(timing.CreateElement(p, "bldLst"), FindTerminalPresentationExtension(timing));
-            }
-            MoveClassicChildren(builds, targetBuilds);
-        }
-
-        private static void MoveClassicChildren(OfficeXmlNode source, OfficeXmlNode target) {
-            OfficeXmlNode extension = FindTerminalPresentationExtension(target);
-            foreach (OfficeXmlNode node in source.Children().ToList()) {
-                node.Remove();
-                target.InsertBefore(node, extension);
-            }
-        }
-
-        private static void CheckMixedClassicTimingIds(OfficeXmlNode slide, OfficeXmlNode timing,
-            IReadOnlyList<PowerPointClassicAnimation> previous, IReadOnlyList<PowerPointClassicAnimation> replacement) {
-            ulong count = CountClassicTimingIds(replacement);
-            if (MaximumTimingId(slide) + count <= uint.MaxValue) return;
-
-            // The ids at the top of the range may belong to classic actions the edit will remove.
-            byte[] markup = timing.OuterXml();
-            OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
-            var staged = new OfficeXmlNode(tree, tree.Root);
-            RemoveClassicTimingNodes(staged, previous);
-            uint remaining = Math.Max(MaximumTimingId(slide, timing), MaximumTimingId(staged));
-            if (remaining + count > uint.MaxValue) throw TimingIdsExhausted();
-        }
-
+        // Versions 4.0 and 4.1 put every effect in a node of its own under the timing root.
         private static void RemoveClassicTimingNodes(OfficeXmlNode timing, IReadOnlyList<PowerPointClassicAnimation> animations) {
             const int p = ClassicPresentationNamespace;
             List<OfficeXmlNode> effects = timing.ContentDescendants(p, "animEffect");

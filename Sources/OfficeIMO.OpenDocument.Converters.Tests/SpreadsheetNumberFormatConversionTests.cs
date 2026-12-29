@@ -263,6 +263,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         Assert.Contains("Reply", annotation.Text, StringComparison.Ordinal);
         Assert.Contains("Bob", annotation.Text, StringComparison.Ordinal);
         Assert.Contains("resolved", annotation.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("[Threaded comment]", annotation.Text, StringComparison.Ordinal);
         Assert.Contains(conversion.Report.Mappings, mapping =>
             mapping.Feature == "threaded-comments"
             && mapping.Status == OdfConversionMappingStatus.Approximated

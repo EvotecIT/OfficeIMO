@@ -188,6 +188,9 @@ namespace OfficeIMO.Tests {
                 OfficeColor.Parse("C1121F"), width: OfficeLength.Points(1.25D));
             table.GetCell(0, 1).Borders(PowerPointTableCellBorders.Left,
                 OfficeColor.Parse("2563EB"), width: OfficeLength.Points(2D));
+            // Another program can give the two lines of an edge different colors.
+            table.GetCell(0, 0).Element.Child(OfficeXmlNamespaces.DrawingML, "tcPr").Child(OfficeXmlNamespaces.DrawingML, "lnR")
+                .Child(OfficeXmlNamespaces.DrawingML, "solidFill").Child(OfficeXmlNamespaces.DrawingML, "srgbClr").SetAttribute("val", "C1121F");
             PptWriteFinding finding = Assert.Single(source.AnalyzeLegacyPptWrite().Findings,
                 candidate => candidate.Code == "ppt-write-table");
             Assert.Equal(PptFeature.Tables, finding.Feature);

@@ -281,19 +281,15 @@ public sealed partial class PdfDocumentPages {
             .ToList();
 
         var ranges = new List<PdfBookmarkPageRange>(anchors.Count);
+        int next = 0;
         for (int i = 0; i < anchors.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             PdfBookmarkItem anchor = anchors[i];
             if (level.HasValue && anchor.Level != level.Value) continue;
             int firstPage = anchor.PageNumber!.Value;
-            int lastPage = info.PageCount;
-            for (int j = i + 1; j < anchors.Count; j++) {
-                int nextPage = anchors[j].PageNumber!.Value;
-                if (nextPage > firstPage) {
-                    lastPage = nextPage - 1;
-                    break;
-                }
-            }
+            // The anchors are in page order, so the next later page never moves back.
+            while (next < anchors.Count && anchors[next].PageNumber!.Value <= firstPage) next++;
+            int lastPage = next < anchors.Count ? anchors[next].PageNumber!.Value - 1 : info.PageCount;
 
             if (lastPage < firstPage) {
                 lastPage = firstPage;

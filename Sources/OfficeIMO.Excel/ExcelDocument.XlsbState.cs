@@ -402,7 +402,7 @@ namespace OfficeIMO.Excel {
                     byte[] directBytes = directOutput.ToArray();
                     generatedWorkbook = XlsbWorkbookReader.Load(
                         directBytes,
-                        new XlsbImportOptions { ReportPreservedRecords = false });
+                        XlsbImportOptions.ForWrittenPackage(cancellationToken: cancellationToken));
                     directWrite = true;
                     return directBytes;
                 }
@@ -419,7 +419,7 @@ namespace OfficeIMO.Excel {
             byte[] bytes = output.ToArray();
             generatedWorkbook = XlsbWorkbookReader.Load(
                 bytes,
-                new XlsbImportOptions { ReportPreservedRecords = false });
+                XlsbImportOptions.ForWrittenPackage(cancellationToken: cancellationToken));
             return bytes;
         }
 
@@ -427,7 +427,7 @@ namespace OfficeIMO.Excel {
             byte[] bytes,
             string? sourcePath,
             XlsbWorkbook? generatedWorkbook = null) {
-            XlsbWorkbook workbook = generatedWorkbook ?? XlsbWorkbookReader.Load(bytes);
+            XlsbWorkbook workbook = generatedWorkbook ?? XlsbWorkbookReader.Load(bytes, XlsbImportOptions.ForWrittenPackage(reportPreservedRecords: true));
             RestoreNativeXlsbProjectionIdentity(workbook);
             if (workbook.Stylesheet != null) XlsbStylesheetProjector.Install(this, workbook.Stylesheet);
             MarkLoadedFromXlsb(sourcePath, workbook);
@@ -452,7 +452,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void RefreshXlsbStateAfterNativeWrite(byte[] bytes, XlsbWorkbook? prepared = null) {
-            XlsbWorkbook workbook = prepared ?? XlsbWorkbookReader.Load(bytes);
+            XlsbWorkbook workbook = prepared ?? XlsbWorkbookReader.Load(bytes, XlsbImportOptions.ForWrittenPackage(reportPreservedRecords: true));
             RestoreNativeXlsbProjectionIdentity(workbook);
             if (workbook.Stylesheet != null) XlsbStylesheetProjector.Install(this, workbook.Stylesheet);
             _xlsbOriginalPackageBytes = bytes;

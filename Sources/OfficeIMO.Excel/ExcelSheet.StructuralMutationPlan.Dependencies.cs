@@ -251,9 +251,12 @@ namespace OfficeIMO.Excel {
             if (legacy.Exists) {
                 budget.Consume();
                 budget.Consume();
+                List<string> authors = ReadCommentAuthors(legacy.Child(WorksheetMarkup, "authors"));
+                Func<ExcelCommentInfo, bool> isBehindThread = NotesBehindThreads();
                 foreach (OfficeXmlNode comment in InspectMutationPlanElements(ReadSelectedStructuralMarkup(legacy), budget)) {
                     if (!comment.Is(WorksheetMarkup, "comment") || !ReferenceListChangesForPlan(comment.Attribute("ref"), kind, firstRow, lastRow, count)) continue;
-                    comments++;
+                    // The thread counts for the note behind it.
+                    if (CreateCommentInfo(comment, authors) is not { } note || !isBehindThread(note)) comments++;
                     if (comment.Attribute("ref") is string reference && TryParseReference(reference, out var bounds)
                         && bounds.r1 == bounds.r2 && bounds.c1 == bounds.c2) {
                         impactedLegacyCommentCells.Add((bounds.r1, bounds.c1));

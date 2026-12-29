@@ -28,7 +28,8 @@ namespace OfficeIMO.Excel {
                 return configured;
             }
 
-            double digit = ExcelPartRef.GetMaximumDigitWidth(ExcelPartRef.Worksheet(this));
+            // The width needs no cells, so typed cells stay in their buffer.
+            double digit = ExcelPartRef.GetMaximumDigitWidth(ExcelPartRef.WorksheetForMetadata(this));
             double baseWidth = ReadLayoutUInt32(format, "baseColWidth") is uint stored && stored > 0U ? stored : 8D;
             double rounded = Math.Ceiling((baseWidth * digit + 5D) / 8D) * 8D;
             int pixels = Math.Max(1, (int)Math.Min(int.MaxValue, rounded));
@@ -273,6 +274,8 @@ namespace OfficeIMO.Excel {
                 column = column.IsNone ? AppendColumn(columns, NewColumn(columns, index, index)) : SplitColumn(columns, column, index);
                 column.SetDoubleAttribute("width", value > 0 ? value : (double?)null);
                 column.SetBooleanAttribute("customWidth", value > 0);
+                // The width is the caller's now, even when it equals the one this library gave.
+                _excelDocument.DefaultWidthColumns.Remove(column);
                 column.SetBooleanAttribute("bestFit", null);
                 ReorderColumns(columns);
             });

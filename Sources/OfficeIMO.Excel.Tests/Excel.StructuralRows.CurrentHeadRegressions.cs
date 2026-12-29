@@ -170,7 +170,7 @@ namespace OfficeIMO.Tests
                     rule,
                     new Xm.ReferenceSequence("C2:C3"));
                 var formattings = new X14.ConditionalFormattings(formatting);
-                worksheet.Append(new ExtensionList(new Extension(formattings) { Uri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}" }));
+                worksheet.Append(new ExtensionList(new Extension(formattings) { Uri = "{78C0D931-6437-407d-A8EE-F0AAD7539E65}" }));
             });
             ExcelRowMutationPlan baseline = known.GetSheet("Data").PlanInsertRows(2);
 
@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests
                 var choice = new AlternateContentChoice(new X14.ConditionalFormattings(
                     new X14.ConditionalFormatting(inactiveRule, new Xm.ReferenceSequence("C2:C3")))) { Requires = "unknown" };
                 choice.AddNamespaceDeclaration("unknown", "urn:example:unused-excel-rule");
-                worksheet.Descendants<WorksheetExtension>().Single(extension => extension.Uri == "{78C0D931-6437-407D-A8EE-F0AAD7539E65}")
+                worksheet.Descendants<WorksheetExtension>().Single(extension => extension.Uri == "{78C0D931-6437-407d-A8EE-F0AAD7539E65}")
                     .Append(new AlternateContent(choice));
             });
             ExcelSheet sheet = document.GetSheet("Data");

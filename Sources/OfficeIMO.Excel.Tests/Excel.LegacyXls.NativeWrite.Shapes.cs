@@ -423,6 +423,20 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
+        [InlineData("phClr", 100000, true)]
+        [InlineData("accent1", 0, false)]
+        public void ShadowIsReportedWhenItsColorIsUnknown(string color, int alpha, bool isReported) {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").AddShape("B2:D6", new ExcelShapeOptions());
+            using ExcelDocument shaded = EditDrawing(document, drawing => drawing.Descendants(Xdr + "spPr").Single().Add(new XElement(A + "effectLst",
+                new XElement(A + "outerShdw", new XAttribute("dist", "38100"), new XElement(A + "schemeClr", new XAttribute("val", color),
+                    new XElement(A + "alpha", new XAttribute("val", alpha)))))));
+            var reported = new List<string>();
+            using ExcelDocument saved = SaveAsXls(shaded, reported);
+            Assert.Equal(isReported, reported.Any(message => message.Contains("shadows with colors")));
+        }
+
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public void UprightTextOfATurnedFreeformIsDrawnUpright(bool isUpright) {

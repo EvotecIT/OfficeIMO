@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5143,
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Editing a SmartArt diagram no longer changes its copy on the same slide."
+}

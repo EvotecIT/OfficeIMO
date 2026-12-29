@@ -30,6 +30,7 @@ internal static class ExcelExtensionUris {
     internal const string DynamicArray = "{bdbb8cdc-fa1e-496e-a857-3c3f30c029c3}";
     internal const string CompatibilityVersion = "{D14903EA-33C4-47F7-8F05-3474C54BE107}";
     internal const string TableAltText = "{504A1905-F514-4f6f-8877-14C23A59335A}";
+    internal const string PivotChartOptions = "{781A3756-C4B2-4CAC-9D66-4F8BD8637D16}";
     internal const string ChartUniqueId = "{C3380CC4-5D6E-409C-BE32-E72D297353CC}";
     internal const string ChartDataLabelText = "{CE6537A1-D6FC-4F65-9D91-7224C49458BB}";
     internal const string ChartFilteredData = "{02D57815-91ED-43cb-92C2-25804820EDAC}";
