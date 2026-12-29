@@ -113,29 +113,9 @@ public readonly ref struct CsvRecord
         _reader = null;
     }
 
-    private CultureInfo RecordCulture => _batch?.Culture ?? _detachedBatch?.Culture ?? _source?.Options.Culture ?? ReaderCulture;
+    private CultureInfo RecordCulture => _batch?.Culture ?? _detachedBatch?.Culture ?? _source!.Options.Culture;
     private IReadOnlyList<string>? RecordDateTimeFormats => _batch is not null ? _batch.DateTimeFormats
-        : _detachedBatch is not null ? _detachedBatch.DateTimeFormats
-        : _source is not null ? _source.Options.DateTimeFormats : ReaderDateTimeFormats;
-
-    private CultureInfo ReaderCulture
-    {
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        get => ((IDataReaderMappingMetadata)_reader!).MappingCulture;
-    }
-
-    private IReadOnlyList<string>? ReaderDateTimeFormats
-    {
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        get => ((IDataReaderMappingMetadata)_reader!).MappingDateTimeFormats;
-    }
-
-    // The reader converts columns with a type of their own; text columns are parsed here like every other record.
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private bool UsesReaderConversion(int ordinal) => _reader is not null && ReaderConverts(ordinal);
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private bool ReaderConverts(int ordinal) => _reader!.GetFieldType(ordinal) != typeof(string);
+        : _detachedBatch is not null ? _detachedBatch.DateTimeFormats : _source!.Options.DateTimeFormats;
 
     /// <summary>Gets the number of resolved fields, including configured static columns.</summary>
     public int FieldCount => _batch?.SourceColumnCount ?? _detachedBatch?.FieldCount ?? _source?.SourceColumnCount ?? _reader!.FieldCount;
@@ -185,9 +165,9 @@ public readonly ref struct CsvRecord
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool GetBoolean(int ordinal)
     {
-        if (UsesReaderConversion(ordinal))
+        if (_reader is not null)
         {
-            return _reader!.GetBoolean(ordinal);
+            return GetReaderValue(ordinal, static (reader, column) => reader.GetBoolean(column), static (value, _, _) => value is "0" or "1" ? value is "1" : bool.TryParse(value, out bool result) ? result : null);
         }
         ReadOnlySpan<char> value = GetNonNullSpan(ordinal);
         if (bool.TryParse(value, out bool result))
@@ -205,9 +185,9 @@ public readonly ref struct CsvRecord
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int GetInt32(int ordinal)
     {
-        if (UsesReaderConversion(ordinal))
+        if (_reader is not null)
         {
-            return _reader!.GetInt32(ordinal);
+            return GetReaderValue(ordinal, static (reader, column) => reader.GetInt32(column), static (value, culture, _) => CsvDataProjectionConverter.TryParseInt32(value, culture, out int result) ? result : null);
         }
         ReadOnlySpan<char> value = GetNonNullSpan(ordinal);
         CultureInfo culture = RecordCulture;
@@ -222,9 +202,9 @@ public readonly ref struct CsvRecord
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public long GetInt64(int ordinal)
     {
-        if (UsesReaderConversion(ordinal))
+        if (_reader is not null)
         {
-            return _reader!.GetInt64(ordinal);
+            return GetReaderValue(ordinal, static (reader, column) => reader.GetInt64(column), static (value, culture, _) => CsvDataProjectionConverter.TryParseInt64(value, culture, out long result) ? result : null);
         }
         CultureInfo culture = RecordCulture;
         if (CsvDataProjectionConverter.TryParseInt64(GetNonNullSpan(ordinal), culture, out long result))
@@ -238,9 +218,9 @@ public readonly ref struct CsvRecord
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public decimal GetDecimal(int ordinal)
     {
-        if (UsesReaderConversion(ordinal))
+        if (_reader is not null)
         {
-            return _reader!.GetDecimal(ordinal);
+            return GetReaderValue(ordinal, static (reader, column) => reader.GetDecimal(column), static (value, culture, _) => CsvDataProjectionConverter.TryParseDecimal(value, culture, out decimal result) ? result : null);
         }
         ReadOnlySpan<char> value = GetNonNullSpan(ordinal);
         CultureInfo culture = RecordCulture;
@@ -255,9 +235,9 @@ public readonly ref struct CsvRecord
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public double GetDouble(int ordinal)
     {
-        if (UsesReaderConversion(ordinal))
+        if (_reader is not null)
         {
-            return _reader!.GetDouble(ordinal);
+            return GetReaderValue(ordinal, static (reader, column) => reader.GetDouble(column), static (value, culture, _) => CsvDataProjectionConverter.TryParseDouble(value, culture, out double result) ? result : null);
         }
         CultureInfo culture = RecordCulture;
         if (CsvDataProjectionConverter.TryParseDouble(GetNonNullSpan(ordinal), culture, out double result))
@@ -271,9 +251,9 @@ public readonly ref struct CsvRecord
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public DateTime GetDateTime(int ordinal)
     {
-        if (UsesReaderConversion(ordinal))
+        if (_reader is not null)
         {
-            return _reader!.GetDateTime(ordinal);
+            return GetReaderValue(ordinal, static (reader, column) => reader.GetDateTime(column), static (value, culture, formats) => CsvDataProjectionConverter.TryParseDateTime(value, culture, formats, out DateTime result) ? result : null);
         }
         CultureInfo culture = RecordCulture;
         IReadOnlyList<string>? dateTimeFormats = RecordDateTimeFormats;
@@ -292,15 +272,28 @@ public readonly ref struct CsvRecord
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Guid GetGuid(int ordinal)
     {
-        if (UsesReaderConversion(ordinal))
+        if (_reader is not null)
         {
-            return _reader!.GetGuid(ordinal);
+            return GetReaderValue(ordinal, static (reader, column) => reader.GetGuid(column), static (value, _, _) => Guid.TryParse(value, out Guid result) ? result : null);
         }
         if (Guid.TryParse(GetNonNullSpan(ordinal), out Guid result))
         {
             return result;
         }
         throw CreateFormatException(ordinal, "Guid");
+    }
+
+    private delegate T? TextParser<T>(ReadOnlySpan<char> value, CultureInfo culture, IReadOnlyList<string>? dateTimeFormats) where T : struct;
+
+    // The reader converts columns with a type of their own; text columns are parsed here like in every other record.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private T GetReaderValue<T>(int ordinal, Func<CsvDataReader, int, T> convert, TextParser<T> parse) where T : struct
+    {
+        CsvDataReader reader = _reader!;
+        if (reader.GetFieldType(ordinal) != typeof(string)) return convert(reader, ordinal);
+        var metadata = (IDataReaderMappingMetadata)reader;
+        return parse(GetNonNullSpan(ordinal), metadata.MappingCulture, metadata.MappingDateTimeFormats)
+            ?? throw CreateFormatException(ordinal, typeof(T).Name);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
