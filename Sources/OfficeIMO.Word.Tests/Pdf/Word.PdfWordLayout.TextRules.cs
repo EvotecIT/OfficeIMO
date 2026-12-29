@@ -835,4 +835,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal("\u2460", labels[0]);
         Assert.Equal("\u2473 20 21 21", string.Join(" ", labels.Skip(labels.Count - 4)));
     }
+
+    // A bookmark behind a run of small capitals that goes on over two pages is on the second one, in the body and in a cell, with and without tracked changes shown.
+    [Theory]
+    [InlineData(false, WordPdfMarkupView.AllMarkup)]
+    [InlineData(false, WordPdfMarkupView.Final)]
+    [InlineData(true, WordPdfMarkupView.AllMarkup)]
+    [InlineData(true, WordPdfMarkupView.Final)]
+    public void SaveAsPdf_BookmarkBehindTheLastWordCountsForThePageOfThatWord(bool cell, WordPdfMarkupView markup) {
+        string text = "<w:p><w:pPr><w:widowControl w:val=\"0\"/><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"800\" w:lineRule=\"exact\"/><w:ind w:right=\"" + Twips(cell ? 320D : 440D) +
+            "\"/></w:pPr><w:r><w:rPr><w:smallCaps/></w:rPr><w:t>Alpha Worda Wordb Wordc</w:t></w:r><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/></w:p>";
+        using WordDocument document = Load("<w:p>" + FieldRuns("PAGEREF target", "9") + "</w:p>" + Exact("TOP", 680D) + (cell ? Table(400D, Row(Cell(400D, text))) : text));
+        using PdfPigDocument pdf = Export(document, markup: markup);
+        Assert.Contains("LPHA", pdf.GetPage(1).Text);
+        Assert.Contains("ORDC", pdf.GetPage(2).Text);
+        Assert.Equal("2", pdf.GetPage(1).GetWords().First().Text);
+    }
 }

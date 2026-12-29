@@ -1045,7 +1045,7 @@ internal static partial class PdfWriter {
             device.FillLine(sb, color, widthStroke, x1, y, x2, y, artifact);
             return;
         }
-        if (grid?.Lines?.AddDashed(color, widthStroke, dashStyle, dashPattern, x1, y, x2, y) == false) return;
+        if (grid?.Lines is { } lines && !lines.TryAddDashed(ref sb, color, widthStroke, dashStyle, dashPattern, x1, y, x2, y)) return;
         AppendArtifactBegin(sb, artifact);
         ContentStreamBuilder content = new ContentStreamBuilder(sb)
             .SaveState()
@@ -1081,7 +1081,7 @@ internal static partial class PdfWriter {
             device.FillLine(sb, color, widthStroke, x, yTop, x, yBottom, artifact);
             return;
         }
-        if (grid?.Lines?.AddDashed(color, widthStroke, dashStyle, dashPattern, x, yTop, x, yBottom) == false) return;
+        if (grid?.Lines is { } lines && !lines.TryAddDashed(ref sb, color, widthStroke, dashStyle, dashPattern, x, yTop, x, yBottom)) return;
         AppendArtifactBegin(sb, artifact);
         ContentStreamBuilder content = new ContentStreamBuilder(sb)
             .SaveState()

@@ -94,4 +94,23 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument pdf = Export(document);
         Assert.Equal((1, 1, 2), (PageOf(pdf, "ANCHOR"), PageOf(pdf, "NOTE"), PageOf(pdf, "SECOND")));
     }
+
+    // In columns such a picture ends the page as well, with a line at the top of the column that holds its anchor.
+    [Theory]
+    [InlineData("", 0D)]
+    [InlineData("", 600D)]
+    [InlineData("<w:pStyle w:val=\"Heading1\"/>", 0D)]
+    [InlineData("<w:pStyle w:val=\"Heading1\"/>", 600D)]
+    [InlineData("<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>", 0D)]
+    public void SaveAsPdf_PictureTallerThanItsColumnLeavesTheOtherColumnsEmpty(string style, double above) {
+        string picture = $"<w:r>{AnchoredPicture(100D, 800D, 0D, 0D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0)}</w:r>";
+        string Anchor(string text) => (above > 0D ? Exact("TOP", above) : null) + "<w:p><w:pPr>" + style + "<w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr>" + picture +
+            "<w:r><w:t>ANCHOR</w:t>" + text + "</w:r></w:p>" + Exact("NEXT", 20D) + "<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>" +
+            "<w:pgMar w:top=\"720\" w:right=\"720\" w:bottom=\"720\" w:left=\"720\" w:header=\"400\" w:footer=\"400\" w:gutter=\"0\"/><w:cols w:num=\"2\" w:space=\"400\"/></w:sectPr></w:pPr></w:p>";
+        int page = above > 0D ? 2 : 1;
+        using PdfPigDocument one = RenderIn(WordCompatibilityMode.Word2013, Anchor(string.Empty)),
+            two = RenderIn(WordCompatibilityMode.Word2013, Anchor("<w:br/><w:t>SECOND</w:t>"));
+        Assert.Equal((page, page + 1), (PageOf(one, "ANCHOR"), PageOf(one, "NEXT")));
+        Assert.Equal((page, page + 1, page + 1), (PageOf(two, "ANCHOR"), PageOf(two, "SECOND"), PageOf(two, "NEXT")));
+    }
 }
