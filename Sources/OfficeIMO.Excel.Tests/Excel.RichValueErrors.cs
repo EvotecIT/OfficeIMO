@@ -110,30 +110,79 @@ namespace OfficeIMO.Tests {
             Assert.Equal("#VALUE!", xls["Data"].Cell(1, 7).GetValue().Value);
         }
 
-        [Fact]
-        public void RichValueErrors_OfAnUnknownKindAreReportedInXls() {
-            using var source = ExcelDocument.Create();
-            source.AddSheet("Data").SetArrayFormula("G1:G1", "SEQUENCE(0)");
-            source.Calculate();
-            using var package = new MemoryStream();
-            byte[] xlsx = source.ToBytes();
-            package.Write(xlsx, 0, xlsx.Length);
-            using (var archive = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
-                var entry = Assert.Single(archive.Entries, item => item.Name.StartsWith("rdrichvalue.", StringComparison.Ordinal));
-                string xml;
-                using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
-                Assert.Contains("v>13<", xml, StringComparison.Ordinal);
-                using Stream output = entry.Open();
-                output.SetLength(0);
-                byte[] changed = System.Text.Encoding.UTF8.GetBytes(xml.Replace("v>13<", "v>99<"));
-                output.Write(changed, 0, changed.Length);
-            }
-            package.Position = 0;
-
-            using var loaded = ExcelDocument.Load(package);
+        [Theory]
+        [InlineData("unknown kind", "details of newer errors")]
+        [InlineData("unresolved block", "rich data features")]
+        [InlineData("oversized part", "rich data features")]
+        public void RichValueErrors_ThatXlsCannotNameAreReported(string change, string reported) {
+            byte[] xlsx = change switch {
+                "unknown kind" => EditPart(CreateEmptyArrayError().ToBytes(), "rdrichvalue.xml", xml => ReplaceOnce(xml, "v>13<", "v>99<")),
+                "unresolved block" => EditPart(CreateEmptyArrayError().ToBytes(), "metadata1.xml", xml => ReplaceOnce(xml, " v=\"0\"/></x:bk></x:valueMetadata>", "/></x:bk></x:valueMetadata>")),
+                _ => EditPart(CreateEmptyArrayError().ToBytes(), "rdrichvalue.xml", xml => xml.Insert(xml.LastIndexOf("</", StringComparison.Ordinal), new string(' ', 17 * 1024 * 1024)))
+            };
+            using var loaded = ExcelDocument.Load(new MemoryStream(xlsx));
 
             var refused = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
-            Assert.Contains("details of newer errors", refused.Message, StringComparison.Ordinal);
+
+            Assert.Contains(reported, refused.Message, StringComparison.Ordinal);
+            using var xls = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report })));
+            Assert.Equal("#VALUE!", xls["Data"].Cell(1, 7).GetValue().Value);
+        }
+
+        [Fact]
+        public void RichValueErrors_ADamagedXlsbOpensAndDoesNotTakeNewErrors() {
+            byte[] xlsb = CreateEmptyArrayError().ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+            using var loaded = ExcelDocument.Load(new MemoryStream(EditPart(xlsb, "rdrichvalue.xml", static _ => "<broken")));
+            Assert.Equal("#VALUE!", loaded["Data"].Cell(1, 7).GetValue().Value);
+
+            loaded["Data"].SetArrayFormula("I1:I1", "SEQUENCE(0)");
+            loaded.Calculate();
+
+            var refused = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+            Assert.Contains("rich values", refused.Message, StringComparison.Ordinal);
+            using var saved = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report })));
+            Assert.Equal("#VALUE!", saved["Data"].Cell(1, 9).GetValue().Value);
+        }
+
+        [Fact]
+        public void RichValueErrors_ACutOffXlsbValueBlockNamesNoError() {
+            using var part = new MemoryStream(OfficeIMO.Excel.Xlsb.Biff12.XlsbCellMetadata.Create(dynamicArray: true, new uint[] { 4, 5, 6 }));
+            List<OfficeIMO.Excel.Xlsb.Biff12.XlsbRecord> records = OfficeIMO.Excel.Xlsb.Biff12.XlsbRecordReader.ReadAll(part).ToList();
+            var options = new OfficeIMO.Excel.Xlsb.XlsbImportOptions();
+            Assert.Equal(new uint?[] { 4, 5, 6 }, OfficeIMO.Excel.Xlsb.Biff12.XlsbCellMetadata.Read(records, options).RichValues);
+
+            // The last block of the value metadata, which ends the part.
+            int last = records.FindLastIndex(record => record.Data.Length == 12);
+            records[last] = new OfficeIMO.Excel.Xlsb.Biff12.XlsbRecord(-1, 2, records[last].Type, records[last].Data.Take(4).ToArray());
+
+            Assert.Equal(new uint?[] { 4, 5, null }, OfficeIMO.Excel.Xlsb.Biff12.XlsbCellMetadata.Read(records, options).RichValues);
+        }
+
+        private static ExcelDocument CreateEmptyArrayError() {
+            ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").SetArrayFormula("G1:G1", "SEQUENCE(0)");
+            document.Calculate();
+            return document;
+        }
+
+        private static string ReplaceOnce(string xml, string text, string replacement) {
+            Assert.Contains(text, xml, StringComparison.Ordinal);
+            return xml.Replace(text, replacement);
+        }
+
+        private static byte[] EditPart(byte[] file, string name, Func<string, string> edit) {
+            using var package = new MemoryStream();
+            package.Write(file, 0, file.Length);
+            using (var archive = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+                var entry = Assert.Single(archive.Entries, item => item.Name == name);
+                string xml;
+                using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+                using Stream output = entry.Open();
+                output.SetLength(0);
+                byte[] changed = System.Text.Encoding.UTF8.GetBytes(edit(xml));
+                output.Write(changed, 0, changed.Length);
+            }
+            return package.ToArray();
         }
 
         private static List<string> ShownErrors(ExcelDocument document) => document.Sheets

@@ -142,16 +142,31 @@ internal static partial class XlsbWorkbookReader {
         (workbook.DynamicArrayBlocks, List<uint?> richValues) = XlsbCellMetadata.Read(ReadRecords(parts.ReadPart(partName, options.CancellationToken), options, recordBudget), options);
         workbook.RichValuesPartName = Find(ExcelPartKind.RichValues);
         workbook.RichStructuresPartName = Find(ExcelPartKind.RichValueStructures);
-        Func<uint, RichValueError?>? decode = richValues.Count == 0 ? null : ReadRichValues();
+        Func<uint, RichValueError?>? decode = ReadRichValues();
+        workbook.HasUnreadableRichValues = decode == null
+            && (workbook.RichValuesPartName != null || workbook.RichStructuresPartName != null || richValues.Any(static value => value != null));
         var positions = new Dictionary<string, uint>(StringComparer.Ordinal);
+        // Many blocks can name one rich value.
+        var resolved = new Dictionary<uint, uint>();
         foreach (uint? richValue in richValues) {
-            RichValueError? error = richValue is uint index ? decode?.Invoke(index) : null;
             uint position = 0;
-            if (error?.IsSelfContained == true && !positions.TryGetValue(error.Key, out position)) {
+            if (richValue is uint index && !resolved.TryGetValue(index, out position)) resolved.Add(index, position = Resolve(index));
+            workbook.ValueMetadataBlocks.Add(position);
+        }
+
+        uint Resolve(uint index) {
+            RichValueError? error;
+            try {
+                error = decode?.Invoke(index);
+            } catch (InvalidDataException) {
+                return 0U;
+            }
+            if (error?.IsSelfContained != true) return 0U;
+            if (!positions.TryGetValue(error.Key, out uint position)) {
                 workbook.RichErrors.Add(error);
                 positions.Add(error.Key, position = (uint)workbook.RichErrors.Count);
             }
-            workbook.ValueMetadataBlocks.Add(position);
+            return position;
         }
 
         string? Find(ExcelPartKind kind) => relationships.Values.FirstOrDefault(item => item.Type == ExcelPackagePartTypes.Get(kind).RelationshipType && !item.IsExternal) is { } found

@@ -41,18 +41,36 @@ namespace OfficeIMO.Excel {
             if (length > maximumPartBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMetadataPartBytes", maximumPartBytes, message: $"Rich-value metadata exceeds its {maximumPartBytes}-byte part limit.");
         }
 
-        /// <summary>Whether the workbook's cell metadata holds nothing but dynamic arrays and errors, and no pictures or linked data.</summary>
+        /// <summary>The errors of the workbook, or none when its metadata is damaged or too large to read. <see cref="HoldsOnlyErrors"/> is false then.</summary>
+        internal static RichValueErrorLookup TryFromWorkbook(ExcelPartRef workbook) => TryRead(workbook) ?? Empty;
+
+        private static RichValueErrorLookup? TryRead(ExcelPartRef workbook) {
+            try {
+                return FromWorkbook(workbook);
+            } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException or System.Xml.XmlException) {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Whether the workbook's cell metadata holds nothing but dynamic arrays and errors that can all be read, and no
+        /// pictures or linked data.
+        /// </summary>
         internal static bool HoldsOnlyErrors(ExcelPartRef workbook) {
             ExcelPartRef metadata = workbook.FirstPartOfKind(ExcelPartKind.CellMetadata);
             List<string?> types = metadata.IsNone ? new List<string?>() : metadata.Root.Child(Spreadsheet, "metadataTypes")
                 .Children(Spreadsheet, "metadataType").ToList().ConvertAll(static type => type.Attribute("name"));
             if (types.Any(static type => type is not ("XLRICHVALUE" or ExcelCellMetadataIndex.DynamicArrayType))) return false;
-            ExcelPartRef values = workbook.FirstPartOfKind(ExcelPartKind.RichValues);
             ExcelPartRef structures = workbook.FirstPartOfKind(ExcelPartKind.RichValueStructures);
-            if (structures.IsNone || structures.Root.IsNone) return structures.IsNone && values.IsNone && !types.Contains("XLRICHVALUE");
-            return Bounded(structures.Root, "s", rich: true).All(structure => structure.Attribute("t") == "_error" && Bounded(structure, "k", rich: true) is var keys
-                && HasErrorLayout(keys) && keys.All(static key => RichValueError.IsPlainType(key.Attribute("t"))));
+            if (structures.IsNone) return workbook.FirstPartOfKind(ExcelPartKind.RichValues).IsNone && !types.Contains("XLRICHVALUE");
+            return !metadata.IsNone && TryRead(workbook) is { } errors
+                && errors._errors.Count == metadata.Root.Child(Spreadsheet, "valueMetadata").Children(Spreadsheet, "bk").Count
+                && RichElementsAreErrors(structures.Root);
         }
+
+        private static bool RichElementsAreErrors(OfficeXmlNode structures) => Bounded(structures, "s", rich: true).All(structure =>
+            structure.Attribute("t") == "_error" && Bounded(structure, "k", rich: true) is var keys
+            && HasErrorLayout(keys) && keys.All(static key => RichValueError.IsPlainType(key.Attribute("t"))));
 
         /// <summary>Whether a workbook part belongs to the cell metadata of dynamic arrays and errors, if <see cref="HoldsOnlyErrors"/> holds.</summary>
         internal static bool IsErrorPart(ExcelPartRef part) => part.Kind is ExcelPartKind.CellMetadata or ExcelPartKind.RichValues or ExcelPartKind.RichValueStructures

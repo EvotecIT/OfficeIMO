@@ -72,7 +72,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         /// which is #VALUE! in Excel's own files too.
         /// </summary>
         private void NoteNewerErrors(ExcelDocument document) {
-            RichValueErrorLookup errors = RichValueErrorLookup.FromWorkbook(ExcelPartRef.Workbook(document));
+            RichValueErrorLookup errors = RichValueErrorLookup.TryFromWorkbook(ExcelPartRef.Workbook(document));
             foreach (ExcelSheet sheet in _sheets) {
                 foreach (var cells in sheet.GetWorksheetGridIncludingPendingCells().Rows.SelectMany(static row => row.Cells())
                     .Where(static cell => cell.ValueType == ExcelCellValueType.Error)

@@ -50,15 +50,15 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         internal static byte[] Create(bool dynamicArray, IReadOnlyList<uint> richValues, IReadOnlyList<XlsbRecord>? source = null) {
             var records = source?.Select(static record => (record.Type, Data: record.Data)).ToList()
                 ?? new List<(int Type, byte[] Data)> { (BrtBeginMetadata, Array.Empty<byte>()), (BrtEndMetadata, Array.Empty<byte>()) };
-            if (dynamicArray) AddBlock(TypeName, TypeFlags, cell: true,
-                (BrtBeginDynamicArrayPr, UInt32s(0U)), (BrtEndDynamicArrayPr, new byte[] { 1, 0 })); // fDynamic, fCollapsed
-            foreach (uint richValue in richValues) AddBlock(RichTypeName, TypeFlags & ~CellMetaFlag, cell: false,
-                (BrtBeginRichValueBlock, UInt32s(0U, richValue)), (BrtEndRichValueBlock, Array.Empty<byte>()));
+            if (dynamicArray) AddBlocks(TypeName, TypeFlags, cell: true, new[] {
+                new[] { (BrtBeginDynamicArrayPr, UInt32s(0U)), (BrtEndDynamicArrayPr, new byte[] { 1, 0 }) } }); // fDynamic, fCollapsed
+            if (richValues.Count != 0) AddBlocks(RichTypeName, TypeFlags & ~CellMetaFlag, cell: false, richValues.Select(static richValue =>
+                new[] { (BrtBeginRichValueBlock, UInt32s(0U, richValue)), (BrtEndRichValueBlock, Array.Empty<byte>()) }).ToArray());
             using var output = new MemoryStream();
             foreach (var record in records) XlsbRecordWriter.Write(output, record.Type, record.Data);
             return output.ToArray();
 
-            void AddBlock(string name, uint flags, bool cell, params (int Type, byte[] Data)[] content) {
+            void AddBlocks(string name, uint flags, bool cell, (int Type, byte[] Data)[][] contents) {
                 int types = records.FindIndex(static record => record.Type == BrtBeginEsmdtinfo);
                 if (types < 0) {
                     types = 1;
@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 int type = records.FindIndex(types, typesEnd - types, record => record.Type == BrtMdtinfo && HasName(record.Data, 8, name));
                 if (type < 0) {
                     type = typesEnd;
-                    Append(types, typesEnd, (BrtMdtinfo, UInt32s(name, flags, MinimumVersion)));
+                    Append(types, typesEnd, 1, (BrtMdtinfo, UInt32s(name, flags, MinimumVersion)));
                 }
 
                 int blocks = records.FindIndex(static record => record.Type == BrtBeginEsmdb);
@@ -78,8 +78,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     records.InsertRange(future, new[] { (BrtBeginEsfmd, UInt32s(name, 0U)), (BrtEndEsfmd, Array.Empty<byte>()) });
                 }
                 uint value = Count(future);
-                Append(future, End(future, BrtEndEsfmd), new[] { (BrtBeginFmd, Array.Empty<byte>()), (BrtFrtBegin, UInt32s(0U)) }
-                    .Concat(content).Concat(new[] { (BrtFrtEnd, Array.Empty<byte>()), (BrtEndFmd, Array.Empty<byte>()) }).ToArray());
+                Append(future, End(future, BrtEndEsfmd), contents.Length, contents.SelectMany(static content => new[] { (BrtBeginFmd, Array.Empty<byte>()), (BrtFrtBegin, UInt32s(0U)) }
+                    .Concat(content).Concat(new[] { (BrtFrtEnd, Array.Empty<byte>()), (BrtEndFmd, Array.Empty<byte>()) })).ToArray());
 
                 uint kind = cell ? 1U : 0U;
                 blocks = records.FindIndex(record => record.Type == BrtBeginEsmdb && BitConverter.ToUInt32(record.Data, 4) == kind);
@@ -87,17 +87,17 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     blocks = records.FindLastIndex(static record => record.Type is BrtEndEsmdb or BrtEndEsfmd) + 1;
                     records.InsertRange(blocks, new[] { (BrtBeginEsmdb, UInt32s(0U, kind)), (BrtEndEsmdb, Array.Empty<byte>()) });
                 }
-                Append(blocks, End(blocks, BrtEndEsmdb), (BrtMdb, UInt32s(1U, (uint)(type - types), value)));
+                Append(blocks, End(blocks, BrtEndEsmdb), contents.Length, contents.Select((_, index) => (BrtMdb, UInt32s(1U, (uint)(type - types), value + (uint)index))).ToArray());
             }
 
             // Every collection starts with the number of its entries.
             uint Count(int begin) => BitConverter.ToUInt32(records[begin].Data, 0);
 
-            void Append(int begin, int end, params (int Type, byte[] Data)[] entry) {
+            void Append(int begin, int end, int count, params (int Type, byte[] Data)[] entries) {
                 byte[] header = (byte[])records[begin].Data.Clone();
-                UInt32s(Count(begin) + 1U).CopyTo(header, 0);
+                UInt32s(Count(begin) + (uint)count).CopyTo(header, 0);
                 records[begin] = (records[begin].Type, header);
-                records.InsertRange(end, entry);
+                records.InsertRange(end, entries);
             }
 
             int End(int begin, int type) => records.FindIndex(begin, record => record.Type == type);
@@ -151,6 +151,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     case BrtMdb:
                         if (inCellBlocks) blockCount++;
                         else richValues.Add(null);
+                        // The cells of a cut-off value block keep the error they store.
+                        if (!inCellBlocks && (cursor.Remaining < 4 || (cursor.Remaining - 4) / 8 < BitConverter.ToUInt32(record.Data, 0))) break;
                         uint references = cursor.ReadUInt32();
                         for (uint index = 0; index < references; index++) {
                             uint type = cursor.ReadUInt32();

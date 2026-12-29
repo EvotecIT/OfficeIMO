@@ -14,9 +14,10 @@ internal sealed class XlsbRichErrorTable {
     private readonly XlsbWorkbook? _source;
     private readonly Dictionary<string, uint> _blocks = new(StringComparer.Ordinal);
     private readonly List<RichValueError> _added = new();
+    private bool _refused;
 
     internal XlsbRichErrorTable(ExcelDocument document, XlsbWorkbook? source = null) {
-        _errors = RichValueErrorLookup.FromWorkbook(ExcelPartRef.Workbook(document));
+        _errors = RichValueErrorLookup.TryFromWorkbook(ExcelPartRef.Workbook(document));
         _source = source;
         for (int index = 0; index < source?.ValueMetadataBlocks.Count; index++) {
             uint error = source.ValueMetadataBlocks[index];
@@ -28,6 +29,10 @@ internal sealed class XlsbRichErrorTable {
     internal uint GetBlock(uint? valueMetadata) {
         if (_errors.Find(valueMetadata) is not { IsSelfContained: true } error) return 0U;
         if (!_blocks.TryGetValue(error.Key, out uint block)) {
+            if (_source?.HasUnreadableRichValues == true) {
+                _refused = true;
+                return 0U;
+            }
             _added.Add(error);
             _blocks.Add(error.Key, block = (uint)((_source?.ValueMetadataBlocks.Count ?? 0) + _added.Count));
         }
@@ -46,6 +51,10 @@ internal sealed class XlsbRichErrorTable {
 
     /// <summary>Adds the missing blocks to the metadata of a loaded package.</summary>
     internal void RewriteParts(XlsbRewriteParts package, string workbookPart, Func<string, byte[]> readPart, IDictionary<string, byte[]> replacements) {
+        if (_refused) {
+            XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.CellValue, null,
+                "The rich values of the loaded XLSB file can't be read, so errors such as #SPILL! can't be added to them. The cells show #VALUE! instead.");
+        }
         if (_added.Count == 0) return;
         XlsbWorksheetPackageParts parts = package.Open(workbookPart, Array.Empty<string>());
         Write(parts, dynamicArrays: false, readPart, replacements);
@@ -53,10 +62,10 @@ internal sealed class XlsbRichErrorTable {
     }
 
     private void Write(XlsbWorksheetPackageParts parts, bool dynamicArrays, Func<string, byte[]>? readPart, IDictionary<string, byte[]>? replacements = null) {
-        var richValues = new List<uint>();
+        IReadOnlyList<uint> richValues = Array.Empty<uint>();
         if (_added.Count != 0) {
             OfficeXmlNode values = Root(_source?.RichValuesPartName, "rvData"), structures = Root(_source?.RichStructuresPartName, "rvStructures");
-            foreach (RichValueError error in _added) richValues.Add((uint)ExcelSheet.AddRichValue(values, structures, error.Fields, out _));
+            richValues = ExcelSheet.AppendRichValues(values, structures, _added);
             Store(_source?.RichValuesPartName, ExcelPartKind.RichValues, values);
             Store(_source?.RichStructuresPartName, ExcelPartKind.RichValueStructures, structures);
         }
