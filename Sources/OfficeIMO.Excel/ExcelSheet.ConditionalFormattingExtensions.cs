@@ -6,14 +6,14 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         internal const string Office2010ConditionalFormattingExtensionUri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}";
 
-        private bool ClearOffice2010ConditionalFormattingCore(string? a1Range) {
+        private bool ClearOffice2010ConditionalFormattingCore(string? a1Range, bool rebaseFormulas) {
             List<OfficeXmlNode> existing = ReadConditionalFormattingOwners()
                 .Where(owner => owner.Extended).Select(owner => owner.Owner).ToList();
             if (existing.Count == 0) return false;
             if (string.IsNullOrWhiteSpace(a1Range)) {
                 foreach (OfficeXmlNode owner in existing) RemoveConditionalRuleOwner(owner, extended: true);
             } else {
-                RemoveOffice2010ConditionalFormattingOverlap(ParseReferenceArgument(a1Range!));
+                RemoveOffice2010ConditionalFormattingOverlap(ParseReferenceArgument(a1Range!), rebaseFormulas);
             }
             CleanupEmptyConditionalFormattingOwners();
             return existing.Count != ReadConditionalFormattingOwners().Count(owner => owner.Extended);

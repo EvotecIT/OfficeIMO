@@ -176,13 +176,13 @@ namespace OfficeIMO.Excel {
                 ExcelWorksheetGrid grid = owner.GetOrCreateSheetData();
                 RewriteMutationFormulaLeaves(owner.WorksheetMetadataRoot, editedSheet.Name, ownerIsEdited, transform, plainFormulaShift, grid);
                 RewriteMutationHyperlinks(worksheetPart.Root, editedSheet.Name, ownerIsEdited, transform);
+                owner.RewriteFormulaThresholds(text => RewriteMutationFormula(text, editedSheet.Name, ownerIsEdited, transform));
                 OfficeXmlNode worksheetMetadata = owner.WorksheetMetadataRoot;
                 RewriteMutationDataConsolidationReferences(
                     worksheetMetadata,
                     editedSheet.Name,
                     transform);
                 if (ownerIsEdited) {
-                    editedSheet.RewriteFormulaThresholds(text => RewriteMutationFormula(text, editedSheet.Name, unqualifiedTargetsEdited: true, transform));
                     RewriteMutationExtensionRanges(worksheetMetadata, transform);
                     RewriteMutationAddressAttributes(worksheetMetadata, transform, grid);
                     RewriteMutationCellWatchesAndSmartTags(worksheetMetadata, transform);

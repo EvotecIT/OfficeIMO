@@ -15,13 +15,17 @@ namespace OfficeIMO.Excel {
                 destinationOnly,
                 (destinationFirstRow, destinationFirstColumn, destinationLastRow, destinationLastColumn),
                 (sourceFirstRow, sourceFirstColumn, sourceLastRow, sourceLastColumn));
+            Dictionary<OfficeXmlNode, string> before = ReadRuleRanges().ToDictionary(static rule => rule.Owner, static rule => rule.References);
             foreach (string range in destinationOnly) {
-                RemoveDataValidationsCore(range);
-                ClearConditionalFormattingCore(range);
+                RemoveDataValidationsCore(range, rebaseFormulas: false);
+                ClearConditionalFormattingCore(range, rebaseFormulas: false);
                 (int r1, int c1, int r2, int c2) bounds = ParseReferenceArgument(range);
                 RemoveProtectedRangeOverlap(bounds);
                 RemoveIgnoredErrorOverlap(bounds);
-                RemoveOffice2010ConditionalFormattingOverlap(bounds);
+            }
+            // Once for all parts: a cell that is the first one only in between can be too close to the edge for a reference.
+            foreach ((OfficeXmlNode owner, string references) in ReadRuleRanges()) {
+                if (before.TryGetValue(owner, out string? old) && old != references) RebaseRuleFormulas(owner, old, references);
             }
             CleanupEmptyMetadataExtensions();
         }
@@ -69,7 +73,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void RemoveOffice2010ConditionalFormattingOverlap(
-            (int r1, int c1, int r2, int c2) bounds) {
+            (int r1, int c1, int r2, int c2) bounds, bool rebaseFormulas) {
             foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Office2010ConditionalFormattingExtensionUri, "conditionalFormattings")) {
                 foreach (OfficeXmlNode formatting in group.Children().ToList()) {
                     if (!formatting.Is(Spreadsheet2010Namespace, "conditionalFormatting")) continue;
@@ -81,7 +85,7 @@ namespace OfficeIMO.Excel {
                     } else {
                         string replacement = string.Join(" ", remaining);
                         target.SetInnerText(replacement);
-                        RebaseRuleFormulas(formatting, references, replacement);
+                        if (rebaseFormulas) RebaseRuleFormulas(formatting, references, replacement);
                     }
                 }
             }

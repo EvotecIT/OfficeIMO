@@ -10,23 +10,15 @@ namespace OfficeIMO.Excel {
         /// <summary>Restates the formulas of every rule whose first cell lies in the cells about to be deleted.</summary>
         internal void RebaseRuleFormulasBeforeDeletion(ExcelReference deleted) {
             deleted.GetBounds(out int r1, out int c1, out int r2, out int c2);
-            foreach ((OfficeXmlNode rule, bool extended) in EnumerateDataValidationRules(WorksheetMetadataRoot).ToList()) {
-                RebaseRuleFormulasBeforeDeletion(rule, ReadDataValidationReferences(rule, extended), (r1, c1, r2, c2));
-            }
-            foreach (var owner in ReadConditionalFormattingOwners().ToList()) {
-                string? references = owner.Extended
-                    ? owner.Owner.Child(ExcelFormulaNamespace, "sqref").InnerText
-                    : owner.Owner.Attribute("sqref");
-                RebaseRuleFormulasBeforeDeletion(owner.Owner, references, (r1, c1, r2, c2));
+            foreach ((OfficeXmlNode owner, string references) in ReadRuleRanges()) {
+                if (TryGetRuleAnchorAfterDeletion(references, (r1, c1, r2, c2), out var from, out var to)) RebaseRuleFormulas(owner, from, to);
             }
         }
 
-        private void RebaseRuleFormulasBeforeDeletion(
-            OfficeXmlNode owner, string? references, (int r1, int c1, int r2, int c2) deleted) {
-            if (references != null && TryGetRuleAnchorAfterDeletion(references, deleted, out var from, out var to)) {
-                RebaseRuleFormulas(owner, from, to);
-            }
-        }
+        /// <summary>The element that holds the formulas of each data validation and conditional format, with its ranges.</summary>
+        private List<(OfficeXmlNode Owner, string References)> ReadRuleRanges() =>
+            EnumerateDataValidationRules(WorksheetMetadataRoot).Select(static rule => (rule.Item1, ReadDataValidationReferences(rule.Item1, rule.Item2)))
+                .Concat(ReadConditionalFormattingOwners().Select(static rule => (rule.Owner, ReadDataValidationReferences(rule.Owner, rule.Extended)))).ToList();
 
         /// <summary>Restates the formulas of a rule whose ranges were replaced by others.</summary>
         private void RebaseRuleFormulas(OfficeXmlNode owner, string oldReferences, string newReferences) {

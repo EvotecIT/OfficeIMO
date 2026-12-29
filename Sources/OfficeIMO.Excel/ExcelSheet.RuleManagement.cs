@@ -489,8 +489,8 @@ namespace OfficeIMO.Excel {
             return $"{day}=TODAY()";
         }
 
-        private void ClearConditionalFormattingCore(string? a1Range) {
-            bool changed = ClearOffice2010ConditionalFormattingCore(a1Range);
+        private void ClearConditionalFormattingCore(string? a1Range, bool rebaseFormulas = true) {
+            bool changed = ClearOffice2010ConditionalFormattingCore(a1Range, rebaseFormulas);
             if (string.IsNullOrWhiteSpace(a1Range)) {
                 foreach (OfficeXmlNode conditional in SelectedWorksheetMetadataChildren(WorksheetMetadataRoot, "conditionalFormatting").ToList()) {
                     RemoveConditionalRuleOwner(conditional, extended: false);
@@ -510,7 +510,7 @@ namespace OfficeIMO.Excel {
                     } else {
                         string replacement = string.Join(" ", remaining);
                         conditional.SetAttribute("sqref", replacement);
-                        RebaseRuleFormulas(conditional, range, replacement);
+                        if (rebaseFormulas) RebaseRuleFormulas(conditional, range, replacement);
                         changed = true;
                     }
                 }
@@ -521,7 +521,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void RemoveDataValidationsCore(string? a1Range) {
+        private void RemoveDataValidationsCore(string? a1Range, bool rebaseFormulas = true) {
             ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
             OfficeXmlNode worksheet = WorksheetMetadataRoot;
             (int r1, int c1, int r2, int c2)? filter = string.IsNullOrWhiteSpace(a1Range) ? null : ParseReferenceArgument(a1Range!);
@@ -538,7 +538,7 @@ namespace OfficeIMO.Excel {
                         string replacement = string.Join(" ", remaining);
                         if (extended) rule.Child(ExcelFormulaNamespace, "sqref").SetInnerText(replacement);
                         else rule.SetAttribute("sqref", replacement);
-                        RebaseRuleFormulas(rule, references, replacement);
+                        if (rebaseFormulas) RebaseRuleFormulas(rule, references, replacement);
                     }
                     changed = true;
                 }
