@@ -132,8 +132,29 @@ public sealed class WordSchemaPlacementTests {
         Assert.Null(reopened.Rotation);
     }
 
-    [Fact]
-    public void RotatingALoadedShapeAlsoTurnsItsOlderCopy() {
+    [Theory]
+    [InlineData(30, 137176, 257948)]
+    [InlineData(90, 0, 0)]
+    public void ATurnedPictureGetsRoomForItsCorners(double angle, long horizontal, long vertical) {
+        using WordDocument document = WordDocument.Create();
+        document.AddImage(new MemoryStream(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")),
+            OfficeLength.Points(100), OfficeLength.Points(70));
+        WordImage image = Assert.Single(document.Images);
+        image.Rotation = angle;
+        image.Width = OfficeLength.Points(100);
+
+        WithSaved(document, main => {
+            DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent room = main.Document!.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent>().Single();
+            Assert.Equal((horizontal, vertical, horizontal, vertical), (room.LeftEdge!.Value, room.TopEdge!.Value, room.RightEdge!.Value, room.BottomEdge!.Value));
+        });
+        image.Rotation = null;
+        WithSaved(document, main => Assert.Equal(0L, main.Document!.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent>().Single().TopEdge!.Value));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RotatingALoadedShapeAlsoTurnsItsOlderCopy(bool twoShapes) {
         using WordDocument created = WordDocument.Create();
         created.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(40));
         created.Paragraphs[0].Edit(paragraph => {

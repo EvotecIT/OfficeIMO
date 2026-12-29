@@ -249,7 +249,7 @@ internal static class WordLook {
         foreach ((string family, string look) in new[] {
             ("GridTable1Light", "thin light grid on all cells, bold header"),
             ("GridTable2", "horizontal lines, light bands on every second row"),
-            ("GridTable3", "full grid, light bands on every second row, white first column"),
+            ("GridTable3", "grid and light bands to the right of the first column, which has neither and is in italics at the right"),
             ("GridTable4", "header with a dark fill and white text, light bands on every second row, full grid"),
             ("GridTable5Dark", "header and first column with a dark fill and white text, all other cells filled"),
             ("GridTable6Colorful", "full grid, colored text, light bands on every second row"),
