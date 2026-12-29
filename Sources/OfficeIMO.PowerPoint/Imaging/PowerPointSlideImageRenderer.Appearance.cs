@@ -137,9 +137,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static OfficePresetPatternType ResolvePattern(OfficeXmlNode fill, OfficeXmlNode placeholder, PowerPointShape shape, out OfficeColor foreground, out OfficeColor background) {
-            OfficeXmlNode colors = shape.OwnerSlide == null ? default : GetSlideColorScheme(shape.OwnerSlide), map = GetSlideColorMap(shape.OwnerSlide);
-            foreground = OfficeXmlThemeColors.ResolveColor(fill.Child(D, "fgClr"), colors, placeholder, map) ?? OfficeColor.Black;
-            background = OfficeXmlThemeColors.ResolveColor(fill.Child(D, "bgClr"), colors, placeholder, map) ?? OfficeColor.White;
+            foreground = shape.ResolveExportColor(fill.Child(D, "fgClr"), placeholder) ?? OfficeColor.Black;
+            background = shape.ResolveExportColor(fill.Child(D, "bgClr"), placeholder) ?? OfficeColor.White;
             return PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(fill.Attribute("prst") ?? "pct5", out OfficePresetPatternType pattern)
                 ? pattern : OfficePresetPatternType.Percent5;
         }

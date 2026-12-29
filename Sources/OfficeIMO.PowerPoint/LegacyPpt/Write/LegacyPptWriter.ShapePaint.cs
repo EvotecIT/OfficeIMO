@@ -29,7 +29,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 fillType = FillTexture;
             } else if (fill.Is(LegacyPptXml.A, "blipFill")) {
                 if (group.IsNone && TryReadPlainPictureFill(fill, owner, out bytes, out string? plainType, out opacity)) contentType = plainType!;
-                else TryPaintFill(shape, out bytes, out reason);
+                else {
+                    // The drawn fill already has its opacity.
+                    opacity = 1D;
+                    TryPaintFill(shape, out bytes, out reason);
+                }
             } else if (fill.Is(LegacyPptXml.A, "gradFill") && !TryReadGradientFill(shape, out _)) {
                 TryPaintFill(shape, out bytes, out reason);
             } else {
@@ -74,7 +78,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (stretch.IsNone || HasAttributes(stretch.Child(LegacyPptXml.A, "fillRect"))
                 || HasAttributes(fill.Child(LegacyPptXml.A, "srcRect"))) return false;
             foreach (OfficeXmlNode effect in blip.Children()) {
-                if (effect.Is(LegacyPptXml.A, "alphaModFix")) opacity = Math.Max(0D, Math.Min(1D, (effect.Int("amt") ?? 100000) / 100000D));
+                if (effect.Is(LegacyPptXml.A, "alphaModFix")) opacity = Math.Max(0D, Math.Min(1D, (OfficeDrawingColorTransforms.ParsePercentage(effect.Attribute("amt")) ?? 100000) / 100000D));
                 else if (!effect.Is(LegacyPptXml.A, "extLst")) return false;
             }
             if (blip.Attribute(LegacyPptXml.R, "embed") is not { Length: > 0 } id

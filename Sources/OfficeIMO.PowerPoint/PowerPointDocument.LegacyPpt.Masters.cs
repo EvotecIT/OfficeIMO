@@ -487,7 +487,7 @@ namespace OfficeIMO.PowerPoint {
                 LegacyPptShapeKind.Line => true,
                 LegacyPptShapeKind.AutoShape or
                 LegacyPptShapeKind.Connector =>
-                    source.Freeform != null || LegacyPptShapeGeometryMapper.TryGetPreset(
+                    source is { Kind: LegacyPptShapeKind.AutoShape, Freeform: not null } || LegacyPptShapeGeometryMapper.TryGetPreset(
                         source.OfficeArtShapeType, out _),
                 LegacyPptShapeKind.Picture =>
                     source.Picture?.HasImportableImage == true

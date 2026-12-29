@@ -32,9 +32,6 @@ pdftoppm -png -f 1 -singlefile -scale-to-x 960 -scale-to-y 540 \
 Its SHA-256 digest is
 `fe0632441e5ee73f6f6df023b5bb47140f124b9948a04814c081fd7233fbadb5`.
 
-LibreOffice draws gradients with a focus of 0 from the top at 0 degrees. MS-ODRAW 2.3.7.14 starts them at the
-bottom, which the import follows, so the comparison turns them first.
-
 `TransformPowerPoint.ppt` was generated from a one-slide PPTX built with `python-pptx`, then
 converted with LibreOffice. It contains clockwise and counterclockwise shape rotations, horizontal
 and vertical mirroring, plus a nested group. The fixture exercises OfficeArt fixed-point rotation,

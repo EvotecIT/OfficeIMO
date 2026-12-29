@@ -102,7 +102,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         throw new NotSupportedException(reason);
                     }
                     count = checked(count + 1
-                        + CountDrawingShapes(children, pictureCatalog,
+                        + CountDrawingShapes(children.Where(child => pictureCatalog?.IsOmitted(child) != true), pictureCatalog,
                             checked(depth + 1)));
                 } else if (shape is PowerPointTable table) {
                     count = checked(count + (pictureCatalog?.Contains(table)
@@ -134,6 +134,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     out string? reason)) {
                 throw new NotSupportedException(reason);
             }
+            groupChildren = groupChildren.Where(child => pictureCatalog?.IsOmitted(child) != true).ToArray();
             uint groupShapeId = nextShapeId++;
             var descriptorChildren = new List<byte[]> {
                 BuildGroupCoordinateRecord(group),

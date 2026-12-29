@@ -15,8 +15,8 @@ namespace OfficeIMO.PowerPoint {
         private static ShapeFill ResolveGradient(OfficeXmlNode gradient, OfficeXmlNode placeholder, PowerPointShape shape,
             (double X, double Y, double Width, double Height) area, double width, double height, PowerPointShapePaintContext context, bool rasterPaths) {
             ShapeFill fill = default;
-            if (!TryResolveGradientStops(gradient, shape.OwnerSlide == null ? default : GetSlideColorScheme(shape.OwnerSlide), placeholder,
-                    GetSlideColorMap(shape.OwnerSlide), out IReadOnlyList<OfficeGradientStop>? stops)) return fill;
+            PowerPointThemeScope scope = PowerPointThemeScope.For(shape.OwnerSlide?.PartRef ?? shape.OwnerPartRef);
+            if (!TryResolveGradientStops(gradient, scope.ColorScheme, placeholder, scope.ColorMap, out IReadOnlyList<OfficeGradientStop>? stops)) return fill;
 
             fill.Color = stops![0].Color;
             fill.Stops = stops;

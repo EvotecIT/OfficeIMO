@@ -30,8 +30,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
             double width = Math.Max(1, bounds.Width) * PointsPerMasterUnit, height = Math.Max(1, bounds.Height) * PointsPerMasterUnit;
             return OfficeArtCustomPathProjector.TryProject(properties, width, height, static _ => { }, CancellationToken.None, allowPaintGroups: true,
                     out OfficeArtCustomPathProjection? projection, out _) && projection!.Groups.Count > 0
+                    && projection.Groups.All(group => group.Commands.All(command => Fits(command.Point) && Fits(command.ControlPoint1) && Fits(command.ControlPoint2)))
                 ? new LegacyPptFreeform(width, height, projection.Groups, ReadTextArea(properties))
                 : null;
+
+            // No drawn shape reaches a million times its size, which DrawingML could not hold.
+            bool Fits(OfficePoint point) => Math.Abs(point.X) <= width * 1E6D && Math.Abs(point.Y) <= height * 1E6D;
         }
 
         /// <summary>Gives shape properties the paths as their geometry.</summary>
@@ -51,7 +55,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
             if (sides.Any(side => unchecked((uint)side) is >= 0x80000000U and <= 0x8000007FU)) return null;
             var area = (Left: (sides[0] - left) / (right - left), Top: (sides[1] - top) / (bottom - top),
                 Right: (sides[2] - left) / (right - left), Bottom: (sides[3] - top) / (bottom - top));
-            return area.Right > area.Left && area.Bottom > area.Top ? area : null;
+            return area.Right > area.Left && area.Bottom > area.Top
+                && Math.Max(Math.Max(Math.Abs(area.Left), Math.Abs(area.Right)), Math.Max(Math.Abs(area.Top), Math.Abs(area.Bottom))) < 1000D ? area : null;
 
             int Int32(int offset) => data[offset] | data[offset + 1] << 8 | data[offset + 2] << 16 | data[offset + 3] << 24;
             double Scalar(ushort id, int fallback) =>

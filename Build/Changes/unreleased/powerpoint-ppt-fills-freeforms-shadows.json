@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.PowerPoint"
   ],
-  "description": "Presentations saved as `.ppt` with accepted loss keep gradient, pattern and picture fills, freeform and adjusted shapes, half-transparent, recolored, rounded and SVG pictures, theme shadows and what shapes take from their group. Opened `.ppt` files show freeforms, picture fills, picture outlines and gradients with a focus, and gradients of shapes run in the direction the format defines.",
+  "description": "Presentations saved as `.ppt` with accepted loss keep gradient, pattern and picture fills, freeform and adjusted shapes, half-transparent, recolored, rounded and SVG pictures, theme shadows and what shapes take from their group. Opened `.ppt` files show freeforms, picture fills, picture outlines and gradients with a focus, and gradients run in the direction PowerPoint shows.",
   "pr": 5107
 }

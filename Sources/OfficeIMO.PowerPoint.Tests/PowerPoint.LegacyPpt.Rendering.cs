@@ -123,6 +123,20 @@ public sealed class PowerPointLegacyPptRenderingTests {
         AssertSameSpan(slide, binary.Slides[0], "Inside");
     }
 
+    [Fact]
+    public void PictureOfAGroupThatCannotBeReadIsLeftOutWhenSavedAsPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointShape box = AddBox(slide, 100D, 80D);
+        PowerPointImage picture = slide.AddImage(new OfficeRasterImage(4, 4, OfficeColor.Red).ToBytes(OfficeImageExportFormat.Png),
+            OfficeLength.Points(200D), OfficeLength.Points(80D), OfficeLength.Points(50D), OfficeLength.Points(50D));
+        picture.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "blipFill").Child(OfficeXmlNamespaces.DrawingML, "blip")
+            .SetAttribute(OfficeXmlNamespaces.Relationships, "embed", "missing");
+        slide.GroupShapes(new[] { box, picture });
+        using PowerPointDocument binary = SaveAsPpt(deck);
+        Assert.IsNotType<PowerPointImage>(Assert.Single(GroupOf(binary).Shapes));
+    }
+
     // The share of blocks of 4 by 4 pixels whose average color differs clearly, so that moved edges count little.
     private static double ShareOfChangedBlocks(byte[] expected, byte[] actual) {
         OfficeRasterImage first = OfficeRasterImage.Load(expected)!, second = OfficeRasterImage.Load(actual)!;
