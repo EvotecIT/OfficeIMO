@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word"],
-  "description": "Redlines keep a comment that is inside a changed inline content control."
+  "description": "Redlines keep a comment that is inside a changed inline content control.",
+  "pr": 5168
 }

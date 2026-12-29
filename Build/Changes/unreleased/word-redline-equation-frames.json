@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word"],
-  "description": "Rejecting an added equation in Word, or accepting a removed one, no longer leaves its empty brackets, fractions or roots behind."
+  "description": "Rejecting an added equation in Word, or accepting a removed one, no longer leaves its empty brackets, fractions or roots behind.",
+  "pr": 5168
 }

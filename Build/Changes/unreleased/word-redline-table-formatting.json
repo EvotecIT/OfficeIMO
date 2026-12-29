@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word"],
-  "description": "Redlines track formatting changes of tables, rows and cells, such as widths, borders and shading, so rejecting the changes gives a table its original look back."
+  "description": "Redlines track formatting changes of tables, rows and cells, such as widths, borders and shading, so rejecting the changes gives a table its original look back.",
+  "pr": 5168
 }
