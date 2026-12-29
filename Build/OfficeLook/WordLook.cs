@@ -279,8 +279,8 @@ internal static class WordLook {
         pages.Page($"WB{++number:00}", "Merged and split cells", "Top row: one cell across the whole table. Left column below it: one cell three rows high. All other cells are single, and no text is missing or doubled.", () => {
             WordTable table = document.AddTable(4, 3);
             for (int row = 0; row < 4; row++) for (int column = 0; column < 3; column++) table.Rows[row].Cells[column].Paragraphs[0].Text = $"Row {row + 1}, column {column + 1}";
-            table.MergeCells(0, 0, 1, 3);
-            table.MergeCells(1, 0, 3, 1);
+            table.MergeCells(0, 0, 1, 3, keepContent: true);
+            table.MergeCells(1, 0, 3, 1, keepContent: true);
         });
         pages.Page($"WB{++number:00}", "Cell borders, fills and alignment", "Four cells of the same height: yellow with text at the top left, blue with white text in the middle, striped with text at the bottom right, and one with a thick red double border.", () => {
             WordTable table = document.AddTable(1, 4);
@@ -706,8 +706,7 @@ internal static class WordLook {
                 document.ApplicationProperties.Company = "Example Harbour";
                 document.CoverPageProperties.PublishDate = "2026-05-04";
                 document.CoverPageProperties.Abstract = "All arrivals and departures in one place.";
-                document.AddCoverPage(template);
-                document.AddPageBreak();
+                document.AddCoverPage(template); // Each template ends with its own page break.
                 Caption(document, page);
                 document.Save();
             });

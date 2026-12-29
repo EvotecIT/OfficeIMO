@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Word"
   ],
-  "description": "`WordShape.Rotation` works on shapes from `AddShape`. Before, it only changed VML shapes and was ignored for all others."
+  "description": "`WordShape.Rotation` works on shapes from `AddShape`. Before, it only changed VML shapes and was ignored for all others.",
+  "pr": 5133
 }

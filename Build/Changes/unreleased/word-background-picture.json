@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Word"
   ],
-  "description": "`Background.Image` saves the page background picture as the fill that Word reads, instead of a drawing that is not allowed there."
+  "description": "`Background.Image` saves the page background picture as the fill that Word reads, instead of a drawing that is not allowed there.",
+  "pr": 5133
 }

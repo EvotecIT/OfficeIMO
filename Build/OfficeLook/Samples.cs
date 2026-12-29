@@ -128,7 +128,7 @@ internal static class Samples {
         Add(OfficeChartType.Scatter, "Scatter", new OfficeChartData(new[] { "1", "2", "4", "7", "9" }, new[] {
             new OfficeSeries("Trial 1", new[] { 3d, 5, 4, 8, 9 }) { XValues = new[] { 1d, 2, 4, 7, 9 }, ShowMarkers = true, ConnectLine = false },
             new OfficeSeries("Trial 2", new[] { 1d, 2, 6, 5, 7 }) { XValues = new[] { 1.5d, 3, 5, 6, 8 }, ShowMarkers = true, ConnectLine = false } }),
-            "Two groups of five separate dots in different colors with no line between them. The dots sit at uneven distances (1, 2, 4, 7, 9).");
+            "Two groups of five separate dots in different colors with no line between them. Trial 1 sits at 1, 2, 4, 7 and 9, Trial 2 at 1.5, 3, 5, 6 and 8.");
         Add(OfficeChartType.Bubble, "Bubble", new OfficeChartData(new[] { "1", "2", "3", "4" }, new[] {
             new OfficeSeries("Shops", new[] { 20d, 35, 25, 45 }) { XValues = new[] { 1d, 2, 3, 4 }, BubbleSizes = new[] { 5d, 20, 10, 40 } } }),
             "Four round bubbles of clearly different size, the largest at the top right (4, 45), the smallest at the bottom left.");

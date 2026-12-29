@@ -160,6 +160,7 @@ Describe 'Word reader helpers' {
         $namespaceManager = New-Object System.Xml.XmlNamespaceManager($documentXml.NameTable)
         $namespaceManager.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
         $documentXml.SelectSingleNode('//w:background', $namespaceManager) | Should -Not -BeNullOrEmpty
-        $documentXml.SelectSingleNode('//w:background/w:drawing', $namespaceManager) | Should -Not -BeNullOrEmpty
+        $namespaceManager.AddNamespace('v', 'urn:schemas-microsoft-com:vml')
+        $documentXml.SelectSingleNode('//w:background/v:background/v:fill', $namespaceManager) | Should -Not -BeNullOrEmpty
     }
 }

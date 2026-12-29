@@ -331,7 +331,7 @@ internal static class ExcelLook {
             sheet.Cell("A4").Value("Normal"); sheet.Cell("B4").Value(120);
             sheet.Range("A4").Validation().List("Low", "Normal", "High");
             sheet.Range("B4").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 500, errorTitle: "Tons", errorMessage: "1 to 500, please");
-            sheet.SetDataValidationMessages("B4", new ExcelDataValidationMessageOptions { PromptTitle = "Tons", Prompt = "1 to 500" });
+            sheet.SetDataValidationMessages("B4", new ExcelDataValidationMessageOptions { PromptTitle = "Tons", Prompt = "1 to 500", ErrorTitle = "Tons", Error = "1 to 500, please" });
         });
         sheets.Sheet("XT05", "Comments and links", "A4 has a red corner, and its yellow note by Robin Vale appears on hover. A5 has a purple mark with a threaded comment and one reply. A6 is a blue underlined link.", sheet => {
             sheet.Cell("A4").Value("Note"); sheet.Cell("A5").Value("Thread");

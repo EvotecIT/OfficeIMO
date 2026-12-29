@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using V = DocumentFormat.OpenXml.Vml;
@@ -14,10 +15,10 @@ public sealed class WordSchemaPlacementTests {
     private static readonly byte[] Pixel = Convert.FromBase64String(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP4/w8AAv8B/h10yjMAAAAASUVORK5CYII=");
 
-    private static void WithSaved(WordDocument document, Action<MainDocumentPart> check) {
+    private static void WithSaved(WordDocument document, Action<MainDocumentPart> check, bool validate = true) {
         using var stream = new MemoryStream(document.ToBytes(), writable: false);
         using WordprocessingDocument package = WordprocessingDocument.Open(stream, false);
-        Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Office2019).Validate(package).Select(error => error.Description));
+        if (validate) Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Office2019).Validate(package).Select(error => error.Description));
         check(package.MainDocumentPart!);
     }
 
@@ -52,6 +53,35 @@ public sealed class WordSchemaPlacementTests {
             Assert.Equal("300pt,200pt", fill.Size!.Value);
             Assert.IsType<ImagePart>(main.GetPartById(fill.RelationshipId!.Value!));
         });
+    }
+
+    [Fact]
+    public void AnOlderBackgroundDrawingSurvivesAnEditAndIsReplacedByANewPicture() {
+        using WordDocument created = WordDocument.Create();
+        created.AddParagraph("Text");
+        created.Background.Image(new MemoryStream(Pixel));
+        using var stream = new MemoryStream();
+        created.Save(stream);
+        using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+            DocumentBackground background = package.MainDocumentPart!.Document!.DocumentBackground!;
+            string image = background.Descendants<V.Fill>().Single().RelationshipId!.Value!;
+            background.InnerXml = "<w:drawing xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\">" +
+                "<wp:extent cx=\"914400\" cy=\"914400\"/><wp:docPr id=\"9\" name=\"Background\"/><a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">" +
+                "<a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:nvPicPr><pic:cNvPr id=\"9\" name=\"Background\"/><pic:cNvPicPr/></pic:nvPicPr>" +
+                "<pic:blipFill><a:blip xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:embed=\"" + image + "\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>" +
+                "<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"914400\" cy=\"914400\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>";
+        }
+        using WordDocument document = WordDocument.Load(new MemoryStream(stream.ToArray()));
+        document.AddParagraph("Edited");
+        WithSaved(document, main => {
+            string image = System.Xml.Linq.XElement.Parse(main.Document!.DocumentBackground!.OuterXml).Descendants().Single(node => node.Name.LocalName == "blip")
+                .Attributes().Single(attribute => attribute.Name.LocalName == "embed").Value;
+            Assert.IsType<ImagePart>(main.GetPartById(image));
+        }, validate: false);
+        Assert.NotEmpty(document.ToPdf().ToBytes());
+
+        document.Background.Image(new MemoryStream(Pixel));
+        WithSaved(document, main => Assert.IsType<V.Background>(Assert.Single(main.Document!.DocumentBackground!.ChildElements)));
     }
 
     [Fact]

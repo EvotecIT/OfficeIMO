@@ -71,7 +71,7 @@ internal static class PowerPointLook {
             Chart(slide, OfficeChartType.ColumnClustered, Quarters(), "Colors").ChartAreaStyle(fillColor: Pale, lineColor: Navy, lineWidth: Pt(2)).PlotAreaStyle(fillColor: White, lineColor: Orange, lineWidth: Pt(1.5)));
         slides.Slide($"PO{++number:00}", "Pie on a dark slide", "Navy slide background. The chart title, labels and legend are readable in white.", slide => {
             slide.BackgroundColor = Navy;
-            Chart(slide, OfficeChartType.Pie, OneSeries(), "Dark slide").TitleTextStyle(color: White).LegendTextStyle(color: White);
+            Chart(slide, OfficeChartType.Pie, OneSeries(), "Dark slide").DataLabels(showValue: true).DataLabelTextStyle(color: White).TitleTextStyle(color: White).LegendTextStyle(color: White);
         }, darkSlide: true);
     });
 

@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Word"
   ],
-  "description": "Text in `AddCallout` boxes takes the theme color that stands out from the fill, so it is white on the blue information box instead of dark."
+  "description": "Text in `AddCallout` boxes takes the theme color that stands out from the fill, so it is white on the blue information box instead of dark.",
+  "pr": 5133
 }
