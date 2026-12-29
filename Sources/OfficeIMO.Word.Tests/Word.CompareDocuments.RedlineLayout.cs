@@ -115,6 +115,9 @@ namespace OfficeIMO.Tests {
                 section.Append(new PageSize { Width = 15840, Height = 12240 });
                 if (!named) continue;
                 section.GetFirstChild<PageSize>()!.Orient = PageOrientationValues.Landscape;
+                section.InsertAt(new EndnoteProperties(new NumberingFormat { Val = NumberFormatValues.Decimal }), 0);
+                section.InsertAt(new FootnoteProperties(new FootnotePosition { Val = FootnotePositionValues.BeneathText }), 0);
+                section.Append(new PageBorders(new TopBorder { Val = BorderValues.Single, Size = 4U, Space = 24U }));
                 section.Append(new Columns { ColumnCount = 2, Space = "720" }, new TitlePage(), new DocGrid { Type = DocGridValues.Lines, LinePitch = 312 });
             }
 
@@ -129,6 +132,10 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(1, unset.GetFirstChild<Columns>()!.ColumnCount!.Value);
                 Assert.Equal(PageOrientationValues.Portrait, unset.GetFirstChild<PageSize>()!.Orient!.Value);
                 Assert.Equal(DocGridValues.Default, unset.GetFirstChild<DocGrid>()!.Type!.Value);
+                Assert.Equal(FootnotePositionValues.PageBottom, unset.GetFirstChild<FootnoteProperties>()!.FootnotePosition!.Val!.Value);
+                Assert.Equal(NumberFormatValues.LowerRoman, unset.GetFirstChild<EndnoteProperties>()!.NumberingFormat!.Val!.Value);
+                Assert.Equal(BorderValues.None, unset.GetFirstChild<PageBorders>()!.TopBorder!.Val!.Value);
+                Assert.Null(unset.GetFirstChild<PageBorders>()!.LeftBorder);
                 Assert.Equal(2, set.GetFirstChild<Columns>()!.ColumnCount!.Value);
                 Assert.Null(set.GetFirstChild<TitlePage>()!.Val);
             }

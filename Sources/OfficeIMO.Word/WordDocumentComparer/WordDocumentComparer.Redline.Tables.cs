@@ -109,6 +109,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode deletedTable = PlaceDeletedTable(targetDocument, sourceTables, targetTables, sourceEntry, options,
                 insertedBeforeTableAnchors, insertedAfterTableAnchors, appendedDeletedTables, paragraphAnchors, out bool rebuilt);
             if (!deletedTable.Exists || !deletedTable.IsAttached) return false;
+            if (RedlineStories.Active is { } stories) stories.Boxes.RemovedTables[sourceEntry.Table] = deletedTable;
 
             // A comment range that ends right after the table, between it and the next paragraph, ends after its copy, as
             // Word's compare keeps it; Word shows no balloon for a range that ends there.

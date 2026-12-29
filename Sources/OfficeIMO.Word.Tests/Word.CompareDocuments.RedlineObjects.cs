@@ -164,6 +164,40 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareKeepsARemovedPictureAboveTheRemovedTableItStoodOn() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_object_picture_place_");
+            string sourcePath = prefix + "source.docx", targetPath = prefix + "target.docx", output = prefix + "output.docx";
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Exchange rates";
+                foreach (string line in new[] { "Course handbook", "Chapter one" }) document.AddParagraph(line);
+                document.Save();
+            }
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Press release number twelve");
+                document.AddParagraph("Payments open on Monday");
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(sourcePath, targetPath, output);
+
+            using (WordprocessingDocument package = WordprocessingDocument.Open(output, false)) {
+                OpenXmlElement picture = package.MainDocumentPart!.Document.Body!.Elements<Paragraph>()
+                    .Single(paragraph => paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+                Table table = Assert.IsType<Table>(picture.NextSibling());
+                Assert.Equal("Exchange rates", table.InnerText);
+            }
+            Assert.Equal(new[] { "Payments open on Monday", "Press release number twelve" }, Lines(ResolveRedline(output, output, accept: true)));
+            Assert.Contains("Course handbook", Lines(ResolveRedline(output, output, accept: false)));
+
+            static string[] Lines(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Select(paragraph => paragraph.InnerText)
+                    .Where(text => text.Length > 0).OrderBy(text => text, StringComparer.Ordinal).ToArray();
+            }
+        }
+
+        [Fact]
         public void CompareTracksHeaderAndFooterContentKeptInPartsOfOtherNames() {
             const string control = "<w:sdt><w:sdtPr><w:id w:val=\"51\"/></w:sdtPr><w:sdtContent><w:p><w:r><w:t>Page one</w:t></w:r></w:p></w:sdtContent></w:sdt>";
             const string shape = "<w:p><w:r><w:pict><v:rect id=\"line\" style=\"width:100pt;height:2pt\"/></w:pict></w:r></w:p>";

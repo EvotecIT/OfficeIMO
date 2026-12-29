@@ -49,6 +49,9 @@ namespace OfficeIMO.Word {
             ("cols", "num", "1"), ("cols", "space", "720"), ("cols", "equalWidth", "1"), ("vAlign", "val", "top"),
             ("textDirection", "val", "lrTb"), ("docGrid", "type", "default"), ("docGrid", "linePitch", "0"), ("docGrid", "charSpace", "0")
         };
+        private static readonly (string Notes, string Name, string Unset)[] UnsetNoteSetup = {
+            ("footnotePr", "pos", "pageBottom"), ("footnotePr", "numFmt", "decimal"), ("endnotePr", "numFmt", "lowerRoman")
+        };
         private static readonly string[] PageSetupSwitches = { "noEndnote", "titlePg", "bidi", "rtlGutter" };
 
         /// <summary>Writes the settings <paramref name="other"/> names and <paramref name="setup"/> does not, as they are when unset.</summary>
@@ -68,6 +71,32 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode off = setup.CreateElement(W, name);
                 off.SetAttribute(W, "val", "0");
                 setup.InsertOrdered(off, WSectPrView.Order);
+            }
+            foreach ((string notes, string name, string unset) in UnsetNoteSetup) {
+                OfficeXmlNode named = other.Child(W, notes).Child(W, name), own = setup.Child(W, notes);
+                if (named.IsNone || named.Attribute(W, "val") == unset || own.Child(W, name).Exists) continue;
+                if (own.IsNone) {
+                    own = setup.CreateElement(W, notes);
+                    setup.InsertOrdered(own, WSectPrView.Order);
+                }
+                OfficeXmlNode value = own.CreateElement(W, name);
+                value.SetAttribute(W, "val", unset);
+                // The position comes first, the number format after it and before the start and restart of the numbers.
+                OfficeXmlNode position = own.Child(W, "pos");
+                if (position.Exists) position.InsertAfterSelf(value);
+                else own.InsertBefore(value, own.FirstChild);
+            }
+            if (setup.Child(W, "pgBorders").IsNone && other.Child(W, "pgBorders") is { Exists: true } borders) {
+                OfficeXmlNode none = setup.CreateElement(W, "pgBorders");
+                foreach (string side in new[] { "top", "left", "bottom", "right" }) {
+                    if (borders.Child(W, side).IsNone) continue;
+                    OfficeXmlNode line = none.Append(none.CreateElement(W, side));
+                    line.SetAttribute(W, "val", "none");
+                    line.SetAttribute(W, "sz", "0");
+                    line.SetAttribute(W, "space", "0");
+                    line.SetAttribute(W, "color", "auto");
+                }
+                setup.InsertOrdered(none, WSectPrView.Order);
             }
         }
 

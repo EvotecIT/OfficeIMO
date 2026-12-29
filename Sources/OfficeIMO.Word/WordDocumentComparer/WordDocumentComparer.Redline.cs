@@ -89,8 +89,10 @@ namespace OfficeIMO.Word {
                 markProperties.Child(W, "ins").InsertAfterSelf(deleted);
             }
 
+            // A picture removed together with the table stood right before it in the original too. Text boxes need the separator.
             static bool AnchorsFloatingShape(OfficeXmlNode paragraph) =>
-                paragraph.DescendantElements(Wp, "anchor").Any() || paragraph.DescendantElements(W, "pict").Any(picture => picture.DescendantElements(W, "txbxContent").Any());
+                paragraph.DescendantElements(Wp, "anchor").Any(shape => !shape.AncestorOrSelf(W, "del").Exists || shape.DescendantElements(W, "txbxContent").Any()) ||
+                paragraph.DescendantElements(W, "pict").Any(picture => picture.DescendantElements(W, "txbxContent").Any());
         }
 
         private static void EnsureOutputDirectory(string outputPath) {
