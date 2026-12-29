@@ -23,6 +23,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         private string? _pendingList;
         // Lists of more than 255 characters. The native record is an ordinary one, but SpreadsheetML only allows them in an Excel 2010 rule.
         private readonly List<OfficeXmlNode> _longLists = new();
+        private OfficeXmlNode _ordinary;
 
         internal XlsbWorksheetDataValidationReader(XlsbWorksheetFeatureReader owner) => _owner = owner;
 
@@ -75,6 +76,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         throw new InvalidDataException($"The XLSB worksheet part '{_owner.PartName}' contains an unmatched data-validation end record.");
                     }
                     if (_extended) AppendLongLists(_current);
+                    else _ordinary = _current;
                     // OfficeIMO states the derived count on save; project it the same way so unchanged content compares equal.
                     int count = _current.Children().Count;
                     if (count != 0) _current.SetUInt32Attribute("count", (uint)count);
@@ -95,6 +97,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             if (_longLists.Count == 0) return;
             OfficeXmlNode collection = _owner.CreateExtension(W.ElementName);
             AppendLongLists(collection);
+            foreach (string setting in new[] { "disablePrompts", "xWindow", "yWindow" }) collection.SetAttribute(setting, _ordinary.Attribute(setting));
             collection.SetUInt32Attribute("count", (uint)collection.Children().Count);
             _owner.AddExtension(ExcelSheet.Validation2010Extension, collection);
         }
@@ -183,6 +186,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 return default;
             }
 
+            if (valType == 3) formula1 = XlsbFutureFunctions.ExpandLongText(formula1);
             bool extended = _extended || valType == 3 && XlsbFutureFunctions.IsLongTextConstant(formula1);
             OfficeXmlNode validation = extended ? _owner.CreateExtension("dataValidation") : XlsbWorksheetMarkup.Create(_current, "dataValidation");
             if (valType != 0) validation.SetAttribute("type", W.Types[valType]);

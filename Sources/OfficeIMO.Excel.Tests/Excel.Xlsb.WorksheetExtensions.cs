@@ -137,6 +137,7 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         const string quoted = "\"\"\"Color\"\"1\",\"\"\"Color\"\"2\"";
         using var sheet = new MemoryStream();
         foreach (XlsbRecord record in ReadRecords(xlsb)) {
+            if (record.Type == 573) record.Data[0] = 1; // no prompts
             if (record.Type == 64) {
                 XlsbRecordWriter.Write(sheet, 37, new byte[] { 1, 0, 0, 0, 0, 0 });
                 XlsbRecordWriter.Write(sheet, 681, BitConverter.GetBytes(quoted.Length).Concat(System.Text.Encoding.Unicode.GetBytes(quoted)).ToArray());
@@ -146,9 +147,11 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         }
         using ExcelDocument copied = Load(PackageEntries.Replace(xlsb, "xl/worksheets/sheet1.bin", sheet.ToArray()));
         Assert.Equal(list, Assert.Single(copied["Data"].GetDataValidations()).Formula1);
+        Assert.Contains(Describe(copied.ToBytes(ExcelFileFormat.Xlsx)), static line => line.Contains("extLst/ext/dataValidations") && line.Contains(" disablePrompts=1"));
         Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xls));
 
         // SpreadsheetML allows such a list in an Excel 2010 rule only.
+        data.UpdateDataValidations("B2", static rule => rule.Prompt = "Pick");
         data.UpdateDataValidations("B2", static rule => rule.Formula1 = rule.Formula1!.Replace("50", "51"));
         byte[] edited = document.ToBytes(ExcelFileFormat.Xlsx);
         Assert.Contains(Describe(edited), static line => line.Contains("extLst/ext/dataValidations/dataValidation/formula1/f \"\"\"Color"));
