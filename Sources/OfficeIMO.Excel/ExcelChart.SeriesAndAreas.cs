@@ -168,7 +168,7 @@ namespace OfficeIMO.Excel {
             }
 
             OfficeXmlNode existing = chartSpace.Child(C, "spPr");
-            OfficeXmlNode props = existing.Exists ? existing : chartSpace.Append(chartSpace.New(C, "spPr"));
+            OfficeXmlNode props = existing.Exists ? existing : chartSpace.AddOrdered(chartSpace.New(C, "spPr"), CChartSpaceView.Order);
             ApplyAreaStyle(props, fillColor, lineColor, lineWidth, noFill, noLine);
 
             Save();
@@ -189,7 +189,7 @@ namespace OfficeIMO.Excel {
             }
 
             OfficeXmlNode existing = plotArea.Child(C, "spPr");
-            OfficeXmlNode props = existing.Exists ? existing : plotArea.Append(plotArea.New(C, "spPr"));
+            OfficeXmlNode props = existing.Exists ? existing : plotArea.AddOrdered(plotArea.New(C, "spPr"), CPlotAreaView.Order);
             ApplyAreaStyle(props, fillColor, lineColor, lineWidth, noFill, noLine);
 
             Save();
@@ -252,7 +252,7 @@ namespace OfficeIMO.Excel {
         private static void ApplyPointFill(OfficeXmlNode series, int pointIndex, OfficeColor color) {
             OfficeXmlNode point = EnsureDataPoint(series, pointIndex);
             OfficeXmlNode existing = point.Child(C, "spPr");
-            OfficeXmlNode props = existing.Exists ? existing : point.Append(point.New(C, "spPr"));
+            OfficeXmlNode props = existing.Exists ? existing : point.AddOrdered(point.New(C, "spPr"), CDPtView.Order);
             ApplySolidFill(props, color);
         }
 
