@@ -1301,6 +1301,8 @@ namespace OfficeIMO.Tests
                 Assert.NotNull(pivotSource);
                 Assert.Equal("[ExcelPivotChart.xlsx]Sales data!SalesPivot", pivotSource!.GetFirstChild<C.PivotTableName>()!.Text);
                 Assert.Equal(0U, pivotSource.GetFirstChild<C.FormatId>()!.Val!.Value);
+                Assert.Contains("dropZonesVisible", Assert.Single(chartPart.ChartSpace.GetFirstChild<C.ChartSpaceExtensionList>()!
+                    .Elements<C.ChartSpaceExtension>(), item => item.Uri == "{781A3756-C4B2-4CAC-9D66-4F8BD8637D16}").InnerXml);
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))

@@ -80,13 +80,12 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.AddThreadedComment("A1", "Is this final?", "Private Reviewer");
             string id = sheet.GetThreadedComments().Single().Id!;
-            // Excel writes the legacy note behind a threaded comment with a "tc={id}" author.
-            sheet.AddComment(1, 1, "[Threaded comment] Is this final?", "tc=" + id);
             sheet.AddComment(2, 1, "Check the totals.", "Private Author");
 
             OfficeHiddenDataReport removed = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.PersonalIdentities });
 
             Assert.DoesNotContain(removed.Findings, finding => finding.Value != null && finding.Value.StartsWith("tc=", StringComparison.Ordinal));
+            // The note behind a threaded comment names its thread as the author, or Excel does not show the thread.
             var authors = sheet.GetComments().ToDictionary(note => note.CellReference, note => note.Author);
             Assert.Equal("tc=" + id, authors["A1"]);
             Assert.Equal("Author", authors["A2"]);

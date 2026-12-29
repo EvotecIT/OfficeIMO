@@ -28,9 +28,9 @@ internal static class ExcelInspectionProjection {
                             ("interpretedCachedValue", OfficeIMO.OfficeRoundTripNumberText.FormatObject(cell.Value, CultureInfo.InvariantCulture)),
                             ("sourceFormat", document.SourceFormat.ToString()), ("calculated", "false")));
                 }
-                if (builder.Options.IncludeComments && cell.Comment != null)
-                    builder.Add(OfficeDocumentInspectionCategories.Comment, "Cell note", cell.Comment.Text, "text", location,
-                        sheet.Name + "!" + reference, ReaderInspectionMetadataBuilder.Attributes(("author", cell.Comment.Author), ("technology", "classic")));
+                if (builder.Options.IncludeComments && sheet.NoteOutsideThreads(cell) is { } note)
+                    builder.Add(OfficeDocumentInspectionCategories.Comment, "Cell note", note.Text, "text", location,
+                        sheet.Name + "!" + reference, ReaderInspectionMetadataBuilder.Attributes(("author", note.Author), ("technology", "classic")));
             }
             // The owner retains every threaded reply, including comments on otherwise empty cells.
             if (builder.Options.IncludeComments) foreach (ExcelThreadedCommentInfo comment in sheet.ThreadedComments) {

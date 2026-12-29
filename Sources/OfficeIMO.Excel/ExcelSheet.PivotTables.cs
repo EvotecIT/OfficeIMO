@@ -205,7 +205,6 @@ namespace OfficeIMO.Excel {
 
                 // Saved records need the type and range of every field, not only of those with shared items.
                 bool effectiveSavePivotCacheRecords = options?.SaveSourceData == true;
-                bool[]? describedFields = effectiveSavePivotCacheRecords ? null : sourceSharedItemRequirements;
 
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
                 ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
@@ -222,8 +221,8 @@ namespace OfficeIMO.Excel {
                 }
 
                 var fieldValueMap = canUseDeferredPivotValues
-                    ? BuildPivotFieldValueMap(deferredPivotSource!, headers.Count, r1 + 1, r2, c1, describedFields)
-                    : sourceSheet.BuildPivotFieldValueMap(headers.Count, r1 + 1, r2, c1, groupingMap, describedFields);
+                    ? BuildPivotFieldValueMap(deferredPivotSource!, headers.Count, r1 + 1, r2, c1, sourceSharedItemRequirements, describeOthers: effectiveSavePivotCacheRecords)
+                    : sourceSheet.BuildPivotFieldValueMap(headers.Count, r1 + 1, r2, c1, groupingMap, sourceSharedItemRequirements, describeOthers: effectiveSavePivotCacheRecords);
                 PrepareNativeDateGroupingFields(generatedGroupingFields, fieldValueMap);
                 var generatedFieldValueMap = sourceSheet.BuildGeneratedPivotFieldValueMap(generatedGroupingFields, r1 + 1, r2, c1);
                 ReportPivotTiming("AddPivotTable.BuildFieldValueMap");
@@ -256,7 +255,8 @@ namespace OfficeIMO.Excel {
                     MinRefreshableVersion = PivotMinimumRefreshableVersion,
                     RecordCount = effectiveSavePivotCacheRecords ? (uint)sourceRecordCount : null,
                     SaveData = effectiveSavePivotCacheRecords,
-                    RefreshOnLoad = options?.RefreshOnOpen ?? !effectiveSavePivotCacheRecords
+                    // The sheet holds no results yet, so without a refresh Excel opens an empty pivot table.
+                    RefreshOnLoad = options?.RefreshOnOpen ?? true
                 };
 
                 for (int i = 0; i < headers.Count; i++) {
@@ -526,8 +526,8 @@ namespace OfficeIMO.Excel {
         }
 
         // Excel 2016. Slicers and timelines need a pivot table and cache of at least the version that introduced them.
-        private const uint PivotAuthoringVersion = 6U;
-        private const uint PivotMinimumRefreshableVersion = 3U;
+        internal const uint PivotAuthoringVersion = 6U;
+        internal const uint PivotMinimumRefreshableVersion = 3U;
 
         private static int OutermostDateField(IReadOnlyList<GeneratedPivotGroupingField> fields, int sourceIndex) =>
             fields.Where(field => field.SourceIndex == sourceIndex).OrderByDescending(field => field.GroupBy).First().FieldIndex;
@@ -553,6 +553,22 @@ namespace OfficeIMO.Excel {
                 location.ColumnPageCount = 1U;
             }
             return location;
+        }
+
+        /// <summary>Gives a pivot table written by OfficeIMO 4.0 or 4.1 its versions and offsets that lie inside its range.</summary>
+        internal static void RepairEarlierPivotTable(PivotXml.PivotTableDefinition table) {
+            table.CreatedVersion ??= PivotAuthoringVersion;
+            table.UpdatedVersion ??= PivotAuthoringVersion;
+            table.MinRefreshableVersion ??= PivotMinimumRefreshableVersion;
+
+            // Those versions wrote two rows with the data in a third. Results stored later have a range and offsets of their own.
+            if (table.Location is not { FirstHeaderRow: 1U, FirstDataRow: 2U, FirstDataColumn: 1U } location
+                || !ExcelA1.TryParseRange(location.Reference ?? string.Empty, out int row, out int column, out int lastRow, out _)
+                || lastRow != row + 1) return;
+            // They set no layout on the fields, so Excel shows each of these pivots in the compact form.
+            table.Location = BuildPivotLocation(row, column, ExcelPivotLayout.Compact, table.RowFields, table.ColumnFields,
+                table.ColumnFields?.Elements<PivotXml.Field>().Count(field => field.Index != -2) ?? 0,
+                table.PageFields?.ChildElements.Count ?? 0, table.DataFields?.ChildElements.Count ?? 0);
         }
 
         private static uint NextPivotCacheId(OfficeXmlNode workbook) {

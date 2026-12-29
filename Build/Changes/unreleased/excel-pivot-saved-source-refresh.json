@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5142,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "A pivot table added with `SaveSourceData` shows its results when Excel opens the workbook; it stayed empty until someone refreshed it. Set `RefreshOnOpen` to `false` to turn the refresh off."
+}

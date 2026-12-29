@@ -195,6 +195,7 @@ namespace OfficeIMO.Excel {
                     ExcelDocument deferredDocument = CreateDeferredDocument(deferred, normalizedBytes, loadSettings, readOnly,
                         filePath, associatedStream, leaveOriginalStreamOpen, options.PersistenceMode);
                     deferredDocument._sourceMaxCharactersInPart = maxCharactersInPart;
+                    deferredDocument._extensionIdsUnchecked = true;
                     if (deferredContentTypes != null) {
                         deferredDocument._deferredContentTypes = new DeferredContentTypes(normalizedBytes, deferredContentTypes);
                     }
@@ -245,6 +246,7 @@ namespace OfficeIMO.Excel {
                     unchangedPackageBytes,
                     options.PersistenceMode);
                 document._sourceMaxCharactersInPart = maxCharactersInPart;
+                document._extensionIdsUnchecked = true;
                 document._openXmlOriginalPackageBytes = hasCompatibilityCarrier
                     ? (byte[])bytes.Clone()
                     : null;

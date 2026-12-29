@@ -1,0 +1,216 @@
+using System.IO.Compression;
+using System.Xml.Linq;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Excel;
+using Xunit;
+
+namespace OfficeIMO.Tests {
+    public partial class Excel {
+        /// <summary>Excel shows a thread only when its cell also has a note named after the thread, with a note shape.</summary>
+        [Fact]
+        public void ThreadedComments_KeepTheNoteExcelNeedsThroughEditsAndRemoval() {
+            const string ownNote = "[Threaded comment] is how the old note began";
+            using var created = new MemoryStream();
+            string kept, removed;
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Review");
+                sheet.AddComment("A1", ownNote, "Robin Vale");
+                Assert.True(sheet.RemoveThreadedComment(sheet.AddThreadedComment("A1", "On the same cell", "Kim Lund").Id));
+                kept = sheet.AddThreadedComment("B2", "Is this final?", "Robin Vale").Id;
+                sheet.ReplyToThreadedComment(kept, "Yes.", "Kim Lund");
+                Assert.Equal("A1", Assert.Single(document.InspectComments().Comments).CellReference);
+                document.Save(created);
+            }
+            AssertNotes(created, ("A1", null, ownNote), ("B2", kept, "Comment:\n    Is this final?\nReply:\n    Yes."));
+
+            using var edited = new MemoryStream();
+            created.Position = 0;
+            using (ExcelDocument document = ExcelDocument.Load(created)) {
+                ExcelSheet sheet = document["Review"];
+                removed = sheet.AddThreadedComment("C3", "Drop this", "Kim Lund").Id;
+                sheet.UpdateThreadedComment(new ExcelThreadedCommentUpdateOptions { Id = kept, Text = "Is it signed?" });
+                document.Save(edited);
+            }
+            AssertNotes(edited, ("A1", null, ownNote), ("B2", kept, "Comment:\n    Is it signed?\nReply:\n    Yes."),
+                ("C3", removed, "Comment:\n    Drop this"));
+
+            using var cleaned = new MemoryStream();
+            edited.Position = 0;
+            using (ExcelDocument document = ExcelDocument.Load(edited)) {
+                ExcelSheet sheet = document["Review"];
+                Assert.Equal(1, sheet.RemoveThreadedCommentsAt("C3"));
+                // The note behind the remaining thread is listed, as for files saved by Excel.
+                Assert.Equal(new[] { "A1", "B2" }, sheet.GetComments().Select(note => note.CellReference));
+                sheet.ClearComment("A1");
+                document.Save(cleaned);
+            }
+            AssertNotes(cleaned, ("B2", kept, "Comment:\n    Is it signed?\nReply:\n    Yes."));
+        }
+
+        [Fact]
+        public void AThreadCanBeAddedWhereTheUsualPrefixesHaveAnotherMeaning() {
+            using var workbook = new MemoryStream();
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                document.AddSheet("Review").AddComment("A1", "Own note", "Robin Vale");
+                document.Save(workbook);
+            }
+            workbook.Position = 0;
+            using (SpreadsheetDocument package = SpreadsheetDocument.Open(workbook, true)) {
+                Comments comments = package.WorkbookPart!.WorksheetParts.Single().WorksheetCommentsPart!.Comments!;
+                comments.AddNamespaceDeclaration("mc", "urn:first");
+                comments.AddNamespaceDeclaration("xr", "urn:second");
+            }
+
+            using var saved = new MemoryStream();
+            workbook.Position = 0;
+            string thread;
+            using (ExcelDocument document = ExcelDocument.Load(workbook)) {
+                thread = document["Review"].AddThreadedComment("B2", "Is this final?", "Robin Vale").Id;
+                document.Save(saved);
+            }
+            AssertNotes(saved, ("A1", null, "Own note"), ("B2", thread, "Comment:\n    Is this final?"));
+        }
+
+        [Fact]
+        public void SortingMovesAThreadWithTheNoteBehindIt() {
+            using var saved = new MemoryStream();
+            string thread;
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Review");
+                string[] rows = { "Name", "Beta", "Alpha" };
+                for (int row = 0; row < rows.Length; row++) sheet.Cell(row + 1, 1).Value(rows[row]);
+                thread = sheet.AddThreadedComment("A2", "About Beta", "Robin Vale").Id;
+                sheet.Range("A1:A3").SortByColumn(1, hasHeaderRow: true);
+                Assert.Equal("A3", Assert.Single(sheet.GetThreadedComments()).CellReference);
+                document.Save(saved);
+            }
+            AssertNotes(saved, ("A3", thread, "Comment:\n    About Beta"));
+        }
+
+        /// <summary>A drawing that cannot be read may also hold buttons and pictures, so no edit may write a new one over it.</summary>
+        [Theory]
+        [InlineData("add note", false)]
+        [InlineData("add note", true)]
+        [InlineData("add thread", false)]
+        [InlineData("add thread", true)]
+        [InlineData("remove thread", false)]
+        [InlineData("remove thread", true)]
+        [InlineData("clear note", true)]
+        [InlineData("clear range", true)]
+        [InlineData("sort", true)]
+        [InlineData("insert row", true)]
+        [InlineData("insert column", true)]
+        public void NoteEditsFailWithoutReplacingAnUnreadableDrawing(string edit, bool loaded) {
+            const string unreadable = "<xml><button></xml>";
+            using var workbook = new MemoryStream();
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Review");
+                string[] rows = { "Name", "Beta", "Alpha" };
+                for (int row = 0; row < rows.Length; row++) sheet.Cell(row + 1, 1).Value(rows[row]);
+                sheet.AddComment("A2", "Own note", "Robin Vale");
+                sheet.AddThreadedComment("A3", "Is this final?", "Robin Vale");
+                document.Save(workbook);
+            }
+            string drawing = ReplaceNoteDrawing(workbook, unreadable);
+
+            using var saved = new MemoryStream();
+            workbook.Position = 0;
+            using (ExcelDocument document = ExcelDocument.Load(workbook)) {
+                ExcelSheet sheet = document["Review"];
+                if (loaded) sheet.Batch(_ => { });
+                InvalidDataException error = Assert.Throws<InvalidDataException>(() => {
+                    switch (edit) {
+                        case "add note": sheet.AddComment("C5", "New note", "Kim Lund"); break;
+                        case "add thread": sheet.AddThreadedComment("C5", "New thread", "Kim Lund"); break;
+                        case "remove thread": sheet.RemoveThreadedCommentsAt("A3"); break;
+                        case "clear note": sheet.ClearComment("A2"); break;
+                        case "clear range": sheet.Range("A1:A3").Clear(); break;
+                        case "sort": sheet.Range("A1:A3").SortByColumn(1, hasHeaderRow: true); break;
+                        case "insert row": sheet.InsertRows(1); break;
+                        case "insert column": sheet.InsertColumns(1); break;
+                    }
+                });
+                Assert.Contains("worksheet 'Review' cannot be changed", error.Message);
+                Assert.Equal("Beta", sheet.Cell(2, 1).GetValue<string>());
+                document.Save(saved);
+            }
+
+            using (var package = new ZipArchive(saved, ZipArchiveMode.Read, leaveOpen: true)) {
+                using var reader = new StreamReader(package.GetEntry(drawing)!.Open());
+                Assert.Equal(unreadable, reader.ReadToEnd());
+            }
+            using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(saved.ToArray()));
+            Assert.Equal(new[] { "A2", "A3" }, reopened["Review"].GetComments().Select(note => note.CellReference).OrderBy(cell => cell));
+            Assert.Equal("A3", Assert.Single(reopened["Review"].GetThreadedComments()).CellReference);
+        }
+
+        [Fact]
+        public void EditsThatLeaveNoteShapesAloneDoNotNeedTheDrawing() {
+            const string unreadable = "<xml><button></xml>";
+            using var workbook = new MemoryStream();
+            string thread, beside;
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Review");
+                sheet.AddComment("A5", "Own note", "Robin Vale");
+                beside = sheet.AddThreadedComment("A5", "Beside the note", "Robin Vale").Id;
+                sheet.AddComment("A6", "Another note", "Robin Vale");
+                thread = sheet.AddThreadedComment("A7", "Is this final?", "Robin Vale").Id;
+                document.Save(workbook);
+            }
+            string drawing = ReplaceNoteDrawing(workbook, unreadable);
+
+            using var saved = new MemoryStream();
+            workbook.Position = 0;
+            using (ExcelDocument document = ExcelDocument.Load(workbook)) {
+                ExcelSheet sheet = document["Review"];
+                sheet.Batch(_ => { });
+                sheet.ReplyToThreadedComment(thread, "Yes.", "Kim Lund");
+                Assert.Equal(0, sheet.RemoveThreadedCommentsAt("A6"));
+                Assert.True(sheet.RemoveThreadedComment(beside));
+                document.Save(saved);
+            }
+
+            using (var package = new ZipArchive(saved, ZipArchiveMode.Read, leaveOpen: true)) {
+                using var reader = new StreamReader(package.GetEntry(drawing)!.Open());
+                Assert.Equal(unreadable, reader.ReadToEnd());
+            }
+            using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(saved.ToArray()));
+            Assert.Equal(new[] { "A5", "A6", "A7" }, reopened["Review"].GetComments().Select(note => note.CellReference).OrderBy(cell => cell));
+            Assert.Equal(2, reopened["Review"].GetThreadedComments().Count);
+        }
+
+        private static string ReplaceNoteDrawing(MemoryStream workbook, string markup) {
+            using var package = new ZipArchive(workbook, ZipArchiveMode.Update, leaveOpen: true);
+            ZipArchiveEntry entry = Assert.Single(package.Entries, item => item.FullName.EndsWith(".vml", StringComparison.OrdinalIgnoreCase));
+            using Stream part = entry.Open();
+            part.SetLength(0);
+            using var writer = new StreamWriter(part);
+            writer.Write(markup);
+            return entry.FullName;
+        }
+
+        private static void AssertNotes(MemoryStream workbook, params (string Cell, string? Thread, string Ending)[] expected) {
+            workbook.Position = 0;
+            using SpreadsheetDocument package = SpreadsheetDocument.Open(workbook, false);
+            WorksheetPart worksheet = Assert.Single(package.WorkbookPart!.WorksheetParts);
+            Comments comments = worksheet.WorksheetCommentsPart!.Comments!;
+            string[] authors = comments.Authors!.Elements<Author>().Select(author => author.Text).ToArray();
+            Comment[] notes = comments.CommentList!.Elements<Comment>().OrderBy(note => note.Reference!.Value).ToArray();
+            Assert.Equal(expected.Select(item => item.Cell), notes.Select(note => note.Reference!.Value!));
+            for (int i = 0; i < expected.Length; i++) {
+                Assert.EndsWith(expected[i].Ending, notes[i].CommentText!.InnerText, StringComparison.Ordinal);
+                if (expected[i].Thread is not string thread) continue;
+                Assert.Equal("tc=" + thread, authors[(int)notes[i].AuthorId!.Value]);
+                Assert.Equal(thread, (string?)XElement.Parse(notes[i].OuterXml)
+                    .Attribute(XName.Get("uid", "http://schemas.microsoft.com/office/spreadsheetml/2014/revision")));
+            }
+            using Stream drawing = Assert.Single(worksheet.VmlDrawingParts).GetStream();
+            XNamespace x = "urn:schemas-microsoft-com:office:excel";
+            string[] shapes = XElement.Load(drawing).Descendants(x + "ClientData")
+                .Select(data => (char)('A' + (int)data.Element(x + "Column")!) + ((int)data.Element(x + "Row")! + 1).ToString())
+                .OrderBy(cell => cell, StringComparer.Ordinal).ToArray();
+            Assert.Equal(expected.Select(item => item.Cell), shapes);
+        }
+    }
+}

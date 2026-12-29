@@ -1699,6 +1699,8 @@ Other grouped profiles and views without saved axis items remain
 unsupported. The public method throws `NotSupportedException` for those profiles;
 formula recalculation leaves them unsupported. `AddPivotTable` authors metadata
 and refresh-on-open settings; it does not populate an output view for lookup.
+Excel fills the pivot table when it opens the workbook for editing. In Protected
+View its cells stay empty, unless you call `MaterializePivotTable` before saving.
 
 For date items, use a `DateTime` or a numeric serial in the workbook's date system.
 Use serial `60` (or its time fraction) to select Excel's fictitious February 29,

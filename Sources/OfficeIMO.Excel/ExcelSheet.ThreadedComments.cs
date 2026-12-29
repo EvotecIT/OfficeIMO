@@ -98,8 +98,12 @@ namespace OfficeIMO.Excel {
             if (prepared.Count == 0) return Array.Empty<ExcelThreadedCommentResult>();
             var results = new List<ExcelThreadedCommentResult>(prepared.Count);
             WriteLock(() => {
-                if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) =>
-                    AddOwnedThreadedComments(package, worksheet, prepared, results, nameof(options)))) return;
+                if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) => {
+                    AddOwnedThreadedComments(package, worksheet, prepared, results, nameof(options));
+                    WriteOwnedThreadNotes(package, worksheet, prepared.Select(item => item.Address));
+                    return true;
+                })) return;
+                RequireDrawingForThreadNotes(prepared.Select(item => item.Address));
                 var worksheet = ExcelPartRef.WorksheetForMetadata(this);
                 var workbook = ExcelPartRef.Workbook(_excelDocument);
                 var roots = ExcelPartRef.WorksheetParts(_excelDocument).SelectMany(part =>
@@ -113,6 +117,7 @@ namespace OfficeIMO.Excel {
                     prepared, results, nameof(options));
                 commentsPart.SaveRoot();
                 foreach (ExcelPartRef part in workbook.PartsOfKind(ExcelPartKind.WorkbookPeople)) part.SaveRoot();
+                WriteBoundThreadNotes(prepared.Select(item => item.Address));
                 _excelDocument.MarkPackageDirty();
             });
             return results.AsReadOnly();

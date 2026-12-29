@@ -72,6 +72,7 @@ namespace OfficeIMO.Excel {
                 throw new InvalidOperationException("The workbook is read-only and cannot be saved.");
             }
             RemoveUnusedExternalLinks();
+            CorrectExtensionIds();
         }
 
         private void SaveFile(string? filePath, ExcelSaveOptions? options, CancellationToken cancellationToken) {

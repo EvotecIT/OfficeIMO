@@ -5360,7 +5360,7 @@ namespace OfficeIMO.Tests
             var pivotPart = Assert.Single(spreadsheet.WorkbookPart!.WorksheetParts.First().PivotTableParts);
             var cacheDefinition = pivotPart.PivotTableCacheDefinitionPart!.PivotCacheDefinition!;
             Assert.True(cacheDefinition.SaveData!.Value);
-            Assert.False(cacheDefinition.RefreshOnLoad!.Value);
+            Assert.True(cacheDefinition.RefreshOnLoad!.Value);
             var cacheRecordsPart = Assert.Single(pivotPart.PivotTableCacheDefinitionPart!.GetPartsOfType<PivotTableCacheRecordsPart>());
             using var reader = new StreamReader(cacheRecordsPart.GetStream(FileMode.Open, FileAccess.Read));
             string cacheRecordsXml = reader.ReadToEnd();
