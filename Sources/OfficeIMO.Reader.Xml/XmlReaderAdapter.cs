@@ -44,6 +44,7 @@ internal static partial class XmlReaderAdapter {
             cancellationToken);
         UpdateSourceMetadataFromSeekableStream(source, parseStream, effectiveReaderOptions.ComputeHashes);
 
+        long start = parseStream.Position;
         try {
             List<StructuredRow>? rows = null;
             string? parseError = null;
@@ -54,6 +55,10 @@ internal static partial class XmlReaderAdapter {
             }
             if (parseError != null) {
                 yield return EnrichChunk(BuildWarningChunk(sourcePath, "xml-warning-0000", parseError), source, effectiveReaderOptions.ComputeHashes);
+                parseStream.Position = start;
+                foreach (ReaderChunk chunk in TextReaderAdapter.ReadUnparsed(parseStream, sourcePath, ReaderInputKind.Xml, "xml", effectiveReaderOptions, cancellationToken)) {
+                    yield return EnrichChunk(chunk, source, effectiveReaderOptions.ComputeHashes);
+                }
                 yield break;
             }
             if (rows!.Count == 0) {

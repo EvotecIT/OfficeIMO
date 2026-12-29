@@ -119,6 +119,9 @@ public sealed class ReaderDetectionResult {
     /// </remarks>
     public bool IsEncrypted { get; init; }
 
+    /// <summary>Extension that owns a format recognized from content when the kind alone does not name its handler.</summary>
+    internal string? ContentExtension { get; init; }
+
     /// <summary>Stable evidence tokens explaining the result.</summary>
     [System.Text.Json.Serialization.JsonInclude]
     public IReadOnlyList<string> Evidence { get; internal set; } = Array.Empty<string>();

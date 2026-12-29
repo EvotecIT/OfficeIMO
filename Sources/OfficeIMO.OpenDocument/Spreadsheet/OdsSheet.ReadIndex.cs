@@ -27,6 +27,18 @@ public sealed partial class OdsSheet {
         return FindRun(cells, columnIndex);
     }
 
+    /// <summary>Counts the rows without any cell value that follow one another from <paramref name="rowIndex"/>.</summary>
+    internal long CountBlankRows(long rowIndex) {
+        if (FindPrototypeRow(rowIndex) == null) return 0;
+        ReadRun[] runs = _readRows!;
+        long end = rowIndex;
+        for (int index = FindRunIndex(runs, rowIndex); index < runs.Length; index++) {
+            if (CellElements(runs[index].Element).Any(cell => OdsCell.ReadValue(cell).ToString().Length > 0)) break;
+            end = runs[index].End;
+        }
+        return end - rowIndex;
+    }
+
     private static ReadRun[] IndexRuns(IEnumerable<XElement> elements, XName repeatAttribute) {
         var runs = new List<ReadRun>();
         long end = 0;
@@ -38,13 +50,18 @@ public sealed partial class OdsSheet {
     }
 
     private static XElement? FindRun(ReadRun[] runs, long index) {
+        int run = FindRunIndex(runs, index);
+        return run < runs.Length ? runs[run].Element : null;
+    }
+
+    private static int FindRunIndex(ReadRun[] runs, long index) {
         int low = 0, high = runs.Length - 1;
         while (low <= high) {
             int middle = low + (high - low) / 2;
             if (index >= runs[middle].End) low = middle + 1;
             else high = middle - 1;
         }
-        return low < runs.Length ? runs[low].Element : null;
+        return low;
     }
 
     private readonly struct ReadRun {

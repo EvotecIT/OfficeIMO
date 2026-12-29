@@ -191,7 +191,7 @@ internal static partial class DocumentReaderEngine {
     }
 
     private static DetectionCandidate GenericCabinetCandidate() {
-        return DetectionCandidate.Unknown("container:cabinet-generic");
+        return DetectionCandidate.High(ReaderInputKind.Zip, "application/vnd.ms-cab-compressed", "container:cabinet-generic", contentExtension: ".cab");
     }
 
     private static DetectionCandidate OneNotePackageCandidate() {

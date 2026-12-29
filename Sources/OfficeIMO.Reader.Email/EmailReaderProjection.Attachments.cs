@@ -59,13 +59,24 @@ internal static partial class EmailReaderProjection {
         string sourceName = ReaderMediaTypes.ResolveSourceName(fileName, attachment.ContentType);
         bool hasHandler = ReaderNestedContent.CanRead(sourceName);
         bool plainText = IsPlainTextAttachment(sourceName, attachment.ContentType);
+        ReaderInputKind kind = DocumentReaderEngine.DetectKind(sourceName);
+        if (!hasHandler && !plainText && !NamesFormat(sourceName) && HasPayload(attachment)) {
+            using Stream? content = TryOpenSeekable(attachment);
+            hasHandler = content != null && ReaderNestedContent.CanReadContent(content, sourceName, options, cancellationToken, out kind);
+            if (hasHandler && kind == ReaderInputKind.Email && !projection.IncludeEmbeddedMessageContent) {
+                projection.AttachmentSkipped++;
+                AttachmentOutcome(projection, attachmentChunk, attachmentPath, "EMAIL_ATTACHMENT_READER_EMBEDDED_CONTENT_OMITTED",
+                    "Embedded mail content was excluded by the parent-only policy.", includeChunkWarning: false);
+                return;
+            }
+        }
         if (!hasHandler && !plainText) {
             projection.AttachmentSkipped++;
             AttachmentOutcome(projection, attachmentChunk, attachmentPath, "EMAIL_ATTACHMENT_READER_UNSUPPORTED",
                 "No registered Reader handler or plain-text fallback supports this attachment.");
             return;
         }
-        if ((attachment.Content == null || attachment.Content.Length == 0) && attachment.ContentSource == null) {
+        if (!HasPayload(attachment)) {
             projection.AttachmentSkipped++;
             AttachmentOutcome(projection, attachmentChunk, attachmentPath, "EMAIL_ATTACHMENT_READER_CONTENT_UNAVAILABLE",
                 "The attachment has no available payload to extract.");
@@ -77,7 +88,8 @@ internal static partial class EmailReaderProjection {
             bool rtf = string.Equals(TryExtension(sourceName), ".rtf", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(attachment.ContentType, "text/rtf", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(attachment.ContentType, "application/rtf", StringComparison.OrdinalIgnoreCase);
-            bool text = !rtf && (plainText || attachment.ContentType?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) == true);
+            bool filterHtml = projection.ConcealedTextPolicy != EmailConcealedTextPolicy.Preserve && kind == ReaderInputKind.Html;
+            bool text = filterHtml || !rtf && (plainText || attachment.ContentType?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) == true);
             EmailAttachmentTextResult? decoded = text
                 ? attachment.ReadText(options.MaxInputBytes ?? 16L * 1024L * 1024L, cancellationToken)
                 : null;
@@ -89,8 +101,10 @@ internal static partial class EmailReaderProjection {
                 if (warnings.Length > 0)
                     attachmentChunk.Warnings = (attachmentChunk.Warnings ?? Array.Empty<string>()).Concat(warnings).ToArray();
             }
-            using Stream stream = decoded != null
-                ? new MemoryStream(EncodeAttachmentProjection(decoded.Text, sourceName), writable: false)
+            string? decodedText = decoded?.Text;
+            if (filterHtml) decodedText = WithoutConcealedText(decodedText!, attachmentPath, projection);
+            using Stream stream = decodedText != null
+                ? new MemoryStream(EncodeAttachmentProjection(decodedText, sourceName), writable: false)
                 : attachment.OpenContentStream();
             IReadOnlyList<ReaderChunk> nested;
             if (hasHandler) {
@@ -127,6 +141,40 @@ internal static partial class EmailReaderProjection {
             AttachmentOutcome(projection, attachmentChunk, attachmentPath, "EMAIL_ATTACHMENT_READER_FAILED",
                 exception.GetType().Name + " while extracting the attachment.", OfficeDiagnosticSeverity.Warning);
         }
+    }
+
+    /// <summary>Applies the policy of the message body to an HTML attachment and reports what it found there.</summary>
+    private static string WithoutConcealedText(string html, string attachmentPath, Projection projection) {
+        var document = EmailDocument.Create();
+        document.Body.Html = html;
+        EmailBodyProjectionResult result = document.ProjectBody(new EmailBodyProjectionOptions {
+            IncludeResources = false,
+            SelectionPolicy = EmailBodySelectionPolicy.Richest,
+            RemoteResourcePolicy = EmailRemoteResourcePolicy.Block,
+            InspectContentSafety = true,
+            ConcealedTextPolicy = projection.ConcealedTextPolicy
+        });
+        foreach (EmailDiagnostic diagnostic in result.Diagnostics)
+            projection.Diagnostics.Add(new EmailDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity, attachmentPath));
+        return result.Html ?? string.Empty;
+    }
+
+    private static bool HasPayload(EmailAttachment attachment) =>
+        attachment.Content is { Length: > 0 } || attachment.ContentSource != null;
+
+    /// <summary>False for a missing extension and for the generic ones mail software gives to undeclared binary content.</summary>
+    private static bool NamesFormat(string sourceName) =>
+        TryExtension(sourceName)?.ToLowerInvariant() is not (null or ".bin" or ".dat");
+
+    private static Stream? TryOpenSeekable(EmailAttachment attachment) {
+        try {
+            Stream stream = attachment.OpenContentStream();
+            if (stream.CanSeek) return stream;
+            stream.Dispose();
+        } catch (Exception exception) when (exception is IOException or InvalidOperationException or NotSupportedException) {
+            // The attachment is reported as unsupported, as it is when its content is not recognized.
+        }
+        return null;
     }
 
     private static void AttachmentOutcome(Projection projection, ReaderChunk chunk, string path,

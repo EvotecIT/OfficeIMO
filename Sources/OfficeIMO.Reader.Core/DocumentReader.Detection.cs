@@ -230,12 +230,26 @@ internal static partial class DocumentReaderEngine {
                string.Equals(handler.Id, handlerId, StringComparison.Ordinal);
     }
 
+    /// <summary>Whether content alone selects a format handler. The explicit unknown-payload fallback does not count.</summary>
+    internal static bool CanReadNestedContent(Stream stream, string sourceName, ReaderOptions options,
+        CancellationToken cancellationToken, out ReaderInputKind kind) {
+        ReaderDetectionResult detection = DetectForRead(stream, sourceName, NormalizeOptions(options), cancellationToken);
+        kind = detection.Kind;
+        return (detection.Kind != ReaderInputKind.Unknown || detection.ContentExtension != null) &&
+               TryResolveDetectedHandler(detection, pathInput: false, out _);
+    }
+
     private static bool TryResolveDetectedHandler(
         ReaderDetectionResult detection,
         bool pathInput,
         out ReaderHandlerDescriptor handler) {
         if (TryResolveShebangHandler(detection, pathInput, out handler)) {
             return true;
+        }
+        if (detection.ContentExtension != null && detection.Kind == detection.ContentKind) {
+            // A recognized format without its handler is unsupported; another handler would only return its bytes as text.
+            return TryResolveCustomHandlerByExtension(detection.ContentExtension, out handler) &&
+                   (pathInput ? handler.SupportsPathInput : handler.SupportsStreamInput);
         }
         if (TryResolveCustomHandlerByKind(detection.Kind, pathInput, out handler)) {
             return true;
@@ -353,10 +367,10 @@ internal static partial class DocumentReaderEngine {
         try {
             byte[] prefix = ReadDetectionPrefix(stream, options.MaxProbeBytes);
             DetectionCandidate candidate = DetectContent(prefix);
-            bool zipContainer = candidate.Kind == ReaderInputKind.Zip;
+            bool zipContainer = candidate.Kind == ReaderInputKind.Zip && candidate.ContentExtension == null;
             bool containerInspected = false;
 
-            if (candidate.Kind == ReaderInputKind.Zip && options.InspectContainers && restorePosition) {
+            if (zipContainer && options.InspectContainers && restorePosition) {
                 DetectionCandidate containerCandidate = InspectZipContainer(
                     stream,
                     originalPosition,
@@ -406,9 +420,9 @@ internal static partial class DocumentReaderEngine {
         try {
             byte[] prefix = await ReadDetectionPrefixAsync(stream, options.MaxProbeBytes, cancellationToken).ConfigureAwait(false);
             DetectionCandidate candidate = DetectContent(prefix);
-            bool zipContainer = candidate.Kind == ReaderInputKind.Zip;
+            bool zipContainer = candidate.Kind == ReaderInputKind.Zip && candidate.ContentExtension == null;
             bool containerInspected = false;
-            if (candidate.Kind == ReaderInputKind.Zip && options.InspectContainers && restorePosition) {
+            if (zipContainer && options.InspectContainers && restorePosition) {
                 DetectionCandidate containerCandidate = await InspectZipContainerAsync(
                     stream,
                     originalPosition,
@@ -502,7 +516,7 @@ internal static partial class DocumentReaderEngine {
 
         bool useContentMediaType = content.Kind == effectiveKind &&
             content.MediaType != null &&
-            (effectiveKind != extensionResult.ExtensionKind ||
+            (effectiveKind != extensionResult.ExtensionKind || effectiveKind == ReaderInputKind.Unknown ||
              (mode == ReaderDetectionMode.PreferContent && content.MediaTypeIsDeclared));
         string? effectiveMediaType = useContentMediaType
             ? content.MediaType
@@ -524,6 +538,7 @@ internal static partial class DocumentReaderEngine {
             ContainerInspected = containerInspected,
             InspectedBytes = inspectedBytes,
             IsEncrypted = content.IsEncrypted,
+            ContentExtension = content.ContentExtension,
             Evidence = evidence.ToArray()
         };
     }
@@ -604,6 +619,9 @@ internal static partial class DocumentReaderEngine {
         if (prefix.Length == 0) {
             return DetectionCandidate.Unknown("content:empty");
         }
+        if (MatchSignature(prefix) is { } signature) {
+            return signature;
+        }
         if (prefix.Length >= 21 && prefix[0] == 0 && prefix[1] == 1 && prefix[2] == 0 && prefix[3] == 0 && prefix[19] == 0 &&
             Encoding.ASCII.GetString(prefix, 4, 15) is "Standard Jet DB" or "Standard ACE DB") {
             return DetectionCandidate.High(ReaderInputKind.Access, "application/msaccess", "signature:access");
@@ -670,6 +688,9 @@ internal static partial class DocumentReaderEngine {
         if (StartsWithContentLineRoot(contentLineLower, "begin:vcard")) {
             return DetectionCandidate.High(ReaderInputKind.VCard, "text/vcard", "text:vcard-root");
         }
+        if (LooksLikeMailbox(trimmed)) {
+            return DetectionCandidate.High(ReaderInputKind.Email, "application/mbox", "text:mbox-envelope", contentExtension: ".mbox");
+        }
         if (LooksLikeEmailMessage(trimmed)) {
             return DetectionCandidate.High(ReaderInputKind.Email, "message/rfc822", "text:rfc-message-headers");
         }
@@ -722,7 +743,7 @@ internal static partial class DocumentReaderEngine {
         if (LooksLikeMarkdown(trimmed)) {
             return DetectionCandidate.Medium(ReaderInputKind.Markdown, "text/markdown", "text:markdown-marker");
         }
-        if (trimmed.StartsWith("<", StringComparison.Ordinal)) {
+        if (trimmed.StartsWith("<", StringComparison.Ordinal) && LooksLikeXmlRoot(trimmed, qualifiedRootName, rootTag)) {
             return DetectionCandidate.Low(ReaderInputKind.Xml, "application/xml", "text:xml-root");
         }
 
@@ -732,17 +753,6 @@ internal static partial class DocumentReaderEngine {
     private static bool StartsWithContentLineRoot(string value, string root) {
         if (!value.StartsWith(root, StringComparison.Ordinal)) return false;
         return value.Length == root.Length || value[root.Length] == '\r' || value[root.Length] == '\n';
-    }
-
-    private static bool LooksLikeJson(string text) {
-        if (text.Length < 2 || (text[0] != '{' && text[0] != '[')) return false;
-        int index = 1;
-        while (index < text.Length && char.IsWhiteSpace(text[index])) index++;
-        if (index >= text.Length) return false;
-        char token = text[index];
-        if (text[0] == '{') return token == '"' || token == '}';
-        return token == '"' || token == '{' || token == '[' || token == ']' || token == '-' ||
-               (token >= '0' && token <= '9') || token == 't' || token == 'f' || token == 'n';
     }
 
     private static bool TryGetXmlRoot(string value, out string qualifiedName, out string rootTag, out string documentType) {
@@ -950,9 +960,10 @@ internal static partial class DocumentReaderEngine {
         for (int index = 0; index < bytes.Length; index++) {
             byte value = bytes[index];
             if (value == 0) zeroCount++;
-            if (value < 0x09 || (value > 0x0D && value < 0x20)) controlCount++;
+            else if (value < 0x09 || (value > 0x0D && value < 0x20 && value != 0x1B)) controlCount++;
         }
-        if (zeroCount > bytes.Length / 8 || controlCount > bytes.Length / 8) {
+        // Compressed data holds about one control byte in ten. Text holds almost none besides the ESC of colored logs.
+        if (zeroCount > bytes.Length / 8 || controlCount > Math.Max(2, bytes.Length / 32)) {
             return null;
         }
 
@@ -1085,6 +1096,7 @@ internal static partial class DocumentReaderEngine {
             ".csv" => "text/csv",
             ".tsv" => "text/tab-separated-values",
             ".json" => "application/json",
+            ".jsonl" or ".ndjson" => "application/x-ndjson",
             ".xml" => "application/xml",
             ".yml" or ".yaml" => "application/yaml",
             ".toml" => "application/toml",
@@ -1130,13 +1142,15 @@ internal static partial class DocumentReaderEngine {
             string? mediaType,
             IReadOnlyList<string> evidence,
             bool mediaTypeIsDeclared = false,
-            bool isEncrypted = false) {
+            bool isEncrypted = false,
+            string? contentExtension = null) {
             Kind = kind;
             Confidence = confidence;
             MediaType = mediaType;
             Evidence = evidence;
             MediaTypeIsDeclared = mediaTypeIsDeclared;
             IsEncrypted = isEncrypted;
+            ContentExtension = contentExtension;
         }
 
         public ReaderInputKind Kind { get; }
@@ -1145,6 +1159,11 @@ internal static partial class DocumentReaderEngine {
         public IReadOnlyList<string> Evidence { get; }
         public bool MediaTypeIsDeclared { get; }
         public bool IsEncrypted { get; }
+        public string? ContentExtension { get; }
+
+        /// <summary>A format recognized by its bytes and read by the handler that owns <paramref name="extension"/>.</summary>
+        public static DetectionCandidate Signature(ReaderInputKind kind, string extension, string mediaType) =>
+            High(kind, mediaType, "signature:" + extension.Substring(1), contentExtension: extension);
 
         /// <summary>Returns this candidate with a different kind, keeping its evidence and encryption state.</summary>
         public DetectionCandidate WithKind(ReaderInputKind kind, ReaderDetectionConfidence confidence, string? mediaType) =>
@@ -1153,7 +1172,7 @@ internal static partial class DocumentReaderEngine {
         /// <summary>Returns this candidate marked encrypted, with the evidence token that found the encryption.</summary>
         public DetectionCandidate WithEncryption(string evidence) =>
             new DetectionCandidate(Kind, Confidence, MediaType, Evidence.Concat(new[] { evidence }).ToArray(),
-                MediaTypeIsDeclared, isEncrypted: true);
+                MediaTypeIsDeclared, isEncrypted: true, ContentExtension);
 
         public static DetectionCandidate Unknown(string evidence) =>
             new DetectionCandidate(ReaderInputKind.Unknown, ReaderDetectionConfidence.None, null, new[] { evidence });
@@ -1168,13 +1187,15 @@ internal static partial class DocumentReaderEngine {
             ReaderInputKind kind,
             string mediaType,
             string evidence,
-            bool mediaTypeIsDeclared = false) =>
+            bool mediaTypeIsDeclared = false,
+            string? contentExtension = null) =>
             new DetectionCandidate(
                 kind,
                 ReaderDetectionConfidence.High,
                 mediaType,
                 new[] { evidence },
-                mediaTypeIsDeclared);
+                mediaTypeIsDeclared,
+                contentExtension: contentExtension);
     }
 
     private sealed class HandlerDetectionResolution {

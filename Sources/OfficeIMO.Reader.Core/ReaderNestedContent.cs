@@ -15,6 +15,10 @@ public static class ReaderNestedContent {
         return DocumentReaderEngine.CanReadNestedSource(sourceName);
     }
 
+    /// <summary>Finds a handler for nested content whose name does not identify its format. The stream position is restored.</summary>
+    internal static bool CanReadContent(Stream stream, string sourceName, ReaderOptions options, CancellationToken cancellationToken,
+        out ReaderInputKind kind) => DocumentReaderEngine.CanReadNestedContent(stream, sourceName, options, cancellationToken, out kind);
+
     /// <summary>Reads nested content through the active Reader handler set.</summary>
     public static IReadOnlyList<ReaderChunk> Read(
         Stream stream,

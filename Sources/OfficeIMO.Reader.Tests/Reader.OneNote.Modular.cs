@@ -676,8 +676,8 @@ public sealed class ReaderOneNoteModularTests {
         byte[] cabinet = WithoutNotebookTableName(CreateOneNotePackage());
         ReaderDetectionResult detection = OfficeIMO.Reader.Tests.ReaderTestReaders.All.Detect(cabinet, "archive.bin");
 
-        Assert.Equal(ReaderInputKind.Unknown, detection.Kind);
-        Assert.Equal(ReaderInputKind.Unknown, detection.ContentKind);
+        Assert.Equal(ReaderInputKind.Zip, detection.Kind);
+        Assert.Equal("application/vnd.ms-cab-compressed", detection.MediaType);
         Assert.True(detection.ContainerInspected);
         Assert.Contains("container:cabinet-generic", detection.Evidence);
     }

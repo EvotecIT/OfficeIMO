@@ -1,0 +1,18 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Core",
+    "OfficeIMO.Reader.Word",
+    "OfficeIMO.Reader.PowerPoint",
+    "OfficeIMO.Reader.Html",
+    "OfficeIMO.Reader.Markdown",
+    "OfficeIMO.Reader.OpenDocument",
+    "OfficeIMO.Reader.Rtf",
+    "OfficeIMO.Reader.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Html",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Tables longer than 200 rows are read in full. `ReaderOptions.MaxTableRows` now defaults to 1,048,576 rows; set it to 200 for the previous result. PowerPoint slides longer than the chunk limit continue in further chunks instead of being cut."
+}

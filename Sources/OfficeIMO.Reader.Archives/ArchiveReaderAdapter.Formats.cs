@@ -33,7 +33,8 @@ internal static partial class ArchiveReaderAdapter {
         using (inspection) {
             try {
                 members = SelectMembers(inspection.Entries.Where(entry => !entry.IsDirectory && !entry.IsAssociatedFile),
-                    entry => MemberName(entry, inspection.Kind), archivePath, warnings, context);
+                    entry => MemberName(entry, inspection.Kind), archivePath, warnings, context,
+                    singleStream: StreamCodecs.Of(format) is var codec && codec != StreamCodec.None && StreamCodecs.FileFormat(codec) == format);
                 inspection.ReserveTarSelection(members.Where(entry =>
                     CanReadMember(MemberName(entry, inspection.Kind), entry.Length, nestedDepth, context)), context.Token);
                 // Read one shared group at a time so damage remains local to that group.

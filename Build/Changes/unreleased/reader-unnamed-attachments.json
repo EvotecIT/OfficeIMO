@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Email",
+    "OfficeIMO.Tool"
+  ],
+  "description": "Email attachments without an extension, or named `.bin` or `.dat`, are read when their content is recognized. The MCP server finds text inside the attachments of `.eml` and `.msg` files."
+}

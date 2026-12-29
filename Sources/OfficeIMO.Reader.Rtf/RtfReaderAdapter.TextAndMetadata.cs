@@ -90,7 +90,7 @@ internal static partial class RtfReaderAdapter {
 
     private static string GetNativeBlockText(IRtfBlock block, ReaderOptions options) => block switch {
         RtfParagraph paragraph => paragraph.ToPlainText(),
-        RtfTable table => string.Join(Environment.NewLine, table.Rows.Take(options.MaxTableRows > 0 ? options.MaxTableRows : 200)
+        RtfTable table => string.Join(Environment.NewLine, table.Rows.Take(options.MaxTableRows)
             .Select(row => string.Join("\t", row.Cells.Select(CellText)))),
         RtfObject embedded => embedded.ToPlainText(), RtfShape shape => shape.ToPlainText(), _ => string.Empty
     };

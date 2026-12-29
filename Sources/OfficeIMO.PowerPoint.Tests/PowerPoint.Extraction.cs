@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ExtractMarkdownChunks_RespectsOptionsAndAddsTruncationWarnings() {
+        public void ExtractMarkdownChunks_RespectsOptionsAndContinuesLongSlides() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
 
             try {
@@ -67,19 +67,23 @@ namespace OfficeIMO.Tests {
                 }
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath, new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
-                    PowerPointExtractChunk chunk = presentation.ExtractMarkdownChunks(
+                    PowerPointExtractChunk[] chunks = presentation.ExtractMarkdownChunks(
                         new PowerPointExtractionExtensions.PowerPointExtractOptions {
                             IncludeNotes = false,
                             IncludeTables = false
                         },
                         new PowerPointExtractChunkingOptions { MaxChars = 256 },
-                        sourcePath: filePath).Single();
+                        sourcePath: filePath).ToArray();
 
-                    Assert.DoesNotContain("### Table", chunk.Markdown);
-                    Assert.DoesNotContain("### Notes", chunk.Markdown);
-                    Assert.Contains("<!-- truncated -->", chunk.Markdown);
-                    Assert.NotNull(chunk.Warnings);
-                    Assert.Contains("Markdown truncated to MaxChars.", chunk.Warnings!);
+                    string markdown = string.Concat(chunks.Select(chunk => chunk.Markdown));
+                    Assert.DoesNotContain("### Table", markdown);
+                    Assert.DoesNotContain("### Notes", markdown);
+                    Assert.Equal(400, markdown.Count(character => character == 'A'));
+                    Assert.All(chunks, chunk => {
+                        Assert.InRange(chunk.Markdown!.Length, 1, 256);
+                        Assert.Equal(1, chunk.Location.Slide);
+                    });
+                    Assert.Equal(chunks.Length, chunks.Select(chunk => chunk.Id).Distinct().Count());
                 }
             } finally {
                 if (File.Exists(filePath)) {
@@ -101,17 +105,29 @@ namespace OfficeIMO.Tests {
                 StringComparison.Ordinal);
             Assert.True(emojiOffset >= 0);
 
-            string truncated = presentation.ExtractMarkdownChunks(
+            string[] parts = presentation.ExtractMarkdownChunks(
                 chunking: new PowerPointExtractChunkingOptions {
                     MaxChars = emojiOffset + 1
-                }).Single().Markdown;
+                }).Select(chunk => chunk.Markdown!).ToArray();
 
-            Assert.DoesNotContain("\uD83D", truncated,
-                StringComparison.Ordinal);
-            Assert.DoesNotContain("\uDE00", truncated,
-                StringComparison.Ordinal);
-            Assert.Contains("<!-- truncated -->", truncated,
-                StringComparison.Ordinal);
+            Assert.Single(parts, part => part.Contains(Emoji, StringComparison.Ordinal));
+            Assert.All(parts, part => Assert.False(char.IsHighSurrogate(part[part.Length - 1]) || char.IsLowSurrogate(part[0])));
+        }
+
+        [Fact]
+        public void ExtractMarkdownChunks_RepeatsTheHeaderWhereALongTableContinues() {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            PowerPointTable table = presentation.AddSlide().AddTable(60, 1);
+            table.GetRow(0).GetCell(0).Text = "Header";
+            for (int row = 1; row < 60; row++) table.GetRow(row).GetCell(0).Text = "Row" + row;
+
+            string[] parts = presentation.ExtractMarkdownChunks(chunking: new PowerPointExtractChunkingOptions { MaxChars = 300 })
+                .Select(chunk => chunk.Markdown!).ToArray();
+
+            Assert.True(parts.Length > 1);
+            Assert.All(parts.Skip(1), part => Assert.StartsWith("| Header |\n| --- |\n| Row", part));
+            Assert.Equal(Enumerable.Range(1, 59).Select(row => "| Row" + row + " |"),
+                parts.SelectMany(part => part.Split('\n')).Where(line => line.StartsWith("| Row", StringComparison.Ordinal)));
         }
 
         [Fact]

@@ -1,0 +1,11 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Core",
+    "OfficeIMO.Reader.Archives",
+    "OfficeIMO.Reader.Image",
+    "OfficeIMO.Reader.Email",
+    "OfficeIMO.Tool"
+  ],
+  "description": "Files without a usable extension are recognized as images, 7z, RAR, TAR, gzip and other archives, Outlook data files, mailboxes, dBASE tables and WordPerfect documents instead of returning their bytes as text. Logs, citations and notes that start with a bracket stay text, and a recognized format without a handler reports an unsupported input."
+}

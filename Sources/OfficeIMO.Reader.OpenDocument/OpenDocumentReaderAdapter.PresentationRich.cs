@@ -51,7 +51,7 @@ internal static partial class OpenDocumentReaderAdapter {
                 if (shape is OdpImage image) resources.AddImage(image.Path, location, region);
                 if (shape is OdpTable table) {
                     read.Add(table.Element.Element(OdfNamespaces.Table + "table")!);
-                    int maximumRows = options.MaxTableRows > 0 ? options.MaxTableRows : 200;
+                    int maximumRows = options.MaxTableRows;
                     foreach (OdpTableRow row in table.Rows.Take(maximumRows))
                         foreach (OdpTableCell cell in row.Cells.Take(MaxTableColumns))
                             foreach (OdpParagraph paragraph in cell.Paragraphs) ProjectParagraph(paragraph, location, region);

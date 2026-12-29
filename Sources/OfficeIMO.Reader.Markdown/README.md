@@ -42,7 +42,7 @@ Shared `ReaderOptions` also apply:
 | `ReaderOptions` | Default | Effect on Markdown |
 |---|---|---|
 | `MaxChars` | `8000` | Target chunk size. Values below 256 are treated as 256. |
-| `MaxTableRows` | `200` | Rows kept per projected table. |
+| `MaxTableRows` | `1048576` | Rows kept per projected table. |
 | `MaxInputBytes` | `null` (handler default) | Input size limit enforced before parsing. |
 
 ## What each chunk contains

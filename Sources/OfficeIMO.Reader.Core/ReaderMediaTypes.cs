@@ -38,6 +38,8 @@ internal static class ReaderMediaTypes {
         ["application/rtf"] = ".rtf",
         ["text/rtf"] = ".rtf",
         ["application/json"] = ".json",
+        ["application/x-ndjson"] = ".ndjson",
+        ["application/jsonl"] = ".jsonl",
         ["application/xml"] = ".xml",
         ["text/xml"] = ".xml",
         ["application/yaml"] = ".yaml",

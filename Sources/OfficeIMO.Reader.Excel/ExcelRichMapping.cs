@@ -163,8 +163,10 @@ internal static class ExcelRichMapping {
         ExcelRangeSelection? selectedRange,
         ExcelCellDisplayText? display) {
         int tableIndex = 0;
+        int remainingCells = 4_000_000;
         foreach (ExcelWorksheetInfo sheet in worksheets) {
             Dictionary<(int Row, int Column), ExcelCellInfo> cells = sheet.Cells.ToDictionary(static cell => (cell.Row, cell.Column));
+            int lastFilledRow = cells.Count == 0 ? 0 : cells.Keys.Max(static cell => cell.Row);
             foreach (ExcelTableInfo table in sheet.Tables) {
                 ExcelRangeSelection tableRange = new ExcelRangeSelection(table.StartRow, table.StartColumn, table.EndRow, table.EndColumn);
                 ExcelRangeSelection? projectedRange = IntersectExcelRanges(tableRange, selectedRange);
@@ -186,7 +188,10 @@ internal static class ExcelRichMapping {
                 int firstDataRow = Math.Max(projectedRange.Value.StartRow, table.StartRow + (table.HasHeaderRow ? 1 : 0));
                 int lastDataRow = Math.Min(projectedRange.Value.EndRow, table.EndRow - (table.TotalsRowShown ? 1 : 0));
                 int totalRows = Math.Max(0, lastDataRow - firstDataRow + 1);
-                int emittedRows = maxRows > 0 ? Math.Min(totalRows, maxRows) : totalRows;
+                // A table range is only declared, so a small file can claim a full worksheet. Keep at most 100 blank rows at its end.
+                int filledRows = (int)Math.Min(totalRows, Math.Max(0L, (long)lastFilledRow - firstDataRow + 1) + 100);
+                int emittedRows = Math.Min(Math.Min(filledRows, Math.Max(1, maxRows)), remainingCells / columnCount);
+                remainingCells -= emittedRows * columnCount;
                 var rows = new List<IReadOnlyList<string>>(emittedRows);
                 for (int row = firstDataRow; row < firstDataRow + emittedRows; row++) {
                     rows.Add(Enumerable.Range(0, columnCount)
@@ -209,7 +214,7 @@ internal static class ExcelRichMapping {
                     ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, rows),
                     Rows = rows,
                     TotalRowCount = totalRows,
-                    Truncated = emittedRows < totalRows
+                    Truncated = emittedRows < filledRows
                 };
                 tableIndex++;
             }

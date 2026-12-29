@@ -47,39 +47,123 @@ internal static class JsonReaderAdapter {
             out var ownsParseStream);
         UpdateSourceMetadataFromSeekableStream(source, parseStream, effectiveReaderOptions.ComputeHashes);
 
-        JsonDocument? doc = null;
+        long start = parseStream.Position;
+        List<StructuredRow>? rows = null;
+        var warnings = new List<string>();
         string? parseError = null;
         try {
             try {
                 ReadOnlyMemory<byte> json = ReadUtf8Payload(parseStream, cancellationToken);
-                EnforceLimits(json, options, cancellationToken);
-                doc = JsonDocument.Parse(json, new JsonDocumentOptions {
-                    AllowTrailingCommas = true,
-                    CommentHandling = JsonCommentHandling.Skip,
-                    MaxDepth = options.MaxDepth
-                });
+                rows = ReadRows(json, sourcePath, options, warnings, cancellationToken);
             } catch (Exception ex) when (ex is not OperationCanceledException && !ReaderLimit.IsTerminal(ex)) {
                 parseError = "JSON parse error: " + ex.GetType().Name + ".";
             }
 
             if (parseError != null) {
                 yield return EnrichChunk(BuildWarningChunk(sourcePath, "json-warning-0000", parseError), source, effectiveReaderOptions.ComputeHashes);
+                parseStream.Position = start;
+                foreach (ReaderChunk chunk in TextReaderAdapter.ReadUnparsed(parseStream, sourcePath, ReaderInputKind.Json, "json", effectiveReaderOptions, cancellationToken)) {
+                    yield return EnrichChunk(chunk, source, effectiveReaderOptions.ComputeHashes);
+                }
                 yield break;
             }
 
-            using (doc) {
-                var rows = new List<StructuredRow>(capacity: 1024);
-                TraverseJson(doc!.RootElement, "$", rows, cancellationToken);
-
-                foreach (var chunk in BuildStructuredChunks(source, rows, options, effectiveReaderOptions.ComputeHashes, cancellationToken)) {
-                    yield return chunk;
+            foreach (var chunk in BuildStructuredChunks(source, rows!, options, effectiveReaderOptions.ComputeHashes, cancellationToken)) {
+                if (warnings.Count > 0) {
+                    chunk.Warnings = warnings.ToArray();
+                    warnings.Clear();
                 }
+                yield return chunk;
             }
         } finally {
             if (ownsParseStream) {
                 parseStream.Dispose();
             }
         }
+    }
+
+    private static List<StructuredRow> ReadRows(ReadOnlyMemory<byte> json, string sourcePath, ReaderJsonOptions options,
+        List<string> warnings, CancellationToken cancellationToken) {
+        var rows = new List<StructuredRow>(capacity: 1024);
+        string extension = TryGetExtension(sourcePath);
+        bool declaredLines = extension.Equals(".jsonl", StringComparison.OrdinalIgnoreCase) ||
+                             extension.Equals(".ndjson", StringComparison.OrdinalIgnoreCase);
+        if (declaredLines && TryReadLines(json, minimumRecords: 1, rows, options, warnings, cancellationToken)) return rows;
+        try {
+            int nodes = 0;
+            ReadValue(json, "$", rows, ref nodes, options, cancellationToken);
+        } catch (JsonException) when (!declaredLines && TryReadLines(json, minimumRecords: 2, rows, options, warnings, cancellationToken)) {
+            // Records on separate lines, saved under a .json name or without one.
+        }
+        return rows;
+    }
+
+    /// <summary>
+    /// Reads JSON Lines as an array of records. The first line has to be a complete value; a later line that is not
+    /// stays in the result as text, so one damaged record does not hide the others.
+    /// </summary>
+    private static bool TryReadLines(ReadOnlyMemory<byte> json, int minimumRecords, List<StructuredRow> rows, ReaderJsonOptions options,
+        List<string> warnings, CancellationToken cancellationToken) {
+        rows.Clear();
+        int nodes = 0;
+        int records = 0;
+        int valid = 0;
+        int lineNumber = 0;
+        int invalid = 0;
+        int firstInvalidLine = 0;
+        while (json.Length > 0) {
+            cancellationToken.ThrowIfCancellationRequested();
+            lineNumber++;
+            int end = json.Span.IndexOf((byte)'\n');
+            ReadOnlyMemory<byte> line = end < 0 ? json : json.Slice(0, end);
+            json = end < 0 ? ReadOnlyMemory<byte>.Empty : json.Slice(end + 1);
+            if (IsBlank(line.Span)) continue;
+            string path = "$[" + records.ToString(CultureInfo.InvariantCulture) + "]";
+            records++;
+            int rowCount = rows.Count;
+            try {
+                ReadValue(line, path, rows, ref nodes, options, cancellationToken);
+                valid++;
+            } catch (JsonException) {
+                if (records == 1) return false;
+                rows.RemoveRange(rowCount, rows.Count - rowCount);
+                string text = Encoding.UTF8.GetString(line.ToArray()).Trim();
+                if (text.Length > options.MaxScalarLength) throw ReaderLimit.Exceeded(nameof(ReaderJsonOptions.MaxScalarLength), options.MaxScalarLength);
+                CountNode(ref nodes, options.MaxNodes);
+                rows.Add(new StructuredRow(path, "invalid", text));
+                if (invalid++ == 0) firstInvalidLine = lineNumber;
+            }
+        }
+        if (valid < minimumRecords) return false;
+        if (invalid > 0) {
+            warnings.Add(invalid.ToString(CultureInfo.InvariantCulture) + " JSON Lines record(s) are not valid JSON and were kept as text, the first on line " +
+                firstInvalidLine.ToString(CultureInfo.InvariantCulture) + ".");
+        }
+        return true;
+    }
+
+    private static bool IsBlank(ReadOnlySpan<byte> line) {
+        foreach (byte value in line) if (value is not ((byte)' ' or (byte)'\t' or (byte)'\r')) return false;
+        return true;
+    }
+
+    private static string TryGetExtension(string path) {
+        try {
+            return Path.GetExtension(path) ?? string.Empty;
+        } catch (ArgumentException) {
+            return string.Empty;
+        }
+    }
+
+    private static void ReadValue(ReadOnlyMemory<byte> json, string path, List<StructuredRow> rows, ref int nodes,
+        ReaderJsonOptions options, CancellationToken cancellationToken) {
+        EnforceLimits(json, options, ref nodes, cancellationToken);
+        using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions {
+            AllowTrailingCommas = true,
+            CommentHandling = JsonCommentHandling.Skip,
+            MaxDepth = options.MaxDepth
+        });
+        TraverseJson(document.RootElement, path, rows, cancellationToken);
     }
 
     private static IEnumerable<ReaderChunk> BuildStructuredChunks(
@@ -169,7 +253,7 @@ internal static class JsonReaderAdapter {
     /// Checks depth, value count and scalar length in one forward pass, before the document is built.
     /// Syntax errors surface as <see cref="JsonException"/> and become the usual parse warning.
     /// </summary>
-    private static void EnforceLimits(ReadOnlyMemory<byte> json, ReaderJsonOptions options, CancellationToken cancellationToken) {
+    private static void EnforceLimits(ReadOnlyMemory<byte> json, ReaderJsonOptions options, ref int nodes, CancellationToken cancellationToken) {
         var reader = new Utf8JsonReader(json.Span, new JsonReaderOptions {
             AllowTrailingCommas = true,
             CommentHandling = JsonCommentHandling.Skip,
@@ -177,7 +261,6 @@ internal static class JsonReaderAdapter {
             MaxDepth = options.MaxDepth == int.MaxValue ? int.MaxValue : options.MaxDepth + 1
         });
         int depth = 0;
-        int nodes = 0;
         int tokens = 0;
         while (reader.Read()) {
             if ((++tokens & 0x3FF) == 0) cancellationToken.ThrowIfCancellationRequested();
