@@ -31,14 +31,15 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 - **Chart sheets and newer drawings**: Write chart sheets, newer chart types such as waterfall and treemap (ChartEx), and SmartArt when saving as XLSB. The [XLSB matrix](../Compatibility/generated/excel-xlsb.md) lists what is refused today.
 - **Extended data validation**: Read and write the validation rules that Excel 2010 and later store in `BrtDVal14` records.
 - **Slicers, timelines and pivots**: Write slicers and timelines with their caches, and pivot tables with OLAP or external sources, consolidated ranges, calculated fields and items, or attached conditional formatting.
-- **Lambda calls and rich values in `.xlsb`**: Write a `LAMBDA` that is called where it is written, such as `LAMBDA(x,x+1)(5)`, names local to another worksheet, linked data types and pictures in cells.
+- **Rich values in `.xlsb`**: Write linked data types and pictures in cells.
+- **Formulas `.xlsb` can't store yet**: Of the 169,284 formulas in this repository's workbooks, a save leaves out 94 with a `LAMBDA` that is called where it is written, such as `LAMBDA(x,x+1)(5)`, 17 with trimmed ranges such as `A1.:.B9`, 6 with a name the workbook doesn't define and 1 with a multi-sheet reference that starts at a chart sheet. The published format doesn't describe how to store them. Calls of functions from the workbook's own VBA project are left out as well.
 - **Edits to loaded XLSB workbooks**: Save the edits that are still refused: new named cell styles, workbook properties, protection with a modern password hash, new printer settings, table columns removed while a slicer or an unreadable formula uses them, notes beside other drawing objects, and removed or reordered external link entries.
 - **Moving cells in loaded XLSB workbooks**: Update cell references in content kept as native records when rows, columns or cells move. Moves are refused today beside scenarios, watched cells, form controls, XML-mapped cells, shared-workbook history, and formulas, names, tables, pivots or rules that can't be read.
 
 ## PDF export
 
 - **Excel to PDF fidelity**: Improve charts, pivot table snapshots, conditional formatting, stored values from external links and advanced page setup, checked against Excel-produced pages.
-- **Large sheets to PDF**: Compose pages with charts or drawings, and those of workbooks whose pivot tables are calculated for the PDF, while the PDF is written, as other pages are. Hold less memory while the file with conditional colours, bars and icons is put together, which takes a 50,000-row sheet to 1.2 GB instead of 0.8 GB, and keep less of the opened workbook in memory during the export. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
+- **Large sheets to PDF**: Compose pages with charts or drawings, and those of workbooks whose pivot tables are calculated for the PDF, while the PDF is written, as other pages are. Keep less of the opened workbook in memory during the export. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
 
 ## Other formats and data sources
 

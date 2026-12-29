@@ -29,8 +29,8 @@ namespace OfficeIMO.PowerPoint {
                 sources.Add(PlaceholderParagraphProperties(body, level));
                 sources.AddRange(FindParagraphProperties(body.Child(Drawing, "lstStyle"), level));
             }
-            sources.AddRange(FindParagraphProperties(TextBoxMasterStyle(textBox), level));
-            sources.AddRange(FindParagraphProperties(PresentationTextDefaults(TextBoxSlide(textBox)), level));
+            sources.AddRange(FindInheritedParagraphProperties(TextBoxMasterStyle(textBox),
+                PresentationTextDefaults(TextBoxSlide(textBox)), level));
             return sources;
         }
 

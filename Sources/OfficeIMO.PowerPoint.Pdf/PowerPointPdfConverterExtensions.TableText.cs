@@ -123,24 +123,13 @@ public static partial class PowerPointPdfConverterExtensions {
         if (paragraphDefaults.Exists) sources.Add(paragraphDefaults);
 
         int level = paragraphProperties.Int32Attribute("lvl") ?? 0;
-        sources.AddRange(FindDefaultRunProperties(paragraph.Parent.Child(DrawingNamespace, "lstStyle"), level));
+        sources.AddRange(PptCore.PowerPointEffectiveRunStyleResolver.FindDefaultRunProperties(paragraph.Parent.Child(DrawingNamespace, "lstStyle"), level));
         if (tableDefaults != null) sources.AddRange(tableDefaults);
 
         PptCore.OpenXml.PowerPointPartRef part = cell.SlidePartRef.IsNone ? cell.OwnerPartRef : cell.SlidePartRef;
-        PptCore.OpenXml.PowerPointPartRef master = PptCore.PowerPointThemeScope.For(part).Master;
-        sources.AddRange(FindDefaultRunProperties(master.Root.Child(PresentationNamespace, "txStyles").Child(PresentationNamespace, "otherStyle"), level));
-        OfficeXmlNode presentation = (cell.SlidePartRef.IsNone ? master : cell.SlidePartRef).Document?.PresentationPartRef.Root ?? default;
-        sources.AddRange(FindDefaultRunProperties(presentation.Child(PresentationNamespace, "defaultTextStyle"), level));
+        sources.AddRange(PptCore.PowerPointEffectiveRunStyleResolver.FindInheritedRunProperties(
+            PptCore.PowerPointEffectiveRunStyleResolver.TextStyleOrDefaults(part, "otherStyle"), part, level));
         return sources;
-    }
-
-    private static IEnumerable<OfficeXmlNode> FindDefaultRunProperties(OfficeXmlNode container, int level) {
-        if (level is >= 0 and < 9) {
-            OfficeXmlNode levelDefaults = container.Child(DrawingNamespace, "lvl" + (level + 1) + "pPr").Child(DrawingNamespace, "defRPr");
-            if (levelDefaults.Exists) yield return levelDefaults;
-        }
-        OfficeXmlNode fallback = container.Child(DrawingNamespace, "defPPr").Child(DrawingNamespace, "defRPr");
-        if (fallback.Exists) yield return fallback;
     }
 
     private static global::OfficeIMO.OfficeColor? ReadRunColor(

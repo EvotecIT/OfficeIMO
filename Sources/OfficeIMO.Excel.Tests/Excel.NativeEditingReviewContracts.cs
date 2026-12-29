@@ -93,8 +93,9 @@ public sealed class ExcelNativeEditingReviewContracts {
             var name = model.DefinedNames[index];
             byte[] token = new byte[] { 0x43 }.Concat(BitConverter.GetBytes((uint)index + 1)).ToArray();
             bool decoded = OfficeIMO.Excel.Xlsb.Biff12.XlsbFormulaTextReader.TryRead(token, out string? text, model, 1);
-            Assert.Equal(name.LocalSheetIndex == 1, decoded);
-            if (decoded) Assert.Equal("Value", text);
+            // A name of the other sheet states it; the workbook's name can't be told apart from the sheet's own.
+            Assert.Equal(name.LocalSheetIndex != uint.MaxValue, decoded);
+            if (decoded) Assert.Equal(name.LocalSheetIndex == 1 ? "Value" : "'First'!Value", text);
         }
     }
 }

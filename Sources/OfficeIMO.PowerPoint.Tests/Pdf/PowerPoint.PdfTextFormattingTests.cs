@@ -186,7 +186,7 @@ public sealed class PowerPointPdfTextFormattingTests {
             EditMasterTextDefaults(slide, existing => existing.Append(highlight.CloneNode(true)));
         }
         using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
-        Assert.True(PowerPointSlideImageRenderer.TryCreateTableDrawing(reopened.Slides[0].Tables.Single(), out var drawing, out string? reason), reason);
+        Assert.True(PowerPointSlideImageRenderer.TryCreateTableDrawing(reopened.Slides[0].Tables.Single(), allowGaps: false, out var drawing, out string? reason), reason);
         var drawn = Assert.Single(drawing.Elements.OfType<OfficeDrawingRichText>().SelectMany(item => item.Runs),
             item => item.Text == "Mapped highlight");
         Assert.Equal(OfficeColor.FromRgba(17, 34, 51, 128), drawn.BackgroundColor);
