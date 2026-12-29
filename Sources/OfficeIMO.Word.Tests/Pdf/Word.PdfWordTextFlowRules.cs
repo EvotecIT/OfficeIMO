@@ -415,6 +415,40 @@ public partial class Word {
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.Contains(family.Split(' ')[0], letter.FontName, StringComparison.Ordinal));
     }
 
+    // A number that starts left of the margin hangs out into it, also when its text starts right of the margin.
+    [Fact]
+    public void SaveAsPdf_ListMarkerLeftOfTheMarginHangsIntoIt() {
+        using PdfPigDocument pdf = RenderTextFlow("<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty), "<w:pPr><w:ind w:left=\"360\" w:hanging=\"720\"/></w:pPr>");
+        Assert.Equal(54D, TextFlowWord(pdf, "1.").X, 0);
+        Assert.Equal(90D, TextFlowWord(pdf, "Item").X, 0);
+    }
+
+    // A numbering level that names a style doesn't number its paragraphs when the style has no numbering of its own.
+    [Theory]
+    [InlineData("", new[] { "Item" })]
+    [InlineData("<w:numPr><w:numId w:val=\"1\"/></w:numPr>", new[] { "1.", "Item" })]
+    public void SaveAsPdf_StyleIsNumberedOnlyByItsOwnNumbering(string numbering, string[] expected) {
+        using PdfPigDocument pdf = RenderTextFlow("<w:p><w:pPr><w:pStyle w:val=\"Linked\"/></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty) + $"<w:style w:type=\"paragraph\" w:customStyle=\"1\" w:styleId=\"Linked\"><w:name w:val=\"Linked\"/><w:pPr>{numbering}</w:pPr></w:style>",
+            "<w:pStyle w:val=\"Linked\"/><w:lvlText w:val=\"%1.\"/><w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>");
+        Assert.Equal(expected, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
+    // Lowered text makes its line taller beside a number and the gap after it, as it does without them.
+    [Theory]
+    [InlineData("")]
+    [InlineData("<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>")]
+    public void SaveAsPdf_LoweredTextInACellMakesItsLineTaller(string numbering) {
+        double Next(int position) {
+            using PdfPigDocument pdf = RenderTextFlow("<w:tbl><w:tblPr><w:tblW w:w=\"6000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"6000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"6000\" w:type=\"dxa\"/></w:tcPr>" +
+                $"<w:p><w:pPr>{numbering}</w:pPr><w:r><w:rPr><w:position w:val=\"{position}\"/></w:rPr><w:t xml:space=\"preserve\">Low </w:t></w:r><w:r><w:t>Text</w:t></w:r></w:p><w:p><w:r><w:t>Next</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>",
+                string.Format(TextFlowDefaults, string.Empty));
+            return TextFlowWord(pdf, "Next").Y;
+        }
+        Assert.Equal(12D, Next(0) - Next(-24), 0.15D);
+    }
+
     private static (double X, double Y) TextFlowWord(PdfPigDocument pdf, string text) {
         var letter = pdf.GetPages().SelectMany(page => page.GetWords()).First(word => word.Text == text).Letters[0];
         return (letter.StartBaseLine.X, letter.StartBaseLine.Y);

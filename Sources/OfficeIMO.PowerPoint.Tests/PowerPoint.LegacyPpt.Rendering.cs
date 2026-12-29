@@ -1,0 +1,543 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Drawing;
+using OfficeIMO.Drawing.Binary;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.LegacyPpt;
+using OfficeIMO.PowerPoint.LegacyPpt.Model;
+using OfficeIMO.PowerPoint.OpenXml;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>What a .ppt saved by PowerPoint looks like once it is drawn through the shared slide model.</summary>
+public sealed class PowerPointLegacyPptRenderingTests {
+    private static string Asset(params string[] path) =>
+        Path.Combine(new[] { AppContext.BaseDirectory, "Documents" }.Concat(path).ToArray());
+
+    [Fact]
+    public void OutlineTextIsDrawnWithTheStyleOfItsPlaceholder() {
+        using PowerPointDocument deck = PowerPointDocument.Load(
+            Asset("LegacyPptCorpus", "apache-poi-testdata", "bug61881.ppt"));
+
+        // The subtitle style only says how it differs from the body style: centered and without a bullet.
+        PowerPointSlideVisualInfo first = deck.Slides[0].CreateVisualSnapshot();
+        PowerPointTextSpanInfo subtitle = Find(first, "January 28");
+        Assert.Equal(first.Width / 2D, subtitle.X + subtitle.Advance / 2D, 8D);
+        Assert.DoesNotContain(first.TextSpans, span => span.Text.Contains('•'));
+
+        // The second level only names what differs from the first: its dash, its margin and its size.
+        PowerPointSlideVisualInfo second = deck.Slides[1].CreateVisualSnapshot();
+        PowerPointTextSpanInfo bullet = Find(second, "•");
+        PowerPointTextSpanInfo topic = Find(second, "Epidemiology");
+        PowerPointTextSpanInfo dash = Find(second, "–");
+        PowerPointTextSpanInfo detail = Find(second, "Differential");
+        Assert.True(bullet.X < topic.X && topic.X < detail.X && dash.X < detail.X);
+        Assert.Equal(27D, topic.X - bullet.X, 1D);
+        Assert.Contains("Arial", detail.BaseFont!, StringComparison.Ordinal);
+        Assert.True(detail.FontSize < topic.FontSize);
+    }
+
+    [Fact]
+    public void TitleAndGroupOfCurrentPowerPointKeepTheirStyleAndPlace() {
+        using PowerPointDocument deck = PowerPointDocument.Load(Asset("ExtendedDesktopLegacy", "FieldGuide.ppt"));
+        PowerPointSlide slide = Assert.Single(deck.Slides);
+        PowerPointSlideVisualInfo drawn = slide.CreateVisualSnapshot();
+        Assert.Equal(44D, Find(drawn, "Field guide").FontSize, 0.1D);
+        Assert.Equal(18D, Find(drawn, "Birch").FontSize, 0.1D);
+        // The boxes are 95 points wide and start at 45 and 160 points.
+        Assert.Equal(92.5D, Center(Find(drawn, "Count")), 1D);
+        Assert.Equal(207.5D, Center(Find(drawn, "Verify")), 1D);
+    }
+
+    [Fact]
+    public void PlaceholdersPicturesAndSlideNumbersKeepTheirLookWhenSavedAsPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Load(Path.Combine(RepositoryTestPaths.Find(), "Assets",
+            "PowerPointTemplates", "PowerPointWithTablesAndCharts.pptx"));
+        deck.Slides[0].TextBoxes.First(box => box.PlaceholderType == PowerPointPlaceholderType.CenteredTitle).Text = "Harbour";
+        PowerPointTextBox number = deck.Slides[deck.Slides.Count - 1].AddTextBox("Page ", OfficeLength.Points(20D), OfficeLength.Points(20D),
+            OfficeLength.Points(200D), OfficeLength.Points(30D));
+        number.Paragraphs[0].AddField("slidenum", "0");
+        PowerPointTextBox moved = deck.Slides[1].TextBoxes.First(box => box.PlaceholderType == PowerPointPlaceholderType.Title);
+        moved.Left = OfficeLength.Points(100D);
+        using PowerPointDocument binary = SaveAsPpt(deck);
+
+        // A placeholder that only states its position takes its size from the layout.
+        PowerPointShape movedCopy = binary.Slides[1].Shapes.First(shape => shape.ShapePlaceholderType == PowerPointPlaceholderType.Title);
+        Assert.Equal(100D, movedCopy.Left.ToPoints(), 0.5D);
+        Assert.True(movedCopy.Width.ToPoints() > 400D);
+        // The title takes its place, size, alignment and anchor from the layout.
+        AssertSameSpan(deck.Slides[3], binary.Slides[3], "This is a slide");
+        PowerPointTextSpanInfo title = AssertSameSpan(deck.Slides[0], binary.Slides[0], "Harbour");
+        Assert.Equal(60D, title.FontSize, 0.1D);
+        // PowerPoint adds a note about the resolution to the pictures it inserts.
+        Assert.Single(binary.Slides[3].Shapes.OfType<PowerPointImage>());
+        Assert.Contains(binary.Slides[binary.Slides.Count - 1].CreateVisualSnapshot().TextSpans,
+            span => span.Text.Contains(deck.Slides.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
+    [Fact]
+    public void FillsOutlinesAndTextOfStyledShapesKeepTheirLookWhenSavedAsPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Load(Asset("SlideAppearance", "slide-appearance.pptx"));
+        PowerPointShape joined = deck.Slides[17].Shapes[1];
+        OfficeXmlNode outline = joined.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr")
+            .AppendNew(OfficeXmlNamespaces.DrawingML, "ln");
+        outline.AppendNew(OfficeXmlNamespaces.DrawingML, "miter").SetInt32Attribute("lim", 800000);
+        joined.OwnerPartRef.MarkEdited();
+        using PowerPointDocument binary = SaveAsPpt(deck);
+        Assert.True(binary.Slides[17].Shapes[1].XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr")
+            .Child(OfficeXmlNamespaces.DrawingML, "ln").Child(OfficeXmlNamespaces.DrawingML, "miter").Exists);
+        // Every shape on this slide takes its fill, line and text color from its style.
+        PowerPointShape source = deck.Slides[17].Shapes[1], saved = binary.Slides[17].Shapes[1];
+        Assert.NotNull(source.ResolveFillColorForExport());
+        Assert.Equal(source.ResolveFillColorForExport(), saved.ResolveFillColorForExport());
+        Assert.Equal(source.ResolveOutlineColorForExport(), saved.ResolveOutlineColorForExport());
+        Assert.Equal(source.GeometryPropertiesForExport().Child(OfficeXmlNamespaces.DrawingML, "prstGeom").Attribute("prst"),
+            saved.GeometryPropertiesForExport().Child(OfficeXmlNamespaces.DrawingML, "prstGeom").Attribute("prst"));
+        Assert.Equal("#FFFFFF", AssertSameSpan(deck.Slides[17], binary.Slides[17], "Style").Color?.ToString());
+    }
+
+    [Fact]
+    public void GradientsPicturesFreeformsAndShadowsKeepTheirLookWhenSavedAsPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Load(Asset("SlideAppearance", "slide-appearance.pptx"));
+        using PowerPointDocument binary = SaveAsPpt(deck);
+        IReadOnlyList<OfficeImageExportResult> before = deck.ToImages(new PowerPointImageExportOptions());
+        IReadOnlyList<OfficeImageExportResult> after = binary.ToImages(new PowerPointImageExportOptions());
+        // Gradients, picture fills, theme shadows, recolored pictures, groups, placeholders, connectors, freeforms and preset shapes.
+        foreach (int slide in new[] { 8, 10, 14, 18, 22, 23, 25, 27, 29, 30, 31, 32, 33 }) {
+            Assert.True(ShareOfChangedBlocks(before[slide - 1].Bytes, after[slide - 1].Bytes) < 0.01D, $"Slide {slide} looks different.");
+        }
+    }
+
+    [Fact]
+    public void TextOfAnAdjustedShapeStaysInItsTextAreaWhenSavedAsPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointTextBox box = slide.AddTextBox("Inside", OfficeLength.Points(50D), OfficeLength.Points(50D), OfficeLength.Points(400D), OfficeLength.Points(100D));
+        OfficeXmlNode geometry = box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(OfficeXmlNamespaces.DrawingML, "prstGeom");
+        geometry.SetAttribute("prst", "plaque");
+        geometry.RemoveChildren(OfficeXmlNamespaces.DrawingML, "avLst");
+        OfficeXmlNode adjustment = geometry.AppendNew(OfficeXmlNamespaces.DrawingML, "avLst").AppendNew(OfficeXmlNamespaces.DrawingML, "gd");
+        adjustment.SetAttribute("name", "adj");
+        adjustment.SetAttribute("fmla", "val 40000");
+        box.OwnerPartRef.MarkEdited();
+        Assert.True(Find(slide.CreateVisualSnapshot(), "Inside").X > 75D);
+        using PowerPointDocument binary = SaveAsPpt(deck);
+        AssertSameSpan(slide, binary.Slides[0], "Inside");
+
+        // The text area keeps its proportion when the opened freeform is resized.
+        PowerPointShape opened = Assert.Single(binary.Slides[0].Shapes);
+        Assert.True(opened.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(OfficeXmlNamespaces.DrawingML, "custGeom").Exists);
+        double before = Find(binary.Slides[0].CreateVisualSnapshot(), "Inside").X - 50D;
+        opened.Width = OfficeLength.Points(800D);
+        Assert.True(Find(binary.Slides[0].CreateVisualSnapshot(), "Inside").X - 50D > before * 1.5D);
+    }
+
+    [Fact]
+    public void PictureOfAGroupThatCannotBeReadIsLeftOutWhenSavedAsPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointShape box = AddBox(slide, 100D, 80D);
+        PowerPointImage picture = slide.AddImage(new OfficeRasterImage(4, 4, OfficeColor.Red).ToBytes(OfficeImageExportFormat.Png),
+            OfficeLength.Points(200D), OfficeLength.Points(80D), OfficeLength.Points(50D), OfficeLength.Points(50D));
+        picture.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "blipFill").Child(OfficeXmlNamespaces.DrawingML, "blip")
+            .SetAttribute(OfficeXmlNamespaces.Relationships, "embed", "missing");
+        slide.GroupShapes(new[] { box, picture });
+        using PowerPointDocument binary = SaveAsPpt(deck);
+        Assert.IsNotType<PowerPointImage>(Assert.Single(GroupOf(binary).Shapes));
+    }
+
+    [Theory]
+    [InlineData("100000", 0D, 10D)]
+    [InlineData("90%", -5D, 10D)]
+    [InlineData("50%", 0D, 0D)]
+    public void PictureStoredAsAFillKeepsItsLocksAndTurnedShadowWhenSavedAsPpt(string scale, double x, double y) {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointImage picture = deck.AddSlide(PowerPointSlideLayoutType.Blank).AddImage(new OfficeRasterImage(4, 4, OfficeColor.Red).ToBytes(OfficeImageExportFormat.Png),
+            OfficeLength.Points(200D), OfficeLength.Points(80D), OfficeLength.Points(100D), OfficeLength.Points(100D));
+        picture.Rotation = 90D;
+        OfficeXmlNode properties = picture.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr");
+        properties.Child(OfficeXmlNamespaces.DrawingML, "prstGeom").SetAttribute("prst", "roundRect");
+        // Ten points to the right before the picture is turned.
+        OfficeXmlNode shadow = properties.AppendNew(OfficeXmlNamespaces.DrawingML, "effectLst").AppendNew(OfficeXmlNamespaces.DrawingML, "outerShdw");
+        shadow.SetAttribute("dist", "127000");
+        shadow.SetAttribute("sy", scale);
+        shadow.SetAttribute("algn", "b");
+        shadow.AppendNew(OfficeXmlNamespaces.DrawingML, "srgbClr").SetAttribute("val", "000000");
+        OfficeXmlNode details = picture.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "nvPicPr").Child(OfficeXmlNamespaces.PresentationML, "cNvPicPr");
+        details.RemoveChildren(OfficeXmlNamespaces.DrawingML, "picLocks");
+        details.AppendNew(OfficeXmlNamespaces.DrawingML, "picLocks").SetAttribute("noMove", "1");
+        picture.OwnerPartRef.MarkEdited();
+
+        LegacyPptShape saved = Assert.Single(Assert.Single(LegacyPptDocument.Load(
+            deck.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report })).Slides).Shapes);
+        Assert.NotNull(saved.FillPicture);
+        Assert.True(OfficeArtShapeProtection.Decode(saved.Style.Properties).LockPosition);
+        Assert.Equal(x, Points(0x0205), 0.1D);
+        Assert.Equal(y, Points(0x0206), 0.1D);
+
+        double Points(ushort id) => saved.Style.Properties.Where(property => property.PropertyId == id).Select(property => unchecked((int)property.Value) / 12700D).FirstOrDefault();
+    }
+
+    [Fact]
+    public void GradientStopsWrittenAsPercentagesKeepTheirPlaceWhenSavedAsPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointShape box = AddBox(deck.AddSlide(PowerPointSlideLayoutType.Blank), 0D, 0D);
+        // Over the whole slide, so that the images compare the gradient.
+        box.Width = OfficeLength.Points(960D);
+        box.Height = OfficeLength.Points(540D);
+        OfficeXmlNode properties = box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr");
+        properties.RemoveChildren(OfficeXmlNamespaces.DrawingML, "solidFill");
+        OfficeXmlNode gradient = properties.CreateElement(OfficeXmlNamespaces.DrawingML, "gradFill");
+        properties.Child(OfficeXmlNamespaces.DrawingML, "prstGeom").InsertAfterSelf(gradient);
+        OfficeXmlNode stops = gradient.AppendNew(OfficeXmlNamespaces.DrawingML, "gsLst");
+        foreach ((string position, string color) in new[] { ("0%", "FF0000"), ("75%", "00FF00"), ("100%", "0000FF") }) {
+            OfficeXmlNode stop = stops.AppendNew(OfficeXmlNamespaces.DrawingML, "gs");
+            stop.SetAttribute("pos", position);
+            stop.AppendNew(OfficeXmlNamespaces.DrawingML, "srgbClr").SetAttribute("val", color);
+        }
+        gradient.AppendNew(OfficeXmlNamespaces.DrawingML, "lin").SetAttribute("ang", "0");
+        box.OwnerPartRef.MarkEdited();
+        using PowerPointDocument binary = SaveAsPpt(deck);
+        Assert.Equal(new[] { "0", "75000", "100000" }, Assert.Single(binary.Slides[0].Shapes).XmlElement
+            .Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(OfficeXmlNamespaces.DrawingML, "gradFill")
+            .Child(OfficeXmlNamespaces.DrawingML, "gsLst").Children().ToList().Select(stop => stop.Attribute("pos")));
+        Assert.True(ShareOfChangedBlocks(deck.ToImages(new PowerPointImageExportOptions())[0].Bytes, binary.ToImages(new PowerPointImageExportOptions())[0].Bytes) < 0.01D);
+    }
+
+    // The share of blocks of 4 by 4 pixels whose average color differs clearly, so that moved edges count little.
+    private static double ShareOfChangedBlocks(byte[] expected, byte[] actual) {
+        OfficeRasterImage first = OfficeRasterImage.Load(expected)!, second = OfficeRasterImage.Load(actual)!;
+        Assert.Equal((first.Width, first.Height), (second.Width, second.Height));
+        int changed = 0, total = 0;
+        for (int top = 0; top + 4 <= first.Height; top += 4) {
+            for (int left = 0; left + 4 <= first.Width; left += 4) {
+                int red = 0, green = 0, blue = 0;
+                for (int index = 0; index < 16; index++) {
+                    OfficeColor a = first.GetPixel(left + index % 4, top + index / 4), b = second.GetPixel(left + index % 4, top + index / 4);
+                    red += a.R - b.R;
+                    green += a.G - b.G;
+                    blue += a.B - b.B;
+                }
+                total++;
+                if (Math.Max(Math.Abs(red), Math.Max(Math.Abs(green), Math.Abs(blue))) > 16 * 24) changed++;
+            }
+        }
+        return changed / (double)total;
+    }
+
+    [Fact]
+    public void TranslucentStyleTextColorIsWrittenOpaqueWhenLossIsAccepted() {
+        using PowerPointDocument deck = PowerPointDocument.Load(Asset("SlideAppearance", "slide-appearance.pptx"));
+        PowerPointShape shape = deck.Slides[17].Shapes[1];
+        OfficeXmlNode color = shape.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "style")
+            .Child(OfficeXmlNamespaces.DrawingML, "fontRef").FirstChild;
+        color.AppendNew(OfficeXmlNamespaces.DrawingML, "alpha").SetInt32Attribute("val", 50000);
+        shape.OwnerPartRef.MarkEdited();
+        using PowerPointDocument binary = SaveAsPpt(deck);
+        Assert.Equal("#FFFFFF", Find(binary.Slides[17].CreateVisualSnapshot(), "Style").Color?.ToString());
+    }
+
+    [Fact]
+    public void DarkBackgroundsAndNewerChartsKeepTheirLookWhenSavedAsPpt() {
+        using PowerPointDocument dark = PowerPointDocument.Load(Asset("Charts", "DarkMaster", "dark-master.pptx"));
+        using PowerPointDocument binary = SaveAsPpt(dark);
+        // The master maps its background to the dark color of the theme.
+        Assert.Equal("203864", binary.MasterPartRef(0).Root.Child(OfficeXmlNamespaces.PresentationML, "cSld")
+            .Child(OfficeXmlNamespaces.PresentationML, "bg").Child(OfficeXmlNamespaces.PresentationML, "bgPr")
+            .Child(OfficeXmlNamespaces.DrawingML, "solidFill").Child(OfficeXmlNamespaces.DrawingML, "srgbClr").Attribute("val"));
+        AssertSameSpan(dark.Slides[5], binary.Slides[5], "Line");
+
+        using PowerPointDocument waterfall = PowerPointDocument.Load(Asset("Charts", "Waterfall", "waterfall.pptx"));
+        using PowerPointDocument pictures = SaveAsPpt(waterfall);
+        Assert.All(pictures.Slides, slide => Assert.Single(slide.Shapes.OfType<PowerPointImage>()));
+    }
+
+    [Fact]
+    public void TextWithoutASizeIsDrawnInTheDefaultSizeAndNotInThatOfItsNeighbour() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointTextBox box = deck.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Large ", OfficeLength.Points(20D),
+            OfficeLength.Points(20D), OfficeLength.Points(400D), OfficeLength.Points(60D));
+        box.Paragraphs[0].Runs[0].FontSize = OfficeLength.Points(30D);
+        box.Paragraphs[0].Runs[0].Bold = true;
+        box.Paragraphs[0].AddText("plain");
+        PowerPointTextSpanInfo plain = Find(deck.Slides[0].CreateVisualSnapshot(), "plain");
+        Assert.Equal((18D, false), (plain.FontSize, plain.Bold));
+    }
+
+    [Fact]
+    public void TitleWithoutAPlaceInTheLayoutKeepsTheTitleStyleWhenSavedAsPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Load(
+            Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "IWorkCorpus",
+                "native-exports", "keynote-simple-v15.4.pptx"));
+        using PowerPointDocument binary = SaveAsPpt(deck);
+        // The titles are left aligned and other text of the master is centered.
+        AssertSameSpan(deck.Slides[1], binary.Slides[1], "second slide");
+    }
+
+    private static PowerPointDocument SaveAsPpt(PowerPointDocument deck) => PowerPointDocument.Load(new MemoryStream(
+        deck.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report })));
+
+    private static PowerPointTextSpanInfo AssertSameSpan(PowerPointSlide expected, PowerPointSlide actual, string text) {
+        PowerPointTextSpanInfo source = Find(expected.CreateVisualSnapshot(), text), saved = Find(actual.CreateVisualSnapshot(), text);
+        Assert.Equal(source.X, saved.X, 1D);
+        Assert.Equal(source.Y, saved.Y, 1D);
+        Assert.Equal((source.FontSize, source.BaseFont, source.Color), (saved.FontSize, saved.BaseFont, saved.Color));
+        return saved;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MovedShapeOfAGroupIsStoredInTheUnitsOfTheGroup(bool emus) {
+        byte[] binary = CreateGroupedBoxes(emus);
+        using PowerPointDocument imported = PowerPointDocument.Load(new MemoryStream(binary));
+        PowerPointShape box = GroupOf(imported).Shapes[1];
+        Assert.Equal((300D, 160D), (box.Left.ToPoints(), box.Top.ToPoints()));
+        box.Left = OfficeLength.Points(220D);
+        byte[] saved = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+        using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(saved));
+        PowerPointShape moved = GroupOf(reopened).Shapes[1];
+        Assert.Equal((220D, 160D), (moved.Left.ToPoints(), moved.Top.ToPoints()));
+        Assert.Equal((60D, 40D), (moved.Width.ToPoints(), moved.Height.ToPoints()));
+    }
+
+    [Fact]
+    public void ChangedGroupInsideThatWouldMoveTheOtherShapesIsRefused() {
+        using PowerPointDocument imported = PowerPointDocument.Load(new MemoryStream(CreateGroupedBoxes(emus: true)));
+        OfficeXmlNode transform = GroupOf(imported).XmlElement.Child(OfficeXmlNamespaces.PresentationML, "grpSpPr")
+            .Child(OfficeXmlNamespaces.DrawingML, "xfrm");
+        foreach ((string element, string attribute, long value) in new[] {
+                     ("chOff", "x", 0L), ("chOff", "y", 0L), ("chExt", "cx", 635000L), ("chExt", "cy", 635000L) }) {
+            transform.Child(OfficeXmlNamespaces.DrawingML, element).SetInt64Attribute(attribute, value);
+        }
+        GroupOf(imported).OwnerPartRef.MarkEdited();
+        Assert.False(imported.AnalyzeLegacyPptWrite().CanWrite);
+    }
+
+    [Fact]
+    public void InheritedIndentsSurviveSavingAsPpt() {
+        using PowerPointDocument created = PowerPointDocument.Create();
+        PowerPointSlide slide = created.AddSlide(PowerPointSlideLayoutType.Text);
+        PowerPointTextBox body = slide.AddTextBox("Inherited", OfficeLength.Points(50D), OfficeLength.Points(100D),
+            OfficeLength.Points(500D), OfficeLength.Points(200D));
+        body.PlaceholderType = PowerPointPlaceholderType.Body;
+        body.PlaceholderIndex = 1;
+        PowerPointParagraph inherited = body.Paragraphs[0];
+        PowerPointParagraph stated = body.AddParagraph("Stated");
+        // Both hang by 18 points, which is what the master gives its first level.
+        inherited.IndentStart = OfficeLength.Points(45D);
+        stated.IndentStart = OfficeLength.Points(45D);
+        stated.FirstLineIndent = OfficeLength.Points(-18D);
+        // A heading above a list states nothing and does not stop the save.
+        slide.AddTextBox("Heading", OfficeLength.Points(50D), OfficeLength.Points(320D), OfficeLength.Points(500D),
+            OfficeLength.Points(100D)).AddBullet("Item");
+
+        byte[] saved = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+        using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(saved));
+        PowerPointTextBox text = reopened.Slides[0].TextBoxes.First(box => box.Text.Contains("Stated", StringComparison.Ordinal));
+        Assert.All(text.Paragraphs, paragraph => Assert.Equal((45D, -18D),
+            (paragraph.IndentStart!.Value.ToPoints(), paragraph.FirstLineIndent!.Value.ToPoints())));
+    }
+
+    [Fact]
+    public void DifferentIndentsOfALevelAreReportedAndSharedWhenTheLossIsAccepted() {
+        using PowerPointDocument created = PowerPointDocument.Create();
+        PowerPointTextBox box = created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Margin", OfficeLength.Points(50D),
+            OfficeLength.Points(100D), OfficeLength.Points(500D), OfficeLength.Points(200D));
+        box.Paragraphs[0].FirstLineIndent = OfficeLength.Points(0D);
+        box.AddParagraph("Indent").IndentStart = OfficeLength.Points(45D);
+        Assert.False(created.AnalyzeLegacyPptWrite().CanWrite);
+
+        // The inherited margin lies between two binary units.
+        AddListLevel(box.XmlElement, 412345, -228600);
+        byte[] saved = created.ToBytes(new PowerPointSaveOptions {
+            Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report
+        });
+        using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(saved));
+        Assert.All(Assert.Single(reopened.Slides[0].TextBoxes).Paragraphs, paragraph => {
+            Assert.Equal(412345D / 12700D, paragraph.IndentStart!.Value.ToPoints(), 0.1D);
+            Assert.Equal(0D, paragraph.FirstLineIndent!.Value.ToPoints(), 0.1D);
+        });
+    }
+
+    [Theory]
+    [InlineData(1588, 1587, 3175)]
+    [InlineData(800, 800, 1588)]
+    [InlineData(800, -6, 1588)]
+    public void AcceptedLossRoundsMarginAndIndentTogether(int margin, int indent, int firstLine) {
+        using PowerPointDocument created = PowerPointDocument.Create();
+        PowerPointTextBox box = created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("First", OfficeLength.Points(50D),
+            OfficeLength.Points(100D), OfficeLength.Points(500D), OfficeLength.Points(200D));
+        box.AddParagraph("Second");
+        foreach (PowerPointParagraph paragraph in box.Paragraphs) {
+            paragraph.IndentStart = OfficeLength.Emus(margin);
+            paragraph.FirstLineIndent = OfficeLength.Emus(indent);
+        }
+        // The format has no right margin, so only this paragraph is simplified further.
+        box.Paragraphs[1].PropertiesElement.SetInt32Attribute("marR", 12700);
+
+        byte[] saved = created.ToBytes(new PowerPointSaveOptions {
+            Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report
+        });
+        using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(saved));
+        Assert.All(Assert.Single(reopened.Slides[0].TextBoxes).Paragraphs, paragraph => Assert.Equal(firstLine / 12700D,
+            paragraph.IndentStart!.Value.ToPoints() + paragraph.FirstLineIndent!.Value.ToPoints(), 0.001D));
+    }
+
+    [Fact]
+    public void TitleAndBodyWithoutPositionsKeepTheirStyleInAnyOrder() {
+        byte[] binary;
+        using (PowerPointDocument created = PowerPointDocument.Create()) {
+            foreach (bool titleFirst in new[] { true, false }) {
+                PowerPointSlide slide = created.AddSlide(PowerPointSlideLayoutType.Text);
+                foreach (bool isTitle in new[] { titleFirst, !titleFirst }) {
+                    PowerPointTextBox box = slide.AddTextBox(isTitle ? "Title" : "Body", OfficeLength.Points(50D),
+                        OfficeLength.Points(isTitle ? 30D : 150D), OfficeLength.Points(500D), OfficeLength.Points(100D));
+                    box.PlaceholderType = isTitle ? PowerPointPlaceholderType.Title : PowerPointPlaceholderType.Body;
+                    box.PlaceholderIndex = isTitle ? 0U : 1U;
+                }
+            }
+            binary = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+        }
+        // Current PowerPoint saves the title (13) and body (14) of a slide without their position.
+        byte[] header = { 0x00, 0x00, 0xC3, 0x0B, 0x08, 0x00, 0x00, 0x00 };
+        int changed = 0;
+        for (int offset = 0; offset + 16 <= binary.Length; offset++) {
+            if (!binary.AsSpan(offset, 8).SequenceEqual(header) || binary[offset + 12] is not (13 or 14)) continue;
+            binary.AsSpan(offset + 8, 4).Fill(0xFF);
+            changed++;
+        }
+        Assert.Equal(4, changed);
+
+        using PowerPointDocument imported = PowerPointDocument.Load(new MemoryStream(binary));
+        foreach (string text in new[] { "Title", "Body" }) {
+            PowerPointTextSpanInfo[] spans = imported.Slides.Select(slide => Find(slide.CreateVisualSnapshot(), text)).ToArray();
+            Assert.Equal((spans[0].X, spans[0].Y, spans[0].FontSize), (spans[1].X, spans[1].Y, spans[1].FontSize));
+        }
+        Assert.All(imported.Slides, slide => {
+            uint index = slide.GetPlaceholder(PowerPointPlaceholderType.Title)!.PlaceholderIndex!.Value;
+            Assert.NotNull(slide.GetLayoutPlaceholder(PowerPointPlaceholderType.Title, index));
+        });
+    }
+
+    [Fact]
+    public void MasterLevelsKeepTheirOwnFormattingWhenSavedAsPpt() {
+        const int a = OfficeXmlNamespaces.DrawingML;
+        using PowerPointDocument created = PowerPointDocument.Create();
+        PowerPointTextBox body = AddBody(created.AddSlide(PowerPointSlideLayoutType.Text), "Level1");
+        body.AddParagraph("Level2").Level = 1;
+        body.AddParagraph("Level3").Level = 2;
+        // Level two does not exist and level three leaves out what level one sets.
+        PowerPointPartRef master = created.PresentationPartRef.RelatedPart(PowerPointPartRef.SlideMasterRelationshipType);
+        OfficeXmlNode style = master.Root.Child(OfficeXmlNamespaces.PresentationML, "txStyles")
+            .Child(OfficeXmlNamespaces.PresentationML, "bodyStyle");
+        foreach (OfficeXmlNode level in style.Children().ToList()) level.Remove();
+        OfficeXmlNode first = style.Append(style.CreateElement(a, "lvl1pPr"));
+        first.SetInt32Attribute("marL", 342900);
+        first.SetInt32Attribute("indent", -342900);
+        first.Append(first.CreateElement(a, "buChar")).SetAttribute("char", "*");
+        OfficeXmlNode run = first.Append(first.CreateElement(a, "defRPr"));
+        run.SetInt32Attribute("sz", 3200);
+        run.SetInt32Attribute("b", 1);
+        run.Append(run.CreateElement(a, "solidFill")).Append(run.CreateElement(a, "srgbClr")).SetAttribute("val", "C00000");
+        run = style.Append(style.CreateElement(a, "lvl3pPr")).Append(style.CreateElement(a, "defRPr"));
+        run.SetInt32Attribute("i", 1);
+        master.MarkEdited();
+        // The color and size of level three come from the defaults that the presentation gives to all levels.
+        OfficeXmlNode defaults = created.PresentationPartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "defaultTextStyle");
+        foreach (OfficeXmlNode level in defaults.Children().ToList()) level.Remove();
+        run = defaults.Append(defaults.CreateElement(a, "defPPr")).Append(defaults.CreateElement(a, "defRPr"));
+        run.SetInt32Attribute("sz", 2400);
+        run.Append(defaults.CreateElement(a, "solidFill")).Append(defaults.CreateElement(a, "srgbClr")).SetAttribute("val", "0000C0");
+        created.PresentationPartRef.MarkEdited();
+
+        (string, double, double, bool, bool, OfficeColor?)[] before = Describe(created);
+        Assert.Equal(new[] { true, false, false }, before.Where(span => span.Item1.StartsWith("Level", StringComparison.Ordinal))
+            .Select(span => span.Item4));
+        (_, _, double size, _, _, OfficeColor? color) = before.Single(span => span.Item1 == "Level3");
+        Assert.Equal((24D, OfficeColor.Parse("#0000C0")), (size, color));
+        using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(
+            created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt })));
+        Assert.Equal(before, Describe(reopened));
+
+        static (string, double, double, bool, bool, OfficeColor?)[] Describe(PowerPointDocument deck) =>
+            deck.Slides[0].CreateVisualSnapshot().TextSpans.Select(span => (span.Text, Math.Round(span.X, 1),
+                Math.Round(span.FontSize, 1), span.Bold, span.Italic, span.Color)).ToArray();
+    }
+
+    [Fact]
+    public void MarginOfTheLayoutSurvivesWhenOnlyTheFirstLineIsSet() {
+        using PowerPointDocument created = PowerPointDocument.Create();
+        PowerPointSlide slide = created.AddSlide(PowerPointSlideLayoutType.Text);
+        PowerPointTextBox body = AddBody(slide, "Text");
+        body.Paragraphs[0].FirstLineIndent = OfficeLength.Points(0D);
+        PowerPointPartRef layout = slide.PartRef.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType);
+        const int p = OfficeXmlNamespaces.PresentationML;
+        OfficeXmlNode placeholder = layout.Root.Child(p, "cSld").Child(p, "spTree").Children(p, "sp").ToList()
+            .Single(shape => shape.Child(p, "nvSpPr").Child(p, "nvPr").Child(p, "ph").Attribute("idx") == "1");
+        AddListLevel(placeholder, 45 * 12700, 0);
+        layout.MarkEdited();
+
+        using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(
+            created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt })));
+        PowerPointParagraph paragraph = Assert.Single(reopened.Slides[0].TextBoxes.Single(box => box.Text == "Text").Paragraphs);
+        Assert.Equal((45D, 0D), (paragraph.IndentStart!.Value.ToPoints(), paragraph.FirstLineIndent!.Value.ToPoints()));
+    }
+
+    private static PowerPointTextBox AddBody(PowerPointSlide slide, string text) {
+        PowerPointTextBox body = slide.AddTextBox(text, OfficeLength.Points(50D), OfficeLength.Points(100D),
+            OfficeLength.Points(500D), OfficeLength.Points(300D));
+        body.PlaceholderType = PowerPointPlaceholderType.Body;
+        body.PlaceholderIndex = 1;
+        return body;
+    }
+
+    private static void AddListLevel(OfficeXmlNode shape, int margin, int indent) {
+        const int a = OfficeXmlNamespaces.DrawingML;
+        OfficeXmlNode body = shape.Child(OfficeXmlNamespaces.PresentationML, "txBody");
+        OfficeXmlNode listStyle = body.Child(a, "lstStyle");
+        if (listStyle.IsNone) listStyle = body.InsertBefore(body.CreateElement(a, "lstStyle"), body.Child(a, "p"));
+        OfficeXmlNode level = listStyle.Child(a, "lvl1pPr");
+        if (level.IsNone) level = listStyle.Append(body.CreateElement(a, "lvl1pPr"));
+        level.SetInt32Attribute("marL", margin);
+        level.SetInt32Attribute("indent", indent);
+    }
+
+    private static byte[] CreateGroupedBoxes(bool emus) {
+        byte[] binary;
+        using (PowerPointDocument created = PowerPointDocument.Create()) {
+            PowerPointSlide slide = created.AddSlide(PowerPointSlideLayoutType.Blank);
+            PowerPointShape left = AddBox(slide, 100D, 80D);
+            PowerPointShape right = AddBox(slide, 300D, 160D);
+            slide.GroupShapes(new[] { left, right });
+            binary = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+        }
+        // PowerPoint 2007 and later write the inside of a group in EMU, OfficeIMO in master units (576 per inch).
+        if (emus) {
+            ScaleToEmus(binary, 800, 640, 2880, 1600);
+            ScaleToEmus(binary, 800, 640, 1280, 960);
+            ScaleToEmus(binary, 2400, 1280, 2880, 1600);
+        }
+        return binary;
+    }
+
+    private static PowerPointShape AddBox(PowerPointSlide slide, double left, double top) => slide.AddShape(
+        OfficePresetShapeType.Rectangle, OfficeLength.Points(left), OfficeLength.Points(top), OfficeLength.Points(60D),
+        OfficeLength.Points(40D));
+
+    private static PowerPointGroupShape GroupOf(PowerPointDocument deck) =>
+        Assert.Single(Assert.Single(deck.Slides).Shapes.OfType<PowerPointGroupShape>());
+
+    private static void ScaleToEmus(byte[] file, params int[] rectangle) {
+        byte[] pattern = rectangle.SelectMany(BitConverter.GetBytes).ToArray();
+        int offset = file.AsSpan().IndexOf(pattern);
+        Assert.True(offset >= 0);
+        rectangle.SelectMany(value => BitConverter.GetBytes((int)(value * 1587.5D))).ToArray().CopyTo(file, offset);
+    }
+
+    private static double Center(PowerPointTextSpanInfo span) => span.X + span.Advance / 2D;
+
+    private static PowerPointTextSpanInfo Find(PowerPointSlideVisualInfo slide, string text) =>
+        slide.TextSpans.First(span => span.Text.Contains(text, StringComparison.Ordinal));
+}

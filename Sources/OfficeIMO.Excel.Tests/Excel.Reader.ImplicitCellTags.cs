@@ -7,9 +7,11 @@ namespace OfficeIMO.Excel.Tests;
 
 public partial class Excel {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void OpenDataReader_RepeatedImplicitTagsRetainChangedTypesStylesAndMissingValues(bool treatDates) {
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void OpenDataReader_RepeatedImplicitTagsRetainChangedTypesStylesAndMissingValues(bool treatDates, bool numberedRows) {
         string[] rows = {
             "<c t=\"inlineStr\"><is><t>alpha</t></is></c><c t=\"b\"><v>1</v></c><c s=\"1\"><v>45292</v></c><c/><c><v>101</v></c>",
             "<c t=\"inlineStr\"><is><t>beta</t></is></c><c t=\"b\"><v>0</v></c><c s=\"1\"><v>45293</v></c><c/><c><v>102</v></c>",
@@ -17,7 +19,7 @@ public partial class Excel {
             "<c t=\"inlineStr\"><is><t>AT&amp;T</t></is></c><c t=\"n\"><v>8</v></c><c s=\"0\"><v>10</v></c><c/>",
             "<c t=\"inlineStr\"><is><t>end</t></is></c><c t=\"b\"><v>1</v></c><c s=\"1\"><v>45294</v></c><c/><c><v>104</v></c>",
         };
-        string path = CreateImplicitCellTagWorkbook(rows, "Name", "Kind", "Date", "Empty", "Tail");
+        string path = CreateImplicitCellTagWorkbook(numberedRows, rows, "Name", "Kind", "Date", "Empty", "Tail");
         try {
             PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes("""
                 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
@@ -46,9 +48,11 @@ public partial class Excel {
         }
     }
 
-    [Fact]
-    public void OpenDataReader_RepeatedImplicitTagsRejectAChangedMissingStyleBeforeDelivery() {
-        string path = CreateImplicitCellTagWorkbook(new[] {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OpenDataReader_RepeatedImplicitTagsRejectAChangedMissingStyleBeforeDelivery(bool numberedRows) {
+        string path = CreateImplicitCellTagWorkbook(numberedRows, new[] {
             "<c s=\"0\"><v>1</v></c>",
             "<c s=\"0\"><v>2</v></c>",
             "<c s=\"9\"><v>3</v></c>",
@@ -61,9 +65,11 @@ public partial class Excel {
         }
     }
 
-    [Fact]
-    public void OpenDataReader_RepeatedImplicitSharedStringTagsValidateEachIndexBeforeDelivery() {
-        string path = CreateImplicitCellTagWorkbook(new[] {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OpenDataReader_RepeatedImplicitSharedStringTagsValidateEachIndexBeforeDelivery(bool numberedRows) {
+        string path = CreateImplicitCellTagWorkbook(numberedRows, new[] {
             "<c t=\"s\"><v>0</v></c>",
             "<c t=\"s\"><v>1</v></c>",
             "<c t=\"s\"><v>2</v></c>",
@@ -83,12 +89,12 @@ public partial class Excel {
         }
     }
 
-    private static string CreateImplicitCellTagWorkbook(string[] rows, params string[] headers) {
+    private static string CreateImplicitCellTagWorkbook(bool numberedRows, string[] rows, params string[] headers) {
         string path = CreateCompactFastPathWorkbook();
         string header = string.Concat(headers.Select(value => $"<c t=\"inlineStr\"><is><t>{value}</t></is></c>"));
         string xml = "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
-            + $"<dimension ref=\"A1:{(char)('A' + headers.Length - 1)}{rows.Length + 1}\"/><sheetData><row>"
-            + header + "</row>" + string.Concat(rows.Select(row => "<row>" + row + "</row>"))
+            + $"<dimension ref=\"A1:{(char)('A' + headers.Length - 1)}{rows.Length + 1}\"/><sheetData>"
+            + string.Concat(rows.Prepend(header).Select((row, index) => (numberedRows ? $"<row r=\"{index + 1}\">" : "<row>") + row + "</row>"))
             + "</sheetData></worksheet>";
         PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
         return path;

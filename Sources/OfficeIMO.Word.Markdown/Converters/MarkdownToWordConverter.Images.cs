@@ -35,6 +35,7 @@ namespace OfficeIMO.Word.Markdown {
             string contextPrefix,
             InlineFormatState? inlineFormat = null) {
             InlineFormatState format = ResolveNativeTextContext(paragraph, options, inlineFormat);
+            paragraph = paragraph.ForNextImage();
             var imageSource = pathOrUrl ?? string.Empty;
             var contextWidthLimit = ResolveContextWidthLimitPixels(options.ImageLayout, pageContentWidthPixels, listLevel, quoteDepth);
 

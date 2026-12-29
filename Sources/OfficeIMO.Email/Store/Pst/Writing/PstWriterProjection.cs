@@ -26,14 +26,10 @@ internal static class PstWriterProjection {
     }
 
     /// <summary>The display list a PST item keeps for one recipient kind.</summary>
-    internal static string? JoinDisplayRecipients(EmailDocument document, EmailRecipientKind kind) {
-        string[] values = document.Recipients.Where(recipient => recipient.Kind == kind)
-            .Select(recipient => string.IsNullOrWhiteSpace(recipient.Address.DisplayName)
-                ? recipient.Address.Address
-                : recipient.Address.DisplayName!)
-            .Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value!).ToArray();
-        return values.Length == 0 ? null : string.Join("; ", values);
-    }
+    internal static string? JoinDisplayRecipients(EmailDocument document, EmailRecipientKind kind) =>
+        MsgWriter.JoinRecipients(document, kind, recipient =>
+            !string.IsNullOrWhiteSpace(recipient.Address.DisplayName) ? recipient.Address.DisplayName
+            : string.IsNullOrWhiteSpace(recipient.Address.Address) ? null : recipient.Address.Address);
 
     /// <summary>
     /// Compares a source message with the PST item written from it. A difference is accepted only when the PST stores

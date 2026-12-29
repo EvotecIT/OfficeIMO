@@ -80,7 +80,7 @@ internal static partial class FastTransferMessageReader {
                     Reserve(8);
                     long fileTime = _input.ReadInt64();
                     try {
-                        return new DateTimeOffset(DateTime.FromFileTimeUtc(fileTime));
+                        return new DateTimeOffset(EmailFileTime.ToUtc(fileTime));
                     } catch (ArgumentOutOfRangeException) {
                         return fileTime;
                     }

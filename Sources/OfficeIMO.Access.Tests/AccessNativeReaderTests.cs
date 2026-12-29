@@ -8,7 +8,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("Native/catalog-scaffold.mdb")]
         [InlineData("Native/catalog-scaffold.accdb")]
         public void NativeSchemaRowsIndexesAndRelationshipsAgreeWithDao(string file) {
-            using AccessDocument document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", file));
+            using AccessDocument document = AccessDocument.Load(AccessTestFiles.Get(file));
             Assert.Equal(AccessCatalogStatus.Decoded, document.CatalogStatus);
             Assert.Equal(AccessCatalogStatus.Decoded, document.Forms.CatalogStatus);
             Assert.Equal(2, document.Tables.Count);
@@ -46,7 +46,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("Readers/values-jet4.mdb")]
         [InlineData("Readers/values-ace.accdb")]
         public void ExtendedScalarAndFragmentedRowsAgreeWithDao(string file) {
-            using AccessDocument document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", file));
+            using AccessDocument document = AccessDocument.Load(AccessTestFiles.Get(file));
             AccessTable table = document.Tables["Scalars"];
             Assert.Equal("Unicode label", table.Columns["Label"].Properties["Caption"]);
             Assert.Equal((short)111, table.Columns["Label"].Properties["DisplayControl"]);
@@ -73,7 +73,7 @@ namespace OfficeIMO.Access.Tests {
         }
         [Fact]
         public void StructuredValuesRetainTypedMetadataAndIndependentAttachmentBytes() {
-            using AccessDocument document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Readers/values-ace.accdb"));
+            using AccessDocument document = AccessDocument.Load(AccessTestFiles.Get("Readers/values-ace.accdb"));
             AccessTable table = document.Tables["Structured"];
             Assert.Equal(AccessComplexKind.MultiValue, table.Columns["Tags"].ComplexDefinition!.Kind);
             Assert.Equal(AccessComplexKind.Attachment, table.Columns["Files"].ComplexDefinition!.Kind);
@@ -93,7 +93,7 @@ namespace OfficeIMO.Access.Tests {
         }
         [Fact]
         public async Task NativeBudgetsCancellationAndLazyBinaryStreamHaveDeterministicBehavior() {
-            string file = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Readers/values-ace.accdb");
+            string file = AccessTestFiles.Get("Readers/values-ace.accdb");
             using (AccessDocument limited = AccessDocument.Load(file, new AccessLoadOptions { MaxValueBytes = 128, MaxRows = 1, TableNames = new[] { "Scalars" } })) {
                 Assert.Single(limited.Tables); using AccessDataReader rows = limited.Tables[0].OpenDataReader();
                 Assert.True(rows.Read()); Assert.Equal(1, rows.GetInt32(0));
@@ -116,7 +116,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("access2000.mdb", "08.50")]
         [InlineData("access2002-2003.mdb", "09.50")]
         public void Jet4ApplicationFormatsKeepPropertiesQueriesSecurityAndLinksInert(string file, string version) {
-            using AccessDocument document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Generations", file));
+            using AccessDocument document = AccessDocument.Load(AccessTestFiles.Get(Path.Combine("Generations", file)));
             Assert.Equal(version, document.Properties["AccessVersion"]);
             Assert.Contains(document.Catalog, x => x.Owner != null && x.Owner.Length != 0);
             Assert.NotEmpty(document.SystemTables["MSysACEs"].Columns);
@@ -148,7 +148,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("extended-values.accdb", 0L)]
         [InlineData("fractional-values.accdb", 1234567L)]
         public void ModernProfileValuesAgreeWithIndependentDaoPrecisionObservation(string file, long fractionalTicks) {
-            using AccessDocument document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Generations", file));
+            using AccessDocument document = AccessDocument.Load(AccessTestFiles.Get(Path.Combine("Generations", file)));
             Assert.Equal(AccessFormatProfile.Ace17, document.Profile);
             using AccessDataReader rows = document.Tables["Extended"].OpenDataReader(); Assert.True(rows.Read());
             Assert.Equal(new DateTime(2, 1, 2, 3, 4, 5).AddTicks(fractionalTicks), rows["Occurred"]);
@@ -161,7 +161,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("jet4.mdb")]
         [InlineData("ace12.accdb")]
         public void NativeParameterQueryHasNormalizedSqlAndExactInertRecords(string file) {
-            using AccessDocument document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", file));
+            using AccessDocument document = AccessDocument.Load(AccessTestFiles.Get(file));
             AccessQueryDefinition query = document.Queries["ContactsByGroup"];
             Assert.Equal("PARAMETERS [selectedGroup] Long;\nSELECT Id, DisplayName\nFROM [Contacts]\nWHERE GroupId = selectedGroup\nORDER BY Id;", query.Sql);
             Assert.Equal("selectedGroup", Assert.Single(query.Parameters).Name); Assert.Equal(AccessDataType.Int32, query.Parameters[0].DataType);
@@ -169,7 +169,7 @@ namespace OfficeIMO.Access.Tests {
         }
         [Fact]
         public void UnqualifiedCalculatedValuesRetainBytesAndDiagnosticsWithoutEvaluation() {
-            using AccessDocument document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Generations/calculated-ace14.accdb"));
+            using AccessDocument document = AccessDocument.Load(AccessTestFiles.Get("Generations/calculated-ace14.accdb"));
             Assert.Equal(AccessFormatProfile.Ace14, document.Profile); AccessTable table = document.Tables["Calculated"];
             Assert.True(table.Columns["Value"].IsCalculated);
             Assert.Contains(table.Columns["Value"].Diagnostics, x => x.Code == "access.value.opaque.calculated");
@@ -182,7 +182,7 @@ namespace OfficeIMO.Access.Tests {
         }
         [Fact]
         public void UserPayloadsAndRepeatedReadersUseValueBudgetWithoutConsumingMetadataBudget() {
-            using AccessDocument document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Readers/values-ace.accdb"),
+            using AccessDocument document = AccessDocument.Load(AccessTestFiles.Get("Readers/values-ace.accdb"),
                 new AccessLoadOptions { MaxMetadataBytes = 20000, MaxValueBytes = 100000 });
             for (int iteration = 0; iteration < 3; iteration++) {
                 using AccessDataReader rows = document.Tables["Scalars"].OpenDataReader(); Assert.True(rows.Read());
@@ -196,7 +196,7 @@ namespace OfficeIMO.Access.Tests {
         [Fact]
         public void AllDocumentStreamsObserveDisposalAndOriginatingCancellation() {
             using CancellationTokenSource cancellation = new CancellationTokenSource();
-            using AccessDocument document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Readers/values-ace.accdb"));
+            using AccessDocument document = AccessDocument.Load(AccessTestFiles.Get("Readers/values-ace.accdb"));
             using AccessDataReader rows = document.Tables["Scalars"].OpenDataReader(cancellation.Token); Assert.True(rows.Read());
             using Stream small = rows.GetStream(rows.GetOrdinal("FixedBinary")); using Stream large = rows.GetStream(rows.GetOrdinal("Payload"));
             using AccessDataReader children = document.Tables["Structured"].OpenDataReader(cancellation.Token); Assert.True(children.Read());
@@ -223,7 +223,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("jet4.mdb")]
         [InlineData("ace12.accdb")]
         public void NativeReaderWorksWithProviderNeutralDataTableConsumer(string file) {
-            using AccessDocument document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", file));
+            using AccessDocument document = AccessDocument.Load(AccessTestFiles.Get(file));
             using AccessDataReader reader = document.Tables["Contacts"].OpenDataReader(); using System.Data.DataTable table = new System.Data.DataTable();
             table.Load(reader); Assert.Equal(2, table.Rows.Count); Assert.Equal(typeof(decimal), table.Columns["Amount"]!.DataType);
             Assert.Equal(12.3456m, table.Rows[0]["Amount"]); Assert.Equal(DBNull.Value, table.Rows[1]["Notes"]);

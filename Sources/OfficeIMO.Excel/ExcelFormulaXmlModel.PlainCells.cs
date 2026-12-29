@@ -6,20 +6,33 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Reads the next cells of a row while each is written the way spreadsheet writers write it: a canonical reference,
         /// a style and a type, then at most one plain formula and one value. The reader stops in front of the first cell
-        /// that has anything else, which it reads with every rule of XML and the format.
+        /// that has anything else, which it reads with every rule of XML and the format. The cells, formulas and values
+        /// have the prefix of their row, and so its namespace.
         /// </summary>
-        private void ReadPlainCells(OfficeXmlPullReader reader, int rowNumber, ref int previousColumn) {
+        private void ReadPlainCells(OfficeXmlPullReader reader, string prefix, int rowNumber, ref int previousColumn) {
+            if (prefix.Length == 0) {
+                ReadPlainCells(reader, default(ExcelUnprefixedCellTags), rowNumber, ref previousColumn);
+                return;
+            }
+            if (_prefixedTags.Prefix != prefix) _prefixedTags = new ExcelPrefixedCellTags(prefix);
+            ReadPlainCells(reader, _prefixedTags, rowNumber, ref previousColumn);
+        }
+
+        private ExcelPrefixedCellTags _prefixedTags;
+
+        private void ReadPlainCells<TTags>(OfficeXmlPullReader reader, TTags tags, int rowNumber, ref int previousColumn) where TTags : struct, IExcelCellTags {
             ReadOnlySpan<byte> xml = reader.Remaining;
             int read = 0;
-            while (TryReadPlainCell(xml, ref read, rowNumber, previousColumn, out int column)) previousColumn = column;
+            while (TryReadPlainCell(xml, tags, ref read, rowNumber, previousColumn, out int column)) previousColumn = column;
             if (read > 0) reader.SkipElements(read);
         }
 
-        private bool TryReadPlainCell(ReadOnlySpan<byte> xml, ref int read, int rowNumber, int previousColumn, out int column) {
+        private bool TryReadPlainCell<TTags>(ReadOnlySpan<byte> xml, TTags tags, ref int read, int rowNumber, int previousColumn, out int column)
+            where TTags : struct, IExcelCellTags {
             column = 0;
             int position = read;
-            if (!xml.Slice(position).StartsWith("<c r=\""u8)) return false;
-            int start = position += 6;
+            if (!xml.Slice(position).StartsWith(tags.CellOpen)) return false;
+            int start = position += 6 + tags.PrefixLength;
             int character;
             while ((uint)(character = At(xml, position) - 'A') <= 25U) {
                 column = column * 26 + character + 1;
@@ -75,13 +88,13 @@ namespace OfficeIMO.Excel {
                 position += 2;
             } else {
                 if (At(xml, position++) != '>') return false;
-                if (xml.Slice(position).StartsWith("<f>"u8)) {
-                    position += 3;
-                    if (!TryReadPlainText(xml, ref position, out formula) || !xml.Slice(position).StartsWith("</f>"u8)) return false;
-                    position += 4;
+                if (xml.Slice(position).StartsWith(tags.FormulaOpen)) {
+                    position += 3 + tags.PrefixLength;
+                    if (!TryReadFormulaText(xml, ref position, out formula) || !xml.Slice(position).StartsWith(tags.FormulaClose)) return false;
+                    position += 4 + tags.PrefixLength;
                 }
-                if (xml.Slice(position).StartsWith("<v>"u8)) {
-                    position += 3;
+                if (xml.Slice(position).StartsWith(tags.ValueOpen)) {
+                    position += 3 + tags.PrefixLength;
                     if (ExcelCanonicalNumber.TryReadPrefix(xml, position, out double number, out int end) && At(xml, end) == '<') {
                         cell.SetNumber(number);
                         position = end;
@@ -90,11 +103,11 @@ namespace OfficeIMO.Excel {
                     } else {
                         return false;
                     }
-                    if (!xml.Slice(position).StartsWith("</v>"u8)) return false;
-                    position += 4;
+                    if (!xml.Slice(position).StartsWith(tags.ValueClose)) return false;
+                    position += 4 + tags.PrefixLength;
                 }
-                if (!xml.Slice(position).StartsWith("</c>"u8)) return false;
-                position += 4;
+                if (!xml.Slice(position).StartsWith(tags.CellClose)) return false;
+                position += 4 + tags.PrefixLength;
             }
 
             int index = AddCell(cell);
@@ -122,6 +135,30 @@ namespace OfficeIMO.Excel {
 #endif
             }
             position = end;
+            return true;
+        }
+
+        /// <summary>Reads formula text, in which comparison and concatenation operators and quotes may be written as references.</summary>
+        private static bool TryReadFormulaText(ReadOnlySpan<byte> xml, ref int position, out string text) {
+            if (TryReadPlainText(xml, ref position, out text)) return true;
+            Span<char> buffer = stackalloc char[256];
+            int length = 0, read = position;
+            for (int value = At(xml, read); value != '<'; value = At(xml, read)) {
+                if (length == buffer.Length || value is < 0x20 or >= 0x7F) return false;
+                read++;
+                if (value == '&') {
+                    ReadOnlySpan<byte> name = xml.Slice(read);
+                    if (name.StartsWith("gt;"u8)) { value = '>'; read += 3; }
+                    else if (name.StartsWith("lt;"u8)) { value = '<'; read += 3; }
+                    else if (name.StartsWith("amp;"u8)) { value = '&'; read += 4; }
+                    else if (name.StartsWith("quot;"u8)) { value = '"'; read += 5; }
+                    else if (name.StartsWith("apos;"u8)) { value = '\''; read += 5; }
+                    else return false;
+                }
+                buffer[length++] = (char)value;
+            }
+            text = buffer.Slice(0, length).ToString();
+            position = read;
             return true;
         }
 

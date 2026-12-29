@@ -57,6 +57,7 @@ namespace OfficeIMO.Excel {
             int sharedStringCellCount = 0;
             int remainingSharedStringRepairItems = MaximumSharedStringRepairItems;
             bool sharedStringTableChanged = false;
+            bool sharedStringItemsAdded = false;
 
             foreach (ExcelSheet sheet in GetSheetsForLockedOperation()) {
                 bool worksheetChanged = false;
@@ -79,6 +80,7 @@ namespace OfficeIMO.Excel {
                             item.Append(item.CreateElement(ns, "t")).SetInnerText(string.Empty);
                             itemCount++;
                         }
+                        sharedStringItemsAdded = true;
                         sharedStringTableChanged = true;
                     }
 
@@ -139,10 +141,13 @@ namespace OfficeIMO.Excel {
             }
 
             if (sharedStringTableChanged) {
-                using Stream stream = sharedStringTablePart.OpenWrite();
-                ExcelXmlPartWriter.WritePreservingLineEndings(stream, writer => ExcelPartRef.WriteMarkup(sharedStringTable, writer));
-                _sharedStringCache.Clear();
-                _sharedStringTableCount = -1;
+                // The save writes a changed table once, after every step that can change it.
+                if (_sharedStringPart.IsNone) _sharedStringPart = sharedStringTablePart;
+                _sharedStringTableDirty = true;
+                if (sharedStringItemsAdded) {
+                    _sharedStringCache.Clear();
+                    _sharedStringTableCount = -1;
+                }
             }
         }
 

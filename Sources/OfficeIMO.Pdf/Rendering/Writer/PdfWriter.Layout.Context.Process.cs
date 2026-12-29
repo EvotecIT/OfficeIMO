@@ -139,7 +139,7 @@ internal static partial class PdfWriter {
                         or ContainerBlock or TransformBlock or PagedFlowBlock or RowBlock or ImageBlock or DrawingBlock or ShapeBlock or HorizontalRuleBlock
                         or FormFieldBlock
                         or TextAnnotationBlock or FreeTextAnnotationBlock or HighlightAnnotationBlock;
-                    if (HasFloatingTables || followsFlow) QueueFloatingBookmark(bookmark.Name);
+                    if ((HasFloatingTables || followsFlow) && !bookmark.IsLayoutAnchor) QueueFloatingBookmark(bookmark.Name);
                     else AddNamedDestination(bookmark, y);
                     continue;
                 }
@@ -168,7 +168,12 @@ internal static partial class PdfWriter {
                 if (block is TextAnnotationBlock textAnnotation) { RenderTextAnnotationFlowBlock(textAnnotation); continue; }
                 if (block is FreeTextAnnotationBlock freeTextAnnotation) { RenderFreeTextAnnotationFlowBlock(freeTextAnnotation); continue; }
                 if (block is HighlightAnnotationBlock highlightAnnotation) { RenderHighlightAnnotationFlowBlock(highlightAnnotation); continue; }
-                if (block is PdfCanvasBlock canvas) { RenderCanvasItems(canvas.Items); continue; }
+                if (block is PdfCanvasBlock canvas) {
+                    IReadOnlyList<PdfCanvasItem> items = canvas.Items;
+                    if (canvas.AwaitsTextCheck) PdfDocument.CheckDeferredText(canvas, items, optionsStack.Peek(), cancellationToken);
+                    RenderCanvasItems(items);
+                    continue;
+                }
                 if (block is ShapeBlock shape) { RenderShapeFlowBlock(shape, nextBlock, blockList, blockIndex); continue; }
                 if (block is DrawingBlock drawing) { RenderDrawingFlowBlock(drawing, nextBlock, blockList, blockIndex); continue; }
                 if (block is TransformBlock transform) { RenderTransformBlock(transform, nextBlock, blockList, blockIndex); continue; }

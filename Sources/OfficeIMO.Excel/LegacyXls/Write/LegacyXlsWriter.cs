@@ -295,6 +295,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
             }
 
+            WriteHeaderFooterPicture(stream, drawings.HeaderFooterGroupPayload, isGroup: true);
             if (drawings.GroupPayload.Length != 0) {
                 WriteContinuedRecord(stream, 0x00eb, drawings.GroupPayload);
             }
@@ -328,7 +329,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsFormulaNameIndex formulaNameIndex,
             LegacyXlsFontTable fontTable,
             LegacyXlsDrawingTable.SheetDrawing drawing) {
-            LegacyXlsWorksheetLayout layout = ExtractWorksheetLayout(sheet, styleTable);
+            LegacyXlsWorksheetLayout layout = ExtractWorksheetLayout(sheet, styleTable, drawing.HeaderFooterPictures);
             LegacyXlsWorksheetRow[] worksheetRows = CreateWorksheetRows(cells, layout.Rows);
             LegacyXlsDimensions dimensions = GetWorksheetDimensions(cells, layout);
             WriteRecord(stream, 0x0809, WorksheetBof);
@@ -709,7 +710,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return cells;
         }
 
-        private static LegacyXlsWorksheetLayout ExtractWorksheetLayout(ExcelSheet sheet, LegacyXlsStyleTable styleTable) {
+        private static LegacyXlsWorksheetLayout ExtractWorksheetLayout(ExcelSheet sheet, LegacyXlsStyleTable styleTable,
+            LegacyXlsHeaderFooterPictureWriter.SheetPictures? headerFooterPictures) {
             var columns = new List<LegacyXlsColumnLayout>();
             IReadOnlyList<ExcelColumnInfo> columnDefinitions = sheet.GetColumnDefinitions();
             LeaveOutColumnFormattingOutsideGrid(sheet, columnDefinitions, styleTable);
@@ -776,11 +778,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode sheetViews = ExcelPartRef.Worksheet(sheet).Root.Child(ViewNamespace, "sheetViews");
             IReadOnlyList<LegacyXlsWorksheetView> views = CreateWorksheetViews(sheet, viewInfo, sheetViews);
 
-            LegacyXlsWorksheetPageSetup pageSetup = ExtractPageSetup(sheet);
+            LegacyXlsWorksheetPageSetup pageSetup = ExtractPageSetup(sheet, headerFooterPictures);
             LegacyXlsWorksheetProtection protection = ExtractWorksheetProtection(sheet);
 
             return new LegacyXlsWorksheetLayout(
-                NormalizeDefaultColumnWidth(sheet.DefaultColumnWidth?.ToCharacters(sheet)),
+                NormalizeDefaultColumnWidth(sheet.DefaultColumnWidth?.ToCharacters(sheet) ?? sheet.BaseColumnWidth),
                 sheet.DefaultRowHeight?.ToPoints(),
                 sheet.DefaultRowsHidden,
                 columns,
@@ -1024,6 +1026,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static void EnsureSupportedFormulaRecordPayloadLength(byte[] formulaTokens, byte[] formulaExtraData, string address) {
             EnsureSupportedFormulaPayloadLength(formulaTokens, formulaExtraData.Length, 22, "formula", address);
+        }
+
+        /// <summary>Whether a FORMULA record can hold these tokens, which it can't continue in another record.</summary>
+        internal static bool FitsFormulaRecord(byte[] formulaTokens, byte[] formulaExtraData, out string? reason) {
+            bool fits = formulaTokens.Length <= ushort.MaxValue && 22L + formulaTokens.Length + formulaExtraData.Length <= BiffMaxRecordDataLength;
+            reason = fits ? null : "The formula is longer than one BIFF8 record.";
+            return fits;
         }
 
         private static void EnsureSupportedArrayFormulaPayloadLength(byte[] formulaTokens, byte[] formulaExtraData, string address) {
@@ -1435,12 +1444,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteUInt32(payload, 0, checked((uint)(dbCellPosition - firstRowPosition)));
             long priorPosition = firstRowPosition + 20;
             for (int index = 0; index < firstCellPositions.Count; index++) {
-                long offset = firstCellPositions[index] - priorPosition;
-                WriteUInt16(payload, 4 + (index * 2), checked((ushort)offset));
-                priorPosition = firstCellPositions[index];
+                ushort offset = GetDbCellOffset(firstCellPositions[index] - priorPosition);
+                WriteUInt16(payload, 4 + (index * 2), offset);
+                priorPosition += offset;
             }
             return payload;
         }
+
+        /// <summary>
+        /// The distance from the previous row's first cell. A block always covers 32 rows, so a row that starts too far away for
+        /// the two-byte field repeats the last position that fits, from which a reader finds it further on.
+        /// </summary>
+        private static ushort GetDbCellOffset(long distance) => distance > ushort.MaxValue ? (ushort)0 : checked((ushort)distance);
 
         private static void PatchIndexRecord(
             Stream stream,
@@ -1475,7 +1490,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
         }
 
-        private static LegacyXlsWorksheetPageSetup ExtractPageSetup(ExcelSheet sheet) {
+        private static LegacyXlsWorksheetPageSetup ExtractPageSetup(ExcelSheet sheet, LegacyXlsHeaderFooterPictureWriter.SheetPictures? pictures) {
             ExcelSheetPageSetup pageSetup = sheet.PageSetup;
             ExcelSheetPrintOptions printOptions = sheet.ReadPrintOptions();
             ExcelSheet.ExcelHeaderFooterInfo headerFooter = sheet.GetHeaderFooter();
@@ -1487,13 +1502,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             OfficeXmlNode headerFooterElement = worksheet.Child(ViewNamespace, "headerFooter");
             OfficeXmlNode printOptionsElement = worksheet.Child(ViewNamespace, "printOptions");
             bool fitToPage = sheetProperties.Child(ViewNamespace, "pageSetUpPr").BooleanAttribute("fitToPage") == true;
-            if (Omits(sheet, LegacyXlsWritePreflight.Codes.HeaderFooter) || Omits(sheet, LegacyXlsWritePreflight.Codes.HeaderFooterImage)) {
+            if (Omits(sheet, LegacyXlsWritePreflight.Codes.HeaderFooter)) {
                 headerFooter = new ExcelSheet.ExcelHeaderFooterInfo();
                 headerFooterElement = default;
+            } else if (pictures != null) {
+                LegacyXlsHeaderFooterPictureWriter.RemoveUnsavedPictures(headerFooter, pictures);
             }
             bool pageBreaks = !Omits(sheet, LegacyXlsWritePreflight.Codes.PageBreak);
 
             return new LegacyXlsWorksheetPageSetup(
+                pageSetup.PaperSizeCode is uint paper and > 0U and <= ushort.MaxValue ? (ushort)paper : null,
                 pageSetup.Orientation,
                 pageSetup.Margins?.Left.ToInches(),
                 pageSetup.Margins?.Right.ToInches(),
@@ -1516,12 +1534,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 outlineProperties.BooleanAttribute("applyStyles"),
                 outlineProperties.BooleanAttribute("summaryBelow"),
                 outlineProperties.BooleanAttribute("summaryRight"),
-                BuildHeaderFooterText(headerFooter.HeaderLeft, headerFooter.HeaderCenter, headerFooter.HeaderRight),
-                BuildHeaderFooterText(headerFooter.FooterLeft, headerFooter.FooterCenter, headerFooter.FooterRight),
-                BuildHeaderFooterText(headerFooter.FirstHeaderLeft, headerFooter.FirstHeaderCenter, headerFooter.FirstHeaderRight),
-                BuildHeaderFooterText(headerFooter.FirstFooterLeft, headerFooter.FirstFooterCenter, headerFooter.FirstFooterRight),
-                BuildHeaderFooterText(headerFooter.EvenHeaderLeft, headerFooter.EvenHeaderCenter, headerFooter.EvenHeaderRight),
-                BuildHeaderFooterText(headerFooter.EvenFooterLeft, headerFooter.EvenFooterCenter, headerFooter.EvenFooterRight),
+                ExcelSheet.BuildHeaderFooterSections(headerFooter.HeaderLeft, headerFooter.HeaderCenter, headerFooter.HeaderRight),
+                ExcelSheet.BuildHeaderFooterSections(headerFooter.FooterLeft, headerFooter.FooterCenter, headerFooter.FooterRight),
+                ExcelSheet.BuildHeaderFooterSections(headerFooter.FirstHeaderLeft, headerFooter.FirstHeaderCenter, headerFooter.FirstHeaderRight),
+                ExcelSheet.BuildHeaderFooterSections(headerFooter.FirstFooterLeft, headerFooter.FirstFooterCenter, headerFooter.FirstFooterRight),
+                ExcelSheet.BuildHeaderFooterSections(headerFooter.EvenHeaderLeft, headerFooter.EvenHeaderCenter, headerFooter.EvenHeaderRight),
+                ExcelSheet.BuildHeaderFooterSections(headerFooter.EvenFooterLeft, headerFooter.EvenFooterCenter, headerFooter.EvenFooterRight),
                 headerFooter.DifferentFirstPage,
                 headerFooter.DifferentOddAndEvenPages,
                 headerFooterElement.BooleanAttribute("scaleWithDoc") ?? true,
@@ -1768,9 +1786,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return bytes;
         }
 
+        private const ushort SetupWithoutPrinterSettings = 0x0004;
+
         private static byte[] BuildSetupPayload(LegacyXlsWorksheetPageSetup pageSetup) {
             using var stream = new MemoryStream();
-            WriteUInt16(stream, 0);
+            WriteUInt16(stream, pageSetup.PaperSize ?? 0);
             WriteUInt16(stream, checked((ushort)(pageSetup.Scale ?? 100U)));
             WriteUInt16(stream, 1);
             WriteUInt16(stream, checked((ushort)(pageSetup.FitToWidth ?? 1U)));
@@ -1781,7 +1801,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 flags |= 0x0001;
             }
 
-            if (pageSetup.Orientation == OfficePageOrientation.Portrait) {
+            if (!pageSetup.PaperSize.HasValue && !pageSetup.Scale.HasValue && !pageSetup.Orientation.HasValue) {
+                // Paper size, scale and orientation were never set.
+                flags |= SetupWithoutPrinterSettings;
+            } else if (!pageSetup.Orientation.HasValue) {
+                // No orientation chosen. Without the portrait flag, readers that skip the other one print landscape.
+                flags |= 0x0042;
+            } else if (pageSetup.Orientation == OfficePageOrientation.Portrait) {
                 flags |= 0x0002;
             }
 
@@ -1944,74 +1970,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return stream.ToArray();
         }
 
-        private static string? BuildHeaderFooterText(string? left, string? center, string? right) {
-            var builder = new StringBuilder();
-            if (!string.IsNullOrEmpty(left)) {
-                builder.Append("&L").Append(EscapeHeaderFooterText(left!));
-            }
-
-            if (!string.IsNullOrEmpty(center)) {
-                builder.Append("&C").Append(EscapeHeaderFooterText(center!));
-            }
-
-            if (!string.IsNullOrEmpty(right)) {
-                builder.Append("&R").Append(EscapeHeaderFooterText(right!));
-            }
-
-            return builder.Length == 0 ? null : builder.ToString();
-        }
-
-        private static string EscapeHeaderFooterText(string text) {
-            var builder = new StringBuilder(text.Length);
-            for (int i = 0; i < text.Length; i++) {
-                char ch = text[i];
-                if (ch == '&' && (i + 1 >= text.Length || !IsHeaderFooterTokenStarter(text[i + 1]))) {
-                    builder.Append("&&");
-                } else {
-                    builder.Append(ch);
-                }
-            }
-
-            return builder.ToString();
-        }
-
-        private static bool IsHeaderFooterTokenStarter(char ch) {
-            if (ch >= '0' && ch <= '9') {
-                return true;
-            }
-
-            return ch == '"'
-                || ch == '&'
-                || ch == 'A'
-                || ch == 'B'
-                || ch == 'D'
-                || ch == 'E'
-                || ch == 'F'
-                || ch == 'G'
-                || ch == 'I'
-                || ch == 'K'
-                || ch == 'L'
-                || ch == 'N'
-                || ch == 'P'
-                || ch == 'R'
-                || ch == 'S'
-                || ch == 'T'
-                || ch == 'U'
-                || ch == 'X'
-                || ch == 'Y'
-                || ch == 'Z';
-        }
-
-        /// <summary>The default column width in characters with the padding of a cell, which the whole characters of DefColWidth leave out.</summary>
-        private static double? GetExactDefaultColumnWidth(ExcelSheet sheet) {
-            double? width = sheet.DefaultColumnWidth?.ToCharacters(sheet);
-            if (width is not > 0d) {
-                double digitWidth = ExcelColumnGeometry.GetMaximumDigitWidth(ExcelPartRef.Worksheet(sheet));
-                int pixels = ExcelColumnGeometry.GetWidthPixels(null, null, (uint)sheet.BaseColumnWidth, digitWidth);
-                width = ExcelColumnGeometry.ToStoredWidth(pixels, digitWidth);
-            }
-            return width is > 0d and <= 255d ? width : null;
-        }
+        /// <summary>
+        /// The default column width the worksheet sets, with the padding of a cell. Without one, the whole characters of
+        /// DefColWidth are enough: a program adds the padding itself.
+        /// </summary>
+        private static double? GetExactDefaultColumnWidth(ExcelSheet sheet) =>
+            sheet.DefaultColumnWidth?.ToCharacters(sheet) is double width and > 0d and <= 255d ? width : null;
 
         private static double? NormalizeDefaultColumnWidth(double? width) {
             if (!width.HasValue) {
@@ -2434,6 +2398,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private sealed class LegacyXlsWorksheetPageSetup {
             internal LegacyXlsWorksheetPageSetup(
+                ushort? paperSize,
                 OfficePageOrientation? orientation,
                 double? leftMargin,
                 double? rightMargin,
@@ -2467,6 +2432,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 IReadOnlyList<int> rowPageBreaks,
                 IReadOnlyList<int> columnPageBreaks,
                 byte[]? printerSettingsPayload) {
+                PaperSize = paperSize;
                 Orientation = orientation;
                 LeftMargin = leftMargin;
                 RightMargin = rightMargin;
@@ -2501,6 +2467,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ColumnPageBreaks = columnPageBreaks;
                 PrinterSettingsPayload = printerSettingsPayload;
             }
+
+            internal ushort? PaperSize { get; }
 
             internal OfficePageOrientation? Orientation { get; }
 
@@ -2579,7 +2547,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 || !string.IsNullOrEmpty(EvenFooterText);
 
             internal bool HasSetupRecord =>
-                Orientation.HasValue
+                PaperSize.HasValue
+                || Orientation.HasValue
                 || HeaderMargin.HasValue
                 || FooterMargin.HasValue
                 || FitToWidth.HasValue

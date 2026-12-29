@@ -23,7 +23,7 @@ internal static partial class PdfWriter {
     private static (double X, double Bottom, double Width, double Height)? GetImportedPictureClip(
         PdfInlineElement element, PdfLineSpacing? spacing, double x, double baseline,
         double paragraphTop, double pageWidth) {
-        if (element is not PdfInlineImage image || !(image.AllowFrameOverflow || image.ClipToParagraphFragment) ||
+        if (element is not PdfInlineImage image || image.PaintsAboveExactLine || !(image.AllowFrameOverflow || image.ClipToParagraphFragment) ||
             spacing?.IsExact != true) return null;
         double bottom = baseline + element.BaselineOffset.ToPoints();
         double left = Math.Max(0D, x), right = Math.Min(pageWidth, x + element.Width.ToPoints());

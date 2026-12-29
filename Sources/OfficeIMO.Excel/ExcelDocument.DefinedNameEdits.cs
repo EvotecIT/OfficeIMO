@@ -43,6 +43,14 @@ namespace OfficeIMO.Excel {
 
         private int _formulaMarkDeferralThreadId;
 
+        /// <summary>
+        /// Whether an edit still waits to reach the package, or the cells also live in a direct-save model. A cell write must
+        /// take either into account.
+        /// </summary>
+        internal bool HasPendingEditsOrDirectSaveState =>
+            _pendingRowDeletes != null || Volatile.Read(ref _pendingDefinedNameEdits) != 0
+            || _materializedDirectDataSetFastSaveModel != null || _directDataSetSaveCandidate != null;
+
         private bool AreDefinedNameFormulaMarksDeferredOnThisThread
             => Volatile.Read(ref _formulaMarkDeferralThreadId) == Environment.CurrentManagedThreadId;
 

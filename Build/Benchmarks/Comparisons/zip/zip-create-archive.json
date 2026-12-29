@@ -10,8 +10,7 @@
       "Format": { "Zip": "ZIP", "TarGzip": "tar.gz", "TarZstandard": "tar.zst", "SevenZip": "7z" },
       "Files": { "Documents": "96 office documents, 6 MB", "SourceCode": "1,500 source files" }
     },
-    "note": "Archives of a format differ by less than 10% in size. System.IO.Compression and ZstdSharp write tar files together with System.Formats.Tar.",
-    "why": "waiting"
+    "note": "Archives of a format differ by less than 10% in size. System.IO.Compression and ZstdSharp write tar files together with System.Formats.Tar."
   },
   "libraries": ["OfficeIMO", "System.IO.Compression", "SharpCompress", "SharpZipLib", "ZstdSharp", "OneArchive", "Meziantou.Framework.Compression"],
   "project": "Sources/OfficeIMO.Archives.Benchmarks/OfficeIMO.Archives.Benchmarks.csproj",

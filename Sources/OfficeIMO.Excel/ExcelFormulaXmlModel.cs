@@ -578,14 +578,16 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryParse() {
-            OfficePooledBytes content;
             try {
-                using var source = new MemoryStream(PackageBytes, writable: false);
+                using var source = ExcelDocument.OpenSnapshot(PackageBytes);
                 using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
                 if (!package.PartExists(_entry.PartName)) return false;
-                OfficeXmlPullReader reader = package.OpenXml(_entry.PartName, out content, processMarkupCompatibility: false);
-                using (content) {
-                    if (!Parse(reader, content.Length)) return false;
+                using Stream content = package.OpenPartOnce(_entry.PartName, out long length);
+                OfficeXmlPullReader reader = OfficeXmlPullReader.OpenRows(content, length, package.Namespaces);
+                try {
+                    if (!Parse(reader, length)) return false;
+                } finally {
+                    reader.ReleaseRows();
                 }
                 EndRows();
                 return true;
@@ -595,7 +597,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private bool Parse(OfficeXmlPullReader reader, int length) {
+        private bool Parse(OfficeXmlPullReader reader, long length) {
             int previousRow = 0;
             bool root = false;
             while (reader.Read()) {
@@ -618,7 +620,9 @@ namespace OfficeIMO.Excel {
                         && full is "1" or "true";
                 } else if (reader.LocalNameEquals("sheetData")) {
                     if (reader.IsEmptyElement) continue;
-                    while (reader.Read()) {
+                    while (true) {
+                        if (reader.NeedsRows) reader.NextRows();
+                        if (!reader.Read()) break;
                         if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == 2) break;
                         if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != 3) continue;
                         if (!reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "row")) {
@@ -649,10 +653,9 @@ namespace OfficeIMO.Excel {
 
         private bool ParseRow(OfficeXmlPullReader reader, int rowNumber) {
             int previousColumn = 0;
-            // An unprefixed cell or value then has the row's namespace.
-            bool unprefixed = reader.ElementPrefix.Length == 0;
+            string prefix = reader.ElementPrefix;
             while (true) {
-                if (unprefixed && _inOrder) ReadPlainCells(reader, rowNumber, ref previousColumn);
+                if (_inOrder) ReadPlainCells(reader, prefix, rowNumber, ref previousColumn);
                 if (!reader.Read()) break;
                 if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == 3) return true;
                 if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != 4) continue;
@@ -952,7 +955,7 @@ namespace OfficeIMO.Excel {
         }
 
         private SharedStringCache ReadSharedStrings() {
-            using var source = new MemoryStream(PackageBytes, writable: false);
+            using var source = ExcelDocument.OpenSnapshot(PackageBytes);
             using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
             string? part = package.GetRelatedPartName(_workbook.WorkbookPartName, SharedStringsRelationshipType);
             if (part == null || !package.PartExists(part)) return SharedStringCache.Empty(new ExcelReaderOptions());
@@ -968,7 +971,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal bool HasPivotTables(ExcelDeferredSheet sheet) {
-            using var source = new MemoryStream(PackageBytes, writable: false);
+            using var source = ExcelDocument.OpenSnapshot(PackageBytes);
             using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
             foreach (OfficeOpcRelationship relationship in package.GetRelationships(sheet.PartName)) {
                 if (string.Equals(relationship.Type, PivotTableRelationshipType, StringComparison.Ordinal)) return true;
@@ -981,7 +984,7 @@ namespace OfficeIMO.Excel {
             lock (_gate) {
                 if (_workbookRead) return;
                 var names = new List<ExcelFormulaDefinedName>();
-                using (var source = new MemoryStream(PackageBytes, writable: false))
+                using (var source = ExcelDocument.OpenSnapshot(PackageBytes))
                 using (OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true)) {
                     OfficeXmlPullReader reader = package.OpenXml(_workbook.WorkbookPartName, out OfficePooledBytes content, processMarkupCompatibility: false);
                     using (content) {
@@ -1032,7 +1035,7 @@ namespace OfficeIMO.Excel {
         internal List<ExcelFormulaTable> ReadTables(ExcelDeferredSheet sheet) {
             List<ExcelTablePart>? tables = _document.TryGetDeferredTableParts(sheet);
             if (tables == null) {
-                using var source = new MemoryStream(PackageBytes, writable: false);
+                using var source = ExcelDocument.OpenSnapshot(PackageBytes);
                 using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
                 tables = ExcelTablePart.ReadSheetTables(package, sheet.PartName);
             }

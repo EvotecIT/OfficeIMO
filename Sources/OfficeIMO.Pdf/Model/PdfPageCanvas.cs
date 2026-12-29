@@ -638,10 +638,28 @@ internal sealed class PdfCanvasImageResource {
 internal sealed class PdfCanvasBlock : IPdfBlock {
     public PdfCanvasBlock(IEnumerable<PdfCanvasItem> items) {
         Guard.NotNull(items, nameof(items));
-        Items = items.ToList().AsReadOnly();
+        _items = items.ToList().AsReadOnly();
     }
 
-    public IReadOnlyList<PdfCanvasItem> Items { get; }
+    /// <summary>
+    /// Creates a canvas that is composed again on every read and never kept, so a document of many pages holds one page's
+    /// content at a time. <paramref name="compose"/> has to give the same content on every call.
+    /// </summary>
+    internal PdfCanvasBlock(Func<IReadOnlyList<PdfCanvasItem>> compose) {
+        Guard.NotNull(compose, nameof(compose));
+        _compose = compose;
+    }
+
+    private readonly IReadOnlyList<PdfCanvasItem>? _items;
+    private readonly Func<IReadOnlyList<PdfCanvasItem>>? _compose;
+
+    public IReadOnlyList<PdfCanvasItem> Items => _items ?? _compose!();
+
+    /// <summary>
+    /// Whether layout still has to check the text of this deferred canvas. The check before output leaves such a canvas out, so
+    /// its content is not composed only for that.
+    /// </summary>
+    internal bool AwaitsTextCheck { get; set; }
 
     /// <summary>Space the producer reserved above the anchoring paragraph itself, in points.</summary>
     internal double SpaceAbove { get; init; }
@@ -655,6 +673,12 @@ internal abstract class PdfCanvasItem {
 
     public double X { get; }
     public double Y { get; }
+
+    /// <summary>
+    /// The paragraph character on whose line the drawing is anchored, counted as in <see cref="PdfCanvasParagraphAnchorItem.LineCharacter"/>.
+    /// The drawing goes on the page that holds this line. Zero stands for the first line.
+    /// </summary>
+    internal int AnchorCharacter { get; set; }
 }
 
 internal sealed class PdfCanvasOutlineItem : PdfCanvasItem {

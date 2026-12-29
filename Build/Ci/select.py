@@ -75,6 +75,14 @@ def native_aot_jobs(workflow):
     return [block.rstrip() for block in blocks if re.match(r"env:|  aot-", block)]
 
 
+def deploys_website(root, changed):
+    """Whether a push with these files starts the website deployment, which builds the full site."""
+    workflow = (root / ".github/workflows/deploy-website.yml").read_text()
+    paths = re.search(r"^  push:\n(?:    .*\n)*?    paths:\n((?:      .*\n)+)", workflow, flags=re.M)[1]
+    patterns = re.findall(r'^      - "(.+)"$', paths, flags=re.M)
+    return any(fnmatch.fnmatchcase(path, pattern) for path in changed for pattern in patterns)
+
+
 def select(root, changed, full=False, base=None):
     config = json.loads((root / "Build/Ci/pr-suites.json").read_text())
     files = tracked(root)
@@ -141,6 +149,11 @@ def select(root, changed, full=False, base=None):
     # regeneration still runs on publication and explicit full-ci requests.
     suites["website"] = full or any(fnmatch.fnmatchcase(path, pattern)
                                     for path in changed for pattern in config["website_inputs"])
+    # Documentation adds only the roadmap, catalog data and links to the site, so a PR checks those and renders the
+    # pages without the API reference. website-ci.yml builds the full site on master after the merge. The workflow
+    # that holds the short check is one of its inputs, so an edit to it runs both.
+    suites["website-docs"] = matches(config.get("website_docs_inputs", [])) and (
+        not suites["website"] or ".github/workflows/website-ci.yml" in changed)
     suites["powershell"] |= any(p.startswith("PowerShell/") for p in changed)
     # Non-.NET lanes declare their own inputs. The selector, SDK and NuGet
     # configuration still select every one of them; full runs always do.
@@ -172,6 +185,7 @@ def select(root, changed, full=False, base=None):
         "windows_enabled": bool(windows),
         "managed": bool(affected),
         "projects": sorted(affected),
+        "website_deployed": deploys_website(root, changed),
     }
 
 

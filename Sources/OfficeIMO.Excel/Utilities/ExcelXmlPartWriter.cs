@@ -5,11 +5,6 @@ using System.Globalization;
 namespace OfficeIMO.Excel.Utilities {
     internal static class ExcelXmlPartWriter {
         /// <summary>Writes text-bearing package parts without XML normalizing carriage returns.</summary>
-        internal static void SavePreservingLineEndings(Func<FileMode, FileAccess, Stream> openPart, Action<XmlWriter> writeRoot) {
-            using var stream = openPart(FileMode.Create, FileAccess.Write);
-            WritePreservingLineEndings(stream, writeRoot);
-        }
-
         internal static void WritePreservingLineEndings(Stream stream, Action<XmlWriter> writeRoot) =>
             Write(stream, writeRoot, NewLineHandling.Entitize);
 

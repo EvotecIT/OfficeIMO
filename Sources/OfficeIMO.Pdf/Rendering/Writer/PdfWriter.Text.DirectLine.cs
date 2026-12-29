@@ -31,7 +31,7 @@ internal static partial class PdfWriter {
             for (int index = 0; index < line.Count; index++) {
                 RichSeg segment = line[index];
                 if (segment.InlineElement != null || segment.FormField != null || segment.LayoutAnchor != null ||
-                    segment.BackgroundColor.HasValue || segment.Effects != null || segment.Underline || segment.Strike ||
+                    segment.BackgroundColor.HasValue || segment.Effects != null || segment.EndingSpaces != null || segment.Underline || segment.Strike ||
                     !string.IsNullOrEmpty(segment.Uri) || !string.IsNullOrEmpty(segment.DestinationName) ||
                     segment.Baseline != OfficeTextBaseline.Normal || segment.LineAlignmentRise != 0D ||
                     HasRichTextSpacing(segment.HorizontalTextScaling, segment.CharacterSpacing)) return false;
@@ -60,6 +60,7 @@ internal static partial class PdfWriter {
             .EndPath();
         content.Reset(sb)
             .BeginText()
+            .GridOrigin(xOrigin)
             .TextLeading(defaultLeading);
 
         OfficeAlignment paragraphAlign = ResolveParagraphAlignment(block);
@@ -76,10 +77,7 @@ internal static partial class PdfWriter {
             double wordSpacing = plan.WordSpacing;
             // Tw applies only to single-byte code 32. Composite-font lines are positioned explicitly.
             double pdfWordSpacing = wordSpacing != 0D && !AllUseSimpleFontText(segs, opts) ? 0D : wordSpacing;
-            double dx = 0;
-            if (lineAlign == OfficeAlignment.Center || plan.AlignCenter) dx = Math.Max(0, (lineWidthUsed - plan.Width) / 2);
-            else if (lineAlign == OfficeAlignment.Right) dx = Math.Max(0, lineWidthUsed - plan.Width);
-            else if (plan.AlignRight) dx = Math.Max(0, lineWidthUsed - plan.Width);
+            double dx = AlignRichLine(xOrigin, lineXOrigin, lineWidthUsed, plan.Width, lineAlign, plan, opts);
             content
                 .TextMatrix(lineXOrigin + dx, lineY)
                 .WordSpacing(pdfWordSpacing);
@@ -104,13 +102,12 @@ internal static partial class PdfWriter {
                 if (s.LeadingSpace) {
                     double gap = s.LeadingAdvance + (s.LeadingSpaceIsExpandable ? wordSpacing * s.LeadingSpaceCount : 0);
                     if (!s.LeadingSpaceIsExpandable) {
-                        content
-                            .TextMatrix(lineXOrigin + xCursor, lineY)
-                            .ShowText(EncodeTextShowCommand(" ", s.Font, s.NamedFont, opts, s.FeatureSettings, fontMetricScale: s.FontMetricScale), runFontSize, textRise, false);
+                        content.TextMatrix(lineXOrigin + xCursor, lineY);
+                        ShowWordSpace(content, s, opts, runFontSize, textRise);
                         xCursor += gap;
                         content.TextMatrix(lineXOrigin + xCursor, lineY);
                     } else {
-                        content.ShowText(EncodeTextShowCommand(" ", s.Font, s.NamedFont, opts, s.FeatureSettings, fontMetricScale: s.FontMetricScale), runFontSize, textRise, false);
+                        ShowWordSpace(content, s, opts, runFontSize, textRise);
                         xCursor += gap;
                         double paintedGap = MeasureRichText(" ", s.Font, s.NamedFont, s.FontSize, s.Baseline, opts, s.FeatureSettings);
                         if (Math.Abs(wordSpacing) > 0.0001 || Math.Abs(gap - paintedGap) > 0.0001)
@@ -118,9 +115,12 @@ internal static partial class PdfWriter {
                     }
                 }
 
-                PdfTextShowCommand textCommand = EncodeRichSegmentText(s, opts, null, null).WithSourceText(s.ReplacementText);
-                if (opts.UseFontUnitTextLayout) content.TextMatrix(lineXOrigin + xCursor, lineY);
-                content.ShowText(textCommand, runFontSize, textRise, false);
+                if (s.KerningCommand != null || s.ReplacementText != null || s.PreservesPaintedGlyphs ||
+                    !TryShowPlainText(content, s, s.Text, s.TextDirection, opts, runFontSize)) {
+                    PdfTextShowCommand textCommand = EncodeRichSegmentText(s, opts, null, null).WithSourceText(s.ReplacementText);
+                    if (opts.UseFontUnitTextLayout) content.TextMatrix(lineXOrigin + xCursor, lineY);
+                    content.ShowText(textCommand, runFontSize, textRise, false);
+                }
                 xCursor += GetRichSegmentWidth(s);
             }
 
@@ -136,7 +136,7 @@ internal static partial class PdfWriter {
                     content.TextRise(separatorTextRise);
                     currentTextRise = separatorTextRise;
                 }
-                content.ShowText(EncodeTextShowCommand(" ", last.Font, last.NamedFont, opts, last.FeatureSettings, fontMetricScale: last.FontMetricScale), separatorFontSize, separatorTextRise, false);
+                ShowWordSpace(content, last, opts, separatorFontSize, separatorTextRise);
             }
 
             if (Math.Abs(currentTextRise) > 0.0001) {
@@ -149,5 +149,24 @@ internal static partial class PdfWriter {
             .WordSpacing(0)
             .EndText();
         clip.RestoreState();
+    }
+
+    private static void ShowWordSpace(ContentStreamBuilder content, RichSeg segment, PdfCreateOptions options, double fontSize, double textRise) {
+        if (TryShowPlainText(content, segment, " ", OfficeIMO.Drawing.OfficeTextDirection.Auto, options, fontSize)) return;
+        content.ShowText(EncodeTextShowCommand(" ", segment.Font, segment.NamedFont, options, segment.FeatureSettings,
+            fontMetricScale: segment.FontMetricScale), fontSize, textRise, false);
+    }
+
+    // Text from the font's plain-text tables is written without building the glyph run and command that describe it.
+    private static bool TryShowPlainText(ContentStreamBuilder content, RichSeg segment, string text, OfficeIMO.Drawing.OfficeTextDirection direction,
+        PdfCreateOptions options, double fontSize) =>
+        direction is OfficeIMO.Drawing.OfficeTextDirection.Auto or OfficeIMO.Drawing.OfficeTextDirection.LeftToRight && UsesPlainText(options, segment.FeatureSettings) &&
+        GetSegmentTrueTypeFont(segment, options) is { } font && content.TryShowPlainText(text, font, fontSize);
+
+    private static PdfTrueTypeFontProgram? GetSegmentTrueTypeFont(RichSeg segment, PdfCreateOptions options) {
+        PdfTrueTypeFontProgram? font;
+        if (segment.NamedFont.HasValue) options.TryGetNamedFontProgram(segment.NamedFont.Value, out font);
+        else options.TryGetEmbeddedStandardFontProgram(segment.Font, out font);
+        return font;
     }
 }

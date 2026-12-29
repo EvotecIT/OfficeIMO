@@ -5,7 +5,7 @@ using System.Buffers;
 namespace OfficeIMO.Excel {
     internal sealed partial class ExcelSheetReader {
         private sealed partial class ExcelUtf8RangeRowSource {
-            private const int MinimumParallelIndexBytes = 256 * 1024;
+            private const int MinimumParallelIndexBytes = OpenXmlPackagePartBufferReader.MinimumPipelinedBytes;
             private const int MinimumParallelChunkBytes = 64 * 1024;
             private const int MaximumParallelIndexHelpers = 3;
             private ParallelRowIndex? _parallelIndex;
@@ -268,7 +268,7 @@ namespace OfficeIMO.Excel {
                             // The implicit indexer initializes every slot of a committed row itself.
                             indexed = implicitRows
                                 ? TryIndexCanonicalImplicitDenseRow(ref position, rowIndex, rowOffset, ct)
-                                : TryIndexCanonicalDenseRow(ref position, rowIndex, rowOffset, ct);
+                                : TryIndexNumberedDenseRow(ref position, rowIndex, rowOffset, ct);
                         } catch (Exception) {
                             // The sequential indexer reparses this row and reports its own failure.
                             indexed = false;
@@ -379,7 +379,7 @@ namespace OfficeIMO.Excel {
                 private readonly int _firstChunkStart;
                 private readonly int _reservedHelpers;
                 private readonly ParallelRowChunk[] _chunks;
-                private readonly Task[] _helpers;
+                private readonly ExcelBackgroundWork<bool>[] _helpers;
                 private readonly CancellationTokenSource _stop;
                 private int _nextClaim;
                 private int _nextChunk;
@@ -408,10 +408,10 @@ namespace OfficeIMO.Excel {
                     _chunks[0].State = ParallelRowChunk.OwnedBySequentialIndexer;
                     _nextChunk = 1;
                     _stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                    _helpers = new Task[helpers];
+                    _helpers = new ExcelBackgroundWork<bool>[helpers];
                     for (int i = 0; i < helpers; i++) {
                         ExcelUtf8RangeRowSource shadow = owner.CreateParallelIndexShadow();
-                        _helpers[i] = Task.Run(() => RunHelper(shadow), CancellationToken.None);
+                        _helpers[i] = new ExcelBackgroundWork<bool>(() => RunHelper(shadow));
                     }
                 }
 
@@ -460,11 +460,15 @@ namespace OfficeIMO.Excel {
                     return found;
                 }
 
-                private void RunHelper(ExcelUtf8RangeRowSource shadow) {
+                private bool RunHelper(ExcelUtf8RangeRowSource shadow) {
                     try {
                         RunHelperChunks(shadow);
+                        return true;
                     } finally {
                         shadow.ReturnImplicitCellTagCache();
+#if NET8_0_OR_GREATER
+                        shadow.ReturnExplicitCellTagCache();
+#endif
                     }
                 }
 
@@ -489,9 +493,7 @@ namespace OfficeIMO.Excel {
                 public void Dispose() {
                     _stopRequested = true;
                     _stop.Cancel();
-                    foreach (Task helper in _helpers) {
-                        try { helper.GetAwaiter().GetResult(); } catch (Exception) { }
-                    }
+                    foreach (ExcelBackgroundWork<bool> helper in _helpers) helper.Join();
                     foreach (ParallelRowChunk chunk in _chunks) chunk.ReturnStorage();
                     _stop.Dispose();
                     ExcelParallelReadBudget.Release(_reservedHelpers);
@@ -518,6 +520,7 @@ namespace OfficeIMO.Excel {
                     _isParallelIndexHelper = true,
                     _worksheetPrefixStart = _worksheetPrefixStart,
                     _worksheetPrefixLength = _worksheetPrefixLength,
+                    _prefixedCellTags = _prefixedCellTags,
                     _firstColumn = _firstColumn,
                     _fieldCount = _fieldCount,
                     _repeatedRowSuffixStart = _repeatedRowSuffixStart,

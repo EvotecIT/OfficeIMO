@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Formulas that return the result of `REDUCE` or of a `LAMBDA` saved as a name, such as `=AddTax(A2)` or `=Rates!AddTax(A2)`, are stored as dynamic array formulas, as Excel stores them. Row writers refuse a `REDUCE` result like other results that may spill, and store a function passed as an argument, as in `SUM(MAP({1,4},SQRT))`, so Excel calculates it instead of looking for a name.",
+  "pr": 5099
+}

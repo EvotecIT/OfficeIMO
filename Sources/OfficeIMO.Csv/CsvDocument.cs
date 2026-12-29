@@ -16,7 +16,11 @@ public sealed partial class CsvDocument : IOfficeDocument
     OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Csv;
 
     private const int FileBufferSize = 256 * 1024;
+    // Comparing a few names is faster than hashing one.
+    private const int ScannedColumnCount = 16;
     private readonly List<string> _header = new();
+    /// <summary>Column positions by name for wide headers; cleared whenever <see cref="_header"/> changes.</summary>
+    private Dictionary<string, int>? _columnIndexes;
     private List<CsvRow> _rows = new();
     private CsvLoadMode _mode;
     private CsvStreamingSource? _streamingSource;
@@ -409,6 +413,7 @@ public sealed partial class CsvDocument : IOfficeDocument
         ValidateExistingRows(headers.Length);
 
         _header.Clear();
+        _columnIndexes = null;
         _header.AddRange(headers);
         return this;
     }
@@ -474,6 +479,7 @@ public sealed partial class CsvDocument : IOfficeDocument
         }
 
         _header.Add(name);
+        _columnIndexes = null;
         for (var i = 0; i < _rows.Count; i++)
         {
             var value = valueFactory(_rows[i]);
@@ -495,6 +501,7 @@ public sealed partial class CsvDocument : IOfficeDocument
         }
 
         _header.RemoveAt(index);
+        _columnIndexes = null;
         foreach (var row in _rows)
         {
             var newValues = new object?[row.Values.Length - 1];
@@ -627,8 +634,35 @@ public sealed partial class CsvDocument : IOfficeDocument
 
     internal bool TryGetColumnIndexInternal(string columnName, out int index)
     {
-        index = _header.FindIndex(h => string.Equals(h, columnName, StringComparison.OrdinalIgnoreCase));
-        return index >= 0;
+        index = -1;
+        if (columnName is null) return false;
+        if (_header.Count > ScannedColumnCount)
+        {
+            if (!(_columnIndexes ??= CreateColumnIndexes()).TryGetValue(columnName, out int found)) return false;
+            index = found;
+            return true;
+        }
+
+        for (int i = 0; i < _header.Count; i++)
+        {
+            if (!string.Equals(_header[i], columnName, StringComparison.OrdinalIgnoreCase)) continue;
+            index = i;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Maps each name to its first column.</summary>
+    private Dictionary<string, int> CreateColumnIndexes()
+    {
+        var indexes = new Dictionary<string, int>(_header.Count, StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < _header.Count; i++)
+        {
+            if (_header[i] is { } name && !indexes.ContainsKey(name)) indexes.Add(name, i);
+        }
+
+        return indexes;
     }
 
     private void AddRowInternal(object?[] values)
@@ -649,6 +683,7 @@ public sealed partial class CsvDocument : IOfficeDocument
     private void AssignHeader(IEnumerable<string> headers)
     {
         _header.Clear();
+        _columnIndexes = null;
         _header.AddRange(headers);
     }
 

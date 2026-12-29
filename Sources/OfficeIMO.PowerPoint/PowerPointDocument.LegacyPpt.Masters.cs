@@ -28,11 +28,17 @@ namespace OfficeIMO.PowerPoint {
                 masterParts.Add(CloneLegacyMasterScaffold(parts, presentationPart, firstMasterPart));
             }
 
+            OfficeXmlNode defaultTextStyle = presentationPart.Root.GetOrAddChild(LegacyP, "defaultTextStyle", PPresentationView.Order);
+            if (defaultTextStyle.FirstChild.IsNone) {
+                AppendLegacyTextStyleLevels(presentationPart, defaultTextStyle, legacy.DefaultTextStyle);
+                presentationPart.MarkEdited();
+            }
+
             var masterTargets = new Dictionary<uint, LegacyPptLayoutTarget>();
             for (int index = 0; index < mainMasters.Length; index++) {
                 LegacyPptMaster mainMaster = mainMasters[index];
                 PowerPointPartRef masterPart = masterParts[index];
-                ApplyLegacyMaster(parts, masterPart, mainMaster,
+                ApplyLegacyMaster(parts, masterPart, mainMaster, legacy.DefaultTextStyle,
                     GetEffectiveLegacySlideHeaderFooter(legacy, mainMaster),
                     soundContext, deferredInteractions);
                 var target = new LegacyPptLayoutTarget(index, 0);
@@ -48,6 +54,7 @@ namespace OfficeIMO.PowerPoint {
                 }
                 PowerPointPartRef parentPart = masterParts[parentTarget.MasterIndex];
                 int layoutIndex = AddLegacyTitleMasterLayout(parts, parentPart, titleMaster,
+                    mainMasters.ElementAtOrDefault(parentTarget.MasterIndex),
                     soundContext, deferredInteractions);
                 var titleTarget = new LegacyPptLayoutTarget(parentTarget.MasterIndex, layoutIndex);
                 masterTargets[titleMaster.MasterId] = titleTarget;
@@ -184,7 +191,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static void ApplyLegacyMaster(LegacyPptImportParts parts, PowerPointPartRef masterPart, LegacyPptMaster master,
-            LegacyPptHeaderFooterSettings? headerFooter,
+            LegacyPptTextMasterStyle? defaultTextStyle, LegacyPptHeaderFooterSettings? headerFooter,
             LegacyPptSoundProjectionContext soundContext,
             ICollection<LegacyPptDeferredProjection>
                 deferredInteractions) {
@@ -209,7 +216,7 @@ namespace OfficeIMO.PowerPoint {
                 ApplyLegacyBackground(commonSlideData, master.ColorScheme.Background);
             }
             ApplyLegacyMasterTextStyles(masterPart, slideMaster,
-                master.TextMasterStyles);
+                master.TextMasterStyles, defaultTextStyle);
             ApplyLegacyHeaderFooter(slideMaster, commonSlideData,
                 headerFooter, allowHeader: false);
             PowerPointPartRef blankLayout = LegacyPptImportParts.Related(masterPart, LegacySlideLayoutRelationshipType).First();
@@ -222,7 +229,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static int AddLegacyTitleMasterLayout(LegacyPptImportParts parts, PowerPointPartRef masterPart,
-            LegacyPptMaster titleMaster,
+            LegacyPptMaster titleMaster, LegacyPptMaster? mainMaster,
             LegacyPptSoundProjectionContext soundContext,
             ICollection<LegacyPptDeferredProjection>
                 deferredInteractions) {
@@ -235,6 +242,7 @@ namespace OfficeIMO.PowerPoint {
                 "title", titleMaster.Shapes,
                 titleMaster.ConnectorRules, soundContext,
                 deferredInteractions);
+            ApplyLegacyLayoutTextStyles(layoutPart, titleMaster.Shapes, mainMaster);
             package.AddRelationship(layoutPart.Name, LegacySlideMasterRelationshipType, masterPart.RelativeTo(layoutPart),
                 id: OfficeOpcEditablePackage.RandomRelationshipId());
             parts.Document.InvalidatePackageRelationships();
@@ -479,7 +487,7 @@ namespace OfficeIMO.PowerPoint {
                 LegacyPptShapeKind.Line => true,
                 LegacyPptShapeKind.AutoShape or
                 LegacyPptShapeKind.Connector =>
-                    LegacyPptShapeGeometryMapper.TryGetPreset(
+                    source is { Kind: LegacyPptShapeKind.AutoShape, Freeform: not null } || LegacyPptShapeGeometryMapper.TryGetPreset(
                         source.OfficeArtShapeType, out _),
                 LegacyPptShapeKind.Picture =>
                     source.Picture?.HasImportableImage == true
@@ -509,7 +517,7 @@ namespace OfficeIMO.PowerPoint {
             if (source.Kind == LegacyPptShapeKind.Connector
                 && LegacyPptShapeGeometryMapper.TryGetPreset(source.OfficeArtShapeType,
                     out OfficeIMO.Drawing.OfficePresetShapeType connectorGeometry)) {
-                return CreateLegacyConnectionShape(parent, source, shapeId, connectorGeometry.ToOpenXmlToken());
+                return CreateLegacyConnectionShape(ownerPart, parent, source, shapeId, connectorGeometry.ToOpenXmlToken());
             }
             string geometry;
             switch (source.Kind) {
@@ -528,6 +536,9 @@ namespace OfficeIMO.PowerPoint {
                     break;
                 case LegacyPptShapeKind.Line:
                     geometry = "line";
+                    break;
+                case LegacyPptShapeKind.AutoShape when source.Freeform != null:
+                    geometry = "rect";
                     break;
                 case LegacyPptShapeKind.AutoShape:
                     if (!LegacyPptShapeGeometryMapper.TryGetPreset(source.OfficeArtShapeType,
@@ -556,8 +567,9 @@ namespace OfficeIMO.PowerPoint {
             if (geometry == "line") shapeProperties.AddA("noFill");
             LegacyPptShapeGeometryMapper.ApplyExactPresetAdjustments(source.OfficeArtShapeType,
                 source.Geometry, preset);
-            ApplyLegacyShapeStyle(shapeProperties, source);
+            ApplyLegacyShapeStyle(ownerPart, shapeProperties, source);
             ApplyLegacyShapeTransform(transform, source);
+            source.Freeform?.ApplyTo(shapeProperties);
 
             if (source.Kind == LegacyPptShapeKind.TextBox) {
                 bool hasRichText = LegacyPptTextProjection.HasRichText(source.TextBody);
@@ -608,7 +620,7 @@ namespace OfficeIMO.PowerPoint {
             AppendLegacyOffsetAndExtents(transform, ToEmus(source.Bounds.Left), ToEmus(source.Bounds.Top),
                 Math.Max(1L, ToEmus(source.Bounds.Width)), Math.Max(1L, ToEmus(source.Bounds.Height)));
 
-        private static OfficeXmlNode CreateLegacyConnectionShape(OfficeXmlNode parent, LegacyPptShape source, uint shapeId,
+        private static OfficeXmlNode CreateLegacyConnectionShape(PowerPointPartRef ownerPart, OfficeXmlNode parent, LegacyPptShape source, uint shapeId,
             string geometry) {
             OfficeXmlNode connector = parent.AddP("cxnSp");
             OfficeXmlNode nonVisual = connector.AddP("nvCxnSpPr");
@@ -622,7 +634,7 @@ namespace OfficeIMO.PowerPoint {
             preset.AddA("avLst");
             LegacyPptShapeGeometryMapper.ApplyExactPresetAdjustments(source.OfficeArtShapeType,
                 source.Geometry, preset);
-            ApplyLegacyShapeStyle(properties, source);
+            ApplyLegacyShapeStyle(ownerPart, properties, source);
             ApplyLegacyShapeTransform(transform, source);
             return connector;
         }
@@ -674,6 +686,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode transform = properties.AddA("xfrm");
             AppendLegacyBoundsTransform(transform, source);
             properties.AddA("prstGeom").Set("prst", "rect").AddA("avLst");
+            ApplyLegacyShapeStyle(ownerPart, properties, source);
             ApplyLegacyShapeTransform(transform, source);
             return picture;
         }
@@ -773,12 +786,20 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Writes the binary fill, line and shadow into shape properties (<c>p:spPr</c>).</summary>
-        internal static void ApplyLegacyShapeStyle(OfficeXmlNode properties, LegacyPptShape source) {
+        internal static void ApplyLegacyShapeStyle(PowerPointPartRef ownerPart, OfficeXmlNode properties, LegacyPptShape source) {
             OfficeIMO.Drawing.Binary.OfficeArtShapeStyle style = source.Style;
-            if (style.FillEnabled == false) {
+            if (source.Kind == LegacyPptShapeKind.Picture) {
+                // The picture is the fill, and a picture frame only has a line when it says so.
+                if (style.LineEnabled != true) {
+                    ApplyLegacyShapeShadow(properties, source);
+                    return;
+                }
+            } else if (style.FillEnabled == false) {
                 SetLegacyShapeFill(properties, properties.CreateElement(LegacyPptXml.A, "noFill"));
             } else if (CreateLegacyShapeGradientFill(properties, source) is { IsNone: false } gradient) {
                 SetLegacyShapeFill(properties, gradient);
+            } else if (CreateLegacyShapePictureFill(ownerPart, properties, source) is { IsNone: false } picture) {
+                SetLegacyShapeFill(properties, picture);
             } else if (source.FillColor != null && style.FillType.GetValueOrDefault() == 0) {
                 SetLegacyShapeFill(properties, CreateLegacySolidFill(properties, source.FillColor, style.FillOpacity));
             }

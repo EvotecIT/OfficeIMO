@@ -2,6 +2,7 @@ using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using System.Buffers;
 using System.Data.Common;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Xml;
 using System.Xml.Linq;
@@ -124,10 +125,10 @@ namespace OfficeIMO.Excel {
             _sharedStrings = sharedStringsPart == null
                 ? SharedStringCache.Empty(options)
                 : SharedStringCache.Build(
-                    () => _parts.OpenPart(sharedStringsPart, maximumPartBytes, options.CancellationToken,
+                    progress => _parts.OpenPart(sharedStringsPart, maximumPartBytes, options.CancellationToken,
                         maximumBufferedBytes: SharedStringCache.MaximumIndexedPartBytes,
-                        acceptBufferedPrefix: SharedStringCache.CanIndexSimpleAsciiPrefix,
-                        limitName: partLimitName),
+                        acceptBufferedPrefix: SharedStringCache.CanIndexPrefix,
+                        limitName: partLimitName, progress: progress),
                     options);
 
             string? stylesPart = ResolveOptionalPart(
@@ -393,7 +394,7 @@ namespace OfficeIMO.Excel {
                 XDocument result = XDocument.Load(reader, LoadOptions.None);
                 _options.CancellationToken.ThrowIfCancellationRequested();
                 return result;
-            } catch (XmlException exception) {
+            } catch (Exception exception) when (IsXmlException(exception)) {
                 throw new XlsxTabularFastPathNotSupportedException(
                     $"Package part '{partName}' requires the general workbook reader.",
                     exception);
@@ -445,7 +446,7 @@ namespace OfficeIMO.Excel {
                 }
                 _options.CancellationToken.ThrowIfCancellationRequested();
                 return result;
-            } catch (XmlException exception) {
+            } catch (Exception exception) when (IsXmlException(exception)) {
                 throw new XlsxTabularFastPathNotSupportedException(
                     $"Package part '{partName}' requires the general workbook reader.",
                     exception);
@@ -453,6 +454,10 @@ namespace OfficeIMO.Excel {
                 if (rented != null) ArrayPool<byte>.Shared.Return(rented, clearArray: true);
             }
         }
+
+        // Naming the type in a catch clause would load System.Xml for every workbook, well-formed or not.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool IsXmlException(Exception exception) => exception is XmlException;
 
         private static bool DeclaresOtherEncodingForNonAscii(byte[] data, int length) {
             if (!ExcelReaderPackage.DeclaresOtherEncoding(data, length)) return false;
@@ -624,7 +629,18 @@ namespace OfficeIMO.Excel {
                 || character is >= '0' and <= '9'
                 || character is '-' or '_');
 
+        // Producers write ids such as rId1. Checking those here leaves System.Xml unloaded.
         private static bool IsValidRelationshipId(string id) {
+            if (string.IsNullOrEmpty(id) || id[0] is not (>= 'a' and <= 'z' or >= 'A' and <= 'Z' or '_')) return IsValidXmlName(id);
+            foreach (char character in id) {
+                if (character is not (>= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '_' or '-' or '.'))
+                    return IsValidXmlName(id);
+            }
+            return true;
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool IsValidXmlName(string id) {
             try {
                 XmlConvert.VerifyNCName(id);
                 return true;

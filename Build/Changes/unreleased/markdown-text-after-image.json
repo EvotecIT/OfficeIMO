@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Markdown"
+  ],
+  "description": "Links and text that follow a picture on the same Markdown line are kept when the line starts with the picture."
+}

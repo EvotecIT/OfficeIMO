@@ -1,5 +1,4 @@
 #if NET8_0_OR_GREATER
-using System.Buffers.Text;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
@@ -34,8 +33,8 @@ public partial class CsvDataReader
     }
 
     /// <summary>
-    /// Uses the platform UTF-8 numeric parser with the getter's existing styles
-    /// and culture, preserving integer width, overflow and decimal precision.
+    /// Reads plain invariant numbers directly and everything else with the platform UTF-8 parser and the
+    /// getter's styles and culture, preserving integer width, overflow and precision.
     /// A failed parse leaves error construction and conversion to the old path.
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -44,12 +43,31 @@ public partial class CsvDataReader
     {
         if (TryGetDirectUtf8Text(ordinal, out var text))
         {
-            if (ReferenceEquals(_culture, CultureInfo.InvariantCulture)
-                && (typeof(T) == typeof(byte) || typeof(T) == typeof(short)
-                    || typeof(T) == typeof(int) || typeof(T) == typeof(long))
-                && T.TryParse(text, NumberStyles.Integer, _culture, out value))
+            if (ReferenceEquals(_culture, CultureInfo.InvariantCulture))
             {
-                return true;
+                if (typeof(T) == typeof(double) && CsvInvariantNumber.TryParse(text, out double number))
+                {
+                    value = (T)(object)number;
+                    return true;
+                }
+
+                if (typeof(T) == typeof(int) && CsvInvariantNumber.TryParse(text, out int int32))
+                {
+                    value = (T)(object)int32;
+                    return true;
+                }
+
+                if (typeof(T) == typeof(long) && CsvInvariantNumber.TryParse(text, out long int64))
+                {
+                    value = (T)(object)int64;
+                    return true;
+                }
+
+                if ((typeof(T) == typeof(byte) || typeof(T) == typeof(short))
+                    && T.TryParse(text, NumberStyles.Integer, _culture, out value))
+                {
+                    return true;
+                }
             }
 
             return T.TryParse(text, NumberStyles.Any, _culture, out value);
@@ -68,9 +86,7 @@ public partial class CsvDataReader
         if (TryGetDirectUtf8Text(ordinal, out var text))
         {
             if (ReferenceEquals(_culture, CultureInfo.InvariantCulture)
-                && text.Length <= 28
-                && Utf8Parser.TryParse(text, out value, out int consumed, standardFormat: 'F')
-                && consumed == text.Length)
+                && CsvInvariantNumber.TryParse(text, out value))
             {
                 return true;
             }

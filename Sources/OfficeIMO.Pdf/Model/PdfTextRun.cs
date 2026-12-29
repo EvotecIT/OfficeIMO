@@ -5,17 +5,18 @@ namespace OfficeIMO.Pdf;
 /// </summary>
 public sealed partial class PdfTextRun {
     /// <summary>Text content of this run.</summary>
-    public string Text { get; }
+    public string Text => _rare?.PageNumber?.Text ?? _text;
+    private readonly string _text;
     /// <summary>True when bold style is applied.</summary>
     public bool Bold { get; private set; }
     /// <summary>True when underline is applied.</summary>
     public bool Underline => UnderlineStyle != OfficeIMO.OfficeTextDecorationStyle.None;
     /// <summary>Underline pattern rendered by the PDF writer.</summary>
-    public OfficeIMO.OfficeTextDecorationStyle UnderlineStyle { get; private set; }
+    public OfficeIMO.OfficeTextDecorationStyle UnderlineStyle { get => (OfficeIMO.OfficeTextDecorationStyle)_underline; private set => _underline = (byte)value; }
     /// <summary>True when strikethrough is applied.</summary>
     public bool Strikethrough => StrikethroughStyle != OfficeIMO.OfficeTextDecorationStyle.None;
     /// <summary>Strikethrough pattern rendered by the PDF writer.</summary>
-    public OfficeIMO.OfficeTextDecorationStyle StrikethroughStyle { get; private set; }
+    public OfficeIMO.OfficeTextDecorationStyle StrikethroughStyle { get => (OfficeIMO.OfficeTextDecorationStyle)_strikethrough; private set => _strikethrough = (byte)value; }
     /// <summary>Optional underline and strikethrough color. Null uses the run foreground color.</summary>
     public global::OfficeIMO.OfficeColor? DecorationColor => _colors?.Decoration;
     /// <summary>True when italic style is applied.</summary>
@@ -58,7 +59,10 @@ public sealed partial class PdfTextRun {
     /// <summary>Optional font size for this run. When null, the paragraph font size is used.</summary>
     public global::OfficeIMO.OfficeLength? FontSize { get; private set; }
     /// <summary>Optional standard PDF font for this run. When null, the paragraph/document font is used.</summary>
-    public PdfStandardFont? StandardFont { get; private set; }
+    public PdfStandardFont? StandardFont {
+        get => _standardFont == 0 ? null : (PdfStandardFont)(_standardFont - 1);
+        private set => _standardFont = value.HasValue ? (byte)((int)value.GetValueOrDefault() + 1) : (byte)0;
+    }
     /// <summary>Optional registered embedded font family for this run. This does not consume a standard-font compatibility slot; <see cref="StandardFont"/> remains the fallback when the family is unavailable.</summary>
     public string? FontFamily { get; private set; }
     /// <summary>Optional hyperlink URI associated with this run.</summary>
@@ -77,11 +81,11 @@ public sealed partial class PdfTextRun {
         private set { if (_rare != null || value != null) EditRare().LinkContents = value; }
     }
     /// <summary>Baseline placement for this run.</summary>
-    public OfficeTextBaseline Baseline { get; private set; }
+    public OfficeTextBaseline Baseline { get => (OfficeTextBaseline)_baseline; private set => _baseline = (byte)value; }
     /// <summary>Leader fill used when this run represents a paragraph tab.</summary>
-    public PdfTabLeaderStyle TabLeader { get; }
+    public PdfTabLeaderStyle TabLeader => (PdfTabLeaderStyle)_tabLeader;
     /// <summary>Alignment used when this run represents a paragraph tab.</summary>
-    public PdfTabAlignment TabAlignment { get; }
+    public PdfTabAlignment TabAlignment => (PdfTabAlignment)_tabAlignment;
     /// <summary>Optional inline visual carried by this run instead of text.</summary>
     public PdfInlineElement? InlineElement {
         get => _rare?.InlineElement;
@@ -107,6 +111,8 @@ public sealed partial class PdfTextRun {
         internal string? LayoutAnchor;
         internal string? SourceText;
         internal PdfInlineElement? InlineElement;
+        internal PdfPageNumberText? PageNumber;
+        internal double EndSpacing;
         internal PdfInlineFormField? FormField;
         internal PdfEmbeddedFontFallbackCandidate? PlannedFontFallback;
         internal PdfFootnoteDefinition? FootnoteReference;
@@ -121,10 +127,24 @@ public sealed partial class PdfTextRun {
         internal PdfFloatClearance FloatClearance;
         internal double HorizontalOffset;
         internal global::OfficeIMO.OfficeLength CharacterSpacing;
+        internal PdfScriptLineBox ScriptLineBox;
 
         internal RareMembers Copy() => (RareMembers)MemberwiseClone();
     }
-    internal OfficeIMO.Drawing.OfficeTextDirection TextDirection { get; private set; }
+    internal OfficeIMO.Drawing.OfficeTextDirection TextDirection {
+        get => (OfficeIMO.Drawing.OfficeTextDirection)_textDirection;
+        private set => _textDirection = (byte)value;
+    }
+
+    // A document can hold a run for every cell of a large table, so the style choices take one byte each.
+    // The standard font is stored one higher, which leaves zero for none.
+    private byte _underline;
+    private byte _strikethrough;
+    private byte _standardFont;
+    private byte _baseline;
+    private readonly byte _tabLeader;
+    private readonly byte _tabAlignment;
+    private byte _textDirection;
 
     /// <summary>Create a new run with the specified styles and tab alignment.</summary>
     public PdfTextRun(string text, bool bold = false, bool underline = false, global::OfficeIMO.OfficeColor? color = null, bool italic = false, bool strikethrough = false, global::OfficeIMO.OfficeLength? fontSize = null, PdfStandardFont? standardFont = null, string? linkUri = null, string? linkContents = null, OfficeTextBaseline baseline = OfficeTextBaseline.Normal, string? linkDestinationName = null, PdfTabLeaderStyle tabLeader = PdfTabLeaderStyle.None, PdfTabAlignment tabAlignment = PdfTabAlignment.Left, global::OfficeIMO.OfficeColor? backgroundColor = null, string? fontFamily = null, OfficeIMO.OfficeTextDecorationStyle underlineStyle = OfficeIMO.OfficeTextDecorationStyle.None, OfficeIMO.OfficeTextDecorationStyle strikethroughStyle = OfficeIMO.OfficeTextDecorationStyle.None, global::OfficeIMO.OfficeColor? decorationColor = null) {
@@ -170,7 +190,7 @@ public sealed partial class PdfTextRun {
             Guard.NotNullOrWhiteSpace(linkContents, nameof(linkContents));
         }
 
-        Text = text;
+        _text = text;
         Bold = bold;
         UnderlineStyle = underlineStyle != OfficeIMO.OfficeTextDecorationStyle.None
             ? underlineStyle
@@ -187,8 +207,8 @@ public sealed partial class PdfTextRun {
         LinkDestinationName = linkDestinationName;
         LinkContents = hasLinkTarget ? linkContents ?? text : null;
         Baseline = baseline;
-        TabLeader = tabLeader;
-        TabAlignment = tabAlignment;
+        _tabLeader = (byte)tabLeader;
+        _tabAlignment = (byte)tabAlignment;
         InlineElement = null;
         FeatureSettings = OfficeIMO.Drawing.OfficeTextFeatureSettings.Default;
         TextDirection = OfficeIMO.Drawing.OfficeTextDirection.Auto;

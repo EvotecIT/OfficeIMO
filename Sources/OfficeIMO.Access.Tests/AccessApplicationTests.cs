@@ -406,7 +406,7 @@ namespace OfficeIMO.Access.Tests {
                 d.LossKind == OfficeConversionLossKind.Unassessed && d.Location != null);
         }
 
-        private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
+        private static string Fixture(string name) => AccessTestFiles.Get(name);
 
         [Fact]
         public void DesktopParameterProjectionKeepsNativeQueryAndEvaluatesOnlySuppliedRows() {

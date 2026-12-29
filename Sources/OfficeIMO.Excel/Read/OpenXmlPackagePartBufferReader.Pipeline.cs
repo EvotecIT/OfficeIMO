@@ -4,8 +4,9 @@ using System.Buffers;
 
 namespace OfficeIMO.Excel {
     internal sealed partial class OpenXmlPackagePartBufferReader {
-        // Below this, starting a worker costs about as much as indexing after inflation.
-        private const int MinimumPipelinedBytes = 256 * 1024;
+        // Smaller worksheets are read faster on one thread and with half the processor time. The first one read in a
+        // process would also pay over ten milliseconds to compile and start the workers.
+        internal const int MinimumPipelinedBytes = 1024 * 1024;
 
         /// <summary>Allows overlap only on a worksheet archive independent of metadata cursors.</summary>
         internal bool AllowsPipelining { get; }
@@ -41,7 +42,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryReadPipelinedCore(
-            System.IO.Compression.ZipArchiveEntry entry, string normalized, int total, CancellationToken ct,
+            PartEntry entry, string normalized, int total, CancellationToken ct,
             Func<byte[], int, WorksheetInflationProgress, bool> consume,
             out byte[]? buffer, out int length, out bool consumed) {
             buffer = null;
@@ -50,7 +51,7 @@ namespace OfficeIMO.Excel {
             using Stream input = OpenEntry(entry, ct);
             byte[] prefix = ArrayPool<byte>.Shared.Rent(256);
             byte[]? output = null;
-            Task<bool>? consumer = null;
+            ExcelBackgroundWork<bool>? consumer = null;
             var progress = new WorksheetInflationProgress();
             try {
                 ReadPartPrefix(input, prefix, 256, normalized, ct);
@@ -64,11 +65,11 @@ namespace OfficeIMO.Excel {
                 output = OpenXmlPartBufferPool.Rent(total);
                 Buffer.BlockCopy(prefix, 0, output, 0, 256);
                 byte[] bytes = output;
-                consumer = Task.Run(() => consume(bytes, total, progress), CancellationToken.None);
+                consumer = new ExcelBackgroundWork<bool>(() => consume(bytes, total, progress));
                 ReadPartContents(input, output, total, normalized, ct, 256,
                     written => progress.PublishRows(bytes, written));
                 progress.Complete(total);
-                consumed = consumer.GetAwaiter().GetResult();
+                consumed = consumer.GetResult();
                 ct.ThrowIfCancellationRequested();
                 buffer = output;
                 length = total;
@@ -78,9 +79,7 @@ namespace OfficeIMO.Excel {
                 // A failing producer must wake and join its worker before the
                 // shared byte array can be cleared or returned to its pool.
                 progress.Abort();
-                if (consumer != null) {
-                    try { consumer.GetAwaiter().GetResult(); } catch { }
-                }
+                consumer?.Join();
                 if (output != null) OpenXmlPartBufferPool.Return(output);
                 ArrayPool<byte>.Shared.Return(prefix, clearArray: true);
             }

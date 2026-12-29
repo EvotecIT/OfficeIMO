@@ -8,7 +8,8 @@ public static partial class PowerPointPdfConverterExtensions {
     private static void RenderTextBox(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointTextBox textBox, double x, double y, double width, double height, int slideNumber, double pageWidth, double pageHeight, PowerPointPdfExportOptions options, bool grouped) {
         var diagnostics = new List<OfficeDiagnostic>();
         OfficeDrawing drawing = PptCore.PowerPointSlideImageRenderer.CreateTextBoxDrawing(
-            textBox, width, height, diagnostics, options.NativeTextMeasure!, options.NativeTextDefaultFontFamily, options.CancellationToken);
+            textBox, width, height, diagnostics, options.NativeTextMeasure!, options.NativeTextDefaultFontFamily, options.CancellationToken,
+            (runs, effects) => options.NativeTextEffectFonts!.TryApply(runs, effects, options.CancellationToken));
         // A box that grew with its text can reach past the slide. A group is already cut off there, and its members have other coordinates.
         bool grewPastSlide = !grouped && (drawing.Width > width && x + drawing.Width > pageWidth || drawing.Height > height && y + drawing.Height > pageHeight);
         void Paint(Action<PdfCore.PdfPageCanvas> content) {

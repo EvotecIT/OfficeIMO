@@ -458,6 +458,7 @@ internal static partial class PdfWriter {
 
         byte[] baseRows = new byte[alphaBaseRowsLength];
         byte[] alphaRows = new byte[splitAlphaRowsLength];
+        bool opaque = true;
         for (int row = 0; row < height; row++) {
             cancellationToken.ThrowIfCancellationRequested();
             int baseRowStart = row * (1 + width * baseChannels);
@@ -476,7 +477,9 @@ internal static partial class PdfWriter {
                     baseRows[basePixel + channel] = rawPixels[sourcePixel + channel];
                 }
 
-                alphaRows[alphaPixel] = rawPixels[sourcePixel + sourceChannels - 1];
+                byte alpha = rawPixels[sourcePixel + sourceChannels - 1];
+                alphaRows[alphaPixel] = alpha;
+                opaque &= alpha == 255;
             }
         }
 
@@ -486,7 +489,8 @@ internal static partial class PdfWriter {
             PixelWidth = width,
             PixelHeight = height,
             DictionarySuffix = BuildPngPredictorDictionarySuffix(colorSpace, baseChannels, width),
-            SoftMask = new PdfImageStream {
+            // Many programs store an alpha channel for pictures that show nothing of the page.
+            SoftMask = opaque ? null : new PdfImageStream {
                 Data = DeflateZlib(FilterPngScanlines(alphaRows, width, height, 1, cancellationToken), cancellationToken),
                 PixelWidth = width,
                 PixelHeight = height,

@@ -27,6 +27,9 @@ internal sealed partial class OfficeXmlPullReader {
     /// <summary>The undecoded bytes after the current node, for recognizing simple content before it is read.</summary>
     internal ReadOnlySpan<byte> Remaining => new(_data, _position, _end - _position);
 
+    /// <summary>Where <see cref="Remaining"/> starts in the data.</summary>
+    internal int RemainingStart => _position;
+
     /// <summary>Moves past the first <paramref name="count"/> bytes of <see cref="Remaining"/>, which the caller has read
     /// as complete, well-formed child elements of the current parent.</summary>
     internal void SkipElements(int count) => _position += count;
@@ -66,7 +69,7 @@ internal sealed partial class OfficeXmlPullReader {
         try {
             return StrictUtf8.GetString(_data, start, length);
         } catch (DecoderFallbackException exception) {
-            throw new System.Xml.XmlException("The Open XML part is not valid UTF-8.", exception);
+            throw InvalidUtf8(exception);
         }
     }
 
@@ -272,7 +275,7 @@ internal sealed class OfficeCharBuffer {
         try {
             Length += StrictUtf8.GetChars(data, start, count, _chars, Length);
         } catch (DecoderFallbackException exception) {
-            throw new System.Xml.XmlException("The Open XML part is not valid UTF-8.", exception);
+            throw OfficeXmlPullReader.InvalidUtf8(exception);
         }
     }
 

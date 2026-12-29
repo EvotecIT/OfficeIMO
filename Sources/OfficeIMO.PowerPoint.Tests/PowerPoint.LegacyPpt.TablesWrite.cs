@@ -201,7 +201,7 @@ namespace OfficeIMO.Tests {
             PowerPointTable table = source.AddSlide().AddTable(4097,1);
 
             bool rendered = PowerPointSlideImageRenderer.TryCreateTableDrawing(
-                table, out _, out string? reason);
+                table, allowGaps: false, out _, out string? reason);
 
             Assert.False(rendered);
             Assert.Contains("limit", reason, StringComparison.OrdinalIgnoreCase);

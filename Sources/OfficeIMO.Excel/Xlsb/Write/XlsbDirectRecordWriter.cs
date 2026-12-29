@@ -131,6 +131,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             buffer[_position++] = value;
         }
 
+        internal void WriteBytes(byte[] value) {
+            for (int offset = 0; offset < value.Length;) {
+                int count = Math.Min(GetBuffer().Length, value.Length - offset);
+                Buffer.BlockCopy(value, offset, EnsureAvailable(count), _position, count);
+                _position += count;
+                offset += count;
+            }
+        }
+
         internal void WriteWideString(string value) {
             ArgumentNullException.ThrowIfNull(value);
             WriteUInt32(checked((uint)value.Length));

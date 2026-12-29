@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Saving a large opened workbook after changing or recalculating its cells is faster; on modern .NET, recalculating and saving it also take less memory. Workbooks with many exact VLOOKUP, XLOOKUP and MATCH formulas over the same list also recalculate faster.",
+  "pr": 5065
+}

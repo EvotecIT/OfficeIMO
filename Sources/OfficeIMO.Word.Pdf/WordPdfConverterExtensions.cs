@@ -41,16 +41,18 @@ namespace OfficeIMO.Word.Pdf {
                     operation.CancellationToken.ThrowIfCancellationRequested();
                 }
                 ApplyNativeTemplateStyles(snapshot);
+                PdfCore.PdfDocument pdf;
+                // The revision view decides which paragraphs Word projects and which fields are there, so it opens before any story is read.
+                using IDisposable trackedChangeScope = UseNativeTrackedChangeView(operation.Markup);
                 RefreshNativeBoundText(snapshot, cancellationToken);
                 NormalizeNativeLiteralText(snapshot, cancellationToken);
-                PdfCore.PdfDocument pdf;
-                // The revision view decides which paragraphs Word projects, so it opens before any story snapshot.
-                using IDisposable trackedChangeScope = UseNativeTrackedChangeView(operation.Markup);
+                IReadOnlyList<NativePageReference> pageReferences = ReadNativePageReferences(snapshot, cancellationToken);
                 using IDisposable reviewMarkupScope = UseNativeReviewMarkup(document, operation);
                 using IDisposable runPaintScope = WordRunFormatting.BeginConversionScope(cancellationToken);
                 using IDisposable storyScope = WordHeaderFooterResolutionSnapshot.Begin(document, cancellationToken);
                 // Rendering reads each section's content many times; the body is split into sections once.
                 using IDisposable bodySections = document.UseBodySectionSnapshot();
+                using IDisposable styleReferences = UseNativeStyleReferences(NativeStyleReferences.Read(document, pageReferences, cancellationToken));
                 using IDisposable contentControlNames = UseNativeContentControlNameIndex();
                 ReportNativeTrackedChanges(document, operation);
                 ReportNativeContentFidelity(document, operation);

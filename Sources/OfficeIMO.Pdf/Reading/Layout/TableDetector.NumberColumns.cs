@@ -235,6 +235,7 @@ internal static partial class TableDetector {
         }
 
         bool TryClaim(NumberLine row, NumberPiece piece) {
+            if (claimed.Count == 0) return false;
             consumeWork?.Invoke(claimed.Count);
             if (!claimed.Exists(span => span.X < piece.To && span.X + Math.Max(0D, span.Advance) > piece.From)) return false;
             AddRuns(row, piece.From, piece.To);

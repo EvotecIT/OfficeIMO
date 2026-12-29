@@ -36,11 +36,11 @@ namespace OfficeIMO.Excel {
         }
 
         private byte[]? TrySplicePackage(ExcelSaveOptions? options) {
-            byte[]? source = _packageBaselineBytes;
-            if (source == null
+            if (_packageBaselineValue == null
                 || options?.FastPackageWriter == false
                 || HasMaterializedSignatureOrigin()
-                || HasLoadedCarriageReturnParts()) {
+                || HasLoadedCarriageReturnParts()
+                || _packageBaselineBytes is not { } source) {
                 return null;
             }
 
@@ -119,12 +119,10 @@ namespace OfficeIMO.Excel {
                 buffer.ReadFrom(stream);
             }
             if (splicer.Matches(name, buffer.Buffer, buffer.ContentLength)) return;
-            var content = new byte[buffer.ContentLength];
-            Buffer.BlockCopy(buffer.Buffer, 0, content, 0, content.Length);
-            splicer.Replace(name, content);
+            splicer.Replace(name, buffer.Buffer, buffer.ContentLength);
             if (serialized && grid == null) {
                 using (Stream target = part.OpenWrite()) {
-                    target.Write(content, 0, content.Length);
+                    target.Write(buffer.Buffer, 0, buffer.ContentLength);
                 }
             }
         }

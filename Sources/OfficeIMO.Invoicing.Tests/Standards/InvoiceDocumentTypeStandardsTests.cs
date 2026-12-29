@@ -1,8 +1,9 @@
 using OfficeIMO.Invoicing.Tests;
+using static OfficeIMO.Invoicing.Validation.Tests.InvoiceStandards;
 
 namespace OfficeIMO.Invoicing.Validation.Tests;
 
-public partial class InvoiceStandardsTests {
+public sealed class InvoiceDocumentTypeStandardsTests {
     public static IEnumerable<object[]> DocumentTypeContracts() {
         foreach (string code in new[] { InvoiceDocumentTypes.PartialInvoice, InvoiceDocumentTypes.CorrectedInvoice, InvoiceDocumentTypes.PrepaymentInvoice, InvoiceDocumentTypes.SelfBilledInvoice }) {
             foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl }) {

@@ -14,7 +14,7 @@ internal static partial class LegacyXlsWorkbookProjector {
                 token.ThrowIfCancellationRequested();
                 var shape = FindChartAnchor(drawings, source.Offset);
                 if (sheet != null && shape != null && LegacyXlsEditableChart.TryCreate(source, sheet, shape) is { } chart) {
-                    chart.Write(sheet);
+                    chart.Write(sheet, workbook);
                     continue;
                 }
 

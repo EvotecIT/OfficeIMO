@@ -109,6 +109,7 @@ internal partial class HtmlToWordConverter {
         HtmlRenderLayoutRegion region,
         int containerWidthTwips) {
         ReportAccessibilityDiagnostics(sourceImage);
+        paragraph = paragraph.ForNextImage();
         int before = paragraph.EnumerateImages().Count();
         ProcessImage(sourceImage, document, options, paragraph, headerFooter: null,
             resolveContainerWidthTwips: () => containerWidthTwips);

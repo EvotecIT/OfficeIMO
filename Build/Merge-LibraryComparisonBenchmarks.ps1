@@ -17,9 +17,10 @@ Destination catalog. Defaults to the website's evidence catalog.
 .PARAMETER PowerForgeRoot
 Optional PowerForge source checkout at the pinned commit, used by the shared initializer.
 .PARAMETER WithdrawIneligibleLanes
-Takes the website catalog's lanes out of publication when the declarations no longer allow them: a lane of a comparison that is now unpublishable keeps its run unpublished, and a lane of a comparison that
-is no longer declared (renamed or removed) is dropped. Without it, such a lane stops the merge. Every withdrawn
-lane is reported with its reason.
+Takes the website catalog's lanes out of publication when the declarations no longer allow them: a lane of a
+comparison that is now unpublishable keeps its run unpublished, and a lane of a comparison that is no longer declared
+(renamed or removed) is dropped. Without it, such a lane stops the merge. Every withdrawn lane is reported with its
+reason.
 .PARAMETER DryRun
 Returns the merge plan without setup, builds or filesystem writes.
 .EXAMPLE

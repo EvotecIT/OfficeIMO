@@ -36,6 +36,9 @@ internal static partial class CsvParser
         private readonly bool _strictQuotes;
         // TSV-style dialects: quotes are ordinary data, so every line break ends a record.
         private readonly bool _quotesAreData;
+        private readonly bool _decodesBackslash;
+        private bool _holdsProgress;
+        private int? _heldProgressLine;
         // All bits when quotes delimit fields; zero when they are data, which empties every quote mask.
         private readonly ulong _quoteMask;
         private readonly bool _trim;
@@ -74,6 +77,7 @@ internal static partial class CsvParser
             _delimiterText = UsesTextDelimiter(options) ? Encoding.ASCII.GetBytes(options.DelimiterText!) : null;
             _delimiterByte = new[] { _delimiter };
             _quotesAreData = options.QuotesAreData;
+            _decodesBackslash = options.DecodesBackslashEscapes;
             _quoteMask = _quotesAreData ? 0UL : ulong.MaxValue;
             _specialBytes = SearchValues.Create(_quotesAreData
                 ? new[] { _delimiter, (byte)'\r', (byte)'\n' }
@@ -90,7 +94,7 @@ internal static partial class CsvParser
             _buffer = buffer;
             _length = length;
             _position = position;
-            _visitor = new CsvUtf8DataReaderRowVisitor(buffer, encoding, _quotesAreData);
+            _visitor = new CsvUtf8DataReaderRowVisitor(buffer, encoding, _quotesAreData, _decodesBackslash, options.NullValue);
             _stringCache = RentStringCacheWorkspace(options);
         }
 
@@ -143,6 +147,22 @@ internal static partial class CsvParser
                 stream.Dispose();
                 throw;
             }
+        }
+
+        /// <summary>Keeps the first record's progress until the header is accepted; a rejected header is read again.</summary>
+        internal void HoldProgress() => _holdsProgress = true;
+
+        internal void ReleaseProgress()
+        {
+            _holdsProgress = false;
+            if (_heldProgressLine is { } lineNumber) ReportProgress(_options, _emittedRecordCount, lineNumber);
+            _heldProgressLine = null;
+        }
+
+        private void ReportRecord(int lineNumber)
+        {
+            if (_holdsProgress) _heldProgressLine = lineNumber;
+            else ReportProgress(_options, _emittedRecordCount, lineNumber);
         }
 
         internal int FieldCount => _fallback?.FieldCount ?? _visitor.FieldCount;
@@ -1190,12 +1210,31 @@ internal static partial class CsvParser
             while (end > start && IsAsciiWhiteSpace(buffer[end - 1])) end--;
             if (start < end && HasNonAsciiWhiteSpaceEdge(start, end))
             {
+                if (_quotesAreData)
+                {
+                    // The bytes stay in place, so escapes and the null marker are still read from the raw text.
+                    TrimWhiteSpace(ref start, ref end);
+                    _visitor.VisitFieldRange(fieldIndex, start, end - start);
+                    return;
+                }
+
                 // Non-ASCII whitespace at an edge: trim the decoded text exactly as string.Trim does.
                 _visitor.VisitMaterializedField(fieldIndex, _encoding.GetString(buffer, start, end - start).Trim());
                 return;
             }
 
             _visitor.VisitFieldRange(fieldIndex, start, end - start);
+        }
+
+        /// <summary>Trims the bytes of every character that <see cref="string.Trim()"/> removes.</summary>
+        private void TrimWhiteSpace(ref int start, ref int end)
+        {
+            while (start < end &&
+                Rune.DecodeFromUtf8(_buffer.AsSpan(start, end - start), out Rune first, out int length) == OperationStatus.Done &&
+                Rune.IsWhiteSpace(first)) start += length;
+            while (start < end &&
+                Rune.DecodeLastFromUtf8(_buffer.AsSpan(start, end - start), out Rune last, out int length) == OperationStatus.Done &&
+                Rune.IsWhiteSpace(last)) end -= length;
         }
 
         /// <summary>Whether non-empty ASCII-trimmed text starts or ends with non-ASCII whitespace, which only decoded text can trim.</summary>
@@ -1270,6 +1309,12 @@ internal static partial class CsvParser
             return !(start.Length == marker.Length && Ascii.EqualsIgnoreCase(start, marker));
         }
 
+        /// <summary>A strict decoder also refuses invalid bytes in text that is skipped.</summary>
+        private void CheckSkippedText(int start, int end)
+        {
+            if (_encoding.DecoderFallback is DecoderExceptionFallback) _encoding.GetCharCount(_buffer, start, end - start);
+        }
+
         /// <summary>
         /// Skips a comment record that is one physical line without quotes. Returns false, leaving the
         /// record unread, when the line contains a quote.
@@ -1291,6 +1336,7 @@ internal static partial class CsvParser
                         return false;
                     }
 
+                    CheckSkippedText(recordStart, end);
                     if (_buffer[end] == (byte)'\r')
                     {
                         _skipLineFeedAfterCarriageReturn = true;
@@ -1303,6 +1349,7 @@ internal static partial class CsvParser
 
                 if (_endOfStream)
                 {
+                    CheckSkippedText(recordStart, _length);
                     _position = _length;
                     return true;
                 }
@@ -1377,7 +1424,7 @@ internal static partial class CsvParser
 
         public bool IsNull(int ordinal, string? nullValue) =>
             _fallback?.IsNull(ordinal, nullValue) ??
-            (nullValue is not null && !_visitor.IsMissing(ordinal) && _visitor.TextEquals(ordinal, nullValue));
+            (nullValue is not null && !_visitor.IsMissing(ordinal) && _visitor.IsNullMarker(ordinal, nullValue));
 
         public int CopyStringValues(object[] values, int count, string? nullValue)
         {
@@ -1550,10 +1597,10 @@ internal static partial class CsvParser
                 scan.FieldCount,
                 _options.ColumnCountMismatchPolicy,
                 isAscii,
-                mayHaveEscapedQuotes: !scan.NoEscapedQuotes);
+                mayHaveEscapes: _decodesBackslash || !scan.NoEscapedQuotes);
             if (_stringCache is { } stringCache) _visitor.InternFields(stringCache);
             _emittedRecordCount++;
-            ReportProgress(_options, _emittedRecordCount, recordLineNumber);
+            ReportRecord(recordLineNumber);
             int endLineNumber = recordLineNumber + scan.LineBreaks;
             _currentPhysicalLineNumber = recordLineNumber;
             _currentPhysicalEndLineNumber = endLineNumber;
@@ -1574,7 +1621,7 @@ internal static partial class CsvParser
                     _scan.FieldCount,
                     GetFieldLengthLimit(_options, quotedRecord),
                     isAscii,
-                    mayHaveEscapedQuotes: !_scan.NoEscapedQuotes,
+                    mayHaveEscapes: _decodesBackslash || !_scan.NoEscapedQuotes,
                     out int length) < 0)
             {
                 return true;
@@ -1591,6 +1638,12 @@ internal static partial class CsvParser
             int recordLineNumber,
             CancellationToken cancellationToken)
         {
+            if (_decodesBackslash)
+            {
+                // The decoded-text reader does not decode escapes.
+                throw new CsvException($"The record on line {recordLineNumber} is longer than {MaximumBufferSize} bytes.");
+            }
+
             int prefixLength = _length - recordStart;
             byte[] prefix = new byte[prefixLength];
             Buffer.BlockCopy(_buffer, recordStart, prefix, 0, prefixLength);

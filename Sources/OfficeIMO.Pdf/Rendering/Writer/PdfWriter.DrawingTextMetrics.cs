@@ -87,9 +87,82 @@ internal static partial class PdfWriter {
             && string.Equals(family, this.family, StringComparison.Ordinal) && string.Equals(language, this.language, StringComparison.Ordinal);
     }
 
+    /// <summary>One part of a text with the font the document writes it in. There is no data for a standard font that is not embedded.</summary>
+    private readonly record struct DrawingFontRun(PdfTextRun Run, byte[]? Data, string Family, PdfStandardFont Font, bool SyntheticOblique, bool SyntheticBold);
+
+    private static IEnumerable<DrawingFontRun> ResolveDrawingFonts(string? text, double size, string? family, OfficeFontStyle style,
+        OfficeTextFeatureSettings? features, PdfCreateOptions options, System.Threading.CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (string.IsNullOrEmpty(text)) yield break;
+        PdfStandardFont font = PdfStandardFontMapper.TryMapFontFamily(family, out PdfStandardFont mapped)
+            ? mapped : string.IsNullOrWhiteSpace(family) ? options.DefaultFont : PdfStandardFont.Helvetica;
+        var run = new PdfTextRun(text!, bold: (style & OfficeFontStyle.Bold) != 0,
+            italic: (style & OfficeFontStyle.Italic) != 0, fontSize: global::OfficeIMO.OfficeLength.Points(size), standardFont: font, fontFamily: family);
+        if (features != null) run = run.WithFeatureSettings(features);
+        foreach (PdfTextRun part in NormalizeFallbackRuns(new[] { run }, ChooseNormal(options.DefaultFont), options)) {
+            cancellationToken.ThrowIfCancellationRequested();
+            byte[]? data = null;
+            string measuredFamily = part.FontFamily ?? family ?? "PDF default";
+            PdfStandardFont selectedFont = ResolveFontForRun(part, ChooseNormal(options.DefaultFont));
+            bool syntheticOblique = options.NeedsSyntheticOblique(selectedFont);
+            bool syntheticBold = options.NeedsSyntheticBold(selectedFont);
+            if (options.TryResolveNamedFontFace(part.FontFamily, part.Bold, part.Italic, out PdfNamedFontFace face)) {
+                options.TryGetNamedFontData(face, out data, out _);
+                measuredFamily = face.FamilyName;
+                syntheticOblique = options.NeedsSyntheticOblique(selectedFont, face);
+                syntheticBold = options.NeedsSyntheticBold(selectedFont, face);
+            } else if (options.TryGetEmbeddedStandardFont(selectedFont, out PdfEmbeddedFont? embedded)) {
+                data = embedded!.DataSnapshot;
+            }
+            yield return new DrawingFontRun(part, data, measuredFamily, selectedFont, syntheticOblique, syntheticBold);
+        }
+    }
+
+    /// <summary>
+    /// The font that measures printable ASCII for one family, size and style. A character is learned from text that
+    /// selected one font without fallback and whose width that font's remembered advances reproduce, so text made only of
+    /// learned characters selects the same font and is measured from the advances alone.
+    /// </summary>
+    private sealed class DrawingPlainTextFont {
+        private readonly bool[] learned = new bool[0x7F];
+        private OfficeTrueTypeFont? font;
+        private bool unusable;
+
+        internal bool TryMeasure(string text, double size, out double width) {
+            width = 0D;
+            if (font == null || unusable) return false;
+            char previous = '\0';
+            foreach (char character in text) {
+                // A font may need a fallback for a ligature although it has both letters.
+                if (character >= learned.Length || !learned[character] || previous == 'f' && character is 'f' or 'i' or 'l') return false;
+                previous = character;
+            }
+            return font.TryMeasurePlainText(text, Math.Max(1D, size), out width);
+        }
+
+        internal void Learn(string text, double size, double measured, OfficeTrueTypeFont? selected) {
+            if (unusable || selected == null || !selected.TryMeasurePlainText(text, Math.Max(1D, size), out double width)) return;
+            if (font != null && !ReferenceEquals(font, selected) || width != measured) {
+                unusable = true;
+                return;
+            }
+            font = selected;
+            foreach (char character in text) learned[character] = true;
+        }
+    }
+
     // Font selection stays in PDF options; native geometry is measured by the shared font engine.
     internal static Func<string?, double, string?, OfficeFontStyle, double> CreateDrawingTextMeasure(PdfCreateOptions options) {
         return CreateDrawingTextMetrics(options).MeasureText;
+    }
+
+    /// <summary>
+    /// Creates measures that share their parsed font faces. Each measure still has its own CFF execution allowance per
+    /// face, so what one of them measured never changes the result of another.
+    /// </summary>
+    internal static Func<Func<string?, double, string?, OfficeFontStyle, double>> CreateDrawingTextMeasureFactory(PdfCreateOptions options) {
+        var canvases = new DrawingTextMeasurementCanvases();
+        return () => CreateDrawingTextMetrics(options, canvases, default).MeasureText;
     }
 
     internal static OfficeDrawingTextMetrics CreateDrawingTextMetrics(PdfCreateOptions options, System.Threading.CancellationToken cancellationToken = default) =>
@@ -104,36 +177,32 @@ internal static partial class PdfWriter {
         // instance's budget without the shared cache's lock and lookup; the face's identity is the
         // same byte array, family, style and shaping configuration GetOrCreate keys on.
         DrawingTextCanvasSelection? lastSelection = null;
+        // Fonts whose selection is known for the characters already measured, for the current font configuration.
+        var plainFonts = new Dictionary<(string? Family, double Size, OfficeFontStyle Style), DrawingPlainTextFont>();
+        var plainStamp = options.GetMeasurementFontStamp();
         return new OfficeDrawingTextMetrics(Measure, MeasurePaint, MeasureHorizontalPaint, MeasurePositioned, MeasureSegmentPaint, MeasurePublisherFont, MeasureFeatures,
             MeasureSegmentHorizontalPaint, Prepare);
 
         IEnumerable<(PdfTextRun Run, OfficeRasterCanvas? Canvas, string Family, PdfStandardFont Font, bool SyntheticOblique, bool SyntheticBold)> Resolve(
             string? text, double size, string? family, OfficeFontStyle style, OfficeTextFeatureSettings? features = null) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (string.IsNullOrEmpty(text)) yield break;
-            PdfStandardFont font = PdfStandardFontMapper.TryMapFontFamily(family, out PdfStandardFont mapped)
-                ? mapped : string.IsNullOrWhiteSpace(family) ? options.DefaultFont : PdfStandardFont.Helvetica;
-            var run = new PdfTextRun(text!, bold: (style & OfficeFontStyle.Bold) != 0,
-                italic: (style & OfficeFontStyle.Italic) != 0, fontSize: global::OfficeIMO.OfficeLength.Points(size), standardFont: font, fontFamily: family);
-            if (features != null) run = run.WithFeatureSettings(features);
-            foreach (PdfTextRun part in NormalizeFallbackRuns(new[] { run }, ChooseNormal(options.DefaultFont), options)) {
-                cancellationToken.ThrowIfCancellationRequested();
-                byte[]? data = null;
-                string measuredFamily = part.FontFamily ?? family ?? "PDF default";
-                PdfStandardFont selectedFont = ResolveFontForRun(part, ChooseNormal(options.DefaultFont));
-                bool syntheticOblique = options.NeedsSyntheticOblique(selectedFont);
-                bool syntheticBold = options.NeedsSyntheticBold(selectedFont);
-                if (options.TryResolveNamedFontFace(part.FontFamily, part.Bold, part.Italic, out PdfNamedFontFace face)) {
-                    options.TryGetNamedFontData(face, out data, out _);
-                    measuredFamily = face.FamilyName;
-                    syntheticOblique = options.NeedsSyntheticOblique(selectedFont, face);
-                    syntheticBold = options.NeedsSyntheticBold(selectedFont, face);
-                } else if (options.TryGetEmbeddedStandardFont(selectedFont, out PdfEmbeddedFont? embedded)) {
-                    data = embedded!.DataSnapshot;
-                }
-                OfficeRasterCanvas? canvas = data != null ? GetCanvas(data, measuredFamily, style) : null;
-                yield return (part, canvas, measuredFamily, selectedFont, syntheticOblique, syntheticBold);
+            foreach (DrawingFontRun part in ResolveDrawingFonts(text, size, family, style, features, options, cancellationToken)) {
+                OfficeRasterCanvas? canvas = part.Data != null ? GetCanvas(part.Data, part.Family, style) : null;
+                yield return (part.Run, canvas, part.Family, part.Font, part.SyntheticOblique, part.SyntheticBold);
             }
+        }
+
+        DrawingPlainTextFont? GetPlainTextFont(double size, string? family, OfficeFontStyle style) {
+            if (options.TextShapingProvider != null) return null;
+            var stamp = options.GetMeasurementFontStamp();
+            if (!stamp.Equals(plainStamp)) {
+                plainFonts.Clear();
+                plainStamp = stamp;
+            }
+            var key = (family, size, style);
+            if (plainFonts.TryGetValue(key, out DrawingPlainTextFont? plain)) return plain;
+            if (plainFonts.Count >= 256) plainFonts.Clear();
+            plainFonts[key] = plain = new DrawingPlainTextFont();
+            return plain;
         }
 
         OfficeRasterCanvas? GetCanvas(byte[] data, string family, OfficeFontStyle style) {
@@ -184,7 +253,20 @@ internal static partial class PdfWriter {
 
         double Measure(string? text, double size, string? family, OfficeFontStyle style) {
             double width = 0D;
-            foreach (var part in Resolve(text, size, family, style))
+            if (string.IsNullOrEmpty(text)) return width;
+            DrawingPlainTextFont? plain = GetPlainTextFont(size, family, style);
+            if (plain != null && plain.TryMeasure(text!, size, out width)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                return width;
+            }
+            width = 0D;
+            var parts = Resolve(text, size, family, style).ToList();
+            if (plain != null && parts.Count == 1 && parts[0].Canvas is { } canvas && ReferenceEquals(parts[0].Run.Text, text)) {
+                width += canvas.MeasureText(text, parts[0].Run.FontSize?.ToPoints() ?? size, parts[0].Family, style);
+                plain.Learn(text!, size, width, canvas.ResolveMeasuredFont(text!, size, parts[0].Family, style));
+                return width;
+            }
+            foreach (var part in parts)
                 width += part.Canvas != null
                     ? part.Canvas.MeasureText(part.Run.Text, (part.Run.FontSize?.ToPoints()) ?? size, part.Family, style)
                     : GetRichSegmentWidth(CreatePositionedTextSegment(part.Run, size, options));

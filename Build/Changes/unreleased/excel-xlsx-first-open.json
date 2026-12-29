@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 5057,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Opening the first XLSX workbook in a process takes about 9 ms less processor time, because the reader no longer loads the time zone rules or, for ordinary workbooks, System.Xml."
+}

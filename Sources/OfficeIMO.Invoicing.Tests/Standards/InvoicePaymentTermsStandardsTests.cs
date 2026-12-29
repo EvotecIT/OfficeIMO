@@ -1,8 +1,9 @@
 using OfficeIMO.Invoicing.Tests;
+using static OfficeIMO.Invoicing.Validation.Tests.InvoiceStandards;
 
 namespace OfficeIMO.Invoicing.Validation.Tests;
 
-public partial class InvoiceStandardsTests {
+public sealed class InvoicePaymentTermsStandardsTests {
     [InvoiceStandardsTheory]
     [InlineData(InvoiceSyntax.Cii, InvoiceProfile.XRechnung)]
     [InlineData(InvoiceSyntax.Ubl, InvoiceProfile.XRechnung)]

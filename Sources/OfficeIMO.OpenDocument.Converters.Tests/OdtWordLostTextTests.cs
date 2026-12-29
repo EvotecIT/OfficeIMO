@@ -195,6 +195,24 @@ public sealed class OdtWordLostTextTests {
         Assert.DoesNotContain(runs, run => run.Text.Contains("alert"));
     }
 
+    [Fact]
+    public void PicturesStayBetweenTheTextAroundThem() {
+        byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+        OdtDocument source = OdtDocument.Create();
+        OdtParagraph paragraph = source.AddParagraph();
+        paragraph.AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "one.png" });
+        paragraph.AddText("one");
+        paragraph.AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "two.png" });
+        paragraph.AddText("two");
+
+        using WordDocument word = source.ToWord();
+
+        using var package = new System.IO.Compression.ZipArchive(new MemoryStream(word.ToBytes()));
+        using Stream part = package.GetEntry("word/document.xml")!.Open();
+        Assert.Equal("#one#two", string.Concat(XDocument.Load(part).Descendants()
+            .Select(static node => node.Name.LocalName switch { "t" => node.Value, "drawing" => "#", _ => "" })));
+    }
+
     private static IEnumerable<string> Texts(IEnumerable<WordParagraph> paragraphs) =>
         paragraphs.Select(paragraph => paragraph.Text).Where(text => text.Length > 0);
 

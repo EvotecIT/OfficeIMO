@@ -1,6 +1,6 @@
 {
   "appId": "6818096229",
-  "versionString": "1.0",
+  "versionString": "1.1",
   "platform": "macOS",
   "locale": "fr-FR",
   "metadata": {
@@ -8,7 +8,8 @@
     "keywords": "lecteur,formulaire,remplir,scan,ocr,conversion,caviarder,docx,xlsx,pptx,mot de passe,modifier",
     "promotionalText": "Annotez vos PDF, réorganisez leurs pages et remplissez vos formulaires sur Mac. La reconnaissance de texte facilite les recherches dans vos scans.",
     "marketingUrl": "https://officeimo.com/studio/",
-    "supportUrl": "https://github.com/EvotecIT/OfficeIMO/issues"
+    "supportUrl": "https://github.com/EvotecIT/OfficeIMO/issues",
+    "whatsNew": "• « Nettoyer avant de partager » affiche les noms, les commentaires, les modifications suivies, le contenu masqué et les détails des photos. Choisissez les éléments à supprimer dans une copie distincte.\n• « Pages sombres » et « Mode texte » facilitent la lecture des longs documents.\n• À la réouverture d’un document, retrouvez votre page et votre niveau de zoom.\n• Dans « Tous les outils », convertissez, fusionnez, comparez, compressez ou scindez des fichiers, numérotez les pages et ajoutez des filigranes.\n• Créez des factures, des lettres et d’autres documents à partir de modèles.\n• Vous pouvez remplir les formulaires après avoir ignoré une copie de récupération. Les résultats de recherche pour le caviardage affichent les mots en entier, même si le PDF positionne chaque lettre séparément."
   },
   "useReleaseVersion": true
 }

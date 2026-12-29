@@ -96,4 +96,31 @@ public sealed class ExcelLegacyCellEditingTests {
         }
     }
 
+    [Theory]
+    [InlineData("ExcelPreservationCorpus/excel-populated-macro.xls")]
+    [InlineData("LegacyXlsCorpus/excel-com-generated/analytics.xls")]
+    [InlineData("SpreadsheetDateSerialCorpus/serials-1900.xls")]
+    public void An_edit_keeps_the_numbers_and_blanks_Excel_grouped_in_one_record(string fixture) {
+        const ushort multipleNumbers = 0x00bd, multipleBlanks = 0x00be;
+        byte[] original = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", fixture.Replace('/', Path.DirectorySeparatorChar)));
+        using var document = ExcelDocument.Load(new MemoryStream(original));
+        document.Sheets[0].Cell(500, 1).Value(1D);
+        document.Sheets[0].Cell(500, 2).Value(2.5D);
+        document.Sheets[0].Cell(500, 3).Value(3D);
+        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+
+        List<byte[]> before = Groups(original), after = Groups(saved);
+        Assert.NotEmpty(before);
+        Assert.Single(after, record => BiffRecordReader.ReadUInt16(record, 0) == 499);
+        Assert.Equal(before, after.Where(record => BiffRecordReader.ReadUInt16(record, 0) != 499));
+        using var reloaded = ExcelDocument.Load(new MemoryStream(saved));
+        Assert.Equal(new[] { 1D, 2.5D, 3D }, Enumerable.Range(1, 3).Select(column => reloaded.Sheets[0].Cell(500, column).GetValue<double>()));
+
+        static List<byte[]> Groups(byte[] workbook) {
+            Assert.True(OfficeCompoundFileReader.TryRead(workbook, out OfficeCompoundFile? compound, out string? error), error);
+            return BiffRecordReader.ReadRecords(compound!.Streams["Workbook"], new())
+                .Where(record => record.Type is multipleNumbers or multipleBlanks).Select(record => record.Payload).ToList();
+        }
+    }
+
 }

@@ -30,6 +30,8 @@ function Get-StandardBenchmarkJobArguments {
 # Version and SHA-256 of the restored package of every compared library, as publish-policy metadata
 # (benchmark.package.<package> and benchmark.package.<package>.sha256). The version comes from the project's restore
 # result, so a library that resolved to another version than the declared one is recorded as it ran.
+# A library that is part of .NET has no package: it is recorded as version 'runtime' with the hash of its assembly in the
+# shared framework that runs the benchmark, and the environment names that framework's version.
 function Get-BenchmarkPackageProvenance {
     [CmdletBinding()]
     param(
@@ -56,12 +58,17 @@ function Get-BenchmarkPackageProvenance {
     $metadata = [ordered]@{}
     foreach ($library in $Libraries) {
         $package = [string] $library.Package
+        $key = 'benchmark.package.' + $package.ToLowerInvariant()
+        if ($library.Version -eq 'runtime') {
+            $metadata[$key] = 'runtime'
+            $metadata[$key + '.sha256'] = (Get-FileHash -LiteralPath (Get-BenchmarkRuntimeAssemblyPath -Framework $Framework -Name $package) -Algorithm SHA256).Hash.ToLowerInvariant()
+            continue
+        }
         $restored = @($target.Keys | Where-Object {
                 ($_ -split '/', 2)[0] -ieq $package -and $target[$_]['type'] -eq 'package'
             })
         if ($restored.Count -ne 1) { continue }
         $version = ($restored[0] -split '/', 2)[1]
-        $key = 'benchmark.package.' + $package.ToLowerInvariant()
         $metadata[$key] = $version
         $relative = [string] $assets['libraries'][$restored[0]]['path']
         $nupkg = $null
@@ -74,6 +81,27 @@ function Get-BenchmarkPackageProvenance {
         }
     }
     $metadata
+}
+
+# The assembly of a .NET shared framework library. The host runs the newest installed patch of the target framework.
+function Get-BenchmarkRuntimeAssemblyPath {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string] $Framework,
+        [Parameter(Mandatory)]
+        [string] $Name
+    )
+
+    $prefix = 'Microsoft.NETCore.App ' + $Framework.Substring('net'.Length) + '.'
+    $runtime = dotnet --list-runtimes |
+        Where-Object { $_.StartsWith($prefix, [StringComparison]::Ordinal) -and $_ -match '^\S+ (?<version>\d+\.\d+\.\d+) \[(?<folder>.+)\]$' } |
+        ForEach-Object { [pscustomobject]@{ Version = [version] $Matches.version; Folder = $Matches.folder } } |
+        Sort-Object Version -Descending | Select-Object -First 1
+    if ($null -eq $runtime) { throw "No stable $Framework runtime is installed." }
+    $path = Join-Path $runtime.Folder $runtime.Version.ToString() "$Name.dll"
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "The $Framework runtime has no '$Name' assembly." }
+    $path
 }
 
 # Creates the same argv arrays used by execution and side-effect-free planning.

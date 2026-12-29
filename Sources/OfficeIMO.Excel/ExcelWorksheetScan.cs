@@ -10,9 +10,19 @@ namespace OfficeIMO.Excel {
 
         internal static ExcelGridFormula? FindFormula(ExcelGridCell cell) => cell.CellFormula;
 
-        internal static void SetValueText(ExcelGridCell cell, string text) => cell.ValueText = text;
+        /// <summary>Sets the cell's value text and removes the inline text it replaces.</summary>
+        internal static void SetValueText(ExcelGridCell cell, string text) {
+            cell.ValueText = text;
+            RemoveInlineString(cell);
+        }
 
         internal static void RemoveInlineString(ExcelGridCell cell) => cell.InlineString = default;
+
+        /// <summary>Removes inline text and its cell type, for a cell that gets a formula or belongs to a spill.</summary>
+        internal static void ClearInlineText(ExcelGridCell cell) {
+            if (cell.ValueType == ExcelCellValueType.InlineString) cell.ValueType = null;
+            RemoveInlineString(cell);
+        }
 
         internal static IEnumerable<ExcelGridCell> Cells(ExcelWorksheetGrid grid) {
             foreach (ExcelGridRow row in grid.Rows) {
@@ -53,6 +63,9 @@ namespace OfficeIMO.Excel {
             internal string? ValueText => Cell != null ? Cell.ValueText : Compact.Value;
             internal OfficeXmlNode InlineString => Cell?.InlineString ?? default;
             internal string? FormulaText => Cell != null ? Cell.CellFormula?.Text : Compact.FormulaText;
+
+            /// <summary>A detached markup copy of the cell; a compact cell stays compact in its row.</summary>
+            internal ExcelGridCell CopyMarkup() => Cell != null ? Cell.Clone() : ExcelGridRow.CopyToMarkup(Compact, RowIndex);
         }
 
         internal static IEnumerable<ExcelGridCell> CellMarkup(ExcelWorksheetGrid grid) {

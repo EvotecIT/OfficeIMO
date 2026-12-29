@@ -1086,6 +1086,25 @@ internal sealed partial class OfficeXmlTree {
         if (additionalAttributes > 0 && _attrCount + additionalAttributes > _attrs.Length) Grow(ref _attrs, _attrCount + additionalAttributes);
     }
 
+    /// <summary>
+    /// Makes room for the rest of a part from the storage its first <paramref name="read"/> bytes took, but for no more
+    /// than <paramref name="maximumFactor"/> times that, since the rest may differ. <paramref name="expectedNodes"/> are
+    /// the nodes still to be added to what was read.
+    /// </summary>
+    internal void EnsureCapacityForRest(int read, int length, int maximumFactor, int expectedNodes) {
+        double factor = Math.Min((double)(length - read) / read, maximumFactor);
+        double nodes = expectedNodes + (_nodeCount + (double)expectedNodes) * factor;
+        EnsureCapacity((int)Math.Min(nodes, int.MaxValue / 2) + 1, (int)Math.Min(_attrCount * factor, int.MaxValue / 2) + 1);
+    }
+
+    /// <summary>Leaves room for one more attribute on the element whose attributes were added last.</summary>
+    internal void ReserveAttribute(int node) {
+        int end = _nodes[node].AttrFirst + _nodes[node].AttrCapacity;
+        if (_nodes[node].AttrCount == 0 || end != _attrCount) return;
+        ReserveAttributes(1);
+        _nodes[node].AttrCapacity++;
+    }
+
     private int NewNode(OfficeXmlTreeNodeKind kind) {
         if (_nodeCount == _nodes.Length) Grow(ref _nodes, _nodes.Length * 2);
         int node = _nodeCount++;

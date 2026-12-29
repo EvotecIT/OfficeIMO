@@ -256,6 +256,6 @@ internal static class MsgPropertyReader {
     private static bool IsMultiple(MapiPropertyType type) => (((ushort)type) & 0x1000) != 0;
 
     private static DateTimeOffset DecodeFileTime(long fileTime) {
-        return new DateTimeOffset(DateTime.FromFileTimeUtc(fileTime), TimeSpan.Zero);
+        return new DateTimeOffset(EmailFileTime.ToUtc(fileTime), TimeSpan.Zero);
     }
 }

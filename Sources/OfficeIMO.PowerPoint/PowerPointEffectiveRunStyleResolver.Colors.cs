@@ -20,8 +20,7 @@ namespace OfficeIMO.PowerPoint {
             color = OfficeOpenXmlThemeColorResolver.ResolveColor(fontReference, scope.ColorScheme, colorMap: scope.ColorMap);
             if (color.HasValue) return color;
             sources.Clear();
-            sources.AddRange(FindDefaultRunProperties(TextBoxMasterStyle(textBox), level));
-            sources.AddRange(FindDefaultRunProperties(PresentationTextDefaults(TextBoxSlide(textBox)), level));
+            sources.AddRange(FindInheritedRunProperties(TextBoxMasterStyle(textBox), TextBoxSlide(textBox), level));
             return ResolveTextSourceColors(sources, scope, fontReference);
         }
 
@@ -33,15 +32,19 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// Whether text has a gradient, picture or pattern as its color, or an outline, shadow or other effect, from its own
-        /// properties, its shape or the layout and master. Exports draw it in one color without them.
+        /// The fill, line and effects of the letters from their own properties, their shape or the layout and master. Returns false
+        /// for text that is only one color.
         /// </summary>
-        internal static bool HasTextEffectsForExport(PowerPointTextRun run, PowerPointParagraph paragraph, PowerPointTextBox textBox) {
+        internal static bool TryResolveTextPaintForExport(PowerPointTextRun run, PowerPointParagraph paragraph, PowerPointTextBox textBox,
+            out OfficeXmlNode fill, out OfficeXmlNode line, out OfficeXmlNode effects, out OfficeXmlNode placeholder) {
             OfficeXmlNode[] shapes = EnumerateTextColorShapes(textBox).ToArray();
-            List<OfficeXmlNode> sources = RunPropertySources(run, paragraph, textBox, shapes, ParagraphLevel(paragraph.PropertiesElement));
-            OfficeXmlNode fill = sources.Select(source => FirstOf(source, "solidFill", "noFill", "gradFill", "blipFill", "pattFill")).FirstOrDefault(child => child.Exists);
-            OfficeXmlNode line = sources.Select(source => source.Child(Drawing, "ln")).FirstOrDefault(child => child.Exists);
-            OfficeXmlNode effects = sources.Select(source => source.Child(Drawing, "effectLst")).FirstOrDefault(child => child.Exists);
+            int level = ParagraphLevel(paragraph.PropertiesElement);
+            List<OfficeXmlNode> sources = RunPropertySources(run, paragraph, textBox, shapes, level);
+            sources.AddRange(FindInheritedRunProperties(TextBoxMasterStyle(textBox), TextBoxSlide(textBox), level));
+            placeholder = FirstFontReference(shapes);
+            fill = sources.Select(source => FirstOf(source, "solidFill", "noFill", "gradFill", "blipFill", "pattFill")).FirstOrDefault(child => child.Exists);
+            line = sources.Select(source => source.Child(Drawing, "ln")).FirstOrDefault(child => child.Exists);
+            effects = sources.Select(source => source.Child(Drawing, "effectLst")).FirstOrDefault(child => child.Exists);
             return fill.Exists && fill.LocalName is not ("solidFill" or "noFill")
                 || FirstOf(line, "solidFill", "gradFill", "pattFill").Exists
                 || effects.Exists && effects.FirstChild.Exists;
@@ -96,7 +99,13 @@ namespace OfficeIMO.PowerPoint {
             textBox.XmlElement.Child(Presentation, "txBody").Child(Drawing, "lstStyle");
 
         internal static OfficeXmlNode TextBoxMasterStyle(PowerPointTextBox textBox) =>
-            MasterTextStyles(TextBoxSlide(textBox)).Child(Presentation, MasterTextStyleName(ShapePlaceholder(textBox.XmlElement)));
+            TextStyleOrDefaults(TextBoxSlide(textBox), MasterTextStyleName(ShapePlaceholder(textBox.XmlElement)));
+
+        /// <summary>A text style of the master, or the text defaults of the presentation when the master has none.</summary>
+        internal static OfficeXmlNode TextStyleOrDefaults(PowerPointPartRef slide, string name) {
+            OfficeXmlNode style = PowerPointThemeScope.For(slide).Master.Root.Child(Presentation, "txStyles").Child(Presentation, name);
+            return style.Exists ? style : PresentationTextDefaults(slide);
+        }
 
         /// <summary>The master text style a shape follows. A placeholder without a type is a content placeholder.</summary>
         internal static string MasterTextStyleName(OfficeXmlNode placeholder) => placeholder.IsNone ? "otherStyle"
@@ -106,15 +115,8 @@ namespace OfficeIMO.PowerPoint {
                 _ => "otherStyle"
             };
 
-        internal static OfficeXmlNode MasterTextStyles(PowerPointPartRef slide) =>
-            slide.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType)
-                .RelatedPart(PowerPointPartRef.SlideMasterRelationshipType).Root.Child(Presentation, "txStyles");
-
-        private static OfficeXmlNode PresentationTextDefaults(PowerPointPartRef slide) {
-            PowerPointPartRef presentation = slide.Document?.PresentationPartRef ?? default;
-            return presentation.RelationshipIdOf(slide, PowerPointPartRef.SlideRelationshipType) == null
-                ? default : presentation.Root.Child(Presentation, "defaultTextStyle");
-        }
+        internal static OfficeXmlNode PresentationTextDefaults(PowerPointPartRef part) =>
+            part.Document?.PresentationPartRef.Root.Child(Presentation, "defaultTextStyle") ?? default;
 
         private static PowerPointPartRef TextBoxSlide(PowerPointTextBox textBox) => textBox.OwnerSlide?.PartRef ?? textBox.SlidePartRef;
 

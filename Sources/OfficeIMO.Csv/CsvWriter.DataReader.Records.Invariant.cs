@@ -414,6 +414,14 @@ internal static partial class CsvWriter
                 // Non-ASCII text in UTF-8.
                 return false;
             }
+
+            if (destination.Length >= text.Length * 2 + 2)
+            {
+                destination[0] = CsvShortestDouble.Unit<TChar>('"');
+                written = 1 + DoubleQuotes(text.AsSpan(), destination.Slice(1));
+                destination[written++] = CsvShortestDouble.Unit<TChar>('"');
+                return true;
+            }
         }
 
         ref TChar target = ref MemoryMarshal.GetReference(destination);
@@ -683,50 +691,39 @@ internal static partial class CsvWriter
             return;
         }
 
-        // Nothing is committed until the closing quote, so non-ASCII text can start again on the encoder path.
-        Span<byte> destination = output.GetSpan(rest.Length * 2 + 2);
-        int position = 0;
-        destination[position++] = (byte)'"';
-        ReadOnlySpan<char> remaining = rest;
-        while (true)
+        output.Write((byte)'"');
+        char[]? rented = null;
+        try
         {
-            int quote = remaining.IndexOf('"');
-            ReadOnlySpan<char> segment = quote < 0 ? remaining : remaining[..(quote + 1)];
-            if (Ascii.FromUtf16(segment, destination.Slice(position), out int written) != OperationStatus.Done)
+            while (rest.Length > 0)
             {
-                AppendEncodedQuoted(output, rest, encoding);
-                return;
-            }
+                int length = Math.Min(rest.Length, QuotedChunkLength);
+                // A surrogate pair is encoded together.
+                if (length < rest.Length && char.IsHighSurrogate(rest[length - 1])) length--;
+                ReadOnlySpan<char> chunk = rest[..length];
+                if (Ascii.IsValid(chunk))
+                {
+                    output.Length += DoubleQuotes(chunk, output.GetSpan(length * 2));
+                }
+                else
+                {
+                    rented ??= ArrayPool<char>.Shared.Rent(QuotedChunkLength * 2);
+                    AppendEncoded(output, rented.AsSpan(0, DoubleQuotes(chunk, rented.AsSpan())), encoding);
+                }
 
-            position += written;
-            if (quote < 0)
-            {
-                break;
+                rest = rest[length..];
             }
-
-            destination[position++] = (byte)'"';
-            remaining = remaining[(quote + 1)..];
+        }
+        finally
+        {
+            if (rented != null) ArrayPool<char>.Shared.Return(rented);
         }
 
-        destination[position++] = (byte)'"';
-        output.Length += position;
-    }
-
-    private static void AppendEncodedQuoted(RecordBuffer<byte> output, ReadOnlySpan<char> rest, Encoding encoding)
-    {
-        output.Write((byte)'"');
-        int quote = rest.IndexOf('"');
-        while (quote >= 0)
-        {
-            AppendEncoded(output, rest[..(quote + 1)], encoding);
-            output.Write((byte)'"');
-            rest = rest[(quote + 1)..];
-            quote = rest.IndexOf('"');
-        }
-
-        AppendEncoded(output, rest, encoding);
         output.Write((byte)'"');
     }
+
+    /// <summary>Quoted text is escaped this many units at a time, so one long field does not double the buffer it needs.</summary>
+    private const int QuotedChunkLength = 4096;
 
     private static void AppendEncoded(RecordBuffer<byte> output, ReadOnlySpan<char> text, Encoding encoding)
     {

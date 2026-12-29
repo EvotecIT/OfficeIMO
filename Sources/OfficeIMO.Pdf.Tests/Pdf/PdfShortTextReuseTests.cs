@@ -21,9 +21,28 @@ public class PdfShortTextReuseTests {
         Verify(File.ReadAllBytes(path!), cff, text);
     }
 
+    [Theory]
+    [InlineData('f', 'i', "fi fi")]
+    [InlineData('T', 'h', "hT Th TT")]
+    public void DefaultPdfRunPreservesLigatureSourceClusters(char first, char second, string text) =>
+        Verify(ManagedTextShapingTestAssets.CreateFontWithLigature(first, second, scriptTag: "latn"), false, text);
+
     [Fact]
-    public void DefaultPdfRunPreservesLigatureSourceClusters() =>
-        Verify(ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', scriptTag: "latn"), false, "fi fi");
+    public void DefaultPdfRunPreservesPairKerning() =>
+        Verify(ManagedTextShapingTestAssets.CreateFontWithKerning('A', 'V', -80, includeSpace: true), false, "AV VA A V");
+
+    [Fact]
+    public void DrawingTextKeepsPairKerningAfterItsCharactersWereMeasuredApart() {
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithKerning('T', 'h', -80, includeSpace: true);
+        PdfCreateOptions options = new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, font, "Measured apart");
+        var used = PdfWriter.CreateDrawingTextMetrics(options);
+        double apart = used.MeasureText("T", 12D, "Helvetica", OfficeFontStyle.Regular) + used.MeasureText("h", 12D, "Helvetica", OfficeFontStyle.Regular);
+
+        double joined = used.MeasureText("Th", 12D, "Helvetica", OfficeFontStyle.Regular);
+
+        Assert.NotEqual(apart, joined);
+        Assert.Equal(PdfWriter.CreateDrawingTextMetrics(options).MeasureText("Th", 12D, "Helvetica", OfficeFontStyle.Regular), joined);
+    }
 
     [Fact]
     public void DefaultPdfRunPreservesMultipleSubstitutionContinuationGlyphs() =>

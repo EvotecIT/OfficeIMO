@@ -7,12 +7,14 @@ namespace OfficeIMO.Word.Pdf {
         // leaves empty is an empty name, which Word draws with its substitute instead of an inherited font.
         // Availability is decided by the existing PDF font/resource policy.
         private readonly record struct NativeRunFontFamilies(string? Ascii, string? HighAnsi, string? EastAsia = null) {
-            public string? Primary => Ascii ?? HighAnsi;
+            public string? Primary => Ascii;
             public NativeRunFontFamilies Inherit(NativeRunFontFamilies inherited) =>
                 new(Ascii ?? inherited.Ascii, HighAnsi ?? inherited.HighAnsi, EastAsia ?? inherited.EastAsia);
 
+            // Formatting that names only an hAnsi font leaves ASCII text in the ascii font it inherits.
             public IEnumerable<string> Enumerate() {
-                if (Ascii != null) yield return Ascii;
+                if (Ascii == null) yield break;
+                yield return Ascii;
                 if (HighAnsi != null) yield return HighAnsi;
             }
         }

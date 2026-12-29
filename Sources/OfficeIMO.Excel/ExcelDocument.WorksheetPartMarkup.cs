@@ -14,6 +14,14 @@ namespace OfficeIMO.Excel {
         internal ExcelPartRef GetOrCreateRichValueStructurePart() =>
             GetOrCreateWorkbookMarkupPart(ExcelPartKind.RichValueStructures, RichValueErrorLookup.RichData, "rvStructures", "xlrd");
 
+        /// <summary>Adds the errors of an imported workbook that cells name by their one-based position in the list.</summary>
+        internal void AddImportedErrors(IReadOnlyList<RichValueError> errors) {
+            if (errors.Count == 0) return;
+            ExcelPartRef[] parts = { GetOrCreateCellMetadataPart(), GetOrCreateRichValuePart(), GetOrCreateRichValueStructurePart() };
+            ExcelSheet.AddImportedErrors(parts[0].Root, parts[1].Root, parts[2].Root, errors);
+            foreach (ExcelPartRef part in parts) part.SaveRoot();
+        }
+
         private ExcelPartRef GetOrCreateWorkbookMarkupPart(ExcelPartKind kind, string namespaceUri, string localName, string prefix) =>
             GetOrCreateMarkupPart(ExcelPartRef.Workbook(this), kind, namespaceUri, localName, prefix);
 

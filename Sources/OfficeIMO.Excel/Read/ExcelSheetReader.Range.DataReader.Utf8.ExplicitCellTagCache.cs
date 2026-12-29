@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel {
             /// </summary>
             private Utf8ExplicitCellTagCacheEntry[]? GetExplicitCellTagCache() {
                 if (_explicitCellTagCache != null) return _explicitCellTagCache;
-                if (_worksheetPrefixLength != 0 || _fieldCount > MaximumCachedTagColumns) return null;
+                if (_worksheetPrefixLength != 0 && _prefixedCellTags == null || _fieldCount > MaximumCachedTagColumns) return null;
                 Utf8ExplicitCellTagCacheEntry[] cache = ArrayPool<Utf8ExplicitCellTagCacheEntry>.Shared.Rent(_fieldCount);
                 Array.Clear(cache, 0, _fieldCount);
                 return _explicitCellTagCache = cache;
@@ -33,10 +33,10 @@ namespace OfficeIMO.Excel {
 
             /// <summary>Matches a cached tag around its row number and moves past it.</summary>
             private bool TryReadCachedCellStartTag(ref int position, in Utf8ExplicitCellTagCacheEntry cached) {
-                // Both loads below stay inside the document: a reference has at most seven row digits.
+                // Both loads below stay inside the document: 16 bytes, at most seven row digits, 16 bytes.
                 if (cached.SuffixLength == 0 || position > _length - 40) return false;
                 ref byte start = ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(_buffer!), position);
-                if ((Unsafe.ReadUnaligned<ulong>(ref start) & cached.PrefixMask) != cached.Prefix) return false;
+                if ((Vector128.LoadUnsafe(ref start) & cached.PrefixMask) != cached.Prefix) return false;
                 int cursor = cached.PrefixLength;
                 int digits = 0;
                 while ((uint)(Unsafe.Add(ref start, cursor) - '0') <= 9) {
@@ -53,14 +53,12 @@ namespace OfficeIMO.Excel {
                 Utf8CellKind kind, int styleIndex, bool isEmpty, byte encodedKind, bool dateStylesEnabled) {
                 if (entry.Replacements >= MaximumCachedTagReplacements) return;
                 ReadOnlySpan<byte> tag = _buffer!.AsSpan(start, end - start);
-                if (!tag.StartsWith("<c r=\""u8)) return;
-                int prefixLength = 6;
-                while (prefixLength < tag.Length && (uint)((tag[prefixLength] | 0x20) - 'a') < 26) prefixLength++;
-                int suffixStart = prefixLength;
-                while (suffixStart < tag.Length && (uint)(tag[suffixStart] - '0') <= 9) suffixStart++;
+                if (!tag.StartsWith(_prefixedCellTags == null ? "<c r=\""u8 : _prefixedCellTags.CellStart)) return;
+                int referenceStart = 6 + _worksheetPrefixLength;
+                FindRowNumber(tag, referenceStart, out int prefixLength, out int suffixStart);
                 ReadOnlySpan<byte> suffix = tag.Slice(suffixStart);
                 // An empty attribute value is reported for every cell, so such tags are always parsed.
-                if (prefixLength is 6 or > 8 || suffixStart == prefixLength || suffix.Length is 0 or > 16
+                if (prefixLength == referenceStart || prefixLength > 16 || suffixStart == prefixLength || suffix.Length is 0 or > 16
                     || suffix.IndexOf("=\"\""u8) >= 0) return;
 
                 Span<byte> bytes = stackalloc byte[16];
@@ -69,8 +67,8 @@ namespace OfficeIMO.Excel {
                 mask.Clear();
                 tag.Slice(0, prefixLength).CopyTo(bytes);
                 mask.Slice(0, prefixLength).Fill(0xFF);
-                ulong prefix = MemoryMarshal.Read<ulong>(bytes);
-                ulong prefixMask = MemoryMarshal.Read<ulong>(mask);
+                Vector128<byte> prefix = Vector128.Create<byte>(bytes);
+                Vector128<byte> prefixMask = Vector128.Create<byte>(mask);
                 bytes.Clear();
                 suffix.CopyTo(bytes);
                 mask.Clear();
@@ -91,11 +89,19 @@ namespace OfficeIMO.Excel {
                 };
             }
 
+            // Apart from the stack buffers above: together they would make the JIT optimize the method on first use.
+            private static void FindRowNumber(ReadOnlySpan<byte> tag, int referenceStart, out int start, out int end) {
+                start = referenceStart;
+                while (start < tag.Length && (uint)((tag[start] | 0x20) - 'a') < 26) start++;
+                end = start;
+                while (end < tag.Length && (uint)(tag[end] - '0') <= 9) end++;
+            }
+
             private struct Utf8ExplicitCellTagCacheEntry {
                 internal Vector128<byte> Suffix;
                 internal Vector128<byte> SuffixMask;
-                internal ulong Prefix;
-                internal ulong PrefixMask;
+                internal Vector128<byte> Prefix;
+                internal Vector128<byte> PrefixMask;
                 internal int StyleIndex;
                 internal Utf8CellKind Kind;
                 internal byte PrefixLength;

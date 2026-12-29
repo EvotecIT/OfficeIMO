@@ -162,7 +162,7 @@ namespace OfficeIMO.Excel.Xlsb {
                     $"Projected table '{table.DisplayName}' while keeping records outside the supported table subset in its native part.", table.PartName));
             }
 
-            ReadDynamicArrayMetadata(parts, workbookPartName!, relationships, resolved, workbook, recordBudget);
+            ReadCellMetadata(parts, workbookPartName!, relationships, resolved, workbook, recordBudget);
             foreach (XlsbSheet worksheet in workbook.Sheets) {
                 cancellationToken.ThrowIfCancellationRequested();
                 string sheetPartName = worksheet.PartName!;
@@ -601,7 +601,7 @@ namespace OfficeIMO.Excel.Xlsb {
             int previousCellColumn = -1;
             int previousColumnEnd = -1;
             XlsbSheetView? primaryView = null;
-            uint cellMetadata = 0;
+            uint cellMetadata = 0, valueMetadata = 0;
             bool inSheetData = false;
             bool inColumnInfos = false;
             bool inMergeCells = false;
@@ -891,10 +891,17 @@ namespace OfficeIMO.Excel.Xlsb {
                         }
                         inHeaderFooter = false;
                         break;
-                    case XlsbDynamicArrayMetadata.BrtCellMeta when inSheetData:
+                    case XlsbCellMetadata.BrtCellMeta when inSheetData:
                         // BrtCellMeta describes the cell record that follows it.
-                        cellMetadata = new XlsbBinaryCursor(record.Data).ReadUInt32();
+                        cellMetadata = XlsbCellMetadata.ReadBlock(record.Data);
                         if (!workbook.DynamicArrayBlocks.Contains(cellMetadata)) PreserveRecord(options, workbook, partName, record);
+                        break;
+                    case XlsbCellMetadata.BrtValueMeta when inSheetData:
+                        uint valueBlock = XlsbCellMetadata.ReadBlock(record.Data);
+                        valueMetadata = workbook.FindRichError(valueBlock);
+                        // A block added later must not become the one this cell names.
+                        if (valueBlock == 0U || valueBlock > (uint)workbook.ValueMetadataBlocks.Count) workbook.HasUnreadableRichValues = true;
+                        if (valueMetadata == 0U) PreserveRecord(options, workbook, partName, record);
                         break;
                     case BrtCellBlank:
                     case BrtCellRk:
@@ -927,7 +934,8 @@ namespace OfficeIMO.Excel.Xlsb {
                         }
                         previousCellColumn = cell.Column - 1;
                         cell.IsDynamicArray = cellMetadata != 0U && workbook.DynamicArrayBlocks.Contains(cellMetadata);
-                        cellMetadata = 0U;
+                        if (cell.Kind == XlsbCellValueKind.Error) cell.RichErrorIndex = valueMetadata;
+                        cellMetadata = valueMetadata = 0U;
                         worksheet.AddCell(cell);
                         break;
                     default:

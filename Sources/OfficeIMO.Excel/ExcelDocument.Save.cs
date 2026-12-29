@@ -96,8 +96,12 @@ namespace OfficeIMO.Excel {
         public OfficeConversionReport SaveCopy(string path, ExcelSaveOptions? options = null, CancellationToken cancellationToken = default) {
             using SaveReportScope saved = BeginSaveReport(cancellationToken);
             using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
-            byte[] bytes = CreateCopyBytes(path, ref options, cancellationToken);
-            CommitPreparedPackageToFile(path, bytes, options, cancellationToken);
+            ExcelFinishedPackage package = CreateCopy(path, ref options, cancellationToken);
+            try {
+                CommitPreparedPackageToFile(path, package, options, cancellationToken);
+            } finally {
+                package.EndHold();
+            }
             signatures.Complete();
             return saved.Report.ToPath(path, SavedSheetCount);
         }
@@ -110,8 +114,12 @@ namespace OfficeIMO.Excel {
         public async Task<OfficeConversionReport> SaveCopyAsync(string path, ExcelSaveOptions? options = null, CancellationToken cancellationToken = default) {
             using SaveReportScope saved = BeginSaveReport(cancellationToken);
             using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
-            byte[] bytes = CreateCopyBytes(path, ref options, cancellationToken);
-            await CommitPreparedPackageToFileAsync(path, bytes, options, cancellationToken).ConfigureAwait(false);
+            ExcelFinishedPackage package = CreateCopy(path, ref options, cancellationToken);
+            try {
+                await CommitPreparedPackageToFileAsync(path, package, options, cancellationToken).ConfigureAwait(false);
+            } finally {
+                package.EndHold();
+            }
             signatures.Complete();
             return saved.Report.ToPath(path, SavedSheetCount);
         }
@@ -124,13 +132,16 @@ namespace OfficeIMO.Excel {
             if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
             using var stream = new MemoryStream();
             Save(stream, options, cancellationToken);
-            return stream.ToArray();
+            // A package written in one piece fills the stream's buffer exactly, so the buffer is the result.
+            return stream.TryGetBuffer(out ArraySegment<byte> buffer) && buffer.Offset == 0 && buffer.Count == buffer.Array!.Length
+                ? buffer.Array
+                : stream.ToArray();
         }
 
         private static string StreamTarget(ExcelFileFormat format) =>
             format == ExcelFileFormat.SpreadsheetMl2003 ? "XML" : format.ToString().ToUpperInvariant();
 
-        private byte[] CreateCopyBytes(string path, ref ExcelSaveOptions? options, CancellationToken cancellationToken) {
+        private ExcelFinishedPackage CreateCopy(string path, ref ExcelSaveOptions? options, CancellationToken cancellationToken) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             options = CopyForSave(options);
             SaveConflictPolicy(options, path);
@@ -138,7 +149,7 @@ namespace OfficeIMO.Excel {
             ExcelFileFormat format = GetSaveCopyFormat(path);
             EnsureDestinationFileWritable(path);
             EnsureDirectoryWritable(path);
-            return PrepareSaveCopyBytes(path, format, options, cancellationToken);
+            return PrepareSaveCopy(path, format, options, cancellationToken);
         }
 
         /// <summary>Adds the content of the imported file that this workbook doesn't hold, which the save in progress can't write.</summary>
@@ -157,6 +168,7 @@ namespace OfficeIMO.Excel {
 
         private SaveReportScope BeginSaveReport(CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
+            KeepPooledCellsForSave();
             return new SaveReportScope(this);
         }
 
@@ -182,7 +194,10 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            public void Dispose() => _document._saveReport = _outer;
+            public void Dispose() {
+                _document._saveReport = _outer;
+                _document.EndPooledCellsSave();
+            }
         }
     }
 }

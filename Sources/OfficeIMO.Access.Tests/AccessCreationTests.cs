@@ -9,7 +9,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("catalog-scaffold.accdb", AccessFileFormat.Mdb, AccessFormatProfile.Jet4)]
         public void ConvertingAnEditedDatabaseWritesTheCurrentRowsAndKeepsTheOriginalProfile(
             string file, AccessFileFormat format, AccessFormatProfile profile) {
-            var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Native", file);
+            var path = AccessTestFiles.Get(Path.Combine("Native", file));
             using var source = AccessDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
             var original = source.Profile;
             source.Tables["Contacts"].EditRows(new[] {
@@ -88,7 +88,7 @@ namespace OfficeIMO.Access.Tests {
 
         [Fact]
         public void SelectedTablesCannotBecomeASilentPartialConversion() {
-            string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Native", "catalog-scaffold.mdb");
+            string path = AccessTestFiles.Get(Path.Combine("Native", "catalog-scaffold.mdb"));
             using var source = AccessDocument.Load(path, new AccessLoadOptions { TableNames = new[] { "Groups" } });
             using var output = new MemoryStream(new byte[] { 42 });
             var options = new AccessSaveOptions { Format = AccessFileFormat.Accdb, LossPolicy = OfficeLossPolicy.Report };
@@ -252,7 +252,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("catalog-scaffold.mdb")]
         [InlineData("catalog-scaffold.accdb")]
         public void NativeGrowthDoesNotDuplicateTheFreePageBitmap(string file) {
-            var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Native", file);
+            var path = AccessTestFiles.Get(Path.Combine("Native", file));
             using var source = AccessDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
             source.Tables["Contacts"].EditRows(new[] {
                 AccessRowEdit.Update(1, new AccessRowValues { ["DisplayName"] = "Longer value" })

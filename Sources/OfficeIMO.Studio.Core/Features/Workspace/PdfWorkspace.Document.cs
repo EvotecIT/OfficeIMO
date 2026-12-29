@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using OfficeIMO.Pdf;
+using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Studio.Features.Workspace;
 
@@ -116,6 +117,24 @@ internal sealed partial class PdfWorkspace {
         await WriteWorkspaceOutputAsync(destination,
             (stream, token) => stream.WriteAsync(bytes.AsMemory(), token).AsTask(), cancellationToken).ConfigureAwait(false);
         return 1;
+    }
+
+    /// <summary>Reads the current revision as flowing text, saving its pictures in a folder under the names the blocks give.</summary>
+    internal Task<IReadOnlyList<PdfReadingBlock>> ReadFlowAsync(string folder, CancellationToken cancellationToken) {
+        PdfDocument snapshot = CreateDocumentSnapshot();
+        return RunNonDetachableCpuWorkAsync(() => {
+            var saved = new Dictionary<string, string>(StringComparer.Ordinal);
+            long remaining = 256L * 1024 * 1024;
+            return PdfEpubConversion.ReadFlow(snapshot, (bytes, mediaType) => {
+                string digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+                if (saved.TryGetValue(digest, out string? existing)) return existing;
+                if (bytes.LongLength > remaining) return null;
+                remaining -= bytes.LongLength;
+                string name = digest[..24] + (mediaType == "image/jpeg" ? ".jpg" : mediaType == "image/png" ? ".png" : ".img");
+                File.WriteAllBytes(System.IO.Path.Combine(folder, name), bytes);
+                return saved[digest] = name;
+            }, cancellationToken);
+        }, cancellationToken);
     }
 
     private static string ExportFormData(PdfDocument snapshot, IReadOnlyDictionary<string, PdfFormFieldValue>? formDrafts) {

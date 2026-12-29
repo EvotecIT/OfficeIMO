@@ -5,12 +5,18 @@ public sealed partial class OfficeTrueTypeFont {
     private const int PlainCharacterCount = 0x7F - FirstPlainCharacter;
     private PlainTextMetrics? _plainText;
 
+    /// <summary>Measures text as <see cref="Measure"/> does when its width needs only remembered advances and pairs.</summary>
+    internal bool TryMeasurePlainText(string text, double fontSize, out double width) {
+        width = 0D;
+        return _variations == null && _tracking == null && TryMeasureScaledPlainText(text, ScaleFor(fontSize), out width);
+    }
+
     /// <summary>
     /// Measures printable ASCII text from remembered advances and pair adjustments, adding them in the order and with
     /// the arithmetic of a positioned run. Returns false for other characters, a character without a glyph, and a pair
     /// whose adjustment also moves the glyph after it, because the next pair then depends on the run.
     /// </summary>
-    private bool TryMeasurePlainText(string text, double scale, out double width) {
+    private bool TryMeasureScaledPlainText(string text, double scale, out double width) {
         width = 0D;
         PlainTextMetrics metrics = Volatile.Read(ref _plainText) ?? CreatePlainTextMetrics();
         int left = -1;

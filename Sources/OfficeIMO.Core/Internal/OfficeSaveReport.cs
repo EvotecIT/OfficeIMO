@@ -34,6 +34,10 @@ internal sealed class OfficeSaveReport {
     internal OfficeConversionException Refused(string message, Exception? innerException = null) =>
         new(message, Complete(_format, null, 0), innerException);
 
+    /// <summary>The refusal of one item, which its own report names. The save can go on, so its report stays without it.</summary>
+    internal OfficeConversionException Refused(string message, OfficeDiagnostic finding) =>
+        new(message, new OfficeConversionReport(_format, _format, null, 0, _timer.Elapsed, _diagnostics.Append(finding).ToList()));
+
     /// <summary>The report of a completed save to a path. The target is the file type its extension names.</summary>
     internal OfficeConversionReport ToPath(string path, long itemsWritten) {
         string extension = Path.GetExtension(path);

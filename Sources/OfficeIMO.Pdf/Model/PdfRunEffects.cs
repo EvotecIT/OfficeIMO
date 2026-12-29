@@ -1,5 +1,11 @@
 namespace OfficeIMO.Pdf;
 
+/// <summary>
+/// A shadow of a run's glyphs. The offsets lead right and down and, like the blur, are in points. The alpha of the color is
+/// the strength of the shadow.
+/// </summary>
+internal sealed record PdfRunSoftShadow(double OffsetX, double OffsetY, double Blur, global::OfficeIMO.OfficeColor Color);
+
 /// <summary>A box around a run's text and the outline and shadow of its glyphs. Neighbouring runs with the same box share one frame.</summary>
 internal sealed record PdfRunEffects {
     /// <summary>Color of the box around the text, or null for no box.</summary>
@@ -17,6 +23,9 @@ internal sealed record PdfRunEffects {
 
     /// <summary>Whether a gray copy of the glyphs lies behind the text.</summary>
     internal bool Shadow { get; init; }
+
+    /// <summary>A shadow with its own place, softness and color behind the text, or null for none.</summary>
+    internal PdfRunSoftShadow? SoftShadow { get; init; }
 
     internal bool HasBorder => BorderColor.HasValue && BorderWidth > 0D;
 

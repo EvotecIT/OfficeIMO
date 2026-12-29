@@ -39,6 +39,18 @@ internal static partial class PdfWriter {
             featureSettings,
             textDirection, preservesPaintedGlyphs, paragraphBidiLevels);
 
+    // Text from the font's plain-text tables has nothing to report, so it is encoded without being analysed or remembered.
+    private static bool TryEncodePlainText(string text, PdfTrueTypeFontProgram font, PdfCreateOptions options,
+        OfficeTextFeatureSettings? featureSettings, OfficeTextDirection textDirection, bool preservesPaintedGlyphs, byte[]? paragraphBidiLevels,
+        double fontMetricScale, out PdfTextShowCommand? command) {
+        command = null;
+        if (preservesPaintedGlyphs || paragraphBidiLevels != null || !UsesPlainText(options, featureSettings) ||
+            !font.TryShapePlainText(text, CreateRenderingShapingOptions(font, text, options, featureSettings, textDirection,
+                preservesPaintedGlyphs, paragraphBidiLevels), out PdfGlyphRun run)) return false;
+        command = font.ToTextShowCommand(text, run, fontMetricScale);
+        return true;
+    }
+
     private static PdfTextShowCommand EncodeTextShowCommand(string text, PdfStandardFont font, PdfCreateOptions? options,
         OfficeTextFeatureSettings? featureSettings = null,
         OfficeTextDirection textDirection = OfficeTextDirection.Auto, double fontMetricScale = 1D, double layoutHorizontalScaling = 100D,
@@ -48,6 +60,10 @@ internal static partial class PdfWriter {
         options?.BeginTextShapingAttempt();
         featureSettings = options?.ResolveTextFeatureSettings(featureSettings) ?? featureSettings;
         if (!preservesPaintedGlyphs) ReportMissingFontFeatures(text, font, null, options, featureSettings);
+        if (options != null && !requireGlyphClusters &&
+            options.TryGetEmbeddedStandardFontProgram(font, out PdfTrueTypeFontProgram? plainFont) && plainFont != null &&
+            TryEncodePlainText(text, plainFont, options, featureSettings, textDirection, preservesPaintedGlyphs, paragraphBidiLevels,
+                fontMetricScale, out PdfTextShowCommand? plain)) return plain!;
         // A word repeats many times in a document. Once its cached run has passed this document's check, later
         // occurrences reuse the run and its command without checking or shaping the text again.
         if (options != null && !requireGlyphClusters && !options.UseFontUnitTextLayout &&
@@ -224,6 +240,8 @@ internal static partial class PdfWriter {
             options != null &&
             options.TryGetNamedFontProgram(namedFont.Value, out PdfTrueTypeFontProgram? fontProgram) &&
             fontProgram != null) {
+            if (!requireGlyphClusters && TryEncodePlainText(text, fontProgram, options, featureSettings, textDirection, preservesPaintedGlyphs,
+                paragraphBidiLevels, fontMetricScale, out PdfTextShowCommand? plain)) return plain!;
             // Text this font has already encoded without findings neither fails nor adds to the report.
             bool knownClean = options.HasDiagnosticsReport &&
                 options.IsCleanDiagnosedText(text, fontProgram, featureSettings, textDirection, preservesPaintedGlyphs, measuring: false);

@@ -184,7 +184,7 @@ runs. It belonged to the earlier benchmark catalog, which was retired without im
 its results; the record stays in Git history at
 `5e5a2dda74:Website/static/data/benchmarks/library-comparisons/support/reader-pair-7a-e835.json`.
 Current reader results come only from fresh runs recorded in the
-[benchmark evidence catalog](../../Website/static/data/benchmarks/evidence/index.json).
+[benchmark evidence catalog](https://officeimo.com/data/benchmarks/evidence/index.json).
 
 Pass `-KeepBenchmarkFiles` when worker binaries and child build binlogs are
 needed for identity verification and diagnostics. It forwards BenchmarkDotNet's

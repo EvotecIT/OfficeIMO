@@ -61,9 +61,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             short? rawLeftMargin = (masks & (1U << 8)) != 0 ? cursor.ReadInt16() : null;
             short? rawIndent = (masks & (1U << 10)) != 0 ? cursor.ReadInt16() : null;
             short? rawDefaultTabSize = (masks & (1U << 15)) != 0 ? cursor.ReadInt16() : null;
-            IReadOnlyList<LegacyPptTabStop> rawTabStops = (masks & (1U << 20)) != 0
+            IReadOnlyList<LegacyPptTabStop>? rawTabStops = (masks & (1U << 20)) != 0
                 ? ReadTabStops(cursor)
-                : Array.Empty<LegacyPptTabStop>();
+                : null;
 
             LegacyPptFontAlignment? fontAlignment = null;
             if ((masks & (1U << 16)) != 0) {
@@ -91,13 +91,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 && !((bulletSize.Value >= 25 && bulletSize.Value <= 400)
                     || (bulletSize.Value >= -4000 && bulletSize.Value <= -1));
             bool hasRulerOnlyField = !allowRulerFields && (rawLeftMargin.HasValue
-                || rawIndent.HasValue || rawDefaultTabSize.HasValue || rawTabStops.Count != 0
-                || (masks & (1U << 20)) != 0);
+                || rawIndent.HasValue || rawDefaultTabSize.HasValue || rawTabStops != null);
             bool invalidDefaultTab = allowRulerFields && rawDefaultTabSize < 0;
             hasUnprojectedFormatting = hasRulerOnlyField || unresolvedBulletFont
                 || (bulletHasColor == true && unresolvedBulletColor)
                 || bulletSizeUnprojected || invalidDefaultTab
-                || rawTabStops.Count > PowerPointParagraph.MaximumTabStops;
+                || rawTabStops?.Count > PowerPointParagraph.MaximumTabStops;
 
             return new LegacyPptParagraphRun(start, length, indentLevel, hasBullet,
                 bulletHasFont, bulletHasColor, bulletHasSize, bulletCharacter, bulletFontIndex,

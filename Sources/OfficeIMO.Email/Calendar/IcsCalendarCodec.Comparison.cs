@@ -60,7 +60,7 @@ internal static partial class IcsCalendarCodec {
         foreach (EmailRecipient recipient in document.Recipients.Where(recipient => recipient.Kind != EmailRecipientKind.ReplyTo))
             stored.RecipientList.Add(MsgReader.CreateRecipient(MsgWriter.CreateRecipientProperties(recipient, index++).Properties.ToList()));
         EmailMapiProjection.Apply(stored, new MsgParserState(EmailLoadOptions.Defaults, diagnostics, CancellationToken.None),
-            MapiStringEncodingContext.FromCodePage(document.OutlookCodePage ?? 65001).PrimaryCodePage, "calendar", includePropertyValues: false);
+            MapiStringEncodingContext.GetWritingCodePage(document), "calendar", includePropertyValues: false);
         return stored;
     }
 

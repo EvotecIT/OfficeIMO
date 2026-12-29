@@ -160,16 +160,7 @@ namespace OfficeIMO.Excel {
             };
         }
 
-        private static bool HasPicturePlaceholder(params string[] values) {
-            foreach (string value in values) {
-                if (HasHeaderFooterCode(value, 'G') || !string.IsNullOrEmpty(value) && HeaderFooterCodes(value).Any(token => token.Code == '[' &&
-                    string.Compare(value, token.Offset + 1, "[Picture]", 0, 9, StringComparison.OrdinalIgnoreCase) == 0)) {
-                    return true;
-                }
-            }
-
-            return false;
-        }
+        private static bool HasPicturePlaceholder(params string[] values) => values.Any(HasPictureCode);
 
         private (Dictionary<string, ExcelHeaderFooterImageInfo> Images, bool HasDrawingPart) ReadHeaderFooterImages(long maximumTotalSourceImageBytes) =>
             _excelDocument.ExecuteReadWithoutMaterializing(() => {
@@ -225,7 +216,8 @@ namespace OfficeIMO.Excel {
                     imageData.Attribute(HeaderFooterOfficeNamespace + "relid")?.Value
                 }.Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value!).Distinct(StringComparer.Ordinal)) {
                     if (TryReadHeaderFooterImage(readImage, relationshipId, shape.Attribute("style")?.Value, position, ref remainingSourceImageBytes, out ExcelHeaderFooterImageInfo? image)) {
-                        images[shapeId!] = image!;
+                        image!.HasPictureEffects = HasPictureEffects(imageData);
+                        images[shapeId!] = image;
                         break;
                     }
                 }
@@ -233,6 +225,20 @@ namespace OfficeIMO.Excel {
 
             return images;
         }
+
+        private static bool HasPictureEffects(XElement imageData) => imageData.Attributes().Any(attribute => {
+            string value = attribute.Value.Trim();
+            // A number followed by f counts in parts of 65,536.
+            double number = double.TryParse(value.TrimEnd('f'), NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed) ? parsed : double.NaN;
+            return attribute.Name.LocalName switch {
+                "cropleft" or "croptop" or "cropright" or "cropbottom" or "blacklevel" => number != 0d,
+                "gain" or "gamma" => number != (value.EndsWith("f", StringComparison.Ordinal) ? 65536d : 1d),
+                "grayscale" or "bilevel" => value is "t" or "true",
+                // The color shown as transparent.
+                "chromakey" => value.Length != 0,
+                _ => false
+            };
+        });
 
         /// <summary>
         /// Reads header/footer VML with the standard relationship prefix available to legacy
@@ -538,7 +544,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode footer = EnsureHeaderFooter(worksheet);
             ExcelHeaderFooterKind kind = isHeader ? ExcelHeaderFooterKind.OddHeader : ExcelHeaderFooterKind.OddFooter;
             var (left, center, right) = ParseHeaderFooterSections(GetHeaderFooterText(footer, kind) ?? string.Empty);
-            static string WithPicture(string text) => HasHeaderFooterCode(text, 'G') ? text : "&G" + text;
+            static string WithPicture(string text) => HasPictureCode(text) ? text : "&G" + text;
             switch (position) {
                 case ExcelHeaderFooterPosition.Left: left = WithPicture(left); break;
                 case ExcelHeaderFooterPosition.Center: center = WithPicture(center); break;

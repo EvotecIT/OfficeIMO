@@ -214,6 +214,7 @@ public static partial class PowerPointPdfConverterExtensions {
                     global::OfficeIMO.OfficeLength.Points(pageHeight),
                     style: imageStyle,
                     altText: "PowerPoint slide background");
+                WarnAboutStoredColors();
                 return;
             } catch (Exception ex) {
                 AddWarning(options, slideNumber, "unsupported-slide-background-image", "Used a white fallback because the PowerPoint slide background image could not be embedded as a PDF image: " + ex.Message, lossKind: OfficeConversionLossKind.Omission);
@@ -238,6 +239,7 @@ public static partial class PowerPointPdfConverterExtensions {
                             style: new PdfCore.PdfImageStyle { Fit = OfficeImageFit.Stretch }, altText: "PowerPoint slide background");
                     }
                 });
+                WarnAboutStoredColors();
             } catch (Exception ex) {
                 AddWarning(options, slideNumber, "unsupported-slide-background-image", "Used a white fallback because the PowerPoint slide background image could not be embedded as a PDF image: " + ex.Message, lossKind: OfficeConversionLossKind.Omission);
             }
@@ -247,6 +249,12 @@ public static partial class PowerPointPdfConverterExtensions {
         }
 
         RenderFallbackBackground(canvas, pageWidth, pageHeight);
+
+        void WarnAboutStoredColors() {
+            if (background.KeepsStoredColors)
+                AddWarning(options, slideNumber, PptCore.PowerPointImageExportDiagnosticCodes.UnsupportedSlideBackground,
+                    "Rendered the picture of a PowerPoint slide background without some of its color changes.", lossKind: OfficeConversionLossKind.Approximation);
+        }
     }
 
     private static void RenderFallbackBackground(PdfCore.PdfPageCanvas canvas, double pageWidth, double pageHeight) {

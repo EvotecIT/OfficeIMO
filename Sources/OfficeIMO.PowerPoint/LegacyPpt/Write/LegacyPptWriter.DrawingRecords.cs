@@ -160,9 +160,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (shape is PowerPointTextBox textBox) {
                 LegacyPptWriterTextBoxContent textContent = BuildTextBoxContentOmittingLoss(textBox, fonts,
                     pictureBullets ?? LegacyPptWriterPictureBulletCatalog.Empty);
-                shapeType = 202;
+                shapeType = MapTextBoxShapeType(textBox);
                 children.Add(BuildFsp(shapeType, shapeId, shape));
-                byte[]? formatting = BuildShapeFoptRecord(shape);
+                byte[]? formatting = BuildShapeFoptRecord(shape, shapeType == TextBoxShapeType ? null : shapeType, pictureCatalog);
                 if (formatting != null) children.Add(formatting);
                 children.Add(BuildAnchor(shape));
                 byte[]? clientData = BuildClientData(shape,
@@ -179,7 +179,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     throw new NotSupportedException(reason);
                 }
                 children.Add(BuildFsp(shapeType, shapeId, shape));
-                byte[]? formatting = BuildShapeFoptRecord(shape, shapeType);
+                byte[]? formatting = BuildShapeFoptRecord(shape, shapeType, pictureCatalog);
                 if (formatting != null) children.Add(formatting);
                 children.Add(BuildAnchor(shape));
                 byte[]? clientData = BuildClientData(shape,
@@ -192,7 +192,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     throw new NotSupportedException(reason);
                 }
                 children.Add(BuildFsp(shapeType, shapeId, shape));
-                byte[]? formatting = BuildShapeFoptRecord(shape, shapeType);
+                byte[]? formatting = BuildShapeFoptRecord(shape, shapeType, pictureCatalog);
                 if (formatting != null) children.Add(formatting);
                 children.Add(BuildAnchor(shape));
                 byte[]? clientData = BuildClientData(shape,
@@ -215,6 +215,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         "The media shape has no external-object reference.");
                 }
                 children.Add(clientData);
+            } else if (shape is PowerPointImage filled && pictureCatalog?.FindFill(filled) != null) {
+                shapeType = MapPictureShapeType(filled);
+                children.Add(BuildFsp(shapeType, shapeId, shape));
+                byte[]? formatting = BuildShapeFoptRecord(shape, shapeType, pictureCatalog);
+                if (formatting != null) children.Add(formatting);
+                children.Add(BuildAnchor(shape));
+                byte[]? clientData = BuildClientData(shape,
+                    interactions.ShapeInteractions, animation, shapeContext);
+                if (clientData != null) children.Add(clientData);
             } else if (shape is PowerPointImage picture) {
                 LegacyPptWriterPicture catalogPicture = pictureCatalog?.Get(
                         picture)
@@ -324,10 +333,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static byte[] BuildAnchor(PowerPointShape shape) {
-            int left = ToMasterUnits(shape.Left.ToEmus());
-            int top = ToMasterUnits(shape.Top.ToEmus());
-            int right = checked(left + ToMasterUnits(shape.Width.ToEmus()));
-            int bottom = checked(top + ToMasterUnits(shape.Height.ToEmus()));
+            OfficeRect bounds = shape.GetInheritedBounds();
+            int left = ToMasterUnits(bounds.Left.ToEmus());
+            int top = ToMasterUnits(bounds.Top.ToEmus());
+            int right = checked(left + ToMasterUnits(bounds.Width.ToEmus()));
+            int bottom = checked(top + ToMasterUnits(bounds.Height.ToEmus()));
             if (IsGroupChild(shape)) {
                 var childPayload = new byte[16];
                 WriteInt32(childPayload, 0, left);
@@ -352,6 +362,22 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             WriteInt32(largePayload, 12, bottom);
             return BuildRecord(version: 0, instance: 0, OfficeArtClientAnchor, largePayload);
         }
+
+        private const ushort TextBoxShapeType = 202;
+
+        // A shape that holds text keeps its outline when the format has one like it. Adjustments may be left out.
+        private static ushort MapTextBoxShapeType(PowerPointTextBox textBox) =>
+            IsWrittenAsFreeform(textBox) ? FreeformShapeType
+            : ReadShownPreset(textBox) is OfficePresetShapeType preset && preset != OfficePresetShapeType.Rectangle
+            && LegacyPptShapeGeometryMapper.TryGetShapeType(preset, out ushort type) && !LegacyPptShapeGeometryMapper.IsConnector(type)
+            && (OmitsLoss || TryReadShapeGeometry(textBox, type, out _, out _))
+                ? type : TextBoxShapeType;
+
+        // A placeholder can take its outline from its layout.
+        private static OfficePresetShapeType? ReadShownPreset(PowerPointTextBox textBox) =>
+            !OmitsLoss ? ReadPresetGeometry(ShapeXml(textBox))
+            : PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(textBox.GeometryPropertiesForExport().Child(LegacyPptXml.A, "prstGeom").Attribute("prst"),
+                out OfficePresetShapeType preset) ? preset : null;
 
         // Whether the shape sits in a group shape's tree.
         private static bool IsGroupChild(PowerPointShape shape) =>

@@ -69,6 +69,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     string contentType;
                     if (shape is PowerPointImage picture) {
                         failureFeature = PptFeature.RasterPictures;
+                        if (omitUnsupported && TryAddPictureAsFill(catalog, picture)) continue;
                         if (!TryReadPicture(picture, out imageBytes,
                                 out string? pictureContentType, out reason)) {
                             if (omitUnsupported) { OmitPicture(catalog, shape, failureFeature, reason); continue; }
@@ -115,6 +116,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         if (preview == null) continue;
                         contentType = previewContentType!;
                     } else {
+                        if (omitUnsupported) AddFillPicture(catalog, shape);
                         continue;
                     }
                     if (!catalog.TryAdd(shape, imageBytes, contentType,
@@ -255,7 +257,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             out byte[] pngBytes, out string? reason) {
             ArgumentNullException.ThrowIfNull(table);
             pngBytes = Array.Empty<byte>();
-            if (!PowerPointSlideImageRenderer.TryCreateTableDrawing(table,
+            if (!PowerPointSlideImageRenderer.TryCreateTableDrawing(table, OmitsLoss,
                     out OfficeDrawing drawing, out reason)) {
                 return false;
             }
@@ -306,7 +308,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     OfficeImageExportFormat.Png, options,
                     MaximumStaticVisualRasterPixels, ownerName);
                 pngBytes = OfficeDrawingRasterRenderer.ToPng(drawing,
-                    plan.Limit.Scale, OfficeColor.White);
+                    plan.Limit.Scale, OfficeColor.Transparent);
                 reason = null;
                 return true;
             } catch (Exception exception) when (exception
@@ -623,6 +625,20 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             internal bool Contains(PowerPointShape shape) =>
                 _pictures.ContainsKey(ShapeKey(shape));
+
+            private readonly Dictionary<object, LegacyPptWriterFillPicture> _fills = new();
+
+            /// <summary>Stores the image that fills a shape.</summary>
+            internal bool TryAddFill(PowerPointShape shape, byte[] imageBytes, string contentType, uint fillType, double opacity, out string? reason) {
+                object key = (ShapeKey(shape), "fill");
+                if (!TryAdd(key, imageBytes, contentType, out reason)) return false;
+                _fills[ShapeKey(shape)] = new LegacyPptWriterFillPicture(Get(key).OneBasedStoreIndex, fillType, opacity);
+                return true;
+            }
+
+            /// <summary>The image that fills a shape, or null.</summary>
+            internal LegacyPptWriterFillPicture? FindFill(PowerPointShape shape) =>
+                _fills.TryGetValue(ShapeKey(shape), out LegacyPptWriterFillPicture? fill) ? fill : null;
 
             private readonly HashSet<object> _omitted = new();
 

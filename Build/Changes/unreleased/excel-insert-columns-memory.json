@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Opening and recalculating a workbook with a formula in every row takes less memory, most of all when its formulas were saved without results.",
+  "pr": 5085
+}

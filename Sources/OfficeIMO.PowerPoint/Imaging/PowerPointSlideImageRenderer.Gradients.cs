@@ -15,8 +15,8 @@ namespace OfficeIMO.PowerPoint {
         private static ShapeFill ResolveGradient(OfficeXmlNode gradient, OfficeXmlNode placeholder, PowerPointShape shape,
             (double X, double Y, double Width, double Height) area, double width, double height, PowerPointShapePaintContext context, bool rasterPaths) {
             ShapeFill fill = default;
-            if (!TryResolveGradientStops(gradient, shape.OwnerSlide == null ? default : GetSlideColorScheme(shape.OwnerSlide), placeholder,
-                    GetSlideColorMap(shape.OwnerSlide), out IReadOnlyList<OfficeGradientStop>? stops)) return fill;
+            PowerPointThemeScope scope = PowerPointThemeScope.For(shape.OwnerSlide?.PartRef ?? shape.OwnerPartRef);
+            if (!TryResolveGradientStops(gradient, scope.ColorScheme, placeholder, scope.ColorMap, out IReadOnlyList<OfficeGradientStop>? stops)) return fill;
 
             fill.Color = stops![0].Color;
             fill.Stops = stops;
@@ -100,7 +100,7 @@ namespace OfficeIMO.PowerPoint {
             out IReadOnlyList<OfficeGradientStop>? result) {
             result = null;
             OfficeXmlNode[] sourceStops = gradient.Child(D, "gsLst").Children(D, "gs").ToList()
-                .OrderBy(stop => stop.Int32Attribute("pos") ?? 0)
+                .OrderBy(stop => OfficeDrawingColorTransforms.ParsePercentage(stop.Attribute("pos")) ?? 0)
                 .ToArray();
             if (sourceStops.Length < 2) return false;
 
@@ -110,7 +110,7 @@ namespace OfficeIMO.PowerPoint {
                     sourceStop, colorScheme, placeholderColor, colorMap);
                 if (!color.HasValue) return false;
                 double offset = Math.Max(0D, Math.Min(1D,
-                    (sourceStop.Int32Attribute("pos") ?? 0) / 100000D));
+                    (OfficeDrawingColorTransforms.ParsePercentage(sourceStop.Attribute("pos")) ?? 0) / 100000D));
                 stops.Add(new OfficeGradientStop(offset, color.Value));
             }
 

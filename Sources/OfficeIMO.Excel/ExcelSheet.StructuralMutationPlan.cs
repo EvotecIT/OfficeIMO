@@ -688,9 +688,9 @@ namespace OfficeIMO.Excel {
                         "Inserting rows would move a pending worksheet cell beyond Excel's row limit.");
                 }
 
-                foreach (DirectFormulaCellValue formula in buffer.EnumerateFormulas()) {
+                foreach (string formula in buffer.EnumerateFormulas()) {
                     ThrowIfFormulaReferenceOverflows(
-                        formula.Formula,
+                        formula,
                         firstRow,
                         count,
                         rewriteUnqualifiedReferences: ownerIsTarget);

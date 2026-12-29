@@ -1,3 +1,5 @@
+using System.Buffers;
+
 namespace OfficeIMO.Excel {
     internal enum ExcelBufferedCellKind : byte {
         Blank,
@@ -8,7 +10,8 @@ namespace OfficeIMO.Excel {
         DateTime,
         Boolean,
         Value,
-        StyleOnly
+        StyleOnly,
+        Formula
     }
 
     /// <summary>A cell value carried without boxing the common primitive types.</summary>
@@ -55,6 +58,10 @@ namespace OfficeIMO.Excel {
         internal static ExcelBufferedCell DateTimeCell(DateTime value)
             => new ExcelBufferedCell(ExcelBufferedCellKind.DateTime, value.Ticks | ((long)value.Kind << KindShift), null);
 
+        /// <summary>A formula without a cached value; <paramref name="calculateCell"/> has Excel calculate it on opening.</summary>
+        internal static ExcelBufferedCell Formula(string formula, bool calculateCell = false)
+            => new ExcelBufferedCell(ExcelBufferedCellKind.Formula, calculateCell ? 1L : 0L, formula);
+
         internal static ExcelBufferedCell FromValue(object? value) {
             switch (value) {
                 case null:
@@ -80,7 +87,7 @@ namespace OfficeIMO.Excel {
         internal static ExcelBufferedCell Restore(ExcelBufferedCellKind kind, long bits, object? reference)
             => new ExcelBufferedCell(kind, bits, reference);
 
-        internal bool HasLineBreak => Reference is string text && (text.IndexOf('\n') >= 0 || text.IndexOf('\r') >= 0);
+        internal bool HasLineBreak => Kind == ExcelBufferedCellKind.Text && Reference is string text && (text.IndexOf('\n') >= 0 || text.IndexOf('\r') >= 0);
 
         internal object? ToValue() {
             switch (Kind) {
@@ -97,10 +104,18 @@ namespace OfficeIMO.Excel {
                     return DateTimeValue;
                 case ExcelBufferedCellKind.Boolean:
                     return Bits != 0L;
+                case ExcelBufferedCellKind.Formula:
+                    return new DirectFormulaCellValue((string)Reference!, calculateCell: Bits != 0L);
                 default:
                     return null;
             }
         }
+    }
+
+    /// <summary>Cells kept in arrays from the shared pool, returned when their workbook is disposed.</summary>
+    internal interface IExcelPooledCells {
+        /// <summary>Empties the storage and returns its arrays; the owner makes sure nothing reads it meanwhile.</summary>
+        void Release();
     }
 
     /// <summary>
@@ -115,10 +130,11 @@ namespace OfficeIMO.Excel {
     /// after it, copies the block into the chunks.
     /// Cells written out of order wait beside the others until something needs them in place (<see cref="AddLate"/>).
     /// </remarks>
-    internal sealed partial class ExcelCellValueBuffer {
+    internal sealed partial class ExcelCellValueBuffer : IExcelPooledCells {
         private const int RectangleCellRatioLimit = 8;
         private const int MinimumRectangleCellLimit = 1 << 20;
         private const int KindShift = 16;
+        private const int FlagShift = 32;
         private const int ColumnMask = 0xFFFF;
         private const byte MixedColumn = byte.MaxValue;
         private const int StyleChunkBits = 12;
@@ -142,7 +158,9 @@ namespace OfficeIMO.Excel {
             private const int ChunkSize = 1 << ChunkBits;
             private const int ChunkMask = ChunkSize - 1;
             private const int FirstChunkSize = 256;
+            // Chunks come from the shared pool; Release returns them once nothing can read the buffer any more.
             private T[][] _chunks = new T[8][];
+            private int _firstChunkLength;
 
             internal int Count { get; private set; }
 
@@ -151,30 +169,55 @@ namespace OfficeIMO.Excel {
                 set => _chunks[index >> ChunkBits][index & ChunkMask] = value;
             }
 
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
             internal void Add(T value) {
-                int chunkIndex = Count >> ChunkBits;
-                if ((Count & ChunkMask) == 0) {
+                int count = Count;
+                if ((count & ChunkMask) == 0 || count == _firstChunkLength) MakeRoom(count);
+                _chunks[count >> ChunkBits][count & ChunkMask] = value;
+                Count = count + 1;
+            }
+
+            private void MakeRoom(int count) {
+                int chunkIndex = count >> ChunkBits;
+                if ((count & ChunkMask) == 0) {
                     if (chunkIndex == _chunks.Length) {
                         Array.Resize(ref _chunks, _chunks.Length * 2);
                     }
 
                     // The first chunk starts small and doubles, so a buffer of a few cells, as on each sheet that
                     // takes its rows as a block, stays small.
-                    _chunks[chunkIndex] = new T[chunkIndex == 0 ? FirstChunkSize : ChunkSize];
-                } else if (chunkIndex == 0 && Count == _chunks[0].Length) {
-                    Array.Resize(ref _chunks[0], Math.Min(Count * 2, ChunkSize));
+                    _chunks[chunkIndex] = ArrayPool<T>.Shared.Rent(chunkIndex == 0 ? FirstChunkSize : ChunkSize);
+                    if (chunkIndex == 0) _firstChunkLength = _chunks[0].Length;
+                } else if (chunkIndex == 0) {
+                    T[] first = _chunks[0], larger = ArrayPool<T>.Shared.Rent(Math.Min(count * 2, ChunkSize));
+                    Array.Copy(first, larger, count);
+                    Return(first, count);
+                    _chunks[0] = larger;
+                    _firstChunkLength = larger.Length;
+                }
+            }
+
+            internal void Release() {
+                for (int start = 0; start < Count; start += ChunkSize) {
+                    Return(_chunks[start >> ChunkBits], Math.Min(Count - start, ChunkSize));
                 }
 
-                _chunks[chunkIndex][Count & ChunkMask] = value;
-                Count++;
+                _chunks = new T[1][];
+                Count = 0;
+            }
+
+            // The chunks held the caller's values, so the used part is cleared before another buffer can rent them.
+            private static void Return(T[] chunk, int used) {
+                Array.Clear(chunk, 0, used);
+                ArrayPool<T>.Shared.Return(chunk);
             }
         }
 
         private uint[]?[] _styleChunks = new uint[]?[8];
-        private ChunkedList<long> _payloads = new ChunkedList<long>();
-        private ChunkedList<int> _headers = new ChunkedList<int>();
+        private readonly ChunkedList<long> _payloads = new ChunkedList<long>();
+        private readonly ChunkedList<int> _headers = new ChunkedList<int>();
         private readonly ChunkedList<object> _references = new ChunkedList<object>();
-        private ChunkedList<RowEntry> _rows = new ChunkedList<RowEntry>();
+        private readonly ChunkedList<RowEntry> _rows = new ChunkedList<RowEntry>();
         private byte[] _columnShapes = new byte[16];
         private int _firstColumn = int.MaxValue;
         private int _lastColumn;
@@ -289,7 +332,10 @@ namespace OfficeIMO.Excel {
         internal void WidenInt32Cells() {
             MergeLateCells();
             ExpandBlock();
-            bool widened = false;
+            // A column whose integers met other values is mixed; every other shape says there are none.
+            bool widened = Array.Exists(_columnShapes, static shape => shape is (byte)ExcelBufferedCellKind.Int32 or MixedColumn);
+            if (!widened) return;
+            widened = false;
             for (int index = 0; index < _headers.Count; index++) {
                 int header = _headers[index];
                 if ((ExcelBufferedCellKind)(header >> KindShift) != ExcelBufferedCellKind.Int32) continue;
@@ -334,9 +380,13 @@ namespace OfficeIMO.Excel {
                 return cell.Bits;
             }
 
+            // The bits of a referenced value are a flag; they take the half of the payload above the reference number.
             _references.Add(cell.Reference);
-            return _references.Count - 1;
+            return (cell.Bits << FlagShift) | (uint)(_references.Count - 1);
         }
+
+        private static bool HoldsReference(ExcelBufferedCellKind kind)
+            => kind is ExcelBufferedCellKind.Text or ExcelBufferedCellKind.Value or ExcelBufferedCellKind.Formula;
 
         private static int CreateHeader(int column, in ExcelBufferedCell cell) => ((int)cell.Kind << KindShift) | column;
 
@@ -357,6 +407,9 @@ namespace OfficeIMO.Excel {
 
         // Styles sit beside the cells in chunks made on first use, so a large unstyled range
         // costs nothing and an index can reach every format a workbook may hold.
+#if NETCOREAPP3_0_OR_GREATER
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+#endif
         internal void SetStyle(int cellIndex, uint styleIndex) {
             if (_late != null && cellIndex >= _headers.Count) {
                 Version++;
@@ -378,11 +431,40 @@ namespace OfficeIMO.Excel {
                     return;
                 }
 
-                chunk = _styleChunks[chunkIndex] = new uint[1 << StyleChunkBits];
+                chunk = _styleChunks[chunkIndex] = RentStyleChunk();
             }
 
             chunk[cellIndex & StyleChunkMask] = styleIndex;
             HasCellStyles |= styleIndex != 0U;
+        }
+
+        private static uint[] RentStyleChunk() {
+            uint[] chunk = ArrayPool<uint>.Shared.Rent(1 << StyleChunkBits);
+            Array.Clear(chunk, 0, 1 << StyleChunkBits);
+            return chunk;
+        }
+
+        /// <inheritdoc/>
+        public void Release() {
+            _late?.Release();
+            _late = null;
+            _block = null;
+            _blockRows = 0;
+            _blockColumns = 0;
+            Version++;
+            RowCount = 0;
+            _lastColumn = 0;
+            _maximumColumn = 0;
+            HasCellStyles = false;
+            _payloads.Release();
+            _headers.Release();
+            _references.Release();
+            _rows.Release();
+            for (int index = 0; index < _styleChunks.Length; index++) {
+                if (_styleChunks[index] is not { } chunk) continue;
+                _styleChunks[index] = null;
+                ArrayPool<uint>.Shared.Return(chunk);
+            }
         }
 
         private void NoteColumnShape(int column, ExcelBufferedCellKind kind) {
@@ -452,8 +534,8 @@ namespace OfficeIMO.Excel {
             if (_late != null && cellIndex >= _headers.Count) return _late.GetCell(cellIndex - _headers.Count);
             var kind = (ExcelBufferedCellKind)(_headers[cellIndex] >> KindShift);
             long payload = _payloads[cellIndex];
-            return kind == ExcelBufferedCellKind.Text || kind == ExcelBufferedCellKind.Value
-                ? ExcelBufferedCell.Restore(kind, 0L, _references[(int)payload])
+            return HoldsReference(kind)
+                ? ExcelBufferedCell.Restore(kind, payload >> FlagShift, _references[(int)payload])
                 : ExcelBufferedCell.Restore(kind, payload, null);
         }
 
@@ -478,6 +560,27 @@ namespace OfficeIMO.Excel {
             if (index >= 0 || _late == null) return index;
             index = _late.FindCell(row, column);
             return index < 0 ? -1 : index + _headers.Count;
+        }
+
+        /// <summary>
+        /// Finds the cells of a row from <paramref name="firstColumn"/> on, up to the first column the row leaves out.
+        /// None are found while cells are late or the last rows are a block, whose cells may still move.
+        /// </summary>
+#if NETCOREAPP3_0_OR_GREATER
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+#endif
+        internal int FindAdjacentCells(int row, int firstColumn, int lastColumn, out int count) {
+            count = 0;
+            if (_late != null || _block != null) return -1;
+            int writtenRow = FindWrittenRow(row);
+            if (writtenRow < 0) return -1;
+            int first = GetFirstCellIndex(writtenRow), end = GetEndCellIndex(writtenRow);
+            // Most rows start at the first column and leave none out, so the cell is where its column says.
+            int cell = first + firstColumn - 1;
+            if (cell >= end || (_headers[cell] & ColumnMask) != firstColumn) cell = FindOrderedCell(row, firstColumn);
+            if (cell < 0) return -1;
+            while (cell + count < end && firstColumn + count <= lastColumn && (_headers[cell + count] & ColumnMask) == firstColumn + count) count++;
+            return cell;
         }
 
         private int FindOrderedCell(int row, int column) {
@@ -555,8 +658,8 @@ namespace OfficeIMO.Excel {
         internal IEnumerable<string> EnumerateText() {
             MergeLateCells();
             for (int cellIndex = 0; cellIndex < ChunkedCellCount; cellIndex++) {
-                if (GetCell(cellIndex).Reference is string text) {
-                    yield return text;
+                if ((ExcelBufferedCellKind)(_headers[cellIndex] >> KindShift) == ExcelBufferedCellKind.Text) {
+                    yield return (string)_references[(int)_payloads[cellIndex]];
                 }
             }
 
@@ -660,7 +763,7 @@ namespace OfficeIMO.Excel {
                     Add(row, column, kind == ExcelBufferedCellKind.Text
                         ? ExcelBufferedCell.Restore(kind, 0L, values.GetReferenceById(bits[offset]))
                         : ExcelBufferedCell.Restore(kind, bits[offset], null));
-                    if (kind == ExcelBufferedCellKind.DateTime && dateStyle != 0U) SetStyle(CellCount - 1, dateStyle);
+                    if (kind == ExcelBufferedCellKind.DateTime && dateStyle != 0U) SetStyle(LastAddedCell, dateStyle);
                 }
             }
         }

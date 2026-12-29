@@ -208,7 +208,8 @@ namespace OfficeIMO.PowerPoint {
             }
 
             // The theme line sits in the theme part; find it before taking the shape's elements to edit.
-            OfficeXmlNode themeOutline = ResolveThemeOutline();
+            // A shape of a master or layout changes only its own elements.
+            OfficeXmlNode themeOutline = OwnerSlide == null ? default : ResolveThemeOutline();
             OfficeXmlNode themeFill = default;
             for (OfficeXmlNode child = themeOutline.FirstChild; !child.IsNone; child = child.NextSibling) {
                 if (child.NamespaceId == D && child.LocalName is "noFill" or "solidFill" or "gradFill" or "pattFill") {
@@ -282,8 +283,8 @@ namespace OfficeIMO.PowerPoint {
         // The line the shape's style reference picks from the theme's format scheme, or none.
         private OfficeXmlNode ResolveThemeOutline() {
             uint? index = LineStyleReference().UInt32Attribute("idx");
-            if (OwnerSlide == null || !index.HasValue || index.Value < 1U) return default;
-            OfficeXmlNode lines = PowerPointThemeScope.For(OwnerSlide.PartRef).FormatScheme.Child(D, "lnStyleLst");
+            if (!index.HasValue || index.Value < 1U) return default;
+            OfficeXmlNode lines = PowerPointThemeScope.For(OwnerSlide?.PartRef ?? OwnerPartRef).FormatScheme.Child(D, "lnStyleLst");
             uint position = 0, zeroBased = index.Value - 1U;
             for (OfficeXmlNode line = lines.FirstChild; !line.IsNone; line = line.NextSibling, position++) {
                 if (position == zeroBased) return line.Is(D, "ln") ? line : line.Child(D, "ln");

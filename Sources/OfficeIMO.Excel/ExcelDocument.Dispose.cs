@@ -65,6 +65,7 @@ namespace OfficeIMO.Excel {
                     _ownedOpenStream = null;
                 }
 
+                ReleasePooledCells();
                 _lock?.Dispose();
                 _disposed = true;
                 GC.SuppressFinalize(this);
@@ -72,6 +73,56 @@ namespace OfficeIMO.Excel {
 
             if (persistenceFailure != null) {
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(persistenceFailure).Throw();
+            }
+        }
+
+        // Cell storage taken from the shared pool. The references are weak: cells the document has since moved into the
+        // worksheet are the collector's, and only what is still around when the document closes goes back to the pool.
+        private readonly List<WeakReference<IExcelPooledCells>> _pooledCells = new();
+
+        // Both change under the lock on _pooledCells, so a save either starts before the storage goes back, and keeps it, or
+        // finds the document closed.
+        private int _savesReadingPooledCells;
+        private bool _pooledCellsReleased;
+
+        private void KeepPooledCellsForSave() {
+            lock (_pooledCells) {
+                if (_pooledCellsReleased) throw new ObjectDisposedException(nameof(ExcelDocument));
+                _savesReadingPooledCells++;
+            }
+        }
+
+        private void EndPooledCellsSave() {
+            lock (_pooledCells) _savesReadingPooledCells--;
+        }
+
+        /// <summary>Has <see cref="Dispose"/> return the storage of <paramref name="cells"/> to the pool.</summary>
+        internal T TrackPooledCells<T>(T cells) where T : class, IExcelPooledCells {
+            lock (_pooledCells) {
+                if ((_pooledCells.Count & 15) == 15) _pooledCells.RemoveAll(static reference => !reference.TryGetTarget(out _));
+                _pooledCells.Add(new WeakReference<IExcelPooledCells>(cells));
+            }
+            return cells;
+        }
+
+        // Another workbook can rent the storage as soon as it is returned. While a save or another thread may still read
+        // the cells, the storage is left to the collector instead.
+        private void ReleasePooledCells() {
+            ReaderWriterLockSlim? documentLock = Volatile.Read(ref _lock);
+            bool unused = documentLock == null || !documentLock.IsReadLockHeld && !documentLock.IsUpgradeableReadLockHeld
+                && !documentLock.IsWriteLockHeld && documentLock.TryEnterWriteLock(0);
+            try {
+                lock (_pooledCells) {
+                    _pooledCellsReleased = true;
+                    if (unused && _savesReadingPooledCells == 0) {
+                        foreach (WeakReference<IExcelPooledCells> reference in _pooledCells) {
+                            if (reference.TryGetTarget(out IExcelPooledCells? cells)) cells.Release();
+                        }
+                    }
+                    _pooledCells.Clear();
+                }
+            } finally {
+                if (unused) documentLock?.ExitWriteLock();
             }
         }
 
@@ -151,6 +202,7 @@ namespace OfficeIMO.Excel {
                     _ownedOpenStream = null;
                 }
 
+                ReleasePooledCells();
                 _lock?.Dispose();
                 _disposed = true;
                 GC.SuppressFinalize(this);

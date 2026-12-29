@@ -26,7 +26,8 @@ class SelectionTests(unittest.TestCase):
         self.project("OfficeIMO.Csv")
         self.project("OfficeIMO.Csv.Tests", "OfficeIMO.Csv")
         config = {
-            "website_inputs": ["Website/**", "Sources/OfficeIMO.JavaScript/**", "PowerShell/PSWriteOffice/**", "Docs/**"],
+            "website_inputs": ["Website/**", "Sources/OfficeIMO.JavaScript/**", "PowerShell/PSWriteOffice/**"],
+            "website_docs_inputs": [".github/workflows/website-ci.yml", "Docs/**"],
             "suites": {"word": ["OfficeIMO.Word.Tests"], "csv": ["OfficeIMO.Csv.Tests"],
                        "browser-exports": [], "website": [], "powershell": []},
             "partitions": {"word-rtf-html": ["OfficeIMO.Word.Tests"], "other-projects": ["OfficeIMO.Csv.Tests"]},
@@ -38,6 +39,9 @@ class SelectionTests(unittest.TestCase):
         path = self.root / "Build/Ci/pr-suites.json"
         path.parent.mkdir(parents=True)
         path.write_text(json.dumps(config))
+        workflow = self.root / ".github/workflows/deploy-website.yml"
+        workflow.parent.mkdir(parents=True)
+        workflow.write_text((Path(__file__).resolve().parents[2] / ".github/workflows/deploy-website.yml").read_text())
         self.stage()
 
     def project(self, name, dependency=None):
@@ -95,6 +99,42 @@ class SelectionTests(unittest.TestCase):
         self.stage()
         with self.assertRaisesRegex(ValueError, "OfficeIMO.New.Tests"):
             self.choose("Sources/OfficeIMO.New.Tests/OfficeIMO.New.Tests.csproj")
+
+    def test_every_listed_test_project_has_a_command(self):
+        # A listed project without a command selects a job that passes without running its tests.
+        repository = Path(__file__).resolve().parents[2]
+        config = json.loads((repository / "Build/Ci/pr-suites.json").read_text())
+        workflow = (repository / ".github/workflows/dotnet-tests.yml").read_text(encoding="utf-8")
+        parts = re.split(r"^  ([a-z][a-z0-9-]*):\n", workflow.split("\njobs:\n", 1)[1], flags=re.MULTILINE)
+        # A YAML comment or an echoed heading is not a command.
+        jobs = {name: re.sub(r"^\s*(#|echo ).*$", "", body, flags=re.MULTILINE) for name, body in zip(parts[1::2], parts[2::2])}
+        tests = lambda projects: {name for name in projects if name.endswith("Tests")}
+        missing = []
+
+        ubuntu = jobs["test-ubuntu-matrix"]
+        built = set(re.findall(r"\badd_project Sources/([\w.]+)/\1\.csproj$", ubuntu, re.MULTILINE))
+        run = lambda text: set(re.findall(r"\bdotnet test Sources/([\w.]+)/\1\.csproj ", text))
+        functions = {name: run(body) for name, body in
+                     re.findall(r"^ {10}(run_\w+)\(\) \{\n(.*?)^ {10}\}$", ubuntu, re.MULTILINE | re.DOTALL)}
+        cases = dict(re.findall(r"^ {12}([a-z-]+)\)\n(.*?)^ {14};;$", ubuntu, re.MULTILINE | re.DOTALL))
+        for partition, projects in config["partitions"].items():
+            case = cases.get(partition, "")
+            executed = run(case).union(*(functions[name] for name in re.findall(r"^\s*(run_\w+)", case, re.MULTILINE)))
+            missing += [f"{partition}: {name}" for name in sorted(tests(projects) - (built & executed))]
+
+        # A suite also lists projects whose changes should start it. Those run in a partition; the others need a command here.
+        partitioned = set().union(*config["partitions"].values())
+        routes = {}
+        for suite in config["suites"].keys() & jobs.keys():
+            text = jobs[suite]
+            # Some jobs run their tests through a script.
+            text += "".join((repository / script).read_text(encoding="utf-8-sig")
+                            for script in sorted(set(re.findall(r"\bBuild/[\w./-]+\.ps1\b", text))))
+            for name in tests(config["suites"][suite]) - partitioned:
+                command = re.search(rf"\bdotnet test .*/{re.escape(name)}\.csproj\b", text)
+                routes[name] = routes.get(name, False) or bool(command)
+        missing += sorted(name for name, found in routes.items() if not found)
+        self.assertEqual([], missing)
 
     def test_library_without_a_named_suite_selects_the_build_lane(self):
         self.project("OfficeIMO.New")
@@ -173,9 +213,22 @@ class SelectionTests(unittest.TestCase):
         self.assertFalse(result["managed"])
 
     def test_website_metadata_keeps_roadmap_and_powershell_inputs(self):
-        for path in ["Docs/ROADMAP.md", "Docs/Roadmap/word.md", "PowerShell/PSWriteOffice/Docs/command.md"]:
+        self.assertTrue(self.choose("PowerShell/PSWriteOffice/Docs/command.md")["suites"]["website"])
+        for path in ["Docs/ROADMAP.md", "Docs/Roadmap/word.md"]:
             with self.subTest(path=path):
-                self.assertTrue(self.choose(path)["suites"]["website"])
+                suites = self.choose(path, "Sources/OfficeIMO.Word/Save.cs")["suites"]
+                self.assertEqual((False, True), (suites["website"], suites["website-docs"]))
+
+    def test_documentation_check_gives_way_to_the_full_website_build(self):
+        suites = self.choose("Docs/Roadmap/word.md", "Website/site.json")["suites"]
+        self.assertEqual((True, False), (suites["website"], suites["website-docs"]))
+        self.assertFalse(self.choose("Sources/OfficeIMO.Word/Save.cs")["suites"]["website-docs"])
+
+    def test_documentation_merge_is_built_unless_the_deployment_builds_it(self):
+        self.assertFalse(self.choose("Docs/Roadmap/word.md", "README.md")["website_deployed"])
+        for path in ["Sources/OfficeIMO.Word/Save.cs", "Website/site.json", "Docs/Compatibility/generated/README.md"]:
+            with self.subTest(path=path):
+                self.assertTrue(self.choose("Docs/Roadmap/word.md", path)["website_deployed"])
 
     def test_unowned_powershell_assets_keep_their_suite_without_all_managed_tests(self):
         for path in ["PowerShell/PSWriteOffice/PSWriteOffice.Tests.ps1",
@@ -241,7 +294,7 @@ class SelectionTests(unittest.TestCase):
 
     def test_workflow_edit_runs_native_aot_only_when_its_jobs_change(self):
         workflow = self.root / selection.NATIVE_AOT_WORKFLOW
-        workflow.parent.mkdir(parents=True)
+        workflow.parent.mkdir(parents=True, exist_ok=True)
         original = "env:\n  MODE: Release\n\njobs:\n  word:\n    steps: []\n\n  aot-linux: # Native\n    timeout-minutes: 90\n\n  csv: # Managed\n    steps: []\n"
         workflow.write_text(original)
         self.stage()

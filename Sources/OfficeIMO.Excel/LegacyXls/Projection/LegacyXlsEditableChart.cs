@@ -19,10 +19,14 @@ internal sealed class LegacyXlsEditableChart {
         internal readonly SortedDictionary<int, string> PointColors = new();
     }
 
+    /// <summary>The font of a chart text and its color, which is null when it is automatic.</summary>
+    internal sealed record TextLook(ushort FontIndex, string? Color);
+
     /// <summary>What the records of one axis say about its lines, tick marks and labels.</summary>
     internal sealed class Axis {
         internal readonly Dictionary<ushort, LegacyXlsChartLineFormat> Lines = new();
         internal LegacyXlsChartTick? Tick;
+        internal TextLook? Labels, Title;
         internal LegacyXlsChartCategorySeriesRange? Categories;
         internal LegacyXlsChartValueRange? Values;
     }
@@ -42,6 +46,7 @@ internal sealed class LegacyXlsEditableChart {
     private readonly Dictionary<(OfficeChartAxisGroup, ushort), string> _axisTitles;
     private readonly HashSet<OfficeChartAxisGroup> _reversedCategories;
     private readonly Dictionary<(OfficeChartAxisGroup, ushort), Axis> _axisLooks;
+    private TextLook? _textLook, _titleLook, _legendLook;
 
     private LegacyXlsEditableChart(ExcelChartOptions options, OfficeChartType type, ExcelChartSeriesRange[] ranges,
         Series[] series, Dictionary<(OfficeChartAxisGroup, ushort), LegacyXlsChartValueRange> axes,
@@ -84,7 +89,11 @@ internal sealed class LegacyXlsEditableChart {
         var axisLooks = new Dictionary<(OfficeChartAxisGroup, ushort), Axis>();
         Axis? look = null;
         ushort? axisLine = null;
-        int textDepth = -1;
+        bool afterTick = false;
+        ushort? defaultText = null;
+        LegacyXlsChartText? text = null;
+        TextLook? font = null, chartFont = null, titleFont = null, legendFont = null;
+        int textDepth = -1, legendDepth = -1;
         OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary;
         ushort axis = 0;
         ushort? chartGroup = null;
@@ -133,25 +142,47 @@ internal sealed class LegacyXlsEditableChart {
                     || !groups.TryAdd(chartGroup.Value, new Group(type, axisGroup, record.BarOptions)))
                     return null;
             }
+            if (depth <= legendDepth && record.RecordType != 0x1033) legendDepth = -1;
             if (record.Legend is { } nativeLegend) {
+                legendDepth = depth;
                 legend = nativeLegend.Vertical
                     ? nativeLegend.X > 2000 ? OfficeChartLegendPosition.Right : OfficeChartLegendPosition.Left
                     : nativeLegend.Y > 2000 ? OfficeChartLegendPosition.Bottom : OfficeChartLegendPosition.Top;
             }
             if (record.RecordType == 0x1025) {
                 label = null;
+                font = null;
+                text = record.Text;
                 textDepth = depth;
             }
-            if (depth == textDepth + 1 && record.SeriesText is string text) label = text;
+            if (record.DefaultTextId.HasValue) defaultText = record.DefaultTextId;
+            if (record.FontIndex is ushort fontIndex) {
+                if (afterTick && look?.Tick is { } ticks) {
+                    look.Labels ??= new TextLook(fontIndex, ticks.AutoColor ? null : ticks.RgbHex);
+                } else if (depth == textDepth + 1) {
+                    font = new TextLook(fontIndex, text == null || (text.Flags & 1) != 0 ? null : text.RgbHex);
+                    // Texts 2 and 3 are the look of every text of the chart that has none of its own.
+                    if (defaultText is 2 or 3) chartFont ??= font;
+                    else if (legendDepth >= 0 && textDepth == legendDepth + 1) legendFont = font;
+                    defaultText = null;
+                }
+            }
+            afterTick = record.Tick != null;
+            if (depth == textDepth + 1 && record.SeriesText is string words) label = words;
             if (depth == textDepth + 1 && record.ObjectLink is { } link) {
                 switch (link.LinkedObject) {
-                    case 1 when depth == 2: title = label; break;
+                    case 1 when depth == 2: title = label; titleFont = font; break;
                     // Value (2) and category (3) axis titles; a series-axis title (7) belongs to 3-D charts.
-                    case 2 when label != null: axisTitles[(axisGroup, 1)] = label; break;
-                    case 3 when label != null: axisTitles[(axisGroup, 0)] = label; break;
+                    case 2 when label != null: SetAxisTitle(1); break;
+                    case 3 when label != null: SetAxisTitle(0); break;
                     case 7: return null;
                 }
             }
+        }
+
+        void SetAxisTitle(ushort type) {
+            axisTitles[(axisGroup, type)] = label!;
+            if (axisLooks.TryGetValue((axisGroup, type), out Axis? titled)) titled.Title = font;
         }
 
         if (series.Count == 0 || groups.Count == 0 || series.Any(item => item.GroupIndex == null
@@ -207,10 +238,14 @@ internal sealed class LegacyXlsEditableChart {
         }
 
         return new LegacyXlsEditableChart(options, primary.Type, ranges, series.ToArray(), axes, legend, primary.Bar, properties, anchor,
-            axisTitles, reversedCategories, axisLooks);
+            axisTitles, reversedCategories, axisLooks) {
+            _textLook = chartFont,
+            _titleLook = titleFont,
+            _legendLook = legendFont
+        };
     }
 
-    internal void Write(ExcelSheet sheet) {
+    internal void Write(ExcelSheet sheet, LegacyXlsWorkbook workbook) {
         ExcelChart chart = sheet.AddChart(_type, ExcelChartDataRange.From(_ranges), _options);
         chart.ApplyLegacyChartMetadata(_series.Select(series => series.NameFormula).ToArray(), _bar, _properties, _anchor, _legend.HasValue,
             _series.Select(series => series.CountsCategories).ToArray());
@@ -262,6 +297,7 @@ internal sealed class LegacyXlsEditableChart {
                 chart.SetValueAxisScale(minimum, maximum, majorUnit, minorUnit, reverseOrder: value.Reversed, axisGroup: group);
             }
         }
+        chart.ApplyLegacyTextLooks(workbook, _textLook, _titleLook, _legendLook, _axisLooks);
         chart.ApplyLegacyAxes(_axisLooks);
     }
 

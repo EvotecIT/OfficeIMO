@@ -1,5 +1,23 @@
 import SwiftUI
 
+/// How reading looks: the text alone, its size, and dark pages.
+struct ReadingCommands: View {
+    @Bindable var session: DocumentSession
+    @AppStorage("ReadingTextScale") private var scale = 1.0
+
+    var body: some View {
+        Toggle("Text Mode", systemImage: "text.alignleft", isOn: $session.isTextMode)
+            .disabled(!session.canReadText || session.facts?.canExtractContent == false || session.task != .read)
+        if session.isTextMode {
+            Button("Larger Text", systemImage: "textformat.size.larger") { scale = TextModeView.larger(scale) }
+                .disabled(scale >= TextModeView.scales.upperBound)
+            Button("Smaller Text", systemImage: "textformat.size.smaller") { scale = TextModeView.smaller(scale) }
+                .disabled(scale <= TextModeView.scales.lowerBound)
+        }
+        Toggle("Dark Pages", systemImage: "moon", isOn: $session.darkPages)
+    }
+}
+
 /// The window toolbar on the Mac, the navigation and bottom bars on iPad and iPhone. The system draws them as glass.
 struct DocumentToolbar: ToolbarContent {
     @Bindable var session: DocumentSession
@@ -202,6 +220,11 @@ struct DocumentToolbar: ToolbarContent {
     /// How the pages are laid out, as the View menu does on the Mac.
     private var layoutMenu: some View {
         Menu {
+            Section {
+                ReadingCommands(session: session)
+                Button("Full Screen", systemImage: "arrow.up.left.and.arrow.down.right") { session.toggleFullScreen() }
+                    .disabled(!session.isJustReading || session.needsBars)
+            }
             Picker("Reading Layout", selection: $session.readingLayout) {
                 ForEach(ReadingLayout.allCases) { Label($0.title, systemImage: $0.systemImage).tag($0) }
             }
@@ -211,8 +234,9 @@ struct DocumentToolbar: ToolbarContent {
                 Button("Rotate View Right", systemImage: "rotate.right") { session.rotateView(clockwise: true) }
             }
         } label: {
-            Label("Reading Layout", systemImage: session.readingLayout.systemImage)
+            Label("Reading Layout", systemImage: session.isTextMode ? "text.alignleft" : session.readingLayout.systemImage)
         }
+        .accessibilityIdentifier(StudioAccessibilityID.readingLayout)
         .disabled(!session.isReady)
     }
 

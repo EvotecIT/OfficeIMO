@@ -5,8 +5,10 @@ internal static partial class XlsbWorksheetPartWriter {
     internal sealed class StreamingRowSink : ExcelTabularRowSink {
         private readonly XlsbDirectRecordWriter _writer;
         private readonly int _columns;
+        private readonly ExcelStreamingFormulas _formulas;
 
-        internal StreamingRowSink(Stream output, int columns) {
+        internal StreamingRowSink(Stream output, int columns, ExcelStreamingFormulas formulas) {
+            _formulas = formulas;
             _columns = columns;
             _writer = new XlsbDirectRecordWriter(output);
             _writer.WriteRecord(129); // BrtBeginSheet
@@ -26,6 +28,18 @@ internal static partial class XlsbWorksheetPartWriter {
             _writer.WriteHeader(BrtCellBlank, 8);
             _writer.WriteUInt32(checked((uint)Column));
             _writer.WriteUInt32(Style);
+        }
+        internal override byte[]? EncodeFormula(string formula, int row, int column) {
+            if (!_formulas.TryEncode(formula, row, column, out byte[] encoded, out _)) return null;
+            encoded[0] |= 2; // fAlwaysCalc: the result is empty until Excel calculates the formula.
+            return encoded;
+        }
+        internal override void WriteFormula(byte[] encoded) {
+            _writer.WriteHeader(BrtFmlaString, checked(12 + encoded.Length));
+            _writer.WriteUInt32(checked((uint)Column));
+            _writer.WriteUInt32(Style);
+            _writer.WriteUInt32(0U); // empty result text
+            _writer.WriteBytes(encoded);
         }
         internal override void Complete() {
             _writer.WriteRecord(BrtEndSheetData);

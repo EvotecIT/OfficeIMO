@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Text.Json;
 using OfficeIMO.Pdf;
+using OfficeIMO.Workflows;
 using OfficeIMO.Studio.Features.Conversion;
 using OfficeIMO.Studio.Features.Reader;
 using OfficeIMO.Studio.Features.Workspace;
@@ -367,6 +369,14 @@ internal sealed partial class StudioNativeDocument {
             var before = new HashSet<string>(Directory.EnumerateFiles(export.Path), StringComparer.Ordinal);
             await _workspace.ExportDocumentAsync(PdfExportKind.Images, export.Path, cancellationToken).ConfigureAwait(false);
             return (Directory.EnumerateFiles(export.Path).Where(file => !before.Contains(file)).Order(StringComparer.Ordinal).ToArray(), null);
+        }
+        if (format == "reading") {
+            Directory.CreateDirectory(export.Path);
+            IReadOnlyList<PdfReadingBlock> blocks = await _workspace.ReadFlowAsync(export.Path, cancellationToken).ConfigureAwait(false);
+            string file = Path.Combine(export.Path, "reading.json");
+            await using FileStream stream = File.Create(file);
+            await JsonSerializer.SerializeAsync(stream, blocks, StudioNativeJson.Default.IReadOnlyListPdfReadingBlock, cancellationToken).ConfigureAwait(false);
+            return ([file], null);
         }
         PdfExportKind kind = format switch {
             "text" => PdfExportKind.Text, "markdown" => PdfExportKind.Markdown, "json" => PdfExportKind.Json,

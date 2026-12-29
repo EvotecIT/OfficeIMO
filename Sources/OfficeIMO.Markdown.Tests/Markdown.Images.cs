@@ -184,6 +184,36 @@ namespace OfficeIMO.Tests {
             Assert.Contains("after", roundTrip, StringComparison.Ordinal);
         }
 
+        [Theory]
+        [InlineData("![One](IMG)[link](https://example.com) and ![Two](IMG)[next](https://example.org)")]
+        [InlineData("Start ![One](IMG)[link](https://example.com) and ![Two](IMG)[next](https://example.org)")]
+        [InlineData("- ![One](IMG)[link](https://example.com) and ![Two](IMG)[next](https://example.org)")]
+        public void InlineImagesStayBetweenTheLinksAndTextAroundThem(string source) {
+            string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
+            source = source.Replace("IMG", "data:image/png;base64," + Convert.ToBase64String(File.ReadAllBytes(imagePath)));
+            using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(source).ToWord();
+            using var saved = new MemoryStream(doc.ToBytes());
+            using var archive = new System.IO.Compression.ZipArchive(saved);
+            using var part = archive.GetEntry("word/document.xml")!.Open();
+            var content = System.Xml.Linq.XDocument.Load(part).Descendants()
+                .Where(node => node.Name.LocalName is "t" or "docPr")
+                .Select(node => node.Name.LocalName == "t" ? node.Value : "[" + (string?)node.Attribute("descr") + "]");
+
+            Assert.EndsWith("[One]link and [Two]next", string.Concat(content), StringComparison.Ordinal);
+        }
+
+        [Theory]
+        [InlineData("![One](one.png) text")]
+        [InlineData("![One](one.png){width=10} text")]
+        [InlineData("![One](one.png){note} text")]
+        [InlineData("[![One](one.png)](https://example.com) text")]
+        public void TextBehindALeadingImageIsKept(string source) {
+            string text = OfficeIMO.Markdown.MarkdownDocument.Parse(source).ToHtml();
+
+            Assert.Contains("<img", text, StringComparison.Ordinal);
+            Assert.EndsWith("text", System.Text.RegularExpressions.Regex.Replace(text, "<[^>]*>", string.Empty).Trim(), StringComparison.Ordinal);
+        }
+
         [Fact]
         public void MarkdownToWord_FitsImageToPageContentWidthWhenEnabled() {
             string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));

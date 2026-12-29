@@ -61,7 +61,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData(AccessFileFormat.Mdb, "designer-jet4.mdb")]
         [InlineData(AccessFileFormat.Accdb, "designer-ace12.accdb")]
         public void NewLookupRetainsDesktopPropertyTypesAndBindsSuppliedLabelsAfterEditing(AccessFileFormat format, string fixture) {
-            using var reference = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", fixture));
+            using var reference = AccessDocument.Load(AccessTestFiles.Get(Path.Combine("Designer", fixture)));
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             model.Tables.Add("Contacts").Columns.Add("GroupId", AccessDataType.Int32);
             var names = model.Tables.Add("Groups").Columns;
@@ -113,7 +113,7 @@ namespace OfficeIMO.Access.Tests {
 
         [Fact]
         public void MultipleComboPreviewsResolveBySourceAndLeaveUnmappedKeysVisible() {
-            using var document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", "designer-jet4.mdb"));
+            using var document = AccessDocument.Load(AccessTestFiles.Get(Path.Combine("Designer", "designer-jet4.mdb")));
             document.Forms["BoundForm1"].CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\n");
             document.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
             var project = document.GetVbaProject();
@@ -137,7 +137,7 @@ namespace OfficeIMO.Access.Tests {
 
         [Fact]
         public void UnknownExpandedComboMetadataBlocksPreview() {
-            var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", "designer-ace12.accdb"));
+            var bytes = File.ReadAllBytes(AccessTestFiles.Get(Path.Combine("Designer", "designer-ace12.accdb")));
             byte[] marker = { 0x32, 1, 0, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, 255, 255, 255, 255 };
             for (int i = 0; i <= bytes.Length - marker.Length; i++)
                 if (bytes[i] == marker[0] && bytes.Skip(i).Take(marker.Length).SequenceEqual(marker))
@@ -152,7 +152,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("designer-jet4.mdb", AccessFormatProfile.Jet4)]
         [InlineData("designer-ace12.accdb", AccessFormatProfile.Ace14)]
         public void DesktopPreviewUsesOnlyCallerValuesAndChecksLookupIdentity(string fixture, AccessFormatProfile profile) {
-            using var document = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", fixture));
+            using var document = AccessDocument.Load(AccessTestFiles.Get(Path.Combine("Designer", fixture)));
             Assert.Equal(profile, document.Profile);
             var form = document.Forms["BoundForm2"];
             var groups = document.Tables["Groups"].Columns;

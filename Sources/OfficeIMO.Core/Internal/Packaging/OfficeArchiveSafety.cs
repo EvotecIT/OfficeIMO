@@ -202,7 +202,7 @@ internal static partial class OfficeArchiveSafety {
 
     private static List<ZipCentralDirectoryRecord>? ReadEntries(byte[] bytes, int entryLimit) {
         var records = new List<ZipCentralDirectoryRecord>();
-        using var source = new MemoryStream(bytes, writable: false);
+        using var source = new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true);
         try {
             ZipCentralDirectoryScanResult scan = ScanZipCentralDirectoryForExtraction(source, bytes.Length, entryLimit, records);
             return scan.IsValid && !scan.LimitExceeded ? records : null;
@@ -224,6 +224,9 @@ internal static partial class OfficeArchiveSafety {
 
         long originalPosition = source.Position;
         byte[]? tail = null;
+#if NET8_0_OR_GREATER
+        byte[]? rented = null;
+#endif
         try {
             cancellationToken.ThrowIfCancellationRequested();
             if (archiveLength < 22) {
@@ -232,24 +235,31 @@ internal static partial class OfficeArchiveSafety {
             }
 
             int tailLength = checked((int)Math.Min(archiveLength, 22L + ushort.MaxValue));
+            // An archive in memory is read where it is; the tail of any other source is copied.
+            int tailStart = 0;
+            if (source is MemoryStream memory && memory.GetType() == typeof(MemoryStream) && memory.TryGetBuffer(out ArraySegment<byte> buffer)) {
+                tail = buffer.Array!;
+                tailStart = checked(buffer.Offset + (int)(originalPosition + archiveLength - tailLength));
+            } else {
 #if NET8_0_OR_GREATER
-            tail = System.Buffers.ArrayPool<byte>.Shared.Rent(tailLength);
+                tail = rented = System.Buffers.ArrayPool<byte>.Shared.Rent(tailLength);
 #else
-            tail = new byte[tailLength];
+                tail = new byte[tailLength];
 #endif
-            ReadExactlyAt(source, originalPosition + archiveLength - tailLength, tail, tailLength);
-            int endOfCentralDirectory = FindEndOfCentralDirectory(tail, 0, tailLength);
+                ReadExactlyAt(source, originalPosition + archiveLength - tailLength, tail, tailLength);
+            }
+            int endOfCentralDirectory = FindEndOfCentralDirectory(tail, tailStart, tailLength);
             if (endOfCentralDirectory < 0) {
                 return ZipCentralDirectoryScanResult.Invalid(
                     "The ZIP archive is truncated or corrupt: its end-of-central-directory record was not found.");
             }
             // Readers that take the last signature without checking the comment length would select a later record.
-            if (HasLaterEndOfCentralDirectorySignature(tail, endOfCentralDirectory, tailLength)) {
+            if (HasLaterEndOfCentralDirectorySignature(tail, endOfCentralDirectory, tailStart + tailLength)) {
                 return ZipCentralDirectoryScanResult.Invalid(
                     "The ZIP comment contains another end-of-central-directory signature.");
             }
 
-            long endOfCentralDirectoryOffset = archiveLength - tailLength + endOfCentralDirectory;
+            long endOfCentralDirectoryOffset = archiveLength - tailLength + endOfCentralDirectory - tailStart;
             ushort diskNumber = ReadZipUInt16(tail, endOfCentralDirectory + 4);
             ushort centralDirectoryDisk = ReadZipUInt16(tail, endOfCentralDirectory + 6);
             ushort entriesOnDisk16 = ReadZipUInt16(tail, endOfCentralDirectory + 8);
@@ -447,9 +457,9 @@ internal static partial class OfficeArchiveSafety {
                 hasNamesNetFrameworkZipRejects);
         } finally {
 #if NET8_0_OR_GREATER
-            if (tail != null) {
-                Array.Clear(tail, 0, (int)Math.Min(tail.Length, archiveLength));
-                System.Buffers.ArrayPool<byte>.Shared.Return(tail);
+            if (rented != null) {
+                Array.Clear(rented, 0, (int)Math.Min(rented.Length, archiveLength));
+                System.Buffers.ArrayPool<byte>.Shared.Return(rented);
             }
 #endif
             source.Position = originalPosition;
@@ -483,7 +493,7 @@ internal static partial class OfficeArchiveSafety {
         ArgumentNullException.ThrowIfNull(bytes);
         if (archiveOffset < 0 || archiveLength < 0 || archiveOffset > bytes.Length - archiveLength)
             throw new ArgumentOutOfRangeException(nameof(archiveOffset));
-        using var source = new MemoryStream(bytes, archiveOffset, archiveLength, writable: false);
+        using var source = new MemoryStream(bytes, archiveOffset, archiveLength, writable: false, publiclyVisible: true);
         return ScanZipCentralDirectory(source, archiveLength, entryLimit, CancellationToken.None);
     }
 

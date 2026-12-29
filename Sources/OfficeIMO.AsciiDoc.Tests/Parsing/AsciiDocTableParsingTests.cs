@@ -32,6 +32,38 @@ public sealed class AsciiDocTableParsingTests {
     }
 
     [Fact]
+    public void CellsTakeTheColumnsThatMergedCellsAboveLeaveFree() {
+        const string source = "[cols=3*]\n|===\n.2+|a |b |c\n2+|d\n.2+|e .2+|f .2+^.^s|g\n|h |i |j\n|===\n";
+
+        AsciiDocTable table = Assert.Single(AsciiDocDocument.Parse(source).BlocksOfType<AsciiDocTableBlock>()).Table;
+
+        Assert.Equal(new[] { "a 0,0", "b 0,1", "c 0,2", "d 1,1", "e 2,0", "f 2,1", "g 2,2", "h 4,0", "i 4,1", "j 4,2" },
+            table.Cells.Select(static cell => cell.Content.Trim() + " " + cell.RowIndex + "," + cell.ColumnIndex));
+        Assert.Equal(new[] { 3, 1, 3, 0, 3 }, table.Rows.Select(static row => row.Cells.Count));
+        Assert.Throws<OfficeLimitExceededException>(() => AsciiDocDocument.Parse(source, new AsciiDocLoadOptions { MaxTableCellCount = 12 }));
+        // Only the row without cells of its own counts in addition to the cells, with its columns.
+        Assert.Equal(10, Assert.Single(AsciiDocDocument.Parse(source, new AsciiDocLoadOptions { MaxTableCellCount = 13 }).BlocksOfType<AsciiDocTableBlock>()).Table.Cells.Count);
+    }
+
+    [Fact]
+    public void RowsBelowTheLastCellThatMergedCellsCoverAreKept() {
+        const string source = "[cols=2*]\n|===\n|a |b\n.3+|c .4+|d\n|===\n";
+
+        AsciiDocTable table = Assert.Single(AsciiDocDocument.Parse(source).BlocksOfType<AsciiDocTableBlock>()).Table;
+
+        // The fourth row of "d" has a column that nothing covers, so it isn't complete.
+        Assert.Equal(new[] { 2, 2, 0, 0 }, table.Rows.Select(static row => row.Cells.Count));
+        Assert.Throws<OfficeLimitExceededException>(() => AsciiDocDocument.Parse("[cols=1000*]\n|===\n1000.10000+|x\n|===\n"));
+    }
+
+    [Fact]
+    public void WordsBeforeASeparatorAreNotACellSpecifier() {
+        AsciiDocTable table = Assert.Single(AsciiDocDocument.Parse("[cols=2*]\n|===\n|see a|b and C++|c 2*|e 1+2|3 |d\n|===\n").BlocksOfType<AsciiDocTableBlock>()).Table;
+
+        Assert.Equal(new[] { "see a|b and C++|c 2*|e 1+2|3", "d" }, table.Cells.Select(static cell => cell.Content.Trim()));
+    }
+
+    [Fact]
     public void EditingPsvCellValue_PreservesSeparatorsSpecifiersAndRowBoundaries() {
         const string source = "[cols=2*]\r\n|===\r\n|A |B\r\n2+|old\r\n|===\r\n";
         AsciiDocDocument document = AsciiDocDocument.Parse(source);

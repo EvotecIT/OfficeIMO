@@ -197,7 +197,8 @@ public sealed partial class YamlReader : IDisposable {
 
     private void ReadCore() {
         YamlScanContext c = _c;
-        c.RetainMark = -1;
+        // An event waiting behind the comments before it still needs its own text.
+        if (!_hasPending) c.RetainMark = -1;
         if (c.Source is not null) c.Compact();
         if (_hasPending) {
             if (c.CommentCount > 0 && c.Comments[c.CommentHead].Start < _pending![0].Start) {

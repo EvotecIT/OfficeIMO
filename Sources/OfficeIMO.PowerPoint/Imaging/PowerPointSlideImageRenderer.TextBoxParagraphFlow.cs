@@ -93,7 +93,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointEffectiveRunStyle text = firstRun == null ? ResolveParagraphStyle(paragraph, textBox)
                 : PowerPointEffectiveRunStyleResolver.Resolve(firstRun, paragraph, PowerPointEffectiveRunStyleResolver.TextBoxListStyle(textBox),
                     PowerPointEffectiveRunStyleResolver.TextBoxMasterStyle(textBox));
-            double size = text.FontSizePoints ?? textBox.FontSize?.ToPoints() ?? PowerPointTextDefaults.DefaultFontSizePoints;
+            double size = text.FontSizePoints ?? PowerPointTextDefaults.DefaultFontSizePoints;
             string? family = ResolveThemeFontReference(style.BulletFontFamily, firstRun, paragraph, textBox) ?? text.FontName ?? run.FontFamily;
             return new OfficeRichTextRun(run.Text, OfficeLength.Points(mapping.MapFontSize(style.BulletFontSize(size))), run.Color,
                 run.Bold, run.Italic, run.Underline, family, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
@@ -103,7 +103,8 @@ namespace OfficeIMO.PowerPoint {
         // A hanging first line puts the marker at the first-line position and the text at the left margin.
         private static OfficeTextParagraphLabel? CreateHangingLabel(OfficeRichTextRun? marker, OfficeTextParagraphIndent indent, OfficeAlignment alignment) {
             if (marker == null || alignment is not (OfficeAlignment.Left or OfficeAlignment.Justify)
-                || indent.ContinuationLineOffset <= indent.FirstLineOffset) return null;
+                // Less than a point holds no marker. Converters round a paragraph without a hang to such a value.
+                || indent.ContinuationLineOffset - indent.FirstLineOffset < 1D) return null;
             string text = marker.Text.TrimEnd();
             return text.Length == 0 ? null : OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun(text, marker.FontSize, marker.Color,
                     marker.Bold, marker.Italic, marker.Underline, marker.FontFamily, marker.Strikethrough, marker.BackgroundColor,
@@ -151,9 +152,9 @@ namespace OfficeIMO.PowerPoint {
 
         private static OfficeFontInfo ResolveParagraphFont(PowerPointTextBox textBox, PowerPointParagraph paragraph, PowerPointShapeBoundsMapping mapping, string? defaultFontFamily) {
             PowerPointEffectiveRunStyle effective = ResolveParagraphStyle(paragraph, textBox);
-            return new OfficeFontInfo(effective.FontName ?? textBox.FontFamily ?? ResolveTextBoxFallbackFont(textBox, defaultFontFamily),
-                mapping.MapFontSize(effective.FontSizePoints ?? textBox.FontSize?.ToPoints() ?? 18),
-                ResolveEffectiveFontStyle(effective, textBox.Bold, textBox.Italic));
+            return new OfficeFontInfo(effective.FontName ?? ResolveTextBoxFallbackFont(textBox, defaultFontFamily),
+                mapping.MapFontSize(effective.FontSizePoints ?? PowerPointTextDefaults.DefaultFontSizePoints),
+                ResolveEffectiveFontStyle(effective, false, false));
         }
 
         private static OfficeFontStyle ResolveEffectiveFontStyle(PowerPointEffectiveRunStyle effective, bool fallbackBold, bool fallbackItalic) {

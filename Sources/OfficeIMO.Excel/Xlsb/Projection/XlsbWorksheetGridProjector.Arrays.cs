@@ -65,6 +65,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             (string? type, string? value) = cell == null ? (null, null) : CellValue(cell, sharedStringIndex);
             string? sourceFormula = string.IsNullOrWhiteSpace(cell?.FormulaText) ? null : ExcelSanitizer.SanitizeFormula(cell!.FormulaText!);
             string? formula = owner?.Text;
+            if (formula != null && cell is { AwaitsCalculation: true }) (type, value) = (null, string.Empty);
             writer.WriteStartElement("c", Namespace);
             writer.WriteAttributeString("r", reference);
             if (cell != null) writer.WriteAttributeString("s", InvariantNumberText.Get(cell.StyleIndex));
@@ -76,6 +77,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 value = null;
             }
             if (type != null) writer.WriteAttributeString("t", type);
+            if (cell is { RichErrorIndex: not 0U }) writer.WriteAttributeString("vm", InvariantNumberText.Get(cell.RichErrorIndex));
             if (owner != null && cell!.IsDynamicArray) writer.WriteAttributeString("cm", "1");
             if (formula != null) {
                 writer.WriteStartElement("f", Namespace);

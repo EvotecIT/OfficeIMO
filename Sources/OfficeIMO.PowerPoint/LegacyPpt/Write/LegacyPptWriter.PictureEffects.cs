@@ -4,6 +4,10 @@ using static OfficeIMO.PowerPoint.LegacyPpt.Write.LegacyPptWriterXml;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
     internal static partial class LegacyPptWriter {
+        // PowerPoint adds a note about the resolution at which it stores a picture to each picture it inserts.
+        private static bool HasNoPictureEffect(OfficeXmlNode child) => child.Is(LegacyPptXml.A, "extLst")
+            && child.Children().ToList().All(extension => extension.Attribute("uri") == "{28A0092B-C50C-407E-A947-70E740481C1C}");
+
         internal static bool TryReadPictureEffects(OfficeXmlNode blip,
             out LegacyPptWriterPictureEffects effects,
             out string? reason) {
@@ -92,6 +96,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         recolorColor = replacement;
                         break;
                     default:
+                        if (HasNoPictureEffect(child)
+                            || (OmitsLoss && !child.LocalName.StartsWith("alpha", StringComparison.Ordinal))) break;
                         effects = LegacyPptWriterPictureEffects.None;
                         reason = $"The DrawingML picture effect '{child.LocalName}' has no native OfficeArt picture-property mapping.";
                         return false;

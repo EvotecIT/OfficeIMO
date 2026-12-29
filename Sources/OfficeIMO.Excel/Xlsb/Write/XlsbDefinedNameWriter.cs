@@ -95,6 +95,18 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
         }
 
+        /// <summary>Writes the sheet references and function names that streamed formulas use, in the order they were first used.</summary>
+        internal static void WriteStreaming(Stream output, IReadOnlyList<string> sheetNames, ExcelStreamingFormulaReferences references) {
+            if (!references.HasReferences && references.FutureFunctions.Count == 0) return;
+            XlsbRecordWriter.Write(output, BrtBeginExternals);
+            XlsbRecordWriter.Write(output, BrtSupSelf);
+            // XLSB has the Analysis ToolPak functions built in, so every reference is to sheets.
+            XlsbRecordWriter.Write(output, BrtExternSheet, CreateExternalSheetPayload(0,
+                references.Resolve(sheetNames).Select(static sheets => (0, sheets!.Value.First, sheets.Value.Last)).ToArray()));
+            XlsbRecordWriter.Write(output, BrtEndExternals);
+            foreach (string function in references.FutureFunctions) XlsbRecordWriter.Write(output, BrtName, CreateFutureFunctionPayload(function));
+        }
+
         private static IReadOnlyList<XlsbDefinedNameRecord> CreateRecords(IReadOnlyList<ExcelSheet> sheets, XlsbNewWorkbookFormulaContext formulas) {
             ArgumentNullException.ThrowIfNull(sheets);
             var records = formulas.Names.Select(name => CreateRecord(name, sheets, formulas, NewSheetReference)).ToList();
@@ -109,7 +121,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             OfficeXmlNode definedName = source.Node;
             string openXmlName = source.Name;
             uint localSheetIndex = source.Scope;
-            if (localSheetIndex == uint.MaxValue && IsLambdaPlaceholder(definedName)) {
+            if (localSheetIndex == uint.MaxValue && IsPlaceholder(definedName)) {
                 return XlsbDefinedNameRecord.FutureFunction(openXmlName);
             }
             ThrowIfUnsupportedAttribute(XlsbDefinedNameProjector.UnsupportedAttribute(definedName));
@@ -155,11 +167,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         /// <summary>
-        /// Whether a name only declares a parameter, the way Excel writes it: hidden="1" xlm="1" and the formula #NAME?.
+        /// Whether a name only declares a parameter or an undefined function, the way Excel writes it: hidden="1" xlm="1" and the formula #NAME?.
         /// Any other name with such a spelling is an ordinary one.
         /// </summary>
-        private static bool IsLambdaPlaceholder(OfficeXmlNode name) =>
-            name.Attribute("name") is string text && XlsbFutureFunctions.IsLambdaName(text)
+        private static bool IsPlaceholder(OfficeXmlNode name) =>
+            name.Attribute("name") is string text && XlsbFutureFunctions.IsDeclaredName(text)
             && XlsbWorkbookMarkup.UnsupportedAttribute(name, PlaceholderAttributes) == null
             && XlsbWorkbookMarkup.ReadBoolean(name, "hidden") == true && XlsbWorkbookMarkup.ReadBoolean(name, "xlm") == true
             && !name.FirstChild.Exists && string.Equals(name.InnerText.Trim(), XlsbFutureFunctions.NameFormulaText, StringComparison.Ordinal);
@@ -540,9 +552,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 Comment = comment;
             }
 
-            /// <summary>A future-function name (2.4.718), or a name of LET and LAMBDA: hidden XLM function name whose formula is a single #NAME? error.</summary>
+            /// <summary>A future-function name (2.4.718), a name of LET and LAMBDA, or a function the workbook doesn't define: hidden XLM function name whose formula is a single #NAME? error.</summary>
             internal static XlsbDefinedNameRecord FutureFunction(string name) =>
-                new XlsbDefinedNameRecord(XlsbFutureFunctions.IsLambdaName(name) ? XlsbFutureFunctions.LambdaNameFlags : XlsbFutureFunctions.NameFlags, uint.MaxValue, name, new byte[] { 0x1C, 0x1D }, Array.Empty<byte>(), comment: null);
+                new XlsbDefinedNameRecord(XlsbFutureFunctions.IsDeclaredName(name) ? XlsbFutureFunctions.DeclaredNameFlags : XlsbFutureFunctions.NameFlags, uint.MaxValue, name, new byte[] { 0x1C, 0x1D }, Array.Empty<byte>(), comment: null);
 
             internal uint Flags { get; }
             internal uint LocalSheetIndex { get; }

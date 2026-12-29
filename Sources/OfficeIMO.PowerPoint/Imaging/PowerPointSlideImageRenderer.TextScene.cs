@@ -6,13 +6,14 @@ namespace OfficeIMO.PowerPoint {
         internal static OfficeDrawing CreateTextBoxDrawing(PowerPointTextBox textBox,
             double width, double height, List<OfficeDiagnostic> diagnostics,
             Func<string?, double, string?, OfficeFontStyle, double> measure, string? defaultFontFamily = null,
-            CancellationToken cancellationToken = default) {
+            CancellationToken cancellationToken = default, Func<IEnumerable<OfficeRichTextRun>, OfficeDrawing, bool>? applyEffectFonts = null) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!textBox.TryGetExportBoundsPoints(out _, out _, out _, out _))
                 throw new ArgumentException("The text box has no renderable bounds.", nameof(textBox));
             OfficeXmlNode colors = textBox.OwnerSlide == null ? default : GetSlideColorScheme(textBox.OwnerSlide);
             PowerPointShapePaintContext context = CreatePaintContext(textBox, 0D, 0D, diagnostics, _ => null, cancellationToken);
-            return CreateFittedTextBoxDrawing(textBox, width, height, diagnostics, colors, measure, defaultFontFamily, cancellationToken, context.ScaleX, context.ScaleY);
+            return CreateFittedTextBoxDrawing(textBox, width, height, diagnostics, colors, measure, defaultFontFamily, cancellationToken, context.ScaleX, context.ScaleY, context,
+                applyEffectFonts: applyEffectFonts);
         }
 
         private static string ResolveTextBoxFallbackFont(PowerPointTextBox textBox, string? defaultFontFamily) =>
@@ -33,15 +34,11 @@ namespace OfficeIMO.PowerPoint {
                 DescribeShape(textBox), OfficeConversionLossKind.Approximation));
         }
 
-        private static void ReportTextEffects(PowerPointTextBox textBox, List<OfficeDiagnostic> diagnostics) {
+        private static void ReportTextWarp(PowerPointTextBox textBox, List<OfficeDiagnostic> diagnostics) {
             string? warp = textBox.XmlElement.Child(Pml, "txBody").Child(D, "bodyPr").Child(D, "prstTxWarp").Attribute("prst");
             if (warp != null && warp != "textNoShape")
                 AddUnsupportedShapeDiagnostic(diagnostics, textBox, "Rendered curved or stretched PowerPoint text on straight lines.",
                     OfficeConversionLossKind.Approximation, "powerpoint-text-warp-approximated");
-            if (textBox.Paragraphs.Any(paragraph => paragraph.Runs.Any(run => !string.IsNullOrWhiteSpace(run.Text)
-                && PowerPointEffectiveRunStyleResolver.HasTextEffectsForExport(run, paragraph, textBox))))
-                AddUnsupportedShapeDiagnostic(diagnostics, textBox, "Rendered PowerPoint text in one color, without its outline, gradient, shadow or other effects.",
-                    OfficeConversionLossKind.Approximation, "powerpoint-text-effects-approximated");
         }
 
         private static IEnumerable<OfficeRichTextRun> CreateEffectiveTextRuns(string text, PowerPointTextRun? run,
@@ -56,8 +53,7 @@ namespace OfficeIMO.PowerPoint {
             IReadOnlyList<PowerPointEffectiveTextSegment> parts = run != null ? ResolveTextSegments(run, paragraph, textBox)
                 : new[] { new PowerPointEffectiveTextSegment(text, PowerPointEffectiveRunStyleResolver.ResolveEquation(paragraph,
                     PowerPointEffectiveRunStyleResolver.TextBoxListStyle(textBox), PowerPointEffectiveRunStyleResolver.TextBoxMasterStyle(textBox))) };
-            // The text box falls back to its first run, which says nothing about an equation beside it.
-            PowerPointTextBox? defaults = equation ? null : textBox;
+            TextPaint? paint = CreateTextPaint(run, paragraph, textBox);
             foreach (PowerPointEffectiveTextSegment part in parts) {
                 cancellationToken.ThrowIfCancellationRequested();
                 PowerPointEffectiveRunStyle style = part.Style;
@@ -70,12 +66,12 @@ namespace OfficeIMO.PowerPoint {
                 var underline = MapUnderlineStyle(style.UnderlineStyle?.ToOfficeStyle());
                 if (link != null && underline == OfficeTextDecorationStyle.None) underline = OfficeTextDecorationStyle.Single;
                 yield return new OfficeRichTextRun(value,
-                    OfficeLength.Points(mapping.MapFontSize(style.FontSizePoints ?? defaults?.FontSize?.ToPoints() ?? PowerPointTextDefaults.DefaultFontSizePoints)),
-                    color, style.Bold ?? defaults?.Bold ?? false, style.Italic ?? defaults?.Italic ?? false,
-                    underline != OfficeTextDecorationStyle.None, style.FontName ?? defaults?.FontFamily ?? ResolveTextBoxFallbackFont(textBox, defaultFontFamily),
+                    OfficeLength.Points(mapping.MapFontSize(style.FontSizePoints ?? PowerPointTextDefaults.DefaultFontSizePoints)),
+                    color, style.Bold ?? false, style.Italic ?? false,
+                    underline != OfficeTextDecorationStyle.None, style.FontName ?? ResolveTextBoxFallbackFont(textBox, defaultFontFamily),
                     style.StrikeStyle is { } strike && strike != OfficeTextDecorationStyle.None,
                     ResolveTextRunBackgroundColor(run, textBox, colors, paragraph), underline, MapStrikeStyle(style.StrikeStyle),
-                    MapBaseline(style.BaselinePercent)) { LinkUri = link, LinkDestinationName = destination };
+                    MapBaseline(style.BaselinePercent)) { LinkUri = link, LinkDestinationName = destination, Paint = paint };
             }
         }
     }

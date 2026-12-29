@@ -9,53 +9,30 @@ public sealed partial class PdfTableCell {
     public PdfTableCell(string? text, int columnSpan = 1, string? linkUri = null, string? linkContents = null, int rowSpan = 1, System.Collections.Generic.IEnumerable<PdfTableCellCheckBox>? checkBoxes = null, System.Collections.Generic.IEnumerable<PdfTableCellFormField>? formFields = null, System.Collections.Generic.IEnumerable<PdfTableCellImage>? images = null, string? linkDestinationName = null, string? namedDestinationName = null) {
         Validate(columnSpan, rowSpan, linkUri, linkDestinationName, linkContents, namedDestinationName);
         Text = text ?? string.Empty;
-        Runs = System.Array.AsReadOnly(new[] { PdfTextRun.Create(Text) });
+        Runs = new SingleRunList(PdfTextRun.Create(Text));
         ColumnSpan = columnSpan;
         RowSpan = rowSpan;
-        LinkUri = linkUri;
-        LinkDestinationName = linkDestinationName;
-        NamedDestinationName = namedDestinationName;
-        LinkContents = ResolveLinkContents(linkContents);
-        CheckBoxes = SnapshotCheckBoxes(checkBoxes, nameof(checkBoxes));
-        FormFields = SnapshotFormFields(formFields, nameof(formFields));
-        Images = SnapshotImages(images, nameof(images));
-        Paragraphs = System.Array.AsReadOnly(System.Array.Empty<PdfTableCellParagraph>());
+        _rare = RareMembers.Create(linkUri, linkDestinationName, namedDestinationName, ResolveLinkContents(linkContents, linkUri, linkDestinationName),
+            SnapshotCheckBoxes(checkBoxes, nameof(checkBoxes)), SnapshotFormFields(formFields, nameof(formFields)), SnapshotImages(images, nameof(images)),
+            Empty<PdfTableCellParagraph>.List, Array.Empty<IPdfBlock>(), viewport: null);
     }
 
     internal PdfTableCell(System.Collections.Generic.IEnumerable<PdfTextRun> runs, System.Collections.Generic.IEnumerable<PdfTableCellParagraph>? paragraphs, int columnSpan = 1, string? linkUri = null, string? linkContents = null, int rowSpan = 1, System.Collections.Generic.IEnumerable<PdfTableCellCheckBox>? checkBoxes = null, System.Collections.Generic.IEnumerable<PdfTableCellFormField>? formFields = null, System.Collections.Generic.IEnumerable<PdfTableCellImage>? images = null, string? linkDestinationName = null, string? namedDestinationName = null, bool noWrap = false, PdfTableCellViewport? viewport = null, int textRotation = 0, bool shrinkTextToFit = false, System.Collections.Generic.IEnumerable<IPdfBlock>? blocks = null) {
         Guard.NotNull(runs, nameof(runs));
         Validate(columnSpan, rowSpan, linkUri, linkDestinationName, linkContents, namedDestinationName);
-        var snapshot = runs is System.Collections.Generic.IReadOnlyCollection<PdfTextRun> counted
-            ? new System.Collections.Generic.List<PdfTextRun>(counted.Count) : new System.Collections.Generic.List<PdfTextRun>();
-        foreach (PdfTextRun run in runs) {
-            if (run is null) {
-                throw new System.ArgumentException("Table cell text runs cannot contain null entries.", nameof(runs));
-            }
-
-            snapshot.Add(run);
-        }
-
-        Text = snapshot.Count == 1 ? snapshot[0].Text ?? string.Empty : string.Concat(snapshot.Select(run => run.Text));
-        Runs = snapshot.AsReadOnly();
+        Runs = SnapshotRuns(runs);
+        Text = Runs.Count == 1 ? Runs[0].Text : string.Concat(Runs.Select(run => run.Text));
         ColumnSpan = columnSpan;
         RowSpan = rowSpan;
-        LinkUri = linkUri;
-        LinkDestinationName = linkDestinationName;
-        NamedDestinationName = namedDestinationName;
-        LinkContents = ResolveLinkContents(linkContents);
-        CheckBoxes = SnapshotCheckBoxes(checkBoxes, nameof(checkBoxes));
-        FormFields = SnapshotFormFields(formFields, nameof(formFields));
-        Images = SnapshotImages(images, nameof(images));
-        Paragraphs = SnapshotParagraphs(paragraphs, nameof(paragraphs));
-        Blocks = SnapshotBlocks(blocks);
-        BlockDepth = MeasureBlockDepth(Blocks);
+        _rare = RareMembers.Create(linkUri, linkDestinationName, namedDestinationName, ResolveLinkContents(linkContents, linkUri, linkDestinationName),
+            SnapshotCheckBoxes(checkBoxes, nameof(checkBoxes)), SnapshotFormFields(formFields, nameof(formFields)), SnapshotImages(images, nameof(images)),
+            SnapshotParagraphs(paragraphs, nameof(paragraphs)), SnapshotBlocks(blocks), viewport);
         if (textRotation != 0 && textRotation != 90 && textRotation != -90)
             throw new ArgumentOutOfRangeException(nameof(textRotation), "Cell text orientation must be horizontal or a quarter turn.");
-        TextRotation = textRotation;
+        _quarterTurns = (sbyte)(textRotation / 90);
         if (viewport != null && (FormFields.Count > 0 || CheckBoxes.Count > 0))
             throw new System.ArgumentException("A table cell viewport does not support interactive form fields; place them separately.", nameof(viewport));
         NoWrap = noWrap;
-        Viewport = viewport;
         ShrinkTextToFit = shrinkTextToFit;
     }
 
@@ -72,33 +49,33 @@ public sealed partial class PdfTableCell {
     public int RowSpan { get; }
 
     /// <summary>Optional absolute URI or catalog-base-relative URI linked from this cell.</summary>
-    public string? LinkUri { get; }
+    public string? LinkUri => _rare?.LinkUri;
 
     /// <summary>Optional PDF named destination linked from this cell.</summary>
-    public string? LinkDestinationName { get; }
+    public string? LinkDestinationName => _rare?.LinkDestinationName;
 
     /// <summary>Optional PDF named destination defined at this cell.</summary>
-    public string? NamedDestinationName { get; }
+    public string? NamedDestinationName => _rare?.NamedDestinationName;
 
     /// <summary>Optional PDF annotation contents metadata for the cell link.</summary>
-    public string? LinkContents { get; }
+    public string? LinkContents => _rare?.LinkContents;
 
     /// <summary>Simple AcroForm check boxes rendered inside this cell.</summary>
-    public System.Collections.Generic.IReadOnlyList<PdfTableCellCheckBox> CheckBoxes { get; }
+    public System.Collections.Generic.IReadOnlyList<PdfTableCellCheckBox> CheckBoxes => _rare?.CheckBoxes ?? Empty<PdfTableCellCheckBox>.List;
 
     /// <summary>Simple AcroForm text and choice fields rendered inside this cell.</summary>
-    public System.Collections.Generic.IReadOnlyList<PdfTableCellFormField> FormFields { get; }
+    public System.Collections.Generic.IReadOnlyList<PdfTableCellFormField> FormFields => _rare?.FormFields ?? Empty<PdfTableCellFormField>.List;
 
     /// <summary>Images rendered inside this cell.</summary>
-    public System.Collections.Generic.IReadOnlyList<PdfTableCellImage> Images { get; }
+    public System.Collections.Generic.IReadOnlyList<PdfTableCellImage> Images => _rare?.Images ?? Empty<PdfTableCellImage>.List;
 
     /// <summary>Optional full-cell geometry used to position cell content within a clipped fragment.</summary>
-    public PdfTableCellViewport? Viewport { get; }
+    public PdfTableCellViewport? Viewport => _rare?.Viewport;
 
     /// <summary>Whether source text lines reduce their font size to fit this cell's width, independently of neighboring cells.</summary>
     public bool ShrinkTextToFit { get; }
 
-    internal System.Collections.Generic.IReadOnlyList<PdfTableCellParagraph> Paragraphs { get; }
+    internal System.Collections.Generic.IReadOnlyList<PdfTableCellParagraph> Paragraphs => _rare?.Paragraphs ?? Empty<PdfTableCellParagraph>.List;
 
     internal bool NoWrap { get; }
     internal bool SuppressEmptyLine { get; init; }
@@ -106,16 +83,16 @@ public sealed partial class PdfTableCell {
     internal bool IsGridFiller { get; init; }
 
     /// <summary>Quarter-turn orientation in PDF coordinates; retained separately from physical cell borders and padding.</summary>
-    internal int TextRotation { get; }
+    internal int TextRotation => _quarterTurns * 90;
+    private readonly sbyte _quarterTurns;
 
-    private readonly double? _orientedRowTextHeight;
     /// <summary>Source-resolved flow height of an oriented cell's paragraph mark, independent of turned visible glyph sizes.</summary>
     internal double? OrientedRowTextHeight {
-        get => _orientedRowTextHeight;
+        get => _rare?.OrientedRowTextHeight;
         init {
             if (value.HasValue && (value.Value < 0D || double.IsNaN(value.Value) || double.IsInfinity(value.Value)))
                 throw new ArgumentOutOfRangeException(nameof(value), "Oriented row text height must be non-negative and finite.");
-            _orientedRowTextHeight = value;
+            if (_rare != null || value.HasValue) _rare = (_rare ?? RareMembers.Default).WithOrientedRowTextHeight(value);
         }
     }
 
@@ -208,8 +185,8 @@ public sealed partial class PdfTableCell {
         internal static readonly System.Collections.ObjectModel.ReadOnlyCollection<T> List = System.Array.AsReadOnly(System.Array.Empty<T>());
     }
 
-    private string? ResolveLinkContents(string? linkContents) =>
-        linkContents ?? (HasLinkTarget(LinkUri, LinkDestinationName) && !string.IsNullOrWhiteSpace(Text) ? Text : null);
+    private string? ResolveLinkContents(string? linkContents, string? linkUri, string? linkDestinationName) =>
+        linkContents ?? (HasLinkTarget(linkUri, linkDestinationName) && !string.IsNullOrWhiteSpace(Text) ? Text : null);
 
     private static bool HasLinkTarget(string? linkUri, string? linkDestinationName) => linkUri != null || linkDestinationName != null;
 
@@ -304,6 +281,9 @@ internal sealed record PdfTableCellParagraphFrame {
 
     /// <summary>The shading and side borders also cover the paragraph's space below, down to the paragraph after it.</summary>
     internal bool JoinsNext { get; init; }
+
+    /// <summary>The cell stands for a text frame: its last paragraph reaches down to the bottom of the cell, and the shading isn't cut at the sides.</summary>
+    internal bool IsTextFrame { get; init; }
 
     /// <summary>How far the frame starts before the lines painted with it, because of a hanging line painted in an earlier frame.</summary>
     internal double Hanging { get; init; }

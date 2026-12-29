@@ -193,19 +193,7 @@ namespace OfficeIMO.Excel {
                 return rowStyle;
             }
 
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode sheetData = grid.Metadata.Child(spreadsheet, "sheetData");
-            for (OfficeXmlNode columns = sheetData.Exists ? sheetData.PreviousSibling : grid.Metadata.LastChild;
-                    columns.Exists; columns = columns.PreviousSibling) {
-                if (!columns.Is(spreadsheet, "cols")) continue;
-                foreach (OfficeXmlNode definition in columns.Children(spreadsheet, "col")) {
-                    if (definition.UInt32Attribute("min") is uint minimum && minimum <= (uint)column
-                        && definition.UInt32Attribute("max") is uint maximum && (uint)column <= maximum) {
-                        return definition.UInt32Attribute("style") ?? 0U;
-                    }
-                }
-            }
-            return 0U;
+            return grid.ColumnStyle(column);
         }
 
         private ExcelGridCell? TryGetCell(int row, int column) {

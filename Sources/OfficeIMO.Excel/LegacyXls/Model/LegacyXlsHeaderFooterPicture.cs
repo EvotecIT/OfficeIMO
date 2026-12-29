@@ -11,7 +11,8 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             ushort futureRecordFlags,
             byte flags,
             byte reserved,
-            int drawingByteCount) {
+            int drawingByteCount,
+            IReadOnlyList<Shape>? shapes = null) {
             ArgumentOutOfRangeException.ThrowIfNegative(drawingByteCount);
 
             WrappedRecordType = wrappedRecordType;
@@ -19,6 +20,25 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             Flags = flags;
             Reserved = reserved;
             DrawingByteCount = drawingByteCount;
+            Shapes = shapes ?? Array.Empty<Shape>();
+        }
+
+        /// <summary>Gets the pictures of this drawing in stored order.</summary>
+        internal IReadOnlyList<Shape> Shapes { get; }
+
+        /// <summary>One header or footer picture. The name states its section, such as LH; the size is in pixels, or zero when it isn't stored.</summary>
+        internal sealed class Shape {
+            internal Shape(string? name, uint imageIndex, int width, int height) {
+                Name = name;
+                ImageIndex = imageIndex;
+                Width = width;
+                Height = height;
+            }
+
+            internal string? Name { get; }
+            internal uint ImageIndex { get; }
+            internal int Width { get; }
+            internal int Height { get; }
         }
 
         /// <summary>Gets the BIFF record type stored in the HFPicture future-record header.</summary>

@@ -91,13 +91,19 @@ internal static partial class PdfWriter {
         /// </summary>
         private PdfImageStream DiagnosticSvgAlphaStream(OfficeDrawing drawing) {
             if (_diagnosticSvgAlpha.TryGetValue(drawing, out PdfImageStream? cached)) return cached;
-            byte[] png = OfficeDrawingRasterRenderer.ToPng(drawing, new OfficeDrawingRasterRenderOptions {
-                Background = OfficeColor.Transparent,
-                MaxRasterPixels = OfficeImagePdfCompatibility.DefaultMaxTranscodePixels,
-                ThrowOnImageDecodeFailure = true,
-                LimitRasterPaintWork = true,
-                CancellationToken = cancellationToken
-            });
+            byte[] png;
+            try {
+                png = OfficeDrawingRasterRenderer.ToPng(drawing, new OfficeDrawingRasterRenderOptions {
+                    Background = OfficeColor.Transparent,
+                    MaxRasterPixels = OfficeImagePdfCompatibility.DefaultMaxTranscodePixels,
+                    ThrowOnImageDecodeFailure = true,
+                    LimitRasterPaintWork = true,
+                    CancellationToken = cancellationToken
+                });
+            } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.ImageExport) {
+                // The picture itself is drawn as vectors, which have no such limit.
+                throw new NotSupportedException(exception.Message, exception);
+            }
             PdfImageStream stream = PdfDocument.PrepareImageBytes(png, cancellationToken).PreparedStream
                 ?? throw new NotSupportedException("The inline SVG paint could not be inspected.");
             _diagnosticSvgAlpha[drawing] = stream;

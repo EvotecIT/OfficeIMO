@@ -166,7 +166,7 @@ namespace OfficeIMO.Core.Internal {
             return Adler32(data, data.Length, cancellationToken);
         }
 
-        private static uint Adler32(byte[] data, int count, CancellationToken cancellationToken) {
+        internal static uint Adler32(byte[] data, int count, CancellationToken cancellationToken) {
             const int Chunk = 1024 * 1024;
             uint adler = OfficeAdler32.Begin();
             for (int offset = 0; offset < count; offset += Chunk) {

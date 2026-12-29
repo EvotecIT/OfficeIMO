@@ -110,7 +110,8 @@ internal static partial class CsvFile
         CsvCompressionType compressionType = ResolveCompression(options.CompressionType, path);
         EnsureCompressionSupported(compressionType);
         EnsureCompressionLevelSupported(compressionType, options.CompressionLevel);
-        var staged = new CsvStagedFileStream(path, options, bufferSize);
+        // The text writer hands over full buffers; only a compressor writes small blocks.
+        var staged = new CsvStagedFileStream(path, options, compressionType == CsvCompressionType.None ? 1 : bufferSize);
         Stream stream = WrapWriteStream(staged, compressionType, options.CompressionLevel);
         return CreateBufferedTextWriter(stream, encoding, bufferSize, leaveOpen: false, staged.TextCompleted);
     }

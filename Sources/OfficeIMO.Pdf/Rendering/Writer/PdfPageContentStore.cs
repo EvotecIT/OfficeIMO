@@ -34,15 +34,17 @@ internal sealed class PdfPageContentStore : IDisposable {
         StoreBytes(PdfEncoding.Latin1GetBytes(content ?? string.Empty));
 
     // Overload that encodes the builder directly to bytes, skipping a per-page content string.
-    // The page is encoded and compacted in a pooled buffer, so only its final bytes are allocated.
+    // The page is encoded and compacted in a pooled buffer, so only the bytes that stay in memory are allocated.
     internal PdfPageContentHandle Store(System.Text.StringBuilder content) {
         Guard.NotNull(content, nameof(content));
         ThrowIfDisposed();
         byte[] buffer = ArrayPool<byte>.Shared.Rent(content.Length);
         try {
             int length = PdfEncoding.Latin1GetBytes(content, buffer);
-            var bytes = new byte[PdfPageContentCompactor.Compact(buffer, length)];
-            Buffer.BlockCopy(buffer, 0, bytes, 0, bytes.Length);
+            length = PdfPageContentCompactor.Compact(buffer, length);
+            if (!FitsInMemory(length)) return StoreSpilled(buffer, length);
+            var bytes = new byte[length];
+            Buffer.BlockCopy(buffer, 0, bytes, 0, length);
             return StoreCompacted(bytes);
         } finally {
             ArrayPool<byte>.Shared.Return(buffer);
@@ -139,48 +141,49 @@ internal sealed class PdfPageContentStore : IDisposable {
     }
 
     private PdfPageContentHandle StoreCompacted(byte[] bytes) {
-        int index = _entries.Count;
-        if (_spillStream == null && _memoryBytes + bytes.LongLength <= _memoryLimitBytes) {
-            _entries.Add(Entry.InMemory(bytes));
-            _memoryBytes += bytes.LongLength;
-            _peakMemoryBytes = Math.Max(_peakMemoryBytes, _memoryBytes);
-        } else {
-            EnsureSpillStorage();
-            _entries.Add(AppendToSpill(bytes));
-        }
-        return new PdfPageContentHandle(index);
+        if (!FitsInMemory(bytes.Length)) return StoreSpilled(bytes, bytes.Length);
+        _entries.Add(Entry.InMemory(bytes));
+        _memoryBytes += bytes.LongLength;
+        _peakMemoryBytes = Math.Max(_peakMemoryBytes, _memoryBytes);
+        return new PdfPageContentHandle(_entries.Count - 1);
     }
 
-    // Returns the stored bytes without decoding to a string. For in-memory entries this is the stored
-    // array ITSELF (no allocation), so callers MUST treat the result as read-only: it is aliased by the
-    // store and may be read again (e.g. font-usage scanning and the content stream both use it). Never
-    // mutate the returned array. Spilled entries are read into a fresh array.
+    private bool FitsInMemory(int length) => _spillStream == null && _memoryBytes + length <= _memoryLimitBytes;
+
+    private PdfPageContentHandle StoreSpilled(byte[] buffer, int length) {
+        EnsureSpillStorage();
+        _entries.Add(AppendToSpill(buffer, length));
+        return new PdfPageContentHandle(_entries.Count - 1);
+    }
+
     internal int GetLength(PdfPageContentHandle handle) => _entries[handle.Index].Length;
 
-    internal byte[] ReadBytes(PdfPageContentHandle handle) {
+    /// <summary>
+    /// Reads the stored bytes without decoding them. A page in memory lends its own array, which may be read again,
+    /// so callers never change it. A spilled page is read into a pooled buffer: a busy page passes the size at which
+    /// arrays move to the large object heap, where one array for every read of every page piles up until a full collection.
+    /// </summary>
+    internal PdfPageContentBytes ReadBytes(PdfPageContentHandle handle) {
         ThrowIfDisposed();
         if (handle.Index < 0 || handle.Index >= _entries.Count) throw new ArgumentOutOfRangeException(nameof(handle));
         Entry entry = _entries[handle.Index];
-        if (entry.Bytes != null) return entry.Bytes;
-        var bytes = new byte[entry.Length];
+        if (entry.Bytes != null) return new PdfPageContentBytes(entry.Bytes, entry.Length, pooled: false);
         FileStream stream = _spillStream ?? throw new InvalidOperationException("Page-content spill storage is unavailable.");
-        _spillAtEnd = false;
-        stream.Position = entry.Offset;
-        ReadExactly(stream, bytes);
-        return bytes;
+        PdfPageContentBytes content = PdfPageContentBytes.Rent(entry.Length);
+        try {
+            _spillAtEnd = false;
+            stream.Position = entry.Offset;
+            ReadExactly(stream, content.Buffer, entry.Length);
+            return content;
+        } catch {
+            content.Dispose();
+            throw;
+        }
     }
 
     internal string Read(PdfPageContentHandle handle) {
-        ThrowIfDisposed();
-        if (handle.Index < 0 || handle.Index >= _entries.Count) throw new ArgumentOutOfRangeException(nameof(handle));
-        Entry entry = _entries[handle.Index];
-        if (entry.Bytes != null) return PdfEncoding.Latin1GetString(entry.Bytes);
-        var bytes = new byte[entry.Length];
-        FileStream stream = _spillStream ?? throw new InvalidOperationException("Page-content spill storage is unavailable.");
-        _spillAtEnd = false;
-        stream.Position = entry.Offset;
-        ReadExactly(stream, bytes);
-        return PdfEncoding.Latin1GetString(bytes);
+        using PdfPageContentBytes content = ReadBytes(handle);
+        return PdfEncoding.Latin1GetString(content.Buffer, 0, content.Length);
     }
 
     public void Dispose() {
@@ -207,27 +210,27 @@ internal sealed class PdfPageContentStore : IDisposable {
         DiscardCompressions();
         for (int i = 0; i < _entries.Count; i++) {
             Entry entry = _entries[i];
-            if (entry.Bytes != null) _entries[i] = AppendToSpill(entry.Bytes);
+            if (entry.Bytes != null) _entries[i] = AppendToSpill(entry.Bytes, entry.Length);
         }
         _memoryBytes = 0L;
     }
 
-    private Entry AppendToSpill(byte[] bytes) {
+    private Entry AppendToSpill(byte[] bytes, int length) {
         FileStream stream = _spillStream ?? throw new InvalidOperationException("Page-content spill storage is unavailable.");
         if (!_spillAtEnd) {
             stream.Position = _spillLength;
             _spillAtEnd = true;
         }
         long offset = _spillLength;
-        stream.Write(bytes, 0, bytes.Length);
-        _spillLength += bytes.Length;
-        return Entry.Spilled(offset, bytes.Length);
+        stream.Write(bytes, 0, length);
+        _spillLength += length;
+        return Entry.Spilled(offset, length);
     }
 
-    private static void ReadExactly(Stream stream, byte[] bytes) {
+    private static void ReadExactly(Stream stream, byte[] bytes, int length) {
         int offset = 0;
-        while (offset < bytes.Length) {
-            int count = stream.Read(bytes, offset, bytes.Length - offset);
+        while (offset < length) {
+            int count = stream.Read(bytes, offset, length - offset);
             if (count == 0) throw new EndOfStreamException("Page-content spill storage ended unexpectedly.");
             offset += count;
         }
@@ -251,6 +254,25 @@ internal sealed class PdfPageContentStore : IDisposable {
         internal int Length { get; }
         internal static Entry InMemory(byte[] bytes) => new Entry(bytes, 0L, bytes.Length);
         internal static Entry Spilled(long offset, int length) => new Entry(null, offset, length);
+    }
+}
+
+/// <summary>Page bytes on loan: only the first <see cref="Length"/> bytes of <see cref="Buffer"/> are content, until it is disposed.</summary>
+internal sealed class PdfPageContentBytes : IDisposable {
+    private byte[]? _buffer;
+    private readonly bool _pooled;
+
+    internal PdfPageContentBytes(byte[] buffer, int length, bool pooled) { _buffer = buffer; Length = length; _pooled = pooled; }
+
+    internal static PdfPageContentBytes Rent(int length) => new PdfPageContentBytes(ArrayPool<byte>.Shared.Rent(length), length, pooled: true);
+
+    internal int Length { get; }
+    internal byte[] Buffer => _buffer ?? throw new ObjectDisposedException(nameof(PdfPageContentBytes));
+
+    public void Dispose() {
+        byte[]? buffer = _buffer;
+        _buffer = null;
+        if (_pooled && buffer != null) ArrayPool<byte>.Shared.Return(buffer);
     }
 }
 

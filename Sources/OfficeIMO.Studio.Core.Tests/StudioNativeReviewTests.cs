@@ -258,6 +258,25 @@ public sealed class StudioNativeReviewTests : IDisposable {
         Assert.Equal(copied, verification.TextCopies);
     }
 
+    [Theory]
+    [InlineData("(g) -0.2 (o) -0.2 (o) -0.2 (d) -0.2 ( ) 0.2 (w) -0.2 (a) -0.2 (lk) -0.2 (i) -0.2 (n) -0.2 (g)")]
+    [InlineData("(good) -200 (walking)")]
+    public async Task Redaction_marks_read_as_words_when_a_pdf_writes_them_in_pieces(string pieces) {
+        string content = $"BT /F1 14 Tf 72 200 Td [{pieces}] TJ ET";
+        string path = Path.Combine(_root, "kerned.pdf");
+        await File.WriteAllTextAsync(path, string.Join("\n", "%PDF-1.4", "1 0 obj", "<< /Type /Catalog /Pages 2 0 R >>", "endobj",
+            "2 0 obj", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "endobj",
+            "3 0 obj", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 300] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>", "endobj",
+            "4 0 obj", $"<< /Length {content.Length} >>", "stream", content, "endstream", "endobj",
+            "5 0 obj", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>", "endobj",
+            "trailer", "<< /Root 1 0 R /Size 6 >>", "%%EOF"));
+        using StudioNativeDocument document = await StudioNativeDocument.OpenAsync(path, null, default);
+
+        IReadOnlyList<StudioNativeRedactionMark> marks = (await document.RedactAsync(new StudioNativeRedactionRequest(Find: new StudioNativeRedactionFind("good walking")), default)).Marks!;
+
+        Assert.Equal("good walking", Assert.Single(marks).Preview);
+    }
+
     [Fact]
     public async Task Redaction_finds_text_removes_it_verifiably_and_undoes_as_one_change() {
         using StudioNativeDocument document = await StudioNativeDocument.OpenAsync(CreateTextPdf("redact.pdf", "Account 4111 1111 belongs to Alex", "Nothing here"), null, default);

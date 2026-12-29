@@ -51,7 +51,7 @@ internal static class ContainerRunner {
                 }
                 byte[] archive = reference.Create(input);
                 for (int index = 0; index < archives.Length; index++) RequireCompression(format, input, formatCreators[index].Library, archives[index], archive);
-                if (format.StartsWith("zip", StringComparison.Ordinal)) RequireChecksums(formatReaders, archive);
+                if (format.StartsWith("zip", StringComparison.Ordinal) || format == "tar.gz") RequireChecksums(format, formatReaders, archive);
                 ListLane[] listers = ContainerLanes.Listers().Where(lane => lane.Format == format && CheckListing(lane, archive, input, format, notes)).ToArray();
                 Console.Error.WriteLine($"validated {format} {input.Name}: {formatCreators.Length} writers x {formatReaders.Length} readers, {listers.Length} listers");
                 if (validateOnly) continue;
@@ -162,12 +162,16 @@ internal static class ContainerRunner {
             throw new InvalidDataException($"{writer} wrote {archive.Length} bytes of {format} for {input.Name}, where the reference writer needs {reference.Length}.");
     }
 
-    /// <summary>Stops the run if a ZIP lane returns a file whose recorded CRC-32 is wrong, so that all lanes do the same work.</summary>
-    private static void RequireChecksums(ReadLane[] readers, byte[] archive) {
+    /// <summary>Stops the run if a ZIP or tar.gz lane returns content whose recorded CRC-32 is wrong, so that all lanes do the same work.</summary>
+    private static void RequireChecksums(string format, ReadLane[] readers, byte[] archive) {
         byte[] damaged = (byte[])archive.Clone();
-        int directory = BinaryPrimitives.ReadInt32LittleEndian(damaged.AsSpan(damaged.Length - 6));
-        damaged[directory + 16] ^= 1;
-        damaged[BinaryPrimitives.ReadInt32LittleEndian(damaged.AsSpan(directory + 42)) + 14] ^= 1;
+        if (format == "tar.gz") {
+            damaged[damaged.Length - 8] ^= 1;
+        } else {
+            int directory = BinaryPrimitives.ReadInt32LittleEndian(damaged.AsSpan(damaged.Length - 6));
+            damaged[directory + 16] ^= 1;
+            damaged[BinaryPrimitives.ReadInt32LittleEndian(damaged.AsSpan(directory + 42)) + 14] ^= 1;
+        }
         foreach (ReadLane reader in readers) {
             bool rejected = false;
             try { reader.ReadAll(damaged); } catch (Exception) { rejected = true; }

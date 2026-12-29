@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel;
 
 internal sealed partial class OpenXmlPackagePartBufferReader {
     /// <summary>Tries bounded memory inflation while the existing worker qualifies stable row prefixes.</summary>
-    private bool TryReadManagedPipelined(ZipArchiveEntry entry, int total, CancellationToken ct,
+    private bool TryReadManagedPipelined(PartEntry entry, int total, CancellationToken ct,
         Func<byte[], int, WorksheetInflationProgress, bool> consume,
         out byte[]? buffer, out bool consumed) {
         buffer = null;
@@ -20,7 +20,7 @@ internal sealed partial class OpenXmlPackagePartBufferReader {
         if (!OperatingSystem.IsMacOS() || RuntimeInformation.ProcessArchitecture != Architecture.Arm64) return false;
         if (!TryReadCompressedInput(entry, ct, out byte[]? compressed, out int compressedLength)) return false;
         byte[]? output = null;
-        Task<bool>? consumer = null;
+        ExcelBackgroundWork<bool>? consumer = null;
         var progress = new WorksheetInflationProgress();
         bool checkedPrefix = false, acceptedPrefix = false;
         try {
@@ -33,7 +33,7 @@ internal sealed partial class OpenXmlPackagePartBufferReader {
                         checkedPrefix = true;
                         acceptedPrefix = ExcelSheetReader.CanBufferUtf8WorksheetPrefix(bytes, 256);
                         if (acceptedPrefix)
-                            consumer = Task.Run(() => consume(bytes, total, progress), CancellationToken.None);
+                            consumer = new ExcelBackgroundWork<bool>(() => consume(bytes, total, progress));
                     }
                     if (acceptedPrefix) progress.PublishRows(bytes, written);
                 }, ct);
@@ -41,11 +41,11 @@ internal sealed partial class OpenXmlPackagePartBufferReader {
             if (!checkedPrefix) {
                 acceptedPrefix = ExcelSheetReader.CanBufferUtf8WorksheetPrefix(bytes, 256);
                 if (acceptedPrefix)
-                    consumer = Task.Run(() => consume(bytes, total, progress), CancellationToken.None);
+                    consumer = new ExcelBackgroundWork<bool>(() => consume(bytes, total, progress));
             }
             if (!acceptedPrefix) return false;
             progress.Complete(total);
-            consumed = consumer!.GetAwaiter().GetResult();
+            consumed = consumer!.GetResult();
             ct.ThrowIfCancellationRequested();
             buffer = output;
             output = null;
@@ -53,16 +53,14 @@ internal sealed partial class OpenXmlPackagePartBufferReader {
         } finally {
             // A failed attempt joins its worker before BCL fallback can reuse storage.
             progress.Abort();
-            if (consumer != null) {
-                try { consumer.GetAwaiter().GetResult(); } catch { }
-            }
+            consumer?.Join();
             if (output != null) OpenXmlPartBufferPool.Return(output);
             ArrayPool<byte>.Shared.Return(compressed!, clearArray: true);
         }
     }
 
     /// <summary>Uses the shared ZIP coordinate and local-header proof without decoding the member twice.</summary>
-    private bool TryReadCompressedInput(ZipArchiveEntry entry, CancellationToken ct,
+    private bool TryReadCompressedInput(PartEntry entry, CancellationToken ct,
         out byte[]? buffer, out int length) {
         buffer = null;
         length = 0;

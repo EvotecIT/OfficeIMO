@@ -34,6 +34,7 @@ This area covers RTF, Markdown, Office Markup, AsciiDoc, LaTeX and bibliographie
 
 ## Performance
 
+- **Sizes of inline Markdown images**: Read `{width=96 height=48}` behind an image that stands inside a paragraph, as for an image on its own line, and carry the size to HTML, Word, PDF and back to Markdown.
 - **Markdown syntax trees**: Reduce the time and memory of parsing with source positions or a full syntax tree, especially for long nested lists, without losing positions, trivia or fast sibling navigation. Set limits that also cover Linux and macOS.
 - **Large tables and ZIP files in the reader**: Reduce the time and memory of reading table-heavy Markdown and ZIP files with many documents, with the same tables, positions, headings and diagnostics.
 - **Text reader limits**: Set separate time and memory limits for YAML and JSON results of the same data, and measure how Markdown, XML and YAML scale on Linux and macOS.

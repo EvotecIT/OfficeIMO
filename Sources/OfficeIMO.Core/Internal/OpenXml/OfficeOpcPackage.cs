@@ -65,6 +65,9 @@ internal sealed class OfficeOpcPackage : IDisposable {
         Func<string, OfficePooledBytes> readMember, Func<string, long?> getMemberLength, bool validateMetadata) =>
         new(names, count, zip: null, readMember, getMemberLength, validateMetadata);
 
+    /// <summary>The archive reader, whose directory another package over the same bytes can reuse.</summary>
+    internal OfficeZipPackageReader? Archive => _zip;
+
     private bool TryReadMember(string member, out OfficePooledBytes content) {
         if (_zip != null) return _zip.TryRead(member, out content);
         content = _readMember!(member);
@@ -135,6 +138,18 @@ internal sealed class OfficeOpcPackage : IDisposable {
             if (contentType != null && contentType.EndsWith("xml", StringComparison.OrdinalIgnoreCase)) return true;
         }
         return false;
+    }
+
+    /// <summary>Opens a part to be read once, in pieces; its length and checksum are checked at the end.</summary>
+    internal Stream OpenPartOnce(string partName, out long length) {
+        string? member = FindMember(partName);
+        if (_zip != null && member != null && _zip.OpenMember(member, validateWhileReading: true) is { } stream) {
+            length = stream.Length;
+            return stream;
+        }
+        using OfficePooledBytes content = ReadPart(partName);
+        length = content.Length;
+        return new MemoryStream(content.Array.AsSpan(0, content.Length).ToArray(), writable: false);
     }
 
     /// <summary>Opens a pull reader over a part. Dispose the returned buffer after reading.</summary>

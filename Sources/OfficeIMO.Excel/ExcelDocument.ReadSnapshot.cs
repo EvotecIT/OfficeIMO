@@ -111,14 +111,17 @@ namespace OfficeIMO.Excel {
             lock (_deferredEditsGate) {
                 if (_deferredEditedSheets.Count == 0 && !customProperties) return GetOwnedWorkbookSnapshot(maximumBytes, forReading);
                 version = _deferredEditsVersion;
-                if (!customProperties && _recordedCellsSnapshot is { } cached && cached.Version == version)
-                    return CheckOwnedSnapshotLength(cached.Bytes, maximumBytes);
+                if (!customProperties && _recordedCellsSnapshot is { } cached && cached.Version == version) {
+                    CheckOwnedSnapshotLength(cached.Bytes.LongLength, maximumBytes);
+                    return cached.Bytes;
+                }
                 records = TakeDeferredEdits();
             }
             try {
                 var edits = CopyTabularEdits(records);
-                if (!TryCreateDeferredPackageBytesCore(edits, maximumBytes ?? int.MaxValue, out byte[] bytes,
+                if (!TryCreateDeferredPackageBytesCore(edits, maximumBytes ?? int.MaxValue, out ExcelFinishedPackage? package,
                     forReading: true, includePendingCustomProperties: customProperties)) return null;
+                byte[] bytes = TakeBytes(package!);
                 if (!customProperties) _recordedCellsSnapshot = (version, bytes);
                 return bytes;
             } finally {
@@ -142,7 +145,7 @@ namespace OfficeIMO.Excel {
             // deferred content-types correction that the edit may never need.
             bool release = _readSnapshot is { } snapshot
                 ? !ReferenceEquals(snapshot.Identity, EditedPackageBaseline)
-                : _readSnapshotAllowed && _packageBaselineBytesValue != null;
+                : _readSnapshotAllowed && _packageBaselineValue != null;
             if (release) ReleaseReadSnapshot();
         }
 

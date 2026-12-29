@@ -75,6 +75,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             return new string(characters);
         }
 
+        /// <summary>Returns a view of this record that lists other children. Its bytes stay those of this record.</summary>
+        internal LegacyPptRecord WithChildren(IEnumerable<LegacyPptRecord> children) =>
+            new(_source, Offset, Version, Instance, Type, PayloadOffset, PayloadLength, children.ToList());
+
         internal byte[] CopyRecordBytes() {
             byte[] bytes = new byte[checked(8 + PayloadLength)];
             Buffer.BlockCopy(_source, Offset, bytes, 0, bytes.Length);

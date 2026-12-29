@@ -31,7 +31,7 @@ namespace OfficeIMO.PowerPoint {
             cell.Element.Child(D, "txBody").Child(D, "lstStyle");
 
         private static OfficeXmlNode TableCellMasterStyle(PowerPointTableCell cell) =>
-            PowerPointEffectiveRunStyleResolver.MasterTextStyles(cell.SlidePartRef).Child(Pml, "otherStyle");
+            PowerPointEffectiveRunStyleResolver.TextStyleOrDefaults(cell.SlidePartRef, "otherStyle");
 
         private static string? ResolveThemeFontReference(string? typeface, PowerPointTextRun? run, PowerPointParagraph? paragraph,
             PowerPointTextBox textBox) =>

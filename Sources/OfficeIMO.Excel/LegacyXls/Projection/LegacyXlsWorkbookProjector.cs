@@ -22,6 +22,10 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 document.DateSystem = workbook.Uses1904DateSystem
                     ? ExcelDateSystem.NineteenFour
                     : ExcelDateSystem.NineteenHundred;
+                // Column widths count digits of this font, so it comes before the worksheets.
+                if (workbook.Fonts.Count != 0) {
+                    document.EditWorkbookStyles(styles => styles.SetLegacyDefaultFont(workbook));
+                }
                 if (workbook.Worksheets.Count == 0 && workbook.ChartSheets.Count == 0) {
                     document.AddSheet("Sheet1");
                 }
@@ -408,14 +412,19 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 foreach ((string range, string formula) in arrayFormulas) {
                     currentSheet.SetLegacyArrayFormula(range, formula, cancellationToken);
                 }
+                foreach (LegacyXlsCell cell in legacySheet.Cells) {
+                    if (cell.AwaitsCalculation) currentSheet.ClearImportedFormulaResult(cell.Row, cell.Column);
+                }
 
                 foreach (LegacyXlsDataTable dataTable in legacySheet.DataTables) {
                     cancellationToken.ThrowIfCancellationRequested();
                     currentSheet.SetImportedDataTable(dataTable);
                 }
 
-                if (legacySheet.DefaultColumnWidth is double defaultWidth) {
+                if (legacySheet.ExactDefaultColumnWidth is double defaultWidth) {
                     currentSheet.SetDefaultColumnWidthExact(defaultWidth, save: false);
+                } else if (legacySheet.BaseColumnWidth is ushort characters) {
+                    currentSheet.SetImportedBaseColumnWidth(characters);
                 }
 
                 // COLINFO records describe column ranges. Each uncovered part of a range becomes one column
@@ -1715,6 +1724,10 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     OfficeLength.Inches(pageSetup.FooterMargin ?? 0.3d));
             }
 
+            if (pageSetup.PaperSize is ushort paperSize) {
+                sheet.SetPaperSizeCode(paperSize);
+            }
+
             if (pageSetup.Landscape.HasValue) {
                 sheet.SetOrientationCore(pageSetup.Landscape.Value ? OfficePageOrientation.Landscape : OfficePageOrientation.Portrait);
             }
@@ -1799,64 +1812,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return (null, null, null);
             }
 
-            if (!ContainsHeaderFooterSectionMarker(text!)) {
-                return (null, text, null);
-            }
-
-            string? left = null;
-            string? center = null;
-            string? right = null;
-            int i = 0;
-            while (i < text!.Length) {
-                if (text[i] != '&' || i + 1 >= text.Length) {
-                    i++;
-                    continue;
-                }
-
-                char section = text[i + 1];
-                if (section != 'L' && section != 'C' && section != 'R') {
-                    i += 2;
-                    continue;
-                }
-
-                i += 2;
-                int start = i;
-                while (i < text.Length) {
-                    if (text[i] == '&' && i + 1 < text.Length) {
-                        char next = text[i + 1];
-                        if (next == 'L' || next == 'C' || next == 'R') {
-                            break;
-                        }
-                    }
-
-                    i++;
-                }
-
-                string value = text.Substring(start, i - start);
-                if (section == 'L') {
-                    left = AppendHeaderFooterSection(left, value);
-                } else if (section == 'C') {
-                    center = AppendHeaderFooterSection(center, value);
-                } else {
-                    right = AppendHeaderFooterSection(right, value);
-                }
-            }
-
-            return (left, center, right);
-        }
-
-        private static bool ContainsHeaderFooterSectionMarker(string text) {
-            return text.IndexOf("&L", StringComparison.Ordinal) >= 0
-                || text.IndexOf("&C", StringComparison.Ordinal) >= 0
-                || text.IndexOf("&R", StringComparison.Ordinal) >= 0;
-        }
-
-        private static string? AppendHeaderFooterSection(string? current, string value) {
-            if (value.Length == 0) {
-                return current;
-            }
-
-            return current == null ? value : current + value;
+            (string left, string center, string right) = ExcelSheet.ParseHeaderFooterSections(text!);
+            return (left.Length == 0 ? null : left, center.Length == 0 ? null : center, right.Length == 0 ? null : right);
         }
 
         private static void ApplyCellFormat(ExcelSheet sheet, LegacyXlsCell cell, uint styleIndex) {

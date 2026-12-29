@@ -20,6 +20,9 @@ internal static partial class PdfWriter {
             Func<DiagnosticPaintBounds, bool>? contained, PdfTextShowCommand? paintCommand) {
             if (string.IsNullOrWhiteSpace(text)) return true;
             if (contained == null) return false;
+            if (paintCommand == null && !(text == segment.Text && segment.KerningCommand != null) && GetPlainSegmentText(segment, text) is { } plain &&
+                TryMeasureSegmentGlyphInk(segment, text, x, baseline, null, plain, out bool plainInked, out DiagnosticPaintBounds plainBounds))
+                return !plainInked || contained(plainBounds);
             // A word's ink extents relative to its origin repeat wherever the same word is painted the same way.
             // The remembered extents, widened by a margin far above rounding, prove containment only where the exact
             // extents would; anything else takes the exact route below.
@@ -33,13 +36,20 @@ internal static partial class PdfWriter {
                 } else inkKey = key;
             }
             PdfTextShowCommand command = paintCommand ?? DiagnosticTextCommand(segment, text);
-            if (TryMeasureSegmentGlyphInk(segment, text, x, baseline, command, out bool inked, out DiagnosticPaintBounds inkBounds)) {
+            if (TryMeasureSegmentGlyphInk(segment, text, x, baseline, command, null, out bool inked, out DiagnosticPaintBounds inkBounds)) {
                 if (inkKey.HasValue) RememberSegmentInk(inkKey.Value, inked
                     ? new SegmentInk(true, inkBounds.Left - x, inkBounds.Top - baseline, inkBounds.Right - x, inkBounds.Bottom - baseline)
                     : default);
                 return !inked || contained(inkBounds);
             }
             return false;
+        }
+
+        /// <summary>The plain-text tables of the font that paints a segment, when they shape its text.</summary>
+        private PdfPlainText? GetPlainSegmentText(RichSeg segment, string text) {
+            if (segment.PreservesPaintedGlyphs || segment.TextDirection is not (OfficeTextDirection.Auto or OfficeTextDirection.LeftToRight) ||
+                !UsesPlainText(currentOpts, segment.FeatureSettings)) return null;
+            return GetSegmentTrueTypeFont(segment, currentOpts)?.PlainText is { } plain && plain.TryMeasure(text, out _) ? plain : null;
         }
 
         // Kept apart so a segment proven contained allocates no outline callback.
@@ -61,8 +71,9 @@ internal static partial class PdfWriter {
         /// test maps both axes with positive scales, so the union passes exactly when every glyph would pass. Returns
         /// false when a glyph the per-glyph route would not settle by its extrema leaves the caller to walk the glyphs.
         /// </summary>
+        /// <remarks>The glyphs come from the paint command, or from <paramref name="plain"/> for text its tables shape.</remarks>
         private bool TryMeasureSegmentGlyphInk(RichSeg segment, string text, double x, double baseline,
-            PdfTextShowCommand command, out bool inked, out DiagnosticPaintBounds inkBounds) {
+            PdfTextShowCommand? command, PdfPlainText? plain, out bool inked, out DiagnosticPaintBounds inkBounds) {
             inked = false;
             inkBounds = default;
             text = WithoutOptionalBreaks(text);
@@ -71,17 +82,17 @@ internal static partial class PdfWriter {
             double size = EffectiveRichFontSize(segment.FontSize, segment.Baseline);
             double scale = segment.HorizontalTextScaling / 100D;
             if (!(scale > 0D) || double.IsInfinity(scale)) return false;
-            var advances = new RichGlyphAdvanceReader(segment, text, command, currentOpts);
-            var glyphs = command.VisualGlyphs;
-            string hex = glyphs == null ? command.GlyphHex : string.Empty;
-            int count = glyphs?.Count ?? hex.Length / 4;
+            var advances = command == null ? default : new RichGlyphAdvanceReader(segment, text, command, currentOpts);
+            var glyphs = command?.VisualGlyphs;
+            string hex = command != null && glyphs == null ? command.GlyphHex : string.Empty;
+            int count = plain != null ? text.Length : glyphs?.Count ?? hex.Length / 4;
             bool stylesResolved = false, syntheticBold = false;
             double widen = 0D, cursor = 0D;
             double left = double.PositiveInfinity, top = double.PositiveInfinity;
             double right = double.NegativeInfinity, bottom = double.NegativeInfinity;
             for (int index = 0; index < count; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                int glyphId = glyphs != null ? glyphs[index].GlyphId : GetGlyphPaintId(hex, index * 4);
+                int glyphId = plain != null ? plain.GetGlyph(text[index]) : glyphs != null ? glyphs[index].GlyphId : GetGlyphPaintId(hex, index * 4);
                 if (glyphId > 0) {
                     if (!stylesResolved) {
                         // A sheared placement is not monotone in x, so its glyphs keep the outline walk.
@@ -107,7 +118,7 @@ internal static partial class PdfWriter {
                         inked = true;
                     }
                 }
-                cursor += advances.Get(index);
+                cursor += plain != null ? ScalePlainGlyphAdvance(segment, plain.GetAdvance(text, index)) : advances.Get(index);
             }
             if (inked) inkBounds = new DiagnosticPaintBounds(left, top, right, bottom);
             return true;

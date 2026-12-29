@@ -11,7 +11,38 @@ namespace OfficeIMO.Excel {
 
         // Cell writes consult the worksheet's small relationship list before scanning any table parts.
         private OfficeXmlNode TableRelationshipList => WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "tableParts");
-        private bool HasTableDefinitions => TableRelationshipList.Child(OfficeXmlNamespaces.SpreadsheetML, "tablePart").Exists;
+
+        // Every cell write asks this, so a worksheet without tables keeps that answer until its metadata changes.
+        private TablelessMetadata? _tableless;
+
+        private bool HasTableDefinitions {
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+#endif
+            get {
+                OfficeXmlNode metadata = WorksheetMetadataRoot;
+                if (_tableless is { } known && known.Tree == metadata.Tree && known.Version == metadata.Tree?.Version) return false;
+                if (TableRelationshipList.Child(OfficeXmlNamespaces.SpreadsheetML, "tablePart").Exists) return true;
+                if (metadata.Tree is { } tree) _tableless = new TablelessMetadata(tree, tree.Version);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Whether earlier checks found no table and no dynamic array on this sheet and its metadata has not changed since.
+        /// False only means that they have to run again.
+        /// </summary>
+        private bool IsKnownWithoutTablesOrDynamicArrays() =>
+            _tableless is { } known
+            && _sheetDataCache is { } grid
+            && (_worksheetGridAttachment?.Grid is not { } attached || ReferenceEquals(attached, grid))
+            && known.Tree == grid.Metadata.Tree && known.Version == known.Tree.Version
+            && _spillOwnership is { WriteIndexInitialized: true, WriteRanges.Count: 0 };
+
+        private sealed class TablelessMetadata(OfficeXmlTree tree, int version) {
+            internal OfficeXmlTree Tree { get; } = tree;
+            internal int Version { get; } = version;
+        }
 
         private (string Id, ExcelPartRef Part)[]? _tableDefinitionParts;
         private OfficeXmlNode _tableDefinitionPartsList;
@@ -63,6 +94,8 @@ namespace OfficeIMO.Excel {
             private readonly List<TableLayoutEntry> _tables = new();
             private readonly HashSet<string> _tablePartIds = new(StringComparer.Ordinal);
             private int _lastColumn;
+            private OfficeXmlTree? _checkedTree;
+            private int _checkedVersion;
 
             internal TableHeaderIndex(int epoch, OfficeXmlNode list, (string Id, ExcelPartRef Part)[] parts) {
                 Epoch = epoch;
@@ -89,6 +122,16 @@ namespace OfficeIMO.Excel {
                 List = list;
                 LastChild = list.LastChild;
             }
+
+            /// <summary>Notes that the index was found current for the worksheet metadata as it is now.</summary>
+            internal void NoteChecked(OfficeXmlNode metadata) {
+                _checkedVersion = metadata.Tree!.Version;
+                _checkedTree = metadata.Tree;
+            }
+
+            /// <summary>Whether the index was found current already and nothing it depends on has changed since.</summary>
+            internal bool IsCheckedFor(OfficeXmlNode metadata, int epoch) =>
+                Epoch == epoch && _checkedTree != null && _checkedTree == metadata.Tree && _checkedVersion == metadata.Tree.Version;
 
             internal bool ContainsTablePart(string id) => _tablePartIds.Contains(id);
 
@@ -167,14 +210,21 @@ namespace OfficeIMO.Excel {
                 index = new TableHeaderIndex(epoch, list, GetTableDefinitionParts());
                 Persistence.TableHeaders = index;
             }
+            index.NoteChecked(WorksheetMetadataRoot);
             return index;
         }
 
+#if NETCOREAPP3_0_OR_GREATER
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+#endif
         private bool TryGetTableHeader(int row, int column, out OfficeXmlNode table, out int headerIndex) {
             table = default;
             headerIndex = -1;
-            if (!HasTableDefinitions) return false;
-            TableHeaderIndex? index = GetCurrentTableLayout();
+            TableHeaderIndex? index = Persistence.TableHeaders;
+            if (index == null || !index.IsCheckedFor(WorksheetMetadataRoot, _excelDocument.TableLayoutEpoch)) {
+                if (!HasTableDefinitions) return false;
+                index = GetCurrentTableLayout();
+            }
             if (index != null) {
                 bool? found = index.Find(row, column, out table, out headerIndex);
                 if (found.HasValue) return found.Value;

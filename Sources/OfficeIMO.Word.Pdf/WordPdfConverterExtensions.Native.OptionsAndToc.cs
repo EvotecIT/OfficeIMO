@@ -25,6 +25,8 @@ namespace OfficeIMO.Word.Pdf {
             pdfOptions.KeepsLinesOfDeferredFootnotes = !UsesModernNativeWordLayout(document);
             if (UsesNativeWordPerfectJustification(document))
                 pdfOptions.WordJustificationOverflowEms = NativeWordPerfectJustificationOverflowEms;
+            pdfOptions.PageNumberTexts = CurrentNativeStyleReferences?.PageNumbers ?? Array.Empty<PdfCore.PdfPageNumberText>();
+            pdfOptions.RulesEndingSpaces = ReadNativeOnOff(document.SettingsNode().WChild("compat").WChild("ulTrailSpace")) == true;
             // With font fallbacks turned off the caller asked for strict output, so uncovered text still fails.
             pdfOptions.ReportsMissingFontFeatures = false;
             pdfOptions.SubstituteUncoveredText = pdfOptions.TextFallbacks != PdfCore.PdfTextFallbackFeatures.None;
@@ -59,7 +61,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             pdfOptions.PageSetup.Size = firstSection == null ? global::OfficeIMO.OfficePageSizes.Letter : GetNativePageSize(firstSection, options);
-            pdfOptions.TextPlacement = ResolveNativeTextPlacement(options);
+            pdfOptions.TextPlacement = ResolveNativeTextPlacement(options, document);
             pdfOptions.PageSetup.Margins(firstSection == null
                 ? global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(72))
                 : GetNativeMargins(firstSection, options, GetNativeHeaderFooterMarginExpansion(firstSection, options, listMarkers)));
@@ -69,7 +71,7 @@ namespace OfficeIMO.Word.Pdf {
                                               pdfOptions.ResourcePolicy.AllowDocumentFontEmbedding;
             // Embedded families are registered before the default font is chosen, so an embedded default family wins over
             // a substitute while caller-registered and installed families keep precedence.
-            if (allowDocumentFontEmbedding) RegisterNativeDocumentEmbeddedFonts(document, pdfOptions);
+            if (allowDocumentFontEmbedding) RegisterNativeDocumentEmbeddedFonts(document, pdfOptions, nativeFontMap);
             bool appliedNativeDefaultFont = false;
             if (!hasConfiguredPdfOptions || !string.IsNullOrWhiteSpace(pdfOptions.FontFamily)) {
                 appliedNativeDefaultFont = ApplyNativeDefaultFont(
@@ -720,12 +722,15 @@ namespace OfficeIMO.Word.Pdf {
             IReadOnlyList<string> alternates = nativeFontMap.GetDeclaredFontAlternates(sourceFamily)
                 .Concat(nativeFontMap.GetFontTableSubstitutes(sourceFamily))
                 .Concat(nativeFontMap.GetLatinSubstitutes(sourceFamily, pdfOptions)).ToArray();
-            IReadOnlyList<string> listedFamilies = OfficeFontFamilyParser.Parse(sourceFamily, allowSemicolonSeparators: true);
+            // A PostScript name stands for its family, even where the face it names is installed. So does one in a list.
+            List<string> names = OfficeFontFamilyParser.Parse(sourceFamily, allowSemicolonSeparators: true);
+            IReadOnlyList<string> listedFamilies = names.SelectMany(name => GetNativePostScriptFamily(name) is { } family ? new[] { family, name } : new[] { name }).ToArray();
+            string firstCandidate = names.Count == 1 ? listedFamilies[0] : sourceFamily;
             if (alternates.Count == 0 && listedFamilies.Count == 1 &&
                 string.Equals(listedFamilies[0], sourceFamily, StringComparison.Ordinal)) return false;
             // A registered family may itself contain delimiters. Only consider the legacy
             // list interpretation after the complete literal name has proved unavailable.
-            foreach (string candidate in new[] { sourceFamily }.Concat(listedFamilies).Concat(alternates)
+            foreach (string candidate in new[] { firstCandidate }.Concat(listedFamilies).Concat(alternates)
                          .Distinct(StringComparer.OrdinalIgnoreCase)) {
                 string quoted = OfficeFontFamilyParser.Quote(candidate);
                 // An explicitly listed source candidate retains the existing list diagnostics.

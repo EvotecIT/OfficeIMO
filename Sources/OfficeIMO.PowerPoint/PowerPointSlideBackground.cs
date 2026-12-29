@@ -63,13 +63,17 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Size of the stored picture, which the limits of an export count, also when the export shows it in other colors.</summary>
         internal int ImageByteLength { get; private set; }
 
+        /// <summary>Whether the picture has colors that the slide changes in a way an export cannot show.</summary>
+        internal bool KeepsStoredColors { get; private set; }
+
         /// <summary>The repeated picture of a tiled background, which <see cref="Kind"/> reports as unsupported.</summary>
         internal PowerPointBackgroundTiles? Tiles { get; private set; }
 
-        internal static PowerPointSlideBackground Tiled(PowerPointBackgroundTiles tiles, string reason, int storedLength) {
+        internal static PowerPointSlideBackground Tiled(PowerPointBackgroundTiles tiles, string reason, int storedLength, bool keepsStoredColors) {
             PowerPointSlideBackground background = Unsupported(reason);
             background.Tiles = tiles;
             background.ImageByteLength = storedLength;
+            background.KeepsStoredColors = keepsStoredColors;
             return background;
         }
 
@@ -97,8 +101,8 @@ namespace OfficeIMO.PowerPoint {
         internal static PowerPointSlideBackground SolidColor(OfficeColor color) =>
             new PowerPointSlideBackground(PowerPointSlideBackgroundKind.SolidColor, color, null, null, OfficeImageSourceCrop.None, null, null, null, null);
 
-        internal static PowerPointSlideBackground Image(byte[] imageBytes, string? contentType, OfficeImageSourceCrop imageCrop, int storedLength) =>
-            new PowerPointSlideBackground(PowerPointSlideBackgroundKind.Image, null, imageBytes, contentType, imageCrop, null, null, null, null) { ImageByteLength = storedLength };
+        internal static PowerPointSlideBackground Image(byte[] imageBytes, string? contentType, OfficeImageSourceCrop imageCrop, int storedLength, bool keepsStoredColors) =>
+            new PowerPointSlideBackground(PowerPointSlideBackgroundKind.Image, null, imageBytes, contentType, imageCrop, null, null, null, null) { ImageByteLength = storedLength, KeepsStoredColors = keepsStoredColors };
 
         internal static PowerPointSlideBackground LinearGradient(OfficeColor startColor, OfficeColor endColor, double angleDegrees) =>
             new PowerPointSlideBackground(PowerPointSlideBackgroundKind.LinearGradient, null, null, null, OfficeImageSourceCrop.None, startColor, endColor, angleDegrees, null);

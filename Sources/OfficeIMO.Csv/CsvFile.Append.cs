@@ -51,7 +51,7 @@ internal static partial class CsvFile
     }
 
     // Encoding.UTF8 is an internal subclass of UTF8Encoding on current .NET; a caller's own subclass may convert differently.
-    private static bool IsExactly<T>(Encoding encoding, Encoding shared) where T : Encoding =>
+    internal static bool IsExactly<T>(Encoding encoding, Encoding shared) where T : Encoding =>
         encoding.GetType() == typeof(T) || encoding.GetType() == shared.GetType();
 
     // Any other encoding keeps its conversions and only drops the preamble.

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 
 namespace OfficeIMO.Core.Internal {
@@ -13,6 +14,7 @@ namespace OfficeIMO.Core.Internal {
         private const uint FatSect = 0xfffffffd;
         private const uint DifSect = 0xfffffffc;
         private static readonly byte[] Zeros = new byte[SectorSize];
+        private static readonly byte[] Signature = { 0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1 };
         // This writer emits only version 3 files (512-byte sectors), including rewrites of version 4 sources. Version 3
         // caps each stream, including the mini stream, at 0x80000000 bytes; only version 4 (4096-byte sectors) allows
         // larger streams, so every stream written here is held to the version 3 limit.
@@ -284,8 +286,7 @@ namespace OfficeIMO.Core.Internal {
         private static byte[] BuildHeader(int directorySector, int firstFatSector, int fatSectorCount,
             uint miniFatStartSector, int miniFatSectorCount, int firstDifatSector, int difatSectorCount) {
             byte[] header = new byte[SectorSize];
-            byte[] signature = { 0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1 };
-            Buffer.BlockCopy(signature, 0, header, 0, signature.Length);
+            Buffer.BlockCopy(Signature, 0, header, 0, Signature.Length);
             WriteUInt16(header, 24, 0x003e);
             WriteUInt16(header, 26, 0x0003);
             WriteUInt16(header, 28, 0xfffe);
@@ -514,7 +515,7 @@ namespace OfficeIMO.Core.Internal {
 
         private sealed class MiniStreamLayout : IDisposable {
             private MiniStreamLayout(string? streamPath, int streamByteLength, byte[] fatBytes, int streamLength,
-                OfficeCompoundWriterEntry[]? memoryStreams = null) {
+                List<OfficeCompoundWriterEntry>? memoryStreams = null) {
                 StreamPath = streamPath;
                 StreamByteLength = streamByteLength;
                 FatBytes = fatBytes;
@@ -522,7 +523,7 @@ namespace OfficeIMO.Core.Internal {
                 _memoryStreams = memoryStreams;
             }
 
-            private readonly OfficeCompoundWriterEntry[]? _memoryStreams;
+            private readonly List<OfficeCompoundWriterEntry>? _memoryStreams;
 
             internal string? StreamPath { get; }
 
@@ -533,17 +534,18 @@ namespace OfficeIMO.Core.Internal {
             internal int StreamLength { get; }
 
             internal static MiniStreamLayout Create(List<OfficeCompoundWriterEntry> streams, CancellationToken cancellationToken) {
-                var miniStreams = streams
-                    .Where(stream => stream.IsMiniStream && stream.SectorCount > 0)
-                    .ToArray();
-                if (miniStreams.Length == 0) {
-                    return new MiniStreamLayout(null, 0, Array.Empty<byte>(), 0);
-                }
-
+                var miniStreams = new List<OfficeCompoundWriterEntry>(streams.Count);
                 int miniSectorCount = 0;
-                foreach (OfficeCompoundWriterEntry stream in miniStreams) {
+                bool inMemory = true;
+                foreach (OfficeCompoundWriterEntry stream in streams) {
+                    if (!stream.IsMiniStream || stream.SectorCount == 0) continue;
+                    miniStreams.Add(stream);
                     stream.StartSector = unchecked((uint)miniSectorCount);
                     miniSectorCount = checked(miniSectorCount + stream.SectorCount);
+                    inMemory &= stream.Stream!.TryGetBuffer(out _, out _, out _);
+                }
+                if (miniStreams.Count == 0) {
+                    return new MiniStreamLayout(null, 0, Array.Empty<byte>(), 0);
                 }
 
                 byte[] miniFat = new byte[(((miniSectorCount * 4) + SectorSize - 1) / SectorSize) * SectorSize];
@@ -561,7 +563,7 @@ namespace OfficeIMO.Core.Internal {
                 int streamLength = checked(miniSectorCount * MiniSectorSize);
                 int byteLength = checked((streamLength + SectorSize - 1) / SectorSize * SectorSize);
                 // Already-owned byte arrays need no disk staging or second aggregate buffer.
-                if (miniStreams.All(stream => stream.Stream!.TryGetBuffer(out _, out _, out _))) {
+                if (inMemory) {
                     return new MiniStreamLayout(null, byteLength, miniFat, streamLength, miniStreams);
                 }
 
@@ -584,10 +586,7 @@ namespace OfficeIMO.Core.Internal {
 
             internal void WriteTo(Stream output, CancellationToken cancellationToken) {
                 if (_memoryStreams != null) {
-                    foreach (OfficeCompoundWriterEntry stream in _memoryStreams) {
-                        WritePaddedStream(output, stream, MiniSectorSize, cancellationToken);
-                    }
-                    WriteZeros(output, StreamByteLength - StreamLength);
+                    WriteMemoryStreams(output, _memoryStreams, cancellationToken);
                     return;
                 }
                 if (StreamPath == null) return;
@@ -595,6 +594,31 @@ namespace OfficeIMO.Core.Internal {
                            FileShare.Read, 81920, FileOptions.SequentialScan)) {
                     CopyExact(input, output, StreamByteLength, cancellationToken);
                 }
+            }
+
+            // Most of these streams hold a few bytes, so they go to the output in larger pieces.
+            private void WriteMemoryStreams(Stream output, List<OfficeCompoundWriterEntry> streams, CancellationToken cancellationToken) {
+                byte[] buffer = ArrayPool<byte>.Shared.Rent(Math.Min(StreamByteLength, 81920));
+                try {
+                    int used = 0;
+                    foreach (OfficeCompoundWriterEntry stream in streams) {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        stream.Stream!.TryGetBuffer(out byte[]? bytes, out int offset, out int count);
+                        // A mini stream is shorter than the cutoff, so it always fits an empty buffer.
+                        int paddedLength = stream.SectorCount * MiniSectorSize;
+                        if (paddedLength > buffer.Length - used) {
+                            output.Write(buffer, 0, used);
+                            used = 0;
+                        }
+                        Buffer.BlockCopy(bytes!, offset, buffer, used, count);
+                        Array.Clear(buffer, used + count, paddedLength - count);
+                        used += paddedLength;
+                    }
+                    output.Write(buffer, 0, used);
+                } finally {
+                    ArrayPool<byte>.Shared.Return(buffer);
+                }
+                WriteZeros(output, StreamByteLength - StreamLength);
             }
 
             public void Dispose() {

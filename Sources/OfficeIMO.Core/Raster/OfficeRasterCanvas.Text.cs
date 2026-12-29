@@ -55,6 +55,10 @@ internal sealed partial class OfficeRasterCanvas {
         return measured;
     }
 
+    /// <summary>The TrueType font <see cref="MeasureText(string?, double, string?, OfficeFontStyle)"/> measures this text with, if it does.</summary>
+    internal OfficeTrueTypeFont? ResolveMeasuredFont(string text, double fontSize, string? fontFamily, OfficeFontStyle style) =>
+        ResolveTextFont(text, fontFamily, style, Math.Max(1D, fontSize)) as OfficeTrueTypeFont;
+
     internal double MeasurePositionedText(
         string? text,
         double fontSize,
@@ -346,17 +350,19 @@ internal sealed partial class OfficeRasterCanvas {
                 double waveY = y + (Math.Sin(offset * Math.PI * 2D / wavelength) * Math.Max(1D, thickness));
                 points.Add(TransformFramePoint(new OfficePoint(x + offset, waveY), rotationRadians, rotationCenterX, rotationCenterY, flipHorizontal, flipVertical));
             }
-            DrawPolyline(points, color, thickness);
+            if (!CaptureDecorationWave(points, thickness)) DrawPolyline(points, color, thickness);
             return;
         }
 
         OfficePoint start = TransformFramePoint(new OfficePoint(x, y), rotationRadians, rotationCenterX, rotationCenterY, flipHorizontal, flipVertical);
         OfficePoint end = TransformFramePoint(new OfficePoint(x + width, y), rotationRadians, rotationCenterX, rotationCenterY, flipHorizontal, flipVertical);
         if (style == OfficeTextDecorationStyle.Dashed) {
-            DrawDashedLine(start.X, start.Y, end.X, end.Y, color, thickness, Math.Max(2D, fontHeight * 0.22D), Math.Max(1D, fontHeight * 0.12D));
+            double dash = Math.Max(2D, fontHeight * 0.22D), gap = Math.Max(1D, fontHeight * 0.12D);
+            if (!CaptureDecorationLine(start, end, thickness, dash, gap)) DrawDashedLine(start.X, start.Y, end.X, end.Y, color, thickness, dash, gap);
         } else if (style == OfficeTextDecorationStyle.Dotted) {
-            DrawDashedLine(start.X, start.Y, end.X, end.Y, color, thickness, thickness, Math.Max(thickness, fontHeight * 0.12D));
-        } else {
+            double gap = Math.Max(thickness, fontHeight * 0.12D);
+            if (!CaptureDecorationLine(start, end, thickness, thickness, gap)) DrawDashedLine(start.X, start.Y, end.X, end.Y, color, thickness, thickness, gap);
+        } else if (!CaptureDecorationLine(start, end, thickness)) {
             DrawLine(start.X, start.Y, end.X, end.Y, color, thickness);
         }
     }

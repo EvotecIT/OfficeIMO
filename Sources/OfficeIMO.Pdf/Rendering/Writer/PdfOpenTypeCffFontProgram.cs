@@ -363,6 +363,7 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
     /// <summary>Sets the grid this document's glyphs snap to when painted.</summary>
     internal PdfOpenTypeCffFontProgram WithTextPlacement(PdfTextPlacement? placement) {
         _textPins.TextPlacement = placement;
+        _textPins.LayoutMetrics = _fontUnitLayoutMetrics;
         return this;
     }
 

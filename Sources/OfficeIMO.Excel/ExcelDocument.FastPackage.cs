@@ -28,7 +28,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (_unchangedPackageBytes != null) {
+            if (_unchangedPackage != null) {
                 skipReason = "An unchanged package payload is already available.";
                 return false;
             }
@@ -105,7 +105,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (_unchangedPackageBytes != null) {
+            if (_unchangedPackage != null) {
                 skipReason = "An unchanged package payload is already available.";
                 return false;
             }

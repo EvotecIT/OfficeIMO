@@ -1,5 +1,6 @@
 using OfficeIMO.Pdf;
 using UglyToad.PdfPig.Content;
+using UglyToad.PdfPig.Core;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 
@@ -79,6 +80,51 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.True(Below(page, "B4") < 150D);
         Assert.All(Enumerable.Range(1, 8).Select(line => Below(page, "B" + line)), y => Assert.True(y < 150D || y > 317D, $"Text at {y} is on the box."));
         Assert.True(Below(page, "B8") > 317D);
+    }
+
+    // The picture that fills a box takes the height of the text with the box, higher or lower than stored.
+    [Theory]
+    [InlineData(40D, 5, 0, false)]
+    [InlineData(200D, 2, 0, true)]
+    [InlineData(40D, 5, 90, false)]
+    public void SaveAsPdf_PictureOfABoxGrowsAndShrinksWithItsText(double stored, int lines, int turn, bool wrapped) {
+        string box = PictureFill(AnchoredShape(1, turn, stored, "339382", string.Concat(Enumerable.Range(1, lines).Select(line => Exact("L" + line, 20D))), "t"), "339382")
+            .Replace("<a:noAutofit/>", "<a:spAutoFit/>");
+        if (wrapped) box = box.Replace("<wp:wrapNone/>", "<wp:wrapSquare wrapText=\"bothSides\"/>");
+        using PdfPigDocument pdf = Render(Exact("BODY", 20D, content: $"<w:r>{box}</w:r>"));
+        PdfRectangle picture = PictureBox(pdf);
+        // The insets of the box are 3.6 points above and below its text.
+        Assert.Equal(lines * 20D + 7.2D, picture.Height, 0.1D);
+        if (turn == 0) Assert.Equal(PageHeight - 150D, picture.Top, 0.1D);
+    }
+
+    // Word finds the height of such a box with the insets of its stored size. Its corners, its outline and the insets that follow
+    // from them then come from the size it has.
+    [Theory]
+    [InlineData("<a:prstGeom prst=\"roundRect\"><a:avLst/></a:prstGeom>", false, 46.73D, 2.28D)]
+    [InlineData("<a:prstGeom prst=\"roundRect\"><a:avLst/></a:prstGeom>", true, 46.73D, 2.28D)]
+    [InlineData("<a:prstGeom prst=\"ellipse\"><a:avLst/></a:prstGeom>", false, 85.78D, 29.29D)]
+    [InlineData("<a:custGeom><a:avLst/><a:pathLst><a:path w=\"100\" h=\"100\"><a:moveTo><a:pt x=\"0\" y=\"0\"/></a:moveTo><a:lnTo><a:pt x=\"100\" y=\"0\"/></a:lnTo>" +
+        "<a:lnTo><a:pt x=\"50\" y=\"100\"/></a:lnTo><a:close/></a:path></a:pathLst></a:custGeom>", false, 27.2D, 0D)]
+    public void SaveAsPdf_BoxThatResizesTakesItsShapeFromItsNewSize(string geometry, bool picture, double height, double inset) {
+        string box = AnchoredShape(1, 0, 200D, "339382", Exact("BOX", 20D), "t").Replace("<a:noAutofit/>", "<a:spAutoFit/>")
+            .Replace("<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>", geometry);
+        using PdfPigDocument pdf = Render(Exact("BODY", 20D, content: $"<w:r>{(picture ? PictureFill(box, "339382") : box)}</w:r>"));
+        Page page = pdf.GetPage(1);
+        PdfRectangle frame = picture ? PictureBox(pdf) : Assert.Single(page.Paths, path => path.IsFilled).GetBoundingRectangle()!.Value;
+
+        Assert.Equal(height, frame.Height, 0.1D);
+        Assert.Equal(200D + 7.2D + inset, page.GetWords().Single(word => word.Text == "BOX").Letters[0].StartBaseLine.X, 0.15D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_OlderRoundBoxShrinksToItsText() {
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\"><v:roundrect arcsize=\".5\" style=\"position:absolute;margin-left:50pt;margin-top:50pt;width:200pt;height:200pt;z-index:1\" " +
+            "fillcolor=\"#339382\" stroked=\"f\"><v:textbox style=\"mso-fit-shape-to-text:t\"><w:txbxContent>" + Exact("BOX", 20D) + "</w:txbxContent></v:textbox></v:roundrect></w:pict></w:r></w:p>");
+        Page page = pdf.GetPage(1);
+
+        Assert.InRange(Assert.Single(page.Paths, path => path.IsFilled).GetBoundingRectangle()!.Value.Height, 70D, 90D);
+        Assert.Contains(page.GetWords(), word => word.Text == "BOX");
     }
 
     // Word makes a box that resizes to its text lower than it was stored, in a header as in the text, and the lines go on right below it.

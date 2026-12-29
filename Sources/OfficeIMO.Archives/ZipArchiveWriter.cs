@@ -257,7 +257,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         if (_finished) return;
         ThrowIfUnavailable();
         _finished = true;
-        _encoders = null;
+        ReleaseEncoders();
         WriteEnd();
     }
 
@@ -313,7 +313,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
             FinishOnDispose();
         } finally {
             _disposed = true;
-            _encoders = null;
+            ReleaseEncoders();
             _staging?.Dispose();
             if (!_leaveOpen) _destination.Dispose();
         }
@@ -372,6 +372,11 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
     }
 
     private ArchiveEncoderCache Encoders => _encoders ??= new ArchiveEncoderCache();
+
+    private void ReleaseEncoders() {
+        _encoders?.Release();
+        _encoders = null;
+    }
 
     private void Complete(EntryStream entry) {
         _open = null;

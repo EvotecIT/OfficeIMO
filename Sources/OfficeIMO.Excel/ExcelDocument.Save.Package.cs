@@ -185,7 +185,7 @@ namespace OfficeIMO.Excel {
                         ExcelSheet.WriteWorksheet(grid, target);
                         writtenGrids++;
                     } else if (affected.TryGetValue(entry.FullName, out OfficeXmlNode root)) {
-                        ExcelXmlPartWriter.WritePreservingLineEndings(target, writer => ExcelPartRef.WriteMarkup(root, writer));
+                        ExcelPartRef.WritePartMarkup(root, target);
                         replaced++;
                     } else {
                         using Stream original = entry.Open();
@@ -221,7 +221,7 @@ namespace OfficeIMO.Excel {
             try { destination.Flush(); } catch (NotSupportedException) { }
         }
 
-        /// <inheritdoc cref="WriteFinishedPackage"/>
+        /// <inheritdoc cref="WriteFinishedPackage(Stream, ArraySegment{byte}, ExcelSaveOptions, CancellationToken, Action)"/>
         private static async Task WriteFinishedPackageAsync(Stream destination, byte[] package, int offset, int count, ExcelSaveOptions? options,
             CancellationToken cancellationToken) {
             EnsureWithinOutputLimit(count, options);
@@ -229,6 +229,26 @@ namespace OfficeIMO.Excel {
             CancellationToken writing = OfficeStreamWriter.WhileWriting(destination, cancellationToken);
             PrepareDestinationStreamForWrite(destination);
             await destination.WriteAsync(package, offset, count, writing).ConfigureAwait(false);
+            try { await destination.FlushAsync(writing).ConfigureAwait(false); } catch (NotSupportedException) { }
+        }
+
+        /// <summary>Replaces a stream's content with a finished package the caller holds, by the rules for an array.</summary>
+        private static void WriteFinishedPackage(Stream destination, ExcelFinishedPackage package, ExcelSaveOptions? options, CancellationToken cancellationToken) {
+            EnsureWithinOutputLimit(package.Length, options);
+            cancellationToken.ThrowIfCancellationRequested();
+            PrepareDestinationStreamForWrite(destination);
+            package.CopyTo(destination, OfficeStreamWriter.WhileWriting(destination, cancellationToken));
+            try { destination.Flush(); } catch (NotSupportedException) { }
+        }
+
+        /// <inheritdoc cref="WriteFinishedPackage(Stream, ExcelFinishedPackage, ExcelSaveOptions, CancellationToken)"/>
+        private static async Task WriteFinishedPackageAsync(Stream destination, ExcelFinishedPackage package, ExcelSaveOptions? options,
+            CancellationToken cancellationToken) {
+            EnsureWithinOutputLimit(package.Length, options);
+            cancellationToken.ThrowIfCancellationRequested();
+            CancellationToken writing = OfficeStreamWriter.WhileWriting(destination, cancellationToken);
+            PrepareDestinationStreamForWrite(destination);
+            await package.CopyToAsync(destination, writing).ConfigureAwait(false);
             try { await destination.FlushAsync(writing).ConfigureAwait(false); } catch (NotSupportedException) { }
         }
 
@@ -313,39 +333,50 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryWriteUnchangedPackageToStream(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken) {
-            if (!CanUseUnchangedPackageFastPath(options) || _unchangedPackageBytes == null) {
+            if (!CanUseUnchangedPackageFastPath(options) || HoldPackage(ref _unchangedPackageValue) is not { } package) {
                 return false;
             }
 
-            ThrowIfPackageMaterializationExceedsLimit(_unchangedPackageBytes.LongLength, options);
-            WriteFinishedPackage(destination, new ArraySegment<byte>(_unchangedPackageBytes), options, cancellationToken);
+            try {
+                ThrowIfPackageMaterializationExceedsLimit(package.Length, options);
+                WriteFinishedPackage(destination, package, options, cancellationToken);
+            } finally {
+                package.EndHold();
+            }
             return true;
         }
 
         private async Task<bool> TryWriteUnchangedPackageToStreamAsync(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken) {
-            if (!CanUseUnchangedPackageFastPath(options) || _unchangedPackageBytes == null) {
+            if (!CanUseUnchangedPackageFastPath(options) || HoldPackage(ref _unchangedPackageValue) is not { } package) {
                 return false;
             }
 
-            ThrowIfPackageMaterializationExceedsLimit(_unchangedPackageBytes.LongLength, options);
-            await WriteFinishedPackageAsync(destination, _unchangedPackageBytes, 0, _unchangedPackageBytes.Length, options, cancellationToken).ConfigureAwait(false);
+            try {
+                ThrowIfPackageMaterializationExceedsLimit(package.Length, options);
+                await WriteFinishedPackageAsync(destination, package, options, cancellationToken).ConfigureAwait(false);
+            } finally {
+                package.EndHold();
+            }
             return true;
         }
 
         private bool CanUseUnchangedPackageFastPath(ExcelSaveOptions? options) {
             return !_packageDirty
                 && _packageContentTypesKnownNormalized
-                && _unchangedPackageBytes != null
+                && _unchangedPackage != null
                 && !HasCalculationSaveWork(options)
                 && options?.SafePreflight != true
                 && options?.SafeRepairDefinedNames != true
                 && options?.ValidatePackage != true;
         }
 
-        private void MarkPackageClean(byte[]? packageBytes, bool simplePackageContentKnown = false) {
+        private void MarkPackageClean(byte[]? packageBytes, bool simplePackageContentKnown = false) =>
+            AdoptPackage(packageBytes == null ? null : new ExcelFinishedPackage(packageBytes), simplePackageContentKnown);
+
+        private void AdoptPackage(ExcelFinishedPackage? package, bool simplePackageContentKnown = false) {
             _packageDirty = false;
             _packagePropertiesDirty = false;
-            _unchangedPackageBytes = packageBytes;
+            _unchangedPackage = package;
             _fileBackedPackageVersion = new object();
             _packageContentTypesKnownNormalized = true;
             _simplePackageContentKnown = simplePackageContentKnown;
@@ -468,6 +499,19 @@ namespace OfficeIMO.Excel {
             EnsureWithinOutputLimit(finalizedBytes.LongLength, options);
             cancellationToken.ThrowIfCancellationRequested();
             OfficeFileCommit.WriteAllBytes(targetPath, finalizedBytes, SaveConflictPolicy(options, targetPath));
+        }
+
+        private static void CommitPreparedPackageToFile(string targetPath, ExcelFinishedPackage package, ExcelSaveOptions? options, CancellationToken cancellationToken) {
+            EnsureWithinOutputLimit(package.Length, options);
+            cancellationToken.ThrowIfCancellationRequested();
+            OfficeFileCommit.Write(targetPath, stream => package.CopyTo(stream, CancellationToken.None), SaveConflictPolicy(options, targetPath));
+        }
+
+        private static Task CommitPreparedPackageToFileAsync(string targetPath, ExcelFinishedPackage package, ExcelSaveOptions? options,
+            CancellationToken cancellationToken) {
+            EnsureWithinOutputLimit(package.Length, options);
+            return OfficeFileCommit.WriteAsync(targetPath, (stream, token) => package.CopyToAsync(stream, token),
+                SaveConflictPolicy(options, targetPath), cancellationToken);
         }
 
         private static Task CommitPreparedPackageToFileAsync(string targetPath, byte[] finalizedBytes, ExcelSaveOptions? options,

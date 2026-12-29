@@ -42,7 +42,13 @@
       "link": "https://framework.meziantou.net/compression/"
     },
     { "id": "Meziantou.Framework.Csv", "package": "Meziantou.Framework.Csv", "version": "6.0.7" },
-    { "id": "Meziantou.Framework.Email", "package": "Meziantou.Framework.Email", "version": "1.0.6" },
+    {
+      "id": "Meziantou.Framework.Email",
+      "package": "Meziantou.Framework.Email",
+      "version": "1.0.6",
+      "about": "Reads and writes email messages, MSG files and PST mailboxes",
+      "link": "https://framework.meziantou.net/email/"
+    },
     {
       "id": "Meziantou.Framework.HtmlToMarkdown",
       "package": "Meziantou.Framework.HtmlToMarkdown",

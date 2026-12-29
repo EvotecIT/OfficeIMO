@@ -64,37 +64,36 @@ public sealed partial class WordListMarkerSemanticsTests {
     }
 
     [Fact]
-    public void RemovingLevelInvalidatesStyleLinkedListMembership() {
+    public void RemovingLevelInvalidatesStyleLinkedLevel() {
         using WordDocument document = WordDocument.Create();
-        WordPartXml.EditStyles(document, styles => styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510RemovableLevel" }));
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node,
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.BulletSquareSymbol));
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(new NumberingId { Val = list.NumberId }))) { Type = StyleValues.Paragraph, StyleId = "Issue2510RemovableLevel" }));
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[1].Node,
             level => level.Append(new ParagraphStyleIdInLevel { Val = "Issue2510RemovableLevel" }));
         WordParagraph item = document.AddParagraph("Linked item");
         item.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510RemovableLevel" }));
 
-        Assert.True(item.IsListItem);
-        Assert.Equal("1.", WordDocumentTraversal.BuildListMarkers(document)[item].Marker);
-        list.Numbering.Levels[0].Remove();
-        Assert.False(item.IsListItem);
-        Assert.DoesNotContain(item, WordDocumentTraversal.BuildListMarkers(document).Keys);
+        Assert.Equal(1, WordDocumentTraversal.GetListInfo(item)!.Value.Level);
+        list.Numbering.Levels[1].Remove();
+        Assert.Equal(0, WordDocumentTraversal.GetListInfo(item)!.Value.Level);
     }
 
     [Fact]
-    public void ReplacingAbstractDefinitionInvalidatesStyleLinkedListMembership() {
+    public void ReplacingAbstractDefinitionInvalidatesStyleLinkedLevel() {
         using WordDocument document = WordDocument.Create();
-        WordPartXml.EditStyles(document, styles => styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510ReplaceDefinition" }));
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node,
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.BulletSquareSymbol));
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(new NumberingId { Val = list.NumberId }))) { Type = StyleValues.Paragraph, StyleId = "Issue2510ReplaceDefinition" }));
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[1].Node,
             level => level.Append(new ParagraphStyleIdInLevel { Val = "Issue2510ReplaceDefinition" }));
         WordParagraph item = document.AddParagraph("Linked item");
         item.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510ReplaceDefinition" }));
 
-        Assert.True(item.IsListItem);
+        Assert.Equal(1, WordDocumentTraversal.GetListInfo(item)!.Value.Level);
         list.ConvertToBulleted();
-        Assert.False(item.IsListItem);
-        Assert.DoesNotContain(item, WordDocumentTraversal.BuildListMarkers(document).Keys);
+        Assert.Equal(0, WordDocumentTraversal.GetListInfo(item)!.Value.Level);
     }
 }

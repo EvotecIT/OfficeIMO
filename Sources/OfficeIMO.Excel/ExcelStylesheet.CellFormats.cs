@@ -16,6 +16,12 @@ internal sealed partial class ExcelStylesheet {
     };
     private static readonly string[] ProtectionAttributes = { "locked", "hidden" };
     private readonly Dictionary<(uint, ExcelStyleOperation.StyleKey), uint> _cellStyleOperations = new();
+    // Code that formats row by row repeats a few operations, and hashing their texts costs more than the rest of the lookup.
+    // The first operations are found by reference, with one more than the style each of the first base styles took.
+    private const int DirectOperations = 8, DirectBaseStyles = 64;
+    private readonly ExcelStyleOperation?[] _directOperations = new ExcelStyleOperation?[DirectOperations];
+    private readonly uint[][] _directStyles = new uint[DirectOperations][];
+    private int _directCount;
     private readonly Dictionary<(OfficeXmlNode, string), StyleEntries> _styleEntries = new();
     private bool _cellStylePrimitivesEnsured;
     private bool _stableCellIndexes;
@@ -66,8 +72,32 @@ internal sealed partial class ExcelStylesheet {
     }
 
     /// <summary>The style an operation already derived from <paramref name="baseStyle"/>, without changing the stylesheet.</summary>
-    internal bool TryGetAppliedCellStyle(uint baseStyle, ExcelStyleOperation operation, out uint style) =>
-        _cellStyleOperations.TryGetValue((baseStyle, operation.DerivationKey), out style);
+    internal bool TryGetAppliedCellStyle(uint baseStyle, ExcelStyleOperation operation, out uint style) {
+        uint[]? styles = null;
+        if (baseStyle < DirectBaseStyles) {
+            int index = 0;
+            while (index < _directCount && !ReferenceEquals(_directOperations[index], operation)) index++;
+            if (index < _directCount) {
+                styles = _directStyles[index];
+                style = styles[baseStyle];
+                if (style-- != 0U) return true;
+            } else if (index < DirectOperations) {
+                _directOperations[index] = operation;
+                styles = _directStyles[index] = new uint[DirectBaseStyles];
+                _directCount++;
+            }
+        }
+
+        if (!_cellStyleOperations.TryGetValue((baseStyle, operation.DerivationKey), out style)) return false;
+        if (styles != null) styles[baseStyle] = style + 1U;
+        return true;
+    }
+
+    private void ForgetCellStyleOperations() {
+        _cellStyleOperations.Clear();
+        Array.Clear(_directOperations, 0, _directCount);
+        _directCount = 0;
+    }
 
     /// <summary>Defers borders with compatibility or unknown children to the worksheet model.</summary>
     internal uint? TryApplyDeferredCellStyle(uint baseStyle, ExcelStyleOperation operation) {

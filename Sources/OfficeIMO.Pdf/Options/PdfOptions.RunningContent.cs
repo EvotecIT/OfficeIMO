@@ -81,6 +81,19 @@ public sealed partial class PdfCreateOptions {
         }
     }
 
+    /// <summary>Keeps the body at its margin on every page, whatever the height of the header or footer.</summary>
+    internal void OverlapBodyWithRunningContent(bool isHeader) {
+        if (isHeader) {
+            HeaderContent = HeaderContent?.WithBodyOverlap();
+            FirstPageHeaderContent = FirstPageHeaderContent?.WithBodyOverlap();
+            EvenPageHeaderContent = EvenPageHeaderContent?.WithBodyOverlap();
+        } else {
+            FooterContent = FooterContent?.WithBodyOverlap();
+            FirstPageFooterContent = FirstPageFooterContent?.WithBodyOverlap();
+            EvenPageFooterContent = EvenPageFooterContent?.WithBodyOverlap();
+        }
+    }
+
     internal void ReserveEmptyRunningContentDistance(bool isHeader, PdfRunningContentVariant variant) {
         PdfRunningContent? content = variant == PdfRunningContentVariant.FirstPage
             ? isHeader ? FirstPageHeaderContent : FirstPageFooterContent

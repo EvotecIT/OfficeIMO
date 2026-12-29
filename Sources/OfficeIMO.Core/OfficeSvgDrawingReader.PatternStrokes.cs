@@ -30,7 +30,7 @@ public static partial class OfficeSvgDrawingReader {
             return false;
         }
         IReadOnlyList<XElement> chain = paintServers.GetReferenceChain(pattern);
-        if (!TryResolveSvgPatternGeometry(chain, shape, anchor, elementTransform, drawing.Width, drawing.Height, viewX, viewY,
+        if (!TryResolveSvgPatternGeometry(paintServers, chain, shape, anchor, elementTransform, drawing.Width, drawing.Height, viewX, viewY,
                 out double originX, out double originY, out double tileWidth, out double tileHeight,
                 out OfficeTransform patternTransform, out OfficeTransform contentTransform, out (double Width, double Height)? contentViewport)
             || !TryCreateShapeStrokeClipPath(shape.Shape, references, out OfficeClipPath? strokeClip, out OfficePoint clipOffset)) {

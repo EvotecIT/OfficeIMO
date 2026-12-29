@@ -20,6 +20,60 @@ public sealed partial class TableBlock {
             ? LayOutMergedCellsCore()
             : null;
 
+    /// <summary>
+    /// Lists the cells of a table with merged cells for formats that write each row cell by cell, header row first. Columns that a
+    /// merged cell covers are left out, columns without content get an empty cell, and a merged cell stays inside the table and
+    /// clear of its neighbors. Returns <see langword="null"/> when <see cref="LayOutMergedCells"/> does. The rows are placed while
+    /// they are read, so that a writer with a limit can stop at a table that has far more columns than cells.
+    /// </summary>
+    internal IEnumerable<IReadOnlyList<PlacedCell>>? PlaceMergedCells() => LayOutMergedCells() is { } layout ? PlaceRows(layout) : null;
+
+    private IEnumerable<IReadOnlyList<PlacedCell>> PlaceRows(IReadOnlyList<int[]> layout) {
+        int headerOffset = Headers.Count > 0 ? 1 : 0;
+        // Per column, the first row that no cell from above covers.
+        var coveredUntil = new int[layout.Count == 0 ? 0 : layout[0].Length];
+        for (int rowIndex = 0; rowIndex < layout.Count; rowIndex++) {
+            int[] columns = layout[rowIndex];
+            IReadOnlyList<TableCell>? source = rowIndex < headerOffset ? StructuredHeaders : StructuredRows != null && rowIndex - headerOffset < StructuredRows.Count ? StructuredRows[rowIndex - headerOffset] : null;
+            var row = new List<PlacedCell>();
+            for (int column = 0; column < columns.Length;) {
+                if (coveredUntil[column] > rowIndex) {
+                    column++;
+                    continue;
+                }
+
+                TableCell? cell = columns[column] < 0 ? null : source![columns[column]];
+                int columnSpan = 1;
+                while (columnSpan < (cell?.ColumnSpan ?? 1) && column + columnSpan < columns.Length && coveredUntil[column + columnSpan] <= rowIndex) columnSpan++;
+                int rowSpan = Math.Min(cell?.RowSpan ?? 1, layout.Count - rowIndex);
+                row.Add(new PlacedCell(cell, columns[column], column, columnSpan, rowSpan));
+                for (int offset = 0; offset < columnSpan; offset++) coveredUntil[column + offset] = rowIndex + rowSpan;
+                column += columnSpan;
+            }
+
+            yield return row;
+        }
+    }
+
+    /// <summary>A cell of <see cref="PlaceMergedCells"/>.</summary>
+    internal readonly struct PlacedCell {
+        internal PlacedCell(TableCell? cell, int index, int column, int columnSpan, int rowSpan) {
+            Cell = cell;
+            Index = index;
+            Column = column;
+            ColumnSpan = columnSpan;
+            RowSpan = rowSpan;
+        }
+
+        /// <summary>The source cell, or <see langword="null"/> for a column without content.</summary>
+        internal TableCell? Cell { get; }
+        /// <summary>The position of <see cref="Cell"/> in its source row, or -1.</summary>
+        internal int Index { get; }
+        internal int Column { get; }
+        internal int ColumnSpan { get; }
+        internal int RowSpan { get; }
+    }
+
     private bool HasMergedCells() => HasMergedCell(StructuredHeaders) || StructuredRows?.Exists(HasMergedCell) == true;
 
     private static bool HasMergedCell(IReadOnlyList<TableCell>? row) {

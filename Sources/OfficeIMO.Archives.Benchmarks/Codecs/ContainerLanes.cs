@@ -104,21 +104,21 @@ internal static class ContainerLanes {
 
         lanes.Add(new("tar", "OfficeIMO", OfficeRead));
         lanes.Add(new("tar", "System.Formats.Tar", data => DotnetTarRead(new MemoryStream(data, writable: false))));
-        lanes.Add(new("tar", "SharpCompress", ScReaderRead));
-        lanes.Add(new("tar", "Meziantou", MzForwardRead));
+        lanes.Add(new("tar", "SharpCompress", data => ScForwardRead(new MemoryStream(data, writable: false))));
+        lanes.Add(new("tar", "Meziantou", data => MzForwardRead(new MemoryStream(data, writable: false))));
 
         lanes.Add(new("tar.gz", "OfficeIMO", OfficeRead));
         lanes.Add(new("tar.gz", "System.Formats.Tar + GZipStream", data => DotnetTarRead(new GZipStream(new MemoryStream(data), CompressionMode.Decompress))));
-        lanes.Add(new("tar.gz", "SharpCompress", ScReaderRead));
+        lanes.Add(new("tar.gz", "SharpCompress + CRC-32", data => ScForwardRead(CodecLanes.ScGzipDecode(data))));
         lanes.Add(new("tar.gz", "SharpZipLib", SzlTarGzRead));
-        lanes.Add(new("tar.gz", "OneArchive", OneRead));
-        lanes.Add(new("tar.gz", "Meziantou", MzForwardRead));
+        lanes.Add(new("tar.gz", "OneArchive", OneForwardRead));
+        lanes.Add(new("tar.gz", "Meziantou", data => MzForwardRead(new GZipStream(new MemoryStream(data, writable: false), CompressionMode.Decompress))));
 
         lanes.Add(new("tar.zst", "OfficeIMO", OfficeRead));
         lanes.Add(new("tar.zst", "System.Formats.Tar + ZstdSharp", data => DotnetTarRead(new ZstdSharp.DecompressionStream(new MemoryStream(data)))));
-        lanes.Add(new("tar.zst", "SharpCompress", ScReaderRead));
-        lanes.Add(new("tar.zst", "OneArchive", OneRead));
-        lanes.Add(new("tar.zst", "Meziantou", MzForwardRead));
+        lanes.Add(new("tar.zst", "SharpCompress", data => ScForwardRead(new MemoryStream(data, writable: false))));
+        lanes.Add(new("tar.zst", "OneArchive", OneForwardRead));
+        lanes.Add(new("tar.zst", "Meziantou", data => MzForwardRead(new MemoryStream(data, writable: false))));
 
         lanes.Add(new("rar5", "OfficeIMO", OfficeRead));
         lanes.Add(new("rar5", "SharpCompress", ScArchiveRead));
@@ -251,14 +251,16 @@ internal static class ContainerLanes {
         return files;
     }
 
-    private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> ScReaderRead(byte[] data) {
-        using IReader reader = ReaderFactory.OpenReader(new MemoryStream(data, writable: false), new ScReaderOptions());
+    private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> ScForwardRead(Stream source) {
+        using Stream owned = source;
+        using IReader reader = ReaderFactory.OpenReader(source, new ScReaderOptions { LeaveStreamOpen = true });
         var files = new List<(string, ReadOnlyMemory<byte>)>();
         while (reader.MoveToNextEntry()) {
             if (reader.Entry.IsDirectory) continue;
             using Stream stream = reader.OpenEntryStream();
             files.Add((reader.Entry.Key!, ReadExactly(stream, reader.Entry.Size)));
         }
+        ReadToEnd(source);
         return files;
     }
 
@@ -311,12 +313,14 @@ internal static class ContainerLanes {
     }
 
     private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> SzlTarGzRead(byte[] data) {
-        using var tar = new TarInputStream(new SzlGZipInput(new MemoryStream(data, writable: false)), System.Text.Encoding.UTF8);
+        var decompressed = new SzlGZipInput(new MemoryStream(data, writable: false));
+        using var tar = new TarInputStream(decompressed, System.Text.Encoding.UTF8);
         var files = new List<(string, ReadOnlyMemory<byte>)>();
         for (SzlTarEntry? entry = tar.GetNextEntry(); entry != null; entry = tar.GetNextEntry()) {
             if (entry.IsDirectory) continue;
             files.Add((entry.Name, ReadExactly(tar, entry.Size)));
         }
+        ReadToEnd(decompressed);
         return files;
     }
 
@@ -340,6 +344,7 @@ internal static class ContainerLanes {
                 if (entry.EntryType is not (TarEntryType.RegularFile or TarEntryType.V7RegularFile)) continue;
                 files.Add((entry.Name, entry.DataStream == null ? ReadOnlyMemory<byte>.Empty : ReadExactly(entry.DataStream, entry.Length)));
             }
+            ReadToEnd(decompressed);
             return files;
         }
     }
@@ -402,15 +407,37 @@ internal static class ContainerLanes {
     }
 
     // Tar has no directory of entries, so it is read with the library's forward-only reader.
-    private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> MzForwardRead(byte[] data) {
-        using Mz.ArchiveReader reader = Mz.ArchiveReader.Create(new MemoryStream(data, writable: false));
+    private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> MzForwardRead(Stream source) {
+        using Stream owned = source;
+        using Mz.ArchiveReader reader = Mz.ArchiveReader.Create(source, leaveOpen: true);
         var files = new List<(string, ReadOnlyMemory<byte>)>();
         while (reader.MoveToNextEntry()) {
             if (reader.Entry!.IsDirectory) continue;
             using Stream stream = reader.OpenEntryStream();
             files.Add((reader.Entry.FullName, ReadExactly(stream, reader.Entry.Length)));
         }
+        ReadToEnd(source);
         return files;
+    }
+
+    // A compressed TAR can only be read from its start, so asking for one entry after another by name would decode it again
+    // for each. The reader goes through it once, and verifies the compression format's checksum at the end.
+    private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> OneForwardRead(byte[] data) {
+        using Archive archive = Archive.Open(new MemoryStream(data, writable: false), OneOpen);
+        using RecursiveAI.OneArchive.ArchiveReader reader = archive.OpenReader();
+        var files = new List<(string, ReadOnlyMemory<byte>)>();
+        while (reader.GetNextEntry() is { } entry) {
+            if (entry.Kind != OneEntryKind.File) continue;
+            using Stream stream = reader.OpenEntryStream();
+            files.Add((entry.Name, ReadExactly(stream, entry.Size)));
+        }
+        return files;
+    }
+
+    // TAR ends before its wrapper does. The checksum behind the content is only compared once a reader gets there.
+    private static void ReadToEnd(Stream stream) {
+        var rest = new byte[4096];
+        while (stream.Read(rest) > 0) { }
     }
 
     private static byte[] ReadExactly(Stream stream, long length) {

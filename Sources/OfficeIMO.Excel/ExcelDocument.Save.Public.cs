@@ -533,9 +533,9 @@ namespace OfficeIMO.Excel {
             EnsureLegacyXlsSaveDoesNotDropImportedContent(saveOptions);
             EnsureXlsbStringStorageSupported(isXlsbTarget: false, saveOptions);
 
-            if (CanUseUnchangedPackageFastPath(saveOptions) && _unchangedPackageBytes != null) {
-                ThrowIfPackageMaterializationExceedsLimit(_unchangedPackageBytes.LongLength, saveOptions);
-                WriteEncryptedWorkbookToStream(destination, OfficeEncryption.EncryptPackage(_unchangedPackageBytes, password), saveOptions, cancellationToken);
+            if (CanUseUnchangedPackageFastPath(saveOptions) && _unchangedPackage is { } unchanged) {
+                ThrowIfPackageMaterializationExceedsLimit(unchanged.Length, saveOptions);
+                WriteEncryptedWorkbookToStream(destination, OfficeEncryption.EncryptPackage(_unchangedPackageBytes!, password), saveOptions, cancellationToken);
                 LastSaveDiagnostics = ExcelSaveDiagnostics.UnchangedPackage();
                 signatures.Complete();
                 return;

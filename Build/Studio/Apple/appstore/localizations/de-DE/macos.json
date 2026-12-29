@@ -1,6 +1,6 @@
 {
   "appId": "6818096229",
-  "versionString": "1.0",
+  "versionString": "1.1",
   "platform": "macOS",
   "locale": "de-DE",
   "metadata": {
@@ -8,7 +8,8 @@
     "keywords": "formular,ausfüllen,scan,texterkennung,ocr,konverter,schwärzen,docx,xlsx,pptx,passwort,bearbeiten",
     "promotionalText": "Markiere PDFs, bringe Seiten in die richtige Reihenfolge und fülle Formulare aus. OfficeIMO Studio verarbeitet deine Dateien direkt auf dem Mac.",
     "marketingUrl": "https://officeimo.com/studio/",
-    "supportUrl": "https://github.com/EvotecIT/OfficeIMO/issues"
+    "supportUrl": "https://github.com/EvotecIT/OfficeIMO/issues",
+    "whatsNew": "• „Vor dem Teilen bereinigen“ zeigt Namen, Kommentare, nachverfolgte Änderungen, ausgeblendete Inhalte und Fotodetails. Wähle aus, was aus einer separaten Kopie entfernt werden soll.\n• „Dunkle Seiten“ und „Textmodus“ erleichtern das Lesen langer Dokumente.\n• Beim erneuten Öffnen stimmen Seite und Zoomstufe mit deiner letzten Ansicht überein.\n• Unter „Alle Werkzeuge“ kannst du Dateien konvertieren, zusammenführen, vergleichen, komprimieren oder teilen, Seiten nummerieren und Wasserzeichen hinzufügen.\n• Erstelle Rechnungen, Briefe und andere Dokumente aus Vorlagen.\n• Nach dem Verwerfen einer Wiederherstellungskopie kannst du Formulare wieder ausfüllen. Die Trefferliste beim Schwärzen zeigt ganze Wörter, auch wenn die PDF-Datei jeden Buchstaben einzeln platziert."
   },
   "useReleaseVersion": true
 }

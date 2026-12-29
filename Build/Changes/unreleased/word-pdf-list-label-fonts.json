@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word to PDF export draws list numbers in the theme font of their level and shows numbers in circles.",
+  "pr": 5028
+}

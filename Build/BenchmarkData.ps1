@@ -480,12 +480,14 @@ function Save-BenchmarkRuns {
     $fileName = { param([string] $laneKey) ($laneKey -replace '[^A-Za-z0-9._=-]', '.') + '.json' }
 
     $catalog = [System.Text.Json.JsonDocument]::Parse([System.IO.File]::ReadAllText($CatalogPath)).RootElement
+    # Only the whitespace between values is removed, so the file of an unchanged lane stays the same.
     $lanes = @{}
     foreach ($kind in 'entries', 'superseded') {
         foreach ($item in $catalog.GetProperty($kind).EnumerateArray()) {
             $key = $item.GetProperty('laneKey').GetString()
+            $text = $item.GetRawText() -replace '("(?:[^"\\]|\\.)*")|\s+', '$1'
             if (-not $lanes.ContainsKey($key)) { $lanes[$key] = @{ entries = 'null'; superseded = [System.Collections.Generic.List[string]]::new() } }
-            if ($kind -eq 'entries') { $lanes[$key].entries = $item.GetRawText() } else { $lanes[$key].superseded.Add($item.GetRawText()) }
+            if ($kind -eq 'entries') { $lanes[$key].entries = $text } else { $lanes[$key].superseded.Add($text) }
         }
     }
     foreach ($key in $lanes.Keys | Where-Object { -not $Lane -or $_ -cin $Lane }) {

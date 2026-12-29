@@ -176,7 +176,7 @@ internal sealed class PstTableContextReader {
                 break;
             case MapiPropertyType.Time:
                 try {
-                    value = new DateTimeOffset(DateTime.FromFileTimeUtc(EmailBinary.ReadInt64(row.Bytes, offset)));
+                    value = new DateTimeOffset(EmailFileTime.ToUtc(EmailBinary.ReadInt64(row.Bytes, offset)));
                 } catch (ArgumentOutOfRangeException) {
                     value = null;
                 }

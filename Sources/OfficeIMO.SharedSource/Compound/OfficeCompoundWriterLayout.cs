@@ -13,6 +13,7 @@ namespace OfficeIMO.Core.Internal {
             _entries = new List<OfficeCompoundWriterEntry>(streamCount + 8);
             Root = root;
             _lastStorage = root;
+            root.ReserveChildren(streamCount);
         }
 
         internal OfficeCompoundWriterEntry Root { get; }
@@ -292,6 +293,9 @@ namespace OfficeIMO.Core.Internal {
             _storagesByName != null && _storagesByName.TryGetValue(name, out OfficeCompoundWriterEntry? child)
                 ? child
                 : null;
+
+        /// <summary>Makes room for the children of a storage that is about to get many.</summary>
+        internal void ReserveChildren(int count) => _added = new List<OfficeCompoundWriterEntry>(count);
 
         internal void AddChild(OfficeCompoundWriterEntry child) {
             (_added ??= new List<OfficeCompoundWriterEntry>()).Add(child);

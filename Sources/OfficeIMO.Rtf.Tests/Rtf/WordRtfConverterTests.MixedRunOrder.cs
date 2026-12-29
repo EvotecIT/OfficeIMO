@@ -11,6 +11,23 @@ using WordDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
 namespace OfficeIMO.Tests.Rtf;
 
 public partial class WordRtfConverterTests {
+    [Fact]
+    public void Rtf_Word_Pictures_Stay_Between_The_Text_Around_Them() {
+        byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+        RtfDocument source = RtfDocument.Create();
+        RtfParagraph paragraph = source.AddParagraph();
+        paragraph.AddImage(png, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
+        paragraph.AddText("one");
+        paragraph.AddImage(png, options: new RtfImageOptions { Format = OfficeImageFormat.Png });
+        paragraph.AddText("two");
+
+        using WordDocument word = source.ToWord();
+
+        using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(word.ToBytes()), false);
+        Assert.Equal("#one#two", string.Concat(package.MainDocumentPart!.Document!.Body!.Descendants()
+            .Select(static node => node is Text text ? text.Text : node is WordDrawing ? "#" : string.Empty)));
+    }
+
     [Theory]
     [InlineData("body")]
     [InlineData("cell")]

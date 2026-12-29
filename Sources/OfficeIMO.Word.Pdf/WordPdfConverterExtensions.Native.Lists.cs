@@ -178,6 +178,10 @@ namespace OfficeIMO.Word.Pdf {
             // List blocks have no tab stops of their own; text with tabs is laid out as a paragraph.
             if (content.IndexOf('\t') >= 0) return false;
 
+            // Its marker starts inside the text area too. One that hangs out of it is laid out as a paragraph.
+            (double textIndent, double firstLineIndent) = ResolveNativeListIndentation(paragraph, GetNativeParagraphStyleDefaults(paragraph), info.Value);
+            if (textIndent + Math.Min(0D, firstLineIndent) < 0D) return false;
+
             bool itemOrdered = info.Value.Ordered;
             string displayMarker = itemOrdered
                 ? marker.Marker
@@ -425,6 +429,8 @@ namespace OfficeIMO.Word.Pdf {
             if (info == null) return null;
             if (ResolveNativeListMarkerFontStrut(info.Value, marker, markerRun.FontFamily, markerRun.StandardFont, nativeFontMap)
                 is not { } font) return null;
+            // The numbering font alone sizes the marker's line, so the glyph painted in its place adds no height of its own.
+            markerRun.ScriptLineBox = new PdfCore.PdfScriptLineBox(double.Epsilon, 0D);
             return new PdfCore.PdfTextRun(string.Empty, bold: markerRun.Bold, italic: markerRun.Italic,
                 fontSize: markerRun.FontSize, standardFont: font.Slot, fontFamily: font.Family) {
                 IsLineBoxStrut = true, ContributesLineBoxDescent = false
@@ -599,6 +605,8 @@ namespace OfficeIMO.Word.Pdf {
             const int maxElements = 1_000_000;
             int visited = 0;
             OfficeXmlNode paragraphNode = paragraph.Node();
+            // Inside a form field that shows its state in place of the result it stores.
+            int formFieldDepth = 0;
             var pending = new Stack<(OfficeXmlNode Next, OfficeXmlNode Hyperlink, int Depth)>();
             pending.Push((container.FirstChild, hyperlink, 0));
             while (pending.Count > 0) {
@@ -610,8 +618,9 @@ namespace OfficeIMO.Word.Pdf {
                 OfficeXmlNode element = frame.Next;
                 OfficeXmlNode nested = default;
                 OfficeXmlNode nestedHyperlink = frame.Hyperlink;
-                if (element.IsW("r")) {
-                    bool visibleBeforeRun = fieldVisibility.IsVisible;
+                if (element.IsW("r") && (formFieldDepth > 0 || element.WElements("fldChar").Any(IsNativeRenderedLegacyFormField))) {
+                    AddNativeLegacyFormFieldRuns(runs, paragraph, element, frame.Hyperlink, fieldVisibility, ref formFieldDepth, markupRunSources);
+                } else if (element.IsW("r")) {
                     OfficeXmlNode visibleRun = fieldVisibility.GetVisibleRunNode(element, out var visibleSourceChildren);
                     bool ruby = visibleRun == element && element.WChild("ruby").Exists;
                     OfficeXmlNode markupRun = visibleRun.IsNone || ruby ? element : ApplyNativeTrackedChangeMarkup(element);
@@ -623,10 +632,9 @@ namespace OfficeIMO.Word.Pdf {
                     } else if (visibleRun.Exists)
                         AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, element, frame.Hyperlink,
                             visibleRun == element ? default : visibleRun, visibleSourceChildren));
-                    if (visibleBeforeRun) AddNativeLegacyFormFieldRun(runs, paragraph, element, frame.Hyperlink);
                 } else if (element.IsW("br")) {
                     // Some producers write a break beside the runs instead of inside one. Word still breaks there.
-                    if (!fieldVisibility.IsVisible) continue;
+                    if (!fieldVisibility.IsVisible || formFieldDepth > 0) continue;
                     OfficeXmlNode breakRun = paragraphNode.CreateElement(WordXml.W, "r");
                     breakRun.Append(element.Clone());
                     AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, breakRun, frame.Hyperlink));
@@ -638,6 +646,9 @@ namespace OfficeIMO.Word.Pdf {
                         nested = element;
                     else
                         fieldVisibility.ObserveDescendantRuns(element);
+                } else if (element.IsW("sdt") && formFieldDepth > 0) {
+                    // The stored result is not drawn, but it can hold the end of the field.
+                    nested = element.WChild("sdtContent");
                 } else if (element.IsW("sdt")) {
                     OfficeXmlNode sdtRun = element;
                     if (includeInlineContentControls && CanProjectNativeInlineContentControl(element)) {
@@ -648,20 +659,13 @@ namespace OfficeIMO.Word.Pdf {
                         } else fieldVisibility.ObserveDescendantRuns(element);
                     } else if (!IsNativeSimpleTextContentControl(sdtRun)) {
                         fieldVisibility.ObserveDescendantRuns(element);
-                    } else if (element.HasDescendant(WordXml.W, "fldChar")) {
+                    } else if (HasNativeFieldMark(element)) {
                         nested = element.WChild("sdtContent");
                     } else if (fieldVisibility.IsVisible) {
-                        if (TryGetNativeSdtRunPropertyValue(paragraph._document, element, out string? propertyValue)) {
-                            OfficeXmlNode resolvedRun = CreateNativeResolvedSdtRun(paragraphNode, element, propertyValue!);
-                            runs.Add(paragraph._document.RunView(paragraphNode, resolvedRun, frame.Hyperlink));
-                        } else {
-                            nested = element.WChild("sdtContent");
-                        }
+                        nested = element.WChild("sdtContent");
                     }
-                } else if (IsNativeInlineWrapper(element)) {
-                    nested = element;
-                } else if (GetNativeVisibleRevisionContainer(element) is { Exists: true } revision) {
-                    nested = revision;
+                } else {
+                    nested = GetNativeInlineContainer(element);
                 }
                 if (nested.IsNone) continue;
                 if (frame.Depth >= maxDepth)
@@ -670,27 +674,12 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        // Elements that mark the runs in them, for example with a direction, without changing what is shown.
-        private static bool IsNativeInlineWrapper(OfficeXmlNode element) =>
-            element.IsW("customXml") || element.IsW("smartTag") || element.IsW("bdo") || element.IsW("dir");
-
-        private static bool TryGetNativeSdtRunPropertyValue(WordDocument document, OfficeXmlNode sdtRun, out string? value) {
-            OfficeXmlNode properties = sdtRun.WChild("sdtPr");
-            if (properties.IsNone || !IsNativePropertyBoundStructuredBlock(properties)) {
-                value = null;
-                return false;
-            }
-
-            value = GetNativeBuiltInPropertyValue(document, properties);
-            return !string.IsNullOrWhiteSpace(value);
-        }
-
         /// <summary>
         /// A new run, made in <paramref name="context"/>'s part, that shows <paramref name="value"/> with the formatting
         /// of the control's first cached run.
         /// </summary>
         private static OfficeXmlNode CreateNativeResolvedSdtRun(OfficeXmlNode context, OfficeXmlNode sdtRun, string value) {
-            OfficeXmlNode sourceRun = sdtRun.WChild("sdtContent").WChild("r");
+            OfficeXmlNode sourceRun = EnumerateNativeStoryContent(sdtRun.WChild("sdtContent"), removed: true).FirstOrDefault(node => node.IsW("r"));
             OfficeXmlNode resolvedRun = context.CreateElement(WordXml.W, "r");
             OfficeXmlNode sourceProperties = sourceRun.WChild("rPr");
             if (sourceProperties.Exists) {

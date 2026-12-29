@@ -46,7 +46,7 @@ internal static partial class PdfWriter {
                 RenderContainedCellTable(tb, style, blockList, blockIndex, nextBlock);
                 return;
             }
-            double textClipBleed = style.ClipTextToCellBounds ? 0D : TableCellClipBleed;
+            double textClipBleed = GetTableCellClipBleed(style, currentOpts);
             double flowYBeforeTable = y;
             LayoutResult.Page? pageBeforeTable = currentPage;
             int cols = GetTableColumnCount(tb);
@@ -69,7 +69,8 @@ internal static partial class PdfWriter {
 
             style = preparedPairedStyle ?? PreparePairedTableBorders(tb, style);
             StringBuilder? pairedBorders = deferredPairedBorders;
-            var collapsedBorders = style.CollapseHorizontalCellBorders ? new CollapsedTableBorders() : null;
+            var collapsedBorders = style.CollapseHorizontalCellBorders ? new CollapsedTableBorders(style.BreakBorders) : null;
+            using TableLineScope lines = CollectTableLines();
             double contentWidth = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
             PreparedTableGeometry initialGeometry = PrepareTableGeometry(tb, style, contentWidth, logicalTopBoundary, logicalBottomBoundary);
             style = initialGeometry.Style;
@@ -121,10 +122,12 @@ internal static partial class PdfWriter {
                 remainingRowHeights[0] > GetFullPageContentHeight() + .001D;
             // Where the rows on this page end, when Word splits a table that it places on the page.
             double? fragmentBottom = null;
+            // The frame around a table in the text keeps this room; a floating table has no such frame.
+            double closingRoom = style.Position == null || unboundedFloat || pageBounded ? 0D : style.BreakBorders?.BottomRoom ?? 0D;
             double TableBaseBottom() => unboundedFloat ? -currentOpts.PageHeight.ToPoints()
                 : fragmentBottom.HasValue ? fragmentBottom.Value
                 : pageBounded ? 0
-                : style.Position?.VerticalAnchor == PdfTableAnchor.Margin ? FootnoteBodyBottom - GetRunningFooterRoom() : FootnoteBodyBottom;
+                : style.Position?.VerticalAnchor == PdfTableAnchor.Margin ? FootnoteBodyBottom - GetRunningFooterRoom() : FootnoteBodyBottom + closingRoom;
             double TableBottom() => TableBaseBottom() + summaryReserve;
             // The pages after the split hold the table between the edges of their text area.
             void LeaveSplitFragment() {
@@ -133,7 +136,7 @@ internal static partial class PdfWriter {
                 pageBounded = false;
             }
             double ResolveTableMaxContentHeight() => unboundedFloat ? 2D * currentOpts.PageHeight.ToPoints()
-                : pageBounded ? currentOpts.PageHeight.ToPoints() : GetFullPageContentHeight();
+                : pageBounded ? currentOpts.PageHeight.ToPoints() : GetFullPageContentHeight() - closingRoom;
             double maxContentHeight = ResolveTableMaxContentHeight();
             bool tableFrameHasBodyContent = y < GetCurrentFramePageStartY() - .001D;
             if (style.Position is { VerticalAnchor: not PdfTableAnchor.Flow, VerticalAlignment: PdfTableVerticalAlignment.Top, UsesWordOutsideEdges: false } capacityPosition && capacityPosition.VerticalOffset.ToPoints() > 0D) {
@@ -165,7 +168,7 @@ internal static partial class PdfWriter {
             void ReflowTableForCurrentFrame(int rowIndex = 0, int startLine = 0, bool paddingChanged = false) {
                 maxContentHeight = ResolveTableMaxContentHeight();
                 double newContentWidth = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
-                if (paddingChanged && rowIndex > 0 && startLine == 0 && activeColumnFlow == null &&
+                if (paddingChanged && rowIndex > 0 && (style.BreakRow == rowIndex || startLine == 0 && activeColumnFlow == null) &&
                     Math.Abs(contentWidth - newContentWidth) <= 0.001D && spanFlow.ActiveCells.Count == 0 &&
                     GetTableCellLayouts(tb, rowIndex, cols).All(cell => cell.RowSpan <= 1)) {
                     // Border continuation changes only this row's top clearance. The wrapped
@@ -744,11 +747,13 @@ internal static partial class PdfWriter {
                 RecordTableFrameContentBottom(tb, y);
             }
 
-            void FlushPairedBorders() {
-                collapsedBorders?.Flush(sb);
-                if (pairedBorders == null) return;
-                sb.Append(pairedBorders);
-                pairedBorders.Clear();
+            void FlushPairedBorders(int? closingRow = null) {
+                collapsedBorders?.Flush(sb, closingRow);
+                if (pairedBorders != null) {
+                    sb.Append(pairedBorders);
+                    pairedBorders.Clear();
+                }
+                FlushTableLines();
             }
 
             // With physical, the first advance goes to the next page rather than the next column, as an explicit
@@ -762,7 +767,8 @@ internal static partial class PdfWriter {
                         cornerRadius: tableCornerRadius, fullFrameHeight: Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), logicalTopBoundary: logicalTopBoundary, logicalBottomBoundary: logicalBottomBoundary,
                         closingPadding: GetClosingTextPadding(style.SpacingAfter.ToPoints()), collapsedBorders: collapsedBorders);
                     CloseSummaryFragment();
-                    FlushPairedBorders();
+                    int lastRow = startLine > 0 || continuingSpanTail ? rowIndex : rowIndex - 1;
+                    FlushPairedBorders(lastRow >= 0 ? lastRow : null);
                     PrepareTableFrameContinuation(tb, rowIndex);
                     if (CanQueueColumnBalanceRemainder(blockList)) {
                         ColumnFlowScope scope = activeColumnFlow!;
@@ -799,7 +805,8 @@ internal static partial class PdfWriter {
                         if (continuationPosition.UsesWordOutsideEdges ? rowIndex == 0 && startLine == 0
                             : continuationPosition.VerticalAnchor != PdfTableAnchor.Page)
                             y = PositionTableY(continuationPosition, Math.Min(maxContentHeight, continuationHeight));
-                        else if (continuationPosition.UsesWordOutsideEdges) y -= continuationPosition.BorderOutsets.Top;
+                        else if (continuationPosition.UsesWordOutsideEdges)
+                            y -= style.BreakRow == rowIndex ? style.BreakBorders!.TopOutsets[rowIndex] : continuationPosition.BorderOutsets.Top;
                     }
                     ClearPictures(rowIndex, startLine);
                 }

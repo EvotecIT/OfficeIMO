@@ -33,17 +33,22 @@ public class HtmlOfficeAdaptersPowerPointTables {
         var master = PowerPointThemeScope.For(slide.PartRef).Master;
         const int pml = OfficeXmlNamespaces.PresentationML;
         var otherStyle = master.Root.Child(pml, "txStyles").Child(pml, "otherStyle");
-        // Level 0 resolves the master's Level 1 and default paragraph properties before the theme fallback.
-        foreach (string level in new[] { "lvl1pPr", "defPPr" }) {
-            var defaults = otherStyle.Child(drawing, level).Child(drawing, "defRPr");
-            defaults.RemoveChildren(drawing, "latin");
-            defaults.RemoveChildren(drawing, "ea");
-            defaults.RemoveChildren(drawing, "cs");
+        // Level 0 resolves the master's Level 1 and default paragraph properties and then those of the presentation
+        // before the theme fallback.
+        var presentationDefaults = presentation.PresentationPartRef.Root.Child(pml, "defaultTextStyle");
+        foreach (var style in new[] { otherStyle, presentationDefaults }) {
+            foreach (string level in new[] { "lvl1pPr", "defPPr" }) {
+                var defaults = style.Child(drawing, level).Child(drawing, "defRPr");
+                defaults.RemoveChildren(drawing, "latin");
+                defaults.RemoveChildren(drawing, "ea");
+                defaults.RemoveChildren(drawing, "cs");
+            }
         }
         otherStyle.RemoveChildren(drawing, "lvl2pPr");
         var inherited = new A.Level2ParagraphProperties(new A.DefaultRunProperties(new A.LatinFont { Typeface = "Master Family" }));
         InsertFixtureMarkup(otherStyle.Tree!, otherStyle.Node, otherStyle.Child(drawing, "lvl3pPr").Node, inherited);
         master.MarkEdited();
+        presentation.PresentationPartRef.MarkEdited();
         table.GetCell(0, 3).Paragraphs[0].Level = 1;
 
         string html = presentation.ToHtml(styled ? null : new PowerPointHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });

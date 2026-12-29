@@ -7,6 +7,10 @@ internal static partial class PdfWriter {
         private readonly RunningContentImageAssets runningAssets;
         private readonly IReadOnlyList<PageNumberInfo>? previousRunningPages;
         private readonly int previousDocumentPages;
+
+        /// <summary>The marks of the text on each page in the previous pass.</summary>
+        internal IReadOnlyList<IReadOnlyList<int>>? PreviousPageMarks { get; init; }
+
         private readonly Dictionary<(PdfCreateOptions Source, double Top, double Bottom), PdfCreateOptions> runningFrameOptions = new();
         private double? runningFirstBodyHeight;
         private bool runningFirstBodyAllowsFooterOverlap;
@@ -70,7 +74,7 @@ internal static partial class PdfWriter {
                 ? previousRunningPages[pages.Count].SectionPages : sectionPage;
             return new PdfRunningContentContext(currentVisiblePageNumber, total, pages.Count + 1,
                 Math.Max(1, previousDocumentPages), sectionPage, sectionPages, width, currentOpts.PageWidth.ToPoints(), currentOpts.PageHeight.ToPoints(),
-                currentOpts.PageNumberStyle) { PageNumberInDashes = currentOpts.PageNumberInDashes };
+                currentOpts.PageNumberStyle) { PageNumberInDashes = currentOpts.PageNumberInDashes, PageMarks = PreviousPageMarks };
         }
 
         private IReadOnlyList<IPdfBlock> MaterializeRunningContent(PdfRunningContent content, PdfRunningContentContext context) {
@@ -191,7 +195,7 @@ internal static partial class PdfWriter {
             blocks.SelectMany(PdfFootnoteTraversal.Descendants).Any(block => block is FlowBlock { Options.Occurrence: PdfFlowOccurrence.SkipOnce });
 
         private static double GetRunningContentExclusion(PdfRunningContent? content, double height, double physicalMargin) =>
-            content == null || (height <= 0D && !content.ReserveDistanceWhenEmpty) ? physicalMargin
+            content == null || content.OverlapsBody || (height <= 0D && !content.ReserveDistanceWhenEmpty) ? physicalMargin
                 : Math.Max(physicalMargin, content.DistanceFromEdge + height + content.BodyGap);
 
         private double MeasureRunningContentFirstBodyHeight(PdfCreateOptions source, out double? footerOverlapHeight, out bool allowsExactOverflow) {
@@ -422,6 +426,19 @@ internal static partial class PdfWriter {
             pageHasContent = true;
         }
     }
+
+    /// <summary>Whether running content that shows text of its page was made for the pages as they are now.</summary>
+    private static bool RunningContentMarksMatch(LayoutResult result, IReadOnlyList<IReadOnlyList<int>> marks) {
+        PdfRunningContentContext? reader = result.Pages.FirstOrDefault(page => page.RunningContentContext?.ReadsPageMarks == true)?.RunningContentContext;
+        return reader == null || reader.HasPageMarks(marks);
+    }
+
+    private static bool RefreshPageNumberTexts(LayoutResult result, IReadOnlyList<PdfPageNumberText> numbers,
+        IReadOnlyList<IReadOnlyList<int>> marks, IReadOnlyList<PageNumberInfo> infos) =>
+        PdfPageNumberText.Refresh(numbers, marks, page => (infos[page].PageNumber, result.Pages[page].Options.PageNumberStyle));
+
+    private static IReadOnlyList<int>[] ReadPageMarks(LayoutResult result) =>
+        result.Pages.Select(page => (IReadOnlyList<int>)page.LayoutAnchors.SelectMany(anchor => PdfTextRun.ReadPageMarks(anchor.Anchor)).ToArray()).ToArray();
 
     private static bool RunningContentContextsMatch(LayoutResult result, IReadOnlyList<PageNumberInfo> infos) {
         for (int index = 0; index < result.Pages.Count; index++) {

@@ -24,12 +24,12 @@ internal static partial class PdfWriter {
             return canvas.SpaceAbove > 0D && top <= frameTop ? Math.Min(space, frameTop - top) : space;
         }
 
-        private (IReadOnlyList<List<RichSeg>> Lines, IReadOnlyList<double> Heights)? paragraphCanvasLines;
+        private (IReadOnlyList<List<RichSeg>> Lines, IReadOnlyList<double> Heights, int PaintedCharacters)? paragraphCanvasLines;
 
         /// <summary>Paints a paragraph's drawings while its own lines are known, so that a drawing can stand beside the line holding its anchor.</summary>
-        private void RenderParagraphCanvasBesideLines(IReadOnlyList<List<RichSeg>> lines, IReadOnlyList<double> heights, Action render) {
+        private void RenderParagraphCanvasBesideLines(IReadOnlyList<List<RichSeg>> lines, IReadOnlyList<double> heights, Action render, int paintedCharacters = 0) {
             var previous = paragraphCanvasLines;
-            paragraphCanvasLines = (lines, heights);
+            paragraphCanvasLines = (lines, heights, paintedCharacters);
             try { render(); }
             finally { paragraphCanvasLines = previous; }
         }
@@ -41,17 +41,37 @@ internal static partial class PdfWriter {
         private double GetParagraphCanvasLineDepth(int character) {
             if (character <= 0 || paragraphCanvasLines is not { } text) return 0D;
             double depth = 0D;
+            character -= text.PaintedCharacters;
             for (int line = 0; line < text.Lines.Count - 1; line++) {
-                foreach (RichSeg segment in text.Lines[line]) {
-                    if (segment.IsLabel) continue;
-                    if (segment.InlineElement != null) character--;
-                    else foreach (char value in segment.AuthoredText) if (!char.IsWhiteSpace(value) && !char.IsLowSurrogate(value)) character--;
-                    if (segment.EndsWithHardBreak) character--;
-                }
+                character -= CountLineCharacters(text.Lines[line]);
                 if (character <= 0) break;
                 depth += text.Heights[line];
             }
             return depth;
+        }
+
+        private static int CountLineCharacters(List<RichSeg> line) {
+            int count = 0;
+            foreach (RichSeg segment in line) {
+                if (segment.IsLabel) continue;
+                if (segment.InlineElement != null) count++;
+                else foreach (char value in segment.AuthoredText) if (!char.IsWhiteSpace(value) && !char.IsLowSurrogate(value)) count++;
+                if (segment.EndsWithHardBreak) count++;
+            }
+            return count;
+        }
+
+        /// <summary>
+        /// The drawings of a paragraph whose anchors stand on these lines, where the paragraph continues on another page. Like
+        /// Word, a floating drawing goes on the page of the line that holds its anchor. Null when there are none.
+        /// </summary>
+        private static PdfCanvasBlock? SelectParagraphCanvas(PdfCanvasBlock canvas, IReadOnlyList<List<RichSeg>> lines, bool first, bool last, ref int paintedCharacters) {
+            int before = paintedCharacters;
+            if (!canvas.Items.Any(item => item.AnchorCharacter > 0)) return first ? canvas : null;
+            int after = paintedCharacters += lines.Sum(CountLineCharacters);
+            if (first && last) return canvas;
+            PdfCanvasItem[] items = canvas.Items.Where(item => (first || item.AnchorCharacter > before) && (last || item.AnchorCharacter <= after)).ToArray();
+            return items.Length == 0 ? null : items.Length == canvas.Items.Count ? canvas : new PdfCanvasBlock(items) { SpaceAbove = canvas.SpaceAbove };
         }
 
         /// <summary>

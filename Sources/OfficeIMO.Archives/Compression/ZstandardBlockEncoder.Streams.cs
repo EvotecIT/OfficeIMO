@@ -7,7 +7,7 @@ namespace OfficeIMO.Archives.Compression;
 
 /// <remarks>
 /// The sequence writer flushes whole bytes after each group of state transitions and retains up to seven bits.
-/// The literal writer flushes four bytes at a time. An oversized payload makes the block go raw.
+/// The literal writer does so after every five codes. An oversized payload makes the block go raw.
 /// </remarks>
 internal sealed partial class ZstandardBlockEncoder {
     /// <summary>Writes the sequences backwards with their FSE states, then the final states and the end marker.</summary>
@@ -98,11 +98,11 @@ internal sealed partial class ZstandardBlockEncoder {
 #if NET8_0_OR_GREATER
             // Codes come from tables the encoder built for these symbols, and successors are below the table size.
             ref readonly SequenceStates.SymbolTransform transform = ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(_symbols), symbol);
-            bits = value < transform.Threshold ? transform.Bits - 1 : transform.Bits;
+            bits = transform.Bits(value);
             return Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(_states), transform.Offset + (value >> bits));
 #else
             SequenceStates.SymbolTransform transform = _symbols[symbol];
-            bits = value < transform.Threshold ? transform.Bits - 1 : transform.Bits;
+            bits = transform.Bits(value);
             return _states[transform.Offset + (value >> bits)];
 #endif
         }
@@ -124,26 +124,39 @@ internal sealed partial class ZstandardBlockEncoder {
     private int WriteHuffmanStream(int[] codes, int start, int end, int cursor) {
         byte[] payload = _payload;
         byte[] literals = _literals;
-        int limit = payload.Length - sizeof(uint);
         ulong bits = 0;
         int pending = 0;
         int index = end - 1;
-        // Codes have at most 11 bits, so two fit before the accumulator needs a store.
-        for (; index > start; index -= 2) {
-            int first = codes[literals[index]];
-            int second = codes[literals[index - 1]];
-            bits |= (ulong)(uint)(first & 0xFFFF) << pending;
-            pending += first >> 16;
-            bits |= (ulong)(uint)(second & 0xFFFF) << pending;
-            pending += second >> 16;
-            if (pending >= 32) Store(payload, limit, ref cursor, ref bits, ref pending);
+        // Codes have at most 11 bits, so five fit above the seven that a store of whole bytes can leave.
+        for (; index >= start + 4; index -= 5) {
+            // No payload that long is kept.
+            if (cursor > payload.Length - sizeof(ulong)) return payload.Length;
+            Append(codes, literals[index], ref bits, ref pending);
+            Append(codes, literals[index - 1], ref bits, ref pending);
+            Append(codes, literals[index - 2], ref bits, ref pending);
+            Append(codes, literals[index - 3], ref bits, ref pending);
+            Append(codes, literals[index - 4], ref bits, ref pending);
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt64LittleEndian(payload.AsSpan(cursor, sizeof(ulong)), bits);
+            cursor += pending >> 3;
+            bits >>= pending & ~7;
+            pending &= 7;
         }
-        if (index == start) {
-            int code = codes[literals[index]];
-            bits |= (ulong)(uint)(code & 0xFFFF) << pending;
-            pending += code >> 16;
-        }
-        return Finish(payload, limit, cursor, bits, pending);
+        for (; index >= start; index--) Append(codes, literals[index], ref bits, ref pending);
+        return Finish(payload, payload.Length - sizeof(uint), cursor, bits, pending);
+    }
+
+#if NET8_0_OR_GREATER
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+#endif
+    private static void Append(int[] codes, byte literal, ref ulong bits, ref int pending) {
+#if NET8_0_OR_GREATER
+        // There is a code for every byte value.
+        int code = Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(codes), (nint)literal);
+#else
+        int code = codes[literal];
+#endif
+        bits |= (ulong)(uint)(code & 0xFFFF) << pending;
+        pending += code >> 16;
     }
 
 #if NET8_0_OR_GREATER

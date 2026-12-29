@@ -123,14 +123,7 @@ public sealed class PackageDependencyGuardrailTests {
     public void Projects_DoNotReferenceSixLaborsGraphicsPackages() {
         string[] forbiddenPackageIds = ["SixLabors.ImageSharp", "SixLabors.Fonts"];
 
-        var projectFiles = Directory.EnumerateFiles(GetRepositoryRoot(), "*.csproj", SearchOption.AllDirectories)
-            .Where(static path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
-            .Where(static path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
-            .Where(static path => !path.Contains($"{Path.DirectorySeparatorChar}Ignore{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
-            .Where(static path => new FileInfo(path).Length > 0)
-            .ToArray();
-
-        var offenders = projectFiles
+        var offenders = EnumerateProjectFiles()
             .Where(projectPath => ProjectReferencesPackages(projectPath, forbiddenPackageIds).Any())
             .ToArray();
 
@@ -1197,9 +1190,7 @@ public sealed class PackageDependencyGuardrailTests {
     }
 
     private static string[] EnumerateProjectFiles() =>
-        Directory.EnumerateFiles(GetRepositoryRoot(), "*.csproj", SearchOption.AllDirectories)
-            .Where(static path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
-            .Where(static path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+        RepositoryProjects.Enumerate(GetRepositoryRoot())
             .Where(static path => !path.Contains($"{Path.DirectorySeparatorChar}Ignore{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
             .Where(static path => new FileInfo(path).Length > 0)
             .ToArray();

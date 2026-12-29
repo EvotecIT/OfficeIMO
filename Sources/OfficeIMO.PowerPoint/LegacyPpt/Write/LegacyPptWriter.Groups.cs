@@ -18,8 +18,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 "grpSpPr");
             OfficeXmlNode transform = properties.Child(LegacyPptXml.A, "xfrm");
             if (properties.IsNone || transform.IsNone
-                || HasAttributes(properties)
-                || AnyChildOtherThan(properties, LegacyPptXml.A, "xfrm")
+                || !OmitsLoss && (HasAttributes(properties)
+                    || AnyChildOtherThan(properties, LegacyPptXml.A, "xfrm"))
                 || HasAttributeOtherThan(transform, "rot", "flipH", "flipV")
                 || HasGroupTransformChildOtherThanPoints(transform)
                 || transform.Child(LegacyPptXml.A, "off").Long("x") is not long left
@@ -52,7 +52,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             OfficeXmlNode drawing = groupElement
                 .Child(LegacyPptXml.P, "nvGrpSpPr")
                 .Child(LegacyPptXml.P, "cNvGrpSpPr");
-            if (!drawing.IsNone
+            if (!OmitsLoss && !drawing.IsNone
                 && (HasAttributes(drawing) || HasChildren(drawing))) {
                 reason = "Group-shape locks and non-visual extensions are not yet encoded by the binary PowerPoint writer.";
                 return false;
@@ -102,7 +102,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         throw new NotSupportedException(reason);
                     }
                     count = checked(count + 1
-                        + CountDrawingShapes(children, pictureCatalog,
+                        + CountDrawingShapes(children.Where(child => pictureCatalog?.IsOmitted(child) != true), pictureCatalog,
                             checked(depth + 1)));
                 } else if (shape is PowerPointTable table) {
                     count = checked(count + (pictureCatalog?.Contains(table)
@@ -134,6 +134,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     out string? reason)) {
                 throw new NotSupportedException(reason);
             }
+            groupChildren = groupChildren.Where(child => pictureCatalog?.IsOmitted(child) != true).ToArray();
             uint groupShapeId = nextShapeId++;
             var descriptorChildren = new List<byte[]> {
                 BuildGroupCoordinateRecord(group),
@@ -195,6 +196,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             GetGroupCoordinateValues(group, out int left, out int top,
                 out int right, out int bottom);
+            if (LegacyPptGroupCoordinates.UsesEmus(prototype)) {
+                left = LegacyPptGroupCoordinates.ToEmus(left);
+                top = LegacyPptGroupCoordinates.ToEmus(top);
+                right = LegacyPptGroupCoordinates.ToEmus(right);
+                bottom = LegacyPptGroupCoordinates.ToEmus(bottom);
+            }
             byte[] bytes = prototype.CopyRecordBytes();
             WriteInt32(bytes, 8, left);
             WriteInt32(bytes, 12, top);

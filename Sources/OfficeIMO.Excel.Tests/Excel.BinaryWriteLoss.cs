@@ -107,7 +107,7 @@ public class ExcelBinaryWriteLossTests {
             source = created.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
-        loaded["Data"].Cell(3, 1).Formula("LAMBDA(x,x+1)(1)");
+        loaded["Data"].Cell(3, 1).Formula("SUM(LAMBDA(x,x+1)(1))");
         var reports = new List<OfficeConversionReport>();
 
         OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() =>
@@ -273,12 +273,12 @@ public class ExcelBinaryWriteLossTests {
         ExcelSheet data = created.AddSheet("Data");
         data.Cell(1, 1).Value(7d);
         data.Cell(1, 2).Value(14d);
-        data.Cell(1, 2).Formula("UNKNOWNFUNCTION(A1)");
+        data.Cell(1, 2).Formula("_xlfn.UNKNOWNFUNCTION(A1)");
         data.Cell(2, 2).Value(21d);
-        data.Cell(2, 2).Formula("UNKNOWNFUNCTION(A1)+7");
+        data.Cell(2, 2).Formula("_xlfn.UNKNOWNFUNCTION(A1)+7");
         ExcelSheet other = created.AddSheet("Other");
         other.Cell(1, 1).Value(3d);
-        other.Cell(1, 1).Formula("UNKNOWNFUNCTION(1)");
+        other.Cell(1, 1).Formula("_xlfn.UNKNOWNFUNCTION(1)");
         return SdkPackageSnapshot.EditAndLoad(created, package => {
             ExtendedPart part = package.WorkbookPart!.AddExtendedPart("urn:example:relationships/metadata", "application/xml", ".xml");
             CustomXmlPart custom = package.WorkbookPart.AddCustomXmlPart(CustomXmlPartType.CustomXml);

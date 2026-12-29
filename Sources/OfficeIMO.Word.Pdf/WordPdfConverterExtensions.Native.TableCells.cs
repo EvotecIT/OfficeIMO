@@ -156,11 +156,14 @@ namespace OfficeIMO.Word.Pdf {
                 return null;
             }
 
+            double[]? strokes = GetNativeCompoundBorderStrokes(borderStyle, size);
             return new PdfCore.PdfCellBorderSide {
                 Color = ParseNativeColor(NormalizeNativeBorderColor(color)) ?? global::OfficeIMO.OfficeColor.Black,
                 Width = global::OfficeIMO.OfficeLength.Points((size ?? 4U) / 8D),
                 DashStyle = ToNativeBorderDashStyle(borderStyle),
-                LineStyle = ToNativeBorderLineStyle(borderStyle),
+                LineStyle = strokes == null ? PdfCore.PdfCellBorderLineStyle.Standard : PdfCore.PdfCellBorderLineStyle.TwoLine,
+                Strokes = strokes,
+                StyleRank = GetNativeBorderStyleRank(borderStyle),
                 MinimumPairGap = 0D
             };
         }
@@ -190,10 +193,34 @@ namespace OfficeIMO.Word.Pdf {
             return OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid;
         }
 
-        private static PdfCore.PdfCellBorderLineStyle ToNativeBorderLineStyle(string? borderStyle) =>
-            borderStyle == "double"
-                ? PdfCore.PdfCellBorderLineStyle.TwoLine
-                : PdfCore.PdfCellBorderLineStyle.Standard;
+        /// <summary>The number of a line style in Word, which weighs its width on an edge two cells share.</summary>
+        private static int GetNativeBorderStyleRank(string? borderStyle) => borderStyle switch {
+            "thick" => 2,
+            "double" => PdfCore.PdfCellBorderSide.DoubleRank,
+            "dotted" => PdfCore.PdfCellBorderSide.DottedRank,
+            "dashed" => PdfCore.PdfCellBorderSide.DashedRank,
+            "dotDash" => 8,
+            "dotDotDash" => 9,
+            "triple" => 10,
+            "thinThickSmallGap" => 11,
+            "thickThinSmallGap" => 12,
+            "thinThickThinSmallGap" => 13,
+            "thinThickMediumGap" => 14,
+            "thickThinMediumGap" => 15,
+            "thinThickThinMediumGap" => 16,
+            "thinThickLargeGap" => 17,
+            "thickThinLargeGap" => 18,
+            "thinThickThinLargeGap" => 19,
+            "wave" => 20,
+            "doubleWave" => 21,
+            "dashSmallGap" => 22,
+            "dashDotStroked" => 23,
+            "threeDEmboss" => 24,
+            "threeDEngrave" => 25,
+            "outset" => 26,
+            "inset" => 27,
+            _ => PdfCore.PdfCellBorderSide.SingleRank
+        };
 
         private static string GetNativeCellText(WordTableCell cell) =>
             GetNativeCellText(cell, null);
@@ -649,8 +676,8 @@ namespace OfficeIMO.Word.Pdf {
                         continue;
                     }
                     List<PdfCore.PdfTextRun>? objectsAfterText = null;
-                    if (TryGetNativeInlineObject(inlineImages, run, out List<PdfCore.PdfTextRun> inlineObjects)) {
-                        inlineObjects = StyleNativeInlinePictures(inlineObjects, run, tableStyleDefaults, nativeDefaults, nativeFontMap);
+                    if (TryGetNativeInlineObject(inlineImages, run, out List<(OfficeXmlNode Node, PdfCore.PdfTextRun Object)> found)) {
+                        List<PdfCore.PdfTextRun> inlineObjects = StyleNativeInlinePictures(found, run, tableStyleDefaults, nativeDefaults, nativeFontMap, drawnObjects: true);
                         if (!string.IsNullOrEmpty(run.Text) && IsNativeRunTextBeforeDrawing(run)) objectsAfterText = inlineObjects;
                         else result.AddRange(inlineObjects);
                         if (string.IsNullOrEmpty(run.Text)) continue;
@@ -659,7 +686,7 @@ namespace OfficeIMO.Word.Pdf {
                         if (inlineImages != null) {
                             foreach (WordImage image in run.EnumerateImages())
                                 if (inlineImages.TryGetValue(image.OccurrenceNode(), out PdfCore.PdfTextRun? inline))
-                                    result.AddRange(StyleNativeInlinePictures(new[] { inline }, run, tableStyleDefaults, nativeDefaults, nativeFontMap));
+                                    result.AddRange(StyleNativeInlinePictures(new[] { (image.OccurrenceNode(), inline) }, run, tableStyleDefaults, nativeDefaults, nativeFontMap));
                         }
                         continue;
                     }
@@ -732,7 +759,8 @@ namespace OfficeIMO.Word.Pdf {
                 result.Add(mark);
             }
             return StateNativeTextDirections(paragraph, ApplyNativeEastAsianSpacing(paragraph,
-                ApplyNativeCharacterGrid(paragraph, result, nativeDefaults, tableStyleDefaults, offGrid.Runs), nativeDefaults, tableStyleDefaults));
+                ApplyNativeCharacterGrid(paragraph, AddNativePictureLineMarks(result, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap), nativeDefaults, tableStyleDefaults, offGrid.Runs),
+                nativeDefaults, nativeFontMap, tableStyleDefaults));
         }
 
         private static void AddNativeCellRun(List<PdfCore.PdfTextRun> target, WordParagraph run, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, IReadOnlyList<WordTabStop> tabStops, ref int tabIndex) {
@@ -740,7 +768,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (IsNativeHiddenTextRun(run)) return;
                 foreach (OfficeXmlNode child in run.EffectiveRunContentNodes()) {
                     if (child.IsW("ptab")) {
-                        target.Add(CreateNativePositionalTab(child, run, nativeDefaults, tableStyleDefaults));
+                        target.Add(CreateNativePositionalTab(child, run, run, nativeDefaults, nativeFontMap, tableStyleDefaults));
                     } else {
                         WordParagraph view = CreateNativeRunContentView(run, new[] { child });
                         AddNativeCellRun(target, view.GetTextWithNonTextBreakReplacement('\n'), view, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
@@ -818,7 +846,7 @@ namespace OfficeIMO.Word.Pdf {
                     ? CreateNativeCellTextRun(value, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap, segment.Style)
                     : CreateNativeCellLinkRun(value, paragraph, hyperlink, tableStyleDefaults, nativeDefaults, nativeFontMap, segment.Style), tabStops, ref tabIndex);
             }
-            if (CurrentNativeReviewMarkup == null) return;
+            if (CurrentNativeReviewMarkup == null && CurrentNativeStyleReferences == null) return;
             List<PdfCore.PdfTextRun> added = KeepNativeBalloonAnchorAtItsWord(target.GetRange(firstRun, target.Count - firstRun));
             target.RemoveRange(firstRun, target.Count - firstRun);
             target.AddRange(added);
@@ -845,25 +873,8 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             PdfCore.PdfTextRun previous = target[target.Count - 1];
-            target[target.Count - 1] = WithNativeCellText(previous, previous.Text + run.Text);
+            target[target.Count - 1] = previous.WithText(previous.Text + run.Text);
         }
-
-        /// <summary>The run with other text; for runs that <see cref="CanMergeNativeCellTextRuns"/> accepts.</summary>
-        private static PdfCore.PdfTextRun WithNativeCellText(PdfCore.PdfTextRun source, string text) =>
-            CopyNativeTextSpacing(source, new PdfCore.PdfTextRun(
-                text,
-                bold: source.Bold,
-                underline: source.Underline,
-                color: source.Color,
-                italic: source.Italic,
-                strikethrough: source.Strikethrough,
-                fontSize: source.FontSize,
-                standardFont: source.StandardFont,
-                baseline: source.Baseline,
-                backgroundColor: source.BackgroundColor,
-                fontFamily: source.FontFamily,
-                underlineStyle: source.UnderlineStyle,
-                strikethroughStyle: source.StrikethroughStyle));
 
         private static bool CanMergeNativeCellTextRuns(PdfCore.PdfTextRun left, PdfCore.PdfTextRun right) =>
             left.InlineElement == null && right.InlineElement == null &&
@@ -873,6 +884,7 @@ namespace OfficeIMO.Word.Pdf {
             string.Equals(left.LayoutAnchor, right.LayoutAnchor, StringComparison.Ordinal) &&
             left.LinkUri == null &&
             left.FootnoteReference == null && right.FootnoteReference == null &&
+            !left.ShowsPageNumber && !right.ShowsPageNumber &&
             left.LinkDestinationName == null &&
             right.LinkUri == null &&
             right.LinkDestinationName == null &&
@@ -897,6 +909,8 @@ namespace OfficeIMO.Word.Pdf {
             left.LineBreakRules == right.LineBreakRules &&
             left.Embedding == right.Embedding &&
             left.IsLabel == right.IsLabel &&
+            left.ScriptLineBox == right.ScriptLineBox &&
+            Equals(left.Effects, right.Effects) &&
             left.HorizontalTextScaling == right.HorizontalTextScaling &&
             (left.CharacterSpacing.ToPoints()) == (right.CharacterSpacing.ToPoints()) &&
             left.FeatureSettings.Equals(right.FeatureSettings) &&
@@ -920,7 +934,7 @@ namespace OfficeIMO.Word.Pdf {
                 backgroundColor: style.BackgroundColor,
                 fontFamily: style.FontFamily,
                 underlineStyle: style.UnderlineStyle,
-                strikethroughStyle: style.StrikeStyle)), paragraph);
+                strikethroughStyle: style.StrikeStyle)), paragraph, style);
         }
 
         private static PdfCore.PdfTextRun CreateNativeCellLinkRun(string text, WordParagraph paragraph, WordHyperlink hyperlink, NativeTableStyleDefaults? tableStyleDefaults = null, NativeDocumentDefaults? nativeDefaults = null, NativeFontMap? nativeFontMap = null, NativeResolvedTextStyle? resolvedStyle = null) {
@@ -964,7 +978,7 @@ namespace OfficeIMO.Word.Pdf {
                         ? OfficeTextDecorationStyle.Single
                         : style.UnderlineStyle
                     : OfficeTextDecorationStyle.None,
-                strikethroughStyle: style.StrikeStyle)), paragraph);
+                strikethroughStyle: style.StrikeStyle)), paragraph, style);
         }
 
         private static PdfCore.PdfTextRun CreateNativeCellTabRun(IReadOnlyList<WordTabStop> tabStops, int tabIndex) {

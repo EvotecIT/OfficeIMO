@@ -16,7 +16,13 @@ struct DocumentWindow: View {
     @State private var noteText = ""
     @State private var importPassword = ""
     @Environment(\.undoManager) private var undoManager
+    #if os(iOS)
+    @State private var isClosing = false
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
+    #endif
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -63,6 +69,13 @@ struct DocumentWindow: View {
     }
     #endif
 
+    /// Remembers the part of the document in view for the next time it opens.
+    private func keepPlace() {
+        guard session.isReady else { return }
+        let place = session.readingPlace.flatMap { $0.page == session.currentPage ? $0 : nil }
+        ReadingPlaces.keep(place ?? ReadingPlace(page: session.currentPage, zoom: session.zoomToFit), for: fileURL)
+    }
+
     private func cancelOpening() {
         requestedTool = nil
         session.cancelOpening()
@@ -71,6 +84,7 @@ struct DocumentWindow: View {
         guard let fileURL, let document = NSDocumentController.shared.document(for: fileURL) else { return dismiss() }
         Task { document.close() }
         #else
+        LaunchDocuments.endActivity(of: fileURL)
         dismiss()
         #endif
     }
@@ -83,7 +97,15 @@ struct DocumentWindow: View {
             .onAppear { dismissWindow(id: StartWindow.id) }
             .onChange(of: ToolRequest.shared.id) { takeToolForOpenWindow() }
             #endif
-            .onDisappear { toolLaunch?.cancel() }
+            .onDisappear {
+                toolLaunch?.cancel()
+                keepPlace()
+                session.forgetReadingText()
+                #if os(iOS)
+                LaunchDocuments.documentClosed(fileURL)
+                #endif
+            }
+            .onChange(of: scenePhase) { _, phase in if phase != .active { keepPlace() } }
             .focusedSceneValue(\.documentSession, session)
             .task {
                 if session.isPageListShown == nil { session.isPageListShown = !isCompact }
@@ -276,9 +298,36 @@ struct DocumentWindow: View {
             }
             .modifier(OptionalTitle(title: title))
             #if os(iOS)
+            // Back leaves Markup or Pages for reading first, and closes the document only from there.
+            .background {
+                BackToReading(isActive: session.isReady && session.task != .read) { session.task = .read } willClose: {
+                    LaunchDocuments.documentWillClose(fileURL)
+                    isClosing = true
+                }
+            }
+            .task(id: isClosing) {
+                // The document can stay open, when it couldn't be saved.
+                guard isClosing, (try? await Task.sleep(for: .seconds(3))) != nil else { return }
+                isClosing = false
+            }
+            .onChange(of: isLoaded, initial: true) { _, loaded in if loaded { DocumentHandover.end() } }
             .toolbarTitleDisplayMode(.inline)
+            // Without its bars the document fills the screen, until a tap or anything but reading brings them back.
+            .toolbarVisibility(session.isFullScreen ? .hidden : .automatic, for: .navigationBar)
+            // iOS leaves a closing document's bottom bar over the start screen for a moment.
+            .toolbarVisibility(session.isFullScreen || isClosing ? .hidden : .automatic, for: .bottomBar)
+            .statusBarHidden(session.isFullScreen)
+            .persistentSystemOverlays(session.isFullScreen ? .hidden : .automatic)
+            .animation(.default, value: session.isFullScreen)
+            .onChange(of: voiceOver || switchControl, initial: true) { _, needed in session.needsBars = needed }
+            .onChange(of: session.isJustReading) { _, reading in if !reading { session.leaveFullScreen() } }
             #endif
     }
+
+    #if os(iOS)
+    /// Whether there is something to show: the pages, a question for the password or what went wrong.
+    private var isLoaded: Bool { if case .loading = session.state { false } else { true } }
+    #endif
 
     @ViewBuilder private var detail: some View {
         switch session.state {
@@ -294,15 +343,22 @@ struct DocumentWindow: View {
         case .ready:
             VStack(spacing: 0) {
                 taskHeader
-                switch session.task {
-                case .read, .markup: ReadView(session: session)
-                case .pages: PagesTaskView(session: session, isCompact: isCompact)
+                Group {
+                    switch session.task {
+                    case .read, .markup: ReadView(session: session)
+                    case .pages: PagesTaskView(session: session, isCompact: isCompact)
+                    }
                 }
+                // Over the pages, which would otherwise move when the notice comes and goes.
+                .overlay(alignment: .top) { notice }
             }
             .onChange(of: session.task) { _, task in
                 if task != .read { session.endEditingForm() }
+                let formHint = String(localized: "To fill in the form, go back to Read.")
                 if task == .markup, session.formFields(session.currentPage)?.fields.contains(where: \.isFillable) == true {
-                    session.transientNotice = String(localized: "To fill in the form, go back to Read.")
+                    session.transientNotice = formHint
+                } else if session.transientNotice == formHint {
+                    session.transientNotice = nil
                 }
             }
             .task(id: session.transientNotice) {
@@ -313,10 +369,10 @@ struct DocumentWindow: View {
         }
     }
 
-    /// What sits above the pages: the tasks on iPad and iPhone, search when it is open, and short notices.
+    /// What sits above the pages: the tasks on iPad and iPhone, and search when it is open.
     @ViewBuilder private var taskHeader: some View {
         #if os(iOS)
-        if session.task != .markup {
+        if !session.isFullScreen {
             Picker("Task", selection: $session.task) {
                 ForEach(StudioTask.allCases) { Text($0.title).tag($0) }
             }
@@ -327,14 +383,23 @@ struct DocumentWindow: View {
         }
         if session.isSearchFocused, session.task != .pages { SearchField(session: session) }
         #endif
-        if let notice = session.transientNotice {
-            Label(notice, systemImage: "info.circle")
-                .font(.callout)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .glassEffect(.regular, in: .capsule)
-                .padding(.vertical, 6)
+    }
+
+    /// A short notice that goes away by itself.
+    private var notice: some View {
+        ZStack {
+            if let notice = session.transientNotice {
+                Label(notice, systemImage: "info.circle")
+                    .font(.callout)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .glassEffect(.regular, in: .capsule)
+                    .padding(.vertical, 6)
+                    .transition(.opacity)
+            }
         }
+        .animation(.default, value: session.transientNotice)
+        .allowsHitTesting(false)
     }
 
     #if os(macOS)
@@ -378,13 +443,13 @@ struct ReadView: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
 
     var body: some View {
-        PageCanvas(session: session)
+        pages
             #if os(macOS)
             // The scroll view runs under the toolbar and insets itself for it; the sidebar keeps its own column.
-            .ignoresSafeArea(edges: .vertical)
+            .ignoresSafeArea(edges: showsText ? [] : .vertical)
             #else
             // The scroll view runs under the bars and the floating sidebar and insets the pages by the safe area.
-            .ignoresSafeArea()
+            .ignoresSafeArea(edges: showsText ? [] : .all)
             #endif
             .overlay(alignment: .bottom) {
                 // The page number and the find controls float over the pages as glass that samples them together.
@@ -422,15 +487,16 @@ struct ReadView: View {
             .onChange(of: session.searchText) { _, text in
                 if text.isEmpty { session.clearSearch() }
             }
-            .task(id: "\(session.currentPage)-\(session.revision)") {
-                // The page in view and its neighbours have their text ready for selection.
+            .task(id: "\(session.currentPage)-\(session.revision)-\(session.isReady)") {
+                // The page in view and its neighbours have their text ready for selection. Nothing is read while a
+                // recovery copy waits for a decision, and discarding it keeps the revision, so being ready counts too.
                 for page in [session.currentPage, session.currentPage + 1, session.currentPage - 1] where page >= 1 {
                     await session.loadPageText(page)
                     await session.loadFormFields(page)
                 }
             }
             // VoiceOver reads comments where they sit on the pages, also once it is turned on while a page is shown.
-            .task(id: "\(isVoiceOverEnabled)-\(session.revision)") {
+            .task(id: "\(isVoiceOverEnabled)-\(session.revision)-\(session.isReady)") {
                 if isVoiceOverEnabled { await session.loadComments() }
             }
             .task(id: "\(session.pageDragTool == .select)-\(session.currentPage)-\(session.revision)") {
@@ -445,7 +511,14 @@ struct ReadView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Page \(session.currentPage) of \(session.pageCount)")
-            .accessibilityIdentifier(StudioAccessibilityID.pages)
+            .accessibilityIdentifier(showsText ? StudioAccessibilityID.textMode : StudioAccessibilityID.pages)
+    }
+
+    /// Search, forms, signatures and marking up happen on the pages, so those show again meanwhile.
+    private var showsText: Bool { session.isTextMode && session.isJustReading }
+
+    @ViewBuilder private var pages: some View {
+        if showsText { TextModeView(session: session) } else { PageCanvas(session: session) }
     }
 
     /// The shape a drag draws on iPad and iPhone, where the banner over the pages names it; the Mac's toolbar does.

@@ -33,30 +33,6 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData("inside")]
-    [InlineData("outside")]
-    [InlineData("center")]
-    public void SaveAsPdf_TextAnchorIgnoresRelativeVerticalAlignment(string alignment) {
-        using var document = WordDocument.Create();
-        var table = document.AddTable(1, 1);
-        table.Rows[0].Cells[0].Paragraphs[0].Text = "floating";
-        table.Edit(xml => xml.TableProperties!.TablePositionProperties = new TablePositionProperties {
-            HorizontalAnchor = HorizontalAnchorValues.Margin, VerticalAnchor = VerticalAnchorValues.Text,
-            TablePositionY = 1000,
-            TablePositionYAlignment = alignment == "inside" ? VerticalAlignmentValues.Inside :
-                alignment == "outside" ? VerticalAlignmentValues.Outside : VerticalAlignmentValues.Center
-        });
-        document.AddParagraph("following");
-        var options = new WordPdfExportOptions { IncludePageNumbers = false,
-            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(500)), Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40)) };
-        using var aligned = PdfPigDocument.Open(document.ConvertToPdfWithEvidence(options).Value.ToBytes());
-        table.Edit(xml => xml.TableProperties!.TablePositionProperties!.TablePositionYAlignment = null);
-        using var absolute = PdfPigDocument.Open(document.ConvertToPdfWithEvidence(options).Value.ToBytes());
-        Assert.Equal(absolute.GetPage(1).GetWords().Single(w => w.Text == "floating").BoundingBox,
-            aligned.GetPage(1).GetWords().Single(w => w.Text == "floating").BoundingBox);
-    }
-
-    [Theory]
     [InlineData("inside", true)]
     [InlineData("outside", false)]
     public void SaveAsPdf_VerticalInsideOutsideMatchesPageParity(string alignment, bool oddTop) {

@@ -21,8 +21,8 @@ namespace OfficeIMO.Excel.Pdf {
             private const int MaxCachedTextLength = 64;
             private readonly Dictionary<(string Text, double Size, string? Family, OfficeFontStyle Style), double> _widths = new();
 
-            public WorksheetTextMeasurer(PdfCore.PdfCreateOptions pdfOptions, string? defaultFamily, double defaultFontSize, double defaultRowHeight, double workbookFontSize) {
-                _measure = PdfCore.PdfWriter.CreateDrawingTextMeasure(pdfOptions);
+            public WorksheetTextMeasurer(Func<string?, double, string?, OfficeFontStyle, double> measure, string? defaultFamily, double defaultFontSize, double defaultRowHeight, double workbookFontSize) {
+                _measure = measure;
                 _defaultFamily = string.IsNullOrWhiteSpace(defaultFamily) ? null : defaultFamily;
                 DefaultFontSize = defaultFontSize > 0D ? defaultFontSize : 11D;
                 DefaultRowHeight = defaultRowHeight > 0D ? defaultRowHeight : 15D;
@@ -85,10 +85,17 @@ namespace OfficeIMO.Excel.Pdf {
                 for (int index = FindPart(starts, start); index < starts.Length && starts[index] < end; index++) {
                     CellTextPart part = parts[index];
                     int from = Math.Max(start, starts[index]), to = Math.Min(end, starts[index] + part.Text.Length);
-                    if (to > from) width += Measure(part.Text.Substring(from - starts[index], to - from), part.Style);
+                    if (to > from) {
+                        // Word wrapping measures the space between every two words.
+                        string text = to - from == 1 && part.Text[from - starts[index]] == ' ' ? " " : part.Text.Substring(from - starts[index], to - from);
+                        width += Measure(text, part.Style);
+                    }
                 }
                 return width;
             }
+
+            /// <summary>The line height for text in one format.</summary>
+            public double GetLineHeight(ExcelCellStyleInfo? style) => Math.Max(GetLineHeight(GetFontSize(style)), DefaultFontSize);
 
             /// <summary>The line height for the largest font in the text.</summary>
             public double GetLineHeight(IReadOnlyList<CellTextPart> parts) => GetLineHeight(parts, GetPartStarts(parts), 0, int.MaxValue);
@@ -195,9 +202,11 @@ namespace OfficeIMO.Excel.Pdf {
             IReadOnlyList<WorksheetPdfExportPlan> plans) {
             if (options.WorksheetLayout != ExcelPdfWorksheetLayoutMode.WorksheetCanvas) return;
             OfficeFontInfo? defaultFont = document.GetWorkbookDefaultFontInfo();
+            // Sheets share the parsed fonts, which are large and stay in memory until the last sheet is drawn.
+            var createMeasure = PdfCore.PdfWriter.CreateDrawingTextMeasureFactory(pdfOptions);
             foreach (WorksheetPdfExportPlan plan in plans) {
                 var measurer = new WorksheetTextMeasurer(
-                    pdfOptions,
+                    createMeasure(),
                     defaultFont?.FamilyName,
                     GetDefaultTableFontSize(options),
                     plan.Geometry.DefaultRowHeight,
@@ -233,6 +242,14 @@ namespace OfficeIMO.Excel.Pdf {
                     MergeRegion? region = data.MergedCells?.GetRegion(row, column);
                     if (region != null && region.Span.RowSpan > 1) continue;
                     if (region != null && (region.Row != row || region.Column != column)) continue;
+
+                    // The height of text that neither wraps nor turns depends only on its font.
+                    if (style.WrapText != true && style.TextRotation is null or 0 && !HasRichText(data, row, column)) {
+                        double plainHeight = measurer.GetLineHeight(style);
+                        if (GetWorksheetCellInsets(options, plan.SheetName, references[row, column]) is { } plainInsets) plainHeight += plainInsets.Top + plainInsets.Bottom;
+                        height = Math.Max(height, plainHeight);
+                        continue;
+                    }
 
                     string text = data.Values[row, column] is { } value
                         ? FormatCellValue(value, style, string.Empty, dateSystem, options.Culture) : string.Empty;

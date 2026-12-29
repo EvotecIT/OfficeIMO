@@ -1,6 +1,6 @@
 {
   "appId": "6818096229",
-  "versionString": "1.0",
+  "versionString": "1.1",
   "platform": "macOS",
   "locale": "it",
   "metadata": {
@@ -8,7 +8,8 @@
     "keywords": "visualizzatore,modulo,estrarre testo,ocr,convertitore,evidenziare,password,unire,docx,xlsx,pptx",
     "promotionalText": "Annota i PDF, compila moduli e riordina le pagine sul Mac. Converti in PDF i file compatibili e cerca il testo nelle scansioni con l’OCR.",
     "marketingUrl": "https://officeimo.com/studio/",
-    "supportUrl": "https://github.com/EvotecIT/OfficeIMO/issues"
+    "supportUrl": "https://github.com/EvotecIT/OfficeIMO/issues",
+    "whatsNew": "• «Pulisci prima di condividere» mostra nomi, commenti, revisioni, contenuti nascosti e dettagli delle foto. Scegli cosa rimuovere da una copia separata.\n• «Pagine scure» e «Modalità testo» semplificano la lettura dei documenti lunghi.\n• Quando riapri un documento, ritrovi la pagina e il livello di zoom che avevi lasciato.\n• In «Tutti gli strumenti» puoi convertire, unire, confrontare, comprimere o dividere file, numerare le pagine e aggiungere filigrane.\n• Crea fatture, lettere e altri documenti a partire da modelli.\n• Ora puoi compilare i moduli dopo aver scartato una copia di recupero. I risultati della ricerca del testo da oscurare mostrano parole intere anche quando il PDF posiziona ogni lettera separatamente."
   },
   "useReleaseVersion": true
 }

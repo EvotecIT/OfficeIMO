@@ -66,6 +66,8 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             string reference = ExcelA1.CellReference(cell.Row, cell.Column);
             (string? type, string? value) = CellValue(cell, sharedStringIndex);
             string? formula = string.IsNullOrWhiteSpace(cell.FormulaText) ? null : ExcelSanitizer.SanitizeFormula(cell.FormulaText!);
+            // An empty value without a type is no result, unlike an empty text.
+            if (formula != null && cell.AwaitsCalculation) (type, value) = (null, string.Empty);
             writer.WriteStartElement("c", Namespace);
             writer.WriteAttributeString("r", reference);
             writer.WriteAttributeString("s", InvariantNumberText.Get(cell.StyleIndex));
@@ -79,6 +81,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 return;
             }
             if (type != null) writer.WriteAttributeString("t", type);
+            if (cell.RichErrorIndex != 0U) writer.WriteAttributeString("vm", InvariantNumberText.Get(cell.RichErrorIndex));
             if (formula != null) {
                 writer.WriteStartElement("f", Namespace);
                 if (value != null) writer.WriteAttributeString("ca", "1");

@@ -19,13 +19,13 @@ namespace OfficeIMO.Excel.Xlsb.Package {
             byte[] buffer = ExcelArrayPool.RentBytes(length);
             var owned = new XlsbPooledPartStream(buffer, length);
             var progress = new WorksheetInflationProgress(initiallyWritten: 0);
-            Task<T>? consumer = null;
+            ExcelBackgroundWork<T>? consumer = null;
             bool transferred = false;
             try {
-                consumer = Task.Run(() => consume(owned, progress), CancellationToken.None);
+                consumer = new ExcelBackgroundWork<T>(() => consume(owned, progress));
                 ReadSeekablePartContents(entry, normalized, buffer, length, cancellationToken, progress.PublishBytes);
                 progress.Complete(length);
-                result = consumer.GetAwaiter().GetResult();
+                result = consumer.GetResult();
                 cancellationToken.ThrowIfCancellationRequested();
                 part = owned;
                 transferred = true;
@@ -34,9 +34,7 @@ namespace OfficeIMO.Excel.Xlsb.Package {
                 // Producer errors keep precedence. A consumer cannot retain the
                 // array after this join, including malformed input and cancellation.
                 progress.Abort();
-                if (consumer != null) {
-                    try { consumer.GetAwaiter().GetResult(); } catch { }
-                }
+                consumer?.Join();
                 if (!transferred) owned.Dispose();
             }
         }
@@ -64,7 +62,7 @@ namespace OfficeIMO.Excel.Xlsb.Package {
             var owned = new XlsbPooledPartStream(buffer, length);
             var published = new WorksheetInflationProgress(initiallyWritten: 0);
             Exception? fault = null;
-            producer = Task.Run(() => {
+            producer = ExcelBackgroundWork.StartRequired(() => {
                 try {
                     ReadSeekablePartContents(entry, normalized, buffer, length, cancellationToken, published.PublishBytes);
                     published.Complete(length);
@@ -74,7 +72,7 @@ namespace OfficeIMO.Excel.Xlsb.Package {
                     // Validation waiting on bytes that will never arrive stops with an end-of-stream error.
                     published.Abort();
                 }
-            }, CancellationToken.None);
+            });
             part = owned;
             progress = published;
             producerFault = () => Volatile.Read(ref fault);

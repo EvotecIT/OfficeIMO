@@ -49,6 +49,11 @@ public sealed partial class PdfTextRun {
         LayoutAnchor = source.LayoutAnchor;
         SourceText = source.SourceText;
         PlannedFontFallback = source.PlannedFontFallback;
+        // A copy with other text no longer shows the page number.
+        if (source.PageNumber != null && Text == source.Text) {
+            PageNumber = source.PageNumber;
+            EndSpacing = source.EndSpacing;
+        }
         return this;
     }
 
@@ -63,6 +68,7 @@ public sealed partial class PdfTextRun {
         copy.FeatureSettings = FeatureSettings;
         copy.HorizontalOffset = HorizontalOffset;
         copy.TextDirection = TextDirection;
-        return copy.WithSpacingFrom(this);
+        copy.WithSpacingFrom(this);
+        return copy;
     }
 }

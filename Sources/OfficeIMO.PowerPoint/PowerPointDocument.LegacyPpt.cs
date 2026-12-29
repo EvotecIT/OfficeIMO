@@ -149,6 +149,7 @@ namespace OfficeIMO.PowerPoint {
                 slideProjections.Select(item => item.Target.PartRef).ToList());
 
             ProjectLegacyLateTables(parts, slidePartsByLegacyId, soundContext);
+            int slideNumber = legacy.DocumentSettings?.FirstSlideNumber ?? 1;
             foreach ((LegacyPptSlide legacySlide, PowerPointSlide slide) in slideProjections) {
                 cancellationToken.ThrowIfCancellationRequested();
                 ProjectLegacyTransition(slide, legacySlide.Transition, soundContext);
@@ -159,6 +160,7 @@ namespace OfficeIMO.PowerPoint {
                         slidePartsByLegacyId, soundContext,
                         projectedShapeIds);
                 }
+                ShowLegacySlideNumber(slide, slideNumber++);
                 ProjectLegacyConnectorRules(slide, legacySlide.ConnectorRules, projectedShapeIds);
                 ProjectLegacyAnimations(slide, legacySlide.Shapes,
                     projectedShapeIds, soundContext);
@@ -233,6 +235,15 @@ namespace OfficeIMO.PowerPoint {
             System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
         }
 
+        // A binary file marks the place of a slide number with an asterisk and does not store the number.
+        private static void ShowLegacySlideNumber(PowerPointSlide slide, int number) {
+            string text = number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            foreach (OfficeXmlNode field in slide.PartRef.Root.ContentDescendants(LegacyPptXml.A, "fld")) {
+                if (IsSlideNumberField(field)) RefreshFooterText(field, text);
+            }
+            slide.PartRef.MarkEdited();
+        }
+
         private static OfficeXmlNode ProjectLegacyShape(PowerPointSlide slide, LegacyPptShape shape,
             IReadOnlyDictionary<uint, PowerPointPartRef> slidePartsByLegacyId,
             LegacyPptSoundProjectionContext soundContext,
@@ -278,8 +289,8 @@ namespace OfficeIMO.PowerPoint {
                     projectedShape = slide.AddShape(OfficePresetShapeType.Line, OfficeIMO.OfficeLength.Emus(left), OfficeIMO.OfficeLength.Emus(top), OfficeIMO.OfficeLength.Emus(width), OfficeIMO.OfficeLength.Emus(height));
                     break;
                 case LegacyPptShapeKind.AutoShape:
-                    if (LegacyPptShapeGeometryMapper.TryGetPreset(shape.OfficeArtShapeType,
-                            out OfficePresetShapeType geometry)) {
+                    OfficePresetShapeType geometry = OfficePresetShapeType.Rectangle;
+                    if (shape.Freeform != null || LegacyPptShapeGeometryMapper.TryGetPreset(shape.OfficeArtShapeType, out geometry)) {
                         projectedShape = slide.AddShape(geometry, OfficeIMO.OfficeLength.Emus(left), OfficeIMO.OfficeLength.Emus(top), OfficeIMO.OfficeLength.Emus(width), OfficeIMO.OfficeLength.Emus(height));
                     }
                     break;
@@ -352,11 +363,10 @@ namespace OfficeIMO.PowerPoint {
                 ? projectedElement.Child(LegacyPptXml.P, "spPr")
                 : default;
             if (!projectedProperties.IsNone) {
-                if (shape.Kind != LegacyPptShapeKind.Picture) {
-                    ApplyLegacyShapeStyle(projectedProperties, shape);
-                }
+                ApplyLegacyShapeStyle(slide.PartRef, projectedProperties, shape);
                 ApplyLegacyShapeTransform(projectedProperties.GetOrAddChild(LegacyPptXml.A, "xfrm",
                     AShapePropertiesView.Order), shape);
+                shape.Freeform?.ApplyTo(projectedProperties);
                 OfficeXmlNode preset = projectedProperties.Child(LegacyPptXml.A, "prstGeom");
                 if (!preset.IsNone) {
                     LegacyPptShapeGeometryMapper.ApplyExactPresetAdjustments(shape.OfficeArtShapeType,

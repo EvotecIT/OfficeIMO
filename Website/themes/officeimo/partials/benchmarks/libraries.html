@@ -11,7 +11,7 @@ rivals = bench_rivals bench_library_items | array.sort "name"
   {{~ info = data.benchmark_wording.libraries[name] ~}}
   <li data-library="{{ name | html.escape }}">
     <div><a href="{{ if info }}{{ info.url }}{{ else }}https://www.nuget.org/packages?q={{ name | html.url_encode }}{{ end }}">{{ name | html.escape }}</a>
-      <span>{{ if info }}{{ info.about | html.escape }}. {{ end }}{{ if row.state }}Version {{ row.state.version | html.escape }}{{ if row.state.license != "" }}, {{ row.state.license | html.escape }} licence{{ end }}.{{ end }}</span>
+      <span>{{ if info }}{{ info.about | html.escape }}. {{ end }}{{ if row.state }}{{ if row.state.version != "runtime" }}Version {{ row.state.version | html.escape }}{{ if row.state.license != "" }}, {{ end }}{{ end }}{{ if row.state.license != "" }}{{ row.state.license | html.escape }} licence{{ end }}.{{ end }}</span>
       {{~ if bench_library_formats ~}}
       <span class="imo-bm-library__formats">{{ for f in bench_formats; if row.areas | array.contains f.id }}<a href="/benchmarks/{{ f.id }}/?against={{ name | html.url_encode }}">{{ f.title }}</a> {{ end; end }}</span>
       {{~ end ~}}

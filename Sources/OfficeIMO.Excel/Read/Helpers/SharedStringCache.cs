@@ -10,11 +10,10 @@ namespace OfficeIMO.Excel {
         internal const int MaximumCachedUtf8ItemBytes = ExcelUtf8TextCache.MaximumCachedItemBytes;
         internal const int MaximumIndexedPartBytes = 64 * 1024 * 1024;
         private const int MaximumRetainedRunTextCapacity = 64 * 1024;
-        private static readonly XmlReaderSettings SharedStringXmlReaderSettings = CreateSharedStringXmlReaderSettings();
-        private static readonly XmlReaderSettings SharedStringWhitespaceXmlReaderSettings = CreateSharedStringWhitespaceXmlReaderSettings();
 
         private readonly ExcelPartRef _workbook;
-        private readonly Func<Stream>? _openPartStream;
+        private readonly Func<OpenXmlPartProgress?, Stream>? _openPartStream;
+        private readonly int _scanHelpers;
         private readonly bool _preferDom;
         private readonly bool _reportMalformedXml;
         private readonly bool _keepUnmarkedWhitespace;
@@ -25,7 +24,7 @@ namespace OfficeIMO.Excel {
         private readonly Lazy<bool> _initialized;
         private readonly object _lifetimeLock = new object();
         private List<string>? _loadedItems;
-        private IndexedAsciiItems? _indexedItems;
+        private IndexedItems? _indexedItems;
         private volatile bool _disposed;
         private readonly object _containsCacheLock = new object();
         private Dictionary<(string Text, StringComparison Comparison), HashSet<int>?>? _containsCache;
@@ -41,11 +40,12 @@ namespace OfficeIMO.Excel {
             _initialized = new Lazy<bool>(Initialize, LazyThreadSafetyMode.ExecutionAndPublication);
         }
 
-        private SharedStringCache(Func<Stream> openPartStream, ExcelReaderOptions options, bool keepUnmarkedWhitespace = false, bool reportMalformedXml = false) {
+        private SharedStringCache(Func<OpenXmlPartProgress?, Stream> openPartStream, ExcelReaderOptions options, bool keepUnmarkedWhitespace = false, bool reportMalformedXml = false) {
             _openPartStream = openPartStream ?? throw new ArgumentNullException(nameof(openPartStream));
             _keepUnmarkedWhitespace = keepUnmarkedWhitespace;
             _reportMalformedXml = reportMalformedXml;
             _preferDom = false;
+            _scanHelpers = GetScanHelperLimit(options.Execution);
             _maxSharedStringItems = options.MaxSharedStringItems;
             _maxSharedStringItemCharacters = options.MaxSharedStringItemCharacters;
             _maxSharedStringCharacters = options.MaxSharedStringCharacters;
@@ -68,13 +68,17 @@ namespace OfficeIMO.Excel {
             new(workbook, options);
 
         internal static SharedStringCache Build(Func<Stream> openPartStream, ExcelReaderOptions options) =>
+            new(_ => openPartStream(), options);
+
+        /// <summary>Builds the table from a part that reports how much of it has been inflated, so indexing can start early.</summary>
+        internal static SharedStringCache Build(Func<OpenXmlPartProgress?, Stream> openPartStream, ExcelReaderOptions options) =>
             new(openPartStream, options);
 
         /// <summary>Builds the table from the part's bytes with the text the model gives an editable document.</summary>
         internal static SharedStringCache BuildKeepingUnmarkedWhitespace(Func<Stream> openPartStream, ExcelReaderOptions options) =>
-            new(openPartStream, options, keepUnmarkedWhitespace: true);
+            new(_ => openPartStream(), options, keepUnmarkedWhitespace: true);
 
-        internal static SharedStringCache BuildForPackage(Func<Stream> openPartStream, ExcelReaderOptions options, bool keepUnmarkedWhitespace) =>
+        internal static SharedStringCache BuildForPackage(Func<OpenXmlPartProgress?, Stream> openPartStream, ExcelReaderOptions options, bool keepUnmarkedWhitespace) =>
             new(openPartStream, options, keepUnmarkedWhitespace, reportMalformedXml: true);
 
         internal static SharedStringCache Empty(ExcelReaderOptions options) =>
@@ -110,10 +114,11 @@ namespace OfficeIMO.Excel {
         private List<string>? LoadItems() {
             _cancellationToken.ThrowIfCancellationRequested();
             if (_openPartStream != null) {
-                Stream? stream = _openPartStream();
+                OverlappedScan? overlapped = _scanHelpers > 0 ? new OverlappedScan(this) : null;
+                Stream? stream = _openPartStream(overlapped);
                 try {
                     if (stream is OpenXmlPooledPartStream pooled
-                        && TryIndexSimpleAsciiItems(pooled, out IndexedAsciiItems? indexedItems)) {
+                        && TryIndexItems(pooled, overlapped, out IndexedItems? indexedItems)) {
                         _indexedItems = indexedItems;
                         stream = null; // The validated index now owns the pooled stream.
                         return null;
@@ -122,16 +127,19 @@ namespace OfficeIMO.Excel {
                         return nativeItems;
                     }
 
-                    if (_reportMalformedXml) throw new XmlException("The shared-string part has no shared-string table.");
-                    throw new XlsxTabularFastPathNotSupportedException(
-                        "The shared-string table requires the general workbook reader.");
+                    throw MissingTable(_reportMalformedXml);
                 } finally {
+                    overlapped?.Stop();
                     stream?.Dispose();
                 }
             }
 
             return LoadItemsFromPackage();
         }
+
+        private static Exception MissingTable(bool reportMalformedXml) => reportMalformedXml
+            ? new XmlException("The shared-string part has no shared-string table.")
+            : new XlsxTabularFastPathNotSupportedException("The shared-string table requires the general workbook reader.");
 
         private List<string> LoadItemsFromPackage() {
             ExcelPartRef part = _workbook.FindWorkbookPart(ExcelReadWorkbookParts.SharedStrings);
@@ -168,7 +176,7 @@ namespace OfficeIMO.Excel {
 
             try {
                 using var reader = XmlReader.Create(stream, OpenXmlReadNameTable.WithSchemaNames(
-                    _keepUnmarkedWhitespace ? SharedStringWhitespaceXmlReaderSettings : SharedStringXmlReaderSettings));
+                    _keepUnmarkedWhitespace ? XmlSettings.KeepWhitespace : XmlSettings.Default));
                 int nodesRead = 0;
                 int tableDepth = -1;
                 while (reader.Read()) {
@@ -224,6 +232,12 @@ namespace OfficeIMO.Excel {
                 items = null!;
                 return false;
             }
+        }
+
+        // Created only when a table needs the XML reader, which most do not.
+        private static class XmlSettings {
+            internal static readonly XmlReaderSettings Default = CreateSharedStringXmlReaderSettings();
+            internal static readonly XmlReaderSettings KeepWhitespace = CreateSharedStringWhitespaceXmlReaderSettings();
         }
 
         private static XmlReaderSettings CreateSharedStringWhitespaceXmlReaderSettings() {
@@ -400,7 +414,7 @@ namespace OfficeIMO.Excel {
             }
 
             int count = Count;
-            IndexedAsciiItems? indexedItems = _indexedItems;
+            IndexedItems? indexedItems = _indexedItems;
             List<string>? loadedItems = _loadedItems;
             HashSet<int>? indexes = null;
             for (int i = 0; i < count; i++) {

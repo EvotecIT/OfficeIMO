@@ -15,8 +15,9 @@ internal static partial class PdfWriter {
         double closingPadding = closingSpace.Padding + (closingSpace.RequiresFullAdvance ? table.Style.SpacingAfter.ToPoints() : 0D);
         var tableStyle = table.Style;
         StringBuilder? pairedBorders = null;
-        var collapsedBorders = tableStyle.CollapseHorizontalCellBorders ? new CollapsedTableBorders() : null;
-        double textClipBleed = tableStyle.ClipTextToCellBounds ? 0D : TableCellClipBleed;
+        var collapsedBorders = tableStyle.CollapseHorizontalCellBorders ? new CollapsedTableBorders(null) : null;
+        using TableLineScope tableLineScope = CollectTableLines();
+        double textClipBleed = GetTableCellClipBleed(tableStyle, currentOpts);
         bool tableStartedInThisColumn = state.Line == 0 && state.Subline == 0;
         double flowYBeforeTable = state.Y;
         double flowRemainingBeforeTable = state.Remaining;
@@ -332,8 +333,8 @@ internal static partial class PdfWriter {
                 } else if (segmentBorderRows) {
                     DrawTableHorizontalLine(sb, tableStyle.BorderColor.Value, tableStyle.BorderWidth.ToPoints(), xTable, table.ColumnWidths, columnGap, rowBottom + rowHeight, topBorderSkips, emitGeneratedStructure);
                     DrawTableHorizontalLine(sb, tableStyle.BorderColor.Value, tableStyle.BorderWidth.ToPoints(), xTable, table.ColumnWidths, columnGap, rowBottom, bottomBorderSkips, emitGeneratedStructure);
-                    DrawVLine(sb, tableStyle.BorderColor.Value, tableStyle.BorderWidth.ToPoints(), xTable, rowBottom + rowHeight, rowBottom, emitGeneratedStructure);
-                    DrawVLine(sb, tableStyle.BorderColor.Value, tableStyle.BorderWidth.ToPoints(), xTable + table.Width, rowBottom + rowHeight, rowBottom, emitGeneratedStructure);
+                    DrawTableVerticalLine(sb, tableStyle.BorderColor.Value, tableStyle.BorderWidth.ToPoints(), xTable, rowBottom + rowHeight, rowBottom, emitGeneratedStructure);
+                    DrawTableVerticalLine(sb, tableStyle.BorderColor.Value, tableStyle.BorderWidth.ToPoints(), xTable + table.Width, rowBottom + rowHeight, rowBottom, emitGeneratedStructure);
                 } else {
                     DrawRoundedRowRect(sb, tableStyle.BorderColor.Value, tableStyle.BorderWidth.ToPoints(), xTable, rowBottom, table.Width, rowHeight, cornerRadius, roundTop, roundTop, roundBottom, roundBottom, emitGeneratedStructure);
                 }
@@ -346,7 +347,7 @@ internal static partial class PdfWriter {
                         continue;
                     }
 
-                    DrawVLine(sb, tableStyle.BorderColor.Value, tableStyle.BorderWidth.ToPoints(), xi2, rowBottom + rowHeight, rowBottom, emitGeneratedStructure);
+                    DrawTableVerticalLine(sb, tableStyle.BorderColor.Value, tableStyle.BorderWidth.ToPoints(), xi2, rowBottom + rowHeight, rowBottom, emitGeneratedStructure);
                     xi2 += columnGap;
                 }
             }
@@ -375,7 +376,7 @@ internal static partial class PdfWriter {
                         TryGetTableCellLayoutAtColumn(cells, borderColumn, out TableCellLayout borderCell) &&
                         (borderColumn >= rowFillSkips.Length || !rowFillSkips[borderColumn]) &&
                         HasRenderableCellBorder(cellBorder)) {
-                        int span = wholeRowSegment || cellBorder.HasHiddenSegments ? borderCell.ColumnSpan : 1;
+                        int span = borderCell.ColumnSpan;
                         double borderHeight = rowHeight;
                         double borderBottom = rowBottom;
                         if (wholeRowSegment) {

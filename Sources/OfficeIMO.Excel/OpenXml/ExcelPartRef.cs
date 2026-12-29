@@ -41,6 +41,9 @@ namespace OfficeIMO.Excel.OpenXml {
 
         internal object? Identity => _part;
 
+        /// <summary>The state kept with the workbook part for its cell styles.</summary>
+        internal ref object? StylesState => ref Required.StylesState;
+
         private ExcelPackagePart Required => _part ?? throw new InvalidOperationException("There is no part.");
 
         // ---- Parts of the workbook --------------------------------------------------------------------------------
@@ -256,6 +259,33 @@ namespace OfficeIMO.Excel.OpenXml {
                 using XmlReader reader = XmlReader.Create(source, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
                 reader.MoveToContent();
                 writer.WriteNode(reader, true);
+            } finally {
+                markup.Release();
+            }
+        }
+
+        /// <summary>
+        /// Writes a whole part from its root, keeping carriage returns as character references. The tree writes its own
+        /// UTF-8, so a large part is not parsed again on the way out.
+        /// </summary>
+        internal static void WritePartMarkup(OfficeXmlNode root, Stream destination) {
+            destination.Write(PartDeclaration, 0, PartDeclaration.Length);
+            root.WriteOuterXmlPreservingMarkup(destination);
+        }
+
+        private static readonly byte[] PartDeclaration = Encoding.ASCII.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
+
+        /// <summary>Replaces the part's bytes with the markup of <paramref name="root"/>, which may be the part's own root.</summary>
+        /// <param name="root">The root element to write.</param>
+        /// <param name="expectedLength">About how many bytes the markup takes, so the buffer does not grow step by step.</param>
+        internal void SavePartMarkup(OfficeXmlNode root, long expectedLength) {
+            var markup = new ExcelPartBuffer();
+            try {
+                markup.EnsureCapacity((int)Math.Min(expectedLength, 1 << 30));
+                WritePartMarkup(root, markup);
+                var content = new byte[markup.ContentLength];
+                Buffer.BlockCopy(markup.Buffer, 0, content, 0, content.Length);
+                Feed(content);
             } finally {
                 markup.Release();
             }

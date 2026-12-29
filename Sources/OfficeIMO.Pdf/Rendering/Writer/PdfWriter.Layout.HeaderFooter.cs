@@ -39,6 +39,8 @@ internal static partial class PdfWriter {
             ClipY = targetBottomY,
             ClipHeight = targetHeight,
             SourceCrop = crop,
+            Outline = style.Outline,
+            ShadowNeedsOpaquePicture = style.ShadowNeedsOpaquePicture,
             RotationAngle = style.Rotation,
             HorizontalFlip = style.HorizontalFlip,
             VerticalFlip = style.VerticalFlip,
