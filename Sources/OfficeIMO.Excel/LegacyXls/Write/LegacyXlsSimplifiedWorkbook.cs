@@ -76,10 +76,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             foreach (ExcelSheet sheet in _sheets) {
                 foreach (var cells in sheet.GetWorksheetGridIncludingPendingCells().Rows.SelectMany(static row => row.Cells())
                     .Where(static cell => cell.ValueType == ExcelCellValueType.Error)
-                    .Select(cell => (cell.Reference, Stored: cell.ValueText, Shown: errors.Find(cell.ValueMetadataIndex)?.Text))
-                    .Where(static cell => cell.Shown != null).GroupBy(static cell => (cell.Shown, cell.Stored)).ToList()) {
+                    .Select(cell => (cell.Reference, Stored: cell.ValueText, Newer: errors.Find(cell.ValueMetadataIndex)))
+                    .Where(static cell => cell.Newer != null).GroupBy(static cell => (cell.Newer!.Text, cell.Stored)).ToList()) {
                     LegacyXlsWriter.ApproximateOrRefuse(LegacyXlsWritePreflight.Codes.FormulaResult, sheet,
-                        $"The .xls format has no {cells.Key.Shown} error, so on worksheet '{sheet.Name}' these cells show {cells.Key.Stored} instead: {string.Join(", ", cells.Select(static cell => cell.Reference))}.");
+                        $"The .xls format has no {(cells.Key.Text == null ? "place for the details of newer errors" : cells.Key.Text + " error")}, so on worksheet '{sheet.Name}' these cells show {cells.Key.Stored} instead: {string.Join(", ", cells.Select(static cell => cell.Reference))}.");
                 }
             }
         }

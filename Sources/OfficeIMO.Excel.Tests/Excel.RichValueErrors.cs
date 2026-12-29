@@ -110,6 +110,32 @@ namespace OfficeIMO.Tests {
             Assert.Equal("#VALUE!", xls["Data"].Cell(1, 7).GetValue().Value);
         }
 
+        [Fact]
+        public void RichValueErrors_OfAnUnknownKindAreReportedInXls() {
+            using var source = ExcelDocument.Create();
+            source.AddSheet("Data").SetArrayFormula("G1:G1", "SEQUENCE(0)");
+            source.Calculate();
+            using var package = new MemoryStream();
+            byte[] xlsx = source.ToBytes();
+            package.Write(xlsx, 0, xlsx.Length);
+            using (var archive = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+                var entry = Assert.Single(archive.Entries, item => item.Name.StartsWith("rdrichvalue.", StringComparison.Ordinal));
+                string xml;
+                using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+                Assert.Contains("v>13<", xml, StringComparison.Ordinal);
+                using Stream output = entry.Open();
+                output.SetLength(0);
+                byte[] changed = System.Text.Encoding.UTF8.GetBytes(xml.Replace("v>13<", "v>99<"));
+                output.Write(changed, 0, changed.Length);
+            }
+            package.Position = 0;
+
+            using var loaded = ExcelDocument.Load(package);
+
+            var refused = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+            Assert.Contains("details of newer errors", refused.Message, StringComparison.Ordinal);
+        }
+
         private static List<string> ShownErrors(ExcelDocument document) => document.Sheets
             .SelectMany(sheet => sheet.EnumerateCells().Where(cell => cell.Value is "#SPILL!" or "#CALC!")
                 .Select(cell => sheet.Name + "!" + ExcelA1.CellReference(cell.Row, cell.Column) + "=" + cell.Value)).ToList();
