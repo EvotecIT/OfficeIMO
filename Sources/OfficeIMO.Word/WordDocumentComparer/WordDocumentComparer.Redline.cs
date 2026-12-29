@@ -106,7 +106,7 @@ namespace OfficeIMO.Word {
         // and deletions. Unchanged pairs have no finding of their own.
         private static IEnumerable<MatchedIndexPair> RedlinePairs(WordComparisonResult result, WordComparisonScope scope,
             int sourceCount, int targetCount) =>
-            RedlinePairs(result.Findings.Where(item => item.Scope == scope), sourceCount, targetCount);
+            RedlinePairs(result.Placements.Where(item => item.Scope == scope), sourceCount, targetCount);
 
         private static IEnumerable<MatchedIndexPair> RedlinePairs(IEnumerable<WordComparisonFinding> findings, int sourceCount, int targetCount) {
             var deleted = new HashSet<int>();
@@ -435,6 +435,13 @@ namespace OfficeIMO.Word {
 
         private static void ApplyTableCellFindings(WordPackageView targetDocument, IReadOnlyList<RedlineTableEntry> sourceTables,
             IReadOnlyList<RedlineTableEntry> targetTables, WordComparisonResult result, WordComparisonOptions options, BoxMoves moves, HashSet<OfficeXmlNode> addedCells) {
+            foreach (WordComparisonFinding finding in result.Placements) {
+                if (finding.Scope == WordComparisonScope.TableCell && finding.ChangeKind == WordComparisonChangeKind.Inserted &&
+                    TryParseTableCellLocation(finding.Location, out int table, out int row, out int column) && table >= 0 && table < targetTables.Count &&
+                    row >= 0 && row < targetTables[table].Rows.Count && RowCells(targetTables[table].Rows[row]) is var added && column >= 0 && column < added.Count) {
+                    addedCells.Add(added[column]);
+                }
+            }
             var rewrittenCells = new HashSet<string>(StringComparer.Ordinal);
             var placedCells = new Dictionary<OfficeXmlNode, int>();
             // Only the changed cells can bring empty colours into a table that was cleaned once.
@@ -470,7 +477,6 @@ namespace OfficeIMO.Word {
 
                         if (cellIndex >= 0 && cellIndex < cells.Count) {
                             OfficeXmlNode cell = cells[cellIndex];
-                            if (finding.ChangeKind == WordComparisonChangeKind.Inserted) addedCells.Add(cell);
                             if (moves.PictureCells.Contains(cell)) continue;
                             if (finding.ChangeKind == WordComparisonChangeKind.Inserted && (cell.Child(W, "tbl").Exists || HoldsContentBesideText(cell))) {
                                 foreach (var paragraph in CellParagraphs(cell).ToList()) TrackInsertedParagraph(paragraph, GetParagraphText(paragraph), options);

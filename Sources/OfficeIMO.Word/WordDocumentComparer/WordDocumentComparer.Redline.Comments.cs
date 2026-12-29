@@ -122,7 +122,13 @@ namespace OfficeIMO.Word {
                     next.Parent.InsertBefore(marker, next);
                     return true;
                 }
-                if (offset < length) return false;
+                if (offset < length) {
+                    // One deletion can hold more text than the comment is on.
+                    OfficeXmlNode rest = run.Parent.Is(W, "del") ? SplitDeletedRun(run, offset) : default;
+                    if (rest.IsNone) return false;
+                    rest.Parent.InsertBefore(marker, rest);
+                    return true;
+                }
                 offset -= length;
                 last = run;
             }
@@ -130,6 +136,21 @@ namespace OfficeIMO.Word {
             while (placed.Contains(last.NextSibling)) last = last.NextSibling;
             last.InsertAfterSelf(marker);
             return true;
+        }
+
+        /// <summary>Moves the text after <paramref name="offset"/> characters of a deleted run of plain text to a run after it, which is returned.</summary>
+        private static OfficeXmlNode SplitDeletedRun(OfficeXmlNode run, int offset) {
+            List<OfficeXmlNode> content = run.Children().ToList().Where(child => !child.Is(W, "rPr")).ToList();
+            if (content.Count != 1 || !content[0].Is(W, "delText")) return default;
+            string text = content[0].InnerText;
+            // Both halves of a surrogate pair stay together.
+            if (char.IsLowSurrogate(text[offset])) return default;
+            OfficeXmlNode rest = run.InsertAfterSelf(run.Clone());
+            foreach ((OfficeXmlNode part, string value) in new[] { (content[0], text.Substring(0, offset)), (rest.Child(W, "delText"), text.Substring(offset)) }) {
+                part.SetInnerText(value);
+                part.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+            }
+            return rest;
         }
 
         /// <summary>

@@ -15,6 +15,12 @@ namespace OfficeIMO.Word {
             bool cells = RedlineStories.IncludesScope(options, WordComparisonScope.TableCell);
             if (!tables && !rows && !cells) return;
 
+            var addedRows = new Dictionary<int, int>();
+            foreach (WordComparisonFinding finding in result.Placements) {
+                if (finding.Scope == WordComparisonScope.TableRow && finding.ChangeKind == WordComparisonChangeKind.Inserted &&
+                    TryParseTableRowLocation(finding.Location, out int table, out _)) addedRows[table] = (addedRows.TryGetValue(table, out int count) ? count : 0) + 1;
+            }
+
             foreach (MatchedIndexPair pair in RedlinePairs(result, WordComparisonScope.Table, sourceTables.Count, targetTables.Count)) {
                 OfficeXmlNode source = sourceTables[pair.SourceIndex].Table, target = targetTables[pair.TargetIndex].Table;
                 if (!target.IsAttached || moves.BoxedTables.Contains(target) || moves.MovedTables.Contains(source) ||
@@ -22,7 +28,8 @@ namespace OfficeIMO.Word {
 
                 // Rejecting takes the added rows away, and the others are the original's rows in order.
                 List<OfficeXmlNode> sourceRows = TableRows(source);
-                List<OfficeXmlNode> targetRows = TableRows(target).Where(row => !row.Child(W, "trPr").Child(W, "ins").Exists).ToList();
+                List<OfficeXmlNode> allRows = TableRows(target);
+                List<OfficeXmlNode> targetRows = allRows.Where(row => !row.Child(W, "trPr").Child(W, "ins").Exists).ToList();
                 if (targetRows.Count == 0) continue;
                 bool tableChanged = tables && TablePropertyNames.Any(name => ChangesTableProperties(source, target, name));
                 if (tables) {
@@ -30,7 +37,9 @@ namespace OfficeIMO.Word {
                         if (ChangesTableProperties(source, target, name)) TrackTableProperties(source, target, name, options);
                     }
                 }
-                bool rowsPaired = sourceRows.Count == targetRows.Count;
+                // An added row that isn't tracked stays, and would shift the rows after it.
+                bool rowsPaired = sourceRows.Count == targetRows.Count &&
+                    allRows.Count - targetRows.Count >= (addedRows.TryGetValue(pair.TargetIndex, out int expected) ? expected : 0);
                 for (int index = 0; index < targetRows.Count; index++) {
                     OfficeXmlNode targetRow = targetRows[index];
                     if (targetRow.Child(W, "trPr").Child(W, "del").Exists) continue;
@@ -50,7 +59,6 @@ namespace OfficeIMO.Word {
         private static void TrackRowFormatting(OfficeXmlNode sourceRow, OfficeXmlNode targetRow, bool tableChanged, bool rows, bool cells,
             HashSet<OfficeXmlNode> addedCells, WordComparisonOptions options) {
             List<OfficeXmlNode> sourceCells = RowCells(sourceRow), targetCells = RowCells(targetRow);
-            // An added cell without text has no finding, and stays as an empty cell at the end of the row.
             List<OfficeXmlNode> keptCells = targetCells.Where(cell => !addedCells.Contains(cell) && !cell.Child(W, "tcPr").Child(W, "cellIns").Exists).ToList();
             var previousCells = targetCells.ToDictionary(cell => cell, cell => cell);
             if (cells && sourceCells.Count <= keptCells.Count) {

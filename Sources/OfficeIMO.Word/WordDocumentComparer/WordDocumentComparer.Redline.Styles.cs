@@ -350,7 +350,7 @@ namespace OfficeIMO.Word {
                 if (defined.Contains(id) || !sourceById.TryGetValue(id, out OfficeXmlNode style)) continue;
                 defined.Add(id);
                 OfficeXmlNode copy = ImportWordDiffElement(targetStyles, style);
-                CarryNumberingReference(NumberingCarriedInto(target), copy.Child(W, "pPr"));
+                CarryNumberingReference(NumberingCarriedInto(target), copy.Child(W, "pPr"), id);
                 targetStyles.Append(copy);
                 foreach (string related in new[] { "basedOn", "link", "next" }) {
                     if (copy.Child(W, related).Attribute(W, "val") is { Length: > 0 } relatedId && !defined.Contains(relatedId)) {
