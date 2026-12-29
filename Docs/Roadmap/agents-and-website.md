@@ -28,6 +28,7 @@ This area covers the MCP server and agent plugin, the directories that list them
 - **Excel comparison scenarios**: Bring the roughly 196 scenarios of `OfficeIMO.Excel.Benchmarks compare` into the published catalog, with libraries and results validated for each and row counts and data shapes shown.
 - **PowerShell benchmarks**: Run the PSWriteOffice and other PowerShell benchmark suites through the shared runner and add them to the catalog.
 - **Fair library comparisons**: Make comparisons equivalent where they are withheld because the work or validation differs. One example is reading MHTML, where the MimeKit case also parses the HTML with AngleSharp.
+- **Checks per benchmark variant**: Record which format, size or content each output check covered, so every published variant names its own check. Today a variant can quote the check of another one, although all of them were checked.
 
 ## Public comparisons
 
