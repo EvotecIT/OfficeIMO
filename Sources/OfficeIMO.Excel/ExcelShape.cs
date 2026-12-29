@@ -175,13 +175,13 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets or sets whether the shape is mirrored left to right.</summary>
         public bool HorizontalFlip {
             get => Read(() => Transform.BooleanAttribute("flipH") ?? false);
-            set => Write(() => SetTransformFlag("flipH", value));
+            set => Write(() => SetFlips(value, VerticalFlip));
         }
 
         /// <summary>Gets or sets whether the shape is mirrored top to bottom.</summary>
         public bool VerticalFlip {
             get => Read(() => Transform.BooleanAttribute("flipV") ?? false);
-            set => Write(() => SetTransformFlag("flipV", value));
+            set => Write(() => SetFlips(HorizontalFlip, value));
         }
 
         /// <summary>Gets or sets the direction of the shape's text; null when the shape does not say, which Excel reads as horizontal.</summary>
@@ -190,10 +190,10 @@ namespace OfficeIMO.Excel {
             set => Write(() => ExcelDrawingShapeWriter.SetTextDirection(ShapeNode, value));
         }
 
-        private void SetTransformFlag(string attribute, bool value) {
+        private void SetFlips(bool horizontal, bool vertical) {
             OfficeXmlNode transform = Transform;
             if (transform.IsNone) transform = RequireProperties().InsertBefore(Properties.New(A, "xfrm"), Properties.FirstChild);
-            transform.SetAttribute(attribute, value ? "1" : null);
+            ExcelDrawingAnchorGeometry.SetFlips(AnchorNode, transform, DrawingsPart, horizontal, vertical);
         }
 
         /// <summary>Gets the one-based row of the anchor's starting cell; for an absolute anchor, 1.</summary>

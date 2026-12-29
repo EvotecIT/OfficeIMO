@@ -68,22 +68,23 @@ internal static partial class OfficeShapePresets {
             }
             case "hexagon": {
                 double tip = Math.Min(w / 2D, s * p.Share("adj", 0.25D)), inset = 1D / 12D + tip / (3D * w) / 2D;
-                return p.Polygon((tip, 0D), (w - tip, 0D), (w, h / 2D), (w - tip, h), (tip, h), (0D, h / 2D)).TextShares(inset, inset, 1D - inset, 1D - inset);
+                double top = h / 2D * (1D - p.Share("vf", 2D / Math.Sqrt(3D)) * Math.Sqrt(3D) / 2D);
+                return p.Polygon((tip, top), (w - tip, top), (w, h / 2D), (w - tip, h - top), (tip, h - top), (0D, h / 2D)).TextShares(inset, inset, 1D - inset, 1D - inset);
             }
             case "octagon": {
                 double cut = s * p.Share("adj", 0.29289D, 0.5D);
                 return Corners(p, -cut, -cut, -cut, -cut).Text(cut / 2D, cut / 2D, w - cut / 2D, h - cut / 2D);
             }
-            case "pentagon": return Regular(p, 5, -90D).TextShares(0.2D, 0.23D, 0.8D, 1D);
-            case "heptagon": return Regular(p, 7, -90D).TextShares(0.1D, 0.2D, 0.9D, 0.8D);
-            case "decagon": return Regular(p, 10, 0D).TextShares(0.1D, 0.19D, 0.9D, 0.81D);
+            case "pentagon": return Regular(p, 5, -90D, "hf", "vf").TextShares(0.2D, 0.23D, 0.8D, 1D);
+            case "heptagon": return Regular(p, 7, -90D, "hf", "vf").TextShares(0.1D, 0.2D, 0.9D, 0.8D);
+            case "decagon": return Regular(p, 10, 0D, null, "vf").TextShares(0.1D, 0.19D, 0.9D, 0.81D);
             case "dodecagon": return Regular(p, 12, 15D).TextShares(0.134D, 0.134D, 0.866D, 0.866D);
             case "star4": return Star(p, 4, 0.125D);
-            case "star5": return Star(p, 5, 0.19098D);
-            case "star6": return Star(p, 6, 0.28868D);
-            case "star7": return Star(p, 7, 0.34601D);
+            case "star5": return Star(p, 5, 0.19098D, "hf", "vf");
+            case "star6": return Star(p, 6, 0.28868D, "hf");
+            case "star7": return Star(p, 7, 0.34601D, "hf", "vf");
             case "star8": return Star(p, 8, 0.375D);
-            case "star10": return Star(p, 10, 0.42533D);
+            case "star10": return Star(p, 10, 0.42533D, "hf");
             case "star12": return Star(p, 12, 0.375D);
             case "star16": return Star(p, 16, 0.375D);
             case "star24": return Star(p, 24, 0.375D);
@@ -269,12 +270,13 @@ internal static partial class OfficeShapePresets {
                 bool twice = name == "doublewave";
                 double height = h * p.Share("adj1", twice ? 0.0625D : 0.125D, twice ? 0.125D : 0.2D), swing = height * 2D * Math.Sqrt(3D);
                 int waves = twice ? 2 : 1;
-                double step = w / waves;
-                p.Move(0D, height);
-                for (int i = 0; i < waves; i++) p.Curve((i + 1D / 3D) * step, height - swing, (i + 2D / 3D) * step, height + swing, (i + 1D) * step, height);
-                p.Line(w, h - height);
-                for (int i = waves - 1; i >= 0; i--) p.Curve((i + 2D / 3D) * step, h - height + swing, (i + 1D / 3D) * step, h - height - swing, i * step, h - height);
-                return p.Close().Text(0D, height * 2D, w, h - height * 2D);
+                // The second adjustment moves the upper edge to one side and the lower one to the other.
+                double shift = w * 2D * p.Share("adj2", 0D, 0.1D, -0.1D), step = (w - Math.Abs(shift)) / waves, upper = Math.Max(0D, -shift), lower = Math.Max(0D, shift);
+                p.Move(upper, height);
+                for (int i = 0; i < waves; i++) p.Curve(upper + (i + 1D / 3D) * step, height - swing, upper + (i + 2D / 3D) * step, height + swing, upper + (i + 1D) * step, height);
+                p.Line(lower + waves * step, h - height);
+                for (int i = waves - 1; i >= 0; i--) p.Curve(lower + (i + 2D / 3D) * step, h - height + swing, lower + (i + 1D / 3D) * step, h - height - swing, lower + i * step, h - height);
+                return p.Close().Text(Math.Abs(shift), height * 2D, w - Math.Abs(shift), h - height * 2D);
             }
             case "mathplus" or "mathminus" or "mathmultiply" or "mathdivide" or "mathequal" or "mathnotequal":
                 return DrawMath(name, p);
@@ -340,23 +342,31 @@ internal static partial class OfficeShapePresets {
     }
 
     /// <summary>A regular polygon stretched to touch all sides of the frame.</summary>
-    private static OfficePresetPen Regular(OfficePresetPen p, int sides, double start) =>
-        p.Polygon(Stretch(p, Enumerable.Range(0, sides).Select(i => (start + 360D * i / sides, 1D)).ToArray(), 1));
+    private static OfficePresetPen Regular(OfficePresetPen p, int sides, double start, string? width = null, string? height = null) =>
+        p.Polygon(Stretch(p, Enumerable.Range(0, sides).Select(i => (start + 360D * i / sides, 1D)).ToArray(), 1, width, height));
 
-    private static bool Star(OfficePresetPen p, int tips, double inner) {
+    private static bool Star(OfficePresetPen p, int tips, double inner, string? width = null, string? height = null) {
         inner = p.Share("adj", inner, 0.5D) * 2D;
-        (double X, double Y)[] points = Stretch(p, Enumerable.Range(0, tips * 2).Select(i => (-90D + 180D * i / tips, i % 2 == 0 ? 1D : inner)).ToArray(), 2);
+        (double X, double Y)[] points = Stretch(p, Enumerable.Range(0, tips * 2).Select(i => (-90D + 180D * i / tips, i % 2 == 0 ? 1D : inner)).ToArray(), 2, width, height);
         p.Polygon(points);
         if (tips == 5) return p.Text(points[7].X, points[9].Y, points[3].X, points[5].Y);
         return p.TextShares(0.5D - inner * 0.35355D, 0.5D - inner * 0.35355D, 0.5D + inner * 0.35355D, 0.5D + inner * 0.35355D);
     }
 
-    /// <summary>Points on circles around the middle, stretched so that every <paramref name="every"/>-th one, the outer ones, fill the frame.</summary>
-    private static (double X, double Y)[] Stretch(OfficePresetPen p, (double Angle, double Radius)[] polar, int every) {
+    /// <summary>
+    /// Points on circles around the middle, stretched so that every <paramref name="every"/>-th one, the outer ones, fill the frame, unless
+    /// the adjustments called <paramref name="width"/> and <paramref name="height"/> stretch them by another factor.
+    /// </summary>
+    private static (double X, double Y)[] Stretch(OfficePresetPen p, (double Angle, double Radius)[] polar, int every, string? width, string? height) {
         var points = polar.Select(point => (X: point.Radius * Math.Cos(point.Angle * Math.PI / 180D), Y: point.Radius * Math.Sin(point.Angle * Math.PI / 180D))).ToArray();
         var outer = points.Where((_, i) => i % every == 0).ToArray();
-        double left = outer.Min(point => point.X), right = outer.Max(point => point.X), top = outer.Min(point => point.Y), bottom = outer.Max(point => point.Y);
-        return points.Select(point => ((point.X - left) / (right - left) * p.W, (point.Y - top) / (bottom - top) * p.H)).ToArray();
+        double right = outer.Max(point => point.X), top = -outer.Min(point => point.Y), bottom = outer.Max(point => point.Y);
+        double wide = 1D / right, tall = 2D / (top + bottom);
+        if (width != null) wide = p.Share(width, wide);
+        if (height != null) tall = p.Share(height, tall);
+        // Shapes with a tip at the top only are measured from there, the others from the middle.
+        double middle = top - bottom > 1e-9D ? tall * top : 1D;
+        return points.Select(point => (p.W / 2D * (1D + wide * point.X), p.H / 2D * (middle + tall * point.Y))).ToArray();
     }
 
     private static void Quad(OfficePresetPen p, double fromX, double fromY, double x1, double y1, double x, double y) =>

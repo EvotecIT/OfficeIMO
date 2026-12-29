@@ -10,6 +10,19 @@ namespace OfficeIMO.Tests;
 
 public class PowerPointGeometryPasswordPosterTests {
     [Fact]
+    public void Setting_one_adjustment_stores_the_others_with_their_defaults() {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointAutoShape star = presentation.AddSlide().AddShape(OfficePresetShapeType.Star5);
+        star.SetAdjustmentValue("adj", 30000);
+        Assert.Equal(new[] { ("adj", 30000L), ("hf", 105146L), ("vf", 110557L) }, star.AdjustmentValues.Select(item => (item.Key, item.Value)));
+        star.SetAdjustmentValue("vf", 50000);
+        star.SetAdjustmentValue("adj", null);
+        Assert.Equal(new[] { ("adj", 19098L), ("hf", 105146L), ("vf", 50000L) }, star.AdjustmentValues.Select(item => (item.Key, item.Value)));
+        star.SetAdjustmentValue("vf", null);
+        Assert.Empty(star.AdjustmentValues);
+    }
+
+    [Fact]
     public void Custom_geometry_reads_back_and_preset_adjustments_round_trip() {
         using var stream = new MemoryStream();
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {

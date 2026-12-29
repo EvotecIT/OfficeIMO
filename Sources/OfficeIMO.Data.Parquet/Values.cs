@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Globalization;
 using System.Numerics;
 
@@ -30,12 +31,40 @@ internal static class Values {
         ParquetType.Binary or ParquetType.FixedBinary => typeof(byte[]),
         ParquetType.Date or ParquetType.TimestampMillis or ParquetType.TimestampMicros => typeof(DateTime),
         ParquetType.TimeMillis or ParquetType.TimeMicros => typeof(TimeSpan), ParquetType.Uuid => typeof(Guid),
-        ParquetType.Decimal => field.Precision > 28 ? typeof(ParquetDecimal) : typeof(decimal),
+        ParquetType.Decimal => IsWideDecimal(field) ? typeof(ParquetDecimal) : typeof(decimal),
         ParquetType.List => typeof(IReadOnlyList<object>),
         ParquetType.Map => typeof(IReadOnlyList<KeyValuePair<object, object?>>),
         ParquetType.Struct => typeof(IReadOnlyDictionary<string, object>),
         _ => throw new NotSupportedException()
     };
+
+    /// <summary>Infers a field per source column. Decimals take the precision and scale the source reports, up to 38 digits.</summary>
+    internal static ParquetField[] Infer(DbDataReader source) {
+        var fields = new ParquetField[source.FieldCount];
+        System.Data.DataRowCollection? columns = null;
+        for (int i = 0; i < fields.Length; i++) {
+            fields[i] = Infer(source.GetName(i), source.GetFieldType(i));
+            if (fields[i].Type != ParquetType.Decimal) continue;
+            columns ??= ReadSchemaTable(source)?.Rows;
+            if (columns == null || columns.Count != fields.Length) continue;
+            // Providers mark an unlimited number with a missing, zero or impossible precision or scale.
+            if (Number(columns[i], SchemaTableColumn.NumericPrecision) is int precision and > 0 and <= 38
+                && Number(columns[i], SchemaTableColumn.NumericScale) is int scale and >= 0 && scale <= precision)
+                fields[i] = ParquetField.Primitive(fields[i].Name, ParquetType.Decimal, precision: precision, scale: scale);
+        }
+        return fields;
+    }
+
+    private static System.Data.DataTable? ReadSchemaTable(DbDataReader source) {
+        try {
+            return source.GetSchemaTable();
+        } catch (Exception ex) when (ex is NotSupportedException or NotImplementedException) {
+            return null;
+        }
+    }
+
+    private static int? Number(System.Data.DataRow column, string name) =>
+        column.Table.Columns.Contains(name) && column[name] is short or int or byte ? System.Convert.ToInt32(column[name], CultureInfo.InvariantCulture) : null;
 
     internal static ParquetField Infer(string name, Type type) {
         type = Nullable.GetUnderlyingType(type) ?? type;
@@ -61,6 +90,32 @@ internal static class Values {
         return ParquetField.Primitive(name, parquet);
     }
 
+    /// <summary>Whether a decimal field declares more digits than <see cref="decimal"/> holds in every case.</summary>
+    private static bool IsWideDecimal(ParquetField field) => field.Precision > 28;
+
+    /// <summary>Converts a wide decimal exactly, or throws <see cref="OverflowException"/>.</summary>
+    internal static decimal ToDecimal(ParquetDecimal value) => ToDecimal(value.UnscaledValue, value.Scale);
+
+    private static decimal ToDecimal(BigInteger number, int scale) {
+        // Digits past what a decimal holds may only be zeros at the end of the fraction.
+        while (scale > 28 || (scale > 0 && BigInteger.Abs(number) > MaximumCoefficient)) {
+            number = BigInteger.DivRem(number, 10, out BigInteger rest);
+            if (!rest.IsZero) throw new OverflowException("The decimal has more digits than System.Decimal holds.");
+            scale--;
+        }
+
+#if NET10_0_OR_GREATER
+        Span<int> bits = stackalloc int[4];
+        decimal.GetBits((decimal)number, bits);
+#else
+        int[] bits = decimal.GetBits((decimal)number);
+#endif
+        // The division drops the zeros that only pad the fraction to the field's scale.
+        return new decimal(bits[0], bits[1], bits[2], number.Sign < 0, (byte)scale) / 1.0000000000000000000000000000m;
+    }
+
+    private static readonly BigInteger MaximumCoefficient = new(decimal.MaxValue);
+
     private static bool IsTemporalInteger(ParquetField field) =>
         field.Type is >= ParquetType.Date and <= ParquetType.TimestampNanos && field.Physical is 1 or 2;
 
@@ -82,10 +137,7 @@ internal static class Values {
                 int n => new BigInteger(n), long n => new BigInteger(n), byte[] b => BigEndianInteger(b),
                 _ => throw Wire.Invalid("Invalid decimal physical value.")
             };
-            if (field.Precision > 28) return new ParquetDecimal(integer, field.Scale);
-            decimal result = (decimal)integer;
-            for (int i = 0; i < field.Scale; i++) result /= 10m;
-            return result;
+            return IsWideDecimal(field) ? new ParquetDecimal(integer, field.Scale) : ToDecimal(integer, field.Scale);
         }
         return field.Type switch {
             ParquetType.Int8 => checked((sbyte)(int)value),

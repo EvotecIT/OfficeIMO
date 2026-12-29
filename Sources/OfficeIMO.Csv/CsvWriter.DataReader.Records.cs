@@ -92,6 +92,12 @@ internal static partial class CsvWriter
                 continue;
             }
 
+            // A value that isn't of its column's type is written as it is: a typed read could convert it.
+            if (boxedValues && fieldKinds[i] is (DataReaderFieldKind.String or DataReaderFieldKind.Int64 or DataReaderFieldKind.Double))
+            {
+                fieldKinds[i] = DataReaderFieldKind.Object;
+            }
+
 #if NET8_0_OR_GREATER
             scratch.Clear();
             if (formatted)
