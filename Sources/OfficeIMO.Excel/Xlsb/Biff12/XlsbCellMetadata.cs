@@ -2,9 +2,9 @@ using OfficeIMO.Excel.Xlsb.Write;
 
 namespace OfficeIMO.Excel.Xlsb.Biff12 {
     /// <summary>
-    /// The Metadata part (MS-XLSB 2.1.7.34) as far as it says which array formulas are dynamic and which cells show an error
-    /// such as #SPILL!. In front of a cell record, BrtCellMeta names one of its cell-metadata blocks and BrtValueMeta one of
-    /// its value-metadata blocks. The rich value behind such an error is in the same XML parts as in an .xlsx file.
+    /// The Metadata part (MS-XLSB 2.1.7.34) as far as it says which array formulas are dynamic and which cells have a rich
+    /// value: an error such as #SPILL!, a picture or linked data. In front of a cell record, BrtCellMeta names one of its cell-metadata blocks and BrtValueMeta one of
+    /// its value-metadata blocks. The rich values are in the same XML parts as in an .xlsx file.
     /// </summary>
     internal static class XlsbCellMetadata {
         internal const string PartName = "xl/metadata.bin";
@@ -101,6 +101,20 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             }
 
             int End(int begin, int type) => records.FindIndex(begin, record => record.Type == type);
+        }
+
+        /// <summary>The records without the rich values and the value-metadata blocks, for a part whose value-metadata blocks all name rich values.</summary>
+        internal static IReadOnlyList<XlsbRecord> WithoutRichValues(IReadOnlyList<XlsbRecord> records) {
+            var kept = new List<XlsbRecord>(records.Count);
+            int skippedEnd = 0;
+            foreach (XlsbRecord record in records) {
+                if (skippedEnd == 0) {
+                    if (record.Type == BrtBeginEsfmd && HasName(record.Data, 4, RichTypeName)) skippedEnd = BrtEndEsfmd;
+                    else if (record.Type == BrtBeginEsmdb && BitConverter.ToUInt32(record.Data, 4) == 0U) skippedEnd = BrtEndEsmdb;
+                    else kept.Add(record);
+                } else if (record.Type == skippedEnd) skippedEnd = 0;
+            }
+            return kept;
         }
 
         private static bool HasName(byte[] data, int offset, string name) => data.Skip(offset).SequenceEqual(UInt32s(name));

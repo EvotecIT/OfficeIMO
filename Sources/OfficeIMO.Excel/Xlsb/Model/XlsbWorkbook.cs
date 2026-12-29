@@ -65,11 +65,23 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>The different errors such as #SPILL! that cells show, in the order the projection adds them to the cell metadata.</summary>
         internal List<RichValueError> RichErrors { get; } = new();
 
-        /// <summary>By value-metadata block, the one-based position in <see cref="RichErrors"/> of its error; 0 for other content.</summary>
+        /// <summary>
+        /// The zero-based rich values that cells name when the workbook has pictures in cells or linked data types, whose parts the
+        /// projection copies as they are; null when it has only <see cref="RichErrors"/>.
+        /// </summary>
+        internal List<uint>? CarriedRichValues { get; set; }
+
+        /// <summary>The parts with rich values that the projection stands for, with their workbook relationships.</summary>
+        internal List<(string Id, string Type, string PartName)> RichValueParts { get; } = new();
+
+        /// <summary>
+        /// By value-metadata block, the one-based position of its content in <see cref="CarriedRichValues"/> or else in
+        /// <see cref="RichErrors"/>; 0 for other content.
+        /// </summary>
         internal List<uint> ValueMetadataBlocks { get; } = new();
 
-        /// <summary>The one-based position in <see cref="RichErrors"/> that a one-based value-metadata block names, or 0.</summary>
-        internal uint FindRichError(uint block) => block >= 1U && block <= (uint)ValueMetadataBlocks.Count ? ValueMetadataBlocks[(int)block - 1] : 0U;
+        /// <summary>The position of <see cref="ValueMetadataBlocks"/> for a one-based value-metadata block, or 0.</summary>
+        internal uint FindRichValue(uint block) => block >= 1U && block <= (uint)ValueMetadataBlocks.Count ? ValueMetadataBlocks[(int)block - 1] : 0U;
 
         /// <summary>The parts with the cell metadata and rich values, or null when the package has none.</summary>
         internal string? MetadataPartName { get; set; }

@@ -11,32 +11,32 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ExcelDocument document,
             ExcelSheet sheet,
             XlsbSheet sourceSheet,
-            int availableCellFormatCount, XlsbRichErrorTable richErrors, IXlsbFormulaEncodingContext? formulas = null, XlsbCellTextRuns? textRuns = null,
+            int availableCellFormatCount, XlsbRichValueTable richValues, IXlsbFormulaEncodingContext? formulas = null, XlsbCellTextRuns? textRuns = null,
             uint dynamicArrayIndex = 0U, XlsbRichTextFontTable? richText = null) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(sheet);
             ArgumentNullException.ThrowIfNull(sourceSheet);
 
             ThrowIfUnsupportedWorksheetMutation(sheet, sourceSheet);
-            return ExtractCore(document, sheet, sourceSheet, availableCellFormatCount, richErrors, formulas, richText, textRuns, dynamicArrayIndex);
+            return ExtractCore(document, sheet, sourceSheet, availableCellFormatCount, richValues, formulas, richText, textRuns, dynamicArrayIndex);
         }
 
         internal static IReadOnlyList<XlsbWriteCell> ExtractNew(
             ExcelDocument document,
-            ExcelSheet sheet, XlsbRichErrorTable richErrors, IXlsbFormulaEncodingContext? formulas = null, XlsbRichTextFontTable? richText = null,
+            ExcelSheet sheet, XlsbRichValueTable richValues, IXlsbFormulaEncodingContext? formulas = null, XlsbRichTextFontTable? richText = null,
             XlsbCellTextRuns? textRuns = null, uint dynamicArrayIndex = Biff12.XlsbCellMetadata.CreatedIndex) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(sheet);
 
             ThrowIfUnsupportedNewWorksheetContent(sheet);
-            return ExtractCore(document, sheet, sourceSheet: null, availableCellFormatCount: null, richErrors, formulas, richText, textRuns, dynamicArrayIndex);
+            return ExtractCore(document, sheet, sourceSheet: null, availableCellFormatCount: null, richValues, formulas, richText, textRuns, dynamicArrayIndex);
         }
 
         private static IReadOnlyList<XlsbWriteCell> ExtractCore(
             ExcelDocument document,
             ExcelSheet sheet,
             XlsbSheet? sourceSheet,
-            int? availableCellFormatCount, XlsbRichErrorTable richErrors, IXlsbFormulaEncodingContext? formulas, XlsbRichTextFontTable? richText = null,
+            int? availableCellFormatCount, XlsbRichValueTable richValues, IXlsbFormulaEncodingContext? formulas, XlsbRichTextFontTable? richText = null,
             XlsbCellTextRuns? textRuns = null, uint dynamicArrayIndex = 0U) {
             textRuns ??= richText?.TextRuns ?? XlsbCellTextRuns.ForWorkbook(document);
             var sourceCells = sourceSheet?.Cells.ToDictionary(cell => (cell.Row, cell.Column))
@@ -71,10 +71,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         availableCellFormatCount);
                     uint? valueMetadata = XlsbWorkbookMarkup.ReadUInt32(node, "vm");
                     if (sourceCell != null
-                        && richErrors.Matches(sourceCell, valueMetadata)
+                        && richValues.Matches(sourceCell, valueMetadata)
                         && !(unreadReplaced && sourceCell.FormulaBytes != null && sourceCell.FormulaText == null)
                         && CellMatchesSource(sheet, cell, sourceCell, resolvedFormulaTexts, formulas, textRuns)) {
                         var preserved = XlsbWriteCell.PreserveSource(sourceCell, styleIndex);
+                        if (richValues.Renumbers && sourceCell.RichValueIndex != 0U) {
+                            preserved.ReplacesValueMetadata = true;
+                            preserved.ValueMetadataIndex = richValues.GetBlock(valueMetadata, isError: true);
+                        }
                         result.Add(formulas?.RebindSourceCell(preserved) ?? preserved);
                         sequentialColumn = cellColumn + 1;
                         continue;
@@ -89,7 +93,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         cellColumn,
                         styleIndex,
                         resolvedFormulaTexts, formulas, richText, textRuns);
-                    if (writeCell?.Kind is XlsbWriteCellKind.Error or XlsbWriteCellKind.FormulaError) writeCell.ValueMetadataIndex = richErrors.GetBlock(valueMetadata);
+                    if (writeCell != null) writeCell.ValueMetadataIndex = richValues.GetBlock(valueMetadata, writeCell.Kind is XlsbWriteCellKind.Error or XlsbWriteCellKind.FormulaError);
                     if (writeCell != null) result.Add(writeCell);
                     sequentialColumn = cellColumn + 1;
                 }

@@ -99,14 +99,14 @@ This table is generated from the package-neutral OfficeIMO operation catalog. Th
 
 | Operation | Supported | Partial | Preserved | Rejected | Unsupported | Not applicable |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Create | 26 | 22 | 1 | 12 | 0 | 2 |
-| Read | 46 | 0 | 15 | 0 | 0 | 2 |
-| Edit | 13 | 0 | 48 | 2 | 0 | 0 |
-| Preserve | 11 | 0 | 48 | 0 | 0 | 0 |
+| Create | 26 | 23 | 1 | 12 | 0 | 2 |
+| Read | 47 | 0 | 15 | 0 | 0 | 2 |
+| Edit | 13 | 0 | 49 | 2 | 0 | 0 |
+| Preserve | 11 | 0 | 49 | 0 | 0 | 0 |
 | Inspect | 6 | 0 | 0 | 0 | 0 | 0 |
 | Validate | 4 | 0 | 0 | 0 | 0 | 2 |
 | Remove | 5 | 0 | 0 | 0 | 0 | 0 |
-| Convert | 64 | 45 | 2 | 7 | 0 | 0 |
+| Convert | 65 | 46 | 2 | 7 | 0 | 0 |
 | Export | 5 | 0 | 0 | 0 | 0 | 0 |
 
 The complete rows for `OfficeIMO.Excel` are published in the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md).

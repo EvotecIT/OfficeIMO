@@ -133,8 +133,8 @@ internal static partial class XlsbWorkbookReader {
     }
 
     /// <summary>
-    /// Reads which array formulas are dynamic and which cells show an error such as #SPILL!. When any of these parts is damaged,
-    /// the file still opens, its cells keep the older error they store, and a save adds nothing to the parts. Cancellation and
+    /// Reads which array formulas are dynamic and which cells show an error such as #SPILL!, a picture or linked data. When any of these parts is damaged,
+    /// the file still opens, its cells keep the plain value they store, and a save adds nothing to the parts. Cancellation and
     /// the limits of the caller still end the load.
     /// </summary>
     private static void ReadCellMetadata(XlsbPackagePartReader parts, string workbookPartName,
@@ -148,11 +148,18 @@ internal static partial class XlsbWorkbookReader {
             }
             workbook.RichValuesPartName = Find(ExcelPackagePartTypes.Get(ExcelPartKind.RichValues).RelationshipType);
             workbook.RichStructuresPartName = Find(ExcelPackagePartTypes.Get(ExcelPartKind.RichValueStructures).RelationshipType);
+            foreach (XlsbPackageRelationship item in relationships.Values.Where(static item => !item.IsExternal && RichValueParts.IsRichValuePart(item.Type))) {
+                string name = XlsbPackagePartReader.ResolveTarget(workbookPartName, item.Target);
+                ReadRelatedGraph(parts, name, options, workbook, 0);
+                workbook.RichValueParts.Add((item.Id, item.Type, name));
+            }
             Func<uint, RichValueError?> decode = static _ => throw new InvalidDataException("The XLSB metadata names a rich value, but the workbook has none.");
             if (workbook.RichValuesPartName != null || workbook.RichStructuresPartName != null) {
                 OfficeXmlNode values = ReadRichPart(workbook.RichValuesPartName), structures = ReadRichPart(workbook.RichStructuresPartName);
                 RichValueErrorLookup.CheckReferences(values, structures, richValues);
                 decode = RichValueErrorLookup.CreateDecoder(values, structures);
+                if (!RichValueParts.HoldOnlyErrors(workbook.RichValueParts.Select(static part => part.Type), structures)
+                    && workbook.RichValueParts.TrueForAll(part => RichValueParts.CanCopy(workbook, part.PartName))) workbook.CarriedRichValues = new List<uint>();
             }
 
             var positions = new Dictionary<string, uint>(StringComparer.Ordinal);
@@ -161,7 +168,10 @@ internal static partial class XlsbWorkbookReader {
             foreach (uint? richValue in richValues) {
                 uint position = 0;
                 if (richValue is uint index && !resolved.TryGetValue(index, out position)) {
-                    if (decode(index) is { IsSelfContained: true } error && !positions.TryGetValue(error.Key, out position)) {
+                    if (workbook.CarriedRichValues is { } carried) {
+                        carried.Add(index);
+                        position = (uint)carried.Count;
+                    } else if (decode(index) is { IsSelfContained: true } error && !positions.TryGetValue(error.Key, out position)) {
                         workbook.RichErrors.Add(error);
                         positions.Add(error.Key, position = (uint)workbook.RichErrors.Count);
                     }
@@ -169,9 +179,13 @@ internal static partial class XlsbWorkbookReader {
                 }
                 workbook.ValueMetadataBlocks.Add(position);
             }
+            // Errors are projected into new parts, so the display settings stay where they are.
+            if (workbook.CarriedRichValues == null) workbook.RichValueParts.RemoveAll(part => part.PartName != workbook.RichValuesPartName && part.PartName != workbook.RichStructuresPartName);
         } catch (Exception exception) when (exception is InvalidDataException or EndOfStreamException or System.Xml.XmlException) {
             workbook.HasUnreadableRichValues = true;
             workbook.RichErrors.Clear();
+            workbook.CarriedRichValues = null;
+            workbook.RichValueParts.Clear();
             workbook.ValueMetadataBlocks.Clear();
         }
 
@@ -179,7 +193,7 @@ internal static partial class XlsbWorkbookReader {
             ? XlsbPackagePartReader.ResolveTarget(workbookPartName, found.Target) : null;
 
         OfficeXmlNode ReadRichPart(string? name) {
-            byte[]? content = name == null ? null : parts.ReadPart(name, options.CancellationToken);
+            byte[]? content = name == null ? null : workbook.RelatedParts[name].Bytes;
             if (content == null || content.Length > RichValueErrorLookup.MaximumPartBytes) throw new InvalidDataException("A rich value part of the XLSB workbook is missing or too large.");
             return ParseRichData(content);
         }

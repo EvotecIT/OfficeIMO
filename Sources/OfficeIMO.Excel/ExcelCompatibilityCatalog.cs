@@ -99,6 +99,8 @@ internal static class ExcelCompatibilityCatalog {
             XlsbNative("Print.PageSetup", "Print", "Print options, margins, page setup, printer settings, and headers and footers with their pictures."),
             XlsbNative("Print.PageBreaks", "Print", "Manual row and column page breaks."),
             XlsbNative("Cells.IgnoredErrors", "Cells", "Ignored error-check ranges."),
+            XlsbSubset("Cells.RichValues", "Cells", "Pictures in cells, linked data types, and errors such as #SPILL!.",
+                "Rich values project with their parts and are written natively. Pictures in cells can be added, replaced and removed in a loaded XLSB, except when its cells also hold cube values or its rich values can't be read. Other metadata of cell values, such as cube values, blocks."),
             XlsbNative("Security.Protection", "Security", "Workbook and worksheet classic protection metadata."),
             XlsbNative("Names.DefinedNames", "Names", "Supported workbook defined names and self-sheet references."),
             XlsbNative("Calculation.Settings", "Calculation", "Workbook calculation mode, iteration, and related supported properties."),
