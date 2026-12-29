@@ -103,7 +103,8 @@ namespace OfficeIMO.PowerPoint {
         // A hanging first line puts the marker at the first-line position and the text at the left margin.
         private static OfficeTextParagraphLabel? CreateHangingLabel(OfficeRichTextRun? marker, OfficeTextParagraphIndent indent, OfficeAlignment alignment) {
             if (marker == null || alignment is not (OfficeAlignment.Left or OfficeAlignment.Justify)
-                || indent.ContinuationLineOffset <= indent.FirstLineOffset) return null;
+                // Less than a point holds no marker. Converters round a paragraph without a hang to such a value.
+                || indent.ContinuationLineOffset - indent.FirstLineOffset < 1D) return null;
             string text = marker.Text.TrimEnd();
             return text.Length == 0 ? null : OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun(text, marker.FontSize, marker.Color,
                     marker.Bold, marker.Italic, marker.Underline, marker.FontFamily, marker.Strikethrough, marker.BackgroundColor,
