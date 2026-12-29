@@ -830,7 +830,8 @@ discarded. Imported theme graphs are retained during supported native edits;
 changing those graphs requires Open XML output.
 
 A workbook loaded from XLSX and saved as XLSB also keeps its pivot tables,
-links to other workbooks, sparklines, threaded comments, VBA project, custom XML
+links to other workbooks, sparklines, threaded comments, pictures in cells,
+linked data types, VBA project, custom XML
 parts, printer settings, header and footer pictures, dynamic arrays, custom table
 styles, sort orders and window position. Tables, drawings and comments can be
 added to a workbook loaded from XLSB. Slicers, timelines, chart sheets, embedded

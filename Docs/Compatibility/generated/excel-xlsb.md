@@ -19,6 +19,7 @@ Schema version: 1
 | Print | Excel.Xlsb.Print.PageSetup | Excel.Xlsb | Native | Native | Native | PreservedOpaque | Native | Native | None |  |
 | Print | Excel.Xlsb.Print.PageBreaks | Excel.Xlsb | Native | Native | Native | PreservedOpaque | Native | Native | None |  |
 | Cells | Excel.Xlsb.Cells.IgnoredErrors | Excel.Xlsb | Native | Native | Native | PreservedOpaque | Native | Native | None |  |
+| Cells | Excel.Xlsb.Cells.RichValues | Excel.Xlsb | Native | Native | Approximated | PreservedOpaque | Approximated | Native | Editability, Carrier | Rich values project with their parts and are written natively. Pictures in cells can be added, replaced and removed in a loaded XLSB, except when its cells also hold cube values or its rich values can't be read. Other metadata of cell values, such as cube values, blocks. |
 | Security | Excel.Xlsb.Security.Protection | Excel.Xlsb | Native | Native | Native | PreservedOpaque | Native | Native | None |  |
 | Names | Excel.Xlsb.Names.DefinedNames | Excel.Xlsb | Native | Native | Native | PreservedOpaque | Native | Native | None |  |
 | Calculation | Excel.Xlsb.Calculation.Settings | Excel.Xlsb | Native | Native | Native | PreservedOpaque | Native | Native | None |  |

@@ -2,9 +2,9 @@ using OfficeIMO.Excel.Xlsb.Write;
 
 namespace OfficeIMO.Excel.Xlsb.Biff12 {
     /// <summary>
-    /// The Metadata part (MS-XLSB 2.1.7.34) as far as it says which array formulas are dynamic and which cells show an error
-    /// such as #SPILL!. In front of a cell record, BrtCellMeta names one of its cell-metadata blocks and BrtValueMeta one of
-    /// its value-metadata blocks. The rich value behind such an error is in the same XML parts as in an .xlsx file.
+    /// The Metadata part (MS-XLSB 2.1.7.34) as far as it says which array formulas are dynamic and which cells have a rich
+    /// value: an error such as #SPILL!, a picture or linked data. In front of a cell record, BrtCellMeta names one of its cell-metadata blocks and BrtValueMeta one of
+    /// its value-metadata blocks. The rich values are in the same XML parts as in an .xlsx file.
     /// </summary>
     internal static class XlsbCellMetadata {
         internal const string PartName = "xl/metadata.bin";
@@ -36,11 +36,14 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         private const int BrtEndDynamicArrayPr = 4097;
         private const int BrtBeginRichValueBlock = 5002;
         private const int BrtEndRichValueBlock = 5003;
-        private const uint CellMetaFlag = 1U << 30;
+        private const uint CellMetaFlag = 1U << 30, ReservedFlags = 1U << 27 | 1U << 31;
+
+        // The future record versions Excel writes: a version, and 2 for the product.
+        private const uint RichValueVersion = 0x00020001, DynamicArrayVersion = 0x00020002;
 
         // MdtFlags (MS-XLSB 2.5.95) copy, pasteAll, pasteValues, merge, splitFirst, rwColShift, clearFmts, clearComments,
         // assign, canCoerce and cellMeta: the flags SpreadsheetML declares for the same type.
-        private const uint TypeFlags = 1U << 4 | 1U << 5 | 1U << 7 | 1U << 14 | 1U << 15 | 1U << 17 | 1U << 19 | 1U << 21 | 1U << 22 | 1U << 28 | CellMetaFlag;
+        private const uint TypeFlags = 1U << 4 | 1U << 5 | 1U << 7 | 1U << 14 | 1U << 15 | 1U << 17 | 1U << 19 | 1U << 21 | 1U << 22 | 1U << 28 | CellMetaFlag | ReservedFlags;
         private const uint MinimumVersion = 120000;
 
         /// <summary>
@@ -50,15 +53,16 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         internal static byte[] Create(bool dynamicArray, IReadOnlyList<uint> richValues, IReadOnlyList<XlsbRecord>? source = null) {
             var records = source?.Select(static record => (record.Type, Data: record.Data)).ToList()
                 ?? new List<(int Type, byte[] Data)> { (BrtBeginMetadata, Array.Empty<byte>()), (BrtEndMetadata, Array.Empty<byte>()) };
-            if (dynamicArray) AddBlocks(TypeName, TypeFlags, cell: true, new[] {
-                new[] { (BrtBeginDynamicArrayPr, UInt32s(0U)), (BrtEndDynamicArrayPr, new byte[] { 1, 0 }) } }); // fDynamic, fCollapsed
-            if (richValues.Count != 0) AddBlocks(RichTypeName, TypeFlags & ~CellMetaFlag, cell: false, richValues.Select(static richValue =>
-                new[] { (BrtBeginRichValueBlock, UInt32s(0U, richValue)), (BrtEndRichValueBlock, Array.Empty<byte>()) }).ToArray());
+            if (dynamicArray) AddBlocks(TypeName, TypeFlags, DynamicArrayVersion, cell: true, new[] {
+                new[] { (BrtBeginDynamicArrayPr, Array.Empty<byte>()), (BrtEndDynamicArrayPr, new byte[] { 1, 0 }) } }); // fDynamic, fCollapsed
+            // Excel stores the rich value in the end record, although MS-XLSB 2.4.195 describes it for the one that begins the block.
+            if (richValues.Count != 0) AddBlocks(RichTypeName, TypeFlags & ~CellMetaFlag, RichValueVersion, cell: false, richValues.Select(static richValue =>
+                new[] { (BrtBeginRichValueBlock, Array.Empty<byte>()), (BrtEndRichValueBlock, UInt32s(0U, richValue)) }).ToArray());
             using var output = new MemoryStream();
             foreach (var record in records) XlsbRecordWriter.Write(output, record.Type, record.Data);
             return output.ToArray();
 
-            void AddBlocks(string name, uint flags, bool cell, (int Type, byte[] Data)[][] contents) {
+            void AddBlocks(string name, uint flags, uint version, bool cell, (int Type, byte[] Data)[][] contents) {
                 int types = records.FindIndex(static record => record.Type == BrtBeginEsmdtinfo);
                 if (types < 0) {
                     types = 1;
@@ -78,7 +82,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     records.InsertRange(future, new[] { (BrtBeginEsfmd, UInt32s(name, 0U)), (BrtEndEsfmd, Array.Empty<byte>()) });
                 }
                 uint value = Count(future);
-                Append(future, End(future, BrtEndEsfmd), contents.Length, contents.SelectMany(static content => new[] { (BrtBeginFmd, Array.Empty<byte>()), (BrtFrtBegin, UInt32s(0U)) }
+                Append(future, End(future, BrtEndEsfmd), contents.Length, contents.SelectMany(content => new[] { (BrtBeginFmd, Array.Empty<byte>()), (BrtFrtBegin, UInt32s(version)) }
                     .Concat(content).Concat(new[] { (BrtFrtEnd, Array.Empty<byte>()), (BrtEndFmd, Array.Empty<byte>()) })).ToArray());
 
                 uint kind = cell ? 1U : 0U;
@@ -103,6 +107,20 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             int End(int begin, int type) => records.FindIndex(begin, record => record.Type == type);
         }
 
+        /// <summary>The records without the rich values and the value-metadata blocks, for a part whose value-metadata blocks name nothing but rich values.</summary>
+        internal static IReadOnlyList<XlsbRecord> WithoutRichValues(IReadOnlyList<XlsbRecord> records) {
+            var kept = new List<XlsbRecord>(records.Count);
+            int skippedEnd = 0;
+            foreach (XlsbRecord record in records) {
+                if (skippedEnd == 0) {
+                    if (record.Type == BrtBeginEsfmd && HasName(record.Data, 4, RichTypeName)) skippedEnd = BrtEndEsfmd;
+                    else if (record.Type == BrtBeginEsmdb && BitConverter.ToUInt32(record.Data, 4) == 0U) skippedEnd = BrtEndEsmdb;
+                    else kept.Add(record);
+                } else if (record.Type == skippedEnd) skippedEnd = 0;
+            }
+            return kept;
+        }
+
         private static bool HasName(byte[] data, int offset, string name) => data.Skip(offset).SequenceEqual(UInt32s(name));
 
         /// <summary>
@@ -110,7 +128,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         /// order, the zero-based rich value it names, or null when it names none. A part with missing boundaries, wrong counts or
         /// references to entries it doesn't have is damaged and throws; the blocks read before that stay added.
         /// </summary>
-        internal static void Read(IReadOnlyList<XlsbRecord> records, XlsbImportOptions options, ISet<uint> dynamicArrays, ICollection<uint?> richValues) {
+        /// <returns>Whether a value-metadata block names something besides a rich value, such as a cube value.</returns>
+        internal static bool Read(IReadOnlyList<XlsbRecord> records, XlsbImportOptions options, ISet<uint> dynamicArrays, ICollection<uint?> richValues) {
             if (records.Count < 2 || records[0].Type != BrtBeginMetadata || records[records.Count - 1].Type != BrtEndMetadata) throw Damaged("has no boundaries");
             var typeNames = new List<string>();
             var dynamicValues = new HashSet<uint>();
@@ -118,7 +137,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             var futureCounts = new Dictionary<string, uint>(StringComparer.Ordinal);
             var kinds = new HashSet<uint>();
             string store = string.Empty;
-            bool hasTypes = false, inCellBlocks = false;
+            bool hasTypes = false, inCellBlocks = false, hasOtherValues = false;
             int end = 0;
             uint declared = 0, count = 0;
             foreach (XlsbRecord record in records) {
@@ -147,7 +166,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     case BrtEndDynamicArrayPr when store == TypeName && count != 0 && record.Data.Length >= 2 && record.Data[0] == 1 && record.Data[1] == 0:
                         dynamicValues.Add(count - 1U);
                         break;
-                    case BrtBeginRichValueBlock when store == RichTypeName && count != 0:
+                    // OfficeIMO 4.1.0 wrote the rich value into the record that begins the block.
+                    case BrtBeginRichValueBlock or BrtEndRichValueBlock when store == RichTypeName && count != 0 && record.Data.Length >= 8:
                         cursor.ReadUInt32();
                         richBlocks[count - 1U] = cursor.ReadUInt32();
                         break;
@@ -170,7 +190,10 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                             if (inCellBlocks && name == TypeName && dynamicValues.Contains(value)) dynamicArrays.Add(count);
                             else if (!inCellBlocks && name == RichTypeName && richBlocks.TryGetValue(value, out uint named)) richValue = named;
                         }
-                        if (!inCellBlocks) richValues.Add(richValue);
+                        if (!inCellBlocks) {
+                            richValues.Add(richValue);
+                            hasOtherValues |= richValue == null || references != 1U;
+                        }
                         break;
                     case BrtEndEsmdtinfo or BrtEndEsfmd or BrtEndEsmdb:
                         if (end != record.Type || declared != count) throw Damaged("has a collection with a wrong count");
@@ -180,6 +203,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 }
             }
             if (end != 0) throw Damaged("has a collection without an end");
+            return hasOtherValues;
 
             void Begin(int endType, uint entries) {
                 if (end != 0) throw Damaged("has a collection without an end");
