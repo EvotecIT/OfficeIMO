@@ -53,7 +53,15 @@ public partial class Excel {
     [InlineData("<si><t> </t></si>", "")]
     [InlineData("<si><t>_x0041_</t></si>", "A")]
     [InlineData("<si><t>_x005F_x0041_</t></si>", "_x0041_")]
-    public void OpenDataReader_LargeSharedTableWithLateComplexTextKeepsCanonicalFallback(
+    [InlineData("<si><t>a\nb\tc</t></si>", "a\nb\tc")]
+    [InlineData("<si><t>&lt;&gt;&quot;&apos;&#x1F422;&#233;</t></si>", "<>\"'🐢é")]
+    [InlineData("<si><t>line_x000D_\nnext</t></si>", "line\r\nnext")]
+    [InlineData("<si><t>&#95;x0041_</t></si>", "A")]
+    [InlineData("<si><t>_xD83D__xDC22_</t></si>", "🐢")]
+    [InlineData("<si><t>&#32;</t></si>", "")]
+    [InlineData("<si><t>客户</t><phoneticPr fontId=\"1\" type=\"noConversion\"/></si>", "客户")]
+    [InlineData("<si><r><rPr><rFont val=\"맑은 고딕\"/></rPr><t>ą</t></r><r><t>&amp;</t></r><r><t>ę</t></r></si>", "ą&ę")]
+    public void OpenDataReader_LargeSharedTableReadsEveryTextForm(
         string lastItem, string expected) {
         string path = CreateIndexedSharedStringWorkbook(lastItem, includeLastRow: true);
         try {

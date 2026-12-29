@@ -1,21 +1,21 @@
 namespace OfficeIMO.Excel {
     internal sealed partial class SharedStringCache {
         /// <summary>
-        /// Reuses one private ASCII index after its workbook closes. Entry storage has
+        /// Reuses one private text index after its workbook closes. Entry storage has
         /// no text references, and retained capacity is bounded to 2 MiB of payload.
         /// Other sizes and simultaneous readers keep independently allocated lists.
         /// </summary>
-        private static class IndexedAsciiEntryPool {
+        private static class IndexEntryPool {
             private const int MinimumRetainedCapacity = 8192;
             private const int MaximumRetainedCapacity = 262144;
             private static readonly object Sync = new object();
-            private static List<AsciiTextEntry>? _retained;
+            private static List<TextEntry>? _retained;
 
-            internal static List<AsciiTextEntry> Rent(int minimumCapacity) {
+            internal static List<TextEntry> Rent(int minimumCapacity) {
                 if (minimumCapacity >= MinimumRetainedCapacity
                     && minimumCapacity <= MaximumRetainedCapacity) {
                     lock (Sync) {
-                        List<AsciiTextEntry>? retained = _retained;
+                        List<TextEntry>? retained = _retained;
                         if (retained != null && retained.Capacity >= minimumCapacity
                             && retained.Capacity <= (long)minimumCapacity * 2) {
                             _retained = null;
@@ -25,10 +25,10 @@ namespace OfficeIMO.Excel {
                 }
 
                 // A cold read preserves the scanner's exact bounded capacity.
-                return new List<AsciiTextEntry>(minimumCapacity);
+                return new List<TextEntry>(minimumCapacity);
             }
 
-            internal static void Return(List<AsciiTextEntry> entries, bool retain = true) {
+            internal static void Return(List<TextEntry> entries, bool retain = true) {
                 // Reset the actual count. Every visible entry is overwritten by the
                 // next scan; offset/length values contain no workbook text references.
                 entries.Clear();

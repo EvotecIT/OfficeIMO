@@ -49,7 +49,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 ## Speed and memory
 
 - **Opening and scanning XLSX**: Lower first-row delay for worksheets with large shared-string tables, the cost of the first workbook opened in a process, and the allocation for styles and the ZIP index in small workbooks. The checks that run before the first row stay the same.
-- **Large typed reads**: Speed up scans of text-heavy worksheets whose shared strings contain accented letters or `&`, which are read through the general XML reader.
+- **Large typed reads**: Speed up worksheets whose cells leave out their references, and the remaining cost of sheets that span all 16,384 columns but fill only a few.
 - **Formulas in row writers**: Write formulas to XLSB and XLS with the forward-only writer, and from its incremental tables.
 - **CSV first use**: Shorten the first write in a new process, which is mostly just-in-time compilation. Measure CSV reading and writing on Windows and Linux too.
 - **Tabular benchmarks**: Extend the Windows .NET 10 reading benchmarks to native Linux and macOS and the remaining sizes, covering first-row delay, peak memory and high-cardinality strings. Compared readers must return equivalent, validated output.

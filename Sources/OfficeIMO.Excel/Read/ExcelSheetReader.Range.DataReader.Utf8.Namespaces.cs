@@ -3,12 +3,36 @@ namespace OfficeIMO.Excel {
         private sealed partial class ExcelUtf8RangeRowSource {
             private int _worksheetPrefixStart;
             private int _worksheetPrefixLength;
+            private PrefixedCellTags? _prefixedCellTags;
+            // Producers use one to a few letters. Rows under a longer prefix take the general cell scan.
+            private const int MaximumPrefixedTagLength = 64;
 
             // Index only one consistent element prefix. Publication still requires
             // complete character, XML structure and resolved namespace proof.
             private void SetWorksheetPrefix(Utf8Tag root) {
                 _worksheetPrefixStart = root.NameStart;
                 _worksheetPrefixLength = root.LocalNameStart - root.NameStart;
+                _prefixedCellTags = _worksheetPrefixLength is 0 or > MaximumPrefixedTagLength ? null
+                    : new PrefixedCellTags(System.Text.Encoding.UTF8.GetString(_buffer!, _worksheetPrefixStart, _worksheetPrefixLength));
+            }
+
+            /// <summary>The markup around cell content under the worksheet's element prefix, written out so each cell needs few comparisons.</summary>
+            private sealed class PrefixedCellTags {
+                internal readonly byte[] CellStart, CellEnd, ValueStart, ValueAndCellEnd;
+                internal readonly byte[] TextStart, PreservedTextStart, TextAndCellEnd, RowEnd;
+
+                internal PrefixedCellTags(string prefix) {
+                    CellStart = Bytes("<{0}c r=\"");
+                    CellEnd = Bytes("</{0}c>");
+                    ValueStart = Bytes("<{0}v>");
+                    ValueAndCellEnd = Bytes("</{0}v></{0}c>");
+                    TextStart = Bytes("<{0}is><{0}t>");
+                    PreservedTextStart = Bytes("<{0}is><{0}t xml:space=\"preserve\">");
+                    TextAndCellEnd = Bytes("</{0}t></{0}is></{0}c>");
+                    RowEnd = Bytes("</{0}row>");
+
+                    byte[] Bytes(string markup) => System.Text.Encoding.UTF8.GetBytes(markup.Replace("{0}", prefix));
+                }
             }
 
             /// <summary>
