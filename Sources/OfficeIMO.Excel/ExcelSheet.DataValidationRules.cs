@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             foreach (OfficeXmlNode extensions in worksheet.Children(spreadsheet, "extLst")) {
                 foreach (OfficeXmlNode extension in extensions.Children(spreadsheet, "ext")) {
-                    if (!string.Equals(extension.Attribute("uri"), Validation2010Extension, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!string.Equals(extension.Attribute("uri"), ExcelExtensionUris.DataValidation, StringComparison.OrdinalIgnoreCase)) continue;
                     foreach (OfficeXmlNode group in extension.Children()) {
                         if (group.Is(Spreadsheet2010Namespace, "dataValidations")) yield return group;
                     }
@@ -34,7 +34,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>True for an Office 2010 validation extension that holds nothing but validation records.</summary>
         internal static bool IsDataValidationOnlyExtension(OfficeXmlNode extension) {
-            if (!string.Equals(extension.Attribute("uri"), Validation2010Extension, StringComparison.OrdinalIgnoreCase)) return false;
+            if (!string.Equals(extension.Attribute("uri"), ExcelExtensionUris.DataValidation, StringComparison.OrdinalIgnoreCase)) return false;
             foreach (OfficeXmlNode group in extension.Children()) {
                 if (!group.Is(Spreadsheet2010Namespace, "dataValidations")) return false;
                 foreach (OfficeXmlNode rule in group.Children()) {
@@ -285,14 +285,14 @@ namespace OfficeIMO.Excel {
             if (extensions.IsNone) extensions = worksheet.Append(worksheet.CreateElement(spreadsheet, "extLst"));
             OfficeXmlNode extension = default;
             foreach (OfficeXmlNode candidate in extensions.Children(spreadsheet, "ext")) {
-                if (string.Equals(candidate.Attribute("uri"), Validation2010Extension, StringComparison.OrdinalIgnoreCase)) {
+                if (string.Equals(candidate.Attribute("uri"), ExcelExtensionUris.DataValidation, StringComparison.OrdinalIgnoreCase)) {
                     extension = candidate;
                     break;
                 }
             }
             if (extension.IsNone) {
                 extension = extensions.Append(extensions.CreateElement(spreadsheet, "ext"));
-                extension.SetAttribute("uri", Validation2010Extension);
+                extension.SetAttribute("uri", ExcelExtensionUris.DataValidation);
                 extension.DeclareNamespace("x14", Spreadsheet2010Namespace);
             }
             OfficeXmlNode created = extension.Append(extension.CreateElement(Spreadsheet2010Namespace, "dataValidations", "x14"));

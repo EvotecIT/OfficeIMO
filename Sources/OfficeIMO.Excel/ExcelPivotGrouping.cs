@@ -39,12 +39,12 @@ namespace OfficeIMO.Excel {
             return new ExcelPivotGrouping(fieldName, groupBy, startDate, endDate, null, null, interval, startDate == null, endDate == null);
         }
 
-        /// <summary>Creates generated date hierarchy fields for a pivot field, such as years, quarters, and months.</summary>
+        /// <summary>Creates generated date hierarchy fields for a pivot field, such as years, quarters, and months. Longer periods come first, whatever the order of the levels.</summary>
         public static ExcelPivotGrouping DateHierarchy(string fieldName, params ExcelPivotGroupBy[] levels) {
             return DateHierarchy(fieldName, levels, null, null);
         }
 
-        /// <summary>Creates generated date hierarchy fields for a pivot field, such as years, quarters, and months.</summary>
+        /// <summary>Creates generated date hierarchy fields for a pivot field, such as years, quarters, and months. Longer periods come first, whatever the order of the levels.</summary>
         public static ExcelPivotGrouping DateHierarchy(string fieldName, IEnumerable<ExcelPivotGroupBy> levels, DateTime? startDate = null, DateTime? endDate = null) {
             var normalizedLevels = NormalizeDateHierarchyLevels(levels);
             return new ExcelPivotGrouping(
@@ -134,7 +134,8 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentException("At least one date hierarchy level must be specified.", nameof(levels));
             }
 
-            return list;
+            // Excel nests date groups from the longest period down and numbers the enum the other way round.
+            return list.OrderByDescending(level => level).ToArray();
         }
 
         private static bool IsDateGroupBy(ExcelPivotGroupBy groupBy) {

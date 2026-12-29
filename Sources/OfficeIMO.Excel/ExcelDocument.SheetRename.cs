@@ -33,7 +33,9 @@ namespace OfficeIMO.Excel {
                 .Select(part => part.Drawings).Where(part => part.Exists).Distinct();
             foreach (ExcelPartRef drawing in drawings) {
                 foreach (ExcelPartRef chart in drawing.PartsOfKind(ExcelPartKind.Chart)) {
-                    if (ExcelPackageReferenceNormalizer.RewriteFormulas(chart.Root, names)) chart.SaveRoot();
+                    bool changed = ExcelPackageReferenceNormalizer.RewriteFormulas(chart.Root, names);
+                    changed |= RenamePivotSourceSheet(chart.Root, oldSheetName, newSheetName);
+                    if (changed) chart.SaveRoot();
                 }
             }
 
@@ -43,6 +45,17 @@ namespace OfficeIMO.Excel {
                 source.Sheet = newSheetName;
                 pivot.Save();
             }
+        }
+
+        private static bool RenamePivotSourceSheet(OfficeXmlNode chartSpace, string oldSheetName, string newSheetName) {
+            OfficeXmlNode name = chartSpace.Child(OfficeXmlNamespaces.Chart, "pivotSource").Child(OfficeXmlNamespaces.Chart, "name");
+            string source = name.Exists ? name.InnerText : string.Empty;
+            int workbookEnd = source.StartsWith("[", StringComparison.Ordinal) ? source.IndexOf(']') : -1;
+            int sheetEnd = source.LastIndexOf('!');
+            if (workbookEnd < 0 || sheetEnd <= workbookEnd
+                || !string.Equals(source.Substring(workbookEnd + 1, sheetEnd - workbookEnd - 1), oldSheetName, StringComparison.OrdinalIgnoreCase)) return false;
+            name.SetInnerText(source.Substring(0, workbookEnd + 1) + newSheetName + source.Substring(sheetEnd));
+            return true;
         }
 
         private void UpdateWorksheetReferences(ExcelSheet sheet, string oldSheetName, string newSheetName,

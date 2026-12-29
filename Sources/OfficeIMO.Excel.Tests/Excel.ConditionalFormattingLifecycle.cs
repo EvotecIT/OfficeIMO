@@ -122,6 +122,10 @@ namespace OfficeIMO.Tests {
                 Assert.Equal((uint)5, inspectedExtension.DataBarMinimumLength);
                 Assert.Equal(ExcelDataBarAxisPosition.Middle, inspectedExtension.DataBarAxisPosition);
 
+                // Excel shows no bars or icons when a letter of this id has another case.
+                Assert.Equal("{78C0D931-6437-407d-A8EE-F0AAD7539E65}",
+                    Assert.Single(sheet.SdkWorksheetPart().Worksheet.Elements<WorksheetExtensionList>().Single().Elements<WorksheetExtension>()).Uri!.Value);
+
                 extension.Range = "B1:B3";
                 extension.DataBarMaximumLength = 90;
                 sheet.UpdateConditionalFormattingRule(extension);

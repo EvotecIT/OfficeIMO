@@ -11,7 +11,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 chart.Append(CreateSharedBubbleSeries(chart, data, seriesIndex));
             }
             chart.Append(CreateDefaultDataLabels(chart));
-            chart.AppendVal(NsC, "bubble3D", Text(false));
+            // The schema also allows c:bubble3D here, but Word and PowerPoint refuse files that have it. It belongs on the series.
             chart.AppendVal(NsC, "bubbleScale", Text(100U));
             chart.AppendVal(NsC, "showNegBubbles", Text(false));
             chart.AppendVal(NsC, "sizeRepresents", "area");

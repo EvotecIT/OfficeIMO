@@ -1,10 +1,10 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 
 namespace OfficeIMO.Excel {
     /// <summary>Alternative-text and decorative metadata on worksheet drawing objects.</summary>
     internal static class ExcelDrawingAccessibility {
-        private const string DecorativeExtensionUri = "{C183D7F6-B498-43B3-948B-1728B52AA6E4}";
         private const string DecorativeNamespace = "http://schemas.microsoft.com/office/drawing/2017/decorative";
 
         /// <summary>Clears the title and description and sets the Office decorative flag that Excel and checkers read.</summary>
@@ -16,12 +16,12 @@ namespace OfficeIMO.Excel {
             if (list.IsNone) list = properties.Append(properties.New(A, "extLst"));
             OfficeXmlNode extension = default;
             foreach (OfficeXmlNode item in list.Children(A, "ext")) {
-                if (string.Equals(item.Attribute("uri"), DecorativeExtensionUri, StringComparison.OrdinalIgnoreCase)) {
+                if (string.Equals(item.Attribute("uri"), ExcelExtensionUris.DrawingDecorative, StringComparison.OrdinalIgnoreCase)) {
                     extension = item;
                     break;
                 }
             }
-            if (extension.IsNone) extension = list.Append(list.New(A, "ext").Attr("uri", DecorativeExtensionUri));
+            if (extension.IsNone) extension = list.Append(list.New(A, "ext").Attr("uri", ExcelExtensionUris.DrawingDecorative));
             for (OfficeXmlNode child = extension.FirstChild; !child.IsNone;) {
                 OfficeXmlNode next = child.NextSibling;
                 if (child.Is(DecorativeNamespace, "decorative")) child.Remove();
@@ -36,7 +36,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode list = properties.Child(A, "extLst");
             if (list.IsNone) return;
             foreach (OfficeXmlNode extension in list.Children(A, "ext").ToList()) {
-                if (string.Equals(extension.Attribute("uri"), DecorativeExtensionUri, StringComparison.OrdinalIgnoreCase)) extension.Remove();
+                if (string.Equals(extension.Attribute("uri"), ExcelExtensionUris.DrawingDecorative, StringComparison.OrdinalIgnoreCase)) extension.Remove();
             }
             if (list.FirstChild.IsNone) list.Remove();
         }
