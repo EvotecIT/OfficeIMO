@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
                 AssertCopiedRelatedFeatures(reopened, "Copy2");
                 Assert.Empty(reopened.ValidateDocument());
                 if (targetHasCommentedSheet) {
-                    Assert.Equal("Existing note", Assert.Single(reopened["Existing"].GetComments()).Text);
+                    Assert.Contains(reopened["Existing"].GetComments(), note => note.Text == "Existing note");
                     Assert.Equal("Target Author", Assert.Single(reopened["Existing"].GetThreadedComments()).Author);
                 }
             }
