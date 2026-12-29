@@ -221,6 +221,26 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ArabicTextInAFieldResultIsMarkedOnItsRun() {
+            var file = new MemoryStream();
+            using (WordprocessingDocument created = WordprocessingDocument.Create(file, DocumentFormat.OpenXml.WordprocessingDocumentType.Document)) {
+                created.AddMainDocumentPart().Document = new Document(new Body(new Paragraph(
+                    new ParagraphProperties(new BiDi()),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }, new FieldCode(" QUOTE Latin "),
+                        new FieldChar { FieldCharType = FieldCharValues.Separate }, new Text("Latin"),
+                        new FieldChar { FieldCharType = FieldCharValues.End }))));
+            }
+            file.Position = 0;
+            using WordDocument document = WordDocument.Load(file);
+            document.Paragraphs[0].GetRuns().Single().Text = "مرحبا.";
+
+            using WordprocessingDocument saved = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+            Run run = Assert.Single(saved.MainDocumentPart!.Document!.Descendants<Run>());
+            Assert.Equal("مرحبا.", Assert.Single(run.Elements<Text>()).Text);
+            Assert.NotNull(run.RunProperties?.RightToLeftText);
+        }
+
+        [Fact]
         public void Test_ReadBiDiProperty() {
             string tempFile = Path.GetTempFileName();
             using (WordDocument document = WordDocument.Create(tempFile)) {
