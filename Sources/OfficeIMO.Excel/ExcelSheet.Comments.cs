@@ -136,6 +136,7 @@ namespace OfficeIMO.Excel {
                 string reference = ExcelA1.CellReference(row, column);
                 string authorDisplay = NormalizeAuthor(author, initials);
 
+                RequireReadableCommentDrawing();
                 ExcelPartRef commentsPart = GetOrCreateCommentsPart();
                 OfficeXmlNode comments = commentsPart.Root;
                 OfficeXmlNode authors = GetOrCreateCommentAuthors(comments);
@@ -156,6 +157,7 @@ namespace OfficeIMO.Excel {
             if (imported.Count == 0) return;
             cancellationToken.ThrowIfCancellationRequested();
             WriteLock(() => {
+                RequireReadableCommentDrawing();
                 ExcelPartRef commentsPart = GetOrCreateCommentsPart();
                 OfficeXmlNode comments = commentsPart.Root;
                 OfficeXmlNode authors = GetOrCreateCommentAuthors(comments);
@@ -271,6 +273,7 @@ namespace OfficeIMO.Excel {
                     return;
                 }
 
+                if (HasNotesIn(row, column, row, column)) RequireReadableCommentDrawing();
                 bool removedComment = RemoveCommentInternal(list, reference);
                 if (removedComment) {
                     DeferPartSave(commentsPart);
@@ -324,7 +327,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Gets all legacy worksheet comments (notes) on this sheet.
+        /// Gets all legacy worksheet comments (notes) on this sheet, including the note Excel keeps behind each threaded comment.
         /// </summary>
         public IReadOnlyList<ExcelCommentInfo> GetComments() {
             return FindComments(null);
@@ -446,6 +449,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
+                if (removals.Count > 0) RequireReadableCommentDrawing();
                 foreach (var removal in removals) {
                     removal.Comment.Remove();
                     RemoveCommentVmlShape(removal.Row, removal.Column);
@@ -1099,16 +1103,19 @@ namespace OfficeIMO.Excel {
             if (drawing.IsNone || !hasComments && drawing.Kind == ExcelPartKind.VmlDrawing) {
                 if (drawing.Exists) {
                     // Controls and pictures may share the worksheet's legacy drawing with notes.
-                    XNamespace v = "urn:schemas-microsoft-com:vml";
-                    XNamespace office = "urn:schemas-microsoft-com:office:office";
-                    if (LoadCommentVmlDocument(drawing, createIfUnreadable: false).Root?.Elements().Any(element =>
-                        element.Name != v + "shapetype" && element.Name != office + "shapelayout") != false) return changed;
+                    if (LoadOrCreateVmlDocument(drawing).Root is not { } root || HasOtherVmlContent(root)) return changed;
                     owner.DeletePart(drawing);
                 }
                 legacy.Remove();
                 return true;
             }
             return changed;
+        }
+
+        private static bool HasOtherVmlContent(XElement root) {
+            XNamespace v = "urn:schemas-microsoft-com:vml";
+            XNamespace office = "urn:schemas-microsoft-com:office:office";
+            return root.Elements().Any(element => element.Name != v + "shapetype" && element.Name != office + "shapelayout");
         }
 
         private static bool CanRemoveEmptyCommentsPart(OfficeXmlNode root) {

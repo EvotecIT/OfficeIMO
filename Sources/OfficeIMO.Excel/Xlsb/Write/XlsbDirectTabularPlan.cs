@@ -16,7 +16,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private string?[]? _texts;
         private int _textCount;
 
-        private XlsbDirectTabularPlan(int rowCount, int columnCount, bool sharedStrings) {
+        private XlsbDirectTabularPlan(int rowCount, int columnCount, bool sharedStrings, double[]? dateColumnWidths) {
+            DateColumnWidths = dateColumnWidths;
             RowCount = rowCount;
             ColumnCount = columnCount;
             UsesSharedStrings = sharedStrings;
@@ -26,6 +27,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal int RowCount { get; }
         internal int ColumnCount { get; }
         internal bool UsesSharedStrings { get; }
+        internal double[]? DateColumnWidths { get; }
         internal uint DateStyle { get; private set; }
         internal byte KindAt(int slot) => _kinds[slot];
         internal ulong PayloadAt(int slot) => _payloads[slot];
@@ -152,7 +154,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 throw new NotSupportedException("Native XLSB saving supports 1,048,576 rows and 16,384 columns per worksheet.");
             }
             if (!CanCapture(source)) throw new ArgumentOutOfRangeException(nameof(source));
-            return new XlsbDirectTabularPlan(totalRows, source.Rows.ColumnCount, sharedStrings != null);
+            return new XlsbDirectTabularPlan(totalRows, source.Rows.ColumnCount, sharedStrings != null, source.DateColumnWidths);
         }
 
         private void InitializeStorage(ExcelDirectTabularSource source,

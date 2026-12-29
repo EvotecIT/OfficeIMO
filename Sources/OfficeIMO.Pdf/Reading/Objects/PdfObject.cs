@@ -312,6 +312,18 @@ internal sealed class PdfIndirectObject : PdfObject {
     internal PdfObject ReadOnlyValue => Volatile.Read(ref _value) ?? (_source is null ? Materialize() : _source.ReadOnlyValue);
 
     /// <summary>
+    /// The value for a caller that reads it once. A value that is not built yet is parsed for this call and not kept,
+    /// so a pass over many objects does not leave all of them in memory.
+    /// </summary>
+    internal PdfObject ReadOnce() {
+        if (Volatile.Read(ref _value) is { } value) return value;
+        if (_source is not null) return _source.ReadOnce();
+        return Volatile.Read(ref _deferred) is { } deferred
+            ? deferred.Parse(_summary!.Start, _summary.Length)
+            : Volatile.Read(ref _value)!;
+    }
+
+    /// <summary>
     /// Returns the load-time summary of a value that has not been built yet. Whole-document passes use it
     /// in place of <see cref="Value"/> so they do not parse objects nobody reads.
     /// </summary>
@@ -320,7 +332,7 @@ internal sealed class PdfIndirectObject : PdfObject {
         return _summary is not null && Volatile.Read(ref _value) is null;
     }
 
-    /// <summary>Reads direct structure metadata from an unbuilt classic dictionary, when available.</summary>
+    /// <summary>Reads direct structure metadata from an unbuilt dictionary, when available.</summary>
     internal PdfSimpleStructureElement? ReadSimpleStructureElement(CancellationToken cancellationToken) {
         PdfDeferredObjectSource? source = Volatile.Read(ref _deferred);
         return source is not null && _summary is { } summary && Volatile.Read(ref _value) is null
@@ -400,8 +412,17 @@ internal sealed class PdfDeferredObjectSource {
 
     internal bool Holds(byte[] data) => ReferenceEquals(_text.Source, data);
 
-    internal PdfSimpleStructureElement? ReadSimpleStructureElement(PdfDeferredObjectSummary summary, CancellationToken cancellationToken) =>
-        _classicDictionaries ? PdfSyntax.ReadSimpleStructureElement(_text, summary, _limits, cancellationToken) : null;
+    internal PdfSimpleStructureElement? ReadSimpleStructureElement(PdfDeferredObjectSummary summary, CancellationToken cancellationToken) {
+        // Only a classic summary starts after the opening delimiter.
+        int start = summary.Start;
+        int length = summary.Length;
+        if (!_classicDictionaries) {
+            if (length < 4 || _text[start] != '<' || _text[start + 1] != '<') return null;
+            start += 2;
+            length -= 2;
+        }
+        return PdfSyntax.ReadSimpleStructureElement(_text, start, length, summary.References, _limits, cancellationToken);
+    }
 
     // The load-time scan accepted these bytes under the same limits, so this parse cannot fail or exceed them.
     internal PdfObject Parse(int start, int length) => _classicDictionaries
@@ -450,7 +471,7 @@ internal sealed class PdfDeferredObjectSummary {
     internal long[] References { get; }
 
     /// <summary>
-    /// The direct top-level /Type name when it is one that whole-document passes look for, such as Catalog, XRef or Page.
+    /// The direct top-level /Type name when it is one that whole-document passes look for, such as Catalog, XRef, Page or StructElem.
     /// Null for any other type, or when /Type is absent or not a direct name.
     /// </summary>
     internal string? KnownType { get; }

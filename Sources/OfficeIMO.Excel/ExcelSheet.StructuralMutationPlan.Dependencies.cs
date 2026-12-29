@@ -150,7 +150,7 @@ namespace OfficeIMO.Excel {
                 bool changes = rewriteUnqualifiedReferences
                     ? AnchoredFormulaChangesForPlan(text, firstRow, rowDelta, lastDeletedRow,
                         calculated ? calculatedColumnAnchorDelta : totalsRowAnchorDelta,
-                        relativeReferencesFollowAnchor: true, relativeFormulaSourceRowDelta: 0,
+                        relativeReferencesFollowAnchor: true,
                         relativeFormulaAnchorRow: calculated ? calculatedColumnAnchorRow : totalsRowAnchorRow)
                     : FormulaChangesForPlan(text, kind, firstRow, lastRow, count, rewriteUnqualifiedReferences: false);
 
@@ -209,7 +209,7 @@ namespace OfficeIMO.Excel {
         private int CountAnchoredMetadataFormulaPlanImpacts(
             OfficeXmlNode metadata, string references, bool validation, bool extended,
             ExcelRowMutationKind kind, int firstRow, int lastRow, int count) {
-            if (!TryGetReferenceListAnchorRow(references, out int oldAnchorRow)) return 0;
+            if (!TryGetRuleOrigin(references, out var origin)) return 0;
             IEnumerable<string?> formulaTexts = ReadAnchoredMetadataFormulaTexts(metadata, validation, extended);
             int rowDelta = kind == ExcelRowMutationKind.Insert ? count : -count;
             int? lastDeletedRow = kind == ExcelRowMutationKind.Delete ? lastRow : null;
@@ -227,27 +227,15 @@ namespace OfficeIMO.Excel {
                 updatedReferences = string.Join(" ", remapped);
             }
 
-            if (!TryGetReferenceListAnchorRow(updatedReferences, out int newAnchorRow)) {
-                return 0;
-            }
+            if (!TryGetFirstRuleCell(references!, lastDeletedRow.HasValue ? (firstRow, 1, lastRow, ExcelA1.MaxColumns) : null, out var first)
+                || !TryGetFirstRuleCell(updatedReferences, null, out var newFirst)
+                || !TryGetRuleOrigin(updatedReferences, out var newOrigin)) return 0;
 
-            int anchorRowDelta = newAnchorRow - oldAnchorRow;
-            int relativeFormulaSourceRowDelta = GetRelativeFormulaSourceRowDelta(
-                oldAnchorRow,
-                newAnchorRow,
-                firstRow,
-                rowDelta,
-                lastDeletedRow);
-            return formulaTexts.Count(formulaText =>
-                AnchoredFormulaChangesForPlan(
-                    formulaText,
-                    firstRow,
-                    rowDelta,
-                    lastDeletedRow,
-                    anchorRowDelta,
-                    relativeReferencesFollowAnchor: false,
-                    relativeFormulaSourceRowDelta,
-                    relativeFormulaAnchorRow: null));
+            return formulaTexts.Count(formulaText => !string.IsNullOrEmpty(formulaText)
+                && RebaseRuleFormula(
+                    RewriteAnchoredFormulaReferences(RebaseRuleFormula(formulaText!, origin, first), firstRow, rowDelta, lastDeletedRow,
+                        Name, anchorRowDelta: 0, relativeReferencesFollowAnchor: false),
+                    newFirst, newOrigin) != formulaText);
         }
 
         private int CountCommentPlanImpacts(
@@ -263,9 +251,12 @@ namespace OfficeIMO.Excel {
             if (legacy.Exists) {
                 budget.Consume();
                 budget.Consume();
+                List<string> authors = ReadCommentAuthors(legacy.Child(WorksheetMarkup, "authors"));
+                Func<ExcelCommentInfo, bool> isBehindThread = NotesBehindThreads();
                 foreach (OfficeXmlNode comment in InspectMutationPlanElements(ReadSelectedStructuralMarkup(legacy), budget)) {
                     if (!comment.Is(WorksheetMarkup, "comment") || !ReferenceListChangesForPlan(comment.Attribute("ref"), kind, firstRow, lastRow, count)) continue;
-                    comments++;
+                    // The thread counts for the note behind it.
+                    if (CreateCommentInfo(comment, authors) is not { } note || !isBehindThread(note)) comments++;
                     if (comment.Attribute("ref") is string reference && TryParseReference(reference, out var bounds)
                         && bounds.r1 == bounds.r2 && bounds.c1 == bounds.c2) {
                         impactedLegacyCommentCells.Add((bounds.r1, bounds.c1));
@@ -414,7 +405,6 @@ namespace OfficeIMO.Excel {
             int? lastDeletedRow,
             int anchorRowDelta,
             bool relativeReferencesFollowAnchor,
-            int relativeFormulaSourceRowDelta,
             int? relativeFormulaAnchorRow) {
             if (string.IsNullOrEmpty(text)) {
                 return false;
@@ -428,7 +418,6 @@ namespace OfficeIMO.Excel {
                 Name,
                 anchorRowDelta,
                 relativeReferencesFollowAnchor,
-                relativeFormulaSourceRowDelta,
                 relativeFormulaAnchorRow);
             return !string.Equals(text, rewritten, StringComparison.Ordinal);
         }

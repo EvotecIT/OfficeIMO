@@ -239,17 +239,20 @@ namespace OfficeIMO.Word {
                     rejected[style] = rejectedBase.With(style);
                     return;
                 }
+                // Word takes a missing record for a style without settings, so a change of either half records both.
+                if (!previous.Any(entry => (entry.Key == "pPr" ? trackParagraphs : trackRuns) &&
+                    !(HaveSameSettings(style.Child(W, entry.Key), entry.Value) && rejected[style].Matches(accepted[style], entry.Key)))) return;
                 foreach (KeyValuePair<string, OfficeXmlNode> entry in previous) {
-                    if (!(entry.Key == "pPr" ? trackParagraphs : trackRuns)) continue;
-                    OfficeXmlNode properties = style.Child(W, entry.Key);
-                    if (HaveSameSettings(properties, entry.Value) && rejected[style].Matches(accepted[style], entry.Key)) continue;
+                    OfficeXmlNode properties = EnsureStyleProperties(style, entry.Key);
                     // Word reads the settings before a change on their own, without the defaults and the base style behind
                     // them, so they are written out in full.
-                    WriteFullLook(entry.Value, rejected[style], entry.Key);
-                    if (properties.IsNone) properties = EnsureStyleProperties(style, entry.Key);
+                    // The half that isn't tracked is recorded as it is now.
+                    bool tracked = entry.Key == "pPr" ? trackParagraphs : trackRuns;
+                    OfficeXmlNode before = tracked ? entry.Value : properties.Clone();
+                    WriteFullLook(before, (tracked ? rejected : accepted)[style], entry.Key);
                     OfficeXmlNode change = properties.CreateElement(W, entry.Key + "Change");
                     SetRevisionAttributes(change, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
-                    change.Append(entry.Value);
+                    change.Append(before);
                     properties.Append(change);
                 }
             }

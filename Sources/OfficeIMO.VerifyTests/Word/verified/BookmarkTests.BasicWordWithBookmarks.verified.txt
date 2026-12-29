@@ -25,10 +25,10 @@
   <w:body>
     <w:p>
       <w:pPr />
+      <w:bookmarkStart w:name="Start" w:id="1" />
       <w:r>
         <w:t xml:space="preserve">Test 1</w:t>
       </w:r>
-      <w:bookmarkStart w:name="Start" w:id="1" />
       <w:bookmarkEnd w:id="1" />
     </w:p>
     <w:p>
@@ -82,10 +82,10 @@
     </w:p>
     <w:p>
       <w:pPr />
+      <w:bookmarkStart w:name="Middle1" w:id="2" />
       <w:r>
         <w:t xml:space="preserve">Test 2</w:t>
       </w:r>
-      <w:bookmarkStart w:name="Middle1" w:id="2" />
       <w:bookmarkEnd w:id="2" />
     </w:p>
     <w:p>
@@ -116,10 +116,10 @@
     </w:p>
     <w:p>
       <w:pPr />
+      <w:bookmarkStart w:name="EndOfDocument" w:id="4" />
       <w:r>
         <w:t xml:space="preserve">Test 4</w:t>
       </w:r>
-      <w:bookmarkStart w:name="EndOfDocument" w:id="4" />
       <w:bookmarkEnd w:id="4" />
     </w:p>
     <w:p>

@@ -12,7 +12,8 @@ namespace OfficeIMO.Excel {
             ExcelReference? rewriteBoundary = null,
             ExcelCellShiftDirection? cellShiftDirection = null,
             Func<ExcelReference, ExcelReference?>? capacityTransform = null,
-            ExcelFormulaAxisShift? plainFormulaShift = null) {
+            ExcelFormulaAxisShift? plainFormulaShift = null,
+            Func<string, (int Row, int Column)?>? firstRuleCell = null) {
             List<OfficeXmlNode> sheets = WorkbookSheetNodes();
             int editedSheetIndex = sheets.FindIndex(sheet =>
                 string.Equals(sheet.Attribute("name"), editedSheet.Name, StringComparison.OrdinalIgnoreCase));
@@ -24,7 +25,8 @@ namespace OfficeIMO.Excel {
             rewriteBoundary?.GetBounds(out sr1, out sc1, out sr2, out sc2);
 
             bool onlySheetSpansMatter = consumeScannedElement == null && rewriteBoundary == null && capacityTransform == null;
-            foreach (MutationFormulaContext formula in EnumerateMutationFormulaContexts(sheets, editedSheetIndex)) {
+            // The edit moves the references of rules as they are seen from another cell, so those are the ones to check.
+            foreach (MutationFormulaContext formula in EnumerateMutationFormulaContexts(sheets, editedSheetIndex, firstRuleCell: onlySheetSpansMatter ? null : firstRuleCell)) {
                 consumeScannedElement?.Invoke();
                 bool unqualified = formula.Text.IndexOf('!') < 0;
                 if (unqualified && (onlySheetSpansMatter || !formula.UnqualifiedTargetsEdited && rewriteBoundary == null)) continue;
@@ -194,7 +196,8 @@ namespace OfficeIMO.Excel {
         private IEnumerable<MutationFormulaContext> EnumerateMutationFormulaContexts(
             IReadOnlyList<OfficeXmlNode> sheets,
             int editedSheetIndex,
-            string? excludedDefinedName = null) {
+            string? excludedDefinedName = null,
+            Func<string, (int Row, int Column)?>? firstRuleCell = null) {
             foreach (OfficeXmlNode name in WorkbookRootNode.Child(SpreadsheetMl, "definedNames").Children(SpreadsheetMl, "definedName")) {
                 if (!string.IsNullOrEmpty(excludedDefinedName)
                     && string.Equals(name.Attribute("name"), excludedDefinedName, StringComparison.OrdinalIgnoreCase)) {
@@ -215,7 +218,12 @@ namespace OfficeIMO.Excel {
                 if (part.Kind == ExcelPartKind.Worksheet) {
                     bool ownerIsEdited = sheetIndex == editedSheetIndex;
                     ExcelSheet owner = GetWorksheetForPart(part);
-                    foreach (string formula in EnumerateMutationFormulaTexts(owner.WorksheetMetadataRoot, owner.GetOrCreateSheetData())) yield return new MutationFormulaContext(formula, ownerIsEdited);
+                    foreach (string formula in EnumerateMutationFormulaTexts(owner.WorksheetMetadataRoot, owner.GetOrCreateSheetData(), withoutRules: firstRuleCell != null)) yield return new MutationFormulaContext(formula, ownerIsEdited);
+                    if (firstRuleCell != null) {
+                        foreach (string formula in owner.ReadRuleFormulasForFirstCell(ownerIsEdited ? firstRuleCell : static references => ExcelSheet.FirstRuleCell(references))) {
+                            yield return new MutationFormulaContext(formula, ownerIsEdited);
+                        }
+                    }
                     OfficeXmlNode worksheet = part.Root;
                     if (worksheet.Exists) {
                         foreach (OfficeXmlNode hyperlink in ExcelWorksheetMarkupScan.MetadataDescendants(worksheet, SpreadsheetMl, "hyperlink")) {
@@ -277,12 +285,24 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static IEnumerable<string> EnumerateMutationFormulaTexts(OfficeXmlNode root, ExcelWorksheetGrid? grid = null) {
+        private static IEnumerable<string> EnumerateMutationFormulaTexts(OfficeXmlNode root, ExcelWorksheetGrid? grid = null, bool withoutRules = false) {
             if (root.IsNone) yield break;
             foreach (OfficeXmlNode leaf in EnumerateMutationFormulaLeaves(root, grid)) {
+                if (withoutRules && IsInRule(leaf)) continue;
                 string text = leaf.InnerText;
                 if (text.Length != 0) yield return text;
             }
+        }
+
+        /// <summary>
+        /// Whether an element belongs to a data validation or conditional format, ordinary or of Excel 2010. A record that
+        /// stands directly in an extension, outside a collection, is not read as a rule.
+        /// </summary>
+        internal static bool IsInRule(OfficeXmlNode leaf) {
+            for (OfficeXmlNode node = leaf.Parent; node.Exists; node = node.Parent) {
+                if (node.LocalName is "dataValidation" or "conditionalFormatting") return node.Parent.LocalName != "ext";
+            }
+            return false;
         }
 
         private static bool TryFindSheetIndex(

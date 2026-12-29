@@ -8,8 +8,15 @@ internal static class PdfSignatureValidator {
     }
 
     /// <summary>Validates signature structure using explicit read settings and cooperative cancellation.</summary>
-    internal static PdfSignatureValidationReport Validate(byte[] pdf, PdfLoadOptions? options, CancellationToken cancellationToken) =>
-        ValidateCore(pdf, cryptographyProvider: null, options, security: null, cancellationToken: cancellationToken);
+    internal static PdfSignatureValidationReport Validate(byte[] pdf, PdfLoadOptions? options, CancellationToken cancellationToken) {
+        PdfReadDocument? document = null;
+        return Validate(pdf, options, ref document, cancellationToken);
+    }
+
+    /// <summary>Validates signature structure on <paramref name="document"/>, opening it when the caller has not; it stays null when it cannot be read.</summary>
+    internal static PdfSignatureValidationReport Validate(byte[] pdf, PdfLoadOptions? options, ref PdfReadDocument? document,
+        CancellationToken cancellationToken) =>
+        ValidateCore(pdf, cryptographyProvider: null, options, security: null, ref document, cancellationToken: cancellationToken);
 
     /// <summary>Validates PDF signature structure and delegates CMS, trust, timestamp, and revocation policy to an optional provider.</summary>
     public static PdfSignatureValidationReport Validate(
@@ -44,16 +51,27 @@ internal static class PdfSignatureValidator {
         PdfDocumentSecurityInfo? security,
         bool includeRevisionChanges = false,
         CancellationToken cancellationToken = default) {
+        PdfReadDocument? document = null;
+        return ValidateCore(pdf, cryptographyProvider, options, security, ref document, includeRevisionChanges, cancellationToken);
+    }
+
+    private static PdfSignatureValidationReport ValidateCore(
+        byte[] pdf,
+        IPdfSignatureCryptographyProvider? cryptographyProvider,
+        PdfLoadOptions? options,
+        PdfDocumentSecurityInfo? security,
+        ref PdfReadDocument? document,
+        bool includeRevisionChanges = false,
+        CancellationToken cancellationToken = default) {
         Guard.NotNull(pdf, nameof(pdf));
         cancellationToken.ThrowIfCancellationRequested();
 
         bool objectGraphParsed = true;
         string? objectGraphError = null;
-        PdfReadDocument? document = null;
         if (security == null) {
             try {
-                document = PdfReadDocument.Open(pdf, options, cancellationToken);
-                security = PdfInspector.Inspect(pdf, document, cancellationToken).Security;
+                document ??= PdfReadDocument.Open(pdf, options, cancellationToken);
+                security = document.Security;
             } catch (Exception ex) when (ex is not OperationCanceledException && ex is not OutOfMemoryException && ex is not StackOverflowException) {
                 objectGraphParsed = false;
                 objectGraphError = ex.Message;

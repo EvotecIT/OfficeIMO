@@ -5,9 +5,9 @@ internal sealed partial class ContentStreamBuilder {
     /// Shows text that the font's plain-text tables shape, with the operators <see cref="ShowText"/> writes for its glyph
     /// run. Returns false, having written nothing, when the text needs that run.
     /// </summary>
-    internal bool TryShowPlainText(string text, PdfTrueTypeFontProgram font, double fontSize) {
+    internal bool TryShowPlainText(string text, PdfTrueTypeFontProgram font, PdfTextShapingMode mode, double fontSize) {
         if (HasRightToLeftLetters || fontSize <= 0 || double.IsNaN(fontSize) || double.IsInfinity(fontSize) ||
-            !font.TryGetPlainTextCodes(text, out PdfPlainText plain, out int[] codes)) return false;
+            !font.TryGetPlainTextCodes(text, mode, out PdfPlainText plain, out int[] codes)) return false;
         SyncTextState();
         UseSelectedFontSize();
         double total = 0D;

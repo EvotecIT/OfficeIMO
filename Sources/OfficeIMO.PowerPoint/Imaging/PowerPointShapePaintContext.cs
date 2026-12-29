@@ -31,5 +31,8 @@ internal sealed class PowerPointShapePaintContext {
     /// <summary>Whether a group turns or mirrors the shape.</summary>
     internal bool HasTransformedAncestor { get; set; }
 
+    /// <summary>The decoder of the caller for pictures that are drawn before the export itself.</summary>
+    internal IOfficeRasterImageCodec? ImageCodec { get; set; }
+
     internal CancellationToken CancellationToken { get; set; }
 }

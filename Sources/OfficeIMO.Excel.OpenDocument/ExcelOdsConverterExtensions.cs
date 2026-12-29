@@ -119,10 +119,10 @@ public static partial class ExcelOdsConverterExtensions {
                 } else if (cell.Style != null) {
                     skippedStyles++;
                 }
-                if (cell.Comment != null) {
-                    converted.AddAnnotation(cell.Comment.Text, cell.Comment.Author);
+                if (worksheet.NoteOutsideThreads(cell) is { } note) {
+                    converted.AddAnnotation(note.Text, note.Author);
                     comments++;
-                    if (cell.Comment.RichTextRuns.Any(HasRichTextFormatting)) richComments++;
+                    if (note.RichTextRuns.Any(HasRichTextFormatting)) richComments++;
                 }
                 cells++;
             }
@@ -179,7 +179,7 @@ public static partial class ExcelOdsConverterExtensions {
                 }
                 string? customBaseCellAddress = null;
                 if ((condition!.FirstOperand?.IndexOf('[') >= 0 || condition.SecondOperand?.IndexOf('[') >= 0)
-                    && !TryFormatExcelValidationBaseCell(validation.Ranges[0], worksheet.Name,
+                    && !TryFormatExcelValidationBaseCell(validation.Range, worksheet.Name,
                         out customBaseCellAddress)) {
                     skippedValidations++;
                     continue;
@@ -530,7 +530,7 @@ public static partial class ExcelOdsConverterExtensions {
             var conditionalTargets = new Dictionary<string, OdsConditionalCells>(StringComparer.Ordinal);
             var layoutStyleIndexes = new Dictionary<(uint BaseStyle, ExcelHorizontalAlignment? Horizontal,
                 ExcelVerticalAlignment? Vertical, bool? Wrap), uint>();
-            OdsSheetConditions listedConditions = effective.IncludeBasicStyles ? ReadSheetConditions(odsSheet, effective, conditionalLooks,
+            OdsSheetConditions listedConditions = effective.IncludeBasicStyles ? ReadSheetConditions(sheet, odsSheet, effective, conditionalLooks,
                 formula => ExcelDocument.ReplaceSheetNameReferences(namedRangePlan.RewriteFormula(formula), sheetNameMap), ref conditionalReferencesLeft) : new OdsSheetConditions();
             firstTarget ??= sheet;
             worksheetCount++;

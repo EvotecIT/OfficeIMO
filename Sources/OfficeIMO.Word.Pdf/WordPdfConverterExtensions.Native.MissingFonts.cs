@@ -33,6 +33,14 @@ namespace OfficeIMO.Word.Pdf {
             ("Courier", new[] { "Courier New" }), ("Futura", new[] { "Century Gothic" }), ("Palatino", NativePalatinoSubstitutes)
         };
 
+        /// <summary>
+        /// The font Word draws a family with although a font of that name can be installed, or null for any other family. macOS has
+        /// a Courier and a Times of its own, which Word leaves aside.
+        /// </summary>
+        private static string? GetNativeReplacedFont(string familyName) =>
+            string.Equals(familyName, "Courier", StringComparison.OrdinalIgnoreCase) ? "Courier New"
+                : string.Equals(familyName, "Times", StringComparison.OrdinalIgnoreCase) ? "Times New Roman" : null;
+
         // The names Windows gives the character sets of Times New Roman. Word doesn't know any other name that begins with the whole family.
         private static readonly string[] NativeCharacterSetNames = { "CE", "CYR", "Greek", "Tur", "Baltic" };
 

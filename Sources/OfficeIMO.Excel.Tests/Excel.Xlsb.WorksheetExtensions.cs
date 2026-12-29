@@ -52,6 +52,54 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         AssertSame(Describe(sample), converted);
     }
 
+    [Theory]
+    [InlineData(Rules)]
+    [InlineData(Sparklines)]
+    [InlineData(Validations)]
+    public void Print_options_separate_extensions_from_conditional_formats(string extensions) {
+        // Excel can't open a worksheet in which an extension follows an ordinary conditional format directly.
+        const int brtHLink = 494, brtMargins = 476, brtPrintOptions = 477;
+        using ExcelDocument source = Load(CreateWorkbook(extensions));
+        byte[] created = source.ToBytes(ExcelFileFormat.Xlsb);
+        AssertSeparated(created, brtPrintOptions);
+
+        // A hyperlink takes the place of the print options, and is gone again after an edit.
+        source["Data"].AddHyperlink("J9", source["Limits"], "A1");
+        byte[] linked = source.ToBytes(ExcelFileFormat.Xlsb);
+        AssertSeparated(linked, brtHLink);
+        using (ExcelDocument edited = Load(linked)) {
+            edited["Data"].RemoveHyperlink("J9");
+            AssertSeparated(edited.ToBytes(ExcelFileFormat.Xlsb), brtPrintOptions);
+        }
+
+        // A file saved without a separator gets one, with and without an edit.
+        IReadOnlyList<XlsbRecord> records = ReadRecords(created);
+        using var part = new MemoryStream();
+        foreach (XlsbRecord record in records.Where(static record => record.Type != brtPrintOptions)) XlsbRecordWriter.Write(part, record.Type, record.Data);
+        byte[] adjacent = PackageEntries.Replace(created, "xl/worksheets/sheet1.bin", part.ToArray());
+        foreach (Action<ExcelDocument> edit in new Action<ExcelDocument>[] {
+            static _ => { },
+            static workbook => workbook["Limits"].Cell(1, 1).Value(7),
+            static workbook => workbook["Data"].Cell(1, 1).Value(7),
+            static workbook => workbook["Data"].AddSparklines("A2:C2", "H1")
+        }) {
+            using ExcelDocument repaired = Load(adjacent);
+            edit(repaired);
+            byte[] saved = repaired.ToBytes(ExcelFileFormat.Xlsb);
+            AssertSeparated(saved, brtPrintOptions);
+            using ExcelDocument unchanged = Load(saved);
+            Assert.Equal(saved, unchanged.ToBytes(ExcelFileFormat.Xlsb));
+        }
+
+        static void AssertSeparated(byte[] xlsb, int separator) {
+            const int brtEndConditionalFormatting = 462;
+            int[] types = ReadRecords(xlsb).Select(static record => record.Type).ToArray();
+            Assert.Equal(separator, types[Array.LastIndexOf(types, brtEndConditionalFormatting) + 1]);
+            Assert.Equal(separator == brtPrintOptions ? 1 : 0, types.Count(static type => type == brtPrintOptions));
+            Assert.DoesNotContain(brtMargins, types);
+        }
+    }
+
     private const string Validations = "<ext uri='{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}'><x14:dataValidations disablePrompts='1' xWindow='40' yWindow='60' count='5'>"
         + "<x14:dataValidation type='list' allowBlank='1' showInputMessage='1' showErrorMessage='1' promptTitle='Pick' prompt='One_x000A_of these'><x14:formula1><xm:f>Limits!$A$1:$A$2</xm:f></x14:formula1><xm:sqref>F1:F5 H2</xm:sqref></x14:dataValidation>"
         + "<x14:dataValidation type='list' showDropDown='1'><x14:formula1><xm:f>Limits!$A$1</xm:f></x14:formula1><xm:sqref>G1</xm:sqref></x14:dataValidation>"
@@ -110,6 +158,28 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         using ExcelDocument converted = Load(xlsx);
         Assert.Equal(Assert.Single(ReadRecords(sample), static record => record.Type == 64).Data,
             Assert.Single(ReadRecords(converted.ToBytes(ExcelFileFormat.Xlsb)), static record => record.Type == 64).Data);
+    }
+
+    [Fact]
+    public void List_sources_on_another_sheet_are_stored_like_Excel_stores_them() {
+        // The records Excel wrote for the same two rules: a range, and a call that returns one. Only the index of the sheet in the
+        // table of the file itself is ours: 2 behind PtgArea3d (3B) and PtgRef3d (3A), where Excel's file has 0.
+        string[] expected = {
+            "060000000100000002000000010000000100000004000000010000000100000001000000020000000F000000000000003B020000000000020000000000000003010C01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+            "060000000100000002000000010000000100000004000000030000000300000001000000020000001A00000000000000190100003A02000000000000001E00001E00001E030022044E0003010C01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+        };
+        using ExcelDocument document = ExcelDocument.Create();
+        document.AddSheet("Lists");
+        ExcelSheet data = document.AddSheet("Data");
+        data.Range("B2:B5").Validation().ListRange("Lists!$A$1:$A$3");
+        data.Range("D2:D5").Validation().ListRange("OFFSET(Lists!$A$1,0,0,3)");
+        data.UpdateDataValidations("B2:D5", static rule => rule.ShowInputMessage = rule.ShowErrorMessage = true);
+
+        byte[] saved = document.ToBytes(ExcelFileFormat.Xlsb);
+        Assert.Equal(expected, XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(saved, "xl/worksheets/sheet2.bin")))
+            .Where(static record => record.Type == 1053).Select(static record => BitConverter.ToString(record.Data).Replace("-", string.Empty)));
+        using ExcelDocument loaded = Load(saved);
+        Assert.Equal("OFFSET('Lists'!$A$1,0,0,3)", loaded["Data"].GetDataValidations("D2").Single().Formula1);
     }
 
     [Fact]
@@ -208,6 +278,71 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         Assert.Throws<InvalidOperationException>(() => last["Data"].InsertColumns(1, 1));
         Assert.Equal("stays", last["Data"].Cell(9, 1).GetFormattedText());
         Assert.Equal(new[] { "XFD1" }, Ranges(last));
+    }
+
+    [Theory]
+    [InlineData("delete column", "B2:B4", "AND(B2>$A$1,Limits!C2>0)", "B2")]
+    [InlineData("shift left", "B2:B4", "AND(B2>$A$1,Limits!C2>0)", "B2")]
+    [InlineData("delete row", "B2:C3", "AND(B2>$A$1,Limits!B3>0)", "B2")]
+    [InlineData("shift up", "B2:C3", "AND(B2>$A$1,Limits!B3>0)", "B2")]
+    [InlineData("move over", "B3:C4", "AND(B3>$A$1,Limits!B3>0)", "B3")]
+    [InlineData("clear", "B3:C4", "AND(B3>$A$1,Limits!B3>0)", "B3")]
+    public void Rule_formulas_count_from_the_first_cell_that_stays(string edit, string range, string formula, string threshold) {
+        const string original = "AND(B2>$A$1,Limits!B2>0)";
+        using ExcelDocument document = Load(CreateWorkbook(
+            "<ext uri='{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}'><x14:dataValidations count='1'><x14:dataValidation type='custom'><x14:formula1><xm:f>"
+            + original.Replace(">", "&gt;") + "</xm:f></x14:formula1><xm:sqref>B2:C4</xm:sqref></x14:dataValidation></x14:dataValidations></ext>"));
+        ExcelSheet data = document["Data"];
+        data.Range("B2:C4").Validation().CustomFormula("B2>$A$1");
+        foreach (ExcelConditionalFormattingSource source in new[] { ExcelConditionalFormattingSource.Standard, ExcelConditionalFormattingSource.Office2010Extension }) {
+            data.AddConditionalFormattingRule(new ExcelConditionalFormat {
+                Source = source, Range = "B2:C4", Type = ExcelConditionalFormatType.Expression, Formulas = new[] { original }, DifferentialFillColor = OfficeColor.Lime,
+            });
+        }
+        data.AddConditionalFormattingRule(new ExcelConditionalFormat {
+            Range = "B2:C4", Type = ExcelConditionalFormatType.ColorScale, ColorScaleColors = new OfficeColor?[] { OfficeColor.Red, OfficeColor.Lime },
+            ColorScaleThresholds = new[] {
+                new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Formula, Value = "B2" },
+                new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Maximum },
+            },
+        });
+
+        switch (edit) {
+            case "delete column": data.DeleteColumns(2); break;
+            case "shift left": data.DeleteCells("B2:B4", ExcelCellShiftDirection.Left); break;
+            case "delete row": data.DeleteRows(2); break;
+            case "shift up": data.DeleteCells("B2:C2", ExcelCellShiftDirection.Up); break;
+            case "move over": data.PlanMoveRange("E8:F8", "B2").Apply(); break;
+            default: data.RemoveDataValidations("B2:C2"); data.ClearConditionalFormatting("B2:C2"); break;
+        }
+
+        ExcelConditionalFormat[] formats = data.GetConditionalFormattingRules().Where(static rule => !rule.Range.StartsWith("A", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(range + "|" + formula.Substring(4, 7), data.GetDataValidations().Where(static rule => !rule.Formula1!.StartsWith("AND", StringComparison.Ordinal)).Select(static rule => rule.Range + "|" + rule.Formula1).Single());
+        Assert.Equal(Enumerable.Repeat(range + "|" + formula, 3),
+            data.GetDataValidations().Where(static rule => rule.Formula1!.StartsWith("AND", StringComparison.Ordinal)).Select(static rule => rule.Range + "|" + rule.Formula1)
+                .Concat(formats.Where(static rule => rule.Type == ExcelConditionalFormatType.Expression).Select(static rule => rule.Range + "|" + rule.Formulas.Single())));
+        ExcelConditionalFormat scale = Assert.Single(formats, static rule => rule.Type == ExcelConditionalFormatType.ColorScale);
+        Assert.Equal(range + "|" + threshold, scale.Range + "|" + scale.ColorScaleThresholds[0].Value);
+    }
+
+    [Fact]
+    public void Rules_keep_their_references_when_other_cells_move() {
+        using ExcelDocument document = Load(CreateWorkbook(string.Empty));
+        ExcelSheet data = document["Data"];
+        // The formula counts from B2, so D2 reads C2. Only D2 is left after the move.
+        data.CreateDataValidationCustomFormula("C2 B4 D2", "A2>0");
+        data.PlanMoveRange("C4:D7", "B2").Apply();
+        Assert.Contains(data.GetDataValidations(), static rule => rule.Range == "D2" && rule.Formula1 == "C2>0");
+
+        data.AddConditionalFormattingRule(new ExcelConditionalFormat {
+            Range = "H2:H4", Type = ExcelConditionalFormatType.ColorScale, ColorScaleColors = new OfficeColor?[] { OfficeColor.Red, OfficeColor.Lime },
+            ColorScaleThresholds = new[] {
+                new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Formula, Value = "Limits!$C$1" },
+                new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Maximum },
+            },
+        });
+        document["Limits"].DeleteColumns(2);
+        Assert.Equal("Limits!$B$1", data.GetConditionalFormattingRules().Single(static rule => rule.Range == "H2:H4").ColorScaleThresholds[0].Value);
     }
 
     [Fact]

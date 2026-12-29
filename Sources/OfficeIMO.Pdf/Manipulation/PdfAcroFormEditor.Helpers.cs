@@ -262,9 +262,10 @@ internal static partial class PdfAcroFormEditor {
             throw PdfReadLimit.Exceeded(nameof(limits.MaxFormFields), limits.MaxFormFields, finalFieldNodeCount);
         }
 
+        int maximumObjects = limits.GetMaxIndirectObjectsAfterLoading(objects.Count);
         long minimumFinalObjectCount = (long)objects.Count + addedFieldNodes;
-        if (minimumFinalObjectCount > limits.MaxIndirectObjects) {
-            throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), limits.MaxIndirectObjects, minimumFinalObjectCount);
+        if (minimumFinalObjectCount > maximumObjects) {
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), maximumObjects, minimumFinalObjectCount);
         }
         return addedFieldNodes;
     }

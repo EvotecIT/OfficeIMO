@@ -117,15 +117,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode objectNode = Add(run, W, "object", (W, "dxaOrig", "15962"), (W, "dyaOrig", "21179"));
             tree.SetAttribute(objectNode.Node, "http://schemas.microsoft.com/office/word/2010/wordml", "anchorId", "3C42CF0C", "w14");
 
-            OfficeXmlNode shapeType = Add(objectNode, V, "shapetype", (0, "id", "_x0000_t75"), (0, "coordsize", "21600,21600"),
-                (0, "filled", "false"), (0, "stroked", "false"), (O, "spt", "75"), (O, "preferrelative", "true"),
-                (0, "path", "m@4@5l@4@11@9@11@9@5xe"));
-            Add(shapeType, V, "stroke", (0, "joinstyle", "miter"));
-            OfficeXmlNode formulas = Add(shapeType, V, "formulas");
-            foreach (string equation in ShapeTypeFormulas) Add(formulas, V, "f", (0, "eqn", equation));
-            Add(shapeType, V, "path", (0, "gradientshapeok", "true"), (O, "connecttype", "rect"), (O, "extrusionok", "false"));
-            Add(shapeType, O, "lock", (V, "ext", "edit"), (0, "aspectratio", "true"));
-
+            AppendPictureShapeType(objectNode);
             OfficeXmlNode shape = Add(objectNode, V, "shape", (0, "id", "_x0000_i1029"), (0, "style", ObjectStyle(width, height)),
                 (O, "ole", "false"), (0, "type", "#_x0000_t75"));
             Add(shape, V, "imagedata", (O, "title", ""), (OfficeXmlNamespaces.Relationships, "id", imageId));
@@ -133,12 +125,41 @@ namespace OfficeIMO.Word {
                 (0, "DrawAspect", "Content"), (0, "ObjectID", NewObjectId()),
                 (OfficeXmlNamespaces.Relationships, "id", packageId));
             return run;
+        }
 
-            static OfficeXmlNode Add(OfficeXmlNode parent, int namespaceId, string name, params (int Namespace, string Name, string Value)[] attributes) {
-                OfficeXmlNode child = parent.Append(parent.CreateElement(namespaceId, name));
-                foreach ((int ns, string attribute, string value) in attributes) child.SetAttribute(ns, attribute, value);
-                return child;
-            }
+        /// <summary>Appends the VML shape type that picture shapes refer to as <c>#_x0000_t75</c>.</summary>
+        private static void AppendPictureShapeType(OfficeXmlNode parent) {
+            const int V = OfficeXmlNamespaces.Vml;
+            const int O = OfficeXmlNamespaces.VmlOffice;
+            OfficeXmlNode shapeType = Add(parent, V, "shapetype", (0, "id", "_x0000_t75"), (0, "coordsize", "21600,21600"),
+                (0, "filled", "false"), (0, "stroked", "false"), (O, "spt", "75"), (O, "preferrelative", "true"),
+                (0, "path", "m@4@5l@4@11@9@11@9@5xe"));
+            Add(shapeType, V, "stroke", (0, "joinstyle", "miter"));
+            OfficeXmlNode formulas = Add(shapeType, V, "formulas");
+            foreach (string equation in ShapeTypeFormulas) Add(formulas, V, "f", (0, "eqn", equation));
+            Add(shapeType, V, "path", (0, "gradientshapeok", "true"), (O, "connecttype", "rect"), (O, "extrusionok", "false"));
+            Add(shapeType, O, "lock", (V, "ext", "edit"), (0, "aspectratio", "true"));
+        }
+
+        /// <summary>
+        /// Writes the picture of a list bullet the way Word does and returns its <c>v:imagedata</c>. Word refuses the
+        /// whole document when <c>o:bullet</c> is missing, and draws the bullet at the size of its text multiplied by the
+        /// shape size divided by the size of the picture itself.
+        /// </summary>
+        internal static OfficeXmlNode AppendPictureBulletShape(OfficeXmlNode pictureBullet, int pictureId, string relationshipId, double widthPoints, double heightPoints) {
+            OfficeXmlNode picture = Add(pictureBullet, OfficeXmlNamespaces.WordprocessingML, "pict");
+            AppendPictureShapeType(picture);
+            OfficeXmlNode shape = Add(picture, OfficeXmlNamespaces.Vml, "shape",
+                (0, "id", "_x0000_i" + (1025L + pictureId).ToString(CultureInfo.InvariantCulture)), (0, "type", "#_x0000_t75"),
+                (0, "style", ObjectStyle(widthPoints, heightPoints)), (OfficeXmlNamespaces.VmlOffice, "bullet", "t"));
+            return Add(shape, OfficeXmlNamespaces.Vml, "imagedata", (OfficeXmlNamespaces.Relationships, "id", relationshipId),
+                (OfficeXmlNamespaces.VmlOffice, "title", ""));
+        }
+
+        private static OfficeXmlNode Add(OfficeXmlNode parent, int namespaceId, string name, params (int Namespace, string Name, string Value)[] attributes) {
+            OfficeXmlNode child = parent.Append(parent.CreateElement(namespaceId, name));
+            foreach ((int ns, string attribute, string value) in attributes) child.SetAttribute(ns, attribute, value);
+            return child;
         }
 
         // An OLE object id is an underscore and a number up to Int32.MaxValue.

@@ -14,16 +14,16 @@ namespace OfficeIMO.PowerPoint {
             return GetBackgroundCore(maxImageBytes == 0 ? null : maxImageBytes);
         }
 
-        /// <summary>Evaluates an aggregate image allowance only when the background contains an image.</summary>
-        internal PowerPointSlideBackground GetBackground(Func<int> imageReadLimit, Func<byte[], OfficePictureColorEffects, byte[]?> recolor) {
-            ArgumentNullException.ThrowIfNull(imageReadLimit);
-            return GetBackgroundCore(maximumImageBytes: null, imageReadLimit, recolor: recolor);
+        /// <summary>Has the caller read the picture, only when the background contains one, so that it can count it.</summary>
+        internal PowerPointSlideBackground GetBackground(Func<PowerPointPartRef, byte[]> readImage, Func<byte[], OfficePictureColorEffects, byte[]?> recolor) {
+            ArgumentNullException.ThrowIfNull(readImage);
+            return GetBackgroundCore(maximumImageBytes: null, readImage, recolor: recolor);
         }
 
         /// <summary>Resolves fill colors for semantic exporters without opening or copying image part streams.</summary>
         internal PowerPointSlideBackground GetBackgroundColors() => GetBackgroundCore(maximumImageBytes: null, includeImageData: false);
 
-        private PowerPointSlideBackground GetBackgroundCore(int? maximumImageBytes, Func<int>? imageReadLimit = null, bool includeImageData = true,
+        private PowerPointSlideBackground GetBackgroundCore(int? maximumImageBytes, Func<PowerPointPartRef, byte[]>? readImage = null, bool includeImageData = true,
             Func<byte[], OfficePictureColorEffects, byte[]?>? recolor = null) {
             PowerPointPartRef slide = PartRef;
             PowerPointPartRef layout = slide.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType);
@@ -66,7 +66,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode picture = properties.Child(drawing, "blipFill");
             if (picture.Exists) {
                 return includeImageData
-                    ? GetBackgroundImage(picture, owner, imageReadLimit?.Invoke() ?? maximumImageBytes, recolor)
+                    ? GetBackgroundImage(picture, owner, readImage ?? (part => part.ReadBytes(maximumImageBytes)), recolor)
                     : PowerPointSlideBackground.None();
             }
 
@@ -118,7 +118,7 @@ namespace OfficeIMO.PowerPoint {
 
         // Exports show the picture with its color changes. The public snapshot holds the stored picture.
         private PowerPointSlideBackground GetBackgroundImage(
-            OfficeXmlNode blipFill, PowerPointPartRef owner, int? maximumImageBytes, Func<byte[], OfficePictureColorEffects, byte[]?>? recolor) {
+            OfficeXmlNode blipFill, PowerPointPartRef owner, Func<PowerPointPartRef, byte[]> readImage, Func<byte[], OfficePictureColorEffects, byte[]?>? recolor) {
             const int drawing = OfficeXmlNamespaces.DrawingML;
             string? relationshipId = blipFill.Child(drawing, "blip").Attribute(OfficeXmlNamespaces.Relationships, "embed");
             if (string.IsNullOrWhiteSpace(relationshipId)) {
@@ -136,7 +136,7 @@ namespace OfficeIMO.PowerPoint {
                 return PowerPointSlideBackground.Unsupported("The slide background relationship does not point to an image part.");
             }
 
-            byte[] imageBytes = image.ReadBytes(maximumImageBytes);
+            byte[] imageBytes = readImage(image);
             byte[] storedBytes = imageBytes;
             bool keepsStoredColors = false;
             if (recolor != null) {
@@ -159,12 +159,12 @@ namespace OfficeIMO.PowerPoint {
                 double dpi = blipFill.Int32Attribute("dpi") ?? 0;
                 return PowerPointSlideBackground.Tiled(new PowerPointBackgroundTiles(imageBytes, contentType,
                     info.Width * 72D / (dpi > 0D ? dpi : info.DpiX) * (tile.Int32Attribute("sx") ?? 100000) / 100000D, info.Height * 72D / (dpi > 0D ? dpi : info.DpiY) * (tile.Int32Attribute("sy") ?? 100000) / 100000D,
-                    tile.Attribute("algn"), PowerPointUnits.ToPoints(tile.Int64Attribute("tx") ?? 0L), PowerPointUnits.ToPoints(tile.Int64Attribute("ty") ?? 0L)), reason, storedBytes.Length, keepsStoredColors);
+                    tile.Attribute("algn"), PowerPointUnits.ToPoints(tile.Int64Attribute("tx") ?? 0L), PowerPointUnits.ToPoints(tile.Int64Attribute("ty") ?? 0L)), reason, keepsStoredColors);
             }
 
             return PowerPointSlideBackground.Image(imageBytes, contentType, OfficeImageSourceCrop.FromClampedFractions(
                 ToCropFraction(crop.Int32Attribute("l")), ToCropFraction(crop.Int32Attribute("t")),
-                ToCropFraction(crop.Int32Attribute("r")), ToCropFraction(crop.Int32Attribute("b"))), storedBytes.Length, keepsStoredColors);
+                ToCropFraction(crop.Int32Attribute("r")), ToCropFraction(crop.Int32Attribute("b"))), keepsStoredColors);
         }
 
         private static double ToCropFraction(int? value) =>
@@ -198,12 +198,13 @@ namespace OfficeIMO.PowerPoint {
 
             OfficeColor? startColor = OfficeOpenXmlThemeColorResolver.ResolveColor(first, scope.ColorScheme, placeholderColor, scope.ColorMap);
             OfficeColor? endColor = OfficeOpenXmlThemeColorResolver.ResolveColor(last, scope.ColorScheme, placeholderColor, scope.ColorMap);
-            if (!startColor.HasValue || !endColor.HasValue) {
+            if (!startColor.HasValue || !endColor.HasValue ||
+                !PowerPointSlideImageRenderer.TryResolveGradientStops(gradient, scope.ColorScheme, placeholderColor, scope.ColorMap, out IReadOnlyList<OfficeGradientStop>? stops)) {
                 return PowerPointSlideBackground.Unsupported("The slide background gradient uses colors that could not be resolved.");
             }
 
             double angle = (linear.Int32Attribute("ang") ?? 0) / 60000D;
-            return PowerPointSlideBackground.LinearGradient(startColor.Value, endColor.Value, angle);
+            return PowerPointSlideBackground.LinearGradient(startColor.Value, endColor.Value, angle, stops!, linear.BooleanAttribute("scaled") == true);
         }
 
 

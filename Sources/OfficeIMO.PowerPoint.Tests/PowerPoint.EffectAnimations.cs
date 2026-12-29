@@ -165,10 +165,10 @@ public class PowerPointEffectAnimationTests {
         Assert.Throws<InvalidOperationException>(() => edited.AddExitAnimation(shape, PowerPointExitEffect.Fade));
         Assert.Equal(xml, part.ReadXml());
 
-        // Two free ids are enough for an action beside the existing root.
-        part.ReplaceXml(xml.Replace("<p:cTn id=\"4294967294\"", "<p:cTn id=\"4294967293\""));
+        // Four free ids are enough for an action, its effect and the two groups that place it in the sequence.
+        part.ReplaceXml(xml.Replace("<p:cTn id=\"4294967294\"", "<p:cTn id=\"4294967291\""));
         edited = presentation.Slides[0];
-        Assert.Equal(4294967294U, edited.AddRotationAnimation(edited.Shapes.OfType<PowerPointAutoShape>().Single(), 45).TimingId);
+        Assert.Equal(4294967292U, edited.AddRotationAnimation(edited.Shapes.OfType<PowerPointAutoShape>().Single(), 45).TimingId);
     }
 
     // A pulse's duration is its whole swing, when added and when changed; a trigger's later effects each wait for their

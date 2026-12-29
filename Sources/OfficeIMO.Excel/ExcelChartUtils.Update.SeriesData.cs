@@ -138,6 +138,22 @@ namespace OfficeIMO.Excel {
             return chart.InsertBefore(series, insertBefore);
         }
 
+        // Moves only the markers a new stock chart is written with; any other marker was chosen by someone.
+        private static void UpdateStockCloseMarker(OfficeXmlNode stockChart, int seriesCount) {
+            foreach (OfficeXmlNode series in stockChart.Children(C, "ser").ToList()) {
+                OfficeXmlNode marker = series.Child(C, "marker");
+                bool isClose = seriesCount == 3 && GetSeriesIndex(series) == 2;
+                bool isDefault = marker.ChildVal(C, "symbol") switch {
+                    "none" => marker.Children().ToList().Count == 1,
+                    "dash" => marker.Children().ToList().Count == 2 && marker.ChildVal(C, "size") == "5",
+                    _ => false
+                };
+                if (!isDefault) continue;
+                marker.Remove();
+                series.SetOrdered(CreateStockMarker(series, isClose), CLineSerView.Order);
+            }
+        }
+
         private static void EnsureStockChartLines(OfficeXmlNode stockChart, int seriesCount) {
             if (stockChart.Child(C, "hiLowLines").IsNone) {
                 OfficeXmlNode insertBefore = stockChart.Child(C, "upDownBars");

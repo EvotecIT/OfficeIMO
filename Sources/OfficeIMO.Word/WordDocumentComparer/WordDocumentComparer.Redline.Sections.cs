@@ -234,6 +234,18 @@ namespace OfficeIMO.Word {
                         return false;
                     }
 
+                    // Removed sections run into the next section both documents have. Where that one took its story over from
+                    // them, Word shows the change of the story from the section it starts in.
+                    WordPartView? JoinedTarget(int index) {
+                        if (lines[index].Target.Exists) return null;
+                        for (int next = index + 1; next < lines.Count && lines[next].Source.Exists && shown[next].SourceOwn == null; next++) {
+                            if (!lines[next].Target.Exists) continue;
+                            return IsHeaderFooterTypeVisible(sourceMain, type, lines[next].Source) &&
+                                IsHeaderFooterTypeVisible(targetMain, type, lines[next].Target) ? shown[next].Target : null;
+                        }
+                        return null;
+                    }
+
                     // What a section that names no story shows after the changes are accepted, and after they are rejected.
                     WordPartView? accepted = null, rejected = null;
                     for (int index = 0; index < lines.Count; index++) {
@@ -249,11 +261,12 @@ namespace OfficeIMO.Word {
                             continue;
                         }
                         WordPartView? source = sourceVisible ? sourceShown : null;
-                        WordPartView? target = targetVisible ? targetShown : null;
-                        bool needed = targetOwn != null || sourceVisible && !ReferenceEquals(rejected, source) ||
+                        WordPartView? joined = sourceVisible ? JoinedTarget(index) : null;
+                        WordPartView? target = targetVisible ? targetShown : joined;
+                        bool needed = targetOwn != null || index == 0 && source == null && joined != null || sourceVisible && !ReferenceEquals(rejected, source) ||
                             targetVisible && !ReferenceEquals(accepted, target);
                         if (!needed) continue;
-                        plans.Add((type, line.Properties, source, target, Tracks(index)));
+                        plans.Add((type, line.Properties, source, target, joined != null || Tracks(index)));
                         if (line.Target.Exists) accepted = target;
                         if (line.Source.Exists) rejected = source;
                     }
@@ -264,6 +277,7 @@ namespace OfficeIMO.Word {
                     if (!fitting.Contains(part) && Revised(part)) RestoreRunningStory(kind, part);
                 }
 
+                (string Type, WordPartView? Source, WordPartView? Target, string Id)? written = null;
                 foreach ((string type, OfficeXmlNode section, WordPartView? source, WordPartView? target, bool tracked) in plans) {
                     OfficeXmlNode sourceRoot = source?.RootNamed(W, kind.RootName) ?? default;
                     OfficeXmlNode targetRoot = target?.RootNamed(W, kind.RootName) ?? default;
@@ -275,8 +289,10 @@ namespace OfficeIMO.Word {
                         ShowTargetStory(section, kind, type, target);
                     } else if (source != null && target != null && HaveSameStory(source, sourceRoot, target, _targetOriginals.TryGetValue(target, out OfficeXmlNode original) ? original : targetRoot)) {
                         ShowPlainStory(kind, section, type, target, original.Exists ? original : targetRoot);
+                    } else if (written is { } last && last.Type == type && ReferenceEquals(last.Source, source) && ReferenceEquals(last.Target, target)) {
+                        AddStoryReference(kind, section, type, last.Id);
                     } else {
-                        AddRunningStory(kind, section, type, source, target);
+                        written = (type, source, target, AddRunningStory(kind, section, type, source, target));
                     }
                 }
             }

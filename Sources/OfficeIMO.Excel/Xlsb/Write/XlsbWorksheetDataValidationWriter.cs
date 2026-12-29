@@ -23,6 +23,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private const int MaximumRanges = 8191;
         private const int MaximumFormulaBytes = 16384;
         private const uint MaximumWindowCoordinate = 65535;
+        private const ushort OffsetFunction = 78, IndirectFunction = 148;
 
         // BrtDVal bit fields from the least significant bit.
         internal const uint ExplicitListFlag = 0x00000080; // the "unused" bit 7, which Excel sets for an explicit list
@@ -162,6 +163,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 throw new NotSupportedException($"Native XLSB generation found a data validation on worksheet '{sheetName}' whose formulas do not match its type and operator.");
             }
 
+            // A workbook read from .xlsb keeps what its file has.
+            if (valType == 3 && context.Document.SourceFormat != ExcelFileFormat.Xlsb && ExcelSheet.ReadRefusedListReason(formula1) is { } refused) {
+                throw new NotSupportedException($"Worksheet '{sheetName}' has a drop-down list that Excel refuses. {refused}");
+            }
+
             using var payload = new MemoryStream();
             bool explicitList = valType == 3 && IsStringLiteral(formula1!);
             uint flags = (uint)valType | (uint)errStyle << 4 | (uint)imeMode << 10 | (uint)typOperator << 20;
@@ -182,9 +188,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             string references = item.Attribute("sqref") ?? string.Empty;
             using var ranges = new MemoryStream();
             XlsbPayloadWriter.WriteSqRfX(ranges, references, sheetName, "data-validation", MaximumRanges);
-            string firstRange = references.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)[0];
-            XlsbPayloadWriter.TryParseRange(firstRange, out int anchorRow, out int anchorColumn, out _, out _);
-            var anchor = (Row: anchorRow - 1, Column: anchorColumn - 1);
+            ExcelSheet.TryGetRuleOrigin(references, out var origin);
+            var anchor = (Row: origin.Row - 1, Column: origin.Column - 1);
             byte[]? first = hasFormula1 ? EncodeFormula(context, formula1!, role, anchor, ref extended) : null;
             byte[]? second = hasFormula2 ? EncodeFormula(context, formula2!, FormulaRole.Value, anchor, ref extended) : null;
 
@@ -226,12 +231,18 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (reason != null) {
                 throw new NotSupportedException($"Native XLSB generation cannot encode the data-validation formula '{formula}' on worksheet '{context.Sheet.Name}': {reason}");
             }
-            // Excel keeps relative references in data validation formulas as offsets from the first cell of the first range.
+            // Excel keeps relative references in data validation formulas as offsets from the origin of the rule.
             var tokens = new byte[cce];
             Buffer.BlockCopy(encoded, 4, tokens, 0, cce);
+            bool isVolatile = false;
+            XlsbFormulaTokenScanner.Visit(tokens, 0, cce, (_, token, operand) => isVolatile |= token >= 0x20 && (token & 0x1F) == 0x02
+                && BitConverter.ToUInt16(tokens, operand + 1) is OffsetFunction or IndirectFunction);
             XlsbRelativeReferenceTokens.ToOffsets(tokens, anchor.Row, anchor.Column);
             Buffer.BlockCopy(tokens, 0, encoded, 4, cce);
-            return encoded;
+            if (!isVolatile) return encoded;
+            // Like Excel, start with the PtgAttrSemi that marks a volatile formula.
+            BitConverter.GetBytes(cce + 4).CopyTo(encoded, 0);
+            return encoded.Take(4).Concat(new byte[] { 0x19, 0x01, 0, 0 }).Concat(encoded.Skip(4)).ToArray();
         }
 
         /// <summary>Applies the restrictions of DVParsedFormula (MS-XLSB 2.5.98.8) or FRTDVParsedFormula14 (2.5.58); returns why the tokens break them, or null.</summary>
@@ -258,7 +269,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 if (classed && kind is 0x1A or 0x1B or 0x1C or 0x1D) otherSheet = true;
             }
             if (role == FormulaRole.ListSource) {
-                if (otherSheet && tokens.Count != 1) return "a list that refers to another sheet must be that range alone";
+                // MS-XLSB allows only a range alone here, but Excel itself writes calls such as OFFSET(Lists!$A$1,0,0,3) and reads them.
+                if (otherSheet && tokens.Count != 1 && !extended) return "only an Excel 2010 rule may use another sheet in a calculated list source";
                 return IsValueType(encoded, tokens) ? "a list source must be a range, a name or a function that returns a reference" : null;
             }
             if (otherSheet && !extended) return "only an Excel 2010 rule may refer to another sheet outside a list source";

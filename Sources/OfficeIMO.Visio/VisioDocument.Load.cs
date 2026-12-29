@@ -297,6 +297,8 @@ namespace OfficeIMO.Visio {
         private static void ValidatePackageSecurity(byte[] bytes, VisioLoadOptions options) {
             if (options.PackageSecurity != null) {
                 OfficePackageSecurityInspector.Validate(bytes, options.PackageSecurity);
+            } else {
+                OfficePackageSecurityInspector.ValidateDefaultExpandedSize(bytes);
             }
         }
     }

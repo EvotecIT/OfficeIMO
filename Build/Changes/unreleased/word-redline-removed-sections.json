@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Accepting a comparison redline takes removed sections away also when they stand right before the end, and a removed section shows the header or footer changes that apply to its pages. A removed text box comes back in a paragraph with its original formatting.",
+  "pr": 5138
+}

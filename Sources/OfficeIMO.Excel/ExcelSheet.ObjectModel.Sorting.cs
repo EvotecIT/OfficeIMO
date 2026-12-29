@@ -22,6 +22,7 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLock(() => {
+                if (HasNotesIn(firstDataRow, c1, r2, c2)) RequireReadableCommentDrawing();
                 var rows = new List<RowSnapshot>();
                 for (int row = firstDataRow; row <= r2; row++) {
                     rows.Add(CaptureRow(row, c1, c2, targetColumn));
@@ -69,30 +70,29 @@ namespace OfficeIMO.Excel {
 
             RemapSortedComments(rowMap, firstRow, lastRow, firstColumn, lastColumn);
             RemapSortedHyperlinks(rowMap, firstRow, lastRow, firstColumn, lastColumn);
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            OfficeXmlNode worksheet = WorksheetMetadataRoot;
-            OfficeXmlNode validations = worksheet.Child(spreadsheet, "dataValidations");
-            foreach (OfficeXmlNode validation in validations.Children(spreadsheet, "dataValidation")) RemapReferences(validation);
-            foreach (OfficeXmlNode formatting in worksheet.Children(spreadsheet, "conditionalFormatting")) RemapReferences(formatting);
-            foreach ((OfficeXmlNode rule, bool extended) in EnumerateDataValidationRules(worksheet)) {
-                if (!extended) continue;
-                OfficeXmlNode sqref = rule.Child(ExcelFormulaNamespace, "sqref");
-                if (TryRemapReferenceListForSortedRange(sqref.InnerText, rowMap, firstRow, lastRow, firstColumn, lastColumn, out string remapped)) {
-                    sqref.SetInnerText(remapped);
-                }
-            }
-
-            void RemapReferences(OfficeXmlNode rule) {
-                if (rule.Attribute("sqref") is string references
-                    && TryRemapReferenceListForSortedRange(references, rowMap, firstRow, lastRow, firstColumn, lastColumn, out string remapped)) {
-                    rule.SetAttribute("sqref", remapped);
-                }
+            foreach ((OfficeXmlNode rule, string references) in ReadRuleRanges()) {
+                if (!TryRemapReferenceListForSortedRange(references, rowMap, firstRow, lastRow, firstColumn, lastColumn, out string remapped)) continue;
+                if (rule.NamespaceUri == Spreadsheet2010Namespace) rule.Child(ExcelFormulaNamespace, "sqref").SetInnerText(remapped);
+                else rule.SetAttribute("sqref", remapped);
+                // Each cell keeps the distance to the cells its rule reads.
+                RebaseRuleFormulas(rule, references, remapped);
             }
         }
 
         private void RemapSortedComments(IReadOnlyDictionary<int, int> rowMap, int firstRow, int lastRow, int firstColumn, int lastColumn) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            ExcelPartRef notes = ExcelPartRef.WorksheetForMetadata(this).FirstPartOfKind(ExcelPartKind.WorksheetComments);
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+            // A thread follows its row together with the note behind it.
+            foreach (ExcelPartRef threads in worksheet.PartsOfKind(ExcelPartKind.ThreadedComments).ToList()) {
+                bool changed = false;
+                foreach (OfficeXmlNode message in ThreadedChildren(threads.Root, "threadedComment")) {
+                    if (!TryRemapReferenceForSortedRange(message.Attribute("ref") ?? string.Empty, rowMap, firstRow, lastRow, firstColumn, lastColumn, out string target)) continue;
+                    message.SetAttribute("ref", target);
+                    changed = true;
+                }
+                if (changed) threads.SaveRoot();
+            }
+            ExcelPartRef notes = worksheet.FirstPartOfKind(ExcelPartKind.WorksheetComments);
             OfficeXmlNode comments = notes.Root.Child(spreadsheet, "commentList");
             if (comments.IsNone) return;
 

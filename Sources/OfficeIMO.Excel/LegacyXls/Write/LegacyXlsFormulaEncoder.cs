@@ -104,11 +104,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (TryEncodeOperand(normalized, allowArea: true, nameIndex, formulaSheetIndex, out tokens)) {
-                return true;
-            }
-
-            return TryEncode(normalized, nameIndex, formulaSheetIndex, out tokens, out reason);
+            // A list source and a defined name give cells. With a value class, Excel shows no list and takes one cell of a name.
+            return (TryEncodeOperand(normalized, allowArea: true, nameIndex, formulaSheetIndex, out tokens)
+                    || TryEncode(normalized, nameIndex, formulaSheetIndex, out tokens, out reason))
+                && ExcelNativeFormulaOperandTypes.TryApply(tokens, binary12: false, ExcelNativeFormulaOperandTypes.Reference, out reason);
         }
 
         internal static bool TryEncodeListSourceWithRelativeReferenceAnchor(
@@ -245,7 +244,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     case 0x4c:
                     case 0x6c:
                         if (offset + 4 > relativeTokens.Length) return false;
-                        relativeTokens[tokenStart] = (byte)((token & 0x60) | 0x0c);
+                        // Excel keeps the plain token for a reference with fixed row and column.
+                        if (!IsFixedReference(relativeTokens, offset + 2)) relativeTokens[tokenStart] = (byte)((token & 0x60) | 0x0c);
                         ConvertRelativeReference(relativeTokens, offset, offset + 2, anchorRow, anchorColumn);
                         offset += 4;
                         break;
@@ -256,7 +256,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     case 0x4d:
                     case 0x6d:
                         if (offset + 8 > relativeTokens.Length) return false;
-                        relativeTokens[tokenStart] = (byte)((token & 0x60) | 0x0d);
+                        if (!IsFixedReference(relativeTokens, offset + 4) || !IsFixedReference(relativeTokens, offset + 6)) relativeTokens[tokenStart] = (byte)((token & 0x60) | 0x0d);
                         ConvertRelativeReference(relativeTokens, offset, offset + 4, anchorRow, anchorColumn);
                         ConvertRelativeReference(relativeTokens, offset + 2, offset + 6, anchorRow, anchorColumn);
                         offset += 8;
@@ -291,6 +291,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             return offset == relativeTokens.Length;
         }
+
+        private static bool IsFixedReference(byte[] tokens, int columnOffset) => (ReadUInt16(tokens, columnOffset) & 0xc000) == 0;
 
         private static void ConvertRelativeReference(byte[] tokens, int rowOffset, int columnOffset, ushort anchorRow, ushort anchorColumn) {
             ushort row = ReadUInt16(tokens, rowOffset);
@@ -1144,6 +1146,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             tokens = Array.Empty<byte>();
             if (!SheetNameLookup.TryParseSheetQualifiedReference(text, out string sheetName, out string name, allowExternalWorkbookReferences: false)
                 || !IsValidExternalNameOperand(name)) return false;
+            if (nameIndex.TryGetOwnSheetNameIndex(sheetName, name, formulaSheetIndex, out uint ownNameIndex)) {
+                tokens = BuildDefinedNameToken(ownNameIndex);
+                return true;
+            }
             if (nameIndex.TryGetSheetNameIndex(sheetName, name, out ushort externSheetIndex, out uint sheetNameIndex)) {
                 tokens = BuildExternalDefinedNameToken(externSheetIndex, sheetNameIndex);
                 return true;
@@ -1198,6 +1204,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return trimmed;
         }
 
+        /// <summary>
+        /// Whether an area runs from its first row or column to its last. A relative start in the second half of the sheet counts
+        /// back from the cell that uses the name, so it also comes before an end in the first half.
+        /// </summary>
+        private static bool IsInOrder(int first, int last, bool firstRelative, int size) =>
+            first <= last || firstRelative && first >= size / 2 && last < size / 2;
+
         private static bool TryParseAreaReference(string text, out FormulaReference first, out FormulaReference last) {
             first = default;
             last = default;
@@ -1211,22 +1224,23 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             string lastText = text.Substring(separator + 1).Trim();
             if (TryParseCellReference(firstText, out first)
                 && TryParseCellReference(lastText, out last)) {
-                return first.Row <= last.Row && first.Column <= last.Column;
+                return IsInOrder(first.Row, last.Row, first.RowRelative, 65536) && IsInOrder(first.Column, last.Column, first.ColumnRelative, 256);
             }
 
             if (TryParseColumnReference(firstText, out ushort firstColumn, out bool firstColumnRelative)
                 && TryParseColumnReference(lastText, out ushort lastColumn, out bool lastColumnRelative)
-                && firstColumn <= lastColumn) {
-                first = new FormulaReference(0, firstColumn, rowRelative: true, firstColumnRelative);
-                last = new FormulaReference(65535, lastColumn, rowRelative: true, lastColumnRelative);
+                && IsInOrder(firstColumn, lastColumn, firstColumnRelative, 256)) {
+                // Whole columns have no row to be relative, and whole rows no column. Names, rules and shared formulas would move with the cell.
+                first = new FormulaReference(0, firstColumn, rowRelative: false, firstColumnRelative);
+                last = new FormulaReference(65535, lastColumn, rowRelative: false, lastColumnRelative);
                 return true;
             }
 
             if (TryParseRowReference(firstText, out ushort firstRow, out bool firstRowRelative)
                 && TryParseRowReference(lastText, out ushort lastRow, out bool lastRowRelative)
-                && firstRow <= lastRow) {
-                first = new FormulaReference(firstRow, 0, firstRowRelative, columnRelative: true);
-                last = new FormulaReference(lastRow, 255, lastRowRelative, columnRelative: true);
+                && IsInOrder(firstRow, lastRow, firstRowRelative, 65536)) {
+                first = new FormulaReference(firstRow, 0, firstRowRelative, columnRelative: false);
+                last = new FormulaReference(lastRow, 255, lastRowRelative, columnRelative: false);
                 return true;
             }
 
@@ -1516,9 +1530,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             internal ushort Column { get; }
 
-            private bool RowRelative { get; }
+            internal bool RowRelative { get; }
 
-            private bool ColumnRelative { get; }
+            internal bool ColumnRelative { get; }
 
             internal ushort ColumnBits {
                 get {

@@ -476,9 +476,9 @@ namespace OfficeIMO.Word {
 
             /// <summary>
             /// Adds a header or footer to a target section holding <paramref name="target"/>'s content, as the comparison
-            /// read it, as inserted and <paramref name="source"/>'s content as deleted.
+            /// read it, as inserted and <paramref name="source"/>'s content as deleted, and returns its relationship id.
             /// </summary>
-            private void AddRunningStory(RunningStoryKind kind, OfficeXmlNode section, string type, WordPartView? source, WordPartView? target) {
+            private string AddRunningStory(RunningStoryKind kind, OfficeXmlNode section, string type, WordPartView? source, WordPartView? target) {
                 OfficeXmlNode root = CreateRunningStory(kind, out WordPartView part, out string id);
 
                 // A story tracked for its pictures alone keeps its text out of the revisions: the caller didn't ask for it.
@@ -507,6 +507,7 @@ namespace OfficeIMO.Word {
                 ReassignDrawingIds(root);
 
                 AddStoryReference(kind, section, type, id);
+                return id;
             }
 
             /// <summary>
@@ -1047,8 +1048,9 @@ namespace OfficeIMO.Word {
             }
 
             private static void EndStory(OfficeXmlNode root) {
-                OfficeXmlNode last = default;
-                foreach (OfficeXmlNode child in root.Children()) last = child;
+                OfficeXmlNode last = root.LastChild;
+                // A story can end inside a content control, as page numbers from Word's gallery do.
+                while (last.Is(W, "sdt") || last.Is(W, "customXml")) last = last.Is(W, "sdt") ? last.Child(W, "sdtContent").LastChild : last.LastChild;
                 if (!last.Is(W, "p")) {
                     root.Append(root.CreateElement(W, "p"));
                     return;

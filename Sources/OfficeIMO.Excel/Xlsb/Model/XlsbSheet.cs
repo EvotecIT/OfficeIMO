@@ -127,6 +127,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>True when the source holds data validations that could not be decoded, so its native records may only be copied unchanged.</summary>
         internal bool HasUndecodedDataValidations { get; set; }
 
+        /// <summary>Whether a drop-down list has a source that Excel refuses, which no other file type may get.</summary>
+        internal bool HasRefusedLists { get; set; }
+
         /// <summary>
         /// True when the worksheet has conditional formatting that is kept as native records without a projection, such as
         /// Office 2010 rule extensions; replacing the projected collections would then lose or orphan that content.

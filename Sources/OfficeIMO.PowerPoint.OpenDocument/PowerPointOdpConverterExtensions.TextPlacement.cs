@@ -75,11 +75,11 @@ public static partial class PowerPointOdpConverterExtensions {
                 2 => PowerPointTableCellBorders.Right,
                 _ => PowerPointTableCellBorders.Bottom
             };
-            if (border.Width.ToPoints() <= 0) target.HideBorders(edge);
+            if (border.Width.ToPoints() <= 0) target.HideBorders(edge, shared: false);
             else if (border.LineKind == OfficeBorderLineKind.Double) {
-                target.SetBorders(edge, border.Color, border.Width + border.DoubleLineSeparation, OfficeStrokeDashStyle.Solid);
+                target.SetBorders(edge, border.Color, border.Width + border.DoubleLineSeparation, OfficeStrokeDashStyle.Solid, shared: false);
                 target.Element.Child(Drawing, "tcPr").Child(Drawing, side switch { 0 => "lnL", 1 => "lnT", 2 => "lnR", _ => "lnB" }).SetAttribute("cmpd", "dbl");
-            } else target.SetBorders(edge, border.Color, border.Width, border.DashStyle);
+            } else target.SetBorders(edge, border.Color, border.Width, border.DashStyle, shared: false);
         }
     }
 }

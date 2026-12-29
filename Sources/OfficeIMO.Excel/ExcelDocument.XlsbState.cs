@@ -102,6 +102,7 @@ namespace OfficeIMO.Excel {
         /// <summary>An XLSB file keeps the records this workbook doesn't show; any other file type loses them.</summary>
         private void EnsureXlsbSaveDoesNotDropImportedContent(bool isXlsbTarget, ExcelSaveOptions? options) {
             if (isXlsbTarget || SourceFormat != ExcelFileFormat.Xlsb) return;
+            LeaveOutRefusedLists(options);
             OfficeDiagnostic? loss = Volatile.Read(ref _sourceLoadDiagnostics).FirstOrDefault(static finding => finding.LossKind != OfficeConversionLossKind.None);
             if (loss == null) return;
             if (options?.LossPolicy != OfficeLossPolicy.Report) {
@@ -109,6 +110,27 @@ namespace OfficeIMO.Excel {
                     + loss.Message + " Save it as .xlsb, or set ExcelSaveOptions.LossPolicy to Report when that loss is intentional.");
             }
             ReportSourceLoss();
+        }
+
+        /// <summary>Leaves the drop-down lists that Excel refuses out of a file of another type and keeps them in this workbook.</summary>
+        private void LeaveOutRefusedLists(ExcelSaveOptions? options) {
+            if (_xlsbAdvancedWorkbook?.Sheets.Any(static sheet => sheet.HasRefusedLists) != true) return;
+            List<(ExcelSheet Sheet, List<OfficeDiagnostic> Findings)> refused = Sheets.Select(sheet => (sheet, sheet.FindRefusedLists().Select(list =>
+                new OfficeDiagnostic("xlsx-write-data-validation", OfficeDiagnosticSeverity.Warning,
+                    $"The drop-down list in {ExcelSheet.ReadDataValidationReferences(list.Rule, list.Extended)} on worksheet '{sheet.Name}' is left out. {list.Reason}",
+                    "sheet:" + sheet.Name, "Excel", OfficeConversionLossKind.Omission)).ToList())).Where(static entry => entry.Item2.Count != 0).ToList();
+            if (refused.Count == 0) return;
+            SaveReportScope? save = _saveReport;
+            using SaveReportScope saving = BeginSaveReport(CancellationToken.None);
+            saving.Report.Add(refused.SelectMany(static entry => entry.Findings));
+            if (options?.LossPolicy != OfficeLossPolicy.Report) {
+                throw saving.Report.Refused("Saving is blocked because the workbook has drop-down lists that Excel refuses. "
+                    + refused[0].Findings[0].Message + " Change the list, save as .xlsb, or set ExcelSaveOptions.LossPolicy to Report to leave it out.");
+            }
+            foreach (var entry in refused) {
+                Action restore = entry.Sheet.RemoveRefusedLists();
+                save?.RunAtEnd(restore);
+            }
         }
 
         private void EnsureXlsbStringStorageSupported(bool isXlsbTarget, ExcelSaveOptions? options) {
@@ -123,8 +145,10 @@ namespace OfficeIMO.Excel {
         }
 
         private bool CanCopyUnchangedXlsb(ExcelSaveOptions? options) {
+            // Excel can't open the source as it is, so it's rewritten without any edit too.
+            bool needsRepair = _xlsbAdvancedWorkbook?.NeedsExtensionSeparators == true;
             if (IsPackageDeferred && _xlsbDeferredBaseline != null) {
-                if (ReferenceEquals(_deferredPackageBytes, _xlsbDeferredBaseline)
+                if (!needsRepair && ReferenceEquals(_deferredPackageBytes, _xlsbDeferredBaseline)
                     && !_packageDirty && !_packagePropertiesDirty && !_customDocumentPropertiesDirty
                     && _xlsbOriginalPackageBytes != null && !HasXlsbTransformSaveWork(options) && !HasCalculationSaveWork(options)) {
                     return true;
@@ -134,6 +158,7 @@ namespace OfficeIMO.Excel {
             // A related-part change the rewrite can't carry isn't an unchanged copy; the rewrite reports it under the loss policy.
             if (!ProjectionMatchesSource()) return false;
             return SourceFormat == ExcelFileFormat.Xlsb
+                && !needsRepair
                 && !_packageDirty
                 && _xlsbPreservationGuard?.HasWorksheetChanges(this) != true
                 && _xlsbOriginalPackageBytes != null
@@ -377,7 +402,7 @@ namespace OfficeIMO.Excel {
                     byte[] directBytes = directOutput.ToArray();
                     generatedWorkbook = XlsbWorkbookReader.Load(
                         directBytes,
-                        new XlsbImportOptions { ReportPreservedRecords = false });
+                        XlsbImportOptions.ForWrittenPackage(cancellationToken: cancellationToken));
                     directWrite = true;
                     return directBytes;
                 }
@@ -394,7 +419,7 @@ namespace OfficeIMO.Excel {
             byte[] bytes = output.ToArray();
             generatedWorkbook = XlsbWorkbookReader.Load(
                 bytes,
-                new XlsbImportOptions { ReportPreservedRecords = false });
+                XlsbImportOptions.ForWrittenPackage(cancellationToken: cancellationToken));
             return bytes;
         }
 
@@ -402,7 +427,7 @@ namespace OfficeIMO.Excel {
             byte[] bytes,
             string? sourcePath,
             XlsbWorkbook? generatedWorkbook = null) {
-            XlsbWorkbook workbook = generatedWorkbook ?? XlsbWorkbookReader.Load(bytes);
+            XlsbWorkbook workbook = generatedWorkbook ?? XlsbWorkbookReader.Load(bytes, XlsbImportOptions.ForWrittenPackage(reportPreservedRecords: true));
             RestoreNativeXlsbProjectionIdentity(workbook);
             if (workbook.Stylesheet != null) XlsbStylesheetProjector.Install(this, workbook.Stylesheet);
             MarkLoadedFromXlsb(sourcePath, workbook);
@@ -427,7 +452,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void RefreshXlsbStateAfterNativeWrite(byte[] bytes, XlsbWorkbook? prepared = null) {
-            XlsbWorkbook workbook = prepared ?? XlsbWorkbookReader.Load(bytes);
+            XlsbWorkbook workbook = prepared ?? XlsbWorkbookReader.Load(bytes, XlsbImportOptions.ForWrittenPackage(reportPreservedRecords: true));
             RestoreNativeXlsbProjectionIdentity(workbook);
             if (workbook.Stylesheet != null) XlsbStylesheetProjector.Install(this, workbook.Stylesheet);
             _xlsbOriginalPackageBytes = bytes;

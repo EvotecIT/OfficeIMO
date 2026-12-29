@@ -134,18 +134,52 @@ internal static class WordAlternateContentResolver {
     /// </summary>
     internal static void FlattenSelectedBranches(OfficeXmlNode root) {
         for (OfficeXmlNode block = FindAlternateContent(root); !block.IsNone; block = FindAlternateContent(root)) {
-            OfficeXmlNode branch = SelectBranch(block);
-            if (!branch.IsNone) {
-                // Nested blocks are resolved in place first: their Requires prefixes may be declared on this branch.
-                FlattenSelectedBranches(branch);
-                OfficeXmlNode parent = block.Parent;
-                foreach (OfficeXmlNode child in branch.Children().ToList()) {
-                    child.Remove();
-                    parent.InsertBefore(child, block);
-                }
-            }
-            block.Remove();
+            ReplaceWithSelectedBranch(block);
         }
+    }
+
+    /// <summary>
+    /// Replaces the <c>mc:AlternateContent</c> blocks of <paramref name="story"/> that hold whole runs, paragraphs, rows or
+    /// tables as <see cref="FlattenSelectedBranches"/> does. Those inside a run, which offer a drawing in two forms, stay,
+    /// as do those in extension lists.
+    /// </summary>
+    internal static void FlattenSelectedText(OfficeXmlNode story) {
+        List<OfficeXmlNode> blocks = story.Descendants(Mc, "AlternateContent").Where(IsSelectableText).ToList();
+        foreach (OfficeXmlNode block in blocks) {
+            if (block.IsAttached) ReplaceWithSelectedBranch(block, textOnly: true);
+        }
+    }
+
+    /// <summary>Whether <see cref="FlattenSelectedText"/> has anything to replace in <paramref name="story"/>.</summary>
+    internal static bool HasSelectableText(OfficeXmlNode story) => story.Descendants(Mc, "AlternateContent").Any(IsSelectableText);
+
+    private static bool IsSelectableText(OfficeXmlNode block) {
+        OfficeXmlNode parent = block.Parent;
+        // A block directly in a version of another one stands where that one does.
+        while (parent.NamespaceId == Mc) parent = parent.Parent;
+        // Data in an extension list isn't read, so it stays as written.
+        for (OfficeXmlNode outer = parent; outer.Exists; outer = outer.Parent) {
+            if (string.Equals(outer.LocalName, "extLst", System.StringComparison.Ordinal)) return false;
+        }
+        return parent.NamespaceId == WordXml.W && parent.LocalName is "body" or "hdr" or "ftr" or "footnote" or "endnote" or "comment" or
+            "txbxContent" or "tbl" or "tr" or "tc" or "p" or "hyperlink" or "ins" or "del" or "moveFrom" or "moveTo" or "sdtContent" or "customXml" or "smartTag" or "fldSimple";
+    }
+
+    private static void ReplaceWithSelectedBranch(OfficeXmlNode block, bool textOnly = false) {
+        OfficeXmlNode branch = SelectBranch(block);
+        if (!branch.IsNone) {
+            // Nested blocks are resolved in place first: their Requires prefixes may be declared on this branch.
+            if (textOnly) FlattenSelectedText(branch);
+            else FlattenSelectedBranches(branch);
+            OfficeXmlNode parent = block.Parent;
+            foreach (OfficeXmlNode child in branch.Children().ToList()) {
+                // A drawing left in two forms can require prefixes declared on this branch, which its copy declares itself.
+                OfficeXmlNode placed = textOnly && HasAlternateContent(child) ? child.Clone(preserveMarkup: true) : child;
+                child.Remove();
+                parent.InsertBefore(placed, block);
+            }
+        }
+        block.Remove();
     }
 
     /// <summary>Whether the subtree holds an <c>mc:AlternateContent</c> outside extension lists.</summary>

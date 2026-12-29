@@ -9,7 +9,7 @@ namespace OfficeIMO.PowerPoint {
                 PowerPointDocument? document = OwnerDocument;
                 if (document == null) return OfficeTheme.Default;
                 PowerPointThemeScope scope = PowerPointThemeScope.For(PartRef);
-                return document.ReadLayoutTheme(scope.Master.IsNone ? document.MasterPartRef(0) : scope.Master, scope.ColorScheme, scope.FontScheme).Theme
+                return document.ReadLayoutTheme(scope.Master.IsNone ? document.MasterPartRef(0) : scope.Master, scope.ColorScheme, scope.FontScheme, scope.ColorMap).Theme
                        ?? OfficeTheme.Default;
             }
         }

@@ -5,28 +5,25 @@ internal static partial class PdfSyntax {
     private const int MaximumSimpleStructureRoleLength = 128;
     private const int MaximumSimpleStructureChildReferences = 256;
 
-    /// <summary>Recognizes direct structure fields in a classic dictionary already validated at load.</summary>
+    /// <summary>Recognizes direct structure fields in a dictionary already validated at load. The span starts after its opening delimiter and includes the closing one.</summary>
     internal static PdfSimpleStructureElement? ReadSimpleStructureElement(
-        PdfByteContentText text, PdfDeferredObjectSummary summary, PdfReadLimits limits, CancellationToken cancellationToken) {
+        PdfByteContentText text, int start, int length, long[] references, PdfReadLimits limits, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        long[] references = summary.References;
-        if (summary.Length > MaximumSimpleStructureDictionaryLength || references.Length == 0 ||
+        if (length > MaximumSimpleStructureDictionaryLength || references.Length == 0 ||
             references.Length > MaximumSimpleStructureChildReferences + 2) return null;
 
         const string typeKey = "/Type";
         const string structureType = "/StructElem";
-        int start = summary.Start;
-        int end = start + summary.Length;
+        int end = start + length;
         int keyStart = SkipWhitespaceAndComments(text, start, end, cancellationToken);
         if (keyStart > end - typeKey.Length || !MatchesAt(text, keyStart, typeKey)) return null;
         int typeStart = SkipWhitespaceAndComments(text, keyStart + typeKey.Length, end, cancellationToken);
         if (typeStart >= end - structureType.Length || !MatchesAt(text, typeStart, structureType) ||
             !EndsBareToken(text[typeStart + structureType.Length])) return null;
 
-        using var tokens = Tokenize(text, start, summary.Length, limits, true, cancellationToken);
+        using var tokens = Tokenize(text, start, length, limits, true, cancellationToken);
         if (tokens.Count < 11) return null;
 
-        // The classic summary starts after the opening delimiter and includes the closing delimiter.
         // Match the exact grammar here before assigning meaning to any recorded reference.
         int close = tokens.Count - 1;
         PdfToken role = tokens[3];

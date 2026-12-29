@@ -143,6 +143,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteDirectWorksheetPrefix(
                 stream,
                 dimensions,
+                plan.DateColumnWidths,
                 BuildDirectWorksheetIndexPayload(plan, dimensions.RowBlockCount),
                 out long indexRecordPosition,
                 out long defaultColumnWidthPosition);
@@ -227,6 +228,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static void WriteDirectWorksheetPrefix(
             Stream stream,
             LegacyXlsDimensions dimensions,
+            double[]? dateColumnWidths,
             byte[] indexPayload,
             out long indexRecordPosition,
             out long defaultColumnWidthPosition) {
@@ -252,6 +254,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteRecord(stream, 0x00a1, BuildDefaultDirectSetupPayload());
             defaultColumnWidthPosition = stream.Position;
             WriteRecord(stream, 0x0055, BuildUInt16Payload(8));
+            for (int column = 0; column < (dateColumnWidths?.Length ?? 0); column++) {
+                if (dateColumnWidths![column] <= 0D) continue;
+                byte[] payload = new byte[12];
+                WriteUInt16(payload, 0, checked((ushort)column));
+                WriteUInt16(payload, 2, checked((ushort)column));
+                WriteUInt16(payload, 4, checked((ushort)Math.Round(dateColumnWidths[column] * 256D)));
+                WriteUInt16(payload, 6, DirectDefaultCellStyleIndex);
+                WriteUInt16(payload, 8, 0x0002); // A width that is not the default
+                WriteRecord(stream, 0x007d, payload);
+            }
             WriteRecord(stream, 0x0200, BuildDimensionsPayload(dimensions));
         }
 

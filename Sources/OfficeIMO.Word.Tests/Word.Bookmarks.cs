@@ -35,6 +35,55 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ABookmarkGoesAroundTheTextItIsAddedTo() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph line = document.AddParagraph("The boat ");
+            WordBookmark boat = line.AddText("Osprey").AddBookmark("Boat");
+            line.AddText(" is ready.");
+            WordBookmark place = document.AddParagraph().AddBookmark("Place");
+            place.Paragraph.AddText("Later text");
+            WordField reference = document.AddParagraph("First: ").AddCrossReference("Boat", WordCrossReferenceType.Bookmark);
+
+            document.UpdateFields();
+            Assert.Equal(("Osprey", "", "Osprey"), (boat.Text, place.Text, reference.Text));
+            WordParagraph whole = document.AddParagraph();
+            whole.AddText("Two ").Bold();
+            whole.AddText("runs");
+            Assert.Equal("Two runs", whole.AddBookmark("Whole").Text);
+            boat.Text = "Heron";
+            document.UpdateFields();
+
+            using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            Assert.Equal("The boat Heron is ready.", string.Concat(saved.Paragraphs.TakeWhile(run => !run.Text.StartsWith("Later", StringComparison.Ordinal)).Select(run => run.Text)));
+            Assert.Equal("Heron", saved.Bookmarks.Single(bookmark => bookmark.Name == "Boat").Text);
+            Assert.Equal("Heron", saved.Fields.Single().Text);
+            Assert.Empty(saved.ValidateDocument());
+        }
+
+        [Theory]
+        [InlineData("Two ")]
+        [InlineData("")]
+        [InlineData("One\ttwo ")]
+        public void ABookmarkOnANewParagraphCoversTheRunsAddedSince(string start) {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph[] paragraphs = { document.AddParagraph(start), document.Sections[0].AddParagraph(start), document.PageSetup.Header.AddParagraph(start),
+                document.AddTable(1, 1).Rows[0].Cells[0].AddParagraph(start), document.AddParagraph("Before").AddParagraph(start) };
+            foreach (WordParagraph paragraph in paragraphs) {
+                WordParagraph added = paragraph.AddText("runs");
+                Assert.Equal("runs", added.AddBookmark("Run").Text);
+                Assert.Equal(start + "runs", paragraph.AddBookmark("Whole").Text);
+            }
+        }
+
+        [Fact]
+        public void ABookmarkGoesAroundAnEquation() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph();
+            paragraph.AddEquation("<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x</m:t></m:r></m:oMath>");
+            Assert.Equal("x", paragraph.AddBookmark("Equation").Text);
+        }
+
+        [Fact]
         public void Test_CreatingWordDocumentWithBookmarks() {
             string filePath = Path.Combine(_directoryWithFiles, "CreatedDocumentWithBookmarks.docx");
 

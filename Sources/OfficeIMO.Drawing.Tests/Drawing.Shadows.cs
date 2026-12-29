@@ -4,6 +4,38 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class DrawingTests {
+    [Fact]
+    public void AWideBevelIsLitUpToItsEdge() {
+        OfficeShape box = OfficeShape.Rectangle(100D, 100D);
+        box.FillColor = OfficeColor.FromRgb(120, 120, 120);
+        box.StrokeWidth = 0D;
+        OfficeDrawing content = new OfficeDrawing(100D, 100D), target = new(100D, 100D);
+        content.AddShape(box, 0D, 0D);
+        OfficeDrawingEffects.AddBeveled(target, content, new OfficeBevel("slope", 24D, 24D));
+
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(target, 4D, OfficeColor.White);
+        int edge = raster.GetPixel(200, 2).R, slope = raster.GetPixel(200, 5).R, flat = raster.GetPixel(200, 200).R;
+        Assert.True(Math.Abs(slope - flat) > 15);
+        Assert.InRange(edge, slope - 8, slope + 8);
+    }
+
+    [Fact]
+    public void ABevelThatIsTurnedLaterIsLitAsItLiesThen() {
+        OfficeShape box = OfficeShape.Rectangle(100D, 100D);
+        box.FillColor = OfficeColor.FromRgb(120, 120, 120);
+        box.StrokeWidth = 0D;
+        OfficeDrawing content = new OfficeDrawing(100D, 100D), upright = new(100D, 100D), turned = new(100D, 100D);
+        content.AddShape(box, 0D, 0D);
+        OfficeDrawingEffects.AddBeveled(upright, content, new OfficeBevel("circle", 24D, 12D));
+        OfficeDrawingEffects.AddBeveled(turned, content, new OfficeBevel("circle", 24D, 12D), later: OfficeTransform.RotateDegrees(180D, 50D, 50D));
+
+        OfficeRasterImage first = OfficeDrawingRasterRenderer.Render(upright, 4D, OfficeColor.White), second = OfficeDrawingRasterRenderer.Render(turned, 4D, OfficeColor.White);
+        int top = first.GetPixel(200, 24).R, bottom = first.GetPixel(200, 375).R;
+        Assert.True(Math.Abs(top - bottom) > 15);
+        Assert.InRange(second.GetPixel(200, 375).R, top - 4, top + 4);
+        Assert.InRange(second.GetPixel(200, 24).R, bottom - 4, bottom + 4);
+    }
+
     [Theory]
     [InlineData(5D, 0D, 42, true)]
     [InlineData(0D, 0D, 42, false)]

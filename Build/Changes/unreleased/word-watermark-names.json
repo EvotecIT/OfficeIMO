@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5151,
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Every watermark in a document has a name of its own, also after documents are combined or a header is copied. Remove Watermark in Word finds all of them after the document was saved there."
+}

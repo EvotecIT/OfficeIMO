@@ -396,7 +396,8 @@ namespace OfficeIMO.Word {
 
         /// <summary>Shares the generic control collection's cell traversal with native family projections.</summary>
         internal IEnumerable<WordParagraph> ContentControlParagraphs =>
-            EnumerateContentControlCells().SelectMany(cell => cell.Paragraphs);
+            WordInlineCollections.OncePerControl(EnumerateContentControlCells().SelectMany(cell => cell.Paragraphs
+                .Concat(WordInlineCollections.BlockRepeatingSections(_document, cell.CellNode.WElements("sdt"), withControls: true))));
 
         private IEnumerable<WordTableCell> EnumerateContentControlCells() {
             var pending = new Stack<WordTableCell>(Cells.AsEnumerable().Reverse());

@@ -105,6 +105,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (!writesTableHeader && TryInsertDataTableByAppendingRows(table, startRow, startColumn, includeHeaderRow, ct)) {
+                WidenDateColumns(startColumn, table.Columns.Count, index => table.Columns[index].DataType);
                 RegisterDirectDataTableSaveCandidateIfPossible(table, startRow, startColumn, includeHeaderRow, canRegisterDirectSave, copyDirectSaveTable);
                 return;
             }
@@ -209,6 +210,7 @@ namespace OfficeIMO.Excel {
                 },
                 ct: ct
             );
+            WidenDateColumns(startColumn, table.Columns.Count, index => table.Columns[index].DataType);
 
             RegisterDirectDataTableSaveCandidateIfPossible(table, startRow, startColumn, includeHeaderRow, canRegisterDirectSave, copyDirectSaveTable);
         }

@@ -77,46 +77,42 @@ public partial class Word {
         else paragraph = document.AddParagraph();
         WordRepeatingSection section = paragraph.AddRepeatingSection("Seed", "Whitespace");
         section.TextItems(new[] { "Seed" });
-        WordNodeXml.Edit<W.SdtRun>(document, section.Node, sdt => {
+        WordNodeXml.Edit<W.SdtBlock>(document, section.Node, sdt => {
             W.Run run = sdt.Descendants<W.Run>().Single();
             run.RemoveAllChildren();
             run.Append(new W.Text(" First "), new W.Text(" Second "));
         });
-        string xml = WordNodeXml.Read<W.SdtRun>(section.Node).OuterXml;
+        string xml = WordNodeXml.Read<W.SdtBlock>(section.Node).OuterXml;
         Assert.Equal("FirstSecond", Assert.Single(section.TextItems));
-        Assert.Equal(xml, WordNodeXml.Read<W.SdtRun>(section.Node).OuterXml);
+        Assert.Equal(xml, WordNodeXml.Read<W.SdtBlock>(section.Node).OuterXml);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
             PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal("FirstSecond", string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value)));
-        Assert.Equal(xml, WordNodeXml.Read<W.SdtRun>(section.Node).OuterXml);
+        Assert.Equal(xml, WordNodeXml.Read<W.SdtBlock>(section.Node).OuterXml);
     }
 
     [Fact]
-    public void RepeatingSection_UnknownXmlTextHonorsWhitespaceAndPreservedReplacement() {
-        using WordDocument document = WordDocument.Create();
-        WordRepeatingSection section = document.AddParagraph().AddRepeatingSection("Seed", "Whitespace");
-        // Earlier versions wrote items as w15:repeatingSectionItem wrappers whose
-        // children reload as unknown elements; reading them must keep working.
-        WordNodeXml.Edit<W.SdtRun>(document, section.Node, sdt => {
-            OpenXmlElement seed = sdt.SdtContentRun!.FirstChild!;
-            var item = new OpenXmlUnknownElement("w15", "repeatingSectionItem", "http://schemas.microsoft.com/office/word/2012/wordml");
-            seed.InsertBeforeSelf(item);
-            seed.Remove();
-            item.InnerXml = "<w:sdt xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:sdtContent><w:r><w:t> First </w:t><w:t> Second </w:t></w:r></w:sdtContent></w:sdt>";
-            Assert.Empty(item.Descendants<W.Text>());
-        });
-        string xml = WordNodeXml.Read<W.SdtRun>(section.Node).OuterXml;
-        Assert.Equal("FirstSecond", Assert.Single(section.TextItems));
-        Assert.Equal(xml, WordNodeXml.Read<W.SdtRun>(section.Node).OuterXml);
-        WordNodeXml.Edit<W.SdtRun>(document, section.Node, sdt => {
-            OpenXmlElement item = sdt.SdtContentRun!.FirstChild!;
-            item.InnerXml = item.InnerXml.Replace("<w:t>", "<w:t xml:space=\"preserve\">");
-        });
-        Assert.Equal(" First  Second ", Assert.Single(section.TextItems));
-        section.TextItems(new[] { " Preserved " });
-        Assert.Equal(" Preserved ", Assert.Single(section.TextItems));
+    public void RepeatingSection_InsideAParagraphFromEarlierVersionsStaysReadableAndEditable() {
+        const string item = "<w:sdt><w:sdtContent><w:r><w:t> First </w:t><w:t> Second </w:t></w:r></w:sdtContent></w:sdt>";
+        foreach (string markup in new[] {
+            "<w15:repeatingSectionItem>" + item + "</w15:repeatingSectionItem>",
+            item.Replace("<w:sdtContent>", "<w:sdtPr><w15:repeatingSectionItem/></w:sdtPr><w:sdtContent>")
+        }) {
+            using WordDocument created = WordDocument.Create();
+            WordParagraph paragraph = created.AddParagraph("Seed");
+            paragraph.Edit(target => target.InnerXml =
+                "<w:sdt xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\">" +
+                "<w:sdtPr><w:tag w:val=\"Old\"/><w15:repeatingSection w15:sectionTitle=\"Seed\"/></w:sdtPr><w:sdtContent>" + markup + "</w:sdtContent></w:sdt>");
+            using WordDocument document = WordDocument.Load(new MemoryStream(created.ToBytes()));
+            WordRepeatingSection section = Assert.Single(document.RepeatingSections);
+            Assert.Equal("FirstSecond", Assert.Single(section.TextItems));
+            section.TextItems(new[] { " One ", "Two" });
+            using WordDocument reloaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            Assert.Equal(new[] { " One ", "Two" }, Assert.Single(reloaded.RepeatingSections).TextItems);
+            Assert.DoesNotContain(WordPartXml.Body(reloaded).Descendants<W.Paragraph>(), value => value.Ancestors<W.Paragraph>().Any());
+        }
     }
 
     [Theory]

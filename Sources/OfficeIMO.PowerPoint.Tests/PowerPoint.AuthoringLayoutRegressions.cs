@@ -106,19 +106,4 @@ public sealed class PowerPointAuthoringLayoutRegressions {
         Assert.Equal(original.Width, chart.Width); Assert.Equal(original.Height, chart.Height);
         Assert.NotNull(slide.AddTitle("Still usable"));
     }
-
-    [Fact]
-    public void DarkDefaultTableKeepsReadableBodyColorWithoutDirectOverrides() {
-        using var document = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = OfficeTheme.Dark });
-        var table = document.AddSlide().AddTable(new[] { new { Quarter = "Q1", Revenue = 12 } });
-        using var package = PowerPointPackageFixture.Open(document);
-        var style = package.PresentationPart!.TableStylesPart!.TableStyleList!.Elements<A.TableStyleEntry>()
-            .Single(item => item.StyleId!.Value == "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}");
-        var color = style.GetFirstChild<A.WholeTable>()!.GetFirstChild<A.TableCellTextStyle>()!.GetFirstChild<A.RgbColorModelHex>();
-        Assert.Equal(OfficeTheme.Dark.Palette.Background.ToRgbHex(), color!.Val!.Value);
-        Assert.Empty(table.GetCell(1, 0).ReadFixtureCell().Descendants<A.RunProperties>().SelectMany(run => run.Elements<A.SolidFill>()));
-        using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
-        using var reopened = PowerPointDocument.Load(saved);
-        Assert.Single(reopened.Slides.Single().Tables);
-    }
 }

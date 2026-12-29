@@ -133,7 +133,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     }
                 }
 
-                if (BiffFormulaAnchor.TryGetFirstRangeAnchor(ranges, out int formulaRow, out int formulaColumn)) {
+                if (BiffFormulaAnchor.TryGetRuleAnchor(ranges, out int formulaRow, out int formulaColumn)) {
                     if (!TryDecodeFormulaLayout(payload, formula1Layout, formulaRow, formulaColumn, externSheets, externalReferences, sheetNames, definedNames, out formula1, out formulaFailure)
                         || (modelValidationType != LegacyXlsDataValidationType.None && string.IsNullOrWhiteSpace(formula1))
                         || !TryDecodeFormulaLayout(payload, formula2Layout, formulaRow, formulaColumn, externSheets, externalReferences, sheetNames, definedNames, out formula2, out formulaFailure)) {
@@ -425,7 +425,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 LegacyXlsDataValidationType.None => true,
                 LegacyXlsDataValidationType.WholeNumber => !string.IsNullOrWhiteSpace(formula),
                 LegacyXlsDataValidationType.Decimal => !string.IsNullOrWhiteSpace(formula),
-                LegacyXlsDataValidationType.List => listItems?.Count > 0 || !string.IsNullOrWhiteSpace(listSourceRange) || !string.IsNullOrWhiteSpace(listSourceName),
+                LegacyXlsDataValidationType.List => listItems?.Count > 0 || !string.IsNullOrWhiteSpace(formula),
                 LegacyXlsDataValidationType.Date => !string.IsNullOrWhiteSpace(formula),
                 LegacyXlsDataValidationType.Time => !string.IsNullOrWhiteSpace(formula),
                 LegacyXlsDataValidationType.TextLength => !string.IsNullOrWhiteSpace(formula),
@@ -462,7 +462,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return true;
             }
 
-            return TryParseListSourceName(formula, out listSourceName);
+            // Anything else is a formula that gives the cells, such as OFFSET(...).
+            TryParseListSourceName(formula, out listSourceName);
+            return true;
         }
 
         private static bool TryParseInlineListFormula(string formula, out IReadOnlyList<string> items) {

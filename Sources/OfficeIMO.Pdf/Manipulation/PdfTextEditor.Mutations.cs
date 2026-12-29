@@ -54,9 +54,9 @@ internal static partial class PdfTextEditor {
             .Select(static hit => hit.Match).ToArray();
 
     internal static IReadOnlyList<PdfTextMatch> Find(byte[] pdf, string text, PdfTextSearchOptions? options,
-        PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget workBudget,
+        PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget workBudget, PdfReadDocument document,
         System.Threading.CancellationToken cancellationToken = default) =>
-        FindHits(pdf, text, options, readOptions, workBudget, cancellationToken: cancellationToken)
+        FindHits(pdf, text, options, readOptions, workBudget, document: document, cancellationToken: cancellationToken)
             .Select(static hit => hit.Match).ToArray();
 
     internal static TextMutationResult Add(byte[] pdf, PdfPageRegion region, string text, PdfTextEditOptions? options, PdfLoadOptions? readOptions) {

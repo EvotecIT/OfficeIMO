@@ -598,7 +598,7 @@ internal static partial class PdfRedactionApplier {
             if (candidate.Value is not PdfDictionary page ||
                 !string.Equals(page.Get<PdfName>("Type")?.Name, "Page", StringComparison.Ordinal) ||
                 !page.Items.TryGetValue("Contents", out PdfObject? contents)) continue;
-            foreach (PdfReference reference in EnumerateContentStreamReferences(objects, contents)) {
+            foreach (PdfReference reference in PdfPageContentReferences.Enumerate(objects, contents)) {
                 pageContentStreamNumbers.Add(reference.ObjectNumber);
             }
         }
@@ -663,24 +663,6 @@ internal static partial class PdfRedactionApplier {
                 string.Equals(type, "XRef", StringComparison.Ordinal)) return false;
             return string.Equals(subtype, "Form", StringComparison.Ordinal) ||
                 dictionary.Get<PdfNumber>("PatternType")?.Value == 1D;
-        }
-    }
-
-    private static IEnumerable<PdfReference> EnumerateContentStreamReferences(
-        Dictionary<int, PdfIndirectObject> objects,
-        PdfObject contents) {
-        if (contents is PdfReference reference) {
-            if (PdfObjectLookup.TryGet(objects, reference, out PdfIndirectObject? indirect) && indirect.Value is PdfArray array) {
-                for (int i = 0; i < array.Items.Count; i++) {
-                    foreach (PdfReference item in EnumerateContentStreamReferences(objects, array.Items[i])) yield return item;
-                }
-            } else {
-                yield return reference;
-            }
-        } else if (contents is PdfArray directArray) {
-            for (int i = 0; i < directArray.Items.Count; i++) {
-                foreach (PdfReference item in EnumerateContentStreamReferences(objects, directArray.Items[i])) yield return item;
-            }
         }
     }
 

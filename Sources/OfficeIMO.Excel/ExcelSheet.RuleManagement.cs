@@ -218,7 +218,7 @@ namespace OfficeIMO.Excel {
 
         internal ExcelConditionalFormat CreateConditionalTextRule(string range, ExcelConditionalFormatType type, string text, OfficeColor? fillColor, bool stopIfTrue) {
             if (string.IsNullOrEmpty(text)) throw new ArgumentNullException(nameof(text));
-            string firstCell = GetFirstCellReference(range);
+            string firstCell = GetRuleOriginReference(range);
             string literal = EscapeFormulaString(text);
             string formula;
             ExcelConditionalFormattingOperator op;
@@ -245,21 +245,21 @@ namespace OfficeIMO.Excel {
         }
 
         internal ExcelConditionalFormat CreateConditionalBlanksRule(string range, bool containsBlanks, bool stopIfTrue) {
-            string firstCell = GetFirstCellReference(range);
+            string firstCell = GetRuleOriginReference(range);
             ExcelConditionalFormatType type = containsBlanks ? ExcelConditionalFormatType.ContainsBlanks : ExcelConditionalFormatType.NotContainsBlanks;
             string formula = containsBlanks ? $"LEN(TRIM({firstCell}))=0" : $"LEN(TRIM({firstCell}))>0";
             return AddConditionalRuleCore(range, type, null, new[] { formula }, stopIfTrue, fillColor: null);
         }
 
         internal ExcelConditionalFormat CreateConditionalErrorsRule(string range, bool containsErrors, bool stopIfTrue) {
-            string firstCell = GetFirstCellReference(range);
+            string firstCell = GetRuleOriginReference(range);
             ExcelConditionalFormatType type = containsErrors ? ExcelConditionalFormatType.ContainsErrors : ExcelConditionalFormatType.NotContainsErrors;
             string formula = containsErrors ? $"ISERROR({firstCell})" : $"NOT(ISERROR({firstCell}))";
             return AddConditionalRuleCore(range, type, null, new[] { formula }, stopIfTrue, fillColor: null);
         }
 
         internal ExcelConditionalFormat CreateConditionalTimePeriodRule(string range, ExcelConditionalTimePeriod timePeriod, OfficeColor? fillColor, bool stopIfTrue) {
-            string firstCell = GetFirstCellReference(range);
+            string firstCell = GetRuleOriginReference(range);
             return AddConditionalRuleCore(range, ExcelConditionalFormatType.TimePeriod, rule => {
                 rule.SetAttribute("timePeriod", timePeriod.ToOpenXmlToken());
             }, new[] { BuildTimePeriodFormula(firstCell, timePeriod) }, stopIfTrue, fillColor);
@@ -293,6 +293,9 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies prompt/error-message metadata to existing validations that overlap the range.
         /// </summary>
+        /// <remarks>An error alert that is on stays on. To let Excel accept any value, set
+        /// <see cref="ExcelDataValidationMessageOptions.PreserveShowMessageFlags"/>, or set
+        /// <see cref="ExcelDataValidation.ShowErrorMessage"/> to false in <see cref="UpdateDataValidations"/>.</remarks>
         public void SetDataValidationMessages(string a1Range, ExcelDataValidationMessageOptions options) {
             ArgumentNullException.ThrowIfNull(options);
             UpdateDataValidationsCore(a1Range, rule => {
@@ -303,7 +306,7 @@ namespace OfficeIMO.Excel {
                 rule.ShowInputMessage = options.ShowInputMessage || !options.PreserveShowMessageFlags
                     && (!string.IsNullOrEmpty(options.Prompt) || !string.IsNullOrEmpty(options.PromptTitle));
                 rule.ShowErrorMessage = options.ShowErrorMessage || !options.PreserveShowMessageFlags
-                    && (!string.IsNullOrEmpty(options.Error) || !string.IsNullOrEmpty(options.ErrorTitle));
+                    && (rule.ShowErrorMessage || !string.IsNullOrEmpty(options.Error) || !string.IsNullOrEmpty(options.ErrorTitle));
                 if (options.ErrorStyle.HasValue) rule.ErrorStyle = options.ErrorStyle.Value;
                 if (options.SuppressDropDown.HasValue) rule.SuppressDropDown = options.SuppressDropDown.Value;
             });
@@ -318,11 +321,13 @@ namespace OfficeIMO.Excel {
         /// <remarks>
         /// Formulas may start with <c>=</c>. A rule whose
         /// formulas refer to another worksheet is stored in the Office 2010 worksheet extension, as Excel stores it.
-        /// A typed list that already has more than 255 characters can be replaced by another long one.
+        /// A typed list may have 4,095 characters with its commas. A range between the results of functions, such as
+        /// <c>INDEX(...):INDEX(...)</c>, becomes a defined name of this worksheet, because Excel only accepts it there as a list source.
+        /// Set <see cref="ExcelDataValidation.ShowErrorMessage"/> to false to let Excel accept values outside the rule.
         /// </remarks>
         /// <param name="a1Range">A1 range overlapping the rules to update.</param>
         /// <param name="update">Synchronous mutation of each rule's current settings.</param>
-        /// <exception cref="ArgumentException">An updated rule has an unknown token, a missing formula or a formula over 255 characters.</exception>
+        /// <exception cref="ArgumentException">An updated rule has an unknown token, a missing formula, a formula over 255 characters or a typed list over 4,095.</exception>
         public void UpdateDataValidations(string a1Range, Action<ExcelDataValidation> update) {
             ArgumentNullException.ThrowIfNull(update);
             UpdateDataValidationsCore(a1Range, update);
@@ -461,13 +466,10 @@ namespace OfficeIMO.Excel {
             if (rule.Exists) rule.SetUInt32Attribute("dxfId", differentialFormatId);
         }
 
-        private static string GetFirstCellReference(string range) {
+        private static string GetRuleOriginReference(string range) {
             if (string.IsNullOrWhiteSpace(range)) throw new ArgumentNullException(nameof(range));
-            SpreadsheetReferenceSequence syntax = SpreadsheetReferenceSequence.Parse(
-                range, SpreadsheetAddressDialect.ExcelA1);
-            SpreadsheetCellReference start = syntax.References[0].Start;
-            if (!start.IsCell) throw new ArgumentException("Conditional formatting requires a cell reference.", nameof(range));
-            return ExcelA1.CellReference(checked((int)start.Row!.Value), start.Column!.Value);
+            if (!TryGetRuleOrigin(range, out var origin)) throw new ArgumentException("Conditional formatting requires a cell reference.", nameof(range));
+            return ExcelA1.CellReference(origin.Row, origin.Column);
         }
 
         private static string EscapeFormulaString(string value) {
@@ -490,8 +492,8 @@ namespace OfficeIMO.Excel {
             return $"{day}=TODAY()";
         }
 
-        private void ClearConditionalFormattingCore(string? a1Range) {
-            bool changed = ClearOffice2010ConditionalFormattingCore(a1Range);
+        private void ClearConditionalFormattingCore(string? a1Range, bool rebaseFormulas = true) {
+            bool changed = ClearOffice2010ConditionalFormattingCore(a1Range, rebaseFormulas);
             if (string.IsNullOrWhiteSpace(a1Range)) {
                 foreach (OfficeXmlNode conditional in SelectedWorksheetMetadataChildren(WorksheetMetadataRoot, "conditionalFormatting").ToList()) {
                     RemoveConditionalRuleOwner(conditional, extended: false);
@@ -511,7 +513,7 @@ namespace OfficeIMO.Excel {
                     } else {
                         string replacement = string.Join(" ", remaining);
                         conditional.SetAttribute("sqref", replacement);
-                        RemapConditionalFormattingAnchorFormulas(conditional, range, replacement);
+                        if (rebaseFormulas) RebaseRuleFormulas(conditional, range, replacement);
                         changed = true;
                     }
                 }
@@ -522,7 +524,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void RemoveDataValidationsCore(string? a1Range) {
+        private void RemoveDataValidationsCore(string? a1Range, bool rebaseFormulas = true) {
             ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
             OfficeXmlNode worksheet = WorksheetMetadataRoot;
             (int r1, int c1, int r2, int c2)? filter = string.IsNullOrWhiteSpace(a1Range) ? null : ParseReferenceArgument(a1Range!);
@@ -531,13 +533,15 @@ namespace OfficeIMO.Excel {
                 if (!filter.HasValue) {
                     rule.Remove();
                     changed = true;
-                } else if (TryRemoveReferenceOverlap(ReadDataValidationReferences(rule, extended), filter.Value, out var remaining)) {
+                } else if (ReadDataValidationReferences(rule, extended) is var references
+                    && TryRemoveReferenceOverlap(references, filter.Value, out var remaining)) {
                     if (remaining.Count == 0) {
                         rule.Remove();
-                    } else if (extended) {
-                        rule.Child(ExcelFormulaNamespace, "sqref").SetInnerText(string.Join(" ", remaining));
                     } else {
-                        rule.SetAttribute("sqref", string.Join(" ", remaining));
+                        string replacement = string.Join(" ", remaining);
+                        if (extended) rule.Child(ExcelFormulaNamespace, "sqref").SetInnerText(replacement);
+                        else rule.SetAttribute("sqref", replacement);
+                        if (rebaseFormulas) RebaseRuleFormulas(rule, references, replacement);
                     }
                     changed = true;
                 }

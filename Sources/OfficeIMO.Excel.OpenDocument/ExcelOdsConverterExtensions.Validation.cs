@@ -18,12 +18,12 @@ public static partial class ExcelOdsConverterExtensions {
                 condition = OdsValidationConditionSyntax.CreateList(values!);
                 return true;
             }
-            if (TranslateExcelValidationFormula(validation, validation.Formula1, finishFormula) is not { } source) return false;
+            if (TranslateExcelValidationFormula(validation.Formula1, finishFormula) is not { } source) return false;
             condition = OdsValidationConditionSyntax.CreateListFrom(source);
             return true;
         }
         if (type == ExcelDataValidationType.Custom) {
-            if (TranslateExcelValidationFormula(validation, validation.Formula1, finishFormula) is not { } expression) return false;
+            if (TranslateExcelValidationFormula(validation.Formula1, finishFormula) is not { } expression) return false;
             condition = OdsValidationConditionSyntax.CreateFormula(expression);
             return true;
         }
@@ -56,7 +56,7 @@ public static partial class ExcelOdsConverterExtensions {
             // A plain number that the kind of rule cannot hold is no formula.
             string? Read(string? formula) {
                 formula = formula?.Trim().TrimStart('=').TrimStart();
-                return readConstant(formula) ?? (IsInvariantValidationNumber(formula, OdsValidationValueKind.DecimalNumber) || IsTemporalConstant(formula, ',') ? null : TranslateExcelValidationFormula(validation, formula, finishFormula));
+                return readConstant(formula) ?? (IsInvariantValidationNumber(formula, OdsValidationValueKind.DecimalNumber) || IsTemporalConstant(formula, ',') ? null : TranslateExcelValidationFormula(formula, finishFormula));
             }
         }
     }
@@ -118,9 +118,8 @@ public static partial class ExcelOdsConverterExtensions {
 
     private static bool TryApplyOdsValidation(ExcelSheet sheet, string sourceSheetName,
         string references, OdsValidation validation, Func<string, string> finishFormula) {
-        // Excel cannot retain a validation formula longer than 255 characters.
-        // Leave room for translation without parsing arbitrarily large authored conditions.
-        if (validation.Condition.Length > 1024) return false;
+        // Leave room for the longest list that Excel keeps without parsing arbitrarily large authored conditions.
+        if (validation.Condition.Length > 4 * ExcelSheet.MaxValidationListLength) return false;
         OdsValidationConditionSyntax? condition = validation.ParsedCondition;
         if (condition == null) return false;
         if (TryApplyOdsFormulaValidation(sheet, sourceSheetName, references, validation, condition, finishFormula) is { } applied) return applied;
@@ -130,7 +129,7 @@ public static partial class ExcelOdsConverterExtensions {
             long formulaLength = Math.Max(0, condition.ListValues.Count - 1);
             foreach (string item in condition.ListValues) {
                 formulaLength += item.Length + item.Count(static character => character == '"');
-                if (formulaLength > ExcelSheet.MaxDataValidationFormulaLength) return false;
+                if (formulaLength > ExcelSheet.MaxValidationListLength) return false;
             }
             sheet.CreateDataValidationList(references, condition.ListValues, validation.AllowEmptyCell);
             return true;
@@ -170,8 +169,6 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     private static void ApplyOdsValidationMessages(ExcelSheet sheet, string address, OdsValidation validation) {
-        if (!validation.HasHelpMessage && !validation.HasErrorMessage
-            && validation.DisplayList == OdsValidationDisplayList.Unsorted) return;
         sheet.SetDataValidationMessages(address, new ExcelDataValidationMessageOptions {
             PromptTitle = validation.HelpTitle,
             Prompt = validation.HelpText,

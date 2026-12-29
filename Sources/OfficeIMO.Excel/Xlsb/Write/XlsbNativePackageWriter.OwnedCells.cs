@@ -12,7 +12,7 @@ internal static partial class XlsbNativePackageWriter {
         long maximumBytes, out byte[] result) {
         result = originalPackage;
         // The general writer can re-encode worksheet records on sheets untouched by scalar edits.
-        if (source.HasMultilineText || source.Sheets.Any(sheet => sheet.State is 1 or 2 || sheet.FormulaGroups.Any(group => group.Type == 426))
+        if (source.HasMultilineText || source.NeedsExtensionSeparators || source.Sheets.Any(sheet => sheet.State is 1 or 2 || sheet.FormulaGroups.Any(group => group.Type == 426))
             || source.ActiveTab.GetValueOrDefault() != 0 || source.FirstSheet.GetValueOrDefault() != 0) return false;
 
         using var input = new MemoryStream(originalPackage, writable: false);
@@ -34,7 +34,7 @@ internal static partial class XlsbNativePackageWriter {
                 ?? throw new InvalidDataException($"The source XLSB worksheet '{sheet.Name}' has no resolved package part.");
             ZipArchiveEntry entry = FindEntry(archive, partName)
                 ?? throw new InvalidDataException($"The source XLSB worksheet part '{partName}' is missing.");
-            byte[] original = ReadEntry(entry, (int)Math.Min(maximumBytes, MaxWorksheetPartBytes));
+            byte[] original = ReadEntry(entry, (int)Math.Min(maximumBytes, source.MaxPartBytes));
             byte[] updated = XlsbWorksheetPartWriter.Rewrite(original, cells,
                 Array.Empty<XlsbGeneratedRecord>(), rewriteHyperlinks: false, maximumBytes);
             if (!original.AsSpan().SequenceEqual(updated)) replacements.Add(partName, updated);
@@ -42,7 +42,8 @@ internal static partial class XlsbNativePackageWriter {
 
         if (matchedSheets != worksheetEdits.Count) return false;
         if (replacements.Count != 0) {
-            result = RewritePackage(originalPackage, replacements, source.MaxPartBytes, source.MaxPackageBytes,
+            (int maxPartBytes, long maxPackageBytes) = GetRewriteLimits(source, replacements);
+            result = RewritePackage(originalPackage, replacements, maxPartBytes, maxPackageBytes,
                 new HashSet<string>(StringComparer.OrdinalIgnoreCase), maximumBytes);
         }
         return true;

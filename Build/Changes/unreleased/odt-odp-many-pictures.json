@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.PowerPoint.OpenDocument",
+    "OfficeIMO.Word.OpenDocument"
+  ],
+  "description": "Word and PowerPoint files with more than 256 pictures, or more than 128 MB of them, keep all their pictures when converted to ODT or ODP. A picture used many times is checked once.",
+  "pr": 5153
+}

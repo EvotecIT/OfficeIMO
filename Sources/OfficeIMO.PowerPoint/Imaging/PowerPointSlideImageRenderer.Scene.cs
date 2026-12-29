@@ -12,7 +12,7 @@ internal static partial class PowerPointSlideImageRenderer {
         OfficeDrawing drawing = new OfficeDrawing(width, height).ApplyImageExportOptions(options);
         var imageBudget = sharedImageBudget ?? new PowerPointEmbeddedImageReadBudget(
             options.MaxEmbeddedImageBytes,
-            options.MaxTotalEmbeddedImageBytes);
+            options.MaxTotalEmbeddedImageBytes) { ImageCodec = options.ImageCodec };
         AddBackgroundRectangle(drawing, options.BackgroundColor, fillGradient: null);
 
         PowerPointSlide? outerSlide = _renderingSlide;

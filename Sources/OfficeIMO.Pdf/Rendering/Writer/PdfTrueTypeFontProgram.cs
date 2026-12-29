@@ -40,6 +40,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
         _scalarCoverageProofs = new();
         _shapedRuns = new();
         _plainText = new(() => PdfPlainText.TryCreate(this));
+        _nominalPlainText = new(() => PdfPlainText.TryCreateNominal(this));
         _fontUnitLayoutMetrics = new PdfFontUnitLayoutMetrics(_data);
         LineMetrics = OfficeOpenTypeLineMetrics.TryRead(_data);
         DecorationMetrics = OfficeOpenTypeDecorationMetrics.TryRead(_data);
@@ -97,6 +98,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
         _scalarCoverageProofs = source._scalarCoverageProofs;
         _shapedRuns = source._shapedRuns;
         _plainText = source._plainText;
+        _nominalPlainText = source._nominalPlainText;
         SharedIdentity = source.SharedIdentity;
         _colorGlyphSource = source._colorGlyphSource;
         SubsettingForbidden = source.SubsettingForbidden;
@@ -147,7 +149,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
         if (_tracking != null) {
             return MeasureShapedTextWidth(text!, ShapeText(text!, options), fontSize);
         }
-        if (PdfPlainText.Accepts(options) && TryMeasurePlainText(text!, out int plainAdvance1000)) return plainAdvance1000 * fontSize / 1000D;
+        if (PdfPlainText.Accepts(options) && TryMeasurePlainText(text!, options.ShapingMode, out int plainAdvance1000)) return plainAdvance1000 * fontSize / 1000D;
         // Skip the external shaper only where it would not engage (no provider, default features); the
         // width then comes from the scalar path with no glyph-run allocation.
         int advanceWidth1000;

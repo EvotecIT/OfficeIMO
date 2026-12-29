@@ -247,26 +247,13 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Removes what the revision wrappers didn't take from a deleted copy (alternate content, unknown markup), so
+        /// Removes what the revision wrappers didn't take from a deleted copy (unknown markup), so
         /// nothing of the source stays visible once the deletion is accepted.
         /// </summary>
         private static void KeepOnlyTrackedContent(OfficeXmlNode container, string revisionName) {
             foreach (OfficeXmlNode child in container.Children().ToList()) {
                 if (child.Is(W, revisionName) || IsPermission(child) || child.Is(W, "bookmarkStart") || child.Is(W, "bookmarkEnd") ||
                     child.Is(W, "commentRangeStart") || child.Is(W, "commentRangeEnd") || IsCommentReferenceRun(child)) {
-                    continue;
-                }
-                // Compatibility markup holds tracked runs too when a copy keeps its pictures: it stays while a branch does.
-                if (child.Is(Mc, "AlternateContent")) {
-                    KeepOnlyTrackedContent(child, revisionName);
-                    // Compatibility markup whose choice went keeps none of it: its fallback wasn't what the source showed.
-                    if (child.Child(Mc, "Choice").Exists && child.DescendantElements(W, revisionName).Any()) continue;
-                    child.Remove();
-                    continue;
-                }
-                // Every branch stays, emptied or not, so a consumer still picks the branch the source showed.
-                if (child.Is(Mc, "Choice") || child.Is(Mc, "Fallback")) {
-                    KeepOnlyTrackedContent(child, revisionName);
                     continue;
                 }
                 if (child.NamespaceId == W && TrackedContentContainers.Contains(child.LocalName)) {

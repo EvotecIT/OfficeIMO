@@ -81,7 +81,8 @@ public static partial class PowerPointOdpConverterExtensions {
 
     private static readonly Lazy<HashSet<string>> DefaultPowerPointMasterColorMaps = new(() => {
         using PowerPointDocument deck = PowerPointDocument.Create();
-        return new HashSet<string>(MasterParts(deck.PresentationPartRef)
+        using PowerPointDocument dark = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = OfficeTheme.Dark });
+        return new HashSet<string>(MasterParts(deck.PresentationPartRef).Concat(MasterParts(dark.PresentationPartRef))
             .Select(master => MarkupSignature(master.Root.Child(Presentation, "clrMap")) ?? string.Empty), StringComparer.Ordinal);
     });
 
