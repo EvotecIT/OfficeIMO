@@ -1,3 +1,5 @@
+using OfficeIMO.Compression;
+
 namespace OfficeIMO.Archives.Compression;
 
 /// <summary>Builds canonical Huffman codebooks and selector groups from the block's MTF symbols.</summary>
@@ -146,7 +148,7 @@ internal sealed class BZip2HuffmanEncoder {
     private sealed class Table {
         internal Table(int[] frequencies) {
             Lengths = new byte[frequencies.Length];
-            ArchiveHuffman.BuildLengths(frequencies, Lengths, MaximumCodeLength);
+            HuffmanLengths.Build(frequencies, Lengths, MaximumCodeLength);
             Codes = new uint[frequencies.Length];
             uint code = 0;
             for (int length = 1; length <= MaximumCodeLength; length++) {

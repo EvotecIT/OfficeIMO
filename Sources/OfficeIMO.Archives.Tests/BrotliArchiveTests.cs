@@ -25,10 +25,16 @@ public sealed class BrotliArchiveTests {
     [Theory]
     [MemberData(nameof(CliStreams))]
     public void IncrementalDecoderMatchesIndependentCliWithShortReads(string name, int windowBits, int size, string hash) {
+        DecodeInReadsOf(317, name, windowBits, size, hash);
+        // One read here spans several meta-blocks.
+        DecodeInReadsOf(400_000, name, windowBits, size, hash);
+    }
+
+    private static void DecodeInReadsOf(int length, string name, int windowBits, int size, string hash) {
         using var source = new ShortReads(Fixture(name));
         using var reader = new ManagedBrotliReadStream(source, size, (1 << windowBits) - 16, leaveOpen: true);
         using var output = new MemoryStream();
-        var buffer = new byte[317];
+        var buffer = new byte[length];
         int read;
         while ((read = reader.Read(buffer, 1, buffer.Length - 1)) != 0) output.Write(buffer, 1, read);
         Assert.Equal(size, output.Length);
@@ -160,11 +166,11 @@ public sealed class BrotliArchiveTests {
     }
 
     [Theory]
-    [InlineData(ArchiveCompressionLevel.Fastest, "DE10D99C8159B01FE98ABE4F7503A964EE1BDD12574ADF9F609E787225864642")]
-    [InlineData(ArchiveCompressionLevel.Fast, "1B93057A92C46794AA238F83378B06058F00B76CDDF8E7AE046A699E7523525F")]
-    [InlineData(ArchiveCompressionLevel.Default, "57A061AF8D5F3636474919DFBD037373289CBFFA8B709E8513BC3107EDA4A9A6")]
-    [InlineData(ArchiveCompressionLevel.Best, "1812BC8E0412AB4B8884ABF6B63C183F0BB7AFF8B64FCDDECBB45AF24740E83B")]
-    [InlineData(ArchiveCompressionLevel.Smallest, "FEA833F0543ECA941DCBEB593348492807B2850545795FEBD80E7E8C28C6E86C")]
+    [InlineData(ArchiveCompressionLevel.Fastest, "1D838CBD10EAC3CA552C16F3D12DAF0EE6AF811DFA528779B9351D67A36AE727")]
+    [InlineData(ArchiveCompressionLevel.Fast, "3193E645261EF1266AD850AA3768759AAB48C5C551134E31CC804B985E0C4C26")]
+    [InlineData(ArchiveCompressionLevel.Default, "6C600524EECDAFA07FEE577058A1F201F5EFCCC681B08CC6F02E31E212D1C896")]
+    [InlineData(ArchiveCompressionLevel.Best, "2649995316032241612078985BED5CFF44736FDD5F0A3280A82BBF3C71A0D5D9")]
+    [InlineData(ArchiveCompressionLevel.Smallest, "D4A9FA6A9C588742534C74067A721D2089734E1720B08508C7F608EFE094DF5A")]
     public void EncoderDigestAndOutputAreIndependentOfWriteBoundaries(ArchiveCompressionLevel level, string sha256) {
         byte[] plain = WriterPayload();
         using var input = new MemoryStream(plain);
