@@ -12,10 +12,15 @@ public partial class DrawingTests {
     [InlineData(OfficeDiagramKind.Hierarchy, 5, 480D, 180D, 186.1D, 22.6D, 107.8D, 53.9D, 372.1D, 103.5D)]
     [InlineData(OfficeDiagramKind.Cycle, 4, 600D, 320D, 246.4D, 0D, 107.2D, 107.2D, 140.1D, 106.4D)]
     [InlineData(OfficeDiagramKind.Cycle, 3, 480D, 180D, 199.3D, 0D, 81.3D, 81.3D, 142.4D, 98.6D)]
+    [InlineData(OfficeDiagramKind.List, 5, 480D, 180D, 0D, 0D, 480D, 31.5D, 0D, 148.5D)]
+    [InlineData(OfficeDiagramKind.Matrix, 3, 480D, 180D, 94.8D, 0D, 138.3D, 83D, 94.8D, 96.9D)]
+    [InlineData(OfficeDiagramKind.Matrix, 2, 200D, 320D, 0D, 131.4D, 95.2D, 57.1D, 104.8D, 131.4D)]
+    [InlineData(OfficeDiagramKind.Relationship, 4, 600D, 320D, 240.4D, 133.8D, 119.2D, 119.2D, 124.6D, 200.7D)]
+    [InlineData(OfficeDiagramKind.Relationship, 8, 640D, 300D, 276.6D, 112.2D, 86.7D, 86.7D, 189D, 42.3D)]
     public void OfficeDiagramDrawingRenderer_PlacesItemsWherePowerPointDoes(OfficeDiagramKind kind, int count,
         double width, double height, double firstX, double firstY, double itemWidth, double itemHeight, double lastX, double lastY) {
         OfficeDrawingShape[] items = RenderDiagram(kind, count, width, height).Shapes
-            .Where(shape => shape.Shape.Kind is OfficeShapeKind.RoundedRectangle or OfficeShapeKind.Ellipse).ToArray();
+            .Where(shape => shape.Shape.Kind is OfficeShapeKind.RoundedRectangle or OfficeShapeKind.Ellipse or OfficeShapeKind.Rectangle).ToArray();
 
         Assert.Equal(count, items.Length);
         Assert.All(items, item => {
@@ -26,6 +31,16 @@ public partial class DrawingTests {
         Assert.InRange(items[0].Y, firstY - 0.5D, firstY + 0.5D);
         Assert.InRange(items[count - 1].X, lastX - 0.5D, lastX + 0.5D);
         Assert.InRange(items[count - 1].Y, lastY - 0.5D, lastY + 0.5D);
+    }
+
+    [Fact]
+    public void OfficeDiagramDrawingRenderer_StacksPyramidLevelsFromTheTip() {
+        OfficeDrawingShape[] levels = RenderDiagram(OfficeDiagramKind.Pyramid, 3, 480D, 180D).Shapes.ToArray();
+
+        Assert.Equal(new[] { (160D, 0D, 160D, 60D), (80D, 60D, 320D, 60D), (0D, 120D, 480D, 60D) }, levels.Select(level =>
+            (Math.Round(level.X, 3), Math.Round(level.Y, 3), Math.Round(level.Shape.Width, 3), Math.Round(level.Shape.Height, 3))));
+        // A light outline separates the levels.
+        Assert.All(levels, level => Assert.NotEqual(level.Shape.FillColor, level.Shape.StrokeColor));
     }
 
     [Theory]
@@ -40,6 +55,13 @@ public partial class DrawingTests {
     [InlineData(OfficeDiagramKind.Process)]
     [InlineData(OfficeDiagramKind.Hierarchy)]
     [InlineData(OfficeDiagramKind.Cycle)]
+    [InlineData(OfficeDiagramKind.List)]
+    [InlineData(OfficeDiagramKind.Matrix)]
+    [InlineData(OfficeDiagramKind.Pyramid)]
+    [InlineData(OfficeDiagramKind.Relationship)]
+    [InlineData(OfficeDiagramKind.ChevronProcess)]
+    [InlineData(OfficeDiagramKind.VerticalProcess)]
+    [InlineData(OfficeDiagramKind.HorizontalList)]
     public void OfficeDiagramDrawingRenderer_FitsEveryFrame(OfficeDiagramKind kind) {
         // A drawing refuses a shape that leaves its frame.
         for (int count = 1; count <= 9; count++) {
@@ -123,50 +145,5 @@ public partial class DrawingTests {
         Assert.Equal(snapshot.Nodes.Count, lines.Length);
         Assert.All(items.Skip(1), item => Assert.Contains(lines.Skip(1), line =>
             Math.Abs(line.X - item.X - item.Shape.Width / 2D) < 0.01D && Math.Abs(line.Y + line.Shape.Height - item.Y) < 0.01D));
-    }
-
-    [Fact]
-    public void OfficeDiagramDrawingRenderer_RelationshipDoesNotInventEdges() {
-        var snapshot = new OfficeDiagramSnapshot("Relationships",
-            OfficeDiagramKind.Relationship,
-            new[] { "Center", "A", "B", "C" }, global::OfficeIMO.OfficeLength.Points(320D), global::OfficeIMO.OfficeLength.Points(180D));
-
-        OfficeDrawing drawing = OfficeDiagramDrawingRenderer.Render(snapshot,
-            includeBackground: false);
-        OfficeDrawingShape[] connectors = drawing.Shapes
-            .Where(shape => shape.Shape.Kind == OfficeShapeKind.Line)
-            .ToArray();
-
-        Assert.Empty(connectors);
-    }
-
-    [Fact]
-    public void OfficeDiagramDrawingRenderer_PyramidUsesAuthoredNormalizedGeometry() {
-        var snapshot = new OfficeDiagramSnapshot("Priorities",
-            OfficeDiagramKind.Pyramid,
-            new[] { "A", "B", "C", "D" }, global::OfficeIMO.OfficeLength.Points(320D), global::OfficeIMO.OfficeLength.Points(180D));
-
-        OfficeDrawing drawing = OfficeDiagramDrawingRenderer.Render(snapshot,
-            includeBackground: false);
-        OfficeDrawingShape[] nodes = drawing.Shapes
-            .Where(shape => shape.Shape.Kind != OfficeShapeKind.Line)
-            .ToArray();
-
-        Assert.Equal(4, nodes.Length);
-        for (int index = 0; index < nodes.Length; index++) {
-            double progress = index / 3D;
-            double expectedWidth = 320D * (0.28D + 0.5D * progress);
-            double cellHeight = 180D * 0.82D / 4D;
-            double expectedHeight = Math.Min(180D * 0.19D,
-                cellHeight * 0.86D);
-            double expectedCenterY = 180D * 0.09D
-                + (index + 0.5D) * cellHeight;
-            Assert.Equal(expectedWidth, nodes[index].Shape.Width, 6);
-            Assert.Equal(expectedHeight, nodes[index].Shape.Height, 6);
-            Assert.Equal((320D - expectedWidth) / 2D,
-                nodes[index].X, 6);
-            Assert.Equal(expectedCenterY - expectedHeight / 2D,
-                nodes[index].Y, 6);
-        }
     }
 }

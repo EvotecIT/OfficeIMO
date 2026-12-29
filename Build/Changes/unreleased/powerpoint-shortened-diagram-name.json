@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "The warning that a chart or SmartArt diagram was shortened to fit `MaxChars` always names the diagram. After the slides had been read through the model, it only said `SmartArt` or `Chart`."
+}

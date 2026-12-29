@@ -26,6 +26,29 @@ public class PowerPointPositionedSmartArt {
     }
 
     [Fact]
+    public void EditingOrResizingFitsAllLabelsOfTheStoredDrawingAtOneSize() {
+        using var deck = PowerPointDocument.Create();
+        var art = deck.AddSlide().AddSmartArt(OfficeDiagramKind.ChevronProcess, new[] { "Plan", "Build", "Ship" },
+            new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(480), OfficeLength.Points(200)));
+        int created = LabelSize(deck);
+
+        art.NodeTexts[1] = "Build and test the new release candidate";
+        int edited = LabelSize(deck);
+        art.Width = OfficeLength.Points(640);
+
+        Assert.True(edited < created);
+        Assert.True(LabelSize(deck) > edited);
+    }
+
+    private static int LabelSize(PowerPointDocument deck) {
+        var bytes = deck.ToBytes();
+        using var package = PresentationDocument.Open(new MemoryStream(bytes), false);
+        var drawing = Assert.Single(Assert.Single(package.PresentationPart!.SlideParts).DiagramPersistLayoutParts).Uri.OriginalString.TrimStart('/');
+        return Assert.Single(PackageEntries.ReadXml(bytes, drawing).Descendants()
+            .Where(node => node.Name.LocalName == "rPr").Select(node => (int)node.Attribute("sz")!).Distinct());
+    }
+
+    [Fact]
     public void StoredDrawingPaintsNodesInTheThemeColorsItsColorSchemeNames() {
         using var deck = PowerPointDocument.Create();
         deck.AddSlide().AddSmartArt(OfficeDiagramKind.VerticalProcess, new[] { "Plan", "Build", "Test" });

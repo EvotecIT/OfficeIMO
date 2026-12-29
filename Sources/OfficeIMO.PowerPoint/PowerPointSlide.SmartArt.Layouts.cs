@@ -8,16 +8,7 @@ namespace OfficeIMO.PowerPoint {
         private static readonly XNamespace DiagramRelationships =
             "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
-        // Gaps as fractions of the size of an item.
-        private const double ListGap = 0.18D;
-        private const double MatrixGap = 0.1D;
         private const int HierarchyLevels = 5;
-        private const double RelationshipGap = 0.2D;
-        private const double RelationshipNodeSize = 0.85D;
-        private const double PyramidGap = 0.06D;
-        private const double PyramidTextWidth = 0.55D;
-        private const double PyramidTextHeight = 0.6D;
-        private const double PyramidTextCenter = 0.66D;
 
         private static XElement DiagramElement(string name, params object[] content) => new(SmartArtDiagram + name, content);
 
@@ -84,8 +75,8 @@ namespace OfficeIMO.PowerPoint {
             root.Add(DiagramElement("constrLst",
                     CreateNodeConstraint("w", "listNode", "w"),
                     CreateNodeConstraint("h", "listNode", "h"),
-                    CreateSpacerConstraint("h", "listNode", ListGap),
-                    CreateFontConstraint("listNode", 42D)),
+                    CreateSpacerConstraint("h", "listNode", OfficeDiagramDrawingRenderer.ListGap),
+                    CreateFontConstraint("listNode", OfficeDiagramDrawingRenderer.ListFontSize)),
                 DiagramElement("ruleLst"));
             XElement nodes = CreateNodeIterator("listNodes", CreateTextLayoutNode("listNode", "rect"));
             nodes.Add(CreateSiblingSpacerIterator("listSpacing"));
@@ -94,17 +85,17 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static XElement CreateMatrixSmartArtLayout(int nodeCount) {
-            int columns = (int)Math.Ceiling(Math.Sqrt(Math.Max(1, nodeCount)));
+            int columns = OfficeDiagramDrawingRenderer.MatrixColumns(nodeCount);
             XElement root = CreateSmartArtCanvas("matrix", CreateAlgorithm("snake",
                 ("grDir", "tL"), ("flowDir", "row"), ("contDir", "sameDir"), ("off", "off"),
                 ("bkpt", "fixed"), ("bkPtFixedVal", columns.ToString(CultureInfo.InvariantCulture))));
             root.Add(DiagramElement("constrLst",
                     CreateNodeConstraint("w", "matrixNode", "w"),
-                    CreateSpacerConstraint("w", "matrixNode", MatrixGap),
-                    CreateConstraint("sp", ("refType", "w"), ("refFor", "ch"), ("refForName", "matrixNode"), ("fact", MatrixGap)),
-                    CreateFontConstraint("matrixNode", 65D)),
+                    CreateSpacerConstraint("w", "matrixNode", OfficeDiagramDrawingRenderer.MatrixGap),
+                    CreateConstraint("sp", ("refType", "w"), ("refFor", "ch"), ("refForName", "matrixNode"), ("fact", OfficeDiagramDrawingRenderer.MatrixGap)),
+                    CreateFontConstraint("matrixNode", OfficeDiagramDrawingRenderer.MatrixFontSize)),
                 DiagramElement("ruleLst"));
-            XElement nodes = CreateNodeIterator("matrixNodes", CreateTextLayoutNode("matrixNode", "roundRect", 0.6D));
+            XElement nodes = CreateNodeIterator("matrixNodes", CreateTextLayoutNode("matrixNode", "roundRect", OfficeDiagramDrawingRenderer.MatrixNodeHeight));
             nodes.Add(CreateSiblingSpacerIterator("matrixSpacing"));
             root.Add(nodes);
             return root;
@@ -183,27 +174,28 @@ namespace OfficeIMO.PowerPoint {
                 ("linDir", "fromB"), ("txDir", "fromT"), ("pyraLvlNode", "level")));
             root.Add(DiagramElement("constrLst",
                     CreateConstraint("pyraAcctRatio", ("val", 0D)),
-                    CreateConstraint("primFontSz", ("for", "des"), ("ptType", "node"), ("op", "equ"), ("val", 34D))),
+                    CreateConstraint("primFontSz", ("for", "des"), ("ptType", "node"), ("val", OfficeDiagramDrawingRenderer.PyramidFontSize))),
                 DiagramElement("ruleLst"));
+            // PowerPoint sets the size of a level itself, so nothing else in the item may depend on the size of the item.
             XElement item = CreateSmartArtCanvas("pyramidItem", CreateAlgorithm("composite"));
-            // The label is lower and narrower than its level, so that it also fits into the tip.
             item.Add(DiagramElement("constrLst",
                     CreateNodeConstraint("w", "level", "w"),
-                    CreateNodeConstraint("h", "level", "h", 1D - PyramidGap),
+                    CreateNodeConstraint("h", "level", "h"),
                     CreateNodeConstraint("ctrX", "level", "w", 0.5D),
-                    CreateNodeConstraint("ctrY", "level", "h", 0.5D),
-                    CreateNodeConstraint("w", "levelText", "w", PyramidTextWidth),
-                    CreateNodeConstraint("h", "levelText", "h", PyramidTextHeight),
-                    CreateNodeConstraint("ctrX", "levelText", "w", 0.5D),
-                    CreateNodeConstraint("ctrY", "levelText", "h", PyramidTextCenter)),
+                    CreateNodeConstraint("ctrY", "level", "h", 0.5D)),
                 DiagramElement("ruleLst"));
-            XElement level = CreateSmartArtCanvas("level", CreateAlgorithm("sp"));
-            level.SetAttributeValue("styleLbl", "node");
-            level.Element(SmartArtDiagram + "shape")!.SetAttributeValue("type", "trapezoid");
-            level.Add(DiagramElement("constrLst"), DiagramElement("ruleLst"));
-            XElement text = CreateTextLayoutNode("levelText", "rect");
-            text.Element(SmartArtDiagram + "shape")!.SetAttributeValue("hideGeom", "1");
-            item.Add(level, text);
+            XElement level = CreateTextLayoutNode("level", "trapezoid");
+            // This style label has a light outline, which separates the levels.
+            level.SetAttributeValue("styleLbl", "lnNode1");
+            // The tip has little room for its label, so it has no text margins.
+            XElement margins = level.Element(SmartArtDiagram + "constrLst")!;
+            margins.ReplaceWith(DiagramElement("choose", new XAttribute("name", "levelMargins"),
+                DiagramElement("if", new XAttribute("name", "tip"), new XAttribute("axis", "self"), new XAttribute("ptType", "node"),
+                    new XAttribute("func", "pos"), new XAttribute("op", "equ"), new XAttribute("val", "1"),
+                    DiagramElement("constrLst", new[] { "lMarg", "rMarg", "tMarg", "bMarg" }
+                        .Select(type => CreateConstraint(type, ("val", 0D))))),
+                DiagramElement("else", new XAttribute("name", "otherLevel"), new XElement(margins))));
+            item.Add(level);
             root.Add(CreateNodeIterator("pyramidItems", item));
             return root;
         }
@@ -213,11 +205,11 @@ namespace OfficeIMO.PowerPoint {
                 CreateAlgorithm("cycle", ("stAng", "0"), ("spanAng", "360"), ("ctrShpMap", "fNode")));
             root.Add(DiagramElement("constrLst",
                     CreateNodeConstraint("w", "center", "w"),
-                    CreateNodeConstraint("w", "node", "w", RelationshipNodeSize),
-                    CreateConstraint("sp", ("refType", "w"), ("refFor", "ch"), ("refForName", "center"), ("fact", RelationshipGap)),
-                    CreateConstraint("sibSp", ("refType", "w"), ("refFor", "ch"), ("refForName", "center"), ("fact", RelationshipGap)),
-                    CreateFontConstraint("center", 38D),
-                    CreateFontConstraint("node", 38D)),
+                    CreateNodeConstraint("w", "node", "w"),
+                    CreateConstraint("sp", ("refType", "w"), ("refFor", "ch"), ("refForName", "center"), ("fact", OfficeDiagramDrawingRenderer.RelationshipGap)),
+                    CreateConstraint("sibSp", ("refType", "w"), ("refFor", "ch"), ("refForName", "center"), ("fact", OfficeDiagramDrawingRenderer.RelationshipGap)),
+                    CreateFontConstraint("center", OfficeDiagramDrawingRenderer.RelationshipFontSize),
+                    CreateFontConstraint("node", OfficeDiagramDrawingRenderer.RelationshipFontSize)),
                 DiagramElement("ruleLst"));
             XElement center = CreateNodeIterator("relationshipBranch", count: 1U);
             XElement children = CreateNodeIterator("relationshipChildren", CreateParentConnector("spoke", "center", "node",

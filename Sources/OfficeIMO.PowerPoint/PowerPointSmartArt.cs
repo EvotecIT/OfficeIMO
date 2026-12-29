@@ -212,10 +212,7 @@ namespace OfficeIMO.PowerPoint {
                 .ResolveSchemeColor(theme.ColorScheme, "accent1");
             OfficeColor? light = OfficeXmlThemeColors
                 .ResolveSchemeColor(theme.ColorScheme, "light1");
-            string? fontFamily = theme.FontScheme
-                .Child(OfficeXmlNamespaces.DrawingML, "minorFont")
-                .Child(OfficeXmlNamespaces.DrawingML, "latin")
-                .Attribute("typeface");
+            string? fontFamily = MinorFontFamily(HostPartRef);
             if (!accent.HasValue || !light.HasValue
                 || string.IsNullOrWhiteSpace(fontFamily)) {
                 return false;
@@ -226,6 +223,11 @@ namespace OfficeIMO.PowerPoint {
                 accent.Value);
             return true;
         }
+
+        internal static string? MinorFontFamily(PowerPointPartRef host) => PowerPointThemeScope.For(host).FontScheme
+            .Child(OfficeXmlNamespaces.DrawingML, "minorFont")
+            .Child(OfficeXmlNamespaces.DrawingML, "latin")
+            .Attribute("typeface");
 
         private bool HasRepresentableStyleDefinitions() {
             OfficeXmlNode relationshipIds = SingleRelationshipIds();

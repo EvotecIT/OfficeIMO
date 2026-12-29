@@ -20,7 +20,8 @@ namespace OfficeIMO.PowerPoint {
             byte[] model = PowerPointSlide.CreateSmartArtDataBytes(type, nodes);
             if (PowerPointSlide.HasPositionedNodes(type)) {
                 string drawingId = OfficeOpcEditablePackage.RandomRelationshipId();
-                byte[] drawing = PowerPointSlide.CreatePositionedDrawing(type, ref model, drawingId, width, height);
+                byte[] drawing = PowerPointSlide.CreatePositionedDrawing(type, ref model, drawingId, width, height,
+                    PowerPointSmartArt.MinorFontFamily(slide) ?? "Calibri");
                 const string contentType = "application/vnd.ms-office.drawingml.diagramDrawing+xml";
                 string path = NextPartName(package, contentType, directory + "drawing", ".xml");
                 parts.Add(new CopiedSlidePart(path, contentType, drawing, Array.Empty<CopiedPartRelationship>()));
