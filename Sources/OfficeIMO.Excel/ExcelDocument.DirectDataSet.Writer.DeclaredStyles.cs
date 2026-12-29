@@ -33,20 +33,24 @@ namespace OfficeIMO.Excel {
                 else writer.Write(value);
             }
 
-            private static void WriteDeclaredColumns(TextWriter writer, double[]? widths, ExcelTabularStylePlan? styles, int firstColumn = 1) {
-                if (styles == null && firstColumn == 1) { WriteColumns(writer, widths); return; }
+            private static void WriteDeclaredColumns(TextWriter writer, DirectDataSetSheetModel sheet, double[]? widths, ExcelTabularStylePlan? styles, int firstColumn = 1) {
+                double[]? dateWidths = sheet.CreateDateColumnWidths();
                 bool opened = false;
-                int count = Math.Max(widths?.Length ?? 0, styles?.Columns.Length ?? 0);
+                int count = Math.Max(Math.Max(widths?.Length ?? 0, dateWidths?.Length ?? 0), styles?.Columns.Length ?? 0);
                 for (int i = 0; i < count; i++) {
-                    double width = widths != null && i < widths.Length ? widths[i] : 0;
+                    double width = widths != null && i < widths.Length ? NormalizeColumnWidth(widths[i]) : 0D;
                     var style = styles != null && i < styles.Columns.Length ? styles.Columns[i] : null;
-                    if (width <= 0 && style == null) continue;
+                    double dateWidth = width > 0D ? 0D : style?.DateWidth ?? (dateWidths != null && i < dateWidths.Length ? dateWidths[i] : 0D);
+                    if (width <= 0 && dateWidth <= 0D && style == null) continue;
                     if (!opened) { writer.Write("<cols>"); opened = true; }
                     writer.Write("<col min=\""); WriteInvariant(writer, i + firstColumn);
                     writer.Write("\" max=\""); WriteInvariant(writer, i + firstColumn); writer.Write('"');
                     if (width > 0) {
                         writer.Write(" width=\""); WriteColumnWidth(writer, width);
                         writer.Write("\" bestFit=\"1\" customWidth=\"1\"");
+                    } else if (dateWidth > 0D) {
+                        writer.Write(" width=\""); WriteColumnWidth(writer, dateWidth);
+                        writer.Write("\" customWidth=\"1\"");
                     } else {
                         // Excel loads a styled col with no width as zero-width. Use the same
                         // Calibri-11 fallback as worksheet geometry when no sizing was requested.

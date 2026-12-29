@@ -98,7 +98,7 @@ public sealed class ExcelWorkbookWriter : IDisposable {
             EnsureNoActiveTable();
             var rows = new ExcelDocument.SynchronousRows<IDataRecord>(ReadRows(reader));
             return _workbook.WriteTable(name, rows, headers, new ExcelReaderRowValues(reader, headers.Length).WriteRow,
-                cancellationToken, includeHeaderRow).GetAwaiter().GetResult();
+                cancellationToken, includeHeaderRow, ExcelSheet.BuildReaderFieldTypes(reader)).GetAwaiter().GetResult();
         } catch { _workbook.Abort(); throw; }
     }
 
