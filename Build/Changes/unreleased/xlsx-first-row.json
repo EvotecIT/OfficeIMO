@@ -4,5 +4,5 @@
     "OfficeIMO.Excel"
   ],
   "description": "The first row of an XLSX workbook with a large shared-string table arrives up to twice as fast, because the table is indexed on several threads while it is still being decompressed. Opening a small workbook allocates about 28% less, and the first one read in a process no longer loads the .NET XML library.",
-  "pr": 0
+  "pr": 5105
 }
