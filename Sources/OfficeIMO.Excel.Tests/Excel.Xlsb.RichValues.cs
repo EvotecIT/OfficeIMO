@@ -145,6 +145,32 @@ namespace OfficeIMO.Tests {
             Assert.Empty(result.ValidateDocument());
         }
 
+        // Both files are from Excel, which stores the number of a rich value in another record than its format documentation says.
+        [Theory]
+        [InlineData("pictures-in-cells.xlsb", 3, 0)]
+        [InlineData("dynamic-array-error.xlsb", 0, 1)]
+        public void XlsbRichValues_AreReadAndWrittenAsExcelDoes(string name, int pictureCount, int errorCount) {
+            byte[] excel = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "XlsbCorpus", "excel-generated", name));
+            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(excel));
+            string[] pictures = ShownPictures(loaded), errors = ShownErrors(loaded).ToArray();
+            Assert.Equal((pictureCount, errorCount), (pictures.Length, errors.Length));
+
+            // A new XLSB file, because the workbook comes from an .xlsx one.
+            using ExcelDocument converted = ExcelDocument.Load(new MemoryStream(loaded.ToBytes()));
+            byte[] written = converted.ToBytes(RichXlsb);
+            Assert.Equal(ReadParts(excel, "metadata.bin"), ReadParts(written, "metadata.bin"));
+            using ExcelDocument result = ExcelDocument.Load(new MemoryStream(written));
+            Assert.Equal(pictures, ShownPictures(result));
+            Assert.Equal(errors, ShownErrors(result));
+
+            // A change of the loaded file adds to Excel's own records.
+            loaded.Sheets[0].SetInCellImage(9, 9, OtherPng, altText: "New");
+            using ExcelDocument changed = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(RichXlsb)));
+            Assert.Equal(ShownPictures(loaded), ShownPictures(changed));
+            Assert.Equal(pictures.Length + 1, ShownPictures(changed).Length);
+            Assert.Equal(errors, ShownErrors(changed));
+        }
+
         /// <summary>The rich value each cell of the first worksheet names, in cell order.</summary>
         private static uint?[] NamedRichValues(ExcelDocument document) {
             uint?[] blocks = RichValueErrorLookup.ReadValueIndexes(ExcelPartRef.Workbook(document).FirstPartOfKind(ExcelPartKind.CellMetadata).Root);
