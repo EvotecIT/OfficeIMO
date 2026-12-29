@@ -140,8 +140,13 @@ public class CsvMappingTests
 
         Assert.Equal(sequentialError, parallelError);
         if (sequentialError is null) Assert.Equal(sequentialRows, parallelRows);
-        // Workers return whole partitions, so the rows right before the failure may be missing.
-        else Assert.Equal(sequentialRows.Take(parallelRows.Count), parallelRows);
+        // Both return whole batches, so each may leave out some of the rows right before the failure.
+        else
+        {
+            string[] rowsBeforeFailure = Enumerable.Range(1, unusualRow - 1).Select(id => id + ":" + (id % 7 == 0 ? "two\r\nlines" : "plain")).ToArray();
+            Assert.Equal(rowsBeforeFailure.Take(sequentialRows.Count), sequentialRows);
+            Assert.Equal(rowsBeforeFailure.Take(parallelRows.Count), parallelRows);
+        }
         Assert.True(parallelRows.Count > unusualRow / 2);
 
         (List<string>, string?) Read(int degreeOfParallelism)
