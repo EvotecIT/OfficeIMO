@@ -308,6 +308,40 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void EveryWatermarkShapeInADocumentHasItsOwnName() {
+            using WordDocument other = WordDocument.Create();
+            other.AddParagraph("Other");
+            other.Sections[0].AddWatermark(new WordWatermarkOptions { ImagePath = Path.Combine(_directoryWithImages, "EvotecLogo.png") });
+
+            byte[] Build() {
+                using WordDocument document = WordDocument.Create();
+                document.PageSetup.DifferentFirstPage = true;
+                document.PageSetup.DifferentOddAndEvenPages = true;
+                document.AddParagraph("One");
+                document.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "DRAFT" });
+                using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
+                WordSection next = loaded.AddSection();
+                loaded.AddParagraph("Two");
+                next.PageSetup.LinkHeaderToPrevious(OfficeHeaderFooterKind.Default, false);
+                loaded.AppendDocument(other);
+                loaded.AppendDocument(other);
+                Assert.Empty(loaded.ValidateDocument());
+                return loaded.ToBytes();
+            }
+            static string[] Names(byte[] bytes) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(bytes), false);
+                return package.MainDocumentPart!.HeaderParts.SelectMany(part => part.Header!.Descendants<V.Shape>()).Select(shape => shape.Id!.Value!).ToArray();
+            }
+
+            string[] names = Names(Build());
+
+            Assert.Equal(6, names.Length);
+            Assert.All(names, name => Assert.StartsWith("PowerPlusWaterMarkObject", name));
+            Assert.Equal(names.Length, names.Distinct().Count());
+            Assert.Equal(names, Names(Build()));
+        }
+
+        [Fact]
         public void WatermarksInTheTextOfOlderFilesAreStillListedAndRemoved() {
             using WordDocument created = WordDocument.Create();
             created.AddParagraph("Text");

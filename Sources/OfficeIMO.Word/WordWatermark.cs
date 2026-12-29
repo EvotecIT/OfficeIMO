@@ -284,6 +284,7 @@ namespace OfficeIMO.Word {
             OfficeXmlTree template = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
             var block = new OfficeXmlNode(template, template.Root);
             document.AssignNewSdtIds(block);
+            WordDrawingIdAllocator.Reassign(document, block);
             using Stream? imageStream = options.ImagePath != null ? File.OpenRead(options.ImagePath)
                 : options.ImageBytes != null ? new MemoryStream(options.ImageBytes, writable: false) : null;
             _block = document.TrackRetainedNode(WordParagraph.InsertBeforeTerminalExtension(owner, block));
