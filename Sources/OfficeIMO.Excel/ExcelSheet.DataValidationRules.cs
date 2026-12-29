@@ -168,8 +168,7 @@ namespace OfficeIMO.Excel {
             }
             string? source = rule.Formula1;
             int start = source?.StartsWith("=", StringComparison.Ordinal) == true ? 1 : 0;
-            bool quoted = rule.Type == ExcelDataValidationType.List && source != null && source.Length >= start + 2
-                && source[start] == '"' && source[source.Length - 1] == '"';
+            bool quoted = rule.Type == ExcelDataValidationType.List && source != null && XlsbFutureFunctions.TryReadTextConstant(source, out _);
             bool stillLong = quoted && current.Type == ExcelDataValidationType.List && XlsbFutureFunctions.IsLongTextConstant(current.Formula1);
             if (!stillLong && (rule.Type != current.Type || source != current.Formula1) && source != null
                     && source.Length > MaxDataValidationFormulaLength + (quoted ? start + 2 : 0)

@@ -172,6 +172,8 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
 
         document["Data"].InsertColumns(1, 1);
         document["Data"].UpdateDataValidations("L1", static item => item.Prompt = "Pick");
+        // Joined texts are a formula, not one long list.
+        Assert.Throws<ArgumentException>(() => document["Data"].UpdateDataValidations("L1", static item => item.Formula1 = "\"" + new string('b', 200) + "\"&\"" + new string('c', 80) + "\""));
         byte[] saved = document.ToBytes(ExcelFileFormat.Xlsb);
         Assert.Equal(2, ReadRecords(saved).Count(static record => record.Type == 64));
         using ExcelDocument reloaded = Load(saved);
