@@ -30,7 +30,8 @@ carrier use exact `BigInteger` counts. Decimals with precision up to 28 use
 `BigInteger` coefficient and scale; `GetDecimal` returns those that fit a
 `decimal`, and `WideDecimalAsDecimal` makes the reader report and return them as
 `decimal`, as bulk copy needs. A schema inferred from a query takes the precision
-and scale the query reports, or 57 digits with 28 decimals when it reports none.
+and scale the query reports when the precision is 1 to 38 and the scale isn't larger
+than it, and 57 digits with 28 decimals otherwise.
 UUID uses `Guid`. Deprecated INT96 is
 read as a UTC `DateTime` at .NET tick precision; a schema taken from such a file
 writes it as an INT64 UTC microsecond timestamp.

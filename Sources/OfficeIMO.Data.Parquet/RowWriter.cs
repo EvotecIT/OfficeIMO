@@ -113,9 +113,13 @@ internal sealed class RowWriter {
         _ => null
     };
 
-    /// <summary>Reads a decimal or date, which SQLite stores as a number or text, through the source's own conversion.</summary>
+    /// <summary>
+    /// Reads a decimal or date, which SQLite stores as a number or text, through the source's own conversion. A whole
+    /// number for a timestamp is its stored count.
+    /// </summary>
     private static object Convert(DbDataReader source, int ordinal, ParquetType type) => type switch {
         ParquetType.Decimal => source.GetDecimal(ordinal),
+        ParquetType.TimestampMillis or ParquetType.TimestampMicros when source.GetFieldType(ordinal) == typeof(long) => source.GetInt64(ordinal),
         ParquetType.Date or ParquetType.TimestampMillis or ParquetType.TimestampMicros => source.GetDateTime(ordinal),
         _ => source.GetValue(ordinal)
     };

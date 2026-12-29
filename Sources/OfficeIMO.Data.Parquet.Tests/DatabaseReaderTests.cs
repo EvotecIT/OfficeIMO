@@ -52,6 +52,18 @@ public sealed class DatabaseReaderTests {
         Assert.Equal(new object[] { 5d, 5.25d }, Column(WriteParquet(database, "SELECT CAST(Amount AS REAL) Amount FROM Orders WHERE Id < 3")));
         ParquetField amount = ParquetField.Primitive("Amount", ParquetType.Decimal, precision: 10, scale: 2);
         Assert.Equal(new object[] { 5m, 5.25m }, Column(WriteParquet(database, "SELECT Amount FROM Orders WHERE Id < 3", amount)));
+
+        // A double holds 2^54 exactly, but not 2^53 + 1.
+        Assert.Equal(new object[] { 0.5d, 18014398509481984d }, Column(WriteParquet(database, "SELECT 0.5 N UNION ALL SELECT 18014398509481984")));
+        Assert.Throws<InvalidDataException>(() => WriteParquet(database, "SELECT 0.5 N UNION ALL SELECT 9007199254740993"));
+    }
+
+    [Fact]
+    public void ParquetTimestampFieldsTakeStoredCountsAndDatesFromAQuery() {
+        using SqliteConnection database = Open("SELECT 1;");
+        ParquetField at = ParquetField.Primitive("At", ParquetType.TimestampMicros);
+        Assert.Equal(new object[] { new DateTime(1970, 1, 1, 0, 0, 1), new DateTime(2026, 3, 4) },
+            Column(WriteParquet(database, "SELECT 1000000 At UNION ALL SELECT '2026-03-04'", at)));
     }
 
     [Fact]

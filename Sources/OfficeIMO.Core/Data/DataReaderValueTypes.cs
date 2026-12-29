@@ -40,10 +40,13 @@ internal static class DataReaderValueTypes {
         if (columnType == typeof(long) || columnType == typeof(byte[])) return false;
         bool integer = valueType == typeof(long);
         if (columnType == typeof(bool)) return integer;
-        if (columnType == typeof(double)) return integer && reader.GetInt64(ordinal) is >= -(1L << 53) and <= 1L << 53;
+        if (columnType == typeof(double)) return integer && IsExactDouble(reader.GetInt64(ordinal));
         if (columnType == typeof(int)) return integer && reader.GetInt64(ordinal) is >= int.MinValue and <= int.MaxValue;
         if (columnType == typeof(short)) return integer && reader.GetInt64(ordinal) is >= short.MinValue and <= short.MaxValue;
         if (columnType == typeof(byte)) return integer && reader.GetInt64(ordinal) is >= byte.MinValue and <= byte.MaxValue;
         return true;
     }
+
+    // long.MaxValue rounds up to 2^63, which doesn't fit a long, so the range is checked before the cast back.
+    private static bool IsExactDouble(long value) => (double)value < 9223372036854775808d && (long)(double)value == value;
 }
