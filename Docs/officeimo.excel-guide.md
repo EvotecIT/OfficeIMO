@@ -928,6 +928,23 @@ await foreach (InvoiceRow row in reader.RowsAsAsync<InvoiceRow>(cancellationToke
 }
 ```
 
+### Shorten the first use in a process
+
+Most of the time for the first workbook in a new process is just-in-time
+compilation. Short-lived apps, such as command-line tools and serverless
+functions, can publish with ReadyToRun:
+
+```xml
+<PropertyGroup>
+  <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+  <PublishReadyToRun>true</PublishReadyToRun>
+</PropertyGroup>
+```
+
+On .NET 10 on an Arm64 Mac, the first read, write, or load and save took 27–40%
+less time. The published app is larger. Apps that keep running gain only on
+their first workbook.
+
 ### Password-to-open output
 
 `Save(path, new ExcelSaveOptions { Password = password })` selects XLSX/XLSM, XLSB or XLS from the destination

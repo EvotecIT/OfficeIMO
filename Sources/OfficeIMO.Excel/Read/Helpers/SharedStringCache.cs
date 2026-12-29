@@ -12,7 +12,8 @@ namespace OfficeIMO.Excel {
         private const int MaximumRetainedRunTextCapacity = 64 * 1024;
 
         private readonly ExcelPartRef _workbook;
-        private readonly Func<Stream>? _openPartStream;
+        private readonly Func<OpenXmlPartProgress?, Stream>? _openPartStream;
+        private readonly int _scanHelpers;
         private readonly bool _preferDom;
         private readonly bool _reportMalformedXml;
         private readonly bool _keepUnmarkedWhitespace;
@@ -39,11 +40,12 @@ namespace OfficeIMO.Excel {
             _initialized = new Lazy<bool>(Initialize, LazyThreadSafetyMode.ExecutionAndPublication);
         }
 
-        private SharedStringCache(Func<Stream> openPartStream, ExcelReaderOptions options, bool keepUnmarkedWhitespace = false, bool reportMalformedXml = false) {
+        private SharedStringCache(Func<OpenXmlPartProgress?, Stream> openPartStream, ExcelReaderOptions options, bool keepUnmarkedWhitespace = false, bool reportMalformedXml = false) {
             _openPartStream = openPartStream ?? throw new ArgumentNullException(nameof(openPartStream));
             _keepUnmarkedWhitespace = keepUnmarkedWhitespace;
             _reportMalformedXml = reportMalformedXml;
             _preferDom = false;
+            _scanHelpers = GetScanHelperLimit(options.Execution);
             _maxSharedStringItems = options.MaxSharedStringItems;
             _maxSharedStringItemCharacters = options.MaxSharedStringItemCharacters;
             _maxSharedStringCharacters = options.MaxSharedStringCharacters;
@@ -66,13 +68,17 @@ namespace OfficeIMO.Excel {
             new(workbook, options);
 
         internal static SharedStringCache Build(Func<Stream> openPartStream, ExcelReaderOptions options) =>
+            new(_ => openPartStream(), options);
+
+        /// <summary>Builds the table from a part that reports how much of it has been inflated, so indexing can start early.</summary>
+        internal static SharedStringCache Build(Func<OpenXmlPartProgress?, Stream> openPartStream, ExcelReaderOptions options) =>
             new(openPartStream, options);
 
         /// <summary>Builds the table from the part's bytes with the text the model gives an editable document.</summary>
         internal static SharedStringCache BuildKeepingUnmarkedWhitespace(Func<Stream> openPartStream, ExcelReaderOptions options) =>
-            new(openPartStream, options, keepUnmarkedWhitespace: true);
+            new(_ => openPartStream(), options, keepUnmarkedWhitespace: true);
 
-        internal static SharedStringCache BuildForPackage(Func<Stream> openPartStream, ExcelReaderOptions options, bool keepUnmarkedWhitespace) =>
+        internal static SharedStringCache BuildForPackage(Func<OpenXmlPartProgress?, Stream> openPartStream, ExcelReaderOptions options, bool keepUnmarkedWhitespace) =>
             new(openPartStream, options, keepUnmarkedWhitespace, reportMalformedXml: true);
 
         internal static SharedStringCache Empty(ExcelReaderOptions options) =>
@@ -108,10 +114,11 @@ namespace OfficeIMO.Excel {
         private List<string>? LoadItems() {
             _cancellationToken.ThrowIfCancellationRequested();
             if (_openPartStream != null) {
-                Stream? stream = _openPartStream();
+                OverlappedScan? overlapped = _scanHelpers > 0 ? new OverlappedScan(this) : null;
+                Stream? stream = _openPartStream(overlapped);
                 try {
                     if (stream is OpenXmlPooledPartStream pooled
-                        && TryIndexItems(pooled, out IndexedItems? indexedItems)) {
+                        && TryIndexItems(pooled, overlapped, out IndexedItems? indexedItems)) {
                         _indexedItems = indexedItems;
                         stream = null; // The validated index now owns the pooled stream.
                         return null;
@@ -122,6 +129,7 @@ namespace OfficeIMO.Excel {
 
                     throw MissingTable(_reportMalformedXml);
                 } finally {
+                    overlapped?.Stop();
                     stream?.Dispose();
                 }
             }
