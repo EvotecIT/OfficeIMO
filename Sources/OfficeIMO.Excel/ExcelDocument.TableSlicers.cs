@@ -73,7 +73,7 @@ namespace OfficeIMO.Excel {
                 slicersPart.WritePivotXml(views);
                 EnsureWorksheetPartReference(worksheetPart, slicersPart, TableSlicerListExtensionUri, Excel2010PivotInteractionNamespace,
                     "slicerList", "slicer", "x14");
-                targetSheet.AddPivotInteractionDrawing(viewName, options.Row, options.Column, options.Width, options.Height, timeline: false);
+                targetSheet.AddPivotInteractionDrawing(viewName, options.Row, options.Column, options.Width, options.Height, timeline: false, tableSlicer: true);
                 ExcelPartRef.SaveWorksheetElement(targetSheet);
                 MarkMetadataPartChanged();
                 created = new ExcelPivotInteractionInfo(
@@ -159,7 +159,7 @@ namespace OfficeIMO.Excel {
             return builder.ToString();
         }
 
-        /// <summary>Removes the workbook name Excel keeps for a slicer cache.</summary>
+        /// <summary>Removes the workbook name Excel keeps for a slicer or timeline cache.</summary>
         private void RemoveSlicerCacheName(OfficeXmlNode workbook, string cacheName) {
             OfficeXmlNode names = workbook.Child(OfficeXmlNamespaces.SpreadsheetML, "definedNames");
             bool removed = false;

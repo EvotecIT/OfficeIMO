@@ -202,6 +202,9 @@ namespace OfficeIMO.Excel {
         }
 
         private static PivotXml.SharedItems BuildSharedItems(PivotFieldValues values, ExcelPivotGrouping? grouping, bool appendItems = true) {
+            // A field whose values were not read says nothing about them; Excel fills it in when it refreshes.
+            if (!appendItems && values.Items.Count == 0) return new PivotXml.SharedItems();
+
             bool hasBlank = false;
             bool hasDate = false;
             bool hasNumber = false;
@@ -279,14 +282,14 @@ namespace OfficeIMO.Excel {
             }
 
             if (numberCount > 0) {
-                if (dateCount == 0 && appendItems) {
+                if (dateCount == 0) {
                     sharedItems.MinValue = minNumber;
                     sharedItems.MaxValue = maxNumber;
                 }
                 if (!hasDate) sharedItems.ContainsInteger = containsInteger;
             }
 
-            if (dateCount > 0 && appendItems) {
+            if (dateCount > 0) {
                 sharedItems.MinDate = minDate;
                 sharedItems.MaxDate = maxDate;
             }

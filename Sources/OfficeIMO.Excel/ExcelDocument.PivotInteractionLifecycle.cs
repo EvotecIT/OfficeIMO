@@ -169,8 +169,10 @@ namespace OfficeIMO.Excel {
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray() ?? Array.Empty<string>();
                 string id = RequireRelationshipId(workbookPart, part);
-                RemovePartReference(RequireWorkbookRoot(workbookPart), TimelineCachesExtensionUri, Excel2013PivotInteractionNamespace,
+                OfficeXmlNode workbook = RequireWorkbookRoot(workbookPart);
+                RemovePartReference(workbook, TimelineCachesExtensionUri, Excel2013PivotInteractionNamespace,
                     "timelineCacheRefs", "timelineCacheRef", id);
+                RemoveSlicerCacheName(workbook, cacheName);
                 workbookPart.DeletePart(part);
             }
             uint[] pivotCacheIds = GetPivotTables()
@@ -178,7 +180,7 @@ namespace OfficeIMO.Excel {
                 .Select(pivot => pivot.CacheId)
                 .Distinct()
                 .ToArray();
-            foreach (uint pivotCacheId in pivotCacheIds) CleanupPivotInteractionExtension(pivotCacheId, kind);
+            foreach (uint pivotCacheId in pivotCacheIds) CleanupPivotInteractionExtension(pivotCacheId);
             ExcelPartRef workbookAfterCleanup = ExcelPartRef.Workbook(this);
             RequireWorkbookRoot(workbookAfterCleanup);
             workbookAfterCleanup.SaveRoot();
@@ -191,13 +193,13 @@ namespace OfficeIMO.Excel {
                 : throw new InvalidDataException("Workbook root is missing.");
         }
 
-        private void CleanupPivotInteractionExtension(uint pivotCacheId, ExcelPivotInteractionCacheKind kind) {
+        private void CleanupPivotInteractionExtension(uint pivotCacheId) {
             ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
-            bool stillUsed = kind == ExcelPivotInteractionCacheKind.Slicer
-                ? workbookPart.PartsOfKind(ExcelPartKind.SlicerCache).Any(part => part.ReadPivotXml<PivotXml.SlicerCacheDefinition>()?.SlicerCachePivotTables?
+            // Slicers and timelines refer to the pivot cache through the same extension.
+            bool stillUsed = workbookPart.PartsOfKind(ExcelPartKind.SlicerCache).Any(part => part.ReadPivotXml<PivotXml.SlicerCacheDefinition>()?.SlicerCachePivotTables?
                     .Elements<PivotXml.SlicerCachePivotTable>().Any(item =>
                         PivotInteractionTargetUsesCache(item.Name, pivotCacheId)) == true)
-                : workbookPart.PartsOfKind(ExcelPartKind.TimelineCache).Any(part => part.ReadPivotXml<PivotXml.TimelineCacheDefinition>()?.TimelineCachePivotTables?
+                || workbookPart.PartsOfKind(ExcelPartKind.TimelineCache).Any(part => part.ReadPivotXml<PivotXml.TimelineCacheDefinition>()?.TimelineCachePivotTables?
                     .Elements<PivotXml.TimelineCachePivotTable>().Any(item =>
                         PivotInteractionTargetUsesCache(item.Name, pivotCacheId)) == true);
             if (stillUsed) return;
@@ -207,12 +209,9 @@ namespace OfficeIMO.Excel {
                 ? null
                 : FindPivotTablePartRef(pivot).FirstPartOfKind(ExcelPartKind.PivotCacheDefinition).ReadPivotXml<PivotXml.PivotCacheDefinition>();
             PivotXml.PivotCacheDefinitionExtensionList? list = definition?.PivotCacheDefinitionExtensionList;
-            string uri = kind == ExcelPivotInteractionCacheKind.Slicer
-                ? PivotSlicerExtensionUri
-                : PivotTimelineExtensionUri;
-            list?.Elements<PivotXml.PivotCacheDefinitionExtension>()
-                .FirstOrDefault(item => item.Uri == uri)?
-                .Remove();
+            foreach (PivotXml.PivotCacheDefinitionExtension extension in list?.Elements<PivotXml.PivotCacheDefinitionExtension>()
+                .Where(item => IsPivotCacheIdExtension(item) || IsMisplacedTimelineMarker(item)).ToArray()
+                ?? Array.Empty<PivotXml.PivotCacheDefinitionExtension>()) extension.Remove();
             if (list != null && !list.ChildElements.Any()) list.Remove();
             definition?.Save();
         }

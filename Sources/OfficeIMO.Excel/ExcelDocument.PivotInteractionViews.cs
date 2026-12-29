@@ -11,8 +11,7 @@ namespace OfficeIMO.Excel {
         private const string SlicerListExtensionUri = "{A8765BA9-456A-4DAB-B4F3-ACF838C121DE}";
         private const string TimelineCachesExtensionUri = "{D0CA8CA8-9F24-4464-BF8E-62219DCF47F9}";
         private const string TimelineListExtensionUri = "{7E03D99C-DC04-49D9-9315-930204A7B6E9}";
-        private const string PivotSlicerExtensionUri = "{725AE2AE-9491-48BE-B2B4-4EB974FC3084}";
-        private const string PivotTimelineExtensionUri = "{03082B11-2C62-411C-B77F-237D8FCFBE4C}";
+        private const string PivotCacheIdExtensionUri = "{725AE2AE-9491-48BE-B2B4-4EB974FC3084}";
         private const string Excel2010PivotInteractionNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
         private const string Excel2013PivotInteractionNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main";
 
@@ -391,7 +390,7 @@ namespace OfficeIMO.Excel {
                     targets.Append(new PivotXml.SlicerCachePivotTable { TabId = ResolvePivotInteractionSheetId(pivot), Name = pivot.Name });
                     existing.ReadPivotXml<PivotXml.SlicerCacheDefinition>()!.Save();
                 }
-                EnsurePivotCacheInteractionExtensions(pivotPart, pivot.CacheId, slicer: true, timeline: false);
+                PreparePivotInteractionField(pivot, pivotPart, sourceField);
                 return existing;
             }
             if (!string.IsNullOrWhiteSpace(requestedCacheName)) {
@@ -405,9 +404,11 @@ namespace OfficeIMO.Excel {
                 .Concat(workbook.Child(OfficeXmlNamespaces.SpreadsheetML, "definedNames")
                     .Children(OfficeXmlNamespaces.SpreadsheetML, "definedName").ToList()
                     .Select(definedName => definedName.Attribute("name") ?? string.Empty)));
+            uint pivotCacheId = PreparePivotInteractionField(pivot, pivotPart, sourceField);
             PivotXml.CacheField cacheField = GetPivotSourceCacheField(pivotPart, sourceField, out _);
             var items = new PivotXml.TabularSlicerCacheItems();
-            int itemCount = cacheField.SharedItems?.ChildElements.Count ?? 0;
+            int itemCount = ExcelSheet.PivotFieldItemCount(cacheField);
+            if (itemCount == 0) throw new InvalidOperationException("Slicer source field contains no values.");
             for (int index = 0; index < itemCount; index++) {
                 items.Append(new PivotXml.TabularSlicerCacheItem { Atom = (uint)index, IsSelected = true });
             }
@@ -419,7 +420,7 @@ namespace OfficeIMO.Excel {
                     new PivotXml.SlicerCachePivotTable { TabId = ResolvePivotInteractionSheetId(pivot), Name = pivot.Name }),
                 new PivotXml.SlicerCacheData(
                     new PivotXml.TabularSlicerCache(items) {
-                        PivotCacheId = pivot.CacheId,
+                        PivotCacheId = pivotCacheId,
                         SortOrder = PivotXml.TabularSlicerCacheSortOrderValues.Ascending,
                         CrossFilter = PivotXml.SlicerCacheCrossFilterValues.ShowItemsWithDataAtTop
                     })) {
@@ -430,7 +431,6 @@ namespace OfficeIMO.Excel {
             AppendDefinedName(GetOrCreateDefinedNameList(workbook), name, SlicerCacheNameExpression, sheetIndex: null);
             InvalidateDefinedNameInputs();
             EnsureWorkbookSlicerReference(part);
-            EnsurePivotCacheInteractionExtensions(pivotPart, pivot.CacheId, slicer: true, timeline: false);
             return part;
         }
 
@@ -449,38 +449,51 @@ namespace OfficeIMO.Excel {
                     targets.Append(new PivotXml.TimelineCachePivotTable { TabId = ResolvePivotInteractionSheetId(pivot), Name = pivot.Name });
                     existing.ReadPivotXml<PivotXml.TimelineCacheDefinition>()!.Save();
                 }
-                EnsurePivotCacheInteractionExtensions(pivotPart, pivot.CacheId, slicer: false, timeline: true);
+                PreparePivotInteractionField(pivot, pivotPart, sourceField);
                 return existing;
             }
             if (!string.IsNullOrWhiteSpace(requestedCacheName)) {
                 throw new InvalidOperationException($"Native timeline cache '{requestedCacheName}' was not found with the requested PivotTable binding.");
             }
 
-            string name = ResolveNativeInteractionName(null, "TimelineCache_" + sourceField, ExcelPartRef.Workbook(this)
+            OfficeXmlNode workbook = ExcelPartRef.Workbook(this).Root;
+            string name = ResolveNativeInteractionName(null, "TimelineCache_" + ToDefinedNameText(sourceField), ExcelPartRef.Workbook(this)
                 .PartsOfKind(ExcelPartKind.TimelineCache)
-                .Select(part => part.ReadPivotXml<PivotXml.TimelineCacheDefinition>()?.Name ?? string.Empty));
+                .Select(part => part.ReadPivotXml<PivotXml.TimelineCacheDefinition>()?.Name ?? string.Empty)
+                .Concat(workbook.Child(OfficeXmlNamespaces.SpreadsheetML, "definedNames")
+                    .Children(OfficeXmlNamespaces.SpreadsheetML, "definedName").ToList()
+                    .Select(definedName => definedName.Attribute("name") ?? string.Empty)));
             if (!sourceBounds.HasValue) {
                 throw new InvalidOperationException("Timeline source bounds were not resolved.");
             }
             (DateTime minimum, DateTime maximum) = sourceBounds.Value;
+            uint pivotCacheId = PreparePivotInteractionField(pivot, pivotPart, sourceField);
+            PivotXml.PivotTableDefinition table = pivotPart.ReadPivotXml<PivotXml.PivotTableDefinition>()!;
+            if (table.MinRefreshableVersion is not >= 5U) {
+                table.MinRefreshableVersion = 5U;
+                table.Save();
+            }
             ExcelPartRef part = ExcelPartRef.Workbook(this).AddNewPart(ExcelPartKind.TimelineCache);
             part.WritePivotXml(new PivotXml.TimelineCacheDefinition(
                 new PivotXml.TimelineCachePivotTables(
                     new PivotXml.TimelineCachePivotTable { TabId = ResolvePivotInteractionSheetId(pivot), Name = pivot.Name }),
+                // Whole years around the data and no selection: a timeline that filters nothing yet.
                 new PivotXml.TimelineState(
-                    new PivotXml.SelectionTimelineRange { StartDate = minimum, EndDate = maximum },
-                    new PivotXml.BoundsTimelineRange { StartDate = minimum, EndDate = maximum }) {
-                    SingleRangeFilterState = true,
-                    MinimalRefreshVersion = 0U,
-                    LastRefreshVersion = 0U,
-                    PivotCacheId = pivot.CacheId,
-                    FilterType = PivotXml.PivotFilterValues.DateBetween
+                    new PivotXml.BoundsTimelineRange {
+                        StartDate = new DateTime(minimum.Year, 1, 1),
+                        EndDate = new DateTime(Math.Min(maximum.Year, 9998) + 1, 1, 1)
+                    }) {
+                    MinimalRefreshVersion = 6U,
+                    LastRefreshVersion = 6U,
+                    PivotCacheId = pivotCacheId,
+                    FilterType = PivotXml.PivotFilterValues.Unknown
                 }) {
                 Name = name,
                 SourceName = sourceField
             });
+            AppendDefinedName(GetOrCreateDefinedNameList(workbook), name, SlicerCacheNameExpression, sheetIndex: null);
+            InvalidateDefinedNameInputs();
             EnsureWorkbookTimelineReference(part);
-            EnsurePivotCacheInteractionExtensions(pivotPart, pivot.CacheId, slicer: false, timeline: true);
             return part;
         }
 
@@ -641,35 +654,46 @@ namespace OfficeIMO.Excel {
             return part.Exists ? part : throw new InvalidOperationException($"Pivot table '{pivot.Name}' has no package part.");
         }
 
-        private static void EnsurePivotCacheInteractionExtensions(
-            ExcelPartRef pivotPart,
-            uint pivotCacheId,
-            bool slicer,
-            bool timeline) {
-            PivotXml.PivotCacheDefinition definition = pivotPart.FirstPartOfKind(ExcelPartKind.PivotCacheDefinition)
-                .ReadPivotXml<PivotXml.PivotCacheDefinition>()
+        /// <summary>
+        /// Lists the values of the filtered field in the pivot table and its cache, and returns the id by which slicer and
+        /// timeline caches refer to the pivot cache.
+        /// </summary>
+        private uint PreparePivotInteractionField(ExcelPivotTableInfo pivot, ExcelPartRef pivotPart, string sourceField) {
+            ExcelPartRef cachePart = pivotPart.FirstPartOfKind(ExcelPartKind.PivotCacheDefinition);
+            GetPivotSourceCacheField(pivotPart, sourceField, out int fieldIndex);
+            ExcelSheet? source = GetPivotInteractionSheetsForCurrentLock().FirstOrDefault(item =>
+                string.Equals(item.Name, pivot.SourceSheet, StringComparison.OrdinalIgnoreCase));
+            ExcelSheet.ListPivotFieldItems(source, pivot.SourceRange, pivotPart, cachePart, fieldIndex);
+
+            PivotXml.PivotCacheDefinition definition = cachePart.ReadPivotXml<PivotXml.PivotCacheDefinition>()
                 ?? throw new InvalidOperationException("Pivot cache definition is missing.");
             PivotXml.PivotCacheDefinitionExtensionList list = definition.PivotCacheDefinitionExtensionList
                 ?? definition.AppendChild(new PivotXml.PivotCacheDefinitionExtensionList());
-            if (slicer) {
-                PivotXml.PivotCacheDefinitionExtension extension = list.Elements<PivotXml.PivotCacheDefinitionExtension>()
-                    .FirstOrDefault(item => item.Uri == PivotSlicerExtensionUri)
-                    ?? list.AppendChild(new PivotXml.PivotCacheDefinitionExtension { Uri = PivotSlicerExtensionUri });
-                PivotXml.PivotCacheDefinition2010 marker = extension.GetFirstChild<PivotXml.PivotCacheDefinition2010>()
-                    ?? extension.AppendChild(new PivotXml.PivotCacheDefinition2010());
-                marker.PivotCacheId = pivotCacheId;
-                marker.SlicerData = true;
-            }
-            if (timeline) {
-                PivotXml.PivotCacheDefinitionExtension extension = list.Elements<PivotXml.PivotCacheDefinitionExtension>()
-                    .FirstOrDefault(item => item.Uri == PivotTimelineExtensionUri)
-                    ?? list.AppendChild(new PivotXml.PivotCacheDefinitionExtension { Uri = PivotTimelineExtensionUri });
-                PivotXml.TimelinePivotCacheDefinition marker = extension.GetFirstChild<PivotXml.TimelinePivotCacheDefinition>()
-                    ?? extension.AppendChild(new PivotXml.TimelinePivotCacheDefinition());
-                marker.TimelineData = true;
+            list.Elements<PivotXml.PivotCacheDefinitionExtension>().FirstOrDefault(IsMisplacedTimelineMarker)?.Remove();
+            PivotXml.PivotCacheDefinitionExtension extension = list.Elements<PivotXml.PivotCacheDefinitionExtension>()
+                .FirstOrDefault(IsPivotCacheIdExtension)
+                ?? list.AppendChild(new PivotXml.PivotCacheDefinitionExtension { Uri = PivotCacheIdExtensionUri });
+            PivotXml.PivotCacheDefinition2010 marker = extension.GetFirstChild<PivotXml.PivotCacheDefinition2010>()
+                ?? extension.AppendChild(new PivotXml.PivotCacheDefinition2010());
+            if (marker.PivotCacheId is not > 0U) {
+                var used = new HashSet<uint>(ExcelPartRef.Workbook(this).PartsOfKind(ExcelPartKind.PivotCacheDefinition)
+                    .SelectMany(part => part.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.PivotCacheDefinitionExtensionList?
+                        .Elements<PivotXml.PivotCacheDefinitionExtension>() ?? Enumerable.Empty<PivotXml.PivotCacheDefinitionExtension>())
+                    .Select(item => item.GetFirstChild<PivotXml.PivotCacheDefinition2010>()?.PivotCacheId ?? 0U));
+                uint id = Math.Max(1U, pivot.CacheId);
+                while (used.Contains(id)) id++;
+                marker.PivotCacheId = id;
             }
             definition.Save();
+            return marker.PivotCacheId!.Value;
         }
+
+        private static bool IsPivotCacheIdExtension(PivotXml.PivotCacheDefinitionExtension extension) =>
+            string.Equals(extension.Uri, PivotCacheIdExtensionUri, StringComparison.OrdinalIgnoreCase);
+
+        // OfficeIMO 4.1 and earlier wrote a timeline marker under a uri Excel reserves for slicer caches.
+        private static bool IsMisplacedTimelineMarker(PivotXml.PivotCacheDefinitionExtension extension) =>
+            string.Equals(extension.Uri, "{03082B11-2C62-411C-B77F-237D8FCFBE4C}", StringComparison.OrdinalIgnoreCase);
 
     }
 }

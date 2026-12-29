@@ -127,6 +127,8 @@ internal sealed class Location : Element {
     internal uint? FirstHeaderRow { get => ReadUint("firstHeaderRow"); set => Set("firstHeaderRow", value); }
     internal uint? FirstDataRow { get => ReadUint("firstDataRow"); set => Set("firstDataRow", value); }
     internal uint? FirstDataColumn { get => ReadUint("firstDataCol"); set => Set("firstDataCol", value); }
+    internal uint? RowPageCount { get => ReadUint("rowPageCount"); set => Set("rowPageCount", value); }
+    internal uint? ColumnPageCount { get => ReadUint("colPageCount"); set => Set("colPageCount", value); }
 }
 
 internal sealed class MemberPropertyIndex : Element {
@@ -254,7 +256,10 @@ internal sealed class PivotTableDefinition : Element {
     internal string? GrandTotalCaption { get => Text("grandTotalCaption"); set => Set("grandTotalCaption", value); }
     internal string? ErrorCaption { get => Text("errorCaption"); set => Set("errorCaption", value); }
     internal string? MissingCaption { get => Text("missingCaption"); set => Set("missingCaption", value); }
-    internal string? PivotTableStyleName { get => Text("pivotTableStyle"); set => Set("pivotTableStyle", value); }
+    internal uint? CreatedVersion { get => ReadUint("createdVersion"); set => Set("createdVersion", value); }
+    internal uint? UpdatedVersion { get => ReadUint("updatedVersion"); set => Set("updatedVersion", value); }
+    internal uint? MinRefreshableVersion { get => ReadUint("minRefreshableVersion"); set => Set("minRefreshableVersion", value); }
+    internal PivotTableStyleInfo? StyleInfo { get => GetFirstChild<PivotTableStyleInfo>(); set => SetChild(value); }
     internal bool? ShowDataDropDown { get => ReadBool("showDataDropDown"); set => Set("showDataDropDown", value); }
     internal bool? ShowDrill { get => ReadBool("showDrill"); set => Set("showDrill", value); }
     internal bool? ShowMemberPropertyTips { get => ReadBool("showMemberPropertyTips"); set => Set("showMemberPropertyTips", value); }
@@ -269,6 +274,7 @@ internal sealed class PivotTableDefinition : Element {
     internal bool? ShowEmptyColumn { get => ReadBool("showEmptyCol"); set => Set("showEmptyCol", value); }
     internal bool? ShowHeaders { get => ReadBool("showHeaders"); set => Set("showHeaders", value); }
     internal bool? Compact { get => ReadBool("compact"); set => Set("compact", value); }
+    internal bool? Outline { get => ReadBool("outline"); set => Set("outline", value); }
     internal bool? OutlineData { get => ReadBool("outlineData"); set => Set("outlineData", value); }
     internal bool? CompactData { get => ReadBool("compactData"); set => Set("compactData", value); }
     internal bool? MultipleFieldFilters { get => ReadBool("multipleFieldFilters"); set => Set("multipleFieldFilters", value); }
@@ -285,6 +291,18 @@ internal sealed class PivotTableDefinition : Element {
     internal PageFields? PageFields { get => GetFirstChild<PageFields>(); set => SetChild(value); }
     internal DataFields? DataFields { get => GetFirstChild<DataFields>(); set => SetChild(value); }
     internal PivotFilters? PivotFilters { get => GetFirstChild<PivotFilters>(); set => SetChild(value); }
+}
+
+internal sealed class PivotTableStyleInfo : Element {
+    public PivotTableStyleInfo() : base(Main + "pivotTableStyleInfo") { }
+    internal override string[] AttributeOrder => Order;
+    private static readonly string[] Order = { "name", "showRowHeaders", "showColHeaders", "showRowStripes", "showColStripes", "showLastColumn" };
+    internal string? Name { get => Text("name"); set => Set("name", value); }
+    internal bool? ShowRowHeaders { get => ReadBool("showRowHeaders"); set => Set("showRowHeaders", value); }
+    internal bool? ShowColumnHeaders { get => ReadBool("showColHeaders"); set => Set("showColHeaders", value); }
+    internal bool? ShowRowStripes { get => ReadBool("showRowStripes"); set => Set("showRowStripes", value); }
+    internal bool? ShowColumnStripes { get => ReadBool("showColStripes"); set => Set("showColStripes", value); }
+    internal bool? ShowLastColumn { get => ReadBool("showLastColumn"); set => Set("showLastColumn", value); }
 }
 
 internal sealed class RowFields : Element {
