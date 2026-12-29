@@ -164,6 +164,10 @@ namespace OfficeIMO.Excel {
             _workBookPartValue = GetWorkbookPartOrThrow(_packageValue);
             _sharedStringPart = default;
             _coreProperties = null;
+            // The package stores whole seconds, so the time of the save comes back without its fraction.
+            if (_modificationStamp.Saved is { } saved && ReadMaterializedCoreDate("modified") is { } reloaded && reloaded == saved.AddTicks(-(saved.Ticks % TimeSpan.TicksPerSecond))) {
+                _modificationStamp.Saved = reloaded;
+            }
         }
 
         private void CloseMaterializedPackageBeforeReload() {

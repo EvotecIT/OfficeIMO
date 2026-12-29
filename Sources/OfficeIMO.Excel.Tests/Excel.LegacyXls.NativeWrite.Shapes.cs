@@ -485,12 +485,27 @@ namespace OfficeIMO.Tests {
         }
 
         // A save to another format brings the time, the properties and the dimension up to date, which is no edit of the shapes.
-        [Fact]
-        public void ShapesFromExcelStayAsTheyAreAfterASaveInAnotherFormat() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ShapesFromExcelStayAsTheyAreAfterSavesInAnotherFormat(bool repeats) {
             byte[] original = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "ExcelPreservationCorpus", "excel-shape-transforms.xls"));
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(original));
             document.Sheets[0].Cell(30, 1).Value("Changed");
-            document.ToBytes();
+            if (repeats) {
+                // The later saves open the package again, and it holds only whole seconds of the time before.
+                string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
+                try {
+                    document.Save(path);
+                    document.Sheets[0].Cell(31, 1).Value("Changed");
+                    document.Save(path);
+                    document.Sheets[0].Cell(32, 1).Value("Changed");
+                    document.Save(path, new ExcelSaveOptions { FastPackageWriter = false });
+                }
+                finally { File.Delete(path); }
+            } else {
+                document.ToBytes();
+            }
             byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
             // The DrawingML that Excel keeps beside a shape is only there while its records are untouched.
             int package = Find(original, new byte[] { (byte)'P', (byte)'K', 3, 4 });
