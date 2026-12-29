@@ -189,6 +189,20 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ArabicTextInARightToLeftParagraphIsMarkedOnItsRuns() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph line = document.AddParagraph("مرحبا.");
+            line.RightToLeft = true;
+            line.AddText("الميناء (");
+            line.AddText("Latin");
+            document.AddParagraph("مرحبا.");
+
+            using WordprocessingDocument saved = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+            Assert.Equal(new[] { true, true, false, false }, saved.MainDocumentPart!.Document!.Descendants<Run>().Select(run => run.RunProperties?.RightToLeftText != null));
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(saved));
+        }
+
+        [Fact]
         public void Test_ReadBiDiProperty() {
             string tempFile = Path.GetTempFileName();
             using (WordDocument document = WordDocument.Create(tempFile)) {

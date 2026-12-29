@@ -180,6 +180,7 @@ namespace OfficeIMO.Word {
                 int run = tree.CreateElement(W, "r");
                 WordOwnedText.Write(tree, run, text);
                 OfficeXmlNode added = InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, run));
+                MarkRightToLeftRun(added);
                 if (record) WordRevisionRecorder.MarkInserted(_document, added);
                 model.MarkChanged();
                 return CreateOwned(_document, tree, _ownedParagraphNode, run);
@@ -199,6 +200,7 @@ namespace OfficeIMO.Word {
                     int run = tree.CreateElement(W, "r");
                     WordOwnedText.Write(tree, run, lines[index]);
                     OfficeXmlNode added = InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, run));
+                    MarkRightToLeftRun(added);
                     if (record) WordRevisionRecorder.MarkInserted(_document, added);
                     last = CreateOwned(_document, tree, _ownedParagraphNode, run);
                 }
@@ -353,8 +355,22 @@ namespace OfficeIMO.Word {
         // Turning right-to-left on keeps an existing element as it is.
         private void SetBiDi(bool value) {
             OfficeXmlNode properties = EditParagraphProperties();
-            if (value) properties.GetOrAddChild(W, "bidi", WPPrView.Order);
-            else WordXmlEdits.RemoveChild(properties, "bidi");
+            if (value) {
+                properties.GetOrAddChild(W, "bidi", WPPrView.Order);
+                foreach (OfficeXmlNode run in WordInlineCollections.InlineElements(ParagraphNode, "r").ToList()) MarkRightToLeftRun(run);
+            } else {
+                WordXmlEdits.RemoveChild(properties, "bidi");
+            }
+        }
+
+        /// <summary>
+        /// Marks a run with Arabic or Hebrew text in a right-to-left paragraph. Word needs the mark on the run as well;
+        /// without it, a full stop or bracket ends up at the wrong end of the text.
+        /// </summary>
+        private void MarkRightToLeftRun(OfficeXmlNode run) {
+            if (ParagraphPropertiesNode.WChild("bidi").OnOff() != true) return;
+            if (!run.Elements().Any(child => child.IsW("t") && OfficeTextElements.ContainsRightToLeft(child.InnerText))) return;
+            run.GetOrPrependChild(W, "rPr").GetOrAddChild(W, "rtl", WRPrView.Order);
         }
 
         /// <summary>The <c>w:spacing</c> line attributes, as written.</summary>

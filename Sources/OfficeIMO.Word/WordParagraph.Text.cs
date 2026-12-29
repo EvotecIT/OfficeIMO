@@ -67,6 +67,7 @@ namespace OfficeIMO.Word {
                     WriteTrackedText(run, value ?? string.Empty, sourceRuns);
                 } else {
                     WordOwnedText.Write(run, value ?? string.Empty, sourceRuns);
+                    MarkRightToLeftRun(run);
                 }
                 ApplyDefaultTableNumberAlignment();
             }

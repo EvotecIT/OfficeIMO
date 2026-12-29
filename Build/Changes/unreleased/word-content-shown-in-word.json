@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "`AddDatePicker` shows its date in Word, Arabic and Hebrew sentences in right-to-left paragraphs end with their full stop on the left, and `BulletClubs` and `BulletOpenCircle` draw a club and an open circle."
+}

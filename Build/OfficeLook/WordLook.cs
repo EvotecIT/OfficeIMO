@@ -581,10 +581,10 @@ internal static class WordLook {
             }
             document.AddRepeatingSection("Supplies", "Supplies", "supplies").TextItems(new[] { "Rope", "Paint", "Oil" });
         });
-        pages.Page("WF03", "Older form fields", "A gray text field, a check box and a drop-down field, each after its name.", () => {
+        pages.Page("WF03", "Older form fields", "A gray text field, a check box and a drop-down field that shows Crew, each after its name.", () => {
             document.AddParagraph("Name ").AddFormField(WordFormFieldType.Text, "Name");
             document.AddParagraph("Member ").AddFormField(WordFormFieldType.CheckBox, "Member");
-            document.AddParagraph("Group ").AddFormField(WordFormFieldType.DropDown, "Group");
+            document.AddParagraph("Group ").AddFormField(WordFormFieldType.DropDown, "Group").Items = new[] { "Crew", "Guest", "Office" };
         });
         pages.Page("WF04", "Embedded workbook", "An icon or preview of an Excel workbook. A double-click opens it with the value 42 in A1.", () => {
             string folder = Directory.CreateTempSubdirectory("office-look-").FullName;
@@ -708,6 +708,9 @@ internal static class WordLook {
                 document.Properties.Title = "Harbour book";
                 document.Properties.Subject = "Log of the year";
                 document.Properties.Author = "Robin Vale";
+                document.Properties.Category = "Harbour work";
+                document.CoverPageProperties.CompanyAddress = "1 Quay Street, Exampleton";
+                document.CoverPageProperties.CompanyEmail = "office@example.com";
                 document.ApplicationProperties.Company = "Example Harbour";
                 document.CoverPageProperties.PublishDate = "2026-05-04";
                 document.CoverPageProperties.Abstract = "All arrivals and departures in one place.";

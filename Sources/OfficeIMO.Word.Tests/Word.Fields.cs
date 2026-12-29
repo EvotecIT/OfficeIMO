@@ -328,6 +328,24 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CitationsAndBibliographiesShowTheirSourcesWhenSaved() {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("Tide ").AddCitation("B");
+            document.AddCitation("Missing");
+            document.AddField(WordFieldType.Bibliography);
+            document.AddBibliographySource(new WordBibliographySource("B", WordBibliographySourceType.Book) { Author = "Robin Vale", Title = "Tides", Year = "2024" });
+            document.AddBibliographySource(new WordBibliographySource("A", WordBibliographySourceType.Book) { Title = "Atlas" });
+
+            using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            Assert.Equal(new[] { "(Robin Vale, 2024)", "[Document Citation]", "Atlas. (n.d.).\nRobin Vale. (2024). Tides." }, saved.Fields.Select(field => field.Text));
+
+            // What Word or the user wrote into the field stays.
+            saved.Fields[0].Text = "(Vale, 2024, p. 5)";
+            saved.UpdateFields();
+            Assert.Equal("(Vale, 2024, p. 5)", saved.Fields[0].Text);
+        }
+
+        [Fact]
         public void Test_BibliographyAndCitation() {
             using (WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "DocumentWithCitation.docx"))) {
                 var src = new WordBibliographySource("S1", WordBibliographySourceType.Book) {

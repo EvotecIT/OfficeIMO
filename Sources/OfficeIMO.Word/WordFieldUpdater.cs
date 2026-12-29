@@ -322,6 +322,9 @@ namespace OfficeIMO.Word {
                     return TryEvaluateDocumentProperty(document, parsed, state.IncludePendingDocumentProperties, out value, out status, out message);
                 case WordFieldType.DocVariable:
                     return TryEvaluateDocumentVariable(document, parsed, state.IncludePendingDocumentProperties, out value, out status, out message);
+                case WordFieldType.Citation:
+                case WordFieldType.Bibliography:
+                    return TryEvaluateBibliographyField(document, candidate, parsed, state, out value, out status, out message);
                 case WordFieldType.Quote:
                     return TryEvaluateQuote(candidate.InstructionText, parsed, out value, out status, out message);
                 case WordFieldType.Ref:
