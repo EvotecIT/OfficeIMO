@@ -16,6 +16,7 @@ namespace OfficeIMO.Excel {
             CancellationToken token = linkedCancellation.Token;
             using var reader = _excelDocument.CreateTabularReader(this, effectiveOptions.WithCancellationToken(token));
             var sheetReader = reader.GetSheet(Name);
+            if (sheetReader.TryReadUsedRangeAsDataTable(headersInFirstRow, token) is { } table) return table;
             string a1Range = sheetReader.GetUsedRangeA1(token);
             return sheetReader.ReadRangeAsDataTable(a1Range, headersInFirstRow, mode, token);
         }
