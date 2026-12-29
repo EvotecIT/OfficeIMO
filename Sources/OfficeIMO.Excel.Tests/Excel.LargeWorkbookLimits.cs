@@ -152,6 +152,41 @@ public sealed class ExcelLargeWorkbookLimitTests {
         Assert.NotEmpty(document.ToPdf(new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 32 }).ToBytes());
     }
 
+    [Fact]
+    public void PdfExportCountsRepeatedTitlesBesideHiddenRows() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        for (int row = 1; row <= 15; row++) {
+            for (int column = 1; column <= 10; column++) sheet.Cell(row, column).Value("Title");
+        }
+        sheet.Cell(101, 1).Value("Body");
+        for (int row = 102; row <= 180; row++) sheet.SetRowHidden(row, true);
+        sheet.PageSetup.PrintArea = "A101:J180";
+        sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 15, firstColumn: null, lastColumn: null);
+
+        Assert.Throws<OfficeLimitExceededException>(() =>
+            document.ToPdf(new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 150 }).ToBytes());
+        Assert.NotEmpty(document.ToPdf(new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 151 }).ToBytes());
+    }
+
+    [Fact]
+    public void PivotRefusesAnAlmostEmptyTableThatIsNotInTheSheetYet() {
+        const int Rows = 100_000, Fields = 101;
+        string[] headers = Enumerable.Range(1, Fields).Select(field => "Field" + field).ToArray();
+        IReadOnlyDictionary<string, object?> row = new System.Collections.ObjectModel.ReadOnlyDictionary<string, object?>(
+            headers.ToDictionary(header => header, header => header == "Field1" ? (object?)1d : null));
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.InsertObjects(Enumerable.Repeat(row, Rows).ToList());
+
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() =>
+            sheet.AddPivotTable("A1:" + sheet.Cell(Rows + 1, Fields).Address, "DA2", new ExcelPivotTableOptions {
+                RowFields = headers,
+                DataFields = new[] { new ExcelPivotDataField("Field1", ExcelPivotDataFunction.Sum, "Total") }
+            }));
+        Assert.Contains("10100000 cells", error.Message);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("A1:A10050")]

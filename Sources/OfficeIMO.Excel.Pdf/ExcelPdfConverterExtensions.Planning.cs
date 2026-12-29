@@ -409,13 +409,12 @@ namespace OfficeIMO.Excel.Pdf {
                     materializedRanges.Add(range);
                     admittedRanges.Add((firstRow, firstColumn, lastRow, lastColumn));
                 }
+                AddRepeatedTitleRanges(metadataSheet, admittedRanges, options);
                 cellBudget.Admit(metadataSheet, admittedRanges);
                 for (int rangeIndex = 0; rangeIndex < exportRanges.Count; rangeIndex++) {
                     string normalizedExportRange = NormalizeA1Range(exportRanges[rangeIndex]);
                     int sourceRows = GetRangeRowCount(normalizedExportRange);
                     string materializedRange = materializedRanges[rangeIndex];
-                    var admitted = admittedRanges[rangeIndex];
-                    long rangeCells = (long)(admitted.LastRow - admitted.FirstRow + 1) * (admitted.LastColumn - admitted.FirstColumn + 1);
                     SheetExportData exportData = ReadSheetExportData(tables, sheet, workbookSheet, materializedRange, options, defaultFontFamily);
                     exportData.RichText = ReadRichTextData(metadataSheet, exportData.Values, exportData.Styles, exportData.CellReferences, sharedStringsMayHaveRuns, options);
                     IReadOnlyList<int> manualRowBreaks = options.Uses(ExcelPdfWorksheetFeatures.PageBreaks) && metadataSheet != null
@@ -427,8 +426,6 @@ namespace OfficeIMO.Excel.Pdf {
                     object?[,] values = exportData.Values;
                     int rows = values.GetLength(0);
                     int columns = values.GetLength(1);
-                    long retainedCells = (long)rows * columns;
-                    if (retainedCells > rangeCells) cellBudget.AdmitTitles(retainedCells - rangeCells);
                     bool hasTable = rows > 0 && columns > 0 && HasWorksheetTableContent(exportData);
                     int exportedRows = options.MaxRowsPerSheet.HasValue
                         ? Math.Min(rows, options.MaxRowsPerSheet.Value)

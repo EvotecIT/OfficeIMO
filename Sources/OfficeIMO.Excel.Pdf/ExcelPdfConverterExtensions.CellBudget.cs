@@ -12,6 +12,24 @@ namespace OfficeIMO.Excel.Pdf {
         private static long GetMaximumProjectedCells(WorksheetPdfExportPlan plan, ExcelPdfExportOptions options) =>
             Math.Max(options.MaxMaterializedWorksheetCells, 2L * plan.ExportData.Values.GetLength(0) * plan.ExportData.Values.GetLength(1));
 
+        /// <summary>Adds the title rows and columns that are read beside each range, once for every range they repeat on.</summary>
+        private static void AddRepeatedTitleRanges(ExcelSheet? sheet, List<(int FirstRow, int FirstColumn, int LastRow, int LastColumn)> ranges, ExcelPdfExportOptions options) {
+            ExcelPrintTitles? titles = sheet?.PageSetup.PrintTitles;
+            bool rows = titles?.HasRows == true && options.Uses(ExcelPdfWorksheetFeatures.PrintTitleRows);
+            bool columns = titles?.HasColumns == true && options.Uses(ExcelPdfWorksheetFeatures.PrintTitleColumns);
+            int count = rows || columns ? ranges.Count : 0;
+            for (int index = 0; index < count; index++) {
+                var range = ranges[index];
+                bool above = rows && titles!.FirstRow!.Value < range.FirstRow;
+                bool beside = columns && titles!.FirstColumn!.Value < range.FirstColumn;
+                int lastTitleRow = above ? Math.Min(titles!.LastRow!.Value, range.FirstRow - 1) : 0;
+                int lastTitleColumn = beside ? Math.Min(titles!.LastColumn!.Value, range.FirstColumn - 1) : 0;
+                if (above) ranges.Add((titles!.FirstRow!.Value, range.FirstColumn, lastTitleRow, range.LastColumn));
+                if (beside) ranges.Add((range.FirstRow, titles!.FirstColumn!.Value, range.LastRow, lastTitleColumn));
+                if (above && beside) ranges.Add((titles!.FirstRow!.Value, titles.FirstColumn!.Value, lastTitleRow, lastTitleColumn));
+            }
+        }
+
         /// <summary>Admits the ranges of one export by their used cells, before any of them is read.</summary>
         private sealed class WorksheetCellBudget {
             private readonly ExcelPdfExportOptions _options;
@@ -29,12 +47,6 @@ namespace OfficeIMO.Excel.Pdf {
 
             private static long CountPositions(IReadOnlyList<(int FirstRow, int FirstColumn, int LastRow, int LastColumn)> ranges) =>
                 ranges.Sum(static range => (long)(range.LastRow - range.FirstRow + 1) * (range.LastColumn - range.FirstColumn + 1));
-
-            /// <summary>Adds repeated title cells read beside an admitted range.</summary>
-            internal void AdmitTitles(long positions) {
-                _usedCells += positions;
-                AddPositions(positions);
-            }
 
             private void AddPositions(long positions) {
                 if (positions > GetMaximumWorksheetPositions(_options) - _positions) throw Exceeded();

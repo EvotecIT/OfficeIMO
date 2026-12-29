@@ -11,16 +11,30 @@ namespace OfficeIMO.Excel {
         /// Refuses a source range that is almost entirely empty: past a fixed allowance, the cells to read may be eight times
         /// the cells the range stores, so real data of any size passes.
         /// </summary>
-        private void ValidatePivotFieldScan(int firstDataRow, int lastDataRow, IReadOnlyList<bool> collectFieldValues, int firstColumn, int lastColumn, int generatedFieldCount) {
+        private void ValidatePivotFieldScan(int firstDataRow, int lastDataRow, IReadOnlyList<bool> collectFieldValues, int firstColumn, int lastColumn, int generatedFieldCount,
+            IExcelSheetTabularRowSource? deferredSource = null) {
             long rows = Math.Max(0L, (long)lastDataRow - firstDataRow + 1L);
             int fields = generatedFieldCount + collectFieldValues.Count(static collect => collect);
             long scanCells = rows * fields;
             if (scanCells <= PivotFieldScanAllowance) return;
 
-            long allowed = Math.Max(PivotFieldScanAllowance, 8L * CountStoredCells(firstDataRow, firstColumn, lastDataRow, lastColumn, CancellationToken.None));
+            long allowed = Math.Max(PivotFieldScanAllowance, 8L * (deferredSource == null
+                ? CountStoredCells(firstDataRow, firstColumn, lastDataRow, lastColumn, CancellationToken.None)
+                : CountValues(deferredSource, firstDataRow - 2, lastDataRow - 2, firstColumn - 1, lastColumn - 1, (scanCells + 7) / 8)));
             if (scanCells > allowed) {
                 throw new InvalidOperationException($"Pivot shared-item discovery would inspect {scanCells} cells, exceeding the limit of {allowed} for the cells that the source range holds.");
             }
+        }
+
+        /// <summary>How many values part of a table holds that is not in the worksheet yet. Stops at the number that is enough.</summary>
+        private static long CountValues(IExcelSheetTabularRowSource source, int firstRow, int lastRow, int firstColumn, int lastColumn, long enough) {
+            long count = 0;
+            for (int row = firstRow; row <= lastRow && count < enough; row++) {
+                for (int column = firstColumn; column <= lastColumn; column++) {
+                    if (source.GetValue(row, column) is not (null or DBNull)) count++;
+                }
+            }
+            return count;
         }
 
         private List<PivotFieldValues> BuildPivotFieldValueMap(int fieldCount, int firstDataRow, int lastDataRow, int firstColumn,
