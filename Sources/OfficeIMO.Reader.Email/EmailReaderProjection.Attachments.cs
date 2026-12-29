@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using OfficeIMO.Email;
 using OfficeIMO.Mhtml;
 
@@ -61,11 +62,21 @@ internal static partial class EmailReaderProjection {
         bool hasHandler = ReaderNestedContent.CanRead(sourceName);
         bool plainText = IsPlainTextAttachment(sourceName, attachment.ContentType);
         ReaderInputKind kind = DocumentReaderEngine.DetectKind(sourceName);
-        if (!hasHandler && !plainText && !NamesFormat(sourceName) && HasPayload(attachment)) {
+        bool declaredHtml = IsHtmlContentType(attachment.ContentType);
+        bool declaredText = declaredHtml || attachment.ContentType?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) == true;
+        bool binary = false;
+        // The content decides when the name says nothing, when the caller prefers it, and when the declared type contradicts the name.
+        bool inspect = hasHandler
+            ? options.DetectionMode == ReaderDetectionMode.PreferContent || declaredText && (kind == ReaderInputKind.Unknown || IsDocumentKind(kind))
+            : !plainText && !NamesFormat(sourceName);
+        if (inspect && HasPayload(attachment)) {
             Stream? content = null;
             try {
                 content = OpenSeekable(attachment, sourceName, options, cancellationToken);
-                hasHandler = ReaderNestedContent.CanReadContent(content, sourceName, options, cancellationToken, out kind);
+                bool recognized = ReaderNestedContent.CanReadContent(content, sourceName, options, cancellationToken, out kind);
+                hasHandler |= recognized;
+                binary = kind == ReaderInputKind.Pdf ||
+                    (IsDocumentKind(kind) || kind == ReaderInputKind.Unknown && recognized) && !ReaderNestedContent.IsText(content);
             } catch (Exception exception) when (exception is not OperationCanceledException &&
                 (content == null || !ReaderLimit.IsTerminal(exception, includeAdmission: false))) {
                 // A payload too large to look into only costs this attachment, as nothing asked for it by its format yet.
@@ -104,8 +115,8 @@ internal static partial class EmailReaderProjection {
             bool filter = projection.ConcealedTextPolicy != EmailConcealedTextPolicy.Preserve;
             bool filterArchive = filter && archive;
             // The declared type counts too, so a page named .txt does not pass its concealed text on.
-            bool filterHtml = filter && !archive && (kind == ReaderInputKind.Html || IsHtmlContentType(attachment.ContentType));
-            bool text = filterHtml || !filterArchive && !rtf && (plainText || attachment.ContentType?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) == true);
+            bool filterHtml = filter && !archive && !(binary && hasHandler) && (kind == ReaderInputKind.Html || declaredHtml);
+            bool text = filterHtml || !filterArchive && !rtf && !(binary && hasHandler) && (plainText || declaredText);
             EmailAttachmentTextResult? decoded = text
                 ? attachment.ReadText(options.MaxInputBytes ?? 16L * 1024L * 1024L, cancellationToken)
                 : null;
@@ -118,6 +129,8 @@ internal static partial class EmailReaderProjection {
                     attachmentChunk.Warnings = (attachmentChunk.Warnings ?? Array.Empty<string>()).Concat(warnings).ToArray();
             }
             string? decodedText = decoded?.Text;
+            // Data that is only declared as HTML keeps its own format.
+            if (filterHtml && kind != ReaderInputKind.Html && !HtmlMarkup.IsMatch(decodedText!)) filterHtml = false;
             if (filterHtml) decodedText = WithoutConcealedText(decodedText!, attachmentPath, projection);
             // Filtering drops the root element, so neither the content nor another extension leads to the HTML handler any more.
             string readName = filterHtml && hasHandler && DocumentReaderEngine.DetectKind(sourceName) != ReaderInputKind.Html &&
@@ -167,6 +180,14 @@ internal static partial class EmailReaderProjection {
         AttachmentOutcome(projection, attachmentChunk, attachmentPath, "EMAIL_ATTACHMENT_READER_FAILED",
             exception.GetType().Name + " while extracting the attachment.", OfficeDiagnosticSeverity.Warning);
     }
+
+    private static readonly Regex HtmlMarkup = new("<(?:!|/?[A-Za-z][A-Za-z0-9:-]*(?:[\\s/>]|$))", RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    /// <summary>Formats that are normally binary, so their bytes must not be decoded as text because of a declared type.</summary>
+    private static bool IsDocumentKind(ReaderInputKind kind) => kind is ReaderInputKind.Word or ReaderInputKind.Excel or ReaderInputKind.PowerPoint or
+        ReaderInputKind.Pdf or ReaderInputKind.Zip or ReaderInputKind.Epub or ReaderInputKind.Visio or ReaderInputKind.OpenDocument or
+        ReaderInputKind.OneNote or ReaderInputKind.IWork or ReaderInputKind.Xps or ReaderInputKind.Chm or ReaderInputKind.DjVu or ReaderInputKind.Dbf or
+        ReaderInputKind.Publisher or ReaderInputKind.Mobi or ReaderInputKind.Comic or ReaderInputKind.Access or ReaderInputKind.Project;
 
     private static bool IsHtmlContentType(string? contentType) =>
         string.Equals(contentType, "text/html", StringComparison.OrdinalIgnoreCase) ||

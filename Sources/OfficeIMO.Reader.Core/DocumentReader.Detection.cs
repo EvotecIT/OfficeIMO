@@ -239,6 +239,17 @@ internal static partial class DocumentReaderEngine {
                TryResolveDetectedHandler(detection, pathInput: false, out _);
     }
 
+    /// <summary>Whether the beginning of the content decodes as text. The stream position is restored.</summary>
+    internal static bool IsNestedText(Stream stream) {
+        long position = stream.Position;
+        try {
+            byte[] prefix = ReadDetectionPrefix(stream, ReaderOptions.DefaultDetectionMaxProbeBytes);
+            return DecodeTextPrefix(prefix) != null;
+        } finally {
+            stream.Position = position;
+        }
+    }
+
     private static bool TryResolveDetectedHandler(
         ReaderDetectionResult detection,
         bool pathInput,
@@ -747,7 +758,7 @@ internal static partial class DocumentReaderEngine {
         if (lower.StartsWith("<?xml", StringComparison.Ordinal)) {
             return DetectionCandidate.Medium(ReaderInputKind.Xml, "application/xml", "text:xml-declaration");
         }
-        if (LooksLikeJson(trimmed)) {
+        if (LooksLikeJson(trimmed, cutOff)) {
             return DetectionCandidate.Medium(ReaderInputKind.Json, "application/json", "text:json-leading-token");
         }
         if (LooksLikeMarkdown(trimmed)) {

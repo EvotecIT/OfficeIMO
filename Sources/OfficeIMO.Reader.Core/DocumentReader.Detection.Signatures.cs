@@ -144,6 +144,8 @@ internal static partial class DocumentReaderEngine {
         int headerLength = BinaryPrimitives.ReadUInt16LittleEndian(prefix.Slice(8, 2));
         int recordLength = BinaryPrimitives.ReadUInt16LittleEndian(prefix.Slice(10, 2));
         if (headerLength < 65 || recordLength < 2 || !IsAsciiLetter(prefix[32]) || !IsAsciiLetter(prefix[43])) return false;
+        // A field name ends with a zero byte, which text does not contain.
+        if (prefix.Slice(33, 10).IndexOf((byte)0) < 0) return false;
         for (int offset = 32; offset < headerLength && offset < prefix.Length; offset += 32) {
             if (prefix[offset] == 0x0D) return offset > 32;
         }
@@ -168,7 +170,7 @@ internal static partial class DocumentReaderEngine {
     /// Tokenizes the inspected text, so a log line such as "[2026-01-31 10:00] started" or a "[1] reference" is not
     /// taken for JSON. A prefix that ends inside the document counts as JSON, and so do JSON Lines records.
     /// </summary>
-    private static bool LooksLikeJson(string text) {
+    private static bool LooksLikeJson(string text, bool cutOff) {
         if (text.Length < 2 || (text[0] != '{' && text[0] != '[')) return false;
         byte[] bytes = Encoding.UTF8.GetBytes(text);
         var reader = new Utf8JsonReader(bytes, isFinalBlock: false, new JsonReaderState(new JsonReaderOptions {
@@ -187,8 +189,21 @@ internal static partial class DocumentReaderEngine {
         } catch (JsonException) {
             return false;
         }
-        // One bracket followed by nothing that can be tokenized is not evidence of JSON, unless a long string fills the rest.
-        return tokens > 1 || tokens == 1 && IsUnfinishedString(bytes, (int)reader.BytesConsumed);
+        // One bracket followed by nothing that can be tokenized is not evidence of JSON, unless a value was cut off there.
+        return tokens > 1 || tokens == 1 && (IsUnfinishedString(bytes, (int)reader.BytesConsumed) ||
+            cutOff && text[0] == '[' && IsUnfinishedScalar(text.Substring(1).TrimStart()));
+    }
+
+    /// <summary>Whether the text is the beginning of a number or of true, false or null.</summary>
+    private static bool IsUnfinishedScalar(string text) {
+        if (text.Length == 0) return false;
+        foreach (string literal in new[] { "true", "false", "null" }) {
+            if (literal.StartsWith(text, StringComparison.Ordinal)) return true;
+        }
+        foreach (char value in text) {
+            if (value is not (>= '0' and <= '9' or '-' or '+' or '.' or 'e' or 'E')) return false;
+        }
+        return char.IsDigit(text[0]) || text[0] == '-';
     }
 
     /// <summary>Whether a string opens here and runs to the end. JSON strings cannot contain a line break.</summary>
@@ -203,9 +218,20 @@ internal static partial class DocumentReaderEngine {
             byte value = bytes[position];
             if (value is (byte)'\n' or (byte)'\r') newLine = true;
             else if (value == (byte)'/' && position + 1 < bytes.Length && bytes[position + 1] is (byte)'/' or (byte)'*') return true;
-            else if (value is not ((byte)' ' or (byte)'\t')) return newLine && value is (byte)'{' or (byte)'[';
+            else if (value is not ((byte)' ' or (byte)'\t')) return newLine && (value is (byte)'{' or (byte)'[' || IsJsonScalarLine(bytes, position));
         }
         return true;
+    }
+
+    /// <summary>Whether the line holds one complete string, number or literal, which is a valid JSON Lines record.</summary>
+    private static bool IsJsonScalarLine(byte[] bytes, int position) {
+        int end = Array.IndexOf(bytes, (byte)'\n', position);
+        var reader = new Utf8JsonReader(new ReadOnlySpan<byte>(bytes, position, (end < 0 ? bytes.Length : end) - position), isFinalBlock: true, state: default);
+        try {
+            return reader.Read() && !reader.Read();
+        } catch (JsonException) {
+            return false;
+        }
     }
 
     /// <summary>Tells a root element from prose in angle brackets: anything after its name has to be an attribute.</summary>

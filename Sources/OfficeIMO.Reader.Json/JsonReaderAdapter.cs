@@ -122,12 +122,14 @@ internal static class JsonReaderAdapter {
             string path = "$[" + records.ToString(CultureInfo.InvariantCulture) + "]";
             records++;
             int rowCount = rows.Count;
+            int nodeCount = nodes;
             try {
                 ReadValue(line, path, rows, ref nodes, options, cancellationToken);
                 valid++;
             } catch (JsonException) {
                 if (records == 1 && !keepDamagedFirst) return false;
                 rows.RemoveRange(rowCount, rows.Count - rowCount);
+                nodes = nodeCount;
                 string text = Encoding.UTF8.GetString(line.ToArray()).Trim();
                 if (text.Length > options.MaxScalarLength) throw ReaderLimit.Exceeded(nameof(ReaderJsonOptions.MaxScalarLength), options.MaxScalarLength);
                 CountNode(ref nodes, options.MaxNodes);
@@ -158,13 +160,18 @@ internal static class JsonReaderAdapter {
 
     private static void ReadValue(ReadOnlyMemory<byte> json, string path, List<StructuredRow> rows, ref int nodes,
         ReaderJsonOptions options, CancellationToken cancellationToken) {
-        EnforceLimits(json, options, ref nodes, cancellationToken);
-        using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions {
-            AllowTrailingCommas = true,
-            CommentHandling = JsonCommentHandling.Skip,
-            MaxDepth = options.MaxDepth
-        });
-        TraverseJson(document.RootElement, path, rows, cancellationToken);
+        try {
+            EnforceLimits(json, options, ref nodes, cancellationToken);
+            using JsonDocument document = JsonDocument.Parse(json, new JsonDocumentOptions {
+                AllowTrailingCommas = true,
+                CommentHandling = JsonCommentHandling.Skip,
+                MaxDepth = options.MaxDepth
+            });
+            TraverseJson(document.RootElement, path, rows, cancellationToken);
+        } catch (InvalidOperationException exception) {
+            // The tokenizer accepts strings with invalid UTF-8 or half a surrogate pair, and only decoding them fails.
+            throw new JsonException("A string cannot be decoded.", exception);
+        }
     }
 
     private static IEnumerable<ReaderChunk> BuildStructuredChunks(

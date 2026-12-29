@@ -59,6 +59,8 @@ public sealed class ReaderContentLossTests {
     [InlineData("<see the note> about the budget", "about the budget")]
     [InlineData("<see note = \"draft\", then the budget", "then the budget")]
     [InlineData("<see note=\"draft\"", "draft")]
+    [InlineData("1.\n\nIt was a bright cold day in April and the clocks were striking thirteen across the town.", "bright cold day")]
+    [InlineData("[1]\nSmith, J. A reference.", "Smith")]
     public void ProseThatOpensWithABracketStaysText(string text, string expected) {
         OfficeDocumentReadResult result = ReaderTestReaders.All.ReadDocument(Encoding.UTF8.GetBytes(text));
         Assert.Equal(ReaderInputKind.Text, result.Kind);
@@ -69,6 +71,8 @@ public sealed class ReaderContentLossTests {
     [InlineData("{\"name\":\"Ann\",\"items\":[1,2]}")]
     [InlineData("[ // comment\n 1, 2, ]")]
     [InlineData("{\"id\":1}\n{\"id\":2}\n")]
+    [InlineData("[1]\n2")]
+    [InlineData("[1]\n\"two\"\nnull")]
     [InlineData("{\"cut\": [1, 2, {\"inside\": \"a val")]
     public void JsonIsStillDetectedFromContent(string text) =>
         Assert.Equal(ReaderInputKind.Json, ReaderTestReaders.All.Detect(Encoding.UTF8.GetBytes(text)).Kind);
@@ -104,6 +108,24 @@ public sealed class ReaderContentLossTests {
         var error = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(Encoding.UTF8.GetBytes("{\"a\":1}\n{\"a\":2}\n{\"a\":3}"), name));
         Assert.Equal(nameof(ReaderJsonOptions.MaxNodes), error.LimitName);
     }
+
+    [Fact]
+    public void RecordWithAnUndecodableStringIsDamagedAloneAndCountsOnceTowardsTheLimit() {
+        byte[] lines = Encoding.UTF8.GetBytes("{\"a\":1}\n{\"name\":\"Jos?\"}\n[\n{\"half\":\"\\ud83d\"}\n{\"b\":2}");
+        lines[Array.IndexOf(lines, (byte)'?')] = 0xE9;
+        // Two nodes for each valid record and one for each damaged one.
+        var reader = new OfficeDocumentReaderBuilder().AddJsonHandler(new ReaderJsonOptions { MaxNodes = 7 }).Build();
+        OfficeDocumentReadResult result = reader.ReadDocument(lines, "events.jsonl");
+        var rows = result.Tables.SelectMany(table => table.Rows).ToArray();
+        Assert.Equal(new[] { "$[0].a", "$[1]", "$[2]", "$[3]", "$[4].b" }, rows.Select(row => row[0]));
+        Assert.Equal(3, rows.Count(row => row[1] == "invalid"));
+    }
+
+    [Theory]
+    [InlineData("[1]", 2)]
+    [InlineData("[true]", 3)]
+    public void UnnamedJsonIsRecognizedWhenTheInspectedPartEndsInAScalar(string json, int inspected) =>
+        Assert.Equal(ReaderInputKind.Json, ReaderTestReaders.All.ReadDocument(Encoding.UTF8.GetBytes(json), options: new ReaderOptions { DetectionMaxProbeBytes = inspected }).Kind);
 
     [Fact]
     public void DeclaredJsonLinesKeepADamagedFirstRecord() {

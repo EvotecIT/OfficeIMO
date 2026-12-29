@@ -1,5 +1,6 @@
 using OfficeIMO.Email;
 using OfficeIMO.Reader;
+using OfficeIMO.Reader.All;
 using OfficeIMO.Reader.Email;
 using OfficeIMO.Reader.Html;
 using OfficeIMO.Reader.Json;
@@ -77,6 +78,46 @@ public sealed class ReaderEmailAttachmentOutcomeTests {
         Assert.Contains(result.Diagnostics, value => value.Code == "EMAIL_ATTACHMENT_READER_SUCCEEDED");
         Assert.Contains(result.Chunks, chunk => chunk.Text.Contains("Visible page") && chunk.Location.Path == "message.eml!/" + name);
         Assert.DoesNotContain(result.Chunks, chunk => chunk.Text.Contains("Hidden page") || chunk.Text.Contains("<p>"));
+    }
+
+    [Theory]
+    [InlineData("data.csv", "text/html", ReaderDetectionMode.ContentWhenUnknown)]
+    [InlineData("z.zip", "text/html", ReaderDetectionMode.ContentWhenUnknown)]
+    [InlineData("z.html", "application/octet-stream", ReaderDetectionMode.PreferContent)]
+    public void AttachmentOnlyLabelledAsHtmlKeepsItsFormat(string name, string contentType, ReaderDetectionMode mode) {
+        byte[] content = Encoding.UTF8.GetBytes("name,val\nAnn,INSIDE");
+        if (name[0] == 'z') {
+            using var zip = new MemoryStream();
+            using (var archive = new System.IO.Compression.ZipArchive(zip, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true)) {
+                using Stream entry = archive.CreateEntry("data.csv").Open();
+                entry.Write(content, 0, content.Length);
+            }
+            content = zip.ToArray();
+        }
+        foreach (EmailConcealedTextPolicy policy in new[] { EmailConcealedTextPolicy.Preserve, EmailConcealedTextPolicy.ExcludeRemovable }) {
+            var result = ReadAttachment(name, contentType, content, policy, mode);
+            Assert.Contains(result.Chunks.SelectMany(chunk => chunk.Tables ?? Array.Empty<ReaderTable>()), table => table.Rows.Any(row => row.SequenceEqual(new[] { "Ann", "INSIDE" })));
+        }
+    }
+
+    [Theory]
+    [InlineData("page.txt", "application/octet-stream", ReaderDetectionMode.PreferContent)]
+    [InlineData("page.csv", "text/html", ReaderDetectionMode.ContentWhenUnknown)]
+    [InlineData("page.doc", "text/html", ReaderDetectionMode.ContentWhenUnknown)]
+    public void HtmlUnderAnotherExtensionStillLosesItsConcealedText(string name, string contentType, ReaderDetectionMode mode) {
+        var result = ReadAttachment(name, contentType, Encoding.UTF8.GetBytes("<html><body><p>Visible page</p><div style='display:none'>Hidden page</div></body></html>"),
+            EmailConcealedTextPolicy.ExcludeRemovable, mode);
+        Assert.Contains(result.Chunks, chunk => chunk.Text.Contains("Visible page"));
+        Assert.DoesNotContain(result.Chunks, chunk => chunk.Text.Contains("Hidden page"));
+    }
+
+    private static OfficeDocumentReadResult ReadAttachment(string name, string contentType, byte[] content, EmailConcealedTextPolicy policy, ReaderDetectionMode mode) {
+        var message = EmailDocument.Create();
+        message.Body.Text = "Readable body";
+        message.AddAttachment(new EmailAttachment { FileName = name, ContentType = contentType, Content = content });
+        var reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers()
+            .AddEmailHandler(new ReaderEmailOptions { ConcealedTextPolicy = policy }, replaceExisting: true).Build();
+        return reader.ReadDocument(message.ToBytes(), "message.eml", new ReaderOptions { DetectionMode = mode });
     }
 
     private sealed class ForwardOnlyContentSource : IEmailContentSource {

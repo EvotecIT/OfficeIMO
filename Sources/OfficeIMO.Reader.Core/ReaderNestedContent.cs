@@ -19,6 +19,9 @@ public static class ReaderNestedContent {
     internal static bool CanReadContent(Stream stream, string sourceName, ReaderOptions options, CancellationToken cancellationToken,
         out ReaderInputKind kind) => DocumentReaderEngine.CanReadNestedContent(stream, sourceName, options, cancellationToken, out kind);
 
+    /// <summary>Whether nested content is text rather than a binary format. The stream position is restored.</summary>
+    internal static bool IsText(Stream stream) => DocumentReaderEngine.IsNestedText(stream);
+
     /// <summary>Copies a forward-only stream so its content can be recognized. The limits of the nested read apply; nothing is reserved.</summary>
     internal static Stream Buffer(Stream stream, string sourceName, ReaderOptions? options, CancellationToken cancellationToken) =>
         Buffer(stream, sourceName, options, ReaderReadScope.Current?.Budget, cancellationToken, out _);
