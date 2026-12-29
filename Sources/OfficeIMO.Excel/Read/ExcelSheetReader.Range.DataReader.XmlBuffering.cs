@@ -82,7 +82,8 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
-                    if (countsCells) CountBufferedCells(1);
+                    // A narrow row was counted by its width, so only cells repeated beyond that add to it.
+                    if (countsCells || cells.Count >= _fieldCount) CountBufferedCells(1);
                     if (_currentCellPresence != null) _currentCellPresence[ordinal] = true;
                     object? value = ReadBoundedXmlCellValue(_currentCellPresence, ordinal);
                     cells.Add(new BufferedCell(ordinal, value, _currentCellPresence == null || _currentCellPresence[ordinal]));

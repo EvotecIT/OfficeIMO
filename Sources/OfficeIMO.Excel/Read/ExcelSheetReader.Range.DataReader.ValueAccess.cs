@@ -161,7 +161,8 @@ namespace OfficeIMO.Excel {
             /// <inheritdoc />
             public override int GetValues(object[] values) {
                 EnsureOpenRow();
-                if (_fieldCount >= ExcelSparseRowSlots.MinimumFields) return GetSparseValues(values);
+                // A string[] passed as object[] can't take the DBNull that fills the blanks first.
+                if (_fieldCount >= ExcelSparseRowSlots.MinimumFields && values.GetType() == typeof(object[])) return GetSparseValues(values);
                 MaterializeAllCurrentRowValues();
                 MaterializeAllPrimitiveCurrentValues();
                 return CopyDataReaderValues(_currentRow!, _fieldCount, values);

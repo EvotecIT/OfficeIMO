@@ -53,7 +53,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             ArgumentNullException.ThrowIfNull(values);
 
             int count = Math.Min(values.Length, FieldCount);
-            if (UsesSparseRows && count > 0) {
+            // A string[] passed as object[] can't take the DBNull that fills the blanks first.
+            if (UsesSparseRows && count > 0 && values.GetType() == typeof(object[])) {
                 ValidateReadableOrdinal(0);
                 if (_missingValues == null) {
                     _missingValues = new object[FieldCount];

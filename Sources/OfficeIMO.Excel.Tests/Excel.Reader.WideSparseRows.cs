@@ -183,6 +183,43 @@ public partial class Excel {
         }
     }
 
+    [Fact]
+    public void RowsOutOfOrder_RepeatedCellsCountAgainstTheBufferLimit() {
+        string repeated = string.Concat(Enumerable.Repeat("<c r=\"A3\"/>", 100));
+        string path = CreateWindowedIndexWorkbook(WindowedIndexWorksheet(
+            "<row r=\"1\"><c r=\"A1\"><v>1</v></c></row><row r=\"3\">" + repeated + "</row><row r=\"2\"><c r=\"A2\"><v>2</v></c></row>"
+            // A narrow sheet needs a later row to be read row by row.
+            + "<row r=\"4097\"><c r=\"A4097\"><v>4</v></c></row>", "A1:A4097"));
+        try {
+            var exception = Assert.Throws<OfficeLimitExceededException>(() => {
+                using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { HasHeaderRow = false, MaxDataReaderBufferedCells = 50 });
+                while (reader.Read()) { }
+            });
+            Assert.Equal(nameof(ExcelReaderOptions.MaxDataReaderBufferedCells), exception.LimitName);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(ExcelFileFormat.Xlsx)]
+    [InlineData(ExcelFileFormat.Xlsb)]
+    public void WideRows_GetValuesFillsAStringArray(ExcelFileFormat format) {
+        string[] expected = Enumerable.Range(1, 256).Select(column => "Text " + column).ToArray();
+        using var stream = new MemoryStream();
+        using (ExcelDocument document = ExcelDocument.Create(new MemoryStream())) {
+            ExcelSheet sheet = document.AddSheet("Wide");
+            for (int column = 1; column <= expected.Length; column++) sheet.Cell(1, column).Value(expected[column - 1]);
+            document.Save(stream, format);
+        }
+        stream.Position = 0;
+        using var reader = ExcelDocument.OpenReader(stream, new ExcelReaderOptions { HasHeaderRow = false });
+        Assert.True(reader.Read());
+        var values = new string[expected.Length];
+        Assert.Equal(expected.Length, reader.GetValues(values));
+        Assert.Equal(expected, values);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
