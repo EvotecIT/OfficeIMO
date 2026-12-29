@@ -66,7 +66,7 @@ namespace OfficeIMO.Excel {
                 string name = descriptor.Series?.Name ?? $"Series {descriptor.Index + 1}";
                 IReadOnlyList<double>? seriesXValues = seriesData.XValues;
                 UpdateSeriesText(seriesElement, range, descriptor.Index, name);
-                UpdateXValues(seriesElement, range, seriesXValues ?? categoryXValues, ShouldUseLiteralXValues(seriesXValues, categoryXValues));
+                UpdateXValues(seriesElement, range, seriesXValues ?? categoryXValues, ShouldUseLiteralXValues(seriesXValues, data.Categories));
                 UpdateYValues(seriesElement, range, descriptor.Index, seriesData.Values);
             }
 

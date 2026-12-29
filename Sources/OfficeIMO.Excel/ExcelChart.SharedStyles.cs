@@ -10,7 +10,9 @@ namespace OfficeIMO.Excel {
             for (int seriesIndex = 0; seriesIndex < seriesStyles.Count; seriesIndex++) {
                 ExcelChartSeries style = seriesStyles[seriesIndex];
                 OfficeSeries? authored = authoredSeries?[seriesIndex];
-                changed |= ApplySeriesByChartIndex(seriesIndex,
+                // High-low lines and up/down bars draw a stock chart; its series keep no line and no marker unless one was asked for.
+                bool isStock = FindSeriesByChartIndex(seriesIndex).Parent.Is(C, "stockChart");
+                if (!isStock) changed |= ApplySeriesByChartIndex(seriesIndex,
                     (OfficeXmlNode series) => ApplyAuthoredSeriesStyle(series, style, authored?.Color));
 
                 if (style.PointColorArgb != null) {
@@ -25,6 +27,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
+                if (isStock && authored?.HasExplicitMarkerVisibility != true) continue;
                 changed |= ApplySeriesMarkerByChartIndex(seriesIndex, (OfficeXmlNode marker) => ApplyMarker(
                     marker,
                     style.ShowMarkers ? MapMarkerStyle(style.MarkerShape) : OfficeChartMarkerShape.None,

@@ -413,7 +413,7 @@ namespace OfficeIMO.Excel {
 
             if (writeToSheet) {
                 var targetSheet = _document[resolved.SheetName];
-                bool numericCategories = chartPart.Root.Child(C, "chart").Child(C, "plotArea").Child(C, "scatterChart").Exists;
+                bool numericCategories = ExcelChartUtils.NeedsNumericCategories(chartPart.Root.Child(C, "chart").Child(C, "plotArea"), data);
                 targetSheet.WriteChartData(data, resolved.StartRow, resolved.StartColumn, includeHeaderRow: resolved.HasHeaderRow, numericCategories: numericCategories, orientation: resolved.Orientation);
             }
 

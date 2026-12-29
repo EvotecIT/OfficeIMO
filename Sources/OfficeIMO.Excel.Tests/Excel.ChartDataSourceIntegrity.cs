@@ -1,13 +1,75 @@
 using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
+using S = DocumentFormat.OpenXml.Spreadsheet;
 
 namespace OfficeIMO.Tests;
 
 public sealed class ExcelChartDataSourceIntegrityTests {
+    // Excel counts 1, 2, 3 and so on when the cells of X values hold text, whatever the chart's cache says.
+    [Theory]
+    [InlineData(ExcelFileFormat.Xlsx)]
+    [InlineData(ExcelFileFormat.Xls)]
+    public void ScatterXValuesAreNumbersInTheirCells(ExcelFileFormat format) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelChart chart = document.AddSheet("Summary").AddChart(OfficeChartType.Scatter, Trial(1D, 2D, 4D));
+        Assert.Equal(new[] { 1D, 2D, 4D }, XCells(document));
+
+        chart.UpdateData(Trial(1.5D, 7D, 9D, 12D));
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = format })));
+        Assert.Equal(new[] { 1.5D, 7D, 9D, 12D }, XCells(reopened));
+
+        static OfficeChartData Trial(params double[] x) => new(x.Select(value => value.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            new[] { new OfficeSeries("Trial", x.Select(value => value * 2D)) { XValues = x } });
+
+        static double[] XCells(ExcelDocument document) {
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            string formula = ChartPart(snapshot.WorkbookPart).ChartSpace.Descendants<C.XValues>().Single().NumberReference!.Formula!.Text;
+            var sheet = snapshot.WorkbookPart.Workbook!.Descendants<S.Sheet>().Single(item => formula.Contains(item.Name!.Value!, StringComparison.Ordinal));
+            Assert.True(ExcelA1.TryParseRange(formula.Substring(formula.LastIndexOf('!') + 1).Replace("$", string.Empty), out int first, out _, out int last, out _));
+            return ((WorksheetPart)snapshot.WorkbookPart.GetPartById(sheet.Id!)).Worksheet!.Descendants<S.Row>()
+                .Where(row => row.RowIndex!.Value >= first && row.RowIndex.Value <= last)
+                .Select(row => {
+                    S.Cell cell = row.Elements<S.Cell>().First();
+                    Assert.True(cell.DataType == null || cell.DataType.Value == S.CellValues.Number);
+                    return double.Parse(cell.CellValue!.Text, System.Globalization.CultureInfo.InvariantCulture);
+                }).ToArray();
+        }
+    }
+
+    [Fact]
+    public void ScatterLabelsStayTextBesideTheXValuesOfTheirSeries() {
+        using ExcelDocument document = ExcelDocument.Create();
+        document.AddSheet("Summary").AddChart(OfficeChartType.Scatter,
+            new OfficeChartData(new[] { "Start" }, new[] { new OfficeSeries("Trial", new[] { 3D }) { XValues = new[] { 0D } } }));
+
+        using var snapshot = SdkPackageSnapshot.Open(document);
+        C.XValues x = ChartPart(snapshot.WorkbookPart).ChartSpace.Descendants<C.XValues>().Single();
+        Assert.Equal("0", Assert.Single(x.NumberLiteral!.Elements<C.NumericPoint>()).NumericValue!.Text);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void NewStockSeriesHaveNoLine(int count) {
+        using ExcelDocument document = ExcelDocument.Create();
+        document.AddSheet("Summary").AddChart(OfficeChartType.Stock, new OfficeChartData(new[] { "Mon", "Tue" },
+            new[] { "Open", "High", "Low", "Close" }.Skip(4 - count).Select((name, index) => new OfficeSeries(name, new[] { 10D + index, 12D + index }))));
+
+        using var snapshot = SdkPackageSnapshot.Open(document);
+        C.LineChartSeries[] series = ChartPart(snapshot.WorkbookPart).ChartSpace.Descendants<C.StockChart>().Single().Elements<C.LineChartSeries>().ToArray();
+        Assert.Equal(count, series.Length);
+        Assert.All(series, item => Assert.Single(item.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!.Elements<A.NoFill>()));
+        // Nothing else marks the closing value of a high-low-close chart.
+        Assert.Equal(Enumerable.Repeat("none", count - 1).Append(count == 3 ? "dash" : "none"),
+            series.Select(item => item.GetFirstChild<C.Marker>()!.Symbol!.Val!.InnerText));
+        Assert.Empty(document.ValidateDocument());
+    }
+
     [Theory]
     [InlineData(OfficeChartType.ColumnClustered)]
     [InlineData(OfficeChartType.Line)]
