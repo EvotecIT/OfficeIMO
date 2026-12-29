@@ -10,7 +10,8 @@ the notices for its third-party material (Build/validate_third_party_notices.py)
 and that the change files in Build/Changes are valid, and stops when they are not.
 After the publisher reports the published release, it folds the unreleased
 changes into the changelog file for the version the publisher resolved and
-replaces that GitHub release's notes with it. Commit the changed Build/Changes
+writes the GitHub release notes. Oversized notes link to the full changelog.
+The complete Markdown remains under Artefacts/ReleaseNotes. Commit the changed Build/Changes
 files with the release. Last, Publish releases Studio from the same commit with
 Studio/Publish-StudioRelease.ps1. -JsonOnly only writes the configuration.
 .EXAMPLE
@@ -44,6 +45,11 @@ if ($RunMode -eq 'Publish') {
 }
 
 if ($publishing) {
+    Import-Module PSPublishModule -MinimumVersion 3.0.208 -ErrorAction Stop
+    if (-not ('PowerForge.GitHubReleaseNotes' -as [type]) -or
+        -not (Get-Command Invoke-PowerForgeRelease).Parameters.ContainsKey('GitHubTokenFilePath')) {
+        throw 'Update PSPublishModule before publishing. This release needs GitHub notes formatting and standalone tool drafts.'
+    }
     # Fail before anything is built when a change file is invalid or its upgrade notes belong to another version.
     try {
         $expectedVersion = (Get-Content -LiteralPath "$PSScriptRoot/project.build.json" -Raw | ConvertFrom-Json).ExpectedVersion
@@ -77,6 +83,13 @@ $tag = if ($gitHub -and $gitHub.TagName) { $gitHub.TagName } else { "OfficeIMO-v
 
 $releaseNotesPath = Join-Path $PSScriptRoot "../Artefacts/ReleaseNotes/$tag.md"
 & "$PSScriptRoot/Changes/Update-Changelog.ps1" -Release -Version $releaseVersion -Tag $tag -NotesPath $releaseNotesPath -ErrorAction Stop | Out-Null
+# Keep the complete generated Markdown for recovery and write a separate GitHub body.
+$fullNotes = [IO.File]::ReadAllText($releaseNotesPath)
+$gitHubNotes = [PowerForge.GitHubReleaseNotes]::Prepare($fullNotes, "https://officeimo.com/changelog/#$releaseVersion")
+if ($gitHubNotes.Length -lt $fullNotes.Length) {
+    $releaseNotesPath = [IO.Path]::ChangeExtension($releaseNotesPath, 'github.md')
+    [IO.File]::WriteAllText($releaseNotesPath, $gitHubNotes, [Text.UTF8Encoding]::new($false))
+}
 if (Get-Command gh -CommandType Application -ErrorAction SilentlyContinue) {
     & gh release edit $tag --repo EvotecIT/OfficeIMO --notes-file $releaseNotesPath
     if ($LASTEXITCODE -ne 0) { Write-Warning "Could not update the notes of the $tag release. Paste $releaseNotesPath into it." }
