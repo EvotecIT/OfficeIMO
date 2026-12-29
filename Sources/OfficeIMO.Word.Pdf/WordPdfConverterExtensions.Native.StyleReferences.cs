@@ -75,33 +75,47 @@ public static partial class WordPdfConverterExtensions {
 
         private readonly Dictionary<OfficeXmlNode, int> _bookmarkMarks = new();
 
-        // The page of a bookmark is that of the text after it, at the end of a paragraph that of the text before it.
+        // The page of a bookmark is that of the text after it, at the end of a paragraph that of the text before it. Where a page or
+        // column break ends the paragraph, the text after it is that of the next one.
         private int GetBookmarkMark(WordDocument document, OfficeXmlNode bookmark) {
             if (_bookmarkMarks.TryGetValue(bookmark, out int mark)) return mark;
             OfficeXmlNode paragraph = bookmark.Ancestor(WordXml.W, "p");
-            if (paragraph.IsNone)
-                for (OfficeXmlNode next = bookmark.NextSibling; next.Exists && paragraph.IsNone; next = next.NextSibling)
-                    paragraph = next.IsW("p") ? next : next.DescendantElements().FirstOrDefault(node => node.IsW("p"));
+            bool passed = paragraph.IsNone, atEnd = false, broken = false;
+            if (passed) paragraph = FindNextParagraph(bookmark);
             OfficeXmlNode target = paragraph;
-            bool atEnd = false;
-            if (paragraph.Exists) {
-                var drawn = new HashSet<OfficeXmlNode>(ReadRuns(document, paragraph).Select(run => run.Run));
-                bool passed = bookmark.Ancestor(WordXml.W, "p").IsNone;
-                atEnd = drawn.Count > 0;
-                foreach (OfficeXmlNode node in paragraph.DescendantElements()) {
-                    passed |= node == bookmark;
-                    if (!drawn.Contains(node)) continue;
-                    target = node;
-                    if (!passed) continue;
-                    atEnd = false;
-                    break;
-                }
+            if (paragraph.Exists) ReadParagraphContent();
+            if (broken && FindNextParagraph(paragraph) is { Exists: true } next) {
+                (target, paragraph, passed, atEnd) = (next, next, true, false);
+                ReadParagraphContent();
             }
             mark = _texts.Count;
             if (target.Exists) Add(string.Empty, Array.Empty<TextPart>(), target, atEnd);
             else _texts.Add((string.Empty, Array.Empty<TextPart>()));
             _bookmarkMarks.Add(bookmark, mark);
             return mark;
+
+            void ReadParagraphContent() {
+                var drawn = new HashSet<OfficeXmlNode>(ReadRuns(document, paragraph).Select(run => run.Run));
+                foreach (OfficeXmlNode node in paragraph.DescendantElements()) {
+                    passed |= node == bookmark;
+                    if (IsNativeFlowBreak(node)) {
+                        broken |= drawn.Contains(node.Parent) && !node.ElementsAfter().Any(IsShownContent);
+                    } else if (drawn.Contains(node) && node.Elements().Any(IsShownContent)) {
+                        (target, atEnd, broken) = (node, !passed, false);
+                        if (passed) return;
+                    }
+                }
+            }
+        }
+
+        private static bool IsShownContent(OfficeXmlNode child) => !child.IsW("rPr") && !child.IsW("lastRenderedPageBreak") && !IsNativeFlowBreak(child);
+
+        private static OfficeXmlNode FindNextParagraph(OfficeXmlNode node) {
+            for (OfficeXmlNode block = node; block.Exists && !block.IsW("body"); block = block.Parent) {
+                for (OfficeXmlNode next = block.NextSibling; next.Exists; next = next.NextSibling)
+                    if ((next.IsW("p") ? next : next.DescendantElements().FirstOrDefault(inner => inner.IsW("p"))) is { Exists: true } paragraph) return paragraph;
+            }
+            return default;
         }
 
         // A number stands for the heading of that level. Other names are those of the style or its aliases, not its identifier.
@@ -237,7 +251,9 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>The anchor of a paragraph's mark, which stands for a paragraph without text.</summary>
     private static string? GetNativeMarkAnchor(OfficeXmlNode paragraph) {
-        string? anchor = CurrentNativeReviewMarkup?.GetMarkAnchor(paragraph);
-        return CurrentNativeStyleReferences is { } references ? references.AddMarks(anchor, paragraph) : anchor;
+        // Of a paragraph that is drawn in parts, the last one ends with the mark. The page of its start is that of the first one.
+        (paragraph, bool holdsStart, bool holdsMark) = GetNativeNodeSource(paragraph);
+        string? anchor = holdsMark ? CurrentNativeReviewMarkup?.GetMarkAnchor(paragraph) : null;
+        return holdsStart && CurrentNativeStyleReferences is { } references ? references.AddMarks(anchor, paragraph) : anchor;
     }
 }

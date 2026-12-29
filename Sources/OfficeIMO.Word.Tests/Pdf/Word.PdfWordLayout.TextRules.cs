@@ -40,6 +40,36 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { "ALPHA", "ALPHA", "ALPHA", "BETA", "BETA" }, pdf.GetPages().Select(page => page.GetWords().OrderByDescending(word => word.BoundingBox.Bottom).First().Text));
     }
 
+    // A heading that page breaks split counts as a whole, from the page of its first words on.
+    [Theory]
+    [InlineData("{1}ALPHA </w:t>{0}<w:t>BETA</w:t>", "ALPHA BETA", "ALPHA BETA", "ALPHA BETA")]
+    [InlineData("{0}<w:t>BETA</w:t>", "ONE", "BETA", "BETA")]
+    [InlineData("<w:t>ALPHA</w:t>{0}", "ALPHA", "ALPHA")]
+    [InlineData("{1}ALPHA </w:t></w:r><w:r>{0}</w:r><w:r><w:t>BETA</w:t>", "ALPHA BETA", "ALPHA BETA", "ALPHA BETA")]
+    [InlineData("{1}A </w:t>{0}{1}B </w:t>{0}<w:t>C</w:t>", "A B C", "A B C", "A B C", "A B C")]
+    public void SaveAsPdf_HeaderFieldShowsAHeadingWithAPageBreak(string heading, params string[] expected) {
+        using PdfPigDocument pdf = Render(Line("<w:pStyle w:val=\"Heading1\"/>", "ONE") + Line("<w:pageBreakBefore/>", "TEXT") +
+            "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r>" + string.Format(heading, "<w:br w:type=\"page\"/>", "<w:t xml:space=\"preserve\">") + "</w:r></w:p>" + Line("<w:pageBreakBefore/>", "TEXT"),
+            "<w:p>" + FieldRuns("STYLEREF 1", "STORED") + "</w:p>");
+        Assert.Equal(new[] { "ONE" }.Concat(expected), pdf.GetPages().Select(page => string.Join(" ", page.GetWords().Where(word => word.Letters[0].StartBaseLine.Y > PageHeight - Margin).Select(word => word.Text))));
+    }
+
+    // Page references show the pages of the bookmarks around a page break, also where the reference stands behind one itself. A
+    // bookmark with only a page break after it in its paragraph is on the page of the next paragraph.
+    [Fact]
+    public void SaveAsPdf_PageReferencesAroundAPageBreakShowTheirPages() {
+        const string pageBreak = "<w:r><w:br w:type=\"page\"/></w:r>";
+        static string Bookmark(int id) => $"<w:bookmarkStart w:id=\"{id}\" w:name=\"target{id}\"/><w:bookmarkEnd w:id=\"{id}\"/>";
+        static string Word(string text) => "<w:r><w:t>" + text + "</w:t></w:r>";
+        string references = string.Join("<w:r><w:t xml:space=\"preserve\"> </w:t></w:r>", Enumerable.Range(1, 6).Select(id => FieldRuns("PAGEREF target" + id, "99")));
+        using PdfPigDocument pdf = Render("<w:p>" + references + pageBreak + references + "</w:p>" +
+            "<w:p>" + Bookmark(1) + Word("FIRST") + pageBreak + Bookmark(2) + Word("SECOND") + pageBreak + Bookmark(3) + Word("THIRD") + Bookmark(4) + "</w:p>" +
+            Line(string.Empty, "TEXT") + "<w:p>" + pageBreak + Word("LAST") + Bookmark(5) + "</w:p><w:p>" + Bookmark(6) + pageBreak + "</w:p>" + Line(string.Empty, "END"));
+        string[] pages = { "2", "3", "4", "4", "5", "6" };
+        Assert.Equal(pages, pdf.GetPage(1).GetWords().Select(word => word.Text));
+        Assert.Equal(pages.Append("FIRST"), pdf.GetPage(2).GetWords().Select(word => word.Text));
+    }
+
     // The bar beside a changed line that moved below a floating object is as high as the line, without the room the object takes.
     [Fact]
     public void SaveAsPdf_ChangeBarOfALineBelowAFloatingObjectIsAsHighAsTheLine() {
