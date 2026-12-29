@@ -3,6 +3,8 @@ namespace OfficeIMO.Drawing;
 public sealed partial class OfficeFontFaceCollection {
     internal const int MaximumInstalledCffCandidates = 32;
     private readonly Dictionary<string, List<OfficeFontFace>> _installedCffSources = new(StringComparer.Ordinal);
+    // The outcome for a requested name, valid while the same candidate files are offered.
+    private readonly Dictionary<(string Key, OfficeFontFaceDescriptor Requested), (List<string> Candidates, OfficeFontFace Face)> _installedCffSelections = new();
 
     // The same bounded source reader and scoped decoder used by mathematical fonts
     // also serve ordinary CFF families. Paths and metadata remain discovery hints.
@@ -22,6 +24,13 @@ public sealed partial class OfficeFontFaceCollection {
             candidates.Add(path);
         }
         bool nativeSelection = FontProgramProvider == null && FontVariationResolver == null;
+        var selectionKey = (key, requested);
+        if (nativeSelection && _installedCffSelections.TryGetValue(selectionKey, out var selection)
+            && selection.Candidates.SequenceEqual(candidates, StringComparer.Ordinal)) {
+            RegisterInstalledCffAlias(family, selection.Face);
+            return true;
+        }
+        OfficeFontFace? exactRelative = null;
         if (nativeSelection) foreach (string path in candidates) {
             cancellationToken.ThrowIfCancellationRequested();
             OfficeFontFace? previous = null;
@@ -29,10 +38,13 @@ public sealed partial class OfficeFontFaceCollection {
             // A prior fallback may lose when another alias or candidate set is used.
             if (_installedCffSources.TryGetValue(path, out var retainedFaces))
                 previous = retainedFaces.Find(face => face.Descriptor == requested);
-            if (previous != null && OfficeFontNameMetadata.MatchesFamily(previous.DataSnapshot, key, cancellationToken, ownNameOnly: true)) {
+            if (previous == null) continue;
+            if (OfficeFontNameMetadata.MatchesFamily(previous.DataSnapshot, key, cancellationToken, ownNameOnly: true)) {
                 RegisterInstalledCffAlias(family, previous);
                 return true;
             }
+            if (exactRelative == null && OfficeFontNameMetadata.MatchesFamily(previous.DataSnapshot, key, cancellationToken))
+                exactRelative = previous;
         }
         string? selectedPath = null;
         byte[]? selectedData = null;
@@ -47,8 +59,12 @@ public sealed partial class OfficeFontFaceCollection {
             byte[]? data = nativeSelection && retained != null ? retained[0].DataSnapshot
                 : ReadInstalledCffFont(path, maximumDecodedBytes, maximumSourceBytes, cancellationToken, out error);
             if (data == null) {
-                if (error != null) return false;
-                continue;
+                if (error == null) continue;
+                if (exactRelative == null) return false;
+                // The budget has no room to compare the other files, and this loaded face already has the requested attributes.
+                error = null;
+                RegisterInstalledCffAlias(family, exactRelative);
+                return true;
             }
             // A cache update can replace a file after the discovery probe. Only
             // the immutable bytes accepted by the loader can establish identity.
@@ -77,6 +93,7 @@ public sealed partial class OfficeFontFaceCollection {
             OfficeFontFace? registered = faces.Find(face => face.Descriptor == selectedDescriptor);
             if (registered != null) {
                 RegisterInstalledCffAlias(family, registered);
+                _installedCffSelections[selectionKey] = (candidates, registered);
                 return true;
             }
         }
@@ -89,6 +106,7 @@ public sealed partial class OfficeFontFaceCollection {
                 _installedCffSources[selectedPath] = retained = new List<OfficeFontFace>();
             OfficeFontFace registered = _faces.FindLast(face => face.FamilyName == family && face.ResourceFamilyName == resource)!;
             retained.Add(registered);
+            _installedCffSelections[selectionKey] = (candidates, registered);
         }
         return true;
     }

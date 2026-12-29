@@ -40,6 +40,29 @@ public sealed class FontFamilyRelativesTests {
         });
     }
 
+    [Fact]
+    public void LoadedCffRelativeIsReusedWithoutReadingTheOtherFacesAgain() {
+        byte[] source = Asset("SourceSansPro-Regular.otf");
+        InFolder(root => {
+            string light = Write(root, "HarbourSans-Light.otf", WithNames(source, "Harbour Sans Light", "Harbour Sans", 300));
+            string own = Write(root, "HarbourSans-Regular.otf", WithNames(source, "Harbour Sans", "Harbour Sans", 400));
+            string[] paths = { own, light };
+            var requested = new OfficeFontFaceDescriptor(300);
+            var fonts = new OfficeFontFaceCollection();
+            void Add(string family, int budget) => Assert.True(fonts.TryAddInstalledCffFamily(family, requested, paths,
+                budget, budget, CancellationToken.None, out _, out string? error), error);
+            Add("Harbour Sans Light", source.Length * 8);
+            // No room to read the regular face: the loaded light face already has the requested weight.
+            Add("Harbour Sans", 1);
+            Add("Harbour Sans", source.Length * 8);
+            // The outcome is remembered, so neither file is opened again.
+            File.Delete(own);
+            File.Delete(light);
+            Add("Harbour Sans", 1);
+            Assert.All(fonts.Faces, face => Assert.Equal(300, face.Descriptor.Weight));
+        });
+    }
+
     private static byte[] Asset(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", name));
 
     private static void InFolder(Action<string> test) {
