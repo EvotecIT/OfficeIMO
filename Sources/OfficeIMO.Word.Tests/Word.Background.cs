@@ -16,9 +16,7 @@ namespace OfficeIMO.Tests {
                 document.Background.Image(imagePath, OfficeLength.Pixels(600), OfficeLength.Pixels(800));
 
                 var background = document.SettingsDocumentRoot.WChild("background");
-                var originalExtent = background.WChild("drawing").Child(WordXml.Wp, "anchor").Child(WordXml.Wp, "extent");
-                Assert.Equal("5715000", originalExtent.Attribute("cx"));
-                Assert.Equal("7620000", originalExtent.Attribute("cy"));
+                Assert.Equal("450pt,600pt", background.Child(WordXml.V, "background").Child(WordXml.V, "fill").Attribute("size"));
 
                 using var imageStream = File.OpenRead(imagePath);
                 document.Background.Image(imageStream, OfficeLength.Inches(6.25), OfficeLength.Points(600));
@@ -30,10 +28,9 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 var background = WordPartXml.Document(document).DocumentBackground;
                 Assert.NotNull(background);
-                var savedExtent = Assert.Single(System.Xml.Linq.XElement.Parse(background!.OuterXml)
-                    .Descendants(System.Xml.Linq.XName.Get("extent", "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing")));
-                Assert.Equal("5715000", savedExtent.Attribute("cx")?.Value);
-                Assert.Equal("7620000", savedExtent.Attribute("cy")?.Value);
+                var savedFill = Assert.Single(System.Xml.Linq.XElement.Parse(background!.OuterXml)
+                    .Descendants(System.Xml.Linq.XName.Get("fill", "urn:schemas-microsoft-com:vml")));
+                Assert.Equal("450pt,600pt", savedFill.Attribute("size")?.Value);
             }
         }
     }

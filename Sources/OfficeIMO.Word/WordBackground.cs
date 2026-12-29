@@ -107,20 +107,33 @@ namespace OfficeIMO.Word {
             OfficeXmlNode body = document.WChild("body");
             if (settings.IsNone || body.IsNone) throw new InvalidOperationException("Document settings or body are unavailable.");
 
-            // The image builder only needs a paragraph for its XML context and relationship owner.
+            // The image only needs a paragraph for its relationship owner.
             // A detached paragraph belongs to the main part without ever appearing in the body.
             WordParagraph paragraph = WordParagraph.Wrap(_document, body.CreateElement(WordXml.W, "p"));
-            var image = new WordImage(_document, paragraph, imageStream, fileName, width?.ToPixels(), height?.ToPixels(),
-                WordTextWrapping.BehindText);
+            WordImageLocation image = WordImage.AddImageToLocation(_document, paragraph, imageStream, fileName, width?.ToPixels(), height?.ToPixels());
 
             WordSettingsXml.SetChild(settings, settings.CreateElement(WordXml.W, "displayBackgroundShape"), WordSettingsXml.SettingsOrder);
             OfficeXmlNode background = WordSettingsXml.EnsureChild(document, "background", WDocumentView.Order);
             background.RemoveChildren(WordXml.W, "drawing");
+            background.RemoveChildren(WordXml.V, "background");
             background.SetAttribute(WordXml.W, "color", null);
-            background.Append(image.ImageDrawingNode);
+            // The page background is the one place where Word still reads only a VML fill.
+            OfficeXmlNode shape = background.InsertBefore(background.CreateElement(WordXml.V, "background"), background.FirstChild);
+            shape.SetAttribute("id", "_x0000_s1025");
+            shape.SetAttribute(WordXml.O, "bwmode", "white");
+            OfficeXmlNode fill = shape.Append(shape.CreateElement(WordXml.V, "fill"));
+            fill.SetAttribute(WordXml.R, "id", image.RelationshipId);
+            fill.SetAttribute(WordXml.O, "title", Path.GetFileNameWithoutExtension(fileName));
+            fill.SetAttribute("recolor", "t");
+            fill.SetAttribute("type", "frame");
+            if (width.HasValue || height.HasValue)
+                fill.SetAttribute("size", FormatPoints(width ?? OfficeLength.Pixels(image.Width)) + "," + FormatPoints(height ?? OfficeLength.Pixels(image.Height)));
             _document._ownedModel?.MarkChanged();
 
             return this;
         }
+
+        private static string FormatPoints(OfficeLength length) =>
+            Core.Internal.OfficeRoundTripText.FormatPositional(length.ToPoints()) + "pt";
     }
 }

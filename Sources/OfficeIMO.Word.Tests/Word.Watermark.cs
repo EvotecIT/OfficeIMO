@@ -588,10 +588,8 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal("#" + expectedHex, shape.FillColor?.Value);
                 Assert.Equal("#" + expectedHex, fill?.Color);
-                var fillAttr = textPath?.GetAttribute("fillcolor", string.Empty).Value;
-                var strokeAttr = textPath?.GetAttribute("strokecolor", string.Empty).Value;
-                Assert.Equal("#" + expectedHex, fillAttr);
-                Assert.Equal("#" + expectedHex, strokeAttr);
+                // The format allows no color on the text path itself.
+                Assert.DoesNotContain(textPath!.GetAttributes(), attribute => attribute.LocalName is "fillcolor" or "strokecolor");
             }
         }
 

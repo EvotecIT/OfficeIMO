@@ -13,12 +13,17 @@ public partial class WordDocument {
             OfficeCalloutKind.Danger => OfficeColor.Danger,
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
-        color = color.Resolve(theme ?? OfficeTheme.Default);
+        theme ??= OfficeTheme.Default;
+        color = color.Resolve(theme);
+        // The fill can be light or dark, so the text takes whichever theme color stands out more.
+        OfficeColor textColor = OfficeColorContrast.ContrastRatio(theme.Palette.Text, color) >= OfficeColorContrast.ContrastRatio(theme.Palette.Background, color)
+            ? theme.Palette.Text : theme.Palette.Background;
         var heading = AddParagraph();
         heading.ParagraphFillColor = color;
-        heading.AddFormattedText(title, bold: true);
+        heading.AddFormattedText(title, bold: true).Color = textColor;
         var paragraph = AddParagraph(body);
         paragraph.ParagraphFillColor = color;
+        paragraph.Color = textColor;
         return heading;
     }
 

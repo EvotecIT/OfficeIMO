@@ -41,12 +41,7 @@ namespace OfficeIMO.Word {
 
         private OfficeXmlNode ReadEdge(string side) => ReadBorders().WChild(side);
 
-        private OfficeXmlNode EditBorders() {
-            OfficeXmlNode section = _section.EditSectionNode();
-            OfficeXmlNode existing = WordSection.FindSectionChild(section, "pgBorders");
-            // Page borders added by the public API are appended after the existing section properties.
-            return existing.Exists ? existing : section.Append(section.CreateElement(W, "pgBorders"));
-        }
+        private OfficeXmlNode EditBorders() => _section.EnsureSectionChild("pgBorders");
 
         private void SetEdgeAttribute(string side, string name, string? value) =>
             EditBorders().GetOrAddChild(W, side, EdgeOrder).SetAttribute(W, name, value);

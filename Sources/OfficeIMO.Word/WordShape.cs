@@ -402,11 +402,15 @@ namespace OfficeIMO.Word {
             }
         }
 
+        private const double DrawingAngleUnitsPerDegree = 60000D;
+
         /// <summary>
         /// Rotation of the shape in degrees. Returns null when not set.
         /// </summary>
         public double? Rotation {
             get {
+                if (!ShapeDrawingNode.IsNone)
+                    return DrawingShapeProperties.Child(WordXml.A, "xfrm").Int32Attribute("rot") is int rot ? rot / DrawingAngleUnitsPerDegree : null;
                 var v = GetStyleValue("rotation");
                 if (v is not { Length: > 0 } text) return null;
                 // "fd" counts 65536ths of a degree.
@@ -416,6 +420,14 @@ namespace OfficeIMO.Word {
                     ? fraction ? degrees / 65536D : degrees : null;
             }
             set {
+                OfficeXmlNode properties = DrawingShapeProperties;
+                if (!properties.IsNone) {
+                    int? angle = value.HasValue
+                        ? checked((int)Math.Round(value.Value * DrawingAngleUnitsPerDegree, MidpointRounding.AwayFromZero)) : null;
+                    OfficeXmlNode transform = angle.HasValue ? properties.GetOrPrependChild(WordXml.A, "xfrm") : properties.Child(WordXml.A, "xfrm");
+                    if (!transform.IsNone) transform.SetInt32Attribute("rot", angle);
+                    MarkShapeChanged();
+                }
                 if (value == null) {
                     RemoveStyleValue("rotation");
                 } else {

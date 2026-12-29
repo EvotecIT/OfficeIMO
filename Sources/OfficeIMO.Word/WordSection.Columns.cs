@@ -59,7 +59,7 @@ public partial class WordSection {
     private OfficeXmlNode EditSectionColumns() {
         OfficeXmlNode section = EditSectionNode();
         OfficeXmlNode columns = section.Child(SectionNamespace, "cols");
-        return columns.Exists ? columns : section.Append(section.CreateElement(SectionNamespace, "cols"));
+        return columns.Exists ? columns : AddSectionChild(section, "cols");
     }
 
     private static bool HasExplicitColumnWidths(OfficeXmlNode columns) =>

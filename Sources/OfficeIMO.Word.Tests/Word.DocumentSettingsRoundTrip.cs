@@ -12,8 +12,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
     private static readonly XNamespace Vml = "urn:schemas-microsoft-com:vml";
     private static readonly XNamespace Mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
     private static readonly XNamespace Custom = "urn:officeimo:settings-round-trip";
-    private static readonly XNamespace Drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
-    private static readonly XNamespace Frame = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
     private static readonly XNamespace Relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
     [Fact]
@@ -56,13 +54,10 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         XElement savedAlternate = Assert.Single(savedBackground.Elements(Mc + "AlternateContent"));
         Assert.Equal("kept", (string?)savedAlternate.Element(Mc + "Choice")?.Element(Custom + "choice"));
         Assert.Equal("kept", (string?)savedAlternate.Element(Mc + "Fallback")?.Element(Custom + "fallback"));
-        XElement drawing = Assert.Single(savedBackground.Elements(W + "drawing"));
-        XElement anchor = Assert.Single(drawing.Elements(Frame + "anchor"));
-        Assert.Equal("1", (string?)anchor.Attribute("behindDoc"));
-        XElement extent = Assert.Single(anchor.Elements(Frame + "extent"));
-        Assert.Equal("571500", (string?)extent.Attribute("cx"));
-        Assert.Equal("762000", (string?)extent.Attribute("cy"));
-        string imageId = (string)Assert.Single(drawing.Descendants(Drawing + "blip")).Attribute(Relationships + "embed")!;
+        Assert.Empty(savedBackground.Elements(W + "drawing"));
+        XElement fill = Assert.Single(Assert.Single(savedBackground.Elements(Vml + "background")).Elements(Vml + "fill"));
+        Assert.Equal("45pt,60pt", (string?)fill.Attribute("size"));
+        string imageId = (string)fill.Attribute(Relationships + "id")!;
         using var embedded = Assert.IsType<ImagePart>(main.GetPartById(imageId)).GetStream();
         using var stored = new MemoryStream();
         embedded.CopyTo(stored);

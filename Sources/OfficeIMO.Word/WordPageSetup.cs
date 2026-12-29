@@ -56,7 +56,7 @@ namespace OfficeIMO.Word {
                     return;
                 }
 
-                if (titlePage.IsNone) section.Append(section.CreateElement(W, "titlePg"));
+                if (titlePage.IsNone) WordSection.AddSectionChild(section, "titlePg");
                 else titlePage.SetAttribute(W, "val", "true");
                 WordHeadersAndFooters.AddReferences(_section, OfficeHeaderFooterKind.First);
             }

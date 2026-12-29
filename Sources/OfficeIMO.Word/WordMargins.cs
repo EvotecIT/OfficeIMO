@@ -156,11 +156,11 @@ namespace OfficeIMO.Word {
         }
 
         private static OfficeXmlNode AppendMargins(OfficeXmlNode section, int[] twips) {
-            OfficeXmlNode margin = section.CreateElement(W, "pgMar");
+            OfficeXmlNode margin = WordSection.AddSectionChild(section, "pgMar");
             for (int index = 0; index < Attributes.Length; index++) {
                 margin.SetAttribute(W, Attributes[index], OfficeXmlViewValues.Format(twips[index]));
             }
-            return section.Append(margin);
+            return margin;
         }
     }
 }
