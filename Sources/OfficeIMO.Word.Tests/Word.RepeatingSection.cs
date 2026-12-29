@@ -104,6 +104,48 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ControlsInATableInsideARepeatingSectionAreListedOnce() {
+            using WordDocument created = WordDocument.Create();
+            WordTableCell outer = created.AddTable(1, 1).Rows[0].Cells[0];
+            outer.Paragraphs[0].AddRepeatingSection("Outer", "Outer", "Outer");
+            outer.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].AddCheckBox(true, tag: "Nested");
+            using var stream = new MemoryStream();
+            created.Save(stream);
+            using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+                TableCell cell = package.MainDocumentPart!.Document!.Body!.Descendants<TableCell>().First();
+                Table nested = cell.Elements<Table>().Single();
+                nested.Remove();
+                cell.Descendants<SdtContentBlock>().Last().Append(nested, new Paragraph());
+            }
+
+            using WordDocument document = WordDocument.Load(new MemoryStream(stream.ToArray()));
+            Assert.Equal(new[] { "Nested" }, document.CheckBoxes.Select(box => box.Tag));
+            Assert.Equal(new[] { "Nested" }, document.Tables[0].CheckBoxes.Select(box => box.Tag));
+            Assert.Equal(1, document.StructuredDocumentTags.Count(tag => tag.Tag == "Nested"));
+        }
+
+        [Fact]
+        public void CopiedItemsHaveNoIdentityOfTheFirstItem() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph line = document.AddParagraph();
+            WordRepeatingSection section = line.AddRepeatingSection("Tasks", "Tasks", "Tasks");
+            line.AddText("Rope").AddFootnote("Coiled.");
+            line.AddComment("Which one?", "Robin Vale", "RV");
+            WordBookmark.AddBookmark(line, "Rope");
+            section.TextItems(new[] { "One", "Two", "Three" });
+
+            using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+            Body body = package.MainDocumentPart!.Document!.Body!;
+            Assert.Single(body.Descendants<BookmarkStart>());
+            Assert.Single(body.Descendants<BookmarkEnd>());
+            Assert.Single(body.Descendants<CommentRangeStart>());
+            Assert.Single(body.Descendants<CommentReference>());
+            Assert.Single(body.Descendants<FootnoteReference>());
+            Assert.Equal(new[] { "One", "Two", "Three" }, section.TextItems);
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Office2019).Validate(package).Select(error => error.Description));
+        }
+
+        [Fact]
         public void ARepeatingSectionInTheLastParagraphOfASectionStaysInThatSection() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("One");

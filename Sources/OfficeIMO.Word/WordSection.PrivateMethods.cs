@@ -109,7 +109,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>The inline controls of one type in the section, or only in the given blocks.</summary>
         internal List<TControl> GetInlineControls<TControl>(Func<WordParagraph, TControl?> read, HashSet<OfficeXmlNode>? within = null) where TControl : class =>
-            GetContentControlParagraphs(within).Select(read).OfType<TControl>().ToList();
+            WordInlineCollections.OncePerControl(GetContentControlParagraphs(within)).Select(read).OfType<TControl>().ToList();
 
         private IEnumerable<WordParagraph> GetContentControlParagraphs(HashSet<OfficeXmlNode>? within) {
             OfficeXmlNode[] blocks = WordInlineCollections.SectionBlocks(this, _document).Where(block => within?.Contains(block) != false).ToArray();
@@ -133,7 +133,9 @@ namespace OfficeIMO.Word {
                 foreach (OfficeXmlNode cell in WordInlineCollections.TableCells(table, includeNestedTables: true))
                     AppendControls(cell.WElements("p"), cell.WElements("sdt"));
             }
-            return controls;
+            // A table inside a repeating section is reached through the section and through the cells of the table around it.
+            var seen = new HashSet<OfficeXmlNode>();
+            return controls.Where(control => seen.Add(control.Node)).ToList();
 
             void AppendControls(IEnumerable<OfficeXmlNode> paragraphs, IEnumerable<OfficeXmlNode> blockControls) {
                 controls.AddRange(WordInlineCollections.Controls(_document, paragraphs)

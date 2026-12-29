@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.Word"
   ],
-  "description": "Documents with a repeating section open in Word, and its plus button adds an item. `AddRepeatingSection` now writes whole paragraphs, the only form Word accepts: it takes the place of an empty paragraph and follows one that has text. Sections in older files are still read and edited where they are.",
+  "description": "Documents with a repeating section open in Word, and its plus button adds an item; older files are still read and edited in place. `AddRepeatingSection` now writes whole paragraphs, the only form Word accepts: it takes the place of an empty paragraph and follows one that has text.",
   "pr": 5141
 }

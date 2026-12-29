@@ -142,6 +142,17 @@ internal static class WordInlineCollections {
         }
     }
 
+    /// <summary>
+    /// The paragraphs with each control only once. A table inside a repeating section is reached through the section and
+    /// through the cells of the table around it.
+    /// </summary>
+    internal static IEnumerable<WordParagraph> OncePerControl(IEnumerable<WordParagraph> paragraphs) {
+        var seen = new HashSet<OfficeXmlNode>();
+        foreach (WordParagraph paragraph in paragraphs) {
+            if (paragraph.InlineControl.IsNone || seen.Add(paragraph.InlineControl)) yield return paragraph;
+        }
+    }
+
     internal static IEnumerable<WordParagraph> Controls(WordDocument document, IEnumerable<OfficeXmlNode> paragraphs) {
         foreach (OfficeXmlNode paragraph in paragraphs) {
             foreach (OfficeXmlNode control in InlineElements(paragraph, "sdt"))

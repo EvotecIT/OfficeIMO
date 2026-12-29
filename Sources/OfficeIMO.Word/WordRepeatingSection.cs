@@ -63,13 +63,36 @@ public sealed class WordRepeatingSection : WordElement {
         OfficeXmlNode last = template;
         for (int index = 1; index < texts.Length; index++) {
             OfficeXmlNode item = template.Clone();
-            _document.AssignNewSdtIds(item);
+            RemoveIdentities(item);
             WriteItemText(item, texts[index], inline);
             last = content.InsertBefore(item, last.NextSibling);
         }
         WriteItemText(template, texts[0], inline);
         foreach (OfficeXmlNode item in oldItems) if (item != template) item.Remove();
         WordStructuredDocumentTag.MarkChanged(_document, Node);
+    }
+
+    /// <summary>
+    /// Bookmarks, comments, notes, permissions and tracked moves belong to one place in the document, so they stay with
+    /// the original item. Controls and drawings in the copy get ids of their own.
+    /// </summary>
+    private void RemoveIdentities(OfficeXmlNode copy) {
+        _document.AssignNewSdtIds(copy);
+        WordDrawingIdAllocator.Reassign(_document, copy);
+        foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(copy, reserveInactiveCompatibilityIds: true).ToList()) {
+            if (node.NamespaceId != WordXml.W) continue;
+            if (node.LocalName is "p" or "tr") {
+                WordXmlNodes.RemoveAttribute(node, WordXml.W14, "paraId");
+                WordXmlNodes.RemoveAttribute(node, WordXml.W14, "textId");
+            } else if (node.LocalName is "bookmarkStart" or "bookmarkEnd" or "commentRangeStart" or "commentRangeEnd" or "permStart" or "permEnd"
+                or "moveFromRangeStart" or "moveFromRangeEnd" or "moveToRangeStart" or "moveToRangeEnd") {
+                node.Remove();
+            } else if (node.LocalName is "commentReference" or "footnoteReference" or "endnoteReference") {
+                OfficeXmlNode run = node.Parent;
+                node.Remove();
+                if (run.IsW("r") && run.Elements().All(child => child.IsW("rPr"))) run.Remove();
+            }
+        }
     }
 
     /// <summary>Removes the repeating section and its items.</summary>
