@@ -10,6 +10,18 @@ namespace OfficeIMO.Excel {
             "ofPieChart", "doughnutChart", "scatterChart", "bubbleChart", "radarChart", "stockChart", "surface3DChart", "surfaceChart"
         };
 
+        // Series change their type only in a combination chart.
+        internal static bool NeedsNumericCategories(OfficeXmlNode plotArea, ExcelChartData data) =>
+            NeedsNumericCategories(data, InferChartType(plotArea), useSeriesTypes: CountChartElements(plotArea) > 1);
+
+        private static int CountChartElements(OfficeXmlNode plotArea) {
+            int count = 0;
+            foreach (OfficeXmlNode child in plotArea.Children()) {
+                if (child.NamespaceId == C && Array.IndexOf(SeriesChartElementNames, child.LocalName) >= 0) count++;
+            }
+            return count;
+        }
+
         internal static void UpdateChartData(ExcelPartRef chartPart, ExcelChartData data, ExcelChartDataRange range) {
             if (chartPart.IsNone) throw new ArgumentNullException(nameof(chartPart));
             ArgumentNullException.ThrowIfNull(data);
@@ -20,11 +32,7 @@ namespace OfficeIMO.Excel {
                 throw new InvalidOperationException("Chart plot area not found.");
             }
 
-            int chartElementCount = 0;
-            foreach (OfficeXmlNode child in plotArea.Children()) {
-                if (child.NamespaceId == C && Array.IndexOf(SeriesChartElementNames, child.LocalName) >= 0) chartElementCount++;
-            }
-
+            int chartElementCount = CountChartElements(plotArea);
             OfficeChartType defaultType = InferChartType(plotArea);
             List<SeriesDescriptor> descriptors = BuildSeriesDescriptors(range, data, defaultType, useSeriesOverrides: chartElementCount > 1);
             ValidateSingleSeriesPieVariants(descriptors);

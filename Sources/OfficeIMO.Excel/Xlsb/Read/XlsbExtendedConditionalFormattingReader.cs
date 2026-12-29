@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Projection;
@@ -79,7 +80,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             cursor.Skip(4);
             var id = new Guid(cursor.ReadBytes(16));
             bool hasId = cursor.ReadUInt32() != 0;
-            string? text = XlsbBinaryValueReader.ReadNullableWideString(cursor, 255, _owner.Options);
+            // Excel leaves the text out of a rule that has none.
+            string? text = cursor.Remaining == 0 ? null : XlsbBinaryValueReader.ReadNullableWideString(cursor, 255, _owner.Options);
             bool extends = priority == -1;
 
             OfficeXmlNode rule = XlsbFutureRecord.Append2010(collection, "cfRule");
@@ -100,6 +102,10 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 case Ordinary.TypeDataBar: ReadDataBar(rule, extends); break;
                 case Ordinary.TypeMultiState: ReadIconSet(rule); break;
                 default:
+                    if (Peek() == XlsbDifferentialFormatCodec.BrtBeginDXFs) {
+                        ReadOwnFormat(rule);
+                        break;
+                    }
                     if (differentialFormat == W.NoDifferentialFormat) break;
                     if (differentialFormat >= (_owner.Workbook.Stylesheet?.ExtensionFormats.Count ?? 0)) throw new InvalidDataException("a rule refers to a missing format.");
                     // The rule shows less than its format holds, so writing it again would lose the rest.
@@ -109,6 +115,20 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     break;
             }
             Take(W.BrtEndCFRule14);
+        }
+
+        // Excel stores the format of a rule behind it, and not in the style table.
+        private void ReadOwnFormat(OfficeXmlNode rule) {
+            if (BitConverter.ToUInt32(TakeFields(XlsbDifferentialFormatCodec.BrtBeginDXFs, 4), 0) != 1U) throw new InvalidDataException("a rule has more than one format.");
+            byte[] record = Take(XlsbDifferentialFormatCodec.BrtDXF);
+            if (record.Length < 4) throw new InvalidDataException("the format of a rule is truncated.");
+            Take(XlsbDifferentialFormatCodec.BrtEndDXFs);
+            var payload = new byte[record.Length - 4];
+            Buffer.BlockCopy(record, 4, payload, 0, payload.Length);
+            OfficeXmlNode decoded = rule.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "dxf");
+            XlsbDifferentialFormatCodec.Read(decoded, payload, _ => _owner.Sheet.HasUnprojectedConditionalFormatting = true);
+            OfficeXmlNode format = XlsbFutureRecord.Append2010(rule, "dxf");
+            foreach (OfficeXmlNode child in decoded.Children()) format.Append(child.Clone());
         }
 
         private void ReadColorScale(OfficeXmlNode rule) {

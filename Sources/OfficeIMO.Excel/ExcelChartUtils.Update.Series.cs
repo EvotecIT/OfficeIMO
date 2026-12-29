@@ -45,8 +45,10 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentException("Stock charts require three series (high-low-close) or four series (open-high-low-close).", nameof(descriptors));
             }
 
+            int previousCount = stockChart.Children(C, "ser").ToList().Count;
             UpdateCategoryChartSeries(stockChart, data, range, descriptors);
             EnsureStockChartLines(stockChart, descriptors.Count);
+            if (previousCount != descriptors.Count) UpdateStockCloseMarker(stockChart, descriptors.Count);
         }
 
         private static void UpdateScatterChartSeries(OfficeXmlNode chart, ExcelChartData data, ExcelChartDataRange range, IReadOnlyList<SeriesDescriptor> descriptors) {
@@ -66,7 +68,7 @@ namespace OfficeIMO.Excel {
                 string name = descriptor.Series?.Name ?? $"Series {descriptor.Index + 1}";
                 IReadOnlyList<double>? seriesXValues = seriesData.XValues;
                 UpdateSeriesText(seriesElement, range, descriptor.Index, name);
-                UpdateXValues(seriesElement, range, seriesXValues ?? categoryXValues, ShouldUseLiteralXValues(seriesXValues, categoryXValues));
+                UpdateXValues(seriesElement, range, seriesXValues ?? categoryXValues, ShouldUseLiteralXValues(seriesXValues, data.Categories));
                 UpdateYValues(seriesElement, range, descriptor.Index, seriesData.Values);
             }
 

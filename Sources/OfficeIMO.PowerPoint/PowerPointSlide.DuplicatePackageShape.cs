@@ -67,9 +67,13 @@ namespace OfficeIMO.PowerPoint {
                 if (ole) copiedPayload.RemoveAttribute("spid");
             }
 
+            // A copied diagram is edited on its own, so it cannot share its parts with the original.
+            foreach (OfficeXmlNode ids in clone.ContentDescendants(OfficeXmlNamespaces.Diagram, "relIds").ToList()) OwnerDocument?.CopyDiagramParts(part, ids);
+
             parent.InsertBefore(clone, original.NextNode());
             part.MarkEdited();
             ShapeList.Insert(index + 1, duplicate);
+            OwnerDocument?.CopyTextFitting(new[] { shape }, new[] { duplicate });
             if (vmlImage is { Length: > 0 } && vmlPreview!.ContentType is { } contentType && duplicate is PowerPointEmbeddedObject copy)
                 copy.SetPreview(vmlImage, contentType, Path.GetExtension(vmlPreview.GetImagePartRef().Name), vmlPreview.Crop, firstId + (uint)nodes.Count);
             return duplicate;

@@ -252,11 +252,10 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             }
         }
 
-        // The top-left cell of the first range; CFParsedFormula PtgRefN offsets are relative to it.
+        // CFParsedFormula PtgRefN offsets are relative to the origin of the rule.
         private (int Row, int Column) Anchor() {
-            string first = _collection.Attribute("sqref")!.Split(' ')[0];
-            Write.XlsbPayloadWriter.TryParseRange(first, out int row, out int column, out _, out _);
-            return (row - 1, column - 1);
+            ExcelSheet.TryGetRuleOrigin(_collection.Attribute("sqref"), out var origin);
+            return (origin.Row - 1, origin.Column - 1);
         }
 
         private static bool IsVisual(OfficeXmlNode rule) {

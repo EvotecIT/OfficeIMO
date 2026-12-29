@@ -169,6 +169,7 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeXmlNode CreateAxisTitle(OfficeXmlNode axis, string title) {
             OfficeXmlNode axisTitle = axis.CreateElement(CNs, "title");
             axisTitle.Append(CreateChartText(axisTitle, title));
+            OfficeOpenXmlChartThemeWriter.ApplyAxisTitle(axisTitle);
             AppendNew(axisTitle, CNs, "layout");
             AppendNew(axisTitle, CNs, "overlay").SetBooleanAttribute("val", false);
             return axisTitle;

@@ -14,6 +14,8 @@ namespace OfficeIMO.Tests {
             var options = new XlsbImportOptions();
 
             Assert.True(options.MaxRecordCount > options.MaxCells);
+            // Several full sheets fit, as far as their cells do.
+            Assert.True(options.MaxRowDefinitions >= Math.Max(options.MaxCells, 2 * 1_048_576));
         }
 
         [Fact]

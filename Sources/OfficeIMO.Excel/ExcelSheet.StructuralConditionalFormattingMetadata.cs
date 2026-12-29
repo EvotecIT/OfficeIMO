@@ -14,29 +14,23 @@ namespace OfficeIMO.Excel {
 
         private void RemapShiftedStandardConditionalFormatting(
             OfficeXmlNode formatting, int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
-            if (formatting.Attribute("sqref") is not string references || !TryGetReferenceListAnchorRow(references, out int oldRow)) return;
+            if (formatting.Attribute("sqref") is not string references || !TryGetRuleOrigin(references, out _)) return;
 
-            string updated = references;
             if (TryRemapShiftedReferenceListRows(references, firstAffectedRow, rowDelta, lastDeletedRow, out List<string> remapped)) {
                 if (remapped.Count == 0) {
                     RemoveConditionalRuleOwner(formatting, extended: false);
                     return;
                 }
-                updated = string.Join(" ", remapped);
-                formatting.SetAttribute("sqref", updated);
+                formatting.SetAttribute("sqref", string.Join(" ", remapped));
             }
-            if (!TryGetReferenceListAnchorRow(updated, out int newRow)) return;
 
-            int anchorDelta = newRow - oldRow;
-            int sourceDelta = GetRelativeFormulaSourceRowDelta(oldRow, newRow, firstAffectedRow, rowDelta, lastDeletedRow);
             foreach (OfficeXmlNode formula in ReadConditionalFormattingFormulas(formatting)) {
-                RewriteAnchoredFormulaText(formula, firstAffectedRow, rowDelta, lastDeletedRow, anchorDelta,
-                    relativeFormulaSourceRowDelta: sourceDelta);
+                RewriteAnchoredFormulaText(formula, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta: 0);
             }
             foreach (OfficeXmlNode threshold in ReadConditionalFormattingFormulaThresholds(formatting)) {
                 if (threshold.Attribute("val") is not { Length: > 0 } value) continue;
                 string rewritten = RewriteAnchoredFormulaReferences(value, firstAffectedRow, rowDelta, lastDeletedRow,
-                    Name, anchorDelta, relativeReferencesFollowAnchor: false, relativeFormulaSourceRowDelta: sourceDelta);
+                    Name, anchorRowDelta: 0, relativeReferencesFollowAnchor: false);
                 if (!string.Equals(value, rewritten, StringComparison.Ordinal)) threshold.SetAttribute("val", rewritten);
             }
         }
@@ -102,24 +96,18 @@ namespace OfficeIMO.Excel {
             int? lastDeletedRow) {
             OfficeXmlNode target = formatting.Child(ExcelFormulaNamespace, "sqref");
             string references = target.InnerText;
-            if (!TryGetReferenceListAnchorRow(references, out int oldAnchorRow)) return;
+            if (!TryGetRuleOrigin(references, out _)) return;
 
-            string updatedReferences = references;
             if (TryRemapShiftedReferenceListRows(references, firstAffectedRow, rowDelta, lastDeletedRow, out List<string> remapped)) {
                 if (remapped.Count == 0) {
                     formatting.Remove();
                     return;
                 }
-                updatedReferences = string.Join(" ", remapped);
-                target.SetInnerText(updatedReferences);
+                target.SetInnerText(string.Join(" ", remapped));
             }
-            if (!TryGetReferenceListAnchorRow(updatedReferences, out int newAnchorRow)) return;
 
-            int anchorRowDelta = newAnchorRow - oldAnchorRow;
-            int sourceRowDelta = GetRelativeFormulaSourceRowDelta(oldAnchorRow, newAnchorRow, firstAffectedRow, rowDelta, lastDeletedRow);
             foreach (OfficeXmlNode formula in ReadOffice2010ConditionalFormattingFormulas(formatting)) {
-                RewriteAnchoredFormulaText(formula, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta,
-                    relativeFormulaSourceRowDelta: sourceRowDelta);
+                RewriteAnchoredFormulaText(formula, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta: 0);
             }
         }
     }

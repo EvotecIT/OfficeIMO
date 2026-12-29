@@ -54,7 +54,9 @@ namespace OfficeIMO.PowerPoint {
             ArgumentOutOfRangeException.ThrowIfNegative(insertAt ?? 0, nameof(insertAt));
             ArgumentOutOfRangeException.ThrowIfGreaterThan(insertAt ?? 0, Slides.Count, nameof(insertAt));
             EnsureWritableForSave();
-            return DuplicatePackageSlide(index, insertAt ?? index + 1);
+            PowerPointSlide original = Slides[index], copy = DuplicatePackageSlide(index, insertAt ?? index + 1);
+            if (_fittedTextBoxes != null) CopyTextFitting(original.Shapes, copy.Shapes);
+            return copy;
         }
 
         /// <summary>

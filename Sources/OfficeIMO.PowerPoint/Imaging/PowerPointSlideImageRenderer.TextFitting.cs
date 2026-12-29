@@ -5,16 +5,16 @@ namespace OfficeIMO.PowerPoint {
     internal static partial class PowerPointSlideImageRenderer {
         internal static double? MeasureTextBoxContentHeight(PowerPointTextBox textBox,
             CancellationToken cancellationToken) {
-            double width = textBox.Width.ToPoints()
+            if (!textBox.TryGetExportBoundsPoints(out _, out _, out double width, out _)) width = textBox.Width.ToPoints();
+            width = width
                 - TextInset(textBox, "lIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints)
                 - TextInset(textBox, "rIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints);
             if (width <= 0D) return null;
 
-            var metrics = OfficeDrawingTextLayout.CreateMetrics((OfficeFontFaceCollection?)null);
             OfficeXmlNode colors = textBox.OwnerSlide == null ? default : GetSlideColorScheme(textBox.OwnerSlide);
             var paragraphs = CreateTextBoxParagraphDrawings(textBox, textBox.Paragraphs,
                 new PowerPointParagraphNumberingState(), width, PowerPointShapeBoundsMapping.Identity,
-                colors, metrics.MeasureText, defaultFontFamily: null, cancellationToken: cancellationToken);
+                colors, MeasureForFitting, defaultFontFamily: null, cancellationToken: cancellationToken);
             if (paragraphs.Count == 0 || paragraphs.Any(paragraph => paragraph.Clipped)) return null;
 
             PowerPointParagraphDrawing last = paragraphs[paragraphs.Count - 1];
@@ -33,7 +33,7 @@ namespace OfficeIMO.PowerPoint {
         /// The share of its size that text shows which has to shrink to fit its frame but has no stored scale. It is 1 when the text
         /// fits, and when smaller letters do not make it fit, as with line spacing in points.
         /// </summary>
-        internal static double MeasureShrinkScale(PowerPointTextBox textBox, double lineReduction) {
+        internal static double MeasureShrinkScale(PowerPointTextBox textBox, double lineReduction, bool inSteps = false) {
             if (!textBox.TryGetExportBoundsPoints(out _, out _, out double width, out double height)
                 || string.IsNullOrEmpty(ResolvePowerPointDisplayText(textBox))) return 1D;
             PowerPointShapePaintContext context = CreatePaintContext(textBox, 0D, 0D, new List<OfficeDiagnostic>(), _ => null, default);
@@ -47,15 +47,28 @@ namespace OfficeIMO.PowerPoint {
             List<PowerPointParagraph> paragraphs = textBox.Paragraphs.ToList();
             PowerPointEffectiveParagraphStyle[] styles = ResolveParagraphStyles(textBox, paragraphs);
             OfficeXmlNode colors = textBox.OwnerSlide == null ? default : GetSlideColorScheme(textBox.OwnerSlide);
-            var metrics = OfficeDrawingTextLayout.CreateMetrics((OfficeFontFaceCollection?)null);
-            double fitting = ResolveFitScale(Measure, Measure(1D), textWidth, textHeight, default);
+            List<PowerPointParagraphDrawing> full = Measure(1D);
+            double fitting = ResolveFitScale(Measure, full, textWidth, textHeight, default);
             // The size is stored for good, so text stays large enough to read and edit.
-            return fitting < 1D && TextBoxFlowFits(Measure(fitting), textWidth, textHeight) ? Math.Max(0.25D, fitting) : 1D;
+            if (fitting >= 1D || !TextBoxFlowFits(Measure(fitting), textWidth, textHeight)) return 1D;
+            if (!inSteps) return Math.Max(0.25D, fitting);
+
+            // PowerPoint scales in steps and draws whole point sizes, so 13.5 points take the room of 14.
+            double[] sizes = full.SelectMany(paragraph => paragraph.RichRuns).Select(run => run.FontSize.ToPoints()).DefaultIfEmpty(full[0].Font.Size).Distinct().ToArray();
+            int step = (int)Math.Floor(fitting * 40D + 0.0001D);
+            while (step > 10 && !TextBoxFlowFits(Measure(Drawn(step / 40D)), textWidth, textHeight)) step--;
+            return Math.Max(10, step) / 40D;
+
+            double Drawn(double scale) => sizes.Max(size => Math.Max(scale, Math.Floor(size * scale + 0.5D) / size));
 
             List<PowerPointParagraphDrawing> Measure(double scale) => CreateTextBoxParagraphDrawings(textBox, paragraphs,
-                new PowerPointParagraphNumberingState(), textWidth, PowerPointShapeBoundsMapping.Identity, colors, metrics.MeasureText, null,
+                new PowerPointParagraphNumberingState(), textWidth, PowerPointShapeBoundsMapping.Identity, colors, MeasureForFitting, null,
                 scale, lineReduction, wrap, default, styles);
         }
+
+        // What is stored is shown with the real font, which this machine may lack or replace with a narrower one, so the wider estimate counts.
+        private static double MeasureForFitting(string? text, double size, string? family, OfficeFontStyle style) =>
+            PowerPointTextMeasure.Width(text ?? string.Empty, size, family ?? string.Empty, (style & OfficeFontStyle.Bold) != 0);
 
         private static double ResolveFitScale(Func<double, List<PowerPointParagraphDrawing>> measure, List<PowerPointParagraphDrawing> full,
             double width, double height, CancellationToken cancellationToken) {

@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.Net;
-using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using OfficeIMO.AI.IntelligenceX;
@@ -163,16 +162,14 @@ public sealed class CompatibleAdapterTests {
     }
 
     private sealed class Server : IDisposable {
-        private readonly HttpListener _listener = new();
+        private readonly HttpListener _listener;
         private readonly Task _pending;
         private readonly TaskCompletionSource<bool> _stopping = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public Uri Endpoint { get; }
         public ConcurrentQueue<(string Path, string Body)> Requests { get; } = new();
         public Server(Func<HttpListenerContext, Task> respond) {
-            using var reservation = new TcpListener(IPAddress.Loopback, 0); reservation.Start();
-            int port = ((IPEndPoint)reservation.LocalEndpoint).Port; reservation.Stop();
+            _listener = OfficeIMO.TestSupport.LocalHttpListener.Start("127.0.0.1", out int port);
             Endpoint = new Uri($"http://127.0.0.1:{port}/v1/");
-            _listener.Prefixes.Add($"http://127.0.0.1:{port}/"); _listener.Start();
             _pending = Task.Run(() => RunAsync(respond));
         }
         private async Task RunAsync(Func<HttpListenerContext, Task> respond) {

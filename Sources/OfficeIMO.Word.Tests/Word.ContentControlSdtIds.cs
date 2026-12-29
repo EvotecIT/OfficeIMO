@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
             var repeatingParagraph = document.AddParagraph();
             repeatingParagraph.AddRepeatingSection(sectionTitle: "Items");
 
-            const int ExpectedControlCount = 7; // 1 SDT + checkbox + date picker + dropdown + combo + picture + repeating section
+            const int ExpectedControlCount = 8; // 1 SDT + checkbox + date picker + dropdown + combo + picture + repeating section and its item
 
             var ids = WordPartXml.Document(document)
                 .Descendants<SdtId>()

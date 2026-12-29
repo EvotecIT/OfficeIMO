@@ -6,14 +6,13 @@ using System.Globalization;
 namespace OfficeIMO.Excel.OpenDocument;
 
 public static partial class ExcelOdsConverterExtensions {
-    /// <summary>Translates a formula of a rule, or returns null when ODF has no form of it or its relative references have no single origin.</summary>
-    private static string? TranslateExcelValidationFormula(ExcelDataValidation validation, string? formula, Func<string, string> finishFormula) {
+    /// <summary>Translates a formula of a rule, or returns null when ODF has no form of it.</summary>
+    private static string? TranslateExcelValidationFormula(string? formula, Func<string, string> finishFormula) {
         if (string.IsNullOrWhiteSpace(formula)) return null;
         var translation = SpreadsheetAddressConverter.ExcelFormulaToOpenFormula(finishFormula(formula!.Trim().TrimStart('=')));
         if (!translation.IsSuccessful) return null;
         string expression = translation.Formula.Substring(translation.Formula.IndexOf('=') + 1);
-        return (validation.Ranges.Count == 1 || expression.IndexOf('[') < 0 || !HasRelativeReference(expression))
-            && !HasShortYear(expression) && OdsFormulaGrammar.IsExpression(expression) ? expression : null;
+        return !HasShortYear(expression) && OdsFormulaGrammar.IsExpression(expression) ? expression : null;
     }
 
     /// <summary>Whether a formula has a date with a constant year before 1900, to which Excel adds 1900 and OpenDocument does not.</summary>
@@ -35,22 +34,11 @@ public static partial class ExcelOdsConverterExtensions {
         static bool Moves(SpreadsheetCellReference cell) => cell.Row.HasValue && !cell.IsRowAbsolute || cell.Column.HasValue && !cell.IsColumnAbsolute;
     }
 
-    private static bool TryFormatExcelValidationBaseCell(string rangeText, string sheetName,
-        out string? baseCellAddress) {
+    private static bool TryFormatExcelValidationBaseCell(string references, string sheetName, out string? baseCellAddress) {
         baseCellAddress = null;
-        if (!SpreadsheetRangeReference.TryParse(rangeText, SpreadsheetAddressDialect.ExcelA1,
-                out SpreadsheetRangeReference? range)
-            || !range!.Start.IsCell || range.Start.SheetName != null
-            || range.End != null && (!range.End.IsCell || range.End.SheetName != null
-                || range.End.Row < range.Start.Row || range.End.Column < range.Start.Column)) return false;
-
-        string a1 = SpreadsheetAddressConverter.ToA1(checked((int)range.Start.Row!.Value),
-            range.Start.Column!.Value);
-        int rowOffset = 0;
-        while (rowOffset < a1.Length && !char.IsDigit(a1[rowOffset])) rowOffset++;
-        string escapedSheet = sheetName.Replace("'", "''");
-        baseCellAddress = "$'" + escapedSheet + "'.$" + a1.Substring(0, rowOffset) + "$"
-            + a1.Substring(rowOffset);
+        if (!ExcelSheet.TryGetRuleOrigin(references, out var origin)) return false;
+        baseCellAddress = "$'" + sheetName.Replace("'", "''") + "'.$" + ExcelA1.ColumnIndexToLetters(origin.Column) + "$"
+            + origin.Row.ToString(CultureInfo.InvariantCulture);
         return true;
     }
 
@@ -65,14 +53,14 @@ public static partial class ExcelOdsConverterExtensions {
             // A constant beside a formula has to be one that both formats read alike as well.
             if (firstIsConstant && !HoldsConstant(condition.ValueKind, first) || secondIsConstant && !HoldsConstant(condition.ValueKind, second!)) return false;
         }
-        string range = references;
+        // Excel counts from the origin of the rule, ODF from a cell that the rule states.
+        (int Row, int Column) origin = default, stated = default;
         if (HasRelativeReference(first) || second != null && HasRelativeReference(second)) {
-            // Excel counts from the first cell of the range, so the rule needs one range that starts at the cell ODF counts from.
             if (!SpreadsheetRangeReference.TryParse(validation.BaseCellAddress, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? baseCell)
-                || baseCell!.End != null || !baseCell.Start.IsCell
+                || baseCell!.End != null || !baseCell.Start.IsCell || baseCell.Start.Row > ExcelA1.MaxRows || baseCell.Start.Column > ExcelA1.MaxColumns
                 || !string.Equals(baseCell.Start.SheetName, sourceSheetName, StringComparison.Ordinal)
-                || !TryGetRectangularValidationRange(references, baseCell.Start, out string? rectangle)) return false;
-            range = rectangle!;
+                || !ExcelSheet.TryGetRuleOrigin(references, out origin)) return false;
+            stated = ((int)baseCell.Start.Row!.Value, baseCell.Start.Column!.Value);
         }
         ExcelDataValidationOperator? comparison = null;
         if (condition.Comparison != null) {
@@ -81,7 +69,7 @@ public static partial class ExcelOdsConverterExtensions {
         }
         string? formula1 = Translate(first), formula2 = second == null ? null : Translate(second);
         if (formula1 == null || second != null && formula2 == null) return false;
-        sheet.AddFormulaDataValidation(range, condition.ValueKind switch {
+        sheet.AddFormulaDataValidation(MergeRectangle(references), condition.ValueKind switch {
             OdsValidationValueKind.List => ExcelDataValidationType.List,
             OdsValidationValueKind.WholeNumber => ExcelDataValidationType.Whole,
             OdsValidationValueKind.DecimalNumber => ExcelDataValidationType.Decimal,
@@ -92,7 +80,8 @@ public static partial class ExcelOdsConverterExtensions {
         }, comparison, formula1, formula2, validation.AllowEmptyCell);
         return true;
 
-        string? Translate(string expression) => !HasShortYear(expression) && TranslateConditionalFormula(expression, finishFormula) is { Length: <= ExcelSheet.MaxDataValidationFormulaLength } formula ? formula : null;
+        string? Translate(string expression) => !HasShortYear(expression) && TranslateConditionalFormula(expression, finishFormula) is { } formula
+            && sheet.RebaseRuleFormula(formula, stated, origin) is { Length: <= ExcelSheet.MaxDataValidationFormulaLength } result ? result : null;
     }
 
     // A constant that the kind cannot hold is no formula either.
@@ -105,34 +94,20 @@ public static partial class ExcelOdsConverterExtensions {
         _ => IsInvariantValidationNumber(operand, kind)
     };
 
-    private static bool TryGetRectangularValidationRange(string references, SpreadsheetCellReference baseCell,
-        out string? range) {
-        range = null;
-        string[] addresses = references.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-        if (addresses.Length == 0) return false;
-        // The areas come from different cells, so they never overlap.
+    /// <summary>Gives one range when the areas fill a rectangle, or the areas as they are.</summary>
+    private static string MergeRectangle(string references) {
         long cells = 0;
-        long minRow = long.MaxValue, maxRow = 0;
-        int minColumn = int.MaxValue, maxColumn = 0;
-        foreach (string address in addresses) {
-            if (!SpreadsheetRangeReference.TryParse(address, SpreadsheetAddressDialect.ExcelA1,
-                    out SpreadsheetRangeReference? parsed)
-                || !parsed!.Start.IsCell || parsed.Start.SheetName != null || parsed.End is { IsCell: false }) return false;
-            SpreadsheetCellReference end = parsed.End ?? parsed.Start;
-            long row = parsed.Start.Row!.Value;
-            int column = parsed.Start.Column!.Value;
-            cells += (end.Row!.Value - row + 1L) * (end.Column!.Value - column + 1L);
-            minRow = Math.Min(minRow, row);
-            maxRow = Math.Max(maxRow, end.Row.Value);
-            minColumn = Math.Min(minColumn, column);
-            maxColumn = Math.Max(maxColumn, end.Column.Value);
+        int firstRow = int.MaxValue, firstColumn = int.MaxValue, lastRow = 0, lastColumn = 0;
+        // The areas come from different cells, so they never overlap.
+        foreach (string address in references.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) {
+            if (!ExcelA1.TryParseRange(address, out int row, out int column, out int endRow, out int endColumn)) {
+                if (!ExcelA1.TryParseCellReferenceFast(address, out row, out column)) return references;
+                (endRow, endColumn) = (row, column);
+            }
+            cells += (endRow - row + 1L) * (endColumn - column + 1L);
+            (firstRow, firstColumn) = (Math.Min(firstRow, row), Math.Min(firstColumn, column));
+            (lastRow, lastColumn) = (Math.Max(lastRow, endRow), Math.Max(lastColumn, endColumn));
         }
-        if (baseCell.Row != minRow || baseCell.Column != minColumn
-            || (maxRow - minRow + 1L) * (maxColumn - minColumn + 1L) != cells) return false;
-        string first = SpreadsheetAddressConverter.ToA1(checked((int)minRow), minColumn);
-        string last = SpreadsheetAddressConverter.ToA1(checked((int)maxRow), maxColumn);
-        range = first == last ? first : first + ":" + last;
-        return true;
+        return cells > 0 && cells == (lastRow - firstRow + 1L) * (lastColumn - firstColumn + 1L) ? FormatArea(firstRow, firstColumn, lastRow, lastColumn) : references;
     }
-
 }

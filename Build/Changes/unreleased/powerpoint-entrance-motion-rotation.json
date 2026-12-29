@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5143,
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "PowerPoint plays the entrance, motion and rotation animations that OfficeIMO writes. Before, it ignored them. A presentation saved by an earlier version gets the working form when its entrance animations are edited."
+}
