@@ -158,6 +158,7 @@ namespace OfficeIMO.Excel {
                     // The sequential indexer resumes at this row and loads the part on its own thread.
                     throw new ParallelIndexRowDeferredException();
                 }
+                if (styleIndex >= 0 && kind == Utf8CellKind.SharedString && !_owner.StylesLoaded) _owner.LoadStylesBesideSharedStrings();
                 if (styleIndex >= 0 && (uint)styleIndex >= (uint)_owner.Styles.CellFormatCount) {
                     string reference = ExcelA1.CellReference(rowIndex, columnIndex);
                     throw new InvalidDataException(
