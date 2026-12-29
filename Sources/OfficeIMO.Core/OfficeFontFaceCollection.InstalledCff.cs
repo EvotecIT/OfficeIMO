@@ -3,8 +3,6 @@ namespace OfficeIMO.Drawing;
 public sealed partial class OfficeFontFaceCollection {
     internal const int MaximumInstalledCffCandidates = 32;
     private readonly Dictionary<string, List<OfficeFontFace>> _installedCffSources = new(StringComparer.Ordinal);
-    // The outcome for a requested name, valid while the same candidate files are offered.
-    private readonly Dictionary<(string Key, OfficeFontFaceDescriptor Requested), (List<string> Candidates, OfficeFontFace Face)> _installedCffSelections = new();
 
     // The same bounded source reader and scoped decoder used by mathematical fonts
     // also serve ordinary CFF families. Paths and metadata remain discovery hints.
@@ -24,12 +22,6 @@ public sealed partial class OfficeFontFaceCollection {
             candidates.Add(path);
         }
         bool nativeSelection = FontProgramProvider == null && FontVariationResolver == null;
-        var selectionKey = (key, requested);
-        if (nativeSelection && _installedCffSelections.TryGetValue(selectionKey, out var selection)
-            && selection.Candidates.SequenceEqual(candidates, StringComparer.Ordinal)) {
-            RegisterInstalledCffAlias(family, selection.Face);
-            return true;
-        }
         OfficeFontFace? exactRelative = null;
         if (nativeSelection) foreach (string path in candidates) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -85,6 +77,8 @@ public sealed partial class OfficeFontFaceCollection {
             selectedDescriptor = descriptor;
             selectedVariable = variable;
             selectedOwnName = ownName;
+            // No later file can beat an exact face of the family itself, so none is read.
+            if (ownName && descriptor == requested) break;
         }
         if (selectedData == null || selectedPath == null) return false;
         string resource = selectedDescriptor == OfficeFontFaceDescriptor.Regular ? family
@@ -93,7 +87,6 @@ public sealed partial class OfficeFontFaceCollection {
             OfficeFontFace? registered = faces.Find(face => face.Descriptor == selectedDescriptor);
             if (registered != null) {
                 RegisterInstalledCffAlias(family, registered);
-                _installedCffSelections[selectionKey] = (candidates, registered);
                 return true;
             }
         }
@@ -106,7 +99,6 @@ public sealed partial class OfficeFontFaceCollection {
                 _installedCffSources[selectedPath] = retained = new List<OfficeFontFace>();
             OfficeFontFace registered = _faces.FindLast(face => face.FamilyName == family && face.ResourceFamilyName == resource)!;
             retained.Add(registered);
-            _installedCffSelections[selectionKey] = (candidates, registered);
         }
         return true;
     }

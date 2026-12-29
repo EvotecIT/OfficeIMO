@@ -41,7 +41,7 @@ public sealed class FontFamilyRelativesTests {
     }
 
     [Fact]
-    public void LoadedCffRelativeIsReusedWithoutReadingTheOtherFacesAgain() {
+    public void LoadedCffRelativeIsReusedWhenTheOtherFacesExceedTheBudget() {
         byte[] source = Asset("SourceSansPro-Regular.otf");
         InFolder(root => {
             string light = Write(root, "HarbourSans-Light.otf", WithNames(source, "Harbour Sans Light", "Harbour Sans", 300));
@@ -54,12 +54,26 @@ public sealed class FontFamilyRelativesTests {
             Add("Harbour Sans Light", source.Length * 8);
             // No room to read the regular face: the loaded light face already has the requested weight.
             Add("Harbour Sans", 1);
-            Add("Harbour Sans", source.Length * 8);
-            // The outcome is remembered, so neither file is opened again.
-            File.Delete(own);
-            File.Delete(light);
-            Add("Harbour Sans", 1);
             Assert.All(fonts.Faces, face => Assert.Equal(300, face.Descriptor.Weight));
+        });
+    }
+
+    [Fact]
+    public void ExactCffFaceOfTheFamilyIsKeptWhenALaterFileExceedsTheBudget() {
+        byte[] source = Asset("SourceSansPro-Regular.otf");
+        InFolder(root => {
+            string relative = Write(root, "HarbourSans-Display.otf", WithNames(source, "Harbour Sans Display", "Harbour Sans", 400));
+            byte[] ownData = WithNames(source, "Harbour Sans", "Harbour Sans", 400);
+            string own = Write(root, "HarbourSans-Regular.otf", ownData);
+            byte[] bold = WithNames(source, "Harbour Sans", "Harbour Sans", 700);
+            Array.Resize(ref bold, source.Length * 3);
+            string large = Write(root, "HarbourSans-Bold.otf", bold);
+            var fonts = new OfficeFontFaceCollection();
+            foreach (string family in new[] { "Harbour Sans Display", "Harbour Sans" }) {
+                Assert.True(fonts.TryAddInstalledCffFamily(family, OfficeFontFaceDescriptor.Regular, new[] { relative, own, large },
+                    source.Length * 8, source.Length * 2, CancellationToken.None, out _, out string? error), error);
+            }
+            Assert.Equal(ownData, Assert.Single(fonts.Faces, face => face.FamilyName == "Harbour Sans").DataSnapshot);
         });
     }
 
