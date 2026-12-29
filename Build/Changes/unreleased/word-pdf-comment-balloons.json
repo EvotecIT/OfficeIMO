@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word.Pdf"],
-  "description": "Word to PDF export draws no balloon for a comment that has no mark in the text or whose range ends before the text of a later paragraph, as in Word."
+  "description": "Word to PDF export draws no balloon for a comment that has no mark in the text or whose range ends before the text of a later paragraph, as in Word.",
+  "pr": 5120
 }

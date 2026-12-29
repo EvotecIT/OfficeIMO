@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word"],
-  "description": "Redlines keep tabs, symbols and note references in changed table cells instead of writing them as plain text."
+  "description": "Redlines keep tabs, symbols and note references in changed table cells instead of writing them as plain text.",
+  "pr": 5120
 }

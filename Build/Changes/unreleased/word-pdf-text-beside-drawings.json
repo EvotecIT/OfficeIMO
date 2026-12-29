@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Pdf", "OfficeIMO.Word.Pdf"],
-  "description": "Word to PDF export keeps an empty line above a drawing when its text fits there, and moves a paragraph to the next page together with the drawing that pushes it there."
+  "description": "Word to PDF export keeps an empty line above a drawing when its text fits there, and moves a paragraph to the next page together with the drawing that pushes it there.",
+  "pr": 5120
 }

@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word", "OfficeIMO.Word.Pdf"],
-  "description": "Documents saved as Strict Open XML keep their sizes, colors and positions when some of their parts use the Transitional namespaces."
+  "description": "Documents saved as Strict Open XML keep their sizes, colors and positions when some of their parts use the Transitional namespaces.",
+  "pr": 5120
 }

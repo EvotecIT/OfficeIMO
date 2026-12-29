@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word"],
-  "description": "Rejecting a comparison redline no longer leaves extra blank paragraphs or empty tables, and a removed picture comes back in its own paragraph. Changes in headers and footers are tracked when the two files store them under different part names."
+  "description": "Rejecting a comparison redline no longer leaves extra blank paragraphs or empty tables, and a removed picture comes back in its own paragraph. Changes in headers and footers are tracked when the two files store them under different part names.",
+  "pr": 5120
 }

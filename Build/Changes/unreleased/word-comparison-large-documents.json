@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Word"
   ],
-  "description": "Comparing Word documents with very many paragraphs, table rows or long texts takes far less time and memory."
+  "description": "Comparing Word documents with very many paragraphs, table rows or long texts takes far less time and memory.",
+  "pr": 5120
 }

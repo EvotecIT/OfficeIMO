@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Word", "OfficeIMO.Core"],
-  "description": "Word to PDF export sets equations beside text, equations with braces and arrows, and brackets with separators as Word does. Tracked deletion of an equation no longer stops the export."
+  "description": "Word to PDF export sets equations beside text, equations with braces and arrows, and brackets with separators as Word does. Tracked deletion of an equation no longer stops the export.",
+  "pr": 5120
 }

@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Word"],
-  "description": "Word to PDF export shows a table of contents that is deleted with tracked changes as it was stored instead of building a new one."
+  "description": "Word to PDF export shows a table of contents that is deleted with tracked changes as it was stored instead of building a new one.",
+  "pr": 5120
 }

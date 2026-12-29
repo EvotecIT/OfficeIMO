@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word"],
-  "description": "Saving a document replaces an application version that Word refuses to open, such as `1.0.0`. Valid versions stay as they are."
+  "description": "Saving a document replaces an application version that Word refuses to open, such as `1.0.0`. Valid versions stay as they are.",
+  "pr": 5120
 }

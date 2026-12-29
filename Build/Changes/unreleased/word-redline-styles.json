@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word"],
-  "description": "Word comparison redlines keep the original's document defaults and record changed styles as tracked formatting, so accepting or rejecting them gives each document's own look back."
+  "description": "Word comparison redlines keep the original's document defaults and record changed styles as tracked formatting, so accepting or rejecting them gives each document's own look back.",
+  "pr": 5120
 }

@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word.Pdf"],
-  "description": "Word to PDF export no longer stops at a header or footer whose text boxes are empty."
+  "description": "Word to PDF export no longer stops at a header or footer whose text boxes are empty.",
+  "pr": 5120
 }
