@@ -3,9 +3,10 @@ namespace OfficeIMO.Excel.Pdf {
         private static IReadOnlyList<TableChunk> CreateWorksheetSceneChunks(
             WorksheetPdfExportPlan plan, ExcelPdfExportOptions options, int columns,
             double availableWidth, double availableHeight, double scale) {
+            long maximumProjectedCells = options.GetMaxProjectedCells((long)plan.ExportedRows * columns);
             // A constrained fit axis controls its breaks; the unlimited axis retains manual breaks.
             IReadOnlyList<TableChunk> requested = CreateTableChunks(plan, options, columns,
-                options.MaxMaterializedWorksheetCells,
+                maximumProjectedCells,
                 honorRowBreaks: !IsFitToHeight(plan.PageSetup), honorColumnBreaks: !IsFitToWidth(plan.PageSetup));
             var chunks = new List<TableChunk>();
             long projectedCells = 0;
@@ -13,15 +14,15 @@ namespace OfficeIMO.Excel.Pdf {
                 var columnSegments = SplitWorksheetColumns(plan, requestedChunk.StartColumn,
                     requestedChunk.ColumnCount, availableWidth / scale);
                 var rowSegments = SplitWorksheetRows(plan, requestedChunk.RowIndexes,
-                    requestedChunk.HeaderRowCount, availableHeight / scale, options.MaxMaterializedWorksheetCells);
+                    requestedChunk.HeaderRowCount, availableHeight / scale, maximumProjectedCells);
                 IReadOnlyList<int> titles = plan.ExportData.PrintTitleColumnIndexes;
                 int repeatedColumns = 0;
                 foreach ((int startColumn, int columnCount) in columnSegments) {
                     while (repeatedColumns < titles.Count && titles[repeatedColumns] < startColumn) repeatedColumns++;
                     foreach (IReadOnlyList<int> rowIndexes in rowSegments) {
                         long cells = (long)rowIndexes.Count * (columnCount + repeatedColumns);
-                        if (cells > options.MaxMaterializedWorksheetCells - projectedCells)
-                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", options.MaxMaterializedWorksheetCells, message: "Worksheet page projection exceeds the supported cell budget.");
+                        if (cells > maximumProjectedCells - projectedCells)
+                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", maximumProjectedCells, message: "Worksheet page projection exceeds the supported cell budget.");
                         projectedCells += cells;
                         chunks.Add(new TableChunk(rowIndexes, GetChunkHeaderRowCount(plan, rowIndexes),
                             startColumn, columnCount, CreateChunkColumnIndexes(plan, startColumn, columnCount)));
@@ -58,7 +59,7 @@ namespace OfficeIMO.Excel.Pdf {
                 scale = Math.Min(scale, availableHeight * plan.PageSetup!.FitToHeight!.Value / Math.Max(1D, (Math.Max(heights.Sum(), objects.Bottom) - objects.Top)));
                 var rows = Enumerable.Range(0, plan.ExportedRows).ToArray();
                 scale = FindWorksheetFitScale(scale, candidate => SplitWorksheetRows(plan, rows,
-                    plan.ExportData.HeaderRowCount, availableHeight / candidate, options.MaxMaterializedWorksheetCells).Count, plan.PageSetup!.FitToHeight!.Value);
+                    plan.ExportData.HeaderRowCount, availableHeight / candidate, options.GetMaxProjectedCells((long)plan.ExportedRows * columns)).Count, plan.PageSetup!.FitToHeight!.Value);
             }
             return scale;
         }

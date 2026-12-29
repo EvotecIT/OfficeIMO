@@ -9,8 +9,8 @@ namespace OfficeIMO.Tests.Pdf;
 public sealed class PdfLargeDocumentLimitTests {
     [Fact]
     public void PagesWithMoreThanAHundredThousandCharactersCanBeDrawn() {
-        byte[] pdf = OnePage("BT /F1 2 Tf 0.1 Tc " + string.Concat(Enumerable.Range(0, 220).Select(static line =>
-            "1 0 0 1 10 " + (10 + line * 3).ToString(CultureInfo.InvariantCulture) + " Tm (" + string.Concat(Enumerable.Repeat("ab", 250)) + ") Tj\n")) + "ET");
+        byte[] pdf = OnePage("BT /F1 2 Tf 0.1 Tc " + string.Concat(Enumerable.Range(0, 260).Select(static line =>
+            "1 0 0 1 10 " + (10 + line * 3).ToString(CultureInfo.InvariantCulture) + " Tm (" + string.Concat(Enumerable.Repeat("ab", 200)) + ") Tj\n")) + "ET");
         pdf = PdfDocument.Merge(new[] { PdfDocument.Load(pdf) }).ToBytes();
 
         Assert.NotEmpty(PdfReadDocument.Open(pdf).Pages[0].ToDrawing().Elements);

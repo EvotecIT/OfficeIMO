@@ -150,9 +150,21 @@ namespace OfficeIMO.Excel.Pdf {
 
         /// <summary>
         /// Maximum dense worksheet positions retained across all export ranges, including empty cells.
-        /// Defaults to <see cref="DefaultMaxMaterializedWorksheetCells"/>. Raise this only for trusted workbooks with sufficient memory.
+        /// Defaults to <see cref="DefaultMaxMaterializedWorksheetCells"/>; repeated print titles may then add 1,000,000 to a sheet. Raise this only for trusted workbooks with sufficient memory.
         /// </summary>
-        public long MaxMaterializedWorksheetCells { get; set; } = DefaultMaxMaterializedWorksheetCells;
+        public long MaxMaterializedWorksheetCells {
+            get => _maxMaterializedWorksheetCells ?? DefaultMaxMaterializedWorksheetCells;
+            set => _maxMaterializedWorksheetCells = value;
+        }
+
+        private long? _maxMaterializedWorksheetCells;
+
+        /// <summary>
+        /// Cells laid out across the pages of one sheet. Repeated print titles can multiply a small sheet, so unless the caller
+        /// set a limit they may add at most a million cells to its own.
+        /// </summary>
+        internal long GetMaxProjectedCells(long worksheetCells) =>
+            _maxMaterializedWorksheetCells ?? worksheetCells + 1_000_000L;
 
         /// <summary>
         /// How much of each worksheet is read. Defaults to <see cref="ExcelPdfWorksheetRead.Full"/>;
@@ -278,7 +290,7 @@ namespace OfficeIMO.Excel.Pdf {
                 IncludeSheetHeadings = IncludeSheetHeadings,
                 HeaderRowCount = HeaderRowCount,
                 MaxRowsPerSheet = MaxRowsPerSheet,
-                MaxMaterializedWorksheetCells = MaxMaterializedWorksheetCells,
+                _maxMaterializedWorksheetCells = _maxMaterializedWorksheetCells,
                 WorksheetRead = WorksheetRead,
                 EmptyCellText = EmptyCellText,
                 DiagnosticsDetail = DiagnosticsDetail

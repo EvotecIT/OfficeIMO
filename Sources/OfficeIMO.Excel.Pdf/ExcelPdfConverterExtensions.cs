@@ -102,7 +102,7 @@ namespace OfficeIMO.Excel.Pdf {
 
                             if (plan.HasTable) {
                                 IReadOnlyList<TableChunk> chunks = CreateTableChunks(plan, options, columns,
-                                    maximumProjectedCells: options.MaxMaterializedWorksheetCells);
+                                    maximumProjectedCells: options.GetMaxProjectedCells((long)plan.ExportedRows * columns));
                                 for (int chunkIndex = 0; chunkIndex < chunks.Count; chunkIndex++) {
                                     cancellationToken.ThrowIfCancellationRequested();
                                     TableChunk chunk = chunks[chunkIndex];
