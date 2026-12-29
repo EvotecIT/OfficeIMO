@@ -27,6 +27,7 @@ namespace OfficeIMO.Excel.Pdf {
             double headingHeight = options.IncludeSheetHeadings ? WorksheetHeadingHeight : 0D;
             double availableWidth = Math.Max(1D, pageSize.Width.ToPoints() - margins.Left.ToPoints() - margins.Right.ToPoints());
             double availableHeight = Math.Max(1D, pageSize.Height.ToPoints() - margins.Top.ToPoints() - margins.Bottom.ToPoints() - headingHeight);
+            ExcelDateSystem dateSystem = document.DateSystem;
             pdf.Page(page => {
                 ApplyWorksheetPageSetup(page, firstPlan.PageSetup, options);
                 ApplyWorksheetHeaderFooter(page, firstPlan.HeaderFooter, firstPlan.SheetName, workbookPath, options, firstPlan.PageSetup);
@@ -43,20 +44,32 @@ namespace OfficeIMO.Excel.Pdf {
                     page.Content(content => content.Item(item => item.Bookmark(plan.BookmarkName)));
                     IReadOnlyList<WorksheetScenePage> pages = CreateWorksheetScenePages(plan, chunks, options,
                         availableWidth, availableHeight, worksheetScale);
+                    bool composeWhileSaving = ComposesPagesWhileSaving(plan, options);
                     for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
                         if (pageIndex > 0) page.Content(content => content.Item(item => item.PageBreak()));
                         WorksheetScenePage scenePage = pages[pageIndex];
                         WorksheetSceneTile tile = scenePage.Tile;
                         bool firstPageForSheet = areaIndex == 0 && pageIndex == 0;
-                        page.Canvas(canvas => RenderWorksheetScene(
+                        Action<PdfCore.PdfPageCanvas> compose = canvas => RenderWorksheetScene(
                             canvas, plan, scenePage.Chunk, options, sheetDestinations, cellDestinations,
                             defaultFontFamily, margins, availableWidth, availableHeight, worksheetScale,
-                            headingHeight, firstPageForSheet, document.DateSystem,
-                            tile.OffsetX, tile.OffsetY, tile.Width, tile.Height));
+                            headingHeight, firstPageForSheet, dateSystem,
+                            tile.OffsetX, tile.OffsetY, tile.Width, tile.Height);
+                        if (composeWhileSaving) page.DeferredCanvas(compose);
+                        else page.Canvas(compose);
                     }
                 }
             });
         }
+
+        /// <summary>
+        /// Whether each page of the sheet is composed when the PDF writer reaches it and then dropped, instead of all of them
+        /// before the first is written. Pictures, charts and drawings are shared between pages, and custom insets can report
+        /// findings, so sheets with any of them are composed up front.
+        /// </summary>
+        private static bool ComposesPagesWhileSaving(WorksheetPdfExportPlan plan, ExcelPdfExportOptions options) =>
+            options.SavesModelOnce && options.WorksheetCellInsets == null &&
+            plan.Images.Count == 0 && plan.Charts.Count == 0 && plan.DrawingObjects.Count == 0;
 
         private static void RenderWorksheetScene(
             PdfCore.PdfPageCanvas canvas,

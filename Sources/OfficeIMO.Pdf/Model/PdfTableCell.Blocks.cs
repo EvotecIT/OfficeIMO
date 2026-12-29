@@ -2,9 +2,9 @@ namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfTableCell {
     /// <summary>Ordered captured cell content. Flat text remains the fast path when this list is empty.</summary>
-    internal IReadOnlyList<IPdfBlock> Blocks { get; } = Array.Empty<IPdfBlock>();
+    internal IReadOnlyList<IPdfBlock> Blocks => _rare?.Blocks ?? Array.Empty<IPdfBlock>();
 
-    internal int BlockDepth { get; }
+    internal int BlockDepth => _rare?.BlockDepth ?? 0;
 
     private static int MeasureBlockDepth(IReadOnlyList<IPdfBlock> blocks) {
         int depth = 0;
