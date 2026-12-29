@@ -10,7 +10,7 @@ using OfficeIMO.Data;
 
 namespace OfficeIMO.Data.Arrow;
 
-/// <summary>Apache Arrow projections for forward-only tabular readers.</summary>
+/// <summary>Converts between forward-only tabular readers and Apache Arrow record batches.</summary>
 public static partial class DbDataReaderArrowExtensions {
     // Reserve enough space to avoid repeated builder growth for ordinary narrow
     // tables while bounding wide schemas by a total slot budget. At the widest
@@ -103,6 +103,26 @@ public static partial class DbDataReaderArrowExtensions {
             }
             yield return batch;
         }
+    }
+
+    /// <summary>
+    /// Reads Arrow record batches as one forward-only result set, for the workbook and CSV writers,
+    /// <c>SqlBulkCopy</c> or any other ADO.NET consumer.
+    /// </summary>
+    /// <param name="batches">Batches with the columns of <paramref name="schema"/>. They are requested one at a time, as rows are read.</param>
+    /// <param name="schema">Columns of the result set, which also describe an empty sequence.</param>
+    /// <remarks>
+    /// The caller retains ownership of every batch. The reader has finished with a batch when it asks for the next one or is
+    /// disposed, so an iterator can dispose each batch after its <c>yield return</c>. Disposing the reader disposes the
+    /// enumerator, not the batches.
+    /// </remarks>
+    /// <exception cref="NotSupportedException">
+    /// The schema has columns, such as lists or structs, that don't hold single values. It is thrown before a batch is requested.
+    /// </exception>
+    public static DbDataReader OpenDataReader(this IEnumerable<RecordBatch> batches, Schema schema) {
+        ArgumentNullException.ThrowIfNull(batches);
+        ArgumentNullException.ThrowIfNull(schema);
+        return new RecordBatchDataReader(batches, schema);
     }
 
     private static ArrowColumnFactory[] CreateColumns(
