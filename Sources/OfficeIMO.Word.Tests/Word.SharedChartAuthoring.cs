@@ -33,6 +33,56 @@ public sealed class WordSharedChartAuthoringTests {
     }
 
     [Fact]
+    public void ThePercentAxisFollowsTheChartType() {
+        using WordDocument document = WordDocument.Create();
+        WordChart chart = document.AddChart(OfficeChartType.ColumnStacked100, Data(OfficeChartType.ColumnStacked100, 0));
+        Assert.Equal("0%", ValueFormat());
+
+        chart.UpdateData(new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Results", new[] { 1d, 2d }) { ChartType = OfficeChartType.ColumnClustered } }));
+        Assert.Equal("General", ValueFormat());
+
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.ValueAxis>().Single().NumberingFormat!.FormatCode = "0%");
+        chart.UpdateData(Data(OfficeChartType.ColumnClustered, 5));
+        Assert.Equal("0%", ValueFormat());
+
+        string? ValueFormat() => WordChartXml.Read(chart).Descendants<C.ValueAxis>().Single().NumberingFormat!.FormatCode!.Value;
+    }
+
+    [Fact]
+    public void ATrendlineInTheChartDataIsSavedAndFollowsUpdates() {
+        using WordDocument document = WordDocument.Create();
+        WordChart chart = document.AddChart(OfficeChartType.Scatter, Trend(new OfficeChartTrendline(OfficeChartTrendlineType.Polynomial, order: 3, displayEquation: true, color: OfficeColor.Parse("C00000")) { Forward = 2 }));
+        C.Trendline saved = WordChartXml.Read(chart).Descendants<C.Trendline>().Single();
+        Assert.Equal(C.TrendlineValues.Polynomial, saved.TrendlineType!.Val!.Value);
+        Assert.Equal(3, (int)saved.PolynomialOrder!.Val!.Value);
+        Assert.Equal(2D, saved.Forward!.Val!.Value);
+        Assert.True(saved.DisplayEquation!.Val!.Value);
+        Assert.False(saved.DisplayRSquaredValue!.Val!.Value); // Word shows R squared when this is left out.
+        Assert.Contains("C00000", saved.OuterXml);
+
+        chart.UpdateData(Trend(null));
+        Assert.Single(WordChartXml.Read(chart).Descendants<C.Trendline>());
+        chart.UpdateData(Trend(new OfficeChartTrendline(OfficeChartTrendlineType.Linear)));
+        Assert.Equal(C.TrendlineValues.Linear, WordChartXml.Read(chart).Descendants<C.Trendline>().Single().TrendlineType!.Val!.Value);
+        Assert.Empty(document.ValidateDocument());
+
+        OfficeChartData Trend(OfficeChartTrendline? line) => new(new[] { "1", "2", "3", "4" }, new[] {
+            new OfficeSeries("Rope", new[] { 2d, 4, 5, 9 }) { XValues = new[] { 1d, 2, 3, 4 }, Trendline = line } });
+    }
+
+    [Fact]
+    public void ContourAndSplitPieChartsAreDrawnLikeOffice() {
+        using WordDocument document = WordDocument.Create();
+        WordChart contour = document.AddChart(OfficeChartType.SurfaceContour, new OfficeChartData(new[] { "1", "2" }, new[] {
+            new OfficeSeries("A", new[] { 1d, 2d }), new OfficeSeries("B", new[] { 3d, 4d }) }));
+        WordChart pie = document.AddChart(OfficeChartType.PieOfPie, Data(OfficeChartType.Pie, 0));
+
+        Assert.Equal(C.TickLabelPositionValues.None, WordChartXml.Read(contour).Descendants<C.ValueAxis>().Single().GetFirstChild<C.TickLabelPosition>()!.Val!.Value);
+        Assert.Single(WordChartXml.Read(pie).Descendants<C.SeriesLines>());
+        Assert.Empty(document.ValidateDocument());
+    }
+
+    [Fact]
     public void SavingABubbleChartFromEarlierVersionsRepairsIt() {
         using WordDocument created = WordDocument.Create();
         created.AddChart(OfficeChartType.Bubble, Data(OfficeChartType.Bubble, 0));

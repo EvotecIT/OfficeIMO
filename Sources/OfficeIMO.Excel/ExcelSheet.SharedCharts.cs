@@ -45,6 +45,7 @@ namespace OfficeIMO.Excel {
                     data.Series.Select(series => series.ShowInLegend).ToList(), data.Series);
                 chart.ApplySharedPointStyles(data.Series);
                 chart.ApplySharedPointExplosions(data.Series);
+                chart.ApplySharedTrendlines(data.Series);
                 return chart;
             }, options);
         }

@@ -17,7 +17,7 @@ internal static class OfficeOpenXmlChartDataLabels {
     // Elements that follow c:dLbls in a chart group, in the order the insertion point is looked up.
     private static readonly string[] GroupChildrenAfterLabels = {
         "gapWidth", "gapDepth", "overlap", "bubble3D", "bubbleScale", "showNegBubbles", "sizeRepresents", "firstSliceAng",
-        "holeSize", "dropLines", "hiLowLines", "upDownBars", "marker", "smooth", "shape", "axId", "extLst"
+        "holeSize", "splitType", "splitPos", "custSplit", "secondPieSize", "serLines", "dropLines", "hiLowLines", "upDownBars", "marker", "smooth", "shape", "axId", "extLst"
     };
 
     /// <summary>Rejects templates that cannot be written: empty number formats, invalid text, shape or leader-line settings.</summary>
@@ -49,6 +49,7 @@ internal static class OfficeOpenXmlChartDataLabels {
         OfficeXmlNode labels = owner.Child(NsC, "dLbls");
         if (!labels.IsNone) return labels;
         labels = owner.CreateElement(NsC, "dLbls");
+        if (owner.Is(NsC, "ser")) CopySettings(owner.Parent.Child(NsC, "dLbls"), labels);
         string[] following = owner.Is(NsC, "ser") ? SeriesChildrenAfterLabels : GroupChildrenAfterLabels;
         foreach (OfficeXmlNode child in owner.Children()) {
             if (child.NamespaceId == NsC && Array.IndexOf(following, child.LocalName) >= 0) return owner.InsertBefore(labels, child);
@@ -70,7 +71,75 @@ internal static class OfficeOpenXmlChartDataLabels {
         }
         OfficeXmlNode label = labels.CreateElement(NsC, "dLbl");
         label.AppendVal(NsC, "idx", Text(index));
+        CopySettings(labels, label);
         return insertBefore.IsNone ? labels.Append(label) : labels.InsertBefore(label, insertBefore);
+    }
+
+    // Office takes nothing from the series for a point with its own label, so the label starts as a copy of the look the
+    // series has. The content flags are inherited when settings are applied.
+    private static void CopySettings(OfficeXmlNode source, OfficeXmlNode target) {
+        foreach (string name in CopiedSettings) {
+            OfficeXmlNode setting = source.Child(NsC, name);
+            if (setting.Exists) target.Append(setting.Clone());
+        }
+        if (FindCallout(source).Exists) SetCalloutShape(target);
+    }
+
+    private static readonly string[] CopiedSettings = { "numFmt", "spPr", "txPr", "dLblPos", "separator" };
+
+    private const string LayoutExtensionUri = "{CE6537A1-D6FC-4f65-9D91-7224C49458BB}";
+
+    /// <summary>Draws the labels as speech bubbles that point at their data, or turns them back into plain labels.</summary>
+    internal static void ApplyCallout(OfficeXmlNode labels, bool enabled, OfficeColor? lineColor, OfficeLength? lineWidth, OfficeTheme? theme = null) {
+        OfficeXmlNode callout = FindCallout(labels);
+        if (!enabled) {
+            if (callout.Exists) callout.Parent.Remove();
+            return;
+        }
+        OfficeXmlChildOrder order = labels.Is(NsC, "dLbl") ? CDLblView.Order : CDLblsView.Order;
+        bool styled = labels.Child(NsC, "spPr").Exists;
+        OfficeXmlNode properties = ChildOrAdd(labels, NsC, "spPr", order);
+        if (!styled) {
+            // The background and text colors of the theme, so the text stays readable on a dark slide.
+            OfficeXmlNode fill = properties.CreateElement(NsA, "solidFill");
+            fill.AppendVal(NsA, "schemeClr", "bg1");
+            SetOrdered(properties, fill, DmlShapePropertiesView.Order);
+            OfficeXmlNode outline = ChildOrAdd(properties, NsA, "ln", DmlShapePropertiesView.Order);
+            OfficeXmlNode line = outline.CreateElement(NsA, "solidFill");
+            OfficeXmlNode gray = line.AppendVal(NsA, "schemeClr", "tx1");
+            gray.AppendVal(NsA, "lumMod", "25000");
+            gray.AppendVal(NsA, "lumOff", "75000");
+            SetOrdered(outline, line, DmlLinePropertiesView.Order);
+        }
+        if (lineColor != null || lineWidth != null)
+            ApplyLine(ChildOrAdd(properties, NsA, "ln", DmlShapePropertiesView.Order), lineColor, lineWidth, theme);
+        if (callout.IsNone) SetCalloutShape(labels);
+    }
+
+    // The c15:spPr that gives the labels a callout shape.
+    private static OfficeXmlNode FindCallout(OfficeXmlNode labels) {
+        foreach (OfficeXmlNode extension in labels.Child(NsC, "extLst").Children(NsC, "ext")) {
+            foreach (OfficeXmlNode child in extension.Children()) {
+                if (child.LocalName == "spPr" && child.NamespaceUri == C15Uri) return child;
+            }
+        }
+        return default;
+    }
+
+    private static void SetCalloutShape(OfficeXmlNode labels) {
+        OfficeXmlNode extensions = labels.Child(NsC, "extLst");
+        if (extensions.IsNone) extensions = labels.AppendNew(NsC, "extLst");
+        OfficeXmlNode extension = extensions.Children(NsC, "ext").ToList()
+            .FirstOrDefault(item => string.Equals(item.Attribute("uri"), LayoutExtensionUri, StringComparison.OrdinalIgnoreCase));
+        if (extension.IsNone) {
+            extension = extensions.AppendNew(NsC, "ext");
+            extension.SetAttribute("uri", LayoutExtensionUri);
+        }
+        OfficeXmlNode shape = extension.CreateElement(C15Uri, "spPr", "c15");
+        OfficeXmlNode geometry = shape.AppendNew(NsA, "prstGeom");
+        geometry.SetAttribute("prst", "wedgeRectCallout");
+        geometry.AppendNew(NsA, "avLst");
+        extension.InsertBefore(shape, extension.FirstChild);
     }
 
     /// <summary>Writes the template into a <c>c:dLbls</c> container or a point's <c>c:dLbl</c>.</summary>
@@ -199,7 +268,7 @@ internal static class OfficeOpenXmlChartDataLabels {
     }
 
     // A detached a:solidFill: a scheme color for a theme slot, otherwise RGB with its alpha when not opaque.
-    private static OfficeXmlNode SolidFill(OfficeXmlNode context, OfficeColor color, OfficeTheme? theme) {
+    internal static OfficeXmlNode SolidFill(OfficeXmlNode context, OfficeColor color, OfficeTheme? theme) {
         OfficeXmlNode fill = context.CreateElement(NsA, "solidFill");
         if (color.ThemeSlot is string slot) {
             fill.AppendVal(NsA, "schemeClr", slot);

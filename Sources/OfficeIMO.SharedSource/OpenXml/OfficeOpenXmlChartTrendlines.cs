@@ -4,7 +4,7 @@ using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
 
 namespace OfficeIMO.OpenXml.Internal;
 
-/// <summary>Reads native series trendlines and line dash presets into the shared chart contract.</summary>
+/// <summary>Writes and reads native series trendlines and line dash presets into the shared chart contract.</summary>
 internal static class OfficeOpenXmlChartTrendlines {
     /// <summary>The largest moving-average period DrawingML allows.</summary>
     internal const int MaximumPeriod = 255;
@@ -46,13 +46,86 @@ internal static class OfficeOpenXmlChartTrendlines {
             !double.IsNaN(fixedIntercept) && !double.IsInfinity(fixedIntercept) ? fixedIntercept : null;
         bool hidden = HidesLine(outline);
         var result = new OfficeChartTrendline(type.Value, order, period,
-            displayEquation: trendline.Child(NsC, "dispEq").BoolVal() == true,
-            displayRSquared: trendline.Child(NsC, "dispRSqr").BoolVal() == true,
+            displayEquation: ShowsLabel(trendline, "dispEq"),
+            displayRSquared: ShowsLabel(trendline, "dispRSqr"),
             color: color, width: width, intercept: intercept)
             .WithNativeDetails(trendline.Child(NsC, "forward").DoubleVal() ?? 0D, trendline.Child(NsC, "backward").DoubleVal() ?? 0D,
                 ReadLegendName(series, trendline, type.Value, order, period, seriesName));
         return hidden ? result.WithHiddenLine() : result.WithDashStyle(ReadDashOrApproximate(outline));
     }
+
+    /// <summary>Writes the trendline of a series whose data names one. One that is already there and says the same keeps its label and other formatting.</summary>
+    internal static void Apply(OfficeXmlNode series, OfficeChartTrendline? trendline, OfficeTheme? theme) {
+        if (trendline == null || !TakesTrendline(series.Parent)) return;
+        if (series.Child(NsC, "trendline").Exists && Read(series, OfficeXmlNode.None, string.Empty) is { } current && IsSame(current, trendline, theme)) return;
+        Write(series, trendline, theme);
+    }
+
+    /// <summary>Replaces the trendlines of a series.</summary>
+    internal static void Write(OfficeXmlNode series, OfficeChartTrendline trendline, OfficeTheme? theme = null) {
+        OfficeChartStyleBounds.ValidateLineWidth(trendline.Width, nameof(trendline));
+        // Built detached, so a value that fails partway leaves the series as it was.
+        OfficeXmlNode element = series.CreateElement(NsC, "trendline");
+        if (trendline.Color != null || trendline.Width != null || trendline.DashStyle != null || trendline.HidesLine) {
+            OfficeXmlNode outline = element.AppendNew(NsC, "spPr").AppendNew(NsA, "ln");
+            if (trendline.Width is OfficeLength width) outline.SetAttribute("w", Text(width.ToEmus()));
+            if (trendline.HidesLine) outline.AppendNew(NsA, "noFill");
+            else if (trendline.Color is OfficeColor color) outline.Append(OfficeOpenXmlChartDataLabels.SolidFill(outline, color, theme));
+            if (trendline.DashStyle is OfficeStrokeDashStyle dash) outline.AppendVal(NsA, "prstDash", DashToken(dash));
+        }
+        element.AppendVal(NsC, "trendlineType", TypeToken(trendline.Type));
+        if (trendline.Order is int order) element.AppendVal(NsC, "order", Text(order));
+        if (trendline.Period is int period) element.AppendVal(NsC, "period", Text(period));
+        if (trendline.Forward > 0D) element.AppendVal(NsC, "forward", Text(trendline.Forward));
+        if (trendline.Backward > 0D) element.AppendVal(NsC, "backward", Text(trendline.Backward));
+        if (trendline.Intercept is double intercept) element.AppendVal(NsC, "intercept", Text(intercept));
+        // Office shows both when they are left out.
+        element.AppendVal(NsC, "dispRSqr", Text(trendline.DisplayRSquared));
+        element.AppendVal(NsC, "dispEq", Text(trendline.DisplayEquation));
+
+        series.RemoveChildren(NsC, "trendline");
+        OfficeXmlNode following = default;
+        foreach (string name in ChildrenAfterTrendline) {
+            following = series.Child(NsC, name);
+            if (following.Exists) break;
+        }
+        series.InsertBefore(element, following);
+    }
+
+    /// <summary>Whether a trendline shows its equation (<c>dispEq</c>) or R squared (<c>dispRSqr</c>). Office shows them unless they are switched off.</summary>
+    internal static bool ShowsLabel(OfficeXmlNode trendline, string name) => trendline.Child(NsC, name).BoolVal() != false;
+
+    private static readonly string[] ChildrenAfterTrendline = { "errBars", "cat", "val", "xVal", "yVal", "bubbleSize", "smooth", "shape", "extLst" };
+
+    // Office fits no trendline to stacked, 3-D, radar, pie, stock and surface series.
+    private static bool TakesTrendline(OfficeXmlNode layer) =>
+        layer.Is(NsC, "scatterChart") || layer.Is(NsC, "bubbleChart") ||
+        (layer.Is(NsC, "barChart") || layer.Is(NsC, "lineChart") || layer.Is(NsC, "areaChart")) &&
+        layer.ChildVal(NsC, "grouping") is not ("stacked" or "percentStacked");
+
+    private static bool IsSame(OfficeChartTrendline current, OfficeChartTrendline wanted, OfficeTheme? theme) =>
+        current.Type == wanted.Type && current.Order == wanted.Order && current.Period == wanted.Period &&
+        current.Forward == wanted.Forward && current.Backward == wanted.Backward && current.Intercept == wanted.Intercept &&
+        current.DisplayEquation == wanted.DisplayEquation && current.DisplayRSquared == wanted.DisplayRSquared &&
+        (wanted.Color == null || current.Color == wanted.Color.Value.Resolve(theme ?? OfficeTheme.Default)) &&
+        (wanted.Width == null || current.Width == wanted.Width);
+
+    private static string TypeToken(OfficeChartTrendlineType type) => type switch {
+        OfficeChartTrendlineType.Exponential => "exp",
+        OfficeChartTrendlineType.Logarithmic => "log",
+        OfficeChartTrendlineType.MovingAverage => "movingAvg",
+        OfficeChartTrendlineType.Polynomial => "poly",
+        OfficeChartTrendlineType.Power => "power",
+        _ => "linear"
+    };
+
+    private static string DashToken(OfficeStrokeDashStyle dash) => dash switch {
+        OfficeStrokeDashStyle.Dash => "dash",
+        OfficeStrokeDashStyle.Dot => "dot",
+        OfficeStrokeDashStyle.DashDot => "dashDot",
+        OfficeStrokeDashStyle.DashDotDot => "lgDashDotDot",
+        _ => "solid"
+    };
 
     /// <summary>The colour of a trendline without a stored one: that of the chart text.</summary>
     internal static OfficeColor ReadAutomaticColor(OfficeXmlNode series, OfficeXmlNode scheme) =>

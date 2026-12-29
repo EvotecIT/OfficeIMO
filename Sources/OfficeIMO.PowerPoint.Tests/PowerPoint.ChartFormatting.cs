@@ -511,7 +511,16 @@ namespace OfficeIMO.Tests {
                         .GetFirstChild<A.Outline>();
                     Assert.Equal("C00000", leaderLineOutline?.GetFirstChild<A.SolidFill>()?.GetFirstChild<A.RgbColorModelHex>()?.Val?.Value);
                     Assert.Equal((int)Math.Round(0.75d * 12700d), leaderLineOutline?.Width?.Value);
+                    Assert.Contains("prst=\"wedgeRectCallout\"", labels.GetFirstChild<C.DLblsExtensionList>()!.OuterXml);
                 }
+
+                using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
+                    presentation.Slides[0].Charts.Single().DataLabelCallouts(enabled: false);
+                    presentation.Save();
+                }
+
+                using (PresentationDocument document = PresentationDocument.Open(filePath, false))
+                    Assert.DoesNotContain("wedgeRectCallout", document.PresentationPart!.SlideParts.First().ChartParts.First().ChartSpace.OuterXml);
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);

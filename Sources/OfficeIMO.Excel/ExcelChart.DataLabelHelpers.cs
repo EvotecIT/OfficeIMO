@@ -203,38 +203,6 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void ValidateTrendline(OfficeChartTrendlineType type, int? order, int? period,
-            double? forward, double? backward, OfficeColor? lineColor, OfficeLength? lineWidth) {
-            if (order != null && (order <= 0 || order > byte.MaxValue)) {
-                throw new ArgumentOutOfRangeException(nameof(order));
-            }
-            if (period != null && period <= 0) {
-                throw new ArgumentOutOfRangeException(nameof(period));
-            }
-            if (forward != null && forward < 0) {
-                throw new ArgumentOutOfRangeException(nameof(forward));
-            }
-            if (backward != null && backward < 0) {
-                throw new ArgumentOutOfRangeException(nameof(backward));
-            }
-            OfficeChartStyleBounds.ValidateLineWidth(lineWidth?.ToPoints(), nameof(lineWidth));
-
-            bool isPolynomial = type == OfficeChartTrendlineType.Polynomial;
-            bool isMovingAverage = type == OfficeChartTrendlineType.MovingAverage;
-            if (isPolynomial && order == null) {
-                throw new ArgumentException("Polynomial trendlines require an order.", nameof(order));
-            }
-            if (!isPolynomial && order != null) {
-                throw new ArgumentException("Order is only valid for polynomial trendlines.", nameof(order));
-            }
-            if (isMovingAverage && period == null) {
-                throw new ArgumentException("Moving average trendlines require a period.", nameof(period));
-            }
-            if (!isMovingAverage && period != null) {
-                throw new ArgumentException("Period is only valid for moving average trendlines.", nameof(period));
-            }
-        }
-
         private static void NormalizeDataLabelContainerOrder(OfficeXmlNode labels) {
             if (labels.Is(C, "dLbls")) {
                 NormalizeDataLabelsOrder(labels);

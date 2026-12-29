@@ -60,7 +60,7 @@ internal static class PowerPointLook {
         void Page(string title, string expected, Action<PowerPointSlide> body) => slides.Slide($"PO{++number:00}", title, expected, body);
         Page("Axis titles, scale and legend", "Column chart with the axis titles Quarter and Tons, a value axis from 0 to 100 in steps of 25, and the legend at the bottom.", slide =>
             Chart(slide, OfficeChartType.ColumnClustered, Quarters(), "Axis titles").CategoryAxisTitle("Quarter").ValueAxisTitle("Tons").ValueAxisScale(minimum: 0, maximum: 100, majorUnit: 25).Legend(OfficeChartLegendPosition.Bottom));
-        Page("Label callouts", "Speech-bubble labels with the value for the North columns only, joined to the columns.", slide =>
+        Page("Label callouts", "Speech-bubble labels with the value for the North columns only, each pointing at its column.", slide =>
             Chart(slide, OfficeChartType.ColumnClustered, Quarters(), "Callouts").SetSeriesDataLabels(0).SetSeriesDataLabelCallouts(0, lineColor: Navy));
         Page("Pie labels", "Name and percentage on every slice, with white bold text inside the slices.", slide =>
             Chart(slide, OfficeChartType.Pie, OneSeries(), "Pie labels").DataLabels(showValue: false, showCategoryName: true, showPercent: true).DataLabelPosition(OfficeChartDataLabelPosition.InsideEnd).DataLabelTextStyle(fontSize: Pt(14), bold: true, color: White));
@@ -230,7 +230,7 @@ internal static class PowerPointLook {
             Image(3).LuminanceBrightness = 40;
             Image(4).TransparentColor = White;
         });
-        Page("Sound and embedded workbook", "Left: a loudspeaker icon that plays a tone of one second in the slide show. Right: an icon or preview of an Excel workbook; a double-click opens it with 42 in A1.", slide => {
+        Page("Sound and embedded workbook", "Left: a round icon with three bars that plays a tone of one second in the slide show. Right: an icon or preview of an Excel workbook; a double-click opens it with 42 in A1.", slide => {
             using var sound = new MemoryStream(Tone());
             slide.AddAudio(sound, "audio/wav", ".wav", Cm(5), Cm(8), Cm(3), Cm(3));
             using var stream = new MemoryStream();

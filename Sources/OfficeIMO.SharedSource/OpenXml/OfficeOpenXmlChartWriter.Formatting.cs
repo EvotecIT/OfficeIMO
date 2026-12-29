@@ -283,6 +283,8 @@ namespace OfficeIMO.OpenXml.Internal {
             List<OfficeXmlNode> sourceAxes = source.Children().ToList().Where(IsSharedAxis).ToList();
             List<OfficeXmlNode> generatedAxes = replacement.Children().ToList().Where(IsSharedAxis).ToList();
             var used = new HashSet<OfficeXmlNode>();
+            bool sourcePercent = GetSharedNativeChartLayers(source).Any(layer => layer.ChildVal(NsC, "grouping") == "percentStacked");
+            bool sourceContour = GetSharedNativeChartLayers(source).Any(layer => layer.Is(NsC, "surfaceChart"));
             foreach (OfficeXmlNode generated in generatedAxes) {
                 bool Compatible(OfficeXmlNode axis) => !used.Contains(axis) &&
                     (axis.LocalName == generated.LocalName || IsSharedCategoryAxis(axis) && IsSharedCategoryAxis(generated));
@@ -299,10 +301,25 @@ namespace OfficeIMO.OpenXml.Internal {
                 }
                 if (match.IsNone) continue;
                 used.Add(match);
-                ReplaceSharedAxis(replacement, match, generated);
+                OfficeXmlNode preserved = ReplaceSharedAxis(replacement, match, generated);
+                if (preserved.Is(NsC, "valAx")) UpdateKindDefaults(preserved, generated, sourcePercent, sourceContour);
             }
         }
-        private static void ReplaceSharedAxis(OfficeXmlNode replacement, OfficeXmlNode source,
+
+        // A number format or hidden labels that only came from the previous chart type do not stay with the next one.
+        private static void UpdateKindDefaults(OfficeXmlNode axis, OfficeXmlNode generated, bool sourcePercent, bool sourceContour) {
+            OfficeXmlNode format = axis.Child(NsC, "numFmt");
+            string? current = format.Attribute("formatCode"), wanted = generated.Child(NsC, "numFmt").Attribute("formatCode");
+            if (format.Exists && wanted != null && current != wanted &&
+                (wanted == PercentAxisFormat ? current == "General" : sourcePercent && current == PercentAxisFormat))
+                format.SetAttribute("formatCode", wanted);
+            OfficeXmlNode labels = axis.Child(NsC, "tickLblPos");
+            string? position = generated.ChildVal(NsC, "tickLblPos");
+            if (labels.Exists && position != null && (position == "none" || sourceContour && labels.Val() == "none"))
+                labels.SetAttribute("val", position);
+        }
+
+        private static OfficeXmlNode ReplaceSharedAxis(OfficeXmlNode replacement, OfficeXmlNode source,
             OfficeXmlNode generated) {
             OfficeXmlNode preserved = source.Clone();
             OfficeXmlNode generatedId = generated.Child(NsC, "axId");
@@ -316,7 +333,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 OfficeXmlNode crossing = preserved.Child(NsC, "crossAx");
                 if (!crossing.IsNone) crossing.SetAttribute("val", generatedCrossing.Val());
             }
-            generated.ReplaceWith(preserved);
+            return generated.ReplaceWith(preserved);
         }
     }
 }

@@ -7,7 +7,9 @@ namespace OfficeIMO.Excel {
         internal void ApplyAuthoredSeriesStyles(IReadOnlyList<ExcelChartSeries> seriesStyles,
             IReadOnlyList<bool>? seriesLegendVisibility = null, IReadOnlyList<OfficeSeries>? authoredSeries = null) {
             bool changed = false;
-            for (int seriesIndex = 0; seriesIndex < seriesStyles.Count; seriesIndex++) {
+            // The high-low lines and up and down bars draw a stock chart. Styled series would run across them.
+            int styledCount = ChartType == OfficeChartType.Stock ? 0 : seriesStyles.Count;
+            for (int seriesIndex = 0; seriesIndex < styledCount; seriesIndex++) {
                 ExcelChartSeries style = seriesStyles[seriesIndex];
                 OfficeSeries? authored = authoredSeries?[seriesIndex];
                 changed |= ApplySeriesByChartIndex(seriesIndex,

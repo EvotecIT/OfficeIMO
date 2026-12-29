@@ -277,13 +277,13 @@ namespace OfficeIMO.Excel {
                     case OfficeChartType.SurfaceContour:
                         plotArea.Append(CreateSurfaceChart(plotArea, range, descriptors, false, categoryAxisId, valueAxisId, seriesAxisId));
                         plotArea.Append(CreateCategoryAxis(plotArea, categoryAxisId, valueAxisId));
-                        plotArea.Append(CreateValueAxis(plotArea, valueAxisId, categoryAxisId));
+                        plotArea.Append(CreateContourValueAxis(plotArea, valueAxisId, categoryAxisId));
                         plotArea.Append(CreateSeriesAxis(plotArea, seriesAxisId, valueAxisId));
                         break;
                     case OfficeChartType.SurfaceContourWireframe:
                         plotArea.Append(CreateSurfaceChart(plotArea, range, descriptors, true, categoryAxisId, valueAxisId, seriesAxisId));
                         plotArea.Append(CreateCategoryAxis(plotArea, categoryAxisId, valueAxisId));
-                        plotArea.Append(CreateValueAxis(plotArea, valueAxisId, categoryAxisId));
+                        plotArea.Append(CreateContourValueAxis(plotArea, valueAxisId, categoryAxisId));
                         plotArea.Append(CreateSeriesAxis(plotArea, seriesAxisId, valueAxisId));
                         break;
                     case OfficeChartType.Pie:
@@ -654,8 +654,10 @@ namespace OfficeIMO.Excel {
             }
 
             OfficeXmlNode stockChart = parent.New(C, "stockChart");
-            foreach (var descriptor in seriesDescriptors) {
-                stockChart.Append(CreateLineChartSeries(stockChart, descriptor.Index, range, descriptor.Series));
+            for (int index = 0; index < seriesDescriptors.Count; index++) {
+                SeriesDescriptor descriptor = seriesDescriptors[index];
+                OfficeXmlNode series = stockChart.Append(CreateLineChartSeries(stockChart, descriptor.Index, range, descriptor.Series));
+                OfficeOpenXmlChartStockStyle.Apply(series, index, seriesDescriptors.Count);
             }
 
             stockChart.Append(CreateDefaultDataLabels(stockChart));
@@ -899,6 +901,13 @@ namespace OfficeIMO.Excel {
             AppendAxisTicks(axis, crossingAxisId);
             axis.Append(axis.NewVal(C, "crosses", secondary ? "max" : "autoZero"));
             axis.Append(axis.NewVal(C, "crossBetween", "between"));
+            return axis;
+        }
+
+        // Seen from above, the value axis is a single point and its labels would lie on top of each other.
+        private static OfficeXmlNode CreateContourValueAxis(OfficeXmlNode parent, uint axisId, uint crossingAxisId) {
+            OfficeXmlNode axis = CreateValueAxis(parent, axisId, crossingAxisId);
+            axis.Child(C, "tickLblPos").SetAttribute("val", "none");
             return axis;
         }
 

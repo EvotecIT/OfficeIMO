@@ -69,7 +69,9 @@ namespace OfficeIMO.PowerPoint {
             OfficeChartDataLabelPosition? resolvedPosition = enabled ? position ?? OfficeChartDataLabelPosition.OutsideEnd : position;
             SetSeriesDataLabels(seriesIndex, showValue: enabled, showCategoryName: false, showSeriesName: false,
                 showLegendKey: false, showPercent: false, position: resolvedPosition, numberFormat: null, sourceLinked: false);
-            return SetSeriesDataLabelLeaderLines(seriesIndex, enabled, lineColor, lineWidth);
+            SetSeriesDataLabelLeaderLines(seriesIndex, enabled, lineColor, lineWidth);
+            ApplySeriesByIndex(seriesIndex, series => OfficeOpenXmlChartDataLabels.ApplyCallout(EnsureDataLabels(series), enabled, lineColor, lineWidth));
+            return this;
         }
 
         /// <summary>
@@ -86,7 +88,9 @@ namespace OfficeIMO.PowerPoint {
             SetSeriesDataLabels(seriesName, showValue: enabled, showCategoryName: false, showSeriesName: false,
                 showLegendKey: false, showPercent: false, position: resolvedPosition, numberFormat: null, sourceLinked: false,
                 ignoreCase: ignoreCase);
-            return SetSeriesDataLabelLeaderLines(seriesName, enabled, lineColor, lineWidth, ignoreCase);
+            SetSeriesDataLabelLeaderLines(seriesName, enabled, lineColor, lineWidth, ignoreCase);
+            ApplySeriesByName(seriesName, ignoreCase, series => OfficeOpenXmlChartDataLabels.ApplyCallout(EnsureDataLabels(series), enabled, lineColor, lineWidth));
+            return this;
         }
 
         /// <summary>

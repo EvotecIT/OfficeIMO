@@ -111,11 +111,16 @@ namespace OfficeIMO.OpenXml.Internal {
                     new XAttribute("layoutId", layout),
                     new XAttribute("uniqueId", NewUniqueId()),
                     new XElement(cx + "tx", text));
-                if (seriesFill?.Invoke(index) is string fill) {
-                    XNamespace a = DrawingNamespace;
-                    element.Add(new XElement(cx + "spPr", new XElement(a + "solidFill",
-                        new XElement(a + "srgbClr", new XAttribute("val", fill)))));
+                XNamespace a = DrawingNamespace;
+                XElement? properties = seriesFill?.Invoke(index) is string fill
+                    ? new XElement(cx + "spPr", new XElement(a + "solidFill", new XElement(a + "srgbClr", new XAttribute("val", fill)))) : null;
+                // The outline also draws the median and the average mark. In the color of the box, both are invisible.
+                if (kind == OfficeChartType.BoxWhisker) {
+                    properties ??= new XElement(cx + "spPr");
+                    properties.Add(new XElement(a + "ln", new XAttribute("w", "12700"), new XElement(a + "solidFill",
+                        new XElement(a + "schemeClr", new XAttribute("val", "tx1")))));
                 }
+                if (properties != null) element.Add(properties);
                 // These two have no axes, so the categories are named on the plot, in the theme's light text color as Office
                 // does for a new chart. The shared chart style's label color is too dark to read on the filled areas.
                 if (kind is OfficeChartType.Treemap or OfficeChartType.Sunburst) {

@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word"
+  ],
+  "description": "A chart label with its own settings keeps the box, number format and position of its series. `DataLabelCallouts` and `SetSeriesDataLabelCallouts` draw PowerPoint labels as speech bubbles."
+}

@@ -83,40 +83,6 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static void ValidateTrendline(OfficeChartTrendlineType type, int? order, int? period,
-            double? forward, double? backward, OfficeColor? lineColor, OfficeLength? lineWidth) {
-            if (order != null && (order <= 0 || order > byte.MaxValue)) {
-                throw new ArgumentOutOfRangeException(nameof(order));
-            }
-            if (period != null && period <= 0) {
-                throw new ArgumentOutOfRangeException(nameof(period));
-            }
-            if (forward != null && forward < 0) {
-                throw new ArgumentOutOfRangeException(nameof(forward));
-            }
-            if (backward != null && backward < 0) {
-                throw new ArgumentOutOfRangeException(nameof(backward));
-            }
-            if (lineWidth != null && lineWidth <= OfficeLength.Zero) {
-                throw new ArgumentOutOfRangeException(nameof(lineWidth));
-            }
-
-            bool isPolynomial = type == OfficeChartTrendlineType.Polynomial;
-            bool isMovingAverage = type == OfficeChartTrendlineType.MovingAverage;
-            if (isPolynomial && order == null) {
-                throw new ArgumentException("Polynomial trendlines require an order.", nameof(order));
-            }
-            if (!isPolynomial && order != null) {
-                throw new ArgumentException("Order is only valid for polynomial trendlines.", nameof(order));
-            }
-            if (isMovingAverage && period == null) {
-                throw new ArgumentException("Moving average trendlines require a period.", nameof(period));
-            }
-            if (!isMovingAverage && period != null) {
-                throw new ArgumentException("Period is only valid for moving average trendlines.", nameof(period));
-            }
-        }
-
         // ---- Element helpers ----------------------------------------------------------------------------------
 
         /// <summary>The first child of <paramref name="parent"/> named by <paramref name="names"/>, tried in that order.</summary>
@@ -249,46 +215,11 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private void ApplyTrendline(OfficeXmlNode series, OfficeChartTrendlineType type, int? order, int? period,
-            double? forward, double? backward, double? intercept, bool displayEquation, bool displayRSquared,
-            OfficeColor? lineColor, OfficeLength? lineWidth) {
+        private void ApplyTrendline(OfficeXmlNode series, OfficeChartTrendline trendline) {
             if (!IsTrendlineSupportedSeries(series)) {
-                throw new InvalidOperationException("Trendlines are only supported for line, bar/column, area, and scatter series.");
+                throw new InvalidOperationException("Trendlines are only supported for line, bar/column, area, scatter, and bubble series.");
             }
-
-            // Built detached, so a value that fails partway leaves the series and its current trendline as they were.
-            OfficeXmlNode trendline = series.CreateElement(CNs, "trendline");
-
-            if (lineColor != null || lineWidth != null) {
-                ApplyOptionalLine(AppendNew(trendline, CNs, "spPr"), lineColor, lineWidth);
-            }
-
-            AppendNew(trendline, CNs, "trendlineType").SetAttribute("val", type.ToOpenXmlToken());
-
-            if (type == OfficeChartTrendlineType.Polynomial && order != null) {
-                AppendNew(trendline, CNs, "order").SetInt32Attribute("val", (byte)order.Value);
-            }
-            if (type == OfficeChartTrendlineType.MovingAverage && period != null) {
-                AppendNew(trendline, CNs, "period").SetUInt32Attribute("val", (uint)period.Value);
-            }
-            if (forward != null) {
-                AppendNew(trendline, CNs, "forward").SetDoubleAttribute("val", forward.Value);
-            }
-            if (backward != null) {
-                AppendNew(trendline, CNs, "backward").SetDoubleAttribute("val", backward.Value);
-            }
-            if (intercept != null) {
-                AppendNew(trendline, CNs, "intercept").SetDoubleAttribute("val", intercept.Value);
-            }
-            if (displayRSquared) {
-                AppendNew(trendline, CNs, "dispRSqr").SetBooleanAttribute("val", displayRSquared);
-            }
-            if (displayEquation) {
-                AppendNew(trendline, CNs, "dispEq").SetBooleanAttribute("val", displayEquation);
-            }
-
-            series.RemoveChildren(CNs, "trendline");
-            InsertTrendline(series, trendline);
+            OfficeOpenXmlChartTrendlines.Write(series, trendline, ColorTheme);
         }
 
         private static OfficeXmlNode InsertChartSpaceShapeProperties(OfficeXmlNode chartSpace, OfficeXmlNode props) =>
@@ -300,9 +231,6 @@ namespace OfficeIMO.PowerPoint {
         private static bool IsTrendlineSupportedSeries(OfficeXmlNode series) =>
             SeriesKind(series) is ChartSeriesKind.Line or ChartSeriesKind.Bar or ChartSeriesKind.Area or ChartSeriesKind.Scatter
                 or ChartSeriesKind.Bubble;
-
-        private static OfficeXmlNode InsertTrendline(OfficeXmlNode series, OfficeXmlNode trendline) =>
-            InsertBeforeOrAppend(series, trendline, FirstChildOf(series, "errBars", "cat", "val", "xVal", "yVal", "bubbleSize", "smooth"));
 
         private static OfficeXmlNode InsertSeriesMarker(OfficeXmlNode series, OfficeXmlNode marker) =>
             InsertBeforeOrAppend(series, marker,
