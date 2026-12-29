@@ -151,6 +151,7 @@ namespace OfficeIMO.Excel {
                 target.SetAttribute("name", validatedName);
                 UpdateSheetNameReferences(currentName, validatedName);
                 SourceLayout?.Rename(currentName, validatedName);
+                RenameFormulasWithoutResult(currentName, validatedName);
                 workbook.SaveRoot();
                 MarkRequiresSavePreflight();
             });

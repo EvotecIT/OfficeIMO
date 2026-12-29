@@ -13,8 +13,6 @@ namespace OfficeIMO.Excel {
             var unsupported = new List<string>();
             EvaluateUncachedFormulaCells(firstRow, firstColumn, lastRow, lastColumn, writeCache: false, (row, column, reference, cell, result) => {
                 if (result == null) {
-                    // An empty result that can't be calculated stays as it was stored.
-                    if (cell.HasValue) return;
                     values[(row, column)] = null;
                     unsupported.Add(reference);
                     return;

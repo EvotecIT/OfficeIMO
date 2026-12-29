@@ -108,13 +108,13 @@ Column, bar, line, area, pie and scatter charts, and combinations of columns, li
 - Trendlines, error bars, drop lines, up/down bars, a data table, labels set for single points, a title beside the alternative text, the decorative mark, gradients, transparency, shadows and own positions of the title, legend or plot area are left out of a chart, and a date axis becomes a category axis. They are reported as approximations.
 - `.xls` has room for 56 colors in a workbook. When the cells and charts use more, a chart takes the closest one, which is reported.
 
-Pages of an `.xls` file are laid out like those of the `.xlsx` it was saved from: the default font, column widths, page size and orientation, margins and chart text are kept. What the file can't carry is missing from the pages too:
+Pages of an `.xls` file are laid out like those of the `.xlsx` it was saved from: the default font, column widths, page size and orientation, margins, and the fonts of chart titles, legends and axes are kept. Data labels take the font of the chart when the file is read back. What saving to `.xls` leaves out is missing from the pages too:
 
 - When a header or footer holds a picture, the headers and footers of that worksheet are reported and left out, including their text.
 - Text boxes, shapes and SmartArt are reported and left out. Pictures and the charts listed above stay.
 - Custom table styles are reported and left out, so the cells of such a table keep only their own formatting.
 
-A formula that was never calculated has no result in the file. PDF export calculates it for the page, as it does for `.xlsx` and `.xlsb`.
+A formula that was never calculated has no result in the file. PDF export calculates it for the page when the formula is supported, as it does for `.xlsx` and `.xlsb`, and reports the others. It doesn't when `WorksheetRead` is `Bounded`.
 
 Conditional formatting rules keep their font style and color, borders and fill. A number format, font name or font size set by a rule, and a gradient fill, are reported.
 

@@ -193,6 +193,12 @@ namespace OfficeIMO.Excel {
         internal ISet<(int Row, int Column)>? FindFormulasWithoutResult(string sheetName) =>
             _formulasWithoutResult != null && _formulasWithoutResult.TryGetValue(sheetName, out HashSet<(int Row, int Column)>? cells) ? cells : null;
 
+        private void RenameFormulasWithoutResult(string currentName, string newName) {
+            if (_formulasWithoutResult == null || !_formulasWithoutResult.TryGetValue(currentName, out HashSet<(int Row, int Column)>? cells)) return;
+            _formulasWithoutResult.Remove(currentName);
+            _formulasWithoutResult[newName] = cells;
+        }
+
         private void NoteFormulasWithoutResult(XlsbWorkbook workbook) =>
             NoteFormulasWithoutResult(workbook.Worksheets.Select(sheet => (sheet.Name, sheet.Cells
                 .Where(cell => cell.Value is "" && cell.FormulaPayloadBytes is { Length: > 0 } payload && (payload[0] & 0x02) != 0)

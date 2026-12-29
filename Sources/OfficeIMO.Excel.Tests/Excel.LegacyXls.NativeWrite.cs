@@ -902,11 +902,13 @@ namespace OfficeIMO.Tests {
             sheet.CellFormula(3, 1, "A2*2");
             sheet.CellFormula(4, 1, "NA()");
             sheet.SetArrayFormula("A5:A5", "SUM(A1:A1)");
+            sheet.CellFormula(6, 1, "CELL(\"filename\",A1)");
 
             using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = format })));
+            loaded.Sheets.Single().Name = "Renamed";
             var (values, unsupported) = loaded.Sheets.Single().EvaluateUncachedFormulaDisplayValues(1, 1, 10, 10);
 
-            Assert.Empty(unsupported);
+            Assert.Equal("A6", Assert.Single(unsupported));
             Assert.Equal(21d, values[(2, 1)]);
             Assert.Equal(42d, values[(3, 1)]);
             Assert.Equal("#N/A", values[(4, 1)]);

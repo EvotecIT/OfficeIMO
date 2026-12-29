@@ -159,6 +159,7 @@ public sealed partial class ExcelChart {
             foreach (OfficeXmlNode properties in ChartNode().Parent.Descendants(A, "defRPr").ToList()) Apply(properties, all);
         }
         if (Font(title) is { } titleFont) SetTitleTextStyle(Size(titleFont), titleFont.Bold, titleFont.Italic, Color(title!), titleFont.Name);
+        legend = Font(legend) == null ? all : legend; // A legend without a font of its own has the one of the chart.
         if (Font(legend) is { } legendFont) SetLegendTextStyle(Size(legendFont), legendFont.Bold, legendFont.Italic, Color(legend!), legendFont.Name);
         foreach (var entry in axes) {
             (OfficeChartAxisGroup group, ushort type) = entry.Key;
