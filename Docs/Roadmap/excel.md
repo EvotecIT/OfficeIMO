@@ -21,6 +21,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 ## Legacy formats
 
 - **XLS editing**: Extend [XLS support](../officeimo.excel.legacy-xls-compatibility.md#preserve-imported-biff8-workbooks) to more sheet kinds, more formula grammar and editing of imported charts. Check each addition with files from other producers and in Excel. Macros are never executed.
+- **Shapes in XLS**: Write text boxes, shapes, connectors, groups and SmartArt when saving as XLS, with their text, fill, line and effects. They are reported and left out today, which changes the pages of 4 of 601 compared workbooks.
 - **Encrypted XLS properties**: Confirm import of CryptoAPI-encrypted XLS files with encrypted summary properties and embedded storage saved by Excel on Windows. The [corpus procedure](../../Sources/OfficeIMO.TestAssets/Documents/ExcelNativeEncryptionCorpus/README.md#remaining-windows-encrypted-summary-check) lists the load, edit, password-change and resave checks.
 - **XML Spreadsheet 2003 column widths**: Match Excel's column widths across default fonts and screen DPI, including hidden columns and repeated conversion. The [96 DPI approximation](../../Sources/OfficeIMO.Excel/COMPATIBILITY.md) changes only with evidence measured in Excel.
 - **XLS and XLSB rendering like XLSX**: Compare the pages of one workbook that Excel itself saved as XLSX, XLSB and XLS, on top of the comparison with files OfficeIMO saved. Keep the pictures that only the first page or even pages show in their header or footer.
@@ -30,7 +31,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 - **Chart sheets and newer drawings**: Write chart sheets, newer chart types such as waterfall and treemap (ChartEx), and SmartArt when saving as XLSB. The [XLSB matrix](../Compatibility/generated/excel-xlsb.md) lists what is refused today.
 - **Extended data validation**: Read and write the validation rules that Excel 2010 and later store in `BrtDVal14` records.
 - **Slicers, timelines and pivots**: Write slicers and timelines with their caches, and pivot tables with OLAP or external sources, consolidated ranges, calculated fields and items, or attached conditional formatting.
-- **Lambda calls and rich values in `.xlsb`**: Write a `LAMBDA` that is called where it is written, such as `LAMBDA(x,x+1)(5)`, cells that show `#SPILL!` or `#CALC!`, names local to another worksheet, linked data types and pictures in cells.
+- **Lambda calls and rich values in `.xlsb`**: Write a `LAMBDA` that is called where it is written, such as `LAMBDA(x,x+1)(5)`, names local to another worksheet, linked data types and pictures in cells.
 - **Edits to loaded XLSB workbooks**: Save the edits that are still refused: new named cell styles, workbook properties, protection with a modern password hash, new printer settings, table columns removed while a slicer or an unreadable formula uses them, notes beside other drawing objects, and removed or reordered external link entries.
 - **Moving cells in loaded XLSB workbooks**: Update cell references in content kept as native records when rows, columns or cells move. Moves are refused today beside scenarios, watched cells, form controls, XML-mapped cells, shared-workbook history, and formulas, names, tables, pivots or rules that can't be read.
 

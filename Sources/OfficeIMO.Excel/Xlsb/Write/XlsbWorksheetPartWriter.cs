@@ -465,7 +465,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     bool marked = cell.SourceRecordData == null && cell.CellMetadataIndex != 0U;
                     if (cell.KeepsSourceMetadata) {
                         foreach (XlsbRecord record in metadata)
-                            if (!marked || record.Type != XlsbDynamicArrayMetadata.BrtCellMeta) WriteRecord(output, record);
+                            if (!marked || record.Type != XlsbCellMetadata.BrtCellMeta) WriteRecord(output, record);
                     }
                     WriteCell(output, cell);
                 }
@@ -508,7 +508,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             if (cell.CellMetadataIndex != 0U)
-                XlsbRecordWriter.Write(output, XlsbDynamicArrayMetadata.BrtCellMeta, XlsbDynamicArrayMetadata.CellMetadata(cell.CellMetadataIndex));
+                XlsbRecordWriter.Write(output, XlsbCellMetadata.BrtCellMeta, XlsbCellMetadata.CellMetadata(cell.CellMetadataIndex));
+            if (cell.ValueMetadataIndex != 0U)
+                XlsbRecordWriter.Write(output, XlsbCellMetadata.BrtValueMeta, XlsbCellMetadata.CellMetadata(cell.ValueMetadataIndex));
 
             switch (cell.Kind) {
                 case XlsbWriteCellKind.Blank:
@@ -715,7 +717,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             internal int? Column { get; }
 
             /// <summary>BrtCellMeta or BrtValueMeta, which describe the cell record that follows.</summary>
-            internal bool IsCellMetadata => Record.Type is XlsbDynamicArrayMetadata.BrtCellMeta or XlsbDynamicArrayMetadata.BrtValueMeta;
+            internal bool IsCellMetadata => Record.Type is XlsbCellMetadata.BrtCellMeta or XlsbCellMetadata.BrtValueMeta;
         }
     }
 }

@@ -51,6 +51,69 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void RichValueErrors_SurviveXlsbAndAnEditOfTheLoadedFile() {
+            // Saved by Excel, with blocked spills, empty arrays and formulas that pass both errors on.
+            using var source = ExcelDocument.Load(Path.Combine(_directoryDocuments, "ExcelFormulaCorpus", "dynamic-spills.xlsx"));
+            List<string> expected = ShownErrors(source);
+            Assert.Contains("Blocked!G1=#SPILL!", expected);
+            Assert.Contains("EmptyFilter!G1=#CALC!", expected);
+            var xlsb = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
+
+            byte[] saved = source.ToBytes(xlsb);
+            using var loaded = ExcelDocument.Load(new MemoryStream(saved));
+            Assert.Equal(expected, ShownErrors(loaded));
+            Assert.Equal(saved, loaded.ToBytes(xlsb));
+            using var asXlsx = ExcelDocument.Load(new MemoryStream(loaded.ToBytes()));
+            Assert.Equal(expected, ShownErrors(asXlsx));
+            Assert.Empty(asXlsx.ValidateDocument());
+
+            // The error moves with its cell, and the other worksheets keep theirs.
+            ExcelSheet sheet = loaded["EmptyFilter"];
+            sheet.InsertRows(1);
+            using var edited = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(xlsb)));
+            Assert.Equal("#CALC!", edited["EmptyFilter"].Cell(2, 7).GetValue().Value);
+            Assert.Equal(expected.Where(cell => !cell.StartsWith("EmptyFilter!", StringComparison.Ordinal)),
+                ShownErrors(edited).Where(cell => !cell.StartsWith("EmptyFilter!", StringComparison.Ordinal)));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void RichValueErrors_CanBeAddedToALoadedXlsb(bool hasMetadata) {
+            var xlsb = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
+            using var created = ExcelDocument.Create();
+            ExcelSheet data = created.AddSheet("Data");
+            data.Cell(1, 1).Value(1d);
+            if (hasMetadata) data.SetDynamicArrayFormula("C1", "SEQUENCE(2)");
+            created.Calculate();
+            using var loaded = ExcelDocument.Load(new MemoryStream(created.ToBytes(xlsb)));
+
+            loaded["Data"].SetArrayFormula("G1:G1", "SEQUENCE(0)");
+            loaded["Data"].CellFormula(1, 9, "G1");
+            loaded.Calculate();
+
+            using var reloaded = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(xlsb)));
+            Assert.Equal(new[] { "Data!G1=#CALC!", "Data!I1=#CALC!" }, ShownErrors(reloaded));
+            Assert.Equal(hasMetadata ? 1 : 0, reloaded["Data"].InspectFormulas().Formulas.Count(formula => formula.IsDynamicArray));
+        }
+
+        [Fact]
+        public void RichValueErrors_BecomeTheStoredErrorInXlsAndAreReported() {
+            using var source = ExcelDocument.Create();
+            source.AddSheet("Data").SetArrayFormula("G1:G1", "SEQUENCE(0)");
+            source.Calculate();
+            var refused = Assert.Throws<OfficeConversionException>(() => source.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+            Assert.Contains("no #CALC! error", refused.Message, StringComparison.Ordinal);
+
+            using var xls = ExcelDocument.Load(new MemoryStream(source.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report })));
+            Assert.Equal("#VALUE!", xls["Data"].Cell(1, 7).GetValue().Value);
+        }
+
+        private static List<string> ShownErrors(ExcelDocument document) => document.Sheets
+            .SelectMany(sheet => sheet.EnumerateCells().Where(cell => cell.Value is "#SPILL!" or "#CALC!")
+                .Select(cell => sheet.Name + "!" + ExcelA1.CellReference(cell.Row, cell.Column) + "=" + cell.Value)).ToList();
+
         [Theory]
         [InlineData("SEQUENCE(0)", false)]
         [InlineData("SEQUENCE(0)", true)]

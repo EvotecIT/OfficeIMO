@@ -7,20 +7,23 @@ namespace OfficeIMO.Excel {
     // One immutable lookup serves object-model and forward-only cached reads.
     // Unknown rich values retain their ordinary cell fallback and package data.
     internal sealed class RichValueErrorLookup {
-        internal static readonly RichValueErrorLookup Empty = new RichValueErrorLookup(new Dictionary<uint, string>());
+        internal static readonly RichValueErrorLookup Empty = new RichValueErrorLookup(new Dictionary<uint, RichValueError>());
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         internal const string RichData = "http://schemas.microsoft.com/office/spreadsheetml/2017/richdata";
         private const string RichValueExtension = "{3e2802c4-a4d2-4d8b-9148-e3be6c30e623}";
         private const int MaxEntries = 100_000;
         internal const int MaximumPartBytes = 16 * 1024 * 1024;
-        private readonly IReadOnlyDictionary<uint, string> _errors;
+        private readonly IReadOnlyDictionary<uint, RichValueError> _errors;
 
-        private RichValueErrorLookup(IReadOnlyDictionary<uint, string> errors) { _errors = errors; }
+        private RichValueErrorLookup(IReadOnlyDictionary<uint, RichValueError> errors) { _errors = errors; }
         internal string? Resolve(string? index, string? fallback) =>
             uint.TryParse(index, NumberStyles.None, CultureInfo.InvariantCulture, out uint parsed)
                 ? Resolve(parsed, fallback) : fallback;
         internal string? Resolve(uint index, string? fallback) =>
-            fallback != null && _errors.TryGetValue(index, out string? error) ? error : fallback;
+            fallback != null && _errors.TryGetValue(index, out RichValueError? error) ? error.Text ?? fallback : fallback;
+
+        /// <summary>The error a one-based value-metadata index names, or null when it names something else.</summary>
+        internal RichValueError? Find(uint? index) => index is uint value && _errors.TryGetValue(value, out RichValueError? error) ? error : null;
 
         internal static RichValueErrorLookup FromWorkbook(ExcelPartRef workbook, int maximumPartBytes = MaximumPartBytes) {
             ExcelPartRef metadata = workbook.FindWorkbookPart(ExcelReadWorkbookParts.Metadata);
@@ -38,6 +41,28 @@ namespace OfficeIMO.Excel {
             if (length > maximumPartBytes) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMetadataPartBytes", maximumPartBytes, message: $"Rich-value metadata exceeds its {maximumPartBytes}-byte part limit.");
         }
 
+        /// <summary>Whether the workbook's cell metadata holds nothing but dynamic arrays and errors, and no pictures or linked data.</summary>
+        internal static bool HoldsOnlyErrors(ExcelPartRef workbook) {
+            ExcelPartRef metadata = workbook.FirstPartOfKind(ExcelPartKind.CellMetadata);
+            List<string?> types = metadata.IsNone ? new List<string?>() : metadata.Root.Child(Spreadsheet, "metadataTypes")
+                .Children(Spreadsheet, "metadataType").ToList().ConvertAll(static type => type.Attribute("name"));
+            if (types.Any(static type => type is not ("XLRICHVALUE" or ExcelCellMetadataIndex.DynamicArrayType))) return false;
+            ExcelPartRef values = workbook.FirstPartOfKind(ExcelPartKind.RichValues);
+            ExcelPartRef structures = workbook.FirstPartOfKind(ExcelPartKind.RichValueStructures);
+            if (structures.IsNone || structures.Root.IsNone) return structures.IsNone && values.IsNone && !types.Contains("XLRICHVALUE");
+            return Bounded(structures.Root, "s", rich: true).All(structure => structure.Attribute("t") == "_error" && Bounded(structure, "k", rich: true) is var keys
+                && HasErrorLayout(keys) && keys.All(static key => RichValueError.IsPlainType(key.Attribute("t"))));
+        }
+
+        /// <summary>Whether a workbook part belongs to the cell metadata of dynamic arrays and errors, if <see cref="HoldsOnlyErrors"/> holds.</summary>
+        internal static bool IsErrorPart(ExcelPartRef part) => part.Kind is ExcelPartKind.CellMetadata or ExcelPartKind.RichValues or ExcelPartKind.RichValueStructures
+            // General display settings of rich values, which Excel writes again.
+            || part.NormalizedRelationshipType == "http://schemas.microsoft.com/office/2017/06/relationships/rdRichValueTypes";
+
+        private static bool HasErrorLayout(OfficeXmlNode[] keys) =>
+            keys.Count(static key => key.Attribute("n") == "errorType") == 1
+            && keys.Any(static key => key.Attribute("n") == "errorType" && key.Attribute("t") == "i");
+
         internal static RichValueErrorLookup FromRoots(OfficeXmlNode metadata, OfficeXmlNode values, OfficeXmlNode structures) {
             if (!metadata.Is(Spreadsheet, "metadata") || !values.Is(RichData, "rvData") || !structures.Is(RichData, "rvStructures")) return Empty;
             OfficeXmlNode[] types = Bounded(metadata.Child(Spreadsheet, "metadataTypes"), "metadataType");
@@ -50,43 +75,15 @@ namespace OfficeIMO.Excel {
                 }
             }
             OfficeXmlNode[] future = Bounded(richMetadata, "bk");
-            OfficeXmlNode[] richValues = Bounded(values, "rv", rich: true);
-            OfficeXmlNode[] richStructures = Bounded(structures, "s", rich: true);
-            var errors = new Dictionary<uint, string>();
+            Func<uint, RichValueError?> decodeValue = CreateDecoder(values, structures);
+            var errors = new Dictionary<uint, RichValueError>();
             // References may alias the same large payload. Cache successful and failed
             // decodes for this operation only, so editable roots remain observable later.
-            var futureErrors = new Dictionary<uint, string?>();
-            var valueErrors = new Dictionary<uint, string?>();
-            var keyLayouts = new Dictionary<uint, (int Count, int ErrorIndex)>();
-            string? DecodeValue(uint valueIndex) {
-                if (valueErrors.TryGetValue(valueIndex, out string? cached)) return cached;
-                string? error = null;
-                OfficeXmlNode value = richValues[valueIndex];
-                if (TryIndex(value, "s", out uint structureIndex) && structureIndex < richStructures.Length) {
-                    OfficeXmlNode structure = richStructures[structureIndex];
-                    if (structure.Attribute("t") == "_error") {
-                        if (!keyLayouts.TryGetValue(structureIndex, out var layout)) {
-                            OfficeXmlNode[] keys = Bounded(structure, "k", rich: true);
-                            int errorIndex = Array.FindIndex(keys, key => key.Attribute("n") == "errorType" && key.Attribute("t") == "i");
-                            if (keys.Count(key => key.Attribute("n") == "errorType") != 1) errorIndex = -1;
-                            layout = (keys.Length, errorIndex);
-                            keyLayouts.Add(structureIndex, layout);
-                        }
-                        OfficeXmlNode[] entries = Bounded(value, "v", rich: true);
-                        if (layout.Count == entries.Length && layout.ErrorIndex >= 0) {
-                            string code = entries[layout.ErrorIndex].InnerText;
-                            error = code == "8" ? "#SPILL!" : code == "13" ? "#CALC!" : null;
-                        }
-                    }
-                }
-                valueErrors.Add(valueIndex, error);
-                return error;
-            }
-            string? DecodeFuture(uint futureIndex) {
-                if (futureErrors.TryGetValue(futureIndex, out string? cached)) return cached;
+            var futureErrors = new Dictionary<uint, RichValueError?>();
+            RichValueError? DecodeFuture(uint futureIndex) {
+                if (futureErrors.TryGetValue(futureIndex, out RichValueError? cached)) return cached;
                 OfficeXmlNode valueBlock = FindValueBlock(future[futureIndex]);
-                string? error = valueBlock.Exists && TryIndex(valueBlock, "i", out uint valueIndex)
-                    && valueIndex < richValues.Length ? DecodeValue(valueIndex) : null;
+                RichValueError? error = valueBlock.Exists && TryIndex(valueBlock, "i", out uint valueIndex) ? decodeValue(valueIndex) : null;
                 futureErrors.Add(futureIndex, error);
                 return error;
             }
@@ -95,11 +92,42 @@ namespace OfficeIMO.Excel {
                     if (!TryIndex(record, "t", out uint type) || type == 0 || type > types.Length
                         || types[type - 1].Attribute("name") != "XLRICHVALUE"
                         || !TryIndex(record, "v", out uint futureIndex) || futureIndex >= future.Length) continue;
-                    string? error = DecodeFuture(futureIndex);
+                    RichValueError? error = DecodeFuture(futureIndex);
                     if (error != null) errors[(uint)i + 1] = error;
                 }
             }
             return new RichValueErrorLookup(errors);
+        }
+
+        /// <summary>Reads errors by the zero-based index of their rich value. Anything else gives null.</summary>
+        internal static Func<uint, RichValueError?> CreateDecoder(OfficeXmlNode values, OfficeXmlNode structures) {
+            OfficeXmlNode[] richValues = Bounded(values, "rv", rich: true);
+            OfficeXmlNode[] richStructures = Bounded(structures, "s", rich: true);
+            var valueErrors = new Dictionary<uint, RichValueError?>();
+            var keyLayouts = new Dictionary<uint, (string Name, string Type)[]?>();
+            return DecodeValue;
+
+            RichValueError? DecodeValue(uint valueIndex) {
+                if (valueIndex >= richValues.Length) return null;
+                if (valueErrors.TryGetValue(valueIndex, out RichValueError? cached)) return cached;
+                RichValueError? error = null;
+                OfficeXmlNode value = richValues[valueIndex];
+                if (TryIndex(value, "s", out uint structureIndex) && structureIndex < richStructures.Length) {
+                    OfficeXmlNode structure = richStructures[structureIndex];
+                    if (structure.Attribute("t") == "_error") {
+                        if (!keyLayouts.TryGetValue(structureIndex, out var layout)) {
+                            OfficeXmlNode[] keys = Bounded(structure, "k", rich: true);
+                            layout = HasErrorLayout(keys) ? keys.Select(static key => (key.Attribute("n") ?? string.Empty, key.Attribute("t") ?? string.Empty)).ToArray() : null;
+                            keyLayouts.Add(structureIndex, layout);
+                        }
+                        OfficeXmlNode[] entries = Bounded(value, "v", rich: true);
+                        if (layout?.Length == entries.Length)
+                            error = new RichValueError(layout.Select((key, index) => (key.Name, key.Type, entries[index].InnerText)).ToArray());
+                    }
+                }
+                valueErrors.Add(valueIndex, error);
+                return error;
+            }
         }
 
         internal static OfficeXmlNode FindValueBlock(OfficeXmlNode futureBlock) {

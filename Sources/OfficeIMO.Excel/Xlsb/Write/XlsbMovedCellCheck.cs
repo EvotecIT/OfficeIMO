@@ -15,7 +15,7 @@ internal static class XlsbMovedCellCheck {
 
     // Records about the cells of their own worksheet.
     private static readonly Dictionary<int, string> OwnCellRecords = new() {
-        [XlsbDynamicArrayMetadata.BrtValueMeta] = "pictures or linked data in cells", [422] = "custom views", [500] = "scenarios",
+        [XlsbCellMetadata.BrtValueMeta] = "pictures or linked data in cells", [422] = "custom views", [500] = "scenarios",
         [536] = "protected ranges", [554] = "ranges published as web pages", [594] = "smart tags", [605] = "watched cells", [638] = "embedded objects",
         [680] = "protected ranges", [1103] = "protected ranges", [1104] = "protected ranges", [1105] = "ignored errors"
     };
@@ -37,14 +37,14 @@ internal static class XlsbMovedCellCheck {
     };
 
     /// <summary>Checks the content of one loaded worksheet, whether its own cells moved or those of another one.</summary>
-    internal static void CheckWorksheet(ExcelDocument document, ExcelSheet sheet, XlsbSheet source, XlsbCellTextRuns textRuns, byte[] part, Func<string, byte[]> readPart) {
+    internal static void CheckWorksheet(ExcelDocument document, ExcelSheet sheet, XlsbSheet source, XlsbWorkbook workbook, XlsbCellTextRuns textRuns, byte[] part, Func<string, byte[]> readPart) {
         if (!document.HasMovedXlsbCells(sheet: null)) return;
         bool moved = document.HasMovedXlsbCells(sheet);
         var kept = new List<string>();
         // The text of these formulas is unknown, so their references can't follow the cells of any worksheet.
         if (moved ? document.HasMovedUnreadableXlsbFormulas(sheet) : XlsbWorksheetCellExtractor.FindKeptUnreadFormulas(document, sheet, source, textRuns).Count != 0)
             kept.Add("formulas that could not be read");
-        AddRecords(kept, part, moved);
+        AddRecords(kept, part, moved, workbook);
         if (source.HasUnprojectedConditionalFormatting) kept.Add("conditional formatting");
         if (source.HasUndecodedDataValidations || source.HasExtendedDataValidations) kept.Add("data validations");
         if (source.HasUnprojectedSparklines) kept.Add("sparklines");
@@ -88,11 +88,13 @@ internal static class XlsbMovedCellCheck {
             $"Native XLSB rewriting cannot move cells while the workbook holds {content}, which would refer to the wrong cells.");
     }
 
-    private static void AddRecords(List<string> kept, byte[] part, bool moved) {
+    private static void AddRecords(List<string> kept, byte[] part, bool moved, XlsbWorkbook workbook) {
         IReadOnlyList<XlsbRecord> records = ReadRecords(part);
         int depth = 0, end = -1;
         for (int index = 0; index < records.Count; index++) {
             int type = records[index].Type;
+            // A cell that shows an error such as #SPILL! takes it along.
+            if (type == XlsbCellMetadata.BrtValueMeta && workbook.FindRichError(new XlsbBinaryCursor(records[index].Data).ReadUInt32()) != 0U) continue;
             if (AnyCellRecords.TryGetValue(type, out string? name) || moved && OwnCellRecords.TryGetValue(type, out name)) kept.Add(name);
             if (end >= 0) {
                 if (type == end) end = -1;

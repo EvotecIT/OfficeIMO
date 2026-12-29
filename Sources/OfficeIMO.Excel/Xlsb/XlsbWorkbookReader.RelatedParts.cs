@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Package;
@@ -130,13 +132,48 @@ internal static partial class XlsbWorkbookReader {
         ReadRelatedGraph(parts, sheet.HeaderPicturesPartName, options, workbook, 0);
     }
 
-    private static void ReadDynamicArrayMetadata(XlsbPackagePartReader parts, string workbookPartName,
+    private static void ReadCellMetadata(XlsbPackagePartReader parts, string workbookPartName,
         IReadOnlyDictionary<string, XlsbPackageRelationship> relationships, XlsbImportOptions options, XlsbWorkbook workbook, XlsbRecordReadBudget recordBudget) {
-        XlsbPackageRelationship? relationship = relationships.Values.FirstOrDefault(item => item.Type == XlsbDynamicArrayMetadata.RelationshipType && !item.IsExternal);
+        XlsbPackageRelationship? relationship = relationships.Values.FirstOrDefault(item => item.Type == XlsbCellMetadata.RelationshipType && !item.IsExternal);
         if (relationship == null) return;
         string partName = XlsbPackagePartReader.ResolveTarget(workbookPartName, relationship.Target);
-        if (parts.GetContentType(partName) != XlsbDynamicArrayMetadata.ContentType) return;
-        workbook.DynamicArrayBlocks = XlsbDynamicArrayMetadata.Read(ReadRecords(parts.ReadPart(partName, options.CancellationToken), options, recordBudget), options);
+        if (parts.GetContentType(partName) != XlsbCellMetadata.ContentType) return;
+        workbook.MetadataPartName = partName;
+        (workbook.DynamicArrayBlocks, List<uint?> richValues) = XlsbCellMetadata.Read(ReadRecords(parts.ReadPart(partName, options.CancellationToken), options, recordBudget), options);
+        workbook.RichValuesPartName = Find(ExcelPartKind.RichValues);
+        workbook.RichStructuresPartName = Find(ExcelPartKind.RichValueStructures);
+        Func<uint, RichValueError?>? decode = richValues.Count == 0 ? null : ReadRichValues();
+        var positions = new Dictionary<string, uint>(StringComparer.Ordinal);
+        foreach (uint? richValue in richValues) {
+            RichValueError? error = richValue is uint index ? decode?.Invoke(index) : null;
+            uint position = 0;
+            if (error?.IsSelfContained == true && !positions.TryGetValue(error.Key, out position)) {
+                workbook.RichErrors.Add(error);
+                positions.Add(error.Key, position = (uint)workbook.RichErrors.Count);
+            }
+            workbook.ValueMetadataBlocks.Add(position);
+        }
+
+        string? Find(ExcelPartKind kind) => relationships.Values.FirstOrDefault(item => item.Type == ExcelPackagePartTypes.Get(kind).RelationshipType && !item.IsExternal) is { } found
+            ? XlsbPackagePartReader.ResolveTarget(workbookPartName, found.Target) : null;
+
+        // The cells keep the older error they store when these parts are damaged or too large to read.
+        Func<uint, RichValueError?>? ReadRichValues() {
+            if (workbook.RichValuesPartName == null || workbook.RichStructuresPartName == null) return null;
+            try {
+                byte[] values = parts.ReadPart(workbook.RichValuesPartName, options.CancellationToken);
+                byte[] structures = parts.ReadPart(workbook.RichStructuresPartName, options.CancellationToken);
+                if (Math.Max(values.Length, structures.Length) > RichValueErrorLookup.MaximumPartBytes) return null;
+                return RichValueErrorLookup.CreateDecoder(ParseRichData(values), ParseRichData(structures));
+            } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException) {
+                return null;
+            }
+        }
+    }
+
+    internal static OfficeXmlNode ParseRichData(byte[] xml) {
+        OfficeXmlTree tree = OfficeXmlTree.Parse(xml, xml.Length, new OfficeXmlNamespaces.Table());
+        return new OfficeXmlNode(tree, tree.Root);
     }
 
     /// <summary>

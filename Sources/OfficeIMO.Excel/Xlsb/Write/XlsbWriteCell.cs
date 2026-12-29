@@ -38,6 +38,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// <summary>The one-based cell-metadata block that marks a dynamic array, written as BrtCellMeta; 0 for none.</summary>
         internal uint CellMetadataIndex { get; set; }
 
+        /// <summary>The one-based value-metadata block with the error the cell shows instead of the stored one, written as BrtValueMeta; 0 for none.</summary>
+        internal uint ValueMetadataIndex { get; set; }
+
         /// <summary>Whether the cell still holds what the loaded file stored, so the metadata records in front of it stay.</summary>
         internal bool KeepsSourceMetadata { get; set; }
 
@@ -62,7 +65,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         /// <summary>This cell in the default format, without formatted text runs.</summary>
         internal XlsbWriteCell WithDefaultFormat() =>
-            new XlsbWriteCell(Row, Column, 0, Kind, Value, FormulaPayload) { FormulaGroup = FormulaGroup, CellMetadataIndex = CellMetadataIndex };
+            new XlsbWriteCell(Row, Column, 0, Kind, Value, FormulaPayload) { FormulaGroup = FormulaGroup, CellMetadataIndex = CellMetadataIndex, ValueMetadataIndex = ValueMetadataIndex };
 
         internal static XlsbWriteCell PreserveSource(XlsbCell source, uint? styleIndex = null) {
             ArgumentNullException.ThrowIfNull(source);
