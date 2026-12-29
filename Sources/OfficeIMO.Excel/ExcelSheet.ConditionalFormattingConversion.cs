@@ -4,7 +4,6 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private const string ConditionalFormattingLinkExtensionUri = "{B025F937-C7B1-47D3-B67F-A62EFF666E3E}";
 
         /// <summary>The id of the Office 2010 rule that holds further settings of an ordinary rule, such as those of a data bar.</summary>
         internal static string? ReadConditionalFormattingLink(ExcelConditionalFormat rule) {
@@ -56,7 +55,7 @@ namespace OfficeIMO.Excel {
                 // Without a priority of its own the Office 2010 rule counts as a part of the ordinary one.
                 extended.BackingRule.SetAttribute("priority", null);
                 OfficeXmlNode link = AppendConditionalMarkup(AppendConditionalMarkup(ordinary.BackingRule, "extLst"), "ext");
-                link.SetAttribute("uri", ConditionalFormattingLinkExtensionUri);
+                link.SetAttribute("uri", ExcelExtensionUris.ConditionalFormattingLink);
                 link.Append(link.CreateElement(Spreadsheet2010Namespace, "id", "x14")).SetInnerText(extended.ExtensionId!);
                 Persistence.LastConditionalFormattingPriority = 0;
             });

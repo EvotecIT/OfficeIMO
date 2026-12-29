@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests
                 sheet.Cell(4, 2).Value("B");
                 sheet.Cell(4, 3).Value(7);
                 sheet.AddPivotTable("A1:C4", "E2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, ColumnFields = new[] { "Product" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum, "Total Sales") } });
-                Assert.Equal("F3:G3", sheet.GetPivotTableRange("SalesPivot", ExcelPivotRangeTarget.DataBody));
+                Assert.Equal("F4:F4", sheet.GetPivotTableRange("SalesPivot", ExcelPivotRangeTarget.DataBody));
                 sheet.Range(sheet.GetPivotTableRange("SalesPivot", ExcelPivotRangeTarget.DataBody)).ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0");
                 document.Save();
             }
@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests
             {
                 WorksheetPart worksheetPart = GetWorksheetPartByName(spreadsheet, "Data");
                 ConditionalFormatting formatting = worksheetPart.Worksheet.Descendants<ConditionalFormatting>().Single();
-                Assert.Equal("F3:G3", formatting.SequenceOfReferences!.InnerText);
+                Assert.Equal("F4", formatting.SequenceOfReferences!.InnerText);
                 Assert.Equal(ConditionalFormatValues.CellIs, formatting.GetFirstChild<ConditionalFormattingRule>()!.Type!.Value);
             }
         }
@@ -1153,8 +1153,8 @@ namespace OfficeIMO.Tests
                 Assert.Equal(0U, cacheFields[4].FieldGroup!.Base!.Value);
                 Assert.Equal(0U, cacheFields[5].FieldGroup!.Base!.Value);
                 Assert.Null(cacheFields[3].FieldGroup!.ParentId);
-                Assert.Equal(3U, cacheFields[4].FieldGroup!.ParentId!.Value);
-                Assert.Equal(4U, cacheFields[5].FieldGroup!.ParentId!.Value);
+                Assert.Null(cacheFields[4].FieldGroup!.ParentId);
+                Assert.Null(cacheFields[5].FieldGroup!.ParentId);
                 Assert.Equal(3U, cacheFields[0].FieldGroup!.ParentId!.Value);
                 Assert.Equal(4U, cacheFields[3].FieldGroup!.GetFirstChild<GroupItems>()!.Count!.Value);
                 Assert.Equal(6U, cacheFields[4].FieldGroup!.GetFirstChild<GroupItems>()!.Count!.Value);
@@ -1162,9 +1162,7 @@ namespace OfficeIMO.Tests
                 Assert.Contains(cacheFields[3].FieldGroup!.GetFirstChild<GroupItems>()!.Elements<StringItem>(), item => item.Val!.Value == "2026");
                 Assert.Contains(cacheFields[4].FieldGroup!.GetFirstChild<GroupItems>()!.Elements<StringItem>(), item => item.Val!.Value == "Q2");
                 Assert.Contains(cacheFields[5].FieldGroup!.GetFirstChild<GroupItems>()!.Elements<StringItem>(), item => item.Val!.Value == "April");
-                Assert.Contains(cacheFields[3].SharedItems!.Elements<StringItem>(), item => item.Val!.Value == "2026");
-                Assert.Contains(cacheFields[4].SharedItems!.Elements<StringItem>(), item => item.Val!.Value == "Q2");
-                Assert.Contains(cacheFields[5].SharedItems!.Elements<StringItem>(), item => item.Val!.Value == "April");
+                Assert.All(cacheFields.Skip(3), field => Assert.Null(field.SharedItems));
                 var rowFields = pivotPart.PivotTableDefinition!.RowFields!.Elements<Field>().ToList();
                 Assert.Equal(3, rowFields.Count);
                 Assert.Equal(3, rowFields[0].Index!.Value);
@@ -1180,8 +1178,8 @@ namespace OfficeIMO.Tests
                 var pivot = document.GetPivotTables().Single();
                 Assert.Equal(new[] { "OrderDate Years", "OrderDate Quarters", "OrderDate Months" }, pivot.RowFields);
                 Assert.Contains(pivot.Groupings, grouping => grouping.FieldName == "OrderDate Years" && grouping.GroupBy == ExcelPivotGroupBy.Years && grouping.BaseFieldIndex == 0U && grouping.ParentFieldIndex == null && grouping.GroupItems.Contains("2026"));
-                Assert.Contains(pivot.Groupings, grouping => grouping.FieldName == "OrderDate Quarters" && grouping.GroupBy == ExcelPivotGroupBy.Quarters && grouping.BaseFieldIndex == 0U && grouping.ParentFieldIndex == 3U && grouping.GroupItems.Contains("Q2"));
-                Assert.Contains(pivot.Groupings, grouping => grouping.FieldName == "OrderDate Months" && grouping.GroupBy == ExcelPivotGroupBy.Months && grouping.BaseFieldIndex == 0U && grouping.ParentFieldIndex == 4U && grouping.GroupItems.Contains("April"));
+                Assert.Contains(pivot.Groupings, grouping => grouping.FieldName == "OrderDate Quarters" && grouping.GroupBy == ExcelPivotGroupBy.Quarters && grouping.BaseFieldIndex == 0U && grouping.ParentFieldIndex == null && grouping.GroupItems.Contains("Q2"));
+                Assert.Contains(pivot.Groupings, grouping => grouping.FieldName == "OrderDate Months" && grouping.GroupBy == ExcelPivotGroupBy.Months && grouping.BaseFieldIndex == 0U && grouping.ParentFieldIndex == null && grouping.GroupItems.Contains("April"));
             }
         }
 
@@ -1290,6 +1288,8 @@ namespace OfficeIMO.Tests
                     new ExcelChartOptions { PivotTableName = "salespivot", Row = 7, Title = "Sales Pivot" });
                 Assert.True(chart.IsPivotChart);
                 Assert.Equal("SalesPivot", chart.PivotTableName);
+                sheet.Name = "Sales data";
+                Assert.Equal("SalesPivot", sheet.Charts.Single().PivotTableName);
                 document.Save();
             }
 
@@ -1299,7 +1299,7 @@ namespace OfficeIMO.Tests
                 var chartPart = worksheetPart.DrawingsPart!.ChartParts.Single();
                 var pivotSource = chartPart.ChartSpace!.GetFirstChild<C.PivotSource>();
                 Assert.NotNull(pivotSource);
-                Assert.Equal("SalesPivot", pivotSource!.GetFirstChild<C.PivotTableName>()!.Text);
+                Assert.Equal("[ExcelPivotChart.xlsx]Sales data!SalesPivot", pivotSource!.GetFirstChild<C.PivotTableName>()!.Text);
                 Assert.Equal(0U, pivotSource.GetFirstChild<C.FormatId>()!.Val!.Value);
             }
 

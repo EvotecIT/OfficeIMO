@@ -145,6 +145,7 @@ namespace OfficeIMO.Excel {
             return maps;
         }
 
+        // A record holds the source columns only; grouped and calculated fields are not stored in the records.
         private PivotXml.PivotCacheRecords BuildPivotCacheRecords(
             int fieldCount,
             int firstDataRow,
@@ -152,14 +153,10 @@ namespace OfficeIMO.Excel {
             int firstColumn,
             IReadOnlyDictionary<int, ExcelPivotGrouping> groupingMap,
             IReadOnlyList<PivotFieldValues> fieldValueMap,
-            IReadOnlyList<bool> sharedItemFields,
-            IReadOnlyList<GeneratedPivotGroupingField> generatedFields,
-            IReadOnlyList<PivotFieldValues> generatedFieldValueMap,
-            int calculatedFieldCount) {
+            IReadOnlyList<bool> sharedItemFields) {
             int recordCount = Math.Max(0, lastDataRow - firstDataRow + 1);
             var records = new PivotXml.PivotCacheRecords { Count = (uint)recordCount };
             var lookups = BuildPivotRecordSharedItemLookups(fieldValueMap, sharedItemFields);
-            var generatedLookups = BuildPivotRecordSharedItemLookups(generatedFieldValueMap, null);
 
             for (int row = firstDataRow; row <= lastDataRow; row++) {
                 var record = new PivotXml.PivotCacheRecord();
@@ -167,62 +164,6 @@ namespace OfficeIMO.Excel {
                     groupingMap.TryGetValue(field, out var grouping);
                     record.Append(CreatePivotCacheRecordItem(GetPivotFieldValue(row, firstColumn + field, grouping), lookups[field]));
                 }
-
-                AppendGeneratedPivotCacheRecordItems(record, generatedFields, generatedLookups, row, firstColumn);
-                AppendCalculatedPivotCacheRecordItems(record, calculatedFieldCount);
-                records.Append(record);
-            }
-
-            return records;
-        }
-
-        private PivotXml.PivotCacheRecords BuildPivotCacheRecords(
-            IExcelSheetTabularRowSource source,
-            int fieldCount,
-            int firstDataRow,
-            int lastDataRow,
-            int firstColumn,
-            IReadOnlyList<PivotFieldValues> fieldValueMap,
-            IReadOnlyList<bool> sharedItemFields,
-            IReadOnlyList<GeneratedPivotGroupingField> generatedFields,
-            IReadOnlyList<PivotFieldValues> generatedFieldValueMap,
-            int calculatedFieldCount) {
-            int recordCount = Math.Max(0, lastDataRow - firstDataRow + 1);
-            var records = new PivotXml.PivotCacheRecords { Count = (uint)recordCount };
-            var lookups = BuildPivotRecordSharedItemLookups(fieldValueMap, sharedItemFields);
-            var generatedLookups = BuildPivotRecordSharedItemLookups(generatedFieldValueMap, null);
-            int firstSourceRow = firstDataRow - 2;
-            int lastSourceRow = lastDataRow - 2;
-            int sourceColumnOffset = firstColumn - 1;
-            object?[]? flatValues = null;
-            int flatColumnCount = 0;
-            if (source.TryGetFlatValues(out var sourceFlatValues, out int sourceFlatColumnCount)
-                && sourceFlatColumnCount >= sourceColumnOffset + fieldCount) {
-                flatValues = sourceFlatValues;
-                flatColumnCount = sourceFlatColumnCount;
-            }
-
-            for (int row = firstSourceRow; row <= lastSourceRow; row++) {
-                var record = new PivotXml.PivotCacheRecord();
-                object?[]? rowValues = null;
-                bool hasBufferedRow = flatValues == null
-                    && source.TryGetBufferedRow(row, out rowValues)
-                    && rowValues != null
-                    && rowValues.Length >= sourceColumnOffset + fieldCount;
-                for (int field = 0; field < fieldCount; field++) {
-                    int sourceColumnIndex = sourceColumnOffset + field;
-                    object? rawValue = flatValues != null
-                        ? flatValues[row * flatColumnCount + sourceColumnIndex]
-                        : hasBufferedRow
-                            ? rowValues![sourceColumnIndex]
-                            : source.GetValue(row, sourceColumnIndex);
-                    record.Append(CreatePivotCacheRecordItem(
-                        GetPivotFieldValue(NormalizePivotRowSourceValue(rawValue)),
-                        lookups[field]));
-                }
-
-                AppendGeneratedPivotCacheRecordItems(record, generatedFields, generatedLookups, row + 2, firstColumn);
-                AppendCalculatedPivotCacheRecordItems(record, calculatedFieldCount);
                 records.Append(record);
             }
 
@@ -237,13 +178,9 @@ namespace OfficeIMO.Excel {
             int lastDataRow,
             int firstColumn,
             IReadOnlyList<PivotFieldValues> fieldValueMap,
-            IReadOnlyList<bool> sharedItemFields,
-            IReadOnlyList<GeneratedPivotGroupingField> generatedFields,
-            IReadOnlyList<PivotFieldValues> generatedFieldValueMap,
-            int calculatedFieldCount) {
+            IReadOnlyList<bool> sharedItemFields) {
             int recordCount = Math.Max(0, lastDataRow - firstDataRow + 1);
             var lookups = BuildPivotRecordSharedItemLookups(fieldValueMap, sharedItemFields);
-            var generatedLookups = BuildPivotRecordSharedItemLookups(generatedFieldValueMap, null);
             int firstSourceRow = firstDataRow - 2;
             int lastSourceRow = lastDataRow - 2;
             int sourceColumnOffset = firstColumn - 1;
@@ -280,9 +217,6 @@ namespace OfficeIMO.Excel {
                             GetPivotFieldValue(NormalizePivotRowSourceValue(rawValue)),
                             lookups[field]);
                     }
-
-                    WriteGeneratedPivotCacheRecordItemsXml(writer, generatedFields, generatedLookups, row + 2, firstColumn);
-                    WriteCalculatedPivotCacheRecordItemsXml(writer, calculatedFieldCount);
                     writer.Write("</r>");
                 }
 
@@ -318,44 +252,6 @@ namespace OfficeIMO.Excel {
             }
 
             return lookups;
-        }
-
-        private void AppendGeneratedPivotCacheRecordItems(
-            PivotXml.PivotCacheRecord record,
-            IReadOnlyList<GeneratedPivotGroupingField> generatedFields,
-            IReadOnlyList<Dictionary<PivotFieldValue, uint>?> generatedLookups,
-            int row,
-            int firstColumn) {
-            for (int i = 0; i < generatedFields.Count; i++) {
-                var generatedField = generatedFields[i];
-                var value = GetGeneratedPivotDateFieldValue(row, firstColumn + generatedField.SourceIndex, generatedField);
-                record.Append(CreatePivotCacheRecordItem(value, generatedLookups[i]));
-            }
-        }
-
-        private static void AppendCalculatedPivotCacheRecordItems(PivotXml.PivotCacheRecord record, int calculatedFieldCount) {
-            for (int i = 0; i < calculatedFieldCount; i++) {
-                record.Append(new PivotXml.MissingItem());
-            }
-        }
-
-        private void WriteGeneratedPivotCacheRecordItemsXml(
-            TextWriter writer,
-            IReadOnlyList<GeneratedPivotGroupingField> generatedFields,
-            IReadOnlyList<Dictionary<PivotFieldValue, uint>?> generatedLookups,
-            int row,
-            int firstColumn) {
-            for (int i = 0; i < generatedFields.Count; i++) {
-                var generatedField = generatedFields[i];
-                var value = GetGeneratedPivotDateFieldValue(row, firstColumn + generatedField.SourceIndex, generatedField);
-                WritePivotCacheRecordItemXml(writer, value, generatedLookups[i]);
-            }
-        }
-
-        private static void WriteCalculatedPivotCacheRecordItemsXml(TextWriter writer, int calculatedFieldCount) {
-            for (int i = 0; i < calculatedFieldCount; i++) {
-                writer.Write("<m/>");
-            }
         }
 
         private static void WritePivotCacheRecordItemXml(TextWriter writer, PivotFieldValue value, IReadOnlyDictionary<PivotFieldValue, uint>? sharedItems) {

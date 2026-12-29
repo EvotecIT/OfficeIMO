@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
@@ -112,7 +113,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             Style(view);
             _tree.Collection(view, "filters", "filter", 599, 600, filters => _tree.Each(filters, "filter", 601, 602, FilterFields, FilterContent));
             Extensions(view,
-                new Extension("{962EF5D1-5CA2-4c93-8EF4-DBF5C05439D2}", Excel2010, "x14", "pivotTableDefinition", Version2010, 1062, 1063, static fields => {
+                new Extension(ExcelExtensionUris.PivotTable2010, Excel2010, "x14", "pivotTableDefinition", Version2010, 1062, 1063, static fields => {
                     fields.Flag("fillDownLabelsDefault", false);
                     fields.Flag("visualTotalsForSets", false);
                     fields.Flag("enableEdit", false);
@@ -125,7 +126,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     fields.OptionalText("altTextSummary");
                     fields.OptionalText("weightExpression");
                 }),
-                new Extension("{747A6164-185A-40DC-8AA5-F01512510D54}", PivotDefaults, "xpdl", "pivotTableDefinition16", Version2016, 1064, 1065, static fields => {
+                new Extension(ExcelExtensionUris.PivotTableDefaults, PivotDefaults, "xpdl", "pivotTableDefinition16", Version2016, 1064, 1065, static fields => {
                     fields.Flag("EnabledSubtotalsDefault", true);
                     fields.Flag("SubtotalsOnTopDefault", true);
                     fields.Flag("InsertBlankRowDefault", false);
@@ -290,7 +291,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 item.Text("n");
             }));
             _tree.Each(field, "autoSortScope", 459, 460, static _ => { }, Area);
-            Extensions(field, new Extension("{2946ED86-A175-432a-8AC1-64E0C546D7DE}", Excel2010, "x14", "pivotField", Version2010, 1061, 0, static fields => {
+            Extensions(field, new Extension(ExcelExtensionUris.PivotField2010, Excel2010, "x14", "pivotField", Version2010, 1061, 0, static fields => {
                 fields.Flag("fillDownLabels", false);
                 fields.Unused(31);
                 fields.Flag("ignore", false);
@@ -311,14 +312,14 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         }
 
         private void DataFieldContent(OfficeXmlNode field) => Extensions(field,
-            new Extension("{E15A36E0-9728-4e99-A89B-3F7291B0FE68}", Excel2010, "x14", "dataField", Version2010, 1044, 0, static fields => {
+            new Extension(ExcelExtensionUris.PivotDataField2010, Excel2010, "x14", "dataField", Version2010, 1044, 0, static fields => {
                 fields.Choice("pivotShowAs", 4, ShowDataAs2010, string.Empty, firstCode: 9U);
                 fields.Number("sourceField", 4, -1, signed: true);
                 fields.HasFlag("uniqueName");
                 fields.Unused(7);
                 fields.Text("uniqueName");
             }),
-            new Extension("{FABC7310-3BB5-11E1-824E-6D434824019B}", Excel2013, "x15", "dataField", Version2013, 2136, 0, static fields => {
+            new Extension(ExcelExtensionUris.PivotDataField2013, Excel2013, "x15", "dataField", Version2013, 2136, 0, static fields => {
                 fields.Flag("isCountDistinct", false);
                 fields.Unused(7);
             }));
@@ -452,7 +453,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     _tree.Output.AddRange(XlsbWorksheetAutoFilterWriter.CreateRecords(criteria, _sheet!));
                 }
             }
-            Extensions(filter, new Extension("{0605FD5F-26C8-4aeb-8148-2DB25E43C511}", Excel2013, "x15", "pivotFilter", Version2013, BrtSxFilter15, 0, static fields => {
+            Extensions(filter, new Extension(ExcelExtensionUris.PivotFilterWholeDay, Excel2013, "x15", "pivotFilter", Version2013, BrtSxFilter15, 0, static fields => {
                 fields.Flag("useWholeDay", false);
                 fields.Unused(7);
             }, hasHeader: false));

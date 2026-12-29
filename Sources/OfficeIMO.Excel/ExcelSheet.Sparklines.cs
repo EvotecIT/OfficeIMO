@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 
@@ -230,7 +231,6 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        internal const string SparklineExtensionUri = "{05C60535-1F16-4fd2-B633-F4F36F0B64E0}";
         private const string SparklineNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
 
         private static OfficeXmlNode AppendSparklineElement(OfficeXmlNode parent, string name) =>
@@ -241,7 +241,7 @@ namespace OfficeIMO.Excel {
 
         private static OfficeXmlNode FindSparklineExtension(OfficeXmlNode extensionList) {
             foreach (OfficeXmlNode extension in extensionList.Children(WorksheetMarkup, "ext")) {
-                if (string.Equals(extension.Attribute("uri"), SparklineExtensionUri, StringComparison.OrdinalIgnoreCase)) return extension;
+                if (string.Equals(extension.Attribute("uri"), ExcelExtensionUris.Sparklines, StringComparison.OrdinalIgnoreCase)) return extension;
             }
             return default;
         }
@@ -251,7 +251,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode extension = FindSparklineExtension(list);
             if (extension.IsNone) {
                 extension = list.Append(list.CreateElement(WorksheetMarkup, "ext"));
-                extension.SetAttribute("uri", SparklineExtensionUri);
+                extension.SetAttribute("uri", ExcelExtensionUris.Sparklines);
             }
             OfficeXmlNode groups = extension.Child(SparklineNamespace, "sparklineGroups");
             return groups.IsNone ? AppendSparklineElement(extension, "sparklineGroups") : groups;
@@ -260,7 +260,7 @@ namespace OfficeIMO.Excel {
         private static IEnumerable<OfficeXmlNode> FindSparklineGroups(OfficeXmlNode worksheet) {
             OfficeXmlNode list = worksheet.Child(WorksheetMarkup, "extLst");
             foreach (OfficeXmlNode extension in list.Children(WorksheetMarkup, "ext")) {
-                if (!string.Equals(extension.Attribute("uri"), SparklineExtensionUri, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!string.Equals(extension.Attribute("uri"), ExcelExtensionUris.Sparklines, StringComparison.OrdinalIgnoreCase)) continue;
                 OfficeXmlNode groups = extension.Child(SparklineNamespace, "sparklineGroups");
                 foreach (OfficeXmlNode group in groups.Children()) {
                     if (group.Is(SparklineNamespace, "sparklineGroup")) yield return group;

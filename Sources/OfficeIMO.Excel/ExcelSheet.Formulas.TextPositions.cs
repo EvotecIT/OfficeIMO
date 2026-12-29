@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -106,10 +107,9 @@ namespace OfficeIMO.Excel {
         internal bool ReadUnicodeFormulaTextPositionMode() => ReadWorkbookMarkup(static workbook => {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             const string compatibilityNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2024/workbookCompatibilityVersion";
-            const string compatibilityExtension = "{D14903EA-33C4-47F7-8F05-3474C54BE107}";
             var extensions = workbook.Child(spreadsheet, "extLst");
             foreach (var extension in extensions.Children(spreadsheet, "ext")) {
-                if (!string.Equals(extension.Attribute("uri"), compatibilityExtension, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!string.Equals(extension.Attribute("uri"), ExcelExtensionUris.CompatibilityVersion, StringComparison.OrdinalIgnoreCase)) continue;
                 foreach (var version in extension.Children()) {
                     if (version.NamespaceUri == compatibilityNamespace && version.LocalName == "version")
                         return version.UInt32Attribute("setVersion") is uint number && number >= 2U;

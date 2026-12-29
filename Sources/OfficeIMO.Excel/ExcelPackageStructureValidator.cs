@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -236,11 +237,10 @@ namespace OfficeIMO.Excel {
 
         private void ValidateChartExtensionCoverage(OfficeXmlNode chart, string partName) {
             const string chart2014 = "http://schemas.microsoft.com/office/drawing/2014/chart";
-            const string uniqueIdExtension = "{C3380CC4-5D6E-409C-BE32-E72D297353CC}";
             foreach (OfficeXmlNode extension in chart.Descendants(OfficeXmlNamespaces.Chart, "ext")) {
                 _cancellationToken.ThrowIfCancellationRequested();
                 OfficeXmlNode payload = extension.FirstChild;
-                if (string.Equals(extension.Attribute("uri"), uniqueIdExtension, StringComparison.OrdinalIgnoreCase)
+                if (string.Equals(extension.Attribute("uri"), ExcelExtensionUris.ChartUniqueId, StringComparison.OrdinalIgnoreCase)
                     && payload.Is(chart2014, "uniqueId") && payload.NextSibling.IsNone
                     && payload.FirstChild.IsNone && Guid.TryParseExact(payload.Attribute("val"), "B", out _)) continue;
                 ReportIncompleteCoverage(partName, "chart extensions");

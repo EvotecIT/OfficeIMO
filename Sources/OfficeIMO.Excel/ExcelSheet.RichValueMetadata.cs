@@ -5,9 +5,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         internal const string RichValueMetadataName = "XLRICHVALUE";
-        private const string RichValueMetadataExtensionUri = "{3e2802c4-a4d2-4d8b-9148-e3be6c30e623}";
         private const string DynamicArrayMetadataName = "XLDAPR";
-        private const string DynamicArrayMetadataExtensionUri = "{bdbb8cdc-fa1e-496e-a857-3c3f30c029c3}";
         private const string DynamicArrayMetadataNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray";
         private static readonly string[] CommonMetadataFlags = {
             "copy", "pasteAll", "pasteValues", "merge", "splitFirst", "rowColShift", "clearFormats",
@@ -57,7 +55,7 @@ namespace OfficeIMO.Excel {
             int futureIndex = futureBlocks.FindIndex(HasDynamicArrayProperties);
             if (futureIndex < 0) {
                 futureIndex = futureBlocks.Count;
-                OfficeXmlNode extension = AppendMetadataFutureExtension(future, DynamicArrayMetadataExtensionUri);
+                OfficeXmlNode extension = AppendMetadataFutureExtension(future, ExcelExtensionUris.DynamicArray);
                 var properties = extension.Append(extension.CreateElement(DynamicArrayMetadataNamespace, "dynamicArrayProperties", "xda"));
                 properties.SetBooleanAttribute("fDynamic", true);
                 properties.SetBooleanAttribute("fCollapsed", false);

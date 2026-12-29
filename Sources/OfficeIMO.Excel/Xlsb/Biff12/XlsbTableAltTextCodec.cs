@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Projection;
 using OfficeIMO.Excel.Xlsb.Write;
@@ -10,7 +11,6 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         private const int BrtFRTEnd = 36;
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private const string Excel2010 = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
-        private const string ExtensionUri = "{504A1905-F514-4f6f-8877-14C23A59335A}";
         private const int MaximumTextLength = 25_000;
         internal const int MaximumSummaryLength = 50_000;
         // FRTProductVersion as Excel writes it around the other Office 2010 records.
@@ -22,7 +22,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 foreach (OfficeXmlNode extension in list.Children()) {
                     OfficeXmlNode text = extension.FirstChild;
                     string? altText = Decode(text, "altText"), summary = Decode(text, "altTextSummary");
-                    if (records.Count != 0 || extension.Attribute("uri")?.Equals(ExtensionUri, StringComparison.OrdinalIgnoreCase) != true
+                    if (records.Count != 0 || extension.Attribute("uri")?.Equals(ExcelExtensionUris.TableAltText, StringComparison.OrdinalIgnoreCase) != true
                         || text.LocalName != "table" || text.NamespaceUri != Excel2010 || text.NextSibling.Exists || text.FirstChild.Exists
                         || altText?.Length > MaximumTextLength || summary?.Length > MaximumSummaryLength) {
                         throw new NotSupportedException($"Native XLSB generation cannot encode an extension of table '{label}' on worksheet '{sheetName}'.");
@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
 
         internal static void Append(OfficeXmlNode table, string? altText, string? summary) {
             OfficeXmlNode extension = XlsbWorksheetMarkup.Append(XlsbWorksheetMarkup.Append(table, "extLst"), "ext");
-            extension.SetAttribute("uri", ExtensionUri);
+            extension.SetAttribute("uri", ExcelExtensionUris.TableAltText);
             OfficeXmlNode text = extension.Append(extension.CreateElement(Excel2010, "table", "x14"));
             if (altText != null) text.SetAttribute("altText", Utilities.ExcelSanitizer.EncodeAttributeXString(altText));
             if (summary != null) text.SetAttribute("altTextSummary", Utilities.ExcelSanitizer.EncodeAttributeXString(summary));
