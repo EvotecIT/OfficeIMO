@@ -103,6 +103,7 @@ public sealed class ExcelDataValidationAlertTests {
         sheet.Range("D2").Validation().ListRange("OFFSET($A$1,1,0,3)", "Lists");
         sheet.Range("E2").Validation().CustomFormula("COUNTIF(Lists!$A$1:$A$5,E2)>0");
         sheet.Range("F2").Validation().ListRange("$H$2:$H$6");
+        sheet.Range("G2").Validation().ListRange("$A$1:$A$5", "Lists");
 
         byte[] saved = document.ToBytes(ExcelFileFormat.Xls);
         Assert.True(OfficeCompoundFileReader.TryRead(saved, out OfficeCompoundFile? compound, out _));
@@ -122,18 +123,21 @@ public sealed class ExcelDataValidationAlertTests {
         }
         // As in files that Excel wrote: NUL between typed choices, and the reference class for everything that gives cells.
         Assert.Equal("17-09-00-52-65-64-00-47-72-65-65-6E", rules[0]);
-        Assert.Equal("3B-00-00-00-00-04-00-00-00-00-00", rules[1]);
+        // A rule that refers to another sheet uses a name: Excel drops it otherwise when it saves the file again.
+        Assert.Equal("23-02-00-00-00", rules[1]);
+        Assert.Equal(rules[1], rules[6]);
         Assert.Equal("23-01-00-00-00", rules[2]);
-        // A rule can't hold a formula that refers to another sheet, so it uses a name.
-        Assert.Equal("23-02-00-00-00", rules[3]);
-        Assert.Equal("43-03-00-00-00", rules[4]);
+        Assert.Equal("23-03-00-00-00", rules[3]);
+        Assert.Equal("43-04-00-00-00", rules[4]);
         Assert.Equal("25-01-00-05-00-07-00-07-00", rules[5]);
         Assert.Equal("3B-01-00-01-00-05-00-07-00-07-00", names[0]);
-        Assert.EndsWith("-22-04-4E-00", names[1]);
+        Assert.Equal("3B-00-00-00-00-04-00-00-00-00-00", names[1]);
+        Assert.EndsWith("-22-04-4E-00", names[2]);
+        Assert.Equal(4, names.Count);
 
         using ExcelDocument loaded = Load(saved);
-        Assert.Equal(new[] { "\"Red,Green\"", "='Lists'!$A$1:$A$5", "=Choices", "=ValidationList1", "ValidationFormula1", "=$H$2:$H$6" },
-            "ABCDEF".Select(column => Assert.Single(loaded["Data"].GetDataValidations(column + "2")).Formula1));
+        Assert.Equal(new[] { "\"Red,Green\"", "=ValidationList1", "=Choices", "=ValidationList2", "ValidationFormula1", "=$H$2:$H$6", "=ValidationList1" },
+            "ABCDEFG".Select(column => Assert.Single(loaded["Data"].GetDataValidations(column + "2")).Formula1));
         Assert.Null(document.GetNamedRangeText("ValidationList1", document["Data"]));
     }
 

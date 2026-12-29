@@ -177,51 +177,51 @@ namespace OfficeIMO.Excel {
             rule.Formula1 = NameRuleFormula(source, origin, "ValidationList");
         }
 
-        /// <summary>Stores the formula of a rule as a new name of this sheet and gives that name.</summary>
-        private string NameRuleFormula(string source, (int Row, int Column) origin, string prefix) {
+        /// <summary>
+        /// Stores the formula of a rule as a new name of this sheet and gives that name. Rules with the same source share one
+        /// when the names given so far are passed, by formula.
+        /// </summary>
+        private string NameRuleFormula(string source, (int Row, int Column) origin, string prefix, Dictionary<string, string>? names = null) {
             // A name counts its relative references from A1. It belongs to this sheet, so that the names defined only here resolve.
             source = QualifyReferences(RebaseRuleFormula(source.Trim().TrimStart('='), origin, (1, 1)), Name);
+            if (names != null && names.TryGetValue(source, out string? known)) return known;
             int number = 1;
             while (_excelDocument.GetNamedRangeText(prefix + number, this) != null) number++;
             _excelDocument.SetNamedFormula(prefix + number, source, this, save: false);
+            names?.Add(source, prefix + number);
             return prefix + number;
         }
 
         /// <summary>
-        /// Whether a .xls rule can hold the formula only through a name. Its records refer to another sheet only as the whole
-        /// source of a list, with fixed rows and columns, and never to a name of another sheet or to another workbook.
+        /// Whether a .xls rule can hold the formula only through a name, because it refers to another sheet or workbook.
+        /// A list may refer to an area of another sheet by itself, but Excel drops such a rule when it saves the file again.
         /// </summary>
-        internal static bool NeedsNameInXls(string? formula, bool isList) {
+        internal static bool NeedsNameInXls(string? formula) {
             if (formula == null || formula.IndexOf('!') < 0 && formula.IndexOf('[') < 0) return false;
             string text = formula.Trim().TrimStart('=');
             ExcelFormulaSyntaxNode? previous = null;
             foreach (ExcelFormulaSyntaxNode node in ExcelFormulaSyntaxTree.Parse(text).Nodes) {
                 // [Other.xlsx]Name is read as a bracketed part and a name.
                 if (node is ExcelFormulaNameSyntax name && (name.Name.IndexOf('!') >= 0 || previous is ExcelFormulaStructuredReferenceSyntax { TableName: null })
-                    || node is ExcelFormulaReferenceSyntax { Reference.IsQualified: true } area && !(isList && IsFixedArea(area, text.Trim()))) return true;
+                    || node is ExcelFormulaReferenceSyntax { Reference.IsQualified: true }) return true;
                 previous = node;
             }
             return false;
         }
 
-        private static bool IsFixedArea(ExcelFormulaReferenceSyntax area, string formula) =>
-            area.Text.Length == formula.Length && area.Reference is {
-                Kind: ExcelReferenceKind.Range, Start: { RowAbsolute: true, ColumnAbsolute: true }, End: { RowAbsolute: true, ColumnAbsolute: true } };
-
         /// <summary>Moves the rule formulas that .xls records can't hold to names of this sheet.</summary>
         internal void NameRuleFormulasForXls() {
-            bool changed = false;
+            var names = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach ((OfficeXmlNode rule, bool extended) in EnumerateDataValidationRules(WorksheetMetadataRoot).ToList()) {
                 bool isList = rule.Attribute("type") == "list";
                 foreach (string part in new[] { "formula1", "formula2" }) {
                     string? formula = ReadDataValidationFormula(rule, extended, part);
-                    if (!NeedsNameInXls(formula, isList) || ReadRefusedListReason(isList ? formula : null) != null
+                    if (!NeedsNameInXls(formula) || ReadRefusedListReason(isList ? formula : null) != null
                         || !TryGetRuleOrigin(ReadDataValidationReferences(rule, extended), out var origin)) continue;
-                    WriteDataValidationFormula(rule, extended, part, NameRuleFormula(formula!, origin, isList ? "ValidationList" : "ValidationFormula"));
-                    changed = true;
+                    WriteDataValidationFormula(rule, extended, part, NameRuleFormula(formula!, origin, isList ? "ValidationList" : "ValidationFormula", names));
                 }
             }
-            if (changed) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
+            if (names.Count != 0) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
         }
 
         private static string QualifyReferences(string formula, string sheetName) => ExcelFormulaReferenceRewriter.RewriteReferences(formula,

@@ -55,11 +55,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 || LegacyXlsExternSheetTable.EnumerateFormulaTexts(document, sheets).Any(CallsArrayOperator);
         }
 
-        private static bool NeedsName(OfficeXmlNode rule, bool extended) {
-            bool isList = rule.Attribute("type") == "list";
-            return ExcelSheet.NeedsNameInXls(ExcelSheet.ReadDataValidationFormula(rule, extended, "formula1"), isList)
-                || ExcelSheet.NeedsNameInXls(ExcelSheet.ReadDataValidationFormula(rule, extended, "formula2"), isList);
-        }
+        private static bool NeedsName(OfficeXmlNode rule, bool extended) =>
+            ExcelSheet.NeedsNameInXls(ExcelSheet.ReadDataValidationFormula(rule, extended, "formula1"))
+                || ExcelSheet.NeedsNameInXls(ExcelSheet.ReadDataValidationFormula(rule, extended, "formula2"));
 
         private static bool CallsArrayOperator(string formula) =>
             formula.IndexOf(SpillFunction, StringComparison.OrdinalIgnoreCase) >= 0

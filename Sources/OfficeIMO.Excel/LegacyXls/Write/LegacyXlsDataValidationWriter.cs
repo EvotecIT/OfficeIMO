@@ -331,7 +331,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (!SupportsRuleTokens(type == "list", tokens)) {
+            if (!SupportsRuleTokens(tokens)) {
                 reason = "data validation formulas with references that .xls rules can't hold, such as other workbooks, unions and intersections";
                 return false;
             }
@@ -345,12 +345,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         /// <summary>
-        /// Whether the tokens are among those a rule may have. Another sheet can only be the whole source of a list, as an area.
+        /// Whether the tokens are among those a rule may have. Anything of another sheet or workbook needs a name.
         /// </summary>
-        private static bool SupportsRuleTokens(bool isList, byte[] tokens) {
+        private static bool SupportsRuleTokens(byte[] tokens) {
             const int cell3d = 0x1a, area3d = 0x1b, cellError3d = 0x1c, areaError3d = 0x1d, externalName = 0x19;
-            int first = tokens[0] >= 0x20 ? tokens[0] & 0x1f : 0;
-            if (isList && first == area3d && tokens.Length == 11) return true;
             var scanned = new List<LegacyXlsFormulaTokenRecord>();
             BiffFormulaTokenScanner.ScanTokens(tokens, "DataValidation", null, null, 0, 0x01be, scanned);
             return scanned.All(static token => token.Token is not (0x0f or 0x10)

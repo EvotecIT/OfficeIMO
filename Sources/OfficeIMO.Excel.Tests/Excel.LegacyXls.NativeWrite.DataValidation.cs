@@ -115,12 +115,11 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("B1:B3", Assert.Single(sameSheetRange.Ranges));
 
                 Assert.Equal(2, inputSheet.DataValidations.Count);
-                LegacyXlsDataValidation crossSheetRange = Assert.Single(inputSheet.DataValidations, validation => validation.ListSourceKind == LegacyXlsDataValidationListSourceKind.SheetQualifiedRange);
-                Assert.Equal("Options", crossSheetRange.ListSourceSheetName);
-                Assert.Equal("A1:A3", crossSheetRange.ListSourceRange);
+                LegacyXlsDataValidation crossSheetRange = Assert.Single(inputSheet.DataValidations, validation => validation.ListSourceName == "ValidationList1");
+                Assert.Equal("'Options'!$A$1:$A$3", Assert.Single(result.Workbook.DefinedNames, name => name.Name == "ValidationList1").Reference);
                 Assert.Equal("B2:B5", Assert.Single(crossSheetRange.Ranges));
 
-                LegacyXlsDataValidation namedRange = Assert.Single(inputSheet.DataValidations, validation => validation.ListSourceKind == LegacyXlsDataValidationListSourceKind.DefinedName);
+                LegacyXlsDataValidation namedRange = Assert.Single(inputSheet.DataValidations, validation => validation.ListSourceName == "StatusOptions");
                 Assert.Equal("StatusOptions", namedRange.ListSourceName);
                 Assert.Equal("C2:C5", Assert.Single(namedRange.Ranges));
 
@@ -130,7 +129,7 @@ namespace OfficeIMO.Tests {
 
                 ExcelDataValidation projectedCrossSheet = Assert.Single(result.Document.Sheets[1].GetDataValidations("B2:B5"));
                 Assert.Equal(ExcelDataValidationType.List, projectedCrossSheet.Type);
-                Assert.Equal("='Options'!$A$1:$A$3", projectedCrossSheet.Formula1);
+                Assert.Equal("=ValidationList1", projectedCrossSheet.Formula1);
 
                 ExcelDataValidation projectedNamedRange = Assert.Single(result.Document.Sheets[1].GetDataValidations("C2:C5"));
                 Assert.Equal(ExcelDataValidationType.List, projectedNamedRange.Type);
@@ -236,14 +235,13 @@ namespace OfficeIMO.Tests {
                 LegacyXlsWorksheet inputSheet = result.Workbook.Worksheets[0];
                 LegacyXlsDataValidation validation = Assert.Single(inputSheet.DataValidations);
                 Assert.Equal(LegacyXlsDataValidationType.List, validation.Type);
-                Assert.Equal(LegacyXlsDataValidationListSourceKind.SheetQualifiedRange, validation.ListSourceKind);
-                Assert.Equal("Region 1:Region 2", validation.ListSourceSheetName);
-                Assert.Equal("A1:A2", validation.ListSourceRange);
+                Assert.Equal(LegacyXlsDataValidationListSourceKind.DefinedName, validation.ListSourceKind);
+                Assert.Equal("'Region 1:Region 2'!$A$1:$A$2", Assert.Single(result.Workbook.DefinedNames).Reference);
                 Assert.Equal("A1:A5", Assert.Single(validation.Ranges));
 
                 ExcelDataValidation projectedValidation = Assert.Single(result.Document.Sheets[0].GetDataValidations("A1:A5"));
                 Assert.Equal(ExcelDataValidationType.List, projectedValidation.Type);
-                Assert.Equal("='Region 1:Region 2'!$A$1:$A$2", projectedValidation.Formula1);
+                Assert.Equal("=ValidationList1", projectedValidation.Formula1);
             } finally {
                 TryDelete(openXmlPath);
                 TryDelete(xlsOutputPath);
