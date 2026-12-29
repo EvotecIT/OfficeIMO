@@ -5,5 +5,5 @@
     "OfficeIMO.PowerPoint",
     "OfficeIMO.Word"
   ],
-  "description": "100% charts in Word and PowerPoint show percent on the value axis, pie-of-pie charts have their connecting lines, box plots show the median and the average, and contour charts no longer pile up axis numbers in a corner. Excel stock charts no longer draw colored lines across the candles."
+  "description": "100% charts in Word and PowerPoint show percent on the value axis, pie-of-pie charts have their connecting lines, box plots show the median and the average, and contour charts no longer pile up axis numbers in a corner."
 }
