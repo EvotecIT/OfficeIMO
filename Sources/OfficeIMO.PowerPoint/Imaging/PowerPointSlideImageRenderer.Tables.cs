@@ -7,7 +7,8 @@ namespace OfficeIMO.PowerPoint {
         private const int MaximumTableRasterColumns = 4096;
         private const long MaximumTableRasterCells = 100_000L;
 
-        internal static bool TryCreateTableDrawing(PowerPointTable table,
+        /// <summary>Draws a table on its own. <paramref name="allowGaps"/> keeps a drawing that leaves out or cuts off some content.</summary>
+        internal static bool TryCreateTableDrawing(PowerPointTable table, bool allowGaps,
             out OfficeDrawing drawing, out string? reason) {
             ArgumentNullException.ThrowIfNull(table);
             drawing = null!;
@@ -32,7 +33,7 @@ namespace OfficeIMO.PowerPoint {
                 OfficeDiagnostic? failure = diagnostics
                     .FirstOrDefault(diagnostic => diagnostic.Severity
                         != OfficeDiagnosticSeverity.Information);
-                if (failure != null || drawing.Elements.Count == 0) {
+                if ((failure != null && !allowGaps) || drawing.Elements.Count == 0) {
                     reason = failure?.Message
                         ?? "The table renderer produced no visible drawing content.";
                     drawing = null!;

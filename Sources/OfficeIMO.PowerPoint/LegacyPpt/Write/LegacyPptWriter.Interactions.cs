@@ -46,7 +46,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             foreach (PowerPointSlide slide in slides) {
                 LegacyPptPartView slidePart = view.Part(slide.PartRef.Name);
                 foreach (PowerPointShape shape in slide.EnumerateShapesDeep(
-                             slide.Shapes, includeHidden: true)) {
+                             slide.ShapesForExport, includeHidden: true)) {
                     if (!TryReadShapeInteractions(view, slidePart, shape, catalog,
                             out LegacyPptWriterShapeInteractions interactions, out reason)) {
                         catalog = new LegacyPptWriterInteractionCatalog(soundCatalog);

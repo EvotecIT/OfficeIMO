@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Drawing.Binary;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
@@ -43,7 +44,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 reason = null;
                 return true;
             }
-            return TryReadBackground(presentation, ownerPart, source, "slide or layout",
+            // A slide shows the background of its layout with its own color map.
+            return TryReadBackground(presentation, ownerPart, slidePart, source, "slide or layout",
                 out background, out reason);
         }
 
@@ -68,14 +70,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 reason = null;
                 return true;
             }
-            return TryReadBackground(presentation, part, source, ownerName,
+            return TryReadBackground(presentation, part, part, source, ownerName,
                 out background, out reason);
         }
 
         private static bool TryReadBackground(PowerPointDocument presentation,
-            LegacyPptPartView ownerPart, OfficeXmlNode source, string ownerName,
+            LegacyPptPartView ownerPart, LegacyPptPartView shownPart, OfficeXmlNode source, string ownerName,
             out LegacyPptWriterBackground? background, out string? reason) {
             OfficeXmlNode colorScheme = GetBackgroundColorScheme(ownerPart);
+            OfficeXmlNode colorMap = PowerPointThemeScope.For(PowerPointPartRef.Package(presentation, shownPart.Name)).ColorMap;
             OfficeXmlNode placeholderColor = source.Child(Pml, "bgRef");
             OfficeXmlNode fill = GetBackgroundFill(ownerPart, source,
                 out LegacyPptPartView fillOwnerPart);
@@ -101,7 +104,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             if (fill.Is(Dml, "solidFill")) {
                 OfficeColor? color = OfficeXmlThemeColors.ResolveColor(
-                    fill, colorScheme, placeholderColor);
+                    fill, colorScheme, placeholderColor, colorMap);
                 if (!color.HasValue) {
                     background = null;
                     reason = $"The {ownerName} solid background color cannot be resolved for binary PowerPoint writing.";
@@ -113,7 +116,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             if (fill.Is(Dml, "gradFill")) {
                 return TryReadGradientBackground(fill, colorScheme,
-                    placeholderColor, ownerName, out background, out reason);
+                    placeholderColor, colorMap, ownerName, out background, out reason);
             }
             if (fill.Is(Dml, "blipFill")) {
                 return TryReadPictureBackground(presentation, fillOwnerPart, fill,
@@ -208,7 +211,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static bool TryReadGradientBackground(OfficeXmlNode gradient,
-            OfficeXmlNode colorScheme, OfficeXmlNode placeholderColor,
+            OfficeXmlNode colorScheme, OfficeXmlNode placeholderColor, OfficeXmlNode colorMap,
             string ownerName, out LegacyPptWriterBackground? background,
             out string? reason) {
             OfficeXmlNode linear = gradient.Child(Dml, "lin");
@@ -249,7 +252,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             foreach (OfficeXmlNode sourceStop in sourceStops) {
                 int position = sourceStop.Int("pos") ?? 0;
                 OfficeColor? color = OfficeXmlThemeColors.ResolveColor(
-                    sourceStop, colorScheme, placeholderColor);
+                    sourceStop, colorScheme, placeholderColor, colorMap);
                 if (position < 0 || position > 100000 || !color.HasValue) {
                     background = null;
                     reason = $"The {ownerName} gradient background contains an invalid position or unresolved color.";

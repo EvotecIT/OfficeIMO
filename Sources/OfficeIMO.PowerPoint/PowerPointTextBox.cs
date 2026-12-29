@@ -37,13 +37,8 @@ namespace OfficeIMO.PowerPoint {
 
         internal OfficeXmlNode TextListStyleElement => BodyElement.Child(OfficeXmlNamespaces.DrawingML, "lstStyle");
 
-        internal OfficeXmlNode TextMasterStyleElement {
-            get {
-                const int presentation = OfficeXmlNamespaces.PresentationML;
-                OfficeXmlNode styles = PowerPointThemeScope.For(SlidePartRef).Master.Root.Child(presentation, "txStyles");
-                return styles.Child(presentation, PowerPointEffectiveRunStyleResolver.MasterTextStyleName(PlaceholderElement));
-            }
-        }
+        internal OfficeXmlNode TextMasterStyleElement => PowerPointEffectiveRunStyleResolver.TextStyleOrDefaults(SlidePartRef,
+            PowerPointEffectiveRunStyleResolver.MasterTextStyleName(PlaceholderElement));
 
         internal void ClearParagraphs() {
             BodyElement.RemoveChildren(OfficeXmlNamespaces.DrawingML, "p");

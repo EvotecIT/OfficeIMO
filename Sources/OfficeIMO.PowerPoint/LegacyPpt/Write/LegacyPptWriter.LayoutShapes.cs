@@ -8,7 +8,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             PowerPointSlide slide, out string? unsupportedReason) {
             ArgumentNullException.ThrowIfNull(slide);
             unsupportedReason = null;
-            PowerPointShape[] slideShapes = slide.Shapes.ToArray();
+            PowerPointShape[] slideShapes = slide.ShapesForExport.ToArray();
             if (!ShowsLayoutShapes(slide.PartRef.Root)) {
                 return slideShapes;
             }
