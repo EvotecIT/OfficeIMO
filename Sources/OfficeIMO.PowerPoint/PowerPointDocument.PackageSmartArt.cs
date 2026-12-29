@@ -6,9 +6,8 @@ namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
         internal (string Layout, string Colors, string Style, string Data) AddPackageSmartArtParts(PowerPointPartRef slide,
             PowerPointSmartArtType type, IReadOnlyList<string> nodes, long width, long height) {
-            double aspectRatio = width / (double)height;
             OfficeOpcEditablePackage package = EditablePackage ?? throw new InvalidOperationException("The presentation is read-only.");
-            string layoutXml = PowerPointSlide.CanonicalSmartArtLayoutMarkup(type, nodes.Count, aspectRatio);
+            string layoutXml = PowerPointSlide.CanonicalSmartArtLayoutMarkup(type, nodes.Count);
             string directory = PartDirectory(PresentationPartRef.Name) + "graphics/";
             var parts = new List<CopiedSlidePart>(4);
             var links = new List<CopiedPartRelationship>(4);

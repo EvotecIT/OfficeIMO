@@ -21,11 +21,11 @@ namespace OfficeIMO.PowerPoint {
 
         private static XElement DiagramElement(string name, params object[] content) => new(SmartArtDiagram + name, content);
 
-        internal static string CanonicalSmartArtLayoutMarkup(PowerPointSmartArtType type, int nodeCount, double aspectRatio) =>
-            CreateSmartArtLayoutDefinition(type, nodeCount, aspectRatio).ToString(SaveOptions.DisableFormatting);
+        internal static string CanonicalSmartArtLayoutMarkup(PowerPointSmartArtType type, int nodeCount) =>
+            CreateSmartArtLayoutDefinition(type, nodeCount).ToString(SaveOptions.DisableFormatting);
 
         private static XElement CreateSmartArtLayoutDefinition(
-            PowerPointSmartArtType type, int nodeCount, double aspectRatio) {
+            PowerPointSmartArtType type, int nodeCount) {
             XElement layout = DiagramElement("layoutDef",
                 new XAttribute(XNamespace.Xmlns + "r", DiagramRelationships),
                 new XAttribute(XNamespace.Xmlns + "dgm", SmartArtDiagram),
@@ -36,13 +36,12 @@ namespace OfficeIMO.PowerPoint {
             layout.Add(DiagramElement("catLst", DiagramElement("cat",
                 new XAttribute("type", GetSmartArtCategory(type)),
                 new XAttribute("pri", 400U))));
-            layout.Add(CreateSmartArtRootLayoutNode(type, nodeCount,
-                aspectRatio));
+            layout.Add(CreateSmartArtRootLayoutNode(type, nodeCount));
             return layout;
         }
 
         private static XElement CreateSmartArtRootLayoutNode(
-            PowerPointSmartArtType type, int nodeCount, double aspectRatio) {
+            PowerPointSmartArtType type, int nodeCount) {
             if (HasPositionedNodes(type)) return PositionedLayout(type, nodeCount);
             switch (type) {
                 case PowerPointSmartArtType.BasicProcess:
