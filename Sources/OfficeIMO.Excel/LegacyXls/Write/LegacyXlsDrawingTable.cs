@@ -29,7 +29,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             for (int index = 0; index < drawings.Length; index++) {
                 if (!LegacyXlsCommentWriter.SupportsCommentDrawingSheetIndex(index)) {
                     LegacyXlsPictureWriter.ReportSheetBeyondDrawingLimit(sheets[index]);
-                    drawings[index] = SheetDrawing.Empty;
+                    drawings[index] = new SheetDrawing(Array.Empty<LegacyXlsPictureWriter.ShapeRecordSet>(), Array.Empty<LegacyXlsCommentWriter.CommentRecordSet>(),
+                        LegacyXlsHeaderFooterPictureWriter.Create(sheets[index], images: null, shapeIdBase: 0));
                     continue;
                 }
                 uint shapeIdBase = checked((uint)(index + 1) << 10);

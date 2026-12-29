@@ -939,6 +939,29 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyXls_NativeSave_KeepsAPictureNamedByItsLongCode() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Report");
+            sheet.PageSetup.Header.Left.Image(HeaderFooterEscapesTestImage());
+            sheet.PageSetup.Header.Left.Text = "&[Picture] Contoso";
+
+            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+
+            ExcelSheet.ExcelHeaderFooterInfo read = loaded.Sheets.Single().GetHeaderFooter();
+            Assert.Equal("&G Contoso", read.HeaderLeft);
+            Assert.Equal(HeaderFooterEscapesTestImage(), read.HeaderLeftImage?.Bytes);
+        }
+
+        [Fact]
+        public void LegacyXls_HeaderPicturesBeyondTheDrawingLimitAreReported() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Report");
+            sheet.PageSetup.Header.Left.Image(HeaderFooterEscapesTestImage());
+
+            Assert.Throws<NotSupportedException>(() => LegacyXlsHeaderFooterPictureWriter.Create(sheet, images: null, shapeIdBase: 0));
+        }
+
+        [Fact]
         public void LegacyXls_PageLayoutRecordWithTheViewSwitchedOffIsANormalView() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("View");

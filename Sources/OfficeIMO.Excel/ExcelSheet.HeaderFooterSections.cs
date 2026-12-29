@@ -132,6 +132,20 @@ public partial class ExcelSheet {
         }
     }
 
+    /// <summary>Writes the picture code <c>&amp;[Picture]</c> in its short form <c>&amp;G</c>, the only one files hold.</summary>
+    internal static string ShortenPictureCodes(string text) {
+        if (!HasHeaderFooterCode(text, '[')) return text;
+        const string name = "[Picture]";
+        var shortened = new StringBuilder(text);
+        foreach (var token in HeaderFooterCodes(text).Where(token => string.Compare(text, token.Offset + 1, name, 0, name.Length, StringComparison.OrdinalIgnoreCase) == 0).Reverse()) {
+            shortened.Remove(token.Offset + 1, name.Length).Insert(token.Offset + 1, 'G');
+        }
+        return shortened.ToString();
+    }
+
+    /// <summary>Whether a header or footer text shows a picture, by either form of the code.</summary>
+    internal static bool HasPictureCode(string? text) => !string.IsNullOrEmpty(text) && HasHeaderFooterCode(ShortenPictureCodes(text!), 'G');
+
     internal static string RemoveHeaderFooterCode(string text, char code) {
         if (!HasHeaderFooterCode(text, code)) return text;
         var kept = new StringBuilder(text);

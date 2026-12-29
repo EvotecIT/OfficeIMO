@@ -148,12 +148,12 @@ namespace OfficeIMO.Excel {
 
         private static bool WorksheetHeaderContainsPicture(OfficeXmlNode worksheet) {
             OfficeXmlNode footer = worksheet.Child(WorksheetMarkup, "headerFooter");
-            return HasHeaderFooterCode(GetHeaderFooterText(footer, ExcelHeaderFooterKind.OddHeader), 'G')
-                || HasHeaderFooterCode(GetHeaderFooterText(footer, ExcelHeaderFooterKind.OddFooter), 'G')
-                || HasHeaderFooterCode(GetHeaderFooterText(footer, ExcelHeaderFooterKind.FirstHeader), 'G')
-                || HasHeaderFooterCode(GetHeaderFooterText(footer, ExcelHeaderFooterKind.FirstFooter), 'G')
-                || HasHeaderFooterCode(GetHeaderFooterText(footer, ExcelHeaderFooterKind.EvenHeader), 'G')
-                || HasHeaderFooterCode(GetHeaderFooterText(footer, ExcelHeaderFooterKind.EvenFooter), 'G');
+            return HasPictureCode(GetHeaderFooterText(footer, ExcelHeaderFooterKind.OddHeader))
+                || HasPictureCode(GetHeaderFooterText(footer, ExcelHeaderFooterKind.OddFooter))
+                || HasPictureCode(GetHeaderFooterText(footer, ExcelHeaderFooterKind.FirstHeader))
+                || HasPictureCode(GetHeaderFooterText(footer, ExcelHeaderFooterKind.FirstFooter))
+                || HasPictureCode(GetHeaderFooterText(footer, ExcelHeaderFooterKind.EvenHeader))
+                || HasPictureCode(GetHeaderFooterText(footer, ExcelHeaderFooterKind.EvenFooter));
         }
     }
 }

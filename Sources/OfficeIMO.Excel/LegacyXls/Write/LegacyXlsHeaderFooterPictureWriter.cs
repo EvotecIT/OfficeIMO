@@ -38,9 +38,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 .Select(pair => pair.Part);
         }
 
-        internal static SheetPictures Create(ExcelSheet sheet, LegacyXlsImageStore images, uint shapeIdBase) {
+        /// <summary>
+        /// Builds the pictures of a worksheet and reports the ones that can't be saved. Without an image store, the worksheet is
+        /// past the last one that can have a drawing.
+        /// </summary>
+        internal static SheetPictures Create(ExcelSheet sheet, LegacyXlsImageStore? images, uint shapeIdBase) {
             ExcelSheet.ExcelHeaderFooterInfo info = sheet.GetHeaderFooter();
             if (!info.HeaderHasPicturePlaceholder && !info.FooterHasPicturePlaceholder) return SheetPictures.Empty;
+            Rewrite(info, (_, text) => text);
 
             var sections = new HashSet<string>(StringComparer.Ordinal);
             var shapes = new List<byte[]>();
@@ -50,7 +55,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ("LF", info.FooterLeft, info.FooterLeftImage), ("CF", info.FooterCenter, info.FooterCenterImage), ("RF", info.FooterRight, info.FooterRightImage)
             }) {
                 if (!ExcelSheet.HasHeaderFooterCode(text, 'G')) continue;
-                int image = picture == null ? 0 : LegacyXlsPictureWriter.StoreRasterImage(sheet, picture.Bytes, picture.ContentType, images);
+                int image = picture == null || images == null ? 0 : LegacyXlsPictureWriter.StoreRasterImage(sheet, picture.Bytes, picture.ContentType, images);
                 if (image == 0) {
                     lost = true;
                     continue;
@@ -58,7 +63,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 sections.Add(section);
                 shapes.Add(BuildShape(section, picture!, image, checked(shapeIdBase + (uint)shapes.Count + 1U)));
             }
-            if (lost) Omit(sheet, "header or footer pictures whose image is missing or has a format that can't be saved");
+            if (lost) Omit(sheet, images == null ? "header or footer pictures beyond the BIFF8 drawing identifier limit" : "header or footer pictures whose image is missing or has a format that can't be saved");
             if (info.DifferentFirstPage && HasPicture(info.FirstHeaderLeft, info.FirstHeaderCenter, info.FirstHeaderRight, info.FirstFooterLeft, info.FirstFooterCenter, info.FirstFooterRight)
                 || info.DifferentOddAndEvenPages && HasPicture(info.EvenHeaderLeft, info.EvenHeaderCenter, info.EvenHeaderRight, info.EvenFooterLeft, info.EvenFooterCenter, info.EvenFooterRight)) {
                 Omit(sheet, "pictures in the header or footer of the first page or of even pages");
@@ -68,26 +73,30 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         /// <summary>Takes the picture code out of each section whose picture isn't saved, and keeps its text.</summary>
         internal static void RemoveUnsavedPictures(ExcelSheet.ExcelHeaderFooterInfo info, SheetPictures pictures) {
-            string Odd(string section, string text) => pictures.Sections.Contains(section) ? text : ExcelSheet.RemoveHeaderFooterCode(text, 'G');
-            static string Other(string text) => ExcelSheet.RemoveHeaderFooterCode(text, 'G');
-            info.HeaderLeft = Odd("LH", info.HeaderLeft);
-            info.HeaderCenter = Odd("CH", info.HeaderCenter);
-            info.HeaderRight = Odd("RH", info.HeaderRight);
-            info.FooterLeft = Odd("LF", info.FooterLeft);
-            info.FooterCenter = Odd("CF", info.FooterCenter);
-            info.FooterRight = Odd("RF", info.FooterRight);
-            info.FirstHeaderLeft = Other(info.FirstHeaderLeft);
-            info.FirstHeaderCenter = Other(info.FirstHeaderCenter);
-            info.FirstHeaderRight = Other(info.FirstHeaderRight);
-            info.FirstFooterLeft = Other(info.FirstFooterLeft);
-            info.FirstFooterCenter = Other(info.FirstFooterCenter);
-            info.FirstFooterRight = Other(info.FirstFooterRight);
-            info.EvenHeaderLeft = Other(info.EvenHeaderLeft);
-            info.EvenHeaderCenter = Other(info.EvenHeaderCenter);
-            info.EvenHeaderRight = Other(info.EvenHeaderRight);
-            info.EvenFooterLeft = Other(info.EvenFooterLeft);
-            info.EvenFooterCenter = Other(info.EvenFooterCenter);
-            info.EvenFooterRight = Other(info.EvenFooterRight);
+            Rewrite(info, (section, text) => section != null && pictures.Sections.Contains(section) ? text : ExcelSheet.RemoveHeaderFooterCode(text, 'G'));
+        }
+
+        // The sections of the first page and of even pages have no name, because their pictures aren't saved.
+        private static void Rewrite(ExcelSheet.ExcelHeaderFooterInfo info, Func<string?, string, string> change) {
+            string Change(string? section, string text) => change(section, ExcelSheet.ShortenPictureCodes(text));
+            info.HeaderLeft = Change("LH", info.HeaderLeft);
+            info.HeaderCenter = Change("CH", info.HeaderCenter);
+            info.HeaderRight = Change("RH", info.HeaderRight);
+            info.FooterLeft = Change("LF", info.FooterLeft);
+            info.FooterCenter = Change("CF", info.FooterCenter);
+            info.FooterRight = Change("RF", info.FooterRight);
+            info.FirstHeaderLeft = Change(null, info.FirstHeaderLeft);
+            info.FirstHeaderCenter = Change(null, info.FirstHeaderCenter);
+            info.FirstHeaderRight = Change(null, info.FirstHeaderRight);
+            info.FirstFooterLeft = Change(null, info.FirstFooterLeft);
+            info.FirstFooterCenter = Change(null, info.FirstFooterCenter);
+            info.FirstFooterRight = Change(null, info.FirstFooterRight);
+            info.EvenHeaderLeft = Change(null, info.EvenHeaderLeft);
+            info.EvenHeaderCenter = Change(null, info.EvenHeaderCenter);
+            info.EvenHeaderRight = Change(null, info.EvenHeaderRight);
+            info.EvenFooterLeft = Change(null, info.EvenFooterLeft);
+            info.EvenFooterCenter = Change(null, info.EvenFooterCenter);
+            info.EvenFooterRight = Change(null, info.EvenFooterRight);
         }
 
         /// <summary>Splits a drawing into the payloads of one HFPicture record and the ones that continue it.</summary>
