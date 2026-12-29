@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Styling many small ranges, such as setting Bold or FillColor on every row, takes about 15 to 25% less time per call."
+}
