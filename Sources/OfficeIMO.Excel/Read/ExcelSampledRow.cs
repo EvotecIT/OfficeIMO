@@ -7,22 +7,27 @@ namespace OfficeIMO.Excel {
         private readonly object[] _values;
         private readonly int[]? _ordinals;
         private readonly int _fieldCount;
+        private readonly int[]? _storedCells;
 
-        private ExcelSampledRow(object[] values, int[]? ordinals, int fieldCount) {
+        private ExcelSampledRow(object[] values, int[]? ordinals, int fieldCount, int[]? storedCells) {
             _values = values;
             _ordinals = ordinals;
             _fieldCount = fieldCount;
+            _storedCells = storedCells;
         }
 
-        /// <summary>Keeps <paramref name="values"/> itself, or a copy of its filled values when most of a wide row is blank.</summary>
-        internal static ExcelSampledRow Create(object[] values, out bool copied) {
+        /// <summary>
+        /// Keeps <paramref name="values"/> itself, or a copy of its filled values when most of a wide row is blank.
+        /// <paramref name="storedCells"/> lists the cells the sheet stores a value for when a converter can change that.
+        /// </summary>
+        internal static ExcelSampledRow Create(object[] values, int[]? storedCells, out bool copied) {
             copied = false;
-            if (values.Length < ExcelSparseRowSlots.MinimumFields) return new ExcelSampledRow(values, null, values.Length);
+            if (values.Length < ExcelSparseRowSlots.MinimumFields) return new ExcelSampledRow(values, null, values.Length, storedCells);
             int filled = 0;
             foreach (object value in values) {
                 if (!ReferenceEquals(value, DBNull.Value)) filled++;
             }
-            if (filled > values.Length / 2) return new ExcelSampledRow(values, null, values.Length);
+            if (filled > values.Length / 2) return new ExcelSampledRow(values, null, values.Length, storedCells);
 
             var kept = new object[filled];
             var ordinals = new int[filled];
@@ -33,10 +38,15 @@ namespace OfficeIMO.Excel {
                 ordinals[next++] = ordinal;
             }
             copied = true;
-            return new ExcelSampledRow(kept, ordinals, values.Length);
+            return new ExcelSampledRow(kept, ordinals, values.Length, storedCells);
         }
 
         internal bool IsEmpty => _values == null;
+
+        /// <summary>Whether the sheet stores a value for the cell, whatever a converter made of it.</summary>
+        internal bool HasStoredCell(int ordinal) => _storedCells == null
+            ? !ReferenceEquals(this[ordinal], DBNull.Value)
+            : Array.BinarySearch(_storedCells, ordinal) >= 0;
 
         /// <summary>The number of values the row keeps.</summary>
         internal int StoredCount => _values.Length;

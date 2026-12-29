@@ -155,7 +155,7 @@ namespace OfficeIMO.Excel {
                 var rowReader = (DbDataReader)ReadRangeAsDataReaderCore(a1Range, headersInFirstRow, chunkRows, schemaSampleRows: 0,
                     mode, ct, trackCellPresence, rowsAlreadyQualified);
                 return ExcelSchemaInferenceDataReader.Create(rowReader, schemaSampleRows, _opt.MaxDataReaderSchemaSampleRows,
-                    _opt.MaxDataReaderBufferedCells, _opt.Culture, _dateSystem, ct);
+                    _opt.MaxDataReaderBufferedCells, _opt.Culture, _dateSystem, ct, NeedsStoredValuePresence(_opt));
             }
             ValidateDataReaderRangeShape(_opt, rows, cols, headersInFirstRow, schemaSampleRows);
             if (schemaSampleRows == 0

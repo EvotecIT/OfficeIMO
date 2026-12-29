@@ -30,6 +30,11 @@ public partial class Excel {
             using (var expected = narrowDocument.CreateDataReader(options))
             using (var actual = wideDocument.CreateDataReader(options)) AssertWideRows(expected, actual, ordinals, rows);
 
+            // A named range has its own reader when it is narrow.
+            string lastRow = (rows + 1).ToString(CultureInfo.InvariantCulture);
+            using (var expected = narrowDocument.Sheets[0].CreateDataReader(RangeOptions("A1:F" + lastRow)))
+            using (var actual = wideDocument.Sheets[0].CreateDataReader(RangeOptions("A1:XFD" + lastRow))) AssertWideRows(expected, actual, ordinals, rows);
+
             Assert.Equal(
                 narrowDocument.Sheets[0].RowsAs<WideSparseRow>(options).Select(row => (row.H0, row.H3, row.H5)),
                 wideDocument.Sheets[0].RowsAs<WideSparseRow>(options).Select(row => (row.H0, row.H3, row.H5)));
@@ -40,6 +45,8 @@ public partial class Excel {
             File.Delete(narrow);
             File.Delete(wide);
         }
+
+        ExcelReaderOptions RangeOptions(string range) => new() { A1Range = range, UseCachedFormulaResult = useCachedFormulaResult, InferSchema = true };
     }
 
     // Sheets read in order are inflated ahead on a pool thread; one thread reads each part when it is asked for.
@@ -50,6 +57,7 @@ public partial class Excel {
         try {
             using (ExcelDocument created = ExcelDocument.Create(path)) {
                 for (int sheet = 1; sheet <= sheets; sheet++) created.AddSheet("Wide" + sheet).Cell(1, 1).Value("H0");
+                created.Sheets[0].Cell(2, 1).Value(new DateTime(2026, 1, 1)); // Style 1 is the date style of the cells below.
                 created.Save();
             }
             for (int sheet = 1; sheet <= sheets; sheet++) {
@@ -144,6 +152,7 @@ public partial class Excel {
         var expectedValues = new object[expected.FieldCount];
         var actualValues = new object[actual.FieldCount];
         int rows = 0;
+        AssertNoCurrentRow();
         while (expected.Read()) {
             Assert.True(actual.Read());
             // Some rows are read value by value, some at once and some both ways.
@@ -163,6 +172,16 @@ public partial class Excel {
         }
         Assert.False(actual.Read());
         Assert.Equal(expectedRows, rows);
+        AssertNoCurrentRow();
+
+        void AssertNoCurrentRow() {
+            foreach (IDataReader reader in new[] { expected, actual }) {
+                Assert.Throws<InvalidOperationException>(() => reader.GetValue(0));
+                Assert.Throws<InvalidOperationException>(() => reader.IsDBNull(0));
+                Assert.Throws<InvalidOperationException>(() => reader.GetString(0));
+                Assert.Throws<InvalidOperationException>(() => reader.GetValues(new object[1]));
+            }
+        }
     }
 
     private static string WideSparseWorksheet(string[] columns, int dataRows, bool rowsOutOfOrder, int shift = 0) {
@@ -175,7 +194,7 @@ public partial class Excel {
             for (int column = 0; column < columns.Length; column++) {
                 string start = $"<c r=\"{columns[column]}{row}\"";
                 int number = (row + shift * 1000) * 10 + column;
-                cells.Append(((row + shift + column * 3) % 9) switch {
+                cells.Append(((row + shift + column * 3) % 10) switch {
                     0 => start + $"><v>{number}</v></c>",
                     1 => start + "/>",
                     2 => start + $" t=\"inlineStr\"><is><t>Żółć &amp; {number}</t></is></c>",
@@ -184,6 +203,7 @@ public partial class Excel {
                     5 => start + $" t=\"str\"><v>text {number}</v></c>",
                     6 => start + " t=\"inlineStr\"/>",
                     7 => start + $" t=\"b\"><v>{number % 2}</v></c>",
+                    8 => start + $" s=\"1\"><v>{number}</v></c>",
                     _ => string.Empty
                 });
             }

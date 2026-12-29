@@ -43,6 +43,7 @@ internal sealed partial class ExcelSchemaInferenceDataReader {
         }
         if (!ExcelSheetReader.TryCaptureMappingBatch(_inner, preferredBatchSize, ct, out var rows, out count))
             return false;
+        _innerHoldsSample = false;
         if (rows is not null) {
             try { batch = new ExcelSchemaInferenceDataReader(this, rows, new List<ExcelSampledRow>(), replayOnly: false); }
             catch { rows.Dispose(); throw; }
