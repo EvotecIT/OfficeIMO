@@ -125,10 +125,10 @@ namespace OfficeIMO.Excel {
             _sharedStrings = sharedStringsPart == null
                 ? SharedStringCache.Empty(options)
                 : SharedStringCache.Build(
-                    () => _parts.OpenPart(sharedStringsPart, maximumPartBytes, options.CancellationToken,
+                    progress => _parts.OpenPart(sharedStringsPart, maximumPartBytes, options.CancellationToken,
                         maximumBufferedBytes: SharedStringCache.MaximumIndexedPartBytes,
                         acceptBufferedPrefix: SharedStringCache.CanIndexPrefix,
-                        limitName: partLimitName),
+                        limitName: partLimitName, progress: progress),
                     options);
 
             string? stylesPart = ResolveOptionalPart(
