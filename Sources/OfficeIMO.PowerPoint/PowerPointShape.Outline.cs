@@ -208,7 +208,8 @@ namespace OfficeIMO.PowerPoint {
             }
 
             // The theme line sits in the theme part; find it before taking the shape's elements to edit.
-            OfficeXmlNode themeOutline = ResolveThemeOutline();
+            // A shape of a master or layout changes only its own elements.
+            OfficeXmlNode themeOutline = OwnerSlide == null ? default : ResolveThemeOutline();
             OfficeXmlNode themeFill = default;
             for (OfficeXmlNode child = themeOutline.FirstChild; !child.IsNone; child = child.NextSibling) {
                 if (child.NamespaceId == D && child.LocalName is "noFill" or "solidFill" or "gradFill" or "pattFill") {
@@ -216,7 +217,7 @@ namespace OfficeIMO.PowerPoint {
                     break;
                 }
             }
-            if (opacity != null && !themeFill.IsNone && !HasExplicitFillChoice(GetOutline()) && HasTransformedPlaceholderColor(themeFill)) {
+            if (opacity != null && !themeFill.IsNone && HasTransformedPlaceholderColor(themeFill)) {
                 throw new NotSupportedException(
                     "Outline transparency cannot be changed while the inherited theme line applies transparency transforms to phClr. Materialize a local fixed-color outline first.");
             }

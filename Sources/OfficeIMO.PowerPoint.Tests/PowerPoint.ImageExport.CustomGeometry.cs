@@ -642,6 +642,18 @@ namespace OfficeIMO.Tests {
             Assert.Equal(propertiesBefore,
                 openXmlShape.ShapeProperties.OuterXml);
             Assert.Equal(styleBefore, openXmlShape.ShapeStyle.OuterXml);
+
+            // A shape of the master only changes itself, whatever the line of the theme says.
+            PowerPointAutoShape masterShape = presentation.SlideMasters[0].AddShape(OfficePresetShapeType.Rectangle,
+                OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(120), OfficeLength.Points(80));
+            OfficeXmlNode style = masterShape.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "style");
+            if (style.IsNone) style = masterShape.XmlElement.AppendNew(OfficeXmlNamespaces.PresentationML, "style");
+            style.RemoveChildren(OfficeXmlNamespaces.DrawingML, "lnRef");
+            OfficeXmlNode reference = style.InsertBefore(style.CreateElement(OfficeXmlNamespaces.DrawingML, "lnRef"), style.FirstChild);
+            reference.SetInt32Attribute("idx", 1);
+            reference.AppendNew(OfficeXmlNamespaces.DrawingML, "schemeClr").SetAttribute("val", "accent2");
+            masterShape.StrokeOpacity = 0.6D;
+            Assert.Equal(0.6D, masterShape.StrokeOpacity!.Value, 3);
         }
 
         [Fact]

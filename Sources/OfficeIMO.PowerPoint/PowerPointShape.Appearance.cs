@@ -82,7 +82,8 @@ namespace OfficeIMO.PowerPoint {
             }
 
             // The theme fill sits in the theme part; find it before taking the shape's elements to edit.
-            OfficeXmlNode themeFill = ResolveThemeFill();
+            // A shape of a master or layout changes only its own elements.
+            OfficeXmlNode themeFill = OwnerSlide == null ? default : ResolveThemeFill();
             OfficeXmlNode properties = ShapePropertiesElement(create: opacity != null);
             if (properties.IsNone) return;
             if (opacity.HasValue && !properties.Child(D, "grpFill").IsNone) {
