@@ -477,6 +477,7 @@ namespace OfficeIMO.Tests {
 
             PowerPointTableCell merged = table.GetCell(1, 0);
             merged.Text = "Shared table renderer";
+            merged.PaddingLeft = merged.PaddingRight = OfficeLength.Points(3);
             merged.FontSize = global::OfficeIMO.OfficeLength.Points(10);
             merged.FillColor = OfficeColor.Parse("EAF7F0");
             merged.BorderColor = OfficeColor.Parse("114433");
