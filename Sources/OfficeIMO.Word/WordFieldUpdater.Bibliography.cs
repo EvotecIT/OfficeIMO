@@ -15,7 +15,7 @@ internal static partial class WordFieldUpdater {
         value = null;
         status = WordFieldUpdateStatus.Unsupported;
         bool isCitation = parsed.FieldType == WordFieldType.Citation;
-        if (!state.IncludePendingDocumentProperties && GetResultText(candidate) != PlaceholderText(parsed.FieldType!.Value)) {
+        if (!state.FillsNewFields && GetResultText(candidate) != PlaceholderText(parsed.FieldType!.Value)) {
             message = "The citation or bibliography already has a result, which Word keeps up to date.";
             return false;
         }

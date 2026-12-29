@@ -151,6 +151,29 @@ public sealed class WordSchemaPlacementTests {
         WithSaved(document, main => Assert.Equal(0L, main.Document!.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent>().Single().TopEdge!.Value));
     }
 
+    [Fact]
+    public void ResizingATurnedShapeKeepsRoomForItsCorners() {
+        using WordDocument document = WordDocument.Create();
+        document.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(200), OfficeLength.Points(140));
+        WordShape shape = Assert.Single(document.Paragraphs, paragraph => paragraph.IsShape).Shape!;
+        (long, long) before = Room();
+        shape.Rotation = 30;
+        shape.Width = OfficeLength.Points(100);
+        shape.Height = OfficeLength.Points(70);
+        Assert.Equal((before.Item1 + 137176L, before.Item2 + 257948L), Room());
+        shape.Rotation = null;
+        Assert.Equal(before, Room());
+
+        (long, long) Room() {
+            (long, long) room = default;
+            WithSaved(document, main => {
+                var extent = main.Document!.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent>().SingleOrDefault();
+                room = (extent?.LeftEdge?.Value ?? 0L, extent?.TopEdge?.Value ?? 0L);
+            });
+            return room;
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

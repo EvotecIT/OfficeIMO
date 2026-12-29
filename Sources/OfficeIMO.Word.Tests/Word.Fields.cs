@@ -341,6 +341,8 @@ namespace OfficeIMO.Tests {
 
             // What Word or the user wrote into the field stays.
             saved.Fields[0].Text = "(Vale, 2024, p. 5)";
+            // Counting words reads the live document, which must not touch the citation either.
+            saved.AddField(WordFieldType.NumWords);
             saved.UpdateFields();
             Assert.Equal("(Vale, 2024, p. 5)", saved.Fields[0].Text);
         }

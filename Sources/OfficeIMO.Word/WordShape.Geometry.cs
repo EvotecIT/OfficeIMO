@@ -39,7 +39,11 @@ namespace OfficeIMO.Word {
             OfficeXmlNode extent = frame.Child(WordXml.Wp, "extent");
             string axis = horizontal ? "cx" : "cy";
             if (!extent.IsNone) {
+                // In a group or canvas, the frame belongs to all shapes together.
+                double? rotation = _selectedShape.IsNone ? Rotation : null;
+                (long, long) room = WordRotatedFrame.Room(frame, rotation);
                 extent.SetInt64Attribute(axis, emus);
+                WordRotatedFrame.Update(frame, room, WordRotatedFrame.Room(frame, rotation));
                 if (frame.Is(WordXml.Wp, "anchor")) RemoveRelativeSize(frame, horizontal);
             }
             OfficeXmlNode properties = DrawingShapeProperties;

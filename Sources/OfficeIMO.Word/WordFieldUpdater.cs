@@ -1443,6 +1443,8 @@ namespace OfficeIMO.Word {
 
             internal WordLayoutPagination? Layout { get; set; }
             internal bool IncludePendingDocumentProperties { get; set; }
+            /// <summary>Whether saving fills the fields added since the document was opened, whose results are its own.</summary>
+            internal bool FillsNewFields { get; set; }
 
             internal Dictionary<OfficeXmlNode, string> PageFieldBookmarks { get; } = new();
 

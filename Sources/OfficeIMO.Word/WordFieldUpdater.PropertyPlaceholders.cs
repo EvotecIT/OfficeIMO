@@ -105,7 +105,7 @@ internal static partial class WordFieldUpdater {
         bool filled = mark is null or "false" && last == text;
         if (!filled && !(mark == PlaceholderMark && text == placeholder)) return false;
 
-        state ??= new FieldEvaluationState(document) { IncludePendingDocumentProperties = true };
+        state ??= new FieldEvaluationState(document) { IncludePendingDocumentProperties = true, FillsNewFields = true };
         if (TryEvaluate(document, candidate, parsed, state, DateTime.Now, out value, out _, out _, out _)) return true;
         bool blank = IsBlankInWord(document, parsed, filled);
         value = blank ? string.Empty : null;
