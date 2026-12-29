@@ -15,6 +15,7 @@ namespace OfficeIMO.Excel {
         private readonly Type[] _columnTypes;
         private readonly CultureInfo _culture;
         private readonly ExcelDateSystem _dateSystem;
+        private readonly CancellationToken _cancellationToken;
         private int _sampleIndex;
         private ExcelSampledRow _sampledCurrentRow;
         private bool _closed;
@@ -32,6 +33,7 @@ namespace OfficeIMO.Excel {
             _inner = inner;
             _culture = culture;
             _dateSystem = dateSystem;
+            _cancellationToken = cancellationToken;
 
             int fieldCount = inner.FieldCount;
             if (maximumSchemaSampleRows < 0 || maximumBufferedCells <= 0L) {
@@ -254,6 +256,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
             if (_sampleIndex < _sampledRows.Count) {
+                _cancellationToken.ThrowIfCancellationRequested();
                 _sampledCurrentRow = _sampledRows[_sampleIndex++];
                 SetUtf8TextCursor(true);
                 return true;
@@ -273,6 +276,7 @@ namespace OfficeIMO.Excel {
 
             cancellationToken.ThrowIfCancellationRequested();
             if (_sampleIndex < _sampledRows.Count) {
+                _cancellationToken.ThrowIfCancellationRequested();
                 _sampledCurrentRow = _sampledRows[_sampleIndex++];
                 SetUtf8TextCursor(true);
                 return true;

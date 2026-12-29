@@ -1,4 +1,5 @@
 using System.Data;
+using System.Data.Common;
 using System.Globalization;
 using System.Text;
 using Xunit;
@@ -94,14 +95,40 @@ public partial class Excel {
     }
 
     [Fact]
-    public void WideSparseSheet_SampledValuesStillCountAgainstTheBufferLimit() {
-        string path = CreateWindowedIndexWorkbook(WideSparseWorksheet(new[] { "A", "B", "C", "ZZ", "XFC", "XFD" }, 150, rowsOutOfOrder: false));
+    public void WideRows_SampledValuesCountAgainstTheBufferLimit() {
+        string[] columns = Enumerable.Range(1, 256).Select(column => ExcelA1.CellReference(1, column).TrimEnd('1')).ToArray();
+        string path = CreateWindowedIndexWorkbook(WideSparseWorksheet(columns, 3, rowsOutOfOrder: false));
         try {
+            // One row fits, and only sampling keeps more than one.
+            using (var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { InferSchema = false, MaxDataReaderBufferedCells = 256 })) {
+                Assert.Equal(256, reader.FieldCount);
+                for (int row = 0; row < 3; row++) Assert.True(reader.Read());
+                Assert.False(reader.Read());
+            }
             var exception = Assert.Throws<OfficeLimitExceededException>(() => {
-                using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { InferSchema = true, MaxDataReaderBufferedCells = 100 });
+                using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { InferSchema = true, MaxDataReaderBufferedCells = 256 });
                 _ = reader.FieldCount;
             });
             Assert.Equal(nameof(ExcelReaderOptions.MaxDataReaderBufferedCells), exception.LimitName);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WideRows_CancelingStopsTheReaderWhileSampledRowsAreLeft(bool async) {
+        string path = CreateWindowedIndexWorkbook(WideSparseWorksheet(new[] { "A", "B", "IV" }, 20, rowsOutOfOrder: false));
+        try {
+            using var cancellation = new CancellationTokenSource();
+            using ExcelDocument document = ExcelDocument.Load(path);
+            using var reader = (DbDataReader)document.Sheets[0].CreateDataReader(
+                new ExcelReaderOptions { A1Range = "A1:IV21", InferSchema = true, CancellationToken = cancellation.Token });
+            Assert.True(reader.Read());
+            cancellation.Cancel();
+            if (async) await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reader.ReadAsync(CancellationToken.None));
+            else Assert.ThrowsAny<OperationCanceledException>(() => reader.Read());
         } finally {
             File.Delete(path);
         }
