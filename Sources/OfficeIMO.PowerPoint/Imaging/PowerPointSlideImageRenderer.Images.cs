@@ -18,7 +18,8 @@ internal static partial class PowerPointSlideImageRenderer {
         try {
             bytes = picture.GetImageBytes(imageBudget.Read);
         } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or InvalidDataException) {
-            AddUnsupportedShapeDiagnostic(diagnostics, frame, "Skipped a PowerPoint picture because its embedded image bytes could not be read.");
+            AddUnsupportedShapeDiagnostic(diagnostics, frame, "Skipped a PowerPoint picture because its embedded image bytes could not be read." +
+                (exception is OfficeLimitExceededException ? " " + exception.Message : string.Empty));
             return;
         }
 

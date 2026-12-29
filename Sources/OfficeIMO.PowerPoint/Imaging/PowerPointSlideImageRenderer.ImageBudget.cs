@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint.OpenXml;
 
@@ -8,6 +9,8 @@ namespace OfficeIMO.PowerPoint;
 internal static partial class PowerPointSlideImageRenderer {
         internal sealed class PowerPointEmbeddedImageReadBudget {
             private readonly int _maximumImageBytes;
+            private readonly long _maximumTotalBytes;
+            private readonly HashSet<PowerPointPartRef> _counted = new();
             private long _remainingBytes;
             private Dictionary<PowerPointPartRef, byte[]>? _kept;
             private readonly Dictionary<string, byte[]> _recolored = new(StringComparer.Ordinal);
@@ -15,24 +18,32 @@ internal static partial class PowerPointSlideImageRenderer {
 
             internal PowerPointEmbeddedImageReadBudget(int maximumImageBytes, long maximumTotalBytes) {
                 _maximumImageBytes = maximumImageBytes;
-                _remainingBytes = maximumTotalBytes;
+                _maximumTotalBytes = _remainingBytes = maximumTotalBytes;
             }
 
-            internal bool IsExhausted => _remainingBytes <= 0;
-            internal int GetBackgroundReadLimit() => IsExhausted ? 1 : GetNextReadLimit();
+            private OfficeLimitExceededException TotalExceeded(Exception? inner = null) =>
+                new(OfficeLimitOwners.PowerPoint, "MaxTotalEmbeddedImageBytes", _maximumTotalBytes,
+                    message: $"The pictures of the presentation exceed MaxTotalEmbeddedImageBytes ({_maximumTotalBytes} bytes).", innerException: inner);
 
-            internal int GetNextReadLimit() {
-                if (_remainingBytes <= 0) {
-                    throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxTotalEmbeddedImageBytes", null, message: "The aggregate embedded-image byte limit was exceeded.");
-                }
-                return (int)Math.Min(_maximumImageBytes, Math.Min(int.MaxValue, _remainingBytes));
-            }
-
-            /// <summary>Reads an image within the budget, or returns it again without a charge while images are kept.</summary>
+            /// <summary>
+            /// Reads an image within the budget, which counts a picture once however many slides show it. While images are kept,
+            /// it is not read again either.
+            /// </summary>
             internal byte[] Read(PowerPointPartRef part) {
                 if (_kept != null && _kept.TryGetValue(part, out byte[]? known)) return known;
-                byte[] bytes = part.ReadBytes(GetNextReadLimit());
-                Consume(bytes.Length);
+                byte[] bytes;
+                if (_counted.Contains(part)) {
+                    bytes = part.ReadBytes(_maximumImageBytes);
+                } else {
+                    if (_remainingBytes <= 0) throw TotalExceeded();
+                    try {
+                        bytes = part.ReadBytes((int)Math.Min(_maximumImageBytes, _remainingBytes));
+                    } catch (InvalidDataException exception) when (_remainingBytes < _maximumImageBytes && OfficeStreamReader.IsSizeLimitException(exception)) {
+                        throw TotalExceeded(exception);
+                    }
+                    _remainingBytes -= bytes.Length;
+                    _counted.Add(part);
+                }
                 if (_kept != null) _kept[part] = bytes;
                 return bytes;
             }
@@ -61,13 +72,6 @@ internal static partial class PowerPointSlideImageRenderer {
                 }
                 _kept = new Dictionary<PowerPointPartRef, byte[]>();
                 try { work(); } finally { _kept = null; }
-            }
-
-            internal void Consume(int bytes) {
-                if (bytes < 0 || bytes > _remainingBytes) {
-                    throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxTotalEmbeddedImageBytes", null, message: "The aggregate embedded-image byte limit was exceeded.");
-                }
-                _remainingBytes -= bytes;
             }
         }
 }

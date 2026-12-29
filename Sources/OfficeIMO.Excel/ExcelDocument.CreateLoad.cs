@@ -144,6 +144,8 @@ namespace OfficeIMO.Excel {
             if (TryLoadLegacySpreadsheet(bytes, options, filePath) is { } legacySpreadsheet) return legacySpreadsheet;
             if (options.PackageSecurity != null) {
                 OfficePackageSecurityInspector.Validate(bytes, options.PackageSecurity);
+            } else {
+                OfficePackageSecurityInspector.ValidateDefaultExpandedSize(bytes);
             }
 
             bool readOnly = options.AccessMode == OfficeDocumentAccessMode.ReadOnly;

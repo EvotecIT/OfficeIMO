@@ -99,11 +99,8 @@ namespace OfficeIMO.Core.Internal {
             }
 
             int plainLength = (int)packageSize;
+            EnsurePackageDataPresent(encryptedPackage, plainLength);
             int encryptedLength = RoundUp(plainLength, BlockSize);
-            if (8L + encryptedLength > encryptedPackage.Length) {
-                throw new InvalidDataException("EncryptedPackage stream ended before all package data was read.");
-            }
-
             var packageBytes = new byte[plainLength];
             using Aes aes = CreateAesEcb(key);
             using ICryptoTransform decryptor = aes.CreateDecryptor();

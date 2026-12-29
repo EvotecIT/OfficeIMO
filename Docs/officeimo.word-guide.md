@@ -416,7 +416,7 @@ When a Word file comes from an untrusted source, pass the bounded load profile b
 using var incoming = WordDocument.Load("upload.docx", WordLoadOptions.UntrustedDefaults);
 ```
 
-This profile rejects macros, embedded payloads, ActiveX, and external relationships. Ordinary load options retain compatibility with documents containing those parts; `PackageSecurity` can be set explicitly for a different policy.
+This profile rejects macros, embedded payloads, ActiveX, and external relationships. Ordinary load options retain compatibility with documents containing those parts; `PackageSecurity` can be set explicitly for a different policy. Without it, a load refuses only a package that unpacks to more than 1 GiB and more than 200 times its size.
 
 Capture structural observations from the exact loader input when an inspection
 workflow needs to retain original-package evidence:
