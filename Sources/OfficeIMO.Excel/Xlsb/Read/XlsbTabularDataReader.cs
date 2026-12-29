@@ -337,7 +337,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             // Single-pass reading proves the pending row before it or the blank rows ahead of it are returned.
             if (_gate != null) PrepareStreamedRow(_pendingRowIndex);
             if (_options.CellValueConverter != null) {
-                _customValues.AsSpan().Clear();
+                if (!UsesSparseRows) _customValues.AsSpan().Clear();
                 _storedValues.AsSpan().Clear();
             }
             if (_nextLogicalRowIndex < _pendingRowIndex) {

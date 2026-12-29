@@ -47,10 +47,25 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             };
         }
 
+        private object[]? _missingValues;
+
         public override int GetValues(object[] values) {
             ArgumentNullException.ThrowIfNull(values);
 
             int count = Math.Min(values.Length, FieldCount);
+            // A string[] passed as object[] can't take the DBNull that fills the blanks first.
+            if (UsesSparseRows && count > 0 && values.GetType() == typeof(object[])) {
+                ValidateReadableOrdinal(0);
+                if (_missingValues == null) {
+                    _missingValues = new object[FieldCount];
+                    _missingValues.AsSpan().Fill(DBNull.Value);
+                }
+                Array.Copy(_missingValues, values, count);
+                for (int ordinal = NextFilledOrdinal(0); ordinal >= 0 && ordinal < count; ordinal = NextFilledOrdinal(ordinal + 1)) {
+                    values[ordinal] = GetValue(ordinal);
+                }
+                return count;
+            }
             for (int index = 0; index < count; index++) {
                 values[index] = GetValue(index);
             }
