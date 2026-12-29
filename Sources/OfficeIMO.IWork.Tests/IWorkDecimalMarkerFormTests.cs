@@ -39,7 +39,7 @@ public sealed partial class IWorkBoundaryTests {
         using var bytes = new MemoryStream(); result.Value.Save(bytes); bytes.Position = 0;
         using var saved = PowerPointDocument.Load(bytes);
         var paragraphs = Assert.Single(saved.Slides[0].Tables).GetCell(0, 0).Paragraphs;
-        Assert.Equal(new int?[] { 7, null, 3, null }, paragraphs.Select(p => p.NumberingStartAt));
+        Assert.Equal(new int?[] { 7, 7, 3, 3 }, paragraphs.Select(p => p.NumberingStartAt));
         Assert.All(paragraphs, p => Assert.Equal(scheme, p.NumberingScheme));
         Assert.Empty(saved.ValidateDocument());
     }

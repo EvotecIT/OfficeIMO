@@ -409,6 +409,7 @@ namespace OfficeIMO.PowerPoint {
                         _ => "spAutoFit"
                     }), BodyPropertiesOrder);
                 }
+                FitTextOnSave(value is PowerPointTextAutoFit.Normal or PowerPointTextAutoFit.Shape);
                 MarkEdited();
             }
         }
@@ -438,6 +439,7 @@ namespace OfficeIMO.PowerPoint {
                 OfficeXmlNode body = EnsureBodyProperties();
                 RemoveAutoFit(body, "noAutofit", "spAutoFit");
                 ApplyNormalAutoFitOptions(NormalAutoFit(body), value.Value);
+                FitTextOnSave(false);
                 MarkEdited();
             }
         }
@@ -455,6 +457,7 @@ namespace OfficeIMO.PowerPoint {
             TextAutoFit = fit;
             if (fit == PowerPointTextAutoFit.Normal && options != null) {
                 ApplyNormalAutoFitOptions(NormalAutoFit(EnsureBodyProperties()), options.Value);
+                FitTextOnSave(false);
                 MarkEdited();
             }
             return this;

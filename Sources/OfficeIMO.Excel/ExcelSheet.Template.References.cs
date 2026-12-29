@@ -40,8 +40,14 @@ namespace OfficeIMO.Excel {
 
                 OfficeXmlNode worksheet = owner.WorksheetMetadataRoot;
                 if (!ownSheet) {
-                    foreach (OfficeXmlNode formula in ReadOtherWorksheetStructuralFormulas(worksheet)) {
-                        changed |= RewriteTemplateReferenceText(formula, text => ExtendFormula(text, rows, ownSheet: false));
+                    var ruleFormulas = owner.StateRuleFormulasForOtherSheet();
+                    try {
+                        foreach (OfficeXmlNode formula in ReadOtherWorksheetStructuralFormulas(worksheet)) {
+                            changed |= RewriteTemplateReferenceText(formula, text => ExtendFormula(text, rows, ownSheet: false));
+                        }
+                    } finally {
+                        // The check before the rows are inserted can reject a formula.
+                        owner.RestoreRuleFormulas(ruleFormulas);
                     }
                 }
                 changed |= ExtendSparklineData(worksheet, rows, ownSheet);
@@ -531,7 +537,7 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode ignored in worksheet.Child(spreadsheet, "ignoredErrors").Children(spreadsheet, "ignoredError"))
                 ExtendAreaAttribute(ignored, "sqref", rows, TemplateReferenceUse.List);
 
-            // Relative references of a rule on the repeated rows count from its first cell. They fit every copy unless the
+            // Relative references of a rule on the repeated rows count from its origin. They fit every copy unless the
             // rule is split because its copies have different numbers of lines.
             void ExtendRuleFormula(OfficeXmlNode formula, bool repeated, int maximumLength = MaximumTemplateFormulaLength) =>
                 RewriteTemplateReferenceText(formula, text => ExtendFormula(text, rows, ownSheet: true, onlyFixedRows: repeated, maximumLength));
@@ -541,7 +547,7 @@ namespace OfficeIMO.Excel {
             if (node.Attribute(attribute) is not { Length: > 0 } references) return false;
             string updated = ExtendReferenceList(references, rows, use);
             if (!string.Equals(references, updated, StringComparison.Ordinal)) node.SetAttribute(attribute, updated);
-            return TryGetReferenceListAnchorRow(references, out int anchor) && rows.Contains(anchor);
+            return TryGetRuleOrigin(references, out var origin) && rows.Contains(origin.Row);
         }
 
         private bool ExtendAreaText(OfficeXmlNode node, TemplateRepetition rows) {
@@ -549,7 +555,7 @@ namespace OfficeIMO.Excel {
             if (references.Length == 0) return false;
             string updated = ExtendReferenceList(references, rows, TemplateReferenceUse.List);
             if (!string.Equals(references, updated, StringComparison.Ordinal)) node.SetInnerText(updated);
-            return TryGetReferenceListAnchorRow(references, out int anchor) && rows.Contains(anchor);
+            return TryGetRuleOrigin(references, out var origin) && rows.Contains(origin.Row);
         }
 
         private static string ExtendReferenceList(string references, TemplateRepetition rows, TemplateReferenceUse use) {

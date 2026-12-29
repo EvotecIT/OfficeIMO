@@ -211,10 +211,7 @@ namespace OfficeIMO.Tests {
             using var storage = new MemoryStream(storageBytes,
                 writable: false);
             PowerPointEmbeddedObject ole = slide.AddEmbeddedObject(storage, "Package");
-            string imageId = PowerPointPackageFixture.AddFixtureImage(slide.PartRef, imageBytes);
-            SetOlePreviewFill(ole, new P.BlipFill(new A.Blip {
-                Embed = imageId
-            }, new A.Stretch(new A.FillRectangle())));
+            ole.PreviewImage(imageBytes, OfficeImageFormat.Png);
 
             ole.Remove();
 
@@ -243,10 +240,7 @@ namespace OfficeIMO.Tests {
             using (var sound = new MemoryStream(CreateMediaWavePayload(), writable: false)) {
                 marker.ClickSound(sound, "Grouped action sound");
             }
-            string imageId = PowerPointPackageFixture.AddFixtureImage(slide.PartRef, imageBytes);
-            SetOlePreviewFill(ole, new P.BlipFill(new A.Blip {
-                Embed = imageId
-            }, new A.Stretch(new A.FillRectangle())));
+            ole.PreviewImage(imageBytes, OfficeImageFormat.Png);
             PowerPointGroupShape group = slide.GroupShapes(
                 new PowerPointShape[] { ole, marker }, "Removed group");
             slide.AddClassicAnimation(marker,
@@ -700,6 +694,7 @@ namespace OfficeIMO.Tests {
                 CreateOleTestStorage("Desktop reference OLE"),
                 writable: false);
             PowerPointEmbeddedObject ole = slide.AddEmbeddedObject(storage, "Package");
+            SetOlePreviewFill(ole, new P.BlipFill());
 
             OfficeImageExportResult rendered = slide.ToImage();
             Assert.Contains(rendered.Diagnostics, diagnostic =>

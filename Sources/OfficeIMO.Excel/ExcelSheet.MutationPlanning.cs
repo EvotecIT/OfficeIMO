@@ -51,7 +51,8 @@ namespace OfficeIMO.Excel {
             ExcelReference? rewriteBoundary = null,
             ExcelCellShiftDirection? cellShiftDirection = null,
             Func<ExcelReference, ExcelReference?>? capacityTransform = null,
-            ExcelFormulaAxisShift? plainFormulaShift = null) {
+            ExcelFormulaAxisShift? plainFormulaShift = null,
+            Func<string, (int Row, int Column)?>? firstRuleCell = null) {
             ValidateA1MutationReferenceMode(operation);
             _excelDocument.ValidateMutationReferencesCanBeRewritten(
                 this,
@@ -60,7 +61,8 @@ namespace OfficeIMO.Excel {
                 rewriteBoundary,
                 cellShiftDirection,
                 capacityTransform,
-                plainFormulaShift);
+                plainFormulaShift,
+                firstRuleCell);
         }
     }
 }

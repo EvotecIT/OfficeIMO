@@ -6,16 +6,22 @@ namespace OfficeIMO.Word {
     // pictures, so this one runs last and compares what the redline shows once every change is rejected with the source.
     public static partial class WordDocumentComparer {
         /// <summary>
-        /// Tracks shapes as Word's compare does, in the body and in each header and footer the comparison paired: one only
-        /// the target has is inserted, and one only the source has is a deleted copy in the paragraph that stands for the
-        /// one it was in.
+        /// Tracks the body's shapes as Word's compare does: one only the target has is inserted, and one only the source
+        /// has is a deleted copy in the paragraph that stands for the one it was in.
         /// </summary>
-        private static void TrackShapes(WordPackageView source, WordPackageView target, WordComparisonOptions options,
+        private static void TrackBodyShapes(WordPackageView source, WordPackageView target, WordComparisonOptions options,
             HashSet<OfficeXmlNode> targetOwnRemovals, Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies,
-            Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph, RedlineStories stories) {
+            Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
             if (!TracksShapes(options) || source.Main is not { } sourceMain || target.Main is not { } targetMain) return;
             TrackShapes(sourceMain, BodyOf(sourceMain), new RedlineImageContainer(0, BodyPartKey, targetMain, BodyOf(targetMain), BodyPartOrderBase),
                 target, options, targetOwnRemovals, deletedParagraphCopies, targetForSourceParagraph);
+        }
+
+        /// <summary>Tracks shapes as <see cref="TrackBodyShapes"/> does in each header and footer the comparison paired.</summary>
+        private static void TrackStoryShapes(WordPackageView target, WordComparisonOptions options,
+            HashSet<OfficeXmlNode> targetOwnRemovals, Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies,
+            Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph, RedlineStories stories) {
+            if (!TracksShapes(options)) return;
             foreach ((string key, WordPartView sourcePart, OfficeXmlNode sourceRoot, WordPartView targetPart, OfficeXmlNode targetRoot) in stories.PairedRunningStories()) {
                 TrackShapes(sourcePart, sourceRoot, new RedlineImageContainer(0, key, targetPart, targetRoot, HeaderPartOrderBase),
                     target, options, targetOwnRemovals, deletedParagraphCopies, targetForSourceParagraph);
@@ -60,6 +66,12 @@ namespace OfficeIMO.Word {
                     paragraph = boxCopies[0];
                     ClearBoxCopy(paragraph);
                     boxCopies.RemoveAt(0);
+                    // It stands for the paragraph the box was in, not for the one inside the box.
+                    foreach (OfficeXmlNode property in paragraph.Child(W, "pPr").Children().ToList()) {
+                        if (!property.Is(W, "rPr")) property.Remove();
+                    }
+                    CopyDeletedParagraphProperties(target, paragraph, AncestorW(shape, "p"));
+                    deletedParagraphCopies[AncestorW(shape, "p")] = paragraph;
                 }
                 foreach (OfficeXmlNode copy in boxCopies) RemoveBoxCopy(copy);
                 foreach (OfficeXmlNode marker in run.DescendantElements(excludeUnknownContent: false).Where(IsBoxMarker).ToList()) marker.Remove();

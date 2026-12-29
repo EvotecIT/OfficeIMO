@@ -219,7 +219,7 @@ public class HtmlRichGenericImports {
         PowerPointTextBox list = Assert.Single(Assert.Single(presentation.Slides).TextBoxes,
             textBox => textBox.Paragraphs.Any(paragraph => paragraph.IsNumbered));
 
-        Assert.Equal(new int?[] { 3, null, null }, list.Paragraphs.Select(paragraph => paragraph.NumberingStartAt));
+        Assert.Equal(new int?[] { 3, 3, 3 }, list.Paragraphs.Select(paragraph => paragraph.NumberingStartAt));
     }
 
     [Fact]

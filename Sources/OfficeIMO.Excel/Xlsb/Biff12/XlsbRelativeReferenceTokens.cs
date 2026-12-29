@@ -2,8 +2,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12;
 
 /// <summary>
 /// Converts relative cell references between PtgRef/PtgArea, which store the referenced coordinates, and PtgRefN/PtgAreaN
-/// (MS-XLSB 2.5.98.67, 2.5.98.22), which store offsets from an anchor cell. Conditional formatting formulas keep relative
-/// references as offsets from the top-left cell of the first range they apply to.
+/// (MS-XLSB 2.5.98.67, 2.5.98.22), which store offsets from an anchor cell. Data validation and conditional formatting formulas
+/// keep relative references as offsets from the origin of the rule. PtgRef3d/PtgArea3d keep their token there and have offsets too.
 /// </summary>
 internal static class XlsbRelativeReferenceTokens {
     private const ushort ColumnRelative = 0x4000;
@@ -25,6 +25,13 @@ internal static class XlsbRelativeReferenceTokens {
                     ToOffset(tokens, operand, operand + 8, anchorRow, anchorColumn);
                     ToOffset(tokens, operand + 4, operand + 10, anchorRow, anchorColumn);
                     break;
+                case 0x1A:
+                    ToOffset(tokens, operand + 2, operand + 6, anchorRow, anchorColumn);
+                    break;
+                case 0x1B:
+                    ToOffset(tokens, operand + 2, operand + 10, anchorRow, anchorColumn);
+                    ToOffset(tokens, operand + 6, operand + 12, anchorRow, anchorColumn);
+                    break;
             }
         });
 
@@ -42,6 +49,13 @@ internal static class XlsbRelativeReferenceTokens {
                     ToCoordinate(tokens, operand, operand + 8, anchorRow, anchorColumn);
                     ToCoordinate(tokens, operand + 4, operand + 10, anchorRow, anchorColumn);
                     break;
+                case 0x1A:
+                    ToCoordinate(tokens, operand + 2, operand + 6, anchorRow, anchorColumn);
+                    break;
+                case 0x1B:
+                    ToCoordinate(tokens, operand + 2, operand + 10, anchorRow, anchorColumn);
+                    ToCoordinate(tokens, operand + 6, operand + 12, anchorRow, anchorColumn);
+                    break;
             }
         });
 
@@ -56,6 +70,12 @@ internal static class XlsbRelativeReferenceTokens {
                     break;
                 case 0x05:
                     found |= IsRelative(tokens, operand + 8) || IsRelative(tokens, operand + 10);
+                    break;
+                case 0x1A:
+                    found |= IsRelative(tokens, operand + 6);
+                    break;
+                case 0x1B:
+                    found |= IsRelative(tokens, operand + 10) || IsRelative(tokens, operand + 12);
                     break;
                 case 0x0C:
                 case 0x0D:
@@ -77,18 +97,9 @@ internal static class XlsbRelativeReferenceTokens {
 
     private static bool IsRelative(byte[] tokens, int columnOffset) => (ReadUInt16(tokens, columnOffset) & (ColumnRelative | RowRelative)) != 0;
 
-    private static void ToOffset(byte[] tokens, int rowOffset, int columnOffset, int anchorRow, int anchorColumn) {
-        ushort column = ReadUInt16(tokens, columnOffset);
-        if ((column & RowRelative) != 0) {
-            int row = (int)XlsbFormulaTokenScanner.ReadUInt32(tokens, rowOffset);
-            XlsbFormulaTokenScanner.WriteUInt32(tokens, rowOffset, unchecked((uint)(row - anchorRow)));
-        }
-        if ((column & ColumnRelative) != 0) {
-            int delta = (column & 0x3FFF) - anchorColumn;
-            column = (ushort)((column & (ColumnRelative | RowRelative)) | (delta & 0x3FFF));
-            WriteUInt16(tokens, columnOffset, column);
-        }
-    }
+    /// <summary>An offset upwards is counted from the other end of the sheet, as Excel writes it.</summary>
+    private static void ToOffset(byte[] tokens, int rowOffset, int columnOffset, int anchorRow, int anchorColumn) =>
+        ToCoordinate(tokens, rowOffset, columnOffset, -anchorRow, -anchorColumn);
 
     private static void ToCoordinate(byte[] tokens, int rowOffset, int columnOffset, int anchorRow, int anchorColumn) {
         ushort column = ReadUInt16(tokens, columnOffset);

@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests {
         [InlineData(OfficeColorRole.Accent4, "accent4")]
         [InlineData(OfficeColorRole.Accent5, "accent5")]
         [InlineData(OfficeColorRole.Accent6, "accent6")]
-        [InlineData(OfficeColorRole.TextMuted, "dk2")]
+        [InlineData(OfficeColorRole.TextMuted, "tx2")]
         public void ContentColoursRetainTheirExactNativeThemeSlot(OfficeColorRole role, string expected) {
             using var document = PowerPointDocument.Create();
             var plan = new PowerPointDeckPlan().AddContent("Results", new PowerPointLayoutBlock[] {

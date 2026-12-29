@@ -185,7 +185,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 || (properties.Child(A, "scene3d").Child(A, "camera").Attribute("prst") ?? "orthographicFront") != "orthographicFront") loses = true;
             if (loses) Approximate("glows, reflections, soft edges, 3-D and theme effects of shapes");
             if (shadow.IsNone) return;
-            if (ExcelDrawingShapeReader.ResolveColor(shadow, _workbookPart) is not { A: > 0 } color) return;
+            if (ExcelDrawingShapeReader.ResolveColor(shadow, _workbookPart) is not { } color) {
+                Approximate("shadows with colors that can't be found in the workbook theme");
+                return;
+            }
+            if (color.A == 0) return;
             double Share(string name) => (OfficeDrawingColorTransforms.ParsePercentage(shadow.Attribute(name)) ?? 100000) / 100000D;
             if (Math.Abs(Share("sx") - 1D) > 0.25D || Math.Abs(Share("sy") - 1D) > 0.25D || (shadow.Int32Attribute("kx") ?? 0) != 0 || (shadow.Int32Attribute("ky") ?? 0) != 0) {
                 Approximate("shadows in perspective");

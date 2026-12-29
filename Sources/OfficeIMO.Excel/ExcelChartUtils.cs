@@ -409,6 +409,18 @@ namespace OfficeIMO.Excel {
             };
         }
 
+        /// <summary>
+        /// Whether the category cells of a chart have to hold numbers: a scatter chart counts text cells 1, 2, 3 and so on instead
+        /// of reading them. Series with X values of their own leave categories that are labels as text.
+        /// </summary>
+        internal static bool NeedsNumericCategories(ExcelChartData data, OfficeChartType defaultType, bool useSeriesTypes = true) {
+            var scatter = data.Series.Where(series => ((useSeriesTypes ? series.ChartType : null) ?? defaultType) == OfficeChartType.Scatter).ToList();
+            return scatter.Any(series => series.XValues == null) || scatter.Count > 0 && HasNumericCategories(data.Categories);
+        }
+
+        private static bool HasNumericCategories(IReadOnlyList<string> categories) => categories.All(category =>
+            OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(category, NumberStyles.Any, CultureInfo.InvariantCulture, out double _));
+
         private static IReadOnlyList<double> ParseNumericCategories(IReadOnlyList<string> categories) {
             var values = new double[categories.Count];
             for (int i = 0; i < categories.Count; i++) {

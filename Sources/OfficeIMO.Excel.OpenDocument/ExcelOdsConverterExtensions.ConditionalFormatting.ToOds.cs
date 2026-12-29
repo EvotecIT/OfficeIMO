@@ -409,19 +409,18 @@ public static partial class ExcelOdsConverterExtensions {
                 ? sheetName : "'" + sheetName.Replace("'", "''") + "'") + ".";
             var areas = new List<(int Row, int Column, int LastRow, int LastColumn)>();
             var address = new System.Text.StringBuilder();
-            string? baseCell = null;
+            if (!ExcelSheet.TryGetRuleOrigin(text, out var origin)) return null;
             foreach (string part in text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
                 if (!SpreadsheetRangeReference.TryParse(part, SpreadsheetAddressDialect.ExcelA1, out SpreadsheetRangeReference? parsed)) return null;
                 SpreadsheetCellReference start = parsed!.Start, end = parsed.End ?? parsed.Start;
                 int row = (int)(start.Row ?? 1), column = start.Column ?? 1;
                 int lastRow = (int)Math.Min(end.Row ?? options.MaxRows, options.MaxRows), lastColumn = Math.Min(end.Column ?? options.MaxColumns, options.MaxColumns);
-                baseCell ??= prefix + SpreadsheetAddressConverter.ToA1(row, column);
                 if (lastRow < row || lastColumn < column) continue;
                 areas.Add((row, column, lastRow, lastColumn));
                 if (address.Length > 0) address.Append(' ');
                 address.Append(prefix).Append(SpreadsheetAddressConverter.ToA1(row, column)).Append(':').Append(prefix).Append(SpreadsheetAddressConverter.ToA1(lastRow, lastColumn));
             }
-            return areas.Count == 0 ? null : new ExcelConditionalRange(areas, address.ToString(), baseCell!);
+            return areas.Count == 0 ? null : new ExcelConditionalRange(areas, address.ToString(), prefix + SpreadsheetAddressConverter.ToA1(origin.Row, origin.Column));
         }
     }
 }

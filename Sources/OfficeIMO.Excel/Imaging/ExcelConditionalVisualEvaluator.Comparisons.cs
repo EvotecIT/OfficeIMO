@@ -61,24 +61,6 @@ namespace OfficeIMO.Excel {
             return reference.Replace("$", string.Empty);
         }
 
-        private static (int Row, int Column) GetReferenceListOrigin(string referenceList) {
-            // The first part nearly always answers.
-            for (int start = 0, end; start < referenceList.Length; start = end + 1) {
-                end = referenceList.IndexOf(' ', start);
-                if (end < 0) end = referenceList.Length;
-                string token = StripSheetPrefix(referenceList.Substring(start, end - start)).Replace("$", string.Empty);
-                if (ExcelA1.TryParseRange(token, out int firstRow, out int firstColumn, out _, out _)) {
-                    return (firstRow, firstColumn);
-                }
-
-                if (ExcelA1.TryParseCellReferenceFast(token, out int row, out int column)) {
-                    return (row, column);
-                }
-            }
-
-            return (1, 1);
-        }
-
         private static string NormalizeFormula(string formula) {
             string normalized = formula.Trim();
             return normalized.StartsWith("=", StringComparison.Ordinal) ? normalized.Substring(1).Trim() : normalized;
@@ -168,18 +150,21 @@ namespace OfficeIMO.Excel {
                 if (!ExcelA1.TryParseCellReferenceFast(normalized, out int row, out int column)) return null;
                 // Every cell reads the same value through a fixed reference.
                 if (absoluteRow && absoluteColumn) return new RuleOperand { _constant = RuleValue.Read(source!, row, column) };
-                (int originRow, int originColumn) = GetReferenceListOrigin(ruleRange);
+                if (!ExcelSheet.TryGetRuleOrigin(ruleRange, out var origin)) return null;
                 return new RuleOperand {
                     _sheet = source, _row = row, _column = column, _absoluteRow = absoluteRow, _absoluteColumn = absoluteColumn,
-                    _originRow = originRow, _originColumn = originColumn
+                    _originRow = origin.Row, _originColumn = origin.Column
                 };
             }
 
             internal RuleValue Read(int cellRow, int cellColumn) {
                 if (_sheet == null) return _constant;
-                int row = _absoluteRow ? _row : _row + cellRow - _originRow;
-                int column = _absoluteColumn ? _column : _column + cellColumn - _originColumn;
-                return row < 1 || column < 1 || row > ExcelA1.MaxRows || column > ExcelA1.MaxColumns ? default : RuleValue.Read(_sheet, row, column);
+                int row = _absoluteRow ? _row : Wrap(_row + cellRow - _originRow, ExcelA1.MaxRows);
+                int column = _absoluteColumn ? _column : Wrap(_column + cellColumn - _originColumn, ExcelA1.MaxColumns);
+                return RuleValue.Read(_sheet, row, column);
+
+                // A reference beyond an edge of the sheet continues at the other one.
+                static int Wrap(int index, int count) => index < 1 ? index + count : index > count ? index - count : index;
             }
         }
 

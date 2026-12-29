@@ -112,7 +112,10 @@ namespace OfficeIMO.PowerPoint {
             AppendOlePicture(ole, shapeId + 1U, name, left, top, width, height);
             frame = tree.InsertBefore(frame, FindTerminalPresentationExtension(tree));
             part.MarkEdited();
-            return TrackShape((PowerPointEmbeddedObject)WrapSlideShape(frame, part)!);
+            var added = TrackShape((PowerPointEmbeddedObject)WrapSlideShape(frame, part)!);
+            // PowerPoint shows an empty frame until the object is opened, so it gets a picture that names the content.
+            added.SetPreview(PowerPointEmbeddedObject.CreateDefaultPreview(progId, width, height), PowerPointImageContentTypes.For(OfficeImageFormat.Png), ".png");
+            return added;
         }
 
         /// <summary>Adds the picture element of an object, without an image yet.</summary>

@@ -55,6 +55,12 @@ namespace OfficeIMO.Word {
                 unrelated.Count > 0 || sourceParagraphs.Any(IsEmptyBodyParagraph) || targetParagraphs.Any(IsEmptyBodyParagraph)
                 ? new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result, unrelated, PairedBodyTables(sourceDocument, targetDocument, result))
                 : null;
+            // A kept table between the two paragraphs of a pair would leave the removed text on its wrong side.
+            HashSet<WordComparisonFinding> acrossTables = deletedParagraphPlaces == null ? new() : FindPairsAcrossTables(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces);
+            if (acrossTables.Any(pair => !unrelated.Contains(pair))) {
+                unrelated.UnionWith(acrossTables);
+                deletedParagraphPlaces = new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result, unrelated, PairedBodyTables(sourceDocument, targetDocument, result));
+            }
             RedlineParagraphList targetEntries = targetParagraphs;
             IReadOnlyList<RedlineParagraphEntry> sourceEntries = sourceParagraphs;
             RedlineParagraphEntry? bodyEnd = sourceEntries.LastOrDefault(entry => entry.PartKey == BodyPartKey);
@@ -172,7 +178,7 @@ namespace OfficeIMO.Word {
 
                             OfficeXmlNode modifiedParagraph = targetParagraphs[modifiedIndex].Paragraph;
                             bool withoutPlace = false;
-                            if (unrelated.Contains(finding) && finding.SourceIndex is int splitSourceIndex &&
+                            if (unrelated.Contains(finding) && finding.SourceIndex is int splitSourceIndex && !acrossTables.Contains(finding) &&
                                 !HasPlaceBefore(sourceParagraphs[splitSourceIndex])) {
                                 // With nothing after it to go before, the removed paragraph would end the story and its mark
                                 // would fall on a new paragraph, so the pair stays one paragraph, whose text is replaced.
@@ -258,6 +264,20 @@ namespace OfficeIMO.Word {
 
                         break;
                 }
+            }
+
+            // Equal text on different sides of a kept table has no finding either: it is removed on one side and new on the other.
+            foreach ((RedlineParagraphEntry before, RedlineParagraphEntry after) in options.TrackTextFindings && RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph) && deletedParagraphPlaces != null
+                ? deletedParagraphPlaces.EqualTextAcrossTables(sourceParagraphs, targetParagraphs) : new()) {
+                // Body entries precede the other stories, so their local index is absolute.
+                int place = after.LocalIndex;
+                if (deletedCopies.ContainsKey(before.Paragraph) || rewrittenParagraphs.Contains(place)) continue;
+                OfficeXmlNode copy = InsertDeletedParagraph(targetDocument, targetParagraphs, before, deletedParagraphPlaces!.Find(before), GetParagraphText(before.Paragraph), options,
+                    beforeTable: deletedParagraphPlaces.FindTable(before));
+                if (copy.IsNone) continue;
+                deletedCopies[before.Paragraph] = copy;
+                TrackInsertedParagraph(after.Paragraph, GetParagraphText(after.Paragraph), options);
+                rewrittenParagraphs.Add(place);
             }
 
             // An empty paragraph has no finding of its own. When nothing in the target stands for it, it goes in as
@@ -719,6 +739,17 @@ namespace OfficeIMO.Word {
             }
             return pairs;
         }
+
+        /// <summary>The pairs of body paragraphs with text that stand on different sides of a table both documents have.</summary>
+        private static HashSet<WordComparisonFinding> FindPairsAcrossTables(IReadOnlyList<RedlineParagraphEntry> source, IReadOnlyList<RedlineParagraphEntry> target,
+            WordComparisonResult result, WordComparisonOptions options, DeletedParagraphPlaces places) =>
+            new(result.Findings.Where(finding => finding.Scope == WordComparisonScope.Paragraph && finding.ChangeKind == WordComparisonChangeKind.Modified &&
+                ShouldTrackFinding(finding, options) && IsParagraphTextRedlineFinding(finding) &&
+                !string.IsNullOrEmpty(finding.SourceText) && !string.IsNullOrEmpty(finding.TargetText) &&
+                IsBodyEntry(source, finding.SourceIndex) && IsBodyEntry(target, finding.TargetIndex) &&
+                source[finding.SourceIndex!.Value] is var before && target[finding.TargetIndex!.Value] is var after &&
+                IsBodySibling(before.Paragraph) && IsBodySibling(after.Paragraph) &&
+                !HasPicture(before.Paragraph) && !places.SameTableGap(before, after)));
 
         /// <summary>
         /// Which changed places pair their paragraphs: a place is the paragraphs between two unchanged ones. When a place
@@ -1804,7 +1835,9 @@ namespace OfficeIMO.Word {
                         tables, startsAfterRemovedTables,
                         // A section break on the source's last paragraph goes in with its deleted copy, so that paragraph
                         // isn't paired with the target's last one.
-                        pairsStoryEnds: !sourcePart.Last().Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists));
+                        pairsStoryEnds: !sourcePart.Last().Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists,
+                        tables.Count == 0 ? null : sourcePart.Select(entry => IsPlainBodyText(entry.Paragraph)).ToArray(),
+                        tables.Count == 0 ? null : targetPart.Select(entry => IsPlainBodyText(entry.Paragraph)).ToArray()));
                 }
 
                 // Every finding of an unrelated pair (its text and its formatting) is left out: the two aren't one paragraph.
@@ -1829,6 +1862,17 @@ namespace OfficeIMO.Word {
                 if (string.Equals(sourceEntry.PartKey, targetEntry.PartKey, StringComparison.Ordinal) && _parts.TryGetValue(sourceEntry.PartKey, out PartPlaces? part)) {
                     part.Match(sourceEntry.LocalIndex, targetEntry.LocalIndex);
                 }
+            }
+
+            private static bool IsPlainBodyText(OfficeXmlNode paragraph) => IsBodySibling(paragraph) && HasFollowingParagraph(paragraph) &&
+                !paragraph.Child(W, "pPr").Child(W, "sectPr").Exists && !HasPicture(paragraph) && !IsContentControlParagraph(paragraph);
+
+            /// <summary>The body paragraphs with the same text that stand on different sides of a table both documents have.</summary>
+            internal List<(RedlineParagraphEntry Source, RedlineParagraphEntry Target)> EqualTextAcrossTables(
+                IReadOnlyList<RedlineParagraphEntry> source, IReadOnlyList<RedlineParagraphEntry> target) {
+                if (!_parts.TryGetValue(BodyPartKey, out PartPlaces? part) || part.EqualAcrossTables() is not { Count: > 0 } pairs) return new();
+                List<RedlineParagraphEntry> sourceBody = source.Where(entry => entry.PartKey == BodyPartKey).ToList(), targetBody = target.Where(entry => entry.PartKey == BodyPartKey).ToList();
+                return pairs.Select(pair => (sourceBody[pair.Source], targetBody[pair.Target])).ToList();
             }
 
             internal bool SameTableGap(RedlineParagraphEntry source, RedlineParagraphEntry target) =>
@@ -1900,8 +1944,17 @@ namespace OfficeIMO.Word {
                 private readonly List<TableAnchor> _tables;
                 private readonly bool _startsAfterRemovedTables;
                 private readonly bool _pairsStoryEnds;
+                private readonly bool[]? _sourcePlain, _targetPlain;
+                private readonly List<(int Source, int Target)> _equalAcrossTables = new();
 
-                internal PartPlaces(string[] sourceTexts, string[] targetTexts, List<TableAnchor> tables, bool startsAfterRemovedTables, bool pairsStoryEnds) {
+                internal List<(int Source, int Target)> EqualAcrossTables() {
+                    EnsureOrdered();
+                    return _equalAcrossTables;
+                }
+
+                internal PartPlaces(string[] sourceTexts, string[] targetTexts, List<TableAnchor> tables, bool startsAfterRemovedTables, bool pairsStoryEnds, bool[]? sourcePlain, bool[]? targetPlain) {
+                    _sourcePlain = sourcePlain;
+                    _targetPlain = targetPlain;
                     _startsAfterRemovedTables = startsAfterRemovedTables;
                     _tables = tables;
                     _pairsStoryEnds = pairsStoryEnds;
@@ -1990,9 +2043,16 @@ namespace OfficeIMO.Word {
                     TextNeighbours? sourceNeighbours = null, targetNeighbours = null;
                     for (int index = 0; index < _matchedTarget.Length; index++) {
                         int target = _matchedTarget[index];
-                        if (target < 0 || _sourceTexts[index].Length > 0) continue;
+                        if (target < 0) continue;
+                        if (_sourceTexts[index].Length > 0) {
+                            if (_sourcePlain == null || !_sourcePlain[index] || !_targetPlain![target] ||
+                                !string.Equals(_sourceTexts[index], _targetTexts[target], StringComparison.Ordinal) || SameTableGap(index, target)) continue;
+                            dropped.Add(index);
+                            _equalAcrossTables.Add((index, target));
+                            continue;
+                        }
                         // A blank line on opposite sides of a kept table would pull deleted text across it.
-                        if (_tables.Any(table => (index < table.Source) != (target < table.Target))) {
+                        if (!SameTableGap(index, target)) {
                             dropped.Add(index);
                             continue;
                         }
@@ -2066,7 +2126,18 @@ namespace OfficeIMO.Word {
                 }
 
                 internal bool SameTableGap(int sourceIndex, int targetIndex) =>
-                    _tables.All(table => (table.Source <= sourceIndex) == (table.Target <= targetIndex));
+                    TablesBefore(sourceIndex, table => table.Source) == TablesBefore(targetIndex, table => table.Target);
+
+                // The pairs of tables follow each other in both stories.
+                private int TablesBefore(int index, Func<TableAnchor, int> place) {
+                    int low = 0, high = _tables.Count;
+                    while (low < high) {
+                        int middle = (low + high) / 2;
+                        if (place(_tables[middle]) <= index) low = middle + 1;
+                        else high = middle;
+                    }
+                    return low;
+                }
 
                 // Several consecutive paragraphs may have moved across the same
                 // table. Their next match inside the box is not a surviving neighbour.
