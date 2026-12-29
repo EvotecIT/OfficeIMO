@@ -43,7 +43,8 @@ public sealed class PdfBookmarkEditSession {
     public IReadOnlyList<PdfBookmarkNode> Roots => _roots.AsReadOnly();
     /// <summary>Adds a bookmark at the root or below a parent id.</summary>
     public PdfBookmarkNode Add(string title, int pageNumber, string? parentId = null, double? destinationTop = null, bool expanded = true) {
-        ValidateTitle(title); ValidatePage(pageNumber); PdfBookmarkNode node = NewNode(title, pageNumber, destinationTop, expanded); GetChildren(parentId).Add(node); return node;
+        // The parent is looked up first: a new node must not be found as its own parent.
+        ValidateTitle(title); ValidatePage(pageNumber); List<PdfBookmarkNode> siblings = GetChildren(parentId); PdfBookmarkNode node = NewNode(title, pageNumber, destinationTop, expanded); siblings.Add(node); return node;
     }
     /// <summary>Removes a bookmark and its descendants.</summary>
     public PdfBookmarkEditSession Remove(string id) { (List<PdfBookmarkNode> siblings, int index) = RequireLocation(id); Forget(siblings[index]); siblings.RemoveAt(index); return this; }

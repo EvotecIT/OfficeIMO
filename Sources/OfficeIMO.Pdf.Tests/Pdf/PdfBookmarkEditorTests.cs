@@ -60,11 +60,13 @@ public class PdfBookmarkEditorTests {
     }
 
     [Fact]
-    public void ARefusedMoveLeavesTheBookmarkWhereItWas() {
+    public void ARefusedMoveOrAddLeavesTheBookmarksAsTheyWere() {
         PdfBookmarkEditResult edited = PdfBookmarkEditor.Edit(BuildDestinationModesPdf(), session => {
             string first = session.Roots[0].Id;
             Assert.Throws<KeyNotFoundException>(() => session.Move(first, "missing"));
             Assert.Throws<ArgumentOutOfRangeException>(() => session.Move(first, index: 2));
+            // The id the new bookmark would get is no parent yet.
+            Assert.Throws<KeyNotFoundException>(() => session.Add("New", 1, "bookmark-3"));
             session.Move(session.Roots[1].Id, first);
         });
 

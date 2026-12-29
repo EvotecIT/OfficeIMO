@@ -521,7 +521,6 @@ internal static partial class PdfSyntax {
         int maximumObjects = limits.GetMaxCompressedObjects(text.Length);
         foreach (XrefSection section in sections) {
             cancellationToken.ThrowIfCancellationRequested();
-            ThrowIfTooManyEntries(maximumObjects);
             if (section.Stream is not null) {
                 UpdateActiveCompressedEntries(activeEntries, section.Stream, map, maximumObjects, decodedStreamBudget, limits,
                     () => reportUnreadable(section.StreamObjectNumber), cancellationToken);
@@ -541,7 +540,7 @@ internal static partial class PdfSyntax {
             }
         }
 
-        ThrowIfTooManyEntries(maximumObjects);
+        if (activeEntries.Count > maximumObjects) throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), maximumObjects, activeEntries.Count);
         bool applied = false;
         if (activeEntries.Count == 0) return false;
 #if NET8_0_OR_GREATER
@@ -574,10 +573,6 @@ internal static partial class PdfSyntax {
         }
 
         return applied;
-
-        void ThrowIfTooManyEntries(int maximum) {
-            if (activeEntries.Count > maximum) throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), maximum, activeEntries.Count);
-        }
     }
 
     private static void UpdateActiveCompressedEntries(
@@ -597,7 +592,7 @@ internal static partial class PdfSyntax {
         int capacity = GetXrefEntryCapacity(xrefStream.Dictionary, limits, rows);
         if (capacity > 0) activeEntries.EnsureCapacity(activeEntries.Count + capacity);
 #endif
-        // A revision can add objects before it frees older ones, so the caller checks the limit after the whole section.
+        // A revision can add objects before it frees older ones, so the caller checks the limit after the last one.
         // Here the entries stop at twice that, whatever the stream decodes to.
         long maximumEntries = maximumObjects * 2L;
         foreach (XrefStreamEntry entry in ReadXrefStreamEntries(xrefStream.Dictionary, data, reportIncompleteXref, cancellationToken)) {
