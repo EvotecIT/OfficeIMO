@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Configs;
-using CsvHelper.Configuration;
 using nietras.SeparatedValues;
 using CsvHelperReader = CsvHelper.CsvReader;
 using DataplatCsvDataReader = Dataplat.Dbatools.Csv.Reader.CsvDataReader;
@@ -446,15 +445,11 @@ public class CsvDbatoolsLibraryParityBenchmarks
     {
         var count = 0;
         long fieldLength = 0;
-        var config = new CsvConfiguration(CultureInfo.InvariantCulture) { HasHeaderRecord = true };
-        using var textReader = new StreamReader(path);
-        using var csv = new CsvHelperReader(textReader, config);
-        csv.Read();
-        csv.ReadHeader();
+        using var csv = CsvHelperReader.Create(File.OpenRead(path), CsvHelperSettings.Reader);
         while (csv.Read())
         {
             count++;
-            fieldLength += csv.GetField(FirstColumnIndex)?.Length ?? 0;
+            fieldLength += csv.GetString(FirstColumnIndex).Length;
         }
 
         return ValidateReadResult(path, count, fieldLength, CsvReadValidationMode.FirstColumn);
@@ -464,17 +459,13 @@ public class CsvDbatoolsLibraryParityBenchmarks
     {
         var count = 0;
         long fieldLength = 0;
-        var config = new CsvConfiguration(CultureInfo.InvariantCulture) { HasHeaderRecord = true };
-        using var textReader = new StreamReader(path);
-        using var csv = new CsvHelperReader(textReader, config);
-        csv.Read();
-        csv.ReadHeader();
+        using var csv = CsvHelperReader.Create(File.OpenRead(path), CsvHelperSettings.Reader);
         while (csv.Read())
         {
             count++;
-            for (var i = 0; i < csv.Parser.Count; i++)
+            for (var i = 0; i < csv.FieldCount; i++)
             {
-                fieldLength += csv.GetField(i)?.Length ?? 0;
+                fieldLength += csv.GetString(i).Length;
             }
         }
 

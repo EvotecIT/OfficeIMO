@@ -1,7 +1,7 @@
 {
   "$schema": "../library.schema.json",
   "name": "MiniExcel",
-  "packages": [{ "id": "MiniExcel", "version": "1.46.0" }],
+  "packages": [{ "id": "MiniExcel", "version": "2.0.1" }],
   "license": {
     "expression": "Apache-2.0",
     "url": "https://licenses.nuget.org/Apache-2.0"

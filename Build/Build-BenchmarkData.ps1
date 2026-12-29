@@ -9,22 +9,29 @@ checks them and writes three files that Git ignores:
 - Website/data/benchmark_wording.json, the words of the benchmark pages.
 The website build, the runner, the merge and the README update run it themselves.
 .PARAMETER Check
-Only checks the data files; writes nothing.
+Only checks the data files; writes nothing. It cannot be combined with -RecordResults.
 .PARAMETER AllowUndeclaredRuns
 Accepts recorded runs of comparisons that were removed. The merge uses it to withdraw them.
+.PARAMETER RecordResults
+Records the results a stopped run left in the evidence catalog, then builds the files.
 .EXAMPLE
 ./Build/Build-BenchmarkData.ps1
 .EXAMPLE
 ./Build/Build-BenchmarkData.ps1 -Check
 #>
 [CmdletBinding()]
-param([switch] $Check, [switch] $AllowUndeclaredRuns)
+param([switch] $Check, [switch] $AllowUndeclaredRuns, [switch] $RecordResults)
 
 $ErrorActionPreference = 'Stop'
+if ($Check -and $RecordResults) { throw '-Check writes nothing, so it cannot be combined with -RecordResults.' }
 # The data files leave optional properties out, and a caller's strict mode would refuse to read them.
 Set-StrictMode -Off
 . (Join-Path $PSScriptRoot 'BenchmarkDeclarations.ps1')
 
+if ($RecordResults) {
+    $lanes = @((Get-BenchmarkUnrecordedResults).LaneKey | Where-Object { $_ })
+    if ($lanes.Count -gt 0) { Save-BenchmarkRuns -CatalogPath $script:BenchmarkCatalogPath -Lane $lanes }
+}
 $problems = @(Get-BenchmarkDataProblems -AllowUndeclaredRuns:$AllowUndeclaredRuns)
 if ($problems.Count -gt 0) {
     throw "The benchmark data in Build/Benchmarks has $($problems.Count) problem(s):`n- $($problems -join "`n- ")"

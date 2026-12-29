@@ -8,7 +8,8 @@
     "work": "Turns rows with 10 columns and quoted text into typed objects on a single thread.",
     "values": {
       "RowCount": { "*": "{0} rows" }
-    }
+    },
+    "note": "OfficeIMO wrote the CSV data that is read."
   },
   "libraries": ["OfficeIMO", "Sep", "RecordParser"],
   "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",

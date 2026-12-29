@@ -611,7 +611,7 @@ foreach ($name in $selected) {
     $previousExpectedAffinity = $env:OFFICEIMO_EXPECTED_BENCHMARK_AFFINITY
     $previousEnabledLibraries = $env:OFFICEIMO_BENCHMARK_ENABLED_LIBRARIES
     $previousValidationPath = $env:OFFICEIMO_BENCHMARK_VALIDATION_PATH
-    # Benchmarks append one JSON object per validated output ({ library, case, status, detail }) to this file
+    # Benchmarks append one JSON object per validated output ({ library, case, status, detail, benchmark }) to this file
     # before timing; it stays inside the captured artifacts.
     $validationLog = Join-Path $artifactsPath 'validation.jsonl'
     $previousLeftOutValues = @{}
@@ -696,7 +696,7 @@ foreach ($name in $selected) {
     if ($importMaps.CaseMap.Count -gt 0) { $importOptions.CaseMap = $importMaps.CaseMap }
     if ($acceptedLibraries.Count -gt 0) { $importOptions.AcceptLicense = $acceptedLibraries }
     if (Test-Path -LiteralPath $validationLog -PathType Leaf) {
-        $validations = @(Get-Content -LiteralPath $validationLog -Encoding UTF8 | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
+        $validations = @(Get-BenchmarkOutputValidation -Path $validationLog -ArtifactsPath $artifactsPath)
         $validationPath = Join-Path $OutputRoot ('{0}-validation.json' -f (Split-Path -Leaf $artifactsPath))
         ConvertTo-Json -InputObject $validations -Depth 5 | Set-Content -LiteralPath $validationPath -Encoding utf8NoBOM
         $importOptions.ValidationPath = $validationPath

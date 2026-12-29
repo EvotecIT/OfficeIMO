@@ -1,7 +1,7 @@
 {
   "$schema": "../library.schema.json",
   "name": "ReverseMarkdown",
-  "packages": [{ "id": "ReverseMarkdown", "version": "6.1.0" }],
+  "packages": [{ "id": "ReverseMarkdown", "version": "6.5.1" }],
   "license": {
     "expression": "MIT",
     "url": "https://licenses.nuget.org/MIT"

@@ -1,7 +1,7 @@
 {
   "$schema": "../library.schema.json",
   "name": "SharpYaml",
-  "packages": [{ "id": "SharpYaml", "version": "3.17.0" }],
+  "packages": [{ "id": "SharpYaml", "version": "3.19.1" }],
   "license": {
     "expression": "MIT",
     "url": "https://licenses.nuget.org/MIT"

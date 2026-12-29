@@ -1,6 +1,6 @@
 using System.Globalization;
 using BenchmarkDotNet.Attributes;
-using CsvHelper.Configuration;
+using CsvHelper;
 using OfficeIMO.Benchmarks;
 
 namespace OfficeIMO.Csv.Benchmarks;
@@ -17,7 +17,7 @@ public class CsvTextWriteBenchmarks {
     [Params(CsvQuoteMode.AsNeeded, CsvQuoteMode.Always)]
     public CsvQuoteMode QuoteMode { get; set; }
 
-    [Params(",", ";", "\t", "||")]
+    [Params(",", ";", "\t")]
     public string Delimiter { get; set; } = ",";
 
     [Params("Plain", "Delimited", "Notes", "Json", "Quotes")]
@@ -77,15 +77,15 @@ public class CsvTextWriteBenchmarks {
     }
 
     private void WriteCsvHelper(TextWriter writer) {
-        var configuration = new CsvConfiguration(CultureInfo.InvariantCulture) { NewLine = "\n", Delimiter = Delimiter };
-        if (QuoteMode == CsvQuoteMode.Always) configuration.ShouldQuote = _ => true;
-        using var csv = new global::CsvHelper.CsvWriter(writer, configuration, leaveOpen: true);
+        using var csv = global::CsvHelper.CsvWriter.Create(writer, CsvHelperSettings.Writer with {
+            Separator = Delimiter[0], Quoting = QuoteMode == CsvQuoteMode.Always ? CsvQuoting.Always : CsvQuoting.WhenNeededOrWhitespace
+        }, leaveOpen: true);
         using var reader = new BenchmarkArrayDataReader(Headers, _rows, [typeof(string), typeof(string)]);
         for (int column = 0; column < reader.FieldCount; column++) csv.WriteField(reader.GetName(column));
-        csv.NextRecord();
+        csv.EndRecord();
         while (reader.Read()) {
             for (int column = 0; column < reader.FieldCount; column++) csv.WriteField(reader.GetString(column));
-            csv.NextRecord();
+            csv.EndRecord();
         }
     }
 }

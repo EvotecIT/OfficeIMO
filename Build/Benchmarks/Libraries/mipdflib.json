@@ -9,5 +9,7 @@
   },
   "licenseSource": "package",
   "restriction": "open",
-  "reason": "Apache-2.0."
+  "reason": "Apache-2.0.",
+  "about": "Creates, reads and changes PDF files",
+  "link": "https://github.com/Mibuw/miPDFlib"
 }

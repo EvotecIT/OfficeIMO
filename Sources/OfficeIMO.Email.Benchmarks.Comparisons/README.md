@@ -18,7 +18,7 @@ in-memory bytes, reads both bodies through `ReadText()`, and copies every
 decoded attachment from `IMailAttachment.Open()`. Its write lane starts from a
 prepared `OutgoingMessage` and times `ToEntity()` plus `ToArray()`, so building
 the MIME tree and encoding the parts are measured as they are for the other
-lanes. A Meziantou.Framework.Email 1.0.4 lane reads and writes the same messages.
+lanes. A Meziantou.Framework.Email 1.0.6 lane reads and writes the same messages.
 
 `EmailMsgReadBenchmarks`, `EmailMsgWriteBenchmarks`, `EmailPstReadBenchmarks` and
 `EmailPstWriteBenchmarks` compare OfficeIMO.Email, OneMail and

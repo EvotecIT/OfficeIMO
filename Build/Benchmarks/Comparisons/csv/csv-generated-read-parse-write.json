@@ -7,8 +7,9 @@
     "task": "read",
     "work": "Works on 50,000 rows and 10 columns in memory: reading every field as text, turning every row into an object, and writing the rows back.",
     "values": {
-      "Case": { "Read": "read every field", "Parse": "turn rows into objects", "Write": "write the rows" }
-    }
+      "Case": { "Read": "read every field", "Parse": "turn rows into objects", "WriteRows": "write the rows" }
+    },
+    "note": "OfficeIMO wrote the CSV data that is read."
   },
   "libraries": ["OfficeIMO", "ExcelReader.NET", "Sylvan.Data.Csv", "Sep", "CsvHelper", "Dataplat.Dbatools.Csv"],
   "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
@@ -23,10 +24,10 @@
         "Dataplat_Read",
         "ExcelReaderNet_Parse",
         "ExcelReaderNet_Read",
-        "ExcelReaderNet_Write",
+        "ExcelReaderNet_WriteRows",
         "OfficeIMO_Parse",
         "OfficeIMO_Read",
-        "OfficeIMO_Write",
+        "OfficeIMO_WriteRows",
         "Sep_Read",
         "Sylvan_Read"
       ]

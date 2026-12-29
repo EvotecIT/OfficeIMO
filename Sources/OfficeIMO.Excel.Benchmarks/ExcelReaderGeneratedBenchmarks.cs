@@ -62,7 +62,7 @@ public partial class ExcelReaderGeneratedBenchmarks {
             // Each lane checks every row's name, id, date and amount against the generated records, then the count and checksum.
             RecordLane("OfficeIMO", "Read", () => OfficeIMO_Read());
             RecordLane("ExcelReader.NET", "Read", () => ExcelReaderNet_Read());
-            if (Format is ExcelFileFormat.Xlsx or ExcelFileFormat.Xlsb) ReadExcelReader(PrefetchReaderOptions);
+            if (Format is ExcelFileFormat.Xlsx or ExcelFileFormat.Xlsb) RecordLane("ExcelReader.NET", "ReadPrefetch", () => ExcelReaderNet_ReadPrefetch());
             RecordLane("Sylvan.Data.Excel", "Read", () => Sylvan_Read());
             RecordLane("ExcelDataReader", "Read", () => ExcelDataReader_Read());
             RecordLane("OfficeIMO", "Parse", () => OfficeIMO_Parse());

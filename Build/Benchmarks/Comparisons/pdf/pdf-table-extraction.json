@@ -4,7 +4,17 @@
   "title": "PDF ruled table extraction",
   "page": {
     "title": "Extract tables from a PDF",
-    "why": "waiting"
+    "task": "read",
+    "work": "Opens a PDF with a bordered table on every page and returns the cells of every table row.",
+    "values": {
+      "Scale": { "Easy": "1 page", "Medium": "20 pages" },
+      "Producer": {
+        "IText": "made by iText",
+        "MigraDoc": "made by MigraDoc",
+        "PeachPDF": "made by PeachPDF"
+      }
+    },
+    "note": "PeachPDF's files are tagged, so OfficeIMO reads their tables from the tags. In the other files it finds them from the drawn lines, as Tabula always does."
   },
   "libraries": ["OfficeIMO", "Tabula"],
   "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",

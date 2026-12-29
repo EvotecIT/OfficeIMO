@@ -8,7 +8,8 @@
     "work": "Opens a report and reads every table cell.",
     "values": {
       "RowCount": { "*": "{0} table rows" }
-    }
+    },
+    "note": "The Open XML SDK wrote the documents."
   },
   "libraries": ["OfficeIMO", "DocX", "NPOI", "Open XML SDK", "OneDocument.Documents"],
   "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",

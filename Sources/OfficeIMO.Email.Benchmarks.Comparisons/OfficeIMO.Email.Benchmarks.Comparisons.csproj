@@ -18,7 +18,7 @@
 
   <!-- OneMail and Meziantou.Framework.Email target net10.0 and later, so their lanes compile only for that target. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageReference Include="Meziantou.Framework.Email" Version="1.0.4" />
+    <PackageReference Include="Meziantou.Framework.Email" Version="1.0.6" />
     <PackageReference Include="RecursiveAI.OneMail" Version="1.0.5" />
   </ItemGroup>
 

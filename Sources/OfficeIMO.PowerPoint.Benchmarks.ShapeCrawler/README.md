@@ -2,8 +2,8 @@
 
 This opt-in project compares OfficeIMO.PowerPoint with
 [ShapeCrawler 0.82.0](https://www.nuget.org/packages/ShapeCrawler/0.82.0)
-(MIT), [RecursiveAI.OneDocument.Presentations 1.0.1](https://www.nuget.org/packages/RecursiveAI.OneDocument.Presentations/1.0.1)
-(`MIT OR Apache-2.0`) and the MIT-licensed Open XML SDK 3.5.1. NPOI 2.8.1 is not
+(MIT), [RecursiveAI.OneDocument.Presentations 1.1.0](https://www.nuget.org/packages/RecursiveAI.OneDocument.Presentations/1.1.0)
+(`MIT OR Apache-2.0`) and the MIT-licensed Open XML SDK 3.5.1. NPOI 2.8.2 is not
 included: its .NET packages do not ship the XSLF PowerPoint user model.
 
 ## Warm in-process comparison

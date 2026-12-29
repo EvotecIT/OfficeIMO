@@ -1,8 +1,8 @@
 {
   "$schema": "../library.schema.json",
   "name": "CsvHelper",
-  "packages": [{ "id": "CsvHelper", "version": "33.1.0" }, { "id": "CsvHelper", "version": "34.0.0" }],
-  "declare": [{ "id": "CsvHelper", "package": "CsvHelper", "version": "33.1.0" }],
+  "packages": [{ "id": "CsvHelper", "version": "34.1.0" }],
+  "declare": [{ "id": "CsvHelper", "package": "CsvHelper", "version": "34.1.0" }],
   "license": {
     "expression": "MS-PL OR Apache-2.0",
     "url": "https://licenses.nuget.org/MS-PL%20OR%20Apache-2.0"

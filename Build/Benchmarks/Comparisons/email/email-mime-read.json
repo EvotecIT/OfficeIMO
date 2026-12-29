@@ -8,7 +8,8 @@
     "work": "Reads one EML message with its subject, recipients, text, HTML and every attachment byte.",
     "values": {
       "Scale": { "Small": "one 4 KB attachment", "Normal": "four 32 KB attachments" }
-    }
+    },
+    "note": "MimeKit wrote the messages."
   },
   "libraries": ["OfficeIMO", "MimeKit", "OneMail", "Meziantou.Framework.Email"],
   "project": "Sources/OfficeIMO.Email.Benchmarks.Comparisons/OfficeIMO.Email.Benchmarks.Comparisons.csproj",

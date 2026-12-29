@@ -42,7 +42,7 @@
 
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
-    <PackageReference Include="PdfPig" Version="0.1.15" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
     <!-- io7.FreePDF.Layout brings io7.FreePDF. Both are MIT (license file checked in the 7.23.0 packages). -->
     <PackageReference Include="io7.FreePDF.Layout" Version="$(FreePdfBenchmarkVersion)" Condition="'$(PdfSharpEngine)' == 'FreePDF'" />
     <PackageReference Include="PDFsharp-MigraDoc" Version="$(PdfSharpBenchmarkVersion)" Condition="'$(PdfSharpEngine)' == 'PDFsharp'" />

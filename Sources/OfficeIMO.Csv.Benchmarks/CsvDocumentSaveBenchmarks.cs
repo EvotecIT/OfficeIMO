@@ -3,7 +3,6 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using BenchmarkDotNet.Attributes;
-using CsvHelper.Configuration;
 using OfficeIMO.Benchmarks;
 
 namespace OfficeIMO.Csv.Benchmarks;
@@ -200,13 +199,11 @@ public class CsvDocumentSaveBenchmarks {
 
     private string CreateReferenceText() {
         using var output = new StringWriter(CultureInfo.InvariantCulture);
-        using (var csv = new global::CsvHelper.CsvWriter(output,
-                   new CsvConfiguration(CultureInfo.InvariantCulture) { NewLine = "\n" }, leaveOpen: true)) {
-            foreach (string header in Headers) csv.WriteField(header);
-            csv.NextRecord();
+        using (var csv = global::CsvHelper.CsvWriter.Create(output, CsvHelperSettings.Writer, leaveOpen: true)) {
+            csv.WriteHeader(Headers);
             foreach (object?[] row in _rows) {
                 foreach (object? value in row) csv.WriteField(value);
-                csv.NextRecord();
+                csv.EndRecord();
             }
         }
         return output.ToString();

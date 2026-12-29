@@ -7,10 +7,10 @@
     "task": "convert",
     "work": "Converts an XLSX sheet with 50,000 rows and 4 columns to CSV in memory.",
     "values": {
-      "Case": { "Default": "" }
+      "Case": { "Default": "", "Reader": "" }
     },
-    "modes": { "Reader": "streaming", "SaveAsCsv": "loads the full workbook first" },
-    "note": "The libraries were timed with different settings here, so the times are shown but not counted as faster or slower."
+    "modes": { "SaveAsCsv": "loads the full workbook first" },
+    "note": "Every library reads the sheet row by row. OfficeIMO wrote the Excel file."
   },
   "libraries": ["OfficeIMO", "MiniExcel", "Sylvan.Data.Excel"],
   "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",

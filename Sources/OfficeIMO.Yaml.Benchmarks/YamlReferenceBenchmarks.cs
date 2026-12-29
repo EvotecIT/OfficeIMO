@@ -124,13 +124,17 @@ public class YamlLoadTreeBenchmarks {
 
     private void Setup(IYamlReferenceLibrary library) {
         _inputs = YamlWorkloads.Get(Workload);
-        // OfficeIMO's tree reads scalar values on demand; only its Default lane, which also reads them, does the
-        // reference trees' work, so only that case is recorded as validated, through the method it times.
+        // OfficeIMO's tree reads scalar values on demand. Its Default lane also reads them, like the reference trees; its
+        // LazyValues lane times the tree alone. Each is checked through the method it times.
         bool officeIMO = ReferenceEquals(library, YamlReferenceLibraries.OfficeIMOYaml);
         YamlWorkloadValidation.Record(library, Workload, "tree covers every node event; loaded values match {other}",
             () => YamlWorkloadValidation.ValidateLoad(library, Workload, _inputs,
                 officeIMO ? YamlReferenceLibraries.OfficeIMOYaml.LoadTreeAndValues : null),
             officeIMO ? "Default" : "");
+        if (officeIMO) {
+            YamlWorkloadValidation.Record(library, Workload, "tree covers every node event; loaded values match {other}",
+                () => YamlWorkloadValidation.ValidateLoad(library, Workload, _inputs, null), "LazyValues");
+        }
     }
 
     private long Run(IYamlReferenceLibrary library) {
