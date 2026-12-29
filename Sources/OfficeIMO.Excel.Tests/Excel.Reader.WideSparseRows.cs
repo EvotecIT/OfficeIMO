@@ -190,8 +190,8 @@ public partial class Excel {
             // A row without cells stays in the sheet.
             rows.Add(row % 17 == 0 ? $"<row r=\"{row}\"/>" : $"<row r=\"{row}\">{cells}</row>");
         }
-        if (rowsOutOfOrder) (rows[^1], rows[^2]) = (rows[^2], rows[^1]);
-        string last = string.Create(CultureInfo.InvariantCulture, $"{columns[^1]}{dataRows + 1}");
+        if (rowsOutOfOrder) rows.Reverse(rows.Count - 2, 2);
+        string last = columns[columns.Length - 1] + (dataRows + 1).ToString(CultureInfo.InvariantCulture);
         return WindowedIndexWorksheet(string.Concat(rows), "A1:" + last);
     }
 
