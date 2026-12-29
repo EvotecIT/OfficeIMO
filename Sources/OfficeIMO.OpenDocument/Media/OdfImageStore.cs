@@ -36,10 +36,14 @@ internal static class OdfImageStore {
 
         // Validate, hash and store one owned snapshot; callers may reuse their input buffer after embedding.
         data = (byte[])data.Clone();
-        if (!OfficeImageReader.TryValidateContent(data, fileName, out OfficeImageInfo info)) {
-            throw new ArgumentException("Image data must contain a complete supported image payload.", nameof(data));
+        string hash = OdfImageChecks.Hash(data);
+        if (!document.ImageChecks.TryGetFormat(hash, out OfficeImageFormat format)) {
+            if (!OfficeImageReader.TryValidateContent(data, fileName, out OfficeImageInfo info)) {
+                throw new ArgumentException("Image data must contain a complete supported image payload.", nameof(data));
+            }
+            document.ImageChecks.Remember(hash, format = info.Format);
         }
-        if (!OdfImageFormats.TryGetExtension(info.Format, out string extension)) {
+        if (!OdfImageFormats.TryGetExtension(format, out string extension)) {
             throw new NotSupportedException("Supported image formats are PNG, JPEG, GIF, SVG, BMP, TIFF, and WebP.");
         }
         if (OdfImageFormats.TryNormalizeStoredExtension(fileName, out string declaredExtension) &&
@@ -47,10 +51,6 @@ internal static class OdfImageStore {
             throw new ArgumentException("Image file extension does not match the detected payload format.", nameof(fileName));
         }
         OdfImageFormats.TryGetMediaType(extension, out string mediaType);
-        string hash;
-        using (var algorithm = System.Security.Cryptography.SHA256.Create()) {
-            hash = BitConverter.ToString(algorithm.ComputeHash(data)).Replace("-", string.Empty).ToLowerInvariant();
-        }
         string path = "Pictures/" + hash.Substring(0, 24) + extension;
         if (!document.Package.ContainsEntry(path)) {
             document.Package.AddOrReplaceEntry(path, data, mediaType);
