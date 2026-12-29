@@ -129,33 +129,38 @@ namespace OfficeIMO.Tests {
             Assert.Equal("#VALUE!", xls["Data"].Cell(1, 7).GetValue().Value);
         }
 
-        [Fact]
-        public void RichValueErrors_ADamagedXlsbOpensAndDoesNotTakeNewErrors() {
+        [Theory]
+        [InlineData("empty metadata")]
+        [InlineData("truncated header")]
+        [InlineData("truncated block")]
+        [InlineData("wrong count")]
+        [InlineData("broken values")]
+        [InlineData("no values")]
+        [InlineData("cell names a missing block")]
+        public void RichValueErrors_ADamagedXlsbOpensAndDoesNotTakeNewErrors(string damage) {
             byte[] xlsb = CreateEmptyArrayError().ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
-            using var loaded = ExcelDocument.Load(new MemoryStream(EditPart(xlsb, "rdrichvalue.xml", static _ => "<broken")));
+            xlsb = damage switch {
+                "empty metadata" => EditPart(xlsb, "metadata.bin", static _ => Array.Empty<byte>()),
+                "truncated header" => EditRecord(xlsb, "metadata.bin", 335, static data => data.Take(6).ToArray()),
+                "truncated block" => EditRecord(xlsb, "metadata.bin", 51, static data => data.Take(4).ToArray()),
+                "wrong count" => EditRecord(xlsb, "metadata.bin", 339, static data => new byte[4].Concat(data.Skip(4)).ToArray()),
+                "broken values" => EditPart(xlsb, "rdrichvalue.xml", static _ => System.Text.Encoding.UTF8.GetBytes("<broken")),
+                "no values" => EditPart(xlsb, "rdrichvalue.xml", static _ => System.Text.Encoding.UTF8.GetBytes("<rvData xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata\" count=\"0\"/>")),
+                _ => EditRecord(xlsb, "sheet1.bin", 50, static _ => new byte[] { 2, 0, 0, 0 })
+            };
+            using var loaded = ExcelDocument.Load(new MemoryStream(xlsb));
             Assert.Equal("#VALUE!", loaded["Data"].Cell(1, 7).GetValue().Value);
 
-            loaded["Data"].SetArrayFormula("I1:I1", "SEQUENCE(0)");
+            // Another error than the stored one, which needs a new block.
+            loaded["Data"].Cell(2, 9).SetValue("x");
+            loaded["Data"].SetDynamicArrayFormula("I1", "SEQUENCE(3)");
             loaded.Calculate();
+            Assert.Equal("#SPILL!", loaded["Data"].Cell(1, 9).GetValue().Value);
 
             var refused = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             Assert.Contains("rich values", refused.Message, StringComparison.Ordinal);
             using var saved = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report })));
             Assert.Equal("#VALUE!", saved["Data"].Cell(1, 9).GetValue().Value);
-        }
-
-        [Fact]
-        public void RichValueErrors_ACutOffXlsbValueBlockNamesNoError() {
-            using var part = new MemoryStream(OfficeIMO.Excel.Xlsb.Biff12.XlsbCellMetadata.Create(dynamicArray: true, new uint[] { 4, 5, 6 }));
-            List<OfficeIMO.Excel.Xlsb.Biff12.XlsbRecord> records = OfficeIMO.Excel.Xlsb.Biff12.XlsbRecordReader.ReadAll(part).ToList();
-            var options = new OfficeIMO.Excel.Xlsb.XlsbImportOptions();
-            Assert.Equal(new uint?[] { 4, 5, 6 }, OfficeIMO.Excel.Xlsb.Biff12.XlsbCellMetadata.Read(records, options).RichValues);
-
-            // The last block of the value metadata, which ends the part.
-            int last = records.FindLastIndex(record => record.Data.Length == 12);
-            records[last] = new OfficeIMO.Excel.Xlsb.Biff12.XlsbRecord(-1, 2, records[last].Type, records[last].Data.Take(4).ToArray());
-
-            Assert.Equal(new uint?[] { 4, 5, null }, OfficeIMO.Excel.Xlsb.Biff12.XlsbCellMetadata.Read(records, options).RichValues);
         }
 
         private static ExcelDocument CreateEmptyArrayError() {
@@ -170,16 +175,27 @@ namespace OfficeIMO.Tests {
             return xml.Replace(text, replacement);
         }
 
-        private static byte[] EditPart(byte[] file, string name, Func<string, string> edit) {
+        private static byte[] EditPart(byte[] file, string name, Func<string, string> edit) =>
+            EditPart(file, name, content => System.Text.Encoding.UTF8.GetBytes(edit(System.Text.Encoding.UTF8.GetString(content))));
+
+        private static byte[] EditRecord(byte[] file, string name, int type, Func<byte[], byte[]> edit) => EditPart(file, name, content => {
+            var records = OfficeIMO.Excel.Xlsb.Biff12.XlsbRecordReader.ReadAll(new MemoryStream(content));
+            Assert.Contains(records, record => record.Type == type);
+            using var output = new MemoryStream();
+            foreach (var record in records) OfficeIMO.Excel.Xlsb.Biff12.XlsbRecordWriter.Write(output, record.Type, record.Type == type ? edit(record.Data) : record.Data);
+            return output.ToArray();
+        });
+
+        private static byte[] EditPart(byte[] file, string name, Func<byte[], byte[]> edit) {
             using var package = new MemoryStream();
             package.Write(file, 0, file.Length);
             using (var archive = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
                 var entry = Assert.Single(archive.Entries, item => item.Name == name);
-                string xml;
-                using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+                using var content = new MemoryStream();
+                using (Stream input = entry.Open()) input.CopyTo(content);
                 using Stream output = entry.Open();
                 output.SetLength(0);
-                byte[] changed = System.Text.Encoding.UTF8.GetBytes(edit(xml));
+                byte[] changed = edit(content.ToArray());
                 output.Write(changed, 0, changed.Length);
             }
             return package.ToArray();

@@ -53,7 +53,7 @@ internal sealed class XlsbRichErrorTable {
     internal void RewriteParts(XlsbRewriteParts package, string workbookPart, Func<string, byte[]> readPart, IDictionary<string, byte[]> replacements) {
         if (_refused) {
             XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.CellValue, null,
-                "The rich values of the loaded XLSB file can't be read, so errors such as #SPILL! can't be added to them. The cells show #VALUE! instead.");
+                "The rich values of the loaded XLSB file or their metadata can't be read, so errors such as #SPILL! can't be added to them. The cells show #VALUE! instead.");
         }
         if (_added.Count == 0) return;
         XlsbWorksheetPackageParts parts = package.Open(workbookPart, Array.Empty<string>());

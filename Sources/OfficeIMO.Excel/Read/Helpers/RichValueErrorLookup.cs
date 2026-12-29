@@ -42,13 +42,13 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>The errors of the workbook, or none when its metadata is damaged or too large to read. <see cref="HoldsOnlyErrors"/> is false then.</summary>
-        internal static RichValueErrorLookup TryFromWorkbook(ExcelPartRef workbook) => TryRead(workbook) ?? Empty;
+        internal static RichValueErrorLookup TryFromWorkbook(ExcelPartRef workbook) => TryRead(() => FromWorkbook(workbook), Empty);
 
-        private static RichValueErrorLookup? TryRead(ExcelPartRef workbook) {
+        private static T TryRead<T>(Func<T> read, T unreadable) {
             try {
-                return FromWorkbook(workbook);
+                return read();
             } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException or System.Xml.XmlException) {
-                return null;
+                return unreadable;
             }
         }
 
@@ -56,17 +56,17 @@ namespace OfficeIMO.Excel {
         /// Whether the workbook's cell metadata holds nothing but dynamic arrays and errors that can all be read, and no
         /// pictures or linked data.
         /// </summary>
-        internal static bool HoldsOnlyErrors(ExcelPartRef workbook) {
+        internal static bool HoldsOnlyErrors(ExcelPartRef workbook) => TryRead(() => {
             ExcelPartRef metadata = workbook.FirstPartOfKind(ExcelPartKind.CellMetadata);
             List<string?> types = metadata.IsNone ? new List<string?>() : metadata.Root.Child(Spreadsheet, "metadataTypes")
                 .Children(Spreadsheet, "metadataType").ToList().ConvertAll(static type => type.Attribute("name"));
             if (types.Any(static type => type is not ("XLRICHVALUE" or ExcelCellMetadataIndex.DynamicArrayType))) return false;
             ExcelPartRef structures = workbook.FirstPartOfKind(ExcelPartKind.RichValueStructures);
             if (structures.IsNone) return workbook.FirstPartOfKind(ExcelPartKind.RichValues).IsNone && !types.Contains("XLRICHVALUE");
-            return !metadata.IsNone && TryRead(workbook) is { } errors
-                && errors._errors.Count == metadata.Root.Child(Spreadsheet, "valueMetadata").Children(Spreadsheet, "bk").Count
+            return !metadata.IsNone
+                && FromWorkbook(workbook)._errors.Count == metadata.Root.Child(Spreadsheet, "valueMetadata").Children(Spreadsheet, "bk").Count
                 && RichElementsAreErrors(structures.Root);
-        }
+        }, unreadable: false);
 
         private static bool RichElementsAreErrors(OfficeXmlNode structures) => Bounded(structures, "s", rich: true).All(structure =>
             structure.Attribute("t") == "_error" && Bounded(structure, "k", rich: true) is var keys
@@ -115,6 +115,19 @@ namespace OfficeIMO.Excel {
                 }
             }
             return new RichValueErrorLookup(errors);
+        }
+
+        /// <summary>Throws when the rich values are damaged: another root, a wrong count, or a reference to an entry that isn't there.</summary>
+        internal static void CheckReferences(OfficeXmlNode values, OfficeXmlNode structures, IEnumerable<uint?> usedValues) {
+            OfficeXmlNode[] richValues = Bounded(values, "rv", rich: true);
+            uint structureCount = (uint)Bounded(structures, "s", rich: true).Length;
+            if (!values.Is(RichData, "rvData") || !structures.Is(RichData, "rvStructures")
+                || (values.UInt32Attribute("count") ?? (uint)richValues.Length) != (uint)richValues.Length
+                || (structures.UInt32Attribute("count") ?? structureCount) != structureCount
+                || usedValues.Any(value => value >= (uint)richValues.Length)
+                || richValues.Any(value => !TryIndex(value, "s", out uint structure) || structure >= structureCount)) {
+                throw new InvalidDataException("The rich values have a wrong count or name an entry that isn't there.");
+            }
         }
 
         /// <summary>Reads errors by the zero-based index of their rich value. Anything else gives null.</summary>

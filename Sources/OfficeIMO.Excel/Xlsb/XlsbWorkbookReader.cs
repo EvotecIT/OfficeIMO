@@ -897,7 +897,10 @@ namespace OfficeIMO.Excel.Xlsb {
                         if (!workbook.DynamicArrayBlocks.Contains(cellMetadata)) PreserveRecord(options, workbook, partName, record);
                         break;
                     case XlsbCellMetadata.BrtValueMeta when inSheetData:
-                        valueMetadata = workbook.FindRichError(new XlsbBinaryCursor(record.Data).ReadUInt32());
+                        uint valueBlock = new XlsbBinaryCursor(record.Data).ReadUInt32();
+                        valueMetadata = workbook.FindRichError(valueBlock);
+                        // A block added later must not become the one this cell names.
+                        if (valueBlock > (uint)workbook.ValueMetadataBlocks.Count) workbook.HasUnreadableRichValues = true;
                         if (valueMetadata == 0U) PreserveRecord(options, workbook, partName, record);
                         break;
                     case BrtCellBlank:

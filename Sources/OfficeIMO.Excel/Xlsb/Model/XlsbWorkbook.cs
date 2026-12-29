@@ -78,7 +78,7 @@ namespace OfficeIMO.Excel.Xlsb.Model {
 
         internal string? RichStructuresPartName { get; set; }
 
-        /// <summary>Whether the rich values are damaged, missing or too large to read, so that nothing can be added to them.</summary>
+        /// <summary>Whether the cell metadata or its rich values are damaged or too large to read, so that nothing can be added to them.</summary>
         internal bool HasUnreadableRichValues { get; set; }
 
         /// <summary>Whether a decoded array formula is dynamic, which the projection needs cell metadata for.</summary>

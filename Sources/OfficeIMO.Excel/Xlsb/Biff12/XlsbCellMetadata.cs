@@ -106,65 +106,90 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         private static bool HasName(byte[] data, int offset, string name) => data.Skip(offset).SequenceEqual(UInt32s(name));
 
         /// <summary>
-        /// The one-based cell-metadata blocks that mark an array formula as dynamic, and by value-metadata block, in order, the
-        /// zero-based rich value it names, or null when it names none.
+        /// Adds the one-based cell-metadata blocks that mark an array formula as dynamic, and for each value-metadata block, in
+        /// order, the zero-based rich value it names, or null when it names none. A part with missing boundaries, wrong counts or
+        /// references to entries it doesn't have is damaged and throws; the blocks read before that stay added.
         /// </summary>
-        internal static (HashSet<uint> DynamicArrays, List<uint?> RichValues) Read(IReadOnlyList<XlsbRecord> records, XlsbImportOptions options) {
+        internal static void Read(IReadOnlyList<XlsbRecord> records, XlsbImportOptions options, ISet<uint> dynamicArrays, ICollection<uint?> richValues) {
+            if (records.Count < 2 || records[0].Type != BrtBeginMetadata || records[records.Count - 1].Type != BrtEndMetadata) throw Damaged("has no boundaries");
             var typeNames = new List<string>();
             var dynamicValues = new HashSet<uint>();
             var richBlocks = new Dictionary<uint, uint>();
-            var result = new HashSet<uint>();
-            var richValues = new List<uint?>();
+            var futureCounts = new Dictionary<string, uint>(StringComparer.Ordinal);
+            var kinds = new HashSet<uint>();
             string store = string.Empty;
             bool inCellBlocks = false;
-            uint futureCount = 0, blockCount = 0;
+            int end = 0;
+            uint declared = 0, count = 0;
             foreach (XlsbRecord record in records) {
                 var cursor = new XlsbBinaryCursor(record.Data);
                 switch (record.Type) {
+                    case BrtBeginEsmdtinfo:
+                        Begin(BrtEndEsmdtinfo, cursor.ReadUInt32());
+                        break;
                     case BrtMdtinfo:
+                        CountEntry(BrtEndEsmdtinfo);
                         cursor.ReadUInt32();
                         cursor.ReadUInt32();
                         typeNames.Add(cursor.ReadWideString(options, 65_535));
                         break;
                     case BrtBeginEsfmd:
-                        cursor.ReadUInt32();
+                        Begin(BrtEndEsfmd, cursor.ReadUInt32());
                         store = cursor.ReadWideString(options, 65_535);
-                        futureCount = 0;
-                        break;
-                    case BrtEndEsfmd:
-                        store = string.Empty;
+                        if (futureCounts.ContainsKey(store)) throw Damaged("repeats a collection");
+                        futureCounts.Add(store, declared);
                         break;
                     case BrtBeginFmd:
-                        futureCount++;
+                        CountEntry(BrtEndEsfmd);
                         break;
-                    case BrtEndDynamicArrayPr when store == TypeName && record.Data.Length >= 2 && record.Data[0] == 1 && record.Data[1] == 0:
-                        dynamicValues.Add(futureCount - 1U);
+                    case BrtEndDynamicArrayPr when store == TypeName && count != 0 && record.Data.Length >= 2 && record.Data[0] == 1 && record.Data[1] == 0:
+                        dynamicValues.Add(count - 1U);
                         break;
-                    case BrtBeginRichValueBlock when store == RichTypeName && record.Data.Length >= 8 && futureCount != 0:
+                    case BrtBeginRichValueBlock when store == RichTypeName && count != 0:
                         cursor.ReadUInt32();
-                        richBlocks[futureCount - 1U] = cursor.ReadUInt32();
+                        richBlocks[count - 1U] = cursor.ReadUInt32();
                         break;
                     case BrtBeginEsmdb:
-                        cursor.ReadUInt32();
-                        inCellBlocks = cursor.ReadUInt32() == 1U;
+                        Begin(BrtEndEsmdb, cursor.ReadUInt32());
+                        uint kind = cursor.ReadUInt32();
+                        if (!kinds.Add(kind)) throw Damaged("repeats a collection");
+                        inCellBlocks = kind == 1U;
                         break;
                     case BrtMdb:
-                        if (inCellBlocks) blockCount++;
-                        else richValues.Add(null);
-                        // The cells of a cut-off value block keep the error they store.
-                        if (!inCellBlocks && (cursor.Remaining < 4 || (cursor.Remaining - 4) / 8 < BitConverter.ToUInt32(record.Data, 0))) break;
+                        CountEntry(BrtEndEsmdb);
+                        uint? richValue = null;
                         uint references = cursor.ReadUInt32();
                         for (uint index = 0; index < references; index++) {
                             uint type = cursor.ReadUInt32();
                             uint value = cursor.ReadUInt32();
-                            string? name = type >= 1U && type <= (uint)typeNames.Count ? typeNames[(int)type - 1] : null;
-                            if (inCellBlocks && name == TypeName && dynamicValues.Contains(value)) result.Add(blockCount);
-                            else if (!inCellBlocks && name == RichTypeName && richBlocks.TryGetValue(value, out uint richValue)) richValues[richValues.Count - 1] = richValue;
+                            if (type < 1U || type > (uint)typeNames.Count) throw Damaged("names a type it doesn't have");
+                            string name = typeNames[(int)type - 1];
+                            if (name is TypeName or RichTypeName && (!futureCounts.TryGetValue(name, out uint entries) || value >= entries)) throw Damaged("names an entry it doesn't have");
+                            if (inCellBlocks && name == TypeName && dynamicValues.Contains(value)) dynamicArrays.Add(count);
+                            else if (!inCellBlocks && name == RichTypeName && richBlocks.TryGetValue(value, out uint named)) richValue = named;
                         }
+                        if (!inCellBlocks) richValues.Add(richValue);
+                        break;
+                    case BrtEndEsmdtinfo or BrtEndEsfmd or BrtEndEsmdb:
+                        if (end != record.Type || declared != count) throw Damaged("has a collection with a wrong count");
+                        end = 0;
+                        store = string.Empty;
                         break;
                 }
             }
-            return (result, richValues);
+            if (end != 0) throw Damaged("has a collection without an end");
+
+            void Begin(int endType, uint entries) {
+                if (end != 0) throw Damaged("has a collection without an end");
+                (end, declared, count) = (endType, entries, 0U);
+            }
+
+            void CountEntry(int endType) {
+                if (end != endType) throw Damaged("has an entry outside its collection");
+                count++;
+            }
+
+            static InvalidDataException Damaged(string problem) => new($"The XLSB metadata part {problem}.");
         }
 
         private static byte[] UInt32s(params uint[] values) => UInt32s(null, values);
