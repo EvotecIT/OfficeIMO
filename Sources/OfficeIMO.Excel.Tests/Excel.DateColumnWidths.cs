@@ -51,6 +51,36 @@ public class ExcelDateColumnWidths {
         Assert.Equal(new[] { (2, 5D), (6, 30D) }, Widths(document));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_width_that_the_caller_sets_again_belongs_to_the_caller(bool several) {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.CellValue(1, 1, "x");
+        InsertShortDates(sheet);
+        ExcelColumnWidth width = ExcelColumnWidth.Characters(12);
+        if (several) sheet.SetColumnWidths(new Dictionary<int, ExcelColumnWidth> { [2] = width });
+        else sheet.SetColumnWidth(2, width);
+        sheet.InsertDataReader(Table().CreateDataReader(), startRow: 10, createTable: false);
+        Assert.Equal(new[] { (2, 12D) }, Widths(document));
+    }
+
+    [Fact]
+    public void A_column_widened_for_short_dates_grows_for_times_beside_a_wide_default() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.CellValue(1, 1, "x");
+        InsertShortDates(sheet);
+        sheet.SetDefaultColumnWidth(ExcelColumnWidth.Characters(25));
+        sheet.InsertDataReader(Table().CreateDataReader(), startRow: 10, createTable: false);
+        Assert.Equal(new[] { (2, DateAndTime) }, Widths(document));
+    }
+
+    private static void InsertShortDates(ExcelSheet sheet) {
+        sheet.InsertObjects(Table().Rows.Cast<DataRow>(), includeHeaderRow: true, startRow: 3, ("Name", row => row[0]), ("When", row => row[1]));
+    }
+
     [Fact]
     public void A_wider_default_width_stays() {
         using var document = ExcelDocument.Create();

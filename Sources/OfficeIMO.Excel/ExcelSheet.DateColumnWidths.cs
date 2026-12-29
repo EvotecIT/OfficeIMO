@@ -53,14 +53,9 @@ namespace OfficeIMO.Excel {
             if (_excelDocument.IsMaterializingDeferredDataSetImport) return;
 
             double[]? widths = null;
-            double defaultWidth = 0D;
             for (int i = 0; i < count; i++) {
                 if (columnType(i) is not { } type || !IsDateColumnType(type)) continue;
-                if (widths == null) {
-                    widths = new double[count];
-                    defaultWidth = GetDefaultStoredColumnWidth();
-                }
-                widths[i] = GetDateColumnWidth(type, null, cellValueFormats, defaultWidth);
+                (widths ??= new double[count])[i] = GetDateColumnWidth(type, null, cellValueFormats, defaultWidth: 0D);
             }
             if (widths != null) ApplyDateColumnWidths(startColumn, widths);
         }
@@ -71,12 +66,16 @@ namespace OfficeIMO.Excel {
             // Typed cells stay in their buffer, and widths need no check of the workbook before saving.
             WriteLockWorksheetPreparationOnly(() => {
                 OfficeXmlNode columns = GetWorksheetColumns(insertAtStart: false);
+                double defaultWidth = GetDefaultStoredColumnWidth();
                 for (int i = 0; i < widths.Length; i++) {
                     if (widths[i] <= 0D) continue;
                     uint index = (uint)(startColumn + i);
                     OfficeXmlNode column = FindColumn(columns, index);
-                    if (column.Exists && !(IsDateWidthColumn(column) && ReadLayoutDouble(column, "width") < widths[i])
-                        && !(HasOnlyDefaultWidth(column) && !ReadLayoutBoolean(column, "hidden"))) continue;
+                    // A column widened for other dates has its own width; any other one follows the default width.
+                    bool needsWidth = column.Exists && IsDateWidthColumn(column)
+                        ? ReadLayoutDouble(column, "width") < widths[i]
+                        : widths[i] > defaultWidth && (column.IsNone || HasOnlyDefaultWidth(column) && !ReadLayoutBoolean(column, "hidden"));
+                    if (!needsWidth) continue;
 
                     // Without bestFit, a later AutoFit still measures the column.
                     SetColumnWidthCore(columns, (int)index, widths[i], bestFit: false);

@@ -274,6 +274,8 @@ namespace OfficeIMO.Excel {
                 column = column.IsNone ? AppendColumn(columns, NewColumn(columns, index, index)) : SplitColumn(columns, column, index);
                 column.SetDoubleAttribute("width", value > 0 ? value : (double?)null);
                 column.SetBooleanAttribute("customWidth", value > 0);
+                // The width is the caller's now, even when it equals the one this library gave.
+                _excelDocument.DefaultWidthColumns.Remove(column);
                 column.SetBooleanAttribute("bestFit", null);
                 ReorderColumns(columns);
             });
