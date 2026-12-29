@@ -11,6 +11,8 @@ internal static class PdfSignatureMutationAnalyzer {
         PdfLoadOptions? readOptions = null,
         PdfLoadOptions? afterReadOptions = null,
         PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto,
+        PdfMutationPlan? plan = null,
+        PdfReadDocument? beforeDocument = null,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(before, nameof(before));
         Guard.NotNull(after, nameof(after));
@@ -18,16 +20,17 @@ internal static class PdfSignatureMutationAnalyzer {
         cancellationToken.ThrowIfCancellationRequested();
         int[] beforeRevisionEnds = FindRevisionEnds(before, cancellationToken);
         int[] afterRevisionEnds = FindRevisionEnds(after, cancellationToken);
-        PdfMutationPlan plan = PdfMutationPlanner.Plan(before, operation, readOptions, fieldNames, executionPreference, cancellationToken: cancellationToken);
-        PdfSignatureValidationReport beforeValidation = PdfSignatureValidator.Validate(before, readOptions, cancellationToken);
+        plan ??= PdfMutationPlanner.Plan(before, operation, readOptions, fieldNames, executionPreference, cancellationToken: cancellationToken);
+        PdfSignatureValidationReport beforeValidation = PdfSignatureValidator.Validate(before, readOptions, ref beforeDocument, cancellationToken);
         PdfLoadOptions effectiveAfterReadOptions = afterReadOptions ?? PdfLoadOptions.ForGeneratedOutput(
             readOptions,
             before,
             after,
             new PdfGeneratedOutputGrowth(additionalRevisions: Math.Max(0, afterRevisionEnds.Length - beforeRevisionEnds.Length)));
-        PdfSignatureValidationReport afterValidation = PdfSignatureValidator.Validate(after, effectiveAfterReadOptions, cancellationToken);
-        Dictionary<int, PdfIndirectObject> beforeObjects = PdfSyntax.ParseObjects(before, readOptions, out _, out _, cancellationToken).Map;
-        Dictionary<int, PdfIndirectObject> afterObjects = PdfSyntax.ParseObjects(after, effectiveAfterReadOptions, out _, out _, cancellationToken).Map;
+        PdfReadDocument? afterDocument = null;
+        PdfSignatureValidationReport afterValidation = PdfSignatureValidator.Validate(after, effectiveAfterReadOptions, ref afterDocument, cancellationToken);
+        Dictionary<int, PdfIndirectObject> beforeObjects = new PdfRewriteMarkerSource(before, readOptions, beforeDocument).Parse(cancellationToken).Map;
+        Dictionary<int, PdfIndirectObject> afterObjects = new PdfRewriteMarkerSource(after, effectiveAfterReadOptions, afterDocument).Parse(cancellationToken).Map;
         bool prefixPreserved = HasExactPrefix(after, before, cancellationToken);
         bool revisionChainExtended = HasExtendedRevisionChain(beforeValidation.Security, afterValidation.Security) ||
             !PdfSyntax.HasIntactXrefChain(before, beforeObjects, cancellationToken) && ContinuesRebuiltIndex(beforeValidation.Security, afterValidation.Security);

@@ -120,7 +120,7 @@ internal static partial class PdfSyntax {
         private readonly List<long> _references = new();
         private readonly List<PdfToken> _keys = new();
         // Types and subtypes that whole-document passes look for across every object.
-        private static readonly string[] KnownTypes = { "Page", "Pages", "Annot", "Outlines", "Filespec", "Catalog", "XRef", "ObjStm", "Sig" };
+        private static readonly string[] KnownTypes = { "Page", "Pages", "Annot", "Outlines", "Filespec", "Catalog", "XRef", "ObjStm", "Sig", "StructElem" };
         private static readonly string[] KnownSubtypes = { "Widget", "Link", "FileAttachment" };
         private string? _knownType;
         private string? _knownSubtype;

@@ -25,7 +25,10 @@ namespace OfficeIMO.Visio {
         /// <summary>Resource budgets applied while parsing Visio sources.</summary>
         public VisioLoadLimits Limits { get; set; } = new VisioLoadLimits();
 
-        /// <summary>Optional Office package resource limits and active-content policies.</summary>
+        /// <summary>
+        /// Optional Office package resource limits and active-content policies. Without them, a package that unpacks to more than
+        /// 1 GiB and more than 200 times its size is refused.
+        /// </summary>
         public OfficePackageSecurityOptions? PackageSecurity { get; set; }
 
         /// <summary>

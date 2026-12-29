@@ -6,7 +6,7 @@ internal static partial class PdfRedactionPlanner {
     private static PdfRedactionPlan SearchMatchedGlyphs(byte[] pdf, PdfRedactionSearchReading reading,
         PdfRedactionSearchOptions search, Regex[] expressions, PdfTextLayoutOptions? layoutOptions, PdfLoadOptions? readOptions) {
         PdfReadDocument readDocument = reading.Document;
-        var budget = new PdfRedactionSearchWorkBudget("matched-glyph search planning");
+        var budget = new PdfRedactionSearchWorkBudget("matched-glyph search planning", readDocument.Pages.Count);
         IReadOnlyList<PdfRedactionArea> textAreas = PdfTextEditor.FindRedactionAreas(pdf, reading, search, expressions, readOptions, budget,
             out IReadOnlyList<PdfDiagnosticFinding> selectionFindings);
         var areas = new List<PdfRedactionArea>();

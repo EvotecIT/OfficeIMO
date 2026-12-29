@@ -25,11 +25,8 @@ namespace OfficeIMO.Word {
     /// </summary>
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public sealed partial class WordHeader : WordHeaderFooter {
-        private readonly WordSection _section;
-
-        internal WordHeader(WordDocument document, WordSection section, string? ownedPartName) {
+        internal WordHeader(WordDocument document, string? ownedPartName) {
             _document = document;
-            _section = section;
             RememberOwnedStory(ownedPartName);
         }
 
@@ -41,7 +38,7 @@ namespace OfficeIMO.Word {
         /// <returns>The created <see cref="WordWatermark"/>.</returns>
         [PowerForge.Fluent.FluentScope]
         public WordWatermark AddWatermark(WordWatermarkOptions options) {
-            return new WordWatermark(this._document, this._section, this, options);
+            return new WordWatermark(_document, this, options);
         }
 
         /// <summary>

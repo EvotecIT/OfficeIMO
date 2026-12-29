@@ -18,7 +18,7 @@ internal static class PdfProductionPreflightInspector {
             ?? Enumerable.Range(1, document.Pages.Count).ToArray();
         pageNumbers = pageNumbers.Distinct().ToArray();
         if (pageNumbers.Length > effective.MaxPages) {
-            throw PdfReadLimit.Exceeded(nameof(effective.MaxPages), effective.MaxPages, pageNumbers.Length);
+            throw PdfReadLimit.ExceededOption(nameof(PdfProductionPreflightOptions), nameof(effective.MaxPages), effective.MaxPages, pageNumbers.Length);
         }
 
         var findings = new List<PdfProductionFinding>();

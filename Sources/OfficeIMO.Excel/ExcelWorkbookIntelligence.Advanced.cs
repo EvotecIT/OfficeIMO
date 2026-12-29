@@ -369,7 +369,7 @@ namespace OfficeIMO.Excel {
             var comments = new List<ExcelCommentRecord>();
             var issues = new List<ExcelWorkbookDiagnosticIssue>();
             foreach (ExcelSheet sheet in Sheets) {
-                foreach (ExcelCommentInfo comment in sheet.GetComments()) {
+                foreach (ExcelCommentInfo comment in sheet.GetNotesOutsideThreads()) {
                     comments.Add(new ExcelCommentRecord(sheet.Name, comment.CellReference, comment.Author, comment.Text));
                     if (string.IsNullOrWhiteSpace(comment.Author)) {
                         issues.Add(new ExcelWorkbookDiagnosticIssue("Comment", OfficeDiagnosticSeverity.Warning, "Legacy comment has no author.", sheet.Name, comment.CellReference));
@@ -487,7 +487,7 @@ namespace OfficeIMO.Excel {
                 CompareKeyed(left.Validations.Select(validation => $"{validation.Type}|{validation.Operator}|{string.Join(",", validation.Ranges)}"), right.Validations.Select(validation => $"{validation.Type}|{validation.Operator}|{string.Join(",", validation.Ranges)}"), "DataValidation", sheetName, differences, maxDifferences);
             }
             if (options.CompareComments) {
-                CompareKeyed(left.Cells.Where(cell => cell.Comment != null).Select(cell => $"{ExcelA1.CellReference(cell.Row, cell.Column)}|{cell.Comment!.Author}|{cell.Comment.Text}"), right.Cells.Where(cell => cell.Comment != null).Select(cell => $"{ExcelA1.CellReference(cell.Row, cell.Column)}|{cell.Comment!.Author}|{cell.Comment.Text}"), "Comment", sheetName, differences, maxDifferences);
+                CompareKeyed(left.Cells.Select(left.NoteOutsideThreads).OfType<ExcelCommentInfo>().Select(note => $"{note.CellReference}|{note.Author}|{note.Text}"), right.Cells.Select(right.NoteOutsideThreads).OfType<ExcelCommentInfo>().Select(note => $"{note.CellReference}|{note.Author}|{note.Text}"), "Comment", sheetName, differences, maxDifferences);
                 CompareKeyed(left.ThreadedComments.Select(comment => $"{comment.CellReference}|{comment.Author}|{comment.Text}|{comment.Done}"), right.ThreadedComments.Select(comment => $"{comment.CellReference}|{comment.Author}|{comment.Text}|{comment.Done}"), "ThreadedComment", sheetName, differences, maxDifferences);
             }
         }

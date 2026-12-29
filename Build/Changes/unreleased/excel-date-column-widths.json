@@ -1,0 +1,9 @@
+{
+  "kind": "changed",
+  "pr": 5158,
+  "packages": [
+    "OfficeIMO.Excel",
+    "PSWriteOffice"
+  ],
+  "description": "Date columns written from tables, objects and data readers are now wide enough to show their dates in Excel instead of ########. A width you set, a wider default width and AutoFit still apply."
+}

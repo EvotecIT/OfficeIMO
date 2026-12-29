@@ -89,9 +89,10 @@ internal static partial class PdfAcroFormEditor {
         if (finalAnnotationCount > limits.MaxAnnotationsPerPage) {
             throw PdfReadLimit.Exceeded(nameof(limits.MaxAnnotationsPerPage), limits.MaxAnnotationsPerPage, finalAnnotationCount);
         }
+        int maximumObjects = limits.GetMaxIndirectObjectsAfterLoading(objects.Count);
         long minimumFinalObjectCount = (long)objects.Count + 1L + (optionCount * 3L);
-        if (minimumFinalObjectCount > limits.MaxIndirectObjects) {
-            throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), limits.MaxIndirectObjects, minimumFinalObjectCount);
+        if (minimumFinalObjectCount > maximumObjects) {
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), maximumObjects, minimumFinalObjectCount);
         }
         int parentObjectNumber = nextObjectNumber++;
         string selectedValue = ResolveInitialValue(options);
@@ -122,8 +123,8 @@ internal static partial class PdfAcroFormEditor {
             materialize: false);
         long plannedFontObjectCount = nextObjectNumber - fontPlanObjectNumberStart;
         long finalObjectCount = (long)objects.Count + plannedFontObjectCount + (optionCount * 3L);
-        if (finalObjectCount > limits.MaxIndirectObjects) {
-            throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), limits.MaxIndirectObjects, finalObjectCount);
+        if (finalObjectCount > maximumObjects) {
+            throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), maximumObjects, finalObjectCount);
         }
         sharedLabelFontPlan?.Materialize(objects);
         double top = options.Y + options.Height;

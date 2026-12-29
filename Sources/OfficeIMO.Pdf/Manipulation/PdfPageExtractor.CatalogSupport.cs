@@ -48,66 +48,9 @@ internal static partial class PdfPageExtractor {
         Dictionary<int, PdfIndirectObject> sourceObjects,
         PdfObject value,
         HashSet<int> visitedReferences,
-        CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
-        switch (value) {
-            case PdfNumber:
-            case PdfBoolean:
-            case PdfName:
-            case PdfStringObj:
-            case PdfNull:
-                return true;
-            case PdfReference reference:
-                if (!visitedReferences.Add(reference.ObjectNumber)) {
-                    return true;
-                }
-    
-                if (!PdfObjectLookup.TryGet(sourceObjects, reference, out var indirect)) {
-                    return false;
-                }
-    
-                return !IsPageDictionary(indirect.Value) &&
-                    IsSupportedCatalogMetadataGraph(sourceObjects, indirect.Value, visitedReferences, cancellationToken);
-            case PdfArray array:
-                foreach (var item in array.Items) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (!IsSupportedCatalogMetadataGraph(sourceObjects, item, visitedReferences, cancellationToken)) {
-                        return false;
-                    }
-                }
-    
-                return true;
-            case PdfDictionary dictionary:
-                if (IsPageDictionary(dictionary)) {
-                    return false;
-                }
-    
-                foreach (var item in dictionary.Items.Values) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (!IsSupportedCatalogMetadataGraph(sourceObjects, item, visitedReferences, cancellationToken)) {
-                        return false;
-                    }
-                }
-    
-                return true;
-            case PdfStream stream:
-                if (IsPageDictionary(stream.Dictionary)) {
-                    return false;
-                }
-    
-                foreach (var item in stream.Dictionary.Items.Values) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (!IsSupportedCatalogMetadataGraph(sourceObjects, item, visitedReferences, cancellationToken)) {
-                        return false;
-                    }
-                }
-    
-                return true;
-            default:
-                return false;
-        }
-    }
-    
+        CancellationToken cancellationToken = default) =>
+        PdfSyntax.IsSupportedCatalogMetadataGraph(sourceObjects, value, visitedReferences, cancellationToken);
+
     private static bool OutlineDestinationsReferenceOnlyCopiedPages(
         Dictionary<int, PdfIndirectObject> sourceObjects,
         PdfObject value,

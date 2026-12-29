@@ -375,9 +375,25 @@ namespace OfficeIMO.Excel {
             } else {
                 chartSpace.Append(pivotSource);
             }
+            ShowPivotFieldButtons(chartSpace);
 
             Save();
             return this;
+        }
+
+        // Excel shows the field buttons of a pivot chart only when the chart asks for them, and writes this for a new one.
+        private static void ShowPivotFieldButtons(OfficeXmlNode chartSpace) {
+            const string office2010Chart = "http://schemas.microsoft.com/office/drawing/2007/8/2/chart";
+            OfficeXmlNode extensions = chartSpace.Child(C, "extLst");
+            if (extensions.IsNone) extensions = chartSpace.Append(chartSpace.New(C, "extLst"));
+            foreach (OfficeXmlNode candidate in extensions.Children(C, "ext")) {
+                if (string.Equals(candidate.Attribute("uri"), ExcelExtensionUris.PivotChartOptions, StringComparison.OrdinalIgnoreCase)) return;
+            }
+            OfficeXmlNode extension = extensions.Append(extensions.New(C, "ext"));
+            extension.SetAttribute("uri", ExcelExtensionUris.PivotChartOptions);
+            OfficeXmlNode options = extension.Append(extension.CreateElement(office2010Chart, "pivotOptions", "c14"));
+            foreach (string button in new[] { "dropZoneFilter", "dropZoneCategories", "dropZoneData", "dropZoneSeries", "dropZonesVisible" })
+                options.Append(options.CreateElement(office2010Chart, button, "c14")).SetAttribute("val", "1");
         }
 
         /// <summary>

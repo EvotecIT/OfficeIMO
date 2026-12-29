@@ -206,7 +206,7 @@ internal static partial class PdfRedactionApplier {
                 item.Value is not PdfDictionary page || !page.Items.TryGetValue("Contents", out PdfObject? contents) ||
                 GetInheritedDictionary(objects, page, "Resources") is not PdfDictionary resources || GetPropertyLists(objects, resources) is not PdfDictionary lists) continue;
             var names = new HashSet<string>(StringComparer.Ordinal);
-            foreach (PdfReference reference in EnumerateContentStreamReferences(objects, contents)) {
+            foreach (PdfReference reference in PdfPageContentReferences.Enumerate(objects, contents)) {
                 if (PdfObjectLookup.TryGet(objects, reference, out PdfIndirectObject? indirect) && indirect.Value is PdfStream stream && !stream.DecodingFailed &&
                     StreamDecoder.TryDecode(stream, GetMutationDecodeLimit(stream, limits, sourceStreamIdentities), out byte[] decoded, objects)) names.UnionWith(FindNamedPropertyLists(PdfEncoding.Latin1GetString(decoded), limits));
             }

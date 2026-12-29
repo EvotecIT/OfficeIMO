@@ -11,10 +11,25 @@ internal static class PdfMutationPlanner {
         PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto,
         PdfSignatureProfile? signatureProfile = null,
         CancellationToken cancellationToken = default) {
-        PdfMutationPlan plan = Plan(pdf, operation, options, fieldNames, executionPreference, signatureProfile, cancellationToken);
+        return RequireExecutable(Plan(pdf, operation, options, fieldNames, executionPreference, signatureProfile, cancellationToken));
+    }
+
+    /// <summary>
+    /// Requires a proven path and returns the parse the plan was made from, so the edit does not read the file again.
+    /// </summary>
+    internal static (PdfMutationPlan Plan, PdfReadDocument Document) RequireDocument(
+        byte[] pdf, PdfMutationOperation operation, PdfLoadOptions options, CancellationToken cancellationToken) {
+        PdfReadDocument? document = null;
+        PdfReadDocument Open() => document ??= PdfReadDocument.Open(pdf, options, cancellationToken);
+        PdfDocumentPreflight preflight = PdfInspector.Preflight(pdf, options, Open, cancellationToken);
+        PdfMutationPlan plan = RequireExecutable(Plan(preflight, pdf, operation, options: options, cancellationToken: cancellationToken));
+        return (plan, Open());
+    }
+
+    private static PdfMutationPlan RequireExecutable(PdfMutationPlan plan) {
         if (!plan.CanExecute) {
             // Signature preparation retains its resource admission error before a signer can be invoked.
-            plan.Preflight.RethrowTypedReadFailure(includeResourceLimits: operation == PdfMutationOperation.PrepareExternalSignature);
+            plan.Preflight.RethrowTypedReadFailure(includeResourceLimits: plan.Operation == PdfMutationOperation.PrepareExternalSignature);
             throw new PdfMutationBlockedException(plan);
         }
 
@@ -240,8 +255,7 @@ internal static class PdfMutationPlanner {
             PdfIncrementalUpdater.HasFinalizableExternalSignatureReservation(pdf, preflight.Probe.Security);
         // A raw trailer is insufficient to prove metadata preservation after structural parsing failed.
         bool metadataPreservationValidated = !RequiresMetadataPreservationValidation(operation) ||
-            (preflight.UncheckedDocumentInfo is not null &&
-                PdfIncrementalUpdater.CanPreserveXmpMetadataAppendOnly(pdf, options, cancellationToken));
+            preflight.CanPreserveXmpMetadataAppendOnly(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         return PlanCore(preflight, operation, fieldNames, executionPreference, finalizationReservationValidated, metadataPreservationValidated, signatureProfile);
     }

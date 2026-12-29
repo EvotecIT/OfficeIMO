@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "New pivot charts show their field buttons in Excel.",
+  "pr": 5142
+}

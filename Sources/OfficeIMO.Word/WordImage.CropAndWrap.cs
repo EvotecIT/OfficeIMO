@@ -170,7 +170,7 @@ public partial class WordImage {
     }
 
     private static OfficeXmlNode FindImageExtension(OfficeXmlNode extensions, string uri) =>
-        extensions.Elements(WordXml.A, "ext").FirstOrDefault(extension => extension.Attribute("uri") == uri);
+        extensions.Elements(WordXml.A, "ext").FirstOrDefault(extension => string.Equals(extension.Attribute("uri"), uri, StringComparison.OrdinalIgnoreCase));
 
     private static OfficeXmlNode GetDpiEntry(OfficeXmlNode extensions) =>
         FindImageExtension(extensions, UseLocalDpiExtension).Elements(WordXml.A14, "useLocalDpi").FirstOrDefault();

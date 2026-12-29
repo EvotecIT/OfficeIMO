@@ -137,7 +137,7 @@ public partial class ExcelDocument {
         }
 
         internal async Task<ExcelDataSetImportResult> WriteTable<T>(string name, IAsyncEnumerable<T> rows, IReadOnlyList<string> headers,
-            Action<ExcelTabularRowWriter, T> writeRow, CancellationToken cancellationToken, bool? includeHeaderRow = null) {
+            Action<ExcelTabularRowWriter, T> writeRow, CancellationToken cancellationToken, bool? includeHeaderRow = null, IReadOnlyList<Type>? columnTypes = null) {
             if (_disposed) throw new ObjectDisposedException(nameof(ExcelWorkbookWriter));
             if (Interlocked.CompareExchange(ref _busy, 1, 0) != 0)
                 throw new InvalidOperationException("Complete the current table before writing another table.");
@@ -165,7 +165,9 @@ public partial class ExcelDocument {
                 var styleOptions = PrepareStreamingStyles(sheetOptions, names);
                 var styles = ExcelTabularStylePlan.Create(styleOptions, names.Length, cancellationToken, _theme);
                 _styles ??= styles;
-                var layout = new StreamingWorksheetLayout(sheetOptions, names, styles);
+                var layout = new StreamingWorksheetLayout(sheetOptions, names, styles) {
+                    DateColumnWidths = ExcelSheet.CreateDateColumnWidths(columnTypes, sheetOptions.CellValueNumberFormats)
+                };
                 string? tableName = sheetOptions.CreateTable
                     ? DirectDataSetWorkbookModel.SanitizeTableName(string.IsNullOrWhiteSpace(sheetOptions.TableName) ? name : sheetOptions.TableName!) : null;
                 if (tableName != null) {
@@ -195,7 +197,7 @@ public partial class ExcelDocument {
                     _binary ??= new BinaryStreamingWorkbook(_format, _archive, sheetOptions, BinaryStreamingStyles.Get(
                         DirectDataSetWorkbookWriter.CreateNativeStreamingStylesXml(model, _theme),
                         DirectDataSetWorkbookWriter.CreateNativeStreamingTheme(_theme), _theme), _saving);
-                    rowCount = await _binary.WriteTable(sheetName, names, rows, writeRow, cancellationToken).ConfigureAwait(false);
+                    rowCount = await _binary.WriteTable(sheetName, names, rows, writeRow, layout.DateColumnWidths, cancellationToken).ConfigureAwait(false);
                 }
                 _sheets.Add(sheet);
                 return new ExcelDataSetImportResult(sheetName, tableName,

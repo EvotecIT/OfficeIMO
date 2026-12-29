@@ -10,6 +10,7 @@ internal static partial class LegacyXlsWriter {
         // BIFF8 LABEL stores at most 255 characters; longer text uses the shared-string table.
         private const int MaximumLabelLength = 255;
         private readonly int _columns;
+        private readonly double[]? _dateColumnWidths;
         private readonly ushort[] _styles;
         private readonly LegacyXlsDirectSharedStringBuilder _strings;
         private readonly bool _inlineText;
@@ -29,8 +30,9 @@ internal static partial class LegacyXlsWriter {
         private int _rkLastColumn;
         private bool _complete;
 
-        internal StreamingSheet(int columns, ushort[] styles, LegacyXlsDirectSharedStringBuilder strings, bool inlineText,
+        internal StreamingSheet(int columns, double[]? dateColumnWidths, ushort[] styles, LegacyXlsDirectSharedStringBuilder strings, bool inlineText,
             ExcelStreamingFormulas formulas) {
+            _dateColumnWidths = dateColumnWidths;
             _columns = columns; _styles = styles; _strings = strings; _inlineText = inlineText; _formulas = formulas;
         }
         internal override void BeginRow(int oneBasedRow) {
@@ -209,7 +211,7 @@ internal static partial class LegacyXlsWriter {
             byte[] index = new byte[checked(16 + _dbCells.Count * 4)];
             WriteUInt32(index, 8, checked((uint)_rows));
             var prefix = new MemoryStream(checked(512 + index.Length));
-            WriteDirectWorksheetPrefix(prefix, dimensions, index, out long indexPosition, out long widthPosition);
+            WriteDirectWorksheetPrefix(prefix, dimensions, _dateColumnWidths, index, out long indexPosition, out long widthPosition);
             long cellsStart = checked(position + prefix.Length);
             var dbCells = new uint[_dbCells.Count];
             for (int block = 0; block < dbCells.Length; block++) dbCells[block] = checked((uint)(cellsStart + _dbCells[block]));

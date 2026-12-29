@@ -52,7 +52,7 @@ internal static partial class PdfRedactionApplier {
             if (item.Value is PdfDictionary page && string.Equals(page.Get<PdfName>("Type")?.Name, "Page", StringComparison.Ordinal)) {
                 if (GetInheritedDictionary(objects, page, "Resources") is not PdfDictionary pageResources || !page.Items.TryGetValue("Contents", out PdfObject? contents)) continue;
                 var streams = new List<PdfStream>();
-                foreach (PdfReference reference in EnumerateContentStreamReferences(objects, contents)) {
+                foreach (PdfReference reference in PdfPageContentReferences.Enumerate(objects, contents)) {
                     if (PdfObjectLookup.TryGet(objects, reference, out PdfIndirectObject? indirect) && indirect.Value is PdfStream stream) streams.Add(stream);
                 }
                 yield return (pageResources, streams);
@@ -72,7 +72,7 @@ internal static partial class PdfRedactionApplier {
         foreach (PdfIndirectObject candidate in objects.Values) {
             if (candidate.Value is not PdfDictionary page || !string.Equals(page.Get<PdfName>("Type")?.Name, "Page", StringComparison.Ordinal) ||
                 !page.Items.TryGetValue("Contents", out PdfObject? contents)) continue;
-            foreach (PdfReference reference in EnumerateContentStreamReferences(objects, contents)) numbers.Add(reference.ObjectNumber);
+            foreach (PdfReference reference in PdfPageContentReferences.Enumerate(objects, contents)) numbers.Add(reference.ObjectNumber);
         }
         return numbers;
     }
@@ -393,7 +393,7 @@ internal static partial class PdfRedactionApplier {
         var candidates = new List<(PdfStream Form, PdfDictionary Resources)>();
         var content = new StringBuilder();
         if (page.Items.TryGetValue("Contents", out PdfObject? contents)) {
-            foreach (PdfReference reference in EnumerateContentStreamReferences(objects, contents)) {
+            foreach (PdfReference reference in PdfPageContentReferences.Enumerate(objects, contents)) {
                 if (PdfObjectLookup.TryGet(objects, reference, out PdfIndirectObject? indirect) && indirect.Value is PdfStream stream) {
                     if (!TryDecodeContent(stream, objects, limits, out string segment)) return found;
                     content.Append(segment).Append('\n');

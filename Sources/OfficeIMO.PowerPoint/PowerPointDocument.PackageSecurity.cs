@@ -8,6 +8,8 @@ namespace OfficeIMO.PowerPoint {
             if (options.PackageSecurity != null) {
                 OfficePackageSecurityInspector.Validate(bytes,
                     options.PackageSecurity);
+            } else {
+                OfficePackageSecurityInspector.ValidateDefaultExpandedSize(bytes);
             }
         }
 

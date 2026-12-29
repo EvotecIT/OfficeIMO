@@ -57,7 +57,7 @@ namespace OfficeIMO.Excel {
 
                 writer.Write("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
                 writer.Write("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">");
-                WriteDeclaredColumns(writer, sheet.ColumnWidths, declaredStyles);
+                WriteDeclaredColumns(writer, sheet, sheet.ColumnWidths, declaredStyles);
                 writer.Write("<sheetData>");
 
                 int columnCount = sheet.Table.ColumnCount;

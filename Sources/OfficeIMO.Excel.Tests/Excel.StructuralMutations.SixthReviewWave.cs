@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(legacyRelationshipId, saved.GetIdOfPart(saved.WorksheetCommentsPart!));
             Assert.Equal(threadedRelationshipId, saved.GetIdOfPart(Assert.Single(saved.WorksheetThreadedCommentsParts)));
             Assert.Equal(vmlRelationshipId, saved.GetIdOfPart(Assert.Single(saved.VmlDrawingParts)));
-            Assert.Equal("Legacy", Assert.Single(sheet.GetComments()).Text);
+            Assert.Equal("Legacy", Assert.Single(sheet.GetComments(), note => note.CellReference == "A1").Text);
             Assert.Equal("Threaded", Assert.Single(sheet.GetThreadedComments()).Text);
             Assert.Empty(document.ValidateDocument());
         }

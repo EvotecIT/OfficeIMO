@@ -18,6 +18,7 @@ internal static class WordLook {
         Layout(book);
         PageNumbers(book);
         Watermarks(book);
+        SectionWatermarks(book);
         Controls(book);
         Equations(book);
         References(book);
@@ -562,6 +563,34 @@ internal static class WordLook {
         One("word-watermark-picture.docx", "WW03", "Picture watermark", $"One large pale picture behind the text ({PictureLook}).", new WordWatermarkOptions { ImageBytes = Picture() });
     }
 
+    private static void SectionWatermarks(LookBook book) => Document(book, "word-watermark-sections.docx", (document, pages) =>
+        pages.Page("WW04", "Watermarks of two sections", "Eight pages. Pages 1 to 4 show the pale word DRAFT, pages 5 and 6 the pale word FINAL, and pages 7 and 8 no watermark. Page 1 has the header \"Cover\", even pages \"Even page\", the others \"Harbour book\".", () => {
+            WordSection first = document.Sections[0];
+            first.PageSetup.DifferentFirstPage = true;
+            first.PageSetup.DifferentOddAndEvenPages = true;
+            first.PageSetup.FirstPageHeader.AddParagraph("Cover");
+            first.PageSetup.EvenPageHeader.AddParagraph("Even page");
+            first.PageSetup.Header.AddParagraph("Harbour book");
+            document.AddParagraph(Filler);
+            for (int index = 0; index < 3; index++) {
+                document.AddPageBreak();
+                document.AddParagraph(Filler);
+            }
+            WordSection second = NextSection();
+            NextSection();
+            first.AddWatermark(new WordWatermarkOptions { Text = "DRAFT" });
+            second.AddWatermark(new WordWatermarkOptions { Text = "FINAL" });
+
+            WordSection NextSection() {
+                WordSection section = document.AddSection(WordSectionBreakType.NextPage);
+                section.PageSetup.DifferentFirstPage = false;
+                document.AddParagraph(Filler);
+                document.AddPageBreak();
+                document.AddParagraph(Filler);
+                return section;
+            }
+        }));
+
     private static void Controls(LookBook book) => Document(book, "word-controls.docx", (document, pages) => {
         pages.Page("WF01", "Content controls", "Six lines: a checked box, an empty box, a drop-down list, a combo box that shows Medium, a date 4 May 2026 in some form, and a plain text control that shows Osprey. A click on each shows its frame, and the lists open.", () => {
             document.AddParagraph("Checked ").AddCheckBox(true, "Checked", "checked");
@@ -655,6 +684,13 @@ internal static class WordLook {
                 document.AddCaption(table, new WordCaptionOptions { Label = "Table", Text = "Boats and cargo", Position = WordCaptionPosition.Above });
                 document.AddParagraph("Osprey").AddBookmark("Boat");
                 document.AddParagraph("The first boat was: ").AddCrossReference("Boat", WordCrossReferenceType.Bookmark);
+                document.UpdateFields();
+            });
+            pages.Page("WR14", "Bookmarks around text", "Two lines: \"The Osprey is ready.\" and \"Boat: Osprey\". In Insert > Bookmark, \"Ship\" and Go To selects the word Osprey. After typing another name over the middle of that word and pressing F9 in the second line, the second line shows the new name.", () => {
+                WordParagraph line = document.AddParagraph("The ");
+                line.AddText("Osprey").AddBookmark("Ship");
+                line.AddText(" is ready.");
+                document.AddParagraph("Boat: ").AddCrossReference("Ship", WordCrossReferenceType.Bookmark);
                 document.UpdateFields();
             });
             pages.Page("WR12", "Fields", "Five lines that each end with a value: page number, page count, today's date, the title \"Harbour book\" and the author \"Robin Vale\". No line ends empty or with an error text.", () => {

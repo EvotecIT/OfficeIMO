@@ -50,8 +50,8 @@ namespace OfficeIMO.Core.Internal {
         public OfficeEncryptionHashAlgorithm HashAlgorithm { get; set; } = OfficeEncryptionHashAlgorithm.Sha512;
 
         internal void Validate() {
-            if (SpinCount <= 0) {
-                throw new ArgumentOutOfRangeException(nameof(SpinCount), "Spin count must be greater than zero.");
+            if (SpinCount <= 0 || SpinCount > OfficeEncryption.MaximumSpinCount) {
+                throw new ArgumentOutOfRangeException(nameof(SpinCount), $"Spin count must be from 1 to {OfficeEncryption.MaximumSpinCount}.");
             }
 
             if (KeyBits != 128 && KeyBits != 192 && KeyBits != 256) {
@@ -67,6 +67,7 @@ namespace OfficeIMO.Core.Internal {
         private const int SaltSize = 16;
         private const int BlockSize = 16;
         private const int SegmentSize = 4096;
+        internal const int MaximumSpinCount = 10_000_000;
         private const string EncryptionNamespace = "http://schemas.microsoft.com/office/2006/encryption";
         private const string PasswordNamespace = "http://schemas.microsoft.com/office/2006/keyEncryptor/password";
 
@@ -368,6 +369,7 @@ namespace OfficeIMO.Core.Internal {
                 throw new NotSupportedException("Encrypted packages larger than 2 GB are not supported by this API.");
             }
 
+            EnsurePackageDataPresent(encryptedPackage, (int)packageSize);
             var packageBytes = new byte[(int)packageSize];
             int encryptedOffset = 8;
             int plainOffset = 0;
@@ -378,10 +380,6 @@ namespace OfficeIMO.Core.Internal {
                 int remainingPlain = packageBytes.Length - plainOffset;
                 int plainCount = Math.Min(SegmentSize, remainingPlain);
                 int encryptedCount = RoundUp(plainCount, BlockSize);
-
-                if (encryptedOffset + encryptedCount > encryptedPackage.Length) {
-                    throw new InvalidDataException("EncryptedPackage stream ended before all package data was read.");
-                }
 
                 byte[]? encryptedSegment = null;
                 byte[]? iv = null;
@@ -403,6 +401,14 @@ namespace OfficeIMO.Core.Internal {
             }
 
             return packageBytes;
+        }
+
+        /// <summary>Compares the stated length, padded to whole blocks, with the data there is, before anything is sized by it.</summary>
+        private static void EnsurePackageDataPresent(byte[] encryptedPackage, int plainLength) {
+            int stored = encryptedPackage.Length - 8;
+            if (plainLength > stored || RoundUp(plainLength, BlockSize) > stored) {
+                throw new InvalidDataException("EncryptedPackage stream ended before all package data was read.");
+            }
         }
 
         private static void GenerateIntegrityParameters(byte[] encryptedPackage, byte[] secretKey, byte[] keyDataSalt, string hashName, int hashSize, out byte[] encryptedHmacKey, out byte[] encryptedHmacValue) {
