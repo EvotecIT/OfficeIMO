@@ -68,7 +68,8 @@ public sealed partial class SharedStringIndexTests {
     [InlineData(1, 0)]
     public void OverlappedTable_CountsTheReaderTowardsTheParallelLimit(int? maximumDegree, int expected) {
         var execution = new ExcelExecutionPolicy { MaxDegreeOfParallelism = maximumDegree };
-        Assert.Equal(expected, SharedStringCache.GetScanHelperLimit(execution));
+        // .NET Framework reads on the calling thread only.
+        Assert.Equal(ExcelExecutionPolicy.SupportsBackgroundProcessing ? expected : 0, SharedStringCache.GetScanHelperLimit(execution));
     }
 
     // About two megabytes, with text that has to be decoded or joined in every range.
