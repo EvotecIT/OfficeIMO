@@ -123,6 +123,28 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         Assert.Equal(new[] { "0", "1" }, series.Select(item => Values(item, "smooth").Single()));
     }
 
+    // Excel rounds the corners of a chart that doesn't say otherwise.
+    [Fact]
+    public void NewChartHasSquareCorners() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out _);
+        using ExcelDocument read = EditPart(document, "charts/chart", chart => Assert.Equal("0", (string?)chart.Element(C + "roundedCorners")?.Attribute("val")));
+    }
+
+    // Excel's own files have a hairline (-1) for a line of half a point; the next width (0) is drawn at one point.
+    [Theory]
+    [InlineData(0.5D, 0xffff)]
+    [InlineData(0.75D, 0xffff)]
+    [InlineData(1D, 0)]
+    public void LinesBelowOnePointAreSavedAsHairlines(double points, int weight) {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);
+        chart.SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.FromRgb(0x12, 0x34, 0x56), lineWidth: OfficeLength.Points(points));
+        byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+
+        int line = workbook.AsSpan().IndexOf(new byte[] { 0x07, 0x10, 0x0c, 0x00, 0x12, 0x34, 0x56, 0x00 });
+        Assert.True(line >= 0);
+        Assert.Equal(weight, workbook[line + 10] | workbook[line + 11] << 8);
+    }
+
     [Fact]
     public void AddedMinorGridlinesStandWhereExcelReadsThem() {
         using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);

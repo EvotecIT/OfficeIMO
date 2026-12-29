@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "New Excel charts have square corners, as PowerPoint and Word charts already do; Excel rounded them before. In XLS files, thin gridlines, axis lines and chart borders are no longer drawn heavier than in the XLSX file, and shape shadows whose color can't be found are reported as lost."
+}

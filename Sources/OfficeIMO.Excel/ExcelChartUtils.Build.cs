@@ -26,6 +26,8 @@ namespace OfficeIMO.Excel {
         private static OfficeXmlNode CreateChartElement(OfficeXmlNode chartSpace, string? title) {
             chartSpace.Append(chartSpace.NewVal(C, "date1904", false));
             chartSpace.Append(chartSpace.NewVal(C, "lang", "en-US"));
+            // Without the element Excel rounds the corners of the chart.
+            chartSpace.Append(chartSpace.NewVal(C, "roundedCorners", false));
 
             OfficeXmlNode chart = chartSpace.New(C, "chart");
             if (!string.IsNullOrWhiteSpace(title)) {
