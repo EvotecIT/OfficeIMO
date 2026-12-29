@@ -1,6 +1,6 @@
 ---
 title: "Archive and compression benchmarks"
-description: "The tests we run for reading and creating archives and compressing data with OfficeIMO, and why we don't publish their times yet."
+description: "Reading and creating ZIP, tar and 7z archives and compressing data in .NET: OfficeIMO's times next to System.IO.Compression, SharpCompress and others."
 meta.seo_title: "Archive and compression benchmarks for .NET"
 layout: benchmarks
 meta.raw_html: true
