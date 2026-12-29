@@ -240,7 +240,7 @@ namespace OfficeIMO.Word {
         private static string ReadWordprocessingText(OfficeXmlNode text) =>
             NormalizeWordprocessingText(text.InnerText, text.Attribute(OfficeXmlNamespaces.Xml, "space") == "preserve");
 
-        private static void AppendVisibleText(StringBuilder builder, OfficeXmlNode element,
+        internal static void AppendVisibleText(StringBuilder builder, OfficeXmlNode element,
             IDictionary<int, WordBreakType>? nonTextBreaks = null, Action<OfficeXmlNode, int>? observeElement = null, int depth = 0, bool textBoxes = true) {
             if (element.IsNone || element.LocalName == "extLst" || !element.IsModelElement()) return;
             if (element.Tree != null && !WordXml.IsWordStoryMarkup(element)) return;

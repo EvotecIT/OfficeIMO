@@ -74,6 +74,9 @@ public sealed partial class RtfFormFieldData {
     /// <summary>Selected numeric result from <c>\ffres</c>.</summary>
     public int? Result { get; set; }
 
+    /// <summary>Whether a check box is ticked, or null for another field. <c>\ffres25</c> stands for the default state.</summary>
+    internal bool? IsChecked => Kind == RtfFormFieldKind.CheckBox ? (Result is 0 or 1 ? Result : DefaultResult) == 1 : null;
+
     /// <summary>Adds a raw <c>\ffdata</c> control in write order and updates known convenience properties.</summary>
     public RtfFormFieldDataControl AddControl(string name, int? parameter = null, bool hasParameter = true) {
         var control = new RtfFormFieldDataControl(name, parameter, hasParameter);

@@ -60,6 +60,30 @@ internal static partial class OdfTextCodec {
         return snapshot.Text;
     }
 
+    /// <summary>Reads a paragraph for display: the paragraphs of a text box or other shape in it are on lines of their own.</summary>
+    internal static string ReadDisplayed(XElement paragraph) {
+        int remaining = MaximumDecodedCharacters;
+        return ReadDisplayed(paragraph, ref remaining);
+    }
+
+    internal static string ReadDisplayed(XElement paragraph, ref int remainingCharacters) {
+        if (!paragraph.Descendants().Any(OdfTextTraversal.IsParagraph)) return Read(paragraph, ref remainingCharacters);
+        TextSnapshot snapshot = DecodeNodes(paragraph.Nodes(), remainingCharacters);
+        remainingCharacters -= snapshot.SourceCharacters;
+        var builder = new StringBuilder();
+        XElement? line = paragraph;
+        foreach ((XNode node, string text) in snapshot.Parts) {
+            // Whitespace between the paragraphs of a shape only formats the XML.
+            if (text.Length == 0 || node is XText && node.Parent != paragraph && !IsWhitespaceContainer(node.Parent!) &&
+                !OdfTextTraversal.IsParagraph(node.Parent!) && text.All(IsXmlSpace)) continue;
+            XElement? owner = node.Ancestors().FirstOrDefault(OdfTextTraversal.IsParagraph);
+            if (owner != line && builder.Length > 0 && builder[builder.Length - 1] != '\n') AppendBounded(builder, "\n", MaximumDecodedCharacters);
+            line = owner;
+            AppendBounded(builder, text, MaximumDecodedCharacters);
+        }
+        return builder.ToString();
+    }
+
     internal static string ReadJoined(IEnumerable<XElement> elements) {
         int remaining = MaximumDecodedCharacters;
         return ReadJoined(elements, ref remaining);
