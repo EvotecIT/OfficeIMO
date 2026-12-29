@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
@@ -134,6 +135,22 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument pdf = PdfPigDocument.Open(shadowed);
         Assert.Equal("IIII", Assert.Single(pdf.GetPage(1).GetWords()).Text);
         Assert.InRange(Red(shadowed).Left, Margin + 1D, Margin + 12D);
+    }
+
+    // Copies of the letter blur its shadow. None can be fainter than one step of opacity, so a very faint shadow has fewer of them.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    [InlineData(102)]
+    public void SaveAsPdf_KeepsTheStrengthOfAFaintShadow(int opacity) {
+        string shadow = $"<w14:shadow xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" w14:blurRad=\"{Emus(4D)}\" w14:dist=\"{Emus(6D)}\" w14:dir=\"2700000\" w14:sx=\"100000\" w14:sy=\"100000\" " +
+            $"w14:kx=\"0\" w14:ky=\"0\" w14:algn=\"tl\"><w14:srgbClr w14:val=\"FF0000\"><w14:alpha w14:val=\"{100000 - (int)Math.Round(opacity / 255D * 100000D)}\"/></w14:srgbClr></w14:shadow>";
+        byte[] bytes = RenderBytes(Paragraph(null, 240, $"<w:rPr>{PlainArial}<w:sz w:val=\"144\"/>{shadow}</w:rPr><w:t>I</w:t>"));
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+        int copies = pdf.GetPage(1).Paths.Count(path => path.IsFilled);
+        double copy = double.Parse(Regex.Match(PdfOperatorSearchText.From(bytes) + Encoding.ASCII.GetString(bytes), @"/ca (0?\.\d+)").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(opacity / 255D, 1D - Math.Pow(1D - copy, copies), 0.03D * Math.Max(0.1D, opacity / 255D));
     }
 
     // A stroke that runs to a tip thinner than the shadow's precision still casts all of its shadow.
