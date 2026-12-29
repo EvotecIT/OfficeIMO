@@ -4897,12 +4897,12 @@ namespace PSWriteOffice.Tests {
         $commentAudit[0].Author | Should -Be 'Reviewer'
 
         $script:capturedthreaded = $null
-        Open-OfficeExcel -Path $left { $script:capturedthreaded = Add-OfficeExcelComment -Threaded  -Sheet Data -Address A1 -Text 'Threaded review note' -Author 'Modern Reviewer' -PassThru }
+        Open-OfficeExcel -Path $left { $script:capturedthreaded = Add-OfficeExcelComment -Threaded  -Sheet Data -Address B1 -Text 'Threaded review note' -Author 'Modern Reviewer' -PassThru }
         $threaded = $script:capturedthreaded
-        $threaded.CellReference | Should -Be 'A1'
+        $threaded.CellReference | Should -Be 'B1'
         $threaded.Author | Should -Be 'Modern Reviewer'
         $script:capturedthreadedReply = $null
-        Open-OfficeExcel -Path $left { $script:capturedthreadedReply = Add-OfficeExcelComment -Threaded  -Sheet Data -Address A1 -Text 'Threaded reply' -Author 'Report Owner' -ParentId $threaded.Id -Done -PassThru }
+        Open-OfficeExcel -Path $left { $script:capturedthreadedReply = Add-OfficeExcelComment -Threaded  -Sheet Data -Address B1 -Text 'Threaded reply' -Author 'Report Owner' -ParentId $threaded.Id -Done -PassThru }
         $threadedReply = $script:capturedthreadedReply
         $threadedReply.IsReply | Should -BeTrue
         $threadedReply.Done | Should -BeTrue

@@ -186,18 +186,21 @@ namespace OfficeIMO.Excel {
         private int RemoveBoundThreadedComments(string? id, string? reference, bool removeReplies) {
             var worksheet = ExcelPartRef.WorksheetForMetadata(this);
             ExcelPartRef[] parts = worksheet.PartsOfKind(ExcelPartKind.ThreadedComments).ToArray();
-            int removed = RemoveThreadedCommentMarkup(parts, part => part.Root, (part, root) => {
-                if (root.FirstChild.IsNone) {
-                    byte[] markup = root.OuterXml();
-                    if (!OfficeXmlTree.HasCommentsOrInstructions(markup, 0, markup.Length)) {
-                        worksheet.DeletePart(part);
-                        return;
-                    }
-                }
-                part.SaveRoot();
-            }, id, reference, removeReplies);
+            int removed = RemoveThreadedCommentMarkup(parts, part => part.Root, (part, _) => SaveOrDeleteThreads(worksheet, part), id, reference, removeReplies);
             if (removed != 0) _excelDocument.MarkPackageDirty();
             return removed;
+        }
+
+        /// <summary>Saves threads after a removal, and deletes their part when it holds nothing else either.</summary>
+        private static void SaveOrDeleteThreads(ExcelPartRef worksheet, ExcelPartRef part) {
+            if (part.Root.FirstChild.IsNone) {
+                byte[] markup = part.Root.OuterXml();
+                if (!OfficeXmlTree.HasCommentsOrInstructions(markup, 0, markup.Length)) {
+                    worksheet.DeletePart(part);
+                    return;
+                }
+            }
+            part.SaveRoot();
         }
 
         private static ExcelPartRef GetOrCreateBoundThreadedCommentsPart(ExcelPartRef worksheet) =>

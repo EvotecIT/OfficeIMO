@@ -22,8 +22,7 @@ namespace OfficeIMO.Excel {
                     removed = true;
                 }
                 if (!removed) continue;
-                if (ThreadedChildren(threads.Root, "threadedComment").Any()) threads.SaveRoot();
-                else worksheet.DeletePart(threads);
+                SaveOrDeleteThreads(worksheet, threads);
                 changed = true;
             }
             foreach (OfficeXmlNode comment in comments.Children(WorksheetMarkup, "comment").ToList()) {

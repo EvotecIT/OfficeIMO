@@ -4,7 +4,7 @@
 
 These are the changes from OfficeIMO 4.1.0. The [upgrade guide](../../../MIGRATION.md) lists the earlier versions to apply first.
 
-OfficeIMO 4.2 changes how the archive package treats file times, size limits and names it cannot decode, and how CSV reads a null marker with backslash escapes. There are no compatibility wrappers.
+OfficeIMO 4.2 changes how the archive package treats file times, size limits and names it cannot decode, how CSV reads a null marker with backslash escapes, and where Excel notes and threaded comments can go. There are no compatibility wrappers.
 
 Update every OfficeIMO package reference to 4.2 together and rebuild. Behaviour changes that still compile are listed with the package they affect.
 
@@ -12,3 +12,4 @@ Update every OfficeIMO package reference to 4.2 together and rebuild. Behaviour 
 | --- | --- |
 | [OfficeIMO.Archives](archives.md) | `OfficeIMO.Archives` |
 | [OfficeIMO.Csv](csv.md) | `OfficeIMO.Csv` |
+| [OfficeIMO.Excel](excel.md) | `OfficeIMO.Excel` |
