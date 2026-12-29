@@ -5,5 +5,5 @@
     "OfficeIMO.Html.Pdf",
     "OfficeIMO.Pdf"
   ],
-  "description": "HTML with large tables converts to PDF faster, and the time no longer grows faster than the number of rows. A table with 50,000 rows takes about a third of the time."
+  "description": "HTML with large tables converts to PDF faster. A table with 50,000 rows and no spanning cells takes about a third of the time."
 }

@@ -111,9 +111,6 @@ internal sealed class PdfPlainText {
         return true;
     }
 
-    /// <summary>The nominal glyph of each character, starting with the space; zero for one the font does not cover.</summary>
-    internal int[] NominalGlyphs => _glyphs;
-
     /// <summary>The nominal glyph of a character of accepted text.</summary>
     internal int GetGlyph(char character) => _glyphs[character - FirstCharacter];
 

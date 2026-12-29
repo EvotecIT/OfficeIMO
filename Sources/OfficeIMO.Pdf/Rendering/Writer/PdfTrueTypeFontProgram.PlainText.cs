@@ -41,12 +41,6 @@ internal sealed partial class PdfTrueTypeFontProgram {
         codes = Array.Empty<int>();
         if (GetPlainText(mode) is not { } tables || _textPins.TextPlacement != null || HasPaintedColorArt || !tables.TryMeasure(text, out _)) return false;
         PlainTextUsage usage = RecordPlainTextUsage(text, tables);
-        if (mode != PdfTextShapingMode.OpenTypeLigatures) {
-            // Text written one glyph per character shows the glyphs themselves, never a substitute code.
-            plain = tables;
-            codes = tables.NominalGlyphs;
-            return true;
-        }
         foreach (char character in text) {
             ref int known = ref usage.Codes[character - ' '];
             int code = Volatile.Read(ref known);
