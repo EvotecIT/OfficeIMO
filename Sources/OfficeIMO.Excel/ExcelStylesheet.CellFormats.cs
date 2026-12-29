@@ -93,7 +93,11 @@ internal sealed partial class ExcelStylesheet {
         return true;
     }
 
+    /// <summary>Changes when styles derived before no longer stand for the operation they came from.</summary>
+    internal int DerivationVersion { get; private set; }
+
     private void ForgetCellStyleOperations() {
+        DerivationVersion++;
         _cellStyleOperations.Clear();
         Array.Clear(_directOperations, 0, _directCount);
         _directCount = 0;
