@@ -268,6 +268,15 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     }
 
     [Fact]
+    public void XlsMarkersKeepTheirBorderWidthWhenLoaded() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.Line, out ExcelChart chart);
+        chart.SetSeriesMarker(0, OfficeChartMarkerShape.Circle, lineWidth: OfficeLength.Points(1.5D));
+
+        XElement marker = Assert.Single(ReadCharts(document, strict: false, out _)).Descendants(C + "ser").First().Element(C + "marker")!;
+        Assert.Equal("19050", marker.Element(C + "spPr")!.Element(A + "ln")!.Attribute("w")!.Value);
+    }
+
+    [Fact]
     public void AddedMinorGridlinesStandWhereExcelReadsThem() {
         using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);
         chart.SetCategoryAxisGridlines(showMajor: true, showMinor: true);

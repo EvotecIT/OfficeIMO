@@ -100,6 +100,38 @@ public sealed class WordChartFamilyTests {
         }
     }
 
+    [Theory]
+    [InlineData(OfficeChartType.Line)]
+    [InlineData(OfficeChartType.Scatter)]
+    [InlineData(OfficeChartType.Radar)]
+    [InlineData(OfficeChartType.Stock)]
+    public void MarkerShapeNoneLeavesOutTheMarkersOfNewAndUpdatedSeries(OfficeChartType type) {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(type, Shaped(OfficeChartMarkerShape.None));
+        Assert.All(Symbols(), symbol => Assert.Equal(C.MarkerStyleValues.None, symbol));
+
+        document.Charts.Single().UpdateData(Shaped(OfficeChartMarkerShape.Diamond, show: true));
+        Assert.All(Symbols(), symbol => Assert.Equal(C.MarkerStyleValues.Diamond, symbol));
+        document.Charts.Single().UpdateData(Shaped(OfficeChartMarkerShape.None));
+        Assert.All(Symbols(), symbol => Assert.Equal(C.MarkerStyleValues.None, symbol));
+
+        C.MarkerStyleValues[] Symbols() {
+            using WordprocessingDocument saved = WordPackageXml.OpenSaved(document);
+            C.MarkerStyleValues[] symbols = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.Symbol>().Select(symbol => symbol.Val!.Value).ToArray();
+            Assert.Equal(3, symbols.Length);
+            return symbols;
+        }
+
+        OfficeChartData Shaped(OfficeChartMarkerShape shape, bool show = false) {
+            OfficeChartData data = Data(new[] { "High", "Low", "Close" }, 0);
+            return new OfficeChartData(data.Categories, data.Series.Select((series, index) => {
+                OfficeSeries styled = series with { MarkerShape = shape };
+                if (type == OfficeChartType.Scatter) styled = styled with { XValues = series.Values.Select((_, point) => (double)point).ToArray() };
+                return show ? styled with { ShowMarkers = true } : styled;
+            }).ToArray());
+        }
+    }
+
     [Fact]
     public void LineChart_ShowsHiddenMarkersAgain() {
         using WordDocument document = WordDocument.Create();

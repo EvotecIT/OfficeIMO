@@ -5,5 +5,5 @@
     "OfficeIMO.Word",
     "OfficeIMO.PowerPoint"
   ],
-  "description": "The line, color and markers set on a series of a stock chart are written, and stay when only the values change. In line, scatter, radar and stock charts, `ShowMarkerOutline = false` removes the outline of markers, and an update brings hidden markers and outlines back when it asks for them."
+  "description": "The line, color and markers set on a series of a stock chart are written, and stay when only the values change. In line, scatter, radar and stock charts, `OfficeChartMarkerShape.None` and `ShowMarkerOutline = false` leave out the marker or its outline, and an update brings hidden markers and outlines back when it asks for them."
 }

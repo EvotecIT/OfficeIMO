@@ -11,7 +11,7 @@ internal sealed class LegacyXlsEditableChart {
         internal ushort? GroupIndex;
         internal OfficeChartType Type;
         internal LegacyXlsChartLineFormat? Line;
-        internal OfficeLength? LineWidth;
+        internal OfficeLength? LineWidth, MarkerBorderWidth;
         internal LegacyXlsChartMarkerFormat? Marker;
         internal LegacyXlsChartAttachedLabel? Labels;
         internal ushort? Order;
@@ -269,7 +269,7 @@ internal sealed class LegacyXlsEditableChart {
                     chart.SetSeriesLineColor(index, lineColor, series.LineWidth ?? stroke.Width);
                 if (series.Marker is { MarkerType: 0 }) chart.SetSeriesMarker(index, OfficeChartMarkerShape.None);
                 else if (series.Marker is { Automatic: false } marker && MarkerShape(marker.MarkerType) is { } shape)
-                    chart.SetSeriesMarker(index, shape);
+                    chart.SetSeriesMarker(index, shape, lineWidth: series.MarkerBorderWidth);
                 if (series.Smooth) chart.SetSeriesSmooth(index);
             } else if (OfficeColor.TryParse(series.Color, out OfficeColor color)) {
                 chart.SetSeriesFillColor(index, color);
@@ -369,6 +369,8 @@ internal sealed class LegacyXlsEditableChart {
         if (record.LineFormat != null) series.Line = record.LineFormat;
         foreach ((ushort context, OfficeLength width) in record.ExactLines) {
             if (context == 0 && IsWidthOf(width, series.Line)) series.LineWidth = width;
+            // Excel's own width needs no setting.
+            else if (context == 1 && width != OfficeLength.Points(0.75D)) series.MarkerBorderWidth = width;
         }
         if (record.MarkerFormat != null) series.Marker = record.MarkerFormat;
         if (record.SeriesFormat?.SmoothLine == true) series.Smooth = true;
