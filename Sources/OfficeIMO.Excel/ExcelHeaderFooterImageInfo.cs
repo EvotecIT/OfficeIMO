@@ -23,6 +23,8 @@ namespace OfficeIMO.Excel {
         public OfficeLength Width { get; }
         /// <summary>Image physical height.</summary>
         public OfficeLength Height { get; }
+        /// <summary>Whether the drawing crops the picture or changes its colors. The bytes hold the picture without that.</summary>
+        internal bool HasPictureEffects { get; set; }
         internal long SourceByteCount => _bytes.LongLength;
     }
 }

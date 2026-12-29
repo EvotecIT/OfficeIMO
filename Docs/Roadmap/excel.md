@@ -23,7 +23,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 - **XLS editing**: Extend [XLS support](../officeimo.excel.legacy-xls-compatibility.md#preserve-imported-biff8-workbooks) to more sheet kinds, more formula grammar and editing of imported charts. Check each addition with files from other producers and in Excel. Macros are never executed.
 - **Encrypted XLS properties**: Confirm import of CryptoAPI-encrypted XLS files with encrypted summary properties and embedded storage saved by Excel on Windows. The [corpus procedure](../../Sources/OfficeIMO.TestAssets/Documents/ExcelNativeEncryptionCorpus/README.md#remaining-windows-encrypted-summary-check) lists the load, edit, password-change and resave checks.
 - **XML Spreadsheet 2003 column widths**: Match Excel's column widths across default fonts and screen DPI, including hidden columns and repeated conversion. The [96 DPI approximation](../../Sources/OfficeIMO.Excel/COMPATIBILITY.md) changes only with evidence measured in Excel.
-- **XLS and XLSB rendering like XLSX**: Compare the pages of one workbook that Excel itself saved as XLSX, XLSB and XLS, on top of the comparison with files OfficeIMO saved. Keep the text of XLS headers and footers when one of them holds a picture; today the [whole header and footer](../officeimo.excel.legacy-xls-compatibility.md) of that worksheet is left out.
+- **XLS and XLSB rendering like XLSX**: Compare the pages of one workbook that Excel itself saved as XLSX, XLSB and XLS, on top of the comparison with files OfficeIMO saved. Keep the pictures that only the first page or even pages show in their header or footer.
 
 ## XLSB
 

@@ -558,12 +558,48 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             byte[] payload = record.Payload;
+            var shapes = new List<LegacyXlsHeaderFooterPicture.Shape>();
+            if ((payload[12] & 0x01) != 0) ReadHeaderFooterShapes(payload, 14, payload.Length, shapes, depth: 0);
             return new LegacyXlsHeaderFooterPicture(
                 BiffRecordReader.ReadUInt16(payload, 0),
                 BiffRecordReader.ReadUInt16(payload, 2),
                 payload[12],
                 payload[13],
-                payload.Length - 14);
+                payload.Length - 14,
+                shapes);
+        }
+
+        /// <summary>Appends the drawing of an HFPicture record to the record it continues. Returns false for any other record.</summary>
+        internal static bool TryContinueHeaderFooterPicture(ushort type, byte[] payload, MemoryStream picture) {
+            int start = type == (ushort)BiffRecordType.Continue ? 0 : 14;
+            if (start != 0 && (type != (ushort)BiffRecordType.HfPicture || payload.Length < start || (payload[12] & 0x04) == 0)) return false;
+            picture.Write(payload, start, payload.Length - start);
+            return true;
+        }
+
+        private static void ReadHeaderFooterShapes(byte[] payload, int start, int end, List<LegacyXlsHeaderFooterPicture.Shape> shapes, int depth) {
+            var properties = new List<LegacyXlsDrawingShapeProperty>();
+            int width = 0, height = 0;
+            for (int offset = start; offset + 8 <= end;) {
+                ushort options = BiffRecordReader.ReadUInt16(payload, offset), type = BiffRecordReader.ReadUInt16(payload, offset + 2);
+                uint length = BiffRecordReader.ReadUInt32(payload, offset + 4);
+                int content = offset + 8;
+                if (length > (uint)(end - content)) break;
+                int next = content + (int)length;
+                if (type == 0xF00B) {
+                    TryReadShapeProperties(payload, content, next, (ushort)(options >> 4), properties);
+                } else if (type == 0xF010 && length == 8) {
+                    width = unchecked((int)BiffRecordReader.ReadUInt32(payload, content));
+                    height = unchecked((int)BiffRecordReader.ReadUInt32(payload, content + 4));
+                } else if ((options & 0x0f) == 0x0f && depth < 8) {
+                    ReadHeaderFooterShapes(payload, content, next, shapes, depth + 1);
+                }
+                offset = next;
+            }
+            if (properties.FirstOrDefault(property => property.IsBlipId && property.PropertyId == 0x0104) is { Value: > 0U } image) {
+                shapes.Add(new LegacyXlsHeaderFooterPicture.Shape(properties.FirstOrDefault(property => property.PropertyId == 0x0380)?.ComplexText,
+                    image.Value, Math.Max(0, width), Math.Max(0, height)));
+            }
         }
 
         private static IReadOnlyList<LegacyXlsDrawingObjectSubRecord> ReadObjectSubRecords(BiffRecord record) {

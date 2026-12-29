@@ -13,14 +13,14 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             internal bool IsHeader { get; }
 
             internal ExcelHeaderFooterPosition Position { get; }
+
+            /// <summary>The name a picture of this section has, such as LH for the left of the header.</summary>
+            internal string Name => (Position == ExcelHeaderFooterPosition.Left ? "L" : Position == ExcelHeaderFooterPosition.Center ? "C" : "R") + (IsHeader ? "H" : "F");
         }
 
         private static void ProjectWorksheetImages(LegacyXlsWorkbook workbook, LegacyXlsWorksheet legacySheet, ExcelSheet sheet, CancellationToken cancellationToken) {
-            IReadOnlyList<LegacyXlsDrawingBlipStoreEntry> imageStore = workbook.DrawingRecords
-                .Where(record => record.BlipStoreEntries.Count > 0)
-                .SelectMany(record => record.BlipStoreEntries)
-                .Where(entry => entry.HasImportableImagePayload)
-                .ToArray();
+            // Header and footer pictures have an image store of their own.
+            IReadOnlyList<LegacyXlsDrawingBlipStoreEntry> imageStore = GetImageStore(workbook, headerFooter: false);
             if (imageStore.Count == 0) {
                 return;
             }
@@ -65,42 +65,50 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            IReadOnlyList<LegacyXlsDrawingBlipStoreEntry> imageStore = workbook.DrawingRecords
-                .Where(record => record.BlipStoreEntries.Count > 0)
-                .SelectMany(record => record.BlipStoreEntries)
-                .Where(entry => entry.HasImportableImagePayload)
-                .ToArray();
+            IReadOnlyList<LegacyXlsDrawingBlipStoreEntry> imageStore = GetImageStore(workbook, headerFooter: true);
+            if (imageStore.Count == 0) imageStore = GetImageStore(workbook, headerFooter: false);
             if (imageStore.Count == 0) {
                 return;
             }
 
-            IReadOnlyList<LegacyXlsDrawingBlipStoreEntry> images = workbook.DrawingRecords.Where(record =>
+            IReadOnlyList<LegacyXlsHeaderFooterPicture.Shape> pictures = workbook.DrawingRecords.Where(record =>
                 record.Kind == LegacyXlsDrawingRecordKind.HeaderFooterPicture
                 && string.Equals(record.SheetName, legacySheet.Name, StringComparison.Ordinal)
-                && record.HasSupportedHeaderFooterPictureMetadata
-                && IsPictureDrawing(record))
-                .Select(drawing => TryResolveImage(drawing, imageStore))
-                .Where(image => image?.EmbeddedBlipContentType != null && image.EmbeddedBlipPayloadBytes.Length > 0)
-                .Cast<LegacyXlsDrawingBlipStoreEntry>()
+                && record.HasSupportedHeaderFooterPictureMetadata)
+                .SelectMany(record => record.HeaderFooterPicture!.Shapes)
                 .ToArray();
-            if (images.Count == 0) {
-                return;
-            }
 
-            int projectionCount = Math.Min(placements.Count, images.Count);
-            for (int i = 0; i < projectionCount; i++) {
-                ProjectHeaderFooterImage(sheet, placements[i], images[i]);
+            // A picture names its section. The ones without a name follow the order of the picture codes in the text.
+            var open = placements.ToList();
+            foreach (LegacyXlsHeaderFooterPicture.Shape picture in pictures.OrderBy(picture => string.IsNullOrEmpty(picture.Name) ? 1 : 0)) {
+                int index = string.IsNullOrEmpty(picture.Name) ? 0 : open.FindIndex(item => string.Equals(item.Name, picture.Name, StringComparison.OrdinalIgnoreCase));
+                if (index < 0 || index >= open.Count) continue;
+                // A picture whose image is missing still takes its section.
+                HeaderFooterImagePlacement placement = open[index];
+                open.RemoveAt(index);
+                LegacyXlsDrawingBlipStoreEntry? image = TryResolveImage(picture.ImageIndex, imageStore);
+                if (image?.EmbeddedBlipContentType == null || image.EmbeddedBlipPayloadBytes.Length == 0) continue;
+                ProjectHeaderFooterImage(sheet, placement, image, picture);
             }
         }
+
+        // A picture refers to an image by its place in the store, so entries that can't be read keep theirs.
+        private static IReadOnlyList<LegacyXlsDrawingBlipStoreEntry> GetImageStore(LegacyXlsWorkbook workbook, bool headerFooter) => workbook.DrawingRecords
+            .Where(record => record.Kind == LegacyXlsDrawingRecordKind.HeaderFooterPicture == headerFooter)
+            .SelectMany(record => record.BlipStoreEntries)
+            .ToArray();
 
         private static void ProjectHeaderFooterImage(
             ExcelSheet sheet,
             HeaderFooterImagePlacement placement,
-            LegacyXlsDrawingBlipStoreEntry image) {
+            LegacyXlsDrawingBlipStoreEntry image,
+            LegacyXlsHeaderFooterPicture.Shape picture) {
+            OfficeLength? width = picture.Width > 0 ? OfficeLength.Pixels(picture.Width) : null;
+            OfficeLength? height = picture.Height > 0 ? OfficeLength.Pixels(picture.Height) : null;
             if (placement.IsHeader) {
-                sheet.SetHeaderImageCore(placement.Position, image.EmbeddedBlipPayloadBytes, image.EmbeddedBlipContentType!);
+                sheet.SetHeaderImageCore(placement.Position, image.EmbeddedBlipPayloadBytes, image.EmbeddedBlipContentType!, width, height);
             } else {
-                sheet.SetFooterImageCore(placement.Position, image.EmbeddedBlipPayloadBytes, image.EmbeddedBlipContentType!);
+                sheet.SetFooterImageCore(placement.Position, image.EmbeddedBlipPayloadBytes, image.EmbeddedBlipContentType!, width, height);
             }
         }
 
@@ -130,7 +138,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             bool isHeader,
             ExcelHeaderFooterPosition position,
             List<HeaderFooterImagePlacement> placements) {
-            if (string.IsNullOrEmpty(sectionText) || sectionText!.IndexOf("&G", StringComparison.Ordinal) < 0) {
+            if (!ExcelSheet.HasHeaderFooterCode(sectionText, 'G')) {
                 return;
             }
 
@@ -147,15 +155,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             IReadOnlyList<LegacyXlsDrawingBlipStoreEntry> imageStore) {
             LegacyXlsDrawingShapeProperty? blipProperty = drawing.ShapeProperties
                 .FirstOrDefault(property => property.IsBlipId && property.PropertyId == 0x0104 && property.Value > 0);
-            if (blipProperty != null) {
-                int index = checked((int)blipProperty.Value) - 1;
-                if ((uint)index < (uint)imageStore.Count) {
-                    return imageStore[index];
-                }
-            }
-
-            return imageStore.Count == 1 ? imageStore[0] : null;
+            return TryResolveImage(blipProperty?.Value ?? 0U, imageStore);
         }
+
+        private static LegacyXlsDrawingBlipStoreEntry? TryResolveImage(uint number, IReadOnlyList<LegacyXlsDrawingBlipStoreEntry> imageStore) =>
+            number > 0U && number <= (uint)imageStore.Count ? imageStore[(int)number - 1] : imageStore.Count == 1 ? imageStore[0] : null;
 
         private static void ProjectWorksheetImage(
             ExcelSheet sheet,

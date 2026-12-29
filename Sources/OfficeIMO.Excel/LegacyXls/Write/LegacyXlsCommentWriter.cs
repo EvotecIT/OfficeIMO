@@ -251,7 +251,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool HasLegacyVmlDrawingContent(ExcelSheet sheet) {
             return sheet.WorksheetMetadataRoot.Child(Spreadsheet, "legacyDrawing").Exists
-                || ExcelPartRef.WorksheetForMetadata(sheet).FirstPartOfKind(ExcelPartKind.VmlDrawing).Exists;
+                || LegacyXlsHeaderFooterPictureWriter.GetOtherVmlDrawings(sheet).Any();
         }
 
         private static Dictionary<string, CommentShapeInfo> ReadCommentShapes(ExcelSheet sheet, HashSet<string> commentReferences, out string? reason) {
@@ -261,7 +261,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             string? relationshipId = sheet.WorksheetMetadataRoot.Child(Spreadsheet, "legacyDrawing")
                 .Attribute(OfficeXmlNamespaces.Relationships, "id");
             if (string.IsNullOrWhiteSpace(relationshipId)) {
-                if (worksheet.FirstPartOfKind(ExcelPartKind.VmlDrawing).Exists) {
+                if (LegacyXlsHeaderFooterPictureWriter.GetOtherVmlDrawings(sheet).Any()) {
                     reason = "legacy VML drawings or shapes";
                 }
 
@@ -274,7 +274,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return shapes;
             }
 
-            if (worksheet.PartsOfKind(ExcelPartKind.VmlDrawing).Any(part => !part.Equals(vmlPart))) {
+            if (LegacyXlsHeaderFooterPictureWriter.GetOtherVmlDrawings(sheet).Any(part => !part.Equals(vmlPart))) {
                 reason = "legacy VML drawings or shapes";
                 return shapes;
             }

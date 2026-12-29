@@ -1186,19 +1186,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void LegacyXls_NativeSave_BlocksHeaderFooterImagesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("header or footer images", (document, sheet) => {
-                sheet.Cell(1, 1).Value("Header image");
-                sheet.PageSetup.Header.Center.Image(HeaderFooterEscapesTestImage(), width: OfficeLength.Points(24D), height: OfficeLength.Points(16D));
-            });
-
-            AssertNativeXlsSaveNotSupported("header or footer images", (document, sheet) => {
-                sheet.Cell(1, 1).Value("Footer image");
-                sheet.PageSetup.Footer.Center.Image(HeaderFooterEscapesTestImage(), width: OfficeLength.Points(24D), height: OfficeLength.Points(16D));
-            });
-        }
-
-        [Fact]
         public void LegacyXls_NativeSave_BlocksOversizedHeaderFooterTextBeforeWriting() {
             AssertNativeXlsSaveNotSupported("header or footer text lengths outside BIFF8 limits", (document, sheet) => {
                 sheet.Cell(1, 1).Value("Oversized header");

@@ -110,7 +110,7 @@ Column, bar, line, area, pie and scatter charts, and combinations of columns, li
 
 Pages of an `.xls` file are laid out like those of the `.xlsx` it was saved from: the default font, column widths, page size and orientation, margins, and the fonts of chart titles, legends and axes are kept. Data labels take the font of the chart when the file is read back. What saving to `.xls` leaves out is missing from the pages too:
 
-- When a header or footer holds a picture, the headers and footers of that worksheet are reported and left out, including their text.
+- Headers and footers keep their text and their pictures. Pictures that only the first page or even pages show, and images in a format `.xls` can't hold, are reported and left out; the text stays. A cropped or recolored picture is saved whole and in its own colors, which is reported.
 - Text boxes, shapes and SmartArt are reported and left out. Pictures and the charts listed above stay.
 - Custom table styles are reported and left out, so the cells of such a table keep only their own formatting.
 

@@ -82,7 +82,7 @@ public partial class ExcelSheet {
         value.ChildText(WorksheetMarkup, HeaderFooterElementName(kind));
 
     private static void SetHeaderFooterText(OfficeXmlNode value, ExcelHeaderFooterKind kind, string? text) =>
-        value.SetChildText(WorksheetMarkup, HeaderFooterElementName(kind), text, HeaderFooterOrder);
+        value.SetChildText(WorksheetMarkup, HeaderFooterElementName(kind), text == null ? null : ShortenPictureCodes(text), HeaderFooterOrder);
 
     private void UpdateHeaderFooterSections(bool header, string? left, string? center, string? right,
         bool? differentFirstPage, bool? differentOddEven, bool? alignWithMargins, bool? scaleWithDocument) {
@@ -132,13 +132,34 @@ public partial class ExcelSheet {
         }
     }
 
-    private static bool HasHeaderFooterCode(string? text, char code) {
+    /// <summary>Writes the picture code <c>&amp;[Picture]</c> in its short form <c>&amp;G</c>, the only one files hold.</summary>
+    internal static string ShortenPictureCodes(string text) {
+        if (!HasHeaderFooterCode(text, '[')) return text;
+        const string name = "[Picture]";
+        var shortened = new StringBuilder(text);
+        foreach (var token in HeaderFooterCodes(text).Where(token => string.Compare(text, token.Offset + 1, name, 0, name.Length, StringComparison.OrdinalIgnoreCase) == 0).Reverse()) {
+            shortened.Remove(token.Offset + 1, name.Length).Insert(token.Offset + 1, 'G');
+        }
+        return shortened.ToString();
+    }
+
+    /// <summary>Whether a header or footer text shows a picture, by either form of the code.</summary>
+    internal static bool HasPictureCode(string? text) => !string.IsNullOrEmpty(text) && HasHeaderFooterCode(ShortenPictureCodes(text!), 'G');
+
+    internal static string RemoveHeaderFooterCode(string text, char code) {
+        if (!HasHeaderFooterCode(text, code)) return text;
+        var kept = new StringBuilder(text);
+        foreach (var token in HeaderFooterCodes(text).Where(token => token.Code == code).Reverse()) kept.Remove(token.Offset, 2);
+        return kept.ToString();
+    }
+
+    internal static bool HasHeaderFooterCode(string? text, char code) {
         if (string.IsNullOrEmpty(text)) return false;
         foreach (var token in HeaderFooterCodes(text!)) if (token.Code == code) return true;
         return false;
     }
 
-    private static (string L, string C, string R) ParseHeaderFooterSections(string text) {
+    internal static (string L, string C, string R) ParseHeaderFooterSections(string text) {
         var left = new StringBuilder();
         var center = new StringBuilder();
         var right = new StringBuilder();
@@ -159,7 +180,7 @@ public partial class ExcelSheet {
         return (left.ToString(), center.ToString(), right.ToString());
     }
 
-    private static string? BuildHeaderFooterSections(string? left, string? center, string? right) {
+    internal static string? BuildHeaderFooterSections(string? left, string? center, string? right) {
         var builder = new StringBuilder();
         if (!string.IsNullOrEmpty(left)) builder.Append("&L").Append(EscapeHeaderFooter(left));
         if (!string.IsNullOrEmpty(center)) builder.Append("&C").Append(EscapeHeaderFooter(center));
