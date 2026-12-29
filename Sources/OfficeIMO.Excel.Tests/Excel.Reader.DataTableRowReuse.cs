@@ -76,4 +76,36 @@ public partial class Excel {
             File.Delete(path);
         }
     }
+
+    [Fact]
+    public void Reader_DataTableKeepsEarlierValuesWhenALaterRowChangesTheColumnType() {
+        const int count = 600;
+        string path = CreateCompactFastPathWorkbook();
+        var xml = new StringBuilder("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">")
+            // The declared dimension is larger than the cells, as some producers leave it.
+            .Append("<dimension ref=\"A1:D700\"/><sheetData>")
+            .Append("<row r=\"1\"><c r=\"A1\" t=\"str\"><v>Mixed</v></c><c r=\"B1\" t=\"str\"><v>Number</v></c></row>");
+        for (int row = 2; row <= count + 1; row++) {
+            string mixed = row == 500 ? "<c r=\"A500\" t=\"str\"><v>late</v></c>" : $"<c r=\"A{row}\"><v>{(row == 3 ? "-0" : row.ToString())}</v></c>";
+            xml.Append($"<row r=\"{row}\">{mixed}<c r=\"B{row}\"><v>{row}</v></c></row>");
+        }
+        xml.Append("</sheetData></worksheet>");
+        try {
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml.ToString()));
+            using ExcelDocument document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
+            using DataTable table = document.Sheets[0].ToDataTable();
+
+            Assert.Equal(new[] { "Mixed", "Number" }, table.Columns.Cast<DataColumn>().Select(column => column.ColumnName));
+            Assert.Equal(new[] { typeof(object), typeof(double) }, table.Columns.Cast<DataColumn>().Select(column => column.DataType));
+            Assert.Equal(count, table.Rows.Count);
+            Assert.Equal(BitConverter.DoubleToInt64Bits(-0d), BitConverter.DoubleToInt64Bits((double)table.Rows[1][0]));
+            for (int row = 0; row < count; row++) {
+                int number = row + 2;
+                Assert.Equal(number == 500 ? "late" : number == 3 ? -0d : (object)(double)number, table.Rows[row][0]);
+                Assert.Equal((double)number, table.Rows[row][1]);
+            }
+        } finally {
+            File.Delete(path);
+        }
+    }
 }

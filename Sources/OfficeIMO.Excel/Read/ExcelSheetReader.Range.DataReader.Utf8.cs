@@ -250,6 +250,9 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
+            /// <summary>Whether <see cref="TryGetUsedBounds"/> gives the declared dimension instead of the cells' own bounds.</summary>
+            internal bool BoundsAreDeclared => _streaming || UsesRowBatches;
+
             // Single-pass reading proves the declared range at the end of the sheet instead.
             internal bool CellsFitWithinRange => _streaming || UsesRowBatches || _cellsFitWithinRange;
 

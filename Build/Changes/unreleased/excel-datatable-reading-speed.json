@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "`ExcelSheet.ToDataTable()` reads the worksheet once instead of up to three times. Column names, column types, values, limits and errors stay the same."
+}

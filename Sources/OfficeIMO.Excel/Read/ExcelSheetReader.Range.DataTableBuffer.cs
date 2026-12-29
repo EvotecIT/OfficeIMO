@@ -28,6 +28,8 @@ namespace OfficeIMO.Excel {
                     $"Range '{a1Range}' contains {cellCount.ToString(CultureInfo.InvariantCulture)} cells, exceeding the configured limit of {_opt.MaxRangeCells.ToString(CultureInfo.InvariantCulture)}.");
             }
 
+            if (TryReadRangeAsDataTableUtf8(r1, c1, r2, cols, headersInFirstRow, checked((int)cellCount), ct) is { } read) return read;
+
             var dt = new DataTable(_sheetName);
             var policy = _opt.Execution;
             var decided = mode ?? policy.Mode;
