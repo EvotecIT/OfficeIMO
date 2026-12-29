@@ -18,6 +18,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// </summary>
         private static void AddFillPicture(LegacyPptWriterPictureCatalog catalog, PowerPointShape shape) {
             if (shape is not (PowerPointTextBox or PowerPointAutoShape)) return;
+            if (TryAddShapeLook(catalog, shape)) return;
             OfficeXmlNode fill = shape.FillForExport(out PowerPointPartRef owner, out OfficeXmlNode group, out OfficeXmlNode placeholder);
             byte[]? bytes = null;
             string contentType = "image/png";
@@ -50,6 +51,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// </summary>
         private static bool TryAddPictureAsFill(LegacyPptWriterPictureCatalog catalog, PowerPointImage picture) {
             OfficeXmlNode geometry = picture.GeometryPropertiesForExport(), fill = ShapeXml(picture).Child(LegacyPptXml.P, "blipFill");
+            if (TryAddShapeLook(catalog, picture)) return true;
             bool rectangle = geometry.Child(LegacyPptXml.A, "custGeom").IsNone && (geometry.Child(LegacyPptXml.A, "prstGeom").Attribute("prst") ?? "rect") == "rect";
             bool recolored = fill.Child(LegacyPptXml.A, "blip").Children().ToList().Any(effect => !HasNoPictureEffect(effect)
                 && effect.LocalName is not ("extLst" or "lum" or "grayscl" or "biLevel" or "clrChange" or "clrRepl"));
@@ -163,7 +165,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (properties.All(property => property.PropertyId != 0x01FF) && shape.OutlinePaintForExport(out _) is var line && (line.IsNone || !line.Child(LegacyPptXml.A, "noFill").IsNone)) {
                 properties.Add(new LegacyPptWriterFoptProperty(0x01FF, 0x00080000U));
             }
-            if (ReadResolvedShadow(shape) is { } shadow) Replace(0x0200, 0x023F, shadow);
+            // Soft edges take the line with them, so it is part of the picture.
+            if (catalog?.FindFill(shape)?.HoldsLine == true) Replace(0x01C0, 0x01FF, new[] { new LegacyPptWriterFoptProperty(0x01FF, 0x00080000U) });
+            if (catalog?.FindEffect(shape) != null) Replace(0x0200, 0x023F, Array.Empty<LegacyPptWriterFoptProperty>());
+            else if (ReadResolvedShadow(shape, catalog) is { } shadow) Replace(0x0200, 0x023F, shadow);
 
             void Replace(ushort first, ushort last, IReadOnlyList<LegacyPptWriterFoptProperty> values) {
                 properties.RemoveAll(property => property.PropertyId >= first && property.PropertyId <= last);
@@ -175,11 +180,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// The outer shadow the shape shows: its own, or that of its placeholder, its theme style or the group around it. The
         /// format's plain shadow has no scale, so one close to the size of the shape keeps its place and any other is left out.
         /// </summary>
-        private static IReadOnlyList<LegacyPptWriterFoptProperty>? ReadResolvedShadow(PowerPointShape shape) {
+        private static IReadOnlyList<LegacyPptWriterFoptProperty>? ReadResolvedShadow(PowerPointShape shape, LegacyPptWriterPictureCatalog? catalog) {
             OfficeXmlNode shadow = shape.EffectsForExport(out OfficeXmlNode placeholder).Child(LegacyPptXml.A, "outerShdw");
             OfficeXmlNode group = default;
             for (OfficeXmlNode parent = shape.XmlElement.Parent; shadow.IsNone && !parent.IsNone; parent = parent.Parent) {
                 if (!parent.Is(LegacyPptXml.P, "grpSp")) continue;
+                // The picture below the group shows the shadow of all its shapes.
+                if (parent.IsAttached && catalog?.FindEffect(ElementPath(shape.OwnerPartRef.Name, parent)) != null) return null;
                 group = parent.Child(LegacyPptXml.P, "grpSpPr");
                 shadow = group.Child(LegacyPptXml.A, "effectLst").Child(LegacyPptXml.A, "outerShdw");
             }
@@ -191,7 +198,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 OmitOrRefuse(Legacy.PptFeature.ShapeStyles, "ppt-write-shape-style", "The scaled shadow of a group has no classic OfficeArt equivalent.");
                 return null;
             }
-            if (Math.Abs(scaleX - 1D) > 0.25D || Math.Abs(scaleY - 1D) > 0.25D || (shadow.Int("kx") ?? 0) != 0 || (shadow.Int("ky") ?? 0) != 0) return null;
+            if (!IsPlainShadow(shadow)) return null;
 
             double distance = shadow.Long("dist") ?? 0L, blur = Math.Max(0L, Math.Min(int.MaxValue, shadow.Long("blurRad") ?? 0L));
             double direction = (shadow.Int("dir") ?? 0) / 60000D * Math.PI / 180D;
@@ -346,15 +353,19 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         /// <summary>A fill stored as an image.</summary>
         internal sealed class LegacyPptWriterFillPicture {
-            internal LegacyPptWriterFillPicture(uint storeIndex, uint fillType, double opacity) {
+            internal LegacyPptWriterFillPicture(uint storeIndex, uint fillType, double opacity, bool holdsLine) {
                 StoreIndex = storeIndex;
                 FillType = fillType;
                 Opacity = opacity;
+                HoldsLine = holdsLine;
             }
 
             internal uint StoreIndex { get; }
             internal uint FillType { get; }
             internal double Opacity { get; }
+
+            /// <summary>Whether the image shows the line of the shape too.</summary>
+            internal bool HoldsLine { get; }
         }
     }
 }

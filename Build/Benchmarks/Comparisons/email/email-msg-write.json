@@ -9,8 +9,7 @@
     "values": {
       "Scale": { "Small": "one 4 KB attachment", "Normal": "four 32 KB attachments" }
     },
-    "note": "OneMail and Meziantou.Framework.Email start from a message already converted to Outlook's properties, while OfficeIMO does that conversion during the timed call.",
-    "why": "waiting"
+    "note": "OneMail and Meziantou.Framework.Email start from a message already converted to Outlook's properties, while OfficeIMO does that conversion during the timed call."
   },
   "libraries": ["OfficeIMO", "OneMail", "Meziantou.Framework.Email"],
   "project": "Sources/OfficeIMO.Email.Benchmarks.Comparisons/OfficeIMO.Email.Benchmarks.Comparisons.csproj",

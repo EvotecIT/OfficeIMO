@@ -33,14 +33,15 @@ namespace OfficeIMO.PowerPoint {
         /// text of a shape without an opaque fill, which the caller adds afterwards.
         /// </summary>
         private static void AddDrawingEffects(OfficeDrawing target, OfficeDrawing body, OfficeDrawing? text, OfficeXmlNode effects, OfficeXmlNode placeholder,
-            PowerPointShape source, double width, double height, double rotation, PowerPointShapePaintContext context, bool onlyBelow = false) {
+            PowerPointShape source, double width, double height, double rotation, PowerPointShapePaintContext context, PowerPointDrawnPart drawn = PowerPointDrawnPart.All) {
+            bool onlyBelow = drawn == PowerPointDrawnPart.EffectsBelow;
             if (effects.IsNone || effects.FirstChild.IsNone) {
                 target.AddDrawingForClippedRendering(body, 0D, 0D, null);
                 return;
             }
 
             double softness = MapEffectLength(effects.Child(D, "softEdge"), "rad", context);
-            if (softness > 0D && onlyBelow) {
+            if (softness > 0D && onlyBelow && source is PowerPointGroupShape) {
                 AddUnsupportedShapeDiagnostic(context.Diagnostics, source, "Rendered a PowerPoint group without its soft edges.", OfficeConversionLossKind.Approximation);
             } else if (softness > 0D && body.Elements.Count > 0) {
                 // The edge is half transparent well inside the shape and gone at its outline.
@@ -51,10 +52,10 @@ namespace OfficeIMO.PowerPoint {
             OfficeDrawing silhouette = body;
             if (text != null) silhouette = new OfficeDrawing(body.Width, body.Height).AddDrawingForClippedRendering(body, 0D, 0D, null).AddDrawingForClippedRendering(text, 0D, 0D, null);
 
-            if (ResolveShadow(effects.Child(D, "outerShdw"), placeholder, source, context) is { } shadow)
+            if (drawn != PowerPointDrawnPart.Body && ResolveShadow(effects.Child(D, "outerShdw"), placeholder, source, context) is { } shadow)
                 OfficeDrawingEffects.AddHalo(target, silhouette, shadow.Place(width, height, rotation), 0D, shadow.Blur / 3D,
                     OfficeColor.FromRgb(shadow.Color.R, shadow.Color.G, shadow.Color.B), shadow.Color.A / 255D, context.CancellationToken);
-            if (ResolveGlow(effects.Child(D, "glow"), placeholder, source, context) is { } glow)
+            if (drawn != PowerPointDrawnPart.Body && ResolveGlow(effects.Child(D, "glow"), placeholder, source, context) is { } glow)
                 OfficeDrawingEffects.AddHalo(target, silhouette, OfficeTransform.Identity, glow.Radius / 2D, glow.Radius / 6D,
                     OfficeColor.FromRgb(glow.Color.R, glow.Color.G, glow.Color.B), glow.Color.A / 255D, context.CancellationToken);
             if (!onlyBelow) target.AddDrawingForClippedRendering(body, 0D, 0D, null);

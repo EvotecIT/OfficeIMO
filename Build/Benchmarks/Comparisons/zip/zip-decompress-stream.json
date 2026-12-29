@@ -9,8 +9,7 @@
     "values": {
       "Codec": { "GZip": "gzip", "Zstandard": "Zstandard", "BZip2": "bzip2", "Xz": "xz", "Brotli": "Brotli" },
       "Content": { "Text": "plain text", "Json": "JSON" }
-    },
-    "why": "waiting"
+    }
   },
   "libraries": ["OfficeIMO", "System.IO.Compression", "SharpCompress", "SharpZipLib", "ZstdSharp", "OneCompress", "Meziantou.Framework.Compression"],
   "project": "Sources/OfficeIMO.Archives.Benchmarks/OfficeIMO.Archives.Benchmarks.csproj",

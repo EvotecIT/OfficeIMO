@@ -30,6 +30,42 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
+        /// The share of its size that text shows which has to shrink to fit its frame but has no stored scale. It is 1 when the text
+        /// fits, and when smaller letters do not make it fit, as with line spacing in points.
+        /// </summary>
+        internal static double MeasureShrinkScale(PowerPointTextBox textBox, double lineReduction) {
+            if (!textBox.TryGetExportBoundsPoints(out _, out _, out double width, out double height)
+                || string.IsNullOrEmpty(ResolvePowerPointDisplayText(textBox))) return 1D;
+            PowerPointShapePaintContext context = CreatePaintContext(textBox, 0D, 0D, new List<OfficeDiagnostic>(), _ => null, default);
+            var area = ResolveTextArea(textBox, width * context.ScaleX, height * context.ScaleY, context.ScaleX, context.ScaleY, out bool singleLine);
+            double textWidth = area.Width - TextInset(textBox, "lIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints)
+                - TextInset(textBox, "rIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints);
+            double textHeight = area.Height - TextInset(textBox, "tIns", PowerPointTextDefaults.DefaultVerticalInsetPoints)
+                - TextInset(textBox, "bIns", PowerPointTextDefaults.DefaultVerticalInsetPoints);
+            if (!(textWidth > 0D && textHeight > 0D)) return 1D;
+            bool wrap = !singleLine && PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(textBox, "wrap") != "none";
+            List<PowerPointParagraph> paragraphs = textBox.Paragraphs.ToList();
+            PowerPointEffectiveParagraphStyle[] styles = ResolveParagraphStyles(textBox, paragraphs);
+            OfficeXmlNode colors = textBox.OwnerSlide == null ? default : GetSlideColorScheme(textBox.OwnerSlide);
+            var metrics = OfficeDrawingTextLayout.CreateMetrics((OfficeFontFaceCollection?)null);
+            double fitting = ResolveFitScale(Measure, Measure(1D), textWidth, textHeight, default);
+            // The size is stored for good, so text stays large enough to read and edit.
+            return fitting < 1D && TextBoxFlowFits(Measure(fitting), textWidth, textHeight) ? Math.Max(0.25D, fitting) : 1D;
+
+            List<PowerPointParagraphDrawing> Measure(double scale) => CreateTextBoxParagraphDrawings(textBox, paragraphs,
+                new PowerPointParagraphNumberingState(), textWidth, PowerPointShapeBoundsMapping.Identity, colors, metrics.MeasureText, null,
+                scale, lineReduction, wrap, default, styles);
+        }
+
+        private static double ResolveFitScale(Func<double, List<PowerPointParagraphDrawing>> measure, List<PowerPointParagraphDrawing> full,
+            double width, double height, CancellationToken cancellationToken) {
+            double maximumFontSize = full.Max(paragraph => paragraph.RichRuns.Count == 0
+                ? paragraph.Font.Size : paragraph.RichRuns.Max(run => run.FontSize.ToPoints()));
+            return OfficeTextLayoutEngine.ResolveFrameFitScale(Math.Min(1D, 1D / maximumFontSize),
+                scale => TextBoxFlowFits(measure(scale), width, height), cancellationToken);
+        }
+
+        /// <summary>
         /// Applies DrawingML fitting before placement. Fixed frames retain overflowing
         /// paragraphs; shape fitting grows only the exported frame, without editing the deck.
         /// Text keeps its size and margins in a group that is stretched, as PowerPoint draws it.
@@ -99,10 +135,7 @@ namespace OfficeIMO.PowerPoint {
             List<PowerPointParagraphDrawing> measured = Measure(fontScale);
             // PowerPoint shows text at its full size until it has stored a scale. Only a shape's own setting asks for one here.
             if (shrinks && !inheritedAutoFit && options?.FontScalePercent == null) {
-                double maximumFontSize = measured.Max(paragraph => paragraph.RichRuns.Count == 0
-                    ? paragraph.Font.Size : paragraph.RichRuns.Max(run => run.FontSize.ToPoints()));
-                fontScale = OfficeTextLayoutEngine.ResolveFrameFitScale(Math.Min(1D, 1D / maximumFontSize),
-                    scale => TextBoxFlowFits(Measure(scale), textWidth, textHeight), cancellationToken);
+                fontScale = ResolveFitScale(Measure, measured, textWidth, textHeight, cancellationToken);
                 measured = Measure(fontScale);
             }
 

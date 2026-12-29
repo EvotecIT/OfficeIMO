@@ -9,8 +9,7 @@
     "note": "Verso is not included, because it saves notebooks without their cell ids and cell metadata.",
     "values": {
       "Scale": { "Small": "20 cells", "Large": "500 cells" }
-    },
-    "why": "waiting"
+    }
   },
   "libraries": ["OfficeIMO", "Microsoft.DotNet.Interactive.Documents"],
   "project": "Sources/OfficeIMO.Jupyter.Benchmarks.Comparisons/OfficeIMO.Jupyter.Benchmarks.Comparisons.csproj",

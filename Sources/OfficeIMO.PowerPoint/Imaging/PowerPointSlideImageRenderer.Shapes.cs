@@ -58,7 +58,7 @@ internal static partial class PowerPointSlideImageRenderer {
             GetSlideColorScheme(group.OwnerSlide), options, imageBudget, groupDepth + 1, context.CancellationToken);
         var turned = new OfficeDrawing(width, height).AddDrawingForClippedRendering(content, 0D, 0D, turn);
         var result = new OfficeDrawing(width, height);
-        AddDrawingEffects(result, turned, null, effects, default, group, width, height, turn.RotationDegrees, context, onlyBelow: true);
+        AddDrawingEffects(result, turned, null, effects, default, group, width, height, turn.RotationDegrees, context, PowerPointDrawnPart.EffectsBelow);
         return result.Elements.Count == 0 ? null : result;
     }
 

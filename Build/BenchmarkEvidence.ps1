@@ -271,3 +271,63 @@ function Save-BenchmarkCatalogWithoutIneligibleLanes {
     $withdrawn
 }
 
+# A recorded lane keeps its published result when a compared library's declared version has moved on since it ran: the
+# page shows the version that was measured. PowerForge checks every lane against the declared versions, so this copies
+# the catalog with those lanes unpublished for the merge and returns them as they were, by result hash. A lane that
+# drifts from its declaration in any other way stays published in the copy, so it still stops the merge.
+function Save-BenchmarkCatalogForMerge {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string] $Path,
+        [Parameter(Mandatory)]
+        [string] $DeclarationPath,
+        [Parameter(Mandatory)]
+        [string] $Destination
+    )
+
+    $declarations = [PowerForge.BenchmarkJson]::Read[PowerForge.BenchmarkDeclarationDocument]($DeclarationPath)
+    $versions = @{}
+    foreach ($library in $declarations.Libraries) { $versions[$library.Package] = $library.Version }
+    $sourceDirectory = Split-Path -Parent $Path
+    $catalog = [PowerForge.BenchmarkJson]::Read[PowerForge.BenchmarkEvidenceCatalog]($Path)
+    $recorded = [PowerForge.BenchmarkJson]::Read[PowerForge.BenchmarkEvidenceCatalog]($Path)
+    $declarationService = [PowerForge.BenchmarkDeclarationService]::new()
+    $held = @{}
+    New-Item -ItemType Directory -Path $Destination -Force | Out-Null
+    for ($index = 0; $index -lt $catalog.Entries.Length; $index++) {
+        $entry = $catalog.Entries[$index]
+        $artifact = Join-Path $sourceDirectory $entry.ArtifactRelativePath
+        Copy-Item -LiteralPath $artifact -Destination $Destination
+        $outdated = @($entry.Provenance.Packages | Where-Object { $versions[$_.Name] -and $versions[$_.Name] -ne $_.Version })
+        if (-not $entry.Publish -or $outdated.Count -eq 0) { continue }
+        $comparison = $declarations.Comparisons | Where-Object ComparisonId -EQ $entry.ComparisonId
+        if ($null -eq $comparison -or ($null -ne $comparison.Eligibility -and -not $comparison.Eligibility.Publishable)) { continue }
+        $result = [PowerForge.BenchmarkJson]::Read[PowerForge.BenchmarkRunResult]($artifact)
+        if (@($declarationService.CheckDrift($comparison, $declarations.Libraries, $result)).Count -gt 0) { continue }
+        $held[$entry.ResultSha256] = $recorded.Entries[$index]
+        $entry.Publish = $false
+    }
+    Write-BenchmarkEvidenceResult -Path (Join-Path $Destination 'index.json') -InputObject $catalog
+    $held
+}
+
+# Puts the lanes returned by Save-BenchmarkCatalogForMerge back into the merged catalog as they were recorded. A lane
+# that a newer run replaced stays replaced, and its history says it was published.
+function Restore-BenchmarkRecordedLanes {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [object] $Catalog,
+        [Parameter(Mandatory)]
+        [hashtable] $Held
+    )
+
+    for ($index = 0; $index -lt $Catalog.Entries.Length; $index++) {
+        $recorded = $Held[$Catalog.Entries[$index].ResultSha256]
+        if ($null -ne $recorded) { $Catalog.Entries[$index] = $recorded }
+    }
+    foreach ($lane in $Catalog.Superseded) {
+        if ($Held.ContainsKey($lane.ResultSha256)) { $lane.Publish = $true }
+    }
+}

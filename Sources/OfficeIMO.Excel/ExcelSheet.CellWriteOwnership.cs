@@ -28,6 +28,17 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>
+        /// Whether earlier checks found no table and no dynamic array on this sheet and its metadata has not changed since.
+        /// False only means that they have to run again.
+        /// </summary>
+        private bool IsKnownWithoutTablesOrDynamicArrays() =>
+            _tableless is { } known
+            && _sheetDataCache is { } grid
+            && (_worksheetGridAttachment?.Grid is not { } attached || ReferenceEquals(attached, grid))
+            && known.Tree == grid.Metadata.Tree && known.Version == known.Tree.Version
+            && _spillOwnership is { WriteIndexInitialized: true, WriteRanges.Count: 0 };
+
         private sealed class TablelessMetadata(OfficeXmlTree tree, int version) {
             internal OfficeXmlTree Tree { get; } = tree;
             internal int Version { get; } = version;

@@ -149,9 +149,9 @@ public sealed class PowerPointLegacyPptRenderingTests {
 
     [Theory]
     [InlineData("100000", 0D, 10D)]
-    [InlineData("90%", -5D, 10D)]
-    [InlineData("50%", 0D, 0D)]
+    [InlineData("90%", 0D, 0D)]
     public void PictureStoredAsAFillKeepsItsLocksAndTurnedShadowWhenSavedAsPpt(string scale, double x, double y) {
+        bool scaled = scale != "100000";
         using PowerPointDocument deck = PowerPointDocument.Create();
         PowerPointImage picture = deck.AddSlide(PowerPointSlideLayoutType.Blank).AddImage(new OfficeRasterImage(4, 4, OfficeColor.Red).ToBytes(OfficeImageExportFormat.Png),
             OfficeLength.Points(200D), OfficeLength.Points(80D), OfficeLength.Points(100D), OfficeLength.Points(100D));
@@ -169,8 +169,11 @@ public sealed class PowerPointLegacyPptRenderingTests {
         details.AppendNew(OfficeXmlNamespaces.DrawingML, "picLocks").SetAttribute("noMove", "1");
         picture.OwnerPartRef.MarkEdited();
 
-        LegacyPptShape saved = Assert.Single(Assert.Single(LegacyPptDocument.Load(
-            deck.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report })).Slides).Shapes);
+        // A scaled shadow is a picture of its own below the shape.
+        IReadOnlyList<LegacyPptShape> shapes = Assert.Single(LegacyPptDocument.Load(
+            deck.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report })).Slides).Shapes;
+        Assert.Equal(scaled ? 2 : 1, shapes.Count);
+        LegacyPptShape saved = shapes[shapes.Count - 1];
         Assert.NotNull(saved.FillPicture);
         Assert.True(OfficeArtShapeProtection.Decode(saved.Style.Properties).LockPosition);
         Assert.Equal(x, Points(0x0205), 0.1D);
@@ -483,6 +486,205 @@ public sealed class PowerPointLegacyPptRenderingTests {
             created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt })));
         PowerPointParagraph paragraph = Assert.Single(reopened.Slides[0].TextBoxes.Single(box => box.Text == "Text").Paragraphs);
         Assert.Equal((45D, 0D), (paragraph.IndentStart!.Value.ToPoints(), paragraph.FirstLineIndent!.Value.ToPoints()));
+    }
+
+    [Fact]
+    public void SmartArtMadeByPowerPointIsAPictureInASavedPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Load(Path.Combine(RepositoryTestPaths.Find(), "Assets", "PowerPointTemplates",
+            "PowerPointAdvancedRoadmap.pptx"));
+        int index = deck.Slides.ToList().FindIndex(slide => slide.Shapes.OfType<PowerPointSmartArt>().Any());
+        PowerPointSmartArt diagram = deck.Slides[index].Shapes.OfType<PowerPointSmartArt>().Single();
+
+        using PowerPointDocument saved = SaveAsPpt(deck);
+        PowerPointImage picture = saved.Slides[index].Shapes.OfType<PowerPointImage>().Single(image =>
+            Math.Abs(image.Left.ToPoints() - diagram.Left.ToPoints()) < 0.2D && Math.Abs(image.Width.ToPoints() - diagram.Width.ToPoints()) < 0.2D);
+        OfficeRasterImage image = OfficeRasterImage.Load(picture.GetImageBytes(part => part.ReadBytes(int.MaxValue)))!;
+        OfficeColor box = OfficeColor.Parse("156082");
+        Assert.Contains(Enumerable.Range(0, image.Width), x => image.GetPixel(x, image.Height / 2) == box);
+    }
+
+    [Fact]
+    public void TurnedSmartArtIsTurnedOnceInASavedPpt() {
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Assets", "PowerPointTemplates", "PowerPointAdvancedRoadmap.pptx");
+        using PowerPointDocument deck = PowerPointDocument.Load(path);
+        int index = deck.Slides.ToList().FindIndex(slide => slide.Shapes.OfType<PowerPointSmartArt>().Any());
+        using PowerPointDocument upright = SaveAsPpt(deck);
+        PowerPointSmartArt diagram = deck.Slides[index].Shapes.OfType<PowerPointSmartArt>().Single();
+        OfficeXmlNode frame = diagram.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "xfrm");
+        frame.SetInt32Attribute("rot", 30 * 60000);
+        frame.SetInt32Attribute("flipH", 1);
+        diagram.OwnerPartRef.MarkEdited();
+
+        using PowerPointDocument turned = SaveAsPpt(deck);
+        PowerPointImage expected = DiagramOf(upright), actual = DiagramOf(turned);
+        Assert.Equal(expected.GetImageBytes(part => part.ReadBytes(int.MaxValue)), actual.GetImageBytes(part => part.ReadBytes(int.MaxValue)));
+        Assert.Equal((30D, true), (actual.Rotation, actual.HorizontalFlip == true));
+
+        // It is the widest picture of the slide.
+        PowerPointImage DiagramOf(PowerPointDocument saved) => saved.Slides[index].Shapes.OfType<PowerPointImage>()
+            .Single(image => Math.Abs(image.Width.ToPoints() - diagram.Width.ToPoints()) < 0.2D);
+    }
+
+    [Fact]
+    public void PictureWithAGlowAndAShadowCastsOneShadowInASavedPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointImage picture = deck.AddSlide(PowerPointSlideLayoutType.Blank).AddImage(new OfficeRasterImage(4, 4, OfficeColor.Red).ToBytes(OfficeImageExportFormat.Png),
+            OfficeLength.Points(200D), OfficeLength.Points(80D), OfficeLength.Points(100D), OfficeLength.Points(100D));
+        picture.Glow(OfficeColor.Blue, OfficeLength.Points(5D), 1D);
+        OfficeXmlNode shadow = picture.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(OfficeXmlNamespaces.DrawingML, "effectLst")
+            .AppendNew(OfficeXmlNamespaces.DrawingML, "outerShdw");
+        shadow.SetAttribute("dist", "127000");
+        shadow.AppendNew(OfficeXmlNamespaces.DrawingML, "srgbClr").SetAttribute("val", "000000");
+        picture.OwnerPartRef.MarkEdited();
+
+        using PowerPointDocument saved = SaveAsPpt(deck);
+        PowerPointShape[] shapes = saved.Slides[0].Shapes.ToArray();
+        Assert.Equal(2, shapes.Length);
+        Assert.All(shapes, shape => Assert.Empty(shape.XmlElement.Descendants(OfficeXmlNamespaces.DrawingML, "outerShdw")));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ShrunkTextKeepsItsSizeInASavedPpt(bool storedInLayout) {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Text);
+        PowerPointTextBox body = storedInLayout ? AddBody(slide, "First line") : slide.AddTextBox("First line",
+            OfficeLength.Points(50D), OfficeLength.Points(100D), OfficeLength.Points(500D), OfficeLength.Points(300D));
+        for (int line = 0; line < 19; line++) body.AddParagraph("Another line");
+        if (storedInLayout) {
+            const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
+            PowerPointPartRef layout = slide.PartRef.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType);
+            OfficeXmlNode settings = layout.Root.Child(p, "cSld").Child(p, "spTree").Children(p, "sp").ToList()
+                .Single(shape => shape.Child(p, "nvSpPr").Child(p, "nvPr").Child(p, "ph").Attribute("idx") == "1").Child(p, "txBody").Child(a, "bodyPr");
+            foreach (OfficeXmlNode child in settings.Children().ToList()) child.Remove();
+            settings.Append(settings.CreateElement(a, "normAutofit")).SetInt32Attribute("fontScale", 50000);
+            layout.MarkEdited();
+            foreach (OfficeXmlNode child in body.XmlElement.Child(p, "txBody").Child(a, "bodyPr").Children().ToList()) child.Remove();
+        } else {
+            body.TextAutoFit = PowerPointTextAutoFit.Normal;
+        }
+
+        double shown = Find(deck.Slides[0].CreateVisualSnapshot(), "First line").FontSize;
+        Assert.InRange(shown, 5D, 20D);
+        using PowerPointDocument saved = SaveAsPpt(deck);
+        Assert.Equal(shown, Find(saved.Slides[0].CreateVisualSnapshot(), "First line").FontSize, 0.51D);
+    }
+
+    [Fact]
+    public void TextThatNoSizeMakesFitKeepsItsSizeInASavedPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        // The lines of this layout are a fixed number of points apart.
+        PowerPointTextBox body = AddBody(deck.AddSlide(PowerPointSlideLayoutType.Text), "First line");
+        for (int line = 0; line < 19; line++) body.AddParagraph("Another line");
+        body.TextAutoFit = PowerPointTextAutoFit.Normal;
+
+        using PowerPointDocument saved = SaveAsPpt(deck);
+        Assert.Equal(18D, Find(saved.Slides[0].CreateVisualSnapshot(), "First line").FontSize);
+    }
+
+    [Theory]
+    [InlineData(1L)]
+    [InlineData(2L)]
+    public void GlowIsAPictureBelowItsShapeInASavedPpt(long shrink) {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointShape glowing = AddBox(slide, 100D, 80D);
+        glowing.FillColor = OfficeColor.Blue;
+        glowing.Glow(OfficeColor.Red, OfficeLength.Points(12D), 1D);
+        PowerPointGroupShape group = slide.GroupShapes(new[] { glowing, AddBox(slide, 300D, 160D) });
+        // A group can show its shapes and their glow smaller than they were drawn.
+        const int a = OfficeXmlNamespaces.DrawingML;
+        OfficeXmlNode transform = group.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "grpSpPr").Child(a, "xfrm");
+        foreach (string name in new[] { "off", "ext" })
+            foreach (string part in name == "off" ? new[] { "x", "y" } : new[] { "cx", "cy" })
+                transform.Child(a, name).SetAttribute(part, (long.Parse(transform.Child(a, name).Attribute(part)!) / shrink).ToString());
+
+        using PowerPointDocument saved = SaveAsPpt(deck);
+        OfficeRasterImage before = Draw(deck), after = Draw(saved);
+        double scale = before.Width / deck.Slides[0].CreateVisualSnapshot().Width;
+        int left = (int)(100D / shrink * scale), middle = (int)(100D / shrink * scale);
+        Assert.True(before.GetPixel(left - 4, middle).G < 200);
+        for (int x = Math.Max(0, left - 30); x < left + 20; x++) {
+            OfficeColor expected = before.GetPixel(x, middle), actual = after.GetPixel(x, middle);
+            Assert.InRange(actual.G - expected.G, -40, 40);
+        }
+
+        static OfficeRasterImage Draw(PowerPointDocument document) =>
+            OfficeRasterImage.Load(document.Slides[0].ToImage().Bytes)!;
+    }
+
+    [Fact]
+    public void GlowOfAGroupWithAnAnimatedShapeIsLeftOutOfASavedPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointShape animated = AddBox(slide, 100D, 80D);
+        animated.FillColor = OfficeColor.Blue;
+        PowerPointGroupShape group = slide.GroupShapes(new[] { animated, AddBox(slide, 300D, 160D) });
+        OfficeXmlNode glow = group.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "grpSpPr").AppendNew(OfficeXmlNamespaces.DrawingML, "effectLst")
+            .AppendNew(OfficeXmlNamespaces.DrawingML, "glow");
+        glow.SetAttribute("rad", "152400");
+        glow.AppendNew(OfficeXmlNamespaces.DrawingML, "srgbClr").SetAttribute("val", "FF0000");
+        group.OwnerPartRef.MarkEdited();
+        using (PowerPointDocument still = SaveAsPpt(deck)) Assert.Single(still.Slides[0].Shapes.OfType<PowerPointImage>());
+
+        slide.AddRotationAnimation(slide.GetGroupChildren(group)[0], 90D);
+        using PowerPointDocument saved = SaveAsPpt(deck);
+        Assert.Empty(saved.Slides[0].Shapes.OfType<PowerPointImage>());
+    }
+
+    [Fact]
+    public void GlowOfAnAnimatedShapeIsLeftOutOfASavedPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointShape glowing = AddBox(slide, 100D, 80D);
+        glowing.FillColor = OfficeColor.Blue;
+        glowing.Glow(OfficeColor.Red, OfficeLength.Points(12D), 1D);
+        using (PowerPointDocument still = SaveAsPpt(deck)) Assert.Single(still.Slides[0].Shapes.OfType<PowerPointImage>());
+        slide.AddRotationAnimation(glowing, 90D);
+
+        using PowerPointDocument saved = SaveAsPpt(deck);
+        Assert.Empty(saved.Slides[0].Shapes.OfType<PowerPointImage>());
+    }
+
+    [Fact]
+    public void SoftEdgesAndInnerShadowsFillTheShapeInASavedPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointShape soft = AddBox(deck.AddSlide(PowerPointSlideLayoutType.Blank), 100D, 80D);
+        soft.FillColor = OfficeColor.Blue;
+        soft.SoftEdges(OfficeLength.Points(8D));
+
+        using PowerPointDocument saved = SaveAsPpt(deck);
+        PowerPointShape shape = Assert.Single(saved.Slides[0].Shapes);
+        OfficeXmlNode properties = shape.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr");
+        Assert.False(properties.Child(OfficeXmlNamespaces.DrawingML, "blipFill").IsNone);
+        Assert.False(properties.Child(OfficeXmlNamespaces.DrawingML, "ln").Child(OfficeXmlNamespaces.DrawingML, "noFill").IsNone);
+
+        // With an inner shadow alone the shape draws its own line, so a see-through line is not in the picture as well.
+        soft.ClearSoftEdges();
+        const int a = OfficeXmlNamespaces.DrawingML;
+        properties = soft.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr");
+        if (properties.Child(a, "ln") is { IsNone: false } old) old.Remove();
+        if (properties.Child(a, "effectLst") is { IsNone: false } effects) effects.Remove();
+        OfficeXmlNode line = properties.AppendNew(a, "ln");
+        line.SetAttribute("w", "152400");
+        OfficeXmlNode color = line.AppendNew(a, "solidFill").AppendNew(a, "srgbClr");
+        color.SetAttribute("val", "FF0000");
+        color.AppendNew(a, "alpha").SetAttribute("val", "50000");
+        OfficeXmlNode shadow = properties.AppendNew(a, "effectLst").AppendNew(a, "innerShdw");
+        shadow.SetAttribute("blurRad", "12700");
+        shadow.AppendNew(a, "srgbClr").SetAttribute("val", "000000");
+        soft.OwnerPartRef.MarkEdited();
+        using PowerPointDocument lined = SaveAsPpt(deck);
+        Assert.False(Assert.Single(lined.Slides[0].Shapes).XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(a, "blipFill").IsNone);
+        // The inner half of the line, three points inside the left edge of the shape, a third of the way down.
+        OfficeRasterImage before = Draw(deck), after = Draw(lined);
+        double scale = before.Width / deck.SlideSize.Width.ToPoints();
+        int x = (int)((soft.Left.ToPoints() + 3D) * scale), y = (int)((soft.Top.ToPoints() + soft.Height.ToPoints() / 3D) * scale);
+        Assert.InRange(before.GetPixel(x, y).B, 90, 160);
+        Assert.InRange(after.GetPixel(x, y).B - before.GetPixel(x, y).B, -12, 12);
+
+        static OfficeRasterImage Draw(PowerPointDocument document) => OfficeRasterImage.Load(document.Slides[0].ToImage().Bytes)!;
     }
 
     private static PowerPointTextBox AddBody(PowerPointSlide slide, string text) {
