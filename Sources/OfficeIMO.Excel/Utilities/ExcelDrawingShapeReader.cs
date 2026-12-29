@@ -146,6 +146,13 @@ namespace OfficeIMO.Excel.Utilities {
                 color, width, dash, cap, join, fromStyle: false, startArrow, endArrow);
         }
 
+        /// <summary>The line width that the shape style takes from the workbook theme, in EMUs.</summary>
+        internal static long? ReadStyleLineWidth(OfficeXmlNode shapeProperties, ExcelPartRef workbookPart) {
+            int index = GetStyleReference(shapeProperties, "lnRef").Int32Attribute("idx") ?? 0;
+            return index < 1 ? null : workbookPart.Theme.Root.Child(A, "themeElements").Child(A, "fmtScheme").Child(A, "lnStyleLst").Children(A, "ln").ToList()
+                .ElementAtOrDefault(index - 1).Int64Attribute("w");
+        }
+
         private static OfficeLineMarkerKind ReadArrow(OfficeXmlNode end) =>
             end.Exists && ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(end.Attribute("type") ?? string.Empty, out OfficeLineMarkerKind kind)
                 ? kind

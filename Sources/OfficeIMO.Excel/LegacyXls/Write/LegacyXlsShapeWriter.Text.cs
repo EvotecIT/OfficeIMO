@@ -1,0 +1,204 @@
+using System.Globalization;
+using System.Text;
+using OfficeIMO.Drawing;
+using OfficeIMO.Drawing.Binary;
+using OfficeIMO.Excel.LegacyXls.Model;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Utilities;
+using OfficeIMO.OpenXml.Internal;
+using static OfficeIMO.Excel.LegacyXls.Write.LegacyXlsOfficeArt;
+using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
+
+namespace OfficeIMO.Excel.LegacyXls.Write {
+    // The text of a shape: one alignment and direction for all of it, and a font for each run.
+    internal sealed partial class LegacyXlsShapeWriter {
+        private const int MaximumRecordLength = 8224, RunLength = 8, MaximumRuns = ushort.MaxValue / RunLength - 1;
+        private const double DefaultFontSize = 11D;
+
+        private TextRecords? CreateText(OfficeXmlNode shape, OfficeXmlNode body, bool isTextBox) {
+            var text = new StringBuilder();
+            var runs = new List<(int Start, ushort Font)>();
+            if (body.Exists) ReadText(shape, body, text, runs);
+            // A text box always has a text object, also an empty one.
+            if (text.Length == 0 && !isTextBox) return null;
+            if (text.Length > ushort.MaxValue) {
+                Approximate("shape text longer than 65,535 characters, which ends there");
+                text.Length = ushort.MaxValue;
+                runs.RemoveAll(static run => run.Start >= ushort.MaxValue);
+            }
+            if (runs.Count > MaximumRuns) {
+                Approximate("more than 8,190 changes of the text format in one shape");
+                runs.RemoveRange(MaximumRuns, runs.Count - MaximumRuns);
+            }
+
+            OfficeXmlNode bodyProperties = body.Child(A, "bodyPr");
+            string alignment = Alignment(body);
+            int horizontal = alignment switch { "ctr" => 2, "r" => 3, "just" or "justLow" => 4, "dist" or "thaiDist" => 7, _ => 1 };
+            int vertical = bodyProperties.Attribute("anchor") switch { "ctr" => 2, "b" => 3, "just" => 4, "dist" => 7, _ => 1 };
+            string? direction = bodyProperties.Attribute("vert");
+            if (direction is "eaVert" or "mongolianVert" or "wordArtVertRtl") Approximate("East Asian vertical text, which is turned instead");
+            ushort rotation = direction switch { "wordArtVert" => 1, "vert270" => 2, null or "horz" => 0, _ => 3 };
+            bool isLocked = shape.BooleanAttribute("fLocksText") ?? true;
+            return new TextRecords((ushort)(horizontal << 1 | vertical << 4 | (isLocked ? 0x0200 : 0)), rotation, text.ToString(), runs);
+        }
+
+        private void ReadText(OfficeXmlNode shape, OfficeXmlNode body, StringBuilder text, List<(int Start, ushort Font)> runs) {
+            OfficeXmlNode reference = shape.Child(Xdr, "style").Child(A, "fontRef");
+            OfficeColor baseColor = ExcelDrawingShapeReader.ResolveColor(ExcelDrawingShapeReader.GetStyleColor(shape.Child(Xdr, "spPr"), "fontRef"), _workbookPart) ?? OfficeColor.Black;
+            string baseFont = ExcelDrawingShapeReader.ResolveThemeFontFamily(reference.Attribute("idx") == "major" ? "+mj-lt" : "+mn-lt", _workbookPart) ?? "Calibri";
+            double scale = (OfficeDrawingColorTransforms.ParsePercentage(body.Child(A, "bodyPr").Child(A, "normAutofit").Attribute("fontScale")) ?? 100000) / 100000D;
+            string first = Alignment(body);
+            int number = 0;
+            bool isFirst = true;
+            foreach (OfficeXmlNode paragraph in body.Children(A, "p")) {
+                if (!isFirst) text.Append('\n');
+                isFirst = false;
+                OfficeXmlNode properties = paragraph.Child(A, "pPr");
+                List<OfficeXmlNode> content = paragraph.Children().ToList();
+                bool hasText = content.Any(static child => (child.Is(A, "r") || child.Is(A, "fld")) && !string.IsNullOrEmpty(child.ChildText(A, "t")));
+                if (hasText && (properties.Attribute("algn") ?? "l") != first) Approximate("different alignments of the paragraphs in one shape, which all get the first one");
+                ReportLostParagraph(properties);
+                string label = ReadLabel(properties, hasText, ref number);
+                foreach (OfficeXmlNode child in content) {
+                    if (child.Is(A, "br")) {
+                        text.Append('\n');
+                    } else if ((child.Is(A, "r") || child.Is(A, "fld")) && child.ChildText(A, "t") is { Length: > 0 } value) {
+                        ushort font = GetFont(child.Child(A, "rPr"), paragraph, baseFont, baseColor, scale);
+                        if (runs.Count == 0 || runs[runs.Count - 1].Font != font) runs.Add((text.Length, font));
+                        text.Append(label).Append(value.Replace("\r\n", "\n").Replace('\r', '\n'));
+                        label = string.Empty;
+                    }
+                }
+            }
+            if (runs.Count != 0 && runs[0].Start != 0) runs[0] = (0, runs[0].Font);
+        }
+
+        private ushort GetFont(OfficeXmlNode own, OfficeXmlNode paragraph, string baseFont, OfficeColor baseColor, double scale) {
+            ExcelRichTextRun format = ExcelDrawingShapeReader.ReadInheritedRun(own, paragraph, _workbookPart);
+            OfficeColor color = format.Color ?? baseColor;
+            string? underline = own.Attribute("u");
+            if (color.A != byte.MaxValue || (own.Attribute("cap") ?? "none") != "none" || (own.Int32Attribute("spc") ?? 0) != 0
+                || own.Children().ToList().Any(static child => child.LocalName is "ln" or "gradFill" or "blipFill" or "pattFill" or "noFill" or "highlight" || child.LocalName == "effectLst" && child.FirstChild.Exists)) {
+                Approximate("transparent, outlined, gradient, highlighted, spaced and capitalized text and other text effects of shapes");
+            }
+            if (underline is not (null or "none" or "sng" or "dbl")) Approximate("underlines of shape text other than single and double ones");
+            if (own.Children().ToList().Any(static child => child.LocalName.StartsWith("hlink", StringComparison.Ordinal))) LegacyXlsPictureWriter.Omit(_sheet, "hyperlinks on shapes");
+            ushort colorIndex = _fonts.GetNearestColorIndex(OfficeColor.FromRgb(color.R, color.G, color.B), out bool isExact);
+            if (!isExact) Approximate("the exact colors of shape text, because the workbook already uses the 56 the format has room for");
+            int baseline = OfficeDrawingColorTransforms.ParsePercentage(own.Attribute("baseline")) ?? 0;
+            return _fonts.GetChartFontIndex(format.FontFamily ?? baseFont, scheme: null, Math.Max(1D, (format.FontSize?.ToPoints() ?? DefaultFontSize) * scale), colorIndex, format.Bold, format.Italic,
+                (byte)(!format.Underline ? 0 : underline == "dbl" ? 2 : 1), format.Strikethrough,
+                baseline > 0 ? LegacyXlsFontEscapement.Superscript : baseline < 0 ? LegacyXlsFontEscapement.Subscript : LegacyXlsFontEscapement.None);
+        }
+
+        // The format has no lists, so a bullet or number becomes part of the text.
+        private string ReadLabel(OfficeXmlNode properties, bool hasText, ref int number) {
+            OfficeXmlNode numbering = properties.Child(A, "buAutoNum"), bullet = properties.Child(A, "buChar");
+            if (!hasText || numbering.IsNone && bullet.IsNone && properties.Child(A, "buBlip").IsNone) {
+                if (hasText) number = 0;
+                return string.Empty;
+            }
+            Approximate("bullets and numbers of lists in shapes, which become part of the text");
+            if (numbering.Exists) {
+                number = number == 0 ? Math.Max(1, numbering.Int32Attribute("startAt") ?? 1) : number + 1;
+                return number.ToString(CultureInfo.InvariantCulture) + ". ";
+            }
+            number = 0;
+            // Symbol fonts use other characters for their bullets.
+            string? font = properties.Child(A, "buFont").Attribute("typeface");
+            bool isSymbol = font != null && (font.StartsWith("Wingdings", StringComparison.OrdinalIgnoreCase) || font.Equals("Symbol", StringComparison.OrdinalIgnoreCase) || font.Equals("Webdings", StringComparison.OrdinalIgnoreCase));
+            return (isSymbol || bullet.Attribute("char") is not { Length: > 0 } character ? "\u2022" : character) + " ";
+        }
+
+        private void ReportLostParagraph(OfficeXmlNode properties) {
+            bool HasSpacing(string name, string plain) {
+                OfficeXmlNode spacing = properties.Child(A, name);
+                return spacing.Exists && (spacing.Child(A, "spcPts").Exists ? (spacing.Child(A, "spcPts").Int32Attribute("val") ?? 0) != 0
+                    : spacing.Child(A, "spcPct").Attribute("val") is { } share && share != plain && share != plain.Replace("000", string.Empty) + "%");
+            }
+            if ((properties.Int32Attribute("marL") ?? 0) != 0 || (properties.Int32Attribute("indent") ?? 0) != 0 || HasContent(properties.Child(A, "tabLst"))
+                || HasSpacing("lnSpc", "100000") || HasSpacing("spcBef", "0") || HasSpacing("spcAft", "0")) Approximate("indents, tab stops and spacing of the paragraphs in shapes");
+        }
+
+        // The alignment of the first paragraph with text, or of the first one when all are empty.
+        private static string Alignment(OfficeXmlNode body) {
+            List<OfficeXmlNode> paragraphs = body.Children(A, "p").ToList();
+            OfficeXmlNode paragraph = paragraphs.FirstOrDefault(static item => ExcelDrawingShapeReader.GetParagraphText(item, string.Empty).Length != 0);
+            if (paragraph.IsNone) paragraph = paragraphs.FirstOrDefault();
+            return paragraph.Child(A, "pPr").Attribute("algn") ?? "l";
+        }
+
+        private void AddTextFrame(OfficeArtPropertyTableWriter table, OfficeXmlNode properties, OfficeXmlNode body) {
+            uint flags = 0U;
+            (ushort Id, string Name)[] insets = { (0x0081, "lIns"), (0x0082, "tIns"), (0x0083, "rIns"), (0x0084, "bIns") };
+            foreach ((ushort id, string name) in insets) {
+                if (properties.Int32Attribute(name) is not int inset) continue;
+                table.Add(id, Math.Max(0, Math.Min(0x0132F540, inset)));
+                flags = 0x00080000U; // Has insets of its own.
+            }
+            if (properties.Attribute("wrap") == "none") table.Add(0x0085, 2U);
+            if (body.Child(A, "p").Child(A, "pPr").BooleanAttribute("rtl") == true) table.Add(0x008b, 1U);
+            if (properties.Child(A, "spAutoFit").Exists) flags |= 0x00020002U; // The shape grows with its text.
+            if (flags != 0U) table.Add(0x00bf, flags);
+            if ((properties.Int32Attribute("rot") ?? 0) != 0 || (properties.Int32Attribute("numCol") ?? 1) > 1 || properties.BooleanAttribute("anchorCtr") == true || properties.BooleanAttribute("upright") == true
+                || (properties.Child(A, "prstTxWarp").Attribute("prst") ?? "textNoShape") != "textNoShape" || properties.Child(A, "sp3d").Exists) {
+                Approximate("columns, turned or centered text areas, WordArt outlines and 3-D effects of shape text");
+            }
+            if (properties.Child(A, "normAutofit").Exists) Approximate("text that shrinks to fit its shape, which keeps the size it has now");
+        }
+
+        /// <summary>The text of a shape as the records that follow its object.</summary>
+        internal sealed class TextRecords {
+            /// <summary>The length of the text box record that the container of the shape counts.</summary>
+            internal const int TextBoxLength = 8;
+            private readonly string _text;
+            private readonly IReadOnlyList<(int Start, ushort Font)> _runs;
+            private readonly ushort _options, _rotation;
+
+            internal TextRecords(ushort options, ushort rotation, string text, IReadOnlyList<(int Start, ushort Font)> runs) {
+                _options = options;
+                _rotation = rotation;
+                _text = text;
+                _runs = runs;
+            }
+
+            /// <summary>The records in their order, each with its type.</summary>
+            internal IEnumerable<(ushort Type, byte[] Payload)> Create() {
+                yield return (0x00ec, BuildOfficeArtRecord(0xf00d, instance: 0, version: 0x00, Array.Empty<byte>()));
+                using (var header = new MemoryStream()) {
+                    WriteUInt16(header, _options);
+                    WriteUInt16(header, _rotation);
+                    WriteUInt16(header, 0);
+                    WriteUInt32(header, 0);
+                    WriteUInt16(header, checked((ushort)_text.Length));
+                    WriteUInt16(header, checked((ushort)(_text.Length == 0 ? 0 : (_runs.Count + 1) * RunLength)));
+                    WriteUInt32(header, 0);
+                    yield return (0x01b6, header.ToArray());
+                }
+                if (_text.Length == 0) yield break;
+
+                // Each record says how it stores its characters.
+                bool isWide = _text.Any(static character => character > 0x7f);
+                int limit = isWide ? (MaximumRecordLength - 1) / 2 : MaximumRecordLength - 1;
+                for (int offset = 0; offset < _text.Length; offset += limit) {
+                    string part = _text.Substring(offset, Math.Min(limit, _text.Length - offset));
+                    yield return (0x003c, Combine(new[] { (byte)(isWide ? 1 : 0) }, isWide ? Encoding.Unicode.GetBytes(part) : Encoding.ASCII.GetBytes(part)));
+                }
+
+                using var runs = new MemoryStream();
+                foreach ((int start, ushort font) in _runs) WriteRun(runs, start, font);
+                WriteRun(runs, _text.Length, 0);
+                byte[] formatting = runs.ToArray();
+                for (int offset = 0; offset < formatting.Length; offset += MaximumRecordLength) {
+                    yield return (0x003c, formatting.AsSpan(offset, Math.Min(MaximumRecordLength, formatting.Length - offset)).ToArray());
+                }
+            }
+
+            private static void WriteRun(Stream stream, int start, ushort font) {
+                WriteUInt16(stream, checked((ushort)start));
+                WriteUInt16(stream, font);
+                WriteUInt32(stream, 0);
+            }
+        }
+    }
+}

@@ -301,12 +301,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return checked((ushort)(8 + Enumerable.Range(0, _paletteColors!.Count).OrderBy(slot => Distance(_paletteColors[slot])).First()));
         }
 
-        /// <summary>The index of a font that only charts use. The scheme is "major" or "minor" for a theme font.</summary>
-        internal ushort GetChartFontIndex(string name, string? scheme, double size, ushort colorIndex, bool bold, bool italic, byte underlineStyle, bool strikeout) {
+        /// <summary>The index of a font that only charts and shapes use. The scheme is "major" or "minor" for a theme font.</summary>
+        internal ushort GetChartFontIndex(string name, string? scheme, double size, ushort colorIndex, bool bold, bool italic, byte underlineStyle, bool strikeout,
+            LegacyXlsFontEscapement escapement = LegacyXlsFontEscapement.None) {
             name = _themeColors?.ResolveFontName(name, scheme) ?? name;
             if (name.Length > byte.MaxValue) name = DefaultFontName;
             return GetOrAddRichTextFont(new FontKey(name, ToTwips(size), colorIndex, bold, italic, underlineStyle, strikeout, outline: false,
-                shadow: false, condense: false, extend: false, LegacyXlsFontEscapement.None, family: 0, characterSet: 1));
+                shadow: false, condense: false, extend: false, escapement, family: 0, characterSet: 1));
         }
 
         internal readonly record struct PaletteState(string[]? Colors, int[] ReservedSlots);
