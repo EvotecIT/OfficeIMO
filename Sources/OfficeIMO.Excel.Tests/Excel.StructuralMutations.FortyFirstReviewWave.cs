@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests
             data.Cell(2, 2).Value(10d);
             data.AddPivotTable("A1:B2", "D2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             ExcelPivotInteractionInfo first = document.AddSlicer("SalesPivot", "Region", data.Name, new ExcelSlicerViewOptions { Name = "FirstFilter", Row = 6, Column = 1 });
-            ReaderWriterLockSlim workbookLock = document.EnsureLock();
+            ExcelDocumentLock workbookLock = document.EnsureLock();
             workbookLock.EnterReadLock();
             Task<bool>? removal = null;
             using var removalStarted = new ManualResetEventSlim();

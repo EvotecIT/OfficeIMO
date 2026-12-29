@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Bold();
             sheet.DefineNamedStyle("LockedStyle", 1, 1);
-            ReaderWriterLockSlim workbookLock = document.EnsureLock();
+            ExcelDocumentLock workbookLock = document.EnsureLock();
             workbookLock.EnterWriteLock();
             Task<IReadOnlyList<ExcelNamedStyleInfo>>? read = null;
             using var started = new ManualResetEventSlim(false);

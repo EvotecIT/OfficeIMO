@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <exception cref="ArgumentException">The table's column names would be empty, too long or duplicated.</exception>
         private bool TryRecordDeferredTableHeader(ExcelSheet sheet, ExcelDeferredSheet entry, in ExcelDeferredCellEdit edit) {
-            ReaderWriterLockSlim lck = EnsureLock();
+            ExcelDocumentLock lck = EnsureLock();
             // A reader cannot take the write lock the package rewrite needs.
             if (!Locking.IsNoLock && (lck.IsReadLockHeld || lck.IsUpgradeableReadLockHeld) && !lck.IsWriteLockHeld) return false;
             ExcelDeferredCellEdit written = edit;

@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests
                 ColumnNames = new[] { "Value" }
             });
 
-            ReaderWriterLockSlim workbookLock = document.EnsureLock();
+            ExcelDocumentLock workbookLock = document.EnsureLock();
             workbookLock.EnterReadLock();
             Task<bool>? removal = null;
             using var started = new ManualResetEventSlim(false);
@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests
             data.Cell(2, 2).Value(10d);
             data.AddPivotTable("A1:B2", "D2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "OrderDate" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             _ = document.Sheets;
-            ReaderWriterLockSlim workbookLock = document.EnsureLock();
+            ExcelDocumentLock workbookLock = document.EnsureLock();
             workbookLock.EnterReadLock();
             Task<ExcelPivotInteractionInfo>? creation = null;
             using var started = new ManualResetEventSlim(false);

@@ -54,7 +54,7 @@ namespace OfficeIMO.Excel {
 
             // Apply once, serialized
             // Use existing lock if available; avoid allocating a new lock during disposal edge cases
-            System.Threading.ReaderWriterLockSlim? lck = _excelDocument._lock;
+            ExcelDocumentLock? lck = _excelDocument._lock;
             if (lck == null) {
                 try { lck = _excelDocument.EnsureLock(); } catch { lck = null; }
             }
