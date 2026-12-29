@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel {
             string expression = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true, document: this,
                 definedName: candidate => GetNamedRangeText(candidate, scope));
             if (string.IsNullOrWhiteSpace(expression)) throw new ArgumentException("A formula is required.", nameof(formula));
-            if (scope != null) expression = QualifySheetNames(expression, scope.Name, GetSheetPositionIndex(scope));
+            if (scope != null) expression = QualifySheetNames(expression, scope);
             StoreDefinedName(NormalizeDefinedName(name, validationMode), expression, scope, save, hidden);
         }
 
@@ -27,12 +27,13 @@ namespace OfficeIMO.Excel {
         /// Puts the sheet in front of the names that belong to it, as Excel stores them in a formula of a name of that sheet.
         /// Excel gives #NAME? for INDEX(Choices,2):INDEX(Choices,4) and accepts INDEX('Data'!Choices,2):INDEX('Data'!Choices,4).
         /// </summary>
-        private string QualifySheetNames(string expression, string sheetName, uint sheetIndex) {
+        internal string QualifySheetNames(string expression, ExcelSheet sheet) {
             OfficeXmlNode definedNames = ExcelPartRef.Workbook(this).Root.Child(DefinedNameMarkup, "definedNames");
             if (definedNames.IsNone) return expression;
+            uint sheetIndex = GetSheetPositionIndex(sheet);
             return ExcelFormulaSyntaxTree.Parse(expression).RewriteNames(name =>
                 name.IndexOf('!') >= 0 || FindReplacedDefinedNames(definedNames, name, sheetIndex).Count == 0
-                    ? name : "'" + EscapeSheetName(sheetName) + "'!" + name);
+                    ? name : "'" + EscapeSheetName(sheet.Name) + "'!" + name);
         }
 
         /// <summary>States the sheet of its names in formulas read from an XLS file, which refers to a name by its position.</summary>
@@ -42,7 +43,7 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode definition in definedNames.Children(DefinedNameMarkup, "definedName").ToList()) {
                 if (definition.UInt32Attribute("localSheetId") is not uint index
                     || Sheets.FirstOrDefault(sheet => GetSheetPositionIndex(sheet) == index) is not ExcelSheet scope) continue;
-                string qualified = QualifySheetNames(definition.InnerText, scope.Name, index);
+                string qualified = QualifySheetNames(definition.InnerText, scope);
                 if (qualified != definition.InnerText) definition.SetInnerText(qualified);
             }
             InvalidateDefinedNameInputs();

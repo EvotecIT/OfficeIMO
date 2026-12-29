@@ -101,6 +101,25 @@ public sealed class ExcelDataValidationAlertTests {
     }
 
     [Fact]
+    public void A_calculated_list_from_another_sheet_uses_the_names_of_that_sheet() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet lists = document.AddSheet("Lists"), sheet = document.AddSheet("Data");
+        lists.SetNamedRange("Choices", "A1:A5", save: false);
+        sheet.SetNamedRange("Choices", "C1:C5", save: false);
+        document.SetNamedFormula("Size", "3", save: false);
+        sheet.Range("B2").Validation().ListRange("OFFSET(Choices,0,0,Size)", "Lists");
+
+        Assert.Equal("OFFSET('Lists'!Choices,0,0,Size)", Assert.Single(sheet.GetDataValidations()).Formula1!.TrimStart('='));
+        foreach (ExcelFileFormat format in new[] { ExcelFileFormat.Xlsx, ExcelFileFormat.Xlsb, ExcelFileFormat.Xls }) {
+            using ExcelDocument saved = Load(document.ToBytes(format));
+            string source = Assert.Single(saved["Data"].GetDataValidations()).Formula1!.TrimStart('=');
+            // A .xls rule holds a formula about another sheet through a name.
+            if (format == ExcelFileFormat.Xls) source = saved.GetNamedRangeText(source, saved["Data"])!;
+            Assert.Equal("OFFSET(Lists!Choices,0,0,Size)", source.Replace("'", ""));
+        }
+    }
+
+    [Fact]
     public void Xls_lists_are_stored_the_way_Excel_reads_them() {
         using ExcelDocument document = ExcelDocument.Create();
         document.AddSheet("Lists");

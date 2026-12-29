@@ -70,6 +70,9 @@ namespace OfficeIMO.Excel {
                 formulaRange = hasCall
                     ? QualifyReferences(normalizedSourceRange, effectiveSheetName)
                     : ExcelChartUtils.EnsureSheetQualifiedRange(effectiveSheetName, normalizedSourceRange);
+                if (hasCall && _excelDocument.Sheets.FirstOrDefault(sheet => string.Equals(sheet.Name, effectiveSheetName, StringComparison.OrdinalIgnoreCase)) is { } source) {
+                    formulaRange = _excelDocument.QualifySheetNames(formulaRange, source);
+                }
             }
             var formula = "=" + formulaRange;
             if (formula.Length > MaxDataValidationFormulaLength) {
