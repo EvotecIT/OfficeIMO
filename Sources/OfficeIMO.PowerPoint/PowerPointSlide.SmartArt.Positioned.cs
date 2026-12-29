@@ -40,6 +40,7 @@ public partial class PowerPointSlide {
             }
             root.Add(node);
         }
+        constraints.Add(CreateConstraint("primFontSz", ("for", "ch"), ("ptType", "node"), ("op", "equ"), ("val", 40D)));
         return root;
     }
 

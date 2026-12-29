@@ -16,8 +16,12 @@ namespace OfficeIMO.PowerPoint {
         private const double HierarchyGap = 0.15D;
         private const double HierarchyLevelGap = 0.25D;
         private const int HierarchyLevels = 5;
-        private const double RelationshipGap = 0.15D;
-        private const double ArrowPadding = 0.15D;
+        private const double RelationshipGap = 0.2D;
+        private const double RelationshipNodeSize = 0.85D;
+        private const double PyramidGap = 0.06D;
+        private const double PyramidTextWidth = 0.55D;
+        private const double PyramidTextHeight = 0.6D;
+        private const double PyramidTextCenter = 0.66D;
 
         private static XElement DiagramElement(string name, params object[] content) => new(SmartArtDiagram + name, content);
 
@@ -69,11 +73,11 @@ namespace OfficeIMO.PowerPoint {
             XElement root = CreateSmartArtCanvas("process", CreateAlgorithm("lin", ("linDir", "fromL")));
             root.Add(DiagramElement("constrLst",
                     CreateNodeConstraint("w", "node", "w"),
-                    CreateTransitionConstraint("w", "node", "w", ProcessGap),
+                    CreateTransitionConstraint("node", ProcessGap),
                     CreateFontConstraint("node", 50D)),
                 DiagramElement("ruleLst"));
             XElement nodes = CreateNodeIterator("processNodes", CreateTextLayoutNode("node", "roundRect", 0.6D));
-            nodes.Add(CreateArrowIterator("processTransitions", "auto", hideLast: true));
+            nodes.Add(CreateArrowIterator("processTransitions", "auto", hideLast: true, thickness: 1.2D, padding: 0.15D));
             root.Add(nodes);
             return root;
         }
@@ -83,7 +87,7 @@ namespace OfficeIMO.PowerPoint {
             root.Add(DiagramElement("constrLst",
                     CreateNodeConstraint("w", "listNode", "w"),
                     CreateNodeConstraint("h", "listNode", "h"),
-                    CreateTransitionConstraint("h", "listNode", "h", ListGap),
+                    CreateSpacerConstraint("h", "listNode", ListGap),
                     CreateFontConstraint("listNode", 42D)),
                 DiagramElement("ruleLst"));
             XElement nodes = CreateNodeIterator("listNodes", CreateTextLayoutNode("listNode", "rect"));
@@ -99,7 +103,7 @@ namespace OfficeIMO.PowerPoint {
                 ("bkpt", "fixed"), ("bkPtFixedVal", columns.ToString(CultureInfo.InvariantCulture))));
             root.Add(DiagramElement("constrLst",
                     CreateNodeConstraint("w", "matrixNode", "w"),
-                    CreateTransitionConstraint("w", "matrixNode", "w", MatrixGap),
+                    CreateSpacerConstraint("w", "matrixNode", MatrixGap),
                     CreateConstraint("sp", ("refType", "w"), ("refFor", "ch"), ("refForName", "matrixNode"), ("fact", MatrixGap)),
                     CreateFontConstraint("matrixNode", 65D)),
                 DiagramElement("ruleLst"));
@@ -113,12 +117,17 @@ namespace OfficeIMO.PowerPoint {
             XElement root = CreateSmartArtCanvas("cycle", CreateAlgorithm("cycle", ("stAng", "0"), ("spanAng", "360")));
             root.Add(DiagramElement("constrLst",
                     CreateNodeConstraint("w", "node", "w"),
-                    CreateTransitionConstraint("w", "node", "w", CycleGap),
+                    CreateTransitionConstraint("node", CycleGap),
                     CreateConstraint("sibSp", ("refType", "w"), ("refFor", "ch"), ("refForName", "node"), ("fact", CycleGap)),
                     CreateFontConstraint("node", 42D)),
                 DiagramElement("ruleLst"));
             XElement nodes = CreateNodeIterator("cycleNodes", CreateTextLayoutNode("node", "ellipse", 1D));
-            nodes.Add(CreateArrowIterator("cycleTransitions", "radial", hideLast: false));
+            // A single item leads nowhere.
+            nodes.Add(DiagramElement("choose", new XAttribute("name", "cycleArrows"),
+                DiagramElement("if", new XAttribute("name", "severalItems"), new XAttribute("axis", "par ch"),
+                    new XAttribute("ptType", "doc node"), new XAttribute("func", "cnt"), new XAttribute("op", "gt"), new XAttribute("val", "1"),
+                    CreateArrowIterator("cycleTransitions", "radial", hideLast: false, thickness: 0.7D, padding: 0.25D)),
+                DiagramElement("else", new XAttribute("name", "oneItem"))));
             root.Add(nodes);
             return root;
         }
@@ -149,36 +158,54 @@ namespace OfficeIMO.PowerPoint {
                 CreateTextLayoutNode("text" + level, "roundRect", 0.5D, selfOnly: level < HierarchyLevels));
             if (level == HierarchyLevels) return branch;
             XElement children = CreateSmartArtCanvas("children" + level, CreateAlgorithm("hierChild", ("linDir", "fromL")));
-            XElement connector = DiagramElement("layoutNode", new XAttribute("name", "connector" + level),
-                CreateAlgorithm("conn", ("dim", "1D"), ("endSty", "noArr"), ("connRout", "bend"), ("bendPt", "end"),
-                    ("begPts", "bCtr"), ("endPts", "tCtr"), ("srcNode", "text" + level), ("dstNode", "text" + (level + 1))),
-                CreateLayoutShape("conn"),
-                DiagramElement("presOf", new XAttribute("axis", "self")),
-                DiagramElement("constrLst", CreateConstraint("begPad"), CreateConstraint("endPad")),
-                DiagramElement("ruleLst"));
-            XElement iterator = CreateNodeIterator("nodes" + (level + 1));
-            iterator.Add(DiagramElement("forEach", new XAttribute("name", "transition" + level),
-                new XAttribute("axis", "precedSib"), new XAttribute("ptType", "parTrans"),
-                new XAttribute("st", "-1"), new XAttribute("cnt", "1"), connector), CreateHierarchyBranch(level + 1));
+            XElement iterator = CreateNodeIterator("nodes" + (level + 1), CreateParentConnector("connector" + level,
+                "text" + level, "text" + (level + 1), ("dim", "1D"), ("endSty", "noArr"), ("connRout", "bend"),
+                ("bendPt", "end"), ("begPts", "bCtr"), ("endPts", "tCtr")));
+            iterator.Add(CreateHierarchyBranch(level + 1));
             children.Add(DiagramElement("constrLst"), DiagramElement("ruleLst"), iterator);
             branch.Add(children);
             return branch;
         }
 
+        /// <summary>Draws the line from an item's parent to the item.</summary>
+        private static XElement CreateParentConnector(string name, string parentName, string childName,
+            params (string Type, string Value)[] route) =>
+            DiagramElement("forEach", new XAttribute("name", name + "Transition"),
+                new XAttribute("axis", "precedSib"), new XAttribute("ptType", "parTrans"),
+                new XAttribute("st", "-1"), new XAttribute("cnt", "1"),
+                DiagramElement("layoutNode", new XAttribute("name", name),
+                    CreateAlgorithm("conn", route.Concat(new[] { ("srcNode", parentName), ("dstNode", childName) }).ToArray()),
+                    CreateLayoutShape("conn"),
+                    DiagramElement("presOf", new XAttribute("axis", "self")),
+                    DiagramElement("constrLst", CreateConstraint("begPad"), CreateConstraint("endPad")),
+                    DiagramElement("ruleLst")));
+
         private static XElement CreatePyramidSmartArtLayout() {
             XElement root = CreateSmartArtCanvas("pyramid", CreateAlgorithm("pyra",
-                ("linDir", "fromT"), ("txDir", "fromT"), ("pyraLvlNode", "level")));
+                ("linDir", "fromB"), ("txDir", "fromT"), ("pyraLvlNode", "level")));
             root.Add(DiagramElement("constrLst",
+                    CreateConstraint("pyraAcctRatio", ("val", 0D)),
                     CreateConstraint("primFontSz", ("for", "des"), ("ptType", "node"), ("op", "equ"), ("val", 34D))),
                 DiagramElement("ruleLst"));
             XElement item = CreateSmartArtCanvas("pyramidItem", CreateAlgorithm("composite"));
+            // The label is lower and narrower than its level, so that it also fits into the tip.
             item.Add(DiagramElement("constrLst",
                     CreateNodeConstraint("w", "level", "w"),
-                    CreateNodeConstraint("h", "level", "h"),
+                    CreateNodeConstraint("h", "level", "h", 1D - PyramidGap),
                     CreateNodeConstraint("ctrX", "level", "w", 0.5D),
-                    CreateNodeConstraint("ctrY", "level", "h", 0.5D)),
-                DiagramElement("ruleLst"),
-                CreateTextLayoutNode("level", "trapezoid"));
+                    CreateNodeConstraint("ctrY", "level", "h", 0.5D),
+                    CreateNodeConstraint("w", "levelText", "w", PyramidTextWidth),
+                    CreateNodeConstraint("h", "levelText", "h", PyramidTextHeight),
+                    CreateNodeConstraint("ctrX", "levelText", "w", 0.5D),
+                    CreateNodeConstraint("ctrY", "levelText", "h", PyramidTextCenter)),
+                DiagramElement("ruleLst"));
+            XElement level = CreateSmartArtCanvas("level", CreateAlgorithm("sp"));
+            level.SetAttributeValue("styleLbl", "node");
+            level.Element(SmartArtDiagram + "shape")!.SetAttributeValue("type", "trapezoid");
+            level.Add(DiagramElement("constrLst"), DiagramElement("ruleLst"));
+            XElement text = CreateTextLayoutNode("levelText", "rect");
+            text.Element(SmartArtDiagram + "shape")!.SetAttributeValue("hideGeom", "1");
+            item.Add(level, text);
             root.Add(CreateNodeIterator("pyramidItems", item));
             return root;
         }
@@ -188,15 +215,17 @@ namespace OfficeIMO.PowerPoint {
                 CreateAlgorithm("cycle", ("stAng", "0"), ("spanAng", "360"), ("ctrShpMap", "fNode")));
             root.Add(DiagramElement("constrLst",
                     CreateNodeConstraint("w", "center", "w"),
-                    CreateNodeConstraint("w", "node", "w", 0.72D),
+                    CreateNodeConstraint("w", "node", "w", RelationshipNodeSize),
                     CreateConstraint("sp", ("refType", "w"), ("refFor", "ch"), ("refForName", "center"), ("fact", RelationshipGap)),
                     CreateConstraint("sibSp", ("refType", "w"), ("refFor", "ch"), ("refForName", "center"), ("fact", RelationshipGap)),
                     CreateFontConstraint("center", 38D),
                     CreateFontConstraint("node", 38D)),
                 DiagramElement("ruleLst"));
             XElement center = CreateNodeIterator("relationshipBranch", count: 1U);
-            center.Add(CreateTextLayoutNode("center", "ellipse", 1D, selfOnly: true),
-                CreateNodeIterator("relationshipChildren", CreateTextLayoutNode("node", "ellipse", 1D, selfOnly: true)));
+            XElement children = CreateNodeIterator("relationshipChildren", CreateParentConnector("spoke", "center", "node",
+                ("dim", "1D"), ("endSty", "noArr"), ("begPts", "auto"), ("endPts", "auto")));
+            children.Add(CreateTextLayoutNode("node", "ellipse", 1D, selfOnly: true));
+            center.Add(CreateTextLayoutNode("center", "ellipse", 1D, selfOnly: true), children);
             root.Add(center);
             return root;
         }
@@ -283,14 +312,19 @@ namespace OfficeIMO.PowerPoint {
         private static XElement CreateNodeConstraint(string type, string name, string reference, double fact = 1D) =>
             CreateConstraint(type, ("for", "ch"), ("forName", name), ("refType", reference), ("fact", fact));
 
-        private static XElement CreateTransitionConstraint(string type, string nodeName, string reference, double fact) =>
-            CreateConstraint(type, ("for", "ch"), ("ptType", "sibTrans"), ("refType", reference),
+        private static XElement CreateTransitionConstraint(string nodeName, double fact) =>
+            CreateConstraint("w", ("for", "ch"), ("ptType", "sibTrans"), ("refType", "w"),
+                ("refFor", "ch"), ("refForName", nodeName), ("fact", fact));
+
+        // A spacer presents no transition, so it is found by its name.
+        private static XElement CreateSpacerConstraint(string type, string nodeName, double fact) =>
+            CreateConstraint(type, ("for", "ch"), ("forName", "sibTrans"), ("refType", type),
                 ("refFor", "ch"), ("refForName", nodeName), ("fact", fact));
 
         private static XElement CreateFontConstraint(string name, double size) =>
             CreateConstraint("primFontSz", ("for", "ch"), ("forName", name), ("op", "equ"), ("val", size));
 
-        private static XElement CreateArrowIterator(string name, string points, bool hideLast) =>
+        private static XElement CreateArrowIterator(string name, string points, bool hideLast, double thickness, double padding) =>
             DiagramElement("forEach", new XAttribute("name", name), new XAttribute("axis", "followSib"),
                 new XAttribute("ptType", "sibTrans"), new XAttribute("hideLastTrans", hideLast ? "1" : "0"),
                 new XAttribute("cnt", "1"),
@@ -299,10 +333,10 @@ namespace OfficeIMO.PowerPoint {
                     CreateLayoutShape("conn"),
                     DiagramElement("presOf", new XAttribute("axis", "self")),
                     DiagramElement("constrLst",
-                        CreateConstraint("h", ("refType", "w"), ("fact", 1.2D)),
+                        CreateConstraint("h", ("refType", "w"), ("fact", thickness)),
                         CreateConstraint("connDist"),
-                        CreateConstraint("begPad", ("refType", "connDist"), ("fact", ArrowPadding)),
-                        CreateConstraint("endPad", ("refType", "connDist"), ("fact", ArrowPadding))),
+                        CreateConstraint("begPad", ("refType", "connDist"), ("fact", padding)),
+                        CreateConstraint("endPad", ("refType", "connDist"), ("fact", padding))),
                     DiagramElement("ruleLst")));
 
         private static XElement CreateNamedConstraint(
@@ -332,7 +366,8 @@ namespace OfficeIMO.PowerPoint {
             string type) => DiagramElement("constr",
                 new XAttribute("type", type),
                 new XAttribute("refType", "primFontSz"),
-                new XAttribute("fact", 0.2D));
+                // Millimetres for each point of the font size.
+                new XAttribute("fact", 0.1D));
 
         private static XElement CreateNodeIterator(string name,
             XElement? child = null, uint? count = null) {

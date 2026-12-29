@@ -9,7 +9,8 @@ namespace OfficeIMO.Tests;
 public class PowerPointSmartArtReleasedLayoutTests {
     private static readonly OfficeDiagramKind[] Kinds = {
         OfficeDiagramKind.Process, OfficeDiagramKind.Hierarchy, OfficeDiagramKind.Cycle, OfficeDiagramKind.List,
-        OfficeDiagramKind.Matrix, OfficeDiagramKind.Pyramid, OfficeDiagramKind.Relationship
+        OfficeDiagramKind.Matrix, OfficeDiagramKind.Pyramid, OfficeDiagramKind.Relationship,
+        OfficeDiagramKind.ChevronProcess, OfficeDiagramKind.VerticalProcess, OfficeDiagramKind.HorizontalList
     };
 
     private static string Fixture => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "SmartArt", "smartart-4.1.0.pptx");
@@ -50,7 +51,8 @@ public class PowerPointSmartArtReleasedLayoutTests {
 
         for (int index = 0; index < Kinds.Length; index++) {
             PowerPointSmartArt diagram = slide.SmartArts[index];
-            if (structure) {
+            // The structure of the three layouts with fixed places cannot be edited.
+            if (structure && index < 7) {
                 Assert.True(diagram.TryGetTopology(out PowerPointSmartArtTopology topology, out string diagnostic), diagnostic);
                 PowerPointSmartArtNode[] last = topology.Nodes.Skip(2).ToArray();
                 (last[0].Order, last[1].Order) = (last[1].Order, last[0].Order);

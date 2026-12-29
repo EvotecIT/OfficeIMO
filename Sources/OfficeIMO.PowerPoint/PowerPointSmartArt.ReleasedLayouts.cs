@@ -12,8 +12,8 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         private static bool TryFindReleasedLayout(XElement layout, int nodeCount, out PowerPointSmartArtType type) {
             if (!ReleasedLayoutDigests.TryGetValue(DigestReleasedLayout(layout), out type)) return false;
-            bool numbered = type is PowerPointSmartArtType.BasicHierarchy or PowerPointSmartArtType.BasicList
-                or PowerPointSmartArtType.BasicMatrix or PowerPointSmartArtType.BasicPyramid;
+            bool numbered = type is not (PowerPointSmartArtType.BasicProcess or PowerPointSmartArtType.BasicCycle
+                or PowerPointSmartArtType.BasicRelationship);
             return !numbered || layout.Descendants(DiagramNamespace + "alg").Count(algorithm => (string?)algorithm.Attribute("type") == "tx") == nodeCount;
         }
 
@@ -40,6 +40,9 @@ namespace OfficeIMO.PowerPoint {
             ["4EEBBCC11564DE3A56D2D728652D371BB746B4606CE75D0969DB80A58EE4E545"] = PowerPointSmartArtType.BasicMatrix,
             ["20004C0BC71F6AA52029114BACBE1EAFCA1AA0F47D8F1015DD52E8599F100FC8"] = PowerPointSmartArtType.BasicPyramid,
             ["9D1310440F242283E561F1046980B27FB6237C1E4336DCBFD4ADBE8E2DA62E18"] = PowerPointSmartArtType.BasicRelationship,
+            ["61ECEA8122D08870A4434BBCABA57FB8DB4C198BAE4CBB262BB5A06EC34962D8"] = PowerPointSmartArtType.ChevronProcess,
+            ["D250DE142744D20388B8B8CDE3E4E2AE9139E10554F3F894AD660CA471177232"] = PowerPointSmartArtType.VerticalProcess,
+            ["A2C90A41312EFC41280CBC5D5A9A891CC65551C0ED03ED79F97F627402418C71"] = PowerPointSmartArtType.HorizontalList,
         };
 
         private static string DigestReleasedLayout(XElement layout) {
