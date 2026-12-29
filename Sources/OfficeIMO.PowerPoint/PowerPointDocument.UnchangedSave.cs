@@ -273,7 +273,7 @@ namespace OfficeIMO.PowerPoint {
                 // A slide added since the load, parsed or not, is only in the pending package, even where it took the
                 // name of a slide removed before it.
                 if ((parsed?.GetParsedXml(slide) ?? (parsed != null && !parsed.IsStoredPart(slide) ? parsed.GetXml(slide) : null)) is { } tree) {
-                    if (parsed!.IsStoredPart(slide) && package.GetPartLength(slide) > SlidePartLimit(maximumSlideXmlCharacters)) {
+                    if (parsed!.IsStoredPart(slide) && package.GetPartLength(slide) > PowerPointXmlReader.ResolveMaxCharacters(maximumSlideXmlCharacters)) {
                         using Stream input = parsed.OpenPartContentStream(slide, default);
                         show = PowerPointXmlReader.ReadSlideShow(input, maximumSlideXmlCharacters);
                     } else {
@@ -456,12 +456,8 @@ namespace OfficeIMO.PowerPoint {
 
         // Small UTF-8 slide parts can be inspected at their first element. For larger or unusual markup,
         // the streaming XML reader enforces the limit in characters and reports invalid XML consistently.
-        private static long SlidePartLimit(long maximumSlideXmlCharacters) => maximumSlideXmlCharacters > 0
-            ? Math.Min(PowerPointXmlReader.MaximumPackageXmlCharacters, maximumSlideXmlCharacters)
-            : PowerPointXmlReader.MaximumPackageXmlCharacters;
-
         private static bool? ReadUnchangedSlideShow(OfficeOpcPackage package, string slide, long maximumSlideXmlCharacters) {
-            if (package.GetPartLength(slide) <= SlidePartLimit(maximumSlideXmlCharacters)) {
+            if (package.GetPartLength(slide) <= PowerPointXmlReader.ResolveMaxCharacters(maximumSlideXmlCharacters)) {
                 try {
                     OfficeXmlPullReader reader = package.OpenXml(slide, out OfficePooledBytes content, processMarkupCompatibility: false);
                     using (content) {

@@ -1,4 +1,13 @@
-Describe 'OfficeIMO and PSWriteOffice release configuration' -Skip:($PSVersionTable.PSVersion -lt [version]'7.4' -or -not (Get-Module -ListAvailable PSPublishModule | Where-Object Version -ge ([version]'3.0.208'))) {
+Describe 'OfficeIMO and PSWriteOffice release configuration' -Skip:($PSVersionTable.PSVersion -lt [version]'7.4' -or -not (Get-Module -ListAvailable PSPublishModule | Where-Object Version -ge ([version]'3.0.214'))) {
+    It 'formats oversized GitHub notes using the installed publisher while preserving short notes' {
+        $formatter = & "$PSScriptRoot/../../../Build/Changes/Get-GitHubReleaseNotesFormatter.ps1"
+        $link = 'https://officeimo.com/changelog/#4.1.0'
+        $formatter::Prepare('Short notes', $link) | Should -BeExactly 'Short notes'
+        $body = $formatter::Prepare(("Change details`n" * 12000), $link)
+        $body.Length | Should -BeLessOrEqual 125000
+        $body | Should -Match ([regex]::Escape($link))
+    }
+
     It 'uses one package-derived version and ordered publication without enabling signing in Build mode' {
         $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
         $jsonPath = Join-Path $TestDrive 'coordinated.build.json'

@@ -29,7 +29,7 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public IEnumerable<PowerPointShape> EnumerateShapesDeep(IEnumerable<PowerPointShape> shapes,
             bool includeHidden = false) {
-            return EnumerateShapesDeep(shapes, includeHidden, 10000, 128);
+            return EnumerateShapesDeep(shapes, includeHidden, int.MaxValue, 128);
         }
 
         internal IEnumerable<PowerPointShape> EnumerateShapesDeep(IEnumerable<PowerPointShape> shapes,

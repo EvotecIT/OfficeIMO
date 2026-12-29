@@ -122,7 +122,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             }
 
             var document = new LegacyDocDocument();
-            if (!OfficeCompoundFileReader.TryRead(bytes, new OfficeCompoundReadOptions(preserveResourceLimits: true), out OfficeCompoundFile? compoundFile, out string? compoundError)) {
+            if (!OfficeCompoundFileReader.TryRead(bytes, OfficeCompoundReadOptions.ForFile(bytes.LongLength, preserveResourceLimits: true), out OfficeCompoundFile? compoundFile, out string? compoundError)) {
                 document.AddError("doc-compound-invalid", compoundError ?? "The OLE compound document could not be read.");
                 return document;
             }

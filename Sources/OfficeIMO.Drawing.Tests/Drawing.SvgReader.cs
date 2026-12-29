@@ -163,7 +163,7 @@ public class DrawingSvgReaderTests {
     [Fact]
     public void SvgReaderChargesMalformedPathCommandsAgainstTheDocumentBudget() {
         var commands = new StringBuilder("M0 0 ");
-        for (int index = 0; index < 10_000; index++) commands.Append("L1 1 ");
+        for (int index = 0; index < 125_000; index++) commands.Append("L1 1 ");
         commands.Append('X');
         string malformed = commands.ToString();
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'>"
@@ -178,7 +178,7 @@ public class DrawingSvgReaderTests {
     [Fact]
     public void SvgSafetyPredicateAllowsExactPathBudgetAndRejectsAnOverrun() {
         var path = new StringBuilder("M0 0");
-        for (int index = 1; index < 20_000; index++) path.Append(" L1 1");
+        for (int index = 1; index < 250_000; index++) path.Append(" L1 1");
         string withinBudget = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'><path d='"
             + path + "'/><foreignObject/></svg>";
 
@@ -194,7 +194,7 @@ public class DrawingSvgReaderTests {
     [Fact]
     public void SvgReaderRejectsValidDefinitionThatExceedsTheDocumentPathBudget() {
         var svg = new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'><defs><clipPath id='clip'><path d='M0 0");
-        for (int index = 0; index < 20_000; index++) svg.Append(" L1 1");
+        for (int index = 0; index < 250_000; index++) svg.Append(" L1 1");
         svg.Append("'/></clipPath></defs><rect width='16' height='8' clip-path='url(#clip)'/></svg>");
 
         Assert.False(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg.ToString()), out _));
@@ -203,7 +203,7 @@ public class DrawingSvgReaderTests {
     [Fact]
     public void SvgSafetyPredicateCountsPathsInsideReferencedDefinitions() {
         var clipPath = new StringBuilder("M0 0");
-        for (int index = 1; index < 20_000; index++) clipPath.Append(" L1 1");
+        for (int index = 1; index < 250_000; index++) clipPath.Append(" L1 1");
         string withinBudget = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'>"
             + "<defs><clipPath id='clip'><path d='" + clipPath + "'/></clipPath></defs>"
             + "<rect width='16' height='8' clip-path='url(#clip)'/></svg>";
@@ -231,7 +231,7 @@ public class DrawingSvgReaderTests {
         for (int index = 0; index < 1000; index++) path.Append(" L1 1");
         var svg = new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'><defs><path id='p' d='")
             .Append(path).Append("'/></defs>");
-        for (int index = 0; index < 25; index++) svg.Append("<use href='#p'/>");
+        for (int index = 0; index < 251; index++) svg.Append("<use href='#p'/>");
         svg.Append("</svg>");
 
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(Encoding.UTF8.GetBytes(svg.ToString())));
@@ -1026,7 +1026,7 @@ public class DrawingSvgReaderTests {
         for (int index = 0; index < 1000; index++) path.Append(" L1 1");
         var svg = new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><defs><path id='p' d='")
             .Append(path).Append("' stroke='black'/></defs>");
-        for (int index = 0; index < 25; index++) svg.Append("<use href='#p'/>");
+        for (int index = 0; index < 251; index++) svg.Append("<use href='#p'/>");
         svg.Append("</svg>");
 
         Assert.False(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg.ToString()), null,
@@ -1040,7 +1040,7 @@ public class DrawingSvgReaderTests {
         for (int index = 1; index < 1000; index++) points.Append(' ').Append(index % 10).Append(',').Append(index % 10);
         var svg = new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><defs><polyline id='p' points='")
             .Append(points).Append("' stroke='black'/></defs>");
-        for (int index = 0; index < 25; index++) svg.Append("<use href='#p'/>");
+        for (int index = 0; index < 251; index++) svg.Append("<use href='#p'/>");
         svg.Append("</svg>");
 
         Assert.False(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg.ToString()), null,
@@ -1083,7 +1083,7 @@ public class DrawingSvgReaderTests {
     [Fact]
     public void SvgReaderChargesRepeatedMalformedUsePolylinesToOneCommandBudget() {
         var points = new StringBuilder("0");
-        for (int index = 1; index < 9_999; index++) points.Append(' ').Append(index % 10);
+        for (int index = 1; index < 99_999; index++) points.Append(' ').Append(index % 10);
         var svg = new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'><defs><polyline id='p' points='")
             .Append(points).Append("' stroke='black'/></defs>");
         for (int index = 0; index < 10; index++) svg.Append("<use href='#p'/>");

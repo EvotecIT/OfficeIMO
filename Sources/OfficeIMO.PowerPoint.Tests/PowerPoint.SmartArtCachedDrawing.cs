@@ -72,7 +72,7 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         using var buffer = new MemoryStream();
         using (var writer = new StreamWriter(buffer, System.Text.Encoding.UTF8, bufferSize: 1024, leaveOpen: true)) {
             writer.Write("<drawing><spTree>");
-            if (oversizedXml) writer.Write(new string('A', checked((int)PowerPointXmlReader.MaximumPackageXmlCharacters + 1)));
+            if (oversizedXml) writer.Write(new string('A', checked((int)PowerPointSmartArt.MaximumCachedDrawingCharacters + 1)));
             else for (int index = 0; index <= 4096; index++) writer.Write("<sp/>");
             writer.Write("</spTree></drawing>");
         }

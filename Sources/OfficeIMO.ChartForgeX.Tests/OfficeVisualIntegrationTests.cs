@@ -218,7 +218,7 @@ public sealed partial class OfficeVisualIntegrationTests {
     [Fact]
     public void PortableSvgSourceRejectsOverBudgetPathBeforeRasterFallback() {
         var svg = new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'><path d='M0 0");
-        for (int index = 0; index < 20001; index++) svg.Append(" L1 1");
+        for (int index = 0; index < 250_001; index++) svg.Append(" L1 1");
         svg.Append("'/></svg>");
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
@@ -231,7 +231,7 @@ public sealed partial class OfficeVisualIntegrationTests {
     [Fact]
     public void PortableSvgSourceRejectsOverBudgetClipPathDefinitionBeforeRasterFallback() {
         var svg = new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'><defs><clipPath id='clip'><path d='M0 0");
-        for (int index = 0; index < 20_000; index++) svg.Append(" L1 1");
+        for (int index = 0; index < 250_000; index++) svg.Append(" L1 1");
         svg.Append("'/></clipPath></defs><rect width='16' height='8' clip-path='url(#clip)'/></svg>");
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>

@@ -17,8 +17,8 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
     /// <summary>Default maximum number of images produced by one batch export.</summary>
     public static int DefaultMaxOutputs => 10_000;
 
-    /// <summary>Default maximum total raster pixels produced by one batch export.</summary>
-    public static long DefaultMaxTotalRasterPixels => 500_000_000L;
+    /// <summary>Default maximum total raster pixels produced by one batch export: the default number of outputs, each of the default size.</summary>
+    public static long DefaultMaxTotalRasterPixels => DefaultMaxOutputs * DefaultMaxRasterPixels;
 
     /// <summary>Creates image-export options with the default settings.</summary>
     public OfficeImageExportOptions() {

@@ -11,6 +11,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
         internal int RemainingBytes => _maximumBytes - _decodedBytes;
 
+        /// <summary>The same budget for content that is read again later and counted then.</summary>
+        internal LegacyXlsDecodedImageBudget Copy() => new(_maximumBytes) { _decodedBytes = _decodedBytes };
+
         internal void Consume(int bytes) {
             ArgumentOutOfRangeException.ThrowIfNegative(bytes);
             _decodedBytes = checked(_decodedBytes + bytes);

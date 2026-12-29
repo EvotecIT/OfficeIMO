@@ -18,12 +18,11 @@ namespace OfficeIMO.Visio {
 
         private const string CT_Pages = "application/vnd.ms-visio.pages+xml";
         private const string CT_Page = "application/vnd.ms-visio.page+xml";
-        private const long MaxXmlCharactersInDocument = 10_000_000;
 
         private static readonly XmlReaderSettings SecureXmlReaderSettings = new() {
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,
-            MaxCharactersInDocument = MaxXmlCharactersInDocument,
+            MaxCharactersInDocument = VisioDocument.DefaultMaxXmlCharacters,
             MaxCharactersFromEntities = 0
         };
 

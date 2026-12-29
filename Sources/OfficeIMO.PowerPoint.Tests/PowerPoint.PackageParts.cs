@@ -140,6 +140,50 @@ public class PowerPointPackagePartTests {
     }
 
     [Fact]
+    public void Slides_with_more_than_ten_thousand_shapes_and_sixteen_million_characters_load_unless_the_source_is_untrusted() {
+        const int count = 10_050;
+        string text = new string('x', 1700);
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            PowerPointSlide slide = presentation.AddSlide();
+            slide.AddTextBox("first");
+            PowerPointPackagePart part = presentation.GetPackagePart("/ppt/slides/slide1.xml")!;
+            string xml = part.ReadXml();
+            int start = xml.IndexOf("<p:sp>", StringComparison.Ordinal), end = xml.IndexOf("</p:sp>", StringComparison.Ordinal) + "</p:sp>".Length;
+            string shape = xml.Substring(start, end - start).Replace("first", text);
+            var all = new StringBuilder(xml.Substring(0, start), xml.Length + shape.Length * count);
+            for (int index = 0; index < count; index++) all.Append(shape);
+            part.ReplaceXml(all.Append(xml, end, xml.Length - end).ToString());
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using (PowerPointDocument loaded = PowerPointDocument.Load(stream)) Assert.Equal(count, loaded.Slides[0].Shapes.Count);
+        stream.Position = 0;
+        var limit = Assert.Throws<System.Xml.XmlException>(() => {
+            using PowerPointDocument untrusted = PowerPointDocument.Load(stream, PowerPointLoadOptions.UntrustedDefaults);
+            _ = untrusted.Slides[0].Shapes.Count;
+        });
+        Assert.Contains("MaxCharactersInDocument", limit.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_character_limit_of_a_load_applies_to_the_text_of_smartart() {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            presentation.AddSlide().AddSmartArt(OfficeDiagramKind.Process, new[] { "Plan", new string('x', 300_000) });
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using PowerPointDocument limited = PowerPointDocument.Load(stream, new PowerPointLoadOptions {
+            PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 200_000 }
+        });
+        PowerPointSmartArt smartArt = Assert.IsType<PowerPointSmartArt>(Assert.Single(limited.Slides[0].Shapes));
+        Assert.Contains("MaxCharactersInDocument", Assert.Throws<System.Xml.XmlException>(() => smartArt.GetNodeTexts()).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void An_image_added_after_its_part_was_replaced_gets_its_own_content() {
         byte[] red = PdfPngTestImages.CreateRgbPng(255, 0, 0), blue = PdfPngTestImages.CreateRgbPng(0, 0, 255);
         using var stream = new MemoryStream();
