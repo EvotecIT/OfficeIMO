@@ -163,6 +163,8 @@ public sealed class ExcelWorkbookRoundTrips {
     [InlineData("ROWS(SEQUENCE(2,3))+1", false)]
     [InlineData("INDEX(SORT(A1:A3),1)", false)]
     [InlineData("INDEX(SORT(A1:A3),1.0)", false)]
+    [InlineData("LAMBDA(amount,amount*2)(7)", true)]
+    [InlineData("SUM(LAMBDA(item,\"8\")(2))", false)]
     [InlineData("XIRR(VSTACK(-100,110),VSTACK(45000,45365))", false)]
     [InlineData("XNPV(0.1,VSTACK(-100,110),VSTACK(45000,45365))", false)]
     [InlineData("LET(x,SEQUENCE(3),SUM(LAMBDA(_xlop.x,_xlpm.x+1)(1)))", false)]
@@ -185,6 +187,7 @@ public sealed class ExcelWorkbookRoundTrips {
     [Theory]
     [InlineData("INDEX(SEQUENCE(3),\"x")]
     [InlineData("INDEX(INDEX(SEQUENCE(3)")]
+    [InlineData("SEQUENCE(3))")]
     public void UnfinishedFormulaIsStoredAsWritten(string formula) {
         using var doc = ExcelDocument.Create();
         doc.AddSheet("Data").Cell(1, 5).Formula(formula);

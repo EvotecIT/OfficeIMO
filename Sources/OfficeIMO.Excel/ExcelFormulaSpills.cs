@@ -44,24 +44,26 @@ namespace OfficeIMO.Excel {
         }
 
         internal static bool IsDynamicArrayFormula(string formula) {
-            if (!CallsSpillingFunction(formula)) return false;
+            if (!MayReturnArray(formula)) return false;
             var reader = new ExcelFormulaSpills(formula);
             while (reader._position < formula.Length && (char.IsWhiteSpace(formula[reader._position]) || formula[reader._position] == '=')) {
                 reader._position++;
             }
             bool array = reader.ReadExpression(0);
-            return !reader._unreadable && (array || reader._meetsSingleValue);
+            return !reader._unreadable && reader._position >= formula.Length && (array || reader._meetsSingleValue);
         }
 
-        // Most formulas call none of these functions, which the names before the parentheses show.
-        private static bool CallsSpillingFunction(string formula) {
+        // Most formulas call none of these functions and no LAMBDA, which the names before the parentheses show.
+        private static bool MayReturnArray(string formula) {
             for (int open = formula.IndexOf('('); open >= 0; open = formula.IndexOf('(', open + 1)) {
                 int end = open;
                 while (end > 0 && char.IsWhiteSpace(formula[end - 1])) end--;
                 int start = end;
                 while (start > 0 && char.IsLetter(formula[start - 1])) start--;
                 // The names have three to ten letters.
-                if (end - start is >= 3 and <= 10 && SpillingFunctions.Contains(formula.Substring(start, end - start))) return true;
+                if (end - start is < 3 or > 10) continue;
+                string name = formula.Substring(start, end - start);
+                if (SpillingFunctions.Contains(name) || name.Equals("LAMBDA", StringComparison.OrdinalIgnoreCase)) return true;
             }
             return false;
         }
