@@ -111,16 +111,8 @@ namespace OfficeIMO.Tests {
                 projectedOle.FollowColorScheme);
             Assert.Equal(storageBytes, projectedOle.ToBytes());
             Assert.Empty(projected.ValidateWithSchema());
-            PptWritePreflightReport projectedPreflight = projected
-                .AnalyzeLegacyPptWrite();
-            Assert.False(projectedPreflight.CanWrite);
-            Assert.Contains(projectedPreflight.Findings, finding =>
-                finding.Code == "ppt-write-preserved-ole");
-            Assert.Throws<OfficeConversionException>(() =>
-                projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
-            Assert.Equal(binary, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                    LossPolicy = OfficeLossPolicy.Report
-                }));
+            Assert.True(projected.AnalyzeLegacyPptWrite().CanWrite);
+            Assert.Equal(binary, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 
         [Fact]
@@ -204,16 +196,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal("image/png", projectedImage.TargetPart.ContentType);
             Assert.Equal(imageBytes, projectedImage.TargetPart.ReadBytes());
             Assert.Empty(projected.ValidateWithSchema());
-            PptWritePreflightReport projectedPreflight = projected
-                .AnalyzeLegacyPptWrite();
-            Assert.False(projectedPreflight.CanWrite);
-            Assert.Contains(projectedPreflight.Findings, finding =>
-                finding.Code == "ppt-write-preserved-ole");
-            Assert.Throws<OfficeConversionException>(() =>
-                projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
-            Assert.Equal(binary, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                    LossPolicy = OfficeLossPolicy.Report
-                }));
+            Assert.True(projected.AnalyzeLegacyPptWrite().CanWrite);
+            Assert.Equal(binary, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
 
         [Fact]
@@ -643,22 +627,12 @@ namespace OfficeIMO.Tests {
             using (var input = new MemoryStream(sourceBytes))
             using (PowerPointDocument imported =
                    PowerPointDocument.Load(input)) {
-                PptWritePreflightReport exactPreflight = imported
-                    .AnalyzeLegacyPptWrite();
-                Assert.False(exactPreflight.CanWrite);
-                Assert.Contains(exactPreflight.Findings, finding =>
-                    finding.Code == "ppt-write-preserved-ole");
-                Assert.Throws<OfficeConversionException>(() =>
-                    imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
-                Assert.Equal(sourceBytes, imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeLossPolicy.Report
-                    }));
+                Assert.True(imported.AnalyzeLegacyPptWrite().CanWrite);
+                Assert.Equal(sourceBytes, imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 PowerPointEmbeddedObject ole = Assert.Single(
                     imported.Slides[0].EmbeddedObjects);
                 ole.Left+= OfficeIMO.OfficeLength.Emus(15875L);
-                savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeLossPolicy.Report
-                    });
+                savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
 
             LegacyPptDocument saved = LegacyPptDocument.Load(

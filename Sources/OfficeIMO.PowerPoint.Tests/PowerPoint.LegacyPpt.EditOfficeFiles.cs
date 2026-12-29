@@ -110,11 +110,7 @@ public class PowerPointLegacyPptEditOfficeFilesTests {
 
     private static PowerPointDocument Load(byte[] bytes) => PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
 
-    // One of the decks embeds objects, which saving as PPT only keeps when the caller accepts a report about them.
-    private static byte[] Save(PowerPointDocument deck) => deck.ToBytes(new PowerPointSaveOptions {
-        Format = PowerPointFileFormat.Ppt,
-        LossPolicy = OfficeLossPolicy.Report
-    });
+    private static byte[] Save(PowerPointDocument deck) => deck.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
 
     private static string Formatting(PowerPointTextBox box) {
         PowerPointTextRun run = box.Paragraphs[0].Runs.First(item => item.Text.Length > 0);

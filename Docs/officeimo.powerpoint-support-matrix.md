@@ -141,6 +141,6 @@ Moving or resizing a shape, picture or table, or changing the text of a title, b
 | Table cells, rows, columns and cell formatting | Refused, because the original table records would be lost. |
 | Formatting or links of titles and body text that PowerPoint keeps in the outline | Refused. The text itself can be changed. |
 
-A refused save names the slide and shape and the reason. A file with embedded objects is saved with `LossPolicy = OfficeLossPolicy.Report`, and its report lists them; the objects are kept.
+A refused save names the slide and shape and the reason. Embedded objects stay in the file and can be moved. Changing the data or display settings of one, or saving a file that has linked objects, ActiveX controls, macros, linked media or external links, needs `LossPolicy = OfficeLossPolicy.Report`.
 
 Linked objects, ActiveX controls and linked media in a `.ppt` file are kept when the file is saved as `.ppt` again, but they are not drawn.
