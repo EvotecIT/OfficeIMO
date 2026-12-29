@@ -4,5 +4,6 @@
     "OfficeIMO.PowerPoint",
     "OfficeIMO.PowerPoint.Pdf"
   ],
-  "description": "A picture used on many slides counts once towards `MaxTotalEmbeddedImageBytes` when a presentation is exported to images or PDF, and the message for a picture over the limit names the option."
+  "description": "A picture used on many slides counts once towards `MaxTotalEmbeddedImageBytes` when a presentation is exported to images or PDF, and the message for a picture over the limit names the option.",
+  "pr": 5153
 }
