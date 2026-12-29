@@ -4,7 +4,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private const string RichValueMetadataName = "XLRICHVALUE";
+        internal const string RichValueMetadataName = "XLRICHVALUE";
         private const string RichValueMetadataExtensionUri = "{3e2802c4-a4d2-4d8b-9148-e3be6c30e623}";
         private const string DynamicArrayMetadataName = "XLDAPR";
         private const string DynamicArrayMetadataExtensionUri = "{bdbb8cdc-fa1e-496e-a857-3c3f30c029c3}";
@@ -98,7 +98,7 @@ namespace OfficeIMO.Excel {
             return extension;
         }
 
-        private static uint EnsureRichValueMetadataType(OfficeXmlNode metadata) =>
+        internal static uint EnsureRichValueMetadataType(OfficeXmlNode metadata) =>
             EnsureMetadataType(metadata, RichValueMetadataName, forCell: false);
 
         private static uint EnsureMetadataType(OfficeXmlNode metadata, string name, bool forCell) {
@@ -122,7 +122,7 @@ namespace OfficeIMO.Excel {
             return count;
         }
 
-        private static OfficeXmlNode EnsureFutureMetadata(OfficeXmlNode metadata, string name) {
+        internal static OfficeXmlNode EnsureFutureMetadata(OfficeXmlNode metadata, string name) {
             foreach (OfficeXmlNode future in metadata.Children(WorksheetMarkup, "futureMetadata")) {
                 if (string.Equals(future.Attribute("name"), name, StringComparison.OrdinalIgnoreCase)) return future;
             }
@@ -140,7 +140,7 @@ namespace OfficeIMO.Excel {
             return added;
         }
 
-        private static OfficeXmlNode GetOrCreateMetadataChild(OfficeXmlNode metadata, string name) {
+        internal static OfficeXmlNode GetOrCreateMetadataChild(OfficeXmlNode metadata, string name) {
             OfficeXmlNode child = metadata.Child(WorksheetMarkup, name);
             return child.Exists ? child : metadata.Append(metadata.CreateElement(WorksheetMarkup, name));
         }

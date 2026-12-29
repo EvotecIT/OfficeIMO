@@ -269,6 +269,14 @@ public sealed partial class OdsDocument {
         MarkPartDirty("content.xml");
     }
 
+    /// <summary>Adds data styles whose names the document doesn't have.</summary>
+    internal void AddDataStyles(IEnumerable<XElement> styles) {
+        XElement container = GetXml("content.xml").Root?.Element(OdfNamespaces.Office + "automatic-styles")
+            ?? throw new InvalidDataException("OpenDocument content has no automatic styles.");
+        container.Add(styles);
+        MarkPartDirty("content.xml");
+    }
+
     /// <summary>Adds a percentage style.</summary>
     public OdsDataStyle AddPercentageStyle(string name, int decimalPlaces = 2, bool useGrouping = false) {
         ArgumentOutOfRangeException.ThrowIfNegative(decimalPlaces);
