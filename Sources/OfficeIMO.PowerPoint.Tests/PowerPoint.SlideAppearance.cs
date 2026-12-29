@@ -136,6 +136,48 @@ public sealed class PowerPointSlideAppearanceTests {
         Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.PowerpointTextOverflow);
     }
 
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(1D, false)]
+    [InlineData(2D, false)]
+    [InlineData(3D, false)]
+    [InlineData(null, true)]
+    [InlineData(1D, true)]
+    [InlineData(2D, true)]
+    [InlineData(3D, true)]
+    public void GrownTableRowsShowAllLinesOfTheirTextAtEveryScale(double? exportScale, bool styled) {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointSlide slide = presentation.AddSlide();
+        for (int size = 10; size <= 20; size++) {
+            PowerPointTable table = slide.AddTable(1, 1, new PowerPointTableOptions {
+                Left = OfficeLength.Points((size - 10) * 60), Top = OfficeLength.Points(100), Width = OfficeLength.Points(58), Height = OfficeLength.Points(10)
+            });
+            PowerPointTableCell cell = table.GetCell(0, 0);
+            cell.Text = "HH\nHH";
+            cell.Fill = OfficeShapeFill.Solid(OfficeColor.White);
+            foreach (PowerPointTextRun run in cell.Paragraphs.SelectMany(paragraph => paragraph.Runs)) {
+                run.FontSize = OfficeLength.Points(size);
+                run.Color = OfficeColor.Red;
+                run.Underline = styled;
+            }
+        }
+        var options = new PowerPointImageExportOptions();
+        if (exportScale.HasValue) options.Scale = exportScale.Value;
+        Assert.True(OfficePngReader.TryDecode(slide.ToImage(options).Bytes, out OfficeRasterImage? raster));
+        double scale = raster!.Height / presentation.SlideSize.Height.ToPoints();
+        for (int size = 10; size <= 20; size++) {
+            Assert.True(Inked(0.3D, 0.9D), $"First line at {size} pt");
+            Assert.True(Inked(1.6D, 2.1D), $"Second line at {size} pt");
+
+            bool Inked(double from, double to) {
+                for (int y = (int)((103.6D + from * size) * scale); y < (103.6D + to * size) * scale; y++)
+                    for (int x = (int)((size - 10) * 60 * scale); x < ((size - 10) * 60 + 50) * scale; x++)
+                        if (raster.GetPixel(x, y) is { R: > 150, G: < 130, B: < 130 }) return true;
+                return false;
+            }
+        }
+    }
+
     [Fact]
     public void ATableThatRunsOverTheSlideKeepsItsBordersAndItsWidth() {
         using PowerPointDocument presentation = PowerPointDocument.Create();

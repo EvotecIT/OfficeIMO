@@ -64,8 +64,8 @@ namespace OfficeIMO.PowerPoint {
             OfficeBevel? bevel = ResolveBevel(shape, context);
             // The preview of an embedded object turns with the frame of the object.
             placed ??= shape;
-            OfficeImageFrameTransform frame = drawn == PowerPointDrawnPart.Body ? default
-                : new OfficeImageFrameTransform(placed.Rotation ?? 0D, width / 2D, height / 2D, placed.HorizontalFlip == true, placed.VerticalFlip == true);
+            var turn = new OfficeImageFrameTransform(placed.Rotation ?? 0D, width / 2D, height / 2D, placed.HorizontalFlip == true, placed.VerticalFlip == true);
+            OfficeImageFrameTransform frame = drawn == PowerPointDrawnPart.Body ? default : turn;
             OfficeXmlNode effects = shape.EffectsForExport(out OfficeXmlNode placeholder);
             var result = new OfficeDrawing(frameWidth, frameHeight);
             if (bevel != null && body.Elements.Count > 0 && drawn != PowerPointDrawnPart.EffectsBelow) {
@@ -74,7 +74,9 @@ namespace OfficeIMO.PowerPoint {
                 turned.AddDrawingForClippedRendering(body, 0D, 0D, frame.HasTransform ? frame : null);
                 body = new OfficeDrawing(frameWidth, frameHeight);
                 OfficeDrawingEffects.AddBeveled(body, turned, bevel,
-                    new OfficeRasterImageFallbackCodec(context.ImageCodec, context.Diagnostics, "PowerPoint slide"), context.Diagnostics, "PowerPoint slide", context.CancellationToken);
+                    new OfficeRasterImageFallbackCodec(context.ImageCodec, context.Diagnostics, "PowerPoint slide"), context.Diagnostics, "PowerPoint slide", context.CancellationToken,
+                    // A body that is turned later is lit as it lies then.
+                    drawn == PowerPointDrawnPart.Body && turn.HasTransform ? turn.CreateDestinationTransform() : null);
             } else if (picture == null && body.Elements.Count == 1 && body.Elements[0] is OfficeDrawingShape { Shape: var only }) {
                 if (frame.HasTransform) only.Transform = frame.CreateDestinationTransform();
                 if (drawn == PowerPointDrawnPart.All && TryApplyShapeEffects(only, effects, placeholder, shape, context)) {

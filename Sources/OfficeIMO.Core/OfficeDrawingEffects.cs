@@ -49,7 +49,7 @@ internal static class OfficeDrawingEffects {
 
     /// <summary>Adds the content with a raised edge that follows its silhouette. The light also falls on the flat part.</summary>
     internal static void AddBeveled(OfficeDrawing target, OfficeDrawing content, OfficeBevel bevel, IOfficeRasterImageCodec? imageCodec = null,
-        ICollection<OfficeDiagnostic>? diagnostics = null, string? source = null, CancellationToken cancellationToken = default) {
+        ICollection<OfficeDiagnostic>? diagnostics = null, string? source = null, CancellationToken cancellationToken = default, OfficeTransform? later = null) {
         // The margin leaves room to read the direction of the outermost edge.
         double margin = 1D + Math.Min(bevel.Width, content.Width + content.Height) / 12D;
         if (!TryRender(content, OfficeTransform.Identity, margin, 0D, cancellationToken, out OfficeRasterImage raster, out double left, out double top, out double density,
@@ -62,6 +62,7 @@ internal static class OfficeDrawingEffects {
         float[] depth = MeasureDepth(pixels, width, height, cancellationToken);
         // The direction of the edge is read over a distance that hides the rounding to pixels and is short next to the bevel.
         int reach = Math.Max(1, Math.Min(8, (int)(bevel.Width * density / 12D)));
+        OfficeTransform turn = later ?? OfficeTransform.Identity;
         OfficeBevel.Light(0D, 0D, 0D, out double flatShare, out double flatShine);
         for (int y = 0, i = 0; y < height; y++) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -71,7 +72,7 @@ internal static class OfficeDrawingEffects {
                 if (rise != 0D && x >= reach && y >= reach && x < width - reach && y < height - reach) {
                     double outX = depth[i - reach] - depth[i + reach], outY = depth[i - reach * width] - depth[i + reach * width], length = Math.Sqrt(outX * outX + outY * outY);
                     // Opposite edges meet where the depth no longer changes.
-                    if (length > 0.2D * reach) OfficeBevel.Light(rise, outX / length, outY / length, out share, out shine);
+                    if (length > 0.2D * reach) OfficeBevel.Light(rise, (turn.M11 * outX + turn.M21 * outY) / length, (turn.M12 * outX + turn.M22 * outY) / length, out share, out shine);
                 }
                 for (int channel = i * 4; channel < i * 4 + 3; channel++) pixels[channel] = (byte)Math.Max(0D, Math.Min(255D, Math.Round(pixels[channel] * share + shine)));
             }

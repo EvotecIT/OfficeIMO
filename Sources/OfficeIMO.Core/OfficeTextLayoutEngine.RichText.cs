@@ -493,6 +493,9 @@ internal static partial class OfficeTextLayoutEngine {
             clipped = true;
         }
 
+        // Each line is less than one unit higher than its text, because its height is rounded up. That alone never drops a line.
+        double roundedHeight = MeasureRichTextBlockHeight(lines, lineHeight);
+        if (roundedHeight > height && roundedHeight - lines.Count < height && lines.Sum(line => ExactRichTextLineHeight(line, lineFactor, maxFontSize)) <= height + 0.01D) height = roundedHeight;
         if (ClipRichTextLinesToHeight(lines, height, width, measure, overflowBehavior)) {
             clipped = true;
             clippedByOtherCauses = true;
@@ -591,6 +594,12 @@ internal static partial class OfficeTextLayoutEngine {
             lines[i] = line.WithPlacement(line.Segments,
                 ResolveRichTextLineHeight(line, lineHeightFactor, fallbackFontSize), line.OffsetX);
         }
+    }
+
+    private static double ExactRichTextLineHeight(OfficeRichTextLine line, double lineHeightFactor, double fallbackFontSize) {
+        ResolveRichTextVerticalExtents(line.Segments, out double top, out double bottom);
+        double exact = (bottom > top ? bottom - top : Math.Max(1D, fallbackFontSize)) * lineHeightFactor;
+        return line.LineHeight > 0D && (line.LineHeight < exact || line.LineHeight >= exact + 1D) ? line.LineHeight : exact;
     }
 
     private static double ResolveRichTextLineHeight(OfficeRichTextLine line, double lineHeightFactor, double fallbackFontSize) {

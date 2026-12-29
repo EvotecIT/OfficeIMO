@@ -552,6 +552,8 @@ internal static partial class OfficeTextLayoutEngine {
             lines = new[] { line };
         }
 
+        // Rounding up the line height never drops a line of text that fits without it.
+        if (lines.Count * layoutFontSize * lineFactor <= height + 0.01D) height = Math.Max(height, lines.Count * lineHeight);
         return ClipTextBlockToHeight(lines, layoutFontSize, lineHeight, width, height, measure, clipped, overflowBehavior);
     }
 
