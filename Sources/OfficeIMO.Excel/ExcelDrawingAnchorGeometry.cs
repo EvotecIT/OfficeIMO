@@ -90,13 +90,25 @@ namespace OfficeIMO.Excel {
         /// position of the unturned drawing. <paramref name="rotation"/> is in 60,000ths of a degree.
         /// </summary>
         internal static void SetRotation(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart, int? rotation) {
-            if (IsGrouped(anchor, transform) || IsQuarterTurned(transform) == IsQuarterTurn(rotation ?? 0)) {
-                transform.SetInt32Attribute("rot", rotation);
+            KeepSize(anchor, transform, drawingsPart, IsQuarterTurn(rotation ?? 0, HasOneFlip(transform)), () => transform.SetInt32Attribute("rot", rotation));
+        }
+
+        /// <summary>Mirrors a drawing and keeps its size.</summary>
+        internal static void SetFlips(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart, bool horizontal, bool vertical) {
+            KeepSize(anchor, transform, drawingsPart, IsQuarterTurn(transform.Int64Attribute("rot") ?? 0L, horizontal != vertical), () => {
+                transform.SetAttribute("flipH", horizontal ? "1" : null);
+                transform.SetAttribute("flipV", vertical ? "1" : null);
+            });
+        }
+
+        private static void KeepSize(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart, bool quarterTurned, Action change) {
+            if (IsGrouped(anchor, transform) || IsQuarterTurned(transform) == quarterTurned) {
+                change();
                 return;
             }
             (long width, long height) = GetFrameSizeEmu(anchor, transform, drawingsPart);
             (long X, long Y)? position = AbsoluteFramePosition(anchor, transform, drawingsPart);
-            transform.SetInt32Attribute("rot", rotation);
+            change();
             if (width > 0 || height > 0) SetFrameSize(anchor, transform, drawingsPart, width, height, position);
         }
 
@@ -364,11 +376,17 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Whether Office anchors the drawing around its turned outline rather than its own frame.</summary>
-        internal static bool IsQuarterTurned(OfficeXmlNode transform) => IsQuarterTurn(transform.Int64Attribute("rot") ?? 0L);
+        internal static bool IsQuarterTurned(OfficeXmlNode transform) => IsQuarterTurn(transform.Int64Attribute("rot") ?? 0L, HasOneFlip(transform));
 
-        /// <summary>Whether a rotation in 60,000ths of a degree turns a drawing by about a quarter turn.</summary>
-        internal static bool IsQuarterTurn(long rotation) {
+        private static bool HasOneFlip(OfficeXmlNode transform) => (transform.BooleanAttribute("flipH") == true) != (transform.BooleanAttribute("flipV") == true);
+
+        /// <summary>
+        /// Whether a rotation in 60,000ths of a degree turns a drawing by about a quarter turn. Excel measures the rotation of a drawing
+        /// with one flip the other way round, which matters at exactly 45, 135, 225 and 315 degrees.
+        /// </summary>
+        internal static bool IsQuarterTurn(long rotation, bool hasOneFlip = false) {
             rotation %= 21600000L;
+            if (hasOneFlip) rotation = -rotation;
             if (rotation < 0) rotation += 21600000L;
             return (rotation >= 2700000L && rotation < 8100000L) || (rotation >= 13500000L && rotation < 18900000L);
         }

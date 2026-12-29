@@ -1,0 +1,46 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "exceldatabaseexport",
+  "title": "SQLite query to XLSX",
+  "page": {
+    "title": "Export a database query to Excel",
+    "task": "write",
+    "work": "Runs a SQLite query with 7 columns of text, numbers, dates, decimals, binary values and nulls and writes the result to an XLSX file in memory. The time includes the query.",
+    "values": {
+      "RowCount": {
+        "*": "{0} rows"
+      },
+      "Case": {
+        "Default": ""
+      }
+    }
+  },
+  "libraries": [
+    "OfficeIMO",
+    "Sylvan.Data.Excel",
+    "SpreadCheetah",
+    "LargeXlsx"
+  ],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelDatabaseExportBenchmarks.*",
+  "suite": "OfficeIMO.Excel.DatabaseExport",
+  "frameworks": [
+    "net10.0"
+  ],
+  "expectedCases": [
+    {
+      "methods": [
+        "OfficeIMO",
+        "Sylvan",
+        "SpreadCheetah",
+        "LargeXlsx"
+      ],
+      "parameters": {
+        "RowCount": [
+          "1000",
+          "100000"
+        ]
+      }
+    }
+  ]
+}

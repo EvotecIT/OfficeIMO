@@ -164,7 +164,7 @@ namespace OfficeIMO.Excel {
 
         // DrawingML gradients: a linear angle runs clockwise from left to right, and a path gradient's first stop is
         // at its center.
-        private static void ApplyGradientFill(OfficeShape shape, OfficeShapeFill? fill) {
+        internal static void ApplyGradientFill(OfficeShape shape, OfficeShapeFill? fill) {
             if (fill == null || fill.GradientStops.Count < 2) return;
             IReadOnlyList<OfficeGradientStop> stops = SpanUnitRange(fill.GradientStops);
             if (fill.Kind == OfficeShapeFillKind.LinearGradient) {

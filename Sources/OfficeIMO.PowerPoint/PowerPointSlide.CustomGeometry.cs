@@ -7,7 +7,6 @@ using static OfficeIMO.PowerPoint.PowerPointDrawingValueValidator;
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
         private const int CustomGeometryDrawing = OfficeXmlNamespaces.DrawingML;
-        private const long CustomGeometryCoordinateSize = 100000L;
         internal const int MaximumCustomGeometryCommands = 20000;
         private const int MaximumEvenOddIntersectionSegments = 2048;
 
@@ -231,115 +230,16 @@ namespace OfficeIMO.PowerPoint {
         internal static OfficeXmlNode CreateCustomGeometry(OfficeXmlNode owner, OfficeShape geometry,
             IReadOnlyList<OfficePathCommand> commands) {
             OfficeXmlNode custom = owner.CreateElement(CustomGeometryDrawing, "custGeom");
-            AppendGeometryChild(custom, "avLst");
-            AppendGeometryPath(AppendGeometryChild(custom, "pathLst"), geometry, commands);
+            OfficeDrawingGeometryWriter.AppendChild(custom, "avLst");
+            OfficeDrawingGeometryWriter.AppendPath(OfficeDrawingGeometryWriter.AppendChild(custom, "pathLst"), geometry, commands);
             return custom;
         }
 
         /// <summary>Replaces the preset outline of a shape with paths in points from the corner of its frame.</summary>
         internal static void SetCustomGeometry(PowerPointShape target, double width, double height,
             IReadOnlyList<(IReadOnlyList<OfficePathCommand> Commands, bool Filled, bool Stroked)> paths) {
-            SetCustomGeometry(target.ShapePropertiesElement(create: true), width, height, paths);
+            OfficeDrawingGeometryWriter.SetCustomGeometry(target.ShapePropertiesElement(create: true), width, height, paths);
             target.OwnerPartRef.MarkEdited();
-        }
-
-        /// <summary>
-        /// Replaces the outline in shape properties with paths in points from the corner of the frame. <paramref name="textArea"/> is
-        /// where the text goes, as shares of the frame, or null for the whole frame.
-        /// </summary>
-        internal static void SetCustomGeometry(OfficeXmlNode properties, double width, double height,
-            IReadOnlyList<(IReadOnlyList<OfficePathCommand> Commands, bool Filled, bool Stroked)> paths,
-            (double Left, double Top, double Right, double Bottom)? textArea = null) {
-            var frame = OfficeShape.Rectangle(width, height);
-            OfficeXmlNode custom = properties.CreateElement(CustomGeometryDrawing, "custGeom");
-            AppendGeometryChild(custom, "avLst");
-            if (textArea is { } area) {
-                // Guides keep the area in proportion when the shape is resized.
-                OfficeXmlNode guides = AppendGeometryChild(custom, "gdLst");
-                AddShare("textLeft", "w", area.Left);
-                AddShare("textTop", "h", area.Top);
-                AddShare("textRight", "w", area.Right);
-                AddShare("textBottom", "h", area.Bottom);
-                OfficeXmlNode rectangle = AppendGeometryChild(custom, "rect");
-                rectangle.SetAttribute("l", "textLeft");
-                rectangle.SetAttribute("t", "textTop");
-                rectangle.SetAttribute("r", "textRight");
-                rectangle.SetAttribute("b", "textBottom");
-
-                void AddShare(string name, string size, double share) {
-                    OfficeXmlNode guide = AppendGeometryChild(guides, "gd");
-                    guide.SetAttribute("name", name);
-                    guide.SetAttribute("fmla", "*/ " + size + " " + ((long)Math.Round(share * 1000000D)).ToString(CultureInfo.InvariantCulture) + " 1000000");
-                }
-            }
-            OfficeXmlNode list = AppendGeometryChild(custom, "pathLst");
-            foreach ((IReadOnlyList<OfficePathCommand> commands, bool filled, bool stroked) in paths) {
-                OfficeXmlNode path = AppendGeometryPath(list, frame, commands);
-                if (!filled) path.SetAttribute("fill", "none");
-                if (!stroked) path.SetBooleanAttribute("stroke", false);
-            }
-            OfficeXmlNode transform = properties.Child(CustomGeometryDrawing, "xfrm");
-            properties.RemoveChildren(CustomGeometryDrawing, "prstGeom");
-            properties.InsertBefore(custom, transform.NextNode());
-        }
-
-        private static OfficeXmlNode AppendGeometryPath(OfficeXmlNode list, OfficeShape geometry, IReadOnlyList<OfficePathCommand> commands) {
-            OfficeXmlNode path = AppendGeometryChild(list, "path");
-            path.SetInt64Attribute("w", CustomGeometryCoordinateSize);
-            path.SetInt64Attribute("h", CustomGeometryCoordinateSize);
-            foreach (OfficePathCommand command in commands) {
-                switch (command.Kind) {
-                    case OfficePathCommandKind.MoveTo:
-                        AppendGeometryPoint(AppendGeometryChild(path, "moveTo"), command.Point, geometry);
-                        break;
-                    case OfficePathCommandKind.LineTo:
-                        AppendGeometryPoint(AppendGeometryChild(path, "lnTo"), command.Point, geometry);
-                        break;
-                    case OfficePathCommandKind.QuadraticBezierTo:
-                        OfficeXmlNode quadratic = AppendGeometryChild(path, "quadBezTo");
-                        AppendGeometryPoint(quadratic, command.ControlPoint1, geometry);
-                        AppendGeometryPoint(quadratic, command.Point, geometry);
-                        break;
-                    case OfficePathCommandKind.CubicBezierTo:
-                        OfficeXmlNode cubic = AppendGeometryChild(path, "cubicBezTo");
-                        AppendGeometryPoint(cubic, command.ControlPoint1, geometry);
-                        AppendGeometryPoint(cubic, command.ControlPoint2, geometry);
-                        AppendGeometryPoint(cubic, command.Point, geometry);
-                        break;
-                    case OfficePathCommandKind.Close:
-                        AppendGeometryChild(path, "close");
-                        break;
-                    default:
-                        throw new ArgumentException(
-                            "The shared path contains an unsupported command.", nameof(geometry));
-                }
-            }
-
-            return path;
-        }
-
-        private static OfficeXmlNode AppendGeometryChild(OfficeXmlNode parent, string localName) =>
-            parent.Append(parent.CreateElement(CustomGeometryDrawing, localName));
-
-        private static void AppendGeometryPoint(OfficeXmlNode command, OfficePoint point, OfficeShape geometry) {
-            OfficeXmlNode element = AppendGeometryChild(command, "pt");
-            element.SetAttribute("x", ScaleCustomGeometryCoordinate(point.X, geometry.Width));
-            element.SetAttribute("y", ScaleCustomGeometryCoordinate(point.Y, geometry.Height));
-        }
-
-        private static string ScaleCustomGeometryCoordinate(double value, double sourceSize) {
-            double normalized = value / sourceSize
-                * CustomGeometryCoordinateSize;
-            double rounded = Math.Round(normalized,
-                MidpointRounding.AwayFromZero);
-            if (double.IsNaN(rounded) || double.IsInfinity(rounded)
-                || rounded < MinimumDrawingCoordinate
-                || rounded > MaximumDrawingCoordinate) {
-                throw new ArgumentException(
-                    "The shared path contains a coordinate that cannot be represented by DrawingML.");
-            }
-            long scaled = checked((long)rounded);
-            return scaled.ToString(CultureInfo.InvariantCulture);
         }
 
         private static void ApplyCustomGeometryStyle(PowerPointAutoShape result,
@@ -387,17 +287,17 @@ namespace OfficeIMO.PowerPoint {
                 OfficeStrokeLineJoin.Miter => "miter",
                 _ => null
             };
-            if (join != null) AppendGeometryChild(outline, join);
+            if (join != null) OfficeDrawingGeometryWriter.AppendChild(outline, join);
         }
 
         private static void ApplyCustomGeometryLineMarkers(OfficeXmlNode outline, OfficeShape geometry) {
             outline.RemoveChildren(CustomGeometryDrawing, "headEnd");
             outline.RemoveChildren(CustomGeometryDrawing, "tailEnd");
             if (geometry.StrokeStartMarker != null) {
-                WriteCustomGeometryLineEnd(AppendGeometryChild(outline, "headEnd"), geometry.StrokeStartMarker, geometry.StrokeWidth);
+                WriteCustomGeometryLineEnd(OfficeDrawingGeometryWriter.AppendChild(outline, "headEnd"), geometry.StrokeStartMarker, geometry.StrokeWidth);
             }
             if (geometry.StrokeEndMarker != null) {
-                WriteCustomGeometryLineEnd(AppendGeometryChild(outline, "tailEnd"), geometry.StrokeEndMarker, geometry.StrokeWidth);
+                WriteCustomGeometryLineEnd(OfficeDrawingGeometryWriter.AppendChild(outline, "tailEnd"), geometry.StrokeEndMarker, geometry.StrokeWidth);
             }
         }
 

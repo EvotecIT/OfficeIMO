@@ -704,4 +704,22 @@ public class CsvDataReaderTests
         Assert.Equal(1, reader.GetValues(values));
         Assert.Equal(1234, values[0]);
     }
+
+    [Fact]
+    public void ReaderReturnsBase64TextAsBytesForBinaryColumns()
+    {
+        var schema = new CsvSchemaBuilder().Column("Data").AsType(typeof(byte[])).Done().Build();
+        using var reader = CsvDocument.OpenReader(new StringReader("Data,Id\nAQID,1\n,2\nnot base64,3\n"), new CsvLoadOptions { Schema = schema });
+
+        Assert.Equal(typeof(byte[]), reader.GetFieldType(0));
+        Assert.True(reader.Read());
+        Assert.Equal(new byte[] { 1, 2, 3 }, Assert.IsType<byte[]>(reader.GetValue(0)));
+        var buffer = new byte[4];
+        Assert.Equal(2, reader.GetBytes(0, 1, buffer, 1, 3));
+        Assert.Equal(new byte[] { 0, 2, 3, 0 }, buffer);
+        Assert.True(reader.Read());
+        Assert.True(reader.IsDBNull(0));
+        Assert.True(reader.Read());
+        Assert.Throws<CsvException>(() => reader.GetValue(0));
+    }
 }

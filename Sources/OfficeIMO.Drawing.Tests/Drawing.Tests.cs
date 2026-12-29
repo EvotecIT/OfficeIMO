@@ -2568,6 +2568,9 @@ public partial class DrawingTests {
     [InlineData("ribbon2", 160, 60, "adj1", 20000, 1, "140,36 160,12 40,12")]
     [InlineData("verticalScroll", 100, 200, "adj", 25000, 1, "75,25 25,175")]
     [InlineData("actionButtonForwardNext", 200, 100, null, 0, 1, "137.5,50 62.5,12.5 62.5,87.5")]
+    [InlineData("pentagon", 100, 100, "hf", 50000, 1, "50,0 73.776412907,38.196601125")]
+    [InlineData("pentagon", 100, 100, "vf", 50000, 1, "50,0 100,17.274575141")]
+    [InlineData("hexagon", 100, 100, "vf", 50000, 1, "25,28.349364905 100,50")]
     public void OfficeShapePresetsFollowStoredAdjustments(string preset, double width, double height, string? name, long value, double scaleX, string corners) {
         var adjustments = new Dictionary<string, long>();
         if (name != null) adjustments[name] = value;

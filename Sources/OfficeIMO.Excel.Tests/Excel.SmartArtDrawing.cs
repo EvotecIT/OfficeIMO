@@ -198,7 +198,7 @@ public sealed class ExcelSmartArtDrawingTests {
     private static ExcelDocument Load(byte[] workbook) => ExcelDocument.Load(new MemoryStream(workbook, writable: false));
 
     // The diagram and its drawing were written by PowerPoint. Excel stores the same parts below a worksheet drawing.
-    private static byte[] CreateWorkbook(bool storesDrawing = true, Func<string, string>? data = null, Func<string, string>? drawing = null, int column = 0, int rotation = 0) {
+    internal static byte[] CreateWorkbook(bool storesDrawing = true, Func<string, string>? data = null, Func<string, string>? drawing = null, int column = 0, int rotation = 0) {
         const string relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
         const string packageRelationships = "xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"";
         var parts = new (string Name, string Type, string ContentType)[] {

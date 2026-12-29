@@ -6,6 +6,10 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
     /// </summary>
     internal sealed class LegacyXlsWorksheet {
         private readonly List<LegacyXlsCell> _cells = new();
+
+        /// <summary>The record offsets of the pictures and shapes taken over into the workbook, from back to front.</summary>
+        internal List<int> ProjectedDrawings { get; } = new();
+
         private readonly Dictionary<(int Row, int Column), int> _formulaCells = new();
         private int _indexedCells;
         private readonly List<LegacyXlsColumnLayout> _columns = new();

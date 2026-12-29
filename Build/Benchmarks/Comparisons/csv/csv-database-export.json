@@ -1,0 +1,44 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvdatabaseexport",
+  "title": "SQLite query to CSV",
+  "page": {
+    "title": "Export a database query to CSV",
+    "task": "write",
+    "work": "Runs a SQLite query with 7 columns of text, numbers, dates, decimals, binary values and nulls and writes the result to CSV in memory. The time includes the query.",
+    "values": {
+      "RowCount": {
+        "*": "{0} rows"
+      },
+      "Case": {
+        "Default": ""
+      }
+    }
+  },
+  "libraries": [
+    "OfficeIMO",
+    "Sylvan.Data.Csv",
+    "CsvHelper"
+  ],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*.CsvDatabaseExportBenchmarks.*",
+  "suite": "OfficeIMO.Csv.DatabaseExport",
+  "frameworks": [
+    "net10.0"
+  ],
+  "expectedCases": [
+    {
+      "methods": [
+        "OfficeIMO",
+        "Sylvan",
+        "CsvHelper"
+      ],
+      "parameters": {
+        "RowCount": [
+          "1000",
+          "100000"
+        ]
+      }
+    }
+  ]
+}
