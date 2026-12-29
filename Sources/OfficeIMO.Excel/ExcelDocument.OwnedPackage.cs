@@ -30,10 +30,10 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private byte[]? GetOwnedWorkbookSnapshot(long? limit = null, bool forReading = false) {
             if (!forReading) ApplyDeferredContentTypes();
-            byte[]? snapshot = ReadPackage(ref _ownedWorkbookSnapshot);
-            if (snapshot != null) return CheckOwnedSnapshotLength(snapshot, limit);
+            byte[]? snapshot = ReadOwnedSnapshot(limit);
+            if (snapshot != null) return snapshot;
             lock (_deferredOpenGate) {
-                if (ReadPackage(ref _ownedWorkbookSnapshot) is { } current) return CheckOwnedSnapshotLength(current, limit);
+                if (ReadOwnedSnapshot(limit) is { } current) return current;
                 if (_editableWorkbookPackage == null) return null;
                 int capacity = (int)Math.Min(64 * 1024, limit ?? 64 * 1024);
                 using var output = new LimitedMemoryStream(capacity, limit);
@@ -44,10 +44,17 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static byte[] CheckOwnedSnapshotLength(byte[] snapshot, long? limit) {
-            if (limit is { } maximum && snapshot.LongLength > maximum)
-                throw CreatePackageMaterializationLimitException($"The Excel package exceeds the {maximum}-byte in-memory limit.");
+        // A package still in its save's chunks is refused by its length, before its array is made.
+        private byte[]? ReadOwnedSnapshot(long? limit) {
+            if (Volatile.Read(ref _ownedWorkbookSnapshot) is { } package) CheckOwnedSnapshotLength(package.Length, limit);
+            byte[]? snapshot = ReadPackage(ref _ownedWorkbookSnapshot);
+            if (snapshot != null) CheckOwnedSnapshotLength(snapshot.LongLength, limit);
             return snapshot;
+        }
+
+        private static void CheckOwnedSnapshotLength(long length, long? limit) {
+            if (limit is { } maximum && length > maximum)
+                throw CreatePackageMaterializationLimitException($"The Excel package exceeds the {maximum}-byte in-memory limit.");
         }
 
         // The package reader decodes straight from an exposed buffer instead of copying each packed part first.

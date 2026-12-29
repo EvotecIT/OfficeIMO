@@ -111,8 +111,10 @@ namespace OfficeIMO.Excel {
             lock (_deferredEditsGate) {
                 if (_deferredEditedSheets.Count == 0 && !customProperties) return GetOwnedWorkbookSnapshot(maximumBytes, forReading);
                 version = _deferredEditsVersion;
-                if (!customProperties && _recordedCellsSnapshot is { } cached && cached.Version == version)
-                    return CheckOwnedSnapshotLength(cached.Bytes, maximumBytes);
+                if (!customProperties && _recordedCellsSnapshot is { } cached && cached.Version == version) {
+                    CheckOwnedSnapshotLength(cached.Bytes.LongLength, maximumBytes);
+                    return cached.Bytes;
+                }
                 records = TakeDeferredEdits();
             }
             try {

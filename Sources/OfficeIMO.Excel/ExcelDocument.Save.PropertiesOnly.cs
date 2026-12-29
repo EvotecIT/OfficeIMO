@@ -16,8 +16,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Copies a loaded package and replaces only its core properties when nothing else changed.</summary>
         private bool TryWritePropertiesOnlyPackage(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken) {
-            byte[]? source = ReadPackage(ref _propertiesOnlySource);
-            if (source == null
+            if (_propertiesOnlySource == null
                 || options?.FastPackageWriter == false
                 || options?.SafePreflight == true
                 || options?.SafeRepairDefinedNames == true
@@ -27,6 +26,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
+            if (ReadPackage(ref _propertiesOnlySource) is not { } source) return false;
             if (!_keepModifiedTimestampOnSave) StampMaterializedModificationTime();
             byte[]? package = ExcelPackageEntrySplicer.TryEdit(source, splicer => {
                 if (ExtendedPropertiesMayCarrySignature(splicer)) {

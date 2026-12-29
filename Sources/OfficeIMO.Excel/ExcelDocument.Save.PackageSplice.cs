@@ -36,11 +36,11 @@ namespace OfficeIMO.Excel {
         }
 
         private byte[]? TrySplicePackage(ExcelSaveOptions? options) {
-            byte[]? source = _packageBaselineBytes;
-            if (source == null
+            if (_packageBaselineValue == null
                 || options?.FastPackageWriter == false
                 || HasMaterializedSignatureOrigin()
-                || HasLoadedCarriageReturnParts()) {
+                || HasLoadedCarriageReturnParts()
+                || _packageBaselineBytes is not { } source) {
                 return null;
             }
 
