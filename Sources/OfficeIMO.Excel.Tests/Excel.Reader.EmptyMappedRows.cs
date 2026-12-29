@@ -19,6 +19,7 @@ public partial class Excel {
     [InlineData("Parallel")]
     [InlineData("ParallelSnapshot")]
     [InlineData("PublicSequential")]
+    [InlineData("PublicBuffered")]
     [InlineData("PublicParallel")]
     [InlineData("PublicParallelSnapshot")]
 #if NET8_0_OR_GREATER
@@ -39,7 +40,7 @@ public partial class Excel {
                     : "<row r=\"3\"><c r=\"A3\" t=\"inlineStr\"><is><t>Id</t></is></c>"
                     + "<c r=\"B3\" t=\"inlineStr\"><is><t>Label</t></is></c>"
                     + "<c r=\"C3\" t=\"inlineStr\"><is><t>Ignored</t></is></c></row>")
-                + (readPath is "BufferedStream" or "DomBuffered" ? unmappedOnly + styleOnly : styleOnly + unmappedOnly)
+                + (readPath is "BufferedStream" or "PublicBuffered" or "DomBuffered" ? unmappedOnly + styleOnly : styleOnly + unmappedOnly)
                 + zero + emptyText
                 + $"<row r=\"{lastRow}\"><c r=\"A{lastRow}\"><v>42</v></c></row>"
                 + "</sheetData></worksheet>";
@@ -68,6 +69,11 @@ public partial class Excel {
                 if (readPath == "PublicParallelSnapshot") {
                     options.TypeConverter = static (_, _, _) => (false, null);
                 }
+                if (readPath == "PublicBuffered") {
+                    // Wide rows out of order are kept by their cells, and a converter makes the reader track the stored ones.
+                    options.A1Range = $"A3:IV{lastRow}";
+                    options.CellValueConverter = static _ => ExcelCellValue.NotHandled;
+                }
                 using var reader = ExcelDocument.OpenReader(path, options);
 #if NET8_0_OR_GREATER
                 if (readPath == "PublicAsync") {
@@ -78,7 +84,7 @@ public partial class Excel {
 #else
                 await Task.CompletedTask;
 #endif
-                return readPath == "PublicSequential"
+                return readPath is "PublicSequential" or "PublicBuffered"
                     ? reader.RowsAs<EmptyMappedRow>().ToArray()
                     : reader.RowsAsParallel<EmptyMappedRow>(new ParallelRowMappingOptions {
                         MaxDegreeOfParallelism = 2, BatchSize = 128
@@ -190,14 +196,17 @@ public partial class Excel {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void XlsbTypedObjects_SkipEmptyMappedRowsUsesStoredRecordsBeforeCellConversion(bool inferSchema) {
+    [InlineData(false, 1)]
+    [InlineData(true, 1)]
+    [InlineData(false, 256)]
+    [InlineData(true, 256)]
+    public void XlsbTypedObjects_SkipEmptyMappedRowsUsesStoredRecordsBeforeCellConversion(bool inferSchema, int columns) {
         using var workbook = new MemoryStream();
         using (var writer = ExcelDocument.CreateWriter(workbook, new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb, LeaveOpen = true })) {
-            writer.WriteTable("Data", new int?[] { 42, null, 7 }, new[] { "Id" }, (row, item) => {
+            writer.WriteTable("Data", new int?[] { 42, null, 7 }, new[] { "Id" }.Concat(Enumerable.Range(2, columns - 1).Select(column => "Other" + column)).ToArray(), (row, item) => {
                 if (item.HasValue) row.Write(item.Value);
                 else row.WriteBlank();
+                for (int column = 2; column <= columns; column++) row.WriteBlank();
             });
         }
 
