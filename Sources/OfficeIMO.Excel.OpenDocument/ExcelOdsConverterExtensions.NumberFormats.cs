@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel.OpenDocument;
 
 public static partial class ExcelOdsConverterExtensions {
     private static readonly Regex FormatCondition = new(@"^(<=|>=|<>|<|>|=)\s*(-?\d+(?:\.\d+)?)$", RegexOptions.CultureInvariant);
-    private static readonly Regex FractionFormat = new(@"^(?:(?<integer>#|0)(?: |\\ |"" ""))?(?<numerator>\?+)/(?<denominator>\?+|[1-9]\d*)(?![\d?#])", RegexOptions.CultureInvariant);
+    private static readonly Regex FractionFormat = new(@"^(?:(?<integer>#|0)(?: |\\ |"" ""))?(?<numerator>[?#]+|0)/(?<denominator>[?#]{1,9}|0|[1-9]\d{0,8})(?![\d?#])", RegexOptions.CultureInvariant);
     private static readonly Regex ScientificFormat = new(@"^(?<integer>#*0+)(?:\.(?<required>0*)(?<optional>#*))?[Ee](?<sign>[+-])(?<exponent>0+)(?![\d?#])", RegexOptions.CultureInvariant);
     private static readonly Dictionary<string, string> FormatColors = new(StringComparer.OrdinalIgnoreCase) {
         ["Black"] = "#000000", ["Blue"] = "#0000ff", ["Cyan"] = "#00ffff", ["Green"] = "#00ff00",
@@ -93,7 +93,7 @@ public static partial class ExcelOdsConverterExtensions {
         bool percentage = tokens.Any(static token => token.Kind == SpreadsheetNumberFormatTokenKind.Percent);
         bool currency = !percentage && tokens.Any(static token => token.Kind == SpreadsheetNumberFormatTokenKind.Currency && token.Value.Length > 0);
         // The digits of zero are blank when all of them are optional, but question marks keep their width.
-        bool blankZero = isZero && tokens.Where(static token => token.Kind is SpreadsheetNumberFormatTokenKind.Placeholder or SpreadsheetNumberFormatTokenKind.DecimalSeparator)
+        bool blankZero = isZero && !tokens.Any(IsFractionSlash) && tokens.Where(static token => token.Kind is SpreadsheetNumberFormatTokenKind.Placeholder or SpreadsheetNumberFormatTokenKind.DecimalSeparator)
             .All(static token => token.Text[0] == '?');
         var content = new SectionContent(OdfNamespaces.Number + (percentage ? "percentage-style" : currency ? "currency-style" : "number-style"));
         bool wroteNumber = false, wrotePercent = false;
@@ -151,14 +151,22 @@ public static partial class ExcelOdsConverterExtensions {
 
         string rest = string.Concat(tokens.Skip(index).Select(static token => token.Text));
         if (FractionFormat.Match(rest) is { Success: true } fraction) {
+            // ODF has no fractions or exponents in styles for currencies and percentages.
+            if (fixedDecimals) return null;
             index = Skip(tokens, index, fraction.Length);
             string denominator = fraction.Groups["denominator"].Value;
+            bool fixedDenominator = denominator[0] is >= '1' and <= '9';
             return new XElement(OdfNamespaces.Number + "fraction",
                 fraction.Groups["integer"].Success ? Attribute("min-integer-digits", fraction.Groups["integer"].Value == "0" ? 1 : 0) : null,
                 Attribute("min-numerator-digits", fraction.Groups["numerator"].Length),
-                denominator[0] == '?' ? Attribute("min-denominator-digits", denominator.Length) : Attribute("denominator-value", denominator));
+                fixedDenominator ? Attribute("denominator-value", denominator) : Attribute("min-denominator-digits", denominator.Length),
+                // Without a limit, an application may choose a closer fraction with more digits.
+                fixedDenominator ? null : Attribute("max-denominator-value", new string('9', denominator.Length)));
         }
         if (ScientificFormat.Match(rest) is { Success: true } scientific) {
+            if (fixedDecimals) return null;
+            // ODF always shows a capital E.
+            exact &= !scientific.Value.Contains('e');
             index = Skip(tokens, index, scientific.Length);
             string integer = scientific.Groups["integer"].Value;
             int decimals = scientific.Groups["required"].Length, optional = scientific.Groups["optional"].Length;
@@ -181,7 +189,7 @@ public static partial class ExcelOdsConverterExtensions {
             SpreadsheetNumberFormatToken token = tokens[position];
             if (token.Kind == SpreadsheetNumberFormatTokenKind.Placeholder) digits.Append(token.Text);
             else if (token.Kind == SpreadsheetNumberFormatTokenKind.GroupSeparator) grouping = true;
-            else if (IsWord(token, out string word)) embedded.Add((digits.Length, word));
+            else if (!IsFractionSlash(token) && IsWord(token, out string word)) embedded.Add((digits.Length, word));
             else return null;
         }
         string decimalDigits = string.Empty;
@@ -208,6 +216,8 @@ public static partial class ExcelOdsConverterExtensions {
             embedded.GroupBy(static item => item.After).Select(group => new XElement(OdfNamespaces.Number + "embedded-text",
                 Attribute("position", integerDigits.Length - group.Key), string.Concat(group.Select(static item => item.Text)))));
     }
+
+    private static bool IsFractionSlash(SpreadsheetNumberFormatToken token) => token.Kind != SpreadsheetNumberFormatTokenKind.Literal && token.Text == "/";
 
     private static int Skip(List<SpreadsheetNumberFormatToken> tokens, int index, int length) {
         int end = tokens[index].Position + length;

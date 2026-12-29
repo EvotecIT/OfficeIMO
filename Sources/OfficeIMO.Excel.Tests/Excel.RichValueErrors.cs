@@ -426,6 +426,24 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void RichValueErrors_ReplacedPartsAreCheckedBeforeTheirContentIsLoaded() {
+            using var document = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(Path.Combine(_directoryDocuments, "ExcelFormulaCorpus", "dynamic-spills.xlsx"))));
+            var sheet = document["EmptyUnique"];
+            Assert.Equal("#CALC!", sheet.Cell(1, 7).GetValue().Value);
+            ExcelPartRef workbook = ExcelPartRef.Workbook(document);
+            ExcelPartRef metadata = workbook.FirstPartOfKind(ExcelPartKind.CellMetadata);
+
+            metadata.Feed(new byte[16 * 1024 * 1024 + 1]);
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sheet.Cell(1, 7).GetValue());
+            Assert.False(metadata.IsRootLoaded);
+
+            // Without the errors themselves, the damaged list of their names doesn't matter.
+            metadata.FeedMetadata("<damaged");
+            workbook.DeletePart(workbook.FirstPartOfKind(ExcelPartKind.RichValues));
+            Assert.Equal("#VALUE!", sheet.Cell(1, 7).GetValue().Value);
+        }
+
+        [Fact]
         public void RichValueErrors_UnresolvableMetadataRetainsOrdinaryFallback() {
             string path = Path.Combine(_directoryWithFiles, "InvalidMetadata.xlsx");
             File.Copy(Path.Combine(_directoryDocuments, "ExcelFormulaCorpus", "dynamic-spills.xlsx"), path);

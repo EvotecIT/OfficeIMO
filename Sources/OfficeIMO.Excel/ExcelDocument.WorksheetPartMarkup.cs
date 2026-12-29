@@ -27,12 +27,16 @@ namespace OfficeIMO.Excel {
         /// <summary>The errors such as #SPILL! that cells name by value metadata. They are read again after another change to their parts.</summary>
         internal RichValueErrorLookup GetRichValueErrors() {
             ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            ExcelPartRef metadataPart = workbook.FindWorkbookPart(ExcelReadWorkbookParts.Metadata);
+            ExcelPartRef valuePart = workbook.FindWorkbookPart(ExcelReadWorkbookParts.RichValues);
+            ExcelPartRef structurePart = workbook.FindWorkbookPart(ExcelReadWorkbookParts.RichStructures);
+            if (metadataPart.IsNone || valuePart.IsNone || structurePart.IsNone) return RichValueErrorLookup.Empty;
+
             RichValueErrorIndex? index = _richValueErrors;
-            // Reading them for the first time checks the size of the parts before their content is loaded.
-            RichValueErrorLookup? lookup = index == null ? RichValueErrorLookup.FromWorkbook(workbook) : null;
-            OfficeXmlNode metadata = workbook.FindWorkbookPart(ExcelReadWorkbookParts.Metadata).Root;
-            OfficeXmlNode values = workbook.FindWorkbookPart(ExcelReadWorkbookParts.RichValues).Root;
-            OfficeXmlNode structures = workbook.FindWorkbookPart(ExcelReadWorkbookParts.RichStructures).Root;
+            // New or replaced parts have their size checked before their content is loaded.
+            RichValueErrorLookup? lookup = index == null || !metadataPart.IsRootLoaded || !valuePart.IsRootLoaded || !structurePart.IsRootLoaded
+                ? RichValueErrorLookup.FromWorkbook(workbook) : null;
+            OfficeXmlNode metadata = metadataPart.Root, values = valuePart.Root, structures = structurePart.Root;
             if (index?.IsCurrent(metadata, values, structures) != true) {
                 _richValueErrors = index = new RichValueErrorIndex(metadata, values, structures, lookup ?? RichValueErrorLookup.FromWorkbook(workbook));
             }

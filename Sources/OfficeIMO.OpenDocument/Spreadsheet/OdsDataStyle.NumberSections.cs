@@ -109,9 +109,10 @@ public sealed partial class OdsDataStyle {
             if (!TryReadNonNegativeInteger(embedded, "position", 0, out int position)) return false;
             texts.Add((position, embedded.Value));
         }
-        // More digits than the style requires can stand after the text, as in a telephone number.
+        // More digits than the style requires can stand on both sides of the text, as in a telephone number. Without a digit
+        // before it, the text would stand in front of the whole number.
         int present = integerPart.Count(static character => character is '0' or '#'), furthest = texts.Count == 0 ? 0 : texts.Max(static item => item.Position);
-        if (present < furthest && furthest < MaxExcelNumberFormatCodeLength && !integerPart.Contains(',')) integerPart = new string('#', furthest + 1 - present) + integerPart;
+        if (texts.Count > 0 && present <= furthest && furthest < MaxExcelNumberFormatCodeLength) integerPart = new string('#', furthest + 1 - present) + integerPart;
         // Inserting from the left keeps the later positions, which count from the right.
         foreach ((int position, string text) in texts.OrderByDescending(static item => item.Position)) {
             int index = integerPart.Length, digits = 0;
