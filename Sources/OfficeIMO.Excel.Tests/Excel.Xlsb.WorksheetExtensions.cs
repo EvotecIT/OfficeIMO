@@ -124,7 +124,7 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         string markup = System.Text.Encoding.UTF8.GetString(PackageEntries.ReadBytes(workbook, part));
         Assert.Contains("\"Red,Green\"", markup);
         workbook = PackageEntries.Replace(workbook, part, System.Text.Encoding.UTF8.GetBytes(
-            markup.Replace("\"Red,Green\"", "_xlfn._LONGTEXT(\"" + first + "\",\"" + second + "\")")));
+            markup.Replace("dataValidations ", "dataValidations disablePrompts=\"1\" ").Replace("\"Red,Green\"", "_xlfn._LONGTEXT(\"" + first + "\",\"" + second + "\")")));
 
         using ExcelDocument document = Load(workbook);
         ExcelSheet data = document["Data"];
@@ -137,7 +137,6 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         const string quoted = "\"\"\"Color\"\"1\",\"\"\"Color\"\"2\"";
         using var sheet = new MemoryStream();
         foreach (XlsbRecord record in ReadRecords(xlsb)) {
-            if (record.Type == 573) record.Data[0] = 1; // no prompts
             if (record.Type == 64) {
                 XlsbRecordWriter.Write(sheet, 37, new byte[] { 1, 0, 0, 0, 0, 0 });
                 XlsbRecordWriter.Write(sheet, 681, BitConverter.GetBytes(quoted.Length).Concat(System.Text.Encoding.Unicode.GetBytes(quoted)).ToArray());
@@ -154,6 +153,7 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         data.UpdateDataValidations("B2", static rule => rule.Prompt = "Pick");
         data.UpdateDataValidations("B2", static rule => rule.Formula1 = rule.Formula1!.Replace("50", "51"));
         byte[] edited = document.ToBytes(ExcelFileFormat.Xlsx);
+        Assert.Contains(Describe(edited), static line => line.Contains("extLst/ext/dataValidations ") && line.Contains(" disablePrompts=1"));
         Assert.Contains(Describe(edited), static line => line.Contains("extLst/ext/dataValidations/dataValidation/formula1/f \"\"\"Color"));
         Assert.DoesNotContain("LONGTEXT", System.Text.Encoding.UTF8.GetString(PackageEntries.ReadBytes(edited, part)));
         using ExcelDocument reloaded = Load(edited);

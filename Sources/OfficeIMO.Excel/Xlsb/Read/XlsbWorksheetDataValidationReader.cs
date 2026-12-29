@@ -97,7 +97,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             if (_longLists.Count == 0) return;
             OfficeXmlNode collection = _owner.CreateExtension(W.ElementName);
             AppendLongLists(collection);
-            foreach (string setting in new[] { "disablePrompts", "xWindow", "yWindow" }) collection.SetAttribute(setting, _ordinary.Attribute(setting));
+            ExcelSheet.CopyDataValidationSettings(_ordinary, collection);
             collection.SetUInt32Attribute("count", (uint)collection.Children().Count);
             _owner.AddExtension(ExcelSheet.Validation2010Extension, collection);
         }

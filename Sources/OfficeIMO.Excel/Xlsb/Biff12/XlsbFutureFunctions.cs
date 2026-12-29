@@ -63,7 +63,7 @@ internal static class XlsbFutureFunctions {
         if (call.StartsWith("=", StringComparison.Ordinal)) call = call.Substring(1).TrimStart();
         int start = call.IndexOf('(') + 1;
         if (start == 0 || call[call.Length - 1] != ')'
-            || call.Substring(0, start - 1) is not (LongText or "_xlfn.LONGTEXT")) return formula;
+            || call.Substring(0, start - 1).TrimEnd().ToUpperInvariant() is not ("_XLFN._LONGTEXT" or "_XLFN.LONGTEXT")) return formula;
         var text = new StringBuilder("\"");
         for (int index = start; ; index++) {
             while (index < call.Length && char.IsWhiteSpace(call[index])) index++;

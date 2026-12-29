@@ -352,6 +352,11 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>Gives a new collection the prompt settings of the one its rules come from.</summary>
+        internal static void CopyDataValidationSettings(OfficeXmlNode from, OfficeXmlNode to) {
+            foreach (string setting in new[] { "disablePrompts", "xWindow", "yWindow" }) to.SetAttribute(setting, from.Attribute(setting));
+        }
+
         /// <summary>
         /// Rewrites one rule from <paramref name="rule"/>, keeping its cell references. The rule moves between the
         /// standard and the Office 2010 extension form when its formulas start or stop referring to other worksheets.
@@ -368,6 +373,7 @@ namespace OfficeIMO.Excel {
 
             OfficeXmlNode validations = targetExtended ? GetOrCreateExtendedDataValidations() : GetOrCreateStandardDataValidations();
             OfficeXmlNode last = validations.LastChild;
+            if (last.IsNone) CopyDataValidationSettings(existing.Parent, validations);
             OfficeXmlNode before = !targetExtended && last.Is(ValidationNamespace, "extLst") ? last : default;
             validations.InsertBefore(CreateDataValidationRule(validations, rule, references, targetExtended), before);
             existing.Remove();
