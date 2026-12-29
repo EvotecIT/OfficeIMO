@@ -139,7 +139,7 @@ internal static partial class PdfWriter {
                         or ContainerBlock or TransformBlock or PagedFlowBlock or RowBlock or ImageBlock or DrawingBlock or ShapeBlock or HorizontalRuleBlock
                         or FormFieldBlock
                         or TextAnnotationBlock or FreeTextAnnotationBlock or HighlightAnnotationBlock;
-                    if (HasFloatingTables || followsFlow) QueueFloatingBookmark(bookmark.Name);
+                    if ((HasFloatingTables || followsFlow) && !bookmark.IsLayoutAnchor) QueueFloatingBookmark(bookmark.Name);
                     else AddNamedDestination(bookmark, y);
                     continue;
                 }

@@ -73,6 +73,7 @@ namespace OfficeIMO.Word.Pdf {
             void ParagraphSpacingBefore(double height);
             void ParagraphSpacingAfter(double height);
             void Bookmark(string name);
+            void LayoutAnchor(string anchor);
             void TableOfContents(PdfCore.PdfTableOfContentsOptions options);
             void HR(double? thickness = null, global::OfficeIMO.OfficeColor? color = null, double? spacingBefore = null, double? spacingAfter = null, PdfCore.PdfHorizontalRuleStyle? style = null);
             void Paragraph(Action<PdfCore.PdfParagraph> build, global::OfficeIMO.OfficeAlignment align = global::OfficeIMO.OfficeAlignment.Left, global::OfficeIMO.OfficeColor? defaultColor = null, PdfCore.PdfParagraphStyle? style = null);
@@ -117,6 +118,7 @@ namespace OfficeIMO.Word.Pdf {
             // Word never carries a paragraph's space after onto the next page.
             public void ParagraphSpacingAfter(double height) { if (height > 0D) _pdf.Spacer(height, clipsAtFrameEnd: true); }
             public void Bookmark(string name) => _pdf.Bookmark(name);
+            public void LayoutAnchor(string anchor) => _pdf.LayoutAnchor(anchor);
             public void TableOfContents(PdfCore.PdfTableOfContentsOptions options) => _pdf.TableOfContents(options);
             public void HR(double? thickness = null, global::OfficeIMO.OfficeColor? color = null, double? spacingBefore = null, double? spacingAfter = null, PdfCore.PdfHorizontalRuleStyle? style = null) => _pdf.HR(thickness, color, spacingBefore, spacingAfter, style);
             public void Paragraph(Action<PdfCore.PdfParagraph> build, global::OfficeIMO.OfficeAlignment align = global::OfficeIMO.OfficeAlignment.Left, global::OfficeIMO.OfficeColor? defaultColor = null, PdfCore.PdfParagraphStyle? style = null) => _pdf.Paragraph(build, align, defaultColor, style);
@@ -170,6 +172,7 @@ namespace OfficeIMO.Word.Pdf {
             public void ParagraphSpacingBefore(double height) { if (height > 0D) _column.SpaceBeforeParagraph(height); }
             public void ParagraphSpacingAfter(double height) { if (height > 0D) _column.SpaceAfterParagraph(height); }
             public void Bookmark(string name) => _column.Bookmark(name);
+            public void LayoutAnchor(string anchor) => _column.LayoutAnchor(anchor);
             public void TableOfContents(PdfCore.PdfTableOfContentsOptions options) => _column.TableOfContents(options);
             public void HR(double? thickness = null, global::OfficeIMO.OfficeColor? color = null, double? spacingBefore = null, double? spacingAfter = null, PdfCore.PdfHorizontalRuleStyle? style = null) => _column.HorizontalRule(((double?)(thickness) is double physicalLength4 ? global::OfficeIMO.OfficeLength.Points(physicalLength4) : (global::OfficeIMO.OfficeLength?)null), color, ((double?)(spacingBefore) is double physicalLength5 ? global::OfficeIMO.OfficeLength.Points(physicalLength5) : (global::OfficeIMO.OfficeLength?)null), ((double?)(spacingAfter) is double physicalLength6 ? global::OfficeIMO.OfficeLength.Points(physicalLength6) : (global::OfficeIMO.OfficeLength?)null), style);
             public void Paragraph(Action<PdfCore.PdfParagraph> build, global::OfficeIMO.OfficeAlignment align = global::OfficeIMO.OfficeAlignment.Left, global::OfficeIMO.OfficeColor? defaultColor = null, PdfCore.PdfParagraphStyle? style = null) => _column.Paragraph(build, align, defaultColor, style);

@@ -15,12 +15,21 @@ public static partial class WordPdfConverterExtensions {
         // before the first clone so one authored paragraph cannot amplify that work.
         const int maximumFlowBreaks = 256;
         int flowBreaks = 0;
-        foreach (WordParagraph run in GetNativeRuns(paragraph)) {
+        // What headers and page references find at the breaks, in order.
+        NativeStyleReferences? references = CurrentNativeStyleReferences;
+        var anchors = new List<(string? Before, string? After)>();
+        var markupRunSources = references == null ? null : new Dictionary<OfficeXmlNode, OfficeXmlNode>();
+        foreach (WordParagraph run in GetNativeRuns(paragraph, markupRunSources: markupRunSources)) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             if (IsNativeHiddenTextRun(run, paragraph)) continue;
+            int runBreaks = 0;
             foreach (OfficeXmlNode boundary in run.ProjectedRunChildNodes()) {
-                if (IsNativeFlowBreak(boundary) && ++flowBreaks > maximumFlowBreaks)
+                if (!IsNativeFlowBreak(boundary)) continue;
+                if (++flowBreaks > maximumFlowBreaks)
                     throw new NotSupportedException("A paragraph has more visible page or column breaks than PDF conversion supports.");
+                if (references == null) continue;
+                OfficeXmlNode node = markupRunSources!.TryGetValue(run.RunNode(), out OfficeXmlNode marked) ? marked : run.RunNode();
+                anchors.Add(references.GetBreakAnchors((GetNativeNodeSource(node).Node, runBreaks++)));
             }
         }
         if (flowBreaks == 0) return false;
@@ -42,6 +51,7 @@ public static partial class WordPdfConverterExtensions {
         bool drewPart = false;
         // Whether a line stands for the start of the paragraph.
         bool started = false;
+        int passedBreaks = 0;
         WordParagraph part = paragraph;
         using var broken = new NativeBrokenParagraph(source);
         // The parts are copies the numbering does not know. The first one takes the list item's own indents.
@@ -53,6 +63,7 @@ public static partial class WordPdfConverterExtensions {
         using IDisposable listScope = WordDocumentTraversal.UseListParagraphAliases(paragraph._document, listParts);
         while (true) {
             options?.CancellationToken.ThrowIfCancellationRequested();
+            (string? breakAnchor, string? partAnchor) = passedBreaks < anchors.Count ? anchors[passedBreaks++] : default;
             bool splitsMark = breakType == "page" && !UsesModernNativeWordLayout(paragraph._document) &&
                 paragraph._document.CompatibilitySettings.SplitPageBreakAndParagraphMark;
             bool precedesPart = after != null && HasNativeRenderableOpenXmlContent(after.Node(), keepDeletedText: true, countBookmarks: false);
@@ -84,6 +95,7 @@ public static partial class WordPdfConverterExtensions {
             if (after == null && breakType == "page" && !splitsMark &&
                 (IsNativeEmptyNextPageSectionParagraph(paragraph._document, source.NextSibling, options) ||
                  source.WChild("pPr").WChild("sectPr").Exists && NextNativeSectionStartsOnNewPage(paragraph._document, source, options))) {
+                if (breakAnchor != null) pdf.LayoutAnchor(breakAnchor);
                 // The bookmarks point to the page the next section starts.
                 if (options != null) options.CarriedBookmarks.AddRange(trailingBookmarks);
                 else foreach (string bookmark in trailingBookmarks) pdf.Bookmark(bookmark);
@@ -111,10 +123,12 @@ public static partial class WordPdfConverterExtensions {
                 broken.Draw(part, followsPart: true, precedesPart: after != null);
                 RenderNativeEmptyParagraph(pdf, part, partStyle, nativeDefaults, nativeFontMap);
             }
+            if (breakAnchor != null) pdf.LayoutAnchor(breakAnchor);
             if (breakType == "column") pdf.ColumnBreak();
             else pdf.PageBreak(preserveEmptyPage: true, after == null && !splitsMark && (before != null || continues)
                 ? MeasureNativePageBreakMark(paragraph, nextParagraph, nativeDefaults, nativeFontMap) : default);
             foreach (string bookmark in trailingBookmarks) pdf.Bookmark(bookmark);
+            if (partAnchor != null) pdf.LayoutAnchor(partAnchor);
             // Word moves the paragraph mark after a column break into the next column,
             // where it takes an empty line; after a page break it stays on the previous page.
             if (after == null && (breakType == "column" || splitsMark)) {
