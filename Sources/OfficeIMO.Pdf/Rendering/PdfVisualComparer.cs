@@ -71,7 +71,7 @@ public static class PdfVisualComparer {
 
     private static int[] ResolvePages(OfficePageSelector? selector, int count, int maximum) {
         if (selector is not null) return selector.Resolve(count, maximum, OfficeLimitOwners.Pdf, nameof(PdfVisualComparisonOptions.MaxPages)).ToArray();
-        if (count > maximum) throw PdfReadLimit.Exceeded(nameof(PdfVisualComparisonOptions.MaxPages), maximum, count);
+        if (count > maximum) throw PdfReadLimit.ExceededOption(nameof(PdfVisualComparisonOptions), nameof(PdfVisualComparisonOptions.MaxPages), maximum, count);
         return Enumerable.Range(1, count).ToArray();
     }
 
@@ -154,7 +154,7 @@ public static class PdfVisualComparer {
         if (effective.ExpectedPages is not null || effective.ActualPages is not null)
             throw new ArgumentException("Page selectors apply to PDF inputs; pass only the page images to compare.", nameof(options));
         int largest = Math.Max(expectedPagePngs.Count, actualPagePngs.Count);
-        if (largest > effective.MaxPages) throw PdfReadLimit.Exceeded(nameof(effective.MaxPages), effective.MaxPages, largest);
+        if (largest > effective.MaxPages) throw PdfReadLimit.ExceededOption(nameof(PdfVisualComparisonOptions), nameof(effective.MaxPages), effective.MaxPages, largest);
         var structural = new List<string>();
         if (expectedPagePngs.Count != actualPagePngs.Count) {
             structural.Add("PageCount: expected " + expectedPagePngs.Count + ", actual " + actualPagePngs.Count + ".");

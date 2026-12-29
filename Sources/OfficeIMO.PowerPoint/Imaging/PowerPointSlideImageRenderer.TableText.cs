@@ -7,6 +7,39 @@ using OfficeIMO.PowerPoint.OpenXml;
 namespace OfficeIMO.PowerPoint;
 
 internal static partial class PowerPointSlideImageRenderer {
+    /// <summary>The height that the text of a cell takes with its margins, or zero without text.</summary>
+    private static double MeasureTableCellHeight(PowerPointTableCell cell, IReadOnlyList<OfficeXmlNode> textStyles, double cellWidth,
+        PowerPointShapeBoundsMapping mapping, OfficeXmlNode colorScheme, Func<string?, double, string?, OfficeFontStyle, double> measure) {
+        string text = ResolvePowerPointDisplayText(cell);
+        (double left, double top, double right, double bottom) = ResolveTableCellMargins(cell, mapping);
+        double textWidth = cellWidth - left - right;
+        if (string.IsNullOrEmpty(text) || textWidth <= 0D) return 0D;
+
+        // Letters that reach below the last line do not make the row higher.
+        double height = 0D;
+        List<PowerPointParagraph> paragraphs = cell.Paragraphs.ToList();
+        if (ShouldRenderTableCellParagraphFlow(paragraphs)) {
+            foreach (PowerPointParagraphDrawing paragraph in CreateTableCellParagraphDrawings(cell, textStyles, paragraphs,
+                new PowerPointParagraphNumberingState(), textWidth, mapping, colorScheme, measure)) height += paragraph.TotalHeight;
+        } else {
+            List<OfficeRichTextRun> runs = CreateRichTextRuns(cell, textStyles, colorScheme, mapping);
+            if (ShouldRenderRichText(runs) || paragraphs.Any(HasEquation)) {
+                double size = runs.Max(run => run.FontSize.ToPoints());
+                height = EstimateParagraphRichTextHeight(runs, size, size * OfficeDrawingTextLayout.ResolveLineHeightFactor(null, size),
+                    textWidth, OfficeTextParagraphIndent.Empty, out _, measure);
+            } else {
+                OfficeFontInfo font = CreateFont(cell, textStyles, mapping);
+                height = EstimateParagraphTextHeight(text, font, font.Size * OfficeDrawingTextLayout.ResolveLineHeightFactor(null, font.Size),
+                    textWidth, OfficeTextParagraphIndent.Empty, out _, measure);
+            }
+        }
+        return height + top + bottom;
+    }
+
+    private static (double Left, double Top, double Right, double Bottom) ResolveTableCellMargins(PowerPointTableCell cell, PowerPointShapeBoundsMapping mapping) =>
+        (mapping.MapHorizontalLength(cell.PaddingLeft?.ToPoints() ?? 7.2D), mapping.MapVerticalLength(cell.PaddingTop?.ToPoints() ?? 3.6D),
+            mapping.MapHorizontalLength(cell.PaddingRight?.ToPoints() ?? 7.2D), mapping.MapVerticalLength(cell.PaddingBottom?.ToPoints() ?? 3.6D));
+
     private static void AddTableCellText(
         OfficeDrawing drawing,
         PowerPointTable table,
@@ -32,10 +65,7 @@ internal static partial class PowerPointSlideImageRenderer {
         AddWavyDoubleUnderlineApproximationDiagnosticIfNeeded(table, cell, diagnostics);
         AddBaselineApproximationDiagnosticIfNeeded(table, cell, diagnostics);
 
-        double marginLeft = mapping.MapHorizontalLength(cell.PaddingLeft?.ToPoints() ?? 7.2D);
-        double marginTop = mapping.MapVerticalLength(cell.PaddingTop?.ToPoints() ?? 3.6D);
-        double marginRight = mapping.MapHorizontalLength(cell.PaddingRight?.ToPoints() ?? 7.2D);
-        double marginBottom = mapping.MapVerticalLength(cell.PaddingBottom?.ToPoints() ?? 3.6D);
+        (double marginLeft, double marginTop, double marginRight, double marginBottom) = ResolveTableCellMargins(cell, mapping);
         double textWidth = cellWidth - marginLeft - marginRight;
         double textHeight = cellHeight - marginTop - marginBottom;
         if (textWidth <= 0D || textHeight <= 0D) {

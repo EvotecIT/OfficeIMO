@@ -58,6 +58,26 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             && mapping.Status == OdfConversionMappingStatus.Unsupported);
     }
 
+    [Theory]
+    [InlineData(300, "Choice ")]
+    [InlineData(43, "\"\"x")] // over 255 characters only with its quotation marks doubled
+    public void LongValidationListsKeepEveryChoice(int count, string prefix) {
+        string[] items = Enumerable.Range(1, count).Select(index => prefix + index).ToArray();
+        OdsDocument source = OdsDocument.Create();
+        source.AddSheet("Data").Cell(0, 0).ValidationName = source.AddValidation("Long", OdsValidationConditionSyntax.CreateList(items)).Name;
+
+        OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
+        using ExcelDocument target = conversion.Value;
+
+        Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "validations" && mapping.Status == OdfConversionMappingStatus.Unsupported);
+        // The ODS rule has no error message, so it accepts other values.
+        Assert.False(Assert.Single(target["Data"].GetDataValidations()).ShowErrorMessage);
+        foreach (ExcelFileFormat format in new[] { ExcelFileFormat.Xlsx, ExcelFileFormat.Xlsb }) {
+            using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(target.ToBytes(format)));
+            Assert.Equal(items, saved.ConvertToOdsWithEvidence().Value.Validations.Single().ParsedCondition!.ListValues);
+        }
+    }
+
     [Fact]
     public void ScalarAndListValidationsRoundTripThroughTypedOdfConditions() {
         using ExcelDocument source = ExcelDocument.Create();
@@ -243,6 +263,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         Assert.Contains("Reply", annotation.Text, StringComparison.Ordinal);
         Assert.Contains("Bob", annotation.Text, StringComparison.Ordinal);
         Assert.Contains("resolved", annotation.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("[Threaded comment]", annotation.Text, StringComparison.Ordinal);
         Assert.Contains(conversion.Report.Mappings, mapping =>
             mapping.Feature == "threaded-comments"
             && mapping.Status == OdfConversionMappingStatus.Approximated

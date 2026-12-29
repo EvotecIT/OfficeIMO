@@ -10,15 +10,12 @@ internal static partial class PowerPointSlideImageRenderer {
         List<OfficeDiagnostic> diagnostics, PowerPointEmbeddedImageReadBudget imageBudget, CancellationToken token) {
         PowerPointSlideBackground background;
         try {
-            background = slide.GetBackground(imageBudget.GetBackgroundReadLimit, (bytes, effects) => imageBudget.Recolor(bytes, effects, token));
-            if (background.Kind == PowerPointSlideBackgroundKind.Image || background.Tiles != null) {
-                imageBudget.Consume(background.ImageByteLength);
-            }
+            background = slide.GetBackground(imageBudget.Read, (bytes, effects) => imageBudget.Recolor(bytes, effects, token));
         } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or InvalidDataException) {
             AddDiagnostic(
                 diagnostics,
-                imageBudget.IsExhausted ? OfficeDiagnosticCodes.EmbeddedImageLimit : PowerPointImageExportDiagnosticCodes.InvalidSlideBackgroundImage,
-                "Used the configured fallback background because the PowerPoint slide background image exceeded the export limit.",
+                exception is OfficeLimitExceededException ? OfficeDiagnosticCodes.EmbeddedImageLimit : PowerPointImageExportDiagnosticCodes.InvalidSlideBackgroundImage,
+                "Used the configured fallback background because the PowerPoint slide background image exceeded the export limit. " + exception.Message,
                 OfficeConversionLossKind.Omission);
             return;
         }
@@ -37,8 +34,8 @@ internal static partial class PowerPointSlideImageRenderer {
                 }
                 return;
             case PowerPointSlideBackgroundKind.LinearGradient:
-                if (TryCreateGradient(background, out OfficeLinearGradient? gradient)) {
-                    AddBackgroundRectangle(drawing, gradient!.Stops[0].Color, gradient);
+                if (background.CreateGradient(drawing.Width, drawing.Height) is { } gradient) {
+                    AddBackgroundRectangle(drawing, gradient.Stops[0].Color, gradient);
                 } else {
                     AddDiagnostic(
                         diagnostics,
@@ -111,16 +108,6 @@ internal static partial class PowerPointSlideImageRenderer {
         shape.FillGradient = fillGradient?.Clone();
         shape.StrokeWidth = 0D;
         drawing.AddShape(shape, 0D, 0D);
-    }
-
-    private static bool TryCreateGradient(PowerPointSlideBackground background, out OfficeLinearGradient? gradient) {
-        gradient = null;
-        if (background.GradientStartColor is not { } start || background.GradientEndColor is not { } end) {
-            return false;
-        }
-
-        gradient = OfficeLinearGradient.FromAngle(start, end, background.GradientAngleDegrees ?? 0D);
-        return true;
     }
 
     private static (double Width, double Height) GetSlideSizePoints(PowerPointSlide slide) {

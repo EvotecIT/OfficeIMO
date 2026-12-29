@@ -3,6 +3,8 @@ namespace OfficeIMO.Excel {
     /// Adds data validation rules to an <see cref="ExcelRange"/>.
     /// </summary>
     /// <remarks>
+    /// Excel rejects values outside a new rule. To let it accept them, set <see cref="ExcelDataValidation.ShowErrorMessage"/> to
+    /// false in <see cref="ExcelSheet.UpdateDataValidations"/>.
     /// Existing rules are listed, edited and removed through the worksheet
     /// (<see cref="ExcelSheet.GetDataValidations"/>, <see cref="ExcelSheet.SetDataValidationMessages"/>,
     /// <see cref="ExcelSheet.UpdateDataValidations"/>, <see cref="ExcelSheet.RemoveDataValidations"/>).
@@ -14,10 +16,10 @@ namespace OfficeIMO.Excel {
             _range = range ?? throw new ArgumentNullException(nameof(range));
         }
 
-        /// <summary>Restricts input to a drop-down list of inline items.</summary>
+        /// <summary>Restricts input to a drop-down list of inline items, which may have 4,095 characters with the commas between them.</summary>
         public ExcelRange List(params string[] items) => List((IEnumerable<string>)items);
 
-        /// <summary>Restricts input to a drop-down list of inline items.</summary>
+        /// <summary>Restricts input to a drop-down list of inline items, which may have 4,095 characters with the commas between them.</summary>
         public ExcelRange List(IEnumerable<string> items, bool allowBlank = true) {
             _range.Sheet.CreateDataValidationList(_range.Reference, items, allowBlank);
             return _range;

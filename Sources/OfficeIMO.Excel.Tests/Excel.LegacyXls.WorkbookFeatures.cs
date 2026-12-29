@@ -1686,7 +1686,7 @@ namespace OfficeIMO.Tests {
 
             ExcelDataValidation projectedValidation = Assert.Single(document.Sheets[0].GetDataValidations("H2:H5"));
             Assert.Equal(ExcelDataValidationType.List, projectedValidation.Type);
-            Assert.Equal("=A1:A3", projectedValidation.Formula1);
+            Assert.Equal("=$A$1:$A$3", projectedValidation.Formula1);
             Assert.Equal("Status", projectedValidation.PromptTitle);
             Assert.Equal("Invalid status", projectedValidation.ErrorTitle);
 
@@ -1697,7 +1697,7 @@ namespace OfficeIMO.Tests {
             DataValidation openXmlValidation = Assert.Single(worksheetPart.Worksheet.Descendants<DataValidation>());
             Assert.Equal(DataValidationValues.List, openXmlValidation.Type!.Value);
             Assert.Equal("H2:H5", openXmlValidation.SequenceOfReferences!.InnerText);
-            Assert.Equal("=A1:A3", openXmlValidation.GetFirstChild<Formula1>()!.Text);
+            Assert.Equal("=$A$1:$A$3", openXmlValidation.GetFirstChild<Formula1>()!.Text);
             Assert.Null(openXmlValidation.GetFirstChild<Formula2>());
             Assert.Equal("Status", openXmlValidation.PromptTitle!.Value);
             Assert.Equal("Invalid status", openXmlValidation.ErrorTitle!.Value);
@@ -1744,7 +1744,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet projectedValidationSheet = document.Sheets[1];
             ExcelDataValidation projectedValidation = Assert.Single(projectedValidationSheet.GetDataValidations("H2:H5"));
             Assert.Equal(ExcelDataValidationType.List, projectedValidation.Type);
-            Assert.Equal("='Options'!A1:A3", projectedValidation.Formula1);
+            Assert.Equal("='Options'!$A$1:$A$3", projectedValidation.Formula1);
             Assert.Equal("Status", projectedValidation.PromptTitle);
             Assert.Equal("Invalid status", projectedValidation.ErrorTitle);
 
@@ -1755,7 +1755,7 @@ namespace OfficeIMO.Tests {
             DataValidation openXmlValidation = Assert.Single(worksheetPart.Worksheet.Descendants<DataValidation>());
             Assert.Equal(DataValidationValues.List, openXmlValidation.Type!.Value);
             Assert.Equal("H2:H5", openXmlValidation.SequenceOfReferences!.InnerText);
-            Assert.Equal("='Options'!A1:A3", openXmlValidation.GetFirstChild<Formula1>()!.Text);
+            Assert.Equal("='Options'!$A$1:$A$3", openXmlValidation.GetFirstChild<Formula1>()!.Text);
             Assert.Null(openXmlValidation.GetFirstChild<Formula2>());
             Assert.Equal("Status", openXmlValidation.PromptTitle!.Value);
             Assert.Equal("Invalid status", openXmlValidation.ErrorTitle!.Value);

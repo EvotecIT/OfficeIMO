@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests {
                 value.AddText(" EUR today.");
                 document.Find("1,000 EUR").Ranges.Single().AddBookmark("Amount");
                 document.AddParagraph("Total: ").AddCrossReference("Amount", WordCrossReferenceType.Bookmark);
-                WordBookmark empty = document.AddParagraph("Signed by ").AddBookmark("Signer");
+                WordBookmark empty = document.AddParagraph("Signed by ").GetRange(10, 0).AddBookmark("Signer");
 
                 Assert.Equal("1,000 EUR", document.Bookmarks.Single(b => b.Name == "Amount").Text);
                 Assert.Contains(document.UpdateFields().Results, result => result.ResultText == "1,000 EUR");

@@ -60,11 +60,11 @@ namespace OfficeIMO.Word {
         [PowerForge.Fluent.FluentScope]
         public WordDatePicker AddDatePicker(System.DateTime? date = null, string? alias = null, string? tag = null) {
             OfficeXmlNode control = NewInlineControl(alias, tag);
-            OfficeXmlNode property = WordStructuredDocumentTag.Child(control.WChild("sdtPr"), "date", create: true);
-            if (date.HasValue) property.SetAttribute(W, "fullDate",
-                System.Xml.XmlConvert.ToString(date.Value, System.Xml.XmlDateTimeSerializationMode.RoundtripKind));
+            WordStructuredDocumentTag.Child(control.WChild("sdtPr"), "date", create: true);
             AddEmptyControlRun(control);
-            return new WordDatePicker(_document, AttachInlineControl(control));
+            var picker = new WordDatePicker(_document, AttachInlineControl(control));
+            if (date.HasValue) picker.Date = date; // Also writes the text that Word shows.
+            return picker;
         }
 
         /// <summary>

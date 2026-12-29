@@ -15,19 +15,24 @@ internal static partial class PdfTaggedPageOrganizer {
         /// <summary>The source's parent-tree entries, once an output has read them.</summary>
         internal SortedDictionary<int, PdfObject>? ParentTree { get; set; }
 
+        /// <summary>The structure-tree nodes that the current output added.</summary>
+        internal List<int> AddedObjects { get; } = new();
+
         /// <summary>Lends the forks to one output. An output that fails does not return them, and the next one gets new ones.</summary>
         internal Dictionary<int, PdfIndirectObject> Rent(PdfReadDocument document, CancellationToken token) {
             if (++_outputs == 2) _elementPages = FindElementPages(document, token);
             Dictionary<int, PdfIndirectObject>? forks = _forks;
             if (forks is null) _copied.Clear();
             _forks = null;
+            AddedObjects.Clear();
             return _rented = forks ?? PdfDocumentObjectGraphRewriter.ForkObjects(document.Objects, _copied);
         }
 
-        /// <summary>Undoes the edits of a finished output, which added only <paramref name="pagesObject"/>.</summary>
+        /// <summary>Undoes the edits of a finished output, which added <paramref name="pagesObject"/> and <see cref="AddedObjects"/>.</summary>
         internal void Return(int pagesObject) {
             Dictionary<int, PdfIndirectObject> forks = _rented!;
             forks.Remove(pagesObject);
+            foreach (int number in AddedObjects) forks.Remove(number);
             foreach (PdfIndirectObject copied in _copied) copied.DiscardCopy();
             _copied.Clear();
             _forks = forks;

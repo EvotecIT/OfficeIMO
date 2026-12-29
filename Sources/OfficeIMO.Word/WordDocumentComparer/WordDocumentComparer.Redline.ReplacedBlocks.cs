@@ -132,6 +132,34 @@ namespace OfficeIMO.Word {
                 !HasOtherMarkRevision(Mark(paragraph)) && (paragraph.Child(W, "del").Exists || Mark(paragraph).Child(W, "del").Exists);
         }
 
+        /// <summary>
+        /// Gives paragraphs whose mark is removed the original's formatting, which goes with that mark: accepting joins the
+        /// text to the next paragraph and takes that one's formatting, so there is no change of formatting to track.
+        /// </summary>
+        private static void KeepRemovedMarkProperties(OfficeXmlNode container) {
+            foreach (OfficeXmlNode paragraph in container.Children(W, "p").ToList()) {
+                OfficeXmlNode properties = paragraph.Child(W, "pPr"), mark = properties.Child(W, "rPr");
+                if (!mark.Child(W, "del").Exists) continue;
+                Restore(properties, "pPrChange", "pPr");
+                Restore(mark, "rPrChange", "rPr");
+            }
+
+            static void Restore(OfficeXmlNode properties, string changeName, string name) {
+                OfficeXmlNode change = properties.Child(W, changeName);
+                if (!change.Exists) return;
+                List<OfficeXmlNode> original = change.Child(W, name).Children().ToList();
+                foreach (OfficeXmlNode child in properties.Children().ToList()) {
+                    if (!(child.NamespaceId == W && child.LocalName is "rPr" or "sectPr" or "ins" or "del")) child.Remove();
+                }
+                OfficeXmlNode first = name == "pPr" ? properties.FirstChild : default;
+                foreach (OfficeXmlNode child in original) {
+                    child.Remove();
+                    if (first.Exists) properties.InsertBefore(child, first);
+                    else properties.Append(child);
+                }
+            }
+        }
+
         private static bool IsRemovedTable(OfficeXmlNode table) =>
             table.Is(W, "tbl") && table.Children(W, "tr").ToList() is { Count: > 0 } rows && rows.All(row => row.Child(W, "trPr").Child(W, "del").Exists);
 

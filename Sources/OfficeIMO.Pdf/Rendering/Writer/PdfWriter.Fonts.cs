@@ -152,13 +152,13 @@ internal static partial class PdfWriter {
     private static bool TryMeasurePlainText(string text, PdfTrueTypeFontProgram font, double fontSize, PdfCreateOptions options,
         OfficeTextFeatureSettings? featureSettings, out double width) {
         width = 0D;
-        if (!UsesPlainText(options, featureSettings) || !font.TryMeasurePlainText(text, out int advance)) return false;
+        if (!UsesPlainText(options, featureSettings) || !font.TryMeasurePlainText(text, options.TextShapingModeSnapshot, out int advance)) return false;
         width = advance * fontSize / 1000D;
         return true;
     }
 
     private static bool UsesPlainText(PdfCreateOptions options, OfficeTextFeatureSettings? featureSettings) =>
-        options.TextShapingModeSnapshot == PdfTextShapingMode.OpenTypeLigatures && options.TextShapingProviderSnapshot == null &&
+        options.TextShapingProviderSnapshot == null &&
         !options.UseFontUnitTextLayout && options.ResolveTextFeatureSettings(featureSettings).IsDefault;
 
     private static double EstimateSimpleTextWidthForOptions(string? text, PdfStandardFont font, double fontSize, PdfCreateOptions? options, OfficeTextFeatureSettings? featureSettings = null) {

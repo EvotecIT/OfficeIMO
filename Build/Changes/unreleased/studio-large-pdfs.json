@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO Studio"
+  ],
+  "description": "Studio opens PDFs with thousands of pages and millions of objects, pages with a lot of drawing content get more room and time to render, and when a file or page is too complex Studio says so in your language.",
+  "pr": 5154
+}

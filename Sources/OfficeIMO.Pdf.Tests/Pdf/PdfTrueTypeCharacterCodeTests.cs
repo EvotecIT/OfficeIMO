@@ -75,6 +75,20 @@ public class PdfTrueTypeCharacterCodeTests {
         Assert.Equal("ABBAAB", string.Concat(independent.GetPage(1).Letters.Select(l => l.Value)).Replace(" ", string.Empty));
     }
 
+    [Theory]
+    [InlineData(PdfTextShapingMode.UnicodeScalar)]
+    [InlineData(PdfTextShapingMode.LatinLigatures)]
+    [InlineData(PdfTextShapingMode.OpenTypeLigatures)]
+    public void CharactersThatShareAGlyphStayApartInExtractedText(PdfTextShapingMode mode) {
+        byte[] data = ManagedTextShapingTestAssets.CreateFont(' ', 'A', 'B');
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Shared", data)).SetTextShapingMode(mode))
+            .Paragraph(p => p.AddText("AB"))
+            .Table(new[] { new[] { new PdfTableCell("BA") } })
+            .ToBytes();
+        using var independent = UglyToad.PdfPig.PdfDocument.Open(pdf);
+        Assert.Equal("ABBA", string.Concat(independent.GetPage(1).Letters.Select(l => l.Value)).Replace(" ", string.Empty));
+    }
+
     [Fact]
     public void SharedNominalGlyphCharactersUseDeterministicAliasCodes() {
         var program = PdfTrueTypeFontProgram.Parse(ManagedTextShapingTestAssets.CreateFont(' ', 'A', 'B'));

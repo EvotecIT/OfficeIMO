@@ -171,13 +171,14 @@ internal static partial class PdfMerger {
                 decisions.Add(new PdfMergeDecision("Outlines", mode, "No incoming outline nodes were present."));
                 return merged;
             case PdfMergeStructureMode.Drop:
-                merged = PdfBookmarkEditor.Edit(merged, session => RemoveAllBookmarks(session), readOptions, cancellationToken).ToBytes();
+                merged = PdfBookmarkEditor.Replace(merged, static _ => { }, readOptions, cancellationToken).ToBytes();
                 decisions.Add(new PdfMergeDecision("Outlines", mode, "Removed all outline trees."));
                 return merged;
             case PdfMergeStructureMode.Combine:
+                foreach (ImportedSource source in sources)
+                    if (source.Document.GetIncompleteOutlinesError() is { } incomplete) throw Refusal("MergePolicy.Outlines", incomplete);
                 var roots = BuildMergedOutlineRoots(sources);
-                merged = PdfBookmarkEditor.EditAllowingBrokenSourceDestinations(merged, session => {
-                    RemoveAllBookmarks(session);
+                merged = PdfBookmarkEditor.Replace(merged, session => {
                     foreach (MergedOutlineNode root in roots) AddBookmark(session, root, null);
                 }, readOptions, cancellationToken: cancellationToken).ToBytes();
                 decisions.Add(new PdfMergeDecision("Outlines", mode, "Appended source outline roots in source order and retargeted them to merged pages.", incomingCount));
@@ -214,10 +215,6 @@ internal static partial class PdfMerger {
     private static void AddBookmark(PdfBookmarkEditSession session, MergedOutlineNode node, string? parentId) {
         PdfBookmarkNode added = session.Add(node.Title, node.PageNumber, parentId, node.DestinationTop, node.IsExpanded);
         foreach (MergedOutlineNode child in node.Children) AddBookmark(session, child, added.Id);
-    }
-
-    private static void RemoveAllBookmarks(PdfBookmarkEditSession session) {
-        foreach (PdfBookmarkNode root in session.Roots.ToArray()) session.Remove(root.Id);
     }
 
     private static PdfDocumentProperties CombineMetadata(PdfDocumentProperties primary, IReadOnlyList<ImportedSource> sources, int primarySourceIndex) {

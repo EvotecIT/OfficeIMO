@@ -460,7 +460,7 @@ When a workbook comes from an untrusted source, pass the bounded load profile be
 using var incoming = ExcelDocument.Load("upload.xlsx", ExcelLoadOptions.UntrustedDefaults);
 ```
 
-This profile rejects macros, embedded payloads, ActiveX, and external relationships. Ordinary load options retain compatibility with workbooks containing those parts; `PackageSecurity` can be set explicitly for a different policy.
+This profile rejects macros, embedded payloads, ActiveX, and external relationships. Ordinary load options retain compatibility with workbooks containing those parts; `PackageSecurity` can be set explicitly for a different policy. Without it, a load refuses only a package that unpacks to more than 1 GiB and more than 200 times its size; `FileBacked` loads have no such limit.
 
 Retain original-package evidence without a second file read:
 
@@ -1347,7 +1347,14 @@ in memory, so the option saves nothing there.
 
 ### Validation lists and typed reads
 
-Inline lists allow up to 255 characters between the enclosing quotes, including commas. Editing a prompt preserves a longer imported source. Use a worksheet range or named range for longer lists or items containing commas. Rules whose formulas refer to another worksheet are stored in the Office 2010 validation extension, as Excel does; `GetDataValidations()` reads both forms. `UpdateDataValidations` changes a rule's criteria and messages in place and keeps its range:
+Excel rejects values outside a new rule, with or without an error text. Set `ShowErrorMessage` to `false` in `UpdateDataValidations` to let it accept any value and keep the rule as a hint. `SetDataValidationMessages` keeps that setting unless it gets an error text. Rules read from a file keep the setting of the file.
+
+```csharp
+sheet.Range("B2:B100").Validation().List("Office", "Remote");
+sheet.UpdateDataValidations("B2:B100", rule => rule.ShowErrorMessage = false); // other values are accepted
+```
+
+Inline lists allow up to 4,095 characters, including commas, in XLSX and XLSB, and 255 in XLS. Use a worksheet range or named range for longer lists or items containing commas. A range between the results of functions, such as `INDEX(...):INDEX(...)`, is stored as a defined name of that worksheet, because Excel accepts it only there. An XLS file stores every rule formula that refers to another worksheet this way. A file that already has a list Excel refuses keeps it when it is saved in the same format; other formats leave it out and report it under `LossPolicy`. Rules whose formulas refer to another worksheet are stored in the Office 2010 validation extension, as Excel does; `GetDataValidations()` reads both forms. `UpdateDataValidations` changes a rule's criteria and messages in place and keeps its range:
 
 ```csharp
 sheet.UpdateDataValidations("E2:E500", rule => {
@@ -1699,6 +1706,8 @@ Other grouped profiles and views without saved axis items remain
 unsupported. The public method throws `NotSupportedException` for those profiles;
 formula recalculation leaves them unsupported. `AddPivotTable` authors metadata
 and refresh-on-open settings; it does not populate an output view for lookup.
+Excel fills the pivot table when it opens the workbook for editing. In Protected
+View its cells stay empty, unless you call `MaterializePivotTable` before saving.
 
 For date items, use a `DateTime` or a numeric serial in the workbook's date system.
 Use serial `60` (or its time fraction) to select Excel's fictitious February 29,

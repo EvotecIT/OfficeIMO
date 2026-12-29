@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void CommentVmlRejectsDtdBeforeUpdatingShapes() {
+        public void CommentVmlWithDtdRefusesNoteEditsAndStaysAsItIs() {
             string filePath = Path.Combine(_directoryWithFiles, "CommentVmlDtd.xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sheet1");
@@ -56,14 +56,13 @@ namespace OfficeIMO.Tests {
                 """);
 
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
-                document.Sheets.Single().AddComment(2, 1, "Updated");
+                Assert.Throws<InvalidDataException>(() => document.Sheets.Single().AddComment(2, 1, "Updated"));
                 document.Save();
             }
 
             string vml = ReadFirstVmlPartText(filePath);
-            Assert.DoesNotContain("<!DOCTYPE", vml, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("_x0000_s2049", vml, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("_x0000_s1025", vml, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("id=\"&shape;\"", vml, StringComparison.Ordinal);
+            Assert.DoesNotContain("_x0000_s1025", vml, StringComparison.OrdinalIgnoreCase);
         }
 
         private static string GetSingleVmlImageRelationshipId(string filePath) {

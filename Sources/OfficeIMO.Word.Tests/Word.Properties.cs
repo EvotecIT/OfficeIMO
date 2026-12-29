@@ -1,4 +1,5 @@
 using System.Globalization;
+using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
@@ -186,6 +187,57 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(tempFile)) {
                 Assert.True(document.Paragraphs[0].PageBreakBefore != stateBefore);
             }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void TheRightToLeftMarkOfARunGoesWithItsArabicText(bool reopened) {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("\u0645\u0631\u062D\u0628\u0627.").RightToLeft = true;
+            using WordDocument? loaded = reopened ? WordDocument.Load(new MemoryStream(document.ToBytes())) : null;
+            WordDocument edited = loaded ?? document;
+            edited.Paragraphs[0].Text = "Latin.";
+            using WordprocessingDocument saved = WordprocessingDocument.Open(new MemoryStream(edited.ToBytes()), false);
+            // A mark that is already in the file may be the author's, so it stays.
+            Assert.Equal(reopened, saved.MainDocumentPart!.Document!.Descendants<Run>().Single().RunProperties?.RightToLeftText != null);
+        }
+
+        [Fact]
+        public void ArabicTextInARightToLeftParagraphIsMarkedOnItsRuns() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph line = document.AddParagraph("مرحبا.");
+            line.RightToLeft = true;
+            line.AddText("الميناء (");
+            line.AddText("Latin");
+            document.AddParagraph("مرحبا.");
+            WordParagraph linked = document.AddParagraph();
+            linked.AddHyperlink("مرحبا.", new Uri("https://example.com"));
+            linked.RightToLeft = true;
+
+            using WordprocessingDocument saved = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+            Assert.Equal(new[] { true, true, false, false, true }, saved.MainDocumentPart!.Document!.Descendants<Run>().Select(run => run.RunProperties?.RightToLeftText != null));
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(saved));
+        }
+
+        [Fact]
+        public void ArabicTextInAFieldResultIsMarkedOnItsRun() {
+            var file = new MemoryStream();
+            using (WordprocessingDocument created = WordprocessingDocument.Create(file, DocumentFormat.OpenXml.WordprocessingDocumentType.Document)) {
+                created.AddMainDocumentPart().Document = new Document(new Body(new Paragraph(
+                    new ParagraphProperties(new BiDi()),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }, new FieldCode(" QUOTE Latin "),
+                        new FieldChar { FieldCharType = FieldCharValues.Separate }, new Text("Latin"),
+                        new FieldChar { FieldCharType = FieldCharValues.End }))));
+            }
+            file.Position = 0;
+            using WordDocument document = WordDocument.Load(file);
+            document.Paragraphs[0].GetRuns().Single().Text = "مرحبا.";
+
+            using WordprocessingDocument saved = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+            Run run = Assert.Single(saved.MainDocumentPart!.Document!.Descendants<Run>());
+            Assert.Equal("مرحبا.", Assert.Single(run.Elements<Text>()).Text);
+            Assert.NotNull(run.RunProperties?.RightToLeftText);
         }
 
         [Fact]

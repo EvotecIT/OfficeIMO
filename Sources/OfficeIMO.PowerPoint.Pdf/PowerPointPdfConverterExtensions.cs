@@ -182,8 +182,7 @@ public static partial class PowerPointPdfConverterExtensions {
 
         PptCore.PowerPointSlideBackground background;
         try {
-            background = slide.GetBackground(options.ImageBudget.GetNextReadLimit, (bytes, effects) => options.ImageBudget.Recolor(bytes, effects, options.CancellationToken));
-            options.ImageBudget.Consume(background.ImageByteLength);
+            background = slide.GetBackground(options.ImageBudget.Read, (bytes, effects) => options.ImageBudget.Recolor(bytes, effects, options.CancellationToken));
         } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException ||
             exception is InvalidDataException invalid && OfficeIMO.Core.Internal.OfficeStreamReader.IsSizeLimitException(invalid)) {
             AddWarning(options, slideNumber, "embedded-image-limit", exception.Message, lossKind: OfficeConversionLossKind.Omission);
@@ -221,8 +220,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 return;
             }
         } else if (background.Kind == PptCore.PowerPointSlideBackgroundKind.LinearGradient) {
-            OfficeLinearGradient? gradient = CreateLinearGradient(background.GradientStartColor, background.GradientEndColor, background.GradientAngleDegrees ?? 0D);
-            if (gradient != null) {
+            if (background.CreateGradient(pageWidth, pageHeight) is { } gradient) {
                 OfficeColor fallbackColor = gradient.Stops[0].Color;
                 RenderBackgroundShape(canvas, pageWidth, pageHeight, fallbackColor, gradient);
                 return;
@@ -551,13 +549,4 @@ public static partial class PowerPointPdfConverterExtensions {
             ? null
             : PdfCore.PdfStandardFont.Helvetica;
     }
-
-    private static OfficeLinearGradient? CreateLinearGradient(OfficeColor? start, OfficeColor? end, double angleDegrees) {
-        if (!start.HasValue || !end.HasValue) {
-            return null;
-        }
-
-        return OfficeLinearGradient.FromAngle(start.Value, end.Value, angleDegrees);
-    }
-
 }

@@ -13,7 +13,7 @@ internal sealed partial class PdfWorkspace {
         return RunCancellableCpuWorkAsync(() => {
             byte[] prepared = document.Security.PrepareExternalSignature(options, cancellationToken: token).PreparedPdf;
             token.ThrowIfCancellationRequested();
-            var candidate = PdfDocument.Load(prepared, _readOptions);
+            var candidate = LoadDocument(prepared);
             var info = candidate.InspectForViewing(cancellationToken: token);
             var fieldLock = info.Security.Signatures.Single(signature => signature.FieldName == options.FieldName).FieldLock;
             if (options.VisibleAppearance is not { } appearance) return new PdfSignaturePreview(null, fieldLock);

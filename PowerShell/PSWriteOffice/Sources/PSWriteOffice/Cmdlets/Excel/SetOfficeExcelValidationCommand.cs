@@ -48,6 +48,15 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// }</code>
 /// <para>Accepts amounts from 0 to 25,000 and no longer allows empty cells.</para>
 /// </example>
+/// <example>
+/// <summary>Let people type values that are not in the list</summary>
+/// <code>Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
+///     ExcelSheet 'Tickets' {
+///         Set-OfficeExcelValidation -Range C2:C500 -ShowErrorMessage:$false
+///     }
+/// }</code>
+/// <para>Keeps the drop-down as a suggestion. Excel no longer rejects other values.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelValidation", DefaultParameterSetName = "Range")]
 [OutputType(typeof(ExcelDataValidation))]
 public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
@@ -84,7 +93,7 @@ public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
     [Parameter()]
     public SwitchParameter ShowInputMessage { get; set; }
 
-    /// <summary>Forces Excel to show the validation error.</summary>
+    /// <summary>Turns on the error alert for values outside the rule. Excel rejects them with the Stop style and lets the user keep them with the others; <c>-ShowErrorMessage:$false</c> lets it accept any value. Omit it to keep the rule's setting, unless a first error text switches it on.</summary>
     [Parameter()]
     public SwitchParameter ShowErrorMessage { get; set; }
 
@@ -154,7 +163,7 @@ public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
             if (MyInvocation.BoundParameters.ContainsKey(nameof(ShowInputMessage))) options.ShowInputMessage = ShowInputMessage.IsPresent;
             else if (!hadPrompt) options.ShowInputMessage = HasMessageText(options.PromptTitle, options.Prompt);
             if (MyInvocation.BoundParameters.ContainsKey(nameof(ShowErrorMessage))) options.ShowErrorMessage = ShowErrorMessage.IsPresent;
-            else if (!hadError) options.ShowErrorMessage = HasMessageText(options.ErrorTitle, options.Error);
+            else if (!hadError && HasMessageText(options.ErrorTitle, options.Error)) options.ShowErrorMessage = true;
         });
 
         if (PassThru) foreach (var rule in sheet.GetDataValidations(targetRange)) WriteObject(rule);

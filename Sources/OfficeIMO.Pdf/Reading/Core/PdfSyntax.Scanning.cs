@@ -698,6 +698,7 @@ internal static partial class PdfSyntax {
         // payloads containing header-shaped text cannot force a large eager allocation.
         using var headers = new PdfPooledValueBuilder<IndirectObjectHeader>(
             PdfCollectionSizing.BoundedInitialCapacity(text.Length / 64, 1_024));
+        int maximumObjects = limits.GetMaxIndirectObjects(text.Length);
         int cursor = 0;
         while (TryFindIndirectObjectHeader(
             text,
@@ -709,10 +710,10 @@ internal static partial class PdfSyntax {
             cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             headers.Add(header);
-            if (headers.Count > limits.MaxIndirectObjects) {
+            if (headers.Count > maximumObjects) {
                 throw PdfReadLimit.Exceeded(
                     nameof(limits.MaxIndirectObjects),
-                    limits.MaxIndirectObjects,
+                    maximumObjects,
                     headers.Count);
             }
 

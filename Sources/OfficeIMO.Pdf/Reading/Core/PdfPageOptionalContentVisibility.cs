@@ -803,7 +803,7 @@ internal sealed partial class PdfPageOptionalContentVisibility {
             return !expressionVisible;
         }
 
-        List<bool> visibilities = ReadOptionalContentMembershipGroupVisibilities(dictionary, groupVisibility, objects);
+        List<bool> visibilities = ReadOptionalContentMembershipGroupVisibilities(dictionary, groupVisibility, objects, maxExpressionDepth);
         string policy = ReadName(dictionary, "P", objects) ?? "AnyOn";
         bool visible = policy switch {
             "AllOn" => visibilities.TrueForAll(static visible => visible),
@@ -887,8 +887,10 @@ internal sealed partial class PdfPageOptionalContentVisibility {
     private static List<bool> ReadOptionalContentMembershipGroupVisibilities(
         PdfDictionary dictionary,
         Dictionary<int, bool> groupVisibility,
-        Dictionary<int, PdfIndirectObject> objects) {
+        Dictionary<int, PdfIndirectObject> objects,
+        int maxExpressionDepth) {
         var visibilities = new List<bool>();
+        var visited = new HashSet<int>();
         if (!dictionary.Items.TryGetValue("OCGs", out PdfObject? groupsObject)) {
             return visibilities;
         }
@@ -896,13 +898,13 @@ internal sealed partial class PdfPageOptionalContentVisibility {
         PdfObject? resolved = ResolveObject(groupsObject, objects);
         if (resolved is PdfArray groups) {
             for (int i = 0; i < groups.Items.Count; i++) {
-                AddOptionalContentGroupVisibility(groups.Items[i], groupVisibility, objects, visibilities);
+                AddOptionalContentGroupVisibility(groups.Items[i], groupVisibility, objects, visibilities, visited, maxExpressionDepth, 0);
             }
 
             return visibilities;
         }
 
-        AddOptionalContentGroupVisibility(groupsObject, groupVisibility, objects, visibilities);
+        AddOptionalContentGroupVisibility(groupsObject, groupVisibility, objects, visibilities, visited, maxExpressionDepth, 0);
         return visibilities;
     }
 
@@ -910,19 +912,26 @@ internal sealed partial class PdfPageOptionalContentVisibility {
         PdfObject value,
         Dictionary<int, bool> groupVisibility,
         Dictionary<int, PdfIndirectObject> objects,
-        List<bool> visibilities) {
+        List<bool> visibilities,
+        HashSet<int> visited,
+        int maxExpressionDepth,
+        int depth) {
+        if (depth > maxExpressionDepth) return;
         if (value is PdfReference reference) {
             if (!PdfObjectLookup.TryGet(objects, reference, out PdfIndirectObject? indirect)) return;
             if (groupVisibility.TryGetValue(reference.ObjectNumber, out bool visible)) {
                 visibilities.Add(visible);
                 return;
             }
-            value = indirect.Value;
+            // Counting a group twice doesn't change any policy, so each array is read once.
+            if (visited.Add(reference.ObjectNumber))
+                AddOptionalContentGroupVisibility(indirect.Value, groupVisibility, objects, visibilities, visited, maxExpressionDepth, depth + 1);
+            return;
         }
 
-        if (ResolveObject(value, objects) is PdfArray nested) {
+        if (value is PdfArray nested) {
             for (int i = 0; i < nested.Items.Count; i++) {
-                AddOptionalContentGroupVisibility(nested.Items[i], groupVisibility, objects, visibilities);
+                AddOptionalContentGroupVisibility(nested.Items[i], groupVisibility, objects, visibilities, visited, maxExpressionDepth, depth + 1);
             }
         }
     }

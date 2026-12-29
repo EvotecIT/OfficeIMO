@@ -23,17 +23,15 @@ namespace OfficeIMO.Excel {
         }
 
         private List<PivotFieldValues> BuildPivotFieldValueMap(int fieldCount, int firstDataRow, int lastDataRow, int firstColumn,
-            IReadOnlyDictionary<int, ExcelPivotGrouping> groupingMap, IReadOnlyList<bool>? collectFieldValues = null) {
-            var fieldValues = new List<PivotFieldValue>[fieldCount];
-            var seenValues = new HashSet<PivotFieldValue>[fieldCount];
+            IReadOnlyDictionary<int, ExcelPivotGrouping> groupingMap, IReadOnlyList<bool>? sharedItemFields = null, bool describeOthers = false) {
+            var collectors = new PivotFieldCollector?[fieldCount];
             var fieldGroupings = new ExcelPivotGrouping?[fieldCount];
             var fieldsToCollect = new List<int>(fieldCount);
             for (int field = 0; field < fieldCount; field++) {
-                fieldValues[field] = new List<PivotFieldValue>();
                 groupingMap.TryGetValue(field, out fieldGroupings[field]);
-                bool collectValues = ShouldCollectPivotSharedItems(field, collectFieldValues);
-                if (collectValues) {
-                    seenValues[field] = new HashSet<PivotFieldValue>();
+                bool sharedItems = sharedItemFields == null || sharedItemFields[field];
+                if (sharedItems || describeOthers) {
+                    collectors[field] = new PivotFieldCollector(sharedItems);
                     fieldsToCollect.Add(field);
                 }
             }
@@ -44,31 +42,27 @@ namespace OfficeIMO.Excel {
                         int field = fieldsToCollect[i];
                         int column = firstColumn + field;
                         var grouping = fieldGroupings[field];
-                        var value = GetPivotFieldValue(row, column, grouping);
-                        if (seenValues[field]!.Add(value)) {
-                            fieldValues[field].Add(value);
-                        }
+                        collectors[field]!.Add(GetPivotFieldValue(row, column, grouping));
                     }
                 }
             }
 
             var maps = new List<PivotFieldValues>(fieldCount);
             for (int field = 0; field < fieldCount; field++) {
-                maps.Add(new PivotFieldValues(fieldValues[field]));
+                maps.Add(collectors[field]?.ToValues() ?? new PivotFieldValues(Array.Empty<PivotFieldValue>()));
             }
 
             return maps;
         }
 
         private List<PivotFieldValues> BuildPivotFieldValueMap(IExcelSheetTabularRowSource source, int fieldCount, int firstDataRow, int lastDataRow, int firstColumn,
-            IReadOnlyList<bool>? collectFieldValues = null) {
-            var fieldValues = new List<PivotFieldValue>[fieldCount];
-            var seenValues = new HashSet<PivotFieldValue>[fieldCount];
+            IReadOnlyList<bool>? sharedItemFields = null, bool describeOthers = false) {
+            var collectors = new PivotFieldCollector?[fieldCount];
             var fieldsToCollect = new List<int>(fieldCount);
             for (int field = 0; field < fieldCount; field++) {
-                fieldValues[field] = new List<PivotFieldValue>();
-                if (ShouldCollectPivotSharedItems(field, collectFieldValues)) {
-                    seenValues[field] = new HashSet<PivotFieldValue>();
+                bool sharedItems = sharedItemFields == null || sharedItemFields[field];
+                if (sharedItems || describeOthers) {
+                    collectors[field] = new PivotFieldCollector(sharedItems);
                     fieldsToCollect.Add(field);
                 }
             }
@@ -99,24 +93,18 @@ namespace OfficeIMO.Excel {
                             : hasBufferedRow
                                 ? rowValues![sourceColumnIndex]
                                 : source.GetValue(row, sourceColumnIndex);
-                        var value = GetPivotFieldValue(NormalizePivotRowSourceValue(rawValue));
-                        if (seenValues[field]!.Add(value)) {
-                            fieldValues[field].Add(value);
-                        }
+                        collectors[field]!.Add(GetPivotFieldValue(NormalizePivotRowSourceValue(rawValue)));
                     }
                 }
             }
 
             var maps = new List<PivotFieldValues>(fieldCount);
             for (int field = 0; field < fieldCount; field++) {
-                maps.Add(new PivotFieldValues(fieldValues[field]));
+                maps.Add(collectors[field]?.ToValues() ?? new PivotFieldValues(Array.Empty<PivotFieldValue>()));
             }
 
             return maps;
         }
-
-        private static bool ShouldCollectPivotSharedItems(int fieldIndex, IReadOnlyList<bool>? collectFieldValues)
-            => collectFieldValues == null || fieldIndex < 0 || fieldIndex >= collectFieldValues.Count || collectFieldValues[fieldIndex];
 
         private List<PivotFieldValues> BuildGeneratedPivotFieldValueMap(
             IReadOnlyList<GeneratedPivotGroupingField> generatedFields,

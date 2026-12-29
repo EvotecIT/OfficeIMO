@@ -23,6 +23,17 @@ namespace OfficeIMO.Word {
         internal int _ownedBookmarkNode;
 
         /// <summary>
+        /// Whether the handle was made for one run, as by <see cref="AddText"/>. The handle a new paragraph is returned as
+        /// has its first run too, but stands for the paragraph.
+        /// </summary>
+        internal bool StandsForRun { get; private set; }
+
+        internal WordParagraph AsWholeParagraph() {
+            StandsForRun = false;
+            return this;
+        }
+
+        /// <summary>
         /// Initializes a new paragraph.
         /// </summary>
         /// <param name="document">Parent document.</param>
@@ -56,6 +67,7 @@ namespace OfficeIMO.Word {
                 _ownedParagraphNode = paragraph,
                 _ownedRunNode = run,
                 _ownedBookmarkNode = bookmark,
+                StandsForRun = run != NoNode,
             };
             if (document._ownedModel is { } model) model.ParagraphsHandedOut = true;
             return wordParagraph;
@@ -180,6 +192,7 @@ namespace OfficeIMO.Word {
                 int run = tree.CreateElement(W, "r");
                 WordOwnedText.Write(tree, run, text);
                 OfficeXmlNode added = InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, run));
+                MarkRightToLeftRun(added);
                 if (record) WordRevisionRecorder.MarkInserted(_document, added);
                 model.MarkChanged();
                 return CreateOwned(_document, tree, _ownedParagraphNode, run);
@@ -199,6 +212,7 @@ namespace OfficeIMO.Word {
                     int run = tree.CreateElement(W, "r");
                     WordOwnedText.Write(tree, run, lines[index]);
                     OfficeXmlNode added = InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, run));
+                    MarkRightToLeftRun(added);
                     if (record) WordRevisionRecorder.MarkInserted(_document, added);
                     last = CreateOwned(_document, tree, _ownedParagraphNode, run);
                 }
@@ -353,9 +367,34 @@ namespace OfficeIMO.Word {
         // Turning right-to-left on keeps an existing element as it is.
         private void SetBiDi(bool value) {
             OfficeXmlNode properties = EditParagraphProperties();
-            if (value) properties.GetOrAddChild(W, "bidi", WPPrView.Order);
-            else WordXmlEdits.RemoveChild(properties, "bidi");
+            if (value) {
+                properties.GetOrAddChild(W, "bidi", WPPrView.Order);
+            } else {
+                WordXmlEdits.RemoveChild(properties, "bidi");
+            }
+            // Runs in links, fields and content controls belong to the paragraph too; those in a text box have their own.
+            foreach (OfficeXmlNode run in WordFieldInventory.EnumerateFieldContent(ParagraphNode)
+                .Where(node => node.IsW("r") && node.AncestorOrSelf(W, "p") == ParagraphNode && node.AncestorOrSelf(W, "moveFrom").IsNone).ToList())
+                MarkRightToLeftRun(run);
         }
+
+        /// <summary>
+        /// Marks a run with Arabic or Hebrew text in a right-to-left paragraph. Word needs the mark on the run as well;
+        /// without it, a full stop or bracket ends up at the wrong end of the text. A mark set here goes when the text or
+        /// paragraph no longer needs it; one from the file stays.
+        /// </summary>
+        private void MarkRightToLeftRun(OfficeXmlNode run) {
+            if (run.Tree is not { } tree) return;
+            OfficeXmlNode mark = run.WChild("rPr").WChild("rtl");
+            if (ParagraphPropertiesNode.WChild("bidi").OnOff() == true &&
+                run.Elements().Any(child => child.IsW("t") && OfficeTextElements.ContainsRightToLeft(child.InnerText))) {
+                if (mark.IsNone) AddedRightToLeftMarks.GetOrCreateValue(tree).Add(run.GetOrPrependChild(W, "rPr").GetOrAddChild(W, "rtl", WRPrView.Order).Node);
+            } else if (!mark.IsNone && AddedRightToLeftMarks.TryGetValue(tree, out HashSet<int>? added) && added.Remove(mark.Node)) {
+                mark.Remove();
+            }
+        }
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<OfficeXmlTree, HashSet<int>> AddedRightToLeftMarks = new();
 
         /// <summary>The <c>w:spacing</c> line attributes, as written.</summary>
         private void GetLineAttributes(out string? line, out string? rule) {

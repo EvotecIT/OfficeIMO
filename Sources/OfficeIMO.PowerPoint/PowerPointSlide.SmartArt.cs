@@ -1,5 +1,8 @@
 using System.Security;
 using System.Text;
+using System.Xml.Linq;
+using OfficeIMO.Drawing;
+using static OfficeIMO.Drawing.OfficeDiagramLayoutDefinitions;
 using static OfficeIMO.PowerPoint.PowerPointDrawingValueValidator;
 
 namespace OfficeIMO.PowerPoint {
@@ -133,6 +136,34 @@ namespace OfficeIMO.PowerPoint {
                     nameof(nodeTexts), "SmartArt node text");
             }
             return nodes;
+        }
+
+        internal static string CanonicalSmartArtLayoutMarkup(PowerPointSmartArtType type, int nodeCount) =>
+            OfficeDiagramLayoutDefinitions.Create(GetSmartArtLayoutId(type), GetSmartArtCategory(type),
+                CreateSmartArtRootLayoutNode(type, nodeCount)).ToString(SaveOptions.DisableFormatting);
+
+        private static XElement CreateSmartArtRootLayoutNode(
+            PowerPointSmartArtType type, int nodeCount) {
+            if (HasPositionedNodes(type)) return PositionedLayout(type, nodeCount);
+            switch (type) {
+                case PowerPointSmartArtType.BasicProcess:
+                    return CreateLinearSmartArtLayout();
+                case PowerPointSmartArtType.BasicHierarchy:
+                    return CreateHierarchySmartArtLayout();
+                case PowerPointSmartArtType.BasicCycle:
+                    return CreateCycleSmartArtLayout();
+                case PowerPointSmartArtType.BasicList:
+                    return CreateListSmartArtLayout();
+                case PowerPointSmartArtType.BasicMatrix:
+                    return CreateMatrixSmartArtLayout(nodeCount);
+                case PowerPointSmartArtType.BasicPyramid:
+                    return CreatePyramidSmartArtLayout();
+                case PowerPointSmartArtType.BasicRelationship:
+                    return CreateRelationshipSmartArtLayout();
+                default:
+                    throw new System.ArgumentOutOfRangeException(nameof(type), type,
+                        "Unsupported SmartArt type.");
+            }
         }
 
         internal static string GetSmartArtLayoutId(PowerPointSmartArtType type) {

@@ -22,7 +22,7 @@ It is part of .NET and needs no package. .NET 11 also [adds ZIP passwords and Zs
 ## Choose SharpCompress when
 
 - a RAR or a compressed TAR arrives over the network and has to be processed entry by entry without storing it first. `ReaderFactory` does that. `ArchiveReader.Enumerate` does it only for plain TAR, and for ZIP with `ReadZipForward`;
-- you write a lot of Zstandard data and speed matters most. In [our measurements](https://github.com/EvotecIT/OfficeIMO/blob/master/Build/Archives/Evidence/archive-codecs-net10.md#zstandard-writes), the ZstdSharp encoder that SharpCompress builds on took about two thirds of OfficeIMO's time on a 4 MiB sheet;
+- you write a lot of Zstandard data and speed matters most. In [our measurements](/benchmarks/zip/), the ZstdSharp encoder that SharpCompress builds on took 10 to 12% less time than OfficeIMO to compress 4 MB;
 - you need ARC, ARJ or ACE files, or a codec you plug in yourself;
 - you want the library most .NET projects already use. It had more than 430 million NuGet downloads on the date above, and OfficeIMO.Archives is new.
 

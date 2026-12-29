@@ -49,7 +49,7 @@ internal static partial class PdfWriter {
         private PdfPlainText? GetPlainSegmentText(RichSeg segment, string text) {
             if (segment.PreservesPaintedGlyphs || segment.TextDirection is not (OfficeTextDirection.Auto or OfficeTextDirection.LeftToRight) ||
                 !UsesPlainText(currentOpts, segment.FeatureSettings)) return null;
-            return GetSegmentTrueTypeFont(segment, currentOpts)?.PlainText is { } plain && plain.TryMeasure(text, out _) ? plain : null;
+            return GetSegmentTrueTypeFont(segment, currentOpts)?.GetPlainText(currentOpts.TextShapingModeSnapshot) is { } plain && plain.TryMeasure(text, out _) ? plain : null;
         }
 
         // Kept apart so a segment proven contained allocates no outline callback.
