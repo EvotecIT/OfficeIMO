@@ -7,5 +7,6 @@
     "OfficeIMO.Tool",
     "PSWriteOffice"
   ],
-  "description": "Reading a workbook no longer fails when a styled but empty cell or a single value sits far down a sheet: only cells with content count, long blank stretches are left out with a warning, and a sheet over the cell limit no longer costs the other sheets. `ReaderExcelOptions.MaxProjectedCells` raises that limit. Links from `HYPERLINK` formulas, links on empty cells and links in OpenDocument sheets are listed, and OpenDocument sheet text keeps the header row and shows formulas that were saved without a result."
+  "description": "Reading a workbook no longer fails when a styled but empty cell or a single value sits far down a sheet: only cells with content count, long blank stretches are left out with a warning, and a sheet over the cell limit no longer costs the other sheets. `ReaderExcelOptions.MaxProjectedCells` raises that limit. Links from `HYPERLINK` formulas, links on empty cells and links in OpenDocument sheets are listed, and OpenDocument sheet text keeps the header row and shows formulas that were saved without a result.",
+  "pr": 5171
 }
