@@ -148,13 +148,13 @@ namespace OfficeIMO.Tests {
         public void EditsThatLeaveNoteShapesAloneDoNotNeedTheDrawing() {
             const string unreadable = "<xml><button></xml>";
             using var workbook = new MemoryStream();
-            string thread, second;
+            string thread, reply;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Review");
                 sheet.AddComment("A5", "Own note", "Robin Vale");
                 sheet.AddComment("A6", "Another note", "Robin Vale");
                 thread = sheet.AddThreadedComment("A7", "Is this final?", "Robin Vale").Id;
-                second = sheet.AddThreadedComment("A7", "Another thread", "Kim Lund").Id;
+                reply = sheet.ReplyToThreadedComment(thread, "Not yet.", "Kim Lund").Id;
                 document.Save(workbook);
             }
             string drawing = ReplaceNoteDrawing(workbook, unreadable);
@@ -166,7 +166,7 @@ namespace OfficeIMO.Tests {
                 sheet.Batch(_ => { });
                 sheet.ReplyToThreadedComment(thread, "Yes.", "Kim Lund");
                 Assert.Equal(0, sheet.RemoveThreadedCommentsAt("A6"));
-                Assert.True(sheet.RemoveThreadedComment(second));
+                Assert.True(sheet.RemoveThreadedComment(reply));
                 document.Save(saved);
             }
 

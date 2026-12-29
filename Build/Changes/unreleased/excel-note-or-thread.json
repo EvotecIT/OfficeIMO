@@ -4,7 +4,7 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "A cell takes either a note or a threaded comment, as in Excel, which hides a thread beside a note and drops it when it saves. AddThreadedComment on a cell with a note, and AddComment on a cell with a thread, now fail and name the cell. ClearComment, ClearComments and UpdateComments leave the note behind a thread alone, and clearing the comments of a range removes its threads too.",
+  "description": "A cell takes either a note or one threaded comment, as in Excel, which hides a thread beside a note, shows only the first of several threads, and drops the hidden ones when it saves. AddThreadedComment on a cell with a note or a thread, and AddComment on a cell with a thread, now fail and name the cell; add to a thread with ReplyToThreadedComment. Files that already have several threads on a cell keep them. ClearComment, ClearComments and UpdateComments leave the note behind a thread alone, and clearing the comments of a range removes its threads too.",
   "breaking": [
     "excel/excel-note-or-thread"
   ]

@@ -4,9 +4,9 @@
 
 Changes from OfficeIMO 4.1.0 for `OfficeIMO.Excel`. [All 4.2 changes](README.md)
 
-## A cell takes either a note or a thread
+## A cell takes either a note or one thread
 
-Excel hides a thread on a cell that also has a note, and drops it when it saves. Adding a thread to a cell with a note, or a note to a cell with a thread, now throws `InvalidOperationException`. Use another cell, or remove the note with `ClearComment` and add its text as the first message of the thread. `ClearComment`, `ClearComments` and `UpdateComments` leave the note behind a thread alone; remove a thread with `RemoveThreadedComment` or `RemoveThreadedCommentsAt`. Clearing the comments of a range removes its threads too.
+Excel hides a thread on a cell that also has a note, shows only the first of several threads on a cell, and drops the hidden ones when it saves. Adding a thread to a cell with a note or a thread, or a note to a cell with a thread, now throws `InvalidOperationException`. Add to an existing thread with `ReplyToThreadedComment`. For a cell with a note, use another cell, or remove the note with `ClearComment` and add its text as the first message of the thread. `ClearComment`, `ClearComments` and `UpdateComments` leave the note behind a thread alone; remove a thread with `RemoveThreadedComment` or `RemoveThreadedCommentsAt`. Clearing the comments of a range removes its threads too.
 
 ```csharp
 // Before

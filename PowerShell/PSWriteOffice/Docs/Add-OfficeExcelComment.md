@@ -20,7 +20,7 @@ Add-OfficeExcelComment [-Address] <string> [-Text] <string> -Threaded [-Document
 ```
 
 ## DESCRIPTION
-Adds a note or a threaded comment (or reply) to a cell.
+As in Excel, a cell takes either a note or one thread. The command fails when the cell already has the other kind, or a thread that the message does not reply to with -ParentId.
 
 ## EXAMPLES
 
@@ -161,7 +161,7 @@ Accept wildcard characters: False
 ```
 
 ### -ParentId
-Optional parent threaded-comment id when adding a reply.
+Id of the threaded comment to reply to. Required when the cell already has a thread.
 
 ```yaml
 Type: String
@@ -225,7 +225,7 @@ Accept wildcard characters: False
 ```
 
 ### -Threaded
-Creates a threaded comment instead of a note.
+Creates a threaded comment instead of a note. The cell must not have a note.
 
 ```yaml
 Type: SwitchParameter
