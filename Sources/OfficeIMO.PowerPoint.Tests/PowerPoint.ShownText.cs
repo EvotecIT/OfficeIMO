@@ -54,13 +54,17 @@ namespace OfficeIMO.Tests {
         public void ExtractMarkdownChunks_ShortensALongChartTitleBeforeTheRestOfTheSlide() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            slide.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "Q1" }, new[] { new OfficeSeries("Sales", new[] { 1d }) })).Title = new string('t', 300);
+            PowerPointChart chart = slide.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "Q1" }, new[] { new OfficeSeries("Sales", new[] { 1d }) }));
+            chart.Title = new string('t', 300);
+            chart.Name = "";
             slide.AddTextBox("After the chart");
 
             PowerPointExtractChunk chunk = Assert.Single(presentation.ExtractMarkdownChunks(chunking: new PowerPointExtractChunkingOptions { MaxChars = 256 }));
 
             Assert.Contains("After the chart", chunk.Text);
-            Assert.Contains("names were left out", Assert.Single(chunk.Warnings!));
+            string warning = Assert.Single(chunk.Warnings!);
+            Assert.StartsWith("Chart", warning);
+            Assert.Contains("names were left out", warning);
         }
 
         [Fact]

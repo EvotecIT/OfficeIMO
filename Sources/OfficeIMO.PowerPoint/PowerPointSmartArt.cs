@@ -95,34 +95,13 @@ namespace OfficeIMO.PowerPoint {
                 return false;
             }
             PowerPointSmartArtType type = PowerPointSlide.ToSmartArtType(kind);
-            double aspectRatio = Width.ToPoints() / Height.ToPoints();
-            // A layout written exactly as the slide writes it is known without parsing it; a list layout's own aspect
-            // ratio has to be read first.
-            string? expected = null;
-            if (type != PowerPointSmartArtType.BasicList) {
-                expected = CanonicalLayoutDefinitionXml(type, nodeCount, aspectRatio);
-                if (string.Equals(layoutMarkup, expected, StringComparison.Ordinal)) return true;
-            }
+            string expected = CanonicalLayoutDefinitionXml(type, nodeCount);
+            if (string.Equals(layoutMarkup, expected, StringComparison.Ordinal)) return true;
             XElement layout = XElement.Parse(layoutMarkup);
             if (layout.Name != DiagramNamespace + "layoutDef") return false;
-            if (type == PowerPointSmartArtType.BasicList) {
-                XElement? storedAspectRatio = layout.Element(DiagramNamespace + "layoutNode")?.Element(DiagramNamespace + "alg")
-                    ?.Elements(DiagramNamespace + "param")
-                    .FirstOrDefault(parameter => string.Equals(
-                        (string?)parameter.Attribute("type"), "ar",
-                        StringComparison.Ordinal));
-                if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse((string?)storedAspectRatio?.Attribute("val"), NumberStyles.Float, CultureInfo.InvariantCulture, out double storedRatio)
-                    && storedRatio > 0D && !double.IsInfinity(storedRatio)) {
-                    aspectRatio = storedRatio;
-                }
-                expected = CanonicalLayoutDefinitionXml(type, nodeCount, aspectRatio);
-                if (string.Equals(layoutMarkup, expected, StringComparison.Ordinal)) return true;
-            }
             // Namespace declaration placement and attribute order do not change a canonical layout.
-            XElement canonical = XElement.Parse(expected!);
-            if (HasSameLayoutContent(layout, canonical)) {
-                return true;
-            }
+            if (HasSameLayoutContent(layout, XElement.Parse(expected)) || 
+                TryFindReleasedLayout(layout, nodeCount, out PowerPointSmartArtType released) && released == type) return true;
             return type == PowerPointSmartArtType.BasicProcess
                 && IsMicrosoftBasicProcessLayout(layout);
         }
@@ -146,16 +125,15 @@ namespace OfficeIMO.PowerPoint {
             return !expected.MoveNext();
         }
 
-        private static readonly Dictionary<(PowerPointSmartArtType, int, double), string> CanonicalLayouts = new();
+        private static readonly Dictionary<(PowerPointSmartArtType, int), string> CanonicalLayouts = new();
 
-        private static string CanonicalLayoutDefinitionXml(PowerPointSmartArtType type, int nodeCount, double aspectRatio) {
-            var key = (type, nodeCount, aspectRatio);
+        private static string CanonicalLayoutDefinitionXml(PowerPointSmartArtType type, int nodeCount) {
+            var key = (type, nodeCount);
             lock (CanonicalLayouts) {
                 if (CanonicalLayouts.TryGetValue(key, out string? cached)) return cached;
             }
-            string markup = PowerPointSlide.CanonicalSmartArtLayoutMarkup(type, nodeCount, aspectRatio);
+            string markup = PowerPointSlide.CanonicalSmartArtLayoutMarkup(type, nodeCount);
             lock (CanonicalLayouts) {
-                // The aspect ratio varies for each list diagram.
                 if (CanonicalLayouts.Count >= 256) CanonicalLayouts.Clear();
                 CanonicalLayouts[key] = markup;
             }
@@ -234,10 +212,7 @@ namespace OfficeIMO.PowerPoint {
                 .ResolveSchemeColor(theme.ColorScheme, "accent1");
             OfficeColor? light = OfficeXmlThemeColors
                 .ResolveSchemeColor(theme.ColorScheme, "light1");
-            string? fontFamily = theme.FontScheme
-                .Child(OfficeXmlNamespaces.DrawingML, "minorFont")
-                .Child(OfficeXmlNamespaces.DrawingML, "latin")
-                .Attribute("typeface");
+            string? fontFamily = MinorFontFamily(HostPartRef);
             if (!accent.HasValue || !light.HasValue
                 || string.IsNullOrWhiteSpace(fontFamily)) {
                 return false;
@@ -248,6 +223,11 @@ namespace OfficeIMO.PowerPoint {
                 accent.Value);
             return true;
         }
+
+        internal static string? MinorFontFamily(PowerPointPartRef host) => PowerPointThemeScope.For(host).FontScheme
+            .Child(OfficeXmlNamespaces.DrawingML, "minorFont")
+            .Child(OfficeXmlNamespaces.DrawingML, "latin")
+            .Attribute("typeface");
 
         private bool HasRepresentableStyleDefinitions() {
             OfficeXmlNode relationshipIds = SingleRelationshipIds();
@@ -573,6 +553,7 @@ namespace OfficeIMO.PowerPoint {
             }
             if (updateCachedDrawing) SaveDiagramTopologyAtomically(dataPart, xdoc, persistPart, persistDocument!);
             else SaveDiagramData(dataPart, xdoc);
+            ReplaceReleasedLayout(textBodies.Count);
         }
 
         private (XDocument xdoc, (XNamespace dgm, XNamespace a) ns,
@@ -618,7 +599,7 @@ namespace OfficeIMO.PowerPoint {
             return ((dgm, a), textBodies);
         }
 
-        private static string ReadNodeText(XElement textBody, XNamespace a) =>
+        internal static string ReadNodeText(XElement textBody, XNamespace a) =>
             string.Join("\n", textBody.Elements(a + "p")
                 .Select(paragraph => string.Concat(paragraph.Descendants()
                     .Where(element => element.Name == a + "t"

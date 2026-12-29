@@ -10,11 +10,13 @@ public partial class PowerPointSlide {
 
     private static (string Shape, double X, double Y, double Width, double Height) NodeFrame(
         PowerPointSmartArtType type, int index, int count) =>
-        OfficeDiagramDrawingRenderer.NodeFrame(type switch {
-            PowerPointSmartArtType.VerticalProcess => OfficeDiagramKind.VerticalProcess,
-            PowerPointSmartArtType.ChevronProcess => OfficeDiagramKind.ChevronProcess,
-            _ => OfficeDiagramKind.HorizontalList
-        }, index, count);
+        OfficeDiagramDrawingRenderer.NodeFrame(PositionedKind(type), index, count);
+
+    private static OfficeDiagramKind PositionedKind(PowerPointSmartArtType type) => type switch {
+        PowerPointSmartArtType.VerticalProcess => OfficeDiagramKind.VerticalProcess,
+        PowerPointSmartArtType.ChevronProcess => OfficeDiagramKind.ChevronProcess,
+        _ => OfficeDiagramKind.HorizontalList
+    };
 
     private static XElement PositionedLayout(PowerPointSmartArtType type, int count) {
         XElement root = CreateSmartArtCanvas(type.ToString(), CreateAlgorithm("composite"));
@@ -28,7 +30,7 @@ public partial class PowerPointSlide {
                 CreateNamedConstraint("h", name, "h", frame.Height),
                 CreateNamedConstraint("ctrX", name, "w", frame.X),
                 CreateNamedConstraint("ctrY", name, "h", frame.Y));
-            XElement node = CreateIndexedTextLayoutNode(name, frame.Shape, (uint)i + 1, square: false);
+            XElement node = CreateIndexedTextLayoutNode(name, frame.Shape, (uint)i + 1);
             double? adjustment = type switch {
                 PowerPointSmartArtType.ChevronProcess => OfficeDiagramDrawingRenderer.ChevronTip,
                 PowerPointSmartArtType.VerticalProcess => OfficeDiagramDrawingRenderer.VerticalArrowShaft,
@@ -40,6 +42,7 @@ public partial class PowerPointSlide {
             }
             root.Add(node);
         }
+        constraints.Add(CreateConstraint("primFontSz", ("for", "ch"), ("ptType", "node"), ("op", "equ"), ("val", OfficeDiagramDrawingRenderer.PositionedFontSize)));
         return root;
     }
 
@@ -53,7 +56,7 @@ public partial class PowerPointSlide {
                 new XAttribute("cy", Math.Max(1L, (long)(frame.Height * height)))));
     }
 
-    internal static byte[] CreatePositionedDrawing(PowerPointSmartArtType type, ref byte[] model, string id, long width, long height) {
+    internal static byte[] CreatePositionedDrawing(PowerPointSmartArtType type, ref byte[] model, string id, long width, long height, string fontFamily) {
         XNamespace dsp = "http://schemas.microsoft.com/office/drawing/2008/diagram";
         XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
         XElement data = XElement.Parse(Encoding.UTF8.GetString(model));
@@ -84,17 +87,37 @@ public partial class PowerPointSlide {
             var text = new XElement(dsp + "txBody",
                 new XElement(a + "bodyPr", new XAttribute("anchor", "ctr"), new XElement(a + "normAutofit")),
                 new XElement(a + "lstStyle"),
-                new XElement(a + "p", new XElement(a + "pPr", new XAttribute("algn", "ctr")),
-                    new XElement(a + "r", new XElement(a + "rPr", new XAttribute("sz", 1600), SchemeFill("lt1")),
+                new XElement(a + "p", new XElement(a + "pPr", new XAttribute("algn", "ctr"),
+                        new XElement(a + "lnSpc", new XElement(a + "spcPct", new XAttribute("val", 90000)))),
+                    new XElement(a + "r", new XElement(a + "rPr", SchemeFill("lt1")),
                         new XElement(a + "t", points[i].Element(SmartArtDiagram + "t")!.Value))));
             tree.Add(new XElement(dsp + "sp", new XAttribute(points[i].Attribute("modelId")!),
                 new XElement(dsp + "nvSpPr", NonVisual(i + 1), new XElement(dsp + "cNvSpPr")), properties, text));
         }
+        SetPositionedTextSize(type, tree, fontFamily, width, height);
         var drawing = new XElement(dsp + "drawing", new XAttribute(XNamespace.Xmlns + "dsp", dsp.NamespaceName),
             new XAttribute(XNamespace.Xmlns + "a", a.NamespaceName), tree);
         return Encoding.UTF8.GetBytes(drawing.ToString(SaveOptions.DisableFormatting));
 
         XElement NonVisual(int index) => new(dsp + "cNvPr", new XAttribute("id", index), new XAttribute("name", "Node " + index));
         XElement SchemeFill(string color) => new(a + "solidFill", new XElement(a + "schemeClr", new XAttribute("val", color)));
+    }
+
+    /// <summary>Gives all labels of a stored drawing the size at which PowerPoint fits them, with the margins that belong to it.</summary>
+    internal static void SetPositionedTextSize(PowerPointSmartArtType type, XElement tree, string fontFamily, long width, long height) {
+        XNamespace dsp = "http://schemas.microsoft.com/office/drawing/2008/diagram";
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XElement[] bodies = tree.Elements(dsp + "sp").Select(shape => shape.Element(dsp + "txBody")).OfType<XElement>().ToArray();
+        if (bodies.Length == 0 || width <= 0L || height <= 0L) return;
+        double size = OfficeDiagramDrawingRenderer.PositionedTextSize(PositionedKind(type),
+            bodies.Select(body => PowerPointSmartArt.ReadNodeText(body, a)).ToArray(),
+            fontFamily, OfficeLength.Emus(width).ToPoints(), OfficeLength.Emus(height).ToPoints());
+        long margin = OfficeLength.Points(size * OfficeDiagramDrawingRenderer.TextMargin).ToEmus();
+        foreach (XElement body in bodies) {
+            foreach (string side in new[] { "lIns", "tIns", "rIns", "bIns" }) body.Element(a + "bodyPr")?.SetAttributeValue(side, margin);
+            foreach (XElement properties in body.Descendants().Where(element => element.Name == a + "rPr" || element.Name == a + "endParaRPr")) {
+                properties.SetAttributeValue("sz", (int)(size * 100D));
+            }
+        }
     }
 }

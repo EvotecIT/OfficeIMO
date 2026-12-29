@@ -111,6 +111,8 @@ namespace OfficeIMO.PowerPoint {
                 transform.Element(a + "off")?.ReplaceWith(frame.Element(a + "off")!);
                 transform.Element(a + "ext")?.ReplaceWith(frame.Element(a + "ext")!);
             }
+            PowerPointSlide.SetPositionedTextSize(type, drawing.Root!.Element(dsp + "spTree")!,
+                snapshot.Style!.FontFamily, Width.ToEmus(), Height.ToEmus());
             WritePartXml(part, drawing);
         }
 
