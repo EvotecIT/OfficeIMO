@@ -1,14 +1,18 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 
 namespace OfficeIMO.Word {
-    /// <summary>Allocates document-scoped non-visual DrawingML identifiers.</summary>
+    /// <summary>Allocates document-scoped non-visual DrawingML identifiers and the numbers in watermark shape names.</summary>
     internal static class WordDrawingIdAllocator {
+        // Larger numbers in a file are left out of the count, so that it can always go on.
+        private const long HighestWatermarkNumber = 1_000_000_000_000_000_000;
         private static readonly ConditionalWeakTable<WordPackageModel, ReservationState> OwnedReservations = new();
 
         internal static void ReassignOwned(WordPackageModel model, OfficeXmlNode detachedRoot, bool reassignTypedCompatibilityDrawings = false) {
+            RenumberWatermarks(model, detachedRoot, reassignTypedCompatibilityDrawings);
             OfficeXmlNode[] drawings = WordFieldInventory.EnumerateFieldContent(detachedRoot,
                     reserveInactiveCompatibilityIds: reassignTypedCompatibilityDrawings)
                 .Where(IsDrawingIdentifier).ToArray();
@@ -20,16 +24,52 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>
+        /// Gives every watermark shape in new content a number the document doesn't use yet. Word keeps a watermark's name
+        /// on one shape only, and its Remove Watermark command misses the others. The first watermark keeps its number.
+        /// </summary>
+        private static void RenumberWatermarks(WordPackageModel model, OfficeXmlNode root, bool inactiveBranches) {
+            OfficeXmlNode[] shapes = WordFieldInventory.EnumerateFieldContent(root, reserveInactiveCompatibilityIds: inactiveBranches)
+                .Where(node => WatermarkNumberStart(node) > 0).ToArray();
+            if (shapes.Length == 0) return;
+            ReservationState reservation = OwnedReservations.GetValue(model, Seed);
+            lock (reservation.SyncRoot) {
+                Refresh(model, reservation);
+                foreach (OfficeXmlNode shape in shapes) {
+                    long number = reservation.HighestWatermark > 0 ? reservation.HighestWatermark + 1 : Math.Max(1, WatermarkNumber(shape));
+                    reservation.HighestWatermark = number;
+                    shape.SetAttribute("id", shape.Attribute("id")!.Substring(0, WatermarkNumberStart(shape)) + number.ToString(CultureInfo.InvariantCulture));
+                }
+            }
+        }
+
+        /// <summary>Where the number starts in names such as <c>PowerPlusWaterMarkObject357476642</c> and <c>WordPictureWatermark1</c>, or 0.</summary>
+        private static int WatermarkNumberStart(OfficeXmlNode node) {
+            if (!node.Is(WordXml.V, "shape") || node.Attribute("id") is not { } name) return 0;
+            int start = name.Length;
+            while (start > 0 && name[start - 1] is >= '0' and <= '9') start--;
+            return start < name.Length && name.IndexOf("WaterMark", 0, start, StringComparison.OrdinalIgnoreCase) >= 0 ? start : 0;
+        }
+
+        private static long WatermarkNumber(OfficeXmlNode node) =>
+            WatermarkNumberStart(node) is > 0 and int start && long.TryParse(node.Attribute("id")!.Substring(start), NumberStyles.None,
+                CultureInfo.InvariantCulture, out long number) && number < HighestWatermarkNumber ? number : 0;
+
+        private static void Refresh(WordPackageModel model, ReservationState reservation) {
+            // A rescan picks up ids written outside the allocator and keeps the ones handed out to content the
+            // package doesn't hold yet, such as an image in a table that isn't attached.
+            if (reservation.Seeded) return;
+            ReservationState current = Seed(model);
+            reservation.HighestReserved = Math.Max(reservation.HighestReserved, current.HighestReserved);
+            reservation.HighestWatermark = Math.Max(reservation.HighestWatermark, current.HighestWatermark);
+            reservation.Seeded = true;
+        }
+
         private static uint ReserveOwned(WordPackageModel model, uint count) {
             if (count == 0U) throw new ArgumentOutOfRangeException(nameof(count));
             ReservationState reservation = OwnedReservations.GetValue(model, Seed);
             lock (reservation.SyncRoot) {
-                // A rescan picks up ids written outside the allocator and keeps the ones handed out to content the
-                // package doesn't hold yet, such as an image in a table that isn't attached.
-                if (!reservation.Seeded) {
-                    reservation.HighestReserved = Math.Max(reservation.HighestReserved, Seed(model).HighestReserved);
-                    reservation.Seeded = true;
-                }
+                Refresh(model, reservation);
                 if (reservation.HighestReserved > uint.MaxValue - count)
                     throw new InvalidOperationException("The document has exhausted the available DrawingML identifier range.");
                 uint first = reservation.HighestReserved + 1U;
@@ -39,6 +79,7 @@ namespace OfficeIMO.Word {
         }
 
         internal static void Reassign(WordDocument document, OfficeXmlNode root) {
+            RenumberWatermarks(document.Model, root, inactiveBranches: true);
             OfficeXmlNode[] drawings = WordFieldInventory.EnumerateFieldContent(root, reserveInactiveCompatibilityIds: true)
                 .Where(IsDrawingIdentifier).ToArray();
             if (drawings.Length == 0) return;
@@ -48,6 +89,7 @@ namespace OfficeIMO.Word {
 
         private static ReservationState Seed(WordPackageModel model) {
             uint largest = 0U;
+            long watermark = 0;
             Accumulate(new OfficeXmlNode(model.Document, model.Document.Root));
             string[] stories = { "header", "footer", "footnotes", "endnotes", "comments" };
             foreach (string name in WordOwnedSave.RelatedParts(model, stories.Select(story =>
@@ -55,11 +97,12 @@ namespace OfficeIMO.Word {
                 OfficeXmlTree tree = model.Package.GetXml(name);
                 Accumulate(new OfficeXmlNode(tree, tree.Root));
             }
-            return new ReservationState { HighestReserved = largest, Seeded = true };
+            return new ReservationState { HighestReserved = largest, HighestWatermark = watermark, Seeded = true };
 
             void Accumulate(OfficeXmlNode root) {
                 foreach (OfficeXmlNode child in WordFieldInventory.EnumerateFieldContent(root, reserveInactiveCompatibilityIds: true)) {
                     if (IsDrawingIdentifier(child) && child.UInt32Attribute("id") is uint id && id > largest) largest = id;
+                    watermark = Math.Max(watermark, WatermarkNumber(child));
                 }
             }
         }
@@ -92,6 +135,7 @@ namespace OfficeIMO.Word {
         private sealed class ReservationState {
             internal object SyncRoot { get; } = new();
             internal uint HighestReserved { get; set; }
+            internal long HighestWatermark { get; set; }
             internal bool Seeded { get; set; }
         }
     }

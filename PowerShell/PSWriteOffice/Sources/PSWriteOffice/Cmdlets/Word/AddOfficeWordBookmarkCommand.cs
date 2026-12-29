@@ -4,11 +4,12 @@ using PSWriteOffice.Services.Word;
 
 namespace PSWriteOffice.Cmdlets.Word;
 
-/// <summary>Adds a bookmark to the current paragraph.</summary>
+/// <summary>Adds a bookmark around the content of the current paragraph.</summary>
+/// <para>Cross-references to the bookmark show the text that is in the paragraph when the bookmark is added. On an empty paragraph the bookmark marks the position only.</para>
 /// <example>
 ///   <summary>Add a bookmark in a paragraph.</summary>
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordText -Text 'Intro'; Add-OfficeWordBookmark -Name 'Intro' }</code>
-///   <para>Creates a bookmark named <c>Intro</c> on the paragraph.</para>
+///   <para>Creates a bookmark named <c>Intro</c> around the text of the paragraph.</para>
 /// </example>
 /// <example>
 ///   <summary>Link a summary to bookmarked sections.</summary>

@@ -18,6 +18,8 @@ namespace OfficeIMO.Word {
     public sealed class WordWatermark : WordElement {
         private readonly WordDocument _document;
         private readonly OfficeXmlNode _block;
+        // The same watermark in the section's first-page and even-page headers, which follows the changes made here.
+        private IReadOnlyList<WordWatermark> _copies = Array.Empty<WordWatermark>();
         internal OfficeXmlNode BlockNode => _document.ReadRetainedNode(_block);
         private OfficeXmlNode Shape => WordFieldInventory.EnumerateFieldContent(FindPicture(BlockNode))
             .FirstOrDefault(node => node.Is(WordXml.V, "shape"));
@@ -262,27 +264,39 @@ namespace OfficeIMO.Word {
             SetAttribute(node, "style", string.Join(";", style.Select(pair => $"{pair.Key}:{pair.Value}")));
         }
 
-        internal WordWatermark(WordDocument document, WordSection section, WordHeader? header, WordWatermarkOptions options) {
-            ArgumentNullException.ThrowIfNull(section);
+        internal static void Validate(WordWatermarkOptions options) {
             ArgumentNullException.ThrowIfNull(options);
             int sources = (options.Text != null ? 1 : 0) + (options.ImagePath != null ? 1 : 0) + (options.ImageBytes != null ? 1 : 0);
             if (sources != 1) throw new ArgumentException("Set exactly one of Text, ImagePath or ImageBytes.", nameof(options));
+            if (options.Scale <= 0D || double.IsNaN(options.Scale) || double.IsInfinity(options.Scale)) throw new ArgumentOutOfRangeException(nameof(options), "Scale must be a positive finite number.");
+        }
+
+        /// <summary>The picture's bytes, or null for a text watermark. Throws when the picture is missing or can't be read.</summary>
+        internal static byte[]? ReadImage(WordWatermarkOptions options) {
+            if (options.Text != null) return null;
+            byte[] bytes = options.ImagePath != null ? File.ReadAllBytes(options.ImagePath) : options.ImageBytes!;
+            using var image = new MemoryStream(bytes, writable: false);
+            WordImage.ValidateImagePayload(image, options.ImagePath != null ? Path.GetFileName(options.ImagePath) : WordParagraph.ResolveImageFileName(image, null));
+            return bytes;
+        }
+
+        internal WordWatermark(WordDocument document, WordHeader header, WordWatermarkOptions options, IReadOnlyList<WordWatermark>? copies = null, byte[]? image = null) {
+            Validate(options);
             WordWatermarkStyle style = options.Text != null ? WordWatermarkStyle.Text : WordWatermarkStyle.Image;
             _document = document;
             WordInlineStyles.Ensure(document, "Header");
-            OfficeXmlNode owner = header == null ? WordPackageView.For(document).Main?.Root.WChild("body") ?? default : header.StoryRoot;
+            OfficeXmlNode owner = header.StoryRoot;
             if (owner.IsNone) throw new InvalidOperationException("The watermark story is missing.");
-            if (header != null && owner.Tree is { } headerTree) header.TrackOwnedParagraphs(headerTree);
-            if (document._ownedModel is { } model && header == null) WordOwnedEdits.PrepareBodyEdit(model);
+            if (owner.Tree is { } headerTree) header.TrackOwnedParagraphs(headerTree);
 
             byte[] markup = WordEmbeddedMarkup.GetBuildingBlockMarkup(WordEmbeddedMarkup.Watermarks, style.ToString(), nameof(style));
             OfficeXmlTree template = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
             var block = new OfficeXmlNode(template, template.Root);
             document.AssignNewSdtIds(block);
-            OfficeXmlNode finalSection = header == null ? owner.LastChild(WordXml.W, "sectPr") : default;
-            using Stream? imageStream = options.ImagePath != null ? File.OpenRead(options.ImagePath)
+            WordDrawingIdAllocator.Reassign(document, block);
+            using Stream? imageStream = image != null ? new MemoryStream(image, writable: false) : options.ImagePath != null ? File.OpenRead(options.ImagePath)
                 : options.ImageBytes != null ? new MemoryStream(options.ImageBytes, writable: false) : null;
-            _block = document.TrackRetainedNode(finalSection.IsNone ? WordParagraph.InsertBeforeTerminalExtension(owner, block) : owner.InsertBefore(block, finalSection));
+            _block = document.TrackRetainedNode(WordParagraph.InsertBeforeTerminalExtension(owner, block));
             MarkChanged();
 
             if (style == WordWatermarkStyle.Text) {
@@ -291,12 +305,17 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode paragraph = BlockNode.WChild("sdtContent").WChild("p");
                 if (paragraph.IsNone) throw new InvalidOperationException("Missing content block in watermark.");
                 string fileName = options.ImagePath != null ? Path.GetFileName(options.ImagePath) : WordParagraph.ResolveImageFileName(imageStream!, null);
-                SetImage(WordImage.AddImageToLocation(document, WordParagraph.Wrap(document, paragraph), imageStream!, fileName));
+                try {
+                    SetImage(WordImage.AddImageToLocation(document, WordParagraph.Wrap(document, paragraph), imageStream!, fileName));
+                } catch {
+                    // Without its picture the block would show the template's text.
+                    document.RemoveContentWithOwnedParts(BlockNode);
+                    throw;
+                }
             }
 
             if (options.Width.HasValue) Width = options.Width;
             if (options.Height.HasValue) Height = options.Height;
-            if (options.Scale <= 0D || double.IsNaN(options.Scale) || double.IsInfinity(options.Scale)) throw new ArgumentOutOfRangeException(nameof(options), "Scale must be a positive finite number.");
             if (Math.Abs(options.Scale - 1.0) > double.Epsilon) {
                 if (Width is OfficeLength scaledWidth) Width = scaledWidth * options.Scale;
                 if (Height is OfficeLength scaledHeight) Height = scaledHeight * options.Scale;
@@ -308,6 +327,7 @@ namespace OfficeIMO.Word {
             if (options.Color.HasValue) Color = options.Color;
             if (options.FontFamily != null) FontFamily = options.FontFamily;
             if (options.FontSize.HasValue) FontSize = options.FontSize;
+            if (copies != null) _copies = copies;
         }
 
         internal WordWatermark(WordDocument document, OfficeXmlNode block) {
@@ -331,6 +351,8 @@ namespace OfficeIMO.Word {
 
         /// <summary>Removes this watermark from the document.</summary>
         public void Remove() {
+            foreach (WordWatermark copy in _copies) if (copy.BlockNode.Parent.Exists) copy.Remove();
+            _copies = Array.Empty<WordWatermark>();
             _document.RemoveContentWithOwnedParts(BlockNode);
             MarkChanged();
         }
@@ -341,7 +363,23 @@ namespace OfficeIMO.Word {
             MarkChanged();
         }
 
-        private void MarkChanged() => _document._ownedModel?.MarkChanged();
+        private void MarkChanged() {
+            foreach (WordWatermark copy in _copies) {
+                CopyLook(Shape, copy.Shape);
+                CopyLook(Fill, copy.Fill);
+                CopyLook(TextPath, copy.TextPath);
+            }
+            _document._ownedModel?.MarkChanged();
+        }
+
+        private static void CopyLook(OfficeXmlNode source, OfficeXmlNode target) {
+            if (source.IsNone || target.IsNone) return;
+            foreach (OfficeXmlAttribute attribute in source.Attributes()) {
+                if (attribute.LocalName is "id" or "spid") continue;
+                if (attribute.NamespaceUri.Length == 0) target.SetAttribute(attribute.LocalName, attribute.Value);
+                else if (OfficeXmlNamespaces.TryGetKnownId(attribute.NamespaceUri, out int id)) target.SetAttribute(id, attribute.LocalName, attribute.Value);
+            }
+        }
 
         private static double? ParseOpacity(string? opacity) {
             if (string.IsNullOrWhiteSpace(opacity)) {

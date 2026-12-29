@@ -64,7 +64,7 @@ namespace OfficeIMO.Word.Html {
                     string captionMarker = HtmlWordRoundTripMarkers.CreateFigureCaptionBookmark(
                         captionIndex == 0,
                         _figureSequence);
-                    WordBookmark.AddBookmark(captionParagraph, captionMarker);
+                    WordBookmark.AddPosition(captionParagraph, captionMarker);
                 } else {
                     AddDiagnostic(
                         options,
