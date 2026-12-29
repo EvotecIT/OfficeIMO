@@ -71,6 +71,39 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ControlsInsideRepeatingSectionsAreFoundAndEditedInPlace() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph line = document.AddParagraph(string.Empty);
+            line.AddRepeatingSection("Tasks", "Tasks", "Tasks");
+            line.AddCheckBox(false, tag: "Accepted");
+            WordParagraph cell = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
+            cell.AddRepeatingSection("Cells", "Cells", "Cells");
+            cell.AddCheckBox(true, tag: "InCell");
+            WordHeader header = document.Sections[0].PageSetup.Header;
+            WordParagraph top = header.AddParagraph();
+            top.AddRepeatingSection("Top", "Top", "Top");
+            top.AddCheckBox(true, tag: "InHeader");
+
+            Assert.Equal(new[] { "Accepted", "InCell" }, document.CheckBoxes.Select(box => box.Tag));
+            Assert.NotNull(document.GetContentControl<WordCheckBox>("Accepted", WordContentControlFormKey.Tag));
+            Assert.Equal(new[] { "InCell" }, document.Tables[0].CheckBoxes.Select(box => box.Tag));
+            Assert.Equal(new[] { "InHeader" }, header.CheckBoxes.Select(box => box.Tag));
+            Assert.Equal(new[] { "Tasks", "Accepted", "Cells", "InCell" }, document.StructuredDocumentTags.Select(tag => tag.Tag));
+            Assert.Single(document.Tables[0].RepeatingSections);
+            Assert.Single(document.ParagraphsRepeatingSections);
+
+            header.StructuredDocumentTags.Single(tag => tag.Tag == "Top").Bold = true;
+            document.AddParagraph().AddRepeatingSection(tag: "Named");
+            document.Sections[0].ParagraphsRepeatingSections.Single(paragraph => paragraph.RepeatingSection!.Tag == "Named").StructuredDocumentTag!.Text = "Updated";
+            Assert.Equal(new[] { "Updated" }, document.RepeatingSections.Single(section => section.Tag == "Named").TextItems);
+
+            using var stream = new MemoryStream(document.ToBytes(), writable: false);
+            using WordprocessingDocument package = WordprocessingDocument.Open(stream, false);
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Office2019).Validate(package).Select(error => error.Description));
+            Assert.IsType<SdtBlock>(package.MainDocumentPart!.Document!.Body!.FirstChild); // The blank paragraph went into the section.
+        }
+
+        [Fact]
         public void ARepeatingSectionInTheLastParagraphOfASectionStaysInThatSection() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("One");

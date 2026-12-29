@@ -153,7 +153,8 @@ namespace OfficeIMO.Word {
             OfficeXmlNode added = story.InsertBefore(control, endsSection ? paragraph : paragraph.NextSibling);
             content = added.WChild("sdtContent");
             // A new table cell starts with a run that holds nothing yet.
-            bool isEmpty = paragraph.Elements().All(child => child.IsW("pPr") || (child.IsW("r") && child.Elements().All(part => part.IsW("rPr"))));
+            bool isEmpty = paragraph.Elements().All(child => child.IsW("pPr") || (child.IsW("r") &&
+                child.Elements().All(part => part.IsW("rPr") || (part.IsW("t") && part.InnerText.Length == 0))));
             if (!endsSection && isEmpty) {
                 OfficeXmlNode item = content.Append(WordRepeatingSection.CreateItem(_document, content, default));
                 paragraph.Remove();

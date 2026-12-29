@@ -326,7 +326,8 @@ namespace OfficeIMO.Word {
         private IEnumerable<WordParagraph> GetInlineControlParagraphs() {
             OfficeXmlNode story = StoryRoot;
             if (story.Tree is { } tree) TrackOwnedParagraphs(tree);
-            return WordInlineCollections.Controls(_document, story.WElements("p")).Concat(WordInlineCollections.BlockRepeatingSections(_document, story.SelectedChildren()));
+            return WordInlineCollections.Controls(_document, story.WElements("p"))
+                .Concat(WordInlineCollections.BlockRepeatingSections(_document, story.SelectedChildren(), withControls: true));
         }
 
         /// <summary>

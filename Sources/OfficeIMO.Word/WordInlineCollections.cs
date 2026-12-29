@@ -115,17 +115,30 @@ internal static class WordInlineCollections {
         }
     }
 
-    /// <summary>The repeating sections around whole paragraphs, each seen through its first paragraph.</summary>
-    internal static IEnumerable<WordParagraph> BlockRepeatingSections(WordDocument document, IEnumerable<OfficeXmlNode> blocks, int depth = 0) {
+    /// <summary>
+    /// The repeating sections around whole paragraphs, each seen through its first paragraph. With <paramref name="withControls"/>,
+    /// also the inline controls in their items.
+    /// </summary>
+    internal static IEnumerable<WordParagraph> BlockRepeatingSections(WordDocument document, IEnumerable<OfficeXmlNode> blocks,
+        bool withControls = false, bool inItem = false, int depth = 0) {
         if (depth >= 128) throw new InvalidDataException("Word block containers exceed the supported depth.");
         foreach (OfficeXmlNode block in blocks) {
+            if (withControls && inItem) {
+                if (block.IsW("p")) {
+                    foreach (WordParagraph control in Controls(document, new[] { block })) yield return control;
+                } else if (block.IsW("tbl")) {
+                    foreach (OfficeXmlNode cell in TableCells(block, includeNestedTables: false))
+                        foreach (WordParagraph nested in BlockRepeatingSections(document, cell.SelectedChildren(), withControls, inItem, depth + 1)) yield return nested;
+                }
+            }
             if (!block.IsW("sdt")) continue;
             OfficeXmlNode content = block.WChild("sdtContent");
-            if (block.WChild("sdtPr").Elements(WordXml.W15, "repeatingSection").Any()) {
+            bool isSection = block.WChild("sdtPr").Elements(WordXml.W15, "repeatingSection").Any();
+            if (isSection) {
                 OfficeXmlNode paragraph = TextParagraphs(content).FirstOrDefault();
                 yield return WordParagraph.WrapContentControl(document, paragraph.IsNone ? content.CreateElement(WordXml.W, "p") : paragraph, block);
             }
-            foreach (WordParagraph nested in BlockRepeatingSections(document, content.SelectedChildren(), depth + 1)) yield return nested;
+            foreach (WordParagraph nested in BlockRepeatingSections(document, content.SelectedChildren(), withControls, inItem || isSection, depth + 1)) yield return nested;
         }
     }
 

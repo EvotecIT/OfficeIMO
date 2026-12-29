@@ -115,11 +115,11 @@ namespace OfficeIMO.Word {
             OfficeXmlNode[] blocks = WordInlineCollections.SectionBlocks(this, _document).Where(block => within?.Contains(block) != false).ToArray();
             foreach (WordParagraph paragraph in WordInlineCollections.Controls(_document, blocks.Where(block => block.Is(WordXml.W, "p"))))
                 yield return paragraph;
-            foreach (WordParagraph paragraph in WordInlineCollections.BlockRepeatingSections(_document, blocks)) yield return paragraph;
+            foreach (WordParagraph paragraph in WordInlineCollections.BlockRepeatingSections(_document, blocks, withControls: true)) yield return paragraph;
             foreach (OfficeXmlNode table in blocks.Where(block => block.Is(WordXml.W, "tbl"))) {
                 foreach (OfficeXmlNode cell in WordInlineCollections.TableCells(table, includeNestedTables: true)) {
                     foreach (WordParagraph paragraph in WordInlineCollections.Controls(_document, cell.WElements("p"))) yield return paragraph;
-                    foreach (WordParagraph paragraph in WordInlineCollections.BlockRepeatingSections(_document, cell.WElements("sdt"))) yield return paragraph;
+                    foreach (WordParagraph paragraph in WordInlineCollections.BlockRepeatingSections(_document, cell.WElements("sdt"), withControls: true)) yield return paragraph;
                 }
             }
         }
@@ -142,6 +142,9 @@ namespace OfficeIMO.Word {
                     string? gallery = block.WChild("sdtPr").WChild("docPartObj").WChild("docPartGallery").WVal();
                     if (gallery is "Cover Pages" or "Table of Contents" || !block.WChild("sdtContent").WChild("p").WChild("r").WChild("pict").IsNone) continue;
                     controls.Add(new WordStructuredDocumentTag(_document, block, isBlock: true));
+                    controls.AddRange(WordInlineCollections.BlockRepeatingSections(_document, new[] { block }, withControls: true)
+                        .Where(paragraph => paragraph.InlineControl != block)
+                        .Select(paragraph => paragraph.StructuredDocumentTag).OfType<WordStructuredDocumentTag>());
                 }
             }
         }

@@ -391,13 +391,13 @@ namespace OfficeIMO.Word {
             .Select(paragraph => paragraph.DropDownList).OfType<WordDropDownList>().ToList();
 
         /// <summary>Gets all repeating section content controls contained in the table, including nested tables.</summary>
-        public IReadOnlyList<WordRepeatingSection> RepeatingSections => EnumerateContentControlCells()
-            .SelectMany(cell => cell.Paragraphs.Concat(WordInlineCollections.BlockRepeatingSections(_document, cell.CellNode.WElements("sdt"))))
+        public IReadOnlyList<WordRepeatingSection> RepeatingSections => ContentControlParagraphs
             .Select(paragraph => paragraph.RepeatingSection).OfType<WordRepeatingSection>().ToList();
 
         /// <summary>Shares the generic control collection's cell traversal with native family projections.</summary>
         internal IEnumerable<WordParagraph> ContentControlParagraphs =>
-            EnumerateContentControlCells().SelectMany(cell => cell.Paragraphs);
+            EnumerateContentControlCells().SelectMany(cell => cell.Paragraphs
+                .Concat(WordInlineCollections.BlockRepeatingSections(_document, cell.CellNode.WElements("sdt"), withControls: true)));
 
         private IEnumerable<WordTableCell> EnumerateContentControlCells() {
             var pending = new Stack<WordTableCell>(Cells.AsEnumerable().Reverse());
