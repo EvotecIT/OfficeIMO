@@ -27,15 +27,17 @@ namespace OfficeIMO.Excel {
             int bufferedRows = Math.Max(Math.Min(ExcelSheetReader.DataReaderChunkRows, options.MaxDataReaderChunkRows),
                 options.SchemaSampleRows);
             return extent is WorksheetExtent known
-                && known.Columns * Math.Min(known.Rows, bufferedRows) <= options.MaxDataReaderBufferedCells;
+                // Wide rows are read one at a time and sampled by their filled cells.
+                && (known.Columns >= ExcelSparseRowSlots.MinimumFields
+                    || known.Columns * Math.Min(known.Rows, bufferedRows) <= options.MaxDataReaderBufferedCells);
         }
 
         private WorksheetExtent? MeasureWorksheet(string worksheet, ExcelReaderOptions options) {
             byte[]? buffer = null;
             try {
                 const int maximumBufferedBytes = 256 * 1024 * 1024;
-                if (PartBufferReader.TryRead(worksheet, maximumBufferedBytes, options.CancellationToken,
-                        out buffer, out int bytesRead, ExcelSheetReader.CanBufferUtf8WorksheetPrefix)) {
+                if (Package.TryReadWorksheet(PartBufferReader, worksheet, maximumBufferedBytes, options, options.CancellationToken,
+                        out buffer, out int bytesRead, out _)) {
                     WorksheetExtent? extent;
                     bool validatedIndexedXml = false;
                     if (ExcelSheetReader.TryMeasureCanonicalWorksheet(buffer!, bytesRead, options.Execution, options.CancellationToken,

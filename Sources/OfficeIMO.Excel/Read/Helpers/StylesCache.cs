@@ -9,6 +9,10 @@ namespace OfficeIMO.Excel {
     internal sealed class StylesCacheProvider {
         private readonly ExcelPartRef _workbook;
         private readonly Func<Stream>? _openPartStream;
+        private const int MinimumAsideBytes = 64 * 1024;
+        private readonly OpenXmlPackagePartBufferReader? _parts;
+        private readonly string? _partName;
+        private readonly int _maximumPartBytes;
         private readonly object _gate = new();
         private StylesCache? _value;
 
@@ -17,8 +21,12 @@ namespace OfficeIMO.Excel {
             _openPartStream = null;
         }
 
-        internal StylesCacheProvider(Func<Stream> openPartStream) {
+        internal StylesCacheProvider(Func<Stream> openPartStream, OpenXmlPackagePartBufferReader? parts = null, string? partName = null,
+            int maximumPartBytes = int.MaxValue) {
             _openPartStream = openPartStream ?? throw new ArgumentNullException(nameof(openPartStream));
+            _parts = parts;
+            _partName = partName;
+            _maximumPartBytes = maximumPartBytes;
         }
 
         internal StylesCacheProvider(StylesCache value) {
@@ -47,6 +55,33 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>
+        /// Runs other loading work while a pool thread builds a large style table through its own archive cursor.
+        /// A table that fails here is built again by <see cref="GetValue"/>, which then reports the error.
+        /// </summary>
+        internal void BuildBeside(Action work, CancellationToken cancellationToken) {
+            if (_value != null || _parts == null || !_parts.TryGetLength(_partName!, out long length) || length < MinimumAsideBytes || length > _maximumPartBytes
+                || ExcelParallelReadBudget.Reserve(1) == 0) return;
+            var build = new ExcelBackgroundWork<StylesCache?>(() => {
+                try {
+                    using OpenXmlPackagePartBufferReader? parts = _parts.TryOpenSibling();
+                    if (parts == null) return null;
+                    using Stream stream = parts.OpenPart(_partName!, _maximumPartBytes, cancellationToken);
+                    return StylesCache.Build(stream, cancellationToken);
+                } finally {
+                    ExcelParallelReadBudget.Release(1);
+                }
+            });
+            try {
+                work();
+            } finally {
+                if (build.TryWithdraw()) {
+                    ExcelParallelReadBudget.Release(1);
+                } else if (build.Join() is { } built) {
+                    lock (_gate) _value ??= built;
+                }
+            }
+        }
     }
 
     internal sealed class StylesCache {

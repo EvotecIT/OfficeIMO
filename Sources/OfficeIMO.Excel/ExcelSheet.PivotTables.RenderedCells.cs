@@ -11,30 +11,51 @@ namespace OfficeIMO.Excel {
         /// pivot's rendered output as ordinary cells; a pivot written without them only
         /// appears after a spreadsheet application refreshes it.
         /// </summary>
-        internal IReadOnlyList<string> GetPivotTablesWithoutRenderedCells() {
-            // Finding unrendered pivots reads the worksheet's cells, which parses the whole worksheet; a sheet with no
-            // pivot table needs none of that.
-            MaterializePendingDirectCellValues();
-            if (!_excelDocument.ExecuteReadWithoutMaterializing(HasPivotTables)) return Array.Empty<string>();
-            return ReadWorksheetObject(worksheet => {
-                if (DeferredEntry is { } entry &&
-                    _excelDocument.TryReadWorksheetPackage(entry, ReadPivotDefinitions, out List<(string Name, string Location)> definitions)) {
-                    return FindUnrenderedPivotTables(definitions, (starts, ends) => ReadPivotOutputCells(worksheet, starts, ends));
+        internal IReadOnlyList<string> GetPivotTablesWithoutRenderedCells() =>
+            GetPivotTablesWithoutRenderedCells(_excelDocument, new[] { this }).Select(item => item.Pivot).ToArray();
+
+        /// <summary>The same for several sheets, with the stored package opened once for all of them.</summary>
+        internal static IReadOnlyList<(ExcelSheet Sheet, string Pivot)> GetPivotTablesWithoutRenderedCells(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) {
+            foreach (ExcelSheet sheet in sheets) sheet.MaterializePendingDirectCellValues();
+            return document.ExecuteReadWithoutMaterializing(() => {
+                var unrendered = new List<(ExcelSheet Sheet, string Pivot)>();
+                // Null for a sheet whose definitions are not read from the stored package.
+                List<(string Name, string Location)>?[]? stored = null;
+                if (sheets.Any(sheet => sheet.DeferredEntry != null)) {
+                    document.TryReadWorkbookPackage(package => sheets.Select(sheet =>
+                        sheet.DeferredEntry is { } entry ? ReadPivotDefinitions(package, entry) : null).ToArray(), out stored);
                 }
 
-                return FindUnrenderedPivotTables(ReadLivePivotLocations(), (starts, ends) => ReadPivotOutputCells(worksheet, starts, ends));
-            }, includePendingCells: true, readGrid: grid =>
-                FindUnrenderedPivotTables(ReadLivePivotLocations(), (starts, ends) => ReadPivotOutputCells(grid, starts, ends)));
+                OfficeOpcPackage? cells = null;
+                try {
+                    for (int index = 0; index < sheets.Count; index++) {
+                        ExcelSheet sheet = sheets[index];
+                        // Reading the cells parses the whole worksheet; a sheet with no pivot table needs none of that.
+                        bool readsStored = document.ReadsStoredWorksheetObjects;
+                        List<(string Name, string Location)>? definitions = stored?[index];
+                        if (definitions is not { Count: > 0 } && (definitions != null && readsStored || !sheet.ReadLivePivotLocations().Any())) continue;
+
+                        IReadOnlyList<string> names;
+                        if (definitions != null && readsStored && sheet.DeferredEntry is { } entry &&
+                            (cells ??= document.OpenPackageIncludingRecordedCells()) is { } package) {
+                            names = FindUnrenderedPivotTables(definitions, (starts, ends) => ReadPivotOutputCells(package, entry, starts, ends));
+                        } else {
+                            ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
+                            names = FindUnrenderedPivotTables(sheet.ReadLivePivotLocations(), (starts, ends) => ReadPivotOutputCells(grid, starts, ends));
+                        }
+                        foreach (string name in names) unrendered.Add((sheet, name));
+                    }
+                } finally {
+                    cells?.Dispose();
+                }
+                return unrendered;
+            });
         }
 
-        // Answers from the same source the read below takes: the stored package when the read goes there, otherwise the
-        // live worksheet.
-        private bool HasPivotTables() {
-            List<(string Name, string Location)>? definitions = null;
-            bool stored = DeferredEntry is { } entry && _excelDocument.TryReadWorksheetPackage(entry, ReadPivotDefinitions, out definitions);
-            if (stored && definitions!.Count > 0) return true;
-            if (stored && _excelDocument.ReadsStoredWorksheetObjects) return false;
-            return ReadLivePivotLocations().Any();
+        private static Dictionary<int, List<int>> ReadPivotOutputCells(OfficeOpcPackage package, ExcelDeferredSheet sheet, int[] firstRows, int[] lastRows) {
+            using OfficePooledBytes bytes = package.ReadPart(sheet.PartName);
+            OfficeXmlTree tree = OfficeXmlTree.Parse(bytes.Array, bytes.Length, package.Namespaces);
+            return ReadPivotOutputCells(new OfficeXmlNode(tree, tree.Root), firstRows, lastRows);
         }
 
         private IEnumerable<(string Name, string Location)> ReadLivePivotLocations() =>

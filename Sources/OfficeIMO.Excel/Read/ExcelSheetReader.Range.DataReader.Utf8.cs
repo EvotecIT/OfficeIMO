@@ -220,6 +220,10 @@ namespace OfficeIMO.Excel {
                     // Reject non-UTF-8 input before renting a worksheet-sized buffer.
                     // Accepted input continues on the same ZIP stream and still receives
                     // complete length, XML, and value validation before publication.
+                    if (owner._package != null) {
+                        return owner._package.TryReadWorksheet(owner._partBufferReader, owner._worksheetPartName,
+                            MaximumBufferSize, owner._opt, ct, out buffer, out length, out validatedIndexedXml);
+                    }
                     return owner._partBufferReader.TryRead(owner._worksheetPartName,
                         MaximumBufferSize, ct, out buffer, out length, out validatedIndexedXml, CanBufferUtf8WorksheetPrefix);
                 }
@@ -356,6 +360,22 @@ namespace OfficeIMO.Excel {
             internal bool IsCellPresent(int ordinal) {
                 EnsureNotDisposed();
                 return (Utf8CellKind)(_cellKinds![_currentRowOffset + ordinal] & CellKindMask) != Utf8CellKind.Missing;
+            }
+
+            /// <summary>Reads one cell of the current row as an object. Returns false for a missing cell or one without a value.</summary>
+            internal bool TryReadCellValue(int ordinal, out object? value) {
+                int cellIndex = _currentRowOffset + ordinal;
+                byte kind = _cellKinds![cellIndex];
+                // The indexer stores shared text as an index into the table when no formula can replace it.
+                if (kind == (byte)Utf8CellKind.SharedString && _formulaLengths == null
+                    && _valueLengths![cellIndex] == SharedStringIndexValueLength) {
+                    value = _owner.GetSharedString(_valueStarts![cellIndex]);
+                } else if ((kind & CellKindMask) == (byte)Utf8CellKind.Missing) {
+                    value = null;
+                } else {
+                    ReadValue(ordinal, XmlDataReaderTargetKind.None, out _, out _, out _, out _, out _, out _, out value);
+                }
+                return value != null;
             }
 
             internal void ReadValue(
@@ -819,6 +839,7 @@ namespace OfficeIMO.Excel {
                     int cellIndex = rowOffset >= 0 && (uint)ordinal < (uint)_fieldCount
                         ? rowOffset + ordinal
                         : -1;
+                    if (cellIndex >= 0 && UsesSparseRows) ResetSparseCell(cellIndex);
 
                     bool sharedFormulaFollower = false;
                     bool hasCachedValue = false;
@@ -1436,13 +1457,35 @@ namespace OfficeIMO.Excel {
             // Below this width the calls cost more than writing the few slots one by one.
             private const int WideMetadataRowCells = 32;
 
+            /// <summary>
+            /// Whether missing cells of a row have no start and length: only their kind is reset, and
+            /// <see cref="ResetSparseCell"/> prepares each cell the row does contain. Every reader checks the kind first.
+            /// </summary>
+            private bool UsesSparseRows => _fieldCount >= ExcelSparseRowSlots.MinimumFields;
+
             private void InitializeWideMetadataRow(int start, int count) {
                 _cellKinds.AsSpan(start, count).Fill((byte)Utf8CellKind.Missing);
+                if (UsesSparseRows) return;
                 _valueStarts.AsSpan(start, count).Clear();
                 _valueLengths.AsSpan(start, count).Fill(-1);
                 if (_formulaStarts == null) return;
                 _formulaStarts.AsSpan(start, count).Clear();
                 _formulaLengths.AsSpan(start, count).Fill(-1);
+            }
+
+            // The cell indexers write only the parts a cell contains.
+            private void ResetSparseCell(int cellIndex) {
+                _valueStarts![cellIndex] = 0;
+                _valueLengths![cellIndex] = -1;
+                if (_formulaStarts == null) return;
+                _formulaStarts[cellIndex] = 0;
+                _formulaLengths![cellIndex] = -1;
+            }
+
+            /// <summary>Returns the next present cell of the current row up to <paramref name="lastOrdinal"/>, or -1.</summary>
+            internal int NextPresentOrdinal(int ordinal, int lastOrdinal) {
+                EnsureNotDisposed();
+                return ExcelSparseRowSlots.NextFilled(_cellKinds.AsSpan(_currentRowOffset, lastOrdinal + 1), ordinal);
             }
 
             private byte EncodeCellKind(Utf8CellKind kind, int styleIndex) {
@@ -1502,6 +1545,19 @@ namespace OfficeIMO.Excel {
             }
 
             private static bool TryParseInt32(ReadOnlySpan<byte> value, out int result) {
+                if (value.Length is > 0 and < 10) {
+                    int number = 0;
+                    int index = 0;
+                    for (; index < value.Length; index++) {
+                        uint digit = (uint)(value[index] - '0');
+                        if (digit > 9) break;
+                        number = number * 10 + (int)digit;
+                    }
+                    if (index == value.Length) {
+                        result = number;
+                        return true;
+                    }
+                }
                 ReadOnlySpan<byte> trimmed = TrimAsciiWhitespace(value);
                 return Utf8Parser.TryParse(trimmed, out result, out int consumed) && consumed == trimmed.Length;
             }

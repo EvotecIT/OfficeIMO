@@ -1,0 +1,10 @@
+{
+  "kind": "changed",
+  "pr": 5111,
+  "packages": [
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Excel"
+  ],
+  "description": "Excel number formats keep their own parts for negative numbers, zero and text, their conditions, colors, currency and other text, optional decimals, leading zeros, fractions and scientific notation when a workbook is saved as ODS. Workbooks with thousands of different #SPILL! or #CALC! errors calculate and read much faster."
+}

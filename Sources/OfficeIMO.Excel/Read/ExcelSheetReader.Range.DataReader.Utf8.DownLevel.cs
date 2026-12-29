@@ -149,6 +149,7 @@ namespace OfficeIMO.Excel {
                         return false;
                     }
                     int cellIndex = rowOffset + ordinal;
+                    if (UsesSparseRows) ResetSparseCell(cellIndex);
 
                     // </c> or <v>TEXT</v></c>
                     int valueStart = -1;

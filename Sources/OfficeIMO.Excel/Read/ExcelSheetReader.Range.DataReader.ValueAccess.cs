@@ -160,9 +160,32 @@ namespace OfficeIMO.Excel {
             /// <inheritdoc />
             public override int GetValues(object[] values) {
                 EnsureOpenRow();
+                if (_fieldCount >= ExcelSparseRowSlots.MinimumFields && (_utf8Source != null || _currentRowIsBlank)) return GetSparseValues(values);
                 MaterializeAllCurrentRowValues();
                 MaterializeAllPrimitiveCurrentValues();
                 return CopyDataReaderValues(_currentRow!, _fieldCount, values);
+            }
+
+            private object[]? _missingValues;
+
+            private int GetSparseValues(object[] values) {
+                int count = Math.Min(values.Length, _fieldCount);
+                if (_missingValues == null) {
+                    _missingValues = new object[_fieldCount];
+                    _missingValues.AsSpan().Fill(DBNull.Value);
+                }
+                Array.Copy(_missingValues, values, count);
+                if (_currentRowIsBlank || count == 0) return count;
+                for (int ordinal = NextPresentOrdinal(0, count); ordinal >= 0; ordinal = NextPresentOrdinal(ordinal + 1, count)) {
+                    EnsureCurrentValue(ordinal);
+                    values[ordinal] = ToDataReaderValue(MaterializeCurrentValue(ordinal));
+                }
+                return count;
+            }
+
+            private int NextPresentOrdinal(int ordinal, int count) {
+                int next = _utf8Source!.NextPresentOrdinal(ordinal + _utf8SourceOrdinalOffset, count - 1 + _utf8SourceOrdinalOffset);
+                return next < 0 ? -1 : next - _utf8SourceOrdinalOffset;
             }
 
             /// <inheritdoc />
