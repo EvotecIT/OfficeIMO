@@ -143,12 +143,15 @@ struct ViewerWindow: View {
 final class ViewerPlace {
     private weak var view: PDFView?
     private var last: ReadingPlace?
+    /// Until the view is at the place it starts from, its own place is not the reader's.
+    private var isRestoring = false
 
     func follow(_ view: PDFView, from start: ReadingPlace?) {
         self.view = view
         (view as? ConvertedPDFView)?.willLeave = { [weak self] in _ = self?.current }
         guard let start, start.page > 1 || start.y > 0.01 || abs(start.zoom - 1) > 0.02 else { return }
         last = start
+        isRestoring = true
         // The PDF view goes to a place only once it has laid its pages out, so it stays hidden rather than jump there.
         show(view, false)
         Task { [weak view] in
@@ -165,6 +168,7 @@ final class ViewerPlace {
                 if settled == enough { break }
                 try? await Task.sleep(for: .milliseconds(25))
             }
+            isRestoring = false
             if let view { show(view, true) }
         }
     }
@@ -226,7 +230,7 @@ final class ViewerPlace {
     private func visibleWidth(of view: PDFView) -> CGFloat { view.bounds.width / max(view.scaleFactor, 0.01) }
 
     var current: ReadingPlace? {
-        guard let view, view.window != nil, let document = view.document, let (page, point) = top(of: view) else { return last }
+        guard !isRestoring, let view, view.window != nil, let document = view.document, let (page, point) = top(of: view) else { return last }
         let box = page.bounds(for: .cropBox)
         let fit = view.scaleFactorForSizeToFit
         var place = ReadingPlace(page: document.index(for: page) + 1, zoom: fit > 0 ? view.scaleFactor / fit : 1)

@@ -206,6 +206,14 @@ final class StudioFlowTests: XCTestCase {
         }
         snap("viewer-again")
         XCTAssertEqual(pages.screenshot().pngRepresentation, left, "The document is not where it was left.")
+
+        for _ in 0..<2 { app.swipeUp() }
+        Thread.sleep(forTimeInterval: 1.5)
+        editAsPDF().tap()
+        XCTAssertTrue(app.descendants(matching: .any)[StudioAccessibilityID.pages].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(pageInView.hasPrefix("Page 2 "), "The PDF opens at \(pageInView), not at the end as the document did.")
+        snap("viewer-edited")
     }
 
     /// Opens the reading menu and chooses one of its commands.
