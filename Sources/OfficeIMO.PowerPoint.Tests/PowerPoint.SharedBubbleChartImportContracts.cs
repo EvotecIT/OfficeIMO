@@ -157,17 +157,19 @@ public class PowerPointSharedBubbleChartImportContractTests {
     }
 
     [Fact]
-    public void BubbleChart_RecreatedDataLabelsPrecedeBubble3D() {
+    public void BubbleChart_HasNoChartLevelBubble3DWhichOfficeRefuses() {
         using PowerPointDocument presentation = CreateDocument(out PowerPointChart chart);
 
         chart.ClearDataLabels().DataLabels();
 
         C.BubbleChart nativeChart = PowerPointPackageFixture.ReadChartSpace(chart)
             .Descendants<C.BubbleChart>().Single();
+        Assert.Null(nativeChart.GetFirstChild<C.Bubble3D>());
+        Assert.NotNull(nativeChart.GetFirstChild<C.BubbleChartSeries>()!.GetFirstChild<C.Bubble3D>());
         Assert.True(nativeChart.ChildElements.ToList().IndexOf(
             nativeChart.GetFirstChild<C.DataLabels>()!) <
             nativeChart.ChildElements.ToList().IndexOf(
-                nativeChart.GetFirstChild<C.Bubble3D>()!));
+                nativeChart.GetFirstChild<C.BubbleScale>()!));
         Assert.Empty(PowerPointPackageFixture.ValidateChart(chart));
     }
 

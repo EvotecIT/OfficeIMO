@@ -50,4 +50,22 @@ public sealed class TabularInteropTests {
             "79228162514264337593543950335.0000000000000000000000000000"
         }, lines);
     }
+
+    [Fact]
+    public void DataTableLoadsTextNumbersAndBinary() {
+        ParquetField[] schema = {
+            ParquetField.Primitive("id", ParquetType.Int32, false), ParquetField.Primitive("name", ParquetType.String),
+            ParquetField.Primitive("data", ParquetType.Binary)
+        };
+        object?[][] rows = { new object?[] { 1, "Łódź", new byte[] { 1, 2 } }, new object?[] { 2, null, null } };
+        using var file = new MemoryStream();
+        ParquetFile.Write(file, rows, schema, row => row);
+        file.Position = 0;
+
+        using var table = new System.Data.DataTable();
+        using (var reader = ParquetFile.Open(file)) table.Load(reader);
+
+        Assert.Equal(rows[0], table.Rows[0].ItemArray);
+        Assert.Equal(new object[] { 2, DBNull.Value, DBNull.Value }, table.Rows[1].ItemArray);
+    }
 }

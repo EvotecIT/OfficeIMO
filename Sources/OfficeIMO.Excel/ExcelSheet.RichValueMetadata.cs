@@ -5,9 +5,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         internal const string RichValueMetadataName = "XLRICHVALUE";
-        private const string RichValueMetadataExtensionUri = "{3e2802c4-a4d2-4d8b-9148-e3be6c30e623}";
         private const string DynamicArrayMetadataName = "XLDAPR";
-        private const string DynamicArrayMetadataExtensionUri = "{bdbb8cdc-fa1e-496e-a857-3c3f30c029c3}";
         private const string DynamicArrayMetadataNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray";
         private static readonly string[] CommonMetadataFlags = {
             "copy", "pasteAll", "pasteValues", "merge", "splitFirst", "rowColShift", "clearFormats",
@@ -23,14 +21,16 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// A cell metadata part whose first cell block marks a dynamic array when the workbook has one, and whose value blocks
-        /// name <paramref name="errors"/> in order, with the parts for their rich values.
+        /// name <paramref name="carried"/>, or else <paramref name="errors"/> with the parts for their rich values, in order.
         /// </summary>
-        internal static byte[] CreateCellMetadata(bool dynamicArray, IReadOnlyList<RichValueError> errors, out byte[]? richValues, out byte[]? richStructures) {
+        internal static byte[] CreateCellMetadata(bool dynamicArray, IReadOnlyList<RichValueError> errors, IReadOnlyList<uint>? carried, out byte[]? richValues, out byte[]? richStructures) {
             var tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), OfficeXmlNamespaces.SpreadsheetML, "metadata", 32);
             var root = new OfficeXmlNode(tree, tree.Root);
             if (dynamicArray) EnsureDynamicArrayMetadata(root);
             richValues = richStructures = null;
-            if (errors.Count != 0) {
+            if (carried?.Count > 0) {
+                AddImportedValueBlocks(root, carried);
+            } else if (errors.Count != 0) {
                 OfficeXmlNode values = CreateRichRoot("rvData"), structures = CreateRichRoot("rvStructures");
                 AddImportedErrors(root, values, structures, errors);
                 richValues = values.OuterXmlPreservingMarkup();
@@ -55,7 +55,7 @@ namespace OfficeIMO.Excel {
             int futureIndex = futureBlocks.FindIndex(HasDynamicArrayProperties);
             if (futureIndex < 0) {
                 futureIndex = futureBlocks.Count;
-                OfficeXmlNode extension = AppendMetadataFutureExtension(future, DynamicArrayMetadataExtensionUri);
+                OfficeXmlNode extension = AppendMetadataFutureExtension(future, ExcelExtensionUris.DynamicArray);
                 var properties = extension.Append(extension.CreateElement(DynamicArrayMetadataNamespace, "dynamicArrayProperties", "xda"));
                 properties.SetBooleanAttribute("fDynamic", true);
                 properties.SetBooleanAttribute("fCollapsed", false);

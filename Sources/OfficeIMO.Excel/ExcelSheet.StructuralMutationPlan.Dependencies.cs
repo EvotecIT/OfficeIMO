@@ -173,7 +173,7 @@ namespace OfficeIMO.Excel {
             }
 
             string groupName = validation ? "dataValidations" : "conditionalFormattings";
-            string extensionUri = validation ? Validation2010Extension : Office2010ConditionalFormattingExtensionUri;
+            string extensionUri = validation ? ExcelExtensionUris.DataValidation : ExcelExtensionUris.ConditionalFormatting;
             // The plan also recognizes a record placed directly in its registered extension.
             OfficeXmlNode extension = parent.Is(Spreadsheet2010Namespace, groupName) ? parent.Parent : parent;
             OfficeXmlNode extensions = extension.Parent;

@@ -108,6 +108,12 @@ namespace OfficeIMO.Word.Pdf {
                             Math.Max(width, line.Indent > 0D ? full : 0D), display: true, out PdfCore.PdfTextRun? run)) return false;
                     if (run != null) runs.Add(run);
                 }
+            } else if (equation.FillsColumn && ResolveNativeEquationWidth(paragraph, nativeDefaults, nativeFontMap) is { } column) {
+                OfficeMathExpression whole = pieces.Count == 1 ? pieces[0].Expression
+                    : global::OfficeIMO.Drawing.OfficeMath.Row(pieces.Select(piece => piece.Expression).ToArray());
+                double free = Math.Max(0D, column - layout.MeasureWidth(whole));
+                if (!layout.TryDraw(whole, text, free / 2D, column, display: true, out PdfCore.PdfTextRun? run)) return false;
+                runs.Add(run);
             } else {
                 for (int index = 0; index < pieces.Count; index++) {
                     WordEquationLayoutPiece piece = pieces[index];
@@ -319,7 +325,7 @@ namespace OfficeIMO.Word.Pdf {
             // A moved one is struck twice.
             private void Strike(OfficeDrawing drawing, double left, double right, double baseline) {
                 var rows = new List<(double Left, double Right, double Baseline, double Size)> { (left, right, baseline, _options.Font.Size) };
-                foreach (OfficeDrawingText token in drawing.Elements.OfType<OfficeDrawingText>().Where(token => !string.IsNullOrWhiteSpace(token.RasterText)).OrderBy(token => token.X)) {
+                foreach (OfficeDrawingText token in drawing.Elements.OfType<OfficeDrawingText>().Where(token => !string.IsNullOrWhiteSpace(token.RasterText) && token.Color != OfficeColor.Transparent).OrderBy(token => token.X)) {
                     double line = token.Y + token.Font.Size + token.BaselineOffset, size = token.Font.Size, end = token.X + token.Width;
                     if (Math.Abs(line - baseline) < 0.05D && Math.Abs(size - _options.Font.Size) < 0.05D) continue;
                     int row = rows.FindLastIndex(row => Math.Abs(row.Baseline - line) < 0.05D && Math.Abs(row.Size - size) < 0.05D && token.X - row.Right < size / 2D);

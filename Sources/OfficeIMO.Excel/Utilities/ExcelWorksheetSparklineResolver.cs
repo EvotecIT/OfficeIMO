@@ -1,9 +1,9 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.Utilities {
     internal static class ExcelWorksheetSparklineResolver {
-        private const string SparklineExtension = "{05C60535-1F16-4fd2-B633-F4F36F0B64E0}";
         private const string SparklineNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
         private const string FormulaNamespace = "http://schemas.microsoft.com/office/excel/2006/main";
 
@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel.Utilities {
             var sparklines = new List<ExcelWorksheetSparklineInfo>();
             int groupIndex = 0;
             foreach (OfficeXmlNode extension in worksheet.Child(spreadsheet, "extLst").Children(spreadsheet, "ext")) {
-                if (!string.Equals(extension.Attribute("uri"), SparklineExtension, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!string.Equals(extension.Attribute("uri"), ExcelExtensionUris.Sparklines, StringComparison.OrdinalIgnoreCase)) continue;
                 foreach (OfficeXmlNode group in extension.Child(SparklineNamespace, "sparklineGroups").Children()) {
                     if (!group.Is(SparklineNamespace, "sparklineGroup")) continue;
                     foreach (OfficeXmlNode sparkline in group.Child(SparklineNamespace, "sparklines").Children()) {

@@ -433,8 +433,8 @@ public static partial class OfficeMathRenderer {
         private LayoutBox Limit(OfficeMathExpression expression, double scale, bool over, double arrowWidth = 0D) {
             OfficeMathExpression basisExpression = expression.Children[0];
             LayoutBox limit = CompactLayout(expression.Children[1], ScriptScale(scale), script: true, cramped: !over);
-            // An arrow grows to the text it carries, above as well as below.
-            arrowWidth = Math.Max(arrowWidth, limit.Width + FontSize(scale) * 0.4D);
+            // An arrow grows to the text it carries, above as well as below. Word lets it reach no further than the text.
+            arrowWidth = Math.Max(arrowWidth, limit.Width + (WordLayout ? 0D : FontSize(scale) * 0.4D));
             LayoutBox basis = over && basisExpression.Kind == OfficeMathKind.LowerLimit
                 ? Paint(Limit(basisExpression, scale, over: false, arrowWidth), basisExpression) : Layout(basisExpression, scale);
             if (basisExpression.Kind == OfficeMathKind.Operator && basisExpression.Stretchy == true && arrowWidth > basis.Width &&
@@ -504,6 +504,11 @@ public static partial class OfficeMathRenderer {
         }
 
         private LayoutBox DelimiterList(OfficeMathExpression expression, double scale) {
+            if (WordLayout && !(_listsWithoutFence.TryGetValue(expression, out double tried) && tried == scale)) {
+                if (WordBarList(expression, scale) is { } bars) return bars;
+                // Laying the parts out again must not try the fences of the lists inside them again, which would double at every level.
+                _listsWithoutFence[expression] = scale;
+            }
             var content = new List<OfficeMathExpression>();
             for (int index = 0; index < expression.Children.Count; index++) {
                 if (index > 0) content.Add(OfficeMath.Operator(expression.SeparatorCharacter ?? ","));

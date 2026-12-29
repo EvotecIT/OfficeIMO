@@ -416,8 +416,16 @@ namespace OfficeIMO.Word {
                     return ReadCharacter(element, "pos").Value == "top"
                         ? Expr.Overbar(LayoutChild(element, "e", context)) : Expr.Underbar(LayoutChild(element, "e", context));
                 case "groupChr":
-                    OfficeMathExpression grouped = Expr.Accent(LayoutChild(element, "e", context), ReadCharacterOrDefault(element, "chr", "\u23df"));
-                    return grouped.WithLayoutHint(ReadCharacter(element, "pos").Value == "top" ? OfficeMathLayoutHint.None : OfficeMathLayoutHint.AccentBelow);
+                    bool above = ReadCharacter(element, "pos").Value == "top";
+                    string group = ReadCharacterOrDefault(element, "chr", above ? "\u23de" : "\u23df");
+                    // The character itself stands on the line when it is aligned to its own side, as an arrow with its label does.
+                    if (group.Length > 0 && above != (ReadCharacter(element, "vertJc").Value == "bot")) {
+                        OfficeMathExpression sign = Expr.Create(OfficeMathKind.Operator, text: group, stretchy: true).WithLayoutHint(OfficeMathLayoutHint.Unspaced);
+                        OfficeMathExpression label = LayoutChild(element, "e", script);
+                        return above ? Expr.LowerLimit(sign, label) : Expr.UpperLimit(sign, label);
+                    }
+                    return Expr.Accent(LayoutChild(element, "e", context), group)
+                        .WithLayoutHint(above ? OfficeMathLayoutHint.None : OfficeMathLayoutHint.AccentBelow);
                 case "d":
                     return LayoutDelimited(element, context);
                 case "m":
@@ -476,6 +484,16 @@ namespace OfficeIMO.Word {
             // The shared matrix always draws brackets; Word's matrix has only the fence its delimiter object gives it.
             OfficeMathExpression grid = Grid(rows);
             return grid.WithColumnAlignment(ReadColumnAlignment(element, grid.ColumnCount));
+        }
+
+        /// <summary>Whether an equation holds nothing but an equation array with maximum distribution.</summary>
+        internal static bool FillsColumn(OfficeXmlNode math) {
+            if (math.IsNone) return false;
+            OfficeXmlNode[] content = MathChildren(math).Where(child => !IsMathProperties(child)).ToArray();
+            if (content.Length != 1) return false;
+            if (content[0].Is(MathNamespaceId, "oMath")) return FillsColumn(content[0]);
+            OfficeXmlNode distribution = FindFirstChild(FindFirstChild(content[0], "eqArrPr"), "maxDist");
+            return content[0].Is(MathNamespaceId, "eqArr") && distribution.Exists && ReadMathValue(distribution) is not ("0" or "off" or "false");
         }
 
         private static OfficeMathExpression LayoutEquationArray(OfficeXmlNode element, LayoutContext context) {

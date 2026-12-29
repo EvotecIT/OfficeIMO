@@ -4,7 +4,6 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        internal const string Office2010ConditionalFormattingExtensionUri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}";
 
         private bool ClearOffice2010ConditionalFormattingCore(string? a1Range, bool rebaseFormulas) {
             List<OfficeXmlNode> existing = ReadConditionalFormattingOwners()

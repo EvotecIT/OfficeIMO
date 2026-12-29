@@ -522,7 +522,7 @@ namespace OfficeIMO.Excel {
         // ---- Pivot lookups ----------------------------------------------------------------------------------------
 
         /// <summary>The package part of a pivot table, or none.</summary>
-        private ExcelPartRef FindPivotTablePartRef(ExcelPivotTableInfo pivot) {
+        internal ExcelPartRef FindPivotTablePartRef(ExcelPivotTableInfo pivot) {
             foreach (ExcelPartRef worksheet in WorkbookPartRoot.PartsOfKind(ExcelPartKind.Worksheet)) {
                 foreach (ExcelPartRef part in worksheet.PartsOfKind(ExcelPartKind.Pivot)) {
                     PivotXml.PivotTableDefinition? definition = part.ReadPivotXml<PivotXml.PivotTableDefinition>();

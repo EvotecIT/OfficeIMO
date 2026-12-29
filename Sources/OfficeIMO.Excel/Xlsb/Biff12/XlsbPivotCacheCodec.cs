@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using System.Xml;
 using OfficeIMO.Core.Internal;
@@ -106,7 +107,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                 field.Text("caption");
             }, FieldContent));
             _tree.Extensions(cache, XlsbWriteLoss.Codes.PivotTable, null,
-                new Extension("{725AE2AE-9491-48be-B2B4-4EB974FC3084}", XlsbPivotTableCodec.Excel2010, "x14", "pivotCacheDefinition", XlsbPivotTableCodec.Version2010, 1066, 1067, static fields => {
+                new Extension(ExcelExtensionUris.PivotCacheId, XlsbPivotTableCodec.Excel2010, "x14", "pivotCacheDefinition", XlsbPivotTableCodec.Version2010, 1066, 1067, static fields => {
                     fields.Flag("slicerData", false);
                     fields.Flag("supportSubqueryCalcMem", false);
                     fields.Flag("supportSubqueryNonVisual", false);

@@ -5,6 +5,28 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
+        [Theory]
+        [InlineData(3, 1, "original")]
+        [InlineData(1, 3, "modified")]
+        public void CompareRefusesADocumentPastTheParagraphLimitAndNamesTheLimit(int sourceCells, int targetCells, string refused) {
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_paragraph_limit_" + refused + ".docx");
+            using WordDocument source = WordDocument.Create();
+            using WordDocument target = WordDocument.Create();
+            // Paragraphs in table cells count too.
+            source.AddTable(1, sourceCells);
+            target.AddTable(1, targetCells);
+
+            var exception = Assert.Throws<OfficeLimitExceededException>(() =>
+                WordDocumentComparer.Compare(source, target, outputPath, new WordComparisonOptions { MaxParagraphs = 2 }));
+
+            Assert.Equal(nameof(WordComparisonOptions.MaxParagraphs), exception.LimitName);
+            Assert.Equal(2, exception.Limit);
+            Assert.Contains("The " + refused + " document", exception.Message, StringComparison.Ordinal);
+            Assert.Contains("WordComparisonOptions.MaxParagraphs", exception.Message, StringComparison.Ordinal);
+            Assert.False(File.Exists(outputPath));
+            Assert.NotEmpty(WordDocumentComparer.Compare(source, target, options: new WordComparisonOptions { MaxParagraphs = 100 }).Findings);
+        }
+
         [Fact]
         public void CompareStructureAlignsRepeatedParagraphsBeyondAMillionAlignmentCells() {
             // 1,101 x 1,101 paragraphs is more than a million alignment cells, where a greedy first-match

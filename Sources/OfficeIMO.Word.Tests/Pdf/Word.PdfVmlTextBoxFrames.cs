@@ -10,6 +10,27 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Theory]
+    [InlineData("1in", 72D)]
+    [InlineData("6pc", 72D)]
+    [InlineData("2.54cm", 72D)]
+    [InlineData("96", 72D)]
+    // A length nobody can read leaves out the shape's size, not the document.
+    [InlineData("wide", null)]
+    public void SaveAsPdf_ReadsTheLengthUnitsOfAnOlderShape(string width, double? points) {
+        using WordDocument document = LoadReviewMarkupDocument("<w:p><w:r><w:t>Text</w:t></w:r><w:r><w:pict><v:rect style=\"position:absolute;margin-left:2in;margin-top:0;width:" +
+            width + ";height:0.5in\" fillcolor=\"red\" stroked=\"f\"/></w:pict></w:r></w:p>");
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+
+        var page = pdf.GetPage(1);
+        Assert.Contains("Text", page.Text, StringComparison.Ordinal);
+        if (points == null) return;
+        Assert.Contains(page.Paths, path => path.IsFilled && path.GetBoundingRectangle() is { } bounds &&
+            Math.Abs(bounds.Width - points.Value) < 0.05D && Math.Abs(bounds.Height - 36D) < 0.05D);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void VmlShapeTypeRejectsExcessiveInheritedStyleAttributes(bool hasInstanceFill) {

@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel.Utilities;
@@ -8,10 +9,7 @@ internal static class ExcelPackageReferenceNormalizer {
     private const string ExcelExtension = "http://schemas.microsoft.com/office/excel/2006/main";
     private const string Excel2010 = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
     private const string Excel2013 = "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main";
-    private const string WebExtensions = "{F7C9EE02-42E1-4005-9D12-6889AFFD525C}";
     private const string Chart2013 = "http://schemas.microsoft.com/office/drawing/2012/chart";
-    private const string DataLabelTextExtension = "{CE6537A1-D6FC-4F65-9D91-7224C49458BB}";
-    private const string FilteringExtension = "{02D57815-91ED-43CB-92C2-25804820EDAC}";
 
     internal static OfficeXmlNode Copy(OfficeXmlNode root, IReadOnlyDictionary<string, string>? names, bool normalizeChartNames = false) {
         OfficeXmlNode clone = root.Clone(preserveMarkup: true);
@@ -68,7 +66,7 @@ internal static class ExcelPackageReferenceNormalizer {
         if (parent.NamespaceUri == Excel2010) return IsWorksheet2010Formula(parent);
         if (parent.Is(Excel2013, "webExtension")) {
             OfficeXmlNode extensions = parent.Parent;
-            return IsWorksheetExtensionGroup(extensions, Excel2013, "webExtensions", WebExtensions);
+            return IsWorksheetExtensionGroup(extensions, Excel2013, "webExtensions", ExcelExtensionUris.WebExtensions);
         }
         return parent.IsNone;
     }
@@ -81,7 +79,7 @@ internal static class ExcelPackageReferenceNormalizer {
             if (node.FirstChild.Exists) continue;
             if (IsChartReferenceFormula(node)
                 || (node.Is(Chart2013, "f") && node.Parent.Is(Chart2013, "datalabelsRange")
-                    && GetExtensionList(node.Parent, chart, FilteringExtension).Exists)) {
+                    && GetExtensionList(node.Parent, chart, ExcelExtensionUris.ChartFilteredData).Exists)) {
                 yield return node;
             }
         }
@@ -90,8 +88,8 @@ internal static class ExcelPackageReferenceNormalizer {
             if (node.Is(chart, "ext")) {
                 string? uri = node.Attribute("uri");
                 return node.Parent.Is(chart, "extLst")
-                    && (string.Equals(uri, FilteringExtension, StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(uri, DataLabelTextExtension, StringComparison.OrdinalIgnoreCase));
+                    && (string.Equals(uri, ExcelExtensionUris.ChartFilteredData, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(uri, ExcelExtensionUris.ChartDataLabelText, StringComparison.OrdinalIgnoreCase));
             }
             if (node.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility) {
                 if (node.LocalName == "AlternateContent") return true;
@@ -110,7 +108,7 @@ internal static class ExcelPackageReferenceNormalizer {
         }
         if (!node.Is(Chart2013, "sqref") || parent.NamespaceUri != Chart2013
             || parent.LocalName is not ("fullRef" or "levelRef" or "formulaRef")) return false;
-        OfficeXmlNode reference = GetExtensionOwner(parent, OfficeXmlNamespaces.Chart, FilteringExtension);
+        OfficeXmlNode reference = GetExtensionOwner(parent, OfficeXmlNamespaces.Chart, ExcelExtensionUris.ChartFilteredData);
         return IsChartReference(reference) && IsKnownChartFormulaLocation(reference);
     }
 
@@ -122,13 +120,13 @@ internal static class ExcelPackageReferenceNormalizer {
                 group = parent.Parent.Parent;
                 if (!group.Is(Excel2010, "sparklineGroup")) return false;
             }
-            return IsWorksheetExtensionGroup(group.Parent, Excel2010, "sparklineGroups", ExcelSheet.SparklineExtensionUri);
+            return IsWorksheetExtensionGroup(group.Parent, Excel2010, "sparklineGroups", ExcelExtensionUris.Sparklines);
         }
 
         if (parent.LocalName is "formula1" or "formula2") {
             OfficeXmlNode validation = parent.Parent;
             return validation.Is(Excel2010, "dataValidation") && IsWorksheetExtensionGroup(
-                validation.Parent, Excel2010, "dataValidations", ExcelSheet.Validation2010Extension);
+                validation.Parent, Excel2010, "dataValidations", ExcelExtensionUris.DataValidation);
         }
 
         OfficeXmlNode rule = parent;
@@ -141,7 +139,7 @@ internal static class ExcelPackageReferenceNormalizer {
 
         return rule.Is(Excel2010, "cfRule") && rule.Parent.Is(Excel2010, "conditionalFormatting")
             && IsWorksheetExtensionGroup(rule.Parent.Parent, Excel2010, "conditionalFormattings",
-                ExcelSheet.Office2010ConditionalFormattingExtensionUri);
+                ExcelExtensionUris.ConditionalFormatting);
     }
 
     private static bool IsWorksheetExtensionGroup(OfficeXmlNode group, string ns, string name, string uri) {
@@ -160,14 +158,14 @@ internal static class ExcelPackageReferenceNormalizer {
         if (reference.Is(chart, "strRef") && ancestor.Is(Chart2013, "tx")) {
             OfficeXmlNode title = ancestor.Parent;
             if (title.Is(Chart2013, "filteredSeriesTitle")) {
-                ancestor = GetExtensionOwner(title, chart, FilteringExtension);
+                ancestor = GetExtensionOwner(title, chart, ExcelExtensionUris.ChartFilteredData);
                 if (!IsChartSeries(ancestor)) return false;
             } else {
-                ancestor = GetExtensionOwner(ancestor, chart, DataLabelTextExtension);
+                ancestor = GetExtensionOwner(ancestor, chart, ExcelExtensionUris.ChartDataLabelText);
                 if (!ancestor.Is(chart, "dLbls")) return false;
             }
         } else if (ancestor.Is(Chart2013, "cat") && ancestor.Parent.Is(Chart2013, "filteredCategoryTitle")) {
-            ancestor = GetExtensionOwner(ancestor.Parent, chart, FilteringExtension);
+            ancestor = GetExtensionOwner(ancestor.Parent, chart, ExcelExtensionUris.ChartFilteredData);
             if (!IsChartSeries(ancestor)) return false;
         }
 
@@ -194,7 +192,7 @@ internal static class ExcelPackageReferenceNormalizer {
     private static OfficeXmlNode GetFilteredSeriesChart(OfficeXmlNode filter) {
         const int chart = OfficeXmlNamespaces.Chart;
         if (filter.NamespaceUri != Chart2013) return default;
-        OfficeXmlNode owner = GetExtensionOwner(filter, chart, FilteringExtension);
+        OfficeXmlNode owner = GetExtensionOwner(filter, chart, ExcelExtensionUris.ChartFilteredData);
         if (owner.NamespaceId != chart) return default;
 
         // Each filtered payload is defined for particular chart groups, including the 3-D variants.

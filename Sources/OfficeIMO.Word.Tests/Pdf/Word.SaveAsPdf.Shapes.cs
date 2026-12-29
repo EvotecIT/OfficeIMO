@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
             WordShape line = document.AddParagraph().AddShape(OfficePresetShapeType.Line, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(24));
 
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeShape", BindingFlags.NonPublic | BindingFlags.Static)!;
-            OfficeShape shape = Assert.IsType<OfficeShape>(method.Invoke(null, new object[] { line }));
+            OfficeShape shape = Assert.IsType<OfficeShape>(method.Invoke(null, new object?[] { line, null }));
 
             Assert.Equal(OfficeShapeKind.Line, shape.Kind);
             Assert.Equal(2, shape.Points.Count);

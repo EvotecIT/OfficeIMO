@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -5,7 +6,6 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         internal const string Spreadsheet2010Namespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
         internal const string ExcelFormulaNamespace = "http://schemas.microsoft.com/office/excel/2006/main";
-        internal const string Validation2010Extension = "{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}";
 
         private void RemapShiftedDataValidations(int firstAffectedRow, int rowDelta, int? lastDeletedRow) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
 
             // Office 2010 stores its active validation records in a known worksheet extension.
             // Other extensions and compatibility branches can carry unrelated payloads with the same element names.
-            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Validation2010Extension, "dataValidations")) {
+            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(ExcelExtensionUris.DataValidation, "dataValidations")) {
                 RemapValidationGroup(group, extended: true, firstAffectedRow, rowDelta, lastDeletedRow);
             }
         }

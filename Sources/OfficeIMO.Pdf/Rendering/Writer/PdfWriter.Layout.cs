@@ -192,6 +192,7 @@ internal static partial class PdfWriter {
         IReadOnlyDictionary<TableBlock, EarlierTextTable>? previousTables = null;
         LayoutResult result = null!;
         bool picturesStable = true;
+        var pushedPictures = new PushedPictureAnchors();
         int passes = MaxLayoutPasses;
         for (int pass = 0; pass < passes; pass++) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -202,7 +203,8 @@ internal static partial class PdfWriter {
                 runningAssets: runningAssets, previousRunningPages: previousRunningPages,
                 previousDocumentPages: previousDocumentPages, cancellationToken: cancellationToken,
                 drawingPatternAnnotations: drawingPatternAnnotations, pictureAnchors: pictures, svgForms: svgForms, previousBodyExtents: previousBodyExtents) {
-                NumbersLines = true, PreviousEarlierTextTables = previousTables, PreviousPageMarks = previousPageMarks
+                NumbersLines = true, PreviousEarlierTextTables = previousTables, PreviousPageMarks = previousPageMarks,
+                PushedPictures = pushedPictures
             };
             result = context.Layout(blockList);
             IReadOnlyList<PageNumberInfo> runningPages = BuildPageNumberInfos(result.Pages);
@@ -215,6 +217,7 @@ internal static partial class PdfWriter {
             if (!lastPass) previousPageMarks = pageMarks;
             else if (!contextsMatch && !RunningContentMarksMatch(result, pageMarks)) passes = MaxLayoutPasses + 1;
             picturesStable = PictureAnchorsEqual(previousPictures, pictures.Observed);
+            pushedPictures.Observe(pictures.Observed);
             previousPictures = pictures.Observed;
             // An aligned page keeps its last position when its content still changes after the final pass.
             bool alignmentStable = PageBodyExtent.AreEqual(previousBodyExtents, context.BodyExtents) &&

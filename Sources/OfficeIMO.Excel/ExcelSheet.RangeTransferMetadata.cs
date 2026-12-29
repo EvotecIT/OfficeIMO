@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -42,7 +43,7 @@ namespace OfficeIMO.Excel {
             RemoveMetadataReferenceOverlap(
                 WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "ignoredErrors"),
                 "ignoredError", extended: false, bounds);
-            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(IgnoredErrors2010Extension, "ignoredErrors")) {
+            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(ExcelExtensionUris.IgnoredErrors, "ignoredErrors")) {
                 RemoveMetadataReferenceOverlap(group, "ignoredError", extended: true, bounds);
             }
         }
@@ -77,7 +78,7 @@ namespace OfficeIMO.Excel {
 
         private void RemoveOffice2010ConditionalFormattingOverlap(
             (int r1, int c1, int r2, int c2) bounds, bool rebaseFormulas) {
-            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Office2010ConditionalFormattingExtensionUri, "conditionalFormattings")) {
+            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(ExcelExtensionUris.ConditionalFormatting, "conditionalFormattings")) {
                 foreach (OfficeXmlNode formatting in group.Children().ToList()) {
                     if (!formatting.Is(Spreadsheet2010Namespace, "conditionalFormatting")) continue;
                     OfficeXmlNode target = formatting.Child(ExcelFormulaNamespace, "sqref");
@@ -100,10 +101,10 @@ namespace OfficeIMO.Excel {
                 bool removed = false;
                 foreach (OfficeXmlNode extension in extensions.Children(spreadsheet, "ext").ToList()) {
                     string? uri = extension.Attribute("uri");
-                    string? groupName = string.Equals(uri, Office2010ConditionalFormattingExtensionUri, StringComparison.OrdinalIgnoreCase)
+                    string? groupName = string.Equals(uri, ExcelExtensionUris.ConditionalFormatting, StringComparison.OrdinalIgnoreCase)
                         ? "conditionalFormattings"
-                        : string.Equals(uri, Validation2010Extension, StringComparison.OrdinalIgnoreCase) ? "dataValidations"
-                        : string.Equals(uri, IgnoredErrors2010Extension, StringComparison.OrdinalIgnoreCase) ? "ignoredErrors"
+                        : string.Equals(uri, ExcelExtensionUris.DataValidation, StringComparison.OrdinalIgnoreCase) ? "dataValidations"
+                        : string.Equals(uri, ExcelExtensionUris.IgnoredErrors, StringComparison.OrdinalIgnoreCase) ? "ignoredErrors"
                         : null;
                     if (groupName == null) continue;
 

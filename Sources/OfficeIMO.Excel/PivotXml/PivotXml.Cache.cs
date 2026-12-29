@@ -113,6 +113,9 @@ internal sealed class PivotCacheDefinition : Element {
     internal string? Id { get => Text(XName.Get("id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships")); set => Set(XName.Get("id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships"), value); }
     internal bool? SaveData { get => ReadBool("saveData"); set => Set("saveData", value); }
     internal bool? RefreshOnLoad { get => ReadBool("refreshOnLoad"); set => Set("refreshOnLoad", value); }
+    internal uint? CreatedVersion { get => ReadUint("createdVersion"); set => Set("createdVersion", value); }
+    internal uint? RefreshedVersion { get => ReadUint("refreshedVersion"); set => Set("refreshedVersion", value); }
+    internal uint? MinRefreshableVersion { get => ReadUint("minRefreshableVersion"); set => Set("minRefreshableVersion", value); }
     internal uint? RecordCount { get => ReadUint("recordCount"); set => Set("recordCount", value); }
     internal CacheSource? CacheSource { get => GetFirstChild<CacheSource>(); set => SetChild(value); }
     internal CacheFields? CacheFields { get => GetFirstChild<CacheFields>(); set => SetChild(value); }

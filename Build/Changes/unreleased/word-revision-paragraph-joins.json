@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Accepting a deleted paragraph mark, or rejecting an inserted one, gives the joined paragraph the formatting of the paragraph after it, as Word does. It used to keep the first paragraph's formatting.",
+  "pr": 5120
+}

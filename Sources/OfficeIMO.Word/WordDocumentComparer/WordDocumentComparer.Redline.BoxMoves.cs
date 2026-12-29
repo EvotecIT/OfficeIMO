@@ -72,6 +72,8 @@ namespace OfficeIMO.Word {
             internal HashSet<OfficeXmlNode> BoxedTables { get; } = new();
             internal Dictionary<OfficeXmlNode, OfficeXmlNode> KeptCells { get; } = new();
             private readonly Dictionary<OfficeXmlNode, OfficeXmlNode> _survivors = new();
+            /// <summary>The copy each removed table of the original has in the redline.</summary>
+            internal Dictionary<OfficeXmlNode, OfficeXmlNode> RemovedTables { get; } = new();
             internal List<(OfficeXmlNode Source, Action Restore)> PendingPictures { get; } = new();
 
             // Work outwards from the original location. Never put a deleted

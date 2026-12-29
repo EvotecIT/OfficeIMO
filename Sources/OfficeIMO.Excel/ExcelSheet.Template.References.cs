@@ -498,7 +498,7 @@ namespace OfficeIMO.Excel {
                 }
                 if (repeated) split |= SplitRepeatedConditionalFormatting(formatting, references, rows, extended: false);
             }
-            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Office2010ConditionalFormattingExtensionUri, "conditionalFormattings")) {
+            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(ExcelExtensionUris.ConditionalFormatting, "conditionalFormattings")) {
                 foreach (OfficeXmlNode formatting in group.Children().ToList()) {
                     if (!formatting.Is(Spreadsheet2010Namespace, "conditionalFormatting")) continue;
                     string references = formatting.Child(ExcelFormulaNamespace, "sqref").InnerText;
@@ -516,7 +516,7 @@ namespace OfficeIMO.Excel {
                 ExtendRuleFormula(validation.Child(spreadsheet, "formula2"), repeated, MaxDataValidationFormulaLength);
                 if (repeated) SplitRepeatedValidation(validation, references, rows, extended: false);
             }
-            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Validation2010Extension, "dataValidations")) {
+            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(ExcelExtensionUris.DataValidation, "dataValidations")) {
                 foreach (OfficeXmlNode validation in group.Children().ToList()) {
                     if (!validation.Is(Spreadsheet2010Namespace, "dataValidation")) continue;
                     string references = validation.Child(ExcelFormulaNamespace, "sqref").InnerText;

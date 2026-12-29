@@ -654,10 +654,24 @@ namespace OfficeIMO.Word {
             Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph,
             SortedDictionary<int, OfficeXmlNode> appendedControls) {
             RedlineContentControlEntry entry = sourceControls[sourceIndex];
-            if (deletedKind == SdtKind.Block && entry.ContentControl.NextSibling is { Exists: true } next && next.Is(W, "p")) {
-                OfficeXmlNode anchor = RestorationAnchor(targetForSourceParagraph(next), block: true);
-                if (anchor.Exists && anchor.IsAttached && BlockContainer(anchor) is { } container && container.Is(W, "body")) {
-                    return InsertRedlineCopy(container, deletedControl, TopLevelChild(container, anchor));
+            if (deletedKind == SdtKind.Block) {
+                // The control goes before the first later paragraph the redline has a place for, or a later control it still has.
+                int later = sourceIndex + 1;
+                for (OfficeXmlNode next = entry.ContentControl.NextSibling; next.Exists; next = next.NextSibling) {
+                    if (next.Is(W, "sdt")) {
+                        // The controls are in document order, so each search goes on after the last one.
+                        int found = later;
+                        while (found < sourceControls.Count && sourceControls[found].ContentControl != next) found++;
+                        if (found == sourceControls.Count) continue;
+                        later = found + 1;
+                        if (FindMatchingTargetContentControl(sourceControls[found], targetControls, entry) != null) break;
+                    }
+                    if (!next.Is(W, "p")) continue;
+                    OfficeXmlNode anchor = RestorationAnchor(targetForSourceParagraph(next), block: true);
+                    if (anchor.Exists && anchor.IsAttached && BlockContainer(anchor) is { } container &&
+                        (container.Is(W, "body") || container.Is(W, "hdr") || container.Is(W, "ftr"))) {
+                        return InsertRedlineCopy(container, deletedControl, TopLevelChild(container, anchor));
+                    }
                 }
             }
             if (TryInsertDeletedContentControlAtTargetGap(sourceControls, targetControls, sourceIndex, deletedControl, deletedKind, out OfficeXmlNode placed)) {
@@ -866,6 +880,11 @@ namespace OfficeIMO.Word {
             WordPartView? mainPart = targetDocument.Main;
             if (mainPart == null) {
                 return default;
+            }
+
+            // The two documents can keep the same header or footer in parts of different names.
+            if (entry.LocationKind is WordFieldLocationKind.Header or WordFieldLocationKind.Footer) {
+                return RedlineStories.Active?.PairedRunningStory(RootElement(entry.ContentControl)) ?? default;
             }
 
             foreach (WordFieldInventory.NodeFieldRoot root in WordFieldInventory.EnumerateFieldRoots(mainPart)) {

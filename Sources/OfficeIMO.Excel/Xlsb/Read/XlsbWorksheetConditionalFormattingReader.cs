@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Projection;
@@ -55,7 +56,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     if (IsVisual(_rule) && _rule.FirstChild.IsNone) MarkUnprojected(record);
                     if (_link is Guid link) {
                         OfficeXmlNode extension = XlsbWorksheetMarkup.Append(XlsbWorksheetMarkup.Append(_rule, "extLst"), "ext");
-                        extension.SetAttribute("uri", Write.XlsbExtendedConditionalFormattingWriter.LinkExtensionUri);
+                        extension.SetAttribute("uri", ExcelExtensionUris.ConditionalFormattingLink);
                         XlsbFutureRecord.Append2010(extension, "id").SetInnerText(link.ToString("B").ToUpperInvariant());
                         _link = null;
                     }

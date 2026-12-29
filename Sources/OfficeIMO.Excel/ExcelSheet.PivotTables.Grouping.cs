@@ -23,14 +23,12 @@ namespace OfficeIMO.Excel {
                 var grouping = pair.Value;
                 if (!grouping.HasGeneratedDateLevels) continue;
 
-                int? parentFieldIndex = null;
                 foreach (var level in grouping.GeneratedDateLevels) {
                     string fieldName = EnsureUniqueName($"{headers[pair.Key]} {GetDateGroupFieldSuffix(level)}", used);
                     used.Add(fieldName);
                     var generatedGrouping = ExcelPivotGrouping.Date(fieldName, level, grouping.StartDate, grouping.EndDate);
                     int fieldIndex = headers.Count + fields.Count;
-                    fields.Add(new GeneratedPivotGroupingField(pair.Key, fieldIndex, parentFieldIndex, fieldName, level, generatedGrouping));
-                    parentFieldIndex = fieldIndex;
+                    fields.Add(new GeneratedPivotGroupingField(pair.Key, fieldIndex, fieldName, level, generatedGrouping));
                 }
             }
 

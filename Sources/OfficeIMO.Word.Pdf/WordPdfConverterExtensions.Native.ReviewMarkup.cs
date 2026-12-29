@@ -266,9 +266,12 @@ namespace OfficeIMO.Word.Pdf {
                     ? document.Comments.Where(comment => comment.Id != null).GroupBy(comment => comment.Id!, StringComparer.Ordinal)
                         .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal)
                     : new Dictionary<string, WordComment>(StringComparer.Ordinal);
+                // Word shows no comment that has no mark in the text, even when its range is there.
+                var marked = new HashSet<string>(body.DescendantElements().Where(element => element.IsW("commentReference")).Select(element => element.WAttr("id")).OfType<string>(), StringComparer.Ordinal);
+                bool IsShown(string id) => marked.Contains(id) && commentsById.ContainsKey(id);
                 var hidden = new HashSet<string>(StringComparer.Ordinal);
                 if (!_layout.IsWindows)
-                    foreach (string id in FindCommentsCrossingTables(body))
+                    foreach (string id in FindCommentsWithoutBalloon(body))
                         if (commentsById.TryGetValue(id, out WordComment? crossing) && commentsById.Remove(id) && crossing.ParentParaId == null) hidden.Add(id);
                 var open = new List<string>();
                 var covered = new HashSet<string>(StringComparer.Ordinal);
@@ -277,7 +280,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (element.NamespaceId != WordXml.W) continue;
                     switch (element.LocalName) {
                         case "commentRangeStart":
-                            if (element.WAttr("id") is string startId && commentsById.ContainsKey(startId)) {
+                            if (element.WAttr("id") is string startId && IsShown(startId)) {
                                 Register(startId, commentsById);
                                 if (!places.ContainsKey(startId)) places[startId] = element;
                                 if (!open.Contains(startId)) open.Add(startId);
@@ -375,6 +378,7 @@ namespace OfficeIMO.Word.Pdf {
             // its last text, at the break that ends a line without text, or, as the result tells, with the last line.
             private bool MarkRevisedLineEndSpaces(WordDocument document, OfficeXmlNode paragraph) {
                 bool changed = false;
+                if (!IsInRevisedRow(paragraph) && !paragraph.DescendantElements().Any(element => element.IsTrackedChangeContainer())) return changed;
                 OfficeXmlNode text = default;
                 foreach (OfficeXmlNode run in paragraph.DescendantElements().Where(run => run.IsW("r") && run.Ancestor(WordXml.W, "p") == paragraph)) {
                     if (!HasNativeFieldVisibleRunContent(run)) continue;
@@ -557,20 +561,33 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             // Word for Mac draws no balloon for a comment whose range crosses a table boundary: it starts in a table and ends
-            // outside it, ends in a different table, or encloses a table. The comment stays in the document, but its
-            // balloon, highlight and connector are left out of the export, and a document whose comments are all like
+            // outside it, ends in a different table, or encloses a table. The same goes for a range that takes in the end of
+            // a paragraph and stops before anything in a later one, or between paragraphs. The comment stays in the document,
+            // but its balloon, highlight and connector are left out of the export, and a document whose comments are all like
             // this gets no markup pane for them. Only a complete range counts: a start whose mark comes before any end
             // is a point comment, closed at its mark as the comment scan does.
-            private static IEnumerable<string> FindCommentsCrossingTables(OfficeXmlNode body) {
+            private static IEnumerable<string> FindCommentsWithoutBalloon(OfficeXmlNode body) {
                 var starts = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
                 var open = new HashSet<string>(StringComparer.Ordinal);
                 var enclosing = new HashSet<string>(StringComparer.Ordinal);
-                var crossing = new HashSet<string>(StringComparer.Ordinal);
+                var hidden = new HashSet<string>(StringComparer.Ordinal);
+                // The paragraph a range starts in. One that starts between paragraphs starts with the next one.
+                var firstParagraphs = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
+                var waiting = new List<string>();
+                var filled = new HashSet<OfficeXmlNode>();
                 foreach (OfficeXmlNode element in body.DescendantElements()) {
                     if (element.NamespaceId != WordXml.W) continue;
                     switch (element.LocalName) {
                         case "tbl":
                             enclosing.UnionWith(open);
+                            break;
+                        case "p":
+                            foreach (string id in waiting) firstParagraphs[id] = element;
+                            waiting.Clear();
+                            break;
+                        case "t" or "delText" or "tab" or "ptab" or "br" or "sym" or "drawing" or "pict" or "object" or "footnoteReference" or "endnoteReference"
+                            when element.Parent.IsW("r") && (element.LocalName is not ("t" or "delText") || element.InnerText.Length > 0):
+                            filled.Add(element.Ancestor(WordXml.W, "p"));
                             break;
                         case "commentReference":
                             if (element.WAttr("id") is string referenceId) open.Remove(referenceId);
@@ -579,28 +596,34 @@ namespace OfficeIMO.Word.Pdf {
                             if (element.WAttr("id") is string startId && !starts.ContainsKey(startId)) {
                                 starts[startId] = element.Ancestor(WordXml.W, "tbl");
                                 open.Add(startId);
+                                OfficeXmlNode paragraph = element.Ancestor(WordXml.W, "p");
+                                if (paragraph.Exists) firstParagraphs[startId] = paragraph;
+                                else waiting.Add(startId);
                             }
                             break;
                         case "commentRangeEnd":
                             if (element.WAttr("id") is string endId && starts.TryGetValue(endId, out OfficeXmlNode startTable) && open.Remove(endId) &&
-                                (enclosing.Contains(endId) || startTable != element.Ancestor(WordXml.W, "tbl"))) {
-                                crossing.Add(endId);
+                                (enclosing.Contains(endId) || startTable != element.Ancestor(WordXml.W, "tbl") || StopsBeforeParagraph(endId, element.Ancestor(WordXml.W, "p")))) {
+                                hidden.Add(endId);
                             }
                             break;
                     }
                 }
-                return crossing;
+                return hidden;
+
+                bool StopsBeforeParagraph(string id, OfficeXmlNode last) =>
+                    firstParagraphs.TryGetValue(id, out OfficeXmlNode first) && first != last && (last.IsNone || !filled.Contains(last));
             }
 
             /// <summary>
             /// The number of body comments, replies included, that no markup view can show because their range, or the
-            /// range of the comment they answer, crosses a table boundary. Comments the All Markup pane can draw are not
+            /// range of the comment they answer, crosses a table boundary or stops before a later paragraph. Comments the All Markup pane can draw are not
             /// counted in any view, so a reply with its own range under a crossing comment stays out of the subtotal.
             /// </summary>
-            internal static int CountCommentsCrossingTables(WordDocument document, NativeReviewMarkup? markup, WordPdfWordEdition layout) {
+            internal static int CountCommentsWithoutBalloon(WordDocument document, NativeReviewMarkup? markup, WordPdfWordEdition layout) {
                 OfficeXmlNode body = document.BodyNode();
                 if (body.IsNone || NativeMarkupPaneLayout.For(layout).IsWindows) return 0;
-                var crossing = new HashSet<string>(FindCommentsCrossingTables(body), StringComparer.Ordinal);
+                var crossing = new HashSet<string>(FindCommentsWithoutBalloon(body), StringComparer.Ordinal);
                 if (crossing.Count == 0) return 0;
                 // Eligibility comes from the All Markup pane, not from the selected view, which may draw no balloons.
                 NativeReviewMarkup pane = markup is { ShowsCommentsInPane: true } ? markup : new NativeReviewMarkup(document, WordPdfMarkupView.AllMarkup, layout);

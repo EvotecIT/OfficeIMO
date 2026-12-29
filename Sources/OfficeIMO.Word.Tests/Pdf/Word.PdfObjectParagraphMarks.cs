@@ -161,7 +161,7 @@ public partial class Word {
     }
 
     [Fact]
-    public void SaveAsPdf_ExtremeHiddenShapeInColumnsFailsWithoutUnboundedPagination() {
+    public void SaveAsPdf_ExtremeHiddenShapeInColumnsTakesNoRoom() {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSectionProperties(document.Sections[0], section => {
             section.RemoveAllChildren<W.Columns>();
@@ -171,12 +171,12 @@ public partial class Word {
         shape.Hidden = true;
         shape.Height = OfficeLength.Emus(long.MaxValue);
 
-        var error = Assert.Throws<OfficeConversionException>(() => document.ToPdf(new WordPdfExportOptions {
+        // A length beyond any page is as good as unreadable, and neither stops the export nor adds pages.
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
             PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         }).ToBytes());
-        Assert.IsType<ArgumentException>(error.InnerException);
-        Assert.Contains("cannot fit", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(1, pdf.NumberOfPages);
     }
 
     [Theory]

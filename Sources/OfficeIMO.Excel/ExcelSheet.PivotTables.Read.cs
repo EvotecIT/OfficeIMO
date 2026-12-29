@@ -135,7 +135,7 @@ namespace OfficeIMO.Excel {
                     sourceRange: sourceRange,
                     sheetName: sheetName,
                     sheetIndex: workbook.IndexOfSheet(sheetName),
-                    pivotStyle: def.Attribute("pivotTableStyle"),
+                    pivotStyle: def.Child(WorksheetMarkup, "pivotTableStyleInfo").Attribute("name") ?? def.Attribute("pivotTableStyle"),
                     layout: layout,
                     dataOnRows: def.BooleanAttribute("dataOnRows"),
                     showHeaders: def.BooleanAttribute("showHeaders"),
@@ -447,6 +447,8 @@ namespace OfficeIMO.Excel {
             index >= 0 && index < cacheFields.Count ? cacheFields[index] : $"Field{index + 1}";
 
         private static ExcelPivotLayout ResolveLayout(bool? compactData, bool? outlineData) =>
-            outlineData == true ? ExcelPivotLayout.Outline : compactData == true ? ExcelPivotLayout.Compact : ExcelPivotLayout.Tabular;
+            // The schema default of compactData is true, and Excel's compact form is an outline as well.
+            compactData == true || outlineData == true && compactData == null ? ExcelPivotLayout.Compact
+                : outlineData == true ? ExcelPivotLayout.Outline : ExcelPivotLayout.Tabular;
     }
 }

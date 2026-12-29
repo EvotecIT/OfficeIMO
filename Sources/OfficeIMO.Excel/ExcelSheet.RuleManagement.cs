@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
         private IEnumerable<(OfficeXmlNode Owner, bool Extended)> ReadConditionalFormattingOwners() {
             foreach (OfficeXmlNode owner in SelectedWorksheetMetadataChildren(WorksheetMetadataRoot, "conditionalFormatting"))
                 yield return (owner, false);
-            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Office2010ConditionalFormattingExtensionUri, "conditionalFormattings")) {
+            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(ExcelExtensionUris.ConditionalFormatting, "conditionalFormattings")) {
                 foreach (OfficeXmlNode owner in ConditionalChildren(group, "conditionalFormatting", extended: true))
                     yield return (owner, true);
             }
@@ -318,6 +318,7 @@ namespace OfficeIMO.Excel {
         /// <remarks>
         /// Formulas may start with <c>=</c>. A rule whose
         /// formulas refer to another worksheet is stored in the Office 2010 worksheet extension, as Excel stores it.
+        /// A typed list that already has more than 255 characters can be replaced by another long one.
         /// </remarks>
         /// <param name="a1Range">A1 range overlapping the rules to update.</param>
         /// <param name="update">Synchronous mutation of each rule's current settings.</param>
