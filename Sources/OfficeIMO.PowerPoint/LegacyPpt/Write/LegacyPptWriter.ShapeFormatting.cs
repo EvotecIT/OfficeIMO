@@ -673,7 +673,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     out string? reason)) {
                 OmitOrRefuse(PptFeature.ShapeStyles, "ppt-write-shape-style", reason);
                 formatting = ReadShapeFormattingOmittingLoss(shape, pictureCatalog);
-            } else if (OmitsLoss && (shape.HasPlaceholderShape || IsGroupChild(shape) || pictureCatalog?.FindFill(shape) != null)) {
+            } else if (OmitsLoss && (shape.HasPlaceholderShape || IsGroupChild(shape) || pictureCatalog?.FindFill(shape) != null || pictureCatalog?.FindEffect(shape) != null)) {
                 // What the layout and master placeholders, the group or a picture fill add is resolved the same way.
                 formatting = ReadShapeFormattingOmittingLoss(shape, pictureCatalog);
             }

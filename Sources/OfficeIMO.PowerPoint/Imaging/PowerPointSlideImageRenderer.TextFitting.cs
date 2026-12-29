@@ -33,7 +33,7 @@ namespace OfficeIMO.PowerPoint {
         /// The share of its size that text shows which has to shrink to fit its frame but has no stored scale. It is 1 when the text
         /// fits, and when smaller letters do not make it fit, as with line spacing in points.
         /// </summary>
-        internal static double MeasureShrinkScale(PowerPointTextBox textBox) {
+        internal static double MeasureShrinkScale(PowerPointTextBox textBox, double lineReduction) {
             if (!textBox.TryGetExportBoundsPoints(out _, out _, out double width, out double height)
                 || string.IsNullOrEmpty(ResolvePowerPointDisplayText(textBox))) return 1D;
             PowerPointShapePaintContext context = CreatePaintContext(textBox, 0D, 0D, new List<OfficeDiagnostic>(), _ => null, default);
@@ -54,7 +54,7 @@ namespace OfficeIMO.PowerPoint {
 
             List<PowerPointParagraphDrawing> Measure(double scale) => CreateTextBoxParagraphDrawings(textBox, paragraphs,
                 new PowerPointParagraphNumberingState(), textWidth, PowerPointShapeBoundsMapping.Identity, colors, metrics.MeasureText, null,
-                scale, 0D, wrap, default, styles);
+                scale, lineReduction, wrap, default, styles);
         }
 
         private static double ResolveFitScale(Func<double, List<PowerPointParagraphDrawing>> measure, List<PowerPointParagraphDrawing> full,

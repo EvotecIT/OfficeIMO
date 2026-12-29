@@ -205,7 +205,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         "The media shape has no external-object catalog entry.");
                 shapeType = 75;
                 children.Add(BuildFsp(shapeType, shapeId, shape));
-                byte[]? formatting = BuildShapeFoptRecord(shape);
+                byte[]? formatting = BuildShapeFoptRecord(shape, pictureCatalog: pictureCatalog);
                 if (formatting != null) children.Add(formatting);
                 children.Add(BuildAnchor(shape));
                 byte[]? clientData = BuildClientData(shape,
@@ -233,7 +233,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 shapeType = 75;
                 children.Add(BuildFsp(shapeType, shapeId, shape));
                 children.Add(BuildPictureFoptRecord(picture,
-                    catalogPicture.OneBasedStoreIndex));
+                    catalogPicture.OneBasedStoreIndex, pictureCatalog));
                 byte[]? tertiaryPictureProperties =
                     BuildPictureTertiaryFoptRecord(picture);
                 if (tertiaryPictureProperties != null) {
@@ -251,7 +251,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 shapeType = 75;
                 children.Add(BuildFsp(shapeType, shapeId, shape));
                 children.Add(BuildStaticVisualFoptRecord(
-                    shape, catalogPicture.OneBasedStoreIndex));
+                    shape, catalogPicture.OneBasedStoreIndex, pictureCatalog));
                 children.Add(BuildAnchor(shape));
                 byte[]? clientData = BuildClientData(shape,
                     interactions.ShapeInteractions, animation, shapeContext);
@@ -264,7 +264,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 shapeType = 75;
                 children.Add(BuildFsp(shapeType, shapeId, shape));
                 children.Add(BuildStaticVisualFoptRecord(
-                    shape, catalogPicture.OneBasedStoreIndex));
+                    shape, catalogPicture.OneBasedStoreIndex, pictureCatalog));
                 children.Add(BuildAnchor(shape));
                 byte[]? clientData = BuildClientData(shape,
                     interactions.ShapeInteractions, animation, shapeContext);
@@ -276,7 +276,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 shapeType = 75;
                 children.Add(BuildFsp(shapeType, shapeId, shape));
                 children.Add(BuildStaticVisualFoptRecord(shape,
-                    catalogPicture.OneBasedStoreIndex));
+                    catalogPicture.OneBasedStoreIndex, pictureCatalog));
                 children.Add(BuildAnchor(shape));
                 byte[]? clientData = BuildClientData(shape,
                     interactions.ShapeInteractions, animation, shapeContext);
@@ -297,7 +297,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         (PowerPointEmbeddedObject)shape, ole.Preview,
                         previewPicture.OneBasedStoreIndex);
                 } else {
-                    formatting = BuildShapeFoptRecord(shape);
+                    formatting = BuildShapeFoptRecord(shape, pictureCatalog: pictureCatalog);
                 }
                 if (formatting != null) children.Add(formatting);
                 if (ole.Preview != null) {

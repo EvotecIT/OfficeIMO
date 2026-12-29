@@ -59,7 +59,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     return false;
                 }
                 LegacyPptPartView slidePart = view.Part(slide.PartRef.Name);
-                HashSet<uint>? animated = omitUnsupported ? ReadAnimatedShapeIds(slide) : null;
+                // The ids of a slide end at 1,024, and each effect picture takes one.
+                HashSet<uint>? animated = omitUnsupported && shapes.Count <= 500 ? ReadAnimatedShapeIds(slide) : null;
                 foreach (PowerPointShape shape in shapes) {
                     if (animated != null) AddEffectPicture(catalog, shape, animated);
                     if (shape is PowerPointImage
@@ -434,9 +435,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static byte[] BuildPictureFoptRecord(PowerPointImage picture,
-            uint oneBasedStoreIndex) {
+            uint oneBasedStoreIndex, LegacyPptWriterPictureCatalog? pictureCatalog) {
             var properties = new List<LegacyPptWriterFoptProperty>(16);
-            AddShapeFormattingProperties(properties, picture);
+            AddShapeFormattingProperties(properties, picture, pictureCatalog);
             AddPictureFormatProperties(properties, ShapeXml(picture));
             properties.Add(new LegacyPptWriterFoptProperty(0x4104,
                 oneBasedStoreIndex));
@@ -550,9 +551,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static byte[] BuildStaticVisualFoptRecord(
-            PowerPointShape shape, uint oneBasedStoreIndex) {
+            PowerPointShape shape, uint oneBasedStoreIndex, LegacyPptWriterPictureCatalog? pictureCatalog) {
             var properties = new List<LegacyPptWriterFoptProperty>(8);
-            AddShapeFormattingProperties(properties, shape);
+            AddShapeFormattingProperties(properties, shape, pictureCatalog);
             properties.Add(new LegacyPptWriterFoptProperty(0x4104,
                 oneBasedStoreIndex));
             return BuildFoptRecord(properties);

@@ -120,8 +120,8 @@ A `.ppt` file loads into the same model as a `.pptx` file and is drawn by the sa
 | Feature | In a `.ppt` file saved with accepted loss |
 | --- | --- |
 | Charts and SmartArt | A picture, or an embedded object with a preview picture. |
-| Shrink text on overflow | The text gets the reduced size it shows, in whole points, and does not shrink further when it is edited. Text that no smaller size makes fit keeps its full size. |
-| Glows, soft edges, inner shadows and scaled or slanted shadows | Pictures below the shape or in its fill. Glows and scaled or slanted shadows of animated shapes, soft edges of groups, and reflections are not stored. |
+| Shrink text on overflow | The text gets the reduced size it shows, in whole points, and does not shrink further when it is edited. Text is not made smaller than a quarter of its size, and text that no smaller size makes fit keeps its full size. |
+| Glows, soft edges, inner shadows and scaled or slanted shadows | Pictures below the shape or in its fill. Glows and scaled or slanted shadows of animated shapes, soft edges and inner shadows of groups, and reflections are not stored. |
 | Custom geometry and shapes newer than PowerPoint 2003 | Stored as freeform shapes. |
 | Warped text | Stored as ordinary text. |
 | Tiled, cropped or recolored background pictures and pattern backgrounds | Only solid, gradient and stretched picture backgrounds are stored. |

@@ -316,8 +316,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             PowerPointTextAutoFitOptions options = PowerPointTextAutoFitOptions.FromOpenXmlValues(
                 autofit.Int("fontScale"), autofit.Int("lnSpcReduction"));
             // Text whose own setting has no stored size yet shows at the size that fits.
-            double scale = !inherited && options.FontScalePercent == null ? PowerPointSlideImageRenderer.MeasureShrinkScale(textBox) : (options.FontScalePercent ?? 100D) / 100D;
             double reduction = options.LineSpaceReductionPercent ?? 0D;
+            double scale = !inherited && options.FontScalePercent == null ? PowerPointSlideImageRenderer.MeasureShrinkScale(textBox, reduction / 100D) : (options.FontScalePercent ?? 100D) / 100D;
             if (scale >= 1D && reduction <= 0D) return;
             OfficeXmlNode listStyle = PowerPointEffectiveRunStyleResolver.TextBoxListStyle(textBox);
             OfficeXmlNode masterStyle = PowerPointEffectiveRunStyleResolver.TextBoxMasterStyle(textBox);

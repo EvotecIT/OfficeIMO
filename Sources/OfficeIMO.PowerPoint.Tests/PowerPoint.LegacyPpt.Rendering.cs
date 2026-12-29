@@ -503,6 +503,46 @@ public sealed class PowerPointLegacyPptRenderingTests {
         Assert.Contains(Enumerable.Range(0, image.Width), x => image.GetPixel(x, image.Height / 2) == box);
     }
 
+    [Fact]
+    public void TurnedSmartArtIsTurnedOnceInASavedPpt() {
+        string path = Path.Combine(RepositoryTestPaths.Find(), "Assets", "PowerPointTemplates", "PowerPointAdvancedRoadmap.pptx");
+        using PowerPointDocument deck = PowerPointDocument.Load(path);
+        int index = deck.Slides.ToList().FindIndex(slide => slide.Shapes.OfType<PowerPointSmartArt>().Any());
+        using PowerPointDocument upright = SaveAsPpt(deck);
+        PowerPointSmartArt diagram = deck.Slides[index].Shapes.OfType<PowerPointSmartArt>().Single();
+        OfficeXmlNode frame = diagram.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "xfrm");
+        frame.SetInt32Attribute("rot", 30 * 60000);
+        frame.SetInt32Attribute("flipH", 1);
+        diagram.OwnerPartRef.MarkEdited();
+
+        using PowerPointDocument turned = SaveAsPpt(deck);
+        PowerPointImage expected = DiagramOf(upright), actual = DiagramOf(turned);
+        Assert.Equal(expected.GetImageBytes(part => part.ReadBytes(int.MaxValue)), actual.GetImageBytes(part => part.ReadBytes(int.MaxValue)));
+        Assert.Equal((30D, true), (actual.Rotation, actual.HorizontalFlip == true));
+
+        // It is the widest picture of the slide.
+        PowerPointImage DiagramOf(PowerPointDocument saved) => saved.Slides[index].Shapes.OfType<PowerPointImage>()
+            .Single(image => Math.Abs(image.Width.ToPoints() - diagram.Width.ToPoints()) < 0.2D);
+    }
+
+    [Fact]
+    public void PictureWithAGlowAndAShadowCastsOneShadowInASavedPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointImage picture = deck.AddSlide(PowerPointSlideLayoutType.Blank).AddImage(new OfficeRasterImage(4, 4, OfficeColor.Red).ToBytes(OfficeImageExportFormat.Png),
+            OfficeLength.Points(200D), OfficeLength.Points(80D), OfficeLength.Points(100D), OfficeLength.Points(100D));
+        picture.Glow(OfficeColor.Blue, OfficeLength.Points(5D), 1D);
+        OfficeXmlNode shadow = picture.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(OfficeXmlNamespaces.DrawingML, "effectLst")
+            .AppendNew(OfficeXmlNamespaces.DrawingML, "outerShdw");
+        shadow.SetAttribute("dist", "127000");
+        shadow.AppendNew(OfficeXmlNamespaces.DrawingML, "srgbClr").SetAttribute("val", "000000");
+        picture.OwnerPartRef.MarkEdited();
+
+        using PowerPointDocument saved = SaveAsPpt(deck);
+        PowerPointShape[] shapes = saved.Slides[0].Shapes.ToArray();
+        Assert.Equal(2, shapes.Length);
+        Assert.All(shapes, shape => Assert.Empty(shape.XmlElement.Descendants(OfficeXmlNamespaces.DrawingML, "outerShdw")));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -575,11 +615,32 @@ public sealed class PowerPointLegacyPptRenderingTests {
     }
 
     [Fact]
+    public void GlowOfAGroupWithAnAnimatedShapeIsLeftOutOfASavedPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointShape animated = AddBox(slide, 100D, 80D);
+        animated.FillColor = OfficeColor.Blue;
+        PowerPointGroupShape group = slide.GroupShapes(new[] { animated, AddBox(slide, 300D, 160D) });
+        OfficeXmlNode glow = group.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "grpSpPr").AppendNew(OfficeXmlNamespaces.DrawingML, "effectLst")
+            .AppendNew(OfficeXmlNamespaces.DrawingML, "glow");
+        glow.SetAttribute("rad", "152400");
+        glow.AppendNew(OfficeXmlNamespaces.DrawingML, "srgbClr").SetAttribute("val", "FF0000");
+        group.OwnerPartRef.MarkEdited();
+        using (PowerPointDocument still = SaveAsPpt(deck)) Assert.Single(still.Slides[0].Shapes.OfType<PowerPointImage>());
+
+        slide.AddRotationAnimation(slide.GetGroupChildren(group)[0], 90D);
+        using PowerPointDocument saved = SaveAsPpt(deck);
+        Assert.Empty(saved.Slides[0].Shapes.OfType<PowerPointImage>());
+    }
+
+    [Fact]
     public void GlowOfAnAnimatedShapeIsLeftOutOfASavedPpt() {
         using PowerPointDocument deck = PowerPointDocument.Create();
         PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank);
         PowerPointShape glowing = AddBox(slide, 100D, 80D);
+        glowing.FillColor = OfficeColor.Blue;
         glowing.Glow(OfficeColor.Red, OfficeLength.Points(12D), 1D);
+        using (PowerPointDocument still = SaveAsPpt(deck)) Assert.Single(still.Slides[0].Shapes.OfType<PowerPointImage>());
         slide.AddRotationAnimation(glowing, 90D);
 
         using PowerPointDocument saved = SaveAsPpt(deck);

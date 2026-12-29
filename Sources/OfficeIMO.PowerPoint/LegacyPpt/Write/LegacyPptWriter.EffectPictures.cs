@@ -58,6 +58,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private static bool IsAnimated(PowerPointShape shape, HashSet<uint> animated) {
             // Animations name the shapes of their slide, whose ids the layout can use again.
             if (animated.Count == 0 || IsLayoutShape(shape)) return false;
+            // The picture of a group shows the effects of all its shapes.
+            if (shape is PowerPointGroupShape && shape.XmlElement.Descendants(LegacyPptXml.P, "cNvPr")
+                    .Any(properties => uint.TryParse(properties.Attribute("id"), out uint child) && animated.Contains(child))) return true;
             for (OfficeXmlNode node = shape.XmlElement; !node.IsNone; node = node.Parent) {
                 foreach (OfficeXmlNode child in node.Children()) {
                     if (child.Child(LegacyPptXml.P, "cNvPr") is { IsNone: false } properties

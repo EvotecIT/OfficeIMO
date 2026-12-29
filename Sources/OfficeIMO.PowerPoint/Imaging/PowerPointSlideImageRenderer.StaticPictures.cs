@@ -14,11 +14,14 @@ internal enum PowerPointDrawnPart {
 
 // Drawings for formats that store a picture where they have no such object or effect.
 internal static partial class PowerPointSlideImageRenderer {
-    /// <summary>Draws the shapes its producer stored for a SmartArt diagram in a drawing of the size of its frame, or returns null when there are none.</summary>
+    /// <summary>Draws the shapes its producer stored for a SmartArt diagram in a drawing of the size of its frame, not turned or mirrored, or returns null when there are none.</summary>
     internal static OfficeDrawing? CreateSmartArtDrawing(PowerPointSmartArt smartArt, int maximumImageBytes) {
         if (smartArt.OwnerSlide == null || !smartArt.TryCreateCachedDrawing(out PowerPointGroupShape shapes, out _)
             || !smartArt.TryGetExportBoundsPoints(out double left, out double top, out double width, out double height)
             || !(width > 0D && height > 0D)) return null;
+        // The saved picture carries the turn of the frame.
+        OfficeXmlNode transform = PowerPointGroupGeometry.FindTransform(shapes.XmlElement);
+        foreach (string name in new[] { "rot", "flipH", "flipV" }) transform.RemoveAttribute(name);
         var drawing = new OfficeDrawing(width, height);
         AddSlideContent(new[] { shapes }, drawing, new List<OfficeDiagnostic>(), new PowerPointShapeBoundsMapping(-left, -top, 1D, 1D),
             GetSlideColorScheme(smartArt.OwnerSlide), new PowerPointImageExportOptions(), new PowerPointEmbeddedImageReadBudget(maximumImageBytes, maximumImageBytes), 0);
@@ -34,7 +37,13 @@ internal static partial class PowerPointSlideImageRenderer {
         PowerPointShapePaintContext context = CreatePaintContext(shape, 0D, 0D, new List<OfficeDiagnostic>(), budget.Read, default, budget.Recolor);
         try {
             if (shape is PowerPointGroupShape group) return CreateGroupEffectsDrawing(group, width, height, context, new PowerPointImageExportOptions(), budget, 0);
-            if (shape is not PowerPointImage picture) return CreateShapeDrawing(shape, width, height, context, out _, drawn: part);
+            if (shape is not PowerPointImage picture) {
+                // The letters cast effects too when the fill lets them through.
+                OfficeDrawing? text = part == PowerPointDrawnPart.EffectsBelow && shape is PowerPointTextBox box && !string.IsNullOrEmpty(ResolvePowerPointDisplayText(box))
+                    ? CreateFittedTextBoxDrawing(box, width, height, context.Diagnostics, box.OwnerSlide == null ? default : GetSlideColorScheme(box.OwnerSlide),
+                        OfficeDrawingTextLayout.CreateMetrics((OfficeFontFaceCollection?)null).MeasureText, null, default, context.ScaleX, context.ScaleY, context) : null;
+                return CreateShapeDrawing(shape, width, height, context, out _, text: text, drawn: part);
+            }
             byte[] bytes = picture.GetImageBytes(budget.Read);
             if (bytes.Length == 0) return null;
             string? contentType = picture.ContentType;
