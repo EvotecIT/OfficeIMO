@@ -369,7 +369,7 @@ namespace OfficeIMO.Excel.Pdf {
             var plans = new List<WorksheetPdfExportPlan>();
             // Every plan retains its drawing payload until the entire document is rendered.
             var imageBudget = new ExcelSourceImageBudget(ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes);
-            long materializedCells = 0;
+            var cellBudget = new WorksheetCellBudget(options);
             var sharedStringsMayHaveRuns = new Lazy<bool>(document.SharedStringsMayHaveRuns);
             var tables = new WorkbookTableSource(document);
             if (!hasExplicitSheetSelection) {
@@ -409,9 +409,7 @@ namespace OfficeIMO.Excel.Pdf {
                             out int lastRow, out int lastColumn))
                         throw new InvalidDataException("Worksheet PDF export range is invalid.");
                     long rangeCells = (long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1);
-                    if (rangeCells > options.MaxMaterializedWorksheetCells - materializedCells)
-                        throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", options.MaxMaterializedWorksheetCells, message: "Worksheet PDF export exceeds MaxMaterializedWorksheetCells.");
-                    materializedCells += rangeCells;
+                    cellBudget.Admit(metadataSheet, firstRow, firstColumn, lastRow, lastColumn);
                     SheetExportData exportData = ReadSheetExportData(tables, sheet, workbookSheet, materializedRange, options, defaultFontFamily);
                     exportData.RichText = ReadRichTextData(metadataSheet, exportData.Values, exportData.Styles, exportData.CellReferences, sharedStringsMayHaveRuns, options);
                     IReadOnlyList<int> manualRowBreaks = options.Uses(ExcelPdfWorksheetFeatures.PageBreaks) && metadataSheet != null
@@ -424,11 +422,7 @@ namespace OfficeIMO.Excel.Pdf {
                     int rows = values.GetLength(0);
                     int columns = values.GetLength(1);
                     long retainedCells = (long)rows * columns;
-                    if (retainedCells > rangeCells) {
-                        if (retainedCells - rangeCells > options.MaxMaterializedWorksheetCells - materializedCells)
-                            throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", options.MaxMaterializedWorksheetCells, message: "Worksheet PDF export exceeds MaxMaterializedWorksheetCells.");
-                        materializedCells += retainedCells - rangeCells;
-                    }
+                    if (retainedCells > rangeCells) cellBudget.AdmitTitles(retainedCells - rangeCells);
                     bool hasTable = rows > 0 && columns > 0 && HasWorksheetTableContent(exportData);
                     int exportedRows = options.MaxRowsPerSheet.HasValue
                         ? Math.Min(rows, options.MaxRowsPerSheet.Value)

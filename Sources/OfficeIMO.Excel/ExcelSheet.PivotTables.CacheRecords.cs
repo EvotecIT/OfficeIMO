@@ -5,20 +5,21 @@ using System.Text;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private const long MaximumPivotFieldScanCells = 1_000_000L;
+        private const long PivotFieldScanAllowance = 10_000_000L;
 
-        private static void ValidatePivotFieldScanBudget(int firstDataRow, int lastDataRow, IReadOnlyList<bool> collectFieldValues, int generatedFieldCount) {
-            long rowCount = Math.Max(0L, (long)lastDataRow - firstDataRow + 1L);
-            int collectedFields = generatedFieldCount;
-            for (int field = 0; field < collectFieldValues.Count; field++) {
-                if (collectFieldValues[field]) {
-                    collectedFields++;
-                }
-            }
+        /// <summary>
+        /// Refuses a source range that is almost entirely empty: past a fixed allowance, the cells to read may be eight times
+        /// the cells the range stores, so real data of any size passes.
+        /// </summary>
+        private void ValidatePivotFieldScan(int firstDataRow, int lastDataRow, int firstColumn, int lastColumn, IReadOnlyList<bool>? collectFieldValues, int generatedFieldCount) {
+            long rows = Math.Max(0L, (long)lastDataRow - firstDataRow + 1L);
+            int fields = generatedFieldCount + (collectFieldValues?.Count(static collect => collect) ?? lastColumn - firstColumn + 1);
+            long scanCells = rows * fields;
+            if (scanCells <= PivotFieldScanAllowance) return;
 
-            long scanCells = rowCount * collectedFields;
-            if (scanCells > MaximumPivotFieldScanCells) {
-                throw new InvalidOperationException($"Pivot shared-item discovery would inspect {scanCells} cells, exceeding the supported limit of {MaximumPivotFieldScanCells}.");
+            long allowed = Math.Max(PivotFieldScanAllowance, 8L * CountStoredCells(firstDataRow, firstColumn, lastDataRow, lastColumn, CancellationToken.None));
+            if (scanCells > allowed) {
+                throw new InvalidOperationException($"Pivot shared-item discovery would inspect {scanCells} cells, exceeding the limit of {allowed} for the cells that the source range holds.");
             }
         }
 

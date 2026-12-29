@@ -4,13 +4,23 @@ using System.Xml.Linq;
 namespace OfficeIMO.Excel {
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public partial class ExcelSheet {
+        // Header and footer drawings hold at most a few pictures.
         internal const long MaxVmlXmlPartBytes = 12_000_000;
-        internal const long MaxVmlXmlCharacters = 10_000_000;
+        // A note takes about 1 KB, so this holds more than 100,000 of them.
+        private const long MaxNoteVmlPartBytes = 128L * 1024 * 1024;
 
-        private static readonly XmlReaderSettings VmlXmlReaderSettings = new() {
+        private static XmlReader CreateVmlReader(Stream stream) {
+            if (stream.CanSeek && stream.Length > MaxNoteVmlPartBytes) {
+                throw new InvalidDataException($"Excel VML XML part exceeds {MaxNoteVmlPartBytes} bytes.");
+            }
+
+            return XmlReader.Create(stream, CreateVmlReaderSettings(MaxNoteVmlPartBytes));
+        }
+
+        private static XmlReaderSettings CreateVmlReaderSettings(long maxCharacters) => new() {
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,
-            MaxCharactersInDocument = MaxVmlXmlCharacters,
+            MaxCharactersInDocument = maxCharacters,
             MaxCharactersFromEntities = 0,
         };
 
@@ -18,11 +28,7 @@ namespace OfficeIMO.Excel {
         /// Loads workbook VML XML parts with external entities disabled and bounded document size.
         /// </summary>
         private static XDocument LoadVmlXDocument(Stream stream) {
-            if (stream.CanSeek && stream.Length > MaxVmlXmlPartBytes) {
-                throw new InvalidDataException($"Excel VML XML part exceeds {MaxVmlXmlPartBytes} bytes.");
-            }
-
-            using XmlReader reader = XmlReader.Create(stream, VmlXmlReaderSettings);
+            using XmlReader reader = CreateVmlReader(stream);
             return XDocument.Load(reader, LoadOptions.None);
         }
 
@@ -38,12 +44,7 @@ namespace OfficeIMO.Excel {
                 if (stream.Length == 0) {
                     return;
                 }
-                if (stream.CanSeek && stream.Length > MaxVmlXmlPartBytes) {
-                    throw new InvalidDataException(
-                        $"Excel VML XML part exceeds {MaxVmlXmlPartBytes} bytes.");
-                }
-
-                using XmlReader reader = XmlReader.Create(stream, VmlXmlReaderSettings);
+                using XmlReader reader = CreateVmlReader(stream);
                 while (reader.Read()) {
                     if (reader.NodeType == XmlNodeType.Element) {
                         budget.Consume();

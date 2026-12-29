@@ -72,15 +72,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             _cancellationToken = cancellationToken;
             _maxSharedStringItemCharacters = readOptions.MaxSharedStringItemCharacters;
             _maxSharedStringCharacters = readOptions.MaxSharedStringCharacters;
-            _limits = new XlsbImportOptions {
-                MaxPackageBytes = readOptions.MaxInputBytes,
-                MaxWorksheets = readOptions.MaxWorksheets,
-                MaxSharedStrings = readOptions.MaxSharedStringItems,
-                MaxCells = readOptions.MaxXlsbCells,
-                MaxLogicalRows = readOptions.MaxXlsbLogicalRows,
-                ReportPreservedRecords = false,
-                CancellationToken = cancellationToken
-            };
+            _limits = XlsbImportOptions.ForReader(readOptions, cancellationToken);
             if (metadataOnly) {
                 _limits.MaxRecordBytes = readOptions.MaxMetadataPartBytes;
             }
@@ -964,7 +956,13 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             bool metadataOnly = false) {
             ZipArchive? archive = null;
             try {
-                OfficePackageSecurityInspector.Validate(packageStream, OfficePackageSecurityOptions.SecureDefaults);
+                OfficePackageSecurityOptions security = OfficePackageSecurityOptions.SecureDefaults;
+                // A larger input limit widens the package checks with it. Links and other relations are read in one linear pass.
+                security.MaxPackageBytes = Math.Max(security.MaxPackageBytes, readOptions.MaxInputBytes);
+                security.MaxPartUncompressedBytes = Math.Max(security.MaxPartUncompressedBytes, readOptions.MaxInputBytes / 2);
+                security.MaxTotalUncompressedBytes = Math.Max(security.MaxTotalUncompressedBytes, readOptions.MaxInputBytes);
+                security.MaxRelationships = new XlsbImportOptions().MaxHyperlinks;
+                OfficePackageSecurityInspector.Validate(packageStream, security);
                 archive = new ZipArchive(packageStream, ZipArchiveMode.Read, leaveOpen: true);
                 bool foundWorkbook = metadataOnly
                     ? XlsbPackageDetector.TryFindWorkbookPart(

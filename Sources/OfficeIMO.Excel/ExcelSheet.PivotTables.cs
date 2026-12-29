@@ -202,7 +202,6 @@ namespace OfficeIMO.Excel {
                     pivotFilterList,
                     headerIndex,
                     fieldOptionMap);
-                ValidatePivotFieldScanBudget(r1 + 1, r2, sourceSharedItemRequirements, generatedGroupingFields.Count);
 
                 // Saved records need the type and range of every field, not only of those with shared items.
                 bool effectiveSavePivotCacheRecords = options?.SaveSourceData == true;
@@ -217,6 +216,9 @@ namespace OfficeIMO.Excel {
                     && generatedGroupingFields.Count == 0;
                 if (deferredPivotSource != null && !canUseDeferredPivotValues) {
                     _excelDocument.MaterializeDeferredDataSetImport();
+                }
+                if (!canUseDeferredPivotValues) {
+                    sourceSheet.ValidatePivotFieldScan(r1 + 1, r2, c1, c2, describedFields, generatedGroupingFields.Count);
                 }
 
                 var fieldValueMap = canUseDeferredPivotValues

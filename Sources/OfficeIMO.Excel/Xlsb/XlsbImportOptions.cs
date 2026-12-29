@@ -6,6 +6,27 @@ namespace OfficeIMO.Excel.Xlsb {
         internal XlsbImportOptions Snapshot() => (XlsbImportOptions)MemberwiseClone();
 
         /// <summary>
+        /// Limits of a data reader. Raising its byte and cell limits also raises the ones it has no option for.
+        /// </summary>
+        internal static XlsbImportOptions ForReader(ExcelReaderOptions options, CancellationToken cancellationToken) {
+            var limits = new XlsbImportOptions {
+                MaxPackageBytes = options.MaxInputBytes,
+                MaxWorksheets = options.MaxWorksheets,
+                MaxCells = options.MaxXlsbCells,
+                MaxLogicalRows = options.MaxXlsbLogicalRows,
+                MaxSharedStrings = options.MaxSharedStringItems,
+                MaxSharedStringItemCharacters = options.MaxSharedStringItemCharacters,
+                MaxSharedStringCharacters = options.MaxSharedStringCharacters,
+                ReportPreservedRecords = false,
+                CancellationToken = cancellationToken
+            };
+            long records = 2L * options.MaxXlsbCells + options.MaxXlsbLogicalRows + options.MaxSharedStringItems;
+            limits.MaxPartBytes = (int)Math.Min(int.MaxValue, Math.Max(limits.MaxPartBytes, options.MaxInputBytes));
+            limits.MaxRecordCount = (int)Math.Min(int.MaxValue, Math.Max(limits.MaxRecordCount, records));
+            return limits;
+        }
+
+        /// <summary>
         /// Options for reading back a package this library has just written. The package is in memory and holds what the
         /// open workbook holds, so its own size is the limit; one set for loading files must not stop the save.
         /// </summary>

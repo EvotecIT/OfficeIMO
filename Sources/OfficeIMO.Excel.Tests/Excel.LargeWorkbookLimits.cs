@@ -1,5 +1,7 @@
 using System.Data;
+using System.IO.Compression;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.Pdf;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -49,5 +51,117 @@ public sealed class ExcelLargeWorkbookLimitTests {
         Assert.Equal("7", first);
         Assert.True(edited.Sheets[0].TryGetCellText(Rows, 1, out last));
         Assert.Equal("150000", last);
+    }
+
+    [Fact]
+    public void AddingANoteKeepsADrawingWithThousandsOfNotes() {
+        const int Notes = 25_000;
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.AddImportedComments(Enumerable.Range(1, Notes).Select(row => (row, 1, "Note", "Reviewer")).ToList(), default);
+
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
+        reopened.Sheets[0].AddComment(1, 2, "Another", "Reviewer");
+
+        using var archive = new ZipArchive(new MemoryStream(reopened.ToBytes()));
+        ZipArchiveEntry drawing = Assert.Single(archive.Entries, entry => entry.FullName.EndsWith(".vml", StringComparison.OrdinalIgnoreCase));
+        Assert.True(drawing.Length > 12_000_000, $"The drawing has only {drawing.Length} bytes.");
+        using var text = new StreamReader(drawing.Open());
+        Assert.Equal(Notes + 1, text.ReadToEnd().Split(new[] { "ObjectType=\"Note\"" }, StringSplitOptions.None).Length - 1);
+    }
+
+    [Fact]
+    public void PivotReadsMoreThanAMillionSourceCells() {
+        const int Rows = 260_000;
+        string[] headers = { "A", "B", "C", "D", "Amount" };
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        var table = new DataTable();
+        foreach (string header in headers) table.Columns.Add(header, typeof(double));
+        for (int row = 1; row < Rows; row++) table.Rows.Add((double)(row % 2), (double)(row % 3), (double)(row % 5), (double)(row % 7), 1d);
+        sheet.InsertDataTable(table);
+
+        ExcelPivotTable pivot = sheet.AddPivotTable("A1:E" + Rows, "H2", new ExcelPivotTableOptions {
+            RowFields = headers.Take(4).ToArray(),
+            DataFields = new[] { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum, "Total") }
+        });
+
+        Assert.NotNull(pivot);
+    }
+
+    [Fact]
+    public void AggregatesReuseARangeWithoutChangingTheirResults() {
+        const int Rows = 1_500;
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        var values = new double[Rows + 1];
+        for (int row = 1; row <= Rows; row++) {
+            values[row] = 0.1 * (row * 7919 % 1009) - 40;
+            sheet.Cell(row, 1).Value(values[row]);
+            sheet.Cell(row, 2).Formula($"A{row}*2");
+            // Every other running total ends further up, so ends do not only grow.
+            int end = row % 2 == 0 ? row : Rows - row + 1;
+            sheet.Cell(row, 3).Formula($"SUM($A$1:A{end})");
+            sheet.Cell(row, 4).Formula($"MAX(A$300:A{Math.Max(end, 300)})");
+            sheet.Cell(row, 5).Formula($"SUM($A$1:$B${Rows})");
+            sheet.Cell(row, 6).Formula($"MIN($A$1:$B${Rows})");
+        }
+
+        document.Calculate();
+
+        double everything = 0, smallest = double.PositiveInfinity;
+        for (int row = 1; row <= Rows; row++) {
+            everything += values[row];
+            everything += values[row] * 2;
+            smallest = Math.Min(smallest, values[row] * 2);
+        }
+        for (int row = 1; row <= Rows; row++) {
+            int end = row % 2 == 0 ? row : Rows - row + 1;
+            Assert.Equal(values.Skip(1).Take(end).Aggregate(0d, (sum, value) => sum + value), Number(row, 3));
+            Assert.Equal(values.Skip(300).Take(Math.Max(end, 300) - 299).Max(), Number(row, 4));
+            Assert.Equal(everything, Number(row, 5));
+            Assert.Equal(smallest, Number(row, 6));
+        }
+
+        // A value changed after the pass is read again by the next one.
+        sheet.Cell(1, 1).Value(values[1] + 1000);
+        document.Calculate();
+        Assert.Equal(everything + 3000, Number(9, 5), 6);
+
+        double Number(int row, int column) {
+            Assert.True(sheet.TryGetCellText(row, column, out string text));
+            return double.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+        }
+    }
+
+    [Fact]
+    public void PdfExportLimitsUsedCellsAndTheSpanOfEmptyOnes() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value("First");
+        sheet.Cell(40, 5).Value("Last");
+
+        Assert.NotEmpty(document.ToPdf(new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 25 }).ToBytes());
+        Assert.Throws<OfficeLimitExceededException>(() =>
+            document.ToPdf(new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 24 }).ToBytes());
+
+        for (int row = 1; row <= 30; row++) sheet.Cell(row, 2).Value("Used");
+        Assert.Throws<OfficeLimitExceededException>(() =>
+            document.ToPdf(new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 31 }).ToBytes());
+        Assert.NotEmpty(document.ToPdf(new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 32 }).ToBytes());
+    }
+
+    [Fact]
+    public void DataReaderOpensAnXlsbWorkbookWithMoreThanTenThousandLinks() {
+        const int Links = 10_050;
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        for (int row = 1; row <= Links; row++) sheet.SetHyperlink(row, 1, "https://example.org/" + row, display: "Link");
+        byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+
+        using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(new MemoryStream(workbook), new ExcelReaderOptions { HasHeaderRow = false });
+        int rows = 0;
+        while (reader.Read()) rows++;
+        Assert.Equal(Links, rows);
     }
 }

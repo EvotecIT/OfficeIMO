@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5149,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "The XLSB data reader opens workbooks with more than 10,000 links. Raising `ExcelReaderOptions.MaxInputBytes` or `MaxXlsbCells` now also raises the limits for one part and for records, which could not be changed."
+}

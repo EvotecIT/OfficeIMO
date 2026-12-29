@@ -59,6 +59,19 @@ namespace OfficeIMO.Excel {
             return (lastRow, lastColumn, count);
         }
 
+        /// <summary>How many cells of a range are stored, with a value or only a style.</summary>
+        internal long CountStoredCells(int firstRow, int firstColumn, int lastRow, int lastColumn, CancellationToken cancellationToken) {
+            ExcelWorksheetGrid grid = GetWorksheetGridIncludingPendingCells();
+            long count = 0;
+            using (Locking.ReadScope read = EnterCellReadLock()) {
+                foreach (ExcelWorksheetScan.CellValueView cell in ExcelWorksheetScan.ReadCells(grid)) {
+                    if ((++count & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
+                    if (cell.RowIndex < firstRow || cell.RowIndex > lastRow || cell.Column < firstColumn || cell.Column > lastColumn) count--;
+                }
+            }
+            return count;
+        }
+
         /// <summary>The stored cells that areas cover, in worksheet order.</summary>
         internal List<(int Row, int Column)> ListStoredCells(ExcelCellAreas areas) {
             ExcelWorksheetGrid grid = GetWorksheetGridIncludingPendingCells();
