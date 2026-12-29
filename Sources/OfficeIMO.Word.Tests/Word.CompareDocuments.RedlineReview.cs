@@ -93,6 +93,20 @@ namespace OfficeIMO.Tests {
             Assert.Equal(paragraphs, styles.Split(new[] { "<w:pPrChange" }, StringSplitOptions.None).Length - 1);
         }
 
+        // Word has no underline named "1", so an underline without a value goes back as it was written.
+        [Fact]
+        public void CompareRedlineKeepsAStyleUnderlineWithoutAValue() {
+            static string Styles(string size) => $"<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/><w:rPr><w:u/></w:rPr></w:style>" +
+                $"<w:style w:type=\"paragraph\" w:styleId=\"Lead\"><w:name w:val=\"Lead\"/><w:basedOn w:val=\"Normal\"/><w:rPr><w:sz w:val=\"{size}\"/></w:rPr></w:style>";
+            const string body = "<w:p><w:pPr><w:pStyle w:val=\"Lead\"/></w:pPr><w:r><w:t>Text</w:t></w:r></w:p>";
+            string source = WriteRedlineBody("underline_source", body, Styles("20"));
+            string output = source + ".out.docx";
+            WordDocumentComparer.Compare(source, WriteRedlineBody("underline_target", body, Styles("28")), output, new WordComparisonOptions());
+            using WordprocessingDocument redline = WordprocessingDocument.Open(output, false);
+            RunPropertiesChange change = Assert.Single(redline.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Descendants<RunPropertiesChange>());
+            Assert.Null(Assert.Single(change.Descendants<Underline>()).Val);
+        }
+
         // Notes are read in the order of their references; one that nothing refers to doesn't matter.
         [Fact]
         public void CompareFindsMovedParagraphsBesideNotesReferencedOutOfOrder() {

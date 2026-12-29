@@ -120,7 +120,13 @@ namespace OfficeIMO.Word {
                     return;
                 }
                 if (UnsetStyleValues.TryGetValue(key, out string? unset)) {
-                    string value = child.Attribute(W, "val") ?? "1";
+                    // Without a value an on/off setting is on; any other is kept as it is written.
+                    string? stored = child.Attribute(W, "val");
+                    if (stored == null && (unset is not ("0" or "1") || key is "rPr/kern" or "rPr/spacing" or "rPr/position")) {
+                        _settings[key] = new StyleSetting(Signature(child), child);
+                        return;
+                    }
+                    string value = stored ?? "1";
                     if (unset is "0" or "1") value = value switch { "true" or "on" => "1", "false" or "off" => "0", _ => value };
                     if (key == "pPr/jc" && value == "start") value = "left";
                     // A theme color or an underline color comes with the value.
