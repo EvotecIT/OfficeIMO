@@ -44,22 +44,32 @@ internal static class OfficeArtPaintWriter {
     internal static bool TryAddLinearGradient(OfficeArtPropertyTableWriter properties, IReadOnlyList<OfficeGradientStop> stops, double angleDegrees,
         bool scaled, bool rotatesWithShape) {
         if (stops.Count is < 2 or > ushort.MaxValue || !TryGetOpacityRamp(stops, out byte first, out byte last)) return false;
-        byte[] table = OfficeArtPropertyTableWriter.CreateArray(stops.Count, 8);
-        for (int index = 0; index < stops.Count; index++) {
-            OfficeArtPropertyTableWriter.WriteUInt32(table, 6 + index * 8, PackColor(stops[index].Color));
-            OfficeArtPropertyTableWriter.WriteUInt32(table, 10 + index * 8, (uint)Math.Round(stops[index].Offset * 65536D, MidpointRounding.AwayFromZero));
-        }
-        double angle = (270D - angleDegrees) % 360D;
         properties.Add(0x0180, scaled ? ScaledLinearFill : LinearFill);
         properties.Add(0x0181, PackColor(stops[0].Color));
         properties.Add(0x0182, PackOpacity(first));
         properties.Add(0x0183, PackColor(stops[stops.Count - 1].Color));
         properties.Add(0x0184, PackOpacity(last));
-        properties.AddFixedPoint(0x018B, angle < 0D ? angle + 360D : angle);
+        properties.AddFixedPoint(0x018B, ToOfficeArtAngle(angleDegrees));
         properties.Add(0x018C, 0U);
-        properties.AddData(0x0197, table);
+        properties.AddData(0x0197, CreateStops(stops));
         properties.Add(0x01BF, FillFlags(rotatesWithShape));
         return true;
+    }
+
+    /// <summary>The colors of a gradient and their places, as an array property.</summary>
+    internal static byte[] CreateStops(IReadOnlyList<OfficeGradientStop> stops) {
+        byte[] table = OfficeArtPropertyTableWriter.CreateArray(stops.Count, 8);
+        for (int index = 0; index < stops.Count; index++) {
+            OfficeArtPropertyTableWriter.WriteUInt32(table, 6 + index * 8, PackColor(stops[index].Color));
+            OfficeArtPropertyTableWriter.WriteUInt32(table, 10 + index * 8, (uint)Math.Round(stops[index].Offset * 65536D, MidpointRounding.AwayFromZero));
+        }
+        return table;
+    }
+
+    /// <summary>The angle of a DrawingML gradient, which OfficeArt measures from the bottom up.</summary>
+    internal static double ToOfficeArtAngle(double angleDegrees) {
+        double angle = (270D - angleDegrees) % 360D;
+        return angle < 0D ? angle + 360D : angle;
     }
 
     internal static void AddNoLine(OfficeArtPropertyTableWriter properties) => properties.Add(0x01FF, LineHidden);
@@ -78,6 +88,15 @@ internal static class OfficeArtPaintWriter {
         if (cap switch { "rnd" => 0, "sq" => 1, "flat" => 2, _ => -1 } is >= 0 and int ending) properties.Add(0x01D7, (uint)ending);
         properties.Add(0x01FF, LineVisible);
     }
+
+    /// <summary>The number of a dash name, or null for one the format doesn't have.</summary>
+    internal static uint? DashNumber(string? name) => NumberOf(Dashes, name);
+
+    internal static uint? LineEndNumber(string? name) => NumberOf(LineEnds, name);
+
+    internal static uint? LineEndSizeNumber(string? name) => NumberOf(LineEndSizes, name);
+
+    private static uint? NumberOf(string[] names, string? name) => Array.IndexOf(names, name) is >= 0 and int number ? (uint)number : null;
 
     internal static string? DashName(uint? dashing) => dashing is uint value && value < Dashes.Length ? Dashes[value] : null;
 
@@ -107,7 +126,11 @@ internal static class OfficeArtPaintWriter {
 
     private static uint FillFlags(bool rotatesWithShape) => FillVisible | (rotatesWithShape ? FillTurnsWithShape : FillKeepsDirection);
 
-    private static bool TryGetOpacityRamp(IReadOnlyList<OfficeGradientStop> stops, out byte first, out byte last) {
+    /// <summary>
+    /// The opacity at the two ends of a gradient, or false when the opacity of its colors doesn't run evenly between them, which
+    /// is all the format can describe.
+    /// </summary>
+    internal static bool TryGetOpacityRamp(IReadOnlyList<OfficeGradientStop> stops, out byte first, out byte last) {
         OfficeGradientStop start = stops[0], end = stops[stops.Count - 1];
         first = last = start.Color.A;
         if (stops.All(stop => stop.Color.A == start.Color.A)) return true;

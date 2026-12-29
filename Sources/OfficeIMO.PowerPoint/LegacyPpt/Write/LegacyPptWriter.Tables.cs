@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Drawing.Binary;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using System.Text;
@@ -340,8 +341,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 new(0x0087, 0U),
                 new(0x00BF, 0x00040004U),
                 new(0x0180, 0U),
-                new(0x0181, PackOfficeArtColor(fill)),
-                new(0x0183, PackOfficeArtColor(fill)),
+                new(0x0181, OfficeArtPaintWriter.PackColor(fill)),
+                new(0x0183, OfficeArtPaintWriter.PackColor(fill)),
                 new(0x01BF, table.GetCell(row, column).NoFill || fill.A == 0 ? 0x00100000U : 0x00100010U),
                 new(0x01D6, 1U),
                 new(0x01FF, 0x00090000U)
@@ -394,7 +395,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 ?? new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(0D));
             var properties = new List<LegacyPptWriterFoptProperty> {
                 new(0x0144, 4U),
-                new(0x01C0, PackOfficeArtColor(side.Color)),
+                new(0x01C0, OfficeArtPaintWriter.PackColor(side.Color)),
                 new(0x01CB, checked((uint)Math.Round(
                     side.Width.ToPoints() * 12700D,
                     MidpointRounding.AwayFromZero))),

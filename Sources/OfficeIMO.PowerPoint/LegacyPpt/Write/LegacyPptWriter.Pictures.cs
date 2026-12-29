@@ -482,7 +482,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             if (effects.RecolorColor.HasValue) {
                 properties.Add(new LegacyPptWriterFoptProperty(0x011A,
-                    PackOfficeArtColor(effects.RecolorColor.Value)));
+                    OfficeArtPaintWriter.PackColor(effects.RecolorColor.Value)));
             }
         }
 

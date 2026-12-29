@@ -9,6 +9,11 @@ internal sealed class OfficeArtPropertyTableWriter {
 
     internal int Count => _properties.Count;
 
+    /// <summary>The properties as they were added: their numbers with the flags for images and data, their values and their data.</summary>
+    internal IReadOnlyList<(ushort Id, uint Value, byte[]? Data)> Properties => _properties;
+
+    internal void Add(ushort operationId, uint value, byte[]? data) => _properties.Add((operationId, data == null ? value : checked((uint)data.Length), data));
+
     internal void Add(ushort propertyId, uint value) => _properties.Add((propertyId, value, null));
 
     internal void Add(ushort propertyId, int value) => Add(propertyId, unchecked((uint)value));

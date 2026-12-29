@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Drawing.Binary;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
@@ -487,7 +488,7 @@ namespace OfficeIMO.PowerPoint {
                 LegacyPptShapeKind.Line => true,
                 LegacyPptShapeKind.AutoShape or
                 LegacyPptShapeKind.Connector =>
-                    source is { Kind: LegacyPptShapeKind.AutoShape, Freeform: not null } || LegacyPptShapeGeometryMapper.TryGetPreset(
+                    source is { Kind: LegacyPptShapeKind.AutoShape, Freeform: not null } || OfficeArtPresetShapes.TryGetPreset(
                         source.OfficeArtShapeType, out _),
                 LegacyPptShapeKind.Picture =>
                     source.Picture?.HasImportableImage == true
@@ -515,7 +516,7 @@ namespace OfficeIMO.PowerPoint {
             ICollection<LegacyPptDeferredProjection>?
                 deferredInteractions) {
             if (source.Kind == LegacyPptShapeKind.Connector
-                && LegacyPptShapeGeometryMapper.TryGetPreset(source.OfficeArtShapeType,
+                && OfficeArtPresetShapes.TryGetPreset(source.OfficeArtShapeType,
                     out OfficeIMO.Drawing.OfficePresetShapeType connectorGeometry)) {
                 return CreateLegacyConnectionShape(ownerPart, parent, source, shapeId, connectorGeometry.ToOpenXmlToken());
             }
@@ -523,7 +524,7 @@ namespace OfficeIMO.PowerPoint {
             switch (source.Kind) {
                 case LegacyPptShapeKind.TextBox:
                     geometry = source.OfficeArtShapeType != 202
-                        && LegacyPptShapeGeometryMapper.TryGetPreset(source.OfficeArtShapeType,
+                        && OfficeArtPresetShapes.TryGetPreset(source.OfficeArtShapeType,
                             out OfficeIMO.Drawing.OfficePresetShapeType textGeometry)
                         ? textGeometry.ToOpenXmlToken()
                         : "rect";
@@ -541,7 +542,7 @@ namespace OfficeIMO.PowerPoint {
                     geometry = "rect";
                     break;
                 case LegacyPptShapeKind.AutoShape:
-                    if (!LegacyPptShapeGeometryMapper.TryGetPreset(source.OfficeArtShapeType,
+                    if (!OfficeArtPresetShapes.TryGetPreset(source.OfficeArtShapeType,
                             out OfficeIMO.Drawing.OfficePresetShapeType autoGeometry)) return default;
                     geometry = autoGeometry.ToOpenXmlToken();
                     break;
@@ -569,7 +570,7 @@ namespace OfficeIMO.PowerPoint {
                 source.Geometry, preset);
             ApplyLegacyShapeStyle(ownerPart, shapeProperties, source);
             ApplyLegacyShapeTransform(transform, source);
-            source.Freeform?.ApplyTo(shapeProperties);
+            if (source.Freeform is { } freeform) OfficeDrawingGeometryWriter.SetCustomGeometry(shapeProperties, freeform.Width, freeform.Height, freeform.Paths, freeform.TextArea);
 
             if (source.Kind == LegacyPptShapeKind.TextBox) {
                 bool hasRichText = LegacyPptTextProjection.HasRichText(source.TextBody);
@@ -901,20 +902,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static void ApplyLegacyLineDash(OfficeXmlNode outline, uint? value) {
             outline.RemoveChildren(LegacyPptXml.A, "prstDash");
-            string? dash = value switch {
-                0 => "solid",
-                1 => "sysDash",
-                2 => "sysDot",
-                3 => "sysDashDot",
-                4 => "sysDashDotDot",
-                5 => "dot",
-                6 => "dash",
-                7 => "lgDash",
-                8 => "dashDot",
-                9 => "lgDashDot",
-                10 => "lgDashDotDot",
-                _ => null
-            };
+            string? dash = OfficeArtPaintWriter.DashName(value);
             if (dash != null) InsertLegacyOutlineChild(outline, outline.CreateElement(LegacyPptXml.A, "prstDash").Set("val", dash));
         }
 

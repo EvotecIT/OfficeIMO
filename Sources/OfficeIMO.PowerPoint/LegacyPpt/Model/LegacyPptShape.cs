@@ -122,7 +122,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
             string? fillBackColor = null,
             IReadOnlyList<LegacyPptGradientStop>? fillGradientStops = null,
             OfficeArtBlipStoreEntry? fillPicture = null,
-            LegacyPptFreeform? freeform = null) {
+            OfficeArtFreeform? freeform = null) {
             Kind = kind;
             OfficeArtShapeType = officeArtShapeType;
             ShapeId = shapeId;
@@ -209,7 +209,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
         public OfficeArtBlipStoreEntry? FillPicture { get; }
 
         /// <summary>Gets the drawn paths of a shape that has no preset type.</summary>
-        public LegacyPptFreeform? Freeform { get; }
+        public OfficeArtFreeform? Freeform { get; }
 
         /// <summary>Gets the resolved line color as RRGGBB, when available.</summary>
         public string? LineColor { get; }

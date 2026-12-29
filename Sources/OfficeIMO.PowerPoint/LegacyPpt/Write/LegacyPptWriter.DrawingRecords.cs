@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.Drawing.Binary;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using static OfficeIMO.PowerPoint.LegacyPpt.Write.LegacyPptWriterXml;
@@ -371,7 +372,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private static ushort MapTextBoxShapeType(PowerPointTextBox textBox) =>
             IsWrittenAsFreeform(textBox) ? FreeformShapeType
             : ReadShownPreset(textBox) is OfficePresetShapeType preset && preset != OfficePresetShapeType.Rectangle
-            && LegacyPptShapeGeometryMapper.TryGetShapeType(preset, out ushort type) && !LegacyPptShapeGeometryMapper.IsConnector(type)
+            && OfficeArtPresetShapes.TryGetShapeType(preset, out ushort type) && !OfficeArtPresetShapes.IsConnector(type)
             && (OmitsLoss || TryReadShapeGeometry(textBox, type, out _, out _))
                 ? type : TextBoxShapeType;
 
