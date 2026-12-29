@@ -50,14 +50,14 @@ internal static partial class OpenDocumentReaderAdapter {
         bool rowLimitReached = false;
         bool cellLimitReached = false;
         var rows = new List<IReadOnlyList<string>>();
-        for (long row = dataStart, nextFilled = dataStart; row < dataEnd; row++) {
+        for (long row = dataStart, nextRun = dataStart; row < dataEnd; row++) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (row >= nextFilled) {
-                long blank = Math.Min(sheet.CountBlankRows(row), dataEnd - row);
-                nextFilled = row + Math.Max(1, blank);
-                if (blank > MaxBlankRows) {
-                    blankRows += blank;
-                    row = nextFilled - 1;
+            if (row >= nextRun) {
+                long run = Math.Min(sheet.CountRowRun(row, out bool blank), dataEnd - row);
+                nextRun = row + run;
+                if (blank && run > MaxBlankRows) {
+                    blankRows += run;
+                    row = nextRun - 1;
                     continue;
                 }
             }

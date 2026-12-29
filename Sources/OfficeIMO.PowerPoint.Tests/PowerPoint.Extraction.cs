@@ -131,6 +131,36 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ExtractMarkdownChunks_KeepsATableHeaderWithItsSeparator() {
+            foreach (int length in Enumerable.Range(180, 70)) {
+                using PowerPointDocument presentation = PowerPointDocument.Create();
+                PowerPointSlide slide = presentation.AddSlide();
+                slide.AddTextBox(new string('A', length));
+                PowerPointTable table = slide.AddTable(2, 1);
+                table.GetRow(0).GetCell(0).Text = "Header";
+                table.GetRow(1).GetCell(0).Text = "Value";
+
+                string[] parts = presentation.ExtractMarkdownChunks(chunking: new PowerPointExtractChunkingOptions { MaxChars = 256 })
+                    .Select(chunk => chunk.Markdown!).ToArray();
+                Assert.All(parts, part => Assert.InRange(part.Length, 1, 256));
+                string value = Assert.Single(parts, part => part.Contains("| Value |", StringComparison.Ordinal));
+                Assert.Contains("| Header |\n| --- |\n| Value |", value, StringComparison.Ordinal);
+                Assert.All(parts, part => Assert.False(part.EndsWith("| Header |", StringComparison.Ordinal)));
+            }
+        }
+
+        [Fact]
+        public void ExtractMarkdownChunks_SkipsLongRunsOfBlankLines() {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            presentation.AddSlide().Notes.SetParagraphs(new[] { "first" + new string('\n', 600) + "last" });
+            string[] parts = presentation.ExtractMarkdownChunks(chunking: new PowerPointExtractChunkingOptions { MaxChars = 256 })
+                .Select(chunk => chunk.Markdown!).ToArray();
+            Assert.Contains("first", parts[0], StringComparison.Ordinal);
+            Assert.Equal("last", parts[parts.Length - 1]);
+            Assert.All(parts, part => Assert.False(string.IsNullOrWhiteSpace(part)));
+        }
+
+        [Fact]
         public void ExtractMarkdownChunks_PreservesParagraphSemanticsLinksAndShapeOrder() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();

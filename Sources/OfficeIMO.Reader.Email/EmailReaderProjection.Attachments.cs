@@ -1,4 +1,5 @@
 using OfficeIMO.Email;
+using OfficeIMO.Mhtml;
 
 namespace OfficeIMO.Reader.Email;
 
@@ -62,7 +63,13 @@ internal static partial class EmailReaderProjection {
         ReaderInputKind kind = DocumentReaderEngine.DetectKind(sourceName);
         if (!hasHandler && !plainText && !NamesFormat(sourceName) && HasPayload(attachment)) {
             using Stream? content = TryOpenSeekable(attachment);
-            hasHandler = content != null && ReaderNestedContent.CanReadContent(content, sourceName, options, cancellationToken, out kind);
+            try {
+                hasHandler = content != null && ReaderNestedContent.CanReadContent(content, sourceName, options, cancellationToken, out kind);
+            } catch (Exception exception) when (exception is not OperationCanceledException && !ReaderLimit.IsTerminal(exception, includeAdmission: false)) {
+                projection.AttachmentAttempted++;
+                AttachmentFailure(projection, attachmentChunk, attachmentPath, exception);
+                return;
+            }
             if (hasHandler && kind == ReaderInputKind.Email && !projection.IncludeEmbeddedMessageContent) {
                 projection.AttachmentSkipped++;
                 AttachmentOutcome(projection, attachmentChunk, attachmentPath, "EMAIL_ATTACHMENT_READER_EMBEDDED_CONTENT_OMITTED",
@@ -88,8 +95,12 @@ internal static partial class EmailReaderProjection {
             bool rtf = string.Equals(TryExtension(sourceName), ".rtf", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(attachment.ContentType, "text/rtf", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(attachment.ContentType, "application/rtf", StringComparison.OrdinalIgnoreCase);
-            bool filterHtml = projection.ConcealedTextPolicy != EmailConcealedTextPolicy.Preserve && kind == ReaderInputKind.Html;
-            bool text = filterHtml || !rtf && (plainText || attachment.ContentType?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) == true);
+            bool archive = TryExtension(sourceName)?.ToLowerInvariant() is ".mht" or ".mhtml";
+            bool filter = projection.ConcealedTextPolicy != EmailConcealedTextPolicy.Preserve;
+            bool filterArchive = filter && archive;
+            // The declared type counts too, so a page named .txt does not pass its concealed text on.
+            bool filterHtml = filter && !archive && (kind == ReaderInputKind.Html || IsHtmlContentType(attachment.ContentType));
+            bool text = filterHtml || !filterArchive && !rtf && (plainText || attachment.ContentType?.StartsWith("text/", StringComparison.OrdinalIgnoreCase) == true);
             EmailAttachmentTextResult? decoded = text
                 ? attachment.ReadText(options.MaxInputBytes ?? 16L * 1024L * 1024L, cancellationToken)
                 : null;
@@ -103,7 +114,9 @@ internal static partial class EmailReaderProjection {
             }
             string? decodedText = decoded?.Text;
             if (filterHtml) decodedText = WithoutConcealedText(decodedText!, attachmentPath, projection);
-            using Stream stream = decodedText != null
+            using Stream stream = filterArchive
+                ? WithoutConcealedArchiveText(attachment, attachmentPath, projection, options, cancellationToken)
+                : decodedText != null
                 ? new MemoryStream(EncodeAttachmentProjection(decodedText, sourceName), writable: false)
                 : attachment.OpenContentStream();
             IReadOnlyList<ReaderChunk> nested;
@@ -111,8 +124,8 @@ internal static partial class EmailReaderProjection {
                 nested = ReaderNestedContent.ReadDocumentInContainer(stream, sourceName, attachmentPath, CloneWithoutHashes(options), cancellationToken).Chunks;
             } else {
                 using (ReaderReadScope.Enter(options, nested: true)) {
-                    ReaderNestedContent.ReserveDecodedInput(Encoding.UTF8.GetByteCount(decoded!.Text));
-                    nested = BuildPlainAttachmentChunks(decoded.Text, options.MaxChars);
+                    ReaderNestedContent.ReserveDecodedInput(Encoding.UTF8.GetByteCount(decodedText!));
+                    nested = BuildPlainAttachmentChunks(decodedText!, options.MaxChars);
                 }
             }
 
@@ -137,10 +150,31 @@ internal static partial class EmailReaderProjection {
         } catch (OperationCanceledException) {
             throw;
         } catch (Exception exception) when (!ReaderLimit.IsTerminal(exception, includeAdmission: false)) {
-            projection.AttachmentFailed++;
-            AttachmentOutcome(projection, attachmentChunk, attachmentPath, "EMAIL_ATTACHMENT_READER_FAILED",
-                exception.GetType().Name + " while extracting the attachment.", OfficeDiagnosticSeverity.Warning);
+            AttachmentFailure(projection, attachmentChunk, attachmentPath, exception);
         }
+    }
+
+    private static void AttachmentFailure(Projection projection, ReaderChunk attachmentChunk, string attachmentPath, Exception exception) {
+        projection.AttachmentFailed++;
+        AttachmentOutcome(projection, attachmentChunk, attachmentPath, "EMAIL_ATTACHMENT_READER_FAILED",
+            exception.GetType().Name + " while extracting the attachment.", OfficeDiagnosticSeverity.Warning);
+    }
+
+    private static bool IsHtmlContentType(string? contentType) =>
+        string.Equals(contentType, "text/html", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(contentType, "application/xhtml+xml", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Applies the policy to the page inside a web archive and keeps its other parts.</summary>
+    private static MemoryStream WithoutConcealedArchiveText(EmailAttachment attachment, string attachmentPath, Projection projection,
+        ReaderOptions options, CancellationToken cancellationToken) {
+        using Stream source = attachment.OpenContentStream();
+        using MhtmlDocument archive = MhtmlDocument.Load(source, new MhtmlLoadOptions {
+            MimeOptions = new EmailLoadOptions { MaxInputBytes = options.MaxInputBytes ?? OfficeDocumentReaderBuilderMhtmlExtensions.DefaultMaxInputBytes }
+        }, cancellationToken: cancellationToken);
+        using MhtmlDocument filtered = MhtmlDocument.Create(WithoutConcealedText(archive.Html, attachmentPath, projection), new MhtmlCreateOptions {
+            Resources = archive.Resources, ContentLocation = archive.ContentLocation, RootContentId = archive.RootContentId, Subject = archive.Subject
+        });
+        return new MemoryStream(filtered.ToBytes(cancellationToken: cancellationToken), writable: false);
     }
 
     /// <summary>Applies the policy of the message body to an HTML attachment and reports what it found there.</summary>

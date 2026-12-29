@@ -187,8 +187,14 @@ internal static partial class DocumentReaderEngine {
         } catch (JsonException) {
             return false;
         }
-        // One bracket followed by nothing that can be tokenized is not evidence of JSON.
-        return tokens > 1;
+        // One bracket followed by nothing that can be tokenized is not evidence of JSON, unless a long string fills the rest.
+        return tokens > 1 || tokens == 1 && IsUnfinishedString(bytes, (int)reader.BytesConsumed);
+    }
+
+    /// <summary>Whether a string opens here and runs to the end. JSON strings cannot contain a line break.</summary>
+    private static bool IsUnfinishedString(byte[] bytes, int position) {
+        while (position < bytes.Length && bytes[position] is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n') position++;
+        return position < bytes.Length && bytes[position] == (byte)'"' && Array.IndexOf(bytes, (byte)'\n', position) < 0;
     }
 
     private static bool IsEndOrNextJsonLine(byte[] bytes, int position) {
@@ -196,6 +202,7 @@ internal static partial class DocumentReaderEngine {
         for (; position < bytes.Length; position++) {
             byte value = bytes[position];
             if (value is (byte)'\n' or (byte)'\r') newLine = true;
+            else if (value == (byte)'/' && position + 1 < bytes.Length && bytes[position + 1] is (byte)'/' or (byte)'*') return true;
             else if (value is not ((byte)' ' or (byte)'\t')) return newLine && value is (byte)'{' or (byte)'[';
         }
         return true;

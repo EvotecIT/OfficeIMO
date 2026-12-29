@@ -79,15 +79,18 @@ public sealed class AgentEmailContentSafetyTests {
     [Theory]
     [InlineData("page.html", "text/html")]
     [InlineData("page", "application/octet-stream")]
+    [InlineData("page.txt", "text/html")]
+    [InlineData("page.mht", "application/x-mimearchive")]
     public async Task AttachmentTextIsFoundWithoutConcealedHtml(string name, string contentType) {
         string root = Directory.CreateTempSubdirectory("agent-email-attachment-").FullName;
         try {
+            string html = "<!DOCTYPE html><html><body><p>visible needle</p><div style='display:none'>hidden thorn</div></body></html>";
             var message = EmailDocument.Create().Subject("Export");
             message.Body.Text = "See the attachments.";
             message.AddAttachment(new EmailAttachment { FileName = "data.json", ContentType = "application/json",
                 Content = System.Text.Encoding.UTF8.GetBytes("{\"region\":\"Northwind\"}") });
             message.AddAttachment(new EmailAttachment { FileName = name, ContentType = contentType,
-                Content = System.Text.Encoding.UTF8.GetBytes("<!DOCTYPE html><html><body><p>visible needle</p><div style='display:none'>hidden thorn</div></body></html>") });
+                Content = name.EndsWith(".mht") ? OfficeIMO.Mhtml.MhtmlDocument.Create(html).ToBytes() : System.Text.Encoding.UTF8.GetBytes(html) });
             string path = Path.Combine(root, "message.eml");
             await File.WriteAllBytesAsync(path, message.ToBytes());
             var service = new OfficeImoAgentService(new AgentPathPolicy(new[] { root }));

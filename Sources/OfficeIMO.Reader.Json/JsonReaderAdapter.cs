@@ -88,21 +88,22 @@ internal static class JsonReaderAdapter {
         string extension = TryGetExtension(sourcePath);
         bool declaredLines = extension.Equals(".jsonl", StringComparison.OrdinalIgnoreCase) ||
                              extension.Equals(".ndjson", StringComparison.OrdinalIgnoreCase);
-        if (declaredLines && TryReadLines(json, minimumRecords: 1, rows, options, warnings, cancellationToken)) return rows;
+        if (declaredLines && TryReadLines(json, minimumRecords: 1, keepDamagedFirst: false, rows, options, warnings, cancellationToken)) return rows;
         try {
             int nodes = 0;
             ReadValue(json, "$", rows, ref nodes, options, cancellationToken);
-        } catch (JsonException) when (!declaredLines && TryReadLines(json, minimumRecords: 2, rows, options, warnings, cancellationToken)) {
-            // Records on separate lines, saved under a .json name or without one.
+        } catch (JsonException) {
+            // Records on separate lines, saved under a .json name or without one, or a declared file whose first record is damaged. Not an exception filter, which would hide a reached limit.
+            if (!TryReadLines(json, minimumRecords: declaredLines ? 1 : 2, keepDamagedFirst: declaredLines, rows, options, warnings, cancellationToken)) throw;
         }
         return rows;
     }
 
     /// <summary>
-    /// Reads JSON Lines as an array of records. The first line has to be a complete value; a later line that is not
-    /// stays in the result as text, so one damaged record does not hide the others.
+    /// Reads JSON Lines as an array of records. A line that is not a complete value stays in the result
+    /// as text, so one damaged record does not hide the others. The first line has to be complete unless the caller keeps it.
     /// </summary>
-    private static bool TryReadLines(ReadOnlyMemory<byte> json, int minimumRecords, List<StructuredRow> rows, ReaderJsonOptions options,
+    private static bool TryReadLines(ReadOnlyMemory<byte> json, int minimumRecords, bool keepDamagedFirst, List<StructuredRow> rows, ReaderJsonOptions options,
         List<string> warnings, CancellationToken cancellationToken) {
         rows.Clear();
         int nodes = 0;
@@ -125,7 +126,7 @@ internal static class JsonReaderAdapter {
                 ReadValue(line, path, rows, ref nodes, options, cancellationToken);
                 valid++;
             } catch (JsonException) {
-                if (records == 1) return false;
+                if (records == 1 && !keepDamagedFirst) return false;
                 rows.RemoveRange(rowCount, rows.Count - rowCount);
                 string text = Encoding.UTF8.GetString(line.ToArray()).Trim();
                 if (text.Length > options.MaxScalarLength) throw ReaderLimit.Exceeded(nameof(ReaderJsonOptions.MaxScalarLength), options.MaxScalarLength);

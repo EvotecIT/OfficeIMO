@@ -27,16 +27,24 @@ public sealed partial class OdsSheet {
         return FindRun(cells, columnIndex);
     }
 
-    /// <summary>Counts the rows without any cell value that follow one another from <paramref name="rowIndex"/>.</summary>
-    internal long CountBlankRows(long rowIndex) {
-        if (FindPrototypeRow(rowIndex) == null) return 0;
+    /// <summary>
+    /// Counts the rows from <paramref name="rowIndex"/> that are blank, or the repeats of its row when it has a value.
+    /// Rows after the last stored one are blank without end.
+    /// </summary>
+    internal long CountRowRun(long rowIndex, out bool blank) {
+        blank = true;
+        if (FindPrototypeRow(rowIndex) == null) return long.MaxValue - rowIndex;
         ReadRun[] runs = _readRows!;
         long end = rowIndex;
         for (int index = FindRunIndex(runs, rowIndex); index < runs.Length; index++) {
-            if (CellElements(runs[index].Element).Any(cell => OdsCell.ReadValue(cell).ToString().Length > 0)) break;
+            if (CellElements(runs[index].Element).Any(cell => OdsCell.ReadValue(cell).ToString().Length > 0)) {
+                if (end > rowIndex) return end - rowIndex;
+                blank = false;
+                return runs[index].End - rowIndex;
+            }
             end = runs[index].End;
         }
-        return end - rowIndex;
+        return long.MaxValue - rowIndex;
     }
 
     private static ReadRun[] IndexRuns(IEnumerable<XElement> elements, XName repeatAttribute) {

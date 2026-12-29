@@ -2,6 +2,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Email;
 using OfficeIMO.Excel;
 using OfficeIMO.OpenDocument;
+using OfficeIMO.Reader.OpenDocument;
 using OfficeIMO.Reader.Email;
 using OfficeIMO.Reader.Json;
 using OfficeIMO.Reader.Markdown;
@@ -92,11 +93,70 @@ public sealed class ReaderContentLossTests {
         Assert.Contains(result.Chunks, chunk => chunk.Warnings?.Any(warning => warning.Contains("first on line 4")) == true);
     }
 
-    [Fact]
-    public void JsonNodeLimitCoversAllRecords() {
+    [Theory]
+    [InlineData("events.jsonl")]
+    [InlineData("events.json")]
+    [InlineData(null)]
+    public void JsonNodeLimitCoversAllRecords(string? name) {
         var reader = new OfficeDocumentReaderBuilder().AddJsonHandler(new ReaderJsonOptions { MaxNodes = 5 }).Build();
-        var error = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(Encoding.UTF8.GetBytes("{\"a\":1}\n{\"a\":2}\n{\"a\":3}"), "events.jsonl"));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(Encoding.UTF8.GetBytes("{\"a\":1}\n{\"a\":2}\n{\"a\":3}"), name));
         Assert.Equal(nameof(ReaderJsonOptions.MaxNodes), error.LimitName);
+    }
+
+    [Fact]
+    public void DeclaredJsonLinesKeepADamagedFirstRecord() {
+        OfficeDocumentReadResult result = ReaderTestReaders.All.ReadDocument(Encoding.UTF8.GetBytes("{\"id\":\n{\"id\":2}"), "events.jsonl");
+        string[][] rows = result.Tables.SelectMany(table => table.Rows).Select(row => row.ToArray()).ToArray();
+        Assert.Contains(rows, row => row.SequenceEqual(new[] { "$[0]", "invalid", "{\"id\":" }));
+        Assert.Contains(rows, row => row.SequenceEqual(new[] { "$[1].id", "number", "2" }));
+    }
+
+    [Theory]
+    [InlineData("{\"id\":1} // note")]
+    [InlineData("{\"id\":1}\n/* note */")]
+    public void UnnamedJsonMayEndWithAComment(string source) =>
+        Assert.Equal(ReaderInputKind.Json, ReaderTestReaders.All.ReadDocument(Encoding.UTF8.GetBytes(source), null).Kind);
+
+    [Theory]
+    [InlineData("utf-16", "utf-16")]
+    [InlineData("iso-8859-1", "iso-8859-1")]
+    public void DamagedXmlKeepsItsTextInItsOwnEncoding(string declared, string actual) {
+        byte[] bytes = Encoding.GetEncoding(actual).GetBytes("<?xml version=\"1.0\" encoding=\"" + declared + "\"?><a>caf\u00e9</b>");
+        OfficeDocumentReadResult result = ReaderTestReaders.All.ReadDocument(bytes, "damaged.xml");
+        Assert.Contains(result.Chunks, chunk => chunk.Text.Contains("<a>caf\u00e9</b>"));
+    }
+
+    [Fact]
+    public void SelectedSheetRangeEndsWithTheStoredRows() {
+        using var spreadsheet = OdsDocument.Create();
+        OdsSheet sheet = spreadsheet.AddSheet("Data");
+        sheet.Cell(0, 0).SetString("Name");
+        sheet.Cell(1, 0).SetString("First");
+        var reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler(new ReaderOpenDocumentOptions { A1Range = "A1:A1048576" }).Build();
+        ReaderTable table = Assert.Single(reader.ReadDocument(spreadsheet.ToBytes(), "range.ods").Tables);
+        Assert.Equal("First", Assert.Single(table.Rows)[0]);
+    }
+
+    [Fact]
+    public void StyledCellsDoNotExtendAnExcelTable() {
+        using var workbook = ExcelDocument.Create();
+        ExcelSheet sheet = workbook.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Name");
+        sheet.Cell(2, 1).Value("First");
+        sheet.Cell(10_001, 1).Bold();
+        sheet.AddTable("A1:A10001", name: "Names");
+        OfficeDocumentReadResult result = ReaderTestReaders.All.ReadDocument(workbook.ToBytes(), "styled.xlsx");
+        ReaderTable table = Assert.Single(result.Tables, item => item.Kind == "excel-table");
+        Assert.Equal("First", table.Rows[0][0]);
+        Assert.InRange(table.Rows.Count, 1, 101);
+    }
+
+    [Fact]
+    public void UnnamedJsonIsRecognizedWhenItsFirstStringIsLongerThanTheInspectedPart() {
+        string value = new string('x', 100_000);
+        OfficeDocumentReadResult result = ReaderTestReaders.All.ReadDocument(Encoding.UTF8.GetBytes("[\n  \"" + value + "\", 7]"), null);
+        Assert.Equal(ReaderInputKind.Json, result.Kind);
+        Assert.Contains(result.Tables.SelectMany(table => table.Rows), row => row.SequenceEqual(new[] { "$[1]", "number", "7" }));
     }
 
     [Theory]

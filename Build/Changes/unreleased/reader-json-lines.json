@@ -5,5 +5,6 @@
     "OfficeIMO.Reader.Core",
     "OfficeIMO.Reader.Xml"
   ],
-  "description": "JSON Lines files (`.jsonl`, `.ndjson`) read as one record per line, and a damaged line stays in the result as text. Malformed JSON and XML keep their source text after the parse warning."
+  "description": "JSON Lines files (`.jsonl`, `.ndjson`) read as one record per line, and a damaged line stays in the result as text. Malformed JSON and XML keep their source text after the parse warning.",
+  "pr": 5150
 }

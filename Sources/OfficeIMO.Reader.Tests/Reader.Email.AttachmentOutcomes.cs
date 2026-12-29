@@ -26,6 +26,33 @@ public sealed class ReaderEmailAttachmentOutcomeTests {
     }
 
     [Fact]
+    public void UnnamedAttachmentThatFailsWhileBeingReadDoesNotHideTheMessage() {
+        var document = EmailDocument.Create();
+        document.Body.Text = "Readable body";
+        document.AddAttachment(new EmailAttachment { FileName = "damaged", ContentSource = new FailingContentSource() });
+        using var input = new MemoryStream();
+        var result = EmailReaderProjection.ProjectEmailDocumentsToStreamResult(new[] { document }, new string?[] { "source.eml" },
+            Array.Empty<EmailDiagnostic>(), EmailFileFormat.Eml, "source.eml", input, new ReaderOptions(), CancellationToken.None);
+        Assert.Contains(result.Chunks, chunk => chunk.Text.Contains("Readable body"));
+        Assert.Contains(result.Diagnostics, value => value.Code == "EMAIL_ATTACHMENT_READER_FAILED" && value.Location?.Path == "source.eml!/damaged");
+        Assert.Equal("1", result.Metadata.Single(value => value.Name == "AttachmentExtractionFailed").Value);
+    }
+
+    private sealed class FailingContentSource : IEmailContentSource {
+        public long? Length => 4;
+        public Stream OpenRead() => new FailingStream();
+        public Task<Stream> OpenReadAsync(CancellationToken cancellationToken = default) => Task.FromResult(OpenRead());
+
+        private sealed class FailingStream : MemoryStream {
+            internal FailingStream() : base(new byte[4], writable: false) { }
+            public override int Read(byte[] buffer, int offset, int count) => throw new IOException("Damaged storage");
+#if !NETFRAMEWORK
+            public override int Read(Span<byte> buffer) => throw new IOException("Damaged storage");
+#endif
+        }
+    }
+
+    [Fact]
     public void HandlerOutcomesReachDocumentCountsChunksAndSelectiveStoreItemDiagnostics() {
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandlers().AddHandler(new ReaderHandlerRegistration {
             Id = "attachment-outcome-test", Kind = ReaderInputKind.Text, Extensions = new[] { ".outcome" },

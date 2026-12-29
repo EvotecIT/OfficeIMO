@@ -166,7 +166,6 @@ internal static class ExcelRichMapping {
         int remainingCells = 4_000_000;
         foreach (ExcelWorksheetInfo sheet in worksheets) {
             Dictionary<(int Row, int Column), ExcelCellInfo> cells = sheet.Cells.ToDictionary(static cell => (cell.Row, cell.Column));
-            int lastFilledRow = cells.Count == 0 ? 0 : cells.Keys.Max(static cell => cell.Row);
             foreach (ExcelTableInfo table in sheet.Tables) {
                 ExcelRangeSelection tableRange = new ExcelRangeSelection(table.StartRow, table.StartColumn, table.EndRow, table.EndColumn);
                 ExcelRangeSelection? projectedRange = IntersectExcelRanges(tableRange, selectedRange);
@@ -189,7 +188,7 @@ internal static class ExcelRichMapping {
                 int lastDataRow = Math.Min(projectedRange.Value.EndRow, table.EndRow - (table.TotalsRowShown ? 1 : 0));
                 int totalRows = Math.Max(0, lastDataRow - firstDataRow + 1);
                 // A table range is only declared, so a small file can claim a full worksheet. Keep at most 100 blank rows at its end.
-                int filledRows = (int)Math.Min(totalRows, Math.Max(0L, (long)lastFilledRow - firstDataRow + 1) + 100);
+                int filledRows = (int)Math.Min(totalRows, (long)CountFilledRows(cells, firstDataRow, startColumn, lastDataRow, endColumn) + 100);
                 int emittedRows = Math.Min(Math.Min(filledRows, Math.Max(1, maxRows)), remainingCells / columnCount);
                 remainingCells -= emittedRows * columnCount;
                 var rows = new List<IReadOnlyList<string>>(emittedRows);
@@ -219,6 +218,26 @@ internal static class ExcelRichMapping {
                 tableIndex++;
             }
         }
+    }
+
+    /// <summary>Counts the rows up to the last one with a value. Cells that only carry a style do not count.</summary>
+    private static int CountFilledRows(Dictionary<(int Row, int Column), ExcelCellInfo> cells, int firstRow, int firstColumn, int lastRow, int lastColumn) {
+        // Look through whichever is smaller, the range or the stored cells.
+        if ((long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1) <= cells.Count) {
+            for (int row = lastRow; row >= firstRow; row--) {
+                for (int column = firstColumn; column <= lastColumn; column++) {
+                    if (cells.TryGetValue((row, column), out ExcelCellInfo? cell) && HasValue(cell)) return row - firstRow + 1;
+                }
+            }
+            return 0;
+        }
+        int last = firstRow - 1;
+        foreach (ExcelCellInfo cell in cells.Values) {
+            if (cell.Row > last && cell.Row <= lastRow && cell.Column >= firstColumn && cell.Column <= lastColumn && HasValue(cell)) last = cell.Row;
+        }
+        return last - firstRow + 1;
+
+        static bool HasValue(ExcelCellInfo cell) => cell.Value is not (null or "");
     }
 
     private static ExcelRangeSelection? ParseExcelRangeSelection(string? a1Range) {

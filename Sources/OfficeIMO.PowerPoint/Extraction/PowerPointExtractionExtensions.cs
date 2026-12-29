@@ -188,21 +188,28 @@ public static class PowerPointExtractionExtensions {
         }
         var part = new StringBuilder();
         string? tableHeader = null;
-        string? previous = null;
         bool hasContent = false;
-        foreach (string line in markdown.Split('\n')) {
+        string[] lines = markdown.Split('\n');
+        for (int index = 0; index < lines.Length; index++) {
+            string line = lines[index];
+            int unit = line.Length;
             bool tableRow = line.StartsWith("|", StringComparison.Ordinal);
             if (!tableRow) tableHeader = null;
-            else if (previous != null && line.StartsWith("| ---", StringComparison.Ordinal) && previous.StartsWith("|", StringComparison.Ordinal)) tableHeader ??= previous + "\n" + line + "\n";
-            previous = line;
+            else if (tableHeader == null && index + 1 < lines.Length && lines[index + 1].StartsWith("| ---", StringComparison.Ordinal)) {
+                // The header and its separator stay together.
+                tableHeader = line + "\n" + lines[index + 1] + "\n";
+                unit = tableHeader.Length - 1;
+            }
 
-            if (hasContent && part.Length + line.Length > maxChars) {
+            if (hasContent && part.Length + unit > maxChars) {
                 yield return part.ToString().TrimEnd();
                 part.Clear();
                 hasContent = false;
                 // The header is repeated only when a row still fits beside it.
-                if (tableHeader != null && !tableHeader.EndsWith(line + "\n", StringComparison.Ordinal) && tableHeader.Length + line.Length <= maxChars) part.Append(tableHeader);
+                if (tableHeader != null && unit == line.Length && !lines[index].StartsWith("| ---", StringComparison.Ordinal) && tableHeader.Length + line.Length <= maxChars) part.Append(tableHeader);
             }
+            // A part does not open with blank lines, however many there are.
+            if (!hasContent && string.IsNullOrWhiteSpace(line)) continue;
             int offset = 0;
             while (part.Length + line.Length - offset > maxChars) {
                 int length = maxChars - part.Length;
@@ -211,8 +218,9 @@ public static class PowerPointExtractionExtensions {
                 part.Clear();
                 offset += length;
             }
+            if (offset == line.Length && offset > 0) continue;
             part.Append(line, offset, line.Length - offset).Append('\n');
-            hasContent |= line.Length > offset;
+            hasContent = true;
         }
         if (hasContent) yield return part.ToString().TrimEnd();
     }
