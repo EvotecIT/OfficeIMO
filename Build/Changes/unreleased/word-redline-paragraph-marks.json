@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Redlines track formatting changes of paragraph marks, which set the height of empty lines, so rejecting the changes gives empty lines their original height back.",
+  "pr": 0
+}

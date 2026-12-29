@@ -88,9 +88,71 @@ namespace OfficeIMO.Tests {
             string output = source + ".out.docx";
             WordDocumentComparer.Compare(source, target, output, options);
             using WordprocessingDocument redline = WordprocessingDocument.Open(output, false);
-            string styles = redline.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OuterXml;
-            Assert.Equal(runs, styles.Split(new[] { "<w:rPrChange" }, StringSplitOptions.None).Length - 1);
-            Assert.Equal(paragraphs, styles.Split(new[] { "<w:pPrChange" }, StringSplitOptions.None).Length - 1);
+            Style style = Assert.Single(redline.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>());
+            RunPropertiesChange[] runChanges = style.Descendants<RunPropertiesChange>().ToArray();
+            ParagraphPropertiesChange[] paragraphChanges = style.Descendants<ParagraphPropertiesChange>().ToArray();
+            Assert.Equal(runs, runChanges.Count(change => !change.Descendants<Bold>().Any()));
+            Assert.Equal(paragraphs, paragraphChanges.Count(change => !change.Descendants<Justification>().Any()));
+            // Word drops the settings of a half without a record when the change is rejected, so there are both or none.
+            Assert.Equal(runChanges.Length, paragraphChanges.Length);
+        }
+
+        // A removed mark goes on acceptance, so it shows the original's formatting instead of a change to the edited one's.
+        [Fact]
+        public void CompareRedlineKeepsTheOriginalFormattingOnARemovedParagraphMark() {
+            static string Line(string text) => $"<w:p><w:pPr><w:spacing w:line=\"480\" w:lineRule=\"auto\"/></w:pPr><w:r><w:t>{text}</w:t></w:r></w:p>";
+            string source = WriteRedlineBody("removed_mark_source", Line("Search terms used") + Line("Venous malformation") + "<w:p/>");
+            string target = WriteRedlineBody("removed_mark_target", "<w:p><w:r><w:t>Search terms used</w:t></w:r></w:p>");
+            string output = source + ".out.docx";
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions());
+            using WordprocessingDocument redline = WordprocessingDocument.Open(output, false);
+            ParagraphProperties[] removed = redline.MainDocumentPart!.Document!.Body!.Descendants<ParagraphProperties>()
+                .Where(properties => properties.ParagraphMarkRunProperties?.GetFirstChild<Deleted>() != null).ToArray();
+            Assert.NotEmpty(removed);
+            Assert.All(removed, properties => {
+                Assert.Equal("480", properties.SpacingBetweenLines?.Line?.Value);
+                Assert.Null(properties.ParagraphPropertiesChange);
+            });
+        }
+
+        // The mark of a paragraph that stays sets the height of an empty line, so a change of it is tracked too.
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CompareRedlineTracksTheFormattingOfAParagraphMarkThatStays(bool inCell) {
+            string Body(string size, string text) {
+                string line = $"<w:p><w:pPr><w:rPr><w:sz w:val=\"{size}\"/></w:rPr></w:pPr></w:p>";
+                string lines = $"<w:p><w:r><w:t>{text} words here</w:t></w:r></w:p>{line}<w:p><w:r><w:t>After</w:t></w:r></w:p>";
+                return inCell ? $"<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc>{lines}</w:tc></w:tr></w:tbl><w:p/>" : lines;
+            }
+            string source = WriteRedlineBody("mark_source", Body("20", "Old")), output = source + ".out.docx";
+            WordDocumentComparer.Compare(source, WriteRedlineBody("mark_target", Body("48", "New")), output, new WordComparisonOptions());
+            foreach (bool accept in new[] { true, false }) {
+                using WordprocessingDocument resolved = WordprocessingDocument.Open(ResolveRedline(output, output, accept), false);
+                Assert.Equal(accept ? "48" : "20", Assert.Single(resolved.MainDocumentPart!.Document!.Body!.Descendants<ParagraphMarkRunProperties>()).GetFirstChild<FontSize>()!.Val!.Value);
+            }
+        }
+
+        // The text of a comment can end in the paragraph before its reference; both are removed or added together.
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareRedlineTracksACommentThatEndsAtTheStartOfTheNextParagraph(bool removed) {
+            const string kept = "<w:p><w:r><w:t>Kept text</w:t></w:r></w:p>";
+            string plain = WriteRedlineBody("comment_plain", kept);
+            string commented = WriteRedlineBody("comment_marked", kept + "<w:p><w:commentRangeStart w:id=\"0\"/><w:r><w:t>Reviewed words</w:t></w:r></w:p>" +
+                "<w:p><w:commentRangeEnd w:id=\"0\"/><w:r><w:commentReference w:id=\"0\"/></w:r><w:r><w:t>Following words</w:t></w:r></w:p>");
+            using (WordprocessingDocument package = WordprocessingDocument.Open(commented, true)) {
+                package.MainDocumentPart!.AddNewPart<WordprocessingCommentsPart>().Comments = new Comments(
+                    new Comment(new Paragraph(new Run(new Text("Check this.")))) { Id = "0", Author = "Reviewer" });
+            }
+            string output = commented + ".out.docx";
+            WordDocumentComparer.Compare(removed ? commented : plain, removed ? plain : commented, output, new WordComparisonOptions());
+            using WordprocessingDocument redline = WordprocessingDocument.Open(output, false);
+            CommentReference reference = Assert.Single(redline.MainDocumentPart!.Document!.Body!.Descendants<CommentReference>());
+            Assert.IsType(removed ? typeof(DeletedRun) : typeof(InsertedRun), reference.Parent!.Parent);
+            Paragraph paragraph = reference.Ancestors<Paragraph>().First();
+            Assert.Same(reference.Parent, paragraph.Descendants<Run>().First());
         }
 
         // Word has no underline named "1", so an underline without a value goes back as it was written.

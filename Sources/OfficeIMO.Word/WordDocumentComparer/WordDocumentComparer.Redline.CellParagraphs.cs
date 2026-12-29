@@ -57,6 +57,7 @@ namespace OfficeIMO.Word {
             void KeepPreviousProperties(OfficeXmlNode old, OfficeXmlNode paragraph) {
                 if (!options.TrackFormattingFindings) return;
                 ApplyParagraphFormattingFinding(old, paragraph, options);
+                TrackKeptMarkFormatting(old, paragraph, options);
                 CarryDeletedParagraphNumbering(document, paragraph.Child(W, "pPr").Child(W, "pPrChange").Child(W, "pPr"));
             }
 

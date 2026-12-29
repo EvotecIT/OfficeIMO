@@ -314,7 +314,7 @@ namespace OfficeIMO.Word {
             WriteChangedLinksAsFields(target);
             TrackStoryShapes(target, options, targetOwnRemovals, deletedParagraphCopies, TargetForSourceParagraph, stories);
             AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
-            FinishCarryingComments(target);
+            FinishCarryingComments(target, options);
             RemoveUnpairedCarriedBookmarks(target.Main, options, TargetForSourceParagraph);
             // Note paragraphs aren't paired here, so a note's carried bookmark keeps only what was carried whole.
             if (target.Main != null) {
@@ -337,6 +337,11 @@ namespace OfficeIMO.Word {
                 string partKey = targetParagraphs.First(entry => entry.Container == container).PartKey;
                 TrackAddedStoryEnd(container, sourceParagraphs.LastOrDefault(entry => entry.PartKey == partKey)?.Paragraph ?? default, options);
                 OrderReplacedParagraphs(container, options);
+                KeepRemovedMarkProperties(container);
+            }
+            // Once it is settled which marks stay.
+            foreach (RedlineParagraphEntry entry in sourceParagraphs) {
+                if (TargetForSourceParagraph(entry.Paragraph) is { Exists: true, IsAttached: true } kept) TrackKeptMarkFormatting(entry.Paragraph, kept, options);
             }
             var editedStyleIds = new HashSet<string>(target.Main is { } main ? StyleIds(StylesOf(main)) : Array.Empty<string>(), StringComparer.Ordinal);
             CarryStyles(source, target);

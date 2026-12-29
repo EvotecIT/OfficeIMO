@@ -1363,6 +1363,17 @@ namespace OfficeIMO.Word {
             return sourceMarkup.SequenceEqual(targetMarkup);
         }
 
+        /// <summary>
+        /// Records the formatting of a paragraph mark that stays, as Word's compare does: it sets the height of an empty
+        /// line. A mark that is itself added or removed, or already has its change, is left alone.
+        /// </summary>
+        private static void TrackKeptMarkFormatting(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
+            if (!options.TrackFormattingFindings || !options.CompareEffectiveFormatting || !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return;
+            OfficeXmlNode source = sourceParagraph.Child(W, "pPr").Child(W, "rPr"), target = targetParagraph.Child(W, "pPr").Child(W, "rPr");
+            if (source.IsNone && target.IsNone || target.Children().ToList().Any(child => child.NamespaceId == W && child.LocalName is "ins" or "del" or "moveFrom" or "moveTo" or "rPrChange")) return;
+            if (!SameProperties(MarkProperties(sourceParagraph), MarkProperties(targetParagraph))) ApplyParagraphMarkFormattingChange(sourceParagraph, targetParagraph, options);
+        }
+
         /// <summary>Records the source mark's formatting as the target mark's previous formatting.</summary>
         private static void ApplyParagraphMarkFormattingChange(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
             OfficeXmlNode properties = targetParagraph.Child(W, "pPr");

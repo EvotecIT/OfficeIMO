@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Redlines no longer add an empty line after a removed header or footer that is a content control, such as page numbers from the gallery in Word.",
+  "pr": 0
+}
