@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Csv"
+  ],
+  "description": "`RowsAs<T>` reads large XLSX sheets that contain comments or CDATA sections after many rows, which failed with a `NullReferenceException`. In `CsvDocument.ReadTextRowsAsParallel`, `GetInt32` and the other typed getters also work for rows after a field with a stray quote."
+}

@@ -4,12 +4,10 @@ namespace OfficeIMO.Excel {
 #if NET8_0_OR_GREATER
             private static readonly System.Buffers.SearchValues<char> XmlAttributeSpecialCharacters =
                 System.Buffers.SearchValues.Create("&<>\"'\r");
-
-            // XML text escapes, invalid controls, and carriage return. The latter
-            // needs a character reference to survive XML end-of-line normalization.
-            private static readonly System.Buffers.SearchValues<char> XmlTextSpecialCharacters =
-                System.Buffers.SearchValues.Create("\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\u0008\u000B\u000C\r\u000E\u000F\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001A\u001B\u001C\u001D\u001E\u001F&<>");
 #endif
+            // A carriage return needs a character reference to survive XML end-of-line normalization.
+            private const string XmlTextEscapes = "&<>\r";
+
             private static void AppendEscaped(StringBuilder builder, string value) {
                 int escapeIndex = IndexOfXmlEscape(value);
                 if (escapeIndex < 0) {
@@ -56,59 +54,61 @@ namespace OfficeIMO.Excel {
                 }
             }
 
+            /// <summary>
+            /// Writes cell text without invalid controls, as an escaped XString. One search finds everything that XML or
+            /// SpreadsheetML rewrites, so the text between two such characters is written as one piece.
+            /// </summary>
             private static void WriteSanitizedEscaped(TextWriter writer, string value) {
-                value = Utilities.ExcelSanitizer.EncodeXString(Utilities.ExcelSanitizer.SanitizeString(value, int.MaxValue));
-                int specialIndex = IndexOfXmlTextSpecial(value, 0);
-                if (specialIndex < 0) {
-                    writer.Write(value);
-                    return;
-                }
-
                 int start = 0;
-                while (specialIndex >= 0) {
-                    if (specialIndex > start) {
-                        WriteSlice(writer, value, start, specialIndex - start);
-                    }
-
-                    char current = value[specialIndex];
-                    if (!IsInvalidXmlControl(current)) {
+                int index = Utilities.ExcelSanitizer.IndexOfRewrittenText(value, 0);
+                while (index >= 0) {
+                    char current = value[index];
+                    if (IsXmlTextEscape(current)) {
+                        if (index > start) WriteSlice(writer, value, start, index - start);
                         WriteEscapedTextCharacter(writer, current);
+                        start = WriteClusteredEscapes(writer, value, index + 1);
+                        index = start;
+                    } else if (Utilities.ExcelSanitizer.IsPlainTextAt(value, index, out int length)) {
+                        index += length;
+                    } else {
+                        // Removing a control or encoding a character changes the text after it, never the text before it.
+                        if (index > start) WriteSlice(writer, value, start, index - start);
+                        WriteEncodedText(writer, Utilities.ExcelSanitizer.EncodeXString(
+                            Utilities.ExcelSanitizer.SanitizeString(value.Substring(index), int.MaxValue)));
+                        return;
                     }
-
-                    start = specialIndex + 1;
-                    specialIndex = IndexOfXmlTextSpecial(value, start);
-                    if (specialIndex >= 0 && specialIndex - start < 16) {
-                        start = WriteSanitizedEscapedScalar(writer, value, start);
-                        if (start == value.Length) return;
-                        specialIndex = IndexOfXmlTextSpecial(value, start);
-                    }
+                    index = Utilities.ExcelSanitizer.IndexOfRewrittenText(value, index);
                 }
 
-                if (start < value.Length) {
-                    WriteSlice(writer, value, start, value.Length - start);
-                }
+                if (start == 0) writer.Write(value);
+                else if (start < value.Length) WriteSlice(writer, value, start, value.Length - start);
             }
 
-            // Dense markup benefits from the original single character loop.
-            // Keep its segment writes and sanitization when escapes cluster.
-            private static int WriteSanitizedEscapedScalar(TextWriter writer, string value, int start) {
+            // Markup puts escapes close together, where looking at each character is faster than starting a new search.
+            private static int WriteClusteredEscapes(TextWriter writer, string value, int start) {
                 int plainCharacters = 0;
                 for (int index = start; index < value.Length; index++) {
                     char current = value[index];
-                    if (!IsInvalidXmlControl(current) && !IsXmlTextEscape(current)) {
-                        // Once the dense escape run ends, let the vector search
-                        // handle the remaining long plain-text segment.
-                        if (++plainCharacters == 32) return start;
-                        continue;
+                    if (IsXmlTextEscape(current)) {
+                        if (index > start) WriteSlice(writer, value, start, index - start);
+                        WriteEscapedTextCharacter(writer, current);
+                        start = index + 1;
+                        plainCharacters = 0;
+                    } else if (++plainCharacters == 32 || Utilities.ExcelSanitizer.MayBeRewritten(current)) {
+                        break;
                     }
-                    if (index > start) WriteSlice(writer, value, start, index - start);
-                    if (!IsInvalidXmlControl(current)) WriteEscapedTextCharacter(writer, current);
-                    start = index + 1;
-                    plainCharacters = 0;
                 }
+                return start;
+            }
 
+            private static void WriteEncodedText(TextWriter writer, string value) {
+                int start = 0;
+                for (int index = IndexOfXmlTextEscape(value, 0); index >= 0; index = IndexOfXmlTextEscape(value, start)) {
+                    if (index > start) WriteSlice(writer, value, start, index - start);
+                    WriteEscapedTextCharacter(writer, value[index]);
+                    start = index + 1;
+                }
                 if (start < value.Length) WriteSlice(writer, value, start, value.Length - start);
-                return value.Length;
             }
 
             private static void WriteSlice(TextWriter writer, string value, int startIndex, int length) {
@@ -143,23 +143,10 @@ namespace OfficeIMO.Excel {
 #endif
             }
 
-            private static int IndexOfXmlTextSpecial(string value, int startIndex) {
-#if NET8_0_OR_GREATER
-                int relativeIndex = value.AsSpan(startIndex).IndexOfAny(XmlTextSpecialCharacters);
+            private static int IndexOfXmlTextEscape(string value, int startIndex) {
+                int relativeIndex = value.AsSpan(startIndex).IndexOfAny(XmlTextEscapes.AsSpan());
                 return relativeIndex < 0 ? -1 : startIndex + relativeIndex;
-#else
-                for (int i = startIndex; i < value.Length; i++) {
-                    if (IsInvalidXmlControl(value[i]) || IsXmlTextEscape(value[i])) {
-                        return i;
-                    }
-                }
-
-                return -1;
-#endif
             }
-
-            private static bool IsInvalidXmlControl(char value)
-                => value < 0x20 && value != '\t' && value != '\n' && value != '\r';
 
             private static bool IsXmlEscape(char value)
                 => value is '&' or '<' or '>' or '"' or '\'' or '\r';

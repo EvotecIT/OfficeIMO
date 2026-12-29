@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "XLSX writers take less time for long text with `&`, `<` or `>`."
+}

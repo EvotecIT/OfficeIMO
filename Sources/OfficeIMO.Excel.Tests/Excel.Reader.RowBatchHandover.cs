@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Xml;
+using OfficeIMO.Data;
 using Xunit;
 
 namespace OfficeIMO.Excel.Tests;
@@ -455,6 +456,32 @@ public partial class Excel {
         }
         Assert.False(actual.Read());
         Assert.Equal(rows.Length, count);
+    }
+
+    [Fact]
+    public void RowsAs_LargeWorksheetWithLateMarkupReturnsEveryRow() {
+        string path = CreateHandoverWorkbook(HandoverRows - 5_000, "<![CDATA[late & cdata]]>", dimensionColumns: "B");
+        try {
+            using ExcelWorkbookDataReader expected = ExcelDocument.OpenReader(path);
+            using ExcelWorkbookDataReader actual = ExcelDocument.OpenReader(path);
+            int count = 0;
+            foreach (HandoverRow row in actual.RowsAs<HandoverRow>()) {
+                Assert.True(expected.Read());
+                Assert.Equal(expected.GetValue(0), row.Name);
+                Assert.Equal(Convert.ToInt32(expected.GetValue(1), CultureInfo.InvariantCulture), row.Value);
+                count++;
+            }
+            Assert.False(expected.Read());
+            Assert.Equal(HandoverRows - 1, count);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    private sealed class HandoverRow {
+        public string? Name { get; set; }
+        [System.ComponentModel.DisplayName("0")]
+        public int Value { get; set; }
     }
 
     private static void AssertReadsLikeValidatingFirst(string path, int markupRow, string expectedText, int expectedRows = HandoverRows - 1) {
