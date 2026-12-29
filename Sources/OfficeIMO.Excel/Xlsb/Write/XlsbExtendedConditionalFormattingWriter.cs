@@ -25,14 +25,24 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// <param name="links">Receives the ids of the rules that extend an ordinary data bar.</param>
         internal static IReadOnlyList<XlsbGeneratedRecord> Create(XlsbWorksheetFeatureContext context, ICollection<Guid> links) {
             OfficeXmlNode worksheet = context.WorksheetMarkup;
-            var priorities = new HashSet<int>(worksheet.Children(OfficeXmlNamespaces.SpreadsheetML, "conditionalFormatting").ToList()
+            ILookup<bool, OfficeXmlNode> ordinary = worksheet.Children(OfficeXmlNamespaces.SpreadsheetML, "conditionalFormatting").ToList()
                 .SelectMany(static collection => collection.Children(OfficeXmlNamespaces.SpreadsheetML, "cfRule").ToList())
-                .Select(static rule => XlsbWorkbookMarkup.ReadInt32(rule, "priority") ?? 0));
+                .ToLookup(rule => Ordinary.NeedsExtendedForm(rule, context));
+            var priorities = new HashSet<int>(ordinary[false].Select(static rule => XlsbWorkbookMarkup.ReadInt32(rule, "priority") ?? 0));
+            // An ordinary data bar of which an Excel 2010 rule holds the other settings joins that rule.
+            var bars = new Dictionary<Guid, OfficeXmlNode>();
+            var converted = new List<OfficeXmlNode>();
+            foreach (OfficeXmlNode rule in ordinary[true]) {
+                if (TryReadLink(rule.Child(OfficeXmlNamespaces.SpreadsheetML, "extLst"), out Guid? link)) bars[link!.Value] = rule;
+                else converted.Add(Convert(rule, context));
+            }
             var result = new List<XlsbGeneratedRecord>();
             foreach (OfficeXmlNode collection in XlsbFutureRecord.Groups(XlsbWorksheetMarkup.Child(worksheet, "extLst"), ElementName)
                 .SelectMany(static collections => collections.Children().ToList())) {
-                WriteCollection(result, collection, context, priorities, links);
+                WriteCollection(result, collection, context, priorities, links, bars);
             }
+            if (bars.Count != 0) throw Ordinary.Refuse(context.Sheet.Name, "a data bar whose Excel 2010 settings are missing");
+            foreach (OfficeXmlNode collection in converted) WriteCollection(result, collection, context, priorities, links, bars);
             if (result.Count == 0) return result;
             result.InsertRange(0, new[] { XlsbFutureRecord.Begin2010, Empty(BrtBeginConditionalFormattings) });
             result.Add(Empty(BrtEndConditionalFormattings));
@@ -41,7 +51,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         private static void WriteCollection(List<XlsbGeneratedRecord> result, OfficeXmlNode collection, XlsbWorksheetFeatureContext context,
-            HashSet<int> priorities, ICollection<Guid> links) {
+            HashSet<int> priorities, ICollection<Guid> links, Dictionary<Guid, OfficeXmlNode> bars) {
             string sheetName = context.Sheet.Name;
             OfficeXmlNode[] rules = XlsbFutureRecord.Children(collection, "cfRule").ToArray();
             string? references = XlsbFutureRecord.ReadText(collection, "sqref");
@@ -57,9 +67,73 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 result.Add(new XlsbGeneratedRecord(BrtBeginConditionalFormatting14, begin.ToArray()));
             }
             (int Row, int Column) anchor = Ordinary.FindAnchor(sheetName, references);
-            foreach (OfficeXmlNode rule in rules) WriteRule(result, rule, anchor, context, priorities, links);
+            foreach (OfficeXmlNode rule in rules) {
+                bool joins = Guid.TryParse(rule.Attribute("id"), out Guid id) && !rule.HasAttribute("priority") && bars.ContainsKey(id);
+                WriteRule(result, joins ? JoinDataBar(rule, bars[id]) : rule, anchor, context, priorities, links);
+                if (joins) bars.Remove(id);
+            }
             result.Add(Empty(BrtEndConditionalFormatting14));
         }
+
+        #region Ordinary rules that refer to other sheets
+
+        /// <summary>Restates an ordinary rule as an Excel 2010 collection, which holds its format and formulas in elements.</summary>
+        private static OfficeXmlNode Convert(OfficeXmlNode rule, XlsbWorksheetFeatureContext context) {
+            OfficeXmlNode collection = rule.CreateElement(XlsbFutureRecord.Excel2010, "conditionalFormatting", "x14");
+            CopyAttributes(rule.Parent, collection, "sqref");
+            OfficeXmlNode target = XlsbFutureRecord.Append2010(collection, "cfRule");
+            CopyAttributes(rule, target, "dxfId");
+            // Excel gives each of these rules an id. The priority is unique on the sheet, so the same workbook always gets the same ids.
+            target.SetAttribute("id", new Guid(XlsbWorkbookMarkup.ReadInt32(rule, "priority") ?? 0, 0, 0x4000, 0x80, 0, 0, 0, 0, 0, 0, 1).ToString("B").ToUpperInvariant());
+            foreach (OfficeXmlNode child in rule.Children()) {
+                if (child.LocalName == "formula") XlsbFutureRecord.AppendText(target, "f", child.InnerText);
+                else ConvertVisual(child, target);
+            }
+            if (XlsbWorkbookMarkup.ReadUInt32(rule, "dxfId") is uint index) {
+                OfficeXmlNode format = XlsbStylesheetPartWriter.DifferentialFormats(ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(context.Document)))
+                    .Skip(index > int.MaxValue ? int.MaxValue : (int)index).FirstOrDefault();
+                if (format.IsNone) throw Ordinary.Refuse(context.Sheet.Name, $"a rule that refers to missing differential format {index}");
+                OfficeXmlNode copy = XlsbFutureRecord.Append2010(target, "dxf");
+                foreach (OfficeXmlNode part in format.Children()) copy.Append(part.Clone());
+            }
+            XlsbFutureRecord.AppendText(collection, "sqref", rule.Parent.Attribute("sqref") ?? string.Empty);
+            return collection;
+        }
+
+        private static void ConvertVisual(OfficeXmlNode visual, OfficeXmlNode rule) {
+            OfficeXmlNode target = XlsbFutureRecord.Append2010(rule, visual.LocalName);
+            CopyAttributes(visual, target);
+            if (visual.LocalName == "dataBar") {
+                // An ordinary data bar has no axis and shows negative numbers like the others.
+                target.SetAttribute("axisPosition", "none");
+                target.SetAttribute("negativeBarColorSameAsPositive", "1");
+            }
+            foreach (OfficeXmlNode part in visual.Children()) {
+                bool threshold = part.LocalName == "cfvo";
+                OfficeXmlNode copy = XlsbFutureRecord.Append2010(target, threshold || visual.LocalName != "dataBar" ? part.LocalName : "fillColor");
+                CopyAttributes(part, copy, threshold ? "val" : null);
+                if (threshold && part.Attribute("val") is string value) XlsbFutureRecord.AppendText(copy, "f", value);
+            }
+        }
+
+        /// <summary>Completes an Excel 2010 data bar with the priority and color that it otherwise takes from the ordinary one.</summary>
+        private static OfficeXmlNode JoinDataBar(OfficeXmlNode extended, OfficeXmlNode ordinary) {
+            OfficeXmlNode rule = extended.Clone(), bar = rule.Child(XlsbFutureRecord.Excel2010, "dataBar");
+            rule.SetAttribute("priority", ordinary.Attribute("priority"));
+            OfficeXmlNode color = ordinary.Child(OfficeXmlNamespaces.SpreadsheetML, "dataBar").Child(OfficeXmlNamespaces.SpreadsheetML, "color");
+            if (bar.Exists && color.Exists && bar.Child(XlsbFutureRecord.Excel2010, "fillColor").IsNone) {
+                CopyAttributes(color, XlsbFutureRecord.Append2010(bar, "fillColor"));
+            }
+            return rule;
+        }
+
+        private static void CopyAttributes(OfficeXmlNode source, OfficeXmlNode target, string? except = null) {
+            foreach (OfficeXmlAttribute attribute in source.Attributes()) {
+                if (attribute.NamespaceUri.Length == 0 && attribute.LocalName != except) target.SetAttribute(attribute.LocalName, attribute.Value);
+            }
+        }
+
+        #endregion
 
         private static void WriteRule(List<XlsbGeneratedRecord> result, OfficeXmlNode rule, (int Row, int Column) anchor, XlsbWorksheetFeatureContext context,
             HashSet<int> priorities, ICollection<Guid> links) {

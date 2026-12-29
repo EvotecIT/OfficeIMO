@@ -487,7 +487,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 OfficeXmlNode worksheet = formulaSheet.WorksheetMetadataRoot;
-                foreach (string formula in formulaSheet.ReadRuleFormulasForFirstCell(static references => FirstRuleCell(references))) {
+                foreach (string formula in formulaSheet.ReadRuleFormulasForFirstCell(static (_, references) => FirstRuleCells(references))) {
                     ThrowIfFormulaReferenceOverflows(formula, firstRow, count, rewriteUnqualified);
                 }
                 foreach (OfficeXmlNode formula in ReadOtherWorksheetStructuralFormulas(worksheet)) {

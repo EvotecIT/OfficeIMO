@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel {
             ExcelCellShiftDirection? cellShiftDirection = null,
             Func<ExcelReference, ExcelReference?>? capacityTransform = null,
             ExcelFormulaAxisShift? plainFormulaShift = null,
-            Func<string, (int Row, int Column)?>? firstRuleCell = null) {
+            Func<OfficeXmlNode, string, IReadOnlyList<(int Row, int Column)>>? firstRuleCell = null) {
             List<OfficeXmlNode> sheets = WorkbookSheetNodes();
             int editedSheetIndex = sheets.FindIndex(sheet =>
                 string.Equals(sheet.Attribute("name"), editedSheet.Name, StringComparison.OrdinalIgnoreCase));
@@ -59,7 +59,9 @@ namespace OfficeIMO.Excel {
             }
 
             if (rewriteBoundary == null && capacityTransform == null) return;
-            foreach (string referenceText in EnumerateMutationRangeMetadataReferences(editedSheet.DeferredMetadataWorksheetPartRef)) {
+            // A move divides the rules that it moves in part.
+            bool movesRules = rewriteBoundary != null && cellShiftDirection == null;
+            foreach (string referenceText in EnumerateMutationRangeMetadataReferences(editedSheet.DeferredMetadataWorksheetPartRef, withoutRules: movesRules)) {
                 consumeScannedElement?.Invoke();
                 if (!ExcelReference.TryParse(referenceText, out ExcelReference? reference)) continue;
                 ValidateMutationReferenceCapacity(reference!, referenceText, operation, capacityTransform);
@@ -123,12 +125,14 @@ namespace OfficeIMO.Excel {
             return intersects && !contained;
         }
 
-        private static IEnumerable<string> EnumerateMutationRangeMetadataReferences(ExcelPartRef worksheetPart) {
+        private static IEnumerable<string> EnumerateMutationRangeMetadataReferences(ExcelPartRef worksheetPart, bool withoutRules) {
             IEnumerable<OfficeXmlNode> roots = new[] { worksheetPart.Root }
                 .Concat(worksheetPart.PartsOfKind(ExcelPartKind.NamedSheetViews).Select(part => part.Root));
             foreach (OfficeXmlNode root in roots) {
                 if (root.IsNone) continue;
                 foreach (OfficeXmlNode element in EnumerateMutationMetadataElements(root).Prepend(root)) {
+                    if (withoutRules && element.LocalName is "dataValidation" or "conditionalFormatting"
+                        && (element.Is(SparklineNamespace, element.LocalName) || element.Is(SpreadsheetMl, element.LocalName))) continue;
                     if (HasExtensionRanges(element)) {
                         foreach (string item in element.Child(ExcelMainNamespace, "sqref").InnerText
                             .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
@@ -197,7 +201,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<OfficeXmlNode> sheets,
             int editedSheetIndex,
             string? excludedDefinedName = null,
-            Func<string, (int Row, int Column)?>? firstRuleCell = null) {
+            Func<OfficeXmlNode, string, IReadOnlyList<(int Row, int Column)>>? firstRuleCell = null) {
             foreach (OfficeXmlNode name in WorkbookRootNode.Child(SpreadsheetMl, "definedNames").Children(SpreadsheetMl, "definedName")) {
                 if (!string.IsNullOrEmpty(excludedDefinedName)
                     && string.Equals(name.Attribute("name"), excludedDefinedName, StringComparison.OrdinalIgnoreCase)) {
@@ -220,7 +224,7 @@ namespace OfficeIMO.Excel {
                     ExcelSheet owner = GetWorksheetForPart(part);
                     foreach (string formula in EnumerateMutationFormulaTexts(owner.WorksheetMetadataRoot, owner.GetOrCreateSheetData(), withoutRules: firstRuleCell != null)) yield return new MutationFormulaContext(formula, ownerIsEdited);
                     if (firstRuleCell != null) {
-                        foreach (string formula in owner.ReadRuleFormulasForFirstCell(ownerIsEdited ? firstRuleCell : static references => ExcelSheet.FirstRuleCell(references))) {
+                        foreach (string formula in owner.ReadRuleFormulasForFirstCell(ownerIsEdited ? firstRuleCell : static (_, references) => ExcelSheet.FirstRuleCells(references))) {
                             yield return new MutationFormulaContext(formula, ownerIsEdited);
                         }
                     }

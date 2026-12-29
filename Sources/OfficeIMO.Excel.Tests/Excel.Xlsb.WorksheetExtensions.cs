@@ -346,6 +346,41 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
     }
 
     [Fact]
+    public void Ordinary_conditional_formats_that_refer_to_another_sheet_are_saved_as_excel_2010_rules() {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet data = source.AddSheet("Data");
+        source.AddSheet("Limits").Cell(1, 1).Value(4);
+        data.Range("A1:A9").ConditionalFormat().Formula("A1>5", OfficeColor.Blue);
+        data.Range("C4 B2").ConditionalFormat().Formula("B2>Limits!A1", OfficeColor.Red);
+        data.Range("D1:D9").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.Between, "Limits!$A$1", "9", OfficeColor.Lime);
+        ExcelConditionalFormatThreshold limit = new() { Type = ExcelConditionalFormatThresholdType.Formula, Value = "Limits!$A$1" }, highest = new() { Type = ExcelConditionalFormatThresholdType.Maximum };
+        foreach (ExcelConditionalFormattingSource kind in new[] { ExcelConditionalFormattingSource.Standard, ExcelConditionalFormattingSource.Office2010Extension }) {
+            string column = kind == ExcelConditionalFormattingSource.Standard ? "E" : "G";
+            var bar = new ExcelConditionalFormat { Range = column + "1:" + column + "9", Type = ExcelConditionalFormatType.DataBar, DataBarColor = OfficeColor.Blue, DataBarThresholds = new[] { limit, highest } };
+            if (kind == ExcelConditionalFormattingSource.Standard) data.AddConditionalFormattingRule(bar);
+            else data.AddConditionalDataBar(bar);
+        }
+        data.AddConditionalFormattingRule(new ExcelConditionalFormat { Range = "F1:F9", Type = ExcelConditionalFormatType.ColorScale,
+            ColorScaleColors = new OfficeColor?[] { OfficeColor.Red, OfficeColor.Lime }, ColorScaleThresholds = new[] { limit, highest } });
+
+        using ExcelDocument loaded = Load(source.ToBytes(ExcelFileFormat.Xlsb));
+        AssertRules(loaded);
+        Assert.Equal(new[] { "A1:A9" }, loaded["Data"].GetConditionalFormattingRules().Where(static rule => rule.Source == ExcelConditionalFormattingSource.Standard).Select(static rule => rule.Range));
+
+        // A rule added to a loaded XLSB takes the same way.
+        loaded["Data"].Range("H1:H9").ConditionalFormat().Formula("H1<Limits!$A$1", OfficeColor.Red);
+        using ExcelDocument changed = Load(loaded.ToBytes(ExcelFileFormat.Xlsb));
+        AssertRules(changed, "H1:H9|H1<Limits!$A$1|FFFF0000");
+
+        void AssertRules(ExcelDocument document, params string[] added) => Assert.Equal(
+            data.GetConditionalFormattingRules().Where(static rule => rule.Source == ExcelConditionalFormattingSource.Standard).OrderBy(static rule => rule.Priority).Select(Describe).Concat(added),
+            document["Data"].GetConditionalFormattingRules().OrderBy(static rule => rule.Priority).Select(Describe));
+
+        static string Describe(ExcelConditionalFormat rule) => rule.Range + "|" + string.Join(";", rule.Formulas.Concat(rule.DataBarThresholds.Concat(rule.ColorScaleThresholds).Select(static item => item.Value ?? item.Type.ToString()))).Replace("'", string.Empty)
+            + "|" + (rule.DifferentialFillColor ?? rule.DataBarColor ?? rule.ColorScaleColors.FirstOrDefault())?.ToArgbHex();
+    }
+
+    [Fact]
     public void A_validation_that_cannot_be_read_leaves_the_others_and_the_sheet_usable() {
         // DVALS14 as MS-XLSB lays it out: BrtBeginDVals14 (FRTBlank, DVals), then rules of an FRTHeader, flags and four strings.
         byte[] none = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };

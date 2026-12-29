@@ -8,8 +8,6 @@ using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 namespace OfficeIMO.Tests {
     public partial class Excel {
         [Theory]
-        [InlineData("validation")]
-        [InlineData("conditional-formatting")]
         [InlineData("allowed-edit")]
         [InlineData("ignored-error")]
         public void Test_RangeMove_RejectsPartiallyIntersectingRangeMetadata(string kind) {
@@ -18,16 +16,6 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value(1);
             sheet.Cell(1, 2).Value(2);
             switch (kind) {
-                case "validation":
-                    InsertWorksheetMarkup(sheet, new DataValidations(
-                        new DataValidation {
-                            Type = DataValidationValues.Whole,
-                            SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:B1" }
-                        }) { Count = 1U });
-                    break;
-                case "conditional-formatting":
-                    sheet.Range("A1:B1").ConditionalFormat().Formula("A1>0");
-                    break;
                 case "allowed-edit":
                     sheet.Protect();
                     sheet.SetAllowedEditRange("Inputs", new[] { "A1:B1" });

@@ -96,6 +96,31 @@ namespace OfficeIMO.Tests
         }
 
         [Theory]
+        // References count from B2. The area that starts there comes first, because Google counts from the first range.
+        [InlineData("C4:C6 B2:B3", "=B2>1 @ B2:B3+C4:C6")]
+        [InlineData("C2 B4", "=C2>1 @ C2", "=B4>1 @ B4")]
+        public void Test_GoogleSheetsBatch_KeepsRulesOnSeveralRanges(string areas, params string[] expected) {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).Value(1);
+            sheet.Range(areas).ConditionalFormat().Formula("B2>1", OfficeColor.Red);
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat { Range = "AZ1 A2000", Type = ExcelConditionalFormatType.ContainsBlanks,
+                Formulas = new[] { "LEN(TRIM(A1))=0" }, DifferentialFillColor = OfficeColor.Red });
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat { Range = "D1:D3 F1", Type = ExcelConditionalFormatType.DuplicateValues, DifferentialFillColor = OfficeColor.Red });
+
+            GoogleSheetsBatch batch = new GoogleSheetsExporter().BuildBatch(document);
+            GoogleSheetsApiBatchUpdatePayload payload = GoogleSheetsApiPayloadBuilder.BuildBatchUpdatePayload(batch, GoogleSheetsApiPayloadBuilder.BuildSheetIdMap(batch));
+            string[] rules = payload.Requests.Where(static request => request.AddConditionalFormatRule != null).Select(static request => request.AddConditionalFormatRule!.Rule)
+                .Select(static rule => rule.BooleanRule.Condition.Values?.Single().UserEnteredValue + " @ " + string.Join("+", rule.Ranges.Select(static range => {
+                    string first = ExcelA1.CellReference(range.StartRowIndex!.Value + 1, range.StartColumnIndex!.Value + 1), last = ExcelA1.CellReference(range.EndRowIndex!.Value, range.EndColumnIndex!.Value);
+                    return first == last ? first : first + ":" + last;
+                }))).ToArray();
+            Assert.Equal(expected.Concat(new[] { " @ AZ1+A2000", "=COUNTIF($D$1:$D$3,D1)+COUNTIF($F$1,D1)>1 @ D1:D3+F1" }), rules);
+            GoogleSheetsAddSheetRequest grid = batch.Requests.OfType<GoogleSheetsAddSheetRequest>().Single(static request => request.SheetName == "Data");
+            Assert.True(grid.RowCount >= 2000 && grid.ColumnCount >= 52);
+        }
+
+        [Theory]
         [InlineData(true)]
         [InlineData(false)]
         public void Test_GoogleSheetsBatch_PreservesConditionalStrike(bool strike) {

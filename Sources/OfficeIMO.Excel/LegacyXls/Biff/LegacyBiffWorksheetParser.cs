@@ -748,7 +748,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                             }
 
                             if (type == (ushort)BiffRecordType.Drawing
-                                && commentState.TryReadDrawingAnchors(record, out LegacyXlsDrawingRecord? commentDrawingRecord)) {
+                                && commentState.TryReadDrawingAnchors(record, out LegacyXlsDrawingRecord? commentDrawingRecord, countImages: true)) {
                                 drawingRecords.Add(commentDrawingRecord!);
                                 break;
                             }

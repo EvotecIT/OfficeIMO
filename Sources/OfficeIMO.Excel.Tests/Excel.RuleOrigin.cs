@@ -216,6 +216,46 @@ public sealed class ExcelRuleOriginTests {
         Assert.Equal(formula, rules.GetConditionalFormattingRules().Single().Formulas.Single());
     }
 
+    [Theory]
+    // One rule still says it all: B2 to B10 compare their own cell.
+    [InlineData("B2:B10", "B2>5", "B2:B5", "B6:B10 D2:D5|B2>5")]
+    // The moved cells still read A2 to A5, which stay where they are.
+    [InlineData("B2:B10", "A2>5", "B2:B5", "B6:B10|A6>5", "D2:D5|A2>5")]
+    [InlineData("B8 B2", "A2>5", "B2", "B8|A8>5", "D2|A2>5")]
+    // Every cell keeps the neighbour that it compares with: B6 now finds it in D5, and the moved D3 to D5 in the cell above.
+    [InlineData("B2:B10", "B2>B1", "B2:B5", "B7:B10 D3:D5|B3>B2", "B6|B6>D5", "D2|D2>B1")]
+    public void Moving_some_cells_of_a_rule_keeps_it_on_both_parts(string areas, string formula, string moved, string kept, params string?[] separate) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        var scale = new ExcelConditionalFormat {
+            Range = areas, Type = ExcelConditionalFormatType.ColorScale, ColorScaleColors = new OfficeColor?[] { OfficeColor.Red, OfficeColor.Lime },
+            ColorScaleThresholds = new[] {
+                new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Minimum }, new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Maximum },
+            },
+        };
+        foreach (string text in new[] { formula, "Data!" + formula }) sheet.CreateDataValidationCustomFormula(areas, text);
+        foreach (ExcelConditionalFormattingSource source in new[] { ExcelConditionalFormattingSource.Standard, ExcelConditionalFormattingSource.Office2010Extension }) {
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
+                Source = source, Range = areas, Type = ExcelConditionalFormatType.Expression, Formulas = new[] { formula }, DifferentialFillColor = OfficeColor.Red,
+            });
+        }
+        sheet.AddConditionalFormattingRule(scale);
+
+        sheet.PlanMoveRange(moved, "D2").Apply();
+        using ExcelDocument saved = Load(document.ToBytes(ExcelFileFormat.Xlsx));
+        string[] expected = new[] { kept }.Concat(separate.Where(static item => item != null).Select(static item => item!)).OrderBy(static item => item, StringComparer.Ordinal).ToArray();
+        ExcelSheet result = saved["Data"];
+        Assert.Equal(expected, result.GetDataValidations().Where(static rule => rule.Formula1!.IndexOf('!') < 0).Select(static rule => rule.Range + "|" + rule.Formula1).OrderBy(static item => item, StringComparer.Ordinal));
+        Assert.Equal(expected.Length, result.GetDataValidations().Count(static rule => rule.Formula1!.IndexOf('!') >= 0));
+        ExcelConditionalFormat[] formats = result.GetConditionalFormattingRules().ToArray();
+        foreach (ExcelConditionalFormattingSource source in new[] { ExcelConditionalFormattingSource.Standard, ExcelConditionalFormattingSource.Office2010Extension }) {
+            Assert.Equal(expected, formats.Where(rule => rule.Source == source && rule.Type == ExcelConditionalFormatType.Expression).Select(static rule => rule.Range + "|" + rule.Formulas.Single()).OrderBy(static item => item, StringComparer.Ordinal));
+        }
+        // A color scale compares all its cells, so it stays one rule.
+        Assert.Equal(areas == "B8 B2" ? "B8 D2" : "B6:B10 D2:D5", formats.Single(static rule => rule.Type == ExcelConditionalFormatType.ColorScale).Range);
+        Assert.Equal(formats.Length, formats.Select(static rule => rule.Priority).Distinct().Count());
+    }
+
     private static string[] FilledCells(ExcelSheet sheet, string areas) {
         (int Row, int Column)[] cells = areas.Split(' ').Select(static area => ExcelA1.ParseCellRef(area)).Select(static cell => (cell.Row, cell.Col)).ToArray();
         return cells.Where(cell => {

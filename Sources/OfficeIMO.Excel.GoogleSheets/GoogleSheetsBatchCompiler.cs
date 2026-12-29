@@ -313,7 +313,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
             if (sourceSheet != null) {
                 foreach (ExcelConditionalFormat rule in sourceSheet.GetConditionalFormattingRules()) {
-                    ExpandGridToInclude(rule.Range, ref rowCount, ref columnCount);
+                    foreach (string area in SplitAreas(rule.Range)) ExpandGridToInclude(area, ref rowCount, ref columnCount);
                 }
 
                 foreach (ExcelChart chart in sourceSheet.ClassicCharts) {

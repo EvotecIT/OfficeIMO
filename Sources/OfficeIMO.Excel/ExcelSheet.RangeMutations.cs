@@ -80,7 +80,7 @@ namespace OfficeIMO.Excel {
                         affected,
                         direction,
                         inserting),
-                    firstRuleCell: references => FirstRuleCell(references, inserting ? null : affected));
+                    firstRuleCell: (_, references) => FirstRuleCells(references, inserting ? null : affected));
                 PreflightCellShift(affected, direction, inserting, budget);
                 int count = InspectMutationPlanElements(EnumerateCellsWithEffectiveCoordinates(), budget).Count(item => {
                     int row = item.Row;
@@ -135,7 +135,7 @@ namespace OfficeIMO.Excel {
                         "Range moves",
                         budget.Consume,
                         source,
-                        firstRuleCell: references => FirstRuleCellAfterOverwrite(references, overwritten));
+                        firstRuleCell: (owner, references) => FirstRuleCellsOfMove(owner, references, overwritten, source));
                 } else {
                     ValidateA1MutationReferenceMode("Range transfers");
                 }
@@ -384,7 +384,7 @@ namespace OfficeIMO.Excel {
                     destinationColumn,
                     destinationRow + destinationRows - 1,
                     destinationColumn + destinationColumns - 1);
-                _excelDocument.RewriteMovedRangeReferences(this, source, destinationRow, destinationColumn, transpose);
+                _excelDocument.RewriteMovedRangeReferences(this, source, destinationRow, destinationColumn, transpose, divideRules: true);
             }
             RemoveCellsInRange(
                 destinationRow,

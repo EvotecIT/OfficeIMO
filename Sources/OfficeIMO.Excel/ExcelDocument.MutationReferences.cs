@@ -29,14 +29,17 @@ namespace OfficeIMO.Excel {
             ExcelReference source,
             int destinationRow,
             int destinationColumn,
-            bool transpose) {
+            bool transpose,
+            bool divideRules = false) {
             ExcelReference? Transform(ExcelReference reference) =>
                 TransformMovedRangeReference(reference, source, destinationRow, destinationColumn, transpose);
             editedSheet.RemapMovedConnectionParameters(source, destinationRow, destinationColumn, transpose);
             editedSheet.RemapMutationCommentVml(Transform);
+            List<ExcelSheet.DividedRule>? divided = divideRules ? editedSheet.DivideMovedRules(source, Transform) : null;
             editedSheet.StateRuleFormulasForFirstCell();
             RewriteMutationReferencesAcrossPackage(editedSheet, Transform);
             editedSheet.StateRuleFormulasForOrigin();
+            if (divided != null) editedSheet.JoinMovedRules(divided);
             editedSheet.CleanupCommentArtifacts();
         }
 
@@ -426,7 +429,7 @@ namespace OfficeIMO.Excel {
             && (string.Equals(leaf.LocalName, "f", StringComparison.OrdinalIgnoreCase)
                 || leaf.LocalName.IndexOf("formula", StringComparison.OrdinalIgnoreCase) >= 0);
 
-        private static bool ReferenceTargetsSheet(ExcelReference reference, string editedSheetName, bool unqualifiedTargetsEdited) {
+        internal static bool ReferenceTargetsSheet(ExcelReference reference, string editedSheetName, bool unqualifiedTargetsEdited) {
             if (!reference.IsQualified) return unqualifiedTargetsEdited;
             string qualifier = reference.Qualifier!;
             if (qualifier.StartsWith("[", StringComparison.Ordinal)) return false;

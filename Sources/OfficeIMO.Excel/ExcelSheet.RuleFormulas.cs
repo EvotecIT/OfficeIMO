@@ -29,18 +29,28 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Reads what <see cref="StateRuleFormulasForFirstCell"/> would write, to check it before the edit.</summary>
-        /// <param name="firstCell">Gives the first cell of a rule that stays, or none when the edit removes the rule.</param>
-        internal List<string> ReadRuleFormulasForFirstCell(Func<string, (int Row, int Column)?> firstCell) {
+        /// <param name="firstCells">Gives the first cell of a rule that stays, none when the edit removes the rule, or one for each part when it divides the rule.</param>
+        internal List<string> ReadRuleFormulasForFirstCell(Func<OfficeXmlNode, string, IReadOnlyList<(int Row, int Column)>> firstCells) {
             var formulas = new List<string>();
             foreach ((OfficeXmlNode owner, string references) in ReadRuleRanges()) {
-                if (!TryGetRuleOrigin(references, out var origin) || firstCell(references) is not { } first) continue;
-                RewriteRuleFormulas(owner, formula => {
-                    formulas.Add(RebaseRuleFormula(formula, origin, first));
-                    return formula;
-                });
+                if (!TryGetRuleOrigin(references, out var origin)) continue;
+                foreach ((int Row, int Column) first in firstCells(owner, references)) formulas.AddRange(ReadRuleFormulas(owner, origin, first));
             }
             return formulas;
         }
+
+        /// <summary>Reads the formulas of a rule as they are stated for another cell.</summary>
+        private List<string> ReadRuleFormulas(OfficeXmlNode owner, (int Row, int Column) from, (int Row, int Column) to) {
+            var formulas = new List<string>();
+            RewriteRuleFormulas(owner, formula => {
+                formulas.Add(RebaseRuleFormula(formula, from, to));
+                return formula;
+            });
+            return formulas;
+        }
+
+        internal static IReadOnlyList<(int Row, int Column)> FirstRuleCells(string references, ExcelReference? deleted = null) =>
+            FirstRuleCell(references, deleted) is { } cell ? new[] { cell } : Array.Empty<(int Row, int Column)>();
 
         /// <summary>Finds the first cell of the first area of a rule that stays when cells are deleted.</summary>
         internal static (int Row, int Column)? FirstRuleCell(string references, ExcelReference? deleted = null) {
@@ -52,12 +62,14 @@ namespace OfficeIMO.Excel {
             return TryGetFirstRuleCell(references, cells, out var cell) ? cell : null;
         }
 
-        /// <summary>Finds the first cell of a rule after a move, which takes the cells it overwrites out of the rule.</summary>
-        private static (int Row, int Column)? FirstRuleCellAfterOverwrite(string references, IReadOnlyList<string> overwritten) {
+        /// <summary>Finds the first cells of the parts of a rule that a move takes along and leaves, without the cells it overwrites.</summary>
+        private IReadOnlyList<(int Row, int Column)> FirstRuleCellsOfMove(OfficeXmlNode owner, string references, IReadOnlyList<string> overwritten, ExcelReference source) {
+            TryGetRuleOrigin(references, out var origin);
             foreach (string range in overwritten) {
                 if (TryRemoveReferenceOverlap(references, ParseReferenceArgument(range), out List<string> remaining)) references = string.Join(" ", remaining);
             }
-            return FirstRuleCell(references);
+            return TryDivideRule(owner, references, origin, source, static reference => reference, out List<string> parts, out _)
+                ? parts.SelectMany(static part => FirstRuleCells(part)).ToArray() : FirstRuleCells(references);
         }
 
         /// <summary>States the formulas of every rule for its origin again after an edit.</summary>
