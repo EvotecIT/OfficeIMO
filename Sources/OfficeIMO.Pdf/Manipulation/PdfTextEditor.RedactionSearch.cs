@@ -8,28 +8,25 @@ internal static partial class PdfTextEditor {
     // selection cannot be treated as separate from it.
     private const double MaximumNeighbourBodyCoverage = 0.25D;
 
-    internal static bool HasRegexRedactionMatch(byte[] pdf, Regex expression, int pageNumber, PdfLoadOptions? readOptions,
+    internal static bool HasRegexRedactionMatch(byte[] pdf, PdfReadDocument document, Regex expression, int pageNumber, PdfLoadOptions? readOptions,
         PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) =>
         FindHits(pdf, expression.ToString(), new PdfTextSearchOptions { IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(pageNumber) },
             readOptions, budget, PatternRanges(expression, budget),
-            includeUnsafeSpans: true, cancellationToken: cancellationToken).Count > 0;
+            includeUnsafeSpans: true, cancellationToken: cancellationToken, document: document).Count > 0;
 
     // Hidden layers are read separately so their text cannot interleave with the visible lines.
-    internal static bool HasHiddenLayerRedactionMatch(byte[] pdf, string literal, bool matchCase, int pageNumber, PdfLoadOptions? readOptions,
+    internal static bool HasHiddenLayerRedactionMatch(byte[] pdf, PdfReadDocument document, string literal, bool matchCase, int pageNumber, PdfLoadOptions? readOptions,
         PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) =>
-        HasOptionalContent(pdf, readOptions, cancellationToken) &&
+        HasOptionalContent(document) &&
         FindHits(pdf, literal, new PdfTextSearchOptions { MatchCase = matchCase, IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(pageNumber) },
-            readOptions, budget, includeUnsafeSpans: true, hiddenOptionalContentOnly: true, cancellationToken: cancellationToken).Count > 0;
+            readOptions, budget, includeUnsafeSpans: true, hiddenOptionalContentOnly: true, cancellationToken: cancellationToken, document: document).Count > 0;
 
-    internal static bool HasHiddenLayerRegexRedactionMatch(byte[] pdf, Regex expression, int pageNumber, PdfLoadOptions? readOptions,
+    internal static bool HasHiddenLayerRegexRedactionMatch(byte[] pdf, PdfReadDocument document, Regex expression, int pageNumber, PdfLoadOptions? readOptions,
         PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) =>
-        HasOptionalContent(pdf, readOptions, cancellationToken) &&
+        HasOptionalContent(document) &&
         FindHits(pdf, expression.ToString(), new PdfTextSearchOptions { IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(pageNumber) },
             readOptions, budget, PatternRanges(expression, budget),
-            includeUnsafeSpans: true, hiddenOptionalContentOnly: true, cancellationToken: cancellationToken).Count > 0;
-
-    private static bool HasOptionalContent(byte[] pdf, PdfLoadOptions? readOptions, CancellationToken cancellationToken) =>
-        HasOptionalContent(PdfReadDocument.Open(pdf, readOptions, cancellationToken));
+            includeUnsafeSpans: true, hiddenOptionalContentOnly: true, cancellationToken: cancellationToken, document: document).Count > 0;
 
     private static bool HasOptionalContent(PdfReadDocument document) =>
         document.CatalogDictionary?.Items.ContainsKey("OCProperties") == true;
@@ -263,10 +260,10 @@ internal static partial class PdfTextEditor {
             includeUnsafeSpans: true, hiddenOptionalContentOnly: hidden,
             cancellationToken: search.CancellationToken, maximumHits: search.MaxCandidates, document: document);
 
-    internal static bool HasEntityRedactionMatch(byte[] pdf, PdfRedactionEntitySearch entities, int pageNumber, PdfLoadOptions? readOptions,
+    internal static bool HasEntityRedactionMatch(byte[] pdf, PdfReadDocument document, PdfRedactionEntitySearch entities, int pageNumber, PdfLoadOptions? readOptions,
         PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) =>
         FindHits(pdf, string.Empty, new PdfTextSearchOptions { IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(pageNumber) },
-            readOptions, budget, EntityRanges(entities, budget, cancellationToken), includeUnsafeSpans: true, cancellationToken: cancellationToken).Count > 0;
+            readOptions, budget, EntityRanges(entities, budget, cancellationToken), includeUnsafeSpans: true, cancellationToken: cancellationToken, document: document).Count > 0;
 
     private static Func<TextSearchUnit, IEnumerable<TextSearchRange>> PatternRanges(Regex expression, PdfRedactionSearchWorkBudget budget) =>
         unit => unit.FindPatternRanges(text => budget.Matches(expression, text)

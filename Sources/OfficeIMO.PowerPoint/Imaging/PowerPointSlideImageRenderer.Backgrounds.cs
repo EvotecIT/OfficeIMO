@@ -10,15 +10,12 @@ internal static partial class PowerPointSlideImageRenderer {
         List<OfficeDiagnostic> diagnostics, PowerPointEmbeddedImageReadBudget imageBudget, CancellationToken token) {
         PowerPointSlideBackground background;
         try {
-            background = slide.GetBackground(imageBudget.GetBackgroundReadLimit, (bytes, effects) => imageBudget.Recolor(bytes, effects, token));
-            if (background.Kind == PowerPointSlideBackgroundKind.Image || background.Tiles != null) {
-                imageBudget.Consume(background.ImageByteLength);
-            }
+            background = slide.GetBackground(imageBudget.Read, (bytes, effects) => imageBudget.Recolor(bytes, effects, token));
         } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or InvalidDataException) {
             AddDiagnostic(
                 diagnostics,
-                imageBudget.IsExhausted ? OfficeDiagnosticCodes.EmbeddedImageLimit : PowerPointImageExportDiagnosticCodes.InvalidSlideBackgroundImage,
-                "Used the configured fallback background because the PowerPoint slide background image exceeded the export limit.",
+                exception is OfficeLimitExceededException ? OfficeDiagnosticCodes.EmbeddedImageLimit : PowerPointImageExportDiagnosticCodes.InvalidSlideBackgroundImage,
+                "Used the configured fallback background because the PowerPoint slide background image exceeded the export limit. " + exception.Message,
                 OfficeConversionLossKind.Omission);
             return;
         }

@@ -136,7 +136,7 @@ internal static partial class PdfMerger {
 
     private static PdfObject? FirstCatalogObject(IReadOnlyList<ImportedSource> sources, int primarySourceIndex, Func<PdfPageExtractor.CatalogRewriteState, PdfObject?> selector, Dictionary<int, PdfIndirectObject> targetObjects, Dictionary<ExternalObjectKey, int> map, ref int next) {
         int[] order = Enumerable.Range(0, sources.Count).OrderBy(index => index == primarySourceIndex ? 0 : 1).ThenBy(static index => index).ToArray();
-        foreach (int index in order) { PdfObject? value = selector(sources[index].CatalogState); if (value != null) return CloneExternalObject(value, index, sources[index].Objects, targetObjects, map, ref next); }
+        foreach (int index in order) { PdfObject? value = selector(sources[index].CatalogState); if (value != null) return CloneExternalGraph(value, index, sources[index].Objects, targetObjects, map, ref next); }
         return null;
     }
 
@@ -145,25 +145,35 @@ internal static partial class PdfMerger {
         for (int sourceIndex = 0; sourceIndex < sources.Count; sourceIndex++) {
             PdfObject? value = ResolveObject(sources[sourceIndex].Objects, sources[sourceIndex].CatalogState.OutputIntents);
             if (value is not PdfArray array) continue;
-            foreach (PdfObject item in array.Items) result.Items.Add(CloneExternalObject(item, sourceIndex, sources[sourceIndex].Objects, targetObjects, map, ref next));
+            foreach (PdfObject item in array.Items) result.Items.Add(CloneExternalGraph(item, sourceIndex, sources[sourceIndex].Objects, targetObjects, map, ref next));
         }
         return result;
     }
 
-    private static PdfObject CloneExternalObject(PdfObject value, int sourceIndex, Dictionary<int, PdfIndirectObject> sourceObjects, Dictionary<int, PdfIndirectObject> targetObjects, Dictionary<ExternalObjectKey, int> map, ref int next) {
+    // Referenced objects wait in a queue, so a long chain of references doesn't use up the call stack.
+    private static PdfObject CloneExternalGraph(PdfObject value, int sourceIndex, Dictionary<int, PdfIndirectObject> sourceObjects, Dictionary<int, PdfIndirectObject> targetObjects, Dictionary<ExternalObjectKey, int> map, ref int next) {
+        var pending = new Queue<(int Target, PdfObject Source)>();
+        PdfObject root = CloneExternalObject(value, sourceIndex, sourceObjects, map, pending, ref next);
+        while (pending.Count > 0) {
+            (int target, PdfObject source) = pending.Dequeue();
+            targetObjects[target] = new PdfIndirectObject(target, 0, CloneExternalObject(source, sourceIndex, sourceObjects, map, pending, ref next));
+        }
+        return root;
+    }
+
+    private static PdfObject CloneExternalObject(PdfObject value, int sourceIndex, Dictionary<int, PdfIndirectObject> sourceObjects, Dictionary<ExternalObjectKey, int> map, Queue<(int Target, PdfObject Source)> pending, ref int next) {
         if (value is PdfReference reference) {
             var key = new ExternalObjectKey(sourceIndex, reference.ObjectNumber);
             if (!map.TryGetValue(key, out int mapped)) {
                 if (!sourceObjects.TryGetValue(reference.ObjectNumber, out PdfIndirectObject? source)) throw new InvalidOperationException("Referenced catalog object was not found.");
                 mapped = next++; map[key] = mapped;
-                PdfObject clone = CloneExternalObject(source.Value, sourceIndex, sourceObjects, targetObjects, map, ref next);
-                targetObjects[mapped] = new PdfIndirectObject(mapped, 0, clone);
+                pending.Enqueue((mapped, source.Value));
             }
             return new PdfReference(mapped, 0);
         }
-        if (value is PdfArray array) { var clone = new PdfArray(); foreach (PdfObject item in array.Items) clone.Items.Add(CloneExternalObject(item, sourceIndex, sourceObjects, targetObjects, map, ref next)); return clone; }
-        if (value is PdfDictionary dictionary) { var clone = new PdfDictionary(); foreach (var item in dictionary.Items) clone.Items[item.Key] = CloneExternalObject(item.Value, sourceIndex, sourceObjects, targetObjects, map, ref next); return clone; }
-        if (value is PdfStream stream) return new PdfStream((PdfDictionary)CloneExternalObject(stream.Dictionary, sourceIndex, sourceObjects, targetObjects, map, ref next), (byte[])stream.Data.Clone(), stream.DecodingFailed, stream.DecodingError);
+        if (value is PdfArray array) { var clone = new PdfArray(); foreach (PdfObject item in array.Items) clone.Items.Add(CloneExternalObject(item, sourceIndex, sourceObjects, map, pending, ref next)); return clone; }
+        if (value is PdfDictionary dictionary) { var clone = new PdfDictionary(); foreach (var item in dictionary.Items) clone.Items[item.Key] = CloneExternalObject(item.Value, sourceIndex, sourceObjects, map, pending, ref next); return clone; }
+        if (value is PdfStream stream) return new PdfStream((PdfDictionary)CloneExternalObject(stream.Dictionary, sourceIndex, sourceObjects, map, pending, ref next), (byte[])stream.Data.Clone(), stream.DecodingFailed, stream.DecodingError);
         if (value is PdfStringObj text) return new PdfStringObj(text.RawBytes, text.UseTextStringEncoding);
         if (value is PdfName name) return new PdfName(name.Name); if (value is PdfNumber numeric) return new PdfNumber(numeric.Value); if (value is PdfBoolean boolean) return new PdfBoolean(boolean.Value); return PdfNull.Instance;
     }

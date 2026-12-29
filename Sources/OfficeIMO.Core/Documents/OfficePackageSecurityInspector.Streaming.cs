@@ -13,6 +13,29 @@ namespace OfficeIMO {
             return report;
         }
 
+        // Written workbooks and documents stay far below this ratio as a whole; a part of repeated text alone can reach 300.
+        private const long DefaultExpansionRatio = 200;
+        private const long DefaultExpandedBytes = 1024L * 1024L * 1024L;
+
+        /// <summary>
+        /// Refuses a ZIP package, also one with other data before it, that unpacks to far more than its size suggests, for loads whose caller set no limits.
+        /// Other content passes, and so does a directory the scan does not accept, which the loader reports.
+        /// </summary>
+        internal static void ValidateDefaultExpandedSize(Stream source) {
+            long packageBytes = source.Length;
+            // A small package counts too, because its members can share the same compressed bytes.
+            long limit = Math.Max(DefaultExpandedBytes, checked(packageBytes * DefaultExpansionRatio));
+            if (OfficeArchiveSafety.TotalEntryLength(source, 100_000) is not { } total || total <= limit) return;
+            throw LimitExceeded(OfficePackageSecurityRule.TotalUncompressedSize,
+                $"The package holds {packageBytes} bytes and unpacks to {total} bytes, more than the {limit} bytes accepted by default for its size. " +
+                "To load it, set PackageSecurity in the load options and raise MaxTotalUncompressedBytes.", total, limit);
+        }
+
+        internal static void ValidateDefaultExpandedSize(byte[] package) {
+            using var source = new MemoryStream(package, writable: false);
+            ValidateDefaultExpandedSize(source);
+        }
+
         private static OfficePackageSecurityReport InspectSeekableSource(
             Stream source,
             OfficePackageSecurityOptions options,

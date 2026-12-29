@@ -51,7 +51,7 @@ namespace OfficeIMO.Core.Internal {
                     KeyDataSaltValue = ReadSalt(keyData),
                     EncryptedHmacKey = OfficeBase64.FromBase64String(ReadRequiredString(dataIntegrity, "encryptedHmacKey")),
                     EncryptedHmacValue = OfficeBase64.FromBase64String(ReadRequiredString(dataIntegrity, "encryptedHmacValue")),
-                    SpinCount = ReadRequiredInt(encryptedKey, "spinCount"),
+                    SpinCount = ReadSpinCount(encryptedKey),
                     PasswordKeyBits = ReadRequiredInt(encryptedKey, "keyBits"),
                     PasswordHashSize = ReadRequiredInt(encryptedKey, "hashSize"),
                     PasswordHashAlgorithm = ReadRequiredString(encryptedKey, "hashAlgorithm"),
@@ -68,6 +68,15 @@ namespace OfficeIMO.Core.Internal {
 
             private static int ReadRequiredInt(XElement element, string name) {
                 return int.Parse(ReadRequiredString(element, name), CultureInfo.InvariantCulture);
+            }
+
+            // [MS-OFFCRYPTO] 2.3.4.10 allows 0 to 10,000,000 rounds.
+            private static int ReadSpinCount(XElement element) {
+                string text = ReadRequiredString(element, "spinCount");
+                if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int count) || count < 0 || count > MaximumSpinCount) {
+                    throw new InvalidDataException($"EncryptionInfo spinCount '{text}' is outside the range of 0 to {MaximumSpinCount} that Office files allow.");
+                }
+                return count;
             }
 
             private static byte[] ReadSalt(XElement element) {
