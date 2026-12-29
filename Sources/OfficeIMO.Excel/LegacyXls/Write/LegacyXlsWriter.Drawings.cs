@@ -1,5 +1,11 @@
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static partial class LegacyXlsWriter {
+        private static void WriteHeaderFooterPicture(Stream stream, byte[] drawing, bool isGroup) {
+            foreach (byte[] payload in LegacyXlsHeaderFooterPictureWriter.CreateRecordPayloads(drawing, isGroup, BiffMaxRecordDataLength)) {
+                WriteRecord(stream, LegacyXlsHeaderFooterPictureWriter.RecordType, payload);
+            }
+        }
+
         private static void WriteDrawing(Stream stream, LegacyXlsDrawingTable.SheetDrawing drawing) {
             byte[] prefix = drawing.ContainerPrefix;
             void WriteShape(byte[] payload) {
@@ -20,6 +26,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 WriteRecord(stream, 0x003c, comment.TextPayload);
                 WriteRecord(stream, 0x003c, comment.FormattingPayload);
             }
+            WriteHeaderFooterPicture(stream, drawing.HeaderFooterDrawing, isGroup: false);
             foreach (LegacyXlsCommentWriter.CommentRecordSet comment in drawing.Comments) WriteRecord(stream, 0x001c, comment.NotePayload);
         }
     }

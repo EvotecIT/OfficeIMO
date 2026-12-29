@@ -928,6 +928,23 @@ await foreach (InvoiceRow row in reader.RowsAsAsync<InvoiceRow>(cancellationToke
 }
 ```
 
+### Shorten the first use in a process
+
+Most of the time for the first workbook in a new process is just-in-time
+compilation. Short-lived apps, such as command-line tools and serverless
+functions, can publish with ReadyToRun:
+
+```xml
+<PropertyGroup>
+  <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+  <PublishReadyToRun>true</PublishReadyToRun>
+</PropertyGroup>
+```
+
+On .NET 10 on an Arm64 Mac, the first read, write, or load and save took 27–40%
+less time. The published app is larger. Apps that keep running gain only on
+their first workbook.
+
 ### Password-to-open output
 
 `Save(path, new ExcelSaveOptions { Password = password })` selects XLSX/XLSM, XLSB or XLS from the destination
@@ -2196,7 +2213,7 @@ document.Calculate();
 document.Save();
 ```
 
-A direct call such as `sheet.Cell(2, 7).Formula("SEQUENCE(A1,2)")` creates a dynamic anchor. This also applies to `UNIQUE`, `SORT`, `SORTBY`, `FILTER`, `RANDARRAY` and other array-producing functions. So does a calculation with their result, such as `UNIQUE(A1:A5)*2` or `IF(E1,SORT(A1:A5),0)`. A function that takes the whole array and returns one value, as in `SUM(UNIQUE(A1:A5))`, stays an ordinary formula, as in Excel.
+A direct call such as `sheet.Cell(2, 7).Formula("SEQUENCE(A1,2)")` creates a dynamic anchor. This also applies to `UNIQUE`, `SORT`, `SORTBY`, `FILTER`, `RANDARRAY` and other array-producing functions. So does a calculation with their result, such as `UNIQUE(A1:A5)*2` or `IF(E1,SORT(A1:A5),0)`, and a call of a `LAMBDA` saved as a name, such as `AddTax(A2)`, when the name is defined before the formula is set. A function that takes the whole array and returns one value, as in `SUM(UNIQUE(A1:A5))`, stays an ordinary formula, as in Excel.
 
 Array formulas calculate every element of a range inside functions that return one value,
 for example `SUM(IF(A1:A5>2,A1:A5))`, `SUM(LEN(C1:C5))` and `SUM(COUNTIF(C1:C5,E1:E2))`.

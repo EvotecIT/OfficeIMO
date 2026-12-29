@@ -263,7 +263,8 @@ namespace OfficeIMO.Excel {
                 if (expression.Length > MaximumFormulaLength) {
                     throw new ArgumentException($"The formula is longer than the {MaximumFormulaLength} characters Excel allows.", nameof(formula));
                 }
-                string stored = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true);
+                string stored = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true,
+                    definedName: static _ => null);
                 if (string.IsNullOrWhiteSpace(stored)) throw new ArgumentException("The formula is empty.", nameof(formula));
                 if (_native != null) {
                     EnsureActiveRow();

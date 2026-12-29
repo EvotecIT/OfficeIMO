@@ -2,12 +2,37 @@ using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
+        /// <summary>
+        /// The tables and pivot tables of a workbook, each list read once for all of its sheets: reading them again for
+        /// every sheet made the time grow with the square of the sheet count.
+        /// </summary>
+        private sealed class WorkbookTableSource {
+            private readonly Lazy<IReadOnlyList<ExcelTableInfo>> _tables;
+            private readonly Lazy<IReadOnlyList<ExcelPivotTableInfo>> _pivotTables;
+
+            internal WorkbookTableSource(ExcelDocument document) {
+                Document = document;
+                _tables = new Lazy<IReadOnlyList<ExcelTableInfo>>(document.GetTables);
+                _pivotTables = new Lazy<IReadOnlyList<ExcelPivotTableInfo>>(() => {
+                    try {
+                        return document.GetPivotTables();
+                    } catch (InvalidOperationException) {
+                        return Array.Empty<ExcelPivotTableInfo>();
+                    }
+                });
+            }
+
+            internal ExcelDocument Document { get; }
+            internal IReadOnlyList<ExcelTableInfo> Tables => _tables.Value;
+            internal IReadOnlyList<ExcelPivotTableInfo> PivotTables => _pivotTables.Value;
+        }
+
         private static IReadOnlyList<ExcelTableVisual> ReadStructuredTableVisuals(
-            ExcelDocument document,
+            WorkbookTableSource source,
             string sheetName,
             ExcelPdfExportOptions options) {
             var visuals = new List<ExcelTableVisual>();
-            foreach (ExcelTableInfo table in document.GetTables()) {
+            foreach (ExcelTableInfo table in source.Tables) {
                 if (!string.Equals(table.SheetName, sheetName, StringComparison.OrdinalIgnoreCase) ||
                     !ExcelA1.TryParseRange(table.Range, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
                     continue;
@@ -15,7 +40,7 @@ namespace OfficeIMO.Excel.Pdf {
 
                 ExcelBuiltInTableStylePalette? palette = null;
                 if (options.Uses(ExcelPdfWorksheetFeatures.CellStyles) && !ExcelBuiltInTableStylePaletteResolver.TryCreate(
-                        document,
+                        source.Document,
                         table.StyleName,
                         out palette)) {
                     if (!string.IsNullOrWhiteSpace(table.StyleName)) {
@@ -41,7 +66,7 @@ namespace OfficeIMO.Excel.Pdf {
                     palette));
             }
 
-            if (options.Uses(ExcelPdfWorksheetFeatures.CellStyles)) AddPivotTableVisuals(document, sheetName, visuals);
+            if (options.Uses(ExcelPdfWorksheetFeatures.CellStyles)) AddPivotTableVisuals(source, sheetName, visuals);
             return visuals;
         }
 
@@ -69,15 +94,8 @@ namespace OfficeIMO.Excel.Pdf {
         /// row with a rule above it. The built-in pivot styles share their palettes with the table
         /// style of the same family and number, so the pivot area is drawn with that palette.
         /// </summary>
-        private static void AddPivotTableVisuals(ExcelDocument document, string sheetName, List<ExcelTableVisual> visuals) {
-            IReadOnlyList<ExcelPivotTableInfo> pivots;
-            try {
-                pivots = document.GetPivotTables();
-            } catch (InvalidOperationException) {
-                return;
-            }
-
-            foreach (ExcelPivotTableInfo pivot in pivots) {
+        private static void AddPivotTableVisuals(WorkbookTableSource source, string sheetName, List<ExcelTableVisual> visuals) {
+            foreach (ExcelPivotTableInfo pivot in source.PivotTables) {
                 if (!string.Equals(pivot.SheetName, sheetName, StringComparison.OrdinalIgnoreCase) ||
                     string.IsNullOrWhiteSpace(pivot.PivotStyle) ||
                     !pivot.PivotStyle!.StartsWith("PivotStyle", StringComparison.OrdinalIgnoreCase) ||
@@ -87,7 +105,7 @@ namespace OfficeIMO.Excel.Pdf {
                 }
 
                 string tableStyle = "TableStyle" + pivot.PivotStyle.Substring("PivotStyle".Length);
-                if (!ExcelBuiltInTableStylePaletteResolver.TryCreate(document, tableStyle, out ExcelBuiltInTableStylePalette? palette)) {
+                if (!ExcelBuiltInTableStylePaletteResolver.TryCreate(source.Document, tableStyle, out ExcelBuiltInTableStylePalette? palette)) {
                     continue;
                 }
 

@@ -875,6 +875,145 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyXls_NativeSave_KeepsHeaderAndFooterPicturesWithTheirText() {
+            byte[] logo = HeaderFooterEscapesTestImage();
+            // Noise doesn't compress, so this image needs several records.
+            var random = new Random(7);
+            var noise = new OfficeRasterImage(120, 90);
+            for (int y = 0; y < noise.Height; y++) {
+                for (int x = 0; x < noise.Width; x++) noise.SetPixel(x, y, OfficeColor.FromRgb((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256)));
+            }
+            byte[] photo = OfficePngWriter.Encode(noise);
+            Assert.True(photo.Length > 2 * 8224);
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet report = document.AddSheet("Report");
+            report.Cell(1, 1).Value("Totals");
+            byte[] onSheet = OfficePngWriter.Encode(new OfficeRasterImage(3, 2));
+            report.AddImage("C3:D6", onSheet, new ExcelImageOptions { ContentType = "image/png" });
+            report.PageSetup.Header.Left.Text = "R&&Contoso && Sons";
+            report.PageSetup.Header.Right.Text = "Page &P of &N";
+            report.PageSetup.Header.Right.Image(photo, width: OfficeLength.Points(60d), height: OfficeLength.Points(45d));
+            report.PageSetup.Footer.Center.Text = "Confidential";
+            report.PageSetup.Footer.Center.Image(logo, width: OfficeLength.Points(24d), height: OfficeLength.Points(18d));
+            ExcelSheet second = document.AddSheet("Second");
+            second.Cell(1, 1).Value("More");
+            second.SetLegacyComment(1, 1, "Checked", "Reviewer", visible: false, anchor: null);
+            second.PageSetup.Header.Center.Image(logo, width: OfficeLength.Points(36d), height: OfficeLength.Points(27d));
+
+            // Saving without accepting any loss succeeds.
+            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+
+            ExcelSheet.ExcelHeaderFooterInfo saved = report.GetHeaderFooter(), read = loaded.Sheets[0].GetHeaderFooter();
+            Assert.Equal((saved.HeaderLeft, saved.HeaderCenter, saved.HeaderRight), (read.HeaderLeft, read.HeaderCenter, read.HeaderRight));
+            Assert.Equal((saved.FooterLeft, saved.FooterCenter, saved.FooterRight), (read.FooterLeft, read.FooterCenter, read.FooterRight));
+            AssertPicture(photo, 60d, 45d, read.HeaderRightImage);
+            AssertPicture(logo, 24d, 18d, read.FooterCenterImage);
+            Assert.Null(read.HeaderLeftImage);
+            Assert.Equal(onSheet, Assert.Single(loaded.Sheets[0].Images).ToBytes());
+            AssertPicture(logo, 36d, 27d, loaded.Sheets[1].GetHeaderFooter().HeaderCenterImage);
+            Assert.Equal("Checked", Assert.Single(loaded.Sheets[1].GetComments()).Text);
+
+            static void AssertPicture(byte[] bytes, double width, double height, ExcelHeaderFooterImageInfo? picture) {
+                Assert.NotNull(picture);
+                Assert.Equal(bytes, picture!.Bytes);
+                Assert.Equal(width, picture.Width.ToPoints(), 3);
+                Assert.Equal(height, picture.Height.ToPoints(), 3);
+            }
+        }
+
+        [Fact]
+        public void LegacyXls_NativeSave_ReportsAFirstPagePictureAndKeepsAllText() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Report");
+            sheet.Cell(1, 1).Value("Totals");
+            sheet.PageSetup.Header.Center.Text = "Every page";
+            sheet.PageSetup.Footer.Left.Image(HeaderFooterEscapesTestImage());
+            sheet.PageSetup.FirstPageHeader.Center.Text = "&GCover && more";
+
+            Assert.Throws<OfficeConversionException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report })));
+
+            ExcelSheet.ExcelHeaderFooterInfo read = loaded.Sheets.Single().GetHeaderFooter();
+            Assert.Equal("Every page", read.HeaderCenter);
+            Assert.Equal("Cover && more", read.FirstHeaderCenter);
+            Assert.NotNull(read.FooterLeftImage);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void LegacyXls_NativeSave_KeepsAPictureNamedByItsLongCode(bool textFirst) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Report");
+            if (textFirst) sheet.PageSetup.Header.Left.Text = "&[Picture] Contoso";
+            sheet.PageSetup.Header.Left.Image(HeaderFooterEscapesTestImage());
+            if (!textFirst) sheet.PageSetup.Header.Left.Text = "&[Picture] Contoso";
+            // Files hold only the short code, so Excel shows the picture in the .xlsx file too.
+            Assert.Equal("&G Contoso", sheet.GetHeaderFooter().HeaderLeft);
+
+            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+
+            ExcelSheet.ExcelHeaderFooterInfo read = loaded.Sheets.Single().GetHeaderFooter();
+            Assert.Equal("&G Contoso", read.HeaderLeft);
+            Assert.Equal(HeaderFooterEscapesTestImage(), read.HeaderLeftImage?.Bytes);
+        }
+
+        [Fact]
+        public void LegacyXls_Load_AMissingHeaderPictureDoesNotMoveTheNextOne() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Report");
+            byte[] logo = HeaderFooterEscapesTestImage();
+            sheet.PageSetup.Header.Left.Image(logo);
+            sheet.PageSetup.Header.Center.Image(logo);
+            sheet.PageSetup.Header.Right.Image(OfficePngWriter.Encode(new OfficeRasterImage(3, 2)));
+            byte[] xls = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+            // Only the center picture keeps its name, and it refers to an image the file doesn't have.
+            int[] names = Find(0x80, 0x83, 0x06, 0, 0, 0), images = Find(0x04, 0x41).Where(offset => xls.AsSpan(offset + 3, 3).SequenceEqual(new byte[3])).ToArray();
+            Assert.Equal((3, 3), (names.Length, images.Length));
+            xls[names[0]] = xls[names[2]] = 0x81;
+            xls[images[1] + 2] = 99;
+
+            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xls));
+
+            ExcelSheet.ExcelHeaderFooterInfo read = loaded.Sheets[0].GetHeaderFooter();
+            Assert.NotNull(read.HeaderLeftImage);
+            Assert.Null(read.HeaderCenterImage);
+            Assert.NotNull(read.HeaderRightImage);
+
+            int[] Find(params byte[] pattern) => Enumerable.Range(0, xls.Length - pattern.Length).Where(offset => pattern.AsSpan().SequenceEqual(xls.AsSpan(offset, pattern.Length))).ToArray();
+        }
+
+        [Theory]
+        [InlineData("cropleft=\"32768f\"", true)]
+        [InlineData("grayscale=\"t\"", true)]
+        [InlineData("cropleft=\"0\" gain=\"65536f\"", false)]
+        public void LegacyXls_NativeSave_ReportsACroppedOrRecoloredHeaderPicture(string attributes, bool reported) {
+            string filePath = Path.Combine(_directoryWithFiles, "HeaderPictureEffects" + Guid.NewGuid().ToString("N") + ".xlsx");
+            using (ExcelDocument document = ExcelDocument.Create(filePath)) {
+                document.AddSheet("Report").PageSetup.Header.Left.Image(HeaderFooterEscapesTestImage());
+                document.Save();
+            }
+            string id = GetSingleVmlImageRelationshipId(filePath);
+            ReplaceFirstVmlPart(filePath, $"<xml xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\"><v:shape id=\"LH\" style=\"width:24pt;height:18pt\"><v:imagedata o:relid=\"{id}\" {attributes}/></v:shape></xml>");
+
+            using ExcelDocument loaded = ExcelDocument.Load(filePath);
+            Exception? refused = Record.Exception(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+
+            Assert.Equal(reported, refused is OfficeConversionException);
+            using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report })));
+            Assert.NotNull(saved.Sheets[0].GetHeaderFooter().HeaderLeftImage);
+        }
+
+        [Fact]
+        public void LegacyXls_HeaderPicturesBeyondTheDrawingLimitAreReported() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Report");
+            sheet.PageSetup.Header.Left.Image(HeaderFooterEscapesTestImage());
+
+            Assert.Throws<NotSupportedException>(() => LegacyXlsHeaderFooterPictureWriter.Create(sheet, images: null, shapeIdBase: 0));
+        }
+
+        [Fact]
         public void LegacyXls_PageLayoutRecordWithTheViewSwitchedOffIsANormalView() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("View");

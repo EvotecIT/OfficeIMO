@@ -219,7 +219,7 @@ internal static partial class PdfWriter {
 
         public int GetContentLength(PdfPageContentHandle handle) => _contentStore.GetLength(handle);
 
-        public byte[] ReadContentBytes(PdfPageContentHandle handle) => _contentStore.ReadBytes(handle);
+        public PdfPageContentBytes ReadContentBytes(PdfPageContentHandle handle) => _contentStore.ReadBytes(handle);
 
         public bool TryTakeCompressedContent(PdfPageContentHandle handle, string prefix, out byte[] compressed) =>
             _contentStore.TryTakeCompressed(handle, prefix, out compressed);

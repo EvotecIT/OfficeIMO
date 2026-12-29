@@ -175,7 +175,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             long projectedValue = checked((long)Math.Round(
                 officeArtValue * (100000D / 21600D),
                 MidpointRounding.AwayFromZero));
-            if (projectedValue != drawingValue) {
+            if (projectedValue != drawingValue && !OmitsLoss) {
                 properties = Array.Empty<LegacyPptWriterFoptProperty>();
                 reason = "The DrawingML adjustment cannot be represented exactly by the integer classic OfficeArt adjustment slot.";
                 return false;
@@ -673,6 +673,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     out string? reason)) {
                 OmitOrRefuse(PptFeature.ShapeStyles, "ppt-write-shape-style", reason);
                 formatting = ReadShapeFormattingOmittingLoss(shape);
+            } else if (OmitsLoss && shape.HasPlaceholderShape) {
+                // What the layout and master placeholders add is resolved the same way.
+                formatting = ReadShapeFormattingOmittingLoss(shape);
             }
             foreach (LegacyPptWriterFoptProperty property in
                      formatting.Properties) {
@@ -686,7 +689,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 transform = LegacyPptWriterShapeFormatting.Empty;
             }
             var properties = transform.Properties.ToList();
-            TryReadShapeVisualStyle(ShapeXml(shape), omitUnsupported: true,
+            TryReadShapeVisualStyle(CopyWithResolvedPaint(shape), omitUnsupported: true,
                 out IReadOnlyList<LegacyPptWriterFoptProperty> visual, out _);
             properties.AddRange(visual);
             if (TryReadShapeMetadataForWrite(shape, out IReadOnlyList<LegacyPptWriterFoptProperty> metadata, out _)) {
@@ -697,6 +700,50 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             if (shape is PowerPointTextBox textBox) properties.AddRange(ReadTextFrameOmittingLoss(textBox));
             return new LegacyPptWriterShapeFormatting(properties, transform.FspFlags);
+        }
+
+        // A copy of the shape with the fill and outline it shows, those of its placeholder or theme style included, in RGB.
+        // A gradient keeps its first color.
+        private static OfficeXmlNode CopyWithResolvedPaint(PowerPointShape shape) {
+            OfficeXmlNode source = ShapeXml(shape);
+            if (!source.Is(LegacyPptXml.P, "sp") && !source.Is(LegacyPptXml.P, "cxnSp") && !source.Is(LegacyPptXml.P, "pic")) return source;
+            OfficeXmlNode copy = Copy(source);
+            OfficeXmlNode properties = copy.Child(LegacyPptXml.P, "spPr");
+            if (properties.IsNone) return copy;
+            if ((shape.ResolveFillColorForExport() ?? shape.ResolveGradientFillColorForExport()) is OfficeColor fill) {
+                foreach (OfficeXmlNode child in FillChildren(properties)) child.Remove();
+                AppendRgbFill(properties, fill);
+            }
+            if ((shape.ResolveOutlineColorForExport() ?? shape.ResolveGradientOutlineColorForExport()) is not OfficeColor line) return copy;
+            List<OfficeXmlNode> outlines = shape.OutlinesForExport().ToList();
+            properties.RemoveChildren(LegacyPptXml.A, "ln");
+            OfficeXmlNode outline = properties.AppendNew(LegacyPptXml.A, "ln");
+            foreach (string name in new[] { "w", "cap" }) {
+                if (outlines.Select(item => item.Attribute(name)).FirstOrDefault(value => value != null) is string value) outline.SetAttribute(name, value);
+            }
+            AppendRgbFill(outline, line);
+            CopyPart("prstDash");
+            // The format has no limit for a miter join, so only the kind of the join is kept.
+            string? join = outlines.SelectMany(item => item.Children().ToList()).Where(item => item.NamespaceId == LegacyPptXml.A)
+                .Select(item => item.LocalName).FirstOrDefault(name => name is "round" or "bevel" or "miter");
+            if (join != null) outline.AppendNew(LegacyPptXml.A, join);
+            CopyPart("headEnd");
+            CopyPart("tailEnd");
+            return copy;
+
+            void CopyPart(string name) {
+                OfficeXmlNode part = outlines.Select(item => item.Child(LegacyPptXml.A, name)).FirstOrDefault(item => item.Exists);
+                if (part.Exists) outline.Append(Copy(part));
+            }
+        }
+
+        private static void AppendRgbFill(OfficeXmlNode owner, OfficeColor color) {
+            OfficeXmlNode rgb = owner.AppendNew(LegacyPptXml.A, "solidFill").AppendNew(LegacyPptXml.A, "srgbClr");
+            rgb.SetAttribute("val", color.ToRgbHex());
+            if (color.A < 255) {
+                rgb.AppendNew(LegacyPptXml.A, "alpha").SetAttribute("val",
+                    ((int)Math.Round(color.A / 255D * 100000D)).ToString(CultureInfo.InvariantCulture));
+            }
         }
 
         private static void AddShapeTransformProperties(

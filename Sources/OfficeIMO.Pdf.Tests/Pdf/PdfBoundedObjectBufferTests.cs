@@ -41,7 +41,9 @@ public class PdfBoundedObjectBufferTests {
         PdfPageContentHandle handle = store.Store(builder);
         builder.Clear();
 
-        Assert.Equal(PdfEncoding.Latin1GetBytes(content), store.ReadBytes(handle));
+        using (PdfPageContentBytes stored = store.ReadBytes(handle)) {
+            Assert.Equal(PdfEncoding.Latin1GetBytes(content), stored.Buffer.Take(stored.Length));
+        }
         Assert.Equal(content, store.Read(handle));
         Assert.Equal(memoryLimitBytes == 0, store.IsSpilled);
     }
@@ -241,6 +243,36 @@ public class PdfBoundedObjectBufferTests {
         string text = PdfTextExtractor.ExtractAllText(bytes);
         Assert.Contains("Bounded page 1", text, StringComparison.Ordinal);
         Assert.Contains("Bounded page 24", text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Save_WithHeaderFooterAndPictures_IsTheSameWhenPagesSpill(bool compress) {
+        byte[] Save(long memoryLimit) {
+            PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
+                CompressContentStreams = compress,
+                PageContentMemoryLimitBytes = memoryLimit
+            });
+            document.Header(header => header.Text("Report header")).Footer(footer => footer.Text("Report footer"));
+            for (int page = 1; page <= 12; page++) {
+                if (page > 1) document.PageBreak();
+                for (int line = 0; line < page; line++) document.Paragraph(paragraph => paragraph.AddText($"Page {page} line {line}"));
+                if (page % 3 == 0) document.Image(PdfPngTestImages.CreateRgbPng(2, 2), 20, 20);
+            }
+            return document.ToBytes();
+        }
+
+        byte[] spilled = Save(0);
+
+        Assert.Equal(Save(1024 * 1024), spilled);
+        PdfReadDocument read = PdfReadDocument.Open(spilled);
+        for (int page = 1; page <= 12; page++) {
+            string text = read.Pages[page - 1].ExtractText();
+            Assert.Contains("Report header", text, StringComparison.Ordinal);
+            Assert.Contains($"Page {page} line {page - 1}", text, StringComparison.Ordinal);
+            Assert.Contains("Report footer", text, StringComparison.Ordinal);
+        }
     }
 
     [Fact]

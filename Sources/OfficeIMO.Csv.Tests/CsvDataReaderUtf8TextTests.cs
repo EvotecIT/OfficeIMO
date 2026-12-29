@@ -229,5 +229,38 @@ public sealed class CsvDataReaderUtf8TextTests {
         public string Name { get; set; } = string.Empty;
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NonAsciiFieldsDecodeAsTheEncodingDoesAtEveryLength(bool quoted) {
+        var fields = new List<byte[]>();
+        foreach (int length in new[] { 1, 2, 7, 127, 128, 129, 254, 255, 256, 257, 600 }) {
+            string filler = new('a', length);
+            fields.Add(Encoding.UTF8.GetBytes(filler + "ż"));
+            fields.Add(Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("漢😀", length))));
+            // A character cut short, a stray continuation byte and an encoded surrogate are replaced.
+            fields.Add(Encoding.ASCII.GetBytes(filler).Concat(new byte[] { 0xE6, 0xBC }).ToArray());
+            fields.Add(new byte[] { 0x80 }.Concat(Encoding.UTF8.GetBytes(filler + "é")).ToArray());
+            fields.Add(new byte[] { 0xED, 0xA0, 0x80 }.Concat(Encoding.ASCII.GetBytes(filler)).ToArray());
+        }
+
+        using var stream = new MemoryStream();
+        stream.Write("Value,Next\n"u8);
+        foreach (byte[] field in fields) {
+            if (quoted) stream.WriteByte((byte)'"');
+            stream.Write(field);
+            stream.Write(quoted ? "\"\"\",end\n"u8 : ",end\n"u8);
+        }
+
+        stream.Position = 0;
+        using CsvDataReader reader = CsvDocument.OpenReader(stream);
+        foreach (byte[] field in fields) {
+            Assert.True(reader.Read());
+            Assert.Equal(Encoding.UTF8.GetString(field) + (quoted ? "\"" : ""), reader.GetString(0));
+            Assert.Equal("end", reader.GetString(1));
+        }
+
+        Assert.False(reader.Read());
+    }
 }
 #endif

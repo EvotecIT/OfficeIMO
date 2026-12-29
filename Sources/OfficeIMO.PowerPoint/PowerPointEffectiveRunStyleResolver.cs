@@ -119,7 +119,9 @@ namespace OfficeIMO.PowerPoint {
             PowerPointFontScript? fontScriptOverride, bool includeParagraphMark = false) {
             OfficeXmlNode paragraphProperties = paragraph.PropertiesElement;
             List<OfficeXmlNode> directSources = ResolveDirectSources(run, paragraph, listStyle, includeParagraphMark);
-            OfficeXmlNode[] masterSources = FindDefaultRunProperties(masterTextStyle, ParagraphLevel(paragraphProperties)).ToArray();
+            PowerPointPartRef owner = run?.OwnerPartRef ?? paragraph.OwnerPartRef;
+            OfficeXmlNode[] masterSources = masterTextStyle.IsNone ? Array.Empty<OfficeXmlNode>()
+                : FindInheritedRunProperties(masterTextStyle, owner, ParagraphLevel(paragraphProperties)).ToArray();
             IReadOnlyList<OfficeXmlNode> tableSources = tableTextStyles ?? Array.Empty<OfficeXmlNode>();
             bool? bold = ResolveValue(directSources, static source => source.BooleanAttribute("b"))
                 ?? ResolveTableBoolean(tableSources, "b")
@@ -136,12 +138,12 @@ namespace OfficeIMO.PowerPoint {
                 ?? ResolveValue(masterSources, static source => source.Int32Attribute("sz"));
             string? language = ResolveAttribute(directSources, "lang") ?? ResolveAttribute(masterSources, "lang");
             PowerPointFontScript fontScript = fontScriptOverride ?? ResolveFontScript(run?.Text, language);
-            PowerPointPartRef owner = run?.OwnerPartRef ?? paragraph.OwnerPartRef;
             string? fontName = ResolveFontName(owner, directSources, fontScript)
                 ?? ResolveTableFontName(owner, tableSources, fontScript)
                 ?? ResolveFontName(owner, masterSources, fontScript);
             string? color = ResolveColor(owner, directSources)
                 ?? ResolveTableColor(owner, tableSources)
+                ?? ResolveShapeStyleColor(owner, paragraph)
                 ?? ResolveColor(owner, masterSources);
 
             return new PowerPointEffectiveRunStyle(
@@ -349,6 +351,14 @@ namespace OfficeIMO.PowerPoint {
             return null;
         }
 
+        /// <summary>The text color of the shape's style, which comes before the master and presentation defaults.</summary>
+        private static string? ResolveShapeStyleColor(PowerPointPartRef owner, PowerPointParagraph paragraph) {
+            OfficeXmlNode body = paragraph.Element.Parent;
+            OfficeXmlNode reference = body.Is(Presentation, "txBody")
+                ? body.Parent.Child(Presentation, "style").Child(Drawing, "fontRef") : default;
+            return reference.Exists && ResolveRunColor(reference, owner) is { } color ? color.ToRgbHex() : null;
+        }
+
         private static string? ResolveTableColor(PowerPointPartRef owner, IReadOnlyList<OfficeXmlNode> sources) {
             for (int index = 0; index < sources.Count; index++) {
                 OfficeXmlNode source = sources[index];
@@ -417,7 +427,8 @@ namespace OfficeIMO.PowerPoint {
             if (paragraph == null) return run.PropertiesElement.Child(Drawing, "highlight");
             int level = ParagraphLevel(paragraph.PropertiesElement);
             foreach (OfficeXmlNode properties in ResolveDirectSources(run, paragraph, listStyle, includeParagraphMark: false)
-                         .Concat(FindDefaultRunProperties(masterTextStyle, level))) {
+                         .Concat(masterTextStyle.IsNone ? Enumerable.Empty<OfficeXmlNode>()
+                             : FindInheritedRunProperties(masterTextStyle, run.OwnerPartRef, level))) {
                 OfficeXmlNode highlight = properties.Child(Drawing, "highlight");
                 if (highlight.Exists) return highlight;
             }
@@ -427,7 +438,14 @@ namespace OfficeIMO.PowerPoint {
 
         private static int ParagraphLevel(OfficeXmlNode properties) => properties.Int32Attribute("lvl") ?? 0;
 
-        private static IEnumerable<OfficeXmlNode> FindDefaultRunProperties(OfficeXmlNode container, int level) {
+        /// <summary>The level of a master text style, its common properties, and then the same two of the presentation's text defaults.</summary>
+        internal static IEnumerable<OfficeXmlNode> FindInheritedParagraphProperties(OfficeXmlNode textStyle, OfficeXmlNode presentationDefaults,
+            int level) => FindParagraphProperties(textStyle, level).Concat(FindParagraphProperties(presentationDefaults, level));
+
+        internal static IEnumerable<OfficeXmlNode> FindInheritedRunProperties(OfficeXmlNode textStyle, PowerPointPartRef owner, int level) =>
+            FindDefaultRunProperties(textStyle, level).Concat(FindDefaultRunProperties(PresentationTextDefaults(owner), level));
+
+        internal static IEnumerable<OfficeXmlNode> FindDefaultRunProperties(OfficeXmlNode container, int level) {
             foreach (OfficeXmlNode properties in FindParagraphProperties(container, level)) {
                 if (properties.Child(Drawing, "defRPr") is { Exists: true } defaults) yield return defaults;
             }

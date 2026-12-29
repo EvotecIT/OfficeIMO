@@ -618,11 +618,11 @@ internal static partial class PdfWriter {
             int headerFooterVariantPageNumber = pageOpts.GetHeaderFooterVariantPageNumber(pageNumberInfo.VariantPageNumber, pageNumberInfo.PageNumber);
             int headerFooterPageNumber = pageNumberInfo.PageNumber;
             int headerFooterTotalPages = pageNumberInfo.TotalPages;
-            byte[] pageContentBytes = layout.ReadContentBytes(page.Content);
-            HashSet<string> pageResourceNames = CollectPdfResourceNames(pageContentBytes);
+            using PdfPageContentBytes pageContentBytes = layout.ReadContentBytes(page.Content);
+            HashSet<string> pageResourceNames = CollectPdfResourceNames(pageContentBytes.Buffer, pageContentBytes.Length);
             foreach (PageImage svgImage in page.Images) {
                 // Inline SVG paint is page content too; its fonts must be declared with the page's.
-                if (svgImage.SvgContent != null) pageResourceNames.UnionWith(CollectPdfResourceNames(PdfEncoding.Latin1GetBytes(svgImage.SvgContent)));
+                if (svgImage.SvgContent != null) pageResourceNames.UnionWith(CollectPdfResourceNames(svgImage.SvgContent));
             }
             var pageFontResources = new Dictionary<PdfStandardFont, string>();
             var pageNamedFontResources = new Dictionary<PdfNamedFontFace, string>();
@@ -649,7 +649,8 @@ internal static partial class PdfWriter {
 
                 string qualifiedName = "/" + resourceName;
                 foreach (PageEffectGroup effect in page.EffectGroups) {
-                    if (UsesPdfResource(layout.ReadContentBytes(effect.Content), qualifiedName)) {
+                    using PdfPageContentBytes effectBytes = layout.ReadContentBytes(effect.Content);
+                    if (UsesPdfResource(effectBytes.Buffer, effectBytes.Length, qualifiedName)) {
                         return true;
                     }
                 }
@@ -973,18 +974,27 @@ internal static partial class PdfWriter {
             string pageBackgroundContent = BuildPageBackground(page, pageOpts, pageBackgroundShapeContent, watermarkGroup ? null : watermarkText, textWatermarkGraphicsStateName, pageBorder, pageBorderGraphicsStateName, markInfo, textWatermarkXObject);
             bool flattenVisualAnnotations = opts.FlattenVisualAnnotations;
 
+            // Only the first contentLength bytes of contentBytes belong to the page; the buffer may be a pooled one.
             byte[] contentBytes;
+            int contentLength;
+            PdfPageContentBytes? joinedContent = null;
             byte[]? precompressedContent = null;
             List<(string Name, int Id)> usedFontResources;
             List<(string Name, int Id)> usedXObjectResources;
             List<(string Name, int Id)> usedGraphicsStateResources;
             List<(string Name, int Id)> usedShadingResources;
 
-            // When a page has no header/footer, images, effects, flattened annotations or colour transform,
-            // the assembled content stream is the page background followed by the content layout produced.
-            // If both are pure ASCII (matching the ASCII.GetBytes used below), concatenating the stored bytes
+            string contentPrefix = pageBackgroundContent + WrapArtifactContent(headerFooterShapeContent, markInfo, "/Type /Pagination");
+            if (headerText != null)
+                contentPrefix += WrapArtifactContent(ReplaceInlineImageDrawTokens(headerText, page.Images), markInfo, "/Type /Pagination /Subtype /Header");
+            string contentSuffix = footerText == null ? string.Empty
+                : WrapArtifactContent(ReplaceInlineImageDrawTokens(footerText, page.Images), markInfo, "/Type /Pagination /Subtype /Footer");
+
+            // When a page has no images of its own layer, effects, flattened annotations or colour transform, the
+            // assembled content stream is the background and header, the content layout produced, and the footer.
+            // If all are pure ASCII (matching the ASCII.GetBytes used below), concatenating the stored bytes
             // gives the assembled bytes, so skip the bytes -> string decode, the string assembly and the
-            // string -> bytes re-encode. A background ending in white space cannot join a resource name with
+            // string -> bytes re-encode. A prefix ending in white space cannot join a resource name with
             // the layout content, so the page's names are the union of both parts' names. Images that draw in
             // place only replace their tokens, which works on the stored bytes as well.
             if (page.Images.TrueForAll(static image => image.IsBackgroundDecoration || !string.IsNullOrEmpty(image.InlineDrawToken)) &&
@@ -992,32 +1002,42 @@ internal static partial class PdfWriter {
                 page.EffectGroups.Count == 0 &&
                 !flattenVisualAnnotations &&
                 pageColorTransform == null &&
-                headerFooterShapeContent.Length == 0 &&
-                !pageOpts.HasHeaderTextContentForPage(headerFooterVariantPageNumber) &&
-                !pageOpts.HasFooterTextContentForPage(headerFooterVariantPageNumber) &&
-                IsAsciiPrefix(pageBackgroundContent) &&
-                IsAsciiContent(pageContentBytes)) {
+                IsAsciiPrefix(contentPrefix) &&
+                IsAsciiText(contentSuffix) &&
+                IsAsciiContent(pageContentBytes.Buffer, pageContentBytes.Length)) {
                 HashSet<string> contentResourceNames = pageResourceNames;
                 bool contentChanged = false;
+                contentBytes = pageContentBytes.Buffer;
+                contentLength = pageContentBytes.Length;
                 if (page.Images.Count > 0) {
-                    byte[] drawnContentBytes = ReplaceInlineImageDrawTokens(pageContentBytes, page.Images);
-                    contentChanged = !ReferenceEquals(drawnContentBytes, pageContentBytes);
-                    pageContentBytes = drawnContentBytes;
+                    byte[] drawnContentBytes = ReplaceInlineImageDrawTokens(contentBytes, contentLength, page.Images);
+                    contentChanged = !ReferenceEquals(drawnContentBytes, contentBytes);
+                    if (contentChanged) {
+                        contentBytes = drawnContentBytes;
+                        contentLength = drawnContentBytes.Length;
+                    }
                     // The draws name their images, and an image's own SVG content uses names the page may not.
-                    contentResourceNames = pageResourceNames = CollectPdfResourceNames(pageContentBytes);
+                    contentResourceNames = pageResourceNames = CollectPdfResourceNames(contentBytes, contentLength);
                 }
                 // The page was compressed when it finished, after the same prefix this stream places before it.
-                if (!contentChanged && opts.CompressContentStreams && layout.TryTakeCompressedContent(page.Content, pageBackgroundContent, out byte[] compressed))
+                if (!contentChanged && contentSuffix.Length == 0 && opts.CompressContentStreams && layout.TryTakeCompressedContent(page.Content, contentPrefix, out byte[] compressed))
                     precompressedContent = compressed;
-                if (pageBackgroundContent.Length == 0) {
-                    contentBytes = pageContentBytes;
-                } else {
-                    byte[] backgroundBytes = Encoding.ASCII.GetBytes(pageBackgroundContent);
-                    contentBytes = new byte[backgroundBytes.Length + pageContentBytes.Length];
-                    Buffer.BlockCopy(backgroundBytes, 0, contentBytes, 0, backgroundBytes.Length);
-                    Buffer.BlockCopy(pageContentBytes, 0, contentBytes, backgroundBytes.Length, pageContentBytes.Length);
-                    contentResourceNames = CollectPdfResourceNames(backgroundBytes);
-                    contentResourceNames.UnionWith(pageResourceNames);
+                if (contentPrefix.Length > 0 || contentSuffix.Length > 0) {
+                    byte[] prefixBytes = Encoding.ASCII.GetBytes(contentPrefix);
+                    byte[] suffixBytes = Encoding.ASCII.GetBytes(contentSuffix);
+                    joinedContent = PdfPageContentBytes.Rent(prefixBytes.Length + contentLength + suffixBytes.Length);
+                    Buffer.BlockCopy(prefixBytes, 0, joinedContent.Buffer, 0, prefixBytes.Length);
+                    Buffer.BlockCopy(contentBytes, 0, joinedContent.Buffer, prefixBytes.Length, contentLength);
+                    Buffer.BlockCopy(suffixBytes, 0, joinedContent.Buffer, prefixBytes.Length + contentLength, suffixBytes.Length);
+                    contentBytes = joinedContent.Buffer;
+                    contentLength = joinedContent.Length;
+                    if (suffixBytes.Length > 0) {
+                        // Nothing keeps a footer apart from the last name of the content, so the joined bytes are read.
+                        contentResourceNames = CollectPdfResourceNames(contentBytes, contentLength);
+                    } else {
+                        contentResourceNames = CollectPdfResourceNames(prefixBytes, prefixBytes.Length);
+                        contentResourceNames.UnionWith(pageResourceNames);
+                    }
                 }
                 usedFontResources = FilterPdfResources(contentResourceNames, fontResources);
                 usedXObjectResources = FilterPdfResources(contentResourceNames, xobjects);
@@ -1025,10 +1045,7 @@ internal static partial class PdfWriter {
                 usedShadingResources = FilterPdfResources(contentResourceNames, shadings);
             } else {
                 string pageLayoutContent = layout.ReadContent(page.Content);
-                string contentStr = pageBackgroundContent + WrapArtifactContent(headerFooterShapeContent, markInfo, "/Type /Pagination");
-                if (headerText != null) {
-                    contentStr += WrapArtifactContent(ReplaceInlineImageDrawTokens(headerText, page.Images), markInfo, "/Type /Pagination /Subtype /Header");
-                }
+                string contentStr = contentPrefix;
                 string pageContent = ReplaceInlineImageDrawTokens(pageLayoutContent, page.Images);
                 contentStr += ReplaceInlineEffectGroupTokens(pageContent, page.EffectGroups, page.EffectGroups.Count, effectIndexes);
                 var foregroundImages = new StringBuilder();
@@ -1049,9 +1066,7 @@ internal static partial class PdfWriter {
 
                     contentStr += sbImgs.ToString();
                 }
-                if (footerText != null) {
-                    contentStr += WrapArtifactContent(ReplaceInlineImageDrawTokens(footerText, page.Images), markInfo, "/Type /Pagination /Subtype /Footer");
-                }
+                contentStr += contentSuffix;
                 if (page.ForegroundContent is { } foregroundHandle)
                     contentStr += ReplaceInlineEffectGroupTokens(ReplaceInlineImageDrawTokens(layout.ReadContent(foregroundHandle), page.Images),
                         page.EffectGroups, page.EffectGroups.Count, effectIndexes);
@@ -1092,6 +1107,7 @@ internal static partial class PdfWriter {
                 }
 
                 contentBytes = Encoding.ASCII.GetBytes(contentStr);
+                contentLength = contentBytes.Length;
                 HashSet<string> contentResourceNames = CollectPdfResourceNames(contentStr);
                 usedFontResources = FilterPdfResources(contentResourceNames, fontResources);
                 usedXObjectResources = FilterPdfResources(contentResourceNames, xobjects);
@@ -1099,9 +1115,12 @@ internal static partial class PdfWriter {
                 usedShadingResources = FilterPdfResources(contentResourceNames, shadings);
             }
 
-            int contentId = !opts.CompressContentStreams ? AddStreamObject(objects, contentBytes)
-                : precompressedContent != null ? AddCompressedFlateStreamObject(objects, precompressedContent)
-                : AddFlateStreamObject(objects, contentBytes);
+            // An uncompressed stream keeps the array it is given, so it gets its own copy of a buffer on loan.
+            bool contentOnLoan = joinedContent != null || ReferenceEquals(contentBytes, pageContentBytes.Buffer);
+            int contentId = !opts.CompressContentStreams
+                ? AddStreamObject(objects, contentOnLoan ? contentBytes.AsSpan(0, contentLength).ToArray() : contentBytes)
+                : AddCompressedFlateStreamObject(objects, precompressedContent ?? PdfFlateEncoder.Compress(contentBytes, contentLength, cancellationToken));
+            joinedContent?.Dispose();
             // Annotations (links and form widgets)
             var pageAnnotIds = new List<int>();
             if (page.Annotations.Count > 0) {
@@ -1760,19 +1779,19 @@ internal static partial class PdfWriter {
     }
 
     /// <summary>The same replacement on ASCII page content that stays in bytes; returns the array it got when nothing changes.</summary>
-    private static byte[] ReplaceInlineImageDrawTokens(byte[] content, IReadOnlyList<PageImage> images) {
+    private static byte[] ReplaceInlineImageDrawTokens(byte[] content, int contentLength, IReadOnlyList<PageImage> images) {
         Dictionary<string, PageImage>? byToken = IndexInlineImageDrawTokens(images);
         if (byToken == null) return content;
 
         // Every draw is found first, so the page is copied once into an array of its final size.
         List<(int Start, int End, byte[] Draw)>? draws = null;
         var draw = new StringBuilder();
-        int next = 0, length = content.Length;
+        int next = 0, length = contentLength;
         // Tokens are comment lines, so only a '%' at the start of a line can belong to one.
-        for (int at = Array.IndexOf(content, (byte)'%'); at >= 0; at = Array.IndexOf(content, (byte)'%', at + 1)) {
+        for (int at = Array.IndexOf(content, (byte)'%', 0, contentLength); at >= 0; at = Array.IndexOf(content, (byte)'%', at + 1, contentLength - at - 1)) {
             int start = at - 1;
             if (start < next || content[start] != (byte)'\n') continue;
-            int end = Array.IndexOf(content, (byte)'\n', at);
+            int end = Array.IndexOf(content, (byte)'\n', at, contentLength - at);
             if (end < 0) break;
             if (!byToken.TryGetValue(Encoding.ASCII.GetString(content, start, end + 1 - start), out PageImage? image)) continue;
 
@@ -1783,7 +1802,7 @@ internal static partial class PdfWriter {
             (draws ??= new List<(int Start, int End, byte[] Draw)>(byToken.Count)).Add((start, next, drawBytes));
             length += drawBytes.Length - (next - start);
             at = end;
-            if (next >= content.Length) break;
+            if (next >= contentLength) break;
         }
 
         if (draws == null) return content;
@@ -1796,7 +1815,7 @@ internal static partial class PdfWriter {
             written += drawBytes.Length;
             copied = end;
         }
-        Buffer.BlockCopy(content, copied, result, written, content.Length - copied);
+        Buffer.BlockCopy(content, copied, result, written, contentLength - copied);
         return result;
     }
 
@@ -1921,7 +1940,7 @@ internal static partial class PdfWriter {
         List<(string Name, int Id)> resources) =>
         content.Length == 0 || resources.Count == 0
             ? new List<(string Name, int Id)>()
-            : FilterPdfResources(CollectPdfResourceNames(content), resources);
+            : FilterPdfResources(CollectPdfResourceNames(content, content.Length), resources);
 
     private static List<(string Name, int Id)> FilterPdfResources(
         HashSet<string> usedNames,
@@ -1943,19 +1962,19 @@ internal static partial class PdfWriter {
 
     // Every resource name the content uses: a name runs from '/' to the next '/' or whitespace and counts when
     // whitespace or the end follows it. Collected once so a page's resource checks do not each rescan it.
-    private static HashSet<string> CollectPdfResourceNames(byte[] content) {
+    private static HashSet<string> CollectPdfResourceNames(byte[] content, int contentLength) {
         var names = new HashSet<string>(StringComparer.Ordinal);
 #if NET9_0_OR_GREATER
         // Content repeats a few names many times; only a name not seen yet becomes a string.
         HashSet<string>.AlternateLookup<ReadOnlySpan<char>> lookup = names.GetAlternateLookup<ReadOnlySpan<char>>();
         Span<char> buffer = stackalloc char[128];
 #endif
-        for (int index = 0; index < content.Length; index++) {
-            index = Array.IndexOf(content, (byte)'/', index);
+        for (int index = 0; index < contentLength; index++) {
+            index = Array.IndexOf(content, (byte)'/', index, contentLength - index);
             if (index < 0) break;
             int end = index + 1;
-            while (end < content.Length && content[end] != (byte)'/' && !char.IsWhiteSpace((char)content[end])) end++;
-            if (end == content.Length || char.IsWhiteSpace((char)content[end])) {
+            while (end < contentLength && content[end] != (byte)'/' && !char.IsWhiteSpace((char)content[end])) end++;
+            if (end == contentLength || char.IsWhiteSpace((char)content[end])) {
                 int length = end - index - 1;
 #if NET9_0_OR_GREATER
                 if (length <= buffer.Length) {
@@ -2001,15 +2020,18 @@ internal static partial class PdfWriter {
     // Empty, or ASCII ending in white space: such a prefix keeps its resource names apart from what follows.
     private static bool IsAsciiPrefix(string content) {
         if (content.Length == 0) return true;
-        if (!char.IsWhiteSpace(content[content.Length - 1])) return false;
+        return char.IsWhiteSpace(content[content.Length - 1]) && IsAsciiText(content);
+    }
+
+    private static bool IsAsciiText(string content) {
         foreach (char character in content) {
             if (character >= 0x80) return false;
         }
         return true;
     }
 
-    private static bool IsAsciiContent(byte[] content) {
-        for (int i = 0; i < content.Length; i++) {
+    private static bool IsAsciiContent(byte[] content, int contentLength) {
+        for (int i = 0; i < contentLength; i++) {
             if (content[i] >= 0x80) {
                 return false;
             }
@@ -2019,10 +2041,10 @@ internal static partial class PdfWriter {
     }
 
     // Generated content streams and PDF resource names are ASCII, so scan the stored bytes directly.
-    private static bool UsesPdfResource(byte[] content, string name) {
+    private static bool UsesPdfResource(byte[] content, int contentLength, string name) {
         int nameLength = name.Length;
         if (nameLength == 0) return true;
-        int limit = content.Length - nameLength;
+        int limit = contentLength - nameLength;
         for (int index = 0; index <= limit; index++) {
             index = Array.IndexOf(content, (byte)name[0], index, limit - index + 1);
             if (index < 0) return false;
@@ -2033,7 +2055,7 @@ internal static partial class PdfWriter {
 
             if (j == nameLength) {
                 int next = index + nameLength;
-                if (next >= content.Length || char.IsWhiteSpace((char)content[next])) {
+                if (next >= contentLength || char.IsWhiteSpace((char)content[next])) {
                     return true;
                 }
 

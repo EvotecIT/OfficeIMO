@@ -153,8 +153,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     continue;
                 }
 
+                int nextOffset = payloadOffset + length;
+                if (type == (ushort)BiffRecordType.HfPicture) payload = JoinHeaderFooterPicture(workbookStream, payload, ref nextOffset);
                 ParseWorksheetRecord(sheet, workbookGlobalsBiffVersion, sharedStrings, externSheets, externalReferences, sheetNames, definedNames, unsupportedFeatures, preservedFeatureRecords, pivotTableRecords, chartRecords, drawingRecords, externalQueryConnections, calculationSettings, formulaTokenRecords, diagnostics, options, decodedImageBudget, commentState, drawingTextObjectState, drawingContinuationState, conditionalFormattingState, sharedFormulaState, chartMetadataState, pivotTableMetadataState, type, offset, payload, ReadFormulaString, ref frozenWindow, ref pendingFormulaString);
-                offset = payloadOffset + length;
+                offset = nextOffset;
             }
 
             FlushPendingFormulaString(sheet, sharedFormulaState, ReadFormulaString, ref pendingFormulaString);
@@ -164,6 +166,20 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             drawingTextObjectState.AddUnresolvedFeatures(unsupportedFeatures, preservedFeatureRecords, diagnostics, options.ReportUnsupportedContent);
             conditionalFormattingState.AddUnresolvedFeatures(unsupportedFeatures, preservedFeatureRecords, diagnostics, options.ReportUnsupportedContent);
             sharedFormulaState.AddUnresolvedDiagnostics();
+        }
+
+        private static byte[] JoinHeaderFooterPicture(byte[] workbookStream, byte[] first, ref int nextOffset) {
+            using var joined = new MemoryStream();
+            joined.Write(first, 0, first.Length);
+            while (nextOffset + 4 <= workbookStream.Length) {
+                ushort type = BiffRecordReader.ReadUInt16(workbookStream, nextOffset), length = BiffRecordReader.ReadUInt16(workbookStream, nextOffset + 2);
+                if (type is not ((ushort)BiffRecordType.HfPicture or (ushort)BiffRecordType.Continue) || nextOffset + 4 + length > workbookStream.Length) break;
+                byte[] payload = new byte[length];
+                Buffer.BlockCopy(workbookStream, nextOffset + 4, payload, 0, length);
+                if (!BiffDrawingMetadataReader.TryContinueHeaderFooterPicture(type, payload, joined)) break;
+                nextOffset += 4 + length;
+            }
+            return joined.ToArray();
         }
 
         private static void ParseWorksheetRecord(

@@ -21,8 +21,8 @@ namespace OfficeIMO.Excel.Pdf {
             private const int MaxCachedTextLength = 64;
             private readonly Dictionary<(string Text, double Size, string? Family, OfficeFontStyle Style), double> _widths = new();
 
-            public WorksheetTextMeasurer(PdfCore.PdfCreateOptions pdfOptions, string? defaultFamily, double defaultFontSize, double defaultRowHeight, double workbookFontSize) {
-                _measure = PdfCore.PdfWriter.CreateDrawingTextMeasure(pdfOptions);
+            public WorksheetTextMeasurer(Func<string?, double, string?, OfficeFontStyle, double> measure, string? defaultFamily, double defaultFontSize, double defaultRowHeight, double workbookFontSize) {
+                _measure = measure;
                 _defaultFamily = string.IsNullOrWhiteSpace(defaultFamily) ? null : defaultFamily;
                 DefaultFontSize = defaultFontSize > 0D ? defaultFontSize : 11D;
                 DefaultRowHeight = defaultRowHeight > 0D ? defaultRowHeight : 15D;
@@ -202,9 +202,11 @@ namespace OfficeIMO.Excel.Pdf {
             IReadOnlyList<WorksheetPdfExportPlan> plans) {
             if (options.WorksheetLayout != ExcelPdfWorksheetLayoutMode.WorksheetCanvas) return;
             OfficeFontInfo? defaultFont = document.GetWorkbookDefaultFontInfo();
+            // Sheets share the parsed fonts, which are large and stay in memory until the last sheet is drawn.
+            var createMeasure = PdfCore.PdfWriter.CreateDrawingTextMeasureFactory(pdfOptions);
             foreach (WorksheetPdfExportPlan plan in plans) {
                 var measurer = new WorksheetTextMeasurer(
-                    pdfOptions,
+                    createMeasure(),
                     defaultFont?.FamilyName,
                     GetDefaultTableFontSize(options),
                     plan.Geometry.DefaultRowHeight,

@@ -392,10 +392,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static LegacyPptBounds GetBounds(PowerPointShape shape) {
-            int left = ToMasterUnits(shape.Left.ToEmus());
-            int top = ToMasterUnits(shape.Top.ToEmus());
-            int width = Math.Max(0, ToMasterUnits(shape.Width.ToEmus()));
-            int height = Math.Max(0, ToMasterUnits(shape.Height.ToEmus()));
+            OfficeRect bounds = shape.GetInheritedBounds();
+            int left = ToMasterUnits(bounds.Left.ToEmus());
+            int top = ToMasterUnits(bounds.Top.ToEmus());
+            int width = Math.Max(0, ToMasterUnits(bounds.Width.ToEmus()));
+            int height = Math.Max(0, ToMasterUnits(bounds.Height.ToEmus()));
             return new LegacyPptBounds(left, top, width, height);
         }
 
