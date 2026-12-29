@@ -63,15 +63,14 @@ namespace OfficeIMO.Excel {
                         }
                         if (TryGetReferenceListAnchorRow(updated, out int newAnchorRow)) {
                             int anchorRowDelta = newAnchorRow - oldAnchorRow;
-                            int sourceRowDelta = GetRelativeFormulaSourceRowDelta(oldAnchorRow, newAnchorRow, firstAffectedRow, rowDelta, lastDeletedRow);
                             OfficeXmlNode first = validation.Child(validationNamespace, "formula1");
                             OfficeXmlNode second = validation.Child(validationNamespace, "formula2");
                             if (extended) {
                                 first = first.Child(ExcelFormulaNamespace, "f");
                                 second = second.Child(ExcelFormulaNamespace, "f");
                             }
-                            RewriteAnchoredFormulaText(first, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta, relativeFormulaSourceRowDelta: sourceRowDelta);
-                            RewriteAnchoredFormulaText(second, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta, relativeFormulaSourceRowDelta: sourceRowDelta);
+                            RewriteAnchoredFormulaText(first, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta);
+                            RewriteAnchoredFormulaText(second, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta);
                         }
                         count++;
                     }

@@ -121,6 +121,49 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         Assert.Equal(new[] { "XFD1" }, Ranges(last));
     }
 
+    [Theory]
+    [InlineData("delete column", "B2:B4", "AND(B2>$A$1,Limits!C2>0)", "B2")]
+    [InlineData("shift left", "B2:B4", "AND(B2>$A$1,Limits!C2>0)", "B2")]
+    [InlineData("delete row", "B2:C3", "AND(B2>$A$1,Limits!B3>0)", "B2")]
+    [InlineData("shift up", "B2:C3", "AND(B2>$A$1,Limits!B3>0)", "B2")]
+    [InlineData("move over", "B3:C4", "AND(B3>$A$1,Limits!B3>0)", "B3")]
+    [InlineData("clear", "B3:C4", "AND(B3>$A$1,Limits!B3>0)", "B3")]
+    public void Rule_formulas_count_from_the_first_cell_that_stays(string edit, string range, string formula, string threshold) {
+        const string original = "AND(B2>$A$1,Limits!B2>0)";
+        using ExcelDocument document = Load(CreateWorkbook(
+            "<ext uri='{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}'><x14:dataValidations count='1'><x14:dataValidation type='custom'><x14:formula1><xm:f>"
+            + original.Replace(">", "&gt;") + "</xm:f></x14:formula1><xm:sqref>B2:C4</xm:sqref></x14:dataValidation></x14:dataValidations></ext>"));
+        ExcelSheet data = document["Data"];
+        data.Range("B2:C4").Validation().CustomFormula(original);
+        foreach (ExcelConditionalFormattingSource source in new[] { ExcelConditionalFormattingSource.Standard, ExcelConditionalFormattingSource.Office2010Extension }) {
+            data.AddConditionalFormattingRule(new ExcelConditionalFormat {
+                Source = source, Range = "B2:C4", Type = ExcelConditionalFormatType.Expression, Formulas = new[] { original }, DifferentialFillColor = OfficeColor.Lime,
+            });
+        }
+        data.AddConditionalFormattingRule(new ExcelConditionalFormat {
+            Range = "B2:C4", Type = ExcelConditionalFormatType.ColorScale, ColorScaleColors = new OfficeColor?[] { OfficeColor.Red, OfficeColor.Lime },
+            ColorScaleThresholds = new[] {
+                new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Formula, Value = "B2" },
+                new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Maximum },
+            },
+        });
+
+        switch (edit) {
+            case "delete column": data.DeleteColumns(2); break;
+            case "shift left": data.DeleteCells("B2:B4", ExcelCellShiftDirection.Left); break;
+            case "delete row": data.DeleteRows(2); break;
+            case "shift up": data.DeleteCells("B2:C2", ExcelCellShiftDirection.Up); break;
+            case "move over": data.PlanMoveRange("E8:F8", "B2").Apply(); break;
+            default: data.RemoveDataValidations("B2:C2"); data.ClearConditionalFormatting("B2:C2"); break;
+        }
+
+        ExcelConditionalFormat[] formats = data.GetConditionalFormattingRules().Where(static rule => !rule.Range.StartsWith("A", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(Enumerable.Repeat(range + "|" + formula, 4),
+            data.GetDataValidations().Select(static rule => rule.Range + "|" + rule.Formula1)
+                .Concat(formats.Where(static rule => rule.Type == ExcelConditionalFormatType.Expression).Select(static rule => rule.Range + "|" + rule.Formulas.Single())));
+        Assert.Equal(threshold, Assert.Single(formats, static rule => rule.Type == ExcelConditionalFormatType.ColorScale).ColorScaleThresholds[0].Value);
+    }
+
     [Fact]
     public void A_validation_that_cannot_be_read_leaves_the_others_and_the_sheet_usable() {
         // DVALS14 as MS-XLSB lays it out: BrtBeginDVals14 (FRTBlank, DVals), then rules of an FRTHeader, flags and four strings.

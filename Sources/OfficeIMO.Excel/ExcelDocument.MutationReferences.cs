@@ -11,6 +11,10 @@ namespace OfficeIMO.Excel {
                 TransformColumnReference(reference, firstColumn, lastDeletedColumn, count, deleting);
 
             editedSheet.RemapWorksheetAutoFilterColumns(firstColumn, count, deleting);
+            if (deleting) {
+                editedSheet.RebaseRuleFormulasBeforeDeletion(ExcelReference.Parse(
+                    ExcelA1.CellReference(1, firstColumn) + ":" + ExcelA1.CellReference(ExcelA1.MaxRows, lastDeletedColumn)));
+            }
             // The calculation chain is not rewritten: the column mutation removes it after every reference moves.
             RewriteMutationReferencesAcrossPackage(
                 editedSheet,
@@ -70,6 +74,7 @@ namespace OfficeIMO.Excel {
             ExcelReference? Transform(ExcelReference reference) =>
                 TransformCellShiftReference(reference, affected, direction, inserting);
             editedSheet.RemapCellShiftConnectionParameters(affected, direction, inserting);
+            if (!inserting) editedSheet.RebaseRuleFormulasBeforeDeletion(affected);
             editedSheet.RemapMutationCommentVml(Transform);
             RewriteMutationReferencesAcrossPackage(editedSheet, Transform);
             editedSheet.CleanupCommentArtifacts();
@@ -177,6 +182,7 @@ namespace OfficeIMO.Excel {
                     editedSheet.Name,
                     transform);
                 if (ownerIsEdited) {
+                    editedSheet.RewriteFormulaThresholds(text => RewriteMutationFormula(text, editedSheet.Name, unqualifiedTargetsEdited: true, transform));
                     RewriteMutationExtensionRanges(worksheetMetadata, transform);
                     RewriteMutationAddressAttributes(worksheetMetadata, transform, grid);
                     RewriteMutationCellWatchesAndSmartTags(worksheetMetadata, transform);

@@ -27,15 +27,13 @@ namespace OfficeIMO.Excel {
             if (!TryGetReferenceListAnchorRow(updated, out int newRow)) return;
 
             int anchorDelta = newRow - oldRow;
-            int sourceDelta = GetRelativeFormulaSourceRowDelta(oldRow, newRow, firstAffectedRow, rowDelta, lastDeletedRow);
             foreach (OfficeXmlNode formula in ReadConditionalFormattingFormulas(formatting)) {
-                RewriteAnchoredFormulaText(formula, firstAffectedRow, rowDelta, lastDeletedRow, anchorDelta,
-                    relativeFormulaSourceRowDelta: sourceDelta);
+                RewriteAnchoredFormulaText(formula, firstAffectedRow, rowDelta, lastDeletedRow, anchorDelta);
             }
             foreach (OfficeXmlNode threshold in ReadConditionalFormattingFormulaThresholds(formatting)) {
                 if (threshold.Attribute("val") is not { Length: > 0 } value) continue;
                 string rewritten = RewriteAnchoredFormulaReferences(value, firstAffectedRow, rowDelta, lastDeletedRow,
-                    Name, anchorDelta, relativeReferencesFollowAnchor: false, relativeFormulaSourceRowDelta: sourceDelta);
+                    Name, anchorDelta, relativeReferencesFollowAnchor: false);
                 if (!string.Equals(value, rewritten, StringComparison.Ordinal)) threshold.SetAttribute("val", rewritten);
             }
         }
@@ -115,10 +113,8 @@ namespace OfficeIMO.Excel {
             if (!TryGetReferenceListAnchorRow(updatedReferences, out int newAnchorRow)) return;
 
             int anchorRowDelta = newAnchorRow - oldAnchorRow;
-            int sourceRowDelta = GetRelativeFormulaSourceRowDelta(oldAnchorRow, newAnchorRow, firstAffectedRow, rowDelta, lastDeletedRow);
             foreach (OfficeXmlNode formula in ReadOffice2010ConditionalFormattingFormulas(formatting)) {
-                RewriteAnchoredFormulaText(formula, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta,
-                    relativeFormulaSourceRowDelta: sourceRowDelta);
+                RewriteAnchoredFormulaText(formula, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta);
             }
         }
     }

@@ -10,7 +10,6 @@ namespace OfficeIMO.Excel {
             string sheetName,
             int anchorRowDelta,
             bool relativeReferencesFollowAnchor,
-            int relativeFormulaSourceRowDelta,
             int? relativeFormulaAnchorRow = null) {
             if (string.IsNullOrEmpty(formula)) {
                 return formula;
@@ -29,7 +28,6 @@ namespace OfficeIMO.Excel {
                             lastDeletedRow,
                             anchorRowDelta,
                             relativeReferencesFollowAnchor,
-                            relativeFormulaSourceRowDelta,
                             relativeFormulaAnchorRow,
                             out int targetRow)) return "#REF!";
                     return targetRow == row
@@ -44,7 +42,6 @@ namespace OfficeIMO.Excel {
                         lastDeletedRow,
                         anchorRowDelta,
                         relativeReferencesFollowAnchor,
-                        relativeFormulaSourceRowDelta,
                         relativeFormulaAnchorRow);
                 }
                 return match.Text;
@@ -58,7 +55,6 @@ namespace OfficeIMO.Excel {
             int? lastDeletedRow,
             int anchorRowDelta,
             bool relativeReferencesFollowAnchor = false,
-            int relativeFormulaSourceRowDelta = 0,
             int? relativeFormulaAnchorRow = null) {
             string text = formula.InnerText;
             if (text.Length == 0) {
@@ -73,7 +69,6 @@ namespace OfficeIMO.Excel {
                 Name,
                 anchorRowDelta,
                 relativeReferencesFollowAnchor,
-                relativeFormulaSourceRowDelta,
                 relativeFormulaAnchorRow);
             if (string.Equals(text, rewritten, StringComparison.Ordinal)) {
                 return false;
@@ -90,7 +85,6 @@ namespace OfficeIMO.Excel {
             int? lastDeletedRow,
             int anchorRowDelta,
             bool relativeReferencesFollowAnchor,
-            int relativeFormulaSourceRowDelta,
             int? relativeFormulaAnchorRow) {
             int startRow = match.Reference.Start.Row;
             int endRow = match.Reference.End.Row;
@@ -118,13 +112,10 @@ namespace OfficeIMO.Excel {
                 && !relativeRangeKeepsFirstDataRowOffsets
                 && TryMapAnchoredFormulaRangeRows(
                     startRow,
-                    startRelative,
                     endRow,
-                    endRelative,
                     firstAffectedRow,
                     rowDelta,
                     lastDeletedRow.Value,
-                    relativeFormulaSourceRowDelta,
                     out int survivingStart,
                     out int survivingEnd)) {
                 return FormatFormulaReference(match, survivingStart, survivingEnd);
@@ -140,7 +131,6 @@ namespace OfficeIMO.Excel {
                     lastDeletedRow,
                     anchorRowDelta,
                     relativeReferencesFollowAnchor,
-                    relativeFormulaSourceRowDelta,
                     relativeFormulaAnchorRow,
                     out targetStart);
             bool endMapped = TryMapAnchoredFormulaRow(
@@ -151,7 +141,6 @@ namespace OfficeIMO.Excel {
                     lastDeletedRow,
                     anchorRowDelta,
                     relativeReferencesFollowAnchor,
-                    relativeFormulaSourceRowDelta,
                     relativeFormulaAnchorRow,
                     out targetEnd);
             if (!startMapped || !endMapped) {
@@ -169,7 +158,6 @@ namespace OfficeIMO.Excel {
             int? lastDeletedRow,
             int anchorRowDelta,
             bool relativeReferencesFollowAnchor,
-            int relativeFormulaSourceRowDelta,
             int? relativeFormulaAnchorRow,
             out int targetRow) {
             targetRow = row;
@@ -185,18 +173,14 @@ namespace OfficeIMO.Excel {
                 && row <= lastDeletedRow.Value) {
                 targetRow += anchorRowDelta;
             } else {
-                int sourceRow = relativeRow
-                    ? row + relativeFormulaSourceRowDelta
-                    : row;
-                targetRow = sourceRow;
                 if (lastDeletedRow.HasValue) {
-                    if (sourceRow >= firstAffectedRow && sourceRow <= lastDeletedRow.Value) {
+                    if (row >= firstAffectedRow && row <= lastDeletedRow.Value) {
                         return false;
                     }
-                    if (sourceRow > lastDeletedRow.Value) {
+                    if (row > lastDeletedRow.Value) {
                         targetRow += rowDelta;
                     }
-                } else if (sourceRow >= firstAffectedRow) {
+                } else if (row >= firstAffectedRow) {
                     targetRow += rowDelta;
                 }
             }
@@ -206,40 +190,22 @@ namespace OfficeIMO.Excel {
 
         private static bool TryMapAnchoredFormulaRangeRows(
             int startRow,
-            bool startRelative,
             int endRow,
-            bool endRelative,
             int firstDeletedRow,
             int rowDelta,
             int lastDeletedRow,
-            int relativeFormulaSourceRowDelta,
             out int targetStart,
             out int targetEnd) {
-            int sourceStart = startRelative
-                ? startRow + relativeFormulaSourceRowDelta
-                : startRow;
-            int sourceEnd = endRelative
-                ? endRow + relativeFormulaSourceRowDelta
-                : endRow;
-            targetStart = sourceStart;
-            targetEnd = sourceEnd;
-            if (sourceStart <= 0
-                || sourceStart > ExcelA1.MaxRows
-                || sourceEnd <= 0
-                || sourceEnd > ExcelA1.MaxRows) {
-                return false;
-            }
-
-            bool reversed = sourceStart > sourceEnd;
-            int firstSourceRow = Math.Min(sourceStart, sourceEnd);
-            int lastSourceRow = Math.Max(sourceStart, sourceEnd);
+            targetStart = startRow;
+            targetEnd = endRow;
+            bool reversed = startRow > endRow;
             if (!TryRemapShiftedReferenceRows(
-                    (firstSourceRow, 1, lastSourceRow, 1),
+                    (Math.Min(startRow, endRow), 1, Math.Max(startRow, endRow), 1),
                     firstDeletedRow,
                     rowDelta,
                     lastDeletedRow,
                     out var remapped)) {
-                return relativeFormulaSourceRowDelta != 0;
+                return false;
             }
 
             if (remapped == null) {
@@ -251,24 +217,6 @@ namespace OfficeIMO.Excel {
             targetStart = reversed ? remapped.Value.r2 : remapped.Value.r1;
             targetEnd = reversed ? remapped.Value.r1 : remapped.Value.r2;
             return true;
-        }
-
-        private static int GetRelativeFormulaSourceRowDelta(
-            int oldAnchorRow,
-            int newAnchorRow,
-            int firstAffectedRow,
-            int rowDelta,
-            int? lastDeletedRow) {
-            int sourceAnchorRow = newAnchorRow;
-            if (lastDeletedRow.HasValue) {
-                if (newAnchorRow >= firstAffectedRow) {
-                    sourceAnchorRow -= rowDelta;
-                }
-            } else if (newAnchorRow >= firstAffectedRow + rowDelta) {
-                sourceAnchorRow -= rowDelta;
-            }
-
-            return sourceAnchorRow - oldAnchorRow;
         }
 
         private static bool FormulaQualifierTargetsSheet(string qualifier, string sheetName) {

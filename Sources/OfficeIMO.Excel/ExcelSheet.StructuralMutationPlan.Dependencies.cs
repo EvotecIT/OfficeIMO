@@ -150,7 +150,7 @@ namespace OfficeIMO.Excel {
                 bool changes = rewriteUnqualifiedReferences
                     ? AnchoredFormulaChangesForPlan(text, firstRow, rowDelta, lastDeletedRow,
                         calculated ? calculatedColumnAnchorDelta : totalsRowAnchorDelta,
-                        relativeReferencesFollowAnchor: true, relativeFormulaSourceRowDelta: 0,
+                        relativeReferencesFollowAnchor: true,
                         relativeFormulaAnchorRow: calculated ? calculatedColumnAnchorRow : totalsRowAnchorRow)
                     : FormulaChangesForPlan(text, kind, firstRow, lastRow, count, rewriteUnqualifiedReferences: false);
 
@@ -232,21 +232,19 @@ namespace OfficeIMO.Excel {
             }
 
             int anchorRowDelta = newAnchorRow - oldAnchorRow;
-            int relativeFormulaSourceRowDelta = GetRelativeFormulaSourceRowDelta(
-                oldAnchorRow,
-                newAnchorRow,
-                firstRow,
-                rowDelta,
-                lastDeletedRow);
-            return formulaTexts.Count(formulaText =>
-                AnchoredFormulaChangesForPlan(
+            (int Row, int Column) from = default, to = default;
+            bool rebased = lastDeletedRow.HasValue
+                && TryGetRuleAnchorAfterDeletion(references, (firstRow, 1, lastRow, ExcelA1.MaxColumns), out from, out to);
+            return formulaTexts.Count(formulaText => rebased && !string.IsNullOrEmpty(formulaText)
+                ? RewriteAnchoredFormulaReferences(RebaseRuleFormula(formulaText!, from, to), firstRow, rowDelta, lastDeletedRow,
+                    Name, anchorRowDelta, relativeReferencesFollowAnchor: false) != formulaText
+                : AnchoredFormulaChangesForPlan(
                     formulaText,
                     firstRow,
                     rowDelta,
                     lastDeletedRow,
                     anchorRowDelta,
                     relativeReferencesFollowAnchor: false,
-                    relativeFormulaSourceRowDelta,
                     relativeFormulaAnchorRow: null));
         }
 
@@ -414,7 +412,6 @@ namespace OfficeIMO.Excel {
             int? lastDeletedRow,
             int anchorRowDelta,
             bool relativeReferencesFollowAnchor,
-            int relativeFormulaSourceRowDelta,
             int? relativeFormulaAnchorRow) {
             if (string.IsNullOrEmpty(text)) {
                 return false;
@@ -428,7 +425,6 @@ namespace OfficeIMO.Excel {
                 Name,
                 anchorRowDelta,
                 relativeReferencesFollowAnchor,
-                relativeFormulaSourceRowDelta,
                 relativeFormulaAnchorRow);
             return !string.Equals(text, rewritten, StringComparison.Ordinal);
         }

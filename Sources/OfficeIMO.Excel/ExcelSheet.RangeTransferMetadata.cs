@@ -21,7 +21,6 @@ namespace OfficeIMO.Excel {
                 (int r1, int c1, int r2, int c2) bounds = ParseReferenceArgument(range);
                 RemoveProtectedRangeOverlap(bounds);
                 RemoveIgnoredErrorOverlap(bounds);
-                RemoveOffice2010ValidationOverlap(bounds);
                 RemoveOffice2010ConditionalFormattingOverlap(bounds);
             }
             CleanupEmptyMetadataExtensions();
@@ -38,12 +37,6 @@ namespace OfficeIMO.Excel {
                 "ignoredError", extended: false, bounds);
             foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(IgnoredErrors2010Extension, "ignoredErrors")) {
                 RemoveMetadataReferenceOverlap(group, "ignoredError", extended: true, bounds);
-            }
-        }
-
-        private void RemoveOffice2010ValidationOverlap((int r1, int c1, int r2, int c2) bounds) {
-            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Validation2010Extension, "dataValidations")) {
-                RemoveMetadataReferenceOverlap(group, "dataValidation", extended: true, bounds);
             }
         }
 
@@ -72,7 +65,6 @@ namespace OfficeIMO.Excel {
             }
 
             if (group.IsNone) return;
-            if (entryName == "dataValidation") group.SetUInt32Attribute("count", count);
             if (count == 0U && group.FirstChild.IsNone) group.Remove();
         }
 
@@ -89,66 +81,10 @@ namespace OfficeIMO.Excel {
                     } else {
                         string replacement = string.Join(" ", remaining);
                         target.SetInnerText(replacement);
-                        RemapConditionalFormattingAnchorFormulas(formatting, references, replacement);
+                        RebaseRuleFormulas(formatting, references, replacement);
                     }
                 }
             }
-        }
-
-        private void RemapConditionalFormattingAnchorFormulas(
-            OfficeXmlNode owner,
-            string oldReferences,
-            string newReferences) {
-            if (!TryGetConditionalFormattingAnchor(oldReferences, out int oldRow, out int oldColumn) ||
-                !TryGetConditionalFormattingAnchor(newReferences, out int newRow, out int newColumn) ||
-                oldRow == newRow && oldColumn == newColumn) return;
-
-            const string spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-            string ruleNamespace = owner.NamespaceUri;
-            foreach (OfficeXmlNode rule in owner.Children()) {
-                if (!rule.Is(ruleNamespace, "cfRule")) continue;
-                foreach (OfficeXmlNode child in rule.Children()) {
-                    if (child.Is(spreadsheet, "formula") || child.Is(ExcelFormulaNamespace, "f")) {
-                        Rewrite(child);
-                        continue;
-                    }
-                    if (child.NamespaceUri != ruleNamespace || child.LocalName is not ("colorScale" or "dataBar" or "iconSet")) continue;
-                    foreach (OfficeXmlNode threshold in child.Children()) {
-                        if (!threshold.Is(ruleNamespace, "cfvo")) continue;
-                        if (ruleNamespace == Spreadsheet2010Namespace) {
-                            Rewrite(threshold.Child(ExcelFormulaNamespace, "f"));
-                        } else if (string.Equals(threshold.Attribute("type"), "formula", StringComparison.OrdinalIgnoreCase)) {
-                            string? formula = threshold.Attribute("val");
-                            if (!string.IsNullOrEmpty(formula)) threshold.SetAttribute("val", Translate(formula!));
-                        }
-                    }
-                }
-            }
-
-            string Translate(string formula) =>
-                TranslateCopiedFormula(formula, oldRow, oldColumn, newRow, newColumn, transpose: false);
-
-            void Rewrite(OfficeXmlNode formula) {
-                if (!formula.IsNone && formula.InnerText is { Length: > 0 } text) {
-                    formula.SetInnerText(Translate(text));
-                }
-            }
-        }
-
-        private static bool TryGetConditionalFormattingAnchor(
-            string references,
-            out int row,
-            out int column) {
-            foreach (ReferenceListPart part in SplitReferenceList(references)) {
-                if (TryParseReference(part, out var bounds)) {
-                    row = bounds.r1;
-                    column = bounds.c1;
-                    return true;
-                }
-            }
-            row = 0;
-            column = 0;
-            return false;
         }
 
         private void CleanupEmptyMetadataExtensions() {

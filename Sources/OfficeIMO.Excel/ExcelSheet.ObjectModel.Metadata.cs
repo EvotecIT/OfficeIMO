@@ -84,6 +84,8 @@ namespace OfficeIMO.Excel {
             cancellationToken.ThrowIfCancellationRequested();
             RemapShiftedHyperlinks(firstDeletedRow, rowDelta, lastDeletedRow);
             cancellationToken.ThrowIfCancellationRequested();
+            RebaseRuleFormulasBeforeDeletion(ExcelReference.Parse(
+                ExcelA1.CellReference(firstDeletedRow, 1) + ":" + ExcelA1.CellReference(lastDeletedRow, ExcelA1.MaxColumns)));
             RemapShiftedDataValidations(firstDeletedRow, rowDelta, lastDeletedRow);
             cancellationToken.ThrowIfCancellationRequested();
             RemapShiftedConditionalFormatting(firstDeletedRow, rowDelta, lastDeletedRow);

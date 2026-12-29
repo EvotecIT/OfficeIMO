@@ -510,7 +510,7 @@ namespace OfficeIMO.Excel {
                     } else {
                         string replacement = string.Join(" ", remaining);
                         conditional.SetAttribute("sqref", replacement);
-                        RemapConditionalFormattingAnchorFormulas(conditional, range, replacement);
+                        RebaseRuleFormulas(conditional, range, replacement);
                         changed = true;
                     }
                 }
@@ -530,13 +530,15 @@ namespace OfficeIMO.Excel {
                 if (!filter.HasValue) {
                     rule.Remove();
                     changed = true;
-                } else if (TryRemoveReferenceOverlap(ReadDataValidationReferences(rule, extended), filter.Value, out var remaining)) {
+                } else if (ReadDataValidationReferences(rule, extended) is var references
+                    && TryRemoveReferenceOverlap(references, filter.Value, out var remaining)) {
                     if (remaining.Count == 0) {
                         rule.Remove();
-                    } else if (extended) {
-                        rule.Child(ExcelFormulaNamespace, "sqref").SetInnerText(string.Join(" ", remaining));
                     } else {
-                        rule.SetAttribute("sqref", string.Join(" ", remaining));
+                        string replacement = string.Join(" ", remaining);
+                        if (extended) rule.Child(ExcelFormulaNamespace, "sqref").SetInnerText(replacement);
+                        else rule.SetAttribute("sqref", replacement);
+                        RebaseRuleFormulas(rule, references, replacement);
                     }
                     changed = true;
                 }
