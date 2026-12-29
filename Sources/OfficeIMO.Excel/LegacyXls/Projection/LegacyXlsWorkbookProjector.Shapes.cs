@@ -23,6 +23,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             internal List<LegacyXlsDrawingShapeProperty> Properties { get; } = new();
             internal long Start { get; set; }
             internal long GroupEnd { get; set; }
+            internal bool IsDeleted => (Shape!.Flags & DeletedFlag) != 0U;
             internal bool IsGroup => GroupBounds != null && (Shape!.Flags & GroupFlag) != 0U;
         }
 
@@ -59,7 +60,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     while (groups.Count > 0 && source.Start >= groups.Peek().End) groups.Pop();
                     OfficeXmlNode group = groups.Count == 0 ? default : groups.Peek().Node;
                     // The shapes of a group that was left out go with it.
-                    bool isPlaced = source.Anchor != null || group.Exists && source.ChildAnchor != null;
+                    bool isPlaced = !source.IsDeleted && (source.Anchor != null || group.Exists && source.ChildAnchor != null);
                     OfficeXmlNode node = default;
                     if (isPlaced && !source.IsGroup && IsPicture(source)) {
                         if (TryResolveImage(source, imageStore) is not { HasImportableImagePayload: true } image) continue;
@@ -144,7 +145,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                         break;
                 }
             }
-            containers.RemoveAll(static container => container.Shape == null || (container.Shape.Flags & (PatriarchFlag | DeletedFlag)) != 0U);
+            // A deleted group stays, so that its shapes are left out with it.
+            containers.RemoveAll(static container => container.Shape == null || (container.Shape.Flags & PatriarchFlag) != 0U || container.IsDeleted && !container.IsGroup);
             return containers;
         }
 
@@ -186,7 +188,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             OfficeXmlNode node = (group.Exists ? group : part.Root).New(Xdr, element);
             OfficeXmlNode shapeProperties = node.New(Xdr, isGroup ? "grpSpPr" : "spPr"), transform = shapeProperties.New(A, "xfrm");
             OfficeArtShapeTransform turn = OfficeArtShapeTransform.Decode(shape.Flags, properties, group.Exists);
-            if (turn.RotationDegrees is double degrees && ExcelDrawingAnchorGeometry.RotationUnits(degrees % 360D) is not 0 and int rotation) transform.SetInt32Attribute("rot", rotation);
+            if (turn.RotationDegrees is double degrees && ExcelDrawingAnchorGeometry.RotationUnits(OfficeArtShapeTransform.ConvertRotation(degrees, turn.FlipHorizontal, turn.FlipVertical) % 360D) is not 0 and int rotation) transform.SetInt32Attribute("rot", rotation);
             if (turn.FlipHorizontal) transform.SetAttribute("flipH", "1");
             if (turn.FlipVertical) transform.SetAttribute("flipV", "1");
 
@@ -229,7 +231,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 OfficeArtShapeStyle style = OfficeArtShapeStyle.Decode(properties);
                 bool isLine = isConnector || shape.ShapeType == OfficeArtPresetShapes.Line;
                 sheet.SetDrawingFill(shapeProperties, part, isLine ? null : ReadFill(workbook, style, imageStore, out _));
-                if (style.FillType == 7U) shapeProperties.Child(A, "gradFill").Child(A, "lin").SetAttribute("scaled", "1");
+                if (style.FillType == 7U && shapeProperties.Child(A, "gradFill").Child(A, "lin") is { Exists: true } direction) direction.SetAttribute("scaled", "1");
                 AddOutline(workbook, shapeProperties, style);
                 AddShadow(workbook, shapeProperties, style);
                 if (!isConnector && text != null) AddShapeText(workbook, node, properties, text);
@@ -306,7 +308,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                         ? style.FillGradientStops.Select(stop => new OfficeGradientStop(Math.Max(0D, Math.Min(1D, stop.Position)),
                             ResolveShapeColor(workbook, stop.Color, OfficeColor.White, first + (last - first) * stop.Position)!.Value)).ToList()
                         : new List<OfficeGradientStop> { new(0D, front), new(1D, back) };
-                    stops = OfficeArtLinearGradientProjector.ApplyFocus(stops, Math.Max(-100, Math.Min(100, style.FillFocusPercent.GetValueOrDefault())));
+                    int focus = Math.Max(-100, Math.Min(100, style.FillFocusPercent.GetValueOrDefault()));
+                    // The focus adds end stops and repeats the colors on its other side.
+                    int limit = focus == 0 ? ExcelDrawingFillXml.MaximumGradientStops : ExcelDrawingFillXml.MaximumGradientStops / 2 - 2;
+                    if (stops.Count > limit) stops = Enumerable.Range(0, limit).Select(index => stops[index * (stops.Count - 1) / (limit - 1)]).ToList();
+                    stops = OfficeArtLinearGradientProjector.ApplyFocus(stops, focus);
                     bool rotates = style.FillRotatesWithShape == true;
                     return style.FillType is 4U or 7U
                         ? OfficeShapeFill.LinearGradient(OfficeArtPaintWriter.ToDrawingAngle(style.FillAngleDegrees.GetValueOrDefault()), stops, rotates)
@@ -379,8 +385,12 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
         }
 
         private static void AddShapeText(LegacyXlsWorkbook workbook, OfficeXmlNode shape, IReadOnlyList<OfficeArtProperty> properties, LegacyXlsDrawingTextObject source) {
-            string text = OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace((source.Text ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n'));
-            List<LegacyXlsTextFormattingRun> formatting = source.FormattingRuns.Select(static run => new LegacyXlsTextFormattingRun(run.StartCharacter, run.FontIndex)).ToList();
+            string original = source.Text ?? string.Empty, text = OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(original.Replace("\r\n", "\n").Replace('\r', '\n'));
+            // Two characters that end a line become one, which moves the formatting after them.
+            int[] joined = Enumerable.Range(0, Math.Max(0, original.Length - 1)).Where(index => original[index] == '\r' && original[index + 1] == '\n').ToArray();
+            List<LegacyXlsTextFormattingRun> formatting = source.FormattingRuns
+                .Select(run => new LegacyXlsTextFormattingRun((ushort)(run.StartCharacter - CountBefore(run.StartCharacter)), run.FontIndex)).ToList();
+            int CountBefore(int character) => Array.BinarySearch(joined, character) is var place && place < 0 ? ~place : place;
             if (formatting.All(static run => run.StartCharacter != 0)) formatting.Insert(0, new LegacyXlsTextFormattingRun(0, 0));
             if (!TryCreateRichTextRuns(workbook, text, formatting, out IReadOnlyList<ExcelRichTextRun> runs)) runs = new[] { new ExcelRichTextRun(text) };
             ExcelDrawingShapeWriter.SetText(shape, runs, source.HorizontalAlignment switch {

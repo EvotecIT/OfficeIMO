@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
     // The text of a shape: one alignment and direction for all of it, and a font for each run.
     internal sealed partial class LegacyXlsShapeWriter {
         private const int MaximumRecordLength = 8224, RunLength = 8, MaximumRuns = ushort.MaxValue / RunLength - 1;
-        private const double DefaultFontSize = 11D;
+        private const double DefaultFontSize = 11D, MaximumFontSize = 409D;
 
         private TextRecords? CreateText(OfficeXmlNode shape, OfficeXmlNode body, bool isTextBox) {
             var text = new StringBuilder();
@@ -76,7 +76,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private ushort GetFont(OfficeXmlNode own, OfficeXmlNode paragraph, string baseFont, OfficeColor baseColor, double scale) {
             ExcelRichTextRun format = ExcelDrawingShapeReader.ReadInheritedRun(own, paragraph, _workbookPart);
             OfficeColor color = format.Color ?? baseColor;
-            string? underline = own.Attribute("u");
+            string? underline = own.Attribute("u") ?? paragraph.Child(A, "pPr").Child(A, "defRPr").Attribute("u") ?? ExcelDrawingShapeReader.GetListLevel(paragraph).Child(A, "defRPr").Attribute("u");
             if (color.A != byte.MaxValue || (own.Attribute("cap") ?? "none") != "none" || (own.Int32Attribute("spc") ?? 0) != 0
                 || own.Children().ToList().Any(static child => child.LocalName is "ln" or "gradFill" or "blipFill" or "pattFill" or "noFill" or "highlight" || child.LocalName == "effectLst" && child.FirstChild.Exists)) {
                 Approximate("transparent, outlined, gradient, highlighted, spaced and capitalized text and other text effects of shapes");
@@ -86,7 +86,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ushort colorIndex = _fonts.GetNearestColorIndex(OfficeColor.FromRgb(color.R, color.G, color.B), out bool isExact);
             if (!isExact) Approximate("the exact colors of shape text, because the workbook already uses the 56 the format has room for");
             int baseline = OfficeDrawingColorTransforms.ParsePercentage(own.Attribute("baseline")) ?? 0;
-            return _fonts.GetChartFontIndex(format.FontFamily ?? baseFont, scheme: null, Math.Max(1D, (format.FontSize?.ToPoints() ?? DefaultFontSize) * scale), colorIndex, format.Bold, format.Italic,
+            double size = Math.Max(1D, (format.FontSize?.ToPoints() ?? DefaultFontSize) * scale);
+            if (size > MaximumFontSize) {
+                Approximate("text of shapes larger than 409 points, which gets that size");
+                size = MaximumFontSize;
+            }
+            return _fonts.GetChartFontIndex(format.FontFamily ?? baseFont, scheme: null, size, colorIndex, format.Bold, format.Italic,
                 (byte)(!format.Underline ? 0 : underline == "dbl" ? 2 : 1), format.Strikethrough,
                 baseline > 0 ? LegacyXlsFontEscapement.Superscript : baseline < 0 ? LegacyXlsFontEscapement.Subscript : LegacyXlsFontEscapement.None);
         }
@@ -130,10 +135,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private void AddTextFrame(OfficeArtPropertyTableWriter table, OfficeXmlNode properties, OfficeXmlNode body) {
             uint flags = 0U;
+            // Lines are always a full line apart, and Excel cuts what doesn't fit. Centered text stays in its place without the space above and below.
+            bool isTight = properties.Attribute("anchor") == "ctr" && (properties.Int32Attribute("tIns") ?? 45720) == (properties.Int32Attribute("bIns") ?? 45720)
+                && body.Children(A, "p").ToList().Any(static paragraph => OfficeDrawingColorTransforms.ParsePercentage(
+                    paragraph.Child(A, "pPr").Child(A, "lnSpc").Child(A, "spcPct").Attribute("val")) is < 100000);
             (ushort Id, string Name)[] insets = { (0x0081, "lIns"), (0x0082, "tIns"), (0x0083, "rIns"), (0x0084, "bIns") };
             foreach ((ushort id, string name) in insets) {
-                if (properties.Int32Attribute(name) is not int inset) continue;
-                table.Add(id, Math.Max(0, Math.Min(0x0132F540, inset)));
+                int? inset = isTight && (id is 0x0082 or 0x0084) ? 0 : properties.Int32Attribute(name);
+                if (inset == null) continue;
+                table.Add(id, (uint)Math.Max(0, Math.Min(0x0132F540, inset.Value)));
                 flags = 0x00080000U; // Has insets of its own.
             }
             if (properties.Attribute("wrap") == "none") table.Add(0x0085, 2U);

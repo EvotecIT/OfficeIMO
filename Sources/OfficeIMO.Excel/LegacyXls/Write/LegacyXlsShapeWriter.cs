@@ -66,6 +66,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             // Without a size of their own the drawings are measured in the size of the group.
             if (width <= 0L) width = Math.Max(1L, placement.Width);
             if (height <= 0L) height = Math.Max(1L, placement.Height);
+            // Coordinates have 32 bits. Those of a group far down a worksheet start at the group instead, in larger units if it is that large.
+            double right = (double)left + width, bottom = (double)top + height, unit = 1D;
+            long originX = 0L, originY = 0L;
+            if (Math.Min(left, top) < int.MinValue || Math.Max(right, bottom) > int.MaxValue) (originX, originY, unit) = (left, top, Math.Max(1D, Math.Max(width, height) / 1E9D));
+            byte[] Rectangle(long x, long y, long cx, long cy) =>
+                BuildRectangle((long)Math.Round(((double)x - originX) / unit), (long)Math.Round(((double)y - originY) / unit), (long)Math.Round(cx / unit), (long)Math.Round(cy / unit));
 
             int index = _records.Count;
             ushort objectId = NextObjectId();
@@ -76,7 +82,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 var frame = (X: childOffset.Int64Attribute("x") ?? 0L, Y: childOffset.Int64Attribute("y") ?? 0L,
                     Width: Math.Max(0L, childExtents.Int64Attribute("cx") ?? 0L), Height: Math.Max(0L, childExtents.Int64Attribute("cy") ?? 0L));
                 var outline = ExcelDrawingAnchorGeometry.SwapForQuarterTurn(frame, childTransform);
-                Write(child, part, new Placement(BuildOfficeArtRecord(0xf00f, instance: 0, version: 0x00, BuildRectangle(outline.X, outline.Y, outline.Width, outline.Height)),
+                Write(child, part, new Placement(BuildOfficeArtRecord(0xf00f, instance: 0, version: 0x00, Rectangle(outline.X, outline.Y, outline.Width, outline.Height)),
                     IsChild: true, frame.Width, frame.Height, placement.ClientData));
             }
             if (_records.Count == index + 1) {
@@ -94,7 +100,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             AddLocks(table, group.Child(Xdr, "nvGrpSpPr").Child(Xdr, "cNvGrpSpPr").Child(A, "grpSpLocks"));
             AddNames(table, names);
             byte[] own = BuildContainer(placement, shapeType: 0, HasAnchor | IsGroup | Flips(transform), objectId, table, hasText: false,
-                BuildOfficeArtRecord(0xf009, instance: 0, version: 0x01, BuildRectangle(left, top, width, height)));
+                BuildOfficeArtRecord(0xf009, instance: 0, version: 0x01, Rectangle(left, top, width, height)));
             // The group's container also counts its drawings, which follow in records of their own.
             int length = checked(own.Length + _records.Skip(index + 1).Sum(static record => record.DrawingLength));
             _records[index] = new ShapeRecordSet(Combine(BuildOfficeArtHeader(0xf003, instance: 0, version: 0x0f, length), own), BuildObject(GroupObject, objectId, placement.ClientData));
@@ -193,7 +199,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             (transform.BooleanAttribute("flipH") == true ? 0x40U : 0U) | (transform.BooleanAttribute("flipV") == true ? 0x80U : 0U);
 
         private static void AddRotation(OfficeArtPropertyTableWriter table, OfficeXmlNode transform) {
-            if (transform.Int64Attribute("rot") is long rotation && rotation % 21600000L != 0L) table.AddFixedPoint(0x0004, rotation % 21600000L / 60000D);
+            if (transform.Int64Attribute("rot") is long rotation && rotation % 21600000L != 0L) table.AddFixedPoint(0x0004,
+                OfficeArtShapeTransform.ConvertRotation(rotation % 21600000L / 60000D, transform.BooleanAttribute("flipH") == true, transform.BooleanAttribute("flipV") == true));
         }
 
         private void AddLocks(OfficeArtPropertyTableWriter table, OfficeXmlNode locks) {

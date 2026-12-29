@@ -93,6 +93,9 @@ internal static class OfficeArtPathWriter {
     private static IReadOnlyList<OfficePathCommand>? ReadPath(OfficeShape shape) {
         if (shape.Kind == OfficeShapeKind.Path) return shape.PathCommands;
         if (shape.Kind == OfficeShapeKind.Line) return shape.Points.Select(static (point, index) => index == 0 ? OfficePathCommand.MoveTo(point) : OfficePathCommand.LineTo(point)).ToArray();
+        if (shape.Kind is OfficeShapeKind.Rectangle or OfficeShapeKind.RoundedRectangle) {
+            return OfficeShapePresets.CreateRoundedRectanglePath(shape.Width, shape.Height, shape.Kind == OfficeShapeKind.Rectangle ? 0D : shape.CornerRadius);
+        }
         return OfficeSvgDrawingReader.TryCreateShapeClipPath(shape, out OfficeClipPath? path) && path!.Kind == OfficeClipPathKind.Path ? path.Commands : null;
     }
 

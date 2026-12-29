@@ -48,6 +48,18 @@ internal static partial class OfficeShapePresets {
         return true;
     }
 
+    internal static OfficePathCommand[] CreateRoundedRectanglePath(double width, double height, double radius) {
+        if (radius == 0D) return new[] { OfficePathCommand.MoveTo(0, 0), OfficePathCommand.LineTo(width, 0),
+            OfficePathCommand.LineTo(width, height), OfficePathCommand.LineTo(0, height), OfficePathCommand.Close() };
+        const double k = 0.5522847498307936D;
+        double c = radius * k, right = width - radius, bottom = height - radius;
+        return new[] { OfficePathCommand.MoveTo(radius, 0), OfficePathCommand.LineTo(right, 0),
+            OfficePathCommand.CubicBezierTo(right + c, 0, width, radius - c, width, radius), OfficePathCommand.LineTo(width, bottom),
+            OfficePathCommand.CubicBezierTo(width, bottom + c, right + c, height, right, height), OfficePathCommand.LineTo(radius, height),
+            OfficePathCommand.CubicBezierTo(radius - c, height, 0, bottom + c, 0, bottom), OfficePathCommand.LineTo(0, radius),
+            OfficePathCommand.CubicBezierTo(0, radius - c, radius - c, 0, radius, 0), OfficePathCommand.Close() };
+    }
+
     internal static List<OfficePathCommand> CreateEllipsePath(double centerX, double centerY, double radiusX, double radiusY, bool clockwise) {
         const double k = 0.5522847498307936D;
         if (clockwise) {

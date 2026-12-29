@@ -291,7 +291,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         /// <summary>The palette index of a chart color, or of the closest color when the palette has no room for another one.</summary>
         internal ushort GetNearestColorIndex(OfficeColor color, out bool isExact) {
             string? argb = NormalizeArgb(color.ToRgbHex());
-            isExact = TryMapArgbColor(argb, out ushort index, out _);
+            // Excel paints charts black for the fixed colors in front of the palette, so white takes a palette entry as well.
+            isExact = TryMapArgbColor(argb, out ushort index, out _, paletteOnly: true);
             return isExact ? index : NearestPaletteIndex(color);
         }
 
@@ -343,7 +344,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private bool TryMapArgbColor(string? argb, out ushort colorIndex, out string? reason) {
+        private bool TryMapArgbColor(string? argb, out ushort colorIndex, out string? reason, bool paletteOnly = false) {
             colorIndex = AutomaticColorIndex;
             reason = null;
             if (argb == null) {
@@ -351,7 +352,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (BiffColorPalette.TryGetBuiltInColorIndex(argb, out colorIndex)) {
+            if (!paletteOnly && BiffColorPalette.TryGetBuiltInColorIndex(argb, out colorIndex)) {
                 return true;
             }
 

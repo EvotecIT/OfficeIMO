@@ -155,6 +155,179 @@ namespace OfficeIMO.Tests {
             Assert.All(charts.Document.Sheets, item => Assert.Empty(item.Shapes.Concat<ExcelDrawingObject>(item.Groups)));
         }
 
+        [Fact]
+        public void TextAndOutlinesOutsideTheUsualRangeAreKeptOrReported() {
+            using ExcelDocument source = ExcelDocument.Create();
+            ExcelSheet sheet = source.AddSheet("Data");
+            sheet.AddShape("B2:D6", new ExcelShapeOptions { Name = "Round", ShapeType = OfficePresetShapeType.FlowChartAlternateProcess, Fill = OfficeShapeFill.Solid(Red) });
+            sheet.AddShape("F2:H6", new ExcelShapeOptions { Name = "Text", TextRuns = new[] { new ExcelRichTextRun("double") { FontSize = OfficeLength.Points(4000) } } });
+            using ExcelDocument document = EditDrawing(source, drawing => {
+                XElement preset = drawing.Descendants(A + "prstGeom").First(), run = drawing.Descendants(A + "r").Single();
+                preset.ReplaceNodes(new XElement(A + "avLst", new XElement(A + "gd", new XAttribute("name", "adj"), new XAttribute("fmla", "val 30000"))));
+                run.Element(A + "rPr")!.Attribute("u")?.Remove();
+                XElement properties = run.Parent!.Element(A + "pPr") ?? new XElement(A + "pPr");
+                if (properties.Parent == null) run.Parent.AddFirst(properties);
+                properties.Add(new XElement(A + "defRPr", new XAttribute("u", "dbl")));
+            });
+
+            var messages = new List<string>();
+            using ExcelDocument saved = SaveAsXls(document, messages);
+
+            Assert.Contains(messages, message => message.Contains("409", StringComparison.Ordinal));
+            XElement[] shapes = Drawing(saved).Descendants(Xdr + "sp").ToArray();
+            // A corner takes 30% of the shorter side, so the outline starts that far from the left.
+            XElement path = shapes[0].Descendants(A + "path").Single(), size = shapes[0].Descendants(A + "ext").First();
+            double width = (double)size.Attribute("cx")!, height = (double)size.Attribute("cy")!;
+            Assert.Equal(0.3, (double)path.Descendants(A + "pt").First().Attribute("x")! / (double)path.Attribute("w")! * width / Math.Min(width, height), 3);
+            XElement format = shapes[1].Descendants(A + "rPr").Single();
+            Assert.Equal((40900, "dbl"), ((int)format.Attribute("sz")!, (string)format.Attribute("u")!));
+        }
+
+        // Excel turns a shape with one flip the other way, so an arrow that points up has a stored rotation of -90 degrees.
+        [Theory]
+        [InlineData(true, false, -90)]
+        [InlineData(false, true, -90)]
+        [InlineData(true, true, 90)]
+        public void ATurnedAndFlippedShapeStoresItsRotationAsExcelDoes(bool horizontal, bool vertical, int stored) {
+            using ExcelDocument source = ExcelDocument.Create();
+            source.AddSheet("Data").AddShape("B2:D6", new ExcelShapeOptions { ShapeType = OfficePresetShapeType.RightArrow, Rotation = 90 });
+            using ExcelDocument document = EditDrawing(source, drawing => {
+                XElement transform = drawing.Descendants(A + "xfrm").Single();
+                transform.SetAttributeValue("flipH", horizontal);
+                transform.SetAttributeValue("flipV", vertical);
+            });
+            byte[] file = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+            Assert.True(Find(file, new byte[] { 0x04, 0x00, 0x00, 0x00 }.Concat(BitConverter.GetBytes((short)stored)).ToArray()) > 0);
+            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(file));
+            Assert.Equal(90D, loaded.Sheets[0].Shapes[0].Rotation);
+        }
+
+        [Fact]
+        public void AWhiteChartAreaUsesThePalette() {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("S", new[] { 1D, 3D }) }));
+            byte[] file = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+            // Every solid white area, whose color index must not be one of the eight in front of the palette.
+            byte[] area = { 0x0A, 0x10, 16, 0, 0xFF, 0xFF, 0xFF, 0, 0xFF, 0xFF, 0xFF, 0, 1, 0, 0, 0 };
+            Assert.True(file[Find(file, area) + area.Length] >= 8);
+        }
+
+        [Fact]
+        public void ShapesFarDownAWorksheetKeepTheirPlaceInTheGroup() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            var options = new ExcelShapeOptions { Width = OfficeLength.Points(40), Height = OfficeLength.Points(20), Fill = OfficeShapeFill.Solid(Red) };
+            sheet.GroupShapes(new ExcelDrawingObject[] {
+                sheet.AddShape(OfficeLength.Points(20), OfficeLength.Points(200000), options), sheet.AddShape(OfficeLength.Points(100), OfficeLength.Points(200060), options)
+            }, "Far");
+            var frames = GroupFrames(document);
+            using ExcelDocument saved = SaveAsXls(document);
+            Assert.All(frames.Zip(GroupFrames(saved), (before, after) => (before, after)), pair => {
+                Assert.Equal(pair.before.Y, pair.after.Y, 2);
+                Assert.Equal(pair.before.Height, pair.after.Height, 2);
+            });
+        }
+
+        [Fact]
+        public void ARectangularGradientBecomesAPictureOfRectangles() {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").AddShape("B2:F12", new ExcelShapeOptions {
+                Fill = OfficeShapeFill.PathGradient(OfficeGradientPathShape.Rectangle, new[] { new OfficeGradientStop(0, Red), new OfficeGradientStop(1, Yellow) })
+            });
+            using ExcelDocument saved = SaveAsXls(document, new List<string>());
+            Assert.True(OfficeRasterImageDecoder.TryDecode(saved.Sheets[0].Shapes[0].Fill!.ImageBytes!, out OfficeRasterImage? image));
+            // Along one side of a rectangle the color stays the same.
+            Assert.Equal(image!.GetPixel(image.Width / 4, image.Height / 2), image.GetPixel(image.Width / 4, image.Height / 4 + 1));
+            Assert.NotEqual(image.GetPixel(image.Width / 2, image.Height / 2), image.GetPixel(image.Width / 4, image.Height / 2));
+        }
+
+        [Theory]
+        [InlineData(40, 0D)]
+        [InlineData(2, 0.2)]
+        public void ReadsGradientsWithAFocus(int count, double start) {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").AddShape("B2:D6", new ExcelShapeOptions { Fill = OfficeShapeFill.LinearGradient(0, Enumerable.Range(0, count)
+                .Select(index => new OfficeGradientStop(start + (1 - 2 * start) * index / (count - 1), index == 0 ? Red : index == count - 1 ? Yellow : OfficeColor.White)).ToArray()) });
+            using ExcelDocument loaded = LoadPatched(document, new byte[] { 0x8C, 0x01, 0, 0, 0, 0 }, new byte[] { 0x8C, 0x01, 50, 0, 0, 0 });
+            IReadOnlyList<OfficeGradientStop> stops = loaded.Sheets[0].Shapes[0].Fill!.GradientStops;
+            // The last color is in the middle, and the first one on both sides of it.
+            Assert.Equal((Red, Yellow, Red), (stops[0].Color, stops.Single(stop => stop.Offset == 0.5).Color, stops[stops.Count - 1].Color));
+        }
+
+        [Fact]
+        public void ReadsAScaledGradientThatIsSwitchedOff() {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").AddShape("B2:D6", new ExcelShapeOptions { Fill = OfficeShapeFill.LinearGradient(0, new[] { new OfficeGradientStop(0, Red), new OfficeGradientStop(1, Yellow) }) });
+            using ExcelDocument loaded = LoadPatched(document, bytes => {
+                int type = Find(bytes, new byte[] { 0x80, 0x01, 4, 0, 0, 0 }), flags = Find(bytes, new byte[] { 0xBF, 0x01 }, type);
+                bytes[type + 2] = 7;
+                bytes[flags + 2] &= 0xEF;
+            });
+            Assert.Null(loaded.Sheets[0].Shapes[0].Fill);
+        }
+
+        [Fact]
+        public void ReadsFormattingAfterLineEndsOfTwoCharacters() {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").AddShape("B2:D6", new ExcelShapeOptions { TextRuns = new[] { new ExcelRichTextRun("A\n\n"), new ExcelRichTextRun("BC") { Bold = true } } });
+            using ExcelDocument loaded = LoadPatched(document, new byte[] { (byte)'A', 10, 10, (byte)'B' }, new byte[] { (byte)'A', 13, 10, (byte)'B' });
+            Assert.Equal(new[] { ("A\n", false), ("BC", true) }, loaded.Sheets[0].Shapes[0].TextRuns.Select(run => (run.Text, run.Bold)));
+        }
+
+        [Fact]
+        public void ReadsTheTurnOfAGroupedPictureAndLeavesOutDeletedGroups() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            var options = new ExcelShapeOptions { Width = OfficeLength.Points(40), Height = OfficeLength.Points(20), Fill = OfficeShapeFill.Solid(Red) };
+            ExcelGroupShape deleted = sheet.GroupShapes(new ExcelDrawingObject[] {
+                sheet.AddShape(OfficeLength.Points(20), OfficeLength.Points(20), options), sheet.AddShape(OfficeLength.Points(100), OfficeLength.Points(20), options)
+            }, "Deleted");
+            ExcelImage picture = sheet.AddImage(10, 6, OfficePngWriter.Encode(new OfficeRasterImage(20, 10)), new ExcelImageOptions { Name = "Picture", Rotation = 90 });
+            sheet.GroupShapes(new ExcelDrawingObject[] { deleted, picture }, "Outer");
+            using ExcelDocument loaded = LoadPatched(document, bytes => {
+                // The group inside the other one is marked as deleted, but not its shapes.
+                int group = Find(bytes, new byte[] { 0x02, 0x00, 0x0A, 0xF0, 8, 0, 0, 0 });
+                while ((bytes[group + 12] & 3) != 3) group = Find(bytes, new byte[] { 0x02, 0x00, 0x0A, 0xF0, 8, 0, 0, 0 }, group + 1);
+                bytes[group + 12] |= 8;
+                // The picture says how it is turned in its group in place of its aspect ratio lock.
+                new byte[] { 0xC4, 0x03, 0, 0, 0, 0 }.CopyTo(bytes, Find(bytes, new byte[] { 0x7F, 0x00, 0x80, 0x00, 0x80, 0x00 }));
+            });
+            ExcelDrawingObject child = Assert.Single(Assert.Single(loaded.Sheets[0].Groups).Children);
+            Assert.Equal(("Picture", 0D), (child.Name, Assert.IsType<ExcelImage>(child).Rotation));
+        }
+
+        // Loads the workbook as an .xls file with other bytes in it, for content this library reads but doesn't write.
+        private static ExcelDocument LoadPatched(ExcelDocument document, Action<byte[]> patch) {
+            byte[] bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+            patch(bytes);
+            return ExcelDocument.Load(new MemoryStream(bytes));
+        }
+
+        private static ExcelDocument LoadPatched(ExcelDocument document, byte[] before, byte[] after) =>
+            LoadPatched(document, bytes => after.CopyTo(bytes, Find(bytes, before)));
+
+        private static int Find(byte[] bytes, byte[] part, int start = 0) {
+            int place = bytes.AsSpan(start).IndexOf(part);
+            Assert.True(place >= 0);
+            return start + place;
+        }
+
+        private static ExcelDocument EditDrawing(ExcelDocument document, Action<XElement> edit) {
+            var package = new MemoryStream();
+            byte[] bytes = document.ToBytes();
+            package.Write(bytes, 0, bytes.Length);
+            using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry entry = archive.Entries.Single(item => item.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal));
+                using Stream part = entry.Open();
+                XElement drawing = XElement.Load(part);
+                edit(drawing);
+                part.SetLength(0);
+                drawing.Save(part);
+            }
+            package.Position = 0;
+            return ExcelDocument.Load(package);
+        }
+
         private static string Corpus(string folder, string name) =>
             Path.Combine(AppContext.BaseDirectory, "Documents", "LegacyXlsCorpus", folder, name);
 

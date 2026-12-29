@@ -193,10 +193,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             if ((PictureValue(source, 0x03bf) & 0x00020002U) == 0x00020002U) {
                 picture.DrawingHandle.Element.Child(OpenXml.ExcelChartXml.Xdr, "nvPicPr").Child(OpenXml.ExcelChartXml.Xdr, "cNvPr").SetBooleanAttribute("hidden", true);
             }
-            picture.SetImportedFrame(Math.Max(1L, width), Math.Max(1L, height), unchecked((int)(PictureValue(source, 0x0004) ?? 0U)) / 65536d, groupPlace);
-            if (TryReadCrop(source, out double left, out double top, out double right, out double bottom)) picture.SetCropRatio(left, top, right, bottom);
             LegacyXlsDrawingShape shape = source.Shape!;
-            if (shape.ShapeType == 0x004B && (shape.Flags & 0xc0U) != 0) picture.SetFlip((shape.Flags & 0x40U) != 0, (shape.Flags & 0x80U) != 0);
+            var turn = OfficeIMO.Drawing.Binary.OfficeArtShapeTransform.Decode(shape.Flags, source.Properties.Select(static property => property.Property).ToArray(), relativeToParent: groupPlace != null);
+            picture.SetImportedFrame(Math.Max(1L, width), Math.Max(1L, height), OfficeIMO.Drawing.Binary.OfficeArtShapeTransform.ConvertRotation(turn.RotationDegrees ?? 0D, turn.FlipHorizontal, turn.FlipVertical), groupPlace);
+            if (TryReadCrop(source, out double left, out double top, out double right, out double bottom)) picture.SetCropRatio(left, top, right, bottom);
+            if (shape.ShapeType == 0x004B && (turn.FlipHorizontal || turn.FlipVertical)) picture.SetFlip(turn.FlipHorizontal, turn.FlipVertical);
         }
 
         private static OfficeLength Fraction(OfficeLength length, ushort offset, int units) =>

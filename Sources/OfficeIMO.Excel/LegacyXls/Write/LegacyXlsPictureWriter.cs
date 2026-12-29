@@ -235,7 +235,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             // The table is ordered by property number.
-            AddFraction(0x0004, picture.Rotation);
+            AddFraction(0x0004, OfficeIMO.Drawing.Binary.OfficeArtShapeTransform.ConvertRotation(picture.Rotation, picture.HorizontalFlip, picture.VerticalFlip));
             Add(0x007f, picture.LockAspectRatio ? 0x00800080U : 0x00800000U);
             OfficeImageSourceCrop crop = picture.Crop;
             AddFraction(0x0100, crop.Top);

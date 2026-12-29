@@ -28,7 +28,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     AddPaintedFill(table, fill, rotates, placement);
                     return;
                 case OfficeShapeFillKind.PathGradient:
-                    AddPaintedFill(table, fill, rotates, placement);
+                    AddPaintedFill(table, fill, rotates, placement, fill.GradientPath == OfficeGradientPathShape.Rectangle
+                        || fill.GradientPath == OfficeGradientPathShape.Shape && (properties.Child(A, "prstGeom").Attribute("prst") ?? "rect") == "rect");
                     return;
                 case OfficeShapeFillKind.Pattern:
                     AddImage(table, CreatePatternTile(fill), "image/png", OfficeArtPaintWriter.TextureFill, 1D, rotates);
@@ -66,7 +67,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         // A gradient the format can't describe is stored as it looks.
-        private void AddPaintedFill(OfficeArtPropertyTableWriter table, OfficeShapeFill fill, bool rotates, Placement placement) {
+        private void AddPaintedFill(OfficeArtPropertyTableWriter table, OfficeShapeFill fill, bool rotates, Placement placement, bool isRectangular = false) {
             double width = Math.Max(1D, placement.Width / EmusPerPoint), height = Math.Max(1D, placement.Height / EmusPerPoint);
             double scale = Math.Min(96D / 72D, LongestPaintedSide / Math.Max(width, height));
             OfficeShape area = OfficeShape.Rectangle(width, height);
@@ -75,8 +76,21 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ExcelRangeImageRenderer.ApplyGradientFill(area, fill);
             var drawing = new OfficeDrawing(width, height);
             drawing.AddShape(area, 0D, 0D);
+            OfficeRasterImage image = isRectangular
+                ? PaintRectangularGradient(area.FillRadialGradient!.Stops, Math.Max(1, (int)Math.Round(width * scale)), Math.Max(1, (int)Math.Round(height * scale)))
+                : OfficeDrawingRasterRenderer.Render(drawing, scale);
             Approximate("gradients that don't run evenly in one direction, which are saved as pictures");
-            AddImage(table, OfficePngWriter.Encode(OfficeDrawingRasterRenderer.Render(drawing, scale)), "image/png", OfficeArtPaintWriter.PictureFill, 1D, rotates);
+            AddImage(table, OfficePngWriter.Encode(image), "image/png", OfficeArtPaintWriter.PictureFill, 1D, rotates);
+        }
+
+        // Rectangles inside each other, from the first color in the middle to the last one at the edges.
+        private static OfficeRasterImage PaintRectangularGradient(IReadOnlyList<OfficeGradientStop> stops, int width, int height) {
+            var image = new OfficeRasterImage(width, height);
+            double Distance(int place, int length) => Math.Abs((2D * place + 1D) / length - 1D);
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) image.SetPixel(x, y, OfficeRasterCanvas.InterpolateGradientStops(stops, Math.Max(Distance(x, width), Distance(y, height))));
+            }
+            return image;
         }
 
         private static byte[] CreatePatternTile(OfficeShapeFill fill) {
