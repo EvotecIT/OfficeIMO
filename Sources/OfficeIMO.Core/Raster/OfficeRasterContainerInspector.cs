@@ -260,6 +260,7 @@ internal static class OfficeRasterContainerInspector {
             if (activeColorCount == 0) return false;
             if (cursor >= bytes.Length) return false;
             int minimumCodeSize = bytes[cursor++];
+            if (minimumCodeSize is < 2 or > 8) return false;
             if (!OfficeRasterGuards.TryEnsurePixelCount(width, height, out int framePixels)) return false;
             // A long animation only has the frames up to the wanted one, and later ones that fit the limit, checked in full.
             bool checkPixels = decodedFramePixels <= options.MaximumInspectionWorkPixels - framePixels;

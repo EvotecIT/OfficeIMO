@@ -1119,8 +1119,9 @@ using var document = WordDocument.Load("report.docx");
 File.WriteAllBytes("report.xml", document.ExportFlatOpc());
 ```
 
-`WordLoadOptions.MaxLegacyInputBytes` limits Word XML input and the package made
-from it (512 MiB by default). Flat OPC
+The lower of `WordLoadOptions.MaxInputBytes` and `MaxLegacyInputBytes` limits
+Word XML input (512 MiB by default). The package made from it has the same limit,
+but never less than 64 MiB. Flat OPC
 export follows the signed-document save policy and emits clear XML. Set the save
 password explicitly to null to export an encrypted source as clear XML.
 

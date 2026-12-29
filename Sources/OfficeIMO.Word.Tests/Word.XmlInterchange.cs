@@ -167,6 +167,8 @@ public sealed class WordXmlInterchangeTests {
         var exception = Assert.Throws<OfficeLimitExceededException>(() =>
             WordDocument.Load(new MemoryStream(bytes), new WordLoadOptions { MaxLegacyInputBytes = bytes.Length - 1 }));
         Assert.Equal(nameof(WordLoadOptions.MaxLegacyInputBytes), exception.LimitName);
+        using WordDocument unlimited = WordDocument.Load(new MemoryStream(bytes), new WordLoadOptions { MaxInputBytes = long.MaxValue, MaxLegacyInputBytes = long.MaxValue });
+        Assert.Equal(count, unlimited.Paragraphs.Count);
     }
 
     [Fact]

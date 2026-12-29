@@ -170,7 +170,7 @@ internal sealed partial class WordMl2003Projection {
         _resourcePolicy.MaxTotalUncompressedBytes <= _resourcePolicy.MaxPackageBytes
             ? new OfficeLimitExceededException(OfficeLimitOwners.Word, nameof(OfficePackageSecurityOptions.MaxTotalUncompressedBytes),
                 _resourcePolicy.MaxTotalUncompressedBytes, length, message)
-            : new OfficeLimitExceededException(OfficeLimitOwners.Word, nameof(WordLoadOptions.MaxLegacyInputBytes),
+            : new OfficeLimitExceededException(OfficeLimitOwners.Word, _inputLimitName,
                 _resourcePolicy.MaxPackageBytes, length, message);
 
     private void ReserveRelationship(string? owner, bool createsPart = false) {

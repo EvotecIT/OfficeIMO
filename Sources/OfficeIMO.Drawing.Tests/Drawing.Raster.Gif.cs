@@ -25,6 +25,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(frames, container!.Count);
             Assert.True(OfficeRasterImageDecoder.TryDecode(gif.ToArray(), out OfficeRasterImage? first));
             Assert.Equal(OfficeColor.Red, first!.GetPixel(999, 999));
+
+            // The structure of the last frame is still checked. Its code size follows the ten bytes of its descriptor.
+            gif[gif.Count - 1 - frame.Count + 10] = 9;
+            Assert.False(OfficeRasterContainerInspector.TryInspect(gif.ToArray(), out _));
         }
 
         [Fact]

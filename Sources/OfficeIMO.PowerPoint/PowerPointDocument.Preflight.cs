@@ -239,18 +239,17 @@ namespace OfficeIMO.PowerPoint {
             PowerPointDeckPreflightOptions options, IList<PowerPointDeckPreflightFinding> findings,
             int? containingShapeIndex) {
             double tolerance = options.CollisionTolerance.ToEmus();
-            OfficeRect[] bounds = shapes.Select(shape => shape.Bounds).ToArray();
-            // From left to right, a shape needs comparing only with those that start before it ends.
-            int[] order = Enumerable.Range(0, shapes.Count).Where(index => !ShouldSkipCollisionShape(shapes[index]))
-                .OrderBy(index => bounds[index].Left.ToEmus()).ToArray();
+            var bounds = new OfficeRect[shapes.Count];
+            int[] order = Enumerable.Range(0, shapes.Count).Where(index => !ShouldSkipCollisionShape(shapes[index])).ToArray();
+            foreach (int index in order) bounds[index] = shapes[index].Bounds;
             var collisions = new List<(int Left, int Right)>();
-            for (int position = 0; position < order.Length; position++) {
-                for (int next = position + 1; next < order.Length; next++) {
-                    if (bounds[order[position]].Right.ToEmus() - bounds[order[next]].Left.ToEmus() <= tolerance) break;
-                    int leftIndex = Math.Min(order[position], order[next]), rightIndex = Math.Max(order[position], order[next]);
-                    if (Collide(bounds[leftIndex], bounds[rightIndex], tolerance, options)) collisions.Add((leftIndex, rightIndex));
-                }
-            }
+            long unlisted = 0;
+            bool complete = VisitOverlaps(order, bounds, tolerance, (first, second) => {
+                int leftIndex = Math.Min(first, second), rightIndex = Math.Max(first, second);
+                if (!Collide(bounds[leftIndex], bounds[rightIndex], tolerance, options)) return;
+                if (collisions.Count < MaximumListedCollisions) collisions.Add((leftIndex, rightIndex));
+                else unlisted++;
+            });
             foreach ((int leftIndex, int rightIndex) in collisions.OrderBy(pair => pair.Left).ThenBy(pair => pair.Right)) {
                 PowerPointShape right = shapes[rightIndex];
                 string rightLabel = string.IsNullOrWhiteSpace(right.Name)
@@ -260,6 +259,47 @@ namespace OfficeIMO.PowerPoint {
                     "Shape significantly overlaps " + rightLabel + ".", slideIndex,
                     containingShapeIndex ?? leftIndex, shapes[leftIndex],
                     bounds[leftIndex]));
+            }
+            if (unlisted > 0 || !complete) {
+                string rest = unlisted == 0 ? "" : (complete ? "" : "At least ") + unlisted.ToString(CultureInfo.InvariantCulture) + " more overlaps between shapes are not listed.";
+                findings.Add(new PowerPointDeckPreflightFinding(OfficeDiagnosticSeverity.Information, "layout-shape-collision",
+                    complete ? rest : ("Too many shapes lie beside each other to compare them all. " + rest).TrimEnd(),
+                    slideIndex));
+            }
+        }
+
+        private const int MaximumListedCollisions = 1_000;
+        private const long MaximumComparedPairs = 200_000_000;
+
+        /// <summary>
+        /// Visits the pairs whose bounds overlap, and tells whether all pairs were compared. In the order of one axis, a shape
+        /// needs comparing only with those that start before it ends, so the axis on which fewer shapes lie beside each other is used.
+        /// </summary>
+        private static bool VisitOverlaps(int[] shapes, OfficeRect[] bounds, double tolerance, Action<int, int> visit) {
+            long compared = 0;
+            (double Start, double End, double Top, double Bottom, int Index)[] across = shapes.Select(index => (
+                (double)bounds[index].Left.ToEmus(), (double)bounds[index].Right.ToEmus(), (double)bounds[index].Top.ToEmus(), (double)bounds[index].Bottom.ToEmus(), index))
+                .OrderBy(shape => shape.Item1).ToArray();
+            (double Start, double End, double Top, double Bottom, int Index)[] down = across.Select(shape => (shape.Top, shape.Bottom, shape.Start, shape.End, shape.Index))
+                .OrderBy(shape => shape.Item1).ToArray();
+            (double Start, double End, double Top, double Bottom, int Index)[] order = CountNeighbours(down) < CountNeighbours(across) ? down : across;
+            for (int position = 0; position < order.Length; position++) {
+                (_, double end, double top, double bottom, int index) = order[position];
+                for (int next = position + 1; next < order.Length && end - order[next].Start > tolerance; next++) {
+                    if (++compared > MaximumComparedPairs) return false;
+                    if (order[next].Top < bottom && order[next].Bottom > top) visit(index, order[next].Index);
+                }
+            }
+            return true;
+
+            long CountNeighbours((double Start, double End, double Top, double Bottom, int Index)[] sorted) {
+                double[] starts = Array.ConvertAll(sorted, shape => shape.Start);
+                long count = 0;
+                for (int position = 0; position < sorted.Length; position++) {
+                    int found = Array.BinarySearch(starts, sorted[position].End - tolerance);
+                    count += Math.Max(0, (found < 0 ? ~found : found) - position - 1);
+                }
+                return count;
             }
         }
 

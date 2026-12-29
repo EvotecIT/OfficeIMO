@@ -26,7 +26,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>The top-level shapes among <see cref="EnumerateShownShapes(bool, bool)"/>, hidden ones included.</summary>
         internal IReadOnlyList<PowerPointShape> ShownTopLevelShapes =>
             CountAlternateContentShapes().Shapes == 0
-                ? Shapes.OrderBy(shape => shape.DrawingOrder).ToArray()
+                ? Shapes.OrderBy(new PowerPointShape.DrawingOrders().Of).ToArray()
                 : ShownElements(ShapeTreeNode, PartRef).Select(element => WrapSlideShape(element, PartRef)).OfType<PowerPointShape>().ToArray();
 
         /// <summary>The top-level shapes a PDF or image draws; group members come from <c>GetGroupChildren</c> with <c>shown</c>.</summary>

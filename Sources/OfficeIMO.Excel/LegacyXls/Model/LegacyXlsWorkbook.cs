@@ -694,7 +694,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             options.CancellationToken.ThrowIfCancellationRequested();
             if (!OfficeCompoundFileReader.TryRead(
                     bytes,
-                    new OfficeCompoundReadOptions(preserveResourceLimits: true),
+                    OfficeCompoundReadOptions.ForFile(bytes.LongLength, preserveResourceLimits: true),
                     options.CancellationToken,
                     out OfficeCompoundFile? compoundFile,
                     out string? compoundError)) {

@@ -160,10 +160,27 @@ public class PowerPointPackagePartTests {
         stream.Position = 0;
         using (PowerPointDocument loaded = PowerPointDocument.Load(stream)) Assert.Equal(count, loaded.Slides[0].Shapes.Count);
         stream.Position = 0;
-        Assert.ThrowsAny<Exception>(() => {
+        var limit = Assert.Throws<System.Xml.XmlException>(() => {
             using PowerPointDocument untrusted = PowerPointDocument.Load(stream, PowerPointLoadOptions.UntrustedDefaults);
             _ = untrusted.Slides[0].Shapes.Count;
         });
+        Assert.Contains("MaxCharactersInDocument", limit.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_character_limit_of_a_load_applies_to_the_text_of_smartart() {
+        using var stream = new MemoryStream();
+        using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
+            presentation.AddSlide().AddSmartArt(OfficeDiagramKind.Process, new[] { "Plan", new string('x', 300_000) });
+            presentation.Save();
+        }
+
+        stream.Position = 0;
+        using PowerPointDocument limited = PowerPointDocument.Load(stream, new PowerPointLoadOptions {
+            PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 200_000 }
+        });
+        PowerPointSmartArt smartArt = Assert.IsType<PowerPointSmartArt>(Assert.Single(limited.Slides[0].Shapes));
+        Assert.Contains("MaxCharactersInDocument", Assert.Throws<System.Xml.XmlException>(() => smartArt.GetNodeTexts()).Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -88,7 +88,7 @@ public partial class WordDocument {
 
         OfficePackageSecurityOptions policy = options.PackageSecurity?.Snapshot() ?? OfficePackageSecurityOptions.SecureDefaults;
         // The package may be larger than a small source, and no larger than the source may be otherwise.
-        long maximumPackageBytes = Math.Max(WordXmlInterchange.MinimumPackageBytes, WordXmlInterchange.MaxInputBytes(options));
+        long maximumPackageBytes = Math.Min(int.MaxValue, Math.Max(WordXmlInterchange.MinimumPackageBytes, WordXmlInterchange.MaxInputBytes(options)));
         policy.MaxPackageBytes = maximumPackageBytes;
         using var package = new OfficeBoundedContentStream(maximumPackageBytes);
         bool isFlatOpc = xml.Root!.Name == WordXmlInterchange.FlatOpcPackage;
@@ -98,7 +98,7 @@ public partial class WordDocument {
             mainContentType = WordXmlInterchange.ValidateFlatOpc(xml.Root!, policy, cancellationToken);
             WordFlatOpc.ImportValidated(xml.Root!, package, cancellationToken);
         } else {
-            diagnostics = WordMl2003Projection.WritePackage(xml.Root!, package, policy, cancellationToken);
+            diagnostics = WordMl2003Projection.WritePackage(xml.Root!, package, policy, cancellationToken, WordXmlInterchange.InputLimitName(options));
         }
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -133,6 +133,10 @@ internal static class WordXmlInterchange {
 
     internal static long MaxInputBytes(WordLoadOptions options) => Math.Min(options.MaxInputBytes, options.MaxLegacyInputBytes);
 
+    /// <summary>The option that sets <see cref="MaxInputBytes"/>.</summary>
+    internal static string InputLimitName(WordLoadOptions options) =>
+        options.MaxLegacyInputBytes < options.MaxInputBytes ? nameof(WordLoadOptions.MaxLegacyInputBytes) : nameof(WordLoadOptions.MaxInputBytes);
+
     internal static XDocument? TryRead(byte[] bytes, WordLoadOptions options, CancellationToken token) {
         if (WordDocumentLoadRouting.HasZipSignature(bytes) || WordDocumentLoadRouting.HasOleCompoundSignature(bytes)) {
             return null;
@@ -154,8 +158,7 @@ internal static class WordXmlInterchange {
         if (name != FlatOpcPackage && name != WordMlDocument) return null;
         long limit = MaxInputBytes(options);
         if (bytes.LongLength > limit) {
-            throw new OfficeLimitExceededException(OfficeLimitOwners.Word,
-                options.MaxLegacyInputBytes < options.MaxInputBytes ? nameof(WordLoadOptions.MaxLegacyInputBytes) : nameof(WordLoadOptions.MaxInputBytes),
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Word, InputLimitName(options),
                 limit, bytes.LongLength, "Word XML exceeds the configured input size.");
         }
         try {

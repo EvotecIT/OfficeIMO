@@ -738,9 +738,9 @@ namespace OfficeIMO.PowerPoint {
                 return PowerPointGraphicText.FromChart(new OfficeXmlNode(chart, chart.Root));
             });
 
-            internal Func<PowerPointGraphicText?> DiagramText(string? relationshipId) => GraphicText(relationshipId, "diagramData", (_, content) => {
+            internal Func<PowerPointGraphicText?> DiagramText(string? relationshipId) => GraphicText(relationshipId, "diagramData", (reader, content) => {
                 using var stream = new MemoryStream(content.Array, 0, content.Length, writable: false);
-                return PowerPointGraphicText.FromDiagram(PowerPointXmlReader.LoadPackagePartXml(stream));
+                return PowerPointGraphicText.FromDiagram(PowerPointXmlReader.LoadPackagePartXml(stream, maximumCharacters: reader._maximumCharacters));
             });
 
             // The part is read when the text is asked for, so reading slides alone does not open it.

@@ -5,8 +5,7 @@ using System.Xml.Linq;
 namespace OfficeIMO.Visio {
     // Load core and parse helpers for VisioDocument.
     public partial class VisioDocument {
-        private static VisioDocument LoadCore(VisioPackage package, string? filePath, CancellationToken cancellationToken = default,
-            long maxPackageXmlCharacters = long.MaxValue) {
+        private static VisioDocument LoadCore(VisioPackage package, string? filePath, CancellationToken cancellationToken, long maxPackageXmlCharacters) {
             cancellationToken.ThrowIfCancellationRequested();
             VisioDocument document = new() { _filePath = filePath };
             Dictionary<int, string> faceNamesById = new();
