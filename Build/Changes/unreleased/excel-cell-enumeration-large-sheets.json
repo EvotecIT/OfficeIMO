@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5127,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "`ExcelSheet.EnumerateCells()` returns every cell of a worksheet over 1 MB whose declared dimension is smaller than its cells, instead of skipping the cells below it, and no longer fails on large worksheets with XML comments or cells to the right of the dimension."
+}
