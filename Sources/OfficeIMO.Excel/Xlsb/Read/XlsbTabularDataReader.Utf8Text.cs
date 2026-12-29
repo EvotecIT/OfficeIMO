@@ -43,11 +43,20 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             ResetUtf8FieldBuffers();
         }
 
+        partial void ResetUtf8TextCell(int ordinal) {
+            if (_borrowableText.Length == 0) return;
+            _borrowableText[ordinal] = false;
+            _utf8TextCacheKeys[ordinal] = 0;
+            _inlineTextSlices[ordinal] = default;
+            if (_utf8FieldBuffers != null) ResetUtf8FieldBuffer(ref _utf8FieldBuffers[ordinal]);
+        }
+
         /// <summary>
         /// Clears the previous row's values and text state in one pass. For narrow tables this
         /// replaces five span clears per row; wider tables keep the vectorized clears.
         /// </summary>
         private void ResetRowState() {
+            if (UsesSparseRows && TryResetFilledCells()) return;
             XlsbTabularValueKind[] kinds = _kinds;
             if (kinds.Length > 16 || _borrowableText.Length != kinds.Length) {
                 ResetUtf8TextState();
@@ -73,14 +82,17 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         private void ResetUtf8FieldBuffers() {
             if (_utf8FieldBuffers != null) {
                 for (int ordinal = 0; ordinal < _utf8FieldBuffers.Length; ordinal++) {
-                    ref Utf8FieldBuffer buffer = ref _utf8FieldBuffers[ordinal];
-                    if (!buffer.Retained) {
-                        ReturnUtf8FieldBuffer(ref buffer);
-                    } else {
-                        buffer.Length = 0;
-                        buffer.Ready = false;
-                    }
+                    ResetUtf8FieldBuffer(ref _utf8FieldBuffers[ordinal]);
                 }
+            }
+        }
+
+        private void ResetUtf8FieldBuffer(ref Utf8FieldBuffer buffer) {
+            if (!buffer.Retained) {
+                ReturnUtf8FieldBuffer(ref buffer);
+            } else {
+                buffer.Length = 0;
+                buffer.Ready = false;
             }
         }
 
