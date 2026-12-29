@@ -49,7 +49,7 @@ public sealed class ReaderProjectTests {
         byte[] header = System.Text.Encoding.ASCII.GetBytes("MPX,Fixture,4.0,ANSI\r\n61,90,1\r\n70,1,Only task\r\n");
         byte[] input = Enumerable.Repeat((byte)' ', 65 * 1024 * 1024).ToArray();
         header.CopyTo(input, 0);
-        input[^1] = (byte)'\n';
+        input[input.Length - 1] = (byte)'\n';
 
         var chunks = Reader().ReadDocument(new MemoryStream(input), "plan.mpx", new ReaderOptions { MaxInputBytes = 128L * 1024 * 1024 }).Chunks;
 
