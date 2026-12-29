@@ -1,7 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>Renders semantic diagram snapshots as reusable drawing primitives.</summary>
-internal static class OfficeDiagramDrawingRenderer {
+internal static partial class OfficeDiagramDrawingRenderer {
     private static readonly OfficeColor[] NodeColors = {
         OfficeColor.FromRgb(37, 99, 235),
         OfficeColor.FromRgb(14, 116, 144),
@@ -45,8 +45,11 @@ internal static class OfficeDiagramDrawingRenderer {
             OfficeDiagramKind.Relationship => LayoutRelationship(snapshot),
             _ => LayoutProcess(snapshot)
         };
-        AddConnectors(drawing, snapshot, nodes);
-        AddNodes(drawing, snapshot, nodes);
+        if (snapshot.Kind == OfficeDiagramKind.Process) AddProcessArrows(drawing, snapshot, nodes);
+        else if (snapshot.Kind is OfficeDiagramKind.Hierarchy or OfficeDiagramKind.PictureOrgChart) AddHierarchyLines(drawing, snapshot, nodes);
+        else if (snapshot.Kind == OfficeDiagramKind.Cycle) AddCycleArrows(drawing, snapshot, nodes);
+        if (FollowsLayoutDefinition(snapshot.Kind)) AddLayoutNodes(drawing, snapshot, nodes);
+        else AddNodes(drawing, snapshot, nodes);
         return drawing;
     }
 
@@ -82,95 +85,6 @@ internal static class OfficeDiagramDrawingRenderer {
                 frame.Width * snapshot.WidthPoints, frame.Height * snapshot.HeightPoints));
         }
         return nodes;
-    }
-
-    private static List<NodeBox> LayoutProcess(
-        DiagramScene snapshot) {
-        int count = snapshot.Nodes.Count;
-        double ratio = snapshot.WidthPoints / snapshot.HeightPoints;
-        int columns = Math.Max(1, Math.Min(count,
-            checked((int)Math.Ceiling(Math.Sqrt(count * ratio)))));
-        int rows = checked((count + columns - 1) / columns);
-        double cellWidth = snapshot.WidthPoints / columns;
-        double cellHeight = snapshot.HeightPoints / rows;
-        double nodeWidth = Math.Max(12D, cellWidth * 0.7D);
-        double nodeHeight = Math.Max(10D, cellHeight * 0.54D);
-        nodeWidth = Math.Min(nodeWidth, Math.Max(1D, cellWidth - 8D));
-        nodeHeight = Math.Min(nodeHeight, Math.Max(1D, cellHeight - 8D));
-        var result = new List<NodeBox>(count);
-        for (int index = 0; index < count; index++) {
-            int row = index / columns;
-            int column = index % columns;
-            result.Add(new NodeBox(
-                column * cellWidth + (cellWidth - nodeWidth) / 2D,
-                row * cellHeight + (cellHeight - nodeHeight) / 2D,
-                nodeWidth, nodeHeight));
-        }
-        return result;
-    }
-
-    private static List<NodeBox> LayoutHierarchy(
-        DiagramScene snapshot) {
-        int count = snapshot.Nodes.Count;
-        double rootBandHeight = snapshot.HeightPoints * 0.44D;
-        double rootWidth = Math.Min(snapshot.WidthPoints * 0.36D,
-            Math.Max(1D, snapshot.WidthPoints - 8D));
-        double rootHeight = Math.Min(snapshot.HeightPoints * 0.24D,
-            Math.Max(1D, rootBandHeight - 8D));
-        var result = new List<NodeBox>(count) {
-            new NodeBox((snapshot.WidthPoints - rootWidth) / 2D,
-                snapshot.HeightPoints * 0.22D - rootHeight / 2D,
-                rootWidth, rootHeight)
-        };
-        if (count == 1) return result;
-
-        int childCount = count - 1;
-        int columns = Math.Max(1, Math.Min(4, childCount));
-        int rows = checked((childCount + columns - 1) / columns);
-        double childRegionTop = snapshot.HeightPoints * 0.5D;
-        double childRegionHeight = snapshot.HeightPoints * 0.45D;
-        double cellWidth = snapshot.WidthPoints / columns;
-        double cellHeight = childRegionHeight / rows;
-        double childWidth = Math.Min(cellWidth * 0.7744D,
-            Math.Max(1D, cellWidth - 8D));
-        double childHeight = Math.Min(snapshot.HeightPoints * 0.24D,
-            Math.Min(cellHeight * 0.82D, Math.Max(1D, cellHeight - 8D)));
-        for (int childIndex = 0; childIndex < childCount; childIndex++) {
-            int column = childIndex % columns;
-            int row = childIndex / columns;
-            result.Add(new NodeBox(
-                column * cellWidth + (cellWidth - childWidth) / 2D,
-                childRegionTop + row * cellHeight
-                    + (cellHeight - childHeight) / 2D,
-                childWidth, childHeight));
-        }
-        return result;
-    }
-
-    private static List<NodeBox> LayoutCycle(
-        DiagramScene snapshot) {
-        int count = snapshot.Nodes.Count;
-        double nodeWidth = Math.Min(snapshot.WidthPoints * 0.25D,
-            Math.Max(16D, snapshot.WidthPoints / Math.Max(2.5D, count)));
-        double nodeHeight = Math.Min(snapshot.HeightPoints * 0.22D,
-            Math.Max(12D, snapshot.HeightPoints / Math.Max(3D, count)));
-        nodeWidth = Math.Min(nodeWidth, snapshot.WidthPoints);
-        nodeHeight = Math.Min(nodeHeight, snapshot.HeightPoints);
-        double radiusX = Math.Max(0D,
-            (snapshot.WidthPoints - nodeWidth) * 0.43D);
-        double radiusY = Math.Max(0D,
-            (snapshot.HeightPoints - nodeHeight) * 0.39D);
-        double centerX = snapshot.WidthPoints / 2D;
-        double centerY = snapshot.HeightPoints / 2D;
-        var result = new List<NodeBox>(count);
-        for (int index = 0; index < count; index++) {
-            double angle = -Math.PI / 2D + 2D * Math.PI * index / count;
-            result.Add(new NodeBox(
-                centerX + radiusX * Math.Cos(angle) - nodeWidth / 2D,
-                centerY + radiusY * Math.Sin(angle) - nodeHeight / 2D,
-                nodeWidth, nodeHeight));
-        }
-        return result;
     }
 
     private static List<NodeBox> LayoutList(
@@ -256,79 +170,12 @@ internal static class OfficeDiagramDrawingRenderer {
         return result;
     }
 
-    private static void AddConnectors(OfficeDrawing drawing,
-        DiagramScene snapshot, IReadOnlyList<NodeBox> nodes) {
-        if (nodes.Count < 2) return;
-        OfficeDiagramKind kind = snapshot.Kind;
-        OfficeColor connectorColor = snapshot.Style?.ConnectorColor
-            ?? OfficeColor.FromRgb(100, 116, 139);
-        if (kind is OfficeDiagramKind.Hierarchy or OfficeDiagramKind.PictureOrgChart) {
-            for (int index = 1; index < nodes.Count; index++) {
-                AddConnector(drawing, nodes[0], nodes[index],
-                    ellipticalNodes: false, connectorColor: connectorColor,
-                    includeArrowHead: false);
-            }
-            return;
-        }
-        if (kind != OfficeDiagramKind.Cycle) return;
-        int connectorCount = nodes.Count;
-        for (int index = 0; index < connectorCount; index++) {
-            AddConnector(drawing, nodes[index],
-                nodes[(index + 1) % nodes.Count],
-                true, connectorColor, includeArrowHead: true);
-        }
-    }
-
-    private static void AddConnector(OfficeDrawing drawing, NodeBox source,
-        NodeBox target, bool ellipticalNodes, OfficeColor connectorColor,
-        bool includeArrowHead) {
-        double deltaX = target.CenterX - source.CenterX;
-        double deltaY = target.CenterY - source.CenterY;
-        if (Math.Abs(deltaX) < 0.000001D
-            && Math.Abs(deltaY) < 0.000001D) return;
-        OfficePoint start = IntersectNodeBoundary(source, deltaX, deltaY,
-            ellipticalNodes);
-        OfficePoint end = IntersectNodeBoundary(target, -deltaX, -deltaY,
-            ellipticalNodes);
-        double x1 = start.X;
-        double y1 = start.Y;
-        double x2 = end.X;
-        double y2 = end.Y;
-        OfficeShape line = OfficeShape.Line(x1, y1, x2, y2);
-        line.StrokeColor = connectorColor;
-        line.StrokeWidth = 1.5D;
-        if (includeArrowHead) {
-            line.StrokeEndMarker = new OfficeLineMarker(
-                OfficeLineMarkerKind.Triangle, 5D, 5D);
-        }
-        drawing.AddShape(line, Math.Min(x1, x2), Math.Min(y1, y2));
-    }
-
-    private static OfficePoint IntersectNodeBoundary(NodeBox node,
-        double deltaX, double deltaY, bool ellipse) {
-        double radiusX = node.Width / 2D;
-        double radiusY = node.Height / 2D;
-        double scale;
-        if (ellipse) {
-            scale = 1D / Math.Sqrt(
-                deltaX * deltaX / (radiusX * radiusX)
-                + deltaY * deltaY / (radiusY * radiusY));
-        } else {
-            scale = 1D / Math.Max(
-                Math.Abs(deltaX) / radiusX,
-                Math.Abs(deltaY) / radiusY);
-        }
-        return new OfficePoint(node.CenterX + deltaX * scale,
-            node.CenterY + deltaY * scale);
-    }
-
     private static void AddNodes(OfficeDrawing drawing,
         DiagramScene snapshot, IReadOnlyList<NodeBox> nodes) {
         for (int index = 0; index < nodes.Count; index++) {
             NodeBox node = nodes[index];
             OfficeShape shape;
-            if (snapshot.Kind == OfficeDiagramKind.Cycle
-                || snapshot.Kind == OfficeDiagramKind.Relationship) {
+            if (snapshot.Kind == OfficeDiagramKind.Relationship) {
                 shape = OfficeShape.Ellipse(node.Width, node.Height);
             } else if (snapshot.Kind == OfficeDiagramKind.ChevronProcess) {
                 double tip = Math.Min(node.Width, node.Height) * ChevronTip;

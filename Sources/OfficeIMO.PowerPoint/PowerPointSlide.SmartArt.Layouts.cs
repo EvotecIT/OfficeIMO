@@ -9,12 +9,8 @@ namespace OfficeIMO.PowerPoint {
             "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
         // Gaps as fractions of the size of an item.
-        private const double ProcessGap = 0.35D;
         private const double ListGap = 0.18D;
         private const double MatrixGap = 0.1D;
-        private const double CycleGap = 0.4D;
-        private const double HierarchyGap = 0.15D;
-        private const double HierarchyLevelGap = 0.25D;
         private const int HierarchyLevels = 5;
         private const double RelationshipGap = 0.2D;
         private const double RelationshipNodeSize = 0.85D;
@@ -73,11 +69,12 @@ namespace OfficeIMO.PowerPoint {
             XElement root = CreateSmartArtCanvas("process", CreateAlgorithm("lin", ("linDir", "fromL")));
             root.Add(DiagramElement("constrLst",
                     CreateNodeConstraint("w", "node", "w"),
-                    CreateTransitionConstraint("node", ProcessGap),
-                    CreateFontConstraint("node", 50D)),
+                    CreateTransitionConstraint("node", OfficeDiagramDrawingRenderer.ProcessGap),
+                    CreateFontConstraint("node", OfficeDiagramDrawingRenderer.ProcessFontSize)),
                 DiagramElement("ruleLst"));
-            XElement nodes = CreateNodeIterator("processNodes", CreateTextLayoutNode("node", "roundRect", 0.6D));
-            nodes.Add(CreateArrowIterator("processTransitions", "auto", hideLast: true, thickness: 1.2D, padding: 0.15D));
+            XElement nodes = CreateNodeIterator("processNodes", CreateTextLayoutNode("node", "roundRect", OfficeDiagramDrawingRenderer.ProcessNodeHeight));
+            nodes.Add(CreateArrowIterator("processTransitions", "auto", hideLast: true,
+                thickness: OfficeDiagramDrawingRenderer.ProcessArrowThickness, padding: OfficeDiagramDrawingRenderer.ProcessArrowPadding));
             root.Add(nodes);
             return root;
         }
@@ -117,16 +114,17 @@ namespace OfficeIMO.PowerPoint {
             XElement root = CreateSmartArtCanvas("cycle", CreateAlgorithm("cycle", ("stAng", "0"), ("spanAng", "360")));
             root.Add(DiagramElement("constrLst",
                     CreateNodeConstraint("w", "node", "w"),
-                    CreateTransitionConstraint("node", CycleGap),
-                    CreateConstraint("sibSp", ("refType", "w"), ("refFor", "ch"), ("refForName", "node"), ("fact", CycleGap)),
-                    CreateFontConstraint("node", 42D)),
+                    CreateTransitionConstraint("node", OfficeDiagramDrawingRenderer.CycleGap),
+                    CreateConstraint("sibSp", ("refType", "w"), ("refFor", "ch"), ("refForName", "node"), ("fact", OfficeDiagramDrawingRenderer.CycleGap)),
+                    CreateFontConstraint("node", OfficeDiagramDrawingRenderer.CycleFontSize)),
                 DiagramElement("ruleLst"));
             XElement nodes = CreateNodeIterator("cycleNodes", CreateTextLayoutNode("node", "ellipse", 1D));
             // A single item leads nowhere.
             nodes.Add(DiagramElement("choose", new XAttribute("name", "cycleArrows"),
                 DiagramElement("if", new XAttribute("name", "severalItems"), new XAttribute("axis", "par ch"),
                     new XAttribute("ptType", "doc node"), new XAttribute("func", "cnt"), new XAttribute("op", "gt"), new XAttribute("val", "1"),
-                    CreateArrowIterator("cycleTransitions", "radial", hideLast: false, thickness: 0.7D, padding: 0.25D)),
+                    CreateArrowIterator("cycleTransitions", "radial", hideLast: false,
+                        thickness: OfficeDiagramDrawingRenderer.CycleArrowThickness, padding: OfficeDiagramDrawingRenderer.CycleArrowPadding)),
                 DiagramElement("else", new XAttribute("name", "oneItem"))));
             root.Add(nodes);
             return root;
@@ -135,7 +133,7 @@ namespace OfficeIMO.PowerPoint {
         private static XElement CreateHierarchySmartArtLayout() {
             XElement root = CreateSmartArtCanvas("hierarchy", CreateAlgorithm("hierChild", ("linDir", "fromL")));
             XElement constraints = DiagramElement("constrLst");
-            constraints.Add(CreateConstraint("sibSp", ("refType", "w"), ("refFor", "des"), ("refForName", "text1"), ("fact", HierarchyGap)));
+            constraints.Add(CreateConstraint("sibSp", ("refType", "w"), ("refFor", "des"), ("refForName", "text1"), ("fact", OfficeDiagramDrawingRenderer.HierarchyGap)));
             for (int level = 1; level <= HierarchyLevels; level++) {
                 constraints.Add(level == 1
                     ? CreateConstraint("w", ("for", "des"), ("forName", "text1"), ("refType", "w"))
@@ -144,9 +142,9 @@ namespace OfficeIMO.PowerPoint {
                 constraints.Add(
                     CreateConstraint("sibSp", ("for", "des"), ("forName", "children" + level), ("refType", "sibSp")),
                     CreateConstraint("sp", ("for", "des"), ("forName", "branch" + level),
-                        ("refType", "w"), ("refFor", "des"), ("refForName", "text1"), ("fact", HierarchyLevelGap)));
+                        ("refType", "w"), ("refFor", "des"), ("refForName", "text1"), ("fact", OfficeDiagramDrawingRenderer.HierarchyLevelGap)));
             }
-            constraints.Add(CreateConstraint("primFontSz", ("for", "des"), ("ptType", "node"), ("op", "equ"), ("val", 30D)));
+            constraints.Add(CreateConstraint("primFontSz", ("for", "des"), ("ptType", "node"), ("op", "equ"), ("val", OfficeDiagramDrawingRenderer.HierarchyFontSize)));
             root.Add(constraints, DiagramElement("ruleLst"), CreateNodeIterator("nodes1", CreateHierarchyBranch(1)));
             return root;
         }
@@ -155,7 +153,7 @@ namespace OfficeIMO.PowerPoint {
             XElement branch = CreateSmartArtCanvas("branch" + level, CreateAlgorithm("hierRoot"));
             // The last level shows the text of everything below it.
             branch.Add(DiagramElement("constrLst"), DiagramElement("ruleLst"),
-                CreateTextLayoutNode("text" + level, "roundRect", 0.5D, selfOnly: level < HierarchyLevels));
+                CreateTextLayoutNode("text" + level, "roundRect", OfficeDiagramDrawingRenderer.HierarchyNodeHeight, selfOnly: level < HierarchyLevels));
             if (level == HierarchyLevels) return branch;
             XElement children = CreateSmartArtCanvas("children" + level, CreateAlgorithm("hierChild", ("linDir", "fromL")));
             XElement iterator = CreateNodeIterator("nodes" + (level + 1), CreateParentConnector("connector" + level,
@@ -366,8 +364,7 @@ namespace OfficeIMO.PowerPoint {
             string type) => DiagramElement("constr",
                 new XAttribute("type", type),
                 new XAttribute("refType", "primFontSz"),
-                // Millimetres for each point of the font size.
-                new XAttribute("fact", 0.1D));
+                new XAttribute("fact", OfficeDiagramDrawingRenderer.TextMargin));
 
         private static XElement CreateNodeIterator(string name,
             XElement? child = null, uint? count = null) {

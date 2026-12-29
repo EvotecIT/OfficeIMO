@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "SmartArt created with OfficeIMO shows every label without overlaps when PowerPoint lays it out, and PDF, image and `.ppt` output draws the same layout. Diagrams from version 4.0 or 4.1 keep their old look in PowerPoint until their text or structure is edited with OfficeIMO or they are made again."
+}

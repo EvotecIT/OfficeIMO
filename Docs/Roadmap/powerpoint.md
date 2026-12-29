@@ -4,7 +4,7 @@ Open work for exporting and converting presentations. The [PowerPoint support ma
 
 ## PDF and image export
 
-- **SmartArt**: Draw SmartArt closer to PowerPoint when the file has no current stored drawing.
+- **SmartArt**: Lay out diagrams from other programs by the layout definition in the file when it has no current stored drawing. Only the layouts that OfficeIMO writes are laid out today.
 - **Reflections and bevels**: Draw the reflections, bevels and compound lines of shapes, which are reported today, checked against PowerPoint-produced pages.
 - **Text effects**: Draw the gradients and reflections of letters, and curved text, which are reported today, and check the outlines, shadows and glows of letters against PowerPoint-produced pages.
 - **Two-color gradients**: Ease gradients between two colors as PowerPoint does, instead of changing the color evenly.
