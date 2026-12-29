@@ -58,7 +58,7 @@ namespace OfficeIMO.Excel {
         /// <param name="code">Stable code of the kind of content left out.</param>
         /// <param name="sheet">The worksheet it belongs to, or null for workbook content.</param>
         /// <param name="message">What can't be written, in a sentence. Distinct sentences for the same kind and worksheet, such as
-        /// one per workbook property, are all kept.</param>
+        /// one per workbook property, are all kept, except those that name <paramref name="cell"/>: the first is the example.</param>
         /// <param name="cell">The cell or range left out, such as B2, for cell-level loss.</param>
         internal void Omit(string code, ExcelSheet? sheet, string message, string? cell = null) {
             if (!_omitted.TryGetValue((code, sheet?.Name), out Finding? finding)) {
@@ -66,7 +66,8 @@ namespace OfficeIMO.Excel {
                 finding.AddMessage(message);
                 _omitted.Add((code, sheet?.Name), finding);
                 _findings.Add(finding);
-            } else if (cell == null) {
+            } else if (cell == null || message.IndexOf(cell, StringComparison.OrdinalIgnoreCase) < 0) {
+                // A sentence that names its cell stays the only example; otherwise the report would repeat it for every cell.
                 finding.AddMessage(message);
             }
             if (cell != null && finding.Seen.Add(cell)) finding.Cells.Add(cell);

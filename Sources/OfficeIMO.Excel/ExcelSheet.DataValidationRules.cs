@@ -174,12 +174,12 @@ namespace OfficeIMO.Excel {
         private void NameCalculatedRange(ExcelDataValidation rule) {
             if (rule.Type != ExcelDataValidationType.List || rule.Formula1 is not { } source || !IsCalculatedRange(source)
                 || !TryGetRuleOrigin(rule.Range, out var origin)) return;
-            // A name counts its relative references from A1.
+            // A name counts its relative references from A1. It belongs to this sheet, so that the names defined only here resolve.
             source = QualifyReferences(RebaseRuleFormula(source.Trim().TrimStart('='), origin, (1, 1)), Name);
             int number = 1;
             while (_excelDocument.GetNamedRangeText("ValidationList" + number, this) != null) number++;
             rule.Formula1 = "ValidationList" + number;
-            _excelDocument.SetNamedFormula(rule.Formula1, source, save: false);
+            _excelDocument.SetNamedFormula(rule.Formula1, source, this, save: false);
         }
 
         private static string QualifyReferences(string formula, string sheetName) => ExcelFormulaReferenceRewriter.RewriteReferences(formula,
@@ -362,9 +362,15 @@ namespace OfficeIMO.Excel {
         /// <summary>Removes the lists that Excel refuses for one save. The result puts them back.</summary>
         internal Action RemoveRefusedLists() {
             var removed = new List<(OfficeXmlNode Rule, bool Extended, OfficeXmlNode Settings)>();
+            var settings = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             Edit(() => {
                 foreach ((OfficeXmlNode rule, bool extended, _) in FindRefusedLists()) {
-                    removed.Add((rule.Clone(), extended, rule.Parent.Clone()));
+                    if (!settings.TryGetValue(rule.Parent, out OfficeXmlNode kept)) {
+                        kept = rule.CreateElement(ValidationNamespace, "dataValidations");
+                        CopyDataValidationSettings(rule.Parent, kept);
+                        settings.Add(rule.Parent, kept);
+                    }
+                    removed.Add((rule.Clone(), extended, kept));
                     rule.Remove();
                 }
                 RemoveEmptyDataValidationContainers(WorksheetMetadataRoot);

@@ -223215,7 +223215,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ShowErrorMessage</maml:name>
           <maml:description>
-            <maml:para>Makes Excel reject values outside the rule; -ShowErrorMessage:$false lets it accept any value. Omit it to keep the rule's setting, unless a first error text switches it on.</maml:para>
+            <maml:para>Turns on the error alert for values outside the rule. Excel rejects them with the Stop style and lets the user keep them with the others; -ShowErrorMessage:$false lets it accept any value. Omit it to keep the rule's setting, unless a first error text switches it on.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -223454,7 +223454,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ShowErrorMessage</maml:name>
           <maml:description>
-            <maml:para>Makes Excel reject values outside the rule; -ShowErrorMessage:$false lets it accept any value. Omit it to keep the rule's setting, unless a first error text switches it on.</maml:para>
+            <maml:para>Turns on the error alert for values outside the rule. Excel rejects them with the Stop style and lets the user keep them with the others; -ShowErrorMessage:$false lets it accept any value. Omit it to keep the rule's setting, unless a first error text switches it on.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -223717,7 +223717,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ShowErrorMessage</maml:name>
         <maml:description>
-          <maml:para>Makes Excel reject values outside the rule; -ShowErrorMessage:$false lets it accept any value. Omit it to keep the rule's setting, unless a first error text switches it on.</maml:para>
+          <maml:para>Turns on the error alert for values outside the rule. Excel rejects them with the Stop style and lets the user keep them with the others; -ShowErrorMessage:$false lets it accept any value. Omit it to keep the rule's setting, unless a first error text switches it on.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>

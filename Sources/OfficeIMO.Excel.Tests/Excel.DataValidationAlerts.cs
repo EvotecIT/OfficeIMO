@@ -65,10 +65,45 @@ public sealed class ExcelDataValidationAlertTests {
             Assert.Equal("ValidationList1", Assert.Single(saved["Data"].GetDataValidations("C3")).Formula1);
             Assert.Equal("ValidationList2", Assert.Single(saved["Data"].GetDataValidations("D3")).Formula1);
             Assert.Equal("OFFSET('Lists'!$A$1,0,0,3)", Assert.Single(saved["Data"].GetDataValidations("E3")).Formula1!.TrimStart('='));
-            Assert.Equal("INDEX('Lists'!$A$1:$A$5,2):'Lists'!$A$4", saved.GetNamedRangeText("ValidationList1", null));
+            Assert.Equal("INDEX('Lists'!$A$1:$A$5,2):'Lists'!$A$4", saved.GetNamedRangeText("ValidationList1", saved["Data"]));
+            Assert.Null(saved.GetNamedRangeText("ValidationList1", null));
             // Seen from A1: two rows up and, for column B, two columns to the left of D3.
-            Assert.Equal("INDEX('Data'!$A1:$B1,1):'Data'!XFC1", saved.GetNamedRangeText("ValidationList2", null));
+            Assert.Equal("INDEX('Data'!$A1:$B1,1):'Data'!XFC1", saved.GetNamedRangeText("ValidationList2", saved["Data"]));
         }
+    }
+
+    [Fact]
+    public void A_calculated_list_can_use_a_name_of_its_own_sheet() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.SetNamedRange("Choices", "A1:A5", save: false);
+        sheet.Range("C3").Validation().List("Red");
+        sheet.UpdateDataValidations("C3", static rule => rule.Formula1 = "=INDEX(Choices,1):INDEX(Choices,3)");
+
+        foreach (ExcelFileFormat format in new[] { ExcelFileFormat.Xlsx, ExcelFileFormat.Xlsb }) {
+            using ExcelDocument saved = Load(document.ToBytes(format));
+            string name = Assert.Single(saved["Data"].GetDataValidations()).Formula1!;
+            Assert.Equal("INDEX(Choices,1):INDEX(Choices,3)", saved.GetNamedRangeText(name, saved["Data"]));
+            Assert.Null(saved.GetNamedRangeText(name, null));
+        }
+    }
+
+    [Fact]
+    public void An_xls_save_reports_every_reason_and_keeps_the_other_rules() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        foreach (string cell in new[] { "A1", "B65537", "C1" }) sheet.Range(cell).Validation().List("Red", "Green");
+        // The record holds 8,224 bytes, two for each character.
+        sheet.UpdateDataValidations("A1", static rule => { rule.Prompt = new string('p', 5000); rule.ShowInputMessage = true; });
+
+        OfficeConversionReport? report = null;
+        using ExcelDocument saved = Load(document.ToBytes(new ExcelSaveOptions {
+            Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report, OnReport = value => report = value
+        }));
+        Assert.Equal("C1", Assert.Single(saved["Data"].GetDataValidations()).Range);
+        OfficeDiagnostic finding = Assert.Single(report!.Diagnostics, static item => item.Code == "xls-write-data-validation");
+        Assert.Contains("A1, B65537", finding.Message);
+        Assert.Equal(2, finding.Message.Split(new[] { "does not yet support" }, StringSplitOptions.None).Length - 1);
     }
 
     [Theory]

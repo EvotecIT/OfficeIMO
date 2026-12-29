@@ -1354,7 +1354,7 @@ sheet.Range("B2:B100").Validation().List("Office", "Remote");
 sheet.UpdateDataValidations("B2:B100", rule => rule.ShowErrorMessage = false); // other values are accepted
 ```
 
-Inline lists allow up to 4,095 characters, including commas, in XLSX and XLSB, and 255 in XLS. Use a worksheet range or named range for longer lists or items containing commas. A range between the results of functions, such as `INDEX(...):INDEX(...)`, is stored as a defined name, because Excel accepts it only there. A file that already has a list Excel refuses keeps it when it is saved in the same format; other formats leave it out and report it under `LossPolicy`. Rules whose formulas refer to another worksheet are stored in the Office 2010 validation extension, as Excel does; `GetDataValidations()` reads both forms. `UpdateDataValidations` changes a rule's criteria and messages in place and keeps its range:
+Inline lists allow up to 4,095 characters, including commas, in XLSX and XLSB, and 255 in XLS. Use a worksheet range or named range for longer lists or items containing commas. A range between the results of functions, such as `INDEX(...):INDEX(...)`, is stored as a defined name of that worksheet, because Excel accepts it only there. A file that already has a list Excel refuses keeps it when it is saved in the same format; other formats leave it out and report it under `LossPolicy`. Rules whose formulas refer to another worksheet are stored in the Office 2010 validation extension, as Excel does; `GetDataValidations()` reads both forms. `UpdateDataValidations` changes a rule's criteria and messages in place and keeps its range:
 
 ```csharp
 sheet.UpdateDataValidations("E2:E500", rule => {

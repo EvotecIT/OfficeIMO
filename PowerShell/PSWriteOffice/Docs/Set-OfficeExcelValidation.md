@@ -322,7 +322,7 @@ Accept wildcard characters: False
 ```
 
 ### -ShowErrorMessage
-Makes Excel reject values outside the rule; -ShowErrorMessage:$false lets it accept any value. Omit it to keep the rule's setting, unless a first error text switches it on.
+Turns on the error alert for values outside the rule. Excel rejects them with the Stop style and lets the user keep them with the others; -ShowErrorMessage:$false lets it accept any value. Omit it to keep the rule's setting, unless a first error text switches it on.
 
 ```yaml
 Type: SwitchParameter

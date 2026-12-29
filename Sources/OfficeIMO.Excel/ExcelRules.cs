@@ -254,8 +254,9 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets or sets whether Excel should show the input prompt.</summary>
         public bool ShowInputMessage { get; set; }
         /// <summary>
-        /// Gets or sets whether Excel rejects a value outside the rule, or warns about it when <see cref="ErrorStyle"/> says so.
-        /// New rules have this on. When it is off, Excel accepts any value. A rule read from a file has the setting of the file.
+        /// Gets or sets whether Excel shows the error alert for a value outside the rule. Only the Stop style of
+        /// <see cref="ErrorStyle"/>, the default, rejects the value; the others let the user keep it. New rules have
+        /// this on. When it is off, Excel accepts any value. A rule read from a file has the setting of the file.
         /// </summary>
         public bool ShowErrorMessage { get; set; } = true;
         /// <summary>Gets or sets the first validation formula.</summary>
@@ -288,8 +289,9 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets or sets whether Excel should show the input prompt.</summary>
         public bool ShowInputMessage { get; set; }
         /// <summary>
-        /// Gets or sets whether to switch on the error alert, which makes Excel reject values outside the rule. Error text switches it
-        /// on as well. False leaves the setting of the rule alone, unless <see cref="PreserveShowMessageFlags"/> is on.
+        /// Gets or sets whether to switch on the error alert for values outside the rule. Excel then rejects them with the Stop
+        /// style, and lets the user keep them with the Warning and Information styles. Error text switches
+        /// the alert on as well. False leaves the setting of the rule alone, unless <see cref="PreserveShowMessageFlags"/> is on.
         /// </summary>
         public bool ShowErrorMessage { get; set; }
         /// <summary>

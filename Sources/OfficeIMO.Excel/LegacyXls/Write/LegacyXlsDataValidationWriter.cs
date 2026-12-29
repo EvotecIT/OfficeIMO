@@ -249,7 +249,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 + 4L + formula1Tokens.Length
                 + 4L + formula2Tokens.Length
                 + 2L + (8L * rangeCount);
-            if (payloadLength > ushort.MaxValue) {
+            if (payloadLength > LegacyXlsWriter.BiffMaxRecordDataLength) {
                 reason = "data validation record payload lengths outside BIFF8 limits";
                 return false;
             }

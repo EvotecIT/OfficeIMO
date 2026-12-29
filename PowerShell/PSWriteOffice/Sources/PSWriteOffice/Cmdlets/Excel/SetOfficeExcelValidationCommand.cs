@@ -93,7 +93,7 @@ public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
     [Parameter()]
     public SwitchParameter ShowInputMessage { get; set; }
 
-    /// <summary>Makes Excel reject values outside the rule; <c>-ShowErrorMessage:$false</c> lets it accept any value. Omit it to keep the rule's setting, unless a first error text switches it on.</summary>
+    /// <summary>Turns on the error alert for values outside the rule. Excel rejects them with the Stop style and lets the user keep them with the others; <c>-ShowErrorMessage:$false</c> lets it accept any value. Omit it to keep the rule's setting, unless a first error text switches it on.</summary>
     [Parameter()]
     public SwitchParameter ShowErrorMessage { get; set; }
 
