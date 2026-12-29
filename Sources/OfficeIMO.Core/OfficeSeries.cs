@@ -199,9 +199,9 @@ public sealed partial record OfficeSeries {
 
     /// <summary>Applies the theme's line-marker policy only when the author did not choose marker visibility.</summary>
     internal bool ResolveMarkerVisibility(OfficeChartType kind, OfficeTheme theme) =>
-        !HasExplicitMarkerStyle && IsLineMarkerKind(kind)
+        MarkerShape != OfficeChartMarkerShape.None && (!HasExplicitMarkerStyle && IsLineMarkerKind(kind)
             ? theme.ChartStyle.Markers != OfficeChartMarkerShape.None || NeedsSparseLineMarkers()
-            : ShowMarkers;
+            : ShowMarkers);
 
     internal OfficeChartMarkerShape? ResolveMarkerShape(OfficeChartType kind, OfficeTheme theme) =>
         !_markerVisibilitySpecified && IsLineMarkerKind(kind)

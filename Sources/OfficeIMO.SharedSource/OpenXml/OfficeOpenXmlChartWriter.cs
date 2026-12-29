@@ -160,8 +160,10 @@ namespace OfficeIMO.OpenXml.Internal {
                         ? ReadDirectSeriesColor(seriesElement) : null), theme);
                 if (fallbackSeriesColor.HasValue || series.Color.HasValue)
                     SetAutomaticSeriesColor(seriesElement, fallbackSeriesColor.HasValue);
+                // Without a choice of visibility, line series take the shape of the theme instead of their own.
+                bool changesShape = series.MarkerShape.HasValue && (!IsLineKind(kind) || series.MarkerShape == OfficeChartMarkerShape.None);
                 ApplySharedSeriesMarker(seriesElement, series, kind, fallbackSeriesColor, theme,
-                    preservePresentation: !newSeries && !series.HasExplicitMarkerVisibility);
+                    preservePresentation: !newSeries && !series.HasExplicitMarkerVisibility && !changesShape);
                 ApplySharedPointColors(seriesElement, series, theme);
                 OfficeOpenXmlChartPointStyles.ApplySeries(seriesElement, series, theme);
                 if (series.SeriesStyle?.FillColor.HasValue == true || series.SeriesStyle?.OutlineColor.HasValue == true)
@@ -731,6 +733,7 @@ namespace OfficeIMO.OpenXml.Internal {
         private static string MapMarker(OfficeChartMarkerShape? marker) {
             if (!marker.HasValue) return "circle";
             switch (marker.Value) {
+                case OfficeChartMarkerShape.None: return "none";
                 case OfficeChartMarkerShape.Square: return "square";
                 case OfficeChartMarkerShape.Diamond: return "diamond";
                 case OfficeChartMarkerShape.Triangle: return "triangle";
