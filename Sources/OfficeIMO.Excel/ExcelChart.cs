@@ -448,7 +448,7 @@ namespace OfficeIMO.Excel {
             chartTitle.AddOrdered(chartTitle.NewVal(C, "overlay", false), CTitleView.Order);
 
             if (existingTitle.IsNone) {
-                OfficeOpenXmlChartThemeWriter.ApplyTitle(chartTitle, OfficeTheme.Default);
+                OfficeOpenXmlChartThemeWriter.ApplyTitle(chartTitle, OfficeTheme.Default, fixedColors: true);
                 chart.InsertBefore(chartTitle, chart.FirstChild);
             }
 
