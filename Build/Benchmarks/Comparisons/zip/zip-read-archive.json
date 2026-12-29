@@ -10,8 +10,7 @@
       "Format": { "Zip": "ZIP", "TarGzip": "tar.gz", "TarZstandard": "tar.zst", "SevenZip": "7z" },
       "Files": { "Documents": "96 office documents, 6 MB", "SourceCode": "1,500 source files" }
     },
-    "note": "System.IO.Compression and ZstdSharp read tar files together with System.Formats.Tar. OfficeIMO also checks every path and size against its safety limits. SharpCompress is not included for tar.zst, because it does not verify that checksum.",
-    "why": "waiting"
+    "note": "System.IO.Compression and ZstdSharp read tar files together with System.Formats.Tar. OfficeIMO also checks every path and size against its safety limits. SharpCompress is not included for tar.zst, because it does not verify that checksum."
   },
   "libraries": ["OfficeIMO", "System.IO.Compression", "SharpCompress", "SharpZipLib", "ZstdSharp", "OneArchive", "Meziantou.Framework.Compression"],
   "project": "Sources/OfficeIMO.Archives.Benchmarks/OfficeIMO.Archives.Benchmarks.csproj",

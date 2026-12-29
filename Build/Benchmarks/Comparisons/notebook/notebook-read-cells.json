@@ -9,8 +9,7 @@
     "note": "The notebooks contain printed text only, because Verso keeps one form of an output that a notebook saves in several.",
     "values": {
       "Scale": { "Small": "20 cells", "Large": "500 cells" }
-    },
-    "why": "waiting"
+    }
   },
   "libraries": ["OfficeIMO", "Microsoft.DotNet.Interactive.Documents", "Verso"],
   "project": "Sources/OfficeIMO.Jupyter.Benchmarks.Comparisons/OfficeIMO.Jupyter.Benchmarks.Comparisons.csproj",
