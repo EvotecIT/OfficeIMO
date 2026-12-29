@@ -15,80 +15,137 @@ namespace OfficeIMO.Excel {
         /// Validates the complete table in the layout producers write before retaining text offsets.
         /// Other markup, invalid characters and exceeded limits return false, so the XML reader decides and reports them.
         /// </summary>
-        private bool TryIndexItems(OpenXmlPooledPartStream stream, out IndexedItems? items) {
+        private bool TryIndexItems(OpenXmlPooledPartStream stream, OverlappedScan? overlapped, out IndexedItems? items) {
             items = null;
             byte[] bytes = stream.BorrowBuffer(out int length);
-            if (!TryReadTableHeader(bytes, length, out int position, out int declaredUniqueCount,
-                    out int declaredCount, out int prefixStart, out int prefixLength)
-                || !HasValidUtf8Text(bytes, position, length, out bool ascii)) {
-                return false;
+            if (overlapped?.Holds(bytes) == true) return overlapped.TryFinish(stream, length, out items);
+            if (!TryReadTableHeader(bytes, length, out TableHeader header)) return false;
+            if (header.UniqueCount == 0) header.UniqueCount = CountItemTags(bytes, length, header);
+
+            var scan = new TableScan(header.Position, length, isLast: true);
+            try {
+                if (!TryScan(bytes, header, scan, Math.Min(header.UniqueCount, Math.Min(_maxSharedStringItems, length / 7)))) return false;
+                items = CreateIndexedItems(stream, bytes, header, new[] { scan });
+                return items != null;
+            } finally {
+                scan.Return();
+            }
+        }
+
+        /// <summary>One range of the table's items and what a scan found there.</summary>
+        private sealed class TableScan {
+            internal TableScan(int start, int end, bool isLast) {
+                Start = start;
+                End = end;
+                IsLast = isLast;
             }
 
-            var parsed = IndexEntryPool.Rent(Math.Min(declaredUniqueCount,
-                Math.Min(_maxSharedStringItems, length / 7)));
-            bool transferred = false;
+            internal int Start { get; }
+            /// <summary>Exclusive. The range ends after an item, or after the table when it is the last one.</summary>
+            internal int End { get; }
+            internal bool IsLast { get; }
+            internal TextEntry[] Entries = Array.Empty<TextEntry>();
+            internal int Count;
+            internal ComposedText Composed;
+            internal long TotalBytes;
+            internal bool Ascii;
+
+            internal void Return() {
+                if (Entries.Length != 0) ArrayPool<TextEntry>.Shared.Return(Entries);
+                Entries = Array.Empty<TextEntry>();
+                Composed.Return();
+            }
+        }
+
+        /// <summary>
+        /// Joins the ranges, in order, into the index that owns the part's bytes. Returns null when they exceed a limit
+        /// together, which the XML reader reports.
+        /// </summary>
+        private IndexedItems? CreateIndexedItems(OpenXmlPooledPartStream stream, byte[] bytes, TableHeader header, IReadOnlyList<TableScan> scans) {
+            long count = 0, totalBytes = 0;
+            bool ascii = true;
+            foreach (TableScan scan in scans) {
+                count += scan.Count;
+                totalBytes += scan.TotalBytes;
+                ascii &= scan.Ascii;
+            }
+            if (count > _maxSharedStringItems || totalBytes > _maxSharedStringCharacters) return null;
+
+            _cancellationToken.ThrowIfCancellationRequested();
+            List<TextEntry> parsed = IndexEntryPool.Rent((int)count);
             var composed = default(ComposedText);
-            RunMarkup runMarkup = default;
-            try {
-                long totalBytes = 0;
-                // Most items hold one plain text, whose markup around the text is the same in every item.
-                ReadOnlySpan<byte> prefix = bytes.AsSpan(prefixStart, prefixLength);
-                Span<byte> itemStart = stackalloc byte[Math.Min(prefixLength, MaximumPlainItemPrefix) * 2 + 7];
-                Span<byte> itemEnd = stackalloc byte[Math.Min(prefixLength, MaximumPlainItemPrefix) * 2 + 9];
-                bool matchPlainItems = prefixLength <= MaximumPlainItemPrefix;
-                if (matchPlainItems) {
-                    WriteQualifiedTags(itemStart, "<"u8, prefix, "si>"u8, "t>"u8);
-                    WriteQualifiedTags(itemEnd, "</"u8, prefix, "t>"u8, "si>"u8);
-                }
-                while (true) {
-                    _cancellationToken.ThrowIfCancellationRequested();
-                    if (matchPlainItems && bytes.AsSpan(position, length - position).StartsWith(itemStart)) {
-                        int itemPosition = position;
-                        position += itemStart.Length;
-                        if (!TryScanText(bytes, length, ref position, preservesWhitespace: false, out ScannedText plain)) return false;
-                        if (bytes.AsSpan(position, length - position).StartsWith(itemEnd)) {
-                            position += itemEnd.Length;
-                            if (!TryCreateEntry(bytes, plain, ref composed, out TextEntry plainEntry)
-                                || !TryAddItem(parsed, plainEntry, ref totalBytes)) return false;
-                            continue;
+            foreach (TableScan scan in scans) {
+                if (scan.Composed.Length != 0) {
+                    int offset = composed.Length;
+                    if (offset == 0) {
+                        composed = scan.Composed;
+                        scan.Composed = default;
+                    } else {
+                        composed.Append(scan.Composed.Bytes!, 0, scan.Composed.Length);
+                        for (int index = 0; index < scan.Count; index++) {
+                            TextEntry entry = scan.Entries[index];
+                            if (entry.Offset < 0) scan.Entries[index] = new TextEntry(~(~entry.Offset + offset), entry.Length);
                         }
-                        // Something follows the text, such as phonetic properties.
-                        position = itemPosition;
                     }
-                    if (ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "sst>")) break;
-                    if (!ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "si>")) return false;
-                    TextEntry entry;
-                    if (ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "t")) {
-                        if (!TryScanItemText(bytes, length, ref position, prefixStart, prefixLength, out ScannedText text)
-                            || !TryCreateEntry(bytes, text, ref composed, out entry)) {
-                            return false;
-                        }
-                    } else if (!TryScanRichItemRuns(bytes, length, ref position, prefixStart, prefixLength, ref composed,
-                                   ref runMarkup, out entry)) {
+                }
+                parsed.AddRange(new ArraySegment<TextEntry>(scan.Entries, 0, scan.Count));
+            }
+            return new IndexedItems(stream, bytes, parsed, composed.Bytes, ascii,
+                keepText: count < MinimumSingleUseItems || header.Count == 0 || header.Count - count > count / 4);
+        }
+
+        /// <summary>Validates and indexes one range. False leaves the whole table to the XML reader.</summary>
+        private bool TryScan(byte[] bytes, TableHeader header, TableScan scan, int capacity) {
+            int position = scan.Start, length = scan.End;
+            int prefixStart = header.PrefixStart, prefixLength = header.PrefixLength;
+            if (!HasValidUtf8Text(bytes, position, length, out scan.Ascii)) return false;
+            scan.Entries = ArrayPool<TextEntry>.Shared.Rent(Math.Max(capacity, 16));
+            RunMarkup runMarkup = default;
+            // Most items hold one plain text, whose markup around the text is the same in every item.
+            ReadOnlySpan<byte> prefix = bytes.AsSpan(prefixStart, prefixLength);
+            Span<byte> itemStart = stackalloc byte[Math.Min(prefixLength, MaximumPlainItemPrefix) * 2 + 7];
+            Span<byte> itemEnd = stackalloc byte[Math.Min(prefixLength, MaximumPlainItemPrefix) * 2 + 9];
+            bool matchPlainItems = prefixLength <= MaximumPlainItemPrefix;
+            if (matchPlainItems) {
+                WriteQualifiedTags(itemStart, "<"u8, prefix, "si>"u8, "t>"u8);
+                WriteQualifiedTags(itemEnd, "</"u8, prefix, "t>"u8, "si>"u8);
+            }
+            while (scan.IsLast || position < length) {
+                _cancellationToken.ThrowIfCancellationRequested();
+                if (matchPlainItems && bytes.AsSpan(position, length - position).StartsWith(itemStart)) {
+                    int itemPosition = position;
+                    position += itemStart.Length;
+                    if (!TryScanText(bytes, length, ref position, preservesWhitespace: false, out ScannedText plain)) return false;
+                    if (bytes.AsSpan(position, length - position).StartsWith(itemEnd)) {
+                        position += itemEnd.Length;
+                        if (!TryCreateEntry(bytes, plain, ref scan.Composed, out TextEntry plainEntry)
+                            || !TryAddItem(scan, plainEntry)) return false;
+                        continue;
+                    }
+                    // Something follows the text, such as phonetic properties.
+                    position = itemPosition;
+                }
+                if (scan.IsLast && ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "sst>")) {
+                    SkipWhitespace(bytes, length, ref position);
+                    return position == length;
+                }
+                if (!ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "si>")) return false;
+                TextEntry entry;
+                if (ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "t")) {
+                    if (!TryScanItemText(bytes, length, ref position, prefixStart, prefixLength, out ScannedText text)
+                        || !TryCreateEntry(bytes, text, ref scan.Composed, out entry)) {
                         return false;
                     }
-                    while (!ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "si>")) {
-                        if (!TrySkipPhonetics(bytes, length, ref position, prefixStart, prefixLength)) return false;
-                    }
-                    if (!TryAddItem(parsed, entry, ref totalBytes)) return false;
-                }
-
-                SkipWhitespace(bytes, length, ref position);
-                if (position != length) {
+                } else if (!TryScanRichItemRuns(bytes, length, ref position, prefixStart, prefixLength, ref scan.Composed,
+                               ref runMarkup, out entry)) {
                     return false;
                 }
-
-                _cancellationToken.ThrowIfCancellationRequested();
-                items = new IndexedItems(stream, bytes, parsed, composed.Bytes, ascii,
-                    keepText: parsed.Count < MinimumSingleUseItems || declaredCount == 0 || declaredCount - parsed.Count > parsed.Count / 4);
-                transferred = true;
-                return true;
-            } finally {
-                if (!transferred) {
-                    IndexEntryPool.Return(parsed, retain: false);
-                    composed.Return();
+                while (!ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "si>")) {
+                    if (!TrySkipPhonetics(bytes, length, ref position, prefixStart, prefixLength)) return false;
                 }
+                if (!TryAddItem(scan, entry)) return false;
             }
+            return true;
         }
 
         // A table of at least this many items is decoded on each use when its declared count shows few repeated strings.
@@ -114,11 +171,17 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Counts bytes, which are never fewer than the characters, so an exceeded limit is left to the XML reader.</summary>
-        private bool TryAddItem(List<TextEntry> parsed, TextEntry entry, ref long totalBytes) {
-            totalBytes += entry.Length;
-            if (parsed.Count >= _maxSharedStringItems || entry.Length > _maxSharedStringItemCharacters
-                || totalBytes > _maxSharedStringCharacters) return false;
-            parsed.Add(entry);
+        private bool TryAddItem(TableScan scan, TextEntry entry) {
+            scan.TotalBytes += entry.Length;
+            if (scan.Count >= _maxSharedStringItems || entry.Length > _maxSharedStringItemCharacters
+                || scan.TotalBytes > _maxSharedStringCharacters) return false;
+            if (scan.Count == scan.Entries.Length) {
+                TextEntry[] larger = ArrayPool<TextEntry>.Shared.Rent(scan.Count * 2);
+                Array.Copy(scan.Entries, larger, scan.Count);
+                ArrayPool<TextEntry>.Shared.Return(scan.Entries);
+                scan.Entries = larger;
+            }
+            scan.Entries[scan.Count++] = entry;
             return true;
         }
 
@@ -516,23 +579,15 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Limits large-part buffering to the simple table header handled by this scanner.</summary>
         internal static bool CanIndexPrefix(byte[] bytes, int length) =>
-            TryReadTableHeader(bytes, length, out _, out _, out _, out _, out _);
+            TryReadTableHeader(bytes, length, out _);
 
         /// <summary>
         /// Accepts the declarations Excel and OfficeIMO write: an unprefixed table bound by
         /// the default namespace, or one prefix bound on the root and used by every element.
         /// </summary>
-        private static bool TryReadTableHeader(
-            byte[] bytes,
-            int length,
-            out int position,
-            out int declaredUniqueCount,
-            out int declaredCount,
-            out int prefixStart,
-            out int prefixLength) {
-            position = 0;
-            declaredUniqueCount = declaredCount = 0;
-            prefixStart = prefixLength = 0;
+        private static bool TryReadTableHeader(byte[] bytes, int length, out TableHeader header) {
+            header = default;
+            int position = 0, declaredUniqueCount = 0, declaredCount = 0, prefixStart = 0, prefixLength = 0;
             if (length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) position = 3;
             if (!Consume(bytes, length, ref position, "<?xml version=\"1.0\" encoding=\"")
                 || !ConsumeIgnoreCase(bytes, length, ref position, "utf-8")
@@ -563,15 +618,30 @@ namespace OfficeIMO.Excel {
             if (Consume(bytes, length, ref position, " uniqueCount=\"")
                 && (!ReadUnsignedDecimal(bytes, length, ref position, out declaredUniqueCount) || !Consume(bytes, length, ref position, "\""))) return false;
             if (!Consume(bytes, length, ref position, ">")) return false;
-            if (declaredUniqueCount == 0) declaredUniqueCount = CountItemTags(bytes, length, position, prefixStart, prefixLength);
+            header = new TableHeader {
+                Position = position,
+                UniqueCount = declaredUniqueCount,
+                Count = declaredCount,
+                PrefixStart = prefixStart,
+                PrefixLength = prefixLength
+            };
             return true;
+        }
+
+        private struct TableHeader {
+            /// <summary>Where the first item starts.</summary>
+            internal int Position;
+            /// <summary>The declared counts, or zero when they are left out.</summary>
+            internal int UniqueCount, Count;
+            internal int PrefixStart, PrefixLength;
         }
 
         /// <summary>
         /// Sizes the index of a table without a uniqueCount, so it is neither grown nor oversized.
         /// A miscount only changes the initial capacity; the scan still validates every item.
         /// </summary>
-        private static int CountItemTags(byte[] bytes, int length, int position, int prefixStart, int prefixLength) {
+        private static int CountItemTags(byte[] bytes, int length, TableHeader header) {
+            int position = header.Position, prefixStart = header.PrefixStart, prefixLength = header.PrefixLength;
             Span<byte> tag = stackalloc byte[prefixLength + 4];
             tag[0] = (byte)'<';
             bytes.AsSpan(prefixStart, prefixLength).CopyTo(tag.Slice(1));

@@ -130,7 +130,8 @@ namespace OfficeIMO.Excel {
             out byte[]? buffer,
             out int length,
             out bool validatedIndexedXml,
-            Func<byte[], int, bool>? acceptPrefix = null) {
+            Func<byte[], int, bool>? acceptPrefix = null,
+            OpenXmlPartProgress? progress = null) {
             validatedIndexedXml = false;
             if (_disposed) {
                 throw new ObjectDisposedException(nameof(OpenXmlPackagePartBufferReader));
@@ -165,7 +166,7 @@ namespace OfficeIMO.Excel {
                     prefetchCancellation?.Dispose();
                 }
             } else {
-                prefetched = ReadPart(entry, normalizedPartName, cancellationToken, acceptPrefix);
+                prefetched = ReadPart(entry, normalizedPartName, cancellationToken, acceptPrefix, progress);
             }
             if (prefetched == null) return false;
             using (prefetched) {
@@ -233,7 +234,8 @@ namespace OfficeIMO.Excel {
             PartEntry entry,
             string normalizedPartName,
             CancellationToken cancellationToken,
-            Func<byte[], int, bool>? acceptPrefix = null) {
+            Func<byte[], int, bool>? acceptPrefix = null,
+            OpenXmlPartProgress? progress = null) {
             int length = checked((int)entry.Length);
             byte[]? prefix = null;
             try {
@@ -247,9 +249,11 @@ namespace OfficeIMO.Excel {
                 byte[] output = OpenXmlPartBufferPool.Rent(length);
                 try {
                     if (prefixLength != 0) Buffer.BlockCopy(prefix!, 0, output, 0, prefixLength);
-                    ReadPartContents(input, output, length, normalizedPartName, cancellationToken, prefixLength);
+                    ReadPartContents(input, output, length, normalizedPartName, cancellationToken, prefixLength,
+                        progress == null ? null : written => progress.Written(output, written, length));
                     return new PrefetchedPartBuffer(output, length);
                 } catch {
+                    progress?.Stop();
                     OpenXmlPartBufferPool.Return(output);
                     throw;
                 }
@@ -298,7 +302,8 @@ namespace OfficeIMO.Excel {
             CancellationToken cancellationToken = default,
             int maximumBufferedBytes = 8192,
             Func<byte[], int, bool>? acceptBufferedPrefix = null,
-            string limitName = "MaxPackagePartBytes") {
+            string limitName = "MaxPackagePartBytes",
+            OpenXmlPartProgress? progress = null) {
             string normalizedPartName = NormalizePartName(partName);
             PartEntry entry = GetReadableEntry(normalizedPartName, maximumBytes, cancellationToken, limitName);
 
@@ -307,7 +312,7 @@ namespace OfficeIMO.Excel {
             if (entry.Length > 8192) {
                 if (entry.Length <= maximumBufferedBytes
                     && TryRead(normalizedPartName, Math.Min(maximumBytes, maximumBufferedBytes),
-                        cancellationToken, out byte[]? buffered, out int bufferedLength, acceptBufferedPrefix)) {
+                        cancellationToken, out byte[]? buffered, out int bufferedLength, out _, acceptBufferedPrefix, progress)) {
                     return new OpenXmlPooledPartStream(buffered!, bufferedLength, usesPartBufferPool: true);
                 }
                 return new OpenXmlPartLengthStream(OpenEntry(entry, cancellationToken), entry.Length, normalizedPartName);
@@ -519,6 +524,15 @@ namespace OfficeIMO.Excel {
                 OpenXmlPartBufferPool.Return(buffer);
             }
         }
+    }
+
+    /// <summary>Follows a part while it is inflated into its buffer, on the inflating thread.</summary>
+    internal abstract class OpenXmlPartProgress {
+        /// <summary>The first <paramref name="written"/> of <paramref name="total"/> bytes are final.</summary>
+        internal abstract void Written(byte[] buffer, int written, int total);
+
+        /// <summary>The part could not be read; the buffer must not be used after this returns.</summary>
+        internal abstract void Stop();
     }
 
     internal sealed class OpenXmlPackagePartIndexException : IOException {
