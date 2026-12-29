@@ -4,8 +4,6 @@ using OfficeIMO.Pdf.Filters;
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfRedactionVerification {
-    private const int MaxDecodedRedactionVerificationStreamBytes = 16 * 1024 * 1024;
-
     /// <summary>Checks literal and hex string tokens in otherwise unclassified data, reusing the verifier's escape-aware readers.</summary>
     internal static bool ContainsSearchedPdfString(byte[] data, PdfRedactionSearchCriteria[] criteria, CancellationToken cancellationToken) {
         bool collect = criteria.Any(static criterion => criterion.OnEntity != null);
@@ -37,60 +35,62 @@ internal static partial class PdfRedactionVerification {
         }
     }
 
-    private static bool ContainsEncodedPdfMarker(byte[] pdf, string marker, bool matchCase, CancellationToken cancellationToken) {
-        if (string.IsNullOrEmpty(marker)) {
-            return false;
-        }
-
-        byte[][] encodings = BuildMarkerEncodings(marker, matchCase);
-        for (int i = 0; i < encodings.Length; i++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (ContainsBytes(pdf, encodings[i], matchCase, cancellationToken) ||
-                ContainsLiteralStringBytes(pdf, encodings[i], matchCase, cancellationToken) ||
-                ContainsHexStringBytes(pdf, encodings[i], matchCase, cancellationToken)) {
-                return true;
+    /// <summary>Finds which markers the data holds as raw bytes or inside a literal or hex string. Each string is decoded once for all markers.</summary>
+    private static void FindMarkers(byte[] data, byte[][][] markers, bool[] found, bool matchCase, CancellationToken cancellationToken) {
+        Mark(data);
+        for (int index = 0; index < data.Length; index++) {
+            if ((index & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
+            if (data[index] == (byte)'(') {
+                bool closed = TryReadLiteralStringBytes(data, index, cancellationToken, out byte[] literal, out int end);
+                Mark(literal);
+                // Without a closing parenthesis the decoded rest already covers every string that starts later. Reading
+                // it again from each of them would take quadratic time in binary data.
+                if (!closed) break;
+                index = end;
             }
         }
-
-        return false;
-    }
-
-    private static bool ContainsDecodedStreamMarker(byte[] pdf, string marker, bool matchCase, PdfLoadOptions readOptions, CancellationToken cancellationToken) {
-        if (string.IsNullOrEmpty(marker)) {
-            return false;
+        for (int index = 0; index < data.Length; index++) {
+            if ((index & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
+            if (data[index] != (byte)'<' || (index + 1 < data.Length && data[index + 1] == (byte)'<')) continue;
+            int end = FindHexStringEnd(data, index + 1, cancellationToken);
+            if (end < 0) continue;
+            Mark(ReadHexStringBytes(data, index + 1, end, cancellationToken));
+            index = end;
         }
 
+        void Mark(byte[] bytes) {
+            for (int marker = 0; marker < markers.Length; marker++) {
+                if (found[marker]) continue;
+                foreach (byte[] encoding in markers[marker]) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (!ContainsBytes(bytes, encoding, matchCase)) continue;
+                    found[marker] = true;
+                    break;
+                }
+            }
+        }
+    }
+
+    private static bool[] FindDecodedStreamMarkers(byte[] pdf, byte[][][] markers, bool matchCase, PdfLoadOptions readOptions, CancellationToken cancellationToken) {
+        var found = new bool[markers.Length];
         Dictionary<int, PdfIndirectObject> objects;
         try {
             objects = PdfSyntax.ParseObjects(pdf, readOptions, out _, out _, cancellationToken).Map;
         } catch (OperationCanceledException) {
             throw;
         } catch (Exception ex) when (ex is not OutOfMemoryException) {
-            return false;
+            return found;
         }
 
-        byte[][] encodings = BuildMarkerEncodings(marker, matchCase);
         foreach (PdfIndirectObject indirect in objects.Values) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (indirect.Value is not PdfStream stream || stream.DecodingFailed) {
-                continue;
-            }
-
-            int maximumDecodedBytes = Math.Min(MaxDecodedRedactionVerificationStreamBytes, readOptions.Limits.MaxDecodedStreamBytes);
-            if (!StreamDecoder.TryDecode(stream, maximumDecodedBytes, out byte[] decoded, objects)) {
-                continue;
-            }
-
-            for (int i = 0; i < encodings.Length; i++) {
-                if (ContainsBytes(decoded, encodings[i], matchCase, cancellationToken) ||
-                    ContainsLiteralStringBytes(decoded, encodings[i], matchCase, cancellationToken) ||
-                    ContainsHexStringBytes(decoded, encodings[i], matchCase, cancellationToken)) {
-                    return true;
-                }
+            if (indirect.Value is PdfStream { DecodingFailed: false } stream &&
+                StreamDecoder.TryDecode(stream, readOptions.Limits.MaxDecodedStreamBytes, out byte[] decoded, objects)) {
+                FindMarkers(decoded, markers, found, matchCase, cancellationToken);
             }
         }
 
-        return false;
+        return found;
     }
 
     private static List<PdfRedactionVerificationIssue> FindUndecodableStreamIssues(byte[] pdf, PdfLoadOptions readOptions, CancellationToken cancellationToken) {
@@ -124,11 +124,10 @@ internal static partial class PdfRedactionVerification {
                 continue;
             }
 
-            int maximumDecodedBytes = Math.Min(MaxDecodedRedactionVerificationStreamBytes, readOptions.Limits.MaxDecodedStreamBytes);
-            if (!StreamDecoder.TryDecode(stream, maximumDecodedBytes, out _, objects)) {
+            if (!StreamDecoder.TryDecode(stream, readOptions.Limits.MaxDecodedStreamBytes, out _, objects)) {
                 issues.Add(CreateUndecodableStreamIssue(
                     objectReference,
-                    "The stream filter is unsupported, uses active decode parameters, exceeds the verification size limit, or failed decoding."));
+                    "The stream filter is unsupported, uses active decode parameters, exceeds the decoded stream limit, or failed decoding."));
             }
         }
 
@@ -184,8 +183,7 @@ internal static partial class PdfRedactionVerification {
             prefixDictionary.Items["DecodeParms"] = prefixDecodeParameters;
         }
 
-        int maximumDecodedBytes = Math.Min(MaxDecodedRedactionVerificationStreamBytes, limits.MaxDecodedStreamBytes);
-        if (!StreamDecoder.TryDecode(prefixDictionary, stream.Data, maximumDecodedBytes, out byte[] opaquePayload, objects)) return false;
+        if (!StreamDecoder.TryDecode(prefixDictionary, stream.Data, limits.MaxDecodedStreamBytes, out byte[] opaquePayload, objects)) return false;
         return filters[filters.Count - 1] is not ("DCTDecode" or "DCT") || OfficeJpegCodec.IsJpeg(opaquePayload);
 
         static bool IsOpaqueImageCodec(string filter) => filter is
@@ -229,45 +227,24 @@ internal static partial class PdfRedactionVerification {
         encodings.Add(candidate);
     }
 
-    private static bool ContainsBytes(byte[] haystack, byte[] needle, bool matchCase, CancellationToken cancellationToken) {
-        if (needle.Length == 0 || needle.Length > haystack.Length) {
-            return false;
-        }
-
-        for (int i = 0; i <= haystack.Length - needle.Length; i++) {
-            if ((i & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-            int j = 0;
-            while (j < needle.Length && BytesEqual(haystack[i + j], needle[j], matchCase)) {
-                j++;
-            }
-
-            if (j == needle.Length) {
-                return true;
-            }
+    private static bool ContainsBytes(byte[] haystack, byte[] needle, bool matchCase) {
+        if (needle.Length == 0) return false;
+        if (matchCase) return haystack.AsSpan().IndexOf(needle) >= 0;
+        byte upper = ToUpperAsciiLetter(needle[0]);
+        byte lower = upper >= (byte)'A' && upper <= (byte)'Z' ? (byte)(upper + 32) : upper;
+        for (int start = 0; start <= haystack.Length - needle.Length; start++) {
+            int next = haystack.AsSpan(start, haystack.Length - needle.Length - start + 1).IndexOfAny(upper, lower);
+            if (next < 0) return false;
+            start += next;
+            int matched = 1;
+            while (matched < needle.Length && BytesEqual(haystack[start + matched], needle[matched], matchCase: false)) matched++;
+            if (matched == needle.Length) return true;
         }
 
         return false;
     }
 
-    private static bool ContainsLiteralStringBytes(byte[] pdf, byte[] markerBytes, bool matchCase, CancellationToken cancellationToken) {
-        for (int i = 0; i < pdf.Length; i++) {
-            if ((i & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-            if (pdf[i] != (byte)'(') {
-                continue;
-            }
-
-            if (TryReadLiteralStringBytes(pdf, i, cancellationToken, out byte[] literalBytes, out int end)) {
-                if (ContainsBytes(literalBytes, markerBytes, matchCase, cancellationToken)) {
-                    return true;
-                }
-
-                i = end;
-            }
-        }
-
-        return false;
-    }
-
+    /// <summary>Decodes a literal string. Without its closing parenthesis the result is false with everything up to the end of the data.</summary>
     private static bool TryReadLiteralStringBytes(byte[] pdf, int start, CancellationToken cancellationToken, out byte[] literalBytes, out int end) {
         var bytes = new List<byte>();
         int depth = 1;
@@ -325,7 +302,7 @@ internal static partial class PdfRedactionVerification {
             bytes.Add(value);
         }
 
-        literalBytes = Array.Empty<byte>();
+        literalBytes = bytes.ToArray();
         end = start;
         return false;
     }
@@ -379,28 +356,6 @@ internal static partial class PdfRedactionVerification {
         }
     }
 
-    private static bool ContainsHexStringBytes(byte[] pdf, byte[] markerBytes, bool matchCase, CancellationToken cancellationToken) {
-        for (int i = 0; i < pdf.Length; i++) {
-            if ((i & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-            if (pdf[i] != (byte)'<' || (i + 1 < pdf.Length && pdf[i + 1] == (byte)'<')) {
-                continue;
-            }
-
-            int end = FindHexStringEnd(pdf, i + 1, cancellationToken);
-            if (end < 0) {
-                continue;
-            }
-
-            if (HexStringContains(pdf, i + 1, end, markerBytes, matchCase, cancellationToken)) {
-                return true;
-            }
-
-            i = end;
-        }
-
-        return false;
-    }
-
     private static int FindHexStringEnd(byte[] pdf, int start, CancellationToken cancellationToken) {
         for (int i = start; i < pdf.Length; i++) {
             if ((i & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
@@ -414,10 +369,6 @@ internal static partial class PdfRedactionVerification {
         }
 
         return -1;
-    }
-
-    private static bool HexStringContains(byte[] pdf, int start, int end, byte[] markerBytes, bool matchCase, CancellationToken cancellationToken) {
-        return ContainsBytes(ReadHexStringBytes(pdf, start, end, cancellationToken), markerBytes, matchCase, cancellationToken);
     }
 
     // FindHexStringEnd validates the token. Strip PDF whitespace (including NUL), not

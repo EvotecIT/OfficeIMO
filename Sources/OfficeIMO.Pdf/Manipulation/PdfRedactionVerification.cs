@@ -44,6 +44,14 @@ internal static partial class PdfRedactionVerification {
             }
         }
         StringComparison markerComparison = options.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        byte[][][] markerEncodings = options.RemovedTextMarkers
+            .Select(marker => string.IsNullOrEmpty(marker) ? Array.Empty<byte[]>() : BuildMarkerEncodings(marker, options.MatchCase)).ToArray();
+        var encodedMarkers = new bool[markerEncodings.Length];
+        if (options.CheckEncodedPdfStrings && markerEncodings.Length > 0)
+            FindMarkers(redactedPdf, markerEncodings, encodedMarkers, options.MatchCase, options.CancellationToken);
+        bool[] decodedMarkers = decodedPdfStreamsChecked && markerEncodings.Length > 0
+            ? FindDecodedStreamMarkers(redactedPdf, markerEncodings, options.MatchCase, effectiveReadOptions, options.CancellationToken)
+            : new bool[markerEncodings.Length];
         for (int i = 0; i < options.RemovedTextMarkers.Count; i++) {
             options.CancellationToken.ThrowIfCancellationRequested();
             string marker = options.RemovedTextMarkers[i];
@@ -75,14 +83,14 @@ internal static partial class PdfRedactionVerification {
                     "Removed text marker remains in raw rewritten PDF bytes: " + marker));
             }
 
-            if (options.CheckEncodedPdfStrings && ContainsEncodedPdfMarker(redactedPdf, marker, options.MatchCase, options.CancellationToken)) {
+            if (encodedMarkers[i]) {
                 issues.Add(new PdfRedactionVerificationIssue(
                     "RemovedEncodedMarker",
                     marker,
                     "Removed text marker remains in encoded rewritten PDF string bytes: " + marker));
             }
 
-            if (decodedPdfStreamsChecked && ContainsDecodedStreamMarker(redactedPdf, marker, options.MatchCase, effectiveReadOptions, options.CancellationToken)) {
+            if (decodedMarkers[i]) {
                 issues.Add(new PdfRedactionVerificationIssue(
                     "RemovedDecodedStreamMarker",
                     marker,

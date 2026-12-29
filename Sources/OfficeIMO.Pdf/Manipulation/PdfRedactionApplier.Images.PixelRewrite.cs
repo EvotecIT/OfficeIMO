@@ -87,8 +87,8 @@ internal static partial class PdfRedactionApplier {
             Matrix2D invocationTransform = invocation.Transform;
             string paintedName = invocation.Name;
             if (TryGetImageXObject(objects, xObjects, invocation.Name, out PdfReference imageReference, out PdfStream imageStream)) {
-                if (!TryFindImageTarget(invocation.Name, imageReference.ObjectNumber, invocationTransform, targets, removedMatches, out ImageRedactionTarget target) ||
-                    !CanRewriteImagePlacementPixels(invocationTransform)) {
+                List<ImageRedactionTarget> placementTargets = FindImageTargets(invocation.Name, imageReference.ObjectNumber, invocationTransform, targets, removedMatches);
+                if (placementTargets.Count == 0 || !CanRewriteImagePlacementPixels(invocationTransform)) {
                     continue;
                 }
 
@@ -110,7 +110,9 @@ internal static partial class PdfRedactionApplier {
                     changed = true;
                 }
 
-                if (TryRewriteImageStreamPixels(objects, resources, invocation.Name, imageReference, imageStream, target, invocationTransform, options, limits, hasEffectiveOutputIntentColorTransform, ref nextObjectNumber)) {
+                foreach (ImageRedactionTarget target in placementTargets) {
+                    if (!TryRewriteImageStreamPixels(objects, resources, invocation.Name, imageReference, imageStream, target, invocationTransform, options, limits, hasEffectiveOutputIntentColorTransform, ref nextObjectNumber)) break;
+                    imageStream = (PdfStream)objects[imageReference.ObjectNumber].Value;
                     AddRemovedImageTargets(new[] { target }, removedMatches, null);
                     changedInvocations.Add(paintedName);
                     changed = true;
@@ -221,15 +223,21 @@ internal static partial class PdfRedactionApplier {
             IsSharedReference(CountIndirectReferenceUsage(objects), reference);
     }
 
-    private static bool TryFindImageTarget(
+    /// <summary>
+    /// The areas still to be painted into one image placement. An image painted twice at the same position has a match
+    /// for each painting, so one painting takes an area only once and leaves the other match to the next painting.
+    /// </summary>
+    private static List<ImageRedactionTarget> FindImageTargets(
         string resourceName,
         int objectNumber,
         Matrix2D transform,
         ImageRedactionTarget[] targets,
-        IReadOnlyList<PdfRedactionMatch> removedMatches,
-        out ImageRedactionTarget target) {
+        IReadOnlyList<PdfRedactionMatch> removedMatches) {
         GetUnitRectangleBounds(transform, out double x, out double y, out double width, out double height);
+        var found = new List<ImageRedactionTarget>();
+        var areas = new HashSet<(double, double, double, double)>();
         for (int i = 0; i < targets.Length; i++) {
+            PdfRedactionArea area = targets[i].Match.Area;
             if (!removedMatches.Contains(targets[i].Match) &&
                 string.Equals(targets[i].ResourceName, resourceName, StringComparison.Ordinal) &&
                 targets[i].MatchesObjectNumber(objectNumber) &&
@@ -237,14 +245,13 @@ internal static partial class PdfRedactionApplier {
                 AreCloseImageCoordinate(targets[i].X, x) &&
                 AreCloseImageCoordinate(targets[i].Y, y) &&
                 AreCloseImageCoordinate(targets[i].Width, width) &&
-                AreCloseImageCoordinate(targets[i].Height, height)) {
-                target = targets[i];
-                return true;
+                AreCloseImageCoordinate(targets[i].Height, height) &&
+                areas.Add((area.X, area.Y, area.Width, area.Height))) {
+                found.Add(targets[i]);
             }
         }
 
-        target = default;
-        return false;
+        return found;
     }
 
     private static ImageResourceInvocation[] ExtractImageResourceInvocations(

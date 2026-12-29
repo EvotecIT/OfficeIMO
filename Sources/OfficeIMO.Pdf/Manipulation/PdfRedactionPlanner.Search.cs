@@ -60,7 +60,7 @@ internal static partial class PdfRedactionPlanner {
                 blocks.Add(block);
             }
         }
-        var workBudget = new PdfRedactionSearchWorkBudget("search planning");
+        var workBudget = new PdfRedactionSearchWorkBudget("search planning", readDocument.Pages.Count);
         IReadOnlyList<PdfLogicalTextBlock> textBlocks = logical.TextBlocks;
         Dictionary<int, string> wrappedLiterals = MatchLiteralsAcrossBlocks(textBlocks, search.LiteralText, comparison, workBudget,
             index => search.SearchedPages.Count == 0 || search.SearchedPages.Contains(textBlocks[index].PageNumber), search.CancellationToken,

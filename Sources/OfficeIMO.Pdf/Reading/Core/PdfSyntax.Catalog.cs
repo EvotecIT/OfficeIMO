@@ -199,65 +199,46 @@ internal static partial class PdfSyntax {
         return true;
     }
 
-    private static bool IsSupportedCatalogMetadataGraph(
+    /// <summary>
+    /// True when catalog data reaches only plain values and never a page or an object the file doesn't define.
+    /// Damaged or generated files link such objects in chains longer than the call stack, so the walk uses its own stack.
+    /// </summary>
+    internal static bool IsSupportedCatalogMetadataGraph(
         Dictionary<int, PdfIndirectObject> map,
         PdfObject value,
         HashSet<int> visitedReferences,
         CancellationToken cancellationToken) {
-        cancellationToken.ThrowIfCancellationRequested();
-        switch (value) {
-            case PdfNumber:
-            case PdfBoolean:
-            case PdfName:
-            case PdfStringObj:
-            case PdfNull:
-                return true;
-            case PdfReference reference:
-                if (!visitedReferences.Add(reference.ObjectNumber)) {
-                    return true;
-                }
-
-                if (!PdfObjectLookup.TryGet(map, reference, out var indirect)) {
+        var pending = new Stack<PdfObject>();
+        pending.Push(value);
+        while (pending.Count > 0) {
+            cancellationToken.ThrowIfCancellationRequested();
+            PdfObject current = pending.Pop();
+            switch (current) {
+                case PdfNumber:
+                case PdfBoolean:
+                case PdfName:
+                case PdfStringObj:
+                case PdfNull:
+                    break;
+                case PdfReference reference:
+                    if (!visitedReferences.Add(reference.ObjectNumber)) break;
+                    if (!PdfObjectLookup.TryGet(map, reference, out var indirect)) return false;
+                    pending.Push(indirect.Value);
+                    break;
+                case PdfArray array:
+                    foreach (PdfObject item in array.Items) pending.Push(item);
+                    break;
+                case PdfDictionary or PdfStream:
+                    PdfDictionary dictionary = current as PdfDictionary ?? ((PdfStream)current).Dictionary;
+                    if (IsPageDictionary(dictionary)) return false;
+                    foreach (PdfObject item in dictionary.Items.Values) pending.Push(item);
+                    break;
+                default:
                     return false;
-                }
-
-                return !IsPageDictionary(indirect.Value) &&
-                    IsSupportedCatalogMetadataGraph(map, indirect.Value, visitedReferences, cancellationToken);
-            case PdfArray array:
-                foreach (var item in array.Items) {
-                    if (!IsSupportedCatalogMetadataGraph(map, item, visitedReferences, cancellationToken)) {
-                        return false;
-                    }
-                }
-
-                return true;
-            case PdfDictionary dictionary:
-                if (IsPageDictionary(dictionary)) {
-                    return false;
-                }
-
-                foreach (var item in dictionary.Items.Values) {
-                    if (!IsSupportedCatalogMetadataGraph(map, item, visitedReferences, cancellationToken)) {
-                        return false;
-                    }
-                }
-
-                return true;
-            case PdfStream stream:
-                if (IsPageDictionary(stream.Dictionary)) {
-                    return false;
-                }
-
-                foreach (var item in stream.Dictionary.Items.Values) {
-                    if (!IsSupportedCatalogMetadataGraph(map, item, visitedReferences, cancellationToken)) {
-                        return false;
-                    }
-                }
-
-                return true;
-            default:
-                return false;
+            }
         }
+
+        return true;
     }
 
     /// <summary>

@@ -236,6 +236,80 @@ public sealed class PdfMalformedInputHardeningTests {
             PdfDocument.Load(new MemoryStream(pdf), new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }).ExtractText());
     }
 
+    [Fact]
+    public void ExtractText_StopsAtAnOptionalContentGroupArrayThatContainsItself() {
+        byte[] pdf = BuildPdf(
+            "<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [7 0 R] /D << /OFF [7 0 R] >> >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> /Properties << /P1 5 0 R >> >> /Contents 4 0 R >>",
+            Stream("BT /F1 12 Tf 10 150 Td (Always) Tj ET /OC /P1 BDC BT /F1 12 Tf 10 100 Td (Layered) Tj ET EMC"),
+            "<< /Type /OCMD /OCGs 6 0 R >>",
+            "[6 0 R]",
+            "<< /Type /OCG /Name (Layer) >>");
+
+        Assert.Contains("Always", PdfDocument.Load(new MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ExtractPagesAndMerge_FollowLongMetadataChainsWithoutRecursion() {
+        byte[] pdf = BuildPdf(LongChain(
+            "<< /Type /Catalog /Pages 2 0 R /OutputIntents [<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier (Print) /Extra 5 0 R >>] >>",
+            static next => "[" + next + "]"));
+
+        PdfDocument extracted = PdfDocument.Load(new MemoryStream(pdf)).Pages.Extract(OfficePageSelector.From(1));
+        byte[] merged = PdfMerger.Merge(new PdfMergeOptions {
+            Policy = new PdfMergePolicy { CatalogState = PdfMergeStructureMode.Combine }
+        }, pdf, pdf);
+
+        Assert.Single(PdfDocument.Load(new MemoryStream(extracted.ToBytes())).Pages);
+        Assert.Equal(2, PdfDocument.Load(new MemoryStream(merged)).Pages.Count);
+    }
+
+    [Fact]
+    public void RedactionAndImageEditing_StopAtAContentArrayThatContainsItself() {
+        PdfDocument document = PdfDocument.Load(new MemoryStream(BuildPdf(
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> /XObject << /Im1 6 0 R >> >> /Contents 5 0 R >>",
+            Stream("BT /F1 12 Tf 10 150 Td (Secret kept) Tj ET q 20 0 0 20 10 10 cm /Im1 Do Q"),
+            "[4 0 R 5 0 R]",
+            "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>\nstream\nA\nendstream")));
+        PdfRedactionPlan plan = document.Redactions.Search(new PdfRedactionSearchOptions {
+            TextSelection = PdfRedactionTextSelection.MatchedGlyphs
+        }.AddLiteral("Secret"));
+
+        string redacted = document.Redactions.Apply(plan).ToDocument().ExtractText();
+        PdfImageEditResult removed = document.Images.Remove(Assert.Single(document.Images.GetPlacements()));
+
+        Assert.Equal("kept", redacted.Trim());
+        Assert.Empty(removed.Document.Images.GetPlacements());
+    }
+
+    [Fact]
+    public void Optimize_LinearizesLongObjectChainsWithoutRecursion() {
+        byte[] pdf = BuildPdf(LongChain("<< /Type /Catalog /Pages 2 0 R /Outlines 5 0 R >>",
+            static next => "<< /Title (Item) /Dest [3 0 R /Fit] /Next " + next + " >>"));
+
+        PdfOptimizationActionResult result = PdfOptimizer.Optimize(pdf, PdfOptimizationProfile.Web);
+
+        Assert.True(result.CandidateLinearized);
+    }
+
+    /// <summary>One page and, from object 5, a chain of indirect objects far longer than the call stack allows.</summary>
+    private static List<string?> LongChain(string catalog, Func<string, string> link) {
+        const int length = 60_000;
+        var objects = new List<string?> {
+            catalog,
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>",
+            Stream("0 0 10 10 re f")
+        };
+        for (int index = 0; index < length; index++) {
+            objects.Add(link(index == length - 1 ? "null" : (objects.Count + 2).ToString(CultureInfo.InvariantCulture) + " 0 R"));
+        }
+        return objects;
+    }
+
     private static PdfPageRenderResult Render(byte[] pdf, double scale = 72 / 96D) =>
         PdfDocument.Load(new MemoryStream(pdf)).Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"), Scale = scale, Format = OfficeImageExportFormat.Png, ContinueOnError = false })[0];
 

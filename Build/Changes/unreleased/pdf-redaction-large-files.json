@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Redaction works on large PDFs, such as scans of tens of megabytes. The limit on search work grows with the pages instead of counting the file size again for every page and term, and the check for leftover text reads uncompressed 300 dpi page images up to `MaxDecodedStreamBytes`. Several areas over one page image are all painted into it. A file that can't be checked completely is still refused."
+}
