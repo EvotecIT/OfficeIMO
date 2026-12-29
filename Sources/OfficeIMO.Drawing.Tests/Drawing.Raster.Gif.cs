@@ -7,10 +7,18 @@ namespace OfficeIMO.Tests {
         public void LongGifAnimationKeepsItsInventoryAndShowsItsFirstFrame() {
             const int frames = 51;
             OfficeColor[] palette = { OfficeColor.Red, OfficeColor.Lime, OfficeColor.Blue, OfficeColor.White };
-            byte[] single = CreateIndexedGif(1000, 1000, palette, new byte[1_000_000]);
             const int imageDescriptorOffset = 25;
-            var gif = new List<byte>(single.Take(single.Length - 1));
-            for (int index = 1; index < frames; index++) gif.AddRange(single.Skip(imageDescriptorOffset).Take(single.Length - imageDescriptorOffset - 1));
+            var gif = new List<byte>(CreateIndexedGif(1, 1, palette, new byte[1]).Take(imageDescriptorOffset));
+            gif[6] = gif[8] = 1000 & 0xFF;
+            gif[7] = gif[9] = 1000 >> 8;
+            byte[] pixels = EncodeUniformGifLzw(1_000_000);
+            var frame = new List<byte> { 0x2C, 0, 0, 0, 0, 1000 & 0xFF, 1000 >> 8, 1000 & 0xFF, 1000 >> 8, 0, 2 };
+            for (int offset = 0; offset < pixels.Length; offset += 255) {
+                frame.Add((byte)Math.Min(255, pixels.Length - offset));
+                frame.AddRange(pixels.Skip(offset).Take(255));
+            }
+            frame.Add(0);
+            for (int index = 0; index < frames; index++) gif.AddRange(frame);
             gif.Add(0x3B);
 
             Assert.True(OfficeRasterContainerInspector.TryInspect(gif.ToArray(), out OfficeRasterContainerInfo? container));
@@ -724,6 +732,24 @@ namespace OfficeIMO.Tests {
             }
 
             return reordered.ToArray();
+        }
+
+        /// <summary>Runs of the first color, each one longer than the last.</summary>
+        private static byte[] EncodeUniformGifLzw(int count) {
+            const int clearCode = 4, endCode = 5;
+            int codeSize = 3, dictionaryCount = 6;
+            var bits = new List<int>();
+            WriteBits(bits, clearCode, codeSize);
+            for (int run = 1; count > 0; run++) {
+                int length = Math.Min(run, count);
+                WriteBits(bits, length == 1 ? 0 : endCode + length - 1, codeSize);
+                count -= length;
+                if (run > 1 && ++dictionaryCount == 1 << codeSize) codeSize++;
+            }
+            WriteBits(bits, endCode, codeSize);
+            var bytes = new byte[(bits.Count + 7) / 8];
+            for (int i = 0; i < bits.Count; i++) bytes[i / 8] |= (byte)(bits[i] << (i % 8));
+            return bytes;
         }
 
         private static byte[] EncodeGifLzw(IReadOnlyList<byte> indices, int minimumCodeSize) {
