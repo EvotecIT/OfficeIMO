@@ -1,0 +1,8 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "version": "16.0",
+  "generatedUtc": "2026-12-29T11:50:56Z",
+  "file": "rule-origin-native.xlsx",
+  "sha256": "ad9bf1bcf5d43d28598a7f3929833b5f4361f49222ae2822a018a44e0d68181f",
+  "method": "A custom data validation and a conditional format were created on B4 with C2 added to the selection, both with the formula F10=1 for the active cell B4, and saved as XLSX. Excel stores F8=1, counted from B2, the corner of the rectangle around both cells. G8 and E12 hold 1."
+}

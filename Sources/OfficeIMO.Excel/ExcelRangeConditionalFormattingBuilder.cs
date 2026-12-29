@@ -29,8 +29,8 @@ namespace OfficeIMO.Excel {
             OfficeColor? fillColor = null, bool stopIfTrue = false, int? priority = null) =>
             _range.Sheet.CreateConditionalCellIsRule(_range.Reference, @operator, formula1, formula2, fillColor, stopIfTrue, priority);
 
-        /// <summary>Adds a formula rule that matches when the formula evaluates to true for the top-left cell.</summary>
-        /// <param name="formula">Formula relative to the top-left cell of the range.</param>
+        /// <summary>Adds a formula rule that matches when the formula evaluates to true for a cell of the range.</summary>
+        /// <param name="formula">Formula relative to the top-left cell of the range. With several areas, this is the top-left corner of the rectangle around all of them, as in Excel.</param>
         /// <param name="fillColor">Optional literal or theme-based fill applied when the rule matches.</param>
         /// <param name="stopIfTrue">Whether lower-priority rules stop when this rule matches.</param>
         /// <param name="priority">Rule priority, where 1 applies first. Without it the rule applies after the existing rules of the sheet.</param>

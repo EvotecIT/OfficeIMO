@@ -209,7 +209,7 @@ namespace OfficeIMO.Excel {
         private int CountAnchoredMetadataFormulaPlanImpacts(
             OfficeXmlNode metadata, string references, bool validation, bool extended,
             ExcelRowMutationKind kind, int firstRow, int lastRow, int count) {
-            if (!TryGetReferenceListAnchorRow(references, out int oldAnchorRow)) return 0;
+            if (!TryGetRuleOrigin(references, out var origin)) return 0;
             IEnumerable<string?> formulaTexts = ReadAnchoredMetadataFormulaTexts(metadata, validation, extended);
             int rowDelta = kind == ExcelRowMutationKind.Insert ? count : -count;
             int? lastDeletedRow = kind == ExcelRowMutationKind.Delete ? lastRow : null;
@@ -227,25 +227,15 @@ namespace OfficeIMO.Excel {
                 updatedReferences = string.Join(" ", remapped);
             }
 
-            if (!TryGetReferenceListAnchorRow(updatedReferences, out int newAnchorRow)) {
-                return 0;
-            }
+            if (!TryGetFirstRuleCell(references!, lastDeletedRow.HasValue ? (firstRow, 1, lastRow, ExcelA1.MaxColumns) : null, out var first)
+                || !TryGetFirstRuleCell(updatedReferences, null, out var newFirst)
+                || !TryGetRuleOrigin(updatedReferences, out var newOrigin)) return 0;
 
-            int anchorRowDelta = newAnchorRow - oldAnchorRow;
-            (int Row, int Column) from = default, to = default;
-            bool rebased = lastDeletedRow.HasValue
-                && TryGetRuleAnchorAfterDeletion(references, (firstRow, 1, lastRow, ExcelA1.MaxColumns), out from, out to);
-            return formulaTexts.Count(formulaText => rebased && !string.IsNullOrEmpty(formulaText)
-                ? RewriteAnchoredFormulaReferences(RebaseRuleFormula(formulaText!, from, to), firstRow, rowDelta, lastDeletedRow,
-                    Name, anchorRowDelta, relativeReferencesFollowAnchor: false) != formulaText
-                : AnchoredFormulaChangesForPlan(
-                    formulaText,
-                    firstRow,
-                    rowDelta,
-                    lastDeletedRow,
-                    anchorRowDelta,
-                    relativeReferencesFollowAnchor: false,
-                    relativeFormulaAnchorRow: null));
+            return formulaTexts.Count(formulaText => !string.IsNullOrEmpty(formulaText)
+                && RebaseRuleFormula(
+                    RewriteAnchoredFormulaReferences(RebaseRuleFormula(formulaText!, origin, first), firstRow, rowDelta, lastDeletedRow,
+                        Name, anchorRowDelta: 0, relativeReferencesFollowAnchor: false),
+                    newFirst, newOrigin) != formulaText);
         }
 
         private int CountCommentPlanImpacts(

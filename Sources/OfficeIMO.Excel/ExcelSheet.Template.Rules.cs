@@ -66,21 +66,20 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Gives the areas of a rule that need formulas of their own, or none when one formula fits all copies. The formulas
-        /// count from the first cell of the given areas, which are those from before they were extended to all copies. Before
+        /// count from the origin of the given areas, which are those from before they were extended to all copies. Before
         /// the rows are inserted, this gives none and only rejects formulas that cannot cover their copies.
         /// </summary>
         private List<TemplateRuleCopy> FindRuleCopies(string references, List<OfficeXmlNode> nodes, TemplateRepetition rows, int maximumLength) {
             var copies = new List<TemplateRuleCopy>();
-            if (rows.RowCount == 1 || nodes.Count == 0 || !TryGetReferenceListAnchorRow(references, out int anchor)) return copies;
+            if (rows.RowCount == 1 || nodes.Count == 0 || !TryGetRuleOrigin(references, out var origin)) return copies;
+            int anchor = origin.Row;
             string[] formulas = nodes.Select(static node => node.InnerText).ToArray();
             if (formulas.All(formula => ReadsOnlyRow(formula, anchor, rows))) return copies;
 
             int anchorTemplate = rows.TemplateRowAt(anchor);
-            int? anchorColumn = null;
             var found = new Dictionary<string, TemplateRuleCopy>(StringComparer.Ordinal);
             foreach (ReferenceListPart part in SplitReferenceList(references)) {
                 if (!TryParseReference(part, out var bounds)) continue;
-                anchorColumn ??= bounds.c1;
                 if (bounds.r2 < rows.FirstRow || bounds.r1 > rows.FirstRow && !rows.Contains(bounds.r1)) {
                     Add(bounds.r1, bounds.r2, bounds.c1, bounds.c2, item: 0, templateRow: 0, line: 0);
                     continue;
@@ -104,6 +103,10 @@ namespace OfficeIMO.Excel {
                 }
                 if (!rows.Contains(bounds.r2)) Add(rows.End + 1, bounds.r2, bounds.c1, bounds.c2, item: 0, templateRow: 0, line: 0);
             }
+            foreach (TemplateRuleCopy copy in copies) {
+                if (!TryGetRuleOrigin(copy.Range, out var target)) continue;
+                for (int index = 0; index < copy.Formulas.Length; index++) copy.Formulas[index] = RebaseRuleFormula(copy.Formulas[index], copy.FirstCell, target);
+            }
             if (!rows.Inserted || copies.Count == 1 && copies[0].Formulas.SequenceEqual(formulas)) copies.Clear();
             return copies;
 
@@ -114,9 +117,8 @@ namespace OfficeIMO.Excel {
                     .ToArray();
                 string key = distances.ToString();
                 if (!found.TryGetValue(key, out TemplateRuleCopy? copy)) {
-                    // An area in another column becomes the first one of its rule, so relative columns count from there.
-                    int columns = firstColumn - anchorColumn!.Value;
-                    if (columns != 0) own = own.Select(formula => TranslateSharedFormula(formula, 0, columns)).ToArray();
+                    // The first area of a copy states its formulas until all its areas are known.
+                    own = own.Select(formula => RebaseRuleFormula(formula, (firstRow, origin.Column), (firstRow, firstColumn))).ToArray();
                     if (!rows.Inserted) for (int index = 0; index < own.Length; index++) ValidateTemplateFormulaLength(formulas[index], own[index], maximumLength);
                     copy = new TemplateRuleCopy(own);
                     found.Add(key, copy);
@@ -199,6 +201,7 @@ namespace OfficeIMO.Excel {
             internal TemplateRuleCopy(string[] formulas) => Formulas = formulas;
 
             internal string[] Formulas { get; }
+            internal (int Row, int Column) FirstCell => (_areas[0].Row, _areas[0].Column);
             internal string Range => string.Join(" ", _areas.Select(static area => ToReference(area.Row, area.Column, area.LastRow, area.LastColumn)));
 
             internal void Add(int row, int lastRow, int column, int lastColumn) {

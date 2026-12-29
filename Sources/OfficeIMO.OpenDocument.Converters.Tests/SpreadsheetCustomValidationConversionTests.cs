@@ -49,11 +49,10 @@ public sealed class SpreadsheetCustomValidationConversionTests {
         sheet.AddFormulaDataValidation("E1", ExcelDataValidationType.Date, ExcelDataValidationOperator.GreaterThan, "TODAY()", null, true);
         sheet.Range("F2:F9").Validation().CustomFormula("COUNTIF($F$2:$F$9,F2)=1");
         sheet.Range("G1").Validation().CustomFormula("'My lists'!A1>0");
-        // Excel does not say which of the two ranges the relative cell counts from.
         sheet.Range("H1 H3").Validation().CustomFormula("H1>0");
 
         OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
-        Assert.Contains(result.Report.Mappings, mapping => mapping is { Feature: "validations", Status: OdfConversionMappingStatus.Unsupported, Count: 1 });
+        Assert.DoesNotContain(result.Report.Mappings, mapping => mapping is { Feature: "validations", Status: OdfConversionMappingStatus.Unsupported });
         OdsDocument ods = OdsDocument.Load(new MemoryStream(result.Value.ToBytes()));
         Assert.True(ods.Validate().IsValid);
         Assert.Contains("of:cell-content-is-in-list([$'My lists'.$A$1:$'My lists'.$A$2])", ods.Validations.Select(rule => rule.Condition));
@@ -61,7 +60,7 @@ public sealed class SpreadsheetCustomValidationConversionTests {
         using ExcelDocument back = ods.ToExcel();
         using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(back.ToBytes()));
         Assert.Empty(reopened.ValidateDocument());
-        Assert.Equal(sheet.GetDataValidations().Where(rule => rule.Ranges[0] != "H1").Select(Describe).OrderBy(text => text, StringComparer.Ordinal),
+        Assert.Equal(sheet.GetDataValidations().Select(Describe).OrderBy(text => text, StringComparer.Ordinal),
             reopened["Data"].GetDataValidations().Select(Describe).OrderBy(text => text, StringComparer.Ordinal));
 
         static string Describe(ExcelDataValidation rule) => string.Join("|", rule.Type, rule.Operator, string.Join(" ", rule.Ranges.OrderBy(range => range, StringComparer.Ordinal)), rule.Formula1?.TrimStart('='), rule.Formula2);

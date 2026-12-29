@@ -218,7 +218,7 @@ namespace OfficeIMO.Excel {
 
         internal ExcelConditionalFormat CreateConditionalTextRule(string range, ExcelConditionalFormatType type, string text, OfficeColor? fillColor, bool stopIfTrue) {
             if (string.IsNullOrEmpty(text)) throw new ArgumentNullException(nameof(text));
-            string firstCell = GetFirstCellReference(range);
+            string firstCell = GetRuleOriginReference(range);
             string literal = EscapeFormulaString(text);
             string formula;
             ExcelConditionalFormattingOperator op;
@@ -245,21 +245,21 @@ namespace OfficeIMO.Excel {
         }
 
         internal ExcelConditionalFormat CreateConditionalBlanksRule(string range, bool containsBlanks, bool stopIfTrue) {
-            string firstCell = GetFirstCellReference(range);
+            string firstCell = GetRuleOriginReference(range);
             ExcelConditionalFormatType type = containsBlanks ? ExcelConditionalFormatType.ContainsBlanks : ExcelConditionalFormatType.NotContainsBlanks;
             string formula = containsBlanks ? $"LEN(TRIM({firstCell}))=0" : $"LEN(TRIM({firstCell}))>0";
             return AddConditionalRuleCore(range, type, null, new[] { formula }, stopIfTrue, fillColor: null);
         }
 
         internal ExcelConditionalFormat CreateConditionalErrorsRule(string range, bool containsErrors, bool stopIfTrue) {
-            string firstCell = GetFirstCellReference(range);
+            string firstCell = GetRuleOriginReference(range);
             ExcelConditionalFormatType type = containsErrors ? ExcelConditionalFormatType.ContainsErrors : ExcelConditionalFormatType.NotContainsErrors;
             string formula = containsErrors ? $"ISERROR({firstCell})" : $"NOT(ISERROR({firstCell}))";
             return AddConditionalRuleCore(range, type, null, new[] { formula }, stopIfTrue, fillColor: null);
         }
 
         internal ExcelConditionalFormat CreateConditionalTimePeriodRule(string range, ExcelConditionalTimePeriod timePeriod, OfficeColor? fillColor, bool stopIfTrue) {
-            string firstCell = GetFirstCellReference(range);
+            string firstCell = GetRuleOriginReference(range);
             return AddConditionalRuleCore(range, ExcelConditionalFormatType.TimePeriod, rule => {
                 rule.SetAttribute("timePeriod", timePeriod.ToOpenXmlToken());
             }, new[] { BuildTimePeriodFormula(firstCell, timePeriod) }, stopIfTrue, fillColor);
@@ -460,13 +460,10 @@ namespace OfficeIMO.Excel {
             if (rule.Exists) rule.SetUInt32Attribute("dxfId", differentialFormatId);
         }
 
-        private static string GetFirstCellReference(string range) {
+        private static string GetRuleOriginReference(string range) {
             if (string.IsNullOrWhiteSpace(range)) throw new ArgumentNullException(nameof(range));
-            SpreadsheetReferenceSequence syntax = SpreadsheetReferenceSequence.Parse(
-                range, SpreadsheetAddressDialect.ExcelA1);
-            SpreadsheetCellReference start = syntax.References[0].Start;
-            if (!start.IsCell) throw new ArgumentException("Conditional formatting requires a cell reference.", nameof(range));
-            return ExcelA1.CellReference(checked((int)start.Row!.Value), start.Column!.Value);
+            if (!TryGetRuleOrigin(range, out var origin)) throw new ArgumentException("Conditional formatting requires a cell reference.", nameof(range));
+            return ExcelA1.CellReference(origin.Row, origin.Column);
         }
 
         private static string EscapeFormulaString(string value) {

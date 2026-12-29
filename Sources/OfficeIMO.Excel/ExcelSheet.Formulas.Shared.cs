@@ -285,8 +285,9 @@ namespace OfficeIMO.Excel {
             return translated;
         }
 
-        /// <summary>References in defined names continue at the other side of the grid; shared formulas leave it.</summary>
-        private static int WrapSharedFormulaIndex(int index, int count, bool wrap) => wrap && index > count ? index - count : index;
+        /// <summary>References in defined names and in rules continue at the other side of the grid; shared formulas leave it.</summary>
+        private static int WrapSharedFormulaIndex(int index, int count, bool wrap) =>
+            !wrap ? index : index > count ? index - count : index < 1 ? index + count : index;
 
         private static string TranslateSharedFormulaCell(ExcelReferencePoint point, int rowOffset, int columnOffset, bool wrap) {
             int targetRow = point.RowAbsolute ? point.Row : WrapSharedFormulaIndex(point.Row + rowOffset, ExcelA1.MaxRows, wrap);

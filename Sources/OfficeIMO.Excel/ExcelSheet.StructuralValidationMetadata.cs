@@ -46,10 +46,9 @@ namespace OfficeIMO.Excel {
                 if (validation.Is(validationNamespace, "dataValidation")) {
                     OfficeXmlNode target = extended ? validation.Child(ExcelFormulaNamespace, "sqref") : default;
                     string? references = extended ? target.InnerText : validation.Attribute("sqref");
-                    if (references == null || !TryGetReferenceListAnchorRow(references, out int oldAnchorRow)) {
+                    if (references == null || !TryGetRuleOrigin(references, out _)) {
                         count++;
                     } else {
-                        string updated = references;
                         if (TryRemapShiftedReferenceListRows(references, firstAffectedRow, rowDelta, lastDeletedRow, out List<string> remapped)) {
                             if (remapped.Count == 0) {
                                 validation.Remove();
@@ -57,21 +56,18 @@ namespace OfficeIMO.Excel {
                                 validation = next;
                                 continue;
                             }
-                            updated = string.Join(" ", remapped);
+                            string updated = string.Join(" ", remapped);
                             if (extended) target.SetInnerText(updated);
                             else validation.SetAttribute("sqref", updated);
                         }
-                        if (TryGetReferenceListAnchorRow(updated, out int newAnchorRow)) {
-                            int anchorRowDelta = newAnchorRow - oldAnchorRow;
-                            OfficeXmlNode first = validation.Child(validationNamespace, "formula1");
-                            OfficeXmlNode second = validation.Child(validationNamespace, "formula2");
-                            if (extended) {
-                                first = first.Child(ExcelFormulaNamespace, "f");
-                                second = second.Child(ExcelFormulaNamespace, "f");
-                            }
-                            RewriteAnchoredFormulaText(first, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta);
-                            RewriteAnchoredFormulaText(second, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta);
+                        OfficeXmlNode first = validation.Child(validationNamespace, "formula1");
+                        OfficeXmlNode second = validation.Child(validationNamespace, "formula2");
+                        if (extended) {
+                            first = first.Child(ExcelFormulaNamespace, "f");
+                            second = second.Child(ExcelFormulaNamespace, "f");
                         }
+                        RewriteAnchoredFormulaText(first, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta: 0);
+                        RewriteAnchoredFormulaText(second, firstAffectedRow, rowDelta, lastDeletedRow, anchorRowDelta: 0);
                         count++;
                     }
                 }

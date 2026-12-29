@@ -11,15 +11,15 @@ namespace OfficeIMO.Excel {
                 TransformColumnReference(reference, firstColumn, lastDeletedColumn, count, deleting);
 
             editedSheet.RemapWorksheetAutoFilterColumns(firstColumn, count, deleting);
-            if (deleting) {
-                editedSheet.RebaseRuleFormulasBeforeDeletion(ExcelReference.Parse(
-                    ExcelA1.CellReference(1, firstColumn) + ":" + ExcelA1.CellReference(ExcelA1.MaxRows, lastDeletedColumn)));
-            }
+            editedSheet.StateRuleFormulasForFirstCell(deleting
+                ? ExcelReference.Parse(ExcelA1.CellReference(1, firstColumn) + ":" + ExcelA1.CellReference(ExcelA1.MaxRows, lastDeletedColumn))
+                : null);
             // The calculation chain is not rewritten: the column mutation removes it after every reference moves.
             RewriteMutationReferencesAcrossPackage(
                 editedSheet,
                 Transform,
                 ExcelFormulaAxisShift.Columns(firstColumn, count, deleting));
+            editedSheet.StateRuleFormulasForOrigin();
             RewriteDrawingColumns(ExcelPartRef.Worksheet(editedSheet).Drawings, firstColumn, count, deleting);
         }
 
@@ -33,7 +33,9 @@ namespace OfficeIMO.Excel {
                 TransformMovedRangeReference(reference, source, destinationRow, destinationColumn, transpose);
             editedSheet.RemapMovedConnectionParameters(source, destinationRow, destinationColumn, transpose);
             editedSheet.RemapMutationCommentVml(Transform);
+            editedSheet.StateRuleFormulasForFirstCell();
             RewriteMutationReferencesAcrossPackage(editedSheet, Transform);
+            editedSheet.StateRuleFormulasForOrigin();
             editedSheet.CleanupCommentArtifacts();
         }
 
@@ -74,9 +76,10 @@ namespace OfficeIMO.Excel {
             ExcelReference? Transform(ExcelReference reference) =>
                 TransformCellShiftReference(reference, affected, direction, inserting);
             editedSheet.RemapCellShiftConnectionParameters(affected, direction, inserting);
-            if (!inserting) editedSheet.RebaseRuleFormulasBeforeDeletion(affected);
+            editedSheet.StateRuleFormulasForFirstCell(inserting ? null : affected);
             editedSheet.RemapMutationCommentVml(Transform);
             RewriteMutationReferencesAcrossPackage(editedSheet, Transform);
+            editedSheet.StateRuleFormulasForOrigin();
             editedSheet.CleanupCommentArtifacts();
         }
 

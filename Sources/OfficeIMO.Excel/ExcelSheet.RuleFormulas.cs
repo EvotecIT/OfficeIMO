@@ -3,15 +3,39 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     /// <summary>
-    /// Formulas of data validations and conditional formats count from the first cell of the rule. When an edit takes that
-    /// cell away, they are restated for the first cell that stays before the edit moves their references.
+    /// Relative references in the formulas of data validations and conditional formats count from the top left corner of the
+    /// rectangle around all areas of the rule, as in Excel, even when that corner is in none of them.
     /// </summary>
     public partial class ExcelSheet {
-        /// <summary>Restates the formulas of every rule whose first cell lies in the cells about to be deleted.</summary>
-        internal void RebaseRuleFormulasBeforeDeletion(ExcelReference deleted) {
-            deleted.GetBounds(out int r1, out int c1, out int r2, out int c2);
+        /// <summary>Finds the cell that the formulas of a rule count from: the first row and the first column of all its areas.</summary>
+        internal static bool TryGetRuleOrigin(string? references, out (int Row, int Column) origin) {
+            origin = (int.MaxValue, int.MaxValue);
+            foreach (ReferenceListPart part in SplitReferenceList(references ?? string.Empty)) {
+                if (!TryParseReference(part, out var bounds)) continue;
+                origin = (Math.Min(origin.Row, bounds.r1), Math.Min(origin.Column, bounds.c1));
+            }
+            return origin.Row != int.MaxValue;
+        }
+
+        /// <summary>
+        /// States the formulas of every rule for the first cell of its first area that an edit leaves, so the edit can move
+        /// this cell and the references alike. <see cref="StateRuleFormulasForOrigin"/> has to follow it.
+        /// </summary>
+        internal void StateRuleFormulasForFirstCell(ExcelReference? deleted = null) {
+            (int, int, int, int)? cells = null;
+            if (deleted != null) {
+                deleted.GetBounds(out int r1, out int c1, out int r2, out int c2);
+                cells = (r1, c1, r2, c2);
+            }
             foreach ((OfficeXmlNode owner, string references) in ReadRuleRanges()) {
-                if (TryGetRuleAnchorAfterDeletion(references, (r1, c1, r2, c2), out var from, out var to)) RebaseRuleFormulas(owner, from, to);
+                if (TryGetRuleOrigin(references, out var origin) && TryGetFirstRuleCell(references, cells, out var first)) RebaseRuleFormulas(owner, origin, first);
+            }
+        }
+
+        /// <summary>States the formulas of every rule for its origin again after an edit.</summary>
+        internal void StateRuleFormulasForOrigin() {
+            foreach ((OfficeXmlNode owner, string references) in ReadRuleRanges()) {
+                if (TryGetRuleOrigin(references, out var origin) && TryGetFirstRuleCell(references, null, out var first)) RebaseRuleFormulas(owner, first, origin);
             }
         }
 
@@ -22,16 +46,19 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Restates the formulas of a rule whose ranges were replaced by others.</summary>
         private void RebaseRuleFormulas(OfficeXmlNode owner, string oldReferences, string newReferences) {
-            if (TryGetRuleAnchor(oldReferences, out var from) && TryGetRuleAnchor(newReferences, out var to) && from != to) {
-                RebaseRuleFormulas(owner, from, to);
-            }
+            if (TryGetRuleOrigin(oldReferences, out var from) && TryGetRuleOrigin(newReferences, out var to)) RebaseRuleFormulas(owner, from, to);
         }
 
-        private void RebaseRuleFormulas(OfficeXmlNode owner, (int Row, int Column) from, (int Row, int Column) to) =>
-            RewriteRuleFormulas(owner, formula => RebaseRuleFormula(formula, from, to));
+        private void RebaseRuleFormulas(OfficeXmlNode owner, (int Row, int Column) from, (int Row, int Column) to) {
+            if (from != to) RewriteRuleFormulas(owner, formula => RebaseRuleFormula(formula, from, to));
+        }
 
-        private string RebaseRuleFormula(string formula, (int Row, int Column) from, (int Row, int Column) to) =>
-            TranslateCopiedFormula(formula, from.Row, from.Column, to.Row, to.Column, transpose: false);
+        /// <summary>
+        /// States a formula for another cell. A rule's origin may be in no area, so a reference seen from there can lie on the
+        /// other side of the sheet.
+        /// </summary>
+        internal string RebaseRuleFormula(string formula, (int Row, int Column) from, (int Row, int Column) to) =>
+            TranslateSharedFormula(formula, to.Row - from.Row, to.Column - from.Column, wrap: true);
 
         /// <summary>Rewrites the formulas and formula thresholds of one data validation or conditional formatting element.</summary>
         private static void RewriteRuleFormulas(OfficeXmlNode owner, Func<string, string> rewrite) {
@@ -67,37 +94,24 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool TryGetRuleAnchor(string references, out (int Row, int Column) anchor) {
-            foreach (ReferenceListPart part in SplitReferenceList(references)) {
-                if (!TryParseReference(part, out var bounds)) continue;
-                anchor = (bounds.r1, bounds.c1);
-                return true;
-            }
-            anchor = default;
-            return false;
-        }
-
         /// <summary>
-        /// Finds the cell that becomes the first one of a rule once cells are deleted, at its position before the deletion.
-        /// Gives false when the first cell stays or nothing of the rule does.
+        /// Finds the first cell of the first area of a rule that stays when cells are deleted, at its position before the
+        /// deletion. Gives false when nothing of the rule stays.
         /// </summary>
-        private static bool TryGetRuleAnchorAfterDeletion(
-            string references, (int r1, int c1, int r2, int c2) deleted, out (int Row, int Column) from, out (int Row, int Column) to) {
-            from = to = default;
-            bool first = true;
+        private static bool TryGetFirstRuleCell(
+            string references, (int r1, int c1, int r2, int c2)? deletedCells, out (int Row, int Column) cell) {
+            cell = default;
             foreach (ReferenceListPart part in SplitReferenceList(references)) {
                 if (!TryParseReference(part, out var bounds)) continue;
-                to = (bounds.r1, bounds.c1);
-                if (first) from = to;
-                bool removed = to.Row >= deleted.r1 && to.Row <= deleted.r2 && to.Column >= deleted.c1 && to.Column <= deleted.c2;
-                if (!removed) return !first;
-                first = false;
+                cell = (bounds.r1, bounds.c1);
+                if (deletedCells is not { } deleted || cell.Row < deleted.r1 || cell.Row > deleted.r2
+                    || cell.Column < deleted.c1 || cell.Column > deleted.c2) return true;
                 if (deleted.c2 < bounds.c2) {
-                    to.Column = deleted.c2 + 1;
+                    cell.Column = deleted.c2 + 1;
                     return true;
                 }
                 if (deleted.r2 < bounds.r2) {
-                    to.Row = deleted.r2 + 1;
+                    cell.Row = deleted.r2 + 1;
                     return true;
                 }
             }

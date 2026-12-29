@@ -118,9 +118,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             string references = XlsbWorksheetFeatureReader.ReadSqRfX(data, ref offset, _owner.PartName);
             string?[] texts = ReadTexts(data, ref offset);
             if (references.Length == 0) return default;
-            int anchorOffset = 8;
-            XlsbCellRange first = XlsbWorksheetFeatureReader.ReadRfX(data, ref anchorOffset, _owner.PartName);
-            var anchor = (Row: first.FirstRow - 1, Column: first.FirstColumn - 1);
+            ExcelSheet.TryGetRuleOrigin(references, out var origin);
+            var anchor = (Row: origin.Row - 1, Column: origin.Column - 1);
             string? formula1 = _owner.ReadFormula(data, ref offset, anchor);
             string? formula2 = _owner.ReadFormula(data, ref offset, anchor);
             return Project(flags, references, texts, formula1, formula2, listFormula);
@@ -137,10 +136,10 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 string?[] texts = ReadTexts(data, ref offset);
                 bool first = (flags & W.FirstFormulaFlag) != 0, second = (flags & W.SecondFormulaFlag) != 0;
                 if (formulas.Count != (first ? 1 : 0) + (second ? 1 : 0)
-                    || !XlsbPayloadWriter.TryParseRange(references!.Split(' ')[0], out int row, out int column, out _, out _)) return default;
+                    || !ExcelSheet.TryGetRuleOrigin(references, out var origin)) return default;
                 string? Read(bool exists, int index) {
                     int start = 0;
-                    return exists ? _owner.ReadFormula(formulas[index], ref start, (row - 1, column - 1)) : string.Empty;
+                    return exists ? _owner.ReadFormula(formulas[index], ref start, (origin.Row - 1, origin.Column - 1)) : string.Empty;
                 }
                 return Project(flags, references, texts, Read(first, 0), Read(second, first ? 1 : 0), listFormula);
             } catch (InvalidDataException) {

@@ -2,8 +2,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12;
 
 /// <summary>
 /// Converts relative cell references between PtgRef/PtgArea, which store the referenced coordinates, and PtgRefN/PtgAreaN
-/// (MS-XLSB 2.5.98.67, 2.5.98.22), which store offsets from an anchor cell. Conditional formatting formulas keep relative
-/// references as offsets from the top-left cell of the first range they apply to.
+/// (MS-XLSB 2.5.98.67, 2.5.98.22), which store offsets from an anchor cell. Data validation and conditional formatting formulas
+/// keep relative references as offsets from the origin of the rule. PtgRef3d/PtgArea3d keep their token there and have offsets too.
 /// </summary>
 internal static class XlsbRelativeReferenceTokens {
     private const ushort ColumnRelative = 0x4000;
@@ -25,6 +25,14 @@ internal static class XlsbRelativeReferenceTokens {
                     ToOffset(tokens, operand, operand + 8, anchorRow, anchorColumn);
                     ToOffset(tokens, operand + 4, operand + 10, anchorRow, anchorColumn);
                     break;
+                // An offset upwards stays a valid row here, counted from the other end of the sheet.
+                case 0x1A:
+                    ToCoordinate(tokens, operand + 2, operand + 6, -anchorRow, -anchorColumn);
+                    break;
+                case 0x1B:
+                    ToCoordinate(tokens, operand + 2, operand + 10, -anchorRow, -anchorColumn);
+                    ToCoordinate(tokens, operand + 6, operand + 12, -anchorRow, -anchorColumn);
+                    break;
             }
         });
 
@@ -42,6 +50,13 @@ internal static class XlsbRelativeReferenceTokens {
                     ToCoordinate(tokens, operand, operand + 8, anchorRow, anchorColumn);
                     ToCoordinate(tokens, operand + 4, operand + 10, anchorRow, anchorColumn);
                     break;
+                case 0x1A:
+                    ToCoordinate(tokens, operand + 2, operand + 6, anchorRow, anchorColumn);
+                    break;
+                case 0x1B:
+                    ToCoordinate(tokens, operand + 2, operand + 10, anchorRow, anchorColumn);
+                    ToCoordinate(tokens, operand + 6, operand + 12, anchorRow, anchorColumn);
+                    break;
             }
         });
 
@@ -56,6 +71,12 @@ internal static class XlsbRelativeReferenceTokens {
                     break;
                 case 0x05:
                     found |= IsRelative(tokens, operand + 8) || IsRelative(tokens, operand + 10);
+                    break;
+                case 0x1A:
+                    found |= IsRelative(tokens, operand + 6);
+                    break;
+                case 0x1B:
+                    found |= IsRelative(tokens, operand + 10) || IsRelative(tokens, operand + 12);
                     break;
                 case 0x0C:
                 case 0x0D:

@@ -222,17 +222,5 @@ namespace OfficeIMO.Excel {
         private static bool FormulaQualifierTargetsSheet(string qualifier, string sheetName) {
             return qualifier.Length == 0 || IsCurrentSheetQualifier(qualifier, sheetName);
         }
-
-        private static bool TryGetReferenceListAnchorRow(string references, out int row) {
-            foreach (ReferenceListPart part in SplitReferenceList(references)) {
-                if (TryParseReference(part, out var bounds)) {
-                    row = bounds.r1;
-                    return true;
-                }
-            }
-
-            row = 0;
-            return false;
-        }
     }
 }

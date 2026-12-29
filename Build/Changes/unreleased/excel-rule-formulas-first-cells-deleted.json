@@ -1,8 +1,0 @@
-{
-  "kind": "fixed",
-  "pr": 5132,
-  "packages": [
-    "OfficeIMO.Excel"
-  ],
-  "description": "Formulas of data validations and conditional formats stay correct when the first cells of their range are deleted, cleared or overwritten by a move, instead of turning into #REF! or reading the wrong cells."
-}

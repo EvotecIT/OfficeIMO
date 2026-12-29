@@ -170,10 +170,10 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
     public void Rules_keep_their_references_when_other_cells_move() {
         using ExcelDocument document = Load(CreateWorkbook(string.Empty));
         ExcelSheet data = document["Data"];
-        // The move clears B2:C3 and B4:B5 one after the other, and seen from B4 the formula would refer to a column before A.
+        // The formula counts from B2, so D2 reads C2. Only D2 is left after the move.
         data.CreateDataValidationCustomFormula("C2 B4 D2", "A2>0");
         data.PlanMoveRange("C4:D7", "B2").Apply();
-        Assert.Contains(data.GetDataValidations(), static rule => rule.Range == "D2" && rule.Formula1 == "B2>0");
+        Assert.Contains(data.GetDataValidations(), static rule => rule.Range == "D2" && rule.Formula1 == "C2>0");
 
         data.AddConditionalFormattingRule(new ExcelConditionalFormat {
             Range = "H2:H4", Type = ExcelConditionalFormatType.ColorScale, ColorScaleColors = new OfficeColor?[] { OfficeColor.Red, OfficeColor.Lime },

@@ -181,8 +181,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            ushort anchorRow = ranges[0].FirstRow;
-            ushort anchorColumn = ranges[0].FirstColumn;
+            ushort anchorRow = ranges.Min(static range => range.FirstRow);
+            ushort anchorColumn = ranges.Min(static range => range.FirstColumn);
             if (!TryEncodeFormula(type, formula1, required: type != "none", sheetIndex, formulaNameIndex, anchorRow, anchorColumn, out byte[] formula1Tokens, out reason)) {
                 return false;
             }
