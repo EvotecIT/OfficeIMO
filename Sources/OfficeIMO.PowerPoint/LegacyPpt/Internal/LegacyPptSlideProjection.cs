@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
+using OfficeIMO.PowerPoint.LegacyPpt.Write;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
     /// <summary>Maps one projected slide to its binary persist object.</summary>
@@ -11,7 +12,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             string? layoutPartUri, uint persistId, uint slideId, uint masterId,
             uint layoutType, IReadOnlyList<byte> layoutPlaceholderTypes,
             bool hidden, bool followsMasterObjects,
-            LegacyPptHeaderFooterSettings? headerFooter,
+            LegacyPptWriter.LegacyPptWriterHeaderFooter? headerFooter,
             bool hasExplicitBackground,
             string backgroundFingerprint, string? themePartUri,
             string themeFingerprint,
@@ -83,7 +84,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
 
         internal bool FollowsMasterObjects { get; }
 
-        internal LegacyPptHeaderFooterSettings? HeaderFooter { get; }
+        /// <summary>Gets the header and footer as the projected slide presents them, which leaves out settings without effect.</summary>
+        internal LegacyPptWriter.LegacyPptWriterHeaderFooter? HeaderFooter { get; }
 
         internal bool HasExplicitBackground { get; }
 

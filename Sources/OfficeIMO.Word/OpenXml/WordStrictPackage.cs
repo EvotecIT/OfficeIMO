@@ -18,6 +18,8 @@ namespace OfficeIMO.Word.OpenXml;
 /// Shapes, groups, canvases and their graphic frames, which Strict writes in the drawing namespace with their text in
 /// <c>wp:txbxContent</c> (or Word's <c>wne:txbxContent</c>), take the Word 2010 namespaces and <c>w:txbxContent</c> that
 /// Transitional readers know them by, and their relative sizes and positions take thousandths of a percent.
+/// Some tools rewrite a Strict document's main parts with Transitional namespaces and leave its conformance attribute, the
+/// Strict values and the other parts, such as the numbering. The attribute then marks the package as Strict.
 /// </summary>
 internal static class WordStrictPackage {
     private const string StrictNamespacePrefix = "http://purl.oclc.org/ooxml/";
@@ -30,6 +32,10 @@ internal static class WordStrictPackage {
     private const string WordExtensions = "http://schemas.microsoft.com/office/word/2006/wordml";
     private const string Word2010 = "http://schemas.microsoft.com/office/word/2010/wordml";
     private const string MarkupCompatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+
+    /// <summary>Whether the root of a main document part says the package is Strict, whatever namespace it is in.</summary>
+    internal static bool DeclaresStrict(OfficeXmlTree document) =>
+        document.GetAttribute(document.Root, OfficeXmlNamespaces.WordprocessingML, "conformance") == "strict";
 
     /// <summary>Returns the Transitional package for a Strict one, or <see langword="null"/> when nothing needed translating.</summary>
     internal static byte[]? Translate(byte[] bytes) {
@@ -115,16 +121,17 @@ internal static class WordStrictPackage {
                             elementPrefix = ShapePrefix(reader, elementNamespace, ref changed);
                         }
                         bool strictWord = elementNamespace == wordprocessing && reader.NamespaceURI != wordprocessing;
-                        bool document = strictWord && reader.LocalName == "document";
+                        // The package is Strict, so a part rewritten with Transitional namespaces still holds Strict values.
+                        bool wordValues = elementNamespace == wordprocessing;
+                        bool document = wordValues && reader.LocalName == "document";
                         bool indentation = strictWord && reader.LocalName == "ind";
                         bool graphicData = elementNamespace == drawing && reader.LocalName == "graphicData";
                         // Table justification stays logical: the table alignment reader resolves start and end
                         // against the table's direction.
-                        bool justification = strictWord && reader.LocalName == "jc"
+                        bool justification = wordValues && reader.LocalName == "jc"
                             && !(parents.Count > 0 && parents.Peek() is "tblPr" or "tblPrEx");
                         // How a Strict percentage is scaled in this element's Transitional form, or 0 to keep the value.
-                        int percentScale = elementNamespace == reader.NamespaceURI ? 0
-                            : elementNamespace == drawing ? 1000
+                        int percentScale = elementNamespace == drawing ? 1000
                             : elementNamespace == chart ? 1
                             : 0;
                         bool empty = reader.IsEmptyElement;
@@ -152,8 +159,8 @@ internal static class WordStrictPackage {
                                     if (indentation) localName = TransitionalIndentationName(localName);
                                     if (justification && localName == "val") value = TransitionalJustification(value, ref changed);
                                     // ST_MeasurementOrPercent: tblW, tcW, tblInd, wBefore, wAfter, tblCellSpacing and the cell margins.
-                                    if (strictWord && localName == "w") value = TransitionalPercentage(value, 50, ref changed);
-                                    if (strictWord) value = TransitionalLength(localName, elementName, value, ref changed);
+                                    if (wordValues && localName == "w") value = TransitionalPercentage(value, 50, ref changed);
+                                    if (wordValues) value = TransitionalLength(localName, elementName, value, ref changed);
                                 } else if (percentScale != 0 && reader.NamespaceURI.Length == 0 && IsPercentageAttribute(localName, percentScale)) {
                                     value = TransitionalPercentage(value, percentScale, ref changed);
                                 }

@@ -587,17 +587,18 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void CompleteContentValidationRejectsBackgroundIndexesOutsideTheGlobalColorTable() {
-            byte[] malformed = CreateIndexedGif(
+        public void CompleteContentValidationAcceptsBackgroundIndexesOutsideTheGlobalColorTable() {
+            byte[] trimmed = CreateIndexedGif(
                 1,
                 1,
                 new[] { OfficeColor.Red, OfficeColor.Lime },
                 new byte[] { 0 },
                 backgroundColorIndex: 2);
 
-            Assert.True(OfficeGifReader.TryDecodeFrame(malformed, 0, out _, out _));
-            Assert.False(OfficeImageReader.TryValidateContent(malformed, "background-index.gif", out _));
-            Assert.False(OfficeRasterContainerInspector.TryInspect(malformed, out _));
+            Assert.True(OfficeGifReader.TryDecodeFrame(trimmed, 0, out _, out _));
+            Assert.True(OfficeImageReader.TryValidateContent(trimmed, "background-index.gif", out _));
+            Assert.True(OfficeRasterContainerInspector.TryInspect(trimmed, out OfficeRasterContainerInfo? container));
+            Assert.Equal(OfficeColor.Transparent, container!.Background);
         }
 
         [Fact]

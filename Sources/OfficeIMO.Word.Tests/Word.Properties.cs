@@ -5,6 +5,30 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
+        [Theory]
+        [InlineData("1.0.0", "16.0000")]
+        [InlineData("16", "16.0000")]
+        [InlineData("16.65536", "16.0000")]
+        [InlineData("1.0", "1.0")]
+        [InlineData("12.0000", "12.0000")]
+        public void SavingReplacesOnlyAnApplicationVersionWordRefuses(string version, string saved) {
+            string filePath = Path.Combine(_directoryWithFiles, "ApplicationVersionWordRefuses.docx");
+            using (WordDocument document = WordDocument.Create(filePath)) {
+                document.AddParagraph("Text");
+                document.Save();
+            }
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(filePath, true)) {
+                DocumentFormat.OpenXml.Packaging.ExtendedFilePropertiesPart part = package.ExtendedFilePropertiesPart ?? package.AddExtendedFilePropertiesPart();
+                part.Properties = new DocumentFormat.OpenXml.ExtendedProperties.Properties(new DocumentFormat.OpenXml.ExtendedProperties.ApplicationVersion(version));
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) document.Save();
+
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(filePath, false)) {
+                Assert.Equal(saved, package.ExtendedFilePropertiesPart!.Properties!.ApplicationVersion!.Text);
+            }
+        }
+
         [Fact]
         public void Test_CreatingDocumentWithProperties() {
             string filePath = Path.Combine(_directoryWithFiles, "CreatedDocumentWithProperties.docx");
@@ -80,7 +104,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.ApplicationProperties.Application == "", "Application not matching?");
 
                 document.ApplicationProperties.Application = "OfficeIMO C#";
-                document.ApplicationProperties.ApplicationVersion = "1.1.0";
+                document.ApplicationProperties.ApplicationVersion = "1.1000";
 
                 //Assert.True(document.CustomProperties["TestProperty"].Value == dateTime, "Custom property should be as expected");
                 Assert.True((bool)document.CustomProperties["IsTodayGreatDay"].Value == true, "Custom property should be as expected");
@@ -94,7 +118,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Properties.Category == "This is a test for Category", "Wrong category");
 
                 Assert.True(document.ApplicationProperties.Application == "OfficeIMO C#", "Application not matching?");
-                Assert.True(document.ApplicationProperties.ApplicationVersion == "1.1.0", "Application version not matching?");
+                Assert.True(document.ApplicationProperties.ApplicationVersion == "1.1000", "Application version not matching?");
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithCustomProperties.docx"))) {
@@ -117,7 +141,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Properties.Category == "This is a test for Category", "Wrong category (load)");
 
                 Assert.True(document.ApplicationProperties.Application == "OfficeIMO C#", "Application not matching?");
-                Assert.True(document.ApplicationProperties.ApplicationVersion == "1.1.0", "Application version not matching?");
+                Assert.True(document.ApplicationProperties.ApplicationVersion == "1.1000", "Application version not matching?");
                 document.Save();
             }
 
@@ -138,7 +162,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Properties.Category == "This is a test for Category", "Wrong category (load)");
 
                 Assert.True(document.ApplicationProperties.Application == "OfficeIMO C#", "Application not matching?");
-                Assert.True(document.ApplicationProperties.ApplicationVersion == "1.1.0", "Application version not matching?");
+                Assert.True(document.ApplicationProperties.ApplicationVersion == "1.1000", "Application version not matching?");
                 document.Save();
             }
         }

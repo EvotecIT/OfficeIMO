@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.PowerPoint.LegacyPpt.Model;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
     /// <summary>
@@ -54,7 +55,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 projectionMap, editableImages), slides, editableImages);
         }
 
-        internal bool Matches(LegacyPptPackageView view, LegacyPptProjectionMap projectionMap) {
+        internal bool Matches(LegacyPptPackageView view, LegacyPptProjectionMap projectionMap,
+            out string? changedSlide) {
+            changedSlide = null;
             ArgumentNullException.ThrowIfNull(view);
             ArgumentNullException.ThrowIfNull(projectionMap);
             EditableImageFingerprintScope editableImages =
@@ -68,6 +71,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                     && !string.Equals(expected, CreateSlide(view,
                         slidePart, projectionMap, editableImages),
                         StringComparison.Ordinal)) {
+                    changedSlide = slidePart.Name;
                     return false;
                 }
             }
@@ -588,9 +592,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 if (!TryGetProjection(nonVisual, tryGetShape,
                         out LegacyPptShapeProjection shapeProjection)) continue;
                 NormalizeShapeMetadata(nonVisual.Child(LegacyPptXml.P, "cNvPr"), shapeProjection);
-                if (shapeProjection.OleObject == null) continue;
+                bool isTable = shapeProjection.Kind == LegacyPptShapeKind.Table;
+                if (shapeProjection.OleObject == null && !isTable) continue;
                 OfficeXmlNode transform = frame.Child(LegacyPptXml.P, "xfrm");
                 NormalizeOffsetAndExtents(transform);
+                if (isTable) continue;
                 if (shapeProjection.CanEditShapeTransform && !transform.IsNone) {
                     RemoveRotationAndFlips(transform);
                 }

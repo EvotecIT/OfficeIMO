@@ -14,7 +14,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             "rowBreaks", "colBreaks", "ignoredErrors", "legacyDrawing", "legacyDrawingHF", "tableParts", "drawing",
         };
 
-        // Office 2010 validation rules are written with the ordinary validation records.
         internal static bool IsSupported(OfficeXmlNode element) =>
             element.NamespaceId == Spreadsheet
             && (Supported.Contains(element.LocalName) || element.LocalName == "extLst" && IsSupportedExtensionList(element));

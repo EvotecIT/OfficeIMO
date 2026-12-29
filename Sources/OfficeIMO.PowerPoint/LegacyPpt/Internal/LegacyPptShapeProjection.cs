@@ -26,7 +26,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             string? shapeVisibilityFingerprint,
             string shapeMetadataFingerprint,
             bool canEditShapeMetadata,
-            LegacyPptOleObjectProjection? oleObject = null) {
+            LegacyPptOleObjectProjection? oleObject = null,
+            LegacyPptTextLayout? textLayout = null,
+            OfficeRect projectedBounds = default,
+            string placeholderFingerprint = "") {
             OpenXmlShapeId = openXmlShapeId;
             OfficeArtShapeId = officeArtShapeId;
             RecordOffset = recordOffset;
@@ -61,6 +64,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             ShapeMetadataFingerprint = shapeMetadataFingerprint;
             CanEditShapeMetadata = canEditShapeMetadata;
             OleObject = oleObject;
+            TextLayout = textLayout;
+            ProjectedBounds = projectedBounds;
+            PlaceholderFingerprint = placeholderFingerprint;
         }
 
         internal uint OpenXmlShapeId { get; }
@@ -130,6 +136,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         internal bool CanEditShapeMetadata { get; }
 
         internal LegacyPptOleObjectProjection? OleObject { get; }
+
+        internal LegacyPptTextLayout? TextLayout { get; }
+
+        /// <summary>Gets the position and size the document model had for the shape when it was loaded.</summary>
+        internal OfficeRect ProjectedBounds { get; }
+
+        private string PlaceholderFingerprint { get; }
 
         internal bool ShapeTransformMatches(LegacyPptProjectedShape shape) =>
             string.Equals(ShapeTransformFingerprint,
@@ -312,7 +325,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 textBody, projected.Part);
         }
 
-        private static bool HasAttributes(OfficeXmlNode element) {
+        internal static bool HasAttributes(OfficeXmlNode element) {
             if (element.Tree is not { } tree) return false;
             int count = tree.AttributeCountOf(element.Node);
             for (int index = 0; index < count; index++) {
@@ -355,10 +368,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             return result.ToString();
         }
 
-        internal bool PlaceholderMatches(
-            LegacyPptWriter.LegacyPptWriterPlaceholder? current) =>
-            current == null ? Placeholder == null
-                : current.IsEquivalentTo(Placeholder);
+        internal bool PlaceholderMatches(LegacyPptProjectedShape shape) =>
+            string.Equals(PlaceholderFingerprint, CreatePlaceholderFingerprint(shape), StringComparison.Ordinal);
+
+        internal static string CreatePlaceholderFingerprint(LegacyPptProjectedShape projected) =>
+            LegacyPptMasterProjection.Markup(projected.Element.FirstChild
+                .Child(LegacyPptXml.P, "nvPr").Child(LegacyPptXml.P, "ph"));
 
         private static bool IsEditableAnimation(LegacyPptAnimation animation,
             ISet<uint> projectableSoundIds) {

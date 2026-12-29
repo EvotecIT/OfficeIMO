@@ -623,10 +623,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             internal int Position { get; }
             internal byte Type { get; }
             internal byte Size { get; }
-
-            internal bool IsEquivalentTo(LegacyPptPlaceholder? source) =>
-                source != null && Position == source.Position
-                && Type == (byte)source.Kind && Size == (byte)source.Size;
         }
     }
 }

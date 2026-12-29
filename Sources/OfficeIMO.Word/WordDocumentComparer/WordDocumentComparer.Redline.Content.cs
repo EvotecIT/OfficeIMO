@@ -42,24 +42,17 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Tracks <paramref name="targetParagraph"/>'s content as inserted and, when there is a source paragraph, puts
-        /// that paragraph's content before it as deleted, so accepting every change gives the target paragraph and
-        /// rejecting every change gives the source one, with their formatting, hyperlinks and fields.
+        /// that paragraph's content after it as deleted, as Word's compare does, so accepting every change gives the target
+        /// paragraph and rejecting every change gives the source one, with their formatting, hyperlinks and fields.
         /// </summary>
         private static void RewriteParagraphWithTrackedContent(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options, bool keepPictures = false) {
             DateTimeOffset date = options.RevisionDate ?? DateTimeOffset.UtcNow;
             ExpandSimpleFields(targetParagraph);
-            OfficeXmlNode firstContent = default;
-            foreach (OfficeXmlNode child in targetParagraph.Children().ToList()) {
-                if (child.Is(W, "pPr")) continue;
-                if (firstContent.IsNone) firstContent = child;
-            }
-
             WrapTrackedContent(targetParagraph, "ins", options, date);
             if (sourceParagraph.IsNone) return;
 
-            OfficeXmlNode before = firstContent.IsNone ? default : TopLevelChild(targetParagraph, firstContent);
             foreach (OfficeXmlNode copy in CreateDeletedContent(sourceParagraph, targetParagraph, options, date, keepPictures: keepPictures)) {
-                targetParagraph.InsertBefore(copy, before);
+                targetParagraph.Append(copy);
             }
         }
 
@@ -353,7 +346,8 @@ namespace OfficeIMO.Word {
                 if (finding.ChangeKind == WordComparisonChangeKind.Inserted) {
                     // An added link is tracked when the paragraph rewrite marked its text inserted.
                     if (finding.TargetIndex is int inserted && inserted >= 0 && inserted < targetHyperlinks.Count &&
-                        targetHyperlinks[inserted].IsAttached && IsTrackedAlready(targetHyperlinks[inserted])) {
+                        (RedlineStories.Active?.RewrittenLinks.Contains(targetHyperlinks[inserted]) == true ||
+                         targetHyperlinks[inserted].IsAttached && IsTrackedAlready(targetHyperlinks[inserted]))) {
                         tracked.Add(finding);
                     }
                     continue;
@@ -365,9 +359,17 @@ namespace OfficeIMO.Word {
                 }
 
                 OfficeXmlNode targetLink = targetHyperlinks[targetIndex];
+                // The word diff kept a link both paragraphs have, or already deleted the source's.
+                if (targetLink.IsAttached && !IsTrackedAlready(targetLink) &&
+                    (RedlineStories.Active?.RewrittenLinks.Contains(sourceHyperlinks[sourceIndex]) == true ||
+                     IsSameLink(sourceHyperlinks[sourceIndex], targetLink))) {
+                    tracked.Add(finding);
+                    continue;
+                }
+                bool written = RedlineStories.Active?.RewrittenLinks.Contains(targetLink) == true;
                 if (!targetLink.IsAttached || IsTrackedAlready(targetLink) ||
                     RestorationAnchor(targetLink).IsNone) {
-                    if (targetLink.IsAttached) tracked.Add(finding);
+                    if (targetLink.IsAttached || written) tracked.Add(finding);
                     continue;
                 }
 
@@ -381,17 +383,22 @@ namespace OfficeIMO.Word {
             }
 
             // A removed link is tracked when its text went in as a deleted copy of a link. Copies made above for changed
-            // links don't count, and each copy accounts for one removed link.
+            // links don't count, and each copy accounts for one removed link. The word diff notes the links it wrote as fields.
+            HashSet<OfficeXmlNode>? rewritten = RedlineStories.Active?.RewrittenLinks;
             var deletedLinkTexts = new Dictionary<string, int>(StringComparer.Ordinal);
             foreach (OfficeXmlNode link in GetRedlineHyperlinks(target)) {
                 if (changedLinkCopies.Contains(link) || !(HasDescendant(link, W, "del") || HasDescendant(link, W, "moveFrom"))) continue;
                 deletedLinkTexts[link.InnerText] = deletedLinkTexts.TryGetValue(link.InnerText, out int count) ? count + 1 : 1;
             }
             foreach (WordComparisonFinding finding in result.Findings) {
-                if (ShouldTrackFinding(finding, options) && finding.Scope == WordComparisonScope.Hyperlink &&
-                    finding.ChangeKind == WordComparisonChangeKind.Deleted &&
-                    finding.SourceIndex is int deleted && deleted >= 0 && deleted < sourceHyperlinks.Count &&
-                    deletedLinkTexts.TryGetValue(sourceHyperlinks[deleted].InnerText, out int remaining) && remaining > 0) {
+                if (!ShouldTrackFinding(finding, options) || finding.Scope != WordComparisonScope.Hyperlink ||
+                    finding.ChangeKind != WordComparisonChangeKind.Deleted ||
+                    finding.SourceIndex is not int deleted || deleted < 0 || deleted >= sourceHyperlinks.Count) {
+                    continue;
+                }
+                if (rewritten?.Contains(sourceHyperlinks[deleted]) == true) {
+                    tracked.Add(finding);
+                } else if (deletedLinkTexts.TryGetValue(sourceHyperlinks[deleted].InnerText, out int remaining) && remaining > 0) {
                     deletedLinkTexts[sourceHyperlinks[deleted].InnerText] = remaining - 1;
                     tracked.Add(finding);
                 }

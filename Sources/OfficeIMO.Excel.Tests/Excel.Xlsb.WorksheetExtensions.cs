@@ -52,6 +52,110 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         AssertSame(Describe(sample), converted);
     }
 
+    private const string Validations = "<ext uri='{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}'><x14:dataValidations disablePrompts='1' xWindow='40' yWindow='60' count='5'>"
+        + "<x14:dataValidation type='list' allowBlank='1' showInputMessage='1' showErrorMessage='1' promptTitle='Pick' prompt='One_x000A_of these'><x14:formula1><xm:f>Limits!$A$1:$A$2</xm:f></x14:formula1><xm:sqref>F1:F5 H2</xm:sqref></x14:dataValidation>"
+        + "<x14:dataValidation type='list' showDropDown='1'><x14:formula1><xm:f>Limits!$A$1</xm:f></x14:formula1><xm:sqref>G1</xm:sqref></x14:dataValidation>"
+        + "<x14:dataValidation type='custom' errorStyle='warning' errorTitle='Limit' error='Too high'><x14:formula1><xm:f>B2+Limits!A1&lt;SUM(Limits!$A$1:$A$2)</xm:f></x14:formula1><xm:sqref>B2:C5</xm:sqref></x14:dataValidation>"
+        + "<x14:dataValidation type='whole' errorStyle='information' imeMode='hiragana' operator='notBetween'><x14:formula1><xm:f>1</xm:f></x14:formula1><x14:formula2><xm:f>Limits!$A$2</xm:f></x14:formula2><xm:sqref>A1:A5</xm:sqref></x14:dataValidation>"
+        + "<x14:dataValidation type='decimal' operator='greaterThan'><x14:formula1><xm:f>Limits!$A$1</xm:f></x14:formula1><xm:sqref>D1</xm:sqref></x14:dataValidation></x14:dataValidations></ext>";
+
+    [Fact]
+    public void Excel_2010_validations_survive_xlsb() {
+        byte[] package = CreateWorkbook(Rules + Validations + Sparklines);
+        using ExcelDocument source = Load(package);
+        byte[] xlsb = source.ToBytes(ExcelFileFormat.Xlsb);
+        Assert.Equal(5, ReadRecords(xlsb).Count(static record => record.Type == 1053));
+        using ExcelDocument loaded = Load(xlsb);
+        AssertSame(Describe(package), loaded);
+    }
+
+    [Fact]
+    public void Excel_2010_validations_of_a_loaded_xlsb_follow_edits_of_the_workbook() {
+        using ExcelDocument source = Load(CreateWorkbook(Rules + Validations));
+        byte[] xlsb = source.ToBytes(ExcelFileFormat.Xlsb);
+
+        // Rules that nobody touched keep their records, with the sheet they name at its new place.
+        using (ExcelDocument untouched = Load(xlsb)) {
+            untouched["Data"].Cell(1, 1).Value(7);
+            byte[] kept = untouched.ToBytes(ExcelFileFormat.Xlsb);
+            Assert.Equal(ReadRecords(xlsb).Where(static record => record.Type is 1053 or 1054).Select(static record => Convert.ToBase64String(record.Data)),
+                ReadRecords(kept).Where(static record => record.Type is 1053 or 1054).Select(static record => Convert.ToBase64String(record.Data)));
+        }
+
+        using ExcelDocument document = Load(xlsb);
+        document["Limits"].InsertRows(1, 2);
+        document["Data"].InsertColumns(1, 1);
+        document["Limits"].Name = "Upper limits";
+        document["Data"].DeleteColumns(5, 1);
+        document["Data"].UpdateDataValidations("G1", static rule => rule.Prompt = "Changed");
+        using ExcelDocument reloaded = Load(document.ToBytes(ExcelFileFormat.Xlsb));
+        string[] rules = reloaded["Data"].GetDataValidations().Select(static rule => $"{rule.Range}|{rule.Formula1}|{rule.Formula2}|{rule.Prompt}").ToArray();
+        Assert.Equal(new[] {
+            "F1:F5 H2|'Upper limits'!$A$3:$A$4||One\nof these", "G1|'Upper limits'!$A$3||Changed",
+            "C2:D5|C2+'Upper limits'!A3<SUM('Upper limits'!$A$3:$A$4)||", "B1:B5|1|'Upper limits'!$A$4|"
+        }, rules);
+        Assert.Contains(reloaded["Data"].GetConditionalFormattingRules(), static rule => rule.Range == "C2:C5");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Cell_edits_that_would_break_the_ranges_of_an_Excel_2010_rule_change_nothing(bool validation) {
+        string Rule(string range) => validation
+            ? "<ext uri='{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}'><x14:dataValidations count='1'><x14:dataValidation type='custom'><x14:formula1><xm:f>TRUE</xm:f></x14:formula1><xm:sqref>" + range + "</xm:sqref></x14:dataValidation></x14:dataValidations></ext>"
+            : "<ext uri='{78C0D931-6437-407D-A8EE-F0AAD7539E65}'><x14:conditionalFormattings><x14:conditionalFormatting><x14:cfRule type='expression' priority='9' id='{AAAAAAAA-0000-4000-8000-000000000009}'><xm:f>TRUE</xm:f></x14:cfRule><xm:sqref>" + range + "</xm:sqref></x14:conditionalFormatting></x14:conditionalFormattings></ext>";
+        string[] Ranges(ExcelDocument document) => validation
+            ? document["Data"].GetDataValidations().Select(static rule => rule.Range).ToArray()
+            : document["Data"].GetConditionalFormattingRules().Select(static rule => rule.Range).Where(static range => range != "A1:A5").ToArray();
+
+        using ExcelDocument partial = Load(CreateWorkbook(Rule("J2:K3")));
+        Assert.Throws<InvalidOperationException>(() => partial["Data"].DeleteCells("J2:K2", ExcelCellShiftDirection.Left));
+        Assert.Equal(new[] { "J2:K3" }, Ranges(partial));
+        partial["Data"].DeleteCells("J2:J3", ExcelCellShiftDirection.Left);
+        Assert.Equal(new[] { "J2:J3" }, Ranges(partial));
+
+        using ExcelDocument last = Load(CreateWorkbook(Rule("XFD1")));
+        last["Data"].Cell(9, 1).Value("stays");
+        Assert.Throws<InvalidOperationException>(() => last["Data"].InsertColumns(1, 1));
+        Assert.Equal("stays", last["Data"].Cell(9, 1).GetFormattedText());
+        Assert.Equal(new[] { "XFD1" }, Ranges(last));
+    }
+
+    [Fact]
+    public void A_validation_that_cannot_be_read_leaves_the_others_and_the_sheet_usable() {
+        // DVALS14 as MS-XLSB lays it out: BrtBeginDVals14 (FRTBlank, DVals), then rules of an FRTHeader, flags and four strings.
+        byte[] none = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+        static byte[] Header(byte column, params byte[] formula) => new byte[] { 6, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 4, 0, 0, 0, column, 0, 0, 0, column, 0, 0, 0,
+            1, 0, 0, 0, 2, 0, 0, 0, (byte)formula.Length, 0, 0, 0, 0, 0, 0, 0 }.Concat(formula).ToArray();
+        // The same row and column as the validated cell, compared with 5.
+        byte[] custom = Header(1, 0x4C, 0, 0, 0, 0, 0, 0xC0, 0x1E, 5, 0, 0x0D).Concat(new byte[] { 0x07, 0x01, 0, 0x01 }).Concat(none).ToArray();
+        byte[] list = Header(2, 0x17, 1, 0, (byte)'x', 0).Concat(new byte[] { 0x83, 0, 0, 0x01 }).Concat(none).ToArray();
+        byte[] unknown = Header(3, 0x1E, 5, 0).Concat(new byte[] { 0x0F, 0, 0, 0x01 }).Concat(none).ToArray();
+        byte[] begin = new byte[22];
+        begin[18] = 3;
+        const string entries = "\"one,two,three\"";
+        byte[] text = BitConverter.GetBytes(entries.Length).Concat(System.Text.Encoding.Unicode.GetBytes(entries)).ToArray();
+        using ExcelDocument source = Load(CreateWorkbook(string.Empty));
+        source.SetNamedRange("Local", "A1", source["Limits"], save: false);
+        byte[] xlsb = InsertBeforeSheetEnd(source.ToBytes(ExcelFileFormat.Xlsb), (35, new byte[] { 2, 14, 0, 0 }), (1054, begin), (1053, custom),
+            (37, new byte[] { 1, 0, 0, 0, 0, 0 }), (681, text), (38, Array.Empty<byte>()), (1053, list), (1053, unknown), (1154, Array.Empty<byte>()), (36, Array.Empty<byte>()));
+
+        using ExcelDocument document = Load(xlsb);
+        Assert.Equal(new[] { "B2:B5|B2>5", "C2:C5|" + entries }, document["Data"].GetDataValidations().Select(static rule => rule.Range + "|" + rule.Formula1));
+        Assert.Contains(document.XlsbImportDiagnostics, static finding => finding.Code == "xlsb-data-validation-undecoded");
+
+        // The sheet takes its name along, which renumbers the names in kept formulas; the list text is no formula.
+        document["Data"].Cell(1, 1).Value(7);
+        document.RemoveSheet("Limits");
+        byte[] kept = document.ToBytes(ExcelFileFormat.Xlsb);
+        Assert.Equal(new[] { custom, list, unknown }, ReadRecords(kept).Where(static record => record.Type == 1053).Select(static record => record.Data));
+        Assert.Equal(text, Assert.Single(ReadRecords(kept), static record => record.Type == 681).Data);
+
+        document["Data"].Range("H1").Validation().WholeNumber(ExcelDataValidationOperator.GreaterThan, 0);
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
+        Assert.Contains(refusal.Report.Diagnostics, static finding => finding.Code == "xlsb-write-data-validation");
+    }
+
     [Fact]
     public void Extensions_of_a_loaded_xlsb_can_be_changed_one_by_one() {
         using ExcelDocument source = Load(CreateWorkbook(Rules + Sparklines));
@@ -132,6 +236,19 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
         using ExcelDocument loaded = Load(document.ToBytes(ExcelFileFormat.Xlsb, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         AssertSame(Describe(CreateWorkbook(Rules + Sparklines)), loaded);
+    }
+
+    private static IReadOnlyList<XlsbRecord> ReadRecords(byte[] xlsb) =>
+        XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(xlsb, "xl/worksheets/sheet1.bin")));
+
+    private static byte[] InsertBeforeSheetEnd(byte[] xlsb, params (int Type, byte[] Data)[] inserted) {
+        const int brtEndSheet = 130;
+        using var part = new MemoryStream();
+        foreach (XlsbRecord record in ReadRecords(xlsb)) {
+            if (record.Type == brtEndSheet) foreach ((int type, byte[] data) in inserted) XlsbRecordWriter.Write(part, type, data);
+            XlsbRecordWriter.Write(part, record.Type, record.Data);
+        }
+        return PackageEntries.Replace(xlsb, "xl/worksheets/sheet1.bin", part.ToArray());
     }
 
     private static void AssertSame(string[] expected, ExcelDocument document) {

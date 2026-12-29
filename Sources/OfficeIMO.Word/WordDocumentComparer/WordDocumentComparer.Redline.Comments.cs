@@ -58,7 +58,8 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Copies the comment markers of <paramref name="sourceParagraph"/> whose comments are carried into
-        /// <paramref name="targetParagraph"/>: range starts before its content, range ends and references after it.
+        /// <paramref name="targetParagraph"/>, at the words they were at; a marker whose place isn't between two runs there goes
+        /// before the content (a range start) or after it.
         /// </summary>
         private static void CarryParagraphComments(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph) {
             WordPartView? targetPart = WordPackageView.OwnedPartContaining(targetParagraph);
@@ -66,12 +67,15 @@ namespace OfficeIMO.Word {
 
             OfficeXmlNode firstContent = targetParagraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
             var ends = new List<OfficeXmlNode>();
+            var placed = new List<OfficeXmlNode>();
             bool afterContent = false;
+            int offset = 0;
             foreach (OfficeXmlNode child in sourceParagraph.Children().ToList()) {
                 OfficeXmlNode marker = child.Is(W, "commentRangeStart") || child.Is(W, "commentRangeEnd") ? child
                     : IsCommentReferenceRun(child) ? child.Child(W, "commentReference") : default;
                 if (marker.IsNone) {
                     afterContent |= !child.Is(W, "pPr") && HasVisibleContent(child);
+                    offset += SourceTextLength(child, sourceParagraph);
                     continue;
                 }
 
@@ -81,11 +85,107 @@ namespace OfficeIMO.Word {
                 // A range end with nothing before it in its paragraph stays first: Word shows a comment whose range ends
                 // there without a balloon, and its compare keeps the range where it was. A reference goes after the content,
                 // where it doesn't count as content before another comment's range end.
-                if (copy.Is(W, "commentRangeStart") || copy.Is(W, "commentRangeEnd") && !afterContent) targetParagraph.InsertBefore(copy, firstContent);
+                bool start = copy.Is(W, "commentRangeStart");
+                if (offset > 0 && PlaceAtSourceText(copy, targetParagraph, offset, before: start, placed)) {
+                    placed.Add(copy);
+                    afterContent |= copy.Is(W, "r");
+                    continue;
+                }
+                if (start || copy.Is(W, "commentRangeEnd") && !afterContent) targetParagraph.InsertBefore(copy, firstContent);
                 else ends.Add(copy);
                 afterContent |= copy.Is(W, "r");
             }
             foreach (OfficeXmlNode end in ends) targetParagraph.Append(end);
+        }
+
+        /// <summary>The length of the source document's text in <paramref name="node"/>: what a paragraph of the redline inserts doesn't count.</summary>
+        private static int SourceTextLength(OfficeXmlNode node, OfficeXmlNode paragraph) {
+            int length = 0;
+            foreach (OfficeXmlNode element in node.DescendantElements(excludeUnknownContent: false).Prepend(node)) {
+                if (element.NamespaceId != W || !element.Parent.Is(W, "r")) continue;
+                int size = element.LocalName is "t" or "delText" ? element.InnerText.Length : element.LocalName is "tab" or "br" or "sym" ? 1 : 0;
+                if (size > 0 && AncestorW(element, "p") == paragraph && AncestorW(element, "ins").IsNone) length += size;
+            }
+            return length;
+        }
+
+        /// <summary>
+        /// Puts a source marker into a paragraph of the redline after <paramref name="offset"/> characters of the source's text:
+        /// a range start before what follows, anything else right after what comes before, inside its deletion.
+        /// </summary>
+        private static bool PlaceAtSourceText(OfficeXmlNode marker, OfficeXmlNode paragraph, int offset, bool before, List<OfficeXmlNode> placed) {
+            OfficeXmlNode last = default;
+            foreach (OfficeXmlNode run in paragraph.DescendantElements(W, "r").ToList()) {
+                int length = SourceTextLength(run, paragraph);
+                if (length == 0) continue;
+                if (offset == 0) {
+                    if (!before) break;
+                    OfficeXmlNode next = run.Parent.Is(W, "del") && run.PreviousSibling.IsNone ? run.Parent : run;
+                    next.Parent.InsertBefore(marker, next);
+                    return true;
+                }
+                if (offset < length) return false;
+                offset -= length;
+                last = run;
+            }
+            if (offset != 0 || last.IsNone || before) return false;
+            while (placed.Contains(last.NextSibling)) last = last.NextSibling;
+            last.InsertAfterSelf(marker);
+            return true;
+        }
+
+        /// <summary>
+        /// Puts the end and the reference of a comment inside the insertion or deletion that holds all of its text, as Word
+        /// does, so the comment goes with the text. A comment on text that stays, or one both documents have, isn't tracked.
+        /// </summary>
+        private static void TrackCommentsWithTheirText(WordPackageView target, CarriedComments? carried) {
+            if (target.Main is not { } main) return;
+            var roots = new List<OfficeXmlNode> { main.Root };
+            foreach (string type in new[] { WordPackageView.FootnotesRelationshipType, WordPackageView.EndnotesRelationshipType }) {
+                if (main.FirstPart(type) is { } notes && !notes.Root.IsNone) roots.Add(notes.Root);
+            }
+            foreach (OfficeXmlNode root in roots) {
+                // The kind of change around the text of each comment: null before any text, empty for text that isn't one change.
+                var open = new Dictionary<string, string?>(StringComparer.Ordinal);
+                var closed = new Dictionary<string, string?>(StringComparer.Ordinal);
+                var references = new List<(OfficeXmlNode Run, string Id, string Kind)>();
+                foreach (OfficeXmlNode element in root.DescendantElements(excludeUnknownContent: false)) {
+                    if (IsCommentMarker(element)) {
+                        if (element.Attribute(W, "id") is not { } id) continue;
+                        if (element.Is(W, "commentRangeStart")) {
+                            open[id] = null;
+                        } else if (element.Is(W, "commentRangeEnd")) {
+                            if (open.TryGetValue(id, out string? kind)) closed[id] = kind;
+                            open.Remove(id);
+                        } else if (closed.TryGetValue(id, out string? kind) && kind is "ins" or "del" && IsCommentReferenceRun(element.Parent) &&
+                                   RevisionKind(element.Parent).Length == 0 && carried?.IsInBothDocuments(id) != true) {
+                            references.Add((element.Parent, id, kind));
+                        }
+                    } else if (open.Count > 0 && element.Is(W, "r") && !IsCommentReferenceRun(element) && element.Children().ToList().Any(HasVisibleContent)) {
+                        string kind = RevisionKind(element);
+                        foreach (string id in open.Keys.ToList()) open[id] = open[id] is { } known && known != kind ? string.Empty : kind;
+                    }
+                }
+
+                foreach ((OfficeXmlNode run, string id, string kind) in references) {
+                    var markers = new List<OfficeXmlNode> { run };
+                    OfficeXmlNode previous = run.PreviousSibling;
+                    if (previous.Is(W, "commentRangeEnd") && previous.Attribute(W, "id") == id) {
+                        markers.Insert(0, previous);
+                        previous = previous.PreviousSibling;
+                    }
+                    // Without the change right before it, the reference isn't where the comment's text ends.
+                    if (!previous.Is(W, kind)) continue;
+                    foreach (OfficeXmlNode marker in markers) run.Tree!.MoveWithLeadingMarkup(marker.Node, previous.Node, OfficeXmlTree.NoNode);
+                }
+            }
+
+            static string RevisionKind(OfficeXmlNode node) {
+                for (OfficeXmlNode parent = node.Parent; parent.Exists && !parent.Is(W, "p"); parent = parent.Parent) {
+                    if (IsRevisionElement(parent)) return parent.LocalName;
+                }
+                return string.Empty;
+            }
         }
 
         /// <summary>Whether a paragraph child holds something shown: text, a tab, a symbol, a picture or an object.</summary>
@@ -217,7 +317,11 @@ namespace OfficeIMO.Word {
         /// points at, and a range missing its other end.
         /// </summary>
         private static void FinishCarryingComments(WordPackageView target) {
-            if (target.Main?.Root.Tree is not { } tree || !CarriedCommentState.TryGetValue(tree, out CarriedComments? state)) return;
+            if (target.Main?.Root.Tree is not { } tree) return;
+            if (!CarriedCommentState.TryGetValue(tree, out CarriedComments? state)) {
+                TrackCommentsWithTheirText(target, carried: null);
+                return;
+            }
             CarriedCommentState.Remove(tree);
             var roots = new List<OfficeXmlNode> { target.Main.Root };
             foreach (string type in new[] { WordPackageView.FootnotesRelationshipType, WordPackageView.EndnotesRelationshipType }) {
@@ -225,6 +329,7 @@ namespace OfficeIMO.Word {
             }
             state.RemoveIncomplete(roots);
             state.CarryThreads();
+            TrackCommentsWithTheirText(target, state);
         }
 
         private sealed class CarriedComments {
@@ -267,6 +372,10 @@ namespace OfficeIMO.Word {
                     }
                 }
             }
+
+            /// <summary>Whether the target's comment <paramref name="id"/> is one the source has too.</summary>
+            internal bool IsInBothDocuments(string id) =>
+                _targetComments.TryGetValue(id, out string? signature) && _sourceComments.Values.Any(comment => Signature(comment) == signature);
 
             /// <summary>The new id of a source comment the target doesn't have, copying it on first use; null otherwise.</summary>
             internal string? Resolve(string sourceId) {

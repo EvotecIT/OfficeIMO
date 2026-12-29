@@ -3,12 +3,19 @@ using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Projection;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
-    /// <summary>Encodes worksheet data validations as a DVALS collection (MS-XLSB 2.4.55, 2.4.356, 2.5.36, 2.5.37, 2.5.98.8).</summary>
+    /// <summary>
+    /// Encodes worksheet data validations as a DVALS collection (MS-XLSB 2.4.55, 2.4.356, 2.5.36, 2.5.37, 2.5.98.8), and the
+    /// Excel 2010 ones as a DVALS14 collection (2.4.56, 2.4.357, 2.5.58), whose formulas may refer to other sheets.
+    /// </summary>
     internal static class XlsbWorksheetDataValidationWriter {
         internal const int BrtBeginDVals = 573;
         internal const int BrtEndDVals = 574;
         internal const int BrtDVal = 64;
         internal const int BrtDValList = 681;
+        internal const int BrtDVal14 = 1053;
+        internal const int BrtBeginDVals14 = 1054;
+        internal const int BrtEndDVals14 = 1154;
+        internal const string ElementName = "dataValidations";
         internal const int BrtACBegin = 37;
         internal const int BrtACEnd = 38;
         internal const int BrtUid = 3072;
@@ -23,6 +30,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal const uint SuppressComboFlag = 0x00000200;
         internal const uint ShowInputMessageFlag = 0x00040000;
         internal const uint ShowErrorMessageFlag = 0x00080000;
+        // Only in BrtDVal14: which formulas its header holds.
+        internal const uint FirstFormulaFlag = 0x01000000;
+        internal const uint SecondFormulaFlag = 0x02000000;
 
         /// <summary>valType values 0 to 7.</summary>
         internal static readonly string[] Types = {
@@ -60,29 +70,55 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// <summary>True for list, custom and "any value" validations, which take one formula and ignore typOperator.</summary>
         internal static bool IgnoresOperator(int valType) => valType is 0 or 3 or 7;
 
-        internal static void Append(XlsbWorksheetFeatureRecords records, XlsbWorksheetFeatureContext context) =>
-            records.DataValidations.AddRange(Create(context));
+        internal static void Append(XlsbWorksheetFeatureRecords records, XlsbWorksheetFeatureContext context) {
+            var (ordinary, extended) = Create(context);
+            records.DataValidations.AddRange(ordinary);
+            records.FutureRecords.AddRange(extended);
+        }
 
-        internal static IReadOnlyList<XlsbGeneratedRecord> Create(XlsbWorksheetFeatureContext context) {
-            OfficeXmlNode collection = XlsbWorksheetMarkup.Child(context.WorksheetMarkup, "dataValidations");
-            string sheetName = context.Sheet.Name;
-            var rules = new List<OfficeXmlNode>();
-            if (collection.Exists) {
-                rules.AddRange(collection.Children(OfficeXmlNamespaces.SpreadsheetML, "dataValidation").ToList());
-                if (collection.Children().Count != rules.Count
-                    || XlsbWorkbookMarkup.UnsupportedAttribute(collection, CollectionAttributes) != null
-                    || ExcelBinaryMarkup.HasUnsupportedFeatureContent(collection)) {
-                    throw new NotSupportedException($"Native XLSB generation does not support data-validation extensions on worksheet '{sheetName}'.");
-                }
+        internal static (IReadOnlyList<XlsbGeneratedRecord> Ordinary, IReadOnlyList<XlsbGeneratedRecord> Extended) Create(XlsbWorksheetFeatureContext context) {
+            OfficeXmlNode worksheet = context.WorksheetMarkup;
+            OfficeXmlNode collection = XlsbWorksheetMarkup.Child(worksheet, ElementName);
+            if (collection.Exists) CheckCollection(collection, collection.Children(OfficeXmlNamespaces.SpreadsheetML, "dataValidation").Count, context.Sheet.Name);
+            OfficeXmlNode extendedCollection = default;
+            foreach (OfficeXmlNode group in XlsbFutureRecord.Groups(XlsbWorksheetMarkup.Child(worksheet, "extLst"), ElementName)) {
+                CheckCollection(group, XlsbFutureRecord.Children(group, "dataValidation").Count, context.Sheet.Name);
+                if (extendedCollection.IsNone) extendedCollection = group;
             }
-            // BrtDVal formulas can reference other sheets, so the Office 2010 extension rules are written as ordinary records.
-            foreach ((OfficeXmlNode rule, bool extended) in ExcelSheet.EnumerateDataValidationRules(context.WorksheetMarkup)) {
-                if (extended) rules.Add(ExcelSheet.ToStandardDataValidationForm(rule));
+
+            // One rule that can't be encoded is left out alone; the others still guard their cells.
+            List<XlsbGeneratedRecord> ordinary = new(), extended = new();
+            foreach ((OfficeXmlNode rule, bool isExtended) in ExcelSheet.EnumerateDataValidationRules(worksheet)) {
+                XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DataValidation, context.Sheet, () => {
+                    XlsbGeneratedRecord record = CreateValidation(context, isExtended ? ExcelSheet.ToStandardDataValidationForm(rule) : rule, isExtended);
+                    (record.Type == BrtDVal ? ordinary : extended).Add(record);
+                }, ExcelSheet.ReadDataValidationReferences(rule, isExtended));
             }
-            OfficeXmlNode[] items = rules.ToArray();
-            // DVALS requires at least one BrtDVal; an empty collection has nothing to keep.
-            if (items.Length == 0) return Array.Empty<XlsbGeneratedRecord>();
-            if (items.Length > MaximumValidations) {
+            if (ordinary.Count != 0) {
+                ordinary.Insert(0, new XlsbGeneratedRecord(BrtBeginDVals, CreateCollection(collection, ordinary.Count, context.Sheet.Name)));
+                ordinary.Add(new XlsbGeneratedRecord(BrtEndDVals, Array.Empty<byte>()));
+            }
+            if (extended.Count != 0) {
+                byte[] settings = CreateCollection(extendedCollection.Exists ? extendedCollection : collection, extended.Count, context.Sheet.Name);
+                var begin = new byte[4 + settings.Length]; // behind a header without ranges or formulas
+                settings.CopyTo(begin, 4);
+                extended.InsertRange(0, new[] { XlsbFutureRecord.Begin2010, new XlsbGeneratedRecord(BrtBeginDVals14, begin) });
+                extended.Add(new XlsbGeneratedRecord(BrtEndDVals14, Array.Empty<byte>()));
+                extended.Add(XlsbFutureRecord.End);
+            }
+            return (ordinary, extended);
+        }
+
+        private static void CheckCollection(OfficeXmlNode collection, int rules, string sheetName) {
+            if (collection.Children().Count != rules || XlsbWorkbookMarkup.UnsupportedAttribute(collection, CollectionAttributes) != null
+                || ExcelBinaryMarkup.HasUnsupportedFeatureContent(collection)) {
+                throw new NotSupportedException($"Native XLSB generation does not support data-validation extensions on worksheet '{sheetName}'.");
+            }
+        }
+
+        /// <summary>The DVals structure (MS-XLSB 2.5.36), which both kinds of collection start with.</summary>
+        private static byte[] CreateCollection(OfficeXmlNode collection, int count, string sheetName) {
+            if (count > MaximumValidations) {
                 throw new NotSupportedException($"Native XLSB generation supports at most {MaximumValidations} data validations on worksheet '{sheetName}'.");
             }
             uint xLeft = XlsbWorkbookMarkup.ReadUInt32(collection, "xWindow") ?? 0U;
@@ -90,30 +126,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (xLeft > MaximumWindowCoordinate || yTop > MaximumWindowCoordinate) {
                 throw new NotSupportedException($"Native XLSB generation found an out-of-range data-validation prompt position on worksheet '{sheetName}'.");
             }
-
-            // One rule that can't be encoded is left out alone; the others still guard their cells.
-            var encoded = new List<XlsbGeneratedRecord>(items.Length);
-            foreach (OfficeXmlNode item in items) {
-                XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.DataValidation, context.Sheet,
-                    () => encoded.Add(new XlsbGeneratedRecord(BrtDVal, CreateValidation(context, item))), item.Attribute("sqref"));
-            }
-            if (encoded.Count == 0) return Array.Empty<XlsbGeneratedRecord>();
-
-            var result = new List<XlsbGeneratedRecord>(encoded.Count + 2);
-            using (var begin = new MemoryStream(18)) {
-                XlsbPayloadWriter.WriteUInt16(begin, XlsbWorkbookMarkup.ReadBoolean(collection, "disablePrompts") == true ? (ushort)1 : (ushort)0);
-                XlsbPayloadWriter.WriteUInt32(begin, xLeft);
-                XlsbPayloadWriter.WriteUInt32(begin, yTop);
-                XlsbPayloadWriter.WriteUInt32(begin, 0U);
-                XlsbPayloadWriter.WriteUInt32(begin, (uint)encoded.Count);
-                result.Add(new XlsbGeneratedRecord(BrtBeginDVals, begin.ToArray()));
-            }
-            result.AddRange(encoded);
-            result.Add(new XlsbGeneratedRecord(BrtEndDVals, Array.Empty<byte>()));
-            return result;
+            using var settings = new MemoryStream(18);
+            XlsbPayloadWriter.WriteUInt16(settings, XlsbWorkbookMarkup.ReadBoolean(collection, "disablePrompts") == true ? (ushort)1 : (ushort)0);
+            XlsbPayloadWriter.WriteUInt32(settings, xLeft);
+            XlsbPayloadWriter.WriteUInt32(settings, yTop);
+            XlsbPayloadWriter.WriteUInt32(settings, 0U);
+            XlsbPayloadWriter.WriteUInt32(settings, (uint)count);
+            return settings.ToArray();
         }
 
-        private static byte[] CreateValidation(XlsbWorksheetFeatureContext context, OfficeXmlNode item) {
+        /// <param name="context">The worksheet.</param>
+        /// <param name="item">The rule in its ordinary form.</param>
+        /// <param name="extended">Whether it is an Excel 2010 rule. An ordinary one becomes such a rule when only that can hold its formulas.</param>
+        private static XlsbGeneratedRecord CreateValidation(XlsbWorksheetFeatureContext context, OfficeXmlNode item, bool extended) {
             string sheetName = context.Sheet.Name;
             var firstFormulas = item.Children(OfficeXmlNamespaces.SpreadsheetML, "formula1");
             var secondFormulas = item.Children(OfficeXmlNamespaces.SpreadsheetML, "formula2");
@@ -146,39 +171,49 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (XlsbWorkbookMarkup.ReadBoolean(item, "showDropDown") == true) flags |= SuppressComboFlag;
             if (XlsbWorkbookMarkup.ReadBoolean(item, "showInputMessage") == true) flags |= ShowInputMessageFlag;
             if (XlsbWorkbookMarkup.ReadBoolean(item, "showErrorMessage") == true) flags |= ShowErrorMessageFlag;
-            XlsbPayloadWriter.WriteUInt32(payload, flags);
 
             string references = item.Attribute("sqref") ?? string.Empty;
-            XlsbPayloadWriter.WriteSqRfX(payload, references, sheetName, "data-validation", MaximumRanges);
+            using var ranges = new MemoryStream();
+            XlsbPayloadWriter.WriteSqRfX(ranges, references, sheetName, "data-validation", MaximumRanges);
             string firstRange = references.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)[0];
             XlsbPayloadWriter.TryParseRange(firstRange, out int anchorRow, out int anchorColumn, out _, out _);
+            var anchor = (Row: anchorRow - 1, Column: anchorColumn - 1);
+            byte[]? first = hasFormula1 ? EncodeFormula(context, formula1!, valType == 3 ? (explicitList ? FormulaRole.ExplicitList : FormulaRole.ListSource) : FormulaRole.Value, anchor, ref extended) : null;
+            byte[]? second = hasFormula2 ? EncodeFormula(context, formula2!, FormulaRole.Value, anchor, ref extended) : null;
 
+            if (extended) {
+                XlsbFutureRecord.WriteHeader(payload, references, sheetName, "data-validation", new[] { first, second }.OfType<byte[]>().ToArray());
+                XlsbPayloadWriter.WriteUInt32(payload, flags | (first != null ? FirstFormulaFlag : 0U) | (second != null ? SecondFormulaFlag : 0U));
+            } else {
+                XlsbPayloadWriter.WriteUInt32(payload, flags);
+                ranges.WriteTo(payload);
+            }
             WriteString(payload, item.Attribute("errorTitle"), 32, "error title", sheetName);
             WriteString(payload, item.Attribute("error"), 225, "error message", sheetName);
             WriteString(payload, item.Attribute("promptTitle"), 32, "prompt title", sheetName);
             WriteString(payload, item.Attribute("prompt"), 255, "prompt", sheetName);
 
-            var anchor = (Row: anchorRow - 1, Column: anchorColumn - 1);
-            WriteFormula(payload, context, hasFormula1 ? formula1 : null, valType == 3 ? (explicitList ? FormulaRole.ExplicitList : FormulaRole.ListSource) : FormulaRole.Value, anchor);
-            WriteFormula(payload, context, hasFormula2 ? formula2 : null, FormulaRole.Value, anchor);
-            return payload.ToArray();
+            if (!extended) {
+                // An empty formula is two sizes of 0.
+                foreach (byte[] formula in new[] { first ?? new byte[8], second ?? new byte[8] }) payload.Write(formula, 0, formula.Length);
+            }
+            return new XlsbGeneratedRecord(extended ? BrtDVal14 : BrtDVal, payload.ToArray());
         }
 
         private enum FormulaRole { Value, ListSource, ExplicitList }
 
-        private static void WriteFormula(MemoryStream payload, XlsbWorksheetFeatureContext context, string? formula, FormulaRole role, (int Row, int Column) anchor) {
-            if (formula == null) {
-                XlsbPayloadWriter.WriteUInt32(payload, 0U); // cce
-                XlsbPayloadWriter.WriteUInt32(payload, 0U); // cb
-                return;
-            }
+        private static byte[] EncodeFormula(XlsbWorksheetFeatureContext context, string formula, FormulaRole role, (int Row, int Column) anchor, ref bool extended) {
             byte resultClass = role == FormulaRole.ListSource ? ExcelNativeFormulaOperandTypes.Reference : ExcelNativeFormulaOperandTypes.Value;
             byte[] encoded = context.EncodeFormula(formula, "data-validation", resultClass);
             int cce = checked((int)BitConverter.ToUInt32(encoded, 0));
             if (cce < 1 || cce >= MaximumFormulaBytes) {
                 throw new NotSupportedException($"Native XLSB generation cannot encode the data-validation formula '{formula}' on worksheet '{context.Sheet.Name}' within the DVParsedFormula size limit.");
             }
-            string? reason = Validate(encoded, 4, cce, role);
+            string? reason = Validate(encoded, 4, cce, role, extended);
+            if (reason != null && !extended && Validate(encoded, 4, cce, role, extended: true) == null) {
+                extended = true;
+                reason = null;
+            }
             if (reason != null) {
                 throw new NotSupportedException($"Native XLSB generation cannot encode the data-validation formula '{formula}' on worksheet '{context.Sheet.Name}': {reason}");
             }
@@ -187,11 +222,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             Buffer.BlockCopy(encoded, 4, tokens, 0, cce);
             XlsbRelativeReferenceTokens.ToOffsets(tokens, anchor.Row, anchor.Column);
             Buffer.BlockCopy(tokens, 0, encoded, 4, cce);
-            payload.Write(encoded, 0, encoded.Length);
+            return encoded;
         }
 
-        /// <summary>Applies the DVParsedFormula restrictions (MS-XLSB 2.5.98.8); returns why the tokens break them, or null.</summary>
-        private static string? Validate(byte[] encoded, int start, int length, FormulaRole role) {
+        /// <summary>Applies the restrictions of DVParsedFormula (MS-XLSB 2.5.98.8) or FRTDVParsedFormula14 (2.5.58); returns why the tokens break them, or null.</summary>
+        private static string? Validate(byte[] encoded, int start, int length, FormulaRole role, bool extended) {
             var tokens = new List<(int Offset, byte Token, int Operand)>();
             try {
                 XlsbFormulaTokenScanner.Visit(encoded, start, length, (offset, token, operand) => tokens.Add((offset, token, operand)));
@@ -202,23 +237,23 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 // Excel stores an explicit list as one PtgStr holding the items exactly as typed, separators included.
                 return tokens.Count == 1 && tokens[0].Token == 0x17 ? null : "an explicit list must be a single string constant";
             }
-            bool has3dArea = false;
+            bool otherSheet = false;
             foreach (var entry in tokens) {
                 byte token = entry.Token;
                 int kind = token & 0x1F;
                 bool classed = token >= 0x20;
                 if (token is 0x01 or 0x18 or 0x0F or 0x10
-                    || classed && kind is 0x00 or 0x06 or 0x08 or 0x19 or 0x1A or 0x1C) {
-                    return "data validation formulas cannot use array constants, intersections, unions, structured or external references, or single-cell references to other sheets";
+                    || classed && (kind is 0x00 or 0x06 or 0x08 || !extended && kind is 0x19 or 0x1A or 0x1C)) {
+                    return "data validation formulas cannot use array constants, intersections, unions or structured references";
                 }
-                if (classed && kind is 0x1B or 0x1D) has3dArea = true;
+                if (classed && kind is 0x1A or 0x1B or 0x1C or 0x1D) otherSheet = true;
             }
             if (role == FormulaRole.ListSource) {
-                if (has3dArea && tokens.Count != 1) return "a list that refers to another sheet must be that range alone";
+                if (otherSheet && tokens.Count != 1) return "a list that refers to another sheet must be that range alone";
                 return IsValueType(encoded, tokens) ? "a list source must be a range, a name or a function that returns a reference" : null;
             }
-            if (has3dArea) return "only a list source may refer to another sheet";
-            if (tokens.Count == 1 && tokens[0].Token >= 0x20 && (tokens[0].Token & 0x1F) is 0x05 or 0x0B or 0x0D) {
+            if (otherSheet && !extended) return "only an Excel 2010 rule may refer to another sheet outside a list source";
+            if (tokens.Count == 1 && tokens[0].Token >= 0x20 && (tokens[0].Token & 0x1F) is 0x05 or 0x0B or 0x0D or 0x1B or 0x1D) {
                 return "a range alone is not a value";
             }
             return IsValueType(encoded, tokens) ? null : "the formula must produce a value";
