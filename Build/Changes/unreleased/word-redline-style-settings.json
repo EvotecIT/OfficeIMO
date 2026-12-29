@@ -2,5 +2,5 @@
   "kind": "fixed",
   "packages": ["OfficeIMO.Word"],
   "description": "Rejecting a redline in Word gives a changed style all of its original paragraph and font settings back, such as the space after a title.",
-  "pr": 0
+  "pr": 5160
 }
