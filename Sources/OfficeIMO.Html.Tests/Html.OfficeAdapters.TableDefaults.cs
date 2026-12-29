@@ -36,7 +36,7 @@ public partial class HtmlOfficeAdapters {
         Assert.Equal(3, warnings.Length);
         string repeatedSource = "powerpoint:table:" + repeated.DrawingOrder.ToString(CultureInfo.InvariantCulture);
         Assert.Equal(repeatedSource, warnings[0].Location);
-        Assert.Equal("Dash-dot table borders are approximated by CSS dashed borders. (4 occurrences)", warnings[0].Message);
+        Assert.Equal("Dash-dot table borders are approximated by CSS dashed borders. (5 occurrences)", warnings[0].Message);
         Assert.Equal(repeatedSource, warnings[1].Location);
         Assert.Equal("Diagonal table borders have no CSS table-border equivalent. (2 occurrences)", warnings[1].Message);
         Assert.Equal("powerpoint:table:" + single.DrawingOrder.ToString(CultureInfo.InvariantCulture), warnings[2].Location);

@@ -131,6 +131,37 @@ namespace OfficeIMO.PowerPoint {
             };
         }
 
+        /// <summary>Gives a copied diagram frame its own parts, with its stored drawing.</summary>
+        internal void CopyDiagramParts(PowerPointPartRef owner, OfficeXmlNode ids) {
+            if (EditablePackage is not { } package) return;
+            foreach (string name in new[] { "lo", "qs", "cs", "dm" }) {
+                if (ids.Attribute(OfficeXmlNamespaces.Relationships, name) is { } id && Copy(id) is { } copy)
+                    ids.SetAttribute(OfficeXmlNamespaces.Relationships, name, copy.Id);
+            }
+            if (ids.Attribute(OfficeXmlNamespaces.Relationships, "dm") is { } dataId && owner.TryGetRelationship(dataId, out PowerPointRelationship data) && !data.IsExternal) {
+                PowerPointPartRef model = data.TargetPart;
+                foreach (OfficeXmlNode extension in model.Root.Children().ToList().Where(child => child.LocalName == "extLst")
+                             .SelectMany(list => list.Children().ToList()).SelectMany(item => item.Children().ToList())) {
+                    if (extension.LocalName != "dataModelExt" || extension.Attribute("relId") is not { Length: > 0 } drawing || Copy(drawing) is not { } copy) continue;
+                    extension.SetAttribute("relId", copy.Id);
+                    model.MarkEdited();
+                }
+            }
+            PackageStructureChanged();
+
+            PowerPointRelationship? Copy(string id) {
+                if (!owner.TryGetRelationship(id, out PowerPointRelationship original) || original.IsExternal || original.TargetPart.ContentType is not { } type) return null;
+                string source = original.TargetPart.Name;
+                string destination = NextPartName(package, type, source.Substring(0, source.LastIndexOf('/') + 1) + Path.GetFileNameWithoutExtension(source).TrimEnd("0123456789".ToCharArray()), ".xml");
+                List<CopiedSlidePart> copies = PlanDuplicatedPartGraph(package, source, destination, type)
+                    ?? throw new InvalidDataException("The parts of the diagram could not be copied.");
+                WriteDuplicatedSlideParts(package, copies);
+                RememberOpaqueCopies(copies);
+                string copyId = package.AddRelationship(owner.Name, original.Type, destination, id: OfficeOpcEditablePackage.RandomRelationshipId());
+                return owner.TryGetRelationship(copyId, out PowerPointRelationship copy) ? copy : null;
+            }
+        }
+
         private void RememberOpaqueCopies(IReadOnlyList<CopiedSlidePart> copies) {
             if (!_strictSource) return;
             foreach (CopiedSlidePart copy in copies) {

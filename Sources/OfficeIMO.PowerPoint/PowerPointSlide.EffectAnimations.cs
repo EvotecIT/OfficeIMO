@@ -148,6 +148,9 @@ namespace OfficeIMO.PowerPoint {
                 }
                 return NextTimingId(ref _next);
             }
+
+            /// <summary>The first id after those handed out.</summary>
+            internal uint Following() => NextTimingId(ref _next);
         }
 
         private static OfficeXmlNode AppendBehavior(OfficeXmlNode action, uint shapeId, uint duration, uint id, string? attribute) {
@@ -169,6 +172,7 @@ namespace OfficeIMO.PowerPoint {
             return effect;
         }
 
+        // An animation from "=" follows the formula given as its end value.
         private static void AppendPropertyAnimation(OfficeXmlNode actions, uint shapeId, uint duration, uint id,
             string attribute, string from, string to) {
             OfficeXmlNode animate = AppendTimingChild(actions, "anim");
@@ -176,9 +180,15 @@ namespace OfficeIMO.PowerPoint {
             animate.SetAttribute("valueType", "num");
             AppendBehavior(animate, shapeId, duration, id, attribute);
             OfficeXmlNode values = AppendTimingChild(animate, "tavLst");
+            bool formula = from == "=";
             foreach ((int time, string value) in new[] { (0, from), (100000, to) }) {
                 OfficeXmlNode point = AppendTimingChild(values, "tav");
                 point.SetInt32Attribute("tm", time);
+                if (formula) {
+                    if (time == 0) point.SetAttribute("fmla", to);
+                    AppendTimingChild(AppendTimingChild(point, "val"), "fltVal").SetInt32Attribute("val", time == 0 ? 0 : 1);
+                    continue;
+                }
                 AppendTimingChild(AppendTimingChild(point, "val"), "strVal").SetAttribute("val", value);
             }
         }

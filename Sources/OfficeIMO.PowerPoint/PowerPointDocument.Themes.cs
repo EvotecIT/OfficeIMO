@@ -78,7 +78,7 @@ namespace OfficeIMO.PowerPoint {
         internal string? GetThemeColorHex(PowerPointThemeColor color, int masterIndex = 0) {
             ThrowIfDisposed();
             OfficeXmlNode scheme = ThemeElements(RequireMasterPartRef(masterIndex)).Child(ThemeNamespace, "clrScheme");
-            return scheme.IsNone ? null : GetThemeColorValue(scheme.Child(ThemeNamespace, ColorElementName(color)));
+            return scheme.IsNone ? null : GetThemeColorValue(scheme.Child(ThemeNamespace, ColorElementName(color, masterIndex)));
         }
 
         internal void SetThemeColorHex(PowerPointThemeColor color, string hexValue, int masterIndex = 0) {
@@ -87,15 +87,35 @@ namespace OfficeIMO.PowerPoint {
 
             PowerPointPartRef theme = EnsureThemePart(RequireMasterPartRef(masterIndex));
             OfficeXmlNode scheme = EnsureScheme(theme, "clrScheme");
-            string name = ColorElementName(color);
+            string name = ColorElementName(color, masterIndex);
             OfficeXmlNode element = scheme.Child(ThemeNamespace, name);
             // A missing slot goes last, as the model added it.
             if (element.IsNone) element = scheme.Append(scheme.CreateElement(ThemeNamespace, name));
             element.RemoveChildren(ThemeNamespace, "srgbClr");
             element.RemoveChildren(ThemeNamespace, "sysClr");
             element.Append(element.CreateElement(ThemeNamespace, "srgbClr")).SetAttribute("val", hexValue);
+            if (OwnsLayoutTheme && color is (PowerPointThemeColor.Dark1 or PowerPointThemeColor.Light1)) MapDarkColors(masterIndex, scheme);
             theme.MarkEdited();
             RefreshLayoutTheme(masterIndex);
+        }
+
+        // Moves the darker of text and background to the dark slots, with their secondary colors, when they were set the other way around.
+        private void MapDarkColors(int masterIndex, OfficeXmlNode scheme) {
+            PowerPointPartRef master = RequireMasterPartRef(masterIndex);
+            if (!OfficeColor.TryParse(GetThemeColorValue(scheme.Child(ThemeNamespace, "dk1")), out OfficeColor dark)
+                || !OfficeColor.TryParse(GetThemeColorValue(scheme.Child(ThemeNamespace, "lt1")), out OfficeColor light)
+                || OfficeColorContrast.ContrastRatio(dark, OfficeColor.Black) <= OfficeColorContrast.ContrastRatio(light, OfficeColor.Black)) return;
+            OfficeXmlNode map = PowerPointColorMap.Of(master.Root);
+            if (map.IsNone) return;
+            PowerPointColorMap.SetDark(master.Root, dark: PowerPointColorMap.Slot(map, "bg1") == "lt1");
+            foreach ((string first, string second) in new[] { ("dk1", "lt1"), ("dk2", "lt2") }) {
+                OfficeXmlNode one = scheme.Child(ThemeNamespace, first), other = scheme.Child(ThemeNamespace, second);
+                if (one.IsNone || other.IsNone) continue;
+                List<OfficeXmlNode> colors = one.Children().ToList();
+                foreach (OfficeXmlNode child in other.Children().ToList()) { child.Remove(); one.Append(child); }
+                foreach (OfficeXmlNode child in colors) { child.Remove(); other.Append(child); }
+            }
+            master.MarkEdited();
         }
 
         internal void SetThemeColorsHex(IDictionary<PowerPointThemeColor, string> colors, int masterIndex = 0) {
@@ -125,7 +145,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             foreach (PowerPointThemeColor color in global::OfficeIMO.Internal.EnumCompat.GetValues<PowerPointThemeColor>()) {
-                string? hexValue = GetThemeColorValue(scheme.Child(ThemeNamespace, ColorElementName(color)));
+                string? hexValue = GetThemeColorValue(scheme.Child(ThemeNamespace, ColorElementName(color, masterIndex)));
                 if (!string.IsNullOrEmpty(hexValue)) {
                     colors[color] = hexValue!;
                 }
@@ -395,11 +415,12 @@ namespace OfficeIMO.PowerPoint {
             return font;
         }
 
-        private static string ColorElementName(PowerPointThemeColor color) => color switch {
-            PowerPointThemeColor.Dark1 => "dk1",
-            PowerPointThemeColor.Light1 => "lt1",
-            PowerPointThemeColor.Dark2 => "dk2",
-            PowerPointThemeColor.Light2 => "lt2",
+        // The colors are named for their use: Dark1 is the text and Light1 the background, whichever slot the master maps them to.
+        private string ColorElementName(PowerPointThemeColor color, int masterIndex) => color switch {
+            PowerPointThemeColor.Dark1 => PowerPointColorMap.Slot(PowerPointColorMap.Of(RequireMasterPartRef(masterIndex).Root), "tx1"),
+            PowerPointThemeColor.Light1 => PowerPointColorMap.Slot(PowerPointColorMap.Of(RequireMasterPartRef(masterIndex).Root), "bg1"),
+            PowerPointThemeColor.Dark2 => PowerPointColorMap.Slot(PowerPointColorMap.Of(RequireMasterPartRef(masterIndex).Root), "tx2"),
+            PowerPointThemeColor.Light2 => PowerPointColorMap.Slot(PowerPointColorMap.Of(RequireMasterPartRef(masterIndex).Root), "bg2"),
             PowerPointThemeColor.Accent1 => "accent1",
             PowerPointThemeColor.Accent2 => "accent2",
             PowerPointThemeColor.Accent3 => "accent3",

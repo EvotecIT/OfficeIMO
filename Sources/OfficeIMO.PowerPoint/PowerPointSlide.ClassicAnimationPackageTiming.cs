@@ -4,19 +4,22 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint {
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public partial class PowerPointSlide {
-        private static bool HasOnlyClassicTiming(OfficeXmlNode timing, IReadOnlyList<PowerPointClassicAnimation> animations) {
+        private bool HasOnlyClassicTiming(OfficeXmlNode timing, IReadOnlyList<PowerPointClassicAnimation> animations) {
             if (timing.IsNone) return animations.Count == 0;
-            if (animations.Count == 0 || !HasSafeClassicTimingChildren(timing)) return false;
+            if (animations.Count == 0) return false;
+            if (HasOnlyWrittenClassicTiming(timing, animations)) return true;
+            if (!HasSafeClassicTimingChildren(timing)) return false;
 
             OfficeXmlNode[] nodes = TimingNodesNamed(timing, null).ToArray();
-            var effects = nodes.Where(node => node.LocalName == "animEffect").ToArray();
-            if (effects.Length != animations.Count) return false;
-            for (int index = 0; index < effects.Length; index++) {
-                OfficeXmlNode target = TimingNodesNamed(effects[index], "spTgt").FirstOrDefault();
+            // Text that comes in by paragraph has an effect for each of them.
+            var shapes = new List<uint>();
+            foreach (OfficeXmlNode effect in nodes.Where(node => node.LocalName == "animEffect")) {
+                OfficeXmlNode target = TimingNodesNamed(effect, "spTgt").FirstOrDefault();
                 uint id = TryReadClassicShapeId(target, out uint parsed) ? parsed : uint.MaxValue;
-                if (id != animations[index].ShapeId) return false;
+                if (target.Exists && target.FirstChild.Exists && shapes.Count > 0 && shapes[shapes.Count - 1] == id && animations.Any(animation => animation.ShapeId == id && IsParagraphBuild(animation))) continue;
+                shapes.Add(id);
             }
-            return HasOnlyClassicStandardActions(nodes, animations);
+            return shapes.SequenceEqual(animations.Select(animation => animation.ShapeId)) && HasOnlyClassicStandardActions(nodes, animations);
         }
 
         private static bool HasSafeClassicTimingChildren(OfficeXmlNode timing) {
@@ -50,7 +53,7 @@ namespace OfficeIMO.PowerPoint {
                 "stCondLst" or "endCondLst" or "prevCondLst" or "nextCondLst" => name == "cond",
                 "cond" => name is "tn" or "tgtEl",
                 "tgtEl" => name is "sldTgt" or "spTgt" or "sndTgt",
-                "spTgt" => name == "txEl",
+                "spTgt" => name is "txEl" or "bg",
                 "txEl" => name is "pRg" or "charRg",
                 "childTnLst" => name is "par" or "seq" or "animEffect" or "animClr" or "cmd" or "audio" or "set",
                 "animEffect" or "cmd" => name == "cBhvr",

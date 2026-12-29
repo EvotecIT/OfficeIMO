@@ -231,7 +231,7 @@ public sealed class PowerPointSlideEditingRoundTripTests {
             var list = root.Element(P + "timing")!.Element(P + "tnLst")!;
             list.Add(new XElement(Mc + "AlternateContent",
                 new XElement(Mc + "Choice", new XAttribute("Requires", "p"), new XAttribute(XNamespace.Xmlns + "p", P.NamespaceName)),
-                new XElement(Mc + "Fallback", new XElement(P + "par", new XElement(P + "cTn", new XAttribute("id", "4"))))));
+                new XElement(Mc + "Fallback", new XElement(P + "par", new XElement(P + "cTn", new XAttribute("id", "40"))))));
             return root.ToString(SaveOptions.DisableFormatting);
         });
         using var deck = PowerPointDocument.Load(new MemoryStream(bytes));
@@ -240,9 +240,9 @@ public sealed class PowerPointSlideEditingRoundTripTests {
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(deck.ToBytes()));
         var saved = XElement.Parse(Encoding.UTF8.GetString(reopened.Slides[0].PartRef.ReadBytes()));
-        Assert.Equal(5U, action.TimingId);
-        Assert.Single(saved.Descendants(P + "cTn"), node => (string?)node.Attribute("id") == "4");
-        Assert.Single(saved.Descendants(P + "cTn"), node => (string?)node.Attribute("id") == "5");
+        Assert.Equal(41U, action.TimingId);
+        Assert.Single(saved.Descendants(P + "cTn"), node => (string?)node.Attribute("id") == "40");
+        Assert.Single(saved.Descendants(P + "cTn"), node => (string?)node.Attribute("id") == "41");
     }
 
     [Fact]

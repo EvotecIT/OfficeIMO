@@ -22,7 +22,6 @@ namespace OfficeIMO.PowerPoint {
 
         private const int D = Ns.DrawingML;
         private const int P = Ns.PresentationML;
-        private const string TableStylesRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/tableStyles";
 
         /// <param name="presentationPart">Presentation to restyle.</param>
         /// <param name="theme">Theme tokens to write.</param>
@@ -46,7 +45,9 @@ namespace OfficeIMO.PowerPoint {
             foreach (PowerPointPartRef masterPart in presentationPart.RelatedParts(PowerPointPartRef.SlideMasterRelationshipType).ToList()) {
                 if (!selectedMaster.IsNone && !masterPart.Equals(selectedMaster)) continue;
                 PowerPointPartRef themePart = masterPart.RelatedPart(PowerPointPartRef.ThemeRelationshipType);
-                if (!themePart.IsNone) WriteTheme(themePart, theme);
+                if (!keepMasterContent) PowerPointColorMap.SetDark(masterPart.Root, theme.Theme.IsDark);
+                else if (PowerPointColorMap.Slot(PowerPointColorMap.Of(masterPart.Root), "bg1") == (theme.Theme.IsDark ? "lt1" : "dk1")) PowerPointColorMap.Turn(presentationPart, masterPart);
+                if (!themePart.IsNone) WriteTheme(themePart, theme, PowerPointColorMap.Of(masterPart.Root));
                 if (keepMasterContent) {
                     WriteTextStyles(masterPart, theme);
                     continue;
@@ -58,47 +59,21 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
-            if (selectedMaster.IsNone) WriteDefaultTableTextColor(presentationPart, theme);
-
             PowerPointDocument.SaveLayoutPart(presentationPart);
-        }
-
-        // The built-in table uses light accent tints even on a dark slide. Keep
-        // its body text dark without assigning direct cell formatting, so an
-        // explicitly selected table style and explicit cell colors still win.
-        private static void WriteDefaultTableTextColor(PowerPointPartRef presentationPart, PowerPointLayoutTheme theme) {
-            if (!theme.Theme.IsDark) return;
-            PowerPointPartRef stylesPart = presentationPart.RelatedPart(TableStylesRelationshipType);
-            if (stylesPart.IsNone) return;
-            OfficeXmlNode style = default;
-            foreach (OfficeXmlNode item in stylesPart.Root.Children(D, "tblStyle")) {
-                if (item.Attribute("styleId") == "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}") {
-                    style = item;
-                    break;
-                }
-            }
-            OfficeXmlNode textStyle = style.Child(D, "wholeTbl").Child(D, "tcTxStyle");
-            OfficeXmlNode inheritedColor = textStyle.Child(D, "schemeClr");
-            if (inheritedColor.IsNone || inheritedColor.Attribute("val") != "dk1") return;
-            inheritedColor.Remove();
-            OfficeXmlNode color = textStyle.CreateElement(D, "srgbClr");
-            color.SetAttribute("val", theme.Background);
-            textStyle.Append(color);
-            PowerPointDocument.SaveLayoutPart(stylesPart);
         }
 
         // ---------------------------------------------------------------- theme part
 
-        internal static void WriteTheme(PowerPointPartRef themePart, PowerPointLayoutTheme theme) {
+        private static void WriteTheme(PowerPointPartRef themePart, PowerPointLayoutTheme theme, OfficeXmlNode map) {
             OfficeXmlNode root = themePart.Root;
             if (root.IsNone) return;
             OfficeXmlNode elements = root.Child(D, "themeElements");
             OfficeXmlNode colors = elements.Child(D, "clrScheme");
             if (colors.Exists) {
-                SetSchemeColor(colors.Child(D, "dk1"), theme.Text);
-                SetSchemeColor(colors.Child(D, "lt1"), theme.Background);
-                SetSchemeColor(colors.Child(D, "dk2"), theme.TextMuted);
-                SetSchemeColor(colors.Child(D, "lt2"), theme.Surface);
+                SetSchemeColor(colors.Child(D, PowerPointColorMap.Slot(map, "tx1")), theme.Text);
+                SetSchemeColor(colors.Child(D, PowerPointColorMap.Slot(map, "bg1")), theme.Background);
+                SetSchemeColor(colors.Child(D, PowerPointColorMap.Slot(map, "tx2")), theme.TextMuted);
+                SetSchemeColor(colors.Child(D, PowerPointColorMap.Slot(map, "bg2")), theme.Surface);
                 SetSchemeColor(colors.Child(D, "accent1"), theme.Accent1);
                 SetSchemeColor(colors.Child(D, "accent2"), theme.Accent2);
                 SetSchemeColor(colors.Child(D, "accent3"), theme.Accent3);

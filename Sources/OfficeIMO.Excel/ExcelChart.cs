@@ -439,8 +439,7 @@ namespace OfficeIMO.Excel {
 
             OfficeXmlNode existingTitle = chart.Child(C, "title");
             OfficeXmlNode chartTitle = existingTitle.Exists ? existingTitle : chart.New(C, "title");
-            chartTitle.RemoveChildren(C, "tx");
-            chartTitle.AddOrdered(CreateChartText(chartTitle, title), CTitleView.Order);
+            OfficeOpenXmlChartThemeWriter.ReplaceTitleText(chartTitle, CreateChartText(chartTitle, title));
             if (chartTitle.Child(C, "layout").IsNone) {
                 chartTitle.AddOrdered(chartTitle.New(C, "layout"), CTitleView.Order);
             }

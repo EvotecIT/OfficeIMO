@@ -30,12 +30,17 @@ namespace OfficeIMO.PowerPoint {
                 string? nodeType = ReadClassicTimingToken(ownerTime, "nodeType");
                 if (targets.Length != 1 || !TryReadClassicShapeId(targets[0], out uint shapeId)
                     || effectTime.IsNone || ownerTime.IsNone || hasAfterEffect || ReadClassicTimingToken(effect, "transition") == "out"
-                    || nodeType is not ("clickEffect" or "afterEffect")
+                    || nodeType is not ("clickEffect" or "afterEffect" or "withEffect")
                     || ReadClassicTimingToken(effectTime, "presetClass") is not (null or "entr")
                     || ReadClassicTimingToken(ownerTime, "presetClass") is not (null or "entr")
                     || !TryMapClassicAnimationFilter(effect.Attribute("filter"), out PowerPointClassicAnimationEffect mappedEffect, out byte direction)) {
                     return Array.Empty<PowerPointClassicAnimation>();
                 }
+
+                // The other paragraphs of a text that comes in by paragraph repeat the effect of the first one.
+                if (result.Count > 0 && result[result.Count - 1] is { } first && first.ShapeId == shapeId && IsParagraphBuild(first)
+                    && first.Effect == mappedEffect && first.Direction == direction && targets[0].Child(p, "txEl").Exists) continue;
+                if (nodeType == "withEffect") return Array.Empty<PowerPointClassicAnimation>();
 
                 OfficeXmlNode condition = ownerTime.Child(p, "stCondLst").Child(p, "cond");
                 bool automatic = nodeType == "afterEffect";
@@ -197,7 +202,7 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeXmlNode FindClassicEffectOwner(OfficeXmlNode action) {
             for (OfficeXmlNode node = action.Parent; node.Exists; node = node.Parent) {
                 if (node.Is(ClassicPresentationNamespace, "cTn")
-                    && ReadClassicTimingToken(node, "nodeType") is ("clickEffect" or "afterEffect")) return node;
+                    && ReadClassicTimingToken(node, "nodeType") is ("clickEffect" or "afterEffect" or "withEffect")) return node;
             }
             return default;
         }
@@ -266,7 +271,7 @@ namespace OfficeIMO.PowerPoint {
                     return TryMapStripDirection(argument, out direction);
                 case "wipe":
                     effect = PowerPointClassicAnimationEffect.Wipe;
-                    return TryMapDirection(argument, false, out direction);
+                    return TryMapWipeSide(argument, out direction);
                 case "box":
                 case "zoom":
                     effect = PowerPointClassicAnimationEffect.Zoom;
@@ -277,6 +282,7 @@ namespace OfficeIMO.PowerPoint {
                     effect = PowerPointClassicAnimationEffect.Fly;
                     return TryMapFlyDirection(argument, out direction);
                 case "split":
+                case "barn":
                     effect = PowerPointClassicAnimationEffect.Split;
                     return TryMapSplitDirection(argument, out direction);
                 case "flash":
@@ -287,10 +293,10 @@ namespace OfficeIMO.PowerPoint {
                         && direction <= 2;
                 case "diamond":
                     effect = PowerPointClassicAnimationEffect.Diamond;
-                    return argument.Length == 0 || argument == "in";
+                    return argument is "" or "in" or "out";
                 case "plus":
                     effect = PowerPointClassicAnimationEffect.Plus;
-                    return argument.Length == 0 || argument == "in";
+                    return argument is "" or "in" or "out";
                 case "wedge":
                     effect = PowerPointClassicAnimationEffect.Wedge;
                     return argument.Length == 0;
@@ -301,7 +307,7 @@ namespace OfficeIMO.PowerPoint {
                         && direction is 1 or 2 or 3 or 4 or 8;
                 case "circle":
                     effect = PowerPointClassicAnimationEffect.Circle;
-                    return argument.Length == 0 || argument == "in";
+                    return argument is "" or "in" or "out";
                 default: return false;
             }
         }
@@ -332,6 +338,13 @@ namespace OfficeIMO.PowerPoint {
                 && (allowCorners || direction <= 3);
         }
 
+        // A wipe filter names the side it starts from, a classic direction the side it moves to.
+        private static bool TryMapWipeSide(string value, out byte direction) {
+            if (!TryMapDirection(value, false, out direction)) return false;
+            direction = (byte)((direction + 2) % 4);
+            return true;
+        }
+
         private static bool TryMapStripDirection(string value,
             out byte direction) {
             if (!TryMapDirection(value, true, out direction)) return false;
@@ -350,8 +363,8 @@ namespace OfficeIMO.PowerPoint {
         private static bool TryMapSplitDirection(string value,
             out byte direction) {
             direction = value switch {
-                "horizontalout" => 0, "horizontalin" => 1,
-                "verticalout" => 2, "verticalin" => 3,
+                "horizontalout" or "outhorizontal" => 0, "horizontalin" or "inhorizontal" => 1,
+                "verticalout" or "outvertical" => 2, "verticalin" or "invertical" => 3,
                 _ => byte.MaxValue
             };
             if (direction != byte.MaxValue) return true;

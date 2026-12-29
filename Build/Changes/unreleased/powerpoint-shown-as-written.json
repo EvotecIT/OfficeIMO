@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5143,
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Reader.PowerPoint"
+  ],
+  "description": "PowerPoint shows numbered lists that start above one with all their numbers, reflections below the shape, the border of a table cell on all sides, and the date, footer and slide number on one line. An embedded or linked object without a preview gets a picture that names its content. The reader counts on in lists whose items all state the same start, as PowerPoint writes them."
+}
