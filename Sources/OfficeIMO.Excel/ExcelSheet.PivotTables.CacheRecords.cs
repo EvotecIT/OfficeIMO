@@ -11,9 +11,9 @@ namespace OfficeIMO.Excel {
         /// Refuses a source range that is almost entirely empty: past a fixed allowance, the cells to read may be eight times
         /// the cells the range stores, so real data of any size passes.
         /// </summary>
-        private void ValidatePivotFieldScan(int firstDataRow, int lastDataRow, int firstColumn, int lastColumn, IReadOnlyList<bool>? collectFieldValues, int generatedFieldCount) {
+        private void ValidatePivotFieldScan(int firstDataRow, int lastDataRow, IReadOnlyList<bool> collectFieldValues, int firstColumn, int lastColumn, int generatedFieldCount) {
             long rows = Math.Max(0L, (long)lastDataRow - firstDataRow + 1L);
-            int fields = generatedFieldCount + (collectFieldValues?.Count(static collect => collect) ?? lastColumn - firstColumn + 1);
+            int fields = generatedFieldCount + collectFieldValues.Count(static collect => collect);
             long scanCells = rows * fields;
             if (scanCells <= PivotFieldScanAllowance) return;
 

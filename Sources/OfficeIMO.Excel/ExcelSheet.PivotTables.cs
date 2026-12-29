@@ -218,7 +218,7 @@ namespace OfficeIMO.Excel {
                     _excelDocument.MaterializeDeferredDataSetImport();
                 }
                 if (!canUseDeferredPivotValues) {
-                    sourceSheet.ValidatePivotFieldScan(r1 + 1, r2, c1, c2, describedFields, generatedGroupingFields.Count);
+                    sourceSheet.ValidatePivotFieldScan(r1 + 1, r2, sourceSharedItemRequirements, c1, c2, generatedGroupingFields.Count);
                 }
 
                 var fieldValueMap = canUseDeferredPivotValues

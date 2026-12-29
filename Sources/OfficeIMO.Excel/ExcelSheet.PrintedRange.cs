@@ -60,13 +60,28 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>How many cells of a range are stored, with a value or only a style.</summary>
-        internal long CountStoredCells(int firstRow, int firstColumn, int lastRow, int lastColumn, CancellationToken cancellationToken) {
+        internal long CountStoredCells(int firstRow, int firstColumn, int lastRow, int lastColumn, CancellationToken cancellationToken) =>
+            CountStoredCells(new[] { (firstRow, firstColumn, lastRow, lastColumn) }, cancellationToken);
+
+        /// <summary>How many cells the ranges store together, read in one pass. A cell in several ranges counts for each.</summary>
+        internal long CountStoredCells(IReadOnlyList<(int FirstRow, int FirstColumn, int LastRow, int LastColumn)> ranges, CancellationToken cancellationToken) {
             ExcelWorksheetGrid grid = GetWorksheetGridIncludingPendingCells();
-            long count = 0;
-            using (Locking.ReadScope read = EnterCellReadLock()) {
+            var rowRanges = new List<(int FirstColumn, int LastColumn)>();
+            long count = 0, read = 0;
+            int row = 0;
+            using (EnterCellReadLock()) {
                 foreach (ExcelWorksheetScan.CellValueView cell in ExcelWorksheetScan.ReadCells(grid)) {
-                    if ((++count & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-                    if (cell.RowIndex < firstRow || cell.RowIndex > lastRow || cell.Column < firstColumn || cell.Column > lastColumn) count--;
+                    if ((++read & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
+                    if (cell.RowIndex != row) {
+                        row = cell.RowIndex;
+                        rowRanges.Clear();
+                        foreach (var range in ranges) {
+                            if (row >= range.FirstRow && row <= range.LastRow) rowRanges.Add((range.FirstColumn, range.LastColumn));
+                        }
+                    }
+                    foreach (var columns in rowRanges) {
+                        if (cell.Column >= columns.FirstColumn && cell.Column <= columns.LastColumn) count++;
+                    }
                 }
             }
             return count;

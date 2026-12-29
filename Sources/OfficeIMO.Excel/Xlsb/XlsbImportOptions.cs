@@ -26,6 +26,16 @@ namespace OfficeIMO.Excel.Xlsb {
             return limits;
         }
 
+        /// <summary>Package checks of a data reader. A larger input limit widens them; links are read in one linear pass.</summary>
+        internal static OfficePackageSecurityOptions CreateReaderSecurity(ExcelReaderOptions options) {
+            OfficePackageSecurityOptions security = OfficePackageSecurityOptions.SecureDefaults;
+            security.MaxPackageBytes = Math.Max(security.MaxPackageBytes, options.MaxInputBytes);
+            security.MaxPartUncompressedBytes = Math.Max(security.MaxPartUncompressedBytes, options.MaxInputBytes / 2);
+            security.MaxTotalUncompressedBytes = Math.Max(security.MaxTotalUncompressedBytes, options.MaxInputBytes);
+            security.MaxRelationships = new XlsbImportOptions().MaxHyperlinks;
+            return security;
+        }
+
         /// <summary>
         /// Options for reading back a package this library has just written. The package is in memory and holds what the
         /// open workbook holds, so its own size is the limit; one set for loading files must not stop the save.

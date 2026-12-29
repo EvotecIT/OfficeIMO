@@ -9,12 +9,12 @@ namespace OfficeIMO.Excel {
         // A note takes about 1 KB, so this holds more than 100,000 of them.
         private const long MaxNoteVmlPartBytes = 128L * 1024 * 1024;
 
-        private static XmlReader CreateVmlReader(Stream stream) {
-            if (stream.CanSeek && stream.Length > MaxNoteVmlPartBytes) {
-                throw new InvalidDataException($"Excel VML XML part exceeds {MaxNoteVmlPartBytes} bytes.");
+        private static XmlReader CreateVmlReader(Stream stream, long maxBytes = MaxNoteVmlPartBytes) {
+            if (stream.CanSeek && stream.Length > maxBytes) {
+                throw new InvalidDataException($"Excel VML XML part exceeds {maxBytes} bytes.");
             }
 
-            return XmlReader.Create(stream, CreateVmlReaderSettings(MaxNoteVmlPartBytes));
+            return XmlReader.Create(stream, CreateVmlReaderSettings(maxBytes));
         }
 
         private static XmlReaderSettings CreateVmlReaderSettings(long maxCharacters) => new() {
@@ -27,8 +27,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Loads workbook VML XML parts with external entities disabled and bounded document size.
         /// </summary>
-        private static XDocument LoadVmlXDocument(Stream stream) {
-            using XmlReader reader = CreateVmlReader(stream);
+        private static XDocument LoadVmlXDocument(Stream stream, long maxBytes = MaxNoteVmlPartBytes) {
+            using XmlReader reader = CreateVmlReader(stream, maxBytes);
             return XDocument.Load(reader, LoadOptions.None);
         }
 

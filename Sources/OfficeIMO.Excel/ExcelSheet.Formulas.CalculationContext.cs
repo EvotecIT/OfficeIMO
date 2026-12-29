@@ -58,6 +58,8 @@ namespace OfficeIMO.Excel {
             // Arrays compare by identity, so only a kept range is found here.
             private readonly Dictionary<FormulaArgumentValue[], FormulaValueIndex> _searches = new();
 
+            internal bool IsKept(FormulaArgumentValue[] values) => _searches.ContainsKey(values);
+
             /// <summary>The index of a kept range, whose values are final for the pass and hold no unresolved formula.</summary>
             internal bool TryGetValueIndex(FormulaArgumentValue[] values, out FormulaValueIndex index) =>
                 _searches.TryGetValue(values, out index!);

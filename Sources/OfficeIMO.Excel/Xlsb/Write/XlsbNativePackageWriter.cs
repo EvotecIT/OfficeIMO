@@ -166,7 +166,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
                 // A change to retained VBA, chart sheet or custom XML parts is left out: the rewrite copies those from the source.
                 XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.PackagePart, null, () => document.ValidateNativeXlsbProjection());
-                XlsbMovedCellCheck.CheckWorkbook(document, sourceWorkbook, structure.Names, new XlsbPackagePartReader(archive, new XlsbImportOptions { MaxPartBytes = sourceWorkbook.MaxPartBytes }).ReadRelationships(workbookPart, CancellationToken.None).Values,
+                XlsbMovedCellCheck.CheckWorkbook(document, sourceWorkbook, structure.Names, new XlsbPackagePartReader(archive, new XlsbImportOptions { MaxPartBytes = sourceWorkbook.MaxPartBytes, MaxPackageBytes = sourceWorkbook.MaxPackageBytes }).ReadRelationships(workbookPart, CancellationToken.None).Values,
                     relationship => ReadPart(XlsbPackagePartReader.ResolveTarget(workbookPart, relationship.Target)));
                 richValues.RewriteParts(relatedParts, workbookPart, ReadPart, replacements);
                 formulas.AddedLinkIds = formulas.ExternalLinks.RewriteParts(relatedParts, sourceWorkbook, workbookPart);

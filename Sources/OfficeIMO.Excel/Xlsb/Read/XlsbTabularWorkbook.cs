@@ -956,13 +956,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             bool metadataOnly = false) {
             ZipArchive? archive = null;
             try {
-                OfficePackageSecurityOptions security = OfficePackageSecurityOptions.SecureDefaults;
-                // A larger input limit widens the package checks with it. Links and other relations are read in one linear pass.
-                security.MaxPackageBytes = Math.Max(security.MaxPackageBytes, readOptions.MaxInputBytes);
-                security.MaxPartUncompressedBytes = Math.Max(security.MaxPartUncompressedBytes, readOptions.MaxInputBytes / 2);
-                security.MaxTotalUncompressedBytes = Math.Max(security.MaxTotalUncompressedBytes, readOptions.MaxInputBytes);
-                security.MaxRelationships = new XlsbImportOptions().MaxHyperlinks;
-                OfficePackageSecurityInspector.Validate(packageStream, security);
+                OfficePackageSecurityInspector.Validate(packageStream, XlsbImportOptions.CreateReaderSecurity(readOptions));
                 archive = new ZipArchive(packageStream, ZipArchiveMode.Read, leaveOpen: true);
                 bool foundWorkbook = metadataOnly
                     ? XlsbPackageDetector.TryFindWorkbookPart(

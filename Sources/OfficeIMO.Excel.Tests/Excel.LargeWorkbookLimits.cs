@@ -2,6 +2,7 @@ using System.Data;
 using System.IO.Compression;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Pdf;
+using OfficeIMO.Excel.Xlsb.Biff12;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -151,17 +152,37 @@ public sealed class ExcelLargeWorkbookLimitTests {
         Assert.NotEmpty(document.ToPdf(new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 32 }).ToBytes());
     }
 
-    [Fact]
-    public void DataReaderOpensAnXlsbWorkbookWithMoreThanTenThousandLinks() {
+    [Theory]
+    [InlineData(null)]
+    [InlineData("A1:A10050")]
+    public void DataReaderOpensAnXlsbWorkbookWithMoreThanTenThousandLinks(string? range) {
         const int Links = 10_050;
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         for (int row = 1; row <= Links; row++) sheet.SetHyperlink(row, 1, "https://example.org/" + row, display: "Link");
         byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
-        using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(new MemoryStream(workbook), new ExcelReaderOptions { HasHeaderRow = false });
+        using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(new MemoryStream(workbook), new ExcelReaderOptions { HasHeaderRow = false, A1Range = range });
         int rows = 0;
         while (reader.Read()) rows++;
         Assert.Equal(Links, rows);
+    }
+
+    [Fact]
+    public void XlsbRecordTakesTheMemoryOfItsBytesNotOfItsClaimedSize() {
+        // A table record of 268,435,455 bytes that isn't there.
+        byte[] claim = { 0x01, 0xff, 0xff, 0xff, 0x7f, 1, 2, 3 };
+#if NET
+        long before = GC.GetAllocatedBytesForCurrentThread();
+#endif
+        Assert.Throws<EndOfStreamException>(() => XlsbRecordReader.TryRead(new MemoryStream(claim), int.MaxValue, out _));
+#if NET
+        Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 8 * 1024 * 1024);
+#endif
+
+        byte[] data = Enumerable.Range(0, 3_000_000).Select(index => (byte)(index * 31)).ToArray();
+        byte[] record = new byte[] { 0x01, 0xc0, 0x8d, 0xb7, 0x01 }.Concat(data).ToArray();
+        Assert.True(XlsbRecordReader.TryRead(new MemoryStream(record), int.MaxValue, out XlsbRecord read));
+        Assert.Equal(data, read.Data);
     }
 }

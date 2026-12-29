@@ -213,6 +213,7 @@ namespace OfficeIMO.Excel {
                 AccessMode = OfficeDocumentAccessMode.ReadOnly,
                 PersistenceMode = OfficeDocumentPersistenceMode.Explicit,
                 MaxInputBytes = options.MaxInputBytes,
+                PackageSecurity = OfficeIMO.Excel.Xlsb.XlsbImportOptions.CreateReaderSecurity(options),
                 XlsbImportOptions = OfficeIMO.Excel.Xlsb.XlsbImportOptions.ForReader(options, options.CancellationToken)
             };
 

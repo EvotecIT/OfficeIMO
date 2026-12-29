@@ -399,17 +399,23 @@ namespace OfficeIMO.Excel.Pdf {
                 // Cell-anchored omissions are reported only for the cells the export covers.
                 var omissionCells = new HashSet<string>(StringComparer.Ordinal);
                 bool wholeSheetExported = false;
+                var materializedRanges = new List<string>(exportRanges.Count);
+                var admittedRanges = new List<(int FirstRow, int FirstColumn, int LastRow, int LastColumn)>(exportRanges.Count);
                 foreach (string exportRange in exportRanges) {
-                    string normalizedExportRange = NormalizeA1Range(exportRange);
-                    int sourceRows = GetRangeRowCount(normalizedExportRange);
-                    string materializedRange = options.MaxRowsPerSheet.HasValue
-                        ? LimitRangeRows(normalizedExportRange, options.MaxRowsPerSheet.Value)
-                        : normalizedExportRange;
-                    if (!ExcelA1.TryParseRange(materializedRange, out int firstRow, out int firstColumn,
-                            out int lastRow, out int lastColumn))
+                    string range = NormalizeA1Range(exportRange);
+                    if (options.MaxRowsPerSheet.HasValue) range = LimitRangeRows(range, options.MaxRowsPerSheet.Value);
+                    if (!ExcelA1.TryParseRange(range, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn))
                         throw new InvalidDataException("Worksheet PDF export range is invalid.");
-                    long rangeCells = (long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1);
-                    cellBudget.Admit(metadataSheet, firstRow, firstColumn, lastRow, lastColumn);
+                    materializedRanges.Add(range);
+                    admittedRanges.Add((firstRow, firstColumn, lastRow, lastColumn));
+                }
+                cellBudget.Admit(metadataSheet, admittedRanges);
+                for (int rangeIndex = 0; rangeIndex < exportRanges.Count; rangeIndex++) {
+                    string normalizedExportRange = NormalizeA1Range(exportRanges[rangeIndex]);
+                    int sourceRows = GetRangeRowCount(normalizedExportRange);
+                    string materializedRange = materializedRanges[rangeIndex];
+                    var admitted = admittedRanges[rangeIndex];
+                    long rangeCells = (long)(admitted.LastRow - admitted.FirstRow + 1) * (admitted.LastColumn - admitted.FirstColumn + 1);
                     SheetExportData exportData = ReadSheetExportData(tables, sheet, workbookSheet, materializedRange, options, defaultFontFamily);
                     exportData.RichText = ReadRichTextData(metadataSheet, exportData.Values, exportData.Styles, exportData.CellReferences, sharedStringsMayHaveRuns, options);
                     IReadOnlyList<int> manualRowBreaks = options.Uses(ExcelPdfWorksheetFeatures.PageBreaks) && metadataSheet != null

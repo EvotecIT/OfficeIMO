@@ -65,13 +65,19 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private FormulaRangeFold FoldPlainColumn(FormulaArgumentValue[] column, int r1, int r2) {
             FormulaCalculationContext context = _formulaCalculationContext!;
+            FormulaRangeFold fold = new();
+            // A column the pass has no room to keep is folded and forgotten.
+            if (!context.IsKept(column)) {
+                for (int row = r1; row <= r2; row++) fold.Add(column[row - 1]);
+                return fold;
+            }
             var key = (column, r1);
             if (!context.ColumnFolds.TryGetValue(key, out List<FormulaRangeFold>? steps)) {
                 steps = new List<FormulaRangeFold>();
                 context.ColumnFolds.Add(key, steps);
             }
             int known = Math.Min((r2 - r1 + 1) / FormulaRangeFold.StepRows, steps.Count);
-            FormulaRangeFold fold = known == 0 ? new FormulaRangeFold() : steps[known - 1];
+            if (known != 0) fold = steps[known - 1];
             for (int row = r1 + known * FormulaRangeFold.StepRows; row <= r2; row++) {
                 fold.Add(column[row - 1]);
                 if ((row - r1 + 1) % FormulaRangeFold.StepRows == 0 && (row - r1 + 1) / FormulaRangeFold.StepRows == steps.Count + 1
