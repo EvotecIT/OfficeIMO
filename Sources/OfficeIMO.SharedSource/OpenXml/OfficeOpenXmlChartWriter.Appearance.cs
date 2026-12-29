@@ -144,11 +144,16 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (close) SetOrdered(marker, marker.CreateVal(NsC, "size", "5"), CMarkerView.Order);
             }
 
-            if (series.ConnectLine && (series.Color.HasValue || series.StrokeWidth.HasValue || series.StrokeDashStyle.HasValue))
+            if (!series.ConnectLine || series.Color.HasValue || series.StrokeWidth.HasValue || series.StrokeDashStyle.HasValue)
                 ApplySharedSeriesShapeStyle(seriesElement, series, OfficeChartType.Stock, null, theme);
-            if (series.HasExplicitMarkerVisibility || series.MarkerShape.HasValue || series.MarkerSize.HasValue
-                || series.MarkerOutlineColor.HasValue || series.MarkerOutlineWidth.HasValue)
-                ApplySharedSeriesMarker(seriesElement, series, OfficeChartType.Scatter, null, theme, preservePresentation: false);
+            bool styledMarker = series.HasExplicitMarkerVisibility || series.MarkerShape.HasValue || series.MarkerSize.HasValue
+                || series.MarkerOutlineColor.HasValue || series.MarkerOutlineWidth.HasValue;
+            bool hiddenMarker = marker.ChildVal(NsC, "symbol") == "none";
+            if (styledMarker || series.Color.HasValue && !hiddenMarker)
+                ApplySharedSeriesMarker(seriesElement, series, OfficeChartType.Scatter, null, theme, preservePresentation: !styledMarker);
+            // A marker shown again without a shape of its own gets the mark of a closing value.
+            if (hiddenMarker && series.HasExplicitMarkerVisibility && series.ShowMarkers && !series.MarkerShape.HasValue)
+                SetOrdered(marker, marker.CreateVal(NsC, "symbol", "dash"), CMarkerView.Order);
             ApplySharedPointColors(seriesElement, series, theme);
             OfficeOpenXmlChartPointStyles.ApplySeries(seriesElement, series, theme);
         }

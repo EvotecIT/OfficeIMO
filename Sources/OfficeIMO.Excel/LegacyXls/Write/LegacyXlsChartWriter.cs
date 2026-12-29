@@ -201,6 +201,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteRecord(0x1046, hasSecondary ? 2 : 1);
             WriteAxisGroup(isSecondary: false);
             if (hasSecondary) WriteAxisGroup(isSecondary: true);
+            WritePlotLayout();
             WriteChartTitle();
             for (int index = 0; index < _series.Count; index++) WriteLabelText(_series[index], index);
             LeaveBlock();
@@ -222,14 +223,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
             Begin();
             WritePosition(2, 2, x, y, width, height);
-            EnterBlock(AxisGroupBlock, isSecondary ? 1 : 0);
+            EnterBlock(AxisGroupBlock, 0, isSecondary ? 1 : 0);
             if (first.CategoryAxis.Exists) WriteAxes(first, isSecondary);
             for (int index = 0; index < _groups.Count; index++) {
                 if (_groups[index].IsSecondary == isSecondary) WriteGroup(_groups[index], index);
             }
             LeaveBlock();
             End();
-            if (isSecondary) return;
+        }
+
+        // Follows every axis group.
+        private void WritePlotLayout() {
+            (int x, int y, int width, int height) = EstimatePlotArea();
             using var layout = new MemoryStream();
             WriteUInt16(layout, 0x08a7);
             layout.Write(new byte[10], 0, 10);

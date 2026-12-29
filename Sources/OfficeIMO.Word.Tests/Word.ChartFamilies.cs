@@ -61,6 +61,57 @@ public sealed class WordChartFamilyTests {
     }
 
     [Fact]
+    public void StockChart_UpdatesTheLineAndMarkerOfASeries() {
+        OfficeColor red = OfficeColor.FromRgb(0xC0, 0x00, 0x00), blue = OfficeColor.FromRgb(0x00, 0x00, 0xC0);
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Stock, Close(series => series with { Color = red, MarkerShape = OfficeChartMarkerShape.Diamond }));
+
+        C.LineChartSeries colored = Update(series => series with { Color = blue });
+        Assert.Equal(C.MarkerStyleValues.Diamond, colored.Marker!.Symbol!.Val!.Value);
+        Assert.Contains("0000C0", colored.Marker.OuterXml);
+        Assert.DoesNotContain("C00000", colored.OuterXml);
+        Assert.Equal("noFill", Update(series => series with { ConnectLine = false }).ChartShapeProperties!
+            .Descendants<DocumentFormat.OpenXml.Drawing.Outline>().Single().FirstChild!.LocalName);
+        Assert.Equal(C.MarkerStyleValues.None, Update(series => series with { ShowMarkers = false }).Marker!.Symbol!.Val!.Value);
+        Assert.Equal(C.MarkerStyleValues.Dash, Update(series => series with { ShowMarkers = true }).Marker!.Symbol!.Val!.Value);
+        Assert.Empty(document.ValidateDocument());
+
+        C.LineChartSeries Update(Func<OfficeSeries, OfficeSeries> change) {
+            document.Charts.Single().UpdateData(Close(change));
+            using WordprocessingDocument saved = WordPackageXml.OpenSaved(document);
+            return (C.LineChartSeries)saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.LineChartSeries>().Last().CloneNode(true);
+        }
+
+        static OfficeChartData Close(Func<OfficeSeries, OfficeSeries> change) {
+            OfficeChartData data = Data(new[] { "High", "Low", "Close" }, 0);
+            return new OfficeChartData(data.Categories, data.Series.Select((series, index) => index == 2 ? change(series) : series).ToArray());
+        }
+    }
+
+    [Fact]
+    public void ColumnChartWithoutALabelPositionLosesItsLabelsAsAContour() {
+        string[] names = { "Low", "Mid", "High" };
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Column3DClustered, Data(names, 0));
+        byte[] saved = document.ToBytes();
+        var bytes = new MemoryStream();
+        bytes.Write(saved, 0, saved.Length);
+        using (WordprocessingDocument package = WordprocessingDocument.Open(bytes, true)) {
+            foreach (C.TickLabelPosition position in package.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.TickLabelPosition>().ToArray()) position.Remove();
+        }
+        bytes.Position = 0;
+        using WordDocument reopened = WordDocument.Load(bytes);
+        OfficeChartData contour = Data(names, 10);
+        reopened.Charts.Single().UpdateData(new OfficeChartData(contour.Categories,
+            contour.Series.Select(series => series with { ChartType = OfficeChartType.SurfaceContour }).ToArray()));
+
+        using WordprocessingDocument updated = WordPackageXml.OpenSaved(reopened);
+        Assert.Equal(C.TickLabelPositionValues.None, updated.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.ValueAxis>().Single()
+            .GetFirstChild<C.TickLabelPosition>()!.Val!.Value);
+        Assert.Empty(reopened.ValidateDocument());
+    }
+
+    [Fact]
     public void ContourChart_UpdatedToAColumnChartDropsTheTopDownView() {
         string[] names = { "Low", "Mid", "High" };
         using WordDocument document = WordDocument.Create();

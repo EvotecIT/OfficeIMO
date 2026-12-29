@@ -119,8 +119,7 @@ namespace OfficeIMO.OpenXml.Internal {
         // Seen from above, every number of the value axis stands on the same spot. The legend names the values.
         private static void ShowSharedValueAxisLabels(OfficeXmlNode chart, bool show) {
             foreach (OfficeXmlNode axis in chart.Child(NsC, "plotArea").Children(NsC, "valAx")) {
-                OfficeXmlNode position = axis.Child(NsC, "tickLblPos");
-                if (!position.IsNone) position.SetAttribute("val", show ? "nextTo" : "none");
+                SetOrdered(axis, axis.CreateVal(NsC, "tickLblPos", show ? "nextTo" : "none"), CValAxView.Order);
             }
         }
 

@@ -91,6 +91,7 @@ internal sealed class LegacyXlsEditableChart {
         var axisLooks = new Dictionary<(OfficeChartAxisGroup, ushort), Axis>();
         Axis? look = null;
         ushort? axisLine = null;
+        int axisDepth = -1;
         bool afterTick = false;
         ushort? defaultText = null;
         LegacyXlsChartText? text = null;
@@ -125,14 +126,18 @@ internal sealed class LegacyXlsEditableChart {
             }
             if (record.AxisType.HasValue) {
                 axis = record.AxisType.Value;
+                axisDepth = depth;
                 axisLooks[(axisGroup, axis)] = look = new Axis();
+            } else if (depth <= axisDepth && record.RecordType != 0x1033) {
+                axisDepth = -1;
             }
             if (look != null) {
                 look.Tick ??= record.Tick;
                 look.Categories ??= record.CategorySeriesRange;
                 look.Values ??= record.ValueRange;
                 if (record.LineFormat is { } axisLineFormat && axisLine is ushort target) look.Lines[target] = axisLineFormat;
-                foreach ((ushort context, OfficeLength width) in record.ExactLines) {
+                // The frames of the plot area and legend number their borders 0 as well.
+                foreach ((ushort context, OfficeLength width) in axisDepth < 0 ? [] : record.ExactLines) {
                     if (look.Lines.TryGetValue(context, out LegacyXlsChartLineFormat? rounded) && IsWidthOf(width, rounded)) look.ExactWidths[context] = width;
                 }
                 if (record.LineFormat != null || record.AxisLineFormat != null) axisLine = record.AxisLineFormat?.TargetId;
