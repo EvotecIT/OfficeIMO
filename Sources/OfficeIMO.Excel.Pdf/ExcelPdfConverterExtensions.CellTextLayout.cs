@@ -242,7 +242,7 @@ namespace OfficeIMO.Excel.Pdf {
                     if (region != null && (region.Row != row || region.Column != column)) continue;
 
                     // The height of text that neither wraps nor turns depends only on its font.
-                    if (style.WrapText != true && style.TextRotation is null or 0 && data.RichText == null) {
+                    if (style.WrapText != true && style.TextRotation is null or 0 && !HasRichText(data, row, column)) {
                         double plainHeight = measurer.GetLineHeight(style);
                         if (GetWorksheetCellInsets(options, plan.SheetName, references[row, column]) is { } plainInsets) plainHeight += plainInsets.Top + plainInsets.Bottom;
                         height = Math.Max(height, plainHeight);

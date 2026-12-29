@@ -37,6 +37,7 @@ namespace OfficeIMO.PowerPoint {
                 string name = GetLegacySlideLayoutName(master, representative);
                 WriteLegacySlideLayout(layoutPart.Root, name, representative, master.CompositeLayoutType,
                     legacy.SlideWidth, legacy.SlideHeight);
+                ApplyLegacyLayoutTextStyles(layoutPart, representative.Shapes, master);
                 layoutPart.MarkEdited();
                 catalog.Add(representative, new LegacyPptLayoutTarget(masterIndex, layoutIndex));
             }
@@ -318,7 +319,19 @@ namespace OfficeIMO.PowerPoint {
                 $"{slide.MasterId:X8}:{slide.LayoutType:X8}:"
                 + string.Join("-", slide.LayoutPlaceholderTypes
                     .Select(value => ((byte)value).ToString("X2")))
-                + ":" + (slide.HeaderFooter?.CreateLayoutKey() ?? string.Empty);
+                + ":" + (slide.HeaderFooter?.CreateLayoutKey() ?? string.Empty)
+                + ":" + string.Join("-", slide.Shapes.Where(shape => shape.Placeholder != null)
+                    .OrderBy(shape => shape.Placeholder!.Position).Select(CreatePlaceholderKey).Where(key => key.Length != 0));
+
+            // Placeholders that the layout signature does not describe: those without a position in the file, and centered,
+            // half-size and quarter-size text, whose style the layout holds.
+            private static string CreatePlaceholderKey(LegacyPptShape shape) {
+                LegacyPptPlaceholder placeholder = shape.Placeholder!;
+                string kind = placeholder.IsPositionAssigned ? ((byte)placeholder.Kind).ToString("X2") : string.Empty;
+                string style = shape.TextBody.TextType is { } type && LegacyPptTextStyleCascade.BaseTypeOf(type) != type
+                    ? ((int)type).ToString() : string.Empty;
+                return kind.Length + style.Length == 0 ? string.Empty : $"{placeholder.Position}={kind}/{style}";
+            }
         }
 
         private readonly struct LegacyPptLayoutTarget {

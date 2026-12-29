@@ -170,7 +170,18 @@ internal sealed class EmailStoreEmlxWriter {
                 "Emlx:Metadata", opaque && _options.IncludeMetadata ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.Omission));
             if (_options.LossPolicy == OfficeLossPolicy.Fail) return Array.Empty<byte>();
         }
-        if (!_options.IncludeMetadata) return Array.Empty<byte>();
+        if (!_options.IncludeMetadata) {
+            // Apple Mail does not take flags from an X-Status header. A store export reports the flags itself, and the diagnostic above covers those of an Apple Mail message.
+            string[] flags = hasMetadata || document.MailboxStateHeldByTarget != null ? Array.Empty<string>()
+                : PstMailboxMetadata.FindLostFlags(document);
+            if (flags.Length > 0) {
+                bool refused = _options.HasLossPolicy && _options.LossPolicy == OfficeLossPolicy.Fail;
+                diagnostics.Add(new EmailDiagnostic(PstMailboxMetadata.FlagsNotWritten, PstMailboxMetadata.DescribeLostFlags(flags),
+                    refused ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning, "source-metadata/flags", OfficeConversionLossKind.Omission,
+                    "artifact-conversion", suggestedAction: "Write the Apple Mail metadata to keep these flags."));
+            }
+            return Array.Empty<byte>();
+        }
         if (opaque && document.Properties.TryGetValue("Emlx:RawMetadata", out object? raw) && raw is byte[] bytes) {
             if (bytes.LongLength > _options.MaxOutputBytes) {
                 throw EmailLimit.Exceeded(nameof(EmailStoreEmlxWriterOptions.MaxOutputBytes), bytes.LongLength, _options.MaxOutputBytes);

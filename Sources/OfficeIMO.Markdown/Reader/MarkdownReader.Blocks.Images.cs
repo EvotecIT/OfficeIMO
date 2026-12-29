@@ -104,7 +104,7 @@ internal static partial class MarkdownReader {
             linkTargetLength: null,
             linkTitleStart: null,
             linkTitleLength: null);
-        ConsumeImageTrailingBlocks(t.Substring(parenClose + 1), parenClose + 1, image, options, ref sizeSpec, ref attributeStart, ref attributeLength);
+        if (!ConsumeImageTrailingBlocks(t.Substring(parenClose + 1), parenClose + 1, image, options, ref sizeSpec, ref attributeStart, ref attributeLength)) return false;
         ranges = new MarkdownImageSyntaxRanges(
             ranges.AltStart,
             ranges.AltLength,
@@ -181,7 +181,7 @@ internal static partial class MarkdownReader {
             hrefTitleStart,
             hrefTitleLength);
 
-        ConsumeImageTrailingBlocks(t.Substring(consumed), consumed, image, options, ref sizeSpec, ref attributeStart, ref attributeLength);
+        if (!ConsumeImageTrailingBlocks(t.Substring(consumed), consumed, image, options, ref sizeSpec, ref attributeStart, ref attributeLength)) return false;
         ranges = new MarkdownImageSyntaxRanges(
             ranges.AltStart,
             ranges.AltLength,
@@ -199,7 +199,8 @@ internal static partial class MarkdownReader {
         return true;
     }
 
-    private static void ConsumeImageTrailingBlocks(
+    // Returns false when text follows the image, which makes it an inline image of a paragraph.
+    private static bool ConsumeImageTrailingBlocks(
         string? suffix,
         int suffixStart,
         ImageBlock image,
@@ -236,6 +237,11 @@ internal static partial class MarkdownReader {
                 restStart++;
             }
         }
+
+        if (restStart == suffix.Length) return true;
+        // An attribute block that isn't understood is left out, but text behind it is not.
+        int end = suffix[restStart] == '{' ? MarkdownGenericAttributeParser.FindMatchingClosingBrace(suffix, restStart) : -1;
+        return end > 0 && string.IsNullOrWhiteSpace(suffix.Substring(end + 1));
     }
 
     // OfficeLength's bare numbers are points; Markdown's bare image dimensions are CSS pixels.

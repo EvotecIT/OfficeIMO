@@ -160,6 +160,26 @@ public sealed class SqliteDatabaseTests {
         Assert.Equal(new[] { "tkept" }, engine.Read("SELECT * FROM t"));
     }
 
+#if NET
+    [Fact]
+    public void AJournalThatStaysClosedIsReportedAsAChangeInProgress() {
+        // Windows refuses access to a journal while it is being deleted. Missing permissions look the same to the reader.
+        if (OperatingSystem.IsWindows() || Environment.UserName == "root") return;
+        using var folder = new TemporaryFolder();
+        using var engine = new SqliteEngine(folder.At("test.db"));
+        engine.Run("CREATE TABLE t(a)");
+        string journal = folder.Write("test.db-journal", "");
+        File.SetUnixFileMode(journal, UnixFileMode.None);
+
+        IOException refused = Assert.Throws<IOException>(() => SqliteSnapshot.Open(engine.Path, long.MaxValue, default));
+        Assert.Contains("kept changing", refused.Message);
+        Assert.IsType<UnauthorizedAccessException>(refused.InnerException);
+
+        File.SetUnixFileMode(engine.Path, UnixFileMode.None);
+        Assert.Throws<UnauthorizedAccessException>(() => SqliteSnapshot.Open(engine.Path, long.MaxValue, default));
+    }
+#endif
+
     [Fact]
     public void AnUnfinishedChangeIsRefused() {
         using var folder = new TemporaryFolder();

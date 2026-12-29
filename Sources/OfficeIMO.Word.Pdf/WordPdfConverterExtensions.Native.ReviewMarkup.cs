@@ -39,11 +39,17 @@ namespace OfficeIMO.Word.Pdf {
         private static PdfCore.PdfTextRun ApplyNativeReviewMarkup(PdfCore.PdfTextRun run, WordParagraph source, NativeResolvedTextStyle style) {
             NativeReviewMarkup? markup = CurrentNativeReviewMarkup;
             OfficeXmlNode node = source.RunNode();
-            if (markup != null && run.InlineElement == null) run = markup.Apply(run, node);
-            if (CurrentNativeStyleReferences is not { } references) return run;
-            // Tracked changes are shown as copies of their runs. The references know the runs of the document.
-            if (markup?.GetRevisionSource(node) is { Exists: true } original) node = original;
-            return references.ShowPageNumber(run, node, style.AllCaps || style.SmallCaps).WithLayoutAnchor(references.AddMarks(run.LayoutAnchor, node));
+            // Tracked changes are shown as copies of their runs. The markup and the references know the runs of the document.
+            bool marked = markup?.GetRevisionSource(node) is { Exists: true };
+            NativeNodeSource origin = GetNativeNodeSource(marked ? markup!.GetRevisionSource(node) : node);
+            if (markup != null && run.InlineElement == null) run = markup.Apply(run, origin.Node, marked);
+            if (CurrentNativeStyleReferences is { } references) run = references.ShowPageNumber(run, origin.Node, style.AllCaps || style.SmallCaps)
+                .WithLayoutAnchor(references.AddMarks(run.LayoutAnchor, origin.Node));
+            if (!origin.HoldsStart) run = WithoutAnchors(run, NativeReviewMarkup.BalloonStartSuffix);
+            return origin.HoldsEnd ? run : WithoutAnchors(run, NativeReviewMarkup.BalloonEndSuffix);
+
+            static PdfCore.PdfTextRun WithoutAnchors(PdfCore.PdfTextRun run, string suffix) => NativeReviewMarkup.HoldsBalloonAnchor(run.LayoutAnchor, suffix)
+                ? run.WithLayoutAnchor(NativeReviewMarkup.WithoutBalloonAnchors(run.LayoutAnchor!, suffix, _ => true)) : run;
         }
 
         /// <summary>
@@ -145,6 +151,7 @@ namespace OfficeIMO.Word.Pdf {
             private static readonly OfficeColor PaneColor = OfficeColor.FromRgb(0xF2, 0xF2, 0xF2);
             private static readonly OfficeColor ResolvedTextColor = OfficeColor.FromRgb(0xBF, 0xBF, 0xBF);
 
+            private readonly WordDocument _document;
             private readonly WordPdfMarkupView _view;
             private readonly NativeMarkupPaneLayout _layout;
             private readonly string _labelFont;
@@ -173,6 +180,7 @@ namespace OfficeIMO.Word.Pdf {
             private bool _hasRevisions;
 
             internal NativeReviewMarkup(WordDocument document, WordPdfMarkupView view, WordPdfWordEdition layout) {
+                _document = document;
                 _view = view;
                 _layout = NativeMarkupPaneLayout.For(layout);
                 (_labelFont, _balloonFontSize) = GetNativeBalloonTextStyle(document, _layout.BalloonFont);
@@ -357,9 +365,10 @@ namespace OfficeIMO.Word.Pdf {
             private void MarkRevisedLine(OfficeXmlNode run, string suffix) =>
                 _revisedLines[run] = (_revisedLines.TryGetValue(run, out string? existing) ? existing + "," : string.Empty) + RevisedLine + GetColumn(run) + suffix;
 
-            // The table cell or text box whose lines a node belongs to; the lines of a story itself are column 0.
+            // The table cell, text box or framed paragraph whose lines a node belongs to; the lines of a story itself are column 0.
             private string GetColumn(OfficeXmlNode node) {
-                OfficeXmlNode holder = node.Ancestors().FirstOrDefault(ancestor => ancestor.IsW("tc") || ancestor.IsW("txbxContent"));
+                OfficeXmlNode holder = node.Ancestors().Prepend(node).FirstOrDefault(ancestor => ancestor.IsW("tc") || ancestor.IsW("txbxContent") ||
+                    ancestor.IsW("p") && ResolveNativeParagraphFrame(_document.ParagraphView(ancestor)).Exists);
                 if (holder.IsNone) return "0";
                 if (!_columns.TryGetValue(holder, out int column)) _columns[holder] = column = _columns.Count + 1;
                 return column.ToString(CultureInfo.InvariantCulture);
@@ -711,9 +720,9 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            internal PdfCore.PdfTextRun Apply(PdfCore.PdfTextRun run, OfficeXmlNode runNode) {
-                OfficeXmlNode source = _revisionRuns.TryGetValue(runNode, out OfficeXmlNode original) ? original : runNode;
-                bool revision = _revisionRuns.ContainsKey(runNode) || IsInRevision(runNode) || source.WChild("rPr").WChild("rPrChange").Exists;
+            /// <summary>Anchors the text of a run of the document, which can be drawn as a marked copy of it.</summary>
+            internal PdfCore.PdfTextRun Apply(PdfCore.PdfTextRun run, OfficeXmlNode source, bool marked) {
+                bool revision = marked || IsInRevision(source) || source.WChild("rPr").WChild("rPrChange").Exists;
                 string? comments = ShowsPane && _runAnchors.TryGetValue(source, out string? anchor) ? anchor : null;
                 if (!revision && _revisedLines.TryGetValue(source, out string? line)) comments = comments == null ? CommentAnchorPrefix + line : comments + "," + line;
                 if (CreateAnchor(revision ? source.Ancestor(WordXml.W, "p") : default, comments) is not { } key) return run;

@@ -68,8 +68,9 @@ public sealed class OfficeBatchRendererSettingsTests {
             using var pdf = PdfDocument.Load(pdfPath);
             Assert.Contains("Saved renderer settings", pdf.Read().Text);
             var page = Assert.Single(pdf.Inspect().Pages);
-            Assert.Equal(500, page.Width);
-            Assert.Equal(700, page.Height);
+            // Word pages keep to the 0.12 pt steps Word uses.
+            Assert.Equal(500.04, page.Width, 2);
+            Assert.Equal(699.96, page.Height, 2);
         } finally { Directory.Delete(root, true); }
     }
 }

@@ -49,6 +49,17 @@ public partial class Word {
         Assert.Equal(paneWidth, pane.Width, 0.1D);
     }
 
+    // A comment on text that page breaks split has one balloon, on the page where that text ends.
+    [Theory]
+    [InlineData("<w:t>One</w:t>{0}<w:t>Two</w:t>", 2)]
+    [InlineData("{0}<w:t>Two</w:t>", 2)]
+    [InlineData("<w:t>One</w:t>{0}<w:t>Two</w:t>{0}<w:t>Three</w:t>", 3)]
+    public void SaveAsPdf_CommentOnTextWithAPageBreakHasOneBalloon(string text, int page) {
+        using PdfPigDocument pdf = RenderBalloons(BalloonParagraph(BalloonRun("Start "), CommentStart, "<w:r>" + string.Format(text, "<w:br w:type=\"page\"/>") + "</w:r>",
+            CommentEnd, CommentMark, BalloonRun(" end")), BalloonComment(1, "Check"));
+        Assert.Equal(new[] { page }, pdf.GetPages().Where(item => item.GetWords().Any(word => word.Text == "Check")).Select(item => item.Number));
+    }
+
     // A balloon lies beside the full-size page, on paper that the shrunk page leaves free, so nothing is lost.
     [Theory]
     [InlineData(WordPdfWordEdition.WordForWindows)]

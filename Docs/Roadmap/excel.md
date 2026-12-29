@@ -23,7 +23,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 - **XLS editing**: Extend [XLS support](../officeimo.excel.legacy-xls-compatibility.md#preserve-imported-biff8-workbooks) to more sheet kinds, more formula grammar and editing of imported charts. Check each addition with files from other producers and in Excel. Macros are never executed.
 - **Encrypted XLS properties**: Confirm import of CryptoAPI-encrypted XLS files with encrypted summary properties and embedded storage saved by Excel on Windows. The [corpus procedure](../../Sources/OfficeIMO.TestAssets/Documents/ExcelNativeEncryptionCorpus/README.md#remaining-windows-encrypted-summary-check) lists the load, edit, password-change and resave checks.
 - **XML Spreadsheet 2003 column widths**: Match Excel's column widths across default fonts and screen DPI, including hidden columns and repeated conversion. The [96 DPI approximation](../../Sources/OfficeIMO.Excel/COMPATIBILITY.md) changes only with evidence measured in Excel.
-- **XLS and XLSB rendering like XLSX**: Give both formats the same PDF and image output as XLSX through the shared model. A corpus check compares page count and text with a natively saved XLSX and names the features the older format cannot carry.
+- **XLS and XLSB rendering like XLSX**: Compare the pages of one workbook that Excel itself saved as XLSX, XLSB and XLS, on top of the comparison with files OfficeIMO saved. Keep the text of XLS headers and footers when one of them holds a picture; today the [whole header and footer](../officeimo.excel.legacy-xls-compatibility.md) of that worksheet is left out.
 
 ## XLSB
 
@@ -37,7 +37,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 ## PDF export
 
 - **Excel to PDF fidelity**: Improve charts, pivot table snapshots, conditional formatting, stored values from external links and advanced page setup, checked against Excel-produced pages.
-- **Large sheets to PDF**: Lower the peak memory, which grows with the sheet because every page is composed and kept before the first one is written, and wrap long notes with fewer allocations. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
+- **Large sheets to PDF**: Compose pages with charts or drawings, and those of workbooks whose pivot tables are calculated for the PDF, while the PDF is written, as other pages are. Hold less memory while the file with conditional colours, bars and icons is put together, which takes a 50,000-row sheet to 1.2 GB instead of 0.8 GB, and keep less of the opened workbook in memory during the export. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
 
 ## Other formats and data sources
 
@@ -49,7 +49,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 ## Speed and memory
 
 - **Opening and scanning XLSX**: Lower first-row delay for worksheets with large shared-string tables, the cost of the first workbook opened in a process, and the allocation for styles and the ZIP index in small workbooks. The checks that run before the first row stay the same.
-- **Large typed reads**: Speed up typed scans of up to one million rows, worksheets without cell references and scans of text-heavy worksheets. For `DataTable` loads, reduce the time to read decimals.
+- **Large typed reads**: Speed up worksheets whose cells leave out their references, and the remaining cost of sheets that span all 16,384 columns but fill only a few.
 - **CSV first use**: Shorten the first write in a new process, which is mostly just-in-time compilation. Measure CSV reading and writing on Windows and Linux too.
 - **Tabular benchmarks**: Extend the Windows .NET 10 reading benchmarks to native Linux and macOS and the remaining sizes, covering first-row delay, peak memory and high-cardinality strings. Compared readers must return equivalent, validated output.
 - **Database pipelines**: Benchmark SQL query results to Excel and CSV, and Excel and CSV into bulk copy for SQL Server, PostgreSQL, MySQL and SQLite, against common alternatives. DbaClientX is a benchmark reference only.

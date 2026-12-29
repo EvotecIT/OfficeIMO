@@ -14,10 +14,10 @@ public partial class Word {
     private const string DrawingRuleSpacing = "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/>";
 
     /// <summary>Loads a document whose body holds a red picture of 60 by 40 points wherever the body asks for its drawing.</summary>
-    private static WordDocument LoadPictureRuleDocument(Func<string, string> body, WordCompatibilityMode? mode = null, OfficeRasterImage? image = null, Stream? vector = null) {
+    private static WordDocument LoadPictureRuleDocument(Func<string, string> body, WordCompatibilityMode? mode = null, OfficeRasterImage? image = null, Stream? vector = null, byte[]? png = null) {
         var package = new MemoryStream();
         using (WordDocument source = WordDocument.Create()) {
-            using var picture = new MemoryStream(OfficeRasterImageEncoder.Encode(image ?? new OfficeRasterImage(6, 4, OfficeColor.Red), OfficeImageExportFormat.Png));
+            using var picture = new MemoryStream(png ?? OfficeRasterImageEncoder.Encode(image ?? new OfficeRasterImage(6, 4, OfficeColor.Red), OfficeImageExportFormat.Png));
             source.AddParagraph().AddImage(vector ?? picture, OfficeLength.Points(60D), OfficeLength.Points(40D),
                 new WordImageOptions { FileName = vector == null ? "red.png" : "red.svg" });
             if (mode is { } value) source.CompatibilitySettings.CompatibilityMode = value;
@@ -160,18 +160,24 @@ public partial class Word {
         Assert.All(expected.Zip(drawn, (word, own) => Math.Abs(word - own)), difference => Assert.InRange(difference, 0, 3));
     }
 
-    // The threshold sees the gray that a translucent white makes on black, not the white and the black.
+    // An effect sees the gray that a translucent color makes on black, not the color and the black.
     [Theory]
-    [InlineData("<rect x=\"30\" width=\"30\" height=\"40\" fill=\"#FFFFFF\" fill-opacity=\"0.75\"/><rect width=\"30\" height=\"40\" fill=\"#FFFFFF\" fill-opacity=\"0.25\"/>", 0, 255)]
-    [InlineData("<defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"#000000\"/><stop offset=\"1\" stop-color=\"#FFFFFF\"/></linearGradient></defs><rect width=\"60\" height=\"40\" fill=\"url(#g)\"/>", 0, 255)]
-    public void SaveAsPdf_AppliesTheThresholdOfAPictureToItsFinishedColors(string shapes, int left, int right) {
+    [InlineData("<a:biLevel thresh=\"50000\"/>", "<rect x=\"30\" width=\"30\" height=\"40\" fill=\"#FFFFFF\" fill-opacity=\"0.75\"/><rect width=\"30\" height=\"40\" fill=\"#FFFFFF\" fill-opacity=\"0.25\"/>", 0, 255)]
+    [InlineData("<a:biLevel thresh=\"50000\"/>", "<defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"#000000\"/><stop offset=\"1\" stop-color=\"#FFFFFF\"/></linearGradient></defs><rect width=\"60\" height=\"40\" fill=\"url(#g)\"/>", 0, 255)]
+    [InlineData("<a:lum contrast=\"50000\"/>", "<rect width=\"60\" height=\"40\" fill=\"#C0C0C0\" fill-opacity=\"0.5\"/>", 63, 67)]
+    [InlineData("<a:lum contrast=\"50000\"/>", "<defs><linearGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" x2=\"60\"><stop stop-color=\"#C0C0C0\" stop-opacity=\"0.5\"/><stop offset=\"1\" stop-color=\"#C0C0C0\" stop-opacity=\"0.5\"/></linearGradient></defs><path d=\"M0 20H60\" stroke=\"url(#g)\" stroke-width=\"40\"/>", 63, 67)]
+    [InlineData("<a:lum contrast=\"50000\"/>", "<defs><radialGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" cx=\"30\" cy=\"20\" r=\"40\"><stop stop-color=\"#C0C0C0\" stop-opacity=\"0.5\"/><stop offset=\"1\" stop-color=\"#C0C0C0\" stop-opacity=\"0.5\"/></radialGradient></defs><path d=\"M0 20H60\" stroke=\"url(#g)\" stroke-width=\"40\"/>", 63, 67)]
+    [InlineData("<a:lum contrast=\"50000\"/>", "<defs><linearGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" x2=\"60\"><stop stop-color=\"#C0C0C0\"/><stop offset=\"1\" stop-color=\"#C0C0C0\"/></linearGradient></defs><path d=\"M0 20H60\" stroke=\"url(#g)\" stroke-width=\"40\"/>", 252, 255)]
+    [InlineData("<a:lum contrast=\"50000\"/>", "<defs><radialGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" cx=\"30\" cy=\"20\" r=\"40\"><stop stop-color=\"#C0C0C0\"/><stop offset=\"1\" stop-color=\"#C0C0C0\"/></radialGradient></defs><path d=\"M0 20H60\" stroke=\"url(#g)\" stroke-width=\"40\"/>", 252, 255)]
+    [InlineData("<a:lum bright=\"70000\" contrast=\"-70000\"/>", "<rect width=\"60\" height=\"40\" fill=\"#FFFFFF\" fill-opacity=\"0.75\"/>", 252, 255)]
+    public void SaveAsPdf_AppliesTheEffectOfAPictureToItsFinishedColors(string effect, string shapes, int left, int right) {
         using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40\" viewBox=\"0 0 60 40\">" +
             "<rect width=\"60\" height=\"40\" fill=\"#000000\"/>" + shapes + "</svg>"));
         using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" +
-            Regex.Replace(drawing, "(<a:blip [^>]*?)>", "$1><a:biLevel thresh=\"50000\"/>") + "</w:r></w:p>", vector: source);
+            Regex.Replace(drawing, "(<a:blip [^>]*?)>", "$1>" + effect) + "</w:r></w:p>", vector: source);
         OfficeRasterImage page = RenderDrawingRulePage(document);
 
-        // The second picture is black up to its middle and white after it.
+        // Under the threshold, both pictures are black up to their middle and white after it.
         Assert.InRange(page.GetPixel((72 + 28) * 4, (72 + 20) * 4).G, left, left + 3);
         Assert.InRange(page.GetPixel((72 + 33) * 4, (72 + 20) * 4).G, right - 3, right);
     }
@@ -310,6 +316,49 @@ public partial class Word {
 
         Assert.Equal(5D * Math.Sqrt(0.5D), (shadow.Right - picture.Right) / 4D, 0.5D);
         Assert.Equal(5D * Math.Sqrt(0.5D), (shadow.Bottom - picture.Bottom) / 4D, 0.5D);
+    }
+
+    // Word shadows what the picture shows. A vector picture that covers all of its frame has the shadow of the frame.
+    [Theory]
+    [InlineData("<rect width=\"60\" height=\"40.5\" fill=\"#FF0000\"/>", false, true)]
+    [InlineData("<rect width=\"60\" height=\"40.5\" fill=\"#FF0000\"/>", true, true)]
+    [InlineData("<rect width=\"60\" height=\"40.5\" fill=\"#FF0000\" fill-opacity=\"0.97\"/>", false, false)]
+    [InlineData("<rect width=\"60\" height=\"40.5\" rx=\"9\" fill=\"#FF0000\"/>", false, false)]
+    public void SaveAsPdf_PaintsTheShadowOfAVectorPictureThatFillsItsFrame(string shapes, bool floating, bool shadowed) {
+        using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40.5\" viewBox=\"0 0 60 40.5\">" + shapes + "</svg>"));
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" + (floating ? FloatDrawing(drawing) : drawing).Replace("</a:prstGeom>",
+            "</a:prstGeom><a:effectLst><a:outerShdw dist=\"63500\" dir=\"2700000\"><a:srgbClr val=\"FFFF00\"/></a:outerShdw></a:effectLst>") + "</w:r></w:p>", vector: source);
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        var picture = FindColor(page, IsRed);
+
+        // Two points outside the corner of the picture, where only its shadow can be.
+        Assert.Equal(shadowed, IsYellow(page.GetPixel(picture.Right + 8, picture.Bottom + 8)));
+    }
+
+    // An alpha channel alone does not make a picture transparent.
+    [Theory]
+    [InlineData(255, true)]
+    [InlineData(250, false)]
+    public void SaveAsPdf_PaintsTheShadowOfAPictureWithAnAlphaChannel(byte alpha, bool shadowed) {
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" + drawing.Replace("</a:prstGeom>",
+            "</a:prstGeom><a:effectLst><a:outerShdw dist=\"63500\" dir=\"2700000\"><a:srgbClr val=\"FFFF00\"/></a:outerShdw></a:effectLst>") + "</w:r></w:p>", png: OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbaPng(255, 0, 0, alpha));
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        var picture = FindColor(page, IsRed);
+
+        Assert.Equal(shadowed, IsYellow(page.GetPixel(picture.Right + 8, picture.Bottom + 8)));
+    }
+
+    // A picture inside a group of an older drawing reports what an ordinary picture reports, and once.
+    [Fact]
+    public void SaveAsPdf_ReportsUnsupportedEffectsOfAPictureInAnOlderGroup() {
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r><w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\">" +
+            "<v:group style=\"position:absolute;margin-left:100pt;margin-top:100pt;width:60pt;height:40pt;z-index:-1;mso-position-horizontal-relative:page;mso-position-vertical-relative:page\" coordsize=\"600,400\">" +
+            "<v:shape style=\"position:absolute;width:600;height:400\"><v:imagedata r:id=\"" + Regex.Match(drawing, "r:embed=\"([^\"]+)\"").Groups[1].Value + "\" chromakey=\"#010203\"/></v:shape></v:group></w:pict></w:r></w:p>");
+
+        PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(DrawingRuleOptions());
+
+        Assert.Contains("chromakey", Assert.Single(result.Report.Warnings, warning => warning.Code == "native-image-effect-unsupported").Message, StringComparison.Ordinal);
+        Assert.True(IsRed(RenderDrawingRulePage(document).GetPixel(130 * 4, 120 * 4)));
     }
 
     /// <summary>Places an inline drawing in front of the text, below and to the right of the page margins.</summary>

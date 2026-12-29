@@ -49,7 +49,7 @@ internal sealed class PdfColorGlyphArt {
     // Every added point checks the straight piece again, so a font with very long straight edges keeps a point of them now and then.
     private const int MaximumThinnedPoints = 64;
 
-    /// <summary>Leaves out the points of a contour that lie within a distance of the straight line between their neighbours, and rounds the others.</summary>
+    /// <summary>Leaves out the points of a contour that lie within a distance of the straight piece between their neighbours, and rounds the others.</summary>
     internal static List<OfficePoint> Thin(List<OfficePoint> contour, double tolerance) {
         var kept = new List<OfficePoint>();
         void Keep(OfficePoint point) => kept.Add(new OfficePoint(OfficeRounding.Round(point.X, 0), OfficeRounding.Round(point.Y, 0)));
@@ -62,11 +62,14 @@ internal sealed class PdfColorGlyphArt {
         return kept;
 
         bool IsStraight(int from, int to) {
-            double x = contour[to].X - contour[from].X, y = contour[to].Y - contour[from].Y, length = Math.Sqrt(x * x + y * y);
+            double x = contour[to].X - contour[from].X, y = contour[to].Y - contour[from].Y, square = x * x + y * y;
             for (int index = from + 1; index < to; index++) {
                 double dx = contour[index].X - contour[from].X, dy = contour[index].Y - contour[from].Y;
-                double distance = length < 0.001D ? Math.Sqrt(dx * dx + dy * dy) : Math.Abs(dx * y - dy * x) / length;
-                if (distance > tolerance || dx * x + dy * y < 0D) return false;
+                // The nearest place between the two points, so that a tip that reaches past one of them stays.
+                double along = square > 0D ? Math.Max(0D, Math.Min(1D, (dx * x + dy * y) / square)) : 0D;
+                dx -= along * x;
+                dy -= along * y;
+                if (dx * dx + dy * dy > tolerance * tolerance) return false;
             }
             return true;
         }

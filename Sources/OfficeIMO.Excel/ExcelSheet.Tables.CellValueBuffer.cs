@@ -22,7 +22,7 @@ namespace OfficeIMO.Excel {
             for (int column = firstColumn; column <= lastColumn; column++) {
                 int cellIndex = buffer.FindCell(firstRow, column);
                 if (cellIndex < 0
-                    || buffer.GetCell(cellIndex).Reference is not string name
+                    || buffer.GetCell(cellIndex) is not { Kind: ExcelBufferedCellKind.Text, Reference: string name }
                     || string.IsNullOrWhiteSpace(name)
                     || name.IndexOf('\n') >= 0
                     || name.IndexOf('\r') >= 0
@@ -61,7 +61,7 @@ namespace OfficeIMO.Excel {
                         return false;
                 }
 
-                if (buffered.Reference is not DirectFormulaCellValue) return true;
+                if (buffered.Kind != ExcelBufferedCellKind.Formula) return true;
                 uint style = GetEffectiveBufferedStyle(buffer, cellIndex);
                 return style != 0U && GetCellStyleByIndex(style).NumberFormatId != 0U ? true : null;
             }

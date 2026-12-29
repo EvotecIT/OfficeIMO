@@ -846,7 +846,7 @@ namespace OfficeIMO.Word.Pdf {
                     ? CreateNativeCellTextRun(value, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap, segment.Style)
                     : CreateNativeCellLinkRun(value, paragraph, hyperlink, tableStyleDefaults, nativeDefaults, nativeFontMap, segment.Style), tabStops, ref tabIndex);
             }
-            if (CurrentNativeReviewMarkup == null) return;
+            if (CurrentNativeReviewMarkup == null && CurrentNativeStyleReferences == null) return;
             List<PdfCore.PdfTextRun> added = KeepNativeBalloonAnchorAtItsWord(target.GetRange(firstRun, target.Count - firstRun));
             target.RemoveRange(firstRun, target.Count - firstRun);
             target.AddRange(added);

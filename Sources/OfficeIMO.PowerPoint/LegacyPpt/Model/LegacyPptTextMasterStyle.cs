@@ -39,6 +39,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
 
         /// <summary>Gets character defaults for this level.</summary>
         public LegacyPptCharacterRun CharacterProperties { get; }
+
+        internal LegacyPptTextMasterStyleLevel InheritFrom(LegacyPptTextMasterStyleLevel parent) => new(Level,
+            ParagraphProperties.InheritFrom(parent.ParagraphProperties),
+            CharacterProperties.InheritFrom(parent.CharacterProperties));
     }
 
     /// <summary>Represents a TextMasterStyleAtom from a binary PowerPoint main master.</summary>

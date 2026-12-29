@@ -318,7 +318,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            private static void WriteFormulaCellValue(TextWriter writer, string formula, bool calculateCell = false) {
+            internal static void WriteFormulaCellValue(TextWriter writer, string formula, bool calculateCell = false) {
                 writer.Write(calculateCell ? "><f ca=\"1\">" : "><f>");
                 WriteEscaped(writer, formula);
                 writer.Write("</f></c>");
@@ -577,6 +577,9 @@ namespace OfficeIMO.Excel {
 #endif
 
             /// <summary>Whether the shortest text of <paramref name="value"/> has at most two decimals; gives the value times 100.</summary>
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+#endif
             private static bool TryGetTwoDecimalScaledValue(double value, out long scaledInteger) {
                 const double minimumScaledValue = -9007199254740991D;
                 const double maximumScaledValue = 9007199254740991D;

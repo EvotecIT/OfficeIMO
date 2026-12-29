@@ -93,6 +93,141 @@ namespace OfficeIMO.Tests {
             foreach (string merged in sheet.GetMergedRanges().Select(range => range.ToString()!)) yield return merged;
         }
 
+        [Theory]
+        [InlineData(5)]
+        [InlineData(80)]
+        public void FormattedCellsKeepTheirContentWhenTheWorkbookOpensAfterThem(int rows) {
+            byte[] Save(bool openAfterCells) {
+                using ExcelDocument document = ExcelDocument.Create();
+                ExcelSheet sheet = document.AddSheet("Data");
+                for (int column = 1; column <= 4; column++) sheet.Cell(1, column).Value("H" + column);
+                for (int column = 1; column <= 4; column++) sheet.Cell(1, column).Bold = true;
+                for (int row = 2; row <= rows + 1; row++) {
+                    sheet.Cell(row, 1).Value(row);
+                    sheet.Cell(row, 2).Value(new DateTime(2026, 1, 1).AddDays(row));
+                    if (row % 2 == 0) sheet.Cell(row, 2).NumberFormat = "yyyy-mm";
+                    sheet.Cell(row, 3).Value(row / 4M);
+                    sheet.Cell(row, 3).NumberFormat = "0.00";
+                    sheet.Cell(row, 3).Italic = true;
+                }
+                sheet.Cell(3, 3).Value("replaced");
+                sheet.Cell(3, 1).Value(new DateTime(2026, 2, 3));
+                sheet.Cell(4, 4).Bold = true;
+                sheet.Cell(rows + 2, 1).Value("last");
+                sheet.Cell(rows + 2, 1).Italic = true;
+                // Reading the column widths needs the package, so the recorded cells move into the opened worksheet.
+                if (openAfterCells) sheet.AutoFitColumn(3);
+                using var output = new MemoryStream();
+                document.Save(output);
+                return output.ToArray();
+            }
+
+            string[] Cells(byte[] workbook) {
+                using ExcelDocument document = ExcelDocument.Load(new MemoryStream(workbook));
+                ExcelSheet sheet = document.Sheets[0];
+                return Enumerable.Range(1, rows + 2).SelectMany(row => Enumerable.Range(1, 4).Select(column => {
+                    ExcelCell cell = sheet.Cell(row, column);
+                    return $"{row},{column}: {cell.GetValue<object>()} | {cell.NumberFormat} | {cell.Bold} | {cell.Italic}";
+                })).ToArray();
+            }
+
+            string[] recorded = Cells(Save(openAfterCells: false));
+            Assert.Contains("3,3: replaced | 0.00 | False | True", recorded);
+            Assert.Equal(recorded, Cells(Save(openAfterCells: true)));
+        }
+
+        [Fact]
+        public void FormattingARowFormatsItsCellsAndNoOthers() {
+            const int rows = 300, shortRow = 292;
+            var date = new DateTime(2026, 1, 1);
+            OfficeColor Fill(int row) => OfficeColor.FromRgb((byte)(row / 10 % 12 * 20), 100, 200);
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            for (int row = 1; row <= rows; row++) {
+                // Even rows end at B and odd rows start at C, so the columns run on from one row into the next.
+                sheet.Cell(row, row % 2 == 0 ? 1 : 3).Value("row " + row);
+                sheet.Cell(row, row % 2 == 0 ? 2 : 4).Value(date);
+                if (row % 10 == 0) sheet.Range(row, 1, row, 4).FillColor(Fill(row));
+            }
+            sheet.Range(shortRow, 1, shortRow, 4).Bold = true;
+
+            using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
+            for (int row = 1; row <= rows; row++) {
+                for (int column = 1; column <= 4; column++) {
+                    ExcelCell cell = saved.Sheets[0].Cell(row, column);
+                    bool written = row % 2 == 0 ? column <= 2 : column >= 3;
+                    Assert.Equal(row == shortRow, cell.Bold);
+                    Assert.Equal(row % 10 == 0 ? Fill(row) : null, cell.FillColor);
+                    if (written && column % 2 == 0) Assert.Equal(sheet.Cell(2, 2).NumberFormat, cell.NumberFormat);
+                    if (written && column % 2 != 0) Assert.Equal("row " + row, cell.GetValue<string>());
+                }
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task ASaveWritesOnlyItsOwnCellsWhenTheWorkbookIsDisposedMeanwhile(bool styled) {
+            const int rows = 60_000;
+            ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            for (int row = 1; row <= rows; row++) {
+                sheet.Cell(row, 1).Value(row);
+                sheet.Cell(row, 2).Value("row " + row);
+            }
+            if (styled) sheet.Range("A1:B1").Bold = true;
+
+            using var output = new PausedStream();
+            Task save = Task.Run(() => document.Save(output));
+            await output.Started;
+            // A second save that ends first does not end the protection of the one still running.
+            using (var second = new PausedStream()) {
+                Task overlapping = Task.Run(() => document.Save(second));
+                second.Resume();
+                await overlapping;
+            }
+            document.Dispose();
+            Assert.Throws<ObjectDisposedException>(() => document.Save(new MemoryStream()));
+            // Another workbook takes whatever the first one gave back.
+            using (ExcelDocument other = ExcelDocument.Create()) {
+                ExcelSheet cells = other.AddSheet("Other");
+                for (int row = 1; row <= rows; row++) {
+                    cells.Cell(row, 1).Value(-1);
+                    cells.Cell(row, 2).Value("other");
+                }
+                output.Resume();
+                await Assert.ThrowsAsync<ObjectDisposedException>(() => save);
+            }
+
+            using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(output.ToArray()));
+            for (int row = 1; row <= rows; row += 997) {
+                Assert.Equal(row, saved.Sheets[0].Cell(row, 1).GetValue<int>());
+                Assert.Equal("row " + row, saved.Sheets[0].Cell(row, 2).GetValue<string>());
+            }
+        }
+
+        /// <summary>Holds the first large write until it is told to go on.</summary>
+        private sealed class PausedStream : MemoryStream {
+            private readonly TaskCompletionSource<bool> _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            private readonly ManualResetEventSlim _resumed = new(false);
+
+            internal Task Started => _started.Task;
+
+            internal void Resume() => _resumed.Set();
+
+            public override void Write(byte[] buffer, int offset, int count) {
+                if (count > 4096 && _started.TrySetResult(true)) _resumed.Wait();
+                base.Write(buffer, offset, count);
+            }
+
+#if NET
+            public override void Write(ReadOnlySpan<byte> buffer) {
+                if (buffer.Length > 4096 && _started.TrySetResult(true)) _resumed.Wait();
+                base.Write(buffer);
+            }
+#endif
+        }
+
         [Fact]
         public void CellValueBuffer_ReadsGiveTheValuesTheWorksheetGives() {
             static List<string> Read(bool materializeFirst) {

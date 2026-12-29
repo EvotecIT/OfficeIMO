@@ -225,6 +225,25 @@ namespace OfficeIMO.Tests {
             Assert.Equal(0, image.GetPixel(1, 0).A);
         }
 
+        // Clearing the first frame leaves the background that the inspection reports, which browsers show as transparent.
+        [Fact]
+        public void OfficeRasterImageDecoder_ClearsAGifFrameToTheReportedBackground() {
+            var colors = new[] { OfficeColor.Black, OfficeColor.Red, OfficeColor.White };
+            byte[] first = CreateIndexedGif(2, 1, colors, new byte[] { 1, 1 }), second = CreateIndexedGif(2, 1, colors, new byte[] { 2, 1 });
+            const int imageDescriptorOffset = 25;
+            byte[] gif = first.Take(imageDescriptorOffset)
+                .Concat(new byte[] { 0x21, 0xF9, 0x04, 0x09, 0x01, 0x00, 0x02, 0x00 }).Concat(first.Skip(imageDescriptorOffset).Take(first.Length - imageDescriptorOffset - 1))
+                .Concat(new byte[] { 0x21, 0xF9, 0x04, 0x01, 0x01, 0x00, 0x02, 0x00 }).Concat(second.Skip(imageDescriptorOffset)).ToArray();
+
+            Assert.True(OfficeRasterContainerInspector.TryInspect(gif, out OfficeRasterContainerInfo? container));
+            Assert.True(OfficeRasterImageDecoder.TryDecode(gif, new OfficeRasterDecodeOptions { FrameIndex = 1 }, out OfficeRasterImage? image, out _));
+
+            Assert.Equal(OfficeRasterFrameDisposal.Background, container!.Frames[0].Disposal);
+            Assert.Equal(container.Background, image!.GetPixel(0, 0));
+            Assert.Equal(OfficeColor.Transparent, container.Background);
+            Assert.Equal(OfficeColor.Red, image.GetPixel(1, 0));
+        }
+
         [Fact]
         public void OfficeDrawingRasterRenderer_PaintsDecodedGifImages() {
             byte[] gif = CreateSinglePixelGif();

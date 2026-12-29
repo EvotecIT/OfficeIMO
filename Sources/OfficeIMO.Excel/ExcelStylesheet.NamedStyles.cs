@@ -175,7 +175,7 @@ namespace OfficeIMO.Excel {
                 applied.Remove();
             }
             _styleEntries.Remove((table, "xf"));
-            _cellStyleOperations.Clear();
+            ForgetCellStyleOperations();
         }
 
         private static void SetAppliedStyleId(OfficeXmlNode format, uint id) {

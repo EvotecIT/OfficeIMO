@@ -182,7 +182,7 @@ public partial class Word {
         if (hiddenParagraph) Assert.DoesNotContain("1", text);
     }
 
-    // The stored text can be older than the property, whose value then takes the place and the formatting of that text.
+    // The stored text can be older than the property, whose value then takes its place in the paragraph, in the formatting of the control.
     [Theory]
     [InlineData("BoundTitle", "")]
     [InlineData("Old title", "")]
@@ -190,12 +190,12 @@ public partial class Word {
     [InlineData("title", "<w:ins w:id=\"1\" w:author=\"Anna\"><w:r><w:t>Old </w:t></w:r></w:ins>")]
     [InlineData("title", "<w:fldSimple w:instr=\" PAGE \"><w:r><w:t>9</w:t></w:r></w:fldSimple>")]
     [InlineData("title", "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>9</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>")]
-    public void HeaderBlockBoundToAPropertyKeepsTheFormattingOfItsStoredText(string stored, string before) {
+    public void HeaderBlockBoundToAPropertyShowsItsValueInThePlaceOfItsStoredText(string stored, string before) {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.Properties.Title = "BoundTitle";
         document.AddParagraph("BODY");
         ((WordHeader)document.PageSetup.Header).Edit(document, header => header.PrependChild(new W.SdtBlock(
-            new W.SdtProperties(new W.SdtAlias { Val = "Title" }, new W.DataBinding {
+            new W.SdtProperties(new W.RunProperties(new W.FontSize { Val = "60" }), new W.SdtAlias { Val = "Title" }, new W.DataBinding {
                 PrefixMappings = "xmlns:ns0='http://purl.org/dc/elements/1.1/' xmlns:ns1='http://schemas.openxmlformats.org/package/2006/metadata/core-properties'",
                 XPath = "/ns1:coreProperties[1]/ns0:title[1]", StoreItemId = "{6C3C8BC8-F283-45AE-878A-BAB7291924A1}"
             }),

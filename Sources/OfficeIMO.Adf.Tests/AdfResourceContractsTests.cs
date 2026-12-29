@@ -70,6 +70,22 @@ public sealed class AdfResourceContractsTests {
         Assert.Throws<OfficeLimitExceededException>(() => document.ToMarkdown(new AdfMarkdownExportOptions { Limits = { MaxOutputCharacters = 2 } }));
     }
 
+    [Theory]
+    [InlineData(4000, 1)]
+    // The last row widens the rows above it, which have no cells of their own.
+    [InlineData(1, 4000)]
+    public void MergedTableCellsCannotExpandBeyondTheOutputLimit(int firstColumnSpan, int lastColumnSpan) {
+        static AdfNode Cell(string type) => new AdfNode(type, new[] { new AdfNode("paragraph") });
+        var rows = new List<AdfNode> { new AdfNode("tableRow", new[] { Cell("tableHeader").SetAttribute("colspan", firstColumnSpan).SetAttribute("rowspan", 999) }) };
+        for (int row = 1; row < 999; row++) rows.Add(new AdfNode("tableRow"));
+        rows.Add(new AdfNode("tableRow", new[] { Cell("tableCell").SetAttribute("colspan", lastColumnSpan) }));
+        var document = AdfDocuments.Of(new[] { new AdfNode("table", rows) });
+
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
+            document.ToMarkdown(new AdfMarkdownExportOptions { Limits = { MaxOutputCharacters = 20000 } }));
+        Assert.Equal("MaxOutputCharacters", error.LimitName);
+    }
+
     [Fact]
     public void SemanticFallbackAndUnknownJsonTextShareTheTextBudget() {
         var node = new AdfNode("mention").SetAttribute("text", "long label");

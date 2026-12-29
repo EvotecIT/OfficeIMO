@@ -37,8 +37,9 @@ internal static class SqliteSnapshot {
                 if (attempt == Attempts) throw new IOException($"'{Path.GetFileName(path)}' {problem}");
             } catch (IOException exception) when (exception.HResult is SharingViolation or LockViolation) {
                 throw new IOException($"The browser keeps '{Path.GetFileName(path)}' locked while it runs. Close all its windows, and its background apps in the system tray, and try again.", exception);
-            } catch (UnauthorizedAccessException) when (attempt < Attempts && CanRead(path)) {
+            } catch (UnauthorizedAccessException exception) when (CanRead(path)) {
                 // Windows refuses access to a journal or log for the moment in which it is being deleted.
+                if (attempt == Attempts) throw new IOException($"'{Path.GetFileName(path)}' {Changing}", exception);
             } finally {
                 file?.Dispose();
                 log?.Dispose();

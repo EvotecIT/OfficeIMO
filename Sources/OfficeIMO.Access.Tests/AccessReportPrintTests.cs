@@ -2,7 +2,7 @@ namespace OfficeIMO.Access.Tests {
     [Collection("Shared Access application fixtures")]
     public sealed class AccessReportPrintTests {
         private static AccessDocument Load(string file) =>
-            AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", file));
+            AccessDocument.Load(AccessTestFiles.Get(file));
 
         private static byte[] Save(AccessDocument document) {
             using var stream = new MemoryStream();
@@ -155,7 +155,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("Application/objects-jet4.mdb")]
         [InlineData("Application/objects-ace12.accdb")]
         public void UnrecognizedUnicodePrinterFormRejectsTheEntirePaperChange(string file) {
-            var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", file));
+            var bytes = File.ReadAllBytes(AccessTestFiles.Get(file));
             using var source = AccessDocument.Load(new MemoryStream(bytes));
             var mode = Assert.Single(source.Reports[0].Definition!.Properties, p => p.NativeCode == 679);
             var prefix = mode.Payload.ToBytes().AsSpan(0, 108);

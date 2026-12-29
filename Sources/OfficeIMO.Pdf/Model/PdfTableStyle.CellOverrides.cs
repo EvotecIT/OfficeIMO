@@ -71,7 +71,7 @@ public partial class PdfTableStyle {
     public PdfTableStyle SetCellAlignment(int row, int column, OfficeAlignment? alignment) {
         var key = CellKey(row, column, nameof(CellAlignments));
         if (alignment is { } value) {
-            StoreCellAlignment(_logicalCellAlignments ??= new(), _cellAlignments ??= new(), key, value, nameof(alignment));
+            StoreCellAlignment(ref _logicalCellAlignments, _cellAlignments ??= new(), key, value, nameof(alignment));
         } else {
             RemoveCell(_logicalCellAlignments, key);
             RemoveCell(_cellAlignments, key);
@@ -79,11 +79,16 @@ public partial class PdfTableStyle {
         return this;
     }
 
-    /// <summary>The only place that adds a cell alignment, so the authored and the resolved value always change together.</summary>
-    private static void StoreCellAlignment(System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment> logical,
+    /// <summary>
+    /// The only place that adds a cell alignment, so the authored and the resolved value always change together.
+    /// The authored values get a dictionary of their own only once one of them differs, as Start and End do.
+    /// </summary>
+    private static void StoreCellAlignment(ref System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>? logical,
         System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment> resolved, (int Row, int Column) key, OfficeAlignment value, string paramName) {
-        resolved[key] = Guard.TableColumnAlign(value, paramName);
-        logical[key] = value;
+        OfficeAlignment side = Guard.TableColumnAlign(value, paramName);
+        if (logical == null && side != value) logical = new(resolved);
+        resolved[key] = side;
+        if (logical != null) logical[key] = value;
     }
 
     /// <summary>Sets or, with <see langword="null"/>, removes the vertical alignment override of one cell.</summary>

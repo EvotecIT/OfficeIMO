@@ -1,9 +1,10 @@
 using OfficeIMO.Core.Internal;
 using System.Text;
+using static OfficeIMO.Invoicing.Validation.Tests.InvoiceStandards;
 
 namespace OfficeIMO.Invoicing.Validation.Tests;
 
-public partial class InvoiceStandardsTests {
+public sealed class InvoiceRuntimeIntegrityStandardsTests {
     [InvoiceStandardsTheory]
     [InlineData("saxon-he-12.10.jar", false)]
     [InlineData("saxon-he-12.10.jar", true)]

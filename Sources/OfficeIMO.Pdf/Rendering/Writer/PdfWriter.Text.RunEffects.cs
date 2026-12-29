@@ -67,6 +67,14 @@ internal static partial class PdfWriter {
             // Copies of this strength, one over the other, reach the strength of the whole. A full one would hardly fade at its
             // edge, where half of the copies meet.
             double share = 1D - Math.Pow(1D - Math.Min(0.9D, strength), 1D / copies.Length);
+            const double faintest = 1D / 255D;
+            if (share < faintest) {
+                // Every copy would be stronger than its share, so fewer of them make up a very faint shadow.
+                OfficePoint[] all = copies;
+                int count = Math.Max(1, (int)Math.Round(Math.Log(1D - strength) / Math.Log(1D - faintest)));
+                copies = Enumerable.Range(0, Math.Min(count, all.Length)).Select(index => all[index * all.Length / count]).ToArray();
+                share = faintest;
+            }
             color = OfficeColor.FromRgba(color.R, color.G, color.B, (byte)Math.Max(1D, Math.Round(share * 255D)));
         }
         var content = new ContentStreamBuilder(sb) { GlyphArtCopies = copies }.BeginText();

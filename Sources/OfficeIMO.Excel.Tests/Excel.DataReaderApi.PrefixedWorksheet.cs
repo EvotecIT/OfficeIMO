@@ -10,6 +10,7 @@ public partial class Excel {
     [Theory]
     [InlineData("x", true, false)]
     [InlineData("sheet", true, false)]
+    [InlineData("aPrefixMuchLongerThanAnyProducerWritesWhichTakesTheGeneralCellScanInstead", true, false)]
     [InlineData("x", false, false)]
     [InlineData("", true, false)]
     [InlineData("x", true, true)]

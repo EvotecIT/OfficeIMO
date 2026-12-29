@@ -1,6 +1,6 @@
 {
   "kind": "fixed",
-  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
-  "description": "Word to PDF export crops the pictures of older documents, and transparent GIF pictures no longer turn black.",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf", "OfficeIMO.Core"],
+  "description": "Word to PDF export crops the pictures of older documents, and transparent GIF pictures no longer turn black. Raster inspection reports a transparent background for such a GIF.",
   "pr": 5028
 }

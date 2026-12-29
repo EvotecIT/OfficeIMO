@@ -367,7 +367,7 @@ internal static partial class PdfWriter {
             // Tw applies only to single-byte code 32. Composite-font lines are positioned explicitly.
             double pdfWordSpacing = wordSpacing != 0D && !AllUseSimpleFontText(segs, opts) ? 0D : wordSpacing;
             (double Top, double Bottom) lineInterval = GetRichLineInterval(lines, lineHeights, li,
-                startY - yOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D) + baselineAscent, defaultLeading, paragraphSpacingBefore, paragraphSpacingAfter);
+                startY - yOffset + baselineAscent, lineTopGaps?[li] ?? 0D, defaultLeading, paragraphSpacingBefore, paragraphSpacingAfter);
             BidiLineLayout? bidi = bidiLayouts?[li];
             double lineWForAlign = justification[li].Width + (bidi?.WidthAdjustment ?? 0D);
             double dx = AlignRichLine(columnLeft, lineXOrigin, lineWidthUsed, lineWForAlign, lineAlign, justification[li], opts);
@@ -737,13 +737,17 @@ internal static partial class PdfWriter {
                 xCursor += wSeg;
             }
 
-            if (bidi == null && segs.Count > 0 && segs[segs.Count - 1].EndingSpaces is { } endingSpaces) {
-                double endX = xCursor;
+            if (segs.Count > 0 && segs[segs.Count - 1].EndingSpaces is { } endingSpaces) {
+                // A line of a right-to-left paragraph ends on the left.
+                bool leftwards = bidiParagraphLevels[li] is { } paragraphLine && (paragraphLine.Level & 1) == 1;
+                double endX = leftwards ? dx + (bidi?.VisualX.Min() ?? 0D) : bidi != null ? dx + bidi.VisualX.Zip(bidi.Widths, (start, width) => start + width).Max() : xCursor;
                 foreach (RichSeg space in endingSpaces) {
-                    double width = Math.Min(space.LeadingAdvance, lineWidthUsed - endX);
+                    // Spaces of a run that reads the other way do not stand at the end of the line.
+                    if (space.Embedding is { } embedding && embedding.RightToLeft != leftwards) break;
+                    double width = Math.Min(space.LeadingAdvance, leftwards ? endX : lineWidthUsed - endX);
                     if (width <= 0D) break;
-                    AddLeadingTextRules(ref textRules, space, opts, lineXOrigin + endX, width, lineY, defaultRuleColor, baselineFont ?? ChooseNormal(opts.DefaultFont));
-                    endX += width;
+                    AddLeadingTextRules(ref textRules, space, opts, lineXOrigin + (leftwards ? endX - width : endX), width, lineY, defaultRuleColor, baselineFont ?? ChooseNormal(opts.DefaultFont));
+                    endX += leftwards ? -width : width;
                 }
             }
 
@@ -983,10 +987,12 @@ internal static partial class PdfWriter {
     }
 
     // The room a line takes on its page, with the spacing before a paragraph's first and after its last line. Heights of
-    // table cell lines hold that spacing already, together with the spacing before the paragraph below.
+    // table cell lines hold that spacing already, together with the spacing before the paragraph below. The height of a line
+    // that moved below a floating object holds the gap above it, which is not the line's.
     private static (double Top, double Bottom) GetRichLineInterval(List<List<RichSeg>> lines, List<double> lineHeights, int index, double top,
-        double leading, double spacingBefore, double spacingAfter) {
-        double bottom = top - (index < lineHeights.Count ? lineHeights[index] : leading);
+        double gap, double leading, double spacingBefore, double spacingAfter) {
+        double bottom = top - (index < lineHeights.Count ? lineHeights[index] : leading + gap);
+        top -= gap;
         if (index + 1 < lines.Count) {
             if (lines[index + 1] is RichLine { IsFirstParagraphLine: true } below) bottom += below.BarSpacingBefore;
         } else bottom -= spacingAfter;

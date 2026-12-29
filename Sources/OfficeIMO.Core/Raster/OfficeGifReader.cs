@@ -131,8 +131,7 @@ internal static class OfficeGifReader {
                     if (offset >= bytes.Length) {
                         return false;
                     }
-                    if (validateAllFrames && signature != "GIF89a") return false;
-
+                    // GIF87a encoders wrote extension blocks before GIF89a defined them, and decoders read them alike.
                     byte label = bytes[offset++];
                     if (label == 0xF9) {
                         if (!TryReadGraphicControlExtension(
@@ -488,8 +487,9 @@ internal static class OfficeGifReader {
         }
     }
 
-    // Encoders leave the background at the first color. A picture with a transparent color shows what is behind it, never that color.
-    private static OfficeColor ResolveCanvasBackground(OfficeColor[]? globalColorTable, int backgroundColorIndex, int transparentIndex) {
+    /// <summary>The color of the canvas before the first frame and where a frame is cleared to the background.</summary>
+    /// <remarks>Encoders leave the background at the first color. A picture with a transparent color shows what is behind it, never that color.</remarks>
+    internal static OfficeColor ResolveCanvasBackground(OfficeColor[]? globalColorTable, int backgroundColorIndex, int transparentIndex) {
         if (globalColorTable == null ||
             backgroundColorIndex < 0 ||
             backgroundColorIndex >= globalColorTable.Length ||

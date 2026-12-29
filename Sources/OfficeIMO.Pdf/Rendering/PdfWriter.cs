@@ -130,7 +130,7 @@ internal static partial class PdfWriter {
         // Layout blocks into pages and create per-page content streams.
         using var generatedSectionLayout = doc.BeginGeneratedSectionLayout();
         using var layout = preparedPages == null
-            ? LayoutBlocks(blocks, opts, cancellationToken)
+            ? LayoutCheckedBlocks(doc, blocks, opts, cancellationToken)
             : LayoutPreparedPages(preparedPages, opts, cancellationToken);
         pageCount = layout.Pages.Count;
         SeparateScopedFormFieldNames(layout.Pages);
@@ -2547,6 +2547,18 @@ internal static partial class PdfWriter {
 
 internal static partial class PdfWriter {
     // Native documents and section presentations resolve their default fonts before layout measures text.
+    private static LayoutResult LayoutCheckedBlocks(PdfDocument doc, IEnumerable<IPdfBlock> blocks, PdfCreateOptions opts,
+        System.Threading.CancellationToken cancellationToken) {
+        try {
+            return LayoutBlocks(blocks, opts, cancellationToken);
+        } catch (PdfDocument.DeferredTextCheckException) {
+            doc.CheckTextWithDeferredCanvases(cancellationToken);
+            ApplyDefaultFontEmbedding(blocks, opts);
+            opts.ResetEmbeddedFontProgramUsage();
+            return LayoutBlocks(blocks, opts, cancellationToken);
+        }
+    }
+
     internal static void ApplyDefaultFontEmbedding(IEnumerable<IPdfBlock> blocks, PdfCreateOptions opts) {
         opts.ApplyDefaultFontEmbedding();
         foreach (IPdfBlock block in blocks) {

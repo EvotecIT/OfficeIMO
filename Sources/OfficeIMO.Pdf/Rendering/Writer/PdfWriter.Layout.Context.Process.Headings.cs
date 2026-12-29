@@ -33,12 +33,12 @@ internal static partial class PdfWriter {
             double appliedSpacingBefore = 0D;
             RunningFrameAdmissionAttempt? runningAdmission = null;
             double textHeight = MeasureRichLinesHeight(lineHeights, lines.Count, leading);
-            void NewHeadingFrame(bool preserveEmptyPage = false) {
-                if (firstLogicalLine) QueueColumnBalanceRemainder(hb, blockList, blockIndex);
+            void NewHeadingFrame(bool preserveEmptyPage = false, bool forcePhysicalPage = false) {
+                if (firstLogicalLine) QueueColumnBalanceRemainder(hb, blockList, blockIndex, forcePhysicalPage);
                 else QueueColumnBalanceRemainder(new List<ColumnBalanceUnit> {
                     new(lineHeights.Skip(lineIndex).Sum() + spacingAfter)
                 }, hb, blockList, blockIndex);
-                NewPage(preserveEmptyPage: preserveEmptyPage);
+                NewPage(forcePhysicalPage: forcePhysicalPage, preserveEmptyPage: preserveEmptyPage);
                 appliedSpacingBefore = 0D;
                 WrapForCurrentFrame();
             }
@@ -68,7 +68,7 @@ internal static partial class PdfWriter {
             }
             bool picturePastTextArea = HasPicturePastTextArea(headingStyle?.AnchoredCanvas);
             if (picturePastTextArea && y < frameStart - 0.001) {
-                NewHeadingFrame(preserveEmptyPage: true);
+                NewHeadingFrame(preserveEmptyPage: true, forcePhysicalPage: !FitsPictureColumn(headingStyle?.AnchoredCanvas));
                 spacingBefore = headingStyle?.ApplySpacingBeforeAtTop == true ? headingStyle.SpacingBefore.GetValueOrDefault().ToPoints() : 0D;
                 picturePastTextArea = HasPicturePastTextArea(headingStyle?.AnchoredCanvas);
             }
@@ -154,6 +154,7 @@ internal static partial class PdfWriter {
                 if (endsPage) {
                     take = 1;
                     heightSum = lineHeights[lineIndex];
+                    SkipColumnsBesidePicture(headingStyle?.AnchoredCanvas);
                 }
                 var sliceLines = lines.GetRange(lineIndex, take);
                 var sliceHeights = lineHeights.GetRange(lineIndex, take);

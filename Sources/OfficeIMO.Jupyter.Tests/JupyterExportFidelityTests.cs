@@ -70,6 +70,30 @@ public sealed class JupyterExportFidelityTests {
         Assert.Equal(OfficeConversionLossKind.Approximation, animation.LossKind);
     }
 
+    [Theory]
+    // The traceback ends with the message, in color.
+    [InlineData("ValueError", "bad input", "[\"\\u001b[0;31mValueError\\u001b[0m   Traceback (most recent call last)\",\"----> 1 check()\",\"\\u001b[0;31mValueError\\u001b[0m: bad input\"]",
+        "ValueError   Traceback (most recent call last)\n----> 1 check()\nValueError: bad input")]
+    [InlineData("ValueError", "bad input", "[]", "ValueError: bad input")]
+    // A traceback can hold the call stack alone, or the message only as part of the code.
+    [InlineData("ValueError", "bad input", "[\"at check()\",\"at main()\"]", "ValueError: bad input\nat check()\nat main()")]
+    [InlineData("ValueError", "bad", "[\"ValueError\",\"raise ValueError('bad')\"]", "ValueError: bad\nValueError\nraise ValueError('bad')")]
+    [InlineData("ValueError", " bad input", "[\"ValueError:  bad input\"]", "ValueError:  bad input")]
+    [InlineData("ValueError", "bad input", "[\"ValueError:  bad input\"]", "ValueError:  bad input")]
+    [InlineData("ValueError", "bad input", "[\"ValueError:\\tbad input\"]", "ValueError:\tbad input")]
+    [InlineData("ValueError", "aba", "[\"ValueError: ababa\",\"aba\"]", "ValueError: ababa\naba")]
+    [InlineData("KeyboardInterrupt", "", "[\"KeyboardInterrupt: \"]", "KeyboardInterrupt:")]
+    public void ErrorOutputsShowTheMessageOnce(string name, string value, string traceback, string expected) {
+        using JupyterDocument notebook = JupyterDocument.Load(Encoding.UTF8.GetBytes(
+            """{"cells":[{"cell_type":"code","execution_count":1,"metadata":{},"source":"","outputs":[{"output_type":"error","ename":""" +
+            System.Text.Json.JsonSerializer.Serialize(name) + ",\"evalue\":" + System.Text.Json.JsonSerializer.Serialize(value) + ",\"traceback\":" + traceback +
+            """}]}],"metadata":{},"nbformat":4,"nbformat_minor":4}"""));
+
+        using MarkdownDocument model = notebook.ToMarkdown();
+
+        Assert.Equal(expected, model.DescendantsOfType<CodeBlock>().Last().Content.Replace("\r\n", "\n").Trim());
+    }
+
     [Fact]
     public void MathBesideHtmlInAMarkdownCellStaysMath() {
         const string environment = "\\begin{align}\na &= b\\ \\\\\nc &= d\n\\end{align}";

@@ -176,8 +176,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             short? indent = null;
             int? indentValue = excludeRuler ? null : properties.Int("indent");
-            if (indentValue.HasValue) {
-                if (!TryToMasterInt16(indentValue.Value,
+            if (leftMarginValue.HasValue || indentValue.HasValue) {
+                if (!TryToFirstLinePosition(leftMarginValue ?? 0, indentValue ?? 0, exact: true,
                         out short value)) {
                     reason = "A master paragraph first-line indent lies outside the binary PowerPoint range.";
                     return false;
@@ -660,6 +660,16 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     index = byte.MaxValue;
                     return false;
             }
+        }
+
+        // DrawingML measures the first line from the left margin, the binary format from the edge of the text.
+        // Both values are rounded to whole EMU, so their sum can be one EMU off a whole master unit.
+        private static bool TryToFirstLinePosition(int leftMargin, int indent, bool exact, out short value) {
+            long emus = (long)leftMargin + indent;
+            double units = Math.Round(emus / 1587.5D, MidpointRounding.AwayFromZero);
+            bool fits = units >= short.MinValue && units <= short.MaxValue;
+            value = fits ? (short)units : (short)0;
+            return fits && (!exact || Math.Abs(units * 1587.5D - emus) <= 1D);
         }
 
         private static bool TryToMasterInt16(long emus, out short value) {

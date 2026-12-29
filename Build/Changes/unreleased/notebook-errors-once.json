@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Jupyter",
+    "OfficeIMO.Jupyter.Markdown",
+    "OfficeIMO.Reader.Jupyter"
+  ],
+  "description": "An error output of a notebook shows its message once. The message comes before the traceback when the traceback doesn't contain it, also in reader results."
+}

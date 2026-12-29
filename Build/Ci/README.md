@@ -8,6 +8,8 @@ fixtures, build configuration and unknown paths select all managed contracts.
 Linked source and resource inputs also select their consumers. A directly
 changed test project without a declared executable route fails selection so a
 new project cannot silently receive a passing aggregate without running tests.
+`test_selection.py` also checks that a partition runs every test project it lists, and
+that a suite runs those that no partition does. The other projects of a suite only start it.
 
 The Ubuntu `Cross-platform build` job is where the libraries are analyzed: it runs
 whenever a project is affected and compiles every affected library in the solution.
@@ -22,8 +24,10 @@ the PR; if it cannot confirm or fetch the base, every check runs.
 
 The `documentation_only` list records reviewed prose paths and patterns whose mentions in
 source or evidence do not establish a build or test dependency. Linked inputs
-and fixture rules still take precedence. Website routing is independent, so a
-roadmap edit still checks the roadmap page and the site's links to it.
+and fixture rules still take precedence. Website routing is independent:
+`website_docs_inputs` selects the short documentation check, `website_inputs` the
+full site build. A merge with documentation builds the full site on `master`, unless
+its other files start the deployment (`website_deployed`).
 
 Ordinary PRs run affected Windows .NET Framework contracts and the newest Linux
 TFM. The smaller platform matrices retain Windows, Linux and macOS on the newest

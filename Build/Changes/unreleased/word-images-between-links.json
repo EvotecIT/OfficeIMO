@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Markdown",
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Word.Rtf",
+    "OfficeIMO.Word.OpenDocument"
+  ],
+  "description": "Inline pictures keep their position between links and text when Markdown, HTML, RTF and OpenDocument text is converted to Word."
+}

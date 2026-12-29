@@ -16,6 +16,8 @@ namespace OfficeIMO.Excel.Pdf {
             ExcelDocument? pivotCopy = CreatePivotRenderedCopy(document, options);
             if (pivotCopy == null) return ConvertToPdfDocument(document, options, document.HeaderFooterFilePath, sheetNames);
             using (pivotCopy) {
+                // The copy is gone when the PDF is written, and a page composed that late still reads its page setup.
+                options.SavesModelOnce = false;
                 return ConvertToPdfDocument(pivotCopy, options, document.HeaderFooterFilePath, sheetNames);
             }
         }

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
@@ -134,6 +135,59 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument pdf = PdfPigDocument.Open(shadowed);
         Assert.Equal("IIII", Assert.Single(pdf.GetPage(1).GetWords()).Text);
         Assert.InRange(Red(shadowed).Left, Margin + 1D, Margin + 12D);
+    }
+
+    // Copies of the letter blur its shadow. None can be fainter than one step of opacity, so a very faint shadow has fewer of them.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    [InlineData(102)]
+    public void SaveAsPdf_KeepsTheStrengthOfAFaintShadow(int opacity) {
+        string shadow = $"<w14:shadow xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" w14:blurRad=\"{Emus(4D)}\" w14:dist=\"{Emus(6D)}\" w14:dir=\"2700000\" w14:sx=\"100000\" w14:sy=\"100000\" " +
+            $"w14:kx=\"0\" w14:ky=\"0\" w14:algn=\"tl\"><w14:srgbClr w14:val=\"FF0000\"><w14:alpha w14:val=\"{100000 - (int)Math.Round(opacity / 255D * 100000D)}\"/></w14:srgbClr></w14:shadow>";
+        byte[] bytes = RenderBytes(Paragraph(null, 240, $"<w:rPr>{PlainArial}<w:sz w:val=\"144\"/>{shadow}</w:rPr><w:t>I</w:t>"));
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+        int copies = pdf.GetPage(1).Paths.Count(path => path.IsFilled);
+        double copy = double.Parse(Regex.Match(PdfOperatorSearchText.From(bytes) + Encoding.ASCII.GetString(bytes), @"/ca (0?\.\d+)").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(opacity / 255D, 1D - Math.Pow(1D - copy, copies), 0.03D * Math.Max(0.1D, opacity / 255D));
+    }
+
+    // A stroke that runs to a tip thinner than the shadow's precision still casts all of its shadow.
+    [Fact]
+    public void SaveAsPdf_ShadowKeepsTheThinTipOfALetter() {
+        PdfCreateOptions fonts = WordPdfTestFonts.CreateOptions();
+        fonts.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Tip", CreateTipFont()));
+        string shadow = $"<w14:shadow xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" w14:blurRad=\"0\" w14:dist=\"{Emus(6D)}\" w14:dir=\"2700000\" w14:sx=\"100000\" w14:sy=\"100000\" " +
+            "w14:kx=\"0\" w14:ky=\"0\" w14:algn=\"tl\"><w14:srgbClr w14:val=\"FF0000\"/></w14:shadow>";
+        using WordDocument document = Load(Paragraph(null, 240, $"<w:rPr><w:rFonts w:ascii=\"Tip\" w:hAnsi=\"Tip\"/><w:sz w:val=\"144\"/>{shadow}</w:rPr><w:t>I</w:t>"));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = fonts })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+
+        // The tip reaches 1500 of the 2048 units of the em.
+        Assert.Equal(72D * 1500D / 2048D, Assert.Single(pdf.GetPage(1).Paths, path => path.IsFilled).GetBoundingRectangle()!.Value.Width, 0.5D);
+    }
+
+    /// <summary>A font whose letters all stand upright, one unit wide, with a tip that runs along the baseline.</summary>
+    private static byte[] CreateTipFont() {
+        byte[] font = OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithLayoutMetrics(2048, 1854, -434, 1854, 434, new Dictionary<int, ushort> { [' '] = 569, ['I'] = 1600 });
+        var glyph = new List<byte>();
+        void Add(params int[] values) { foreach (int value in values) { glyph.Add((byte)(value >> 8)); glyph.Add((byte)value); } }
+        // One contour of five points on the outline: its box, the last point, no instructions, the flags, and the steps between the points.
+        Add(1, 0, 0, 1500, 1000, 4, 0);
+        glyph.AddRange(new byte[] { 1, 1, 1, 1, 1 });
+        Add(0, 1500, -1497, 0, -3, 0, 3, -3, 1000, 0);
+        while (glyph.Count % 4 != 0) glyph.Add(0);
+        var tables = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
+        int Read(int offset) => font[offset] << 24 | font[offset + 1] << 16 | font[offset + 2] << 8 | font[offset + 3];
+        for (int record = 12; record < 12 + font[5] * 16; record += 16)
+            tables[Encoding.ASCII.GetString(font, record, 4)] = font.AsSpan(Read(record + 8), Read(record + 12)).ToArray();
+        int glyphs = tables["maxp"][4] << 8 | tables["maxp"][5];
+        bool wide = tables["head"][51] == 1;
+        tables["glyf"] = Enumerable.Repeat(glyph, glyphs).SelectMany(static bytes => bytes).ToArray();
+        tables["loca"] = Enumerable.Range(0, glyphs + 1).Select(index => index * glyph.Count).SelectMany(offset => wide
+            ? new[] { (byte)(offset >> 24), (byte)(offset >> 16), (byte)(offset >> 8), (byte)offset } : new[] { (byte)(offset >> 9), (byte)(offset >> 1) }).ToArray();
+        return OfficeTrueTypeFont.WriteFontFile(tables);
     }
 
     // The width and spacing of shadowed text do not reach the text before it.

@@ -459,7 +459,6 @@ namespace OfficeIMO.Excel {
     /// </remarks>
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public sealed partial class ExcelRange {
-        private readonly (int r1, int c1, int r2, int c2)[]? _areas;
 
         internal ExcelRange(ExcelSheet sheet, string address) {
             Sheet = sheet ?? throw new ArgumentNullException(nameof(sheet));
@@ -468,12 +467,10 @@ namespace OfficeIMO.Excel {
             (int r1, int c1, int r2, int c2) bounds;
             if (address.IndexOf(' ') < 0 && address.IndexOf(',') < 0) {
                 bounds = ToBounds(SpreadsheetRangeReference.Parse(address, SpreadsheetAddressDialect.ExcelA1), address);
-                _address = ToRangeAddress(bounds.r1, bounds.c1, bounds.r2, bounds.c2);
             } else {
                 var areas = ParseAreas(address);
                 bounds = areas[0];
-                _areas = areas.Length > 1 ? areas : null;
-                _address = string.Join(" ", areas.Select(area => ToRangeAddress(area.r1, area.c1, area.r2, area.c2)));
+                _addressOrAreas = areas.Length > 1 ? areas : null;
                 foreach (var area in areas) {
                     bounds = (Math.Min(bounds.r1, area.r1), Math.Min(bounds.c1, area.c1), Math.Max(bounds.r2, area.r2), Math.Max(bounds.c2, area.c2));
                 }
@@ -498,11 +495,20 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Gets the worksheet that owns the range.</summary>
         public ExcelSheet Sheet { get; }
-        // A range made from row and column bounds writes its address only when something reads it.
-        private string? _address;
+        // Code that formats row by row makes a range for each, so a range stays small: one field holds the areas when
+        // there are several, or else the address once something reads it.
+        private object? _addressOrAreas;
+
+        private (int r1, int c1, int r2, int c2)[]? Areas => _addressOrAreas as (int r1, int c1, int r2, int c2)[];
 
         /// <summary>Gets the A1 range address; areas are separated by spaces.</summary>
-        public string Address => _address ??= ToRangeAddress(FirstRow, FirstColumn, LastRow, LastColumn);
+        public string Address {
+            get {
+                if (Areas is { } areas) return string.Join(" ", areas.Select(area => ToRangeAddress(area.r1, area.c1, area.r2, area.c2)));
+                if (_addressOrAreas is not string address) _addressOrAreas = address = ToRangeAddress(FirstRow, FirstColumn, LastRow, LastColumn);
+                return address;
+            }
+        }
         /// <summary>Gets the first row in the range (of all areas).</summary>
         public int FirstRow { get; }
         /// <summary>Gets the first column in the range.</summary>
@@ -515,7 +521,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets a wrapper for the top-left cell.
         /// </summary>
-        public ExcelCell FirstCell => _areas == null ? new ExcelCell(Sheet, FirstRow, FirstColumn) : new ExcelCell(Sheet, _areas[0].r1, _areas[0].c1);
+        public ExcelCell FirstCell => Areas == null ? new ExcelCell(Sheet, FirstRow, FirstColumn) : new ExcelCell(Sheet, Areas[0].r1, Areas[0].c1);
 
         /// <summary>Adds data validation rules to the range.</summary>
         public ExcelRangeDataValidationBuilder Validation() => new ExcelRangeDataValidationBuilder(this);
@@ -793,21 +799,21 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>The number of rectangular areas in the range.</summary>
-        internal int AreaCount => _areas?.Length ?? 1;
+        internal int AreaCount => Areas?.Length ?? 1;
 
         /// <summary>The bounds of one rectangular area of the range.</summary>
         internal (int r1, int c1, int r2, int c2) Area(int index) =>
-            _areas == null ? (FirstRow, FirstColumn, LastRow, LastColumn) : _areas[index];
+            Areas == null ? (FirstRow, FirstColumn, LastRow, LastColumn) : Areas[index];
 
         // Edits each cell under one write lock, for changes that depend on the cell's own content.
         private void ForEachCell(Action<int, int> apply) {
             Sheet.RangeEdit(() => {
-                if (_areas == null) {
+                if (Areas == null) {
                     ApplyArea(FirstRow, FirstColumn, LastRow, LastColumn, apply);
                     return;
                 }
 
-                foreach (var area in _areas) ApplyArea(area.r1, area.c1, area.r2, area.c2, apply);
+                foreach (var area in Areas) ApplyArea(area.r1, area.c1, area.r2, area.c2, apply);
             });
         }
 
@@ -820,19 +826,19 @@ namespace OfficeIMO.Excel {
         }
 
         private void ForEachArea(Action<string> apply) {
-            if (_areas == null) {
+            if (Areas == null) {
                 apply(Address);
                 return;
             }
 
-            foreach (var area in _areas) apply(ToRangeAddress(area.r1, area.c1, area.r2, area.c2));
+            foreach (var area in Areas) apply(ToRangeAddress(area.r1, area.c1, area.r2, area.c2));
         }
 
         /// <summary>The range as a reference list for rules, writing single cells without a ":" end.</summary>
         internal string Reference {
             get {
-                if (_areas == null) return CompactReference(FirstRow, FirstColumn, LastRow, LastColumn);
-                return string.Join(" ", _areas.Select(area => CompactReference(area.r1, area.c1, area.r2, area.c2)));
+                if (Areas == null) return CompactReference(FirstRow, FirstColumn, LastRow, LastColumn);
+                return string.Join(" ", Areas.Select(area => CompactReference(area.r1, area.c1, area.r2, area.c2)));
             }
         }
 
@@ -840,8 +846,8 @@ namespace OfficeIMO.Excel {
             r1 == r2 && c1 == c2 ? ExcelA1.CellReference(r1, c1) : ToRangeAddress(r1, c1, r2, c2);
 
         internal string SingleArea(string operation) {
-            if (_areas != null) {
-                throw new InvalidOperationException($"{operation} needs one rectangular range; '{Address}' has {_areas.Length} areas.");
+            if (Areas != null) {
+                throw new InvalidOperationException($"{operation} needs one rectangular range; '{Address}' has {Areas.Length} areas.");
             }
 
             return Address;

@@ -192,6 +192,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
             LeftMargin = leftMargin;
             Indent = indent;
             DefaultTabSize = defaultTabSize;
+            HasTabStops = tabStops != null;
             TabStops = tabStops?.ToArray() ?? Array.Empty<LegacyPptTabStop>();
             HasAutoNumber = hasAutoNumber;
             AutoNumberScheme = autoNumberScheme;
@@ -278,6 +279,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
         /// <summary>Gets explicit paragraph tab stops.</summary>
         public IReadOnlyList<LegacyPptTabStop> TabStops { get; }
 
+        /// <summary>Gets whether the run sets its tab stops. An empty list removes the inherited ones.</summary>
+        public bool HasTabStops { get; }
+
         /// <summary>Gets whether automatic numbering is explicitly enabled, disabled, or inherited.</summary>
         public bool? HasAutoNumber { get; }
 
@@ -304,10 +308,32 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
             || SpaceBefore.HasValue || SpaceAfter.HasValue || FontAlignment.HasValue
             || CharacterWrap.HasValue || WordWrap.HasValue || Overflow.HasValue
             || TextDirection.HasValue || LeftMargin.HasValue || Indent.HasValue
-            || DefaultTabSize.HasValue || TabStops.Count != 0
+            || DefaultTabSize.HasValue || HasTabStops
             || HasAutoNumber.HasValue || AutoNumberScheme.HasValue
             || AutoNumberStartAt.HasValue || BulletPictureReference.HasValue
             || PictureBullet != null;
+
+        /// <summary>
+        /// Takes the formatting this run does not set from <paramref name="parent"/>. Automatic numbering and picture
+        /// bullets come from separate records and are not taken over.
+        /// </summary>
+        internal LegacyPptParagraphRun InheritFrom(LegacyPptParagraphRun parent) => new(Start, Length, IndentLevel,
+            HasBullet ?? parent.HasBullet, BulletHasFont ?? parent.BulletHasFont,
+            BulletHasColor ?? parent.BulletHasColor, BulletHasSize ?? parent.BulletHasSize,
+            BulletCharacter ?? parent.BulletCharacter,
+            BulletFontIndex ?? parent.BulletFontIndex,
+            // A level can leave the font index out and still switch the bullet font on.
+            BulletFontIndex.HasValue ? BulletTypeface : parent.BulletTypeface,
+            BulletSize ?? parent.BulletSize,
+            BulletColor ?? (BulletColorSchemeIndex.HasValue ? null : parent.BulletColor),
+            BulletColorSchemeIndex ?? (BulletColor != null ? null : parent.BulletColorSchemeIndex),
+            Alignment ?? parent.Alignment, LineSpacing ?? parent.LineSpacing,
+            SpaceBefore ?? parent.SpaceBefore, SpaceAfter ?? parent.SpaceAfter,
+            FontAlignment ?? parent.FontAlignment, CharacterWrap ?? parent.CharacterWrap,
+            WordWrap ?? parent.WordWrap, Overflow ?? parent.Overflow, TextDirection ?? parent.TextDirection,
+            HasUnprojectedFormatting, LeftMargin ?? parent.LeftMargin, Indent ?? parent.Indent,
+            DefaultTabSize ?? parent.DefaultTabSize, HasTabStops ? TabStops : parent.HasTabStops ? parent.TabStops : null,
+            HasAutoNumber, AutoNumberScheme, AutoNumberStartAt, BulletPictureReference, PictureBullet);
 
         internal LegacyPptParagraphRun WithPpt9Formatting(
             bool? hasAutoNumber,
@@ -323,7 +349,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
                 SpaceAfter, FontAlignment, CharacterWrap, WordWrap, Overflow,
                 TextDirection,
                 HasUnprojectedFormatting || hasUnprojectedFormatting,
-                LeftMargin, Indent, DefaultTabSize, TabStops, hasAutoNumber,
+                LeftMargin, Indent, DefaultTabSize, HasTabStops ? TabStops : null, hasAutoNumber,
                 autoNumberScheme, autoNumberStartAt, bulletPictureReference,
                 pictureBullet);
     }

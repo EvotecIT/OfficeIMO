@@ -23,7 +23,7 @@ namespace OfficeIMO.Excel {
             while (reader.Read()) {
                 if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
                 if (reader.Depth == 1) {
-                    var namespaces = grid.Root.Tree!.Namespaces;
+                    var namespaces = grid.RootBesideVirtualRows.Tree!.Namespaces;
                     for (int attribute = 0; attribute < reader.AttributeCount; attribute++) {
                         if (reader.GetAttributeNamespace(attribute, out _) != OfficeXmlNamespaces.Xmlns) continue;
                         string value = reader.GetAttributeValue(attribute);
@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            int descentNamespace = grid.Root.Tree!.Namespaces.GetId(RowDescentNamespace);
+            int descentNamespace = grid.RootBesideVirtualRows.Tree!.Namespaces.GetId(RowDescentNamespace);
             using var writer = new CompactWriter(output, prefix, descentNamespace, descentPrefix);
             writer.Write(grid);
         }
@@ -76,6 +76,8 @@ namespace OfficeIMO.Excel {
             private readonly string _cell;
             private readonly string _formula;
             private readonly string _value;
+            private readonly string _inlineString;
+            private readonly string _inlineText;
             private readonly int _descentNamespace;
             private readonly string? _descentAttributeName;
             private char[] _chars = Array.Empty<char>();
@@ -91,28 +93,48 @@ namespace OfficeIMO.Excel {
                 _cell = qualified + "c";
                 _formula = qualified + "f";
                 _value = qualified + "v";
+                _inlineString = qualified + "is";
+                _inlineText = qualified + "t";
             }
 
             internal void Write(ExcelWorksheetGrid grid) {
-                if (grid.Root.HasAttributes) {
+                // Rows that hold only their number and stored cells are written from those, without giving them markup first.
+                // Another reader could give those rows or a stored formula markup during the walk, so such changes wait for it.
+                using ExcelWorksheetGrid.LazyMarkupScope scope = grid.EnterLazyMarkupChange();
+                OfficeXmlNode root = grid.RootBesideVirtualRows;
+                if (root.HasAttributes) {
                     ExcelWorksheetGrid complete = grid.Clone();
                     foreach (ExcelGridRow row in complete.Rows) row.Cells();
                     WriteFragment(complete.Root);
                     return;
                 }
                 _text.Append('<').Append(_sheetData);
-                if (grid.Root.FirstChild.IsNone) {
+                if (root.FirstChild.IsNone && grid.VirtualRowCount == 0) {
                     _text.Append(" />");
                 } else {
                     _text.Append('>');
                     int rowIndex = 0;
-                    foreach (OfficeXmlNode child in grid.Root.Children()) {
-                        if (child.Is(Spreadsheet, "row")) WriteRow(grid.Rows[rowIndex++]);
+                    OfficeXmlNode extension = ExcelGridMarkup.TerminalExtension(root);
+                    foreach (OfficeXmlNode child in root.Children()) {
+                        bool isRow = child.Is(Spreadsheet, "row");
+                        if (isRow || child.Equals(extension)) WriteVirtualRows(grid, ref rowIndex);
+                        if (isRow) WriteRow(grid.Rows[rowIndex++]);
                         else WriteFragment(child);
                     }
+                    WriteVirtualRows(grid, ref rowIndex);
                     AppendEnd(_sheetData);
                 }
                 Flush();
+            }
+
+            private void WriteVirtualRows(ExcelWorksheetGrid grid, ref int rowIndex) {
+                while (rowIndex < grid.Rows.Count && grid.Rows[rowIndex] is { IsVirtual: true } row) {
+                    string rowNumber = InvariantNumberText.Get(row.EffectiveIndex);
+                    _text.Append('<').Append(_row);
+                    AppendAttribute("r", rowNumber);
+                    WriteRowCells(row, rowNumber);
+                    rowIndex++;
+                }
             }
 
             private void WriteRow(ExcelGridRow row) {
@@ -131,14 +153,17 @@ namespace OfficeIMO.Excel {
                     AppendAttribute(_descentAttributeName!, descent);
                 }
 
+                WriteRowCells(row, row.CompactCount == 0 ? string.Empty : row.Markup.Attribute("r")
+                    ?? row.EffectiveIndex.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            private void WriteRowCells(ExcelGridRow row, string rowNumber) {
                 if (row.CompactCount == 0 && row.MarkupCellsBesideStoredFormulas.Count == 0) {
                     _text.Append(" />");
                     return;
                 }
 
                 _text.Append('>');
-                string rowNumber = row.CompactCount == 0 ? string.Empty : row.Markup.Attribute("r")
-                    ?? row.EffectiveIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 int index = 0;
                 foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas) {
                     int preceding = row.CompactsBefore(cell);
@@ -157,6 +182,7 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode child = cell.FirstChild;
                 OfficeXmlNode formula = default;
                 OfficeXmlNode value = default;
+                OfficeXmlNode inlineText = default;
                 if (child.Is(Spreadsheet, "f")) {
                     formula = child;
                     if (HasOtherAttributes(formula, FormulaAttributes) || formula.FirstChild.Exists) return false;
@@ -167,11 +193,18 @@ namespace OfficeIMO.Excel {
                     if (value.HasAttributes || value.FirstChild.Exists) return false;
                     child = child.NextSibling;
                 }
+                bool preservesSpace = false;
+                if (child.Is(Spreadsheet, "is")) {
+                    inlineText = child.FirstChild;
+                    if (child.HasAttributes || !inlineText.Is(Spreadsheet, "t") || inlineText.FirstChild.Exists
+                        || inlineText.NextSibling.Exists || !IsPlainText(inlineText, out preservesSpace)) return false;
+                    child = child.NextSibling;
+                }
                 if (child.Exists) return false;
 
                 _text.Append('<').Append(_cell);
                 foreach (string attribute in CellAttributes) AppendAttribute(attribute, cell.Attribute(attribute));
-                if (formula.IsNone && value.IsNone) {
+                if (formula.IsNone && value.IsNone && inlineText.IsNone) {
                     _text.Append(" />");
                     return true;
                 }
@@ -186,8 +219,20 @@ namespace OfficeIMO.Excel {
                     _text.Append('<').Append(_value);
                     AppendLeafContent(_value, value.InnerText);
                 }
+                if (inlineText.Exists) {
+                    _text.Append('<').Append(_inlineString).Append("><").Append(_inlineText);
+                    if (preservesSpace) AppendAttribute("xml:space", "preserve");
+                    AppendLeafContent(_inlineText, inlineText.InnerText);
+                    AppendEnd(_inlineString);
+                }
                 AppendEnd(_cell);
                 return true;
+            }
+
+            /// <summary>Whether a text element has no attribute, or only the one that preserves its outer spaces.</summary>
+            private static bool IsPlainText(OfficeXmlNode text, out bool preservesSpace) {
+                preservesSpace = text.Attribute(OfficeXmlNamespaces.Xml, "space") == "preserve";
+                return text.Tree!.AttributeCountOf(text.Node) == (preservesSpace ? 1 : 0);
             }
 
             private void AppendLeafContent(string name, string text) {
@@ -259,7 +304,12 @@ namespace OfficeIMO.Excel {
             }
 
             private void AppendEscaped(string text, bool attribute) {
-                foreach (char value in text) {
+                int written = 0;
+                for (int index = 0; index < text.Length; index++) {
+                    char value = text[index];
+                    if (value is >= ' ' and < '\ufffe' and not ('&' or '<' or '>' or '"')) continue;
+                    _text.Append(text, written, index - written);
+                    written = index + 1;
                     switch (value) {
                         case '&': _text.Append("&amp;"); break;
                         case '<': _text.Append("&lt;"); break;
@@ -276,6 +326,7 @@ namespace OfficeIMO.Excel {
                             break;
                     }
                 }
+                _text.Append(text, written, text.Length - written);
             }
 
             private void AppendEnd(string name) => _text.Append("</").Append(name).Append('>');

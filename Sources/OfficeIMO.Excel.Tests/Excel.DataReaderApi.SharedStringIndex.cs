@@ -53,7 +53,15 @@ public partial class Excel {
     [InlineData("<si><t> </t></si>", "")]
     [InlineData("<si><t>_x0041_</t></si>", "A")]
     [InlineData("<si><t>_x005F_x0041_</t></si>", "_x0041_")]
-    public void OpenDataReader_LargeSharedTableWithLateComplexTextKeepsCanonicalFallback(
+    [InlineData("<si><t>a\nb\tc</t></si>", "a\nb\tc")]
+    [InlineData("<si><t>&lt;&gt;&quot;&apos;&#x1F422;&#233;</t></si>", "<>\"'🐢é")]
+    [InlineData("<si><t>line_x000D_\nnext</t></si>", "line\r\nnext")]
+    [InlineData("<si><t>&#95;x0041_</t></si>", "A")]
+    [InlineData("<si><t>_xD83D__xDC22_</t></si>", "🐢")]
+    [InlineData("<si><t>&#32;</t></si>", "")]
+    [InlineData("<si><t>客户</t><phoneticPr fontId=\"1\" type=\"noConversion\"/></si>", "客户")]
+    [InlineData("<si><r><rPr><rFont val=\"맑은 고딕\"/></rPr><t>ą</t></r><r><t>&amp;</t></r><r><t>ę</t></r></si>", "ą&ę")]
+    public void OpenDataReader_LargeSharedTableReadsEveryTextForm(
         string lastItem, string expected) {
         string path = CreateIndexedSharedStringWorkbook(lastItem, includeLastRow: true);
         try {
@@ -66,6 +74,25 @@ public partial class Excel {
             Assert.True(reader.TryGetUtf8Text(0, out ReadOnlySpan<byte> text));
             Assert.Equal(expected, Encoding.UTF8.GetString(text));
 #endif
+            Assert.False(reader.Read());
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    // Tables this large whose strings are declared as used once are decoded on each use instead of being kept.
+    [Fact]
+    public void OpenDataReader_LargeTableOfSingleUseStringsReadsPlainAndJoinedText() {
+        const int fillers = 5000;
+        string path = CreateIndexedSharedStringWorkbook("<si><r><t>first </t></r><r><t>second</t></r></si>",
+            includeLastRow: true, lastIndex: fillers + 2, fillerCount: fillers);
+        try {
+            using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(path);
+            Assert.True(reader.Read());
+            Assert.Equal("Ready", reader.GetString(0));
+            Assert.Equal("Ready", reader.GetValue(0));
+            Assert.True(reader.Read());
+            Assert.Equal("first second", reader.GetString(0));
             Assert.False(reader.Read());
         } finally {
             File.Delete(path);

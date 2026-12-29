@@ -380,6 +380,7 @@ internal static partial class PdfWriter {
                 if (endsPage) {
                     take = 1;
                     heightSum = lineHeights[lineIndex];
+                    SkipColumnsBesidePicture(paragraphStyle?.AnchoredCanvas);
                 }
 
                 if (activeColumnFlow is { } column && (CanOverflowImportedExactLine(paragraphStyle) ||

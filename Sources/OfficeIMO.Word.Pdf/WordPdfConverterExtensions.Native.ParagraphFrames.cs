@@ -33,13 +33,15 @@ public static partial class WordPdfConverterExtensions {
             if (node.Exists) options?.DiagnosedFrameParagraphs.Add(node);
         }
 
-        // The frame content is a copy: list markers, numbering and story relationships still
+        // The frame content is a copy: list markers, numbering, story relationships and marks still
         // resolve through the source paragraphs.
+        using var copiedNodes = new NativeCopiedNodes();
         var sources = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
         List<OfficeXmlNode> directCopies = table.Node().ModelDescendants("tc").FirstOrDefault().WElements("p").ToList();
         for (int i = 0; i < paragraphs.Count && i < directCopies.Count; i++) {
             OfficeXmlNode source = paragraphs[i].Node();
             sources[directCopies[i]] = source;
+            copiedNodes.AddAll(source, directCopies[i]);
             List<OfficeXmlNode> nestedCopies = directCopies[i].ModelDescendants("p").ToList();
             List<OfficeXmlNode> nestedSources = source.ModelDescendants("p").ToList();
             for (int nested = 0; nested < nestedCopies.Count && nested < nestedSources.Count; nested++)
@@ -71,7 +73,6 @@ public static partial class WordPdfConverterExtensions {
         // The copies are diagnosed through their sources; their entries last only while the frame is built.
         foreach (OfficeXmlNode copy in copies) options?.DiagnosedFrameParagraphs.Add(copy);
         try {
-            using (UseNativeFrameSources(sources))
             using (WordDocumentTraversal.UseListParagraphAliases(first._document, sources))
             using (WordConverterNodes.UseDetachedOwner(table.Node(), first._document, first.Node()))
                 block = BuildNativeTableBlock(table, frameMarker, notes, options, contentWidth, defaults, fontMap, pdf.SupportsPositionedTables);
@@ -234,27 +235,8 @@ public static partial class WordPdfConverterExtensions {
         return NativeFramePageFieldNames.Any(field => string.Equals(field, name, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static readonly System.Threading.AsyncLocal<IReadOnlyDictionary<OfficeXmlNode, OfficeXmlNode>?> NativeFrameSources = new();
-
-    private sealed class NativeFrameSourceScope : IDisposable {
-        private readonly IReadOnlyDictionary<OfficeXmlNode, OfficeXmlNode>? _previous;
-        internal NativeFrameSourceScope(IReadOnlyDictionary<OfficeXmlNode, OfficeXmlNode>? previous) => _previous = previous;
-        public void Dispose() => NativeFrameSources.Value = _previous;
-    }
-
-    private static IDisposable UseNativeFrameSources(IReadOnlyDictionary<OfficeXmlNode, OfficeXmlNode> sources) {
-        IReadOnlyDictionary<OfficeXmlNode, OfficeXmlNode>? previous = NativeFrameSources.Value;
-        NativeFrameSources.Value = sources;
-        return new NativeFrameSourceScope(previous);
-    }
-
-    /// <summary>The source paragraph of a projected frame copy, so section metrics such as the line grid still apply.</summary>
-    private static WordParagraph ResolveNativeFrameSourceParagraph(WordParagraph paragraph) =>
-        paragraph.Node() is { Exists: true } copy && NativeFrameSources.Value is { } sources && sources.TryGetValue(copy, out OfficeXmlNode source)
-            ? WordConverterNodes.ParagraphView(paragraph._document, source) : paragraph;
-
     private static bool IsNativeFrameCopy(WordParagraph paragraph) =>
-        paragraph.Node() is { Exists: true } copy && NativeFrameSources.Value?.ContainsKey(copy) == true;
+        GetNativeSourceParagraph(paragraph) is var source && !ReferenceEquals(source, paragraph) && ResolveNativeParagraphFrame(source).Exists;
 
     /// <summary>
     /// Context the frame copy cannot reproduce keeps the ordinary paragraph route: section

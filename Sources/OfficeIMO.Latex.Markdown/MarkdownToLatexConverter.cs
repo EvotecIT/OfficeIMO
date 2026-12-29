@@ -184,7 +184,9 @@ internal static class MarkdownToLatexConverter {
         ConversionState state,
         List<LatexMarkdownConversionDiagnostic> diagnostics) {
         TableRow[] rows = source.EnumerateRows().ToArray();
-        int columns = rows.Length == 0
+        IReadOnlyList<IReadOnlyList<TableBlock.PlacedCell>>? placedRows = source.PlaceMergedCells()?.ToArray();
+        int columns = placedRows != null ? placedRows[0].Sum(static cell => cell.ColumnSpan)
+            : rows.Length == 0
             ? 1
             : Math.Max(1, rows.Max(static row => row.Cells.Sum(static cell => Math.Max(1, cell.ColumnSpan))));
         string? caption = source.Attributes.GetAttribute("caption");
@@ -204,24 +206,39 @@ internal static class MarkdownToLatexConverter {
             output.Append(alignment == OfficeAlignment.Center ? 'c' : alignment == OfficeAlignment.Right ? 'r' : 'l');
         }
         output.Append('}').Append(options.LineBreak);
+        int headerRowCount = source.HeaderRowCount;
         for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
+            bool isHeader = rowIndex < headerRowCount;
             int logicalColumn = 0;
-            for (int cellIndex = 0; cellIndex < rows[rowIndex].Cells.Count; cellIndex++) {
-                if (cellIndex > 0) output.Append(" & ");
-                TableCell cell = rows[rowIndex].Cells[cellIndex];
-                string content = ConvertCell(cell, options, state, diagnostics);
-                if (cell.RowSpan > 1) { state.Packages.Add("multirow"); content = "\\multirow{" + cell.RowSpan + "}{*}{" + content + "}"; }
-                if (cell.ColumnSpan > 1 || cell.Alignment != null) {
+            if (placedRows != null) {
+                foreach (TableBlock.PlacedCell placed in placedRows[rowIndex]) {
+                    // A tabular row has an empty cell in each column that a cell from above covers.
+                    for (; logicalColumn < placed.Column; logicalColumn++) output.Append(logicalColumn > 0 ? " & " : string.Empty);
+                    if (logicalColumn > 0) output.Append(" & ");
+                    AppendCell(placed.Cell ?? new TableCell(), placed.ColumnSpan, placed.RowSpan);
+                }
+                for (; logicalColumn < columns; logicalColumn++) output.Append(logicalColumn > 0 ? " & " : string.Empty);
+            } else {
+                foreach (TableCell cell in rows[rowIndex].Cells) {
+                    if (logicalColumn > 0) output.Append(" & ");
+                    AppendCell(cell, cell.ColumnSpan, cell.RowSpan);
+                }
+            }
+            output.Append(" \\\\").Append(options.LineBreak);
+            if (rowIndex + 1 == headerRowCount) output.Append("\\hline").Append(options.LineBreak);
+
+            void AppendCell(TableCell cell, int columnSpan, int rowSpan) {
+                string content = ConvertCell(cell, isHeader, options, state, diagnostics);
+                if (rowSpan > 1) { state.Packages.Add("multirow"); content = "\\multirow{" + rowSpan + "}{*}{" + content + "}"; }
+                if (columnSpan > 1 || cell.Alignment != null) {
                     OfficeAlignment? alignment = cell.Alignment != null ? cell.Alignment
                         : logicalColumn < source.Alignments.Count ? source.Alignments[logicalColumn] : null;
                     char specifier = alignment == OfficeAlignment.Center ? 'c' : alignment == OfficeAlignment.Right ? 'r' : 'l';
-                    content = "\\multicolumn{" + cell.ColumnSpan + "}{" + specifier + "}{" + content + "}";
+                    content = "\\multicolumn{" + columnSpan + "}{" + specifier + "}{" + content + "}";
                 }
                 output.Append(content);
-                logicalColumn += cell.ColumnSpan;
+                logicalColumn += columnSpan;
             }
-            output.Append(" \\\\").Append(options.LineBreak);
-            if (rows[rowIndex].IsHeader) output.Append("\\hline").Append(options.LineBreak);
         }
         output.Append("\\end{tabular}");
         if (useTableEnvironment) output.Append(options.LineBreak).Append("\\end{table}");
@@ -230,12 +247,13 @@ internal static class MarkdownToLatexConverter {
 
     private static string ConvertCell(
         TableCell cell,
+        bool isHeader,
         MarkdownLatexExportOptions options,
         ConversionState state,
         List<LatexMarkdownConversionDiagnostic> diagnostics) {
         if (cell.ChildBlocks.Count == 1 && cell.ChildBlocks[0] is ParagraphBlock paragraph) {
             string value = MarkdownInlineToLatexConverter.Convert(paragraph.Inlines, state, diagnostics, paragraph);
-            if (cell.Bold || cell.IsHeader) value = "\\textbf{" + value + "}";
+            if (value.Length > 0 && (cell.Bold || isHeader)) value = "\\textbf{" + value + "}";
             if (cell.Italic) value = "\\emph{" + value + "}";
             return value;
         }

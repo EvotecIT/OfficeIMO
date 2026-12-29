@@ -23,6 +23,7 @@ internal static partial class PdfWriter {
 
         private readonly List<Line> _lines = new();
         private readonly HashSet<(global::OfficeIMO.OfficeColor Color, double Width, OfficeIMO.Drawing.OfficeStrokeDashStyle Style, double Dashes, double X1, double Y1, double X2, double Y2)> _dashed = new();
+        private readonly StringBuilder _dashedContent = new();
         private bool _artifact;
 
         internal void Add(global::OfficeIMO.OfficeColor color, bool horizontal, double edge, double thickness, double start, double end, bool artifact) {
@@ -31,12 +32,19 @@ internal static partial class PdfWriter {
             _lines.Add(new Line(color, horizontal, edge, thickness, start, end));
         }
 
-        /// <summary>Whether a dashed line is new; its neighbour may have painted the same one already.</summary>
-        internal bool AddDashed(global::OfficeIMO.OfficeColor color, double width, OfficeIMO.Drawing.OfficeStrokeDashStyle style, double[]? dashes, double x1, double y1, double x2, double y2) =>
-            _dashed.Add((color, Math.Round(width, 3), style, dashes?.Sum() ?? 0D, Math.Round(x1, 2), Math.Round(y1, 2), Math.Round(x2, 2), Math.Round(y2, 2)));
+        /// <summary>
+        /// Whether a dashed line is new; its neighbour may have asked for the same one already. A new one is written to
+        /// <paramref name="sb"/>, which waits like the solid lines for the shading of the rows below.
+        /// </summary>
+        internal bool TryAddDashed(ref StringBuilder sb, global::OfficeIMO.OfficeColor color, double width, OfficeIMO.Drawing.OfficeStrokeDashStyle style, double[]? dashes, double x1, double y1, double x2, double y2) {
+            sb = _dashedContent;
+            return _dashed.Add((color, Math.Round(width, 3), style, dashes?.Sum() ?? 0D, Math.Round(x1, 2), Math.Round(y1, 2), Math.Round(x2, 2), Math.Round(y2, 2)));
+        }
 
         internal void Flush(StringBuilder sb, PaintGrid grid) {
             _dashed.Clear();
+            sb.Append(_dashedContent);
+            _dashedContent.Clear();
             if (_lines.Count == 0) return;
             var colors = new List<global::OfficeIMO.OfficeColor>();
             var visible = new Dictionary<global::OfficeIMO.OfficeColor, List<Line>>();

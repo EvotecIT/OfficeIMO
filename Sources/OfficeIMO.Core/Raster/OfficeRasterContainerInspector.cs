@@ -204,7 +204,6 @@ internal static class OfficeRasterContainerInspector {
                 break;
             }
             if (introducer == 0x21) {
-                if (bytes[3] == (byte)'8' && bytes[4] == (byte)'7') return false;
                 if (cursor >= bytes.Length) return false;
                 byte label = bytes[cursor++];
                 if (label == 0xF9) {
@@ -277,11 +276,8 @@ internal static class OfficeRasterContainerInspector {
             if (frames.Count >= 65535 ||
                 !IsInspectionWorkingSetWithinLimit(
                     bytes.LongLength, options.RetainedManagedBytes, frames.Count + 1)) return false;
-            if (frames.Count == 0 && globalColorTable != null &&
-                backgroundColorIndex >= 0 && backgroundColorIndex < globalColorTable.Length &&
-                backgroundColorIndex != transparentIndex) {
-                background = globalColorTable[backgroundColorIndex];
-            }
+            if (frames.Count == 0)
+                background = OfficeGifReader.ResolveCanvasBackground(globalColorTable, backgroundColorIndex, transparentIndex);
             frames.Add(new OfficeRasterFrameInfo(
                 frames.Count,
                 OfficeRasterFrameKind.AnimationFrame,

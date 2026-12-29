@@ -9,8 +9,12 @@ namespace OfficeIMO.Excel {
 
         internal void SetPaperSizeCore(ExcelPaperSize paperSize) {
             ValidatePaperSize(paperSize);
-            SetPageSetupAttribute("paperSize", ((uint)paperSize).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            SetPaperSizeCode((uint)paperSize);
         }
+
+        /// <summary>Stores a paper size code as a file has it, also one without a named size.</summary>
+        internal void SetPaperSizeCode(uint code) =>
+            SetPageSetupAttribute("paperSize", code.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
         private void SetPageSetupAttribute(string name, string value) =>
             EditWorksheetObject(worksheet => {

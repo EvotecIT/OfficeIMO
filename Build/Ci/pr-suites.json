@@ -13,11 +13,7 @@
     "Website/**",
     "Sources/OfficeIMO.JavaScript/**",
     "PowerShell/PSWriteOffice/**",
-    "Docs/**",
-    "README.md",
-    "MIGRATION.md",
-    "Sources/OfficeIMO.*/README.md",
-    "Sources/OfficeIMO.*/SUPPORT.md",
+    "Docs/Compatibility/generated/**",
     ".agents/plugins/**",
     ".github/actions/contract-selection/**",
     ".github/workflows/website-*.yml",
@@ -48,6 +44,14 @@
     "Build/CompatibilityCatalog/**",
     "Assets/**",
     "Sources/OfficeIMO.TestAssets/**"
+  ],
+  "website_docs_inputs": [
+    ".github/workflows/website-ci.yml",
+    "Docs/**",
+    "README.md",
+    "MIGRATION.md",
+    "Sources/OfficeIMO.*/README.md",
+    "Sources/OfficeIMO.*/SUPPORT.md"
   ],
   "native_aot_inputs": [
     "Build/Test-AotProjectCoverage.ps1",
@@ -129,6 +133,7 @@
       "OfficeIMO.Fb2.Tests",
       "OfficeIMO.Mobi.Tests",
       "OfficeIMO.Printing.Tests",
+      "OfficeIMO.Tests",
       "OfficeIMO.Workflows.Tests"
     ],
     "document-ai-contracts": [
@@ -321,8 +326,22 @@
     "email": [
       "OfficeIMO.Email.Tests"
     ],
-    "other-projects": [
+    "office-formats": [
       "OfficeIMO.Access.Tests",
+      "OfficeIMO.DjVu.Tests",
+      "OfficeIMO.IWork.Tests",
+      "OfficeIMO.OneNote.Tests",
+      "OfficeIMO.OpenDocument.Converters.Tests",
+      "OfficeIMO.OpenDocument.Tests",
+      "OfficeIMO.PowerPoint.Tests",
+      "OfficeIMO.Project.Tests",
+      "OfficeIMO.Publisher.Tests",
+      "OfficeIMO.Reader.DocumentExtraction.Tests",
+      "OfficeIMO.Reader.Tests",
+      "OfficeIMO.Visio.Tests",
+      "OfficeIMO.Xps.Tests"
+    ],
+    "other-projects": [
       "OfficeIMO.Adf.Tests",
       "OfficeIMO.AsciiDoc.Markdown.Tests",
       "OfficeIMO.AsciiDoc.Tests",
@@ -335,38 +354,29 @@
       "OfficeIMO.Data.Conversions.Tests",
       "OfficeIMO.Data.Parquet.Oracle.Tests",
       "OfficeIMO.Data.Parquet.Tests",
-      "OfficeIMO.DjVu.Tests",
+      "OfficeIMO.Epub.Tests",
       "OfficeIMO.DocBook.Tests",
       "OfficeIMO.CodeGlyphX.Tests",
       "OfficeIMO.Drawing.Tests",
       "OfficeIMO.GoogleWorkspace.Tests",
       "OfficeIMO.Html.Pdf.Browser.Tests",
-      "OfficeIMO.IWork.Tests",
       "OfficeIMO.Latex.Markdown.Tests",
       "OfficeIMO.Latex.Tests",
       "OfficeIMO.MarkdownRenderer.Wpf.Tests",
       "OfficeIMO.Markup.Tests",
+      "OfficeIMO.Mhtml.Tests",
       "OfficeIMO.Json.Tests",
       "OfficeIMO.Jupyter.Tests",
-      "OfficeIMO.OneNote.Tests",
       "OfficeIMO.Opml.Tests",
       "OfficeIMO.OptionsContract.Tests",
-      "OfficeIMO.OpenDocument.Converters.Tests",
-      "OfficeIMO.OpenDocument.Tests",
-      "OfficeIMO.PowerPoint.Tests",
-      "OfficeIMO.Project.Tests",
-      "OfficeIMO.Publisher.Tests",
-      "OfficeIMO.Reader.DocumentExtraction.Tests",
-      "OfficeIMO.Reader.Tests",
       "OfficeIMO.Reporting.Tests",
+      "OfficeIMO.Security.Tests",
       "OfficeIMO.Shared.Tests",
       "OfficeIMO.Tests",
       "OfficeIMO.Toml.Configuration.Tests",
       "OfficeIMO.Toml.Tests",
       "OfficeIMO.Tool.Tests",
       "OfficeIMO.VerifyTests",
-      "OfficeIMO.Visio.Tests",
-      "OfficeIMO.Xps.Tests",
       "OfficeIMO.Yaml.Configuration.Tests",
       "OfficeIMO.Yaml.Tests"
     ]
@@ -429,6 +439,10 @@
       "project": "Sources/OfficeIMO.Chm.Tests/OfficeIMO.Chm.Tests.csproj"
     },
     {
+      "name": "Comic",
+      "project": "Sources/OfficeIMO.Comic.Tests/OfficeIMO.Comic.Tests.csproj"
+    },
+    {
       "name": "Confluence",
       "project": "Sources/OfficeIMO.Confluence.Tests/OfficeIMO.Confluence.Tests.csproj"
     },
@@ -459,6 +473,10 @@
     {
       "name": "Excel",
       "project": "Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj"
+    },
+    {
+      "name": "Fb2",
+      "project": "Sources/OfficeIMO.Fb2.Tests/OfficeIMO.Fb2.Tests.csproj"
     },
     {
       "name": "GoogleWorkspace",
@@ -533,6 +551,10 @@
       "project": "Sources/OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj"
     },
     {
+      "name": "Opml",
+      "project": "Sources/OfficeIMO.Opml.Tests/OfficeIMO.Opml.Tests.csproj"
+    },
+    {
       "name": "Pdf",
       "project": "Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj"
     },
@@ -547,6 +569,10 @@
     {
       "name": "Rtf",
       "project": "Sources/OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj"
+    },
+    {
+      "name": "Security",
+      "project": "Sources/OfficeIMO.Security.Tests/OfficeIMO.Security.Tests.csproj"
     },
     {
       "name": "Shared",
