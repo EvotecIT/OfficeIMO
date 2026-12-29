@@ -171,8 +171,14 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Relocates a shared formula for evaluation and native serialization through the same reference rules.</summary>
+        /// <param name="formula">The formula to relocate.</param>
+        /// <param name="rowOffset">Rows to move relative references down.</param>
+        /// <param name="columnOffset">Columns to move relative references to the right.</param>
+        /// <param name="wrap">
+        /// Continues at the other side of the sheet. The result can be longer than a formula may be, and has to go back to what it was.
+        /// </param>
         internal string TranslateSharedFormula(string formula, int rowOffset, int columnOffset, bool wrap = false) {
-            if (formula.Length == 0 || formula.Length > MaxSupportedFormulaLength
+            if (formula.Length == 0 || !wrap && formula.Length > MaxSupportedFormulaLength
                 || (rowOffset == 0 && columnOffset == 0)) {
                 return formula;
             }

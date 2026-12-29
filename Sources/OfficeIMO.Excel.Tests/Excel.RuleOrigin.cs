@@ -175,6 +175,32 @@ public sealed class ExcelRuleOriginTests {
         Assert.Equal("C4 B6 D2|" + expected, rules.GetDataValidations().Select(static rule => rule.Range + "|" + rule.Formula1!.Replace("'", "")).Single());
     }
 
+    [Fact]
+    public void A_rule_on_another_sheet_stays_when_a_repetition_is_refused() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet data = document.AddSheet("Data");
+        ExcelSheet rules = document.AddSheet("Rules");
+        data.Cell(2, 1).Value("{{Value}}");
+        data.Cell(3, 1).Value("fixed");
+        // B4 reads Data!A3, whose copies are not next to each other.
+        rules.CreateDataValidationCustomFormula("B4 C2", "SUMPRODUCT(Data!A1)>0");
+        var items = new[] { new Dictionary<string, object?> { ["Value"] = 1 }, new Dictionary<string, object?> { ["Value"] = 2 } };
+        Assert.ThrowsAny<Exception>(() => data.ApplyTemplateRows(2, items, new ExcelTemplateOptions { RowsPerItem = 2 }));
+        Assert.Equal("SUMPRODUCT(Data!A1)>0", rules.GetDataValidations().Single().Formula1);
+    }
+
+    [Fact]
+    public void A_long_rule_formula_survives_edits_on_another_sheet() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet data = document.AddSheet("Data");
+        ExcelSheet rules = document.AddSheet("Rules");
+        // For XFD1 the formula is longer than a formula may be.
+        string formula = "Data!$A$1+" + string.Join("+", Enumerable.Repeat("A1", 1700)) + ">0";
+        rules.Range("XFD1 A2").ConditionalFormat().Formula(formula, OfficeColor.Red);
+        data.DeleteColumns(2);
+        Assert.Equal(formula, rules.GetConditionalFormattingRules().Single().Formulas.Single());
+    }
+
     private static string[] FilledCells(ExcelSheet sheet, string areas) {
         (int Row, int Column)[] cells = areas.Split(' ').Select(static area => ExcelA1.ParseCellRef(area)).Select(static cell => (cell.Row, cell.Col)).ToArray();
         return cells.Where(cell => {
