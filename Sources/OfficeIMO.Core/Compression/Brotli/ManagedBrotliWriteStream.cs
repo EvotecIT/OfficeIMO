@@ -5,7 +5,6 @@ internal sealed class ManagedBrotliWriteStream : Stream {
     private readonly Stream _destination;
     private readonly ManagedBrotliEncoder _encoder;
     private readonly ManagedBrotliBitWriter _bits;
-    private readonly byte[] _block;
     private readonly bool _leaveOpen;
     private readonly CancellationToken _token;
     private int _length;
@@ -17,7 +16,7 @@ internal sealed class ManagedBrotliWriteStream : Stream {
         _encoder = new ManagedBrotliEncoder(level);
         _destination = destination;
         _bits = new ManagedBrotliBitWriter(destination);
-        _block = new byte[_encoder.BlockSize];
+        _bits.Reserve(64);
         _leaveOpen = leaveOpen;
         _token = token;
         int window = _encoder.WindowBits;
@@ -39,12 +38,13 @@ internal sealed class ManagedBrotliWriteStream : Stream {
         try {
             while (count != 0) {
                 _token.ThrowIfCancellationRequested();
-                int take = Math.Min(count, _block.Length - _length);
-                Buffer.BlockCopy(buffer, offset, _block, _length, take);
+                ArraySegment<byte> block = _encoder.Input;
+                int take = Math.Min(count, block.Count - _length);
+                Buffer.BlockCopy(buffer, offset, block.Array!, block.Offset + _length, take);
                 _length += take;
                 offset += take;
                 count -= take;
-                if (_length == _block.Length) EmitBlock();
+                if (_length == block.Count) EmitBlock();
             }
         } catch {
             Abort();
@@ -54,7 +54,7 @@ internal sealed class ManagedBrotliWriteStream : Stream {
 
     private void EmitBlock() {
         _token.ThrowIfCancellationRequested();
-        _encoder.WriteBlock(_bits, _block, _length, _token);
+        _encoder.WriteBlock(_bits, _length);
         _bits.Drain();
         _length = 0;
     }
@@ -91,6 +91,7 @@ internal sealed class ManagedBrotliWriteStream : Stream {
                 if (!_failed) {
                     _token.ThrowIfCancellationRequested();
                     if (_length != 0) EmitBlock();
+                    _bits.Reserve(64);
                     _bits.Write(3, 2); // ISLAST and ISLASTEMPTY
                     _bits.Align();
                     _bits.Drain();

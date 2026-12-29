@@ -1,10 +1,10 @@
-namespace OfficeIMO.Archives;
+namespace OfficeIMO.Compression;
 
-internal static class ArchiveHuffman {
+internal static class HuffmanLengths {
     /// <summary>Builds deterministic length-limited Huffman code lengths. At least two symbols receive codes,
     /// so every tree is complete as PKZIP-era decoders require.</summary>
     /// <remarks>Symbols are ordered by frequency, then by symbol, so equal inputs always give equal lengths.</remarks>
-    internal static void BuildLengths(int[] sourceFrequencies, byte[] lengths, int maximumBits) {
+    internal static void Build(int[] sourceFrequencies, byte[] lengths, int maximumBits) {
         int count = sourceFrequencies.Length;
         Span<int> frequencies = count <= 512 ? stackalloc int[count] : new int[count];
         sourceFrequencies.AsSpan().CopyTo(frequencies);

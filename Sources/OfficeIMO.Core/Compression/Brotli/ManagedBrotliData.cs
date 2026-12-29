@@ -15,6 +15,19 @@ internal static partial class ManagedBrotliData {
     internal static readonly int[] BlockBase = { 1, 5, 9, 13, 17, 25, 33, 41, 49, 65, 81, 97, 113, 145, 177, 209, 241, 305, 369, 497, 753, 1265, 2289, 4337, 8433, 16625 };
     internal static readonly int[] BlockExtra = { 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12, 13, 24 };
 
+    /// <summary>What each command symbol stands for: the insert base in bits 0-15, the copy base in bits 16-31, and the extra bit
+    /// counts of the insert length in bits 32-39 and of the copy length in bits 40-47.</summary>
+    internal static readonly ulong[] Commands = BuildCommands();
+
+    private static ulong[] BuildCommands() {
+        var commands = new ulong[704];
+        for (int symbol = 0; symbol < commands.Length; symbol++) {
+            int insert = InsertGroup[symbol >> 6] + ((symbol >> 3) & 7), copy = CopyGroup[symbol >> 6] + (symbol & 7);
+            commands[symbol] = (uint)InsertBase[insert] | (ulong)CopyBase[copy] << 16 | (ulong)InsertExtra[insert] << 32 | (ulong)CopyExtra[copy] << 40;
+        }
+        return commands;
+    }
+
     internal static int LiteralContext(int mode, int last, int previous) {
         switch (mode) {
             case 0: return last & 63;
