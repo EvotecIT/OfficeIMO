@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.OpenDocument"
+  ],
+  "description": "Drop-down lists whose choices come from a formula such as OFFSET on another sheet are kept when saving as XLSB, and lists with more than 255 characters of typed choices are kept when converting ODS to Excel."
+}

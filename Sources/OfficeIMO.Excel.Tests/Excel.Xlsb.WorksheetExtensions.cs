@@ -161,6 +161,28 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
     }
 
     [Fact]
+    public void List_sources_on_another_sheet_are_stored_like_Excel_stores_them() {
+        // The records Excel wrote for the same two rules: a range, and a call that returns one. Only the index of the sheet in the
+        // table of the file itself is ours: 2 behind PtgArea3d (3B) and PtgRef3d (3A), where Excel's file has 0.
+        string[] expected = {
+            "060000000100000002000000010000000100000004000000010000000100000001000000020000000F000000000000003B020000000000020000000000000003010C01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+            "060000000100000002000000010000000100000004000000030000000300000001000000020000001A00000000000000190100003A02000000000000001E00001E00001E030022044E0003010C01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+        };
+        using ExcelDocument document = ExcelDocument.Create();
+        document.AddSheet("Lists");
+        ExcelSheet data = document.AddSheet("Data");
+        data.Range("B2:B5").Validation().ListRange("Lists!$A$1:$A$3");
+        data.Range("D2:D5").Validation().ListRange("OFFSET(Lists!$A$1,0,0,3)");
+        data.UpdateDataValidations("B2:D5", static rule => rule.ShowInputMessage = rule.ShowErrorMessage = true);
+
+        byte[] saved = document.ToBytes(ExcelFileFormat.Xlsb);
+        Assert.Equal(expected, XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(saved, "xl/worksheets/sheet2.bin")))
+            .Where(static record => record.Type == 1053).Select(static record => BitConverter.ToString(record.Data).Replace("-", string.Empty)));
+        using ExcelDocument loaded = Load(saved);
+        Assert.Equal("OFFSET('Lists'!$A$1,0,0,3)", loaded["Data"].GetDataValidations("D2").Single().Formula1);
+    }
+
+    [Fact]
     public void A_long_list_that_Excel_saved_as_xlsx_is_a_plain_list() {
         // Excel turns the Excel 2010 rule into an ordinary one with the call that .xlsb files have.
         string[] items = Enumerable.Range(1, 50).Select(static index => "\"\"Color\"\"" + index).ToArray();

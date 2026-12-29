@@ -118,9 +118,8 @@ public static partial class ExcelOdsConverterExtensions {
 
     private static bool TryApplyOdsValidation(ExcelSheet sheet, string sourceSheetName,
         string references, OdsValidation validation, Func<string, string> finishFormula) {
-        // Excel cannot retain a validation formula longer than 255 characters.
-        // Leave room for translation without parsing arbitrarily large authored conditions.
-        if (validation.Condition.Length > 1024) return false;
+        // Leave room for the longest list that Excel keeps without parsing arbitrarily large authored conditions.
+        if (validation.Condition.Length > 4 * ExcelSheet.MaxLongValidationListLength) return false;
         OdsValidationConditionSyntax? condition = validation.ParsedCondition;
         if (condition == null) return false;
         if (TryApplyOdsFormulaValidation(sheet, sourceSheetName, references, validation, condition, finishFormula) is { } applied) return applied;
@@ -129,10 +128,11 @@ public static partial class ExcelOdsConverterExtensions {
             // Excel counts the separators and doubled quotes, excluding the enclosing quotes.
             long formulaLength = Math.Max(0, condition.ListValues.Count - 1);
             foreach (string item in condition.ListValues) {
-                formulaLength += item.Length + item.Count(static character => character == '"');
-                if (formulaLength > ExcelSheet.MaxDataValidationFormulaLength) return false;
+                int length = item.Length + item.Count(static character => character == '"');
+                formulaLength += length;
+                if (length > ExcelSheet.MaxDataValidationFormulaLength || formulaLength > ExcelSheet.MaxLongValidationListLength) return false;
             }
-            sheet.CreateDataValidationList(references, condition.ListValues, validation.AllowEmptyCell);
+            sheet.CreateDataValidationList(references, condition.ListValues, validation.AllowEmptyCell, ExcelSheet.MaxLongValidationListLength);
             return true;
         }
         if (!TryMapValidationComparison(condition.Comparison, out ExcelDataValidationOperator comparison)) return false;

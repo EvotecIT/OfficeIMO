@@ -58,6 +58,24 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             && mapping.Status == OdfConversionMappingStatus.Unsupported);
     }
 
+    [Theory]
+    [InlineData(300, "Choice ")]
+    [InlineData(43, "\"\"x")] // over 255 characters only with its quotation marks doubled
+    public void LongValidationListsKeepEveryChoice(int count, string prefix) {
+        string[] items = Enumerable.Range(1, count).Select(index => prefix + index).ToArray();
+        OdsDocument source = OdsDocument.Create();
+        source.AddSheet("Data").Cell(0, 0).ValidationName = source.AddValidation("Long", OdsValidationConditionSyntax.CreateList(items)).Name;
+
+        OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
+        using ExcelDocument target = conversion.Value;
+
+        Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "validations" && mapping.Status == OdfConversionMappingStatus.Unsupported);
+        foreach (ExcelFileFormat format in new[] { ExcelFileFormat.Xlsx, ExcelFileFormat.Xlsb }) {
+            using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(target.ToBytes(format)));
+            Assert.Equal(items, saved.ConvertToOdsWithEvidence().Value.Validations.Single().ParsedCondition!.ListValues);
+        }
+    }
+
     [Fact]
     public void ScalarAndListValidationsRoundTripThroughTypedOdfConditions() {
         using ExcelDocument source = ExcelDocument.Create();

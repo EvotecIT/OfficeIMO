@@ -151,7 +151,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"List, whole-number, decimal, date, time, text-length and custom rules project and are written natively; edited rules are re-encoded on rewrite. Rules read from Excel 2010 records are written back to them, and an ordinary rule uses one when its formula requires it. A typed list of more than 255 characters is stored the way Excel stores it and stays one list. A list that combines cells of another sheet with a function is reported and left out, and a rule that cannot be read stays unchanged while blocking other edits of the sheet's rules."
+      "note":"List, whole-number, decimal, date, time, text-length and custom rules project and are written natively; edited rules are re-encoded on rewrite. Rules read from Excel 2010 records are written back to them, and an ordinary rule uses one when its formula requires it. A typed list of more than 255 characters is stored the way Excel stores it and stays one list. A list source can be a range or a function that returns one, on any sheet. A rule that cannot be read stays unchanged while blocking other edits of the sheet's rules."
     },
     {
       "id":"Excel.Xlsb.Data.Tables",

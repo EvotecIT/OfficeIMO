@@ -153,7 +153,8 @@ namespace OfficeIMO.Excel {
             char.IsLetterOrDigit(character) || character is '_' or '.' or ':' or '[' or ']';
 
         private bool RequiresExtendedDataValidation(ExcelDataValidation rule) =>
-            rule.Type == ExcelDataValidationType.List && XlsbFutureFunctions.IsLongTextConstant(rule.Formula1)
+            rule.Type == ExcelDataValidationType.List && rule.Formula1?.TrimStart('=').Length > MaxDataValidationFormulaLength + 2
+                && XlsbFutureFunctions.TryReadTextConstant(rule.Formula1, out _)
             || RequiresExtendedDataValidation(rule.Formula1, Name) || RequiresExtendedDataValidation(rule.Formula2, Name);
 
         private static void ValidateDataValidationRule(ExcelDataValidation rule, ExcelDataValidation current) {
