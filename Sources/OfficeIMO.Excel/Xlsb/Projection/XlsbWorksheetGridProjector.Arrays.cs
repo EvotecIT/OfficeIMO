@@ -65,6 +65,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             (string? type, string? value) = cell == null ? (null, null) : CellValue(cell, sharedStringIndex);
             string? sourceFormula = string.IsNullOrWhiteSpace(cell?.FormulaText) ? null : ExcelSanitizer.SanitizeFormula(cell!.FormulaText!);
             string? formula = owner?.Text;
+            if (formula != null && cell is { AwaitsCalculation: true }) (type, value) = (null, string.Empty);
             writer.WriteStartElement("c", Namespace);
             writer.WriteAttributeString("r", reference);
             if (cell != null) writer.WriteAttributeString("s", InvariantNumberText.Get(cell.StyleIndex));

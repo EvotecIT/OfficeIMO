@@ -262,7 +262,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             if (XlsbWorkbookMarkup.ReadBoolean(cell.Formula, "ca") == true && !unchanged) { formulaPayload = (byte[])formulaPayload.Clone(); formulaPayload[0] |= 2; }
-            if (cell.Value.IsNone && cell.InlineString.IsNone) {
+            // A value element without text or a type is no result either.
+            if (cell.InlineString.IsNone && (cell.Value.IsNone || cell.DataType is null or "n" && string.IsNullOrWhiteSpace(cell.Value.InnerText))) {
                 formulaPayload = (byte[])formulaPayload.Clone(); formulaPayload[0] |= 2;
                 return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.FormulaText, string.Empty, formulaPayload);
             }
@@ -334,6 +335,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             string rawValue = cell.Value.InnerText;
+            if (sourceCell.AwaitsCalculation && currentFormula != null && cell.DataType is null or "n") {
+                return rawValue.Length == 0 && cell.InlineString.IsNone;
+            }
             // The same stored value means something else in another type, such as 5 and the fifth shared string.
             bool sameType = sourceCell.Kind switch {
                 XlsbCellValueKind.Number => cell.DataType is null or "n",

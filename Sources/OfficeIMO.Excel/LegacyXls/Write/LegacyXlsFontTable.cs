@@ -26,12 +26,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private OfficeXmlNode _stylesheet;
         private readonly Dictionary<uint, ushort> _cellFontIndexes = new();
 
-        private LegacyXlsFontTable() => AddRequiredDefaultFonts();
+        private LegacyXlsFontTable() { }
 
-        private LegacyXlsFontTable(LegacyXlsThemeColorResolver themeColors, bool addDefaults = true) {
+        private LegacyXlsFontTable(LegacyXlsThemeColorResolver themeColors) =>
             _themeColors = themeColors ?? throw new ArgumentNullException(nameof(themeColors));
-            if (addDefaults) AddRequiredDefaultFonts();
-        }
 
         /// <summary>The formats that conditional formatting rules refer to by position.</summary>
         internal IReadOnlyList<OfficeXmlNode> DifferentialFormats { get; private init; } = Array.Empty<OfficeXmlNode>();
@@ -42,13 +40,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal static LegacyXlsFontTable Create(ExcelDocument document) {
             OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document));
-            return new LegacyXlsFontTable(LegacyXlsThemeColorResolver.Create(document)) {
+            var table = new LegacyXlsFontTable(LegacyXlsThemeColorResolver.Create(document)) {
                 _ownsPalette = true,
                 _stylesheet = stylesheet,
                 _indexedColors = ExcelStylesheet.StyleChildren(ExcelStylesheet.IndexedPalette(stylesheet), "rgbColor")
                     .Select(color => NormalizeArgb(color.Attribute("rgb") ?? string.Empty)).ToArray(),
                 DifferentialFormats = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, "dxfs"), "dxf").ToArray()
             };
+            OfficeXmlNode font = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, "fonts"), "font").FirstOrDefault();
+            table.TryGetFontIndex(font, out _, out _);
+            table.AddRequiredDefaultFonts();
+            return table;
         }
 
         /// <summary>
@@ -197,17 +199,21 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return index;
         }
 
+        // The first font measures the columns, so it's the workbook's default font when the table has one already. The next
+        // three are its bold and italic styles.
         private void AddRequiredDefaultFonts() {
-            AddFont(CreateDefaultFontKey(bold: false, italic: false));
-            AddFont(CreateDefaultFontKey(bold: true, italic: false));
-            AddFont(CreateDefaultFontKey(bold: false, italic: true));
-            AddFont(CreateDefaultFontKey(bold: true, italic: true));
+            if (_entries.Count == 0) AddFont(CreateDefaultFontKey(DefaultFontName, ToTwips(DefaultFontSize), bold: false, italic: false));
+            FontKey font = _entries[0];
+            for (int style = 1; style < 4; style++) {
+                FontKey key = CreateDefaultFontKey(font.Name, font.SizeTwips, bold: (style & 1) != 0, italic: (style & 2) != 0);
+                AddFont(key, registerForCellFormatting: !_indexes.ContainsKey(key));
+            }
         }
 
-        private static FontKey CreateDefaultFontKey(bool bold, bool italic) {
+        private static FontKey CreateDefaultFontKey(string name, int sizeTwips, bool bold, bool italic) {
             return new FontKey(
-                DefaultFontName,
-                ToTwips(DefaultFontSize),
+                name,
+                sizeTwips,
                 AutomaticColorIndex,
                 bold,
                 italic,

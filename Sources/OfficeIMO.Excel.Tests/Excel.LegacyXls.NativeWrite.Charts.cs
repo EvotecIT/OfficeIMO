@@ -46,6 +46,50 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     }
 
     [Fact]
+    public void WorkbookMadeByExcelKeepsTheFontItsColumnsAreMeasuredWith() {
+        string source = Path.Combine(AppContext.BaseDirectory, "Documents", "DesktopEmbeddedCharts", "WorkshopCharts.xlsx");
+        using ExcelDocument document = ExcelDocument.Load(source);
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+
+        Assert.Equal(DefaultFont(document), DefaultFont(reopened));
+
+        static (string?, string?) DefaultFont(ExcelDocument workbook) {
+            using var package = new ZipArchive(new MemoryStream(workbook.ToBytes()));
+            using Stream stream = package.GetEntry("xl/styles.xml")!.Open();
+            XElement font = XElement.Load(stream).Descendants().First(item => item.Name.LocalName == "font");
+            return (Value("name"), Value("sz"));
+
+            string? Value(string name) => (string?)font.Elements().Single(item => item.Name.LocalName == name).Attribute("val");
+        }
+    }
+
+    [Fact]
+    public void TextsKeepTheirFontsSizesAndColors() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);
+        chart.SetCategoryAxisTitle("Quarter", OfficeChartAxisGroup.Primary);
+        chart.SetTitleTextStyle(OfficeLength.Points(18), bold: true, italic: false, OfficeColor.FromRgb(0x12, 0x34, 0x56), "Georgia");
+        chart.SetLegend(OfficeChartLegendPosition.Right, overlay: false);
+        chart.SetLegendTextStyle(OfficeLength.Points(11), bold: false, italic: true, OfficeColor.FromRgb(0x65, 0x43, 0x21), "Verdana");
+        chart.SetCategoryAxisLabelTextStyle(OfficeLength.Points(13), bold: false, italic: false, OfficeColor.FromRgb(0x11, 0x22, 0x33), "Arial");
+        chart.SetCategoryAxisTitleTextStyle(OfficeLength.Points(14), bold: true, italic: false, OfficeColor.FromRgb(0x33, 0x22, 0x11), "Tahoma");
+
+        XElement actual = Assert.Single(ReadCharts(document, strict: true, out _));
+
+        XElement axis = actual.Descendants(C + "catAx").Single();
+        AssertFont(actual.Element(C + "title")!, "Georgia", 1800, "123456");
+        AssertFont(actual.Descendants(C + "legend").Single(), "Verdana", 1100, "654321");
+        AssertFont(axis.Element(C + "txPr")!, "Arial", 1300, "112233");
+        AssertFont(axis.Element(C + "title")!, "Tahoma", 1400, "332211");
+
+        static void AssertFont(XElement text, string family, int size, string color) {
+            XElement properties = text.Descendants(A + "rPr").Concat(text.Descendants(A + "defRPr")).First();
+            Assert.Equal(family, (string?)properties.Element(A + "latin")!.Attribute("typeface"));
+            Assert.Equal(size, (int)properties.Attribute("sz")!);
+            Assert.Equal(color, (string?)properties.Descendants(A + "srgbClr").First().Attribute("val"));
+        }
+    }
+
+    [Fact]
     public void WorkbookMadeByExcelKeepsItsCharts() {
         string source = Path.Combine(AppContext.BaseDirectory, "Documents", "DesktopEmbeddedCharts", "WorkshopCharts.xlsx");
         using ExcelDocument document = ExcelDocument.Load(source);

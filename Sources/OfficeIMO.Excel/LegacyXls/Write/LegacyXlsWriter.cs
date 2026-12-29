@@ -780,7 +780,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsWorksheetProtection protection = ExtractWorksheetProtection(sheet);
 
             return new LegacyXlsWorksheetLayout(
-                NormalizeDefaultColumnWidth(sheet.DefaultColumnWidth?.ToCharacters(sheet)),
+                NormalizeDefaultColumnWidth(sheet.DefaultColumnWidth?.ToCharacters(sheet) ?? sheet.BaseColumnWidth),
                 sheet.DefaultRowHeight?.ToPoints(),
                 sheet.DefaultRowsHidden,
                 columns,
@@ -2011,16 +2011,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 || ch == 'Z';
         }
 
-        /// <summary>The default column width in characters with the padding of a cell, which the whole characters of DefColWidth leave out.</summary>
-        private static double? GetExactDefaultColumnWidth(ExcelSheet sheet) {
-            double? width = sheet.DefaultColumnWidth?.ToCharacters(sheet);
-            if (width is not > 0d) {
-                double digitWidth = ExcelColumnGeometry.GetMaximumDigitWidth(ExcelPartRef.Worksheet(sheet));
-                int pixels = ExcelColumnGeometry.GetWidthPixels(null, null, (uint)sheet.BaseColumnWidth, digitWidth);
-                width = ExcelColumnGeometry.ToStoredWidth(pixels, digitWidth);
-            }
-            return width is > 0d and <= 255d ? width : null;
-        }
+        /// <summary>
+        /// The default column width the worksheet sets, with the padding of a cell. Without one, the whole characters of
+        /// DefColWidth are enough: a program adds the padding itself.
+        /// </summary>
+        private static double? GetExactDefaultColumnWidth(ExcelSheet sheet) =>
+            sheet.DefaultColumnWidth?.ToCharacters(sheet) is double width and > 0d and <= 255d ? width : null;
 
         private static double? NormalizeDefaultColumnWidth(double? width) {
             if (!width.HasValue) {
