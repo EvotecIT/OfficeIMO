@@ -148,6 +148,15 @@ namespace OfficeIMO.Word {
             }
             WordPackageView source = WordPackageView.For(sourceDocument);
             WordPackageView target = WordPackageView.For(document);
+            // Tracked changes can't cover two versions of the same text, so only the one that is read stays, as in Word's compare.
+            // The caller's original isn't changed: a copy is, when it holds such text.
+            using WordDocument? readSource = GetRedlineImageContainers(source).Any(container => WordAlternateContentResolver.HasSelectableText(container.Container))
+                ? sourceDocument.CreateWritableSnapshot(preserveGeneratedToc: true) : null;
+            if (readSource != null) {
+                source = WordPackageView.For(readSource);
+                foreach (RedlineImageContainer container in GetRedlineImageContainers(source)) WordAlternateContentResolver.FlattenSelectedText(container.Container);
+            }
+            foreach (RedlineImageContainer container in GetRedlineImageContainers(target)) WordAlternateContentResolver.FlattenSelectedText(container.Container);
             // Read before any rewrite: which stories the comparison paired, and what the target's headers and footers held.
             using RedlineStories stories = RedlineStories.Begin(source, target, result, options);
             List<RedlineTableEntry>? sourceTables = null, targetTables = null;
@@ -298,10 +307,12 @@ namespace OfficeIMO.Word {
             TrackLinksOnUnchangedText(sourceHyperlinks, targetHyperlinks, sourceParagraphs, TargetForSourceParagraph, result, options);
             HashSet<WordComparisonFinding> trackedHyperlinks = ApplyHyperlinkFindings(target, sourceHyperlinks, targetHyperlinks, result, options);
             stories.VerifyMixedCells();
+            // Before the stories, so a section break that comes back with a removed box gets its headers and footers.
+            TrackBodyShapes(source, target, options, targetOwnRemovals, deletedParagraphCopies, TargetForSourceParagraph);
             stories.Write(TargetForSourceParagraph);
             AddStoryTrackedHyperlinks(stories, sourceHyperlinks, targetHyperlinkRoots, result, options, trackedHyperlinks);
             WriteChangedLinksAsFields(target);
-            TrackShapes(source, target, options, targetOwnRemovals, deletedParagraphCopies, TargetForSourceParagraph, stories);
+            TrackStoryShapes(target, options, targetOwnRemovals, deletedParagraphCopies, TargetForSourceParagraph, stories);
             AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
             FinishCarryingComments(target);
             RemoveUnpairedCarriedBookmarks(target.Main, options, TargetForSourceParagraph);
@@ -311,6 +322,8 @@ namespace OfficeIMO.Word {
                     RemoveUnpairedCarriedBookmarks(target.Main.FirstPart(type), options, static _ => default);
                 }
             }
+            var addedBlanks = new HashSet<OfficeXmlNode>(targetParagraphs.Where(entry => IsEmptyBodyParagraph(entry) && !paragraphPlaces.IsMatched(entry)).Select(entry => entry.Paragraph));
+            var placedParagraphs = new HashSet<OfficeXmlNode>(sourceParagraphs.Select(entry => TargetForSourceParagraph(entry.Paragraph)).Where(place => place.Exists));
             // Every story the paragraphs were compared in: the body, and headers, footers and notes still in place.
             foreach (OfficeXmlNode container in targetParagraphs.Select(entry => entry.Container).Distinct().Where(container => container.IsAttached).ToList()) {
                 var mergedParagraphs = MergeInsertedTextIntoFollowingDeletedParagraphs(container, options);
@@ -319,7 +332,8 @@ namespace OfficeIMO.Word {
                 ReleaseLooseMerges(container);
                 TrackAddedPictureParagraphs(container, options);
                 KeepEditedStoryEnd(container, mergedParagraphs, options);
-                JoinNewTextWithRemovedParagraphs(container, mergedParagraphs);
+                JoinNewTextWithRemovedParagraphs(container, mergedParagraphs, addedBlanks, options);
+                TrackAddedParagraphMarks(container, placedParagraphs, options);
                 string partKey = targetParagraphs.First(entry => entry.Container == container).PartKey;
                 TrackAddedStoryEnd(container, sourceParagraphs.LastOrDefault(entry => entry.PartKey == partKey)?.Paragraph ?? default, options);
                 OrderReplacedParagraphs(container, options);
@@ -1071,6 +1085,7 @@ namespace OfficeIMO.Word {
                 }
             } else {
                 RewriteRowWithTrackedText(deletedRow, trackInserted: false, options, targetPart);
+                MarkRowRevision(deletedRow, "del", options);
             }
 
             OfficeXmlNode placed = before.Exists

@@ -433,6 +433,12 @@ namespace OfficeIMO.Tests {
                     .Where(e => !e.Ancestors<DocumentFormat.OpenXml.AlternateContentFallback>().Any()).Select(e => e.InnerText));
                 var original = expected.MainDocumentPart!.Document.Body!;
                 var actual = resolved.MainDocumentPart!.Document.Body!;
+                if (scenario is "wrappedFallback" or "fallbackTable") {
+                    // Only the version that is read stays in the redline.
+                    var alternate = original.Descendants<DocumentFormat.OpenXml.AlternateContent>().Single();
+                    foreach (var read in alternate.GetFirstChild<DocumentFormat.OpenXml.AlternateContentFallback>()!.ChildElements) alternate.InsertBeforeSelf(read.CloneNode(true));
+                    alternate.Remove();
+                }
                 if (accept && scenario is "cellMarkers" or "cellNotes" or "cellMath" or "cellCaption" or "cellPicture" or "keptPicture") {
                     Assert.Empty(actual.Descendants<SdtBlock>());
                 }
@@ -475,10 +481,7 @@ namespace OfficeIMO.Tests {
                     if (scenario == "wrappedControl" && !accept)
                         Assert.Equal("Original", actual.Descendants<SdtBlock>().Single().InnerText);
                 }
-                if (scenario == "fallbackTable") {
-                    Assert.Equal(original.Descendants<DocumentFormat.OpenXml.AlternateContentFallback>().Single().InnerText,
-                        actual.Descendants<DocumentFormat.OpenXml.AlternateContentFallback>().Single().InnerText);
-                }
+                if (scenario == "fallbackTable") Assert.Equal(original.Descendants<Table>().Single().InnerText, actual.Descendants<Table>().Single().InnerText);
                 if (scenario == "inlineBesidePicture") {
                     if (accept) Assert.Empty(actual.Descendants<SdtRun>());
                     else Assert.Equal("Website", actual.Descendants<SdtRun>().Single().InnerText);
