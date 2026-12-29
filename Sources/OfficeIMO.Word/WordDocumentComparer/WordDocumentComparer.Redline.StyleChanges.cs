@@ -226,7 +226,7 @@ namespace OfficeIMO.Word {
                         if (name == "pPr" && !paragraph) continue;
                         OfficeXmlNode properties = match.Child(W, name).Exists ? ImportWordDiffElement(style, match.Child(W, name)) : style.CreateElement(W, name);
                         properties.RemoveChildren(W, name + "Change");
-                        if (name == "pPr") CarryNumberingReference(NumberingCarriedInto(target), properties, match.Attribute(W, "styleId"));
+                        if (name == "pPr") CarryNumberingReference(NumberingCarriedInto(target), properties);
                         previous[name] = properties;
                     }
                     KeepLook(name => previous[name], rejectedBase, originalLook, paragraph);

@@ -70,6 +70,8 @@ namespace OfficeIMO.Word {
             var placed = new List<OfficeXmlNode>();
             bool afterContent = false;
             int offset = 0;
+            // A place inside a run is only certain when the redline has all of the source's text.
+            bool sameText = SourceTextLength(sourceParagraph, sourceParagraph) == SourceTextLength(targetParagraph, targetParagraph);
             foreach (OfficeXmlNode child in sourceParagraph.Children().ToList()) {
                 OfficeXmlNode marker = child.Is(W, "commentRangeStart") || child.Is(W, "commentRangeEnd") ? child
                     : IsCommentReferenceRun(child) ? child.Child(W, "commentReference") : default;
@@ -85,7 +87,7 @@ namespace OfficeIMO.Word {
                 // A marker with nothing before it in its paragraph stays first: Word shows a comment whose range ends
                 // there without a balloon, and its compare keeps the range and the reference where they were.
                 bool start = copy.Is(W, "commentRangeStart");
-                if (offset > 0 && PlaceAtSourceText(copy, targetParagraph, offset, before: start, placed)) {
+                if (offset > 0 && PlaceAtSourceText(copy, targetParagraph, offset, before: start, placed, mayDivide: sameText)) {
                     placed.Add(copy);
                     continue;
                 }
@@ -111,7 +113,7 @@ namespace OfficeIMO.Word {
         /// Puts a source marker into a paragraph of the redline after <paramref name="offset"/> characters of the source's text:
         /// a range start before what follows, anything else right after what comes before, inside its deletion.
         /// </summary>
-        private static bool PlaceAtSourceText(OfficeXmlNode marker, OfficeXmlNode paragraph, int offset, bool before, List<OfficeXmlNode> placed) {
+        private static bool PlaceAtSourceText(OfficeXmlNode marker, OfficeXmlNode paragraph, int offset, bool before, List<OfficeXmlNode> placed, bool mayDivide) {
             OfficeXmlNode last = default;
             foreach (OfficeXmlNode run in paragraph.DescendantElements(W, "r").ToList()) {
                 int length = SourceTextLength(run, paragraph);
@@ -124,7 +126,7 @@ namespace OfficeIMO.Word {
                 }
                 if (offset < length) {
                     // One deletion can hold more text than the comment is on.
-                    OfficeXmlNode rest = run.Parent.Is(W, "del") ? SplitDeletedRun(run, offset) : default;
+                    OfficeXmlNode rest = mayDivide && run.Parent.Is(W, "del") ? SplitDeletedRun(run, offset) : default;
                     if (rest.IsNone) return false;
                     rest.Parent.InsertBefore(marker, rest);
                     return true;

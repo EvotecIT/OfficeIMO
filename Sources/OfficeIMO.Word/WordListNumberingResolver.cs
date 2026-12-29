@@ -320,8 +320,7 @@ internal static class WordListNumberingResolver {
         return resolved;
     }
 
-    /// <summary>The level of the list whose <c>w:pStyle</c> names the style or one it is based on.</summary>
-    internal static int? ResolveLinkedLevel(StyleCatalog catalog, int numberId, string? styleId, CancellationToken cancellationToken) {
+    private static int? ResolveLinkedLevel(StyleCatalog catalog, int numberId, string? styleId, CancellationToken cancellationToken) {
         string? currentStyleId = string.IsNullOrWhiteSpace(styleId) ? catalog.DefaultStyleId : styleId;
         if (string.IsNullOrWhiteSpace(currentStyleId)) return null;
         (int NumberId, string StyleId) key = (numberId, currentStyleId!);

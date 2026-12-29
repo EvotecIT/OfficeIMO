@@ -50,11 +50,15 @@ namespace OfficeIMO.Word {
 
                 switch (finding.ChangeKind) {
                     case WordComparisonChangeKind.Modified:
+                        OfficeXmlNode sourceContent = finding.SourceIndex is { } sourceIndex && sourceIndex >= 0 && sourceIndex < sourceControls.Count &&
+                            GetSdtKind(entry.ContentControl) == SdtKind.Run && GetSdtKind(sourceControls[sourceIndex].ContentControl) == SdtKind.Run
+                            ? sourceControls[sourceIndex].ContentControl.Child(W, "sdtContent") : default;
+                        if (sourceContent.Exists) {
+                            sourceText = TextWithItsSpaces(sourceContent, sourceText);
+                            targetText = TextWithItsSpaces(entry.ContentControl.Child(W, "sdtContent"), targetText);
+                        }
                         if (RewriteContentControlWithTrackedText(entry.ContentControl, sourceText, targetText, options)) {
-                            if (finding.SourceIndex is { } sourceIndex && sourceIndex >= 0 && sourceIndex < sourceControls.Count &&
-                                GetSdtKind(entry.ContentControl) == SdtKind.Run && GetSdtKind(sourceControls[sourceIndex].ContentControl) == SdtKind.Run) {
-                                CarryParagraphComments(sourceControls[sourceIndex].ContentControl.Child(W, "sdtContent"), entry.ContentControl.Child(W, "sdtContent"));
-                            }
+                            if (sourceContent.Exists) CarryParagraphComments(sourceContent, entry.ContentControl.Child(W, "sdtContent"));
                             RedlineStories.Active?.RevisedControls.Add(entry.ContentControl);
                             rewrittenControls.Add(targetIndex);
                         }
@@ -69,6 +73,12 @@ namespace OfficeIMO.Word {
                         break;
                 }
             }
+        }
+
+        /// <summary>The text of an inline control as written: findings compare it with its spaces collapsed.</summary>
+        private static string? TextWithItsSpaces(OfficeXmlNode content, string? collapsed) {
+            string text = string.Concat(DescendantsW(content, "t").Select(node => node.InnerText));
+            return NormalizeFeatureText(text) == collapsed ? text : collapsed;
         }
 
         // The control pass owns the control's value, but not text outside it.

@@ -231,10 +231,12 @@ namespace OfficeIMO.Word {
         /// The findings that place both documents' parts beside each other: what was added and removed, also where the
         /// comparison's scopes leave it out of <see cref="Findings"/>.
         /// </summary>
-        internal IReadOnlyList<WordComparisonFinding> Placements => _placements ?? _findings;
+        internal IReadOnlyList<WordComparisonFinding> Placements => _placements ?? AddedAndRemoved();
 
         /// <summary>Remembers the additions and removals found so far as <see cref="Placements"/>.</summary>
-        internal void KeepPlacements() => _placements = _findings.FindAll(finding => finding.ChangeKind != WordComparisonChangeKind.Modified);
+        internal void KeepPlacements() => _placements = AddedAndRemoved();
+
+        private List<WordComparisonFinding> AddedAndRemoved() => _findings.FindAll(finding => finding.ChangeKind != WordComparisonChangeKind.Modified);
 
         internal void RemoveWhere(Predicate<WordComparisonFinding> predicate) {
             for (int i = _findings.Count - 1; i >= 0; i--) {

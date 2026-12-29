@@ -281,12 +281,13 @@ namespace OfficeIMO.Word {
 
             sourceTables ??= GetRedlineTableEntries(source);
             targetTables ??= GetRedlineTableEntries(target);
+            // Read before any row or cell is added.
+            var tablePlaces = new TablePlaces(targetTables, result);
             // Cell copies need to know which pictures will disappear with inserted rows.
             // Deleted rows must still wait until cells have used the original target indices.
             var trackedRows = new HashSet<OfficeXmlNode>();
             ApplyTableRowFindings(sourceTables, targetTables, result, options, stories.Boxes, trackedRows, WordComparisonChangeKind.Inserted);
-            var addedCells = new HashSet<OfficeXmlNode>();
-            ApplyTableCellFindings(target, sourceTables, targetTables, result, options, stories.Boxes, addedCells);
+            ApplyTableCellFindings(target, sourceTables, targetTables, result, options, stories.Boxes);
             ApplyTableRowFindings(sourceTables, targetTables, result, options, stories.Boxes, trackedRows, WordComparisonChangeKind.Deleted);
             ApplyTableFindings(sourceTables, targetTables, trackedRows, target, result, options, TargetForSourceParagraph, stories.Boxes);
             foreach (var picture in stories.Boxes.PendingPictures) {
@@ -347,7 +348,7 @@ namespace OfficeIMO.Word {
                 TrackKeptList(entry.Paragraph, kept, options);
             }
             foreach (RedlineImageContainer container in GetRedlineImageContainers(target)) FormatTrackedEquationFrames(container.Container);
-            TrackTableFormatting(sourceTables, targetTables, result, options, stories.Boxes, addedCells);
+            TrackTableFormatting(sourceTables, targetTables, result, options, stories.Boxes, tablePlaces);
             var editedStyleIds = new HashSet<string>(target.Main is { } main ? StyleIds(StylesOf(main)) : Array.Empty<string>(), StringComparer.Ordinal);
             CarryStyles(source, target);
             KeepSourceBaseFormatting(source, target, editedStyleIds, options);
@@ -434,14 +435,7 @@ namespace OfficeIMO.Word {
                 .OrderBy(item => item.ChangeKind == WordComparisonChangeKind.Deleted ? item.SourceIndex ?? int.MaxValue : -1);
 
         private static void ApplyTableCellFindings(WordPackageView targetDocument, IReadOnlyList<RedlineTableEntry> sourceTables,
-            IReadOnlyList<RedlineTableEntry> targetTables, WordComparisonResult result, WordComparisonOptions options, BoxMoves moves, HashSet<OfficeXmlNode> addedCells) {
-            foreach (WordComparisonFinding finding in result.Placements) {
-                if (finding.Scope == WordComparisonScope.TableCell && finding.ChangeKind == WordComparisonChangeKind.Inserted &&
-                    TryParseTableCellLocation(finding.Location, out int table, out int row, out int column) && table >= 0 && table < targetTables.Count &&
-                    row >= 0 && row < targetTables[table].Rows.Count && RowCells(targetTables[table].Rows[row]) is var added && column >= 0 && column < added.Count) {
-                    addedCells.Add(added[column]);
-                }
-            }
+            IReadOnlyList<RedlineTableEntry> targetTables, WordComparisonResult result, WordComparisonOptions options, BoxMoves moves) {
             var rewrittenCells = new HashSet<string>(StringComparer.Ordinal);
             var placedCells = new Dictionary<OfficeXmlNode, int>();
             // Only the changed cells can bring empty colours into a table that was cleaned once.

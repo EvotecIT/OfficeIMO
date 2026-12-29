@@ -8,43 +8,77 @@ namespace OfficeIMO.Word {
         /// rejecting brings back their borders, shading, widths and merged cells.
         /// </summary>
         private static void TrackTableFormatting(IReadOnlyList<RedlineTableEntry> sourceTables, IReadOnlyList<RedlineTableEntry> targetTables,
-            WordComparisonResult result, WordComparisonOptions options, BoxMoves moves, HashSet<OfficeXmlNode> addedCells) {
+            WordComparisonResult result, WordComparisonOptions options, BoxMoves moves, TablePlaces places) {
             if (!options.TrackFormattingFindings || !options.CompareEffectiveFormatting) return;
             bool tables = RedlineStories.IncludesScope(options, WordComparisonScope.Table);
             bool rows = RedlineStories.IncludesScope(options, WordComparisonScope.TableRow);
             bool cells = RedlineStories.IncludesScope(options, WordComparisonScope.TableCell);
             if (!tables && !rows && !cells) return;
 
-            var addedRows = new Dictionary<int, int>();
-            foreach (WordComparisonFinding finding in result.Placements) {
-                if (finding.Scope == WordComparisonScope.TableRow && finding.ChangeKind == WordComparisonChangeKind.Inserted &&
-                    TryParseTableRowLocation(finding.Location, out int table, out _)) addedRows[table] = (addedRows.TryGetValue(table, out int count) ? count : 0) + 1;
-            }
-
             foreach (MatchedIndexPair pair in RedlinePairs(result, WordComparisonScope.Table, sourceTables.Count, targetTables.Count)) {
                 OfficeXmlNode source = sourceTables[pair.SourceIndex].Table, target = targetTables[pair.TargetIndex].Table;
                 if (!target.IsAttached || moves.BoxedTables.Contains(target) || moves.MovedTables.Contains(source) ||
                     sourceTables[pair.SourceIndex].PartKey != targetTables[pair.TargetIndex].PartKey || IsNestedTable(source) != IsNestedTable(target)) continue;
 
-                // Rejecting takes the added rows away, and the others are the original's rows in order.
-                List<OfficeXmlNode> sourceRows = TableRows(source);
-                List<OfficeXmlNode> allRows = TableRows(target);
-                List<OfficeXmlNode> targetRows = allRows.Where(row => !row.Child(W, "trPr").Child(W, "ins").Exists).ToList();
-                if (targetRows.Count == 0) continue;
+                List<OfficeXmlNode> sourceRows = TableRows(source), targetRows = TableRows(target);
+                if (!targetRows.Any(row => !IsAddedOrRemovedRow(row))) continue;
                 bool tableChanged = tables && TablePropertyNames.Any(name => ChangesTableProperties(source, target, name));
                 if (tables) {
                     foreach (string name in TablePropertyNames) {
                         if (ChangesTableProperties(source, target, name)) TrackTableProperties(source, target, name, options);
                     }
                 }
-                // An added row that isn't tracked stays, and would shift the rows after it.
-                bool rowsPaired = sourceRows.Count == targetRows.Count &&
-                    allRows.Count - targetRows.Count >= (addedRows.TryGetValue(pair.TargetIndex, out int expected) ? expected : 0);
-                for (int index = 0; index < targetRows.Count; index++) {
-                    OfficeXmlNode targetRow = targetRows[index];
-                    if (targetRow.Child(W, "trPr").Child(W, "del").Exists) continue;
-                    TrackRowFormatting(rowsPaired ? sourceRows[index] : targetRow, targetRow, tableChanged, rows, cells, addedCells, options);
+                Dictionary<OfficeXmlNode, int> sourceRowOf = places.Pair(targetRows, sourceRows.Count, index => places.IsRemovedRow(pair.TargetIndex, index));
+                foreach (OfficeXmlNode targetRow in targetRows) {
+                    if (IsAddedOrRemovedRow(targetRow)) continue;
+                    bool paired = sourceRowOf.TryGetValue(targetRow, out int sourceRow);
+                    TrackRowFormatting(paired ? sourceRows[sourceRow] : targetRow, targetRow, tableChanged, rows, cells, places,
+                        index => paired && places.IsRemovedCell(pair.TargetIndex, sourceRow, index), options);
                 }
+            }
+
+            static bool IsAddedOrRemovedRow(OfficeXmlNode row) => row.Child(W, "trPr") is var properties && (properties.Child(W, "ins").Exists || properties.Child(W, "del").Exists);
+        }
+
+        /// <summary>
+        /// Which rows and cells of the original belong to those of the redline's tables, by what the comparison found added
+        /// and removed. It holds when an option leaves the additions or removals out of the redline too.
+        /// </summary>
+        private sealed class TablePlaces {
+            private readonly HashSet<OfficeXmlNode> _kept = new();
+            private readonly HashSet<(int Table, int Row)> _removedRows = new();
+            private readonly HashSet<(int Table, int Row, int Cell)> _removedCells = new();
+
+            /// <summary>Reads the tables of the edited document, which hold no rows or cells of the original yet.</summary>
+            internal TablePlaces(IReadOnlyList<RedlineTableEntry> targetTables, WordComparisonResult result) {
+                foreach (OfficeXmlNode row in targetTables.SelectMany(table => table.Rows)) {
+                    _kept.Add(row);
+                    _kept.UnionWith(RowCells(row));
+                }
+                foreach (WordComparisonFinding finding in result.Placements) {
+                    bool added = finding.ChangeKind == WordComparisonChangeKind.Inserted;
+                    if (finding.Scope == WordComparisonScope.TableRow && TryParseTableRowLocation(finding.Location, out int table, out int row)) {
+                        if (!added) _removedRows.Add((table, row));
+                        else if (RowAt(table, row) is { Exists: true } addedRow) _kept.Remove(addedRow);
+                    } else if (finding.Scope == WordComparisonScope.TableCell && TryParseTableCellLocation(finding.Location, out table, out row, out int cell)) {
+                        if (!added) _removedCells.Add((table, row, cell));
+                        else if (RowAt(table, row) is { Exists: true } holder && RowCells(holder) is var cells && cell >= 0 && cell < cells.Count) _kept.Remove(cells[cell]);
+                    }
+                }
+
+                OfficeXmlNode RowAt(int table, int row) =>
+                    table >= 0 && table < targetTables.Count && row >= 0 && row < targetTables[table].Rows.Count ? targetTables[table].Rows[row] : default;
+            }
+
+            internal bool IsRemovedRow(int table, int row) => _removedRows.Contains((table, row));
+
+            internal bool IsRemovedCell(int table, int row, int cell) => _removedCells.Contains((table, row, cell));
+
+            /// <summary>The index in the original of each part that both documents have, or nothing when they don't add up.</summary>
+            internal Dictionary<OfficeXmlNode, int> Pair(IEnumerable<OfficeXmlNode> parts, int sourceCount, Func<int, bool> isRemoved) {
+                List<OfficeXmlNode> kept = parts.Where(_kept.Contains).ToList();
+                List<int> sources = Enumerable.Range(0, sourceCount).Where(index => !isRemoved(index)).ToList();
+                return kept.Count != sources.Count ? new() : Enumerable.Range(0, kept.Count).ToDictionary(index => kept[index], index => sources[index]);
             }
         }
 
@@ -57,12 +91,11 @@ namespace OfficeIMO.Word {
         /// the unchanged ones are recorded as they are.
         /// </summary>
         private static void TrackRowFormatting(OfficeXmlNode sourceRow, OfficeXmlNode targetRow, bool tableChanged, bool rows, bool cells,
-            HashSet<OfficeXmlNode> addedCells, WordComparisonOptions options) {
+            TablePlaces places, Func<int, bool> isRemovedCell, WordComparisonOptions options) {
             List<OfficeXmlNode> sourceCells = RowCells(sourceRow), targetCells = RowCells(targetRow);
-            List<OfficeXmlNode> keptCells = targetCells.Where(cell => !addedCells.Contains(cell) && !cell.Child(W, "tcPr").Child(W, "cellIns").Exists).ToList();
             var previousCells = targetCells.ToDictionary(cell => cell, cell => cell);
-            if (cells && sourceCells.Count <= keptCells.Count) {
-                for (int index = 0; index < sourceCells.Count; index++) previousCells[keptCells[index]] = sourceCells[index];
+            if (cells && sourceRow != targetRow) {
+                foreach (var pair in places.Pair(targetCells, sourceCells.Count, isRemovedCell)) previousCells[pair.Key] = sourceCells[pair.Value];
             }
             OfficeXmlNode previousRow = rows ? sourceRow : targetRow;
             if (!tableChanged && !RowPropertyNames.Any(name => ChangesTableProperties(previousRow, targetRow, name)) &&

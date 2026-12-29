@@ -14,7 +14,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode sourceNumbering = source.Main?.FirstPart(WordPackageView.NumberingRelationshipType)?.RootNamed(W, "numbering") ?? default;
             if (target.Main?.Root.Tree is not { } tree) return;
             CarriedNumberingState.Remove(tree);
-            CarriedNumberingState.Add(tree, new CarriedNumbering(source, sourceNumbering, () => document.GetNumberingNode(create: true)));
+            CarriedNumberingState.Add(tree, new CarriedNumbering(sourceNumbering, () => document.GetNumberingNode(create: true)));
         }
 
         /// <summary>The list definitions copied into the redline from the source so far, in the order they were copied.</summary>
@@ -36,17 +36,11 @@ namespace OfficeIMO.Word {
         private static string? CarryNumbering(WordPackageView targetDocument, string numId) => NumberingCarriedInto(targetDocument)?.Carry(numId);
 
         /// <summary>Points properties taken from the source at their list in the redline, or drops a list the source doesn't define.</summary>
-        private static void CarryNumberingReference(CarriedNumbering? carried, OfficeXmlNode properties, string? styleId = null) {
+        private static void CarryNumberingReference(CarriedNumbering? carried, OfficeXmlNode properties) {
             OfficeXmlNode numbering = properties.Child(W, "numPr"), number = numbering.Child(W, "numId");
             if (number.Attribute(W, "val") is not { } numId) return;
             if (carried?.Carry(numId) is not { } redlineId) numbering.Remove();
-            else if (redlineId != numId) {
-                // The list's copy doesn't name the styles of its levels, so a level that came from the style is written here.
-                if (numbering.Child(W, "ilvl").IsNone && carried.LinkedLevel(numId, styleId ?? properties.Child(W, "pStyle").Attribute(W, "val")) is { } level) {
-                    numbering.InsertBefore(numbering.CreateElement(W, "ilvl"), number).SetAttribute(W, "val", level.ToString(CultureInfo.InvariantCulture));
-                }
-                number.SetAttribute(W, "val", redlineId);
-            }
+            else if (redlineId != numId) number.SetAttribute(W, "val", redlineId);
         }
 
         /// <summary>Whether the target uses the number of the source's list for a different list.</summary>
@@ -75,18 +69,10 @@ namespace OfficeIMO.Word {
 
             internal List<OfficeXmlNode> Definitions { get; } = new();
 
-            private readonly Lazy<WordListNumberingResolver.StyleCatalog?> _sourceStyles;
-
-            internal CarriedNumbering(WordPackageView document, OfficeXmlNode source, Func<OfficeXmlNode> targetRoot) {
+            internal CarriedNumbering(OfficeXmlNode source, Func<OfficeXmlNode> targetRoot) {
                 _source = source;
                 _targetRoot = targetRoot;
-                _sourceStyles = new(() => document.Main is { } main ? new WordListNumberingResolver.StyleCatalog(main, source) : null);
             }
-
-            /// <summary>The level the source's list <paramref name="numId"/> links to the style.</summary>
-            internal int? LinkedLevel(string numId, string? styleId) =>
-                _sourceStyles.Value is { } styles && int.TryParse(numId, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number)
-                    ? WordListNumberingResolver.ResolveLinkedLevel(styles, number, styleId, default) : null;
 
             /// <summary>The list's number in the redline. A number given out here stands for itself.</summary>
             internal string? Carry(string numId) {
@@ -120,6 +106,18 @@ namespace OfficeIMO.Word {
                 return true;
             }
 
+            /// <summary>A number no list of either document uses: the one after the highest, or the first free one when there is none after it.</summary>
+            private static string UnusedNumber(IEnumerable<OfficeXmlNode> definitions) {
+                var used = new HashSet<int> { 0 };
+                foreach (OfficeXmlNode num in definitions.Where(node => node.Is(W, "num"))) {
+                    if (int.TryParse(num.Attribute(W, "numId"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)) used.Add(id);
+                }
+                int number = used.Max();
+                if (number < int.MaxValue) number++;
+                else for (number = 1; used.Contains(number);) number++;
+                return number.ToString(CultureInfo.InvariantCulture);
+            }
+
             private string? Copy(string numId) {
                 OfficeXmlNode num = _source.Children(W, "num").ToList().FirstOrDefault(node => node.Attribute(W, "numId") == numId);
                 OfficeXmlNode abstractNum = Definition(_source, num);
@@ -134,10 +132,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode existing = children.FirstOrDefault(child => child.Is(W, "num") && child.Attribute(W, "numId") == numId);
                 if (existing.Exists) {
                     if (SameList(abstractNum, Definition(root, existing))) return numId;
-                    // A number neither document uses.
-                    redlineId = (children.Concat(_source.Children().ToList()).Where(child => child.Is(W, "num"))
-                        .Max(child => int.TryParse(child.Attribute(W, "numId"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int used) ? used : 0) + 1)
-                        .ToString(CultureInfo.InvariantCulture);
+                    redlineId = UnusedNumber(children.Concat(_source.Children().ToList()));
                     _renumbered.Add(redlineId, numId);
                 }
 
@@ -160,10 +155,6 @@ namespace OfficeIMO.Word {
                     abstractCopy.Child(W, "nsid").Remove();
                 }
                 OfficeXmlNode firstList = children.FirstOrDefault(child => child.Is(W, "num") || child.Is(W, "numIdMacAtCleanup"));
-                // The edited document's styles belong to its own list of that number.
-                if (redlineId != numId) {
-                    foreach (OfficeXmlNode level in abstractCopy.Children(W, "lvl").ToList()) level.RemoveChildren(W, "pStyle");
-                }
                 root.InsertBefore(abstractCopy, firstList);
                 Definitions.Add(abstractCopy);
 
