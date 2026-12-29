@@ -1,3 +1,5 @@
+using OfficeIMO.Compression;
+
 namespace OfficeIMO.Archives.Compression;
 
 internal sealed partial class ZstandardBlockEncoder {
@@ -159,7 +161,7 @@ internal sealed partial class ZstandardBlockEncoder {
 
     private static LiteralTree? BuildLiteralTree(int[] frequencies) {
         var lengths = new byte[256];
-        ArchiveHuffman.BuildLengths(frequencies, lengths, 11);
+        HuffmanLengths.Build(frequencies, lengths, 11);
         return LiteralTreeFrom(lengths, describe: true);
     }
 

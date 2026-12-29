@@ -16,7 +16,7 @@ internal sealed class ManagedBrotliFormatException : IOException {
 /// <summary>Buffers input while keeping offsets relative to the first stream byte.</summary>
 internal sealed class ManagedBrotliBitReader {
     private readonly Stream _source;
-    private readonly byte[] _buffer = new byte[8192];
+    private readonly byte[] _buffer = new byte[32768];
     private int _start, _end;
     private ulong _bits;
     private int _available;
@@ -24,6 +24,21 @@ internal sealed class ManagedBrotliBitReader {
     internal CancellationToken? AsyncInputToken { get; set; }
 
     internal ManagedBrotliBitReader(Stream source) => _source = source;
+
+    // The buffered bits and bytes, for a decoder that keeps them in locals until it gives them back to Resume.
+    internal byte[] Buffer => _buffer;
+    internal int Start => _start;
+    internal int End => _end;
+    internal ulong Bits => _bits;
+    internal int Available => _available;
+
+    /// <summary>Takes back the position. Bits above <paramref name="available"/> are dropped, because their byte is still unread.</summary>
+    internal void Resume(ulong bits, int available, int position) {
+        _bits = bits & ((1UL << available) - 1);
+        _available = available;
+        _loaded += position - _start;
+        _start = position;
+    }
 
     internal long Offset => _loaded - ((_available + 7) >> 3);
     internal long LastByteOffset => _loaded - (_available >> 3) - 1;
@@ -92,7 +107,7 @@ internal sealed class ManagedBrotliBitReader {
             return 1;
         }
         int take = NextAligned(count);
-        if (output != null) Buffer.BlockCopy(_buffer, _start, output, offset, take);
+        if (output != null) System.Buffer.BlockCopy(_buffer, _start, output, offset, take);
         _start += take;
         _loaded += take;
         return take;

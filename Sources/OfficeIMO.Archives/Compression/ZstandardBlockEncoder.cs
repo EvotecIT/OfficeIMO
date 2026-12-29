@@ -69,6 +69,7 @@ internal sealed partial class ZstandardBlockEncoder {
         _blockSize = blockSize;
         _capacity = 2 * _window + blockSize + Slack;
         _end = 0;
+        ExpectedInput = 0;
         _base = 1;
         _repeats = new RepeatOffsets(1, 4, 8);
         _lastTree = null;

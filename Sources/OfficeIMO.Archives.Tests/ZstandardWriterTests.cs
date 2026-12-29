@@ -86,6 +86,31 @@ public sealed class ZstandardWriterTests {
     }
 
     [Theory]
+    [InlineData(ArchiveCompressionLevel.Fastest)]
+    [InlineData(ArchiveCompressionLevel.Fast)]
+    [InlineData(ArchiveCompressionLevel.Default)]
+    public void InputLongerThanTheMatchTablesCanAddressRoundTrips(ArchiveCompressionLevel level) {
+        // A table entry holds 24 bits of position, so the encoder has to move its positions back on the way.
+        byte[] input = new byte[(1 << 24) + (1 << 20)];
+        uint state = 0x2545F491;
+        for (int i = 0; i < input.Length;) {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            // One of 4096 words, so that matches are frequent and nearly all of them go through the tables.
+            uint word = (state & 4095) * 2654435761;
+            for (int letter = 0; letter < 6 && i < input.Length; letter++) input[i++] = (byte)(word >> (4 * letter));
+        }
+        using var encoded = new MemoryStream();
+        ZstandardArchive.Compress(new MemoryStream(input, writable: false), encoded, level, default);
+        Assert.True(encoded.Length < input.Length * 2L / 3);
+        encoded.Position = 0;
+        using var decoded = new MemoryStream();
+        ZstandardArchive.Decompress(encoded, decoded);
+        Assert.True(input.AsSpan().SequenceEqual(decoded.ToArray()));
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(131072)]

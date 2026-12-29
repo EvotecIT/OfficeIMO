@@ -3,7 +3,7 @@ using static OfficeIMO.Compression.ManagedBrotliData;
 namespace OfficeIMO.Compression;
 
 /// <summary>Forward-only RFC 7932 decoder with a bounded history and no meta-block output buffer.</summary>
-internal sealed class ManagedBrotliReadStream : Stream {
+internal sealed partial class ManagedBrotliReadStream : Stream {
     internal const string OutputLimitName = "MaxOutputBytes";
     // A command can be empty, so commands count as work of their own.
     private const int CommandsPerCharge = 256;
@@ -23,6 +23,7 @@ internal sealed class ManagedBrotliReadStream : Stream {
     private byte _last, _previous;
     private bool _lastBlock, _finished, _disposed, _failed;
     private ManagedBrotliMetaBlock? _block;
+    private readonly ManagedBrotliTables _tables = new();
     private int _literals, _copyLength, _command, _pending, _copyDistance, _wordOffset, _uncharged, _readActive;
 
     internal ManagedBrotliReadStream(Stream source, long maxOutput, long maxWindow = MaximumWindow, bool leaveOpen = false,
@@ -128,13 +129,18 @@ internal sealed class ManagedBrotliReadStream : Stream {
                     Buffer.BlockCopy(_word, _wordOffset, output, offset, take);
                     _wordOffset += take;
                 } else {
-                    CopyHistory(output, start, offset, take);
+                    CopyHistory(output, start, offset, take, _copyDistance, _total);
                 }
                 Advance(output, offset, take);
                 offset += take;
                 _pending -= take;
             } else {
                 if (_literals == 0 && _copyLength == 0) {
+                    int read = ReadCommands(output, start, offset, end);
+                    if (read != offset || _literals != 0 || _copyLength != 0 || _pending != 0) {
+                        offset = read;
+                        continue;
+                    }
                     CheckCancellation();
                     if (++_uncharged == CommandsPerCharge) ChargeCommands();
                     _command = _block.ReadCommand(_input, out _literals, out _copyLength);
@@ -201,7 +207,7 @@ internal sealed class ManagedBrotliReadStream : Stream {
         if (_history == null) AllocateHistory();
         _literals = _copyLength = 0;
         bool raw = !_lastBlock && _input.Read(1) != 0;
-        _block = raw ? null : new ManagedBrotliMetaBlock(_input, _chargeWork);
+        _block = raw ? null : new ManagedBrotliMetaBlock(_input, _tables, _chargeWork);
         if (raw) _input.Align();
     }
 
@@ -249,11 +255,11 @@ internal sealed class ManagedBrotliReadStream : Stream {
     }
 
     /// <summary>Copies a match. The history ends where this read's output starts, and what follows is still in the output.</summary>
-    private void CopyHistory(byte[] output, int start, int offset, int count) {
-        int older = _copyDistance - (offset - start);
+    private void CopyHistory(byte[] output, int start, int offset, int count, int distance, long total) {
+        int older = distance - (offset - start);
         if (older > 0) {
             older = Math.Min(older, count);
-            int source = (int)(_total - _copyDistance) & _mask;
+            int source = (int)(total - distance) & _mask;
             int first = Math.Min(older, _history!.Length - source);
             Buffer.BlockCopy(_history, source, output, offset, first);
             if (first < older) Buffer.BlockCopy(_history, 0, output, offset + first, older - first);
@@ -261,7 +267,7 @@ internal sealed class ManagedBrotliReadStream : Stream {
             count -= older;
         }
         // An overlapping match repeats the same prefix at its backward distance.
-        for (int from = offset - _copyDistance; count > 0; ) {
+        for (int from = offset - distance; count > 0; ) {
             int take = Math.Min(offset - from, count);
             Buffer.BlockCopy(output, from, output, offset, take);
             offset += take;
