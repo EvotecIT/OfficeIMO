@@ -18,15 +18,16 @@ internal static class ExcelLook {
     }
 
     private sealed class Sheets(LookBook book, ExcelDocument document, string file) {
-        internal void Sheet(string code, string title, string expected, Action<ExcelSheet> body) {
+        internal void Sheet(string code, string title, string expected, Action<ExcelSheet> body, bool fitsPage = false) {
             LookPage page = book.Add(file, code, title, expected);
             book.Try(page, () => {
                 string name = $"{code} {title}".Replace(":", "").Replace("/", "-");
                 ExcelSheet sheet = document.AddSheet(name.Length > 31 ? name[..31].TrimEnd() : name);
                 sheet.Cell("A1").Value($"{code}  {title}").Bold().FontSize(Pt(16)).Color(Navy);
-                sheet.Range("A2:N2").Merge();
+                // A caption over nine columns stays within the width of a printed page.
+                sheet.Range(fitsPage ? "A2:I2" : "A2:N2").Merge();
                 sheet.Cell("A2").Value("Should show: " + expected).Italic().Color(Gray).WrapText().VerticalAlignment(ExcelVerticalAlignment.Top);
-                sheet.RowHeight(2, Pt(48));
+                sheet.RowHeight(2, Pt(fitsPage ? 64 : 48));
                 body(sheet);
             });
         }
@@ -209,7 +210,7 @@ internal static class ExcelLook {
             sheet.View.RightToLeft = true;
             sheet.View.ShowGridlines = false;
             sheet.View.ZoomScale = 150;
-        });
+        }, fitsPage: true);
     });
 
     private static void Numbers(ExcelSheet sheet, string column, params double[] values) {
@@ -302,7 +303,7 @@ internal static class ExcelLook {
         sheets.Sheet("XT01", "Table styles", "Nine tables. Each has the style its name says: three light ones (lines and pale bands), three medium ones (dark header with white text, bands), three dark ones (dark cells). Every header cell has a filter button.", sheet => {
             ExcelTableStyle[] styles = { ExcelTableStyle.TableStyleLight1, ExcelTableStyle.TableStyleLight9, ExcelTableStyle.TableStyleLight16, ExcelTableStyle.TableStyleMedium2, ExcelTableStyle.TableStyleMedium10,
                 ExcelTableStyle.TableStyleMedium17, ExcelTableStyle.TableStyleDark1, ExcelTableStyle.TableStyleDark3, ExcelTableStyle.TableStyleDark9 };
-            for (int column = 1; column <= 14; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(12));
+            for (int column = 1; column <= 14; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(14));
             for (int index = 0; index < styles.Length; index++) {
                 int row = 4 + index / 3 * 10, column = 1 + index % 3 * 5;
                 sheet.Cell(row, column).Value(styles[index].ToString()).Bold();
@@ -311,6 +312,7 @@ internal static class ExcelLook {
             }
         });
         sheets.Sheet("XT02", "Table options and totals", "The left table has bold first and last columns, no row bands but column bands, and a total row with the sum of Tons (665) and the average price (6). The right table has no filter buttons.", sheet => {
+            foreach (int column in new[] { 1, 2, 3, 4, 7, 8, 9, 10 }) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(14));
             Cargo(sheet, 4, 1);
             ExcelTable table = sheet.AddTable("A4:D10", name: "WithTotals", style: ExcelTableStyle.TableStyleMedium2);
             table.FirstColumn = true; table.LastColumn = true; table.BandedRows = false; table.BandedColumns = true;
@@ -328,6 +330,7 @@ internal static class ExcelLook {
             sheet.AddSparklines("A7:F7", "G7", ExcelSparklineType.Stacked, displayNegative: true, seriesColor: Blue, negativeColor: Red);
         });
         sheets.Sheet("XT04", "Drop-down lists and input messages", "A4 has a list button with Low, Normal, High. When B4 is selected, a yellow note \"Tons: 1 to 500\" appears, and 900 is refused.", sheet => {
+            foreach (int column in new[] { 1, 2 }) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(14));
             sheet.Cell("A4").Value("Normal"); sheet.Cell("B4").Value(120);
             sheet.Range("A4").Validation().List("Low", "Normal", "High");
             sheet.Range("B4").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 500, errorTitle: "Tons", errorMessage: "1 to 500, please");
@@ -341,6 +344,7 @@ internal static class ExcelLook {
             sheet.AddHyperlink("A6", new Uri("https://example.com/harbour"), new ExcelHyperlinkOptions { Display = "Harbour rules" });
         });
         sheets.Sheet("XT06", "Slicer for a table", "A table with twelve rows, and to its right a box titled Cargo with the buttons Grain and Timber. A click on a button filters the table.", sheet => {
+            foreach (int column in new[] { 1, 2, 3, 4 }) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(14));
             Cargo(sheet, 4, 1, 12);
             sheet.AddTable("A4:D16", name: "SlicerTable", style: ExcelTableStyle.TableStyleMedium2);
             document.AddSlicer("SlicerTable", "Cargo", sheet.Name, new ExcelSlicerViewOptions { Caption = "Cargo", Row = 4, Column = 7, Width = Cm(5), Height = Cm(5) });
@@ -418,7 +422,7 @@ internal static class ExcelLook {
         sheets.Sheet("XS04", "Pictures", $"Three pictures ({PictureLook}): one at its own size, one stretched over F4:H10, one turned by 15 degrees. Cell A24 holds a fourth picture inside the cell.", sheet => {
             sheet.AddImage(4, 1, Picture(), new ExcelImageOptions { Width = Cm(6), Height = Cm(3.75) });
             sheet.AddImage("F4:H10", Picture());
-            sheet.AddImage(13, 1, Picture(), new ExcelImageOptions { Width = Cm(6), Height = Cm(3.75), Rotation = 15 });
+            sheet.AddImage(13, 2, Picture(), new ExcelImageOptions { Width = Cm(6), Height = Cm(3.75), Rotation = 15 });
             sheet.RowHeight(24, Pt(60));
             sheet.SetInCellImage(24, 1, Picture());
         });
@@ -437,7 +441,7 @@ internal static class ExcelLook {
             setup.Header.Center.Text = "&BHarbour log";
             setup.Header.Right.Text = "&A";
             setup.Footer.Center.Text = "Page &P of &N";
-        });
+        }, fitsPage: true);
         sheets.Sheet("XH02", "Print: landscape, titles, lines", "In the print preview: landscape pages with gridlines, row numbers and column letters. Row 3 with the column names is at the top of every page. The first page break comes after row 20.", sheet => {
             Rows(sheet, 90);
             ExcelSheetPageSetup setup = sheet.PageSetup;
@@ -446,7 +450,7 @@ internal static class ExcelLook {
             setup.PrintGridLines = true;
             setup.PrintHeadings = true;
             sheet.AddManualRowPageBreak(20);
-        });
+        }, fitsPage: true);
         sheets.Sheet("XH03", "Print: fit to width, print area", "In the print preview: only A3:F40, centered between left and right, on one page. The first page header reads FIRST.", sheet => {
             Rows(sheet, 90);
             ExcelSheetPageSetup setup = sheet.PageSetup;
@@ -460,6 +464,6 @@ internal static class ExcelLook {
         sheets.Sheet("XH04", "Print: picture as watermark", "In the print preview and in Page Layout view: a large picture from the header behind the numbers.", sheet => {
             Rows(sheet, 30);
             sheet.PageSetup.Header.Center.Image(Picture(), Pt(400), Pt(250));
-        });
+        }, fitsPage: true);
     });
 }
