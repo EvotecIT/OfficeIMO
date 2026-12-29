@@ -168,7 +168,8 @@ internal static partial class PdfReaderAdapter {
                 pageDiagnostics,
                 idPrefix,
                 maxChars,
-                cancellationToken)) {
+                cancellationToken,
+                page.IsMissingFromSource)) {
                 chunk.Location.BlockIndex = emittedIndex++;
                 yield return chunk;
             }
@@ -637,10 +638,10 @@ internal static partial class PdfReaderAdapter {
             MappingName = field.MappingName,
             FieldType = field.FieldType,
             Kind = ToReaderFormFieldKind(field.Kind),
-            Value = field.Value,
-            Values = field.Values,
-            DefaultValue = field.DefaultValue,
-            DefaultValues = field.DefaultValues,
+            Value = field.IsPassword ? null : field.Value,
+            Values = field.IsPassword ? Array.Empty<string>() : field.Values,
+            DefaultValue = field.IsPassword ? null : field.DefaultValue,
+            DefaultValues = field.IsPassword ? Array.Empty<string>() : field.DefaultValues,
             MaxLength = field.MaxLength,
             IsReadOnly = field.IsReadOnly,
             IsRequired = field.IsRequired,

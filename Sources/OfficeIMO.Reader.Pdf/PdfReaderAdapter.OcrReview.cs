@@ -13,11 +13,31 @@ internal static partial class PdfReaderAdapter {
 
             int selectionIndex = GetPageSelectionIndex(source, pageIndex);
             int pageNumber = page.PageNumber;
+            string idPrefix = "pdf-page-" + pageNumber.ToString("D4", CultureInfo.InvariantCulture) + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture);
+            IReadOnlyList<(int ImageIndex, PdfImagePlacement Placement)> tiles = FindScanTiles(page, options, cancellationToken);
+            if (tiles.Count > 0) {
+                for (int tile = 0; tile < tiles.Count; tile++) {
+                    PdfImagePlacement placement = tiles[tile].Placement;
+                    string assetId = idPrefix + "-image-" + tiles[tile].ImageIndex.ToString("D4", CultureInfo.InvariantCulture);
+                    yield return new OfficeDocumentOcrCandidate {
+                        Id = idPrefix + "-ocr-" + tile.ToString("D4", CultureInfo.InvariantCulture),
+                        Kind = "image",
+                        Reason = reason,
+                        Confidence = 0.85D,
+                        AssetId = assetId,
+                        ImageCount = 1,
+                        TextBlockCount = page.TextBlocks.Count,
+                        Location = OcrReviewLocation(source, pageNumber, selectionIndex, tile),
+                        Region = new OfficeDocumentRegion { X = placement.X, Y = placement.Y, Width = placement.Width, Height = placement.Height }
+                    };
+                }
+                continue;
+            }
             PdfLogicalImage? image = page.Images.Count == 1 ? page.Images[0] : null;
             OfficeDocumentAsset? asset = assets.FirstOrDefault(asset => IsPageSelection(asset.Location, pageNumber, selectionIndex));
 
             yield return new OfficeDocumentOcrCandidate {
-                Id = "pdf-page-" + pageNumber.ToString("D4", CultureInfo.InvariantCulture) + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture) + "-ocr-0000",
+                Id = idPrefix + "-ocr-0000",
                 Kind = image == null ? "page" : "image",
                 Reason = reason,
                 Confidence = 0.85D,
@@ -43,10 +63,40 @@ internal static partial class PdfReaderAdapter {
         }
     }
 
-    private static ReaderLocation OcrReviewLocation(SourceMetadata source, int pageNumber, int selectionIndex) =>
+    /// <summary>
+    /// Finds the images of a page that was scanned as several of them, in reading order. Each is recognized on its own, so
+    /// strips too thin to hold a line of text are left to page recognition.
+    /// </summary>
+    private static IReadOnlyList<(int ImageIndex, PdfImagePlacement Placement)> FindScanTiles(PdfLogicalPage page,
+        ReaderPdfOptions options, CancellationToken cancellationToken) {
+        const double minimumTileSide = 36D;
+        if (page.Images.Count < 2) return Array.Empty<(int, PdfImagePlacement)>();
+        bool hasText = page.TextBlocks.Any(static block => !string.IsNullOrWhiteSpace(block.Text));
+        double minimumArea = hasText ? options.MinMixedPageImageAreaRatio * page.Width * page.Height : 0D;
+        double visibleArea = 0D, tileArea = 0D;
+        var tiles = new List<(int, PdfImagePlacement)>();
+        var seen = new HashSet<int>();
+        foreach (PdfLogicalReadingOrderItem item in PdfLogicalReadingOrderAnalysis.Analyze(page, PdfLogicalReadingOrderScope.PageContent)) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (item.Kind != PdfLogicalReadingOrderKind.Image || item.PlacementIndex < 0) continue;
+            PdfLogicalImage image = page.Images[item.SourceIndex];
+            PdfImagePlacement placement = image.Placements[item.PlacementIndex];
+            if (placement.IsHiddenOptionalContent || placement.EffectiveOpacity <= 0D || !seen.Add(item.SourceIndex)) continue;
+            (_, _, double width, double height) = PdfImagePlacementImportPolicy.GetVisibleGeometry(page, image, placement);
+            double area = width * height;
+            if (!(area > 0D)) continue;
+            visibleArea += area;
+            if (Math.Min(width, height) < minimumTileSide || area < minimumArea) continue;
+            tileArea += area;
+            tiles.Add((item.SourceIndex, placement));
+        }
+        return tileArea * 2D >= visibleArea ? tiles : Array.Empty<(int, PdfImagePlacement)>();
+    }
+
+    private static ReaderLocation OcrReviewLocation(SourceMetadata source, int pageNumber, int selectionIndex, int candidateIndex = 0) =>
         BuildLocation(source, pageNumber, selectionIndex, "ocr-candidate", "page-"
             + pageNumber.ToString(CultureInfo.InvariantCulture) + "-selection-"
-            + selectionIndex.ToString("D4", CultureInfo.InvariantCulture) + "-ocr-0000");
+            + selectionIndex.ToString("D4", CultureInfo.InvariantCulture) + "-ocr-" + candidateIndex.ToString("D4", CultureInfo.InvariantCulture));
 
     private static string? GetOcrReviewReason(PdfLogicalPage page, ReaderPdfOptions options, bool placementsOnly,
         CancellationToken cancellationToken) {

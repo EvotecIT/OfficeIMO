@@ -346,6 +346,28 @@ public class PdfParsingModeTests {
     }
 
     [Fact]
+    public void MissingPageKeepsItsPlaceWhenPagesAreReadExtractedAndMerged() {
+        string text = PdfEncoding.Latin1GetString(PdfDocument.Create().Paragraph(p => p.AddText("Page one")).PageBreak()
+            .Paragraph(p => p.AddText("Page two")).PageBreak().Paragraph(p => p.AddText("Page three")).ToBytes());
+        string second = System.Text.RegularExpressions.Regex.Match(text, @"/Kids\s*\[\s*\d+ 0 R\s+(\d+) 0 R").Groups[1].Value;
+        Assert.NotEqual(string.Empty, second);
+        // Renaming the second page's object leaves the page tree with a reference to nothing.
+        byte[] damaged = PdfEncoding.Latin1GetBytes(System.Text.RegularExpressions.Regex.Replace(text, @"(?<=\n)" + second + " 0 obj", "99 0 obj"));
+
+        using PdfDocument document = PdfDocument.Load(damaged);
+        using PdfDocument extracted = document.Pages.Extract(3);
+        using PdfDocument merged = PdfDocument.Merge(PdfDocument.Load(damaged), PdfDocument.Load(damaged));
+
+        Assert.Equal(new[] { "Page one", "", "Page three" }, PageTexts(damaged));
+        Assert.Equal(new[] { "Page three" }, PageTexts(extracted.ToBytes()));
+        Assert.Equal(new[] { "Page one", "", "Page three", "Page one", "", "Page three" }, PageTexts(merged.ToBytes()));
+        Assert.Contains(PdfReadDocument.Open(damaged).RepairReport.Diagnostics, item => item.Code == "invalid-page-tree-kid" && item.Message.StartsWith("Page 2 "));
+        Assert.Throws<OfficeInvalidFileException>(() => PdfReadDocument.Open(damaged, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict }));
+
+        static string[] PageTexts(byte[] pdf) => PdfReadDocument.Open(pdf).Pages.Select(static page => page.ExtractText().Trim()).ToArray();
+    }
+
+    [Fact]
     public void MalformedNameTreeBrokenDestinationAndOrphanAreDiagnosedWithoutDestructiveRepair() {
         byte[] pdf = PdfEncoding.Latin1GetBytes(
             "%PDF-1.7\n" +

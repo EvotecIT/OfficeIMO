@@ -164,6 +164,20 @@ public sealed class EmailSmimeTests {
     }
 
     [Fact]
+    public void EncapsulatedContentIsReadFromChunksOfUnstatedLength() {
+        // Signing software that streams its output leaves the lengths open and splits the content (X.690 8.1.3.6 and 8.7.3).
+        byte[] signedData = FromHex("30800609" + "2A864886F70D010702" + "A0803080" + "020101" + "3100" +
+            "30800609" + "2A864886F70D010701" + "A0802480" + "0403" + "4F6E65" + "2405" + "0403" + "54776F" + "0000" + "0000" + "0000" +
+            "3100" + "0000" + "0000" + "0000");
+        byte[] detached = FromHex("30800609" + "2A864886F70D010702" + "A0803080" + "020101" + "3100" +
+            "300B0609" + "2A864886F70D010701" + "3100" + "0000" + "0000" + "0000");
+
+        Assert.Equal("OneTwo", Encoding.ASCII.GetString(MimeSmimeExtractor.TryReadEncapsulatedContent(signedData)!));
+        Assert.Null(MimeSmimeExtractor.TryReadEncapsulatedContent(detached));
+        Assert.Null(MimeSmimeExtractor.TryReadEncapsulatedContent(signedData.Take(48).ToArray()));
+    }
+
+    [Fact]
     public void OpaqueSignedMessage_RejectsCodeSigningOnlyCertificate() {
         using X509Certificate2 certificate = CreateCertificate(
             "OfficeIMO Code-Signing-Only Signer",
@@ -428,6 +442,9 @@ public sealed class EmailSmimeTests {
         options.CertificateValidation.ChainEvaluator = static (_, _) => true;
         return options;
     }
+
+    private static byte[] FromHex(string value) =>
+        Enumerable.Range(0, value.Length / 2).Select(index => Convert.ToByte(value.Substring(index * 2, 2), 16)).ToArray();
 
     internal static X509Certificate2 CreateCertificate(
         string commonName,

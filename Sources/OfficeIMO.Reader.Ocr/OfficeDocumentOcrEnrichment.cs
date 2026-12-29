@@ -56,7 +56,7 @@ public sealed class OfficeDocumentOcrEnrichmentOptions {
     public bool RemoveResolvedOcrNeededDiagnostics { get; set; } = true;
 
     /// <summary>
-    /// Appends recognized OCR text to the result-level Markdown payload.
+    /// Adds recognized OCR text to the result-level Markdown payload, after the content of its page.
     /// </summary>
     public bool AppendRecognizedTextToMarkdown { get; set; } = true;
 
@@ -162,10 +162,10 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             Kind = result.Kind,
             Source = result.Source ?? new OfficeDocumentSource(),
             CapabilitiesUsed = AppendCapability(result.CapabilitiesUsed, "officeimo.reader.ocr-enrichment"),
-            Markdown = BuildMarkdown(result.Markdown, applied, effectiveOptions),
+            Markdown = BuildMarkdown(result, applied, effectiveOptions),
             Html = result.Html,
             Json = result.Json,
-            Chunks = Append(result.Chunks, enrichedChunks),
+            Chunks = PlaceChunks(result.Chunks, enrichedChunks),
             Metadata = Append(result.Metadata, BuildOcrMetadata(applied, unresolved.Count, unmatchedIds.Length)),
             Pages = BuildPages(result.Pages, enrichedBlocks, effectiveOptions.RemoveResolvedCandidates ? unresolved : candidates),
             Blocks = Append(enrichedBlocks.Length == 0 ? result.Blocks : PreserveFallbackBlocks(result), enrichedBlocks),
@@ -358,29 +358,11 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             Location = candidate.Location
         };
 
-    private static string? BuildMarkdown(string? markdown, IReadOnlyList<AppliedOcrText> applied, OfficeDocumentOcrEnrichmentOptions options) {
-        if (!options.AppendRecognizedTextToMarkdown || applied.Count == 0) {
-            return markdown;
-        }
-
-        var builder = new System.Text.StringBuilder();
-        if (!string.IsNullOrWhiteSpace(markdown)) {
-            builder.Append(markdown!.TrimEnd());
-            builder.AppendLine();
-            builder.AppendLine();
-        }
-
-        for (int i = 0; i < applied.Count; i++) {
-            if (i > 0) {
-                builder.AppendLine();
-            }
-
-            builder.Append(applied[i].Result.Text.Trim());
-            builder.AppendLine();
-        }
-
-        return builder.ToString().TrimEnd();
-    }
+    private static string? BuildMarkdown(OfficeDocumentReadResult result, IReadOnlyList<AppliedOcrText> applied, OfficeDocumentOcrEnrichmentOptions options) =>
+        !options.AppendRecognizedTextToMarkdown || applied.Count == 0
+            ? result.Markdown
+            : PlaceMarkdown(result.Markdown, result.Chunks,
+                applied.Select(item => (BuildOcrLocation(result.Source, item, "ocr-text"), item.Result.Text.Trim())).ToArray());
 
     private static IReadOnlyList<string> AppendCapability(IReadOnlyList<string>? capabilities, string capability) {
         string[] existing = capabilities == null || capabilities.Count == 0 ? Array.Empty<string>() : capabilities.ToArray();
@@ -450,6 +432,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         return new ReaderLocation {
             Path = location.Path,
             BlockIndex = location.BlockIndex,
+            LogicalOrder = location.LogicalOrder,
             SourceBlockIndex = location.SourceBlockIndex,
             StartLine = location.StartLine,
             EndLine = location.EndLine,

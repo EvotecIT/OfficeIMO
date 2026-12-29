@@ -42,6 +42,76 @@ internal static class MimeSmimeExtractor {
                 : OpaqueCmsContentKind.Unknown;
     }
 
+    /// <summary>
+    /// Reads the message inside an opaque signature. The signature is not verified, and encrypted or detached
+    /// content returns null.
+    /// </summary>
+    internal static EmailDocument? TryReadUnverifiedSignedContent(EmailDocument document, List<EmailDiagnostic> diagnostics) {
+        if (document.Protection.Kind != EmailProtectionKind.SmimeOpaque) return null;
+        EmailLoadOptions options = EmailLoadOptions.Defaults;
+        if (!TryExtract(document, options.MaxInputBytes, options.MaxInputBytes, diagnostics, out ExtractedSmimePayload? payload)) return null;
+        return ProtectedMimeContent.TryParse(TryReadEncapsulatedContent(payload!.EncodedCms), options, diagnostics,
+            "EMAIL_SMIME_CONTENT_PARSE_FAILED", "message/protection/signed-content");
+    }
+
+    /// <summary>Returns the data a CMS SignedData structure carries, or null when it carries none or is malformed.</summary>
+    internal static byte[]? TryReadEncapsulatedContent(byte[] encodedCms) {
+        if (ClassifyCmsContentInfo(encodedCms) != OpaqueCmsContentKind.SignedData) return null;
+        int offset = 0;
+        if (!TryReadAsn1Element(encodedCms, ref offset, 0x30, out _) ||
+            !TrySkipAsn1Element(encodedCms, ref offset, 0) ||                     // signedData content type
+            !TryReadAsn1Element(encodedCms, ref offset, 0xA0, out _) ||
+            !TryReadAsn1Element(encodedCms, ref offset, 0x30, out _) ||
+            !TrySkipAsn1Element(encodedCms, ref offset, 0) ||                     // version
+            !TrySkipAsn1Element(encodedCms, ref offset, 0) ||                     // digest algorithms
+            !TryReadAsn1Element(encodedCms, ref offset, 0x30, out _) ||           // encapsulated content
+            !TryReadAsn1Element(encodedCms, ref offset, 0x06, out int typeLength) || typeLength != 9 ||
+            encodedCms[offset + 7] != 0x07 || encodedCms[offset + 8] != 0x01) return null;
+        offset += typeLength;
+        if (!TryReadAsn1Element(encodedCms, ref offset, 0xA0, out int contentLength) || contentLength == 0) return null;
+        using var content = new MemoryStream();
+        return TryAppendOctets(encodedCms, ref offset, content, 0) ? content.ToArray() : null;
+    }
+
+    /// <summary>Appends one octet string, which signing software may split into nested chunks.</summary>
+    private static bool TryAppendOctets(byte[] source, ref int offset, MemoryStream output, int depth) {
+        if (offset >= source.Length || depth > MaximumOctetStringDepth) return false;
+        if (source[offset] == 0x04) {
+            if (!TryReadAsn1Element(source, ref offset, 0x04, out int primitiveLength) || primitiveLength < 0) return false;
+            output.Write(source, offset, primitiveLength);
+            offset += primitiveLength;
+            return true;
+        }
+        if (!TryReadAsn1Element(source, ref offset, 0x24, out int length)) return false;
+        int end = length < 0 ? source.Length : offset + length;
+        while (offset < end) {
+            if (length < 0 && TryReadEndOfContents(source, ref offset)) return true;
+            if (!TryAppendOctets(source, ref offset, output, depth + 1)) return false;
+        }
+        return length >= 0 && offset == end;
+    }
+
+    private static bool TrySkipAsn1Element(byte[] source, ref int offset, int depth) {
+        if (offset >= source.Length || depth > MaximumOctetStringDepth ||
+            !TryReadAsn1Element(source, ref offset, source[offset], out int length)) return false;
+        if (length >= 0) {
+            offset += length;
+            return true;
+        }
+        while (!TryReadEndOfContents(source, ref offset)) {
+            if (!TrySkipAsn1Element(source, ref offset, depth + 1)) return false;
+        }
+        return true;
+    }
+
+    private static bool TryReadEndOfContents(byte[] source, ref int offset) {
+        if (offset + 2 > source.Length || source[offset] != 0 || source[offset + 1] != 0) return false;
+        offset += 2;
+        return true;
+    }
+
+    private const int MaximumOctetStringDepth = 16;
+
     private static bool TryReadAsn1Element(byte[] source, ref int offset, byte expectedTag,
         out int length) {
         length = 0;
