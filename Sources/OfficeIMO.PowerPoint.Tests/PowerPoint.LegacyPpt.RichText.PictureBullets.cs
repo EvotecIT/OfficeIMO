@@ -247,6 +247,7 @@ namespace OfficeIMO.Tests {
                     .GetFirstChild<A.Blip>()!;
                 Assert.True(slide.PartRef.TryGetRelationship(blip.Embed!.Value!, out var image));
                 image.TargetPart.ReplaceBytes(changedImage);
+                Assert.Single(slide.TextBoxes).Text = "Changed together with its picture";
 
                 Assert.True(imported.AnalyzeLegacyPptWrite().CanWrite);
                 changedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -255,6 +256,8 @@ namespace OfficeIMO.Tests {
                 changedBytes);
             Assert.Equal(changedImage,
                 Assert.Single(changed.PictureBullets).ImageBytes);
+            Assert.Same(Assert.Single(changed.PictureBullets), Assert.Single(Assert.Single(changed.Slides).Shapes)
+                .TextBody.ParagraphRuns.Single().PictureBullet);
             Assert.Equal(added.Package.UserEdits.Count + 1,
                 changed.Package.UserEdits.Count);
             Assert.True(changed.Package.DocumentStream.AsSpan(0,

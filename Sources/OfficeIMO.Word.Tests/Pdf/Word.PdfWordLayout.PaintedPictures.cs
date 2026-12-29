@@ -219,4 +219,22 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.InRange(ShadowWidth(Run(shadow) + Run(string.Empty)), expected - 1, expected + 1);
         Assert.InRange(ShadowWidth(Run(string.Empty) + Run(shadow)), expected - 1, expected + 1);
     }
+
+    // A horizontal line that is a picture stands where its own alignment puts it, whatever that of the paragraph.
+    [Theory]
+    [InlineData("center", 0.5D)]
+    [InlineData("right", 1D)]
+    [InlineData("left", 0D)]
+    public void SaveAsPdf_PictureLineTakesItsOwnAlignment(string align, double share) {
+        string line = VmlPicture().Replace(" type=", $" xmlns:o=\"urn:schemas-microsoft-com:office:office\" o:hr=\"t\" o:hralign=\"{align}\" type=");
+        using PdfPigDocument pdf = Render($"<w:p><w:pPr><w:jc w:val=\"{(align == "left" ? "right" : "left")}\"/></w:pPr><w:r>{line}</w:r></w:p>");
+        Assert.Equal(Margin + share * (pdf.GetPage(1).Width - 2D * Margin - 20D), PictureBox(pdf).Left, 0.2D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_HiddenPictureLineLeavesTheTextWhereItIs() {
+        string line = VmlPicture().Replace(" type=", " xmlns:o=\"urn:schemas-microsoft-com:office:office\" o:hr=\"t\" o:hralign=\"right\" type=");
+        using PdfPigDocument pdf = Render($"<w:p><w:r><w:t>LEFT</w:t></w:r><w:r><w:rPr><w:vanish/></w:rPr>{line}</w:r></w:p>");
+        Assert.Equal(Margin, Assert.Single(pdf.GetPage(1).GetWords()).BoundingBox.Left, 2D);
+    }
 }

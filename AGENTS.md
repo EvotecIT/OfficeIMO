@@ -67,6 +67,8 @@ Edit the source, then regenerate. Never hand-edit the output.
   `powerforge docs sync --config Build/docs-sync.json --apply`.
 - The package list in `Docs/officeimo.package-catalog.md`: from each project's `Description`, with
   `dotnet run --project Build/CompatibilityCatalog -c Release`. Package details go in the package README.
+- `Docs/Compatibility/generated/corpus-evidence.*`: run `./Build/CorpusEvidence/Build-CorpusEvidence.ps1`
+  after adding, changing or removing a file in a test corpus with a manifest. CI fails while it is stale.
 - `PowerShell/PSWriteOffice/Docs/*.md` and external help: from cmdlet XML
   comments via the Documentation run mode above.
 - `PowerShell/PSWriteOffice/WebsiteArtifacts` and `PowerShell/PSWriteOffice/Docs/Generated`

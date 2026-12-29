@@ -456,8 +456,25 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static global::OfficeIMO.OfficeAlignment ResolveNativeParagraphAlign(WordParagraph paragraph, bool allowJustify = true) =>
-            allowJustify ? MapNativeParagraphAlign(ResolveNativeParagraphJustification(paragraph))
+            ResolveNativeHorizontalLineAlign(paragraph) is { } line ? line : allowJustify ? MapNativeParagraphAlign(ResolveNativeParagraphJustification(paragraph))
                 : MapNativeParagraphAlign(ResolveNativeUnjustifiedJustification(paragraph), allowJustify: false);
+
+        /// <summary>A horizontal line that is a picture carries its own alignment, which the paragraph's does not change.</summary>
+        private static global::OfficeIMO.OfficeAlignment? ResolveNativeHorizontalLineAlign(WordParagraph paragraph) {
+            const string office = "urn:schemas-microsoft-com:office:office";
+            foreach (OfficeXmlNode run in paragraph.Node().WElements("r")) {
+                OfficeXmlNode shape = run.WChild("pict").Child(WordXml.V, "shape");
+                if (shape.IsNone || shape.Child(WordXml.V, "imagedata").IsNone || ParseNativeVmlBoolean(shape.Attr(office, "hr")) != true ||
+                    IsNativeHiddenRunContent(paragraph._document, run)) continue;
+                return shape.Attr(office, "hralign") switch {
+                    "center" => global::OfficeIMO.OfficeAlignment.Center,
+                    "right" => global::OfficeIMO.OfficeAlignment.Right,
+                    "left" => global::OfficeIMO.OfficeAlignment.Left,
+                    _ => null
+                };
+            }
+            return null;
+        }
 
         /// <summary>
         /// The physical side for a route that sets lines without justification: justified text keeps to the

@@ -54,6 +54,23 @@ public class OpenXmlXmlTreeTests {
     }
 
     [Fact]
+    public void ReadersOfALongTextShareItUntilItChanges() {
+        string first = new string('a', 100_000) + "&", second = new string('b', 100_000);
+        OfficeXmlTree tree = Parse("<r><t>" + first + "amp;</t><t>" + second + "</t></r>");
+        int one = tree.FirstChildOf(tree.Root), two = tree.NextSiblingOf(one);
+
+        string read = tree.GetInnerText(one);
+        Assert.Equal(first, read);
+        Assert.Same(read, tree.GetInnerText(one));
+        Assert.Equal(second, tree.GetInnerText(two));
+        Assert.Equal(first, tree.GetInnerText(one));
+
+        tree.SetInnerText(one, "changed");
+        Assert.Equal("changed", tree.GetInnerText(one));
+        Assert.Equal(second, tree.GetInnerText(two));
+    }
+
+    [Fact]
     public void KeepsCommentsCompatibilityMarkupAndUnknownAttributesAroundAnEdit() {
         const string xml = "<?xml version=\"1.0\"?>\n<!-- before -->\n<p:sld xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:x=\"urn:example\" mc:Ignorable=\"x\" x:extra='kept'>\n"
             + "  <!-- inside --><p:cSld name=\"A\"/>\n  <mc:AlternateContent><mc:Choice Requires=\"x\"><x:new/></mc:Choice><mc:Fallback><p:old/></mc:Fallback></mc:AlternateContent>\n</p:sld>\n<!-- after -->";

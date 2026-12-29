@@ -48,11 +48,15 @@ namespace OfficeIMO.Word {
         /// and <see cref="WordFieldUpdateOptions.UpdateTablesOfContents"/> write them, and nothing asks Word to rebuild the
         /// table when the document opens (<see cref="WordSettings.UpdateFieldsOnOpen"/> or a dirty field). Renderers draw
         /// such a table as stored and generate any other one from the headings, as Word shows it after the rebuild.
+        /// A table whose fields are all in tracked deletions is stored text that nothing rebuilds.
         /// </summary>
         internal bool ShowsStoredEntries {
             get {
                 OfficeXmlNode content = ContentNode;
-                if (content.IsNone || ReadTocUpdateOnOpen()) return false;
+                if (content.IsNone) return false;
+                if (content.Descendants(TocNamespace, "delInstrText").Any() && !content.Descendants(TocNamespace, "instrText").Any() &&
+                    content.Descendants(TocNamespace, "fldSimple").All(simple => simple.Ancestor(TocNamespace, "del").Exists)) return true;
+                if (ReadTocUpdateOnOpen()) return false;
                 foreach (OfficeXmlNode marker in WordFieldInventory.EnumerateFieldContent(content)) {
                     if (IsFieldMarker(marker) && WordFieldInventory.ReadFlag(marker, "dirty")) return false;
                 }

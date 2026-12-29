@@ -422,7 +422,27 @@ internal sealed partial class OfficeXmlTree {
         ref Span span = ref _spans[node];
         int start = span.StartTagStart + (cdata ? 9 : 0);
         int length = span.StartTagEnd - span.StartTagStart - (cdata ? 12 : 0);
-        return Decoder.DecodeTextValue(start, length, cdata);
+        if (length < LongTextBytes) return Decoder.DecodeTextValue(start, length, cdata);
+        if (_longText is { } last && last.Node == node && last.Value.TryGetTarget(out string? known)) return known;
+        string text = Decoder.DecodeTextValue(start, length, cdata);
+        _longText = new LongText(node, new WeakReference<string>(text));
+        return text;
+    }
+
+    private const int LongTextBytes = 64 * 1024;
+
+    // The long text decoded last. Its readers ask for it again and again, and share one string while any of them holds it.
+    private LongText? _longText;
+
+    private sealed class LongText {
+        internal LongText(int node, WeakReference<string> value) {
+            Node = node;
+            Value = value;
+        }
+
+        internal int Node { get; }
+
+        internal WeakReference<string> Value { get; }
     }
 
     /// <summary>The text of the element's text children, joined, or an empty string.</summary>

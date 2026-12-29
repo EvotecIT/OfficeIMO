@@ -6,8 +6,10 @@ namespace OfficeIMO.Word {
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public partial class WordShape {
         private OfficeLength? ReadVmlLength(string name) {
-            string? text = GetStyleValue(name);
-            return string.IsNullOrEmpty(text) ? (OfficeLength?)null : OfficeLength.Parse(text!);
+            string? text = GetStyleValue(name)?.Trim();
+            if (WordVmlImageGeometry.ReadPoints(text) is not double points) return null;
+            // A length with a unit is read exactly; the others round through points.
+            return char.IsLetter(text![text.Length - 1]) && OfficeLength.TryParse(text, out OfficeLength length) ? length : OfficeLength.Points(points);
         }
 
         /// <summary>Gets or sets the displayed shape width. Returns zero when no width is stored.</summary>

@@ -2,21 +2,24 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Projection;
+using OfficeIMO.Excel.Xlsb.Write;
 using W = OfficeIMO.Excel.Xlsb.Write.XlsbWorksheetDataValidationWriter;
 
 namespace OfficeIMO.Excel.Xlsb.Read {
     /// <summary>
     /// Decodes a DVALS collection (MS-XLSB 2.4.55, 2.4.356) into dataValidations. The optional alternate-content blocks
     /// inside it are consumed too: ACDVALLIST (BrtDValList) replaces formula1 of the next BrtDVal, and ACUID revision
-    /// identifiers are not part of the model.
+    /// identifiers are not part of the model. The rules of a DVALS14 collection (2.4.56, 2.4.357) become the Excel 2010
+    /// validation extension of the worksheet.
     /// </summary>
     internal sealed class XlsbWorksheetDataValidationReader {
         private readonly XlsbWorksheetFeatureReader _owner;
         private OfficeXmlNode _current;
-        private const int BrtBeginDVals14 = 1054;
         private bool _seen;
-        private bool _undecoded;
+        private bool _extended;
         private int _alternateContentDepth;
+        // In the order of DValStrings (MS-XLSB 2.5.37).
+        private static readonly string[] TextAttributes = { "errorTitle", "error", "promptTitle", "prompt" };
         private string? _pendingList;
 
         internal XlsbWorksheetDataValidationReader(XlsbWorksheetFeatureReader owner) => _owner = owner;
@@ -32,28 +35,21 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     }
                     _seen = true;
                     _current = _owner.CreateFeature("dataValidations");
-                    if ((record.Data[0] & 0x01) != 0) _current.SetBooleanAttribute("disablePrompts", true);
-                    uint xLeft = BitConverter.ToUInt32(record.Data, 2);
-                    uint yTop = BitConverter.ToUInt32(record.Data, 6);
-                    if (xLeft != 0) _current.SetUInt32Attribute("xWindow", xLeft);
-                    if (yTop != 0) _current.SetUInt32Attribute("yWindow", yTop);
+                    ReadSettings(record.Data, 0);
+                    return true;
+                case W.BrtBeginDVals14 when _current.IsNone:
+                    _extended = true;
+                    _current = _owner.CreateExtension(W.ElementName);
+                    if (record.Data.Length >= 22) ReadSettings(record.Data, 4);
+                    else ReportUndecoded(record);
                     return true;
                 // A BrtDVal outside DVALS breaks the WORKSHEET grammar; it stays a preserved record as before.
-                case W.BrtDVal when _current.Exists:
-                    OfficeXmlNode validation = ReadValidation(record.Data, _pendingList);
+                case W.BrtDVal when _current.Exists && !_extended:
+                case W.BrtDVal14 when _extended:
+                    OfficeXmlNode validation = _extended ? ReadExtendedValidation(record.Data, _pendingList) : ReadValidation(record.Data, _pendingList);
                     _pendingList = null;
-                    if (validation.IsNone) {
-                        if (!_undecoded) {
-                            _owner.Workbook.AddDiagnostic(new XlsbImportDiagnostic(
-                                "xlsb-data-validation-undecoded",
-                                OfficeDiagnosticSeverity.Warning,
-                                $"Worksheet '{_owner.Sheet.Name}' has data validations that OfficeIMO cannot decode; they are kept only while they stay unchanged in a native XLSB save.",
-                                _owner.PartName, record.Type, record.Offset));
-                        }
-                        _undecoded = true;
-                    } else {
-                        _current.Append(validation);
-                    }
+                    if (validation.IsNone) ReportUndecoded(record);
+                    else _current.Append(validation);
                     return true;
                 case W.BrtACBegin when _current.Exists:
                     _alternateContentDepth++;
@@ -70,25 +66,19 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     int offset = 0;
                     _pendingList = ReadWideString(record.Data, ref offset);
                     return true;
-                case W.BrtEndDVals:
+                case W.BrtEndDVals14 when _extended:
+                case W.BrtEndDVals when !_extended:
                     if (_current.IsNone || _alternateContentDepth != 0) {
                         throw new InvalidDataException($"The XLSB worksheet part '{_owner.PartName}' contains an unmatched data-validation end record.");
                     }
-                    int count = _current.Children(OfficeXmlNamespaces.SpreadsheetML, "dataValidation").Count;
-                    if (_undecoded) {
-                        _owner.Sheet.HasUndecodedDataValidations = true;
-                    } else if (count != 0) {
-                        // OfficeIMO states the derived count on save; project it the same way so unchanged content compares equal.
-                        _current.SetUInt32Attribute("count", (uint)count);
-                        _owner.Sheet.AddFeatureElement(_current);
-                    }
+                    // OfficeIMO states the derived count on save; project it the same way so unchanged content compares equal.
+                    int count = _current.Children().Count;
+                    if (count != 0) _current.SetUInt32Attribute("count", (uint)count);
+                    if (count != 0 && _extended) _owner.AddExtension(ExcelSheet.Validation2010Extension, _current);
+                    else if (count != 0) _owner.Sheet.AddFeatureElement(_current);
                     _current = default;
+                    _extended = false;
                     return true;
-                case BrtBeginDVals14:
-                    // Office 2010 validations (DVALS14) stay native and unprojected; the rewrite refuses validation edits
-                    // beside them rather than leave a retained rule overlapping a changed one.
-                    _owner.Sheet.HasExtendedDataValidations = true;
-                    return false;
                 default:
                     return false;
             }
@@ -100,26 +90,76 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             }
         }
 
-        /// <summary>Decodes one BrtDVal; null when a value or formula has no SpreadsheetML form OfficeIMO can produce.</summary>
+        // The rules that can be read are shown; the flag keeps a save from replacing the native records of the others.
+        private void ReportUndecoded(XlsbRecord record) {
+            if (!_owner.Sheet.HasUndecodedDataValidations) {
+                _owner.Workbook.AddDiagnostic(new XlsbImportDiagnostic(
+                    "xlsb-data-validation-undecoded",
+                    OfficeDiagnosticSeverity.Warning,
+                    $"Worksheet '{_owner.Sheet.Name}' has data validations that OfficeIMO cannot decode; they are kept only while they stay unchanged in a native XLSB save.",
+                    _owner.PartName, record.Type, record.Offset));
+            }
+            _owner.Sheet.HasUndecodedDataValidations = true;
+        }
+
+        private void ReadSettings(byte[] data, int offset) {
+            if ((data[offset] & 0x01) != 0) _current.SetBooleanAttribute("disablePrompts", true);
+            uint xLeft = BitConverter.ToUInt32(data, offset + 2);
+            uint yTop = BitConverter.ToUInt32(data, offset + 6);
+            if (xLeft != 0) _current.SetUInt32Attribute("xWindow", xLeft);
+            if (yTop != 0) _current.SetUInt32Attribute("yWindow", yTop);
+        }
+
+        /// <summary>Decodes one BrtDVal; none when a value or formula has no SpreadsheetML form OfficeIMO can produce.</summary>
         private OfficeXmlNode ReadValidation(byte[] data, string? listFormula) {
             if (data.Length < 4) throw new InvalidDataException($"The XLSB worksheet part '{_owner.PartName}' contains a truncated BrtDVal record.");
             uint flags = BitConverter.ToUInt32(data, 0);
-            int valType = (int)(flags & 0x0F);
-            int errStyle = (int)((flags >> 4) & 0x07);
-            int imeMode = (int)((flags >> 10) & 0xFF);
-            int typOperator = (int)((flags >> 20) & 0x0F);
             int offset = 4;
             string references = XlsbWorksheetFeatureReader.ReadSqRfX(data, ref offset, _owner.PartName);
-            string? errorTitle = ReadNullableWideString(data, ref offset);
-            string? error = ReadNullableWideString(data, ref offset);
-            string? promptTitle = ReadNullableWideString(data, ref offset);
-            string? prompt = ReadNullableWideString(data, ref offset);
+            string?[] texts = ReadTexts(data, ref offset);
             if (references.Length == 0) return default;
             int anchorOffset = 8;
             XlsbCellRange first = XlsbWorksheetFeatureReader.ReadRfX(data, ref anchorOffset, _owner.PartName);
             var anchor = (Row: first.FirstRow - 1, Column: first.FirstColumn - 1);
             string? formula1 = _owner.ReadFormula(data, ref offset, anchor);
             string? formula2 = _owner.ReadFormula(data, ref offset, anchor);
+            return Project(flags, references, texts, formula1, formula2, listFormula);
+        }
+
+        /// <summary>Decodes one BrtDVal14; none when it can't be shown, a damaged record included.</summary>
+        private OfficeXmlNode ReadExtendedValidation(byte[] data, string? listFormula) {
+            try {
+                int offset = 0;
+                var (references, formulas) = XlsbFutureRecord.ReadHeader(data, ref offset, _owner.PartName);
+                if (string.IsNullOrEmpty(references) || offset > data.Length - 4) return default;
+                uint flags = BitConverter.ToUInt32(data, offset);
+                offset += 4;
+                string?[] texts = ReadTexts(data, ref offset);
+                bool first = (flags & W.FirstFormulaFlag) != 0, second = (flags & W.SecondFormulaFlag) != 0;
+                if (formulas.Count != (first ? 1 : 0) + (second ? 1 : 0)
+                    || !XlsbPayloadWriter.TryParseRange(references!.Split(' ')[0], out int row, out int column, out _, out _)) return default;
+                string? Read(bool exists, int index) {
+                    int start = 0;
+                    return exists ? _owner.ReadFormula(formulas[index], ref start, (row - 1, column - 1)) : string.Empty;
+                }
+                return Project(flags, references, texts, Read(first, 0), Read(second, first ? 1 : 0), listFormula);
+            } catch (InvalidDataException) {
+                return default;
+            }
+        }
+
+        private string?[] ReadTexts(byte[] data, ref int offset) {
+            var texts = new string?[4];
+            for (int index = 0; index < texts.Length; index++) texts[index] = ReadNullableWideString(data, ref offset);
+            return texts;
+        }
+
+        /// <summary>Creates the rule in the form of its collection. An empty formula is one the record doesn't have.</summary>
+        private OfficeXmlNode Project(uint flags, string references, string?[] texts, string? formula1, string? formula2, string? listFormula) {
+            int valType = (int)(flags & 0x0F);
+            int errStyle = (int)((flags >> 4) & 0x07);
+            int imeMode = (int)((flags >> 10) & 0xFF);
+            int typOperator = (int)((flags >> 20) & 0x0F);
             if (listFormula != null && valType == 3) formula1 = listFormula;
 
             if (valType >= W.Types.Length || errStyle >= W.ErrorStyles.Length || imeMode >= W.ImeModes.Length
@@ -128,7 +168,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 return default;
             }
 
-            OfficeXmlNode validation = XlsbWorksheetMarkup.Create(_current, "dataValidation");
+            OfficeXmlNode validation = _extended ? _owner.CreateExtension("dataValidation") : XlsbWorksheetMarkup.Create(_current, "dataValidation");
             if (valType != 0) validation.SetAttribute("type", W.Types[valType]);
             if (errStyle != 0) validation.SetAttribute("errorStyle", W.ErrorStyles[errStyle]);
             if (imeMode != 0) validation.SetAttribute("imeMode", W.ImeModes[imeMode]);
@@ -137,15 +177,20 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             if ((flags & W.SuppressComboFlag) != 0) validation.SetBooleanAttribute("showDropDown", true);
             if ((flags & W.ShowInputMessageFlag) != 0) validation.SetBooleanAttribute("showInputMessage", true);
             if ((flags & W.ShowErrorMessageFlag) != 0) validation.SetBooleanAttribute("showErrorMessage", true);
-            if (errorTitle != null) validation.SetAttribute("errorTitle", Utilities.ExcelSanitizer.EncodeAttributeXString(errorTitle));
-            if (error != null) validation.SetAttribute("error", Utilities.ExcelSanitizer.EncodeAttributeXString(error));
-            if (promptTitle != null) validation.SetAttribute("promptTitle", Utilities.ExcelSanitizer.EncodeAttributeXString(promptTitle));
-            if (prompt != null) validation.SetAttribute("prompt", Utilities.ExcelSanitizer.EncodeAttributeXString(prompt));
-            validation.SetAttribute("sqref", references);
+            for (int index = 0; index < TextAttributes.Length; index++) {
+                if (texts[index] is { } text) validation.SetAttribute(TextAttributes[index], Utilities.ExcelSanitizer.EncodeAttributeXString(text));
+            }
+            if (!_extended) validation.SetAttribute("sqref", references);
             // formula1 is ignored for "any value" and formula2 is ignored unless the operator takes two bounds.
-            if (valType != 0 && formula1.Length != 0) XlsbWorksheetMarkup.Append(validation, "formula1").SetInnerText(formula1);
-            if (!W.IgnoresOperator(valType) && typOperator <= 1 && formula2.Length != 0) XlsbWorksheetMarkup.Append(validation, "formula2").SetInnerText(formula2);
+            if (valType != 0 && formula1.Length != 0) AppendFormula(validation, "formula1", formula1);
+            if (!W.IgnoresOperator(valType) && typOperator <= 1 && formula2.Length != 0) AppendFormula(validation, "formula2", formula2);
+            if (_extended) XlsbFutureRecord.AppendText(validation, "sqref", references);
             return validation;
+        }
+
+        private void AppendFormula(OfficeXmlNode validation, string name, string formula) {
+            if (_extended) XlsbFutureRecord.AppendText(XlsbFutureRecord.Append2010(validation, name), "f", formula);
+            else XlsbWorksheetMarkup.Append(validation, name).SetInnerText(formula);
         }
 
         private string? ReadNullableWideString(byte[] data, ref int offset) {

@@ -90,7 +90,7 @@ namespace OfficeIMO.Word.Pdf {
                     NativeCellText cellText = CreateNativeCellText(
                         cell,
                         footnoteNumbersById,
-                        nativeFontMap.MathFonts != null && cell.Node().HasDescendant(WordXml.M, "oMathPara")
+                        nativeFontMap.MathFonts != null && cell.Node().HasDescendant(WordXml.M, "oMath")
                             ? nativeDefaults with {
                                 EquationWidth = ResolveNativeCellEquationWidth(table, layout, cell, logicalColumnIndex, columnSpan,
                                     MergeNativeCellPadding(equationMargins.Value.CellPaddings != null &&

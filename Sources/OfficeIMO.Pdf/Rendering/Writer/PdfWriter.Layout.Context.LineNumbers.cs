@@ -25,12 +25,12 @@ internal static partial class PdfWriter {
 
         /// <summary>Advances past the line of an empty paragraph. Like a line of text it stands whole on one page, so one that does not fit starts the next.</summary>
         private void ConsumeEmptyLine(SpacerBlock line) {
-            ClearEmptyLineOfExclusions(line.Height, currentOpts.MarginLeft.ToPoints(), width);
+            ClearEmptyLineOfExclusions(line.FitHeight, currentOpts.MarginLeft.ToPoints(), width);
             bool numbered = NumbersLines && !line.SuppressLineNumber && currentPageBaseOptions.LineNumbering != null;
             if (ShouldAdvanceForBlockHeight(line.FitHeight)) {
                 // The next page can have pictures of its own at the top.
                 NewPage();
-                ClearEmptyLineOfExclusions(line.Height, currentOpts.MarginLeft.ToPoints(), width);
+                ClearEmptyLineOfExclusions(line.FitHeight, currentOpts.MarginLeft.ToPoints(), width);
             }
             double available = y - FootnoteBodyBottom;
             double height = line.FitHeight <= available + .001D ? Math.Min(line.Height, available) : line.Height;

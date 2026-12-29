@@ -23,14 +23,19 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private static bool TextInteractionsEqual(LegacyPptShapeProjection source,
             LegacyPptWriter.LegacyPptWriterShapeInteractions current,
             LegacyPptWriter.LegacyPptWriterInteractionCatalog catalog,
-            LegacyPptProjectionMap projectionMap) {
+            LegacyPptProjectionMap projectionMap, LegacyPptTextReplacement? replacement = null) {
             if (source.TextInteractions.Count != current.TextInteractions.Count) return false;
             for (int index = 0; index < source.TextInteractions.Count; index++) {
                 LegacyPptTextInteraction left = source.TextInteractions[index];
                 LegacyPptWriter.LegacyPptWriterTextInteraction right =
                     current.TextInteractions[index];
-                if (left.Start != right.Begin
-                    || left.Start + left.Length != right.End
+                int begin = left.Start;
+                int end = left.Start + left.Length;
+                if (replacement != null) {
+                    begin = replacement.Map(begin);
+                    end = replacement.Map(end);
+                }
+                if (begin != right.Begin || end != right.End
                     || !InteractionsEqual(left.Interaction, right.Interaction,
                         catalog, projectionMap)) return false;
             }

@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbWorksheetConditionalFormattingWriter.BrtBeginCFRule or XlsbWorksheetConditionalFormattingWriter.BrtCFVO
                 or XlsbExtendedConditionalFormattingWriter.BrtBeginConditionalFormattings => XlsbWriteLoss.Codes.ConditionalFormatting,
             XlsbSparklineCodec.BrtBeginSparklineGroups => XlsbWriteLoss.Codes.Sparkline,
-            XlsbWorksheetDataValidationWriter.BrtDVal => XlsbWriteLoss.Codes.DataValidation,
+            XlsbWorksheetDataValidationWriter.BrtDVal or XlsbWorksheetDataValidationWriter.BrtBeginDVals14 => XlsbWriteLoss.Codes.DataValidation,
             _ => null
         };
 
@@ -81,7 +81,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbWriteLoss.Codes.ConditionalFormatting => !XlsbWorksheetFeatureProjector.Matches(worksheet, source, "conditionalFormatting")
                     || !XlsbFutureRecord.Matches(worksheet, sourceExtensions, XlsbExtendedConditionalFormattingWriter.ElementName),
                 XlsbWriteLoss.Codes.Sparkline => !XlsbFutureRecord.Matches(worksheet, sourceExtensions, XlsbSparklineCodec.ElementName),
-                _ => !XlsbWorksheetFeatureProjector.Matches(worksheet, source, "dataValidations")
+                _ => !XlsbWorksheetFeatureProjector.Matches(worksheet, source, XlsbWorksheetDataValidationWriter.ElementName)
+                    || !XlsbFutureRecord.Matches(worksheet, sourceExtensions, XlsbWorksheetDataValidationWriter.ElementName)
             };
         }
 
@@ -119,11 +120,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     if (source.HasUndecodedDataValidations) {
                         throw new NotSupportedException($"Native XLSB rewrite cannot change the data validations of worksheet '{context.Sheet.Name}' because some of its existing validations could not be decoded.");
                     }
-                    if (source.HasExtendedDataValidations) {
-                        throw new NotSupportedException($"Native XLSB rewrite cannot change the data validations of worksheet '{context.Sheet.Name}' because it also holds Office 2010 validations that are kept as native records.");
-                    }
-                    return new[] { new XlsbRecordBlockEdit(XlsbWorksheetDataValidationWriter.BrtBeginDVals,
-                        XlsbWorksheetDataValidationWriter.BrtEndDVals, XlsbWorksheetDataValidationWriter.Create(context)) };
+                    var (ordinary, extendedValidations) = XlsbWorksheetDataValidationWriter.Create(context);
+                    return new[] {
+                        new XlsbRecordBlockEdit(XlsbWorksheetDataValidationWriter.BrtBeginDVals, XlsbWorksheetDataValidationWriter.BrtEndDVals, ordinary),
+                        new XlsbRecordBlockEdit(XlsbWorksheetDataValidationWriter.BrtBeginDVals14, XlsbFutureRecord.BrtFRTEnd, extendedValidations)
+                    };
             }
         }
     }

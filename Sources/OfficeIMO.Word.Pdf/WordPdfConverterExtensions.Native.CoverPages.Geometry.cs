@@ -152,6 +152,7 @@ namespace OfficeIMO.Word.Pdf {
             if (normalized.EndsWith("cm", StringComparison.OrdinalIgnoreCase)) return MultiplyNativeVmlLength(ParseNativeVmlDouble(normalized.Substring(0, normalized.Length - 2)), 28.3464566929D);
             if (normalized.EndsWith("mm", StringComparison.OrdinalIgnoreCase)) return MultiplyNativeVmlLength(ParseNativeVmlDouble(normalized.Substring(0, normalized.Length - 2)), 2.83464566929D);
             if (normalized.EndsWith("px", StringComparison.OrdinalIgnoreCase)) return MultiplyNativeVmlLength(ParseNativeVmlDouble(normalized.Substring(0, normalized.Length - 2)), 0.75D);
+            if (normalized.EndsWith("pc", StringComparison.OrdinalIgnoreCase)) return MultiplyNativeVmlLength(ParseNativeVmlDouble(normalized.Substring(0, normalized.Length - 2)), 12D);
             if (normalized.EndsWith("%", StringComparison.OrdinalIgnoreCase)) return MultiplyNativeVmlLength(ParseNativeVmlDouble(normalized.Substring(0, normalized.Length - 1)), parentSize / 100D);
 
             double? number = ParseNativeVmlDouble(normalized);
@@ -170,7 +171,8 @@ namespace OfficeIMO.Word.Pdf {
             value.EndsWith("in", StringComparison.OrdinalIgnoreCase) ||
             value.EndsWith("cm", StringComparison.OrdinalIgnoreCase) ||
             value.EndsWith("mm", StringComparison.OrdinalIgnoreCase) ||
-            value.EndsWith("px", StringComparison.OrdinalIgnoreCase);
+            value.EndsWith("px", StringComparison.OrdinalIgnoreCase) ||
+            value.EndsWith("pc", StringComparison.OrdinalIgnoreCase);
 
         private static double? ResolveNativeVmlPercent(Dictionary<string, string> style, string key, double reference) {
             if (!style.TryGetValue(key, out string? value) ||

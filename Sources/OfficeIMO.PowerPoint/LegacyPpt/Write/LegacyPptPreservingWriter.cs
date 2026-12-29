@@ -33,13 +33,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private const ushort OfficeArtChildAnchor = 0xF00F;
         private const ushort OfficeArtClientAnchor = 0xF010;
 
-        internal static bool CanWriteDocument(PowerPointDocument presentation) {
+        internal static bool CanWriteDocument(PowerPointDocument presentation, out string? refusal) {
             ArgumentNullException.ThrowIfNull(presentation);
+            refusal = null;
             if (presentation.LegacyPptPackage == null || presentation.LegacyPptProjectionMap == null) return false;
             // One copy of the package serves every read of this check.
             using LegacyPptPackageView view = LegacyPptPackageView.Capture(presentation);
             return TryBuildModifiedPersistObjects(presentation, view, out _, out _,
-                    out _)
+                    out _, out refusal)
                 && LegacyPptPropertySetCodec.TryBuildReplacementStreams(
                     view, presentation.LegacyPptProjectionMap!
                         .PropertySets, out _);
@@ -54,7 +55,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (!TryBuildModifiedPersistObjects(presentation, view,
                     out IReadOnlyDictionary<uint, byte[]> modifiedPersistObjects,
                     out IReadOnlyList<uint> currentSlideIds,
-                    out byte[]? replacementPicturesStream)) {
+                    out byte[]? replacementPicturesStream, out _)) {
                 return false;
             }
 
@@ -400,6 +401,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return new LegacyPptBounds(left, top, width, height);
         }
 
+        /// <summary>Gets the bounds of a shape that was moved or resized since it was loaded.</summary>
+        private static LegacyPptBounds? GetChangedBounds(PowerPointShape shape, LegacyPptShapeProjection projection) {
+            // An anchor outside the range the document model can hold is only read approximately, so an unedited one stays.
+            if (projection.ProjectedBounds.Equals(shape.GetInheritedBounds())) return null;
+            LegacyPptBounds bounds = GetBounds(shape);
+            return BoundsEqual(bounds, projection.Bounds) ? null : bounds;
+        }
+
         private static bool IsGroupDescriptor(LegacyPptRecord record) => record.Type == OfficeArtSpContainer
             && record.Children.Any(child => child.Type == OfficeArtFspgr);
 
@@ -627,6 +636,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 get;
                 set;
             }
+
+            /// <summary>Gets or sets the changed text when its original records can carry it.</summary>
+            internal LegacyPptTextReplacement? TextReplacement { get; set; }
+
+            internal bool HasChanges => Bounds.HasValue || Text != null || TextReplacement != null
+                || Interactions != null || RewriteAnimation || RewritePlaceholder
+                || PictureFormatting != null || ShapeTransform != null || ShapeGeometry != null
+                || GroupCoordinate != null || ShapeVisualStyle != null || ShapeVisibility != null
+                || ShapeMetadata != null || TextFormatting != null || TextFrame != null;
         }
     }
 }

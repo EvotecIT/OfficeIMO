@@ -1513,7 +1513,8 @@ namespace OfficeIMO.Tests {
             using (var result = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(output, false)) {
                 var blocks = result.MainDocumentPart!.Document.Body!.ChildElements
                     .Where(block => block is Paragraph or Table && block.InnerText.Length > 0);
-                Assert.Equal(new[] { "Revised schedule", "Morning", "Evening" }, blocks.Select(block => block.InnerText));
+                Assert.Equal(new[] { "Revised schedule", "Morning", "Evening" },
+                    blocks.Select(block => string.Concat(block.Descendants().Where(node => node is Text or DeletedText).Select(node => node.InnerText))));
             }
             Assert.Equal(BodyBlocks(target), BodyBlocks(ResolveRedline(output, prefix, true)));
             Assert.Equal(BodyBlocks(source), BodyBlocks(ResolveRedline(output, prefix, false)));
