@@ -11,21 +11,21 @@
     {
       "id": "OneDocument.Documents",
       "package": "RecursiveAI.OneDocument.Documents",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "about": "Word, RTF and ODT documents",
       "link": "https://recursiveai.org/onedocument/"
     },
     {
       "id": "OneDocument.Spreadsheets",
       "package": "RecursiveAI.OneDocument.Spreadsheets",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "about": "Excel and OpenDocument spreadsheets",
       "link": "https://recursiveai.org/onedocument/"
     },
     {
       "id": "OneDocument.Presentations",
       "package": "RecursiveAI.OneDocument.Presentations",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "about": "PowerPoint presentations",
       "link": "https://recursiveai.org/onedocument/"
     }

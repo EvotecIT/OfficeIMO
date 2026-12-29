@@ -155,6 +155,10 @@ function Get-BenchmarkDataProblems {
         if ($library.restriction -eq 'acceptance-required' -and -not $library.acceptance) {
             "$(& $relative $file.FullName): it needs 'acceptance' with what the caller supplies."
         }
+        foreach ($entry in @($library.declare | Where-Object { $_ })) {
+            $listed = @($library.packages | Where-Object id -eq $entry.package | ForEach-Object version)
+            if ($listed.Count -and $entry.version -cnotin $listed) { "$(& $relative $file.FullName): '$($entry.id)' declares version $($entry.version), but its package is listed at $($listed -join ' and ')." }
+        }
         foreach ($name in @($file.BaseName; $library.name; $library.aliases; $library.declare.id) | Where-Object { $_ } | Sort-Object -Unique) {
             if ($names.ContainsKey($name)) { "$(& $relative $file.FullName): the library name '$name' is already used by '$($names[$name].File)'." }
             else { $names[$name] = [pscustomobject]@{ File = $file.BaseName; Words = @(@($library.declare) + $library | Where-Object { $_ -and ($_.id -eq $name -or $_ -eq $library) -and $_.about -and $_.link }).Count -gt 0 } }

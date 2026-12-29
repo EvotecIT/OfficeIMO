@@ -32,7 +32,7 @@
     {
       "id": "Meziantou.Framework.AtlassianDataFormat",
       "package": "Meziantou.Framework.AtlassianDataFormat",
-      "version": "1.0.5"
+      "version": "1.0.6"
     },
     {
       "id": "Meziantou.Framework.Compression",
@@ -52,7 +52,7 @@
     {
       "id": "Meziantou.Framework.HtmlToMarkdown",
       "package": "Meziantou.Framework.HtmlToMarkdown",
-      "version": "2.0.41"
+      "version": "2.0.43"
     },
     { "id": "Meziantou.Framework.Imaging", "package": "Meziantou.Framework.Imaging", "version": "1.2.32" },
     { "id": "Meziantou.Framework.Markdown", "package": "Meziantou.Framework.Markdown", "version": "2.1.5" },
@@ -61,7 +61,7 @@
     {
       "id": "Meziantou.Framework.WebPlatform.PdfRendering",
       "package": "Meziantou.Framework.WebPlatform.PdfRendering",
-      "version": "1.0.25"
+      "version": "1.0.27"
     },
     { "id": "Meziantou.Framework.Yaml", "package": "Meziantou.Framework.Yaml", "version": "2.0.25" }
   ],
