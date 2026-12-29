@@ -357,21 +357,29 @@ namespace OfficeIMO.Word {
             OfficeXmlNode properties = EditParagraphProperties();
             if (value) {
                 properties.GetOrAddChild(W, "bidi", WPPrView.Order);
-                foreach (OfficeXmlNode run in WordInlineCollections.InlineElements(ParagraphNode, "r").ToList()) MarkRightToLeftRun(run);
             } else {
                 WordXmlEdits.RemoveChild(properties, "bidi");
             }
+            foreach (OfficeXmlNode run in WordInlineCollections.InlineElements(ParagraphNode, "r").ToList()) MarkRightToLeftRun(run);
         }
 
         /// <summary>
         /// Marks a run with Arabic or Hebrew text in a right-to-left paragraph. Word needs the mark on the run as well;
-        /// without it, a full stop or bracket ends up at the wrong end of the text.
+        /// without it, a full stop or bracket ends up at the wrong end of the text. A mark set here goes when the text or
+        /// paragraph no longer needs it; one from the file stays.
         /// </summary>
         private void MarkRightToLeftRun(OfficeXmlNode run) {
-            if (ParagraphPropertiesNode.WChild("bidi").OnOff() != true) return;
-            if (!run.Elements().Any(child => child.IsW("t") && OfficeTextElements.ContainsRightToLeft(child.InnerText))) return;
-            run.GetOrPrependChild(W, "rPr").GetOrAddChild(W, "rtl", WRPrView.Order);
+            if (run.Tree is not { } tree) return;
+            OfficeXmlNode mark = run.WChild("rPr").WChild("rtl");
+            if (ParagraphPropertiesNode.WChild("bidi").OnOff() == true &&
+                run.Elements().Any(child => child.IsW("t") && OfficeTextElements.ContainsRightToLeft(child.InnerText))) {
+                if (mark.IsNone) AddedRightToLeftMarks.GetOrCreateValue(tree).Add(run.GetOrPrependChild(W, "rPr").GetOrAddChild(W, "rtl", WRPrView.Order).Node);
+            } else if (!mark.IsNone && AddedRightToLeftMarks.TryGetValue(tree, out HashSet<int>? added) && added.Remove(mark.Node)) {
+                mark.Remove();
+            }
         }
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<OfficeXmlTree, HashSet<int>> AddedRightToLeftMarks = new();
 
         /// <summary>The <c>w:spacing</c> line attributes, as written.</summary>
         private void GetLineAttributes(out string? line, out string? rule) {

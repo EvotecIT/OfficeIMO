@@ -189,6 +189,20 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void TheRightToLeftMarkOfARunGoesWithItsArabicText(bool reopened) {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("\u0645\u0631\u062D\u0628\u0627.").RightToLeft = true;
+            using WordDocument? loaded = reopened ? WordDocument.Load(new MemoryStream(document.ToBytes())) : null;
+            WordDocument edited = loaded ?? document;
+            edited.Paragraphs[0].Text = "Latin.";
+            using WordprocessingDocument saved = WordprocessingDocument.Open(new MemoryStream(edited.ToBytes()), false);
+            // A mark that is already in the file may be the author's, so it stays.
+            Assert.Equal(reopened, saved.MainDocumentPart!.Document!.Descendants<Run>().Single().RunProperties?.RightToLeftText != null);
+        }
+
         [Fact]
         public void ArabicTextInARightToLeftParagraphIsMarkedOnItsRuns() {
             using WordDocument document = WordDocument.Create();

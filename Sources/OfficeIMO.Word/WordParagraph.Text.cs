@@ -65,6 +65,7 @@ namespace OfficeIMO.Word {
                     VisibleRunSourceChildren = updated;
                 } else if (_document.RecordsRevisions) {
                     WriteTrackedText(run, value ?? string.Empty, sourceRuns);
+                    MarkRightToLeftRun(run);
                 } else {
                     WordOwnedText.Write(run, value ?? string.Empty, sourceRuns);
                     MarkRightToLeftRun(run);

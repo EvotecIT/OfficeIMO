@@ -11,6 +11,20 @@ namespace OfficeIMO.Tests;
 
 public sealed partial class WordListMarkerSemanticsTests {
     [Fact]
+    public void ClubBulletsStayClubsInHtmlAndPdf() {
+        using WordDocument document = WordDocument.Create();
+        WordList list = document.AddCustomList();
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.BulletClubs));
+        list.AddItem("Harbour");
+
+        string html = document.ToHtml(new WordHtmlExportOptions { IncludeListStyles = true });
+        Assert.Contains("\u2663", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("square", html, StringComparison.Ordinal);
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf().ToBytes());
+        Assert.Contains("\u2663", pdf.GetPage(1).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void MarkdownPromotesChildrenOfTopLevelMarkerlessItemsWithoutPlaceholderMarkers() {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();

@@ -29,7 +29,11 @@ internal static class WordRotatedFrame {
         if (effect.IsNone) effect = frame.InsertBefore(frame.CreateElement(WordXml.Wp, "effectExtent"), extent.NextSibling);
         foreach (string side in new[] { "l", "t", "r", "b" }) {
             (long former, long current) = side is "l" or "r" ? (before.Horizontal, after.Horizontal) : (before.Vertical, after.Vertical);
-            effect.SetInt64Attribute(side, Math.Max(0L, (effect.Int64Attribute(side) ?? 0L) - former) + current);
+            long stored = effect.Int64Attribute(side) ?? 0L;
+            // Files saved by an earlier version have no room for the angle; what they hold belongs to a shadow or glow.
+            // Word rounds the room, so slightly less still counts.
+            if (stored < former * 0.9D) former = 0L;
+            effect.SetInt64Attribute(side, Math.Max(0L, stored - former) + current);
         }
     }
 }

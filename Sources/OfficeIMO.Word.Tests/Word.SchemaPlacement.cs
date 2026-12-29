@@ -174,6 +174,55 @@ public sealed class WordSchemaPlacementTests {
         }
     }
 
+    [Fact]
+    public void AShadowMarginStaysWhenTheFileHasNoRoomForTheAngle() {
+        using WordDocument document = WordDocument.Create();
+        document.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(70));
+        document.Paragraphs[0].Edit(paragraph => {
+            paragraph.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent>().ToList().ForEach(extent => extent.Remove());
+            paragraph.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Extent>().Single().InsertAfterSelf(
+                new DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent { LeftEdge = 20000L, TopEdge = 20000L, RightEdge = 20000L, BottomEdge = 20000L });
+            paragraph.Descendants<DocumentFormat.OpenXml.Drawing.Transform2D>().Single().Rotation = 30 * 60000;
+        });
+        using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        WordShape shape = loaded.Paragraphs.First(paragraph => paragraph.IsShape).Shape!;
+
+        shape.Rotation = null;
+        Assert.Equal(20000L, Top());
+        shape.Rotation = 30;
+        Assert.Equal(20000L + 257948L, Top());
+        shape.Rotation = null;
+        Assert.Equal(20000L, Top());
+
+        long Top() {
+            using var saved = WordprocessingDocument.Open(new MemoryStream(loaded.ToBytes()), false);
+            return saved.MainDocumentPart!.Document!.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent>().Single().TopEdge!.Value;
+        }
+    }
+
+    [Fact]
+    public void TurningOneShapeOfACanvasLeavesItsFrameAlone() {
+        using WordDocument document = WordDocument.Create();
+        document.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(40));
+        document.Paragraphs[0].Edit(paragraph => {
+            string xml = paragraph.InnerXml;
+            int start = xml.IndexOf("<wps:wsp", StringComparison.Ordinal), end = xml.IndexOf("</wps:wsp>", StringComparison.Ordinal) + "</wps:wsp>".Length;
+            string shapes = xml.Substring(start, end - start);
+            const string canvas = "http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas";
+            paragraph.InnerXml = (xml.Substring(0, start) + "<wpc:wpc xmlns:wpc=\"" + canvas + "\"><wpc:bg/><wpc:whole/>" + shapes + shapes + "</wpc:wpc>" + xml.Substring(end))
+                .Replace("uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"", "uri=\"" + canvas + "\"");
+        });
+        using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        WordShape shape = loaded.Paragraphs.First(paragraph => paragraph.IsShape).Shape!;
+
+        shape.Rotation = 30;
+
+        using var saved = WordprocessingDocument.Open(new MemoryStream(loaded.ToBytes()), false);
+        var frame = saved.MainDocumentPart!.Document!.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Inline>().Single();
+        Assert.Equal(new[] { 30 * 60000, 0 }, frame.Descendants<DocumentFormat.OpenXml.Drawing.Transform2D>().Select(transform => transform.Rotation?.Value ?? 0));
+        Assert.Equal(0L, frame.EffectExtent?.TopEdge?.Value ?? 0L);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

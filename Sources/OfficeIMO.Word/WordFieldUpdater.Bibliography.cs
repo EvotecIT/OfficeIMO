@@ -35,7 +35,7 @@ internal static partial class WordFieldUpdater {
                 message = $"The document has no bibliography source '{tag}'.";
                 return false;
             }
-            value = "(" + CitedNames(source) + ", " + YearOf(source) + ")";
+            value = "(" + CitedText(source, sources.Values) + ")";
         } else {
             if (sources.Count == 0) {
                 message = "The document has no bibliography sources.";
@@ -43,6 +43,12 @@ internal static partial class WordFieldUpdater {
             }
             value = string.Join("\n", sources.Values.Select(BibliographyEntry).OrderBy(entry => entry, StringComparer.CurrentCultureIgnoreCase));
         }
+        if (!TryApplyReferenceTextFormat(parsed.FormatSwitches, value, out string formatted, out string? unsupportedFormat)) {
+            value = null;
+            message = $"The format switch {unsupportedFormat} of this citation or bibliography is calculated by Word.";
+            return false;
+        }
+        value = formatted;
         status = WordFieldUpdateStatus.Updated;
         message = "Updated from the document's bibliography sources.";
         return true;
@@ -63,18 +69,34 @@ internal static partial class WordFieldUpdater {
         return names;
     }
 
+    /// <summary>
+    /// The text of a citation as Word writes it, so that updating the field in Word doesn't change it: the title is added
+    /// when another source of the document has the same first author, and a missing year is left out.
+    /// </summary>
+    private static string CitedText(WordBibliographySource source, IEnumerable<WordBibliographySource> sources) {
+        var parts = new List<string> { CitedNames(source) };
+        if (ReadAuthors(source) is { Count: > 0 } authors && !string.IsNullOrWhiteSpace(source.Title) &&
+            sources.Any(other => other != source && ReadAuthors(other) is { Count: > 0 } others && others[0] == authors[0])) parts.Add(source.Title!.Trim());
+        if (!string.IsNullOrWhiteSpace(source.Year)) parts.Add(source.Year!.Trim());
+        return string.Join(", ", parts);
+    }
+
     private static string CitedNames(WordBibliographySource source) {
-        List<(string Last, string Initials)> authors = ReadAuthors(source);
-        if (authors.Count > 0) return authors.Count > 2 ? authors[0].Last + ", et al." : string.Join(" & ", authors.Select(author => author.Last));
+        string[] authors = ReadAuthors(source).Select(author => author.Last).ToArray();
+        if (authors.Length > 5) return authors[0] + ", et al.";
+        if (authors.Length == 2) return authors[0] + " & " + authors[1];
+        if (authors.Length > 0) return JoinNames(authors);
         if (!string.IsNullOrWhiteSpace(source.Author)) return source.Author!.Trim();
         return string.IsNullOrWhiteSpace(source.Title) ? source.Tag ?? string.Empty : source.Title!.Trim();
     }
 
+    private static string JoinNames(string[] names) => names.Length == 1 ? names[0]
+        : string.Join(", ", names.Take(names.Length - 1)) + ", & " + names[names.Length - 1];
+
     private static string BibliographyEntry(WordBibliographySource source) {
         string[] authors = ReadAuthors(source).Select(author => author.Initials.Length == 0 ? author.Last : author.Last + ", " + author.Initials).ToArray();
-        string names = authors.Length > 1
-            ? string.Join(", ", authors.Take(authors.Length - 1)) + ", & " + authors[authors.Length - 1]
-            : authors.Length == 1 ? authors[0] : source.Author?.Trim() ?? string.Empty;
+        string names = authors.Length > 7 ? string.Join(", ", authors.Take(6)) + ", . . . " + authors[authors.Length - 1]
+            : authors.Length > 0 ? JoinNames(authors) : source.Author?.Trim() ?? string.Empty;
         string title = source.Title?.Trim() ?? string.Empty;
         string year = "(" + YearOf(source) + ").";
         // Without an author the title comes first.
