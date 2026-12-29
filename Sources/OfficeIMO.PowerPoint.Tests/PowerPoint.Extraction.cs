@@ -107,7 +107,8 @@ namespace OfficeIMO.Tests {
 
             string[] parts = presentation.ExtractMarkdownChunks(
                 chunking: new PowerPointExtractChunkingOptions {
-                    MaxChars = emojiOffset + 1
+                    // The long line starts a chunk of its own, so the limit falls inside the emoji.
+                    MaxChars = emojiOffset - complete.LastIndexOf('\n', emojiOffset)
                 }).Select(chunk => chunk.Markdown!).ToArray();
 
             Assert.Single(parts, part => part.Contains(Emoji, StringComparison.Ordinal));
