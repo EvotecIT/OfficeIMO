@@ -29,7 +29,6 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 ## XLSB
 
 - **Chart sheets and newer drawings**: Write chart sheets, newer chart types such as waterfall and treemap (ChartEx), and SmartArt when saving as XLSB. The [XLSB matrix](../Compatibility/generated/excel-xlsb.md) lists what is refused today.
-- **Extended data validation**: Read and write the validation rules that Excel 2010 and later store in `BrtDVal14` records.
 - **Slicers, timelines and pivots**: Write slicers and timelines with their caches, and pivot tables with OLAP or external sources, consolidated ranges, calculated fields and items, or attached conditional formatting.
 - **Rich values in `.xlsb`**: Write linked data types and pictures in cells.
 - **Formulas `.xlsb` can't store yet**: Of the 169,284 formulas in this repository's workbooks, a save leaves out 94 with a `LAMBDA` that is called where it is written, such as `LAMBDA(x,x+1)(5)`, 17 with trimmed ranges such as `A1.:.B9`, 6 with a name the workbook doesn't define and 1 with a multi-sheet reference that starts at a chart sheet. The published format doesn't describe how to store them. Calls of functions from the workbook's own VBA project are left out as well.

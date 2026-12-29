@@ -177,6 +177,7 @@ namespace OfficeIMO.Excel {
                     editedSheet.Name,
                     transform);
                 if (ownerIsEdited) {
+                    RewriteMutationExtensionRanges(worksheetMetadata, transform);
                     RewriteMutationAddressAttributes(worksheetMetadata, transform, grid);
                     RewriteMutationCellWatchesAndSmartTags(worksheetMetadata, transform);
                     RewriteMutationViewReferences(worksheetMetadata, transform);
@@ -532,6 +533,27 @@ namespace OfficeIMO.Excel {
                 if (mapped != null) rewritten.Add(mapped.ToString());
             }
             return string.Join(" ", rewritten);
+        }
+
+        /// <summary>Moves the ranges of Excel 2010 validations and conditional formats, which are elements and not attributes.</summary>
+        private static void RewriteMutationExtensionRanges(OfficeXmlNode worksheet, Func<ExcelReference, ExcelReference?> transform) {
+            foreach (OfficeXmlNode element in ExcelWorksheetMarkupScan.MetadataDescendants(worksheet).Where(static item =>
+                item.Is(SparklineNamespace, "dataValidation") || item.Is(SparklineNamespace, "conditionalFormatting")).ToList()) {
+                OfficeXmlNode ranges = element.Child(ExcelMainNamespace, "sqref");
+                if (ranges.IsNone) continue;
+                string original = ranges.InnerText, rewritten = RewriteReferenceList(original, transform);
+                if (rewritten.Length != 0) {
+                    if (rewritten != original) ranges.SetInnerText(rewritten);
+                    continue;
+                }
+                // The collection, its extension and the extension list go with their last entry.
+                for (OfficeXmlNode empty = element; ;) {
+                    OfficeXmlNode parent = empty.Parent;
+                    empty.Remove();
+                    if (parent.IsNone || parent.FirstChild.Exists || parent.Is(SpreadsheetMl, "worksheet")) break;
+                    empty = parent;
+                }
+            }
         }
 
         private static void RewriteMutationSparklineLocations(

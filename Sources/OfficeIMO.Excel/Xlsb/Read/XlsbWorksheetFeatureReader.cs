@@ -66,6 +66,14 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             return XlsbFutureRecord.Append2010(extension, localName);
         }
 
+        /// <summary>Adds a detached collection as the worksheet's extension <paramref name="uri"/>.</summary>
+        internal void AddExtension(string uri, OfficeXmlNode collection) {
+            if (_extensions.IsNone) _extensions = CreateFeature("extLst");
+            OfficeXmlNode extension = XlsbWorksheetMarkup.Append(_extensions, "ext");
+            extension.SetAttribute("uri", uri);
+            extension.Append(collection);
+        }
+
         private OfficeXmlNode FeatureMarkup() {
             if (_featureMarkup.IsNone) {
                 OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), OfficeXmlNamespaces.SpreadsheetML, "worksheet");

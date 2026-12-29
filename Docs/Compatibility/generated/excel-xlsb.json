@@ -151,7 +151,7 @@
       "modernToLegacy":"Approximated",
       "legacyToModern":"Native",
       "affectedFidelity":"Editability, Carrier",
-      "note":"List, whole-number, decimal, date, time, text-length and custom rules project and are written natively; edited rules are re-encoded on rewrite. Office 2010 validations stored in extension records are preserved but not projected."
+      "note":"List, whole-number, decimal, date, time, text-length and custom rules project and are written natively; edited rules are re-encoded on rewrite. Rules that refer to other sheets use the Excel 2010 records in both directions. A list that combines cells of another sheet with a function is reported and left out, and a rule that cannot be read stays unchanged while blocking other edits of the sheet's rules."
     },
     {
       "id":"Excel.Xlsb.Data.Tables",

@@ -49,7 +49,8 @@ internal static partial class XlsbFormulaRecordRebinder {
             if (record.Type == 35) futureDepth++;
             if (record.Type == 36 && --futureDepth < 0) throw new InvalidDataException("Unbalanced native XLSB future-record block.");
             TokenHandler tokens = handler(record);
-            byte[] data = futureDepth > 0 && record.Type is not (35 or 36 or 37 or 38) && record.Data.Length >= 4
+            // Block borders, the text of a long validation list and revision ids have no future-record header.
+            byte[] data = futureDepth > 0 && record.Type is not (35 or 36 or 37 or 38 or 681 or 3072) && record.Data.Length >= 4
                 ? RebindFutureHeader(record.Data, tokens) : Rebind(record.Type, record.Data, tokens);
             visited?.Invoke(record, data);
         }

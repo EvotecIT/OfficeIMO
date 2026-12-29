@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 5126,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Validation rules about cells on other sheets survive reading, editing and writing XLSB files. In XLSX files too, inserting or deleting columns and moving ranges now moves the cells that these rules and Excel 2010 conditional formats apply to."
+}
