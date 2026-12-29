@@ -99,6 +99,43 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareRedlineSwitchesOffPageSetupOnlyOneDocumentNames(bool originalNamesIt) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_unset_page_setup_" + originalNamesIt);
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach ((string path, bool named) in new[] { (source, originalNamesIt), (target, !originalNamesIt) }) {
+                using (WordDocument document = WordDocument.Create(path)) {
+                    document.AddParagraph("Budget figures for the year");
+                    document.Save();
+                }
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                SectionProperties section = package.MainDocumentPart!.Document.Body!.Elements<SectionProperties>().Single();
+                section.RemoveAllChildren();
+                section.Append(new PageSize { Width = 15840, Height = 12240 });
+                if (!named) continue;
+                section.GetFirstChild<PageSize>()!.Orient = PageOrientationValues.Landscape;
+                section.Append(new Columns { ColumnCount = 2, Space = "720" }, new TitlePage(), new DocGrid { Type = DocGridValues.Lines, LinePitch = 312 });
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            // Word lays the new page setup over the recorded one, so the side that lacks a setting has to say so.
+            using (WordprocessingDocument redline = WordprocessingDocument.Open(output, false)) {
+                SectionProperties section = redline.MainDocumentPart!.Document.Body!.Elements<SectionProperties>().Single();
+                OpenXmlElement previous = section.GetFirstChild<SectionPropertiesChange>()!.GetFirstChild<PreviousSectionProperties>()!;
+                OpenXmlElement unset = originalNamesIt ? section : previous, set = originalNamesIt ? previous : section;
+                Assert.False(unset.GetFirstChild<TitlePage>()!.Val!.Value);
+                Assert.Equal(1, unset.GetFirstChild<Columns>()!.ColumnCount!.Value);
+                Assert.Equal(PageOrientationValues.Portrait, unset.GetFirstChild<PageSize>()!.Orient!.Value);
+                Assert.Equal(DocGridValues.Default, unset.GetFirstChild<DocGrid>()!.Type!.Value);
+                Assert.Equal(2, set.GetFirstChild<Columns>()!.ColumnCount!.Value);
+                Assert.Null(set.GetFirstChild<TitlePage>()!.Val);
+            }
+            AssertValidRedline(output);
+        }
+
+        [Theory]
         [InlineData("Old one", "New first|New second|New third")]
         [InlineData("Old one|Old two|Old three", "New first|New second")]
         [InlineData("Kept line|Old two", "Kept line")]

@@ -31,10 +31,44 @@ namespace OfficeIMO.Word {
             var current = section.Clone();
             foreach (string name in new[] { "headerReference", "footerReference" }) current.RemoveChildren(W, name);
             if (HaveSameSettings(previous, current)) return;
+            WriteUnsetPageSetup(previous, section);
+            WriteUnsetPageSetup(section, previous);
             OfficeXmlNode change = section.CreateElement(W, "sectPrChange");
             SetRevisionAttributes(change, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
             change.Append(previous);
             section.Append(change);
+        }
+
+        // What a page setting is in a section that does not name it. Word applies the new page setup over the recorded one,
+        // so a setting only one of them names would stay in both.
+        private static readonly (string Element, string Attribute, string Unset)[] UnsetPageSetup = {
+            ("type", "val", "nextPage"), ("pgSz", "orient", "portrait"), ("pgSz", "code", "0"),
+            ("pgMar", "header", "720"), ("pgMar", "footer", "720"), ("pgMar", "gutter", "0"),
+            ("paperSrc", "first", "0"), ("paperSrc", "other", "0"), ("lnNumType", "countBy", "0"), ("lnNumType", "restart", "newPage"),
+            ("pgNumType", "fmt", "decimal"), ("pgNumType", "chapStyle", "0"),
+            ("cols", "num", "1"), ("cols", "space", "720"), ("cols", "equalWidth", "1"), ("vAlign", "val", "top"),
+            ("textDirection", "val", "lrTb"), ("docGrid", "type", "default"), ("docGrid", "linePitch", "0"), ("docGrid", "charSpace", "0")
+        };
+        private static readonly string[] PageSetupSwitches = { "noEndnote", "titlePg", "bidi", "rtlGutter" };
+
+        /// <summary>Writes the settings <paramref name="other"/> names and <paramref name="setup"/> does not, as they are when unset.</summary>
+        private static void WriteUnsetPageSetup(OfficeXmlNode setup, OfficeXmlNode other) {
+            foreach ((string element, string attribute, string unset) in UnsetPageSetup) {
+                OfficeXmlNode named = other.Child(W, element), own = setup.Child(W, element);
+                string? value = named.IsNone ? null : named.Attribute(W, attribute);
+                if (value == null || value == unset || (own.Exists && own.Attribute(W, attribute) != null)) continue;
+                if (own.IsNone) {
+                    own = setup.CreateElement(W, element);
+                    setup.InsertOrdered(own, WSectPrView.Order);
+                }
+                own.SetAttribute(W, attribute, unset);
+            }
+            foreach (string name in PageSetupSwitches) {
+                if (setup.Child(W, name).Exists || !IsOnOffEnabled(other.Child(W, name))) continue;
+                OfficeXmlNode off = setup.CreateElement(W, name);
+                off.SetAttribute(W, "val", "0");
+                setup.InsertOrdered(off, WSectPrView.Order);
+            }
         }
 
         private sealed partial class RedlineStories {
