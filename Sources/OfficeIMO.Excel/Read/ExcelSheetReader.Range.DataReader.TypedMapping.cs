@@ -21,8 +21,8 @@ namespace OfficeIMO.Excel {
                 int[] ordinals = prepared.Ordinals;
                 Type[] targetTypes = prepared.TargetTypes;
                 EnsureOpenRow();
-                ExcelUtf8RangeRowSource source = _utf8Source!;
-                if (!IsCurrentStreamingRow || _currentRowIsBlank || _owner._opt.CellValueConverter != null) return false;
+                // Rows after a switch to the general XML reader have no byte source.
+                if (_utf8Source is not { } source || !IsCurrentStreamingRow || _currentRowIsBlank || _owner._opt.CellValueConverter != null) return false;
                 if (_owner._opt.NumericAsDecimal) {
                     for (int index = 0; index < ordinals.Length; index++) {
                         if (!CanUseTypedMappingGetter(ordinals[index], targetTypes[index], requireNonNull: true)) return false;

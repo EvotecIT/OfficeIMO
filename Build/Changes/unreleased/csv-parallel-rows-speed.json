@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 5161,
+  "packages": [
+    "OfficeIMO.Csv"
+  ],
+  "description": "`CsvDocument.ReadTextRowsAsParallel` returns rows while the rest of the text is still being split up, and no longer waits for the slowest thread after every round of batches."
+}
