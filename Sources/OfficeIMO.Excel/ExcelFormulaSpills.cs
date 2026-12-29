@@ -88,6 +88,8 @@ namespace OfficeIMO.Excel {
                     intersects = false;
                 } else if (char.IsDigit(current) || current == '.') {
                     SkipNumber();
+                } else if (current == '#' && _position + 1 < _formula.Length && char.IsLetter(_formula[_position + 1])) {
+                    SkipError();
                 } else if (IsNameStart(current)) {
                     array |= ReadName(depth) && !intersects;
                     intersects = false;
@@ -127,6 +129,7 @@ namespace OfficeIMO.Excel {
             if (name.Equals("LET", StringComparison.OrdinalIgnoreCase)) return ReadBindings(depth, lambda: false);
             if (name.Equals("LAMBDA", StringComparison.OrdinalIgnoreCase)) {
                 array = ReadBindings(depth, lambda: true);
+                while (_position < _formula.Length && char.IsWhiteSpace(_formula[_position])) _position++;
                 return _position < _formula.Length && _formula[_position] == '(' ? CallLambda(array, ReadArguments(depth)) : array;
             }
             int start = _position;
@@ -169,7 +172,7 @@ namespace OfficeIMO.Excel {
                 case "N": case "T": return false;
                 case "TEXTSPLIT": case "XLOOKUP": case "FORECAST.LINEAR": case "XNPV":
                 case "FORECAST.ETS": case "FORECAST.ETS.CONFINT": return index is 1 or 2;
-                case "XMATCH": case "FVSCHEDULE": return index == 1;
+                case "XMATCH": case "FVSCHEDULE": case "RANK.EQ": case "RANK.AVG": return index == 1;
                 case "T.TEST": case "XIRR": case "FORECAST.ETS.SEASONALITY": case "FORECAST.ETS.STAT": return index < 2;
                 case "AGGREGATE": return index >= 2;
                 case "WORKDAY": case "NETWORKDAYS": return index == 2;
@@ -249,6 +252,17 @@ namespace OfficeIMO.Excel {
             int exponent = _position + 1;
             if (exponent < _formula.Length && _formula[exponent] is '+' or '-') exponent++;
             if (exponent < _formula.Length && char.IsDigit(_formula[exponent])) _position = exponent;
+        }
+
+        // The letters of #N/A and #DIV/0! are not names and their slash not an operator.
+        private void SkipError() {
+            int start = ++_position;
+            while (_position < _formula.Length && (char.IsLetter(_formula[_position]) || _formula[_position] == '_')) _position++;
+            string name = _formula.Substring(start, _position - start);
+            string rest = name.Equals("N", StringComparison.OrdinalIgnoreCase) ? "/A"
+                : name.Equals("DIV", StringComparison.OrdinalIgnoreCase) ? "/0" : string.Empty;
+            if (string.Compare(_formula, _position, rest, 0, rest.Length, StringComparison.OrdinalIgnoreCase) == 0) _position += rest.Length;
+            if (_position < _formula.Length && _formula[_position] is '!' or '?') _position++;
         }
 
         // A doubled quotation mark or apostrophe ends one quoted part and starts the next, which reads the same here.
