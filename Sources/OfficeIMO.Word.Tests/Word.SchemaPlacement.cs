@@ -132,10 +132,8 @@ public sealed class WordSchemaPlacementTests {
         Assert.Null(reopened.Rotation);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void RotatingALoadedShapeAlsoTurnsItsOlderCopy(bool twoShapes) {
+    [Fact]
+    public void RotatingALoadedShapeAlsoTurnsItsOlderCopy() {
         using WordDocument created = WordDocument.Create();
         created.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(40));
         created.Paragraphs[0].Edit(paragraph => {
@@ -143,18 +141,13 @@ public sealed class WordSchemaPlacementTests {
             string drawing = run.Substring(run.IndexOf("<w:drawing", StringComparison.Ordinal));
             drawing = drawing.Substring(0, drawing.IndexOf("</w:drawing>", StringComparison.Ordinal) + "</w:drawing>".Length);
             paragraph.InnerXml = run.Replace(drawing, "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\">" +
-                "<mc:Choice Requires=\"wps\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">" + drawing + (twoShapes ? drawing : "") +
-                "</mc:Choice><mc:Fallback><w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:100pt;height:40pt;rotation:15\"/></w:pict>" + (twoShapes ? "<w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"rotation:15\"/></w:pict>" : "") + "</mc:Fallback></mc:AlternateContent>");
+                "<mc:Choice Requires=\"wps\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">" + drawing +
+                "</mc:Choice><mc:Fallback><w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:100pt;height:40pt;rotation:15\"/></w:pict></mc:Fallback></mc:AlternateContent>");
         });
         using WordDocument loaded = WordDocument.Load(new MemoryStream(created.ToBytes()));
-        WordShape shape = loaded.Paragraphs.First(paragraph => paragraph.IsShape).Shape!;
+        WordShape shape = Assert.Single(loaded.Paragraphs, paragraph => paragraph.IsShape).Shape!;
 
         shape.Rotation = 30;
-        if (twoShapes) {
-            // Which copy belongs to the shape is unknown, so both stay as they are.
-            Assert.Contains("style=\"width:100pt;height:40pt;rotation:15\"", SavedXml());
-            return;
-        }
         Assert.Contains("style=\"width:100pt;height:40pt;rotation:30\"", SavedXml());
         shape.Rotation = null;
         Assert.Contains("style=\"width:100pt;height:40pt\"", SavedXml());

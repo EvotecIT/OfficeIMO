@@ -110,6 +110,35 @@ public sealed class WordSharedChartAuthoringTests {
     }
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void SavingABubbleChartFromEarlierVersionsRepairsIt(bool utf16, bool spaceInTags) {
+        using WordDocument created = WordDocument.Create();
+        created.AddChart(OfficeChartType.Bubble, Data(OfficeChartType.Bubble, 0));
+        using var stream = new MemoryStream();
+        created.Save(stream);
+        using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+            package.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.BubbleScale>().Single().InsertBeforeSelf(new C.Bubble3D { Val = false });
+        }
+        if (utf16 || spaceInTags) {
+            using WordprocessingDocument package = WordprocessingDocument.Open(stream, true);
+            ChartPart part = package.MainDocumentPart!.ChartParts.Single();
+            string xml = part.ChartSpace!.OuterXml;
+            if (spaceInTags) xml = xml.Replace("bubbleChart>", "bubbleChart >");
+            using var writer = new StreamWriter(part.GetStream(FileMode.Create), utf16 ? System.Text.Encoding.Unicode : new System.Text.UTF8Encoding(false));
+            writer.Write($"<?xml version=\"1.0\" encoding=\"{(utf16 ? "utf-16" : "utf-8")}\"?>" + xml);
+        }
+
+        using WordDocument loaded = WordDocument.Load(new MemoryStream(stream.ToArray()));
+        using WordprocessingDocument saved = WordprocessingDocument.Open(new MemoryStream(loaded.ToBytes()), false);
+
+        C.BubbleChart repaired = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.BubbleChart>().Single();
+        Assert.Null(repaired.GetFirstChild<C.Bubble3D>());
+        Assert.NotNull(repaired.GetFirstChild<C.BubbleChartSeries>()!.GetFirstChild<C.Bubble3D>());
+    }
+
+    [Theory]
     [MemberData(nameof(SupportedKinds))]
     public void SharedChart_AuthorsReopensAndUpdatesNativeCachesAndEmbeddedWorkbook(OfficeChartType kind) {
         using WordDocument document = WordDocument.Create();

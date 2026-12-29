@@ -29,22 +29,38 @@ namespace OfficeIMO.OpenXml.Internal {
             foreach (string name in package.PartNames.ToArray()) {
                 if (package.GetContentType(name) != OfficeOpcContentTypes.Chart) continue;
                 try {
-                    if (package.GetParsedXml(name) == null) {
-                        // Most charts have no such element, and reading them as XML would cost more than this look.
-                        using OfficePooledBytes content = package.ReadPart(name);
-                        var bytes = new ReadOnlySpan<byte>(content.Array, 0, content.Length);
-                        bool isUtf16 = bytes.Length > 1 && (bytes[0] is 0 or 0xFE or 0xFF || bytes[1] == 0);
-                        if (!isUtf16 && bytes.IndexOf("bubbleChart>"u8) < 0) continue;
-                    }
+                    // Most charts have no such element, and reading them as XML would cost more than this look.
+                    if (package.GetParsedXml(name) == null && !MayHaveBubbleChart(package, name)) continue;
                     OfficeXmlTree tree = package.GetXml(name);
                     foreach (OfficeXmlNode chart in new OfficeXmlNode(tree, tree.Root).Child(NsC, "chart").Child(NsC, "plotArea").Children(NsC, "bubbleChart")) {
                         OfficeXmlNode refused = chart.Child(NsC, "bubble3D");
                         if (refused.Exists && refused.Attribute("val") is "0" or "false") refused.Remove();
                     }
-                } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException) {
+                } catch (Exception exception) when (exception is InvalidDataException or IOException or System.Xml.XmlException) {
                     // A damaged or oversized chart is reported where the chart itself is read.
                 }
             }
+        }
+
+        /// <summary>Searches the stored chart piece by piece, so that an oversized one is never held in memory.</summary>
+        private static bool MayHaveBubbleChart(OfficeOpcEditablePackage package, string name) {
+            ReadOnlySpan<byte> sought = "bubbleChart"u8;
+            byte[] buffer = new byte[16 * 1024];
+            using Stream content = package.OpenPartContentStream(name, CancellationToken.None);
+            int kept = 0, read;
+            bool first = true;
+            while ((read = content.Read(buffer, kept, buffer.Length - kept)) > 0) {
+                int length = kept + read;
+                if (first && length > 1) {
+                    // A search for these bytes finds nothing in UTF-16, so such a chart is read as XML.
+                    if (buffer[0] is 0 or 0xFE or 0xFF || buffer[1] == 0) return true;
+                    first = false;
+                }
+                if (buffer.AsSpan(0, length).IndexOf(sought) >= 0) return true;
+                kept = Math.Min(sought.Length - 1, length);
+                Buffer.BlockCopy(buffer, length - kept, buffer, 0, kept);
+            }
+            return false;
         }
 
         private static OfficeXmlNode CreateSharedBubbleSeries(OfficeXmlNode context, OfficeChartData data,

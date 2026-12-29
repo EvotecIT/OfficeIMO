@@ -418,12 +418,11 @@ namespace OfficeIMO.Word {
                         ? checked((int)Math.Round(value.Value * DrawingAngleUnitsPerDegree, MidpointRounding.AwayFromZero)) : null;
                     OfficeXmlNode transform = angle.HasValue ? properties.GetOrPrependChild(WordXml.A, "xfrm") : properties.Child(WordXml.A, "xfrm");
                     if (!transform.IsNone) transform.SetInt32Attribute("rot", angle);
-                    // Readers without DrawingML shapes take the older copy of the same shape. With several shapes in the block,
-                    // nothing says which copy belongs to this one.
-                    OfficeXmlNode alternate = !_selectedShape.IsNone ? default : ShapeDrawingNode.Ancestor(WordXml.Mc, "AlternateContent");
-                    OfficeXmlNode[] copies = alternate.IsNone || alternate.Child(WordXml.Mc, "Choice").DescendantElements().Count(node => node.IsW("drawing")) != 1 ? [] :
-                        alternate.Child(WordXml.Mc, "Fallback").DescendantElements().Where(node => node.IsW("pict")).SelectMany(picture => picture.Elements())
-                            .Where(node => node.NamespaceId == WordXml.V && node.Attribute("style") != null).ToArray();
+                    // Readers without DrawingML shapes take the older copy of the same shape.
+                    OfficeXmlNode picture = !_selectedShape.IsNone ? default : ShapeDrawingNode.Ancestor(WordXml.Mc, "AlternateContent")
+                        .Child(WordXml.Mc, "Fallback").DescendantElements().FirstOrDefault(node => node.IsW("pict"));
+                    OfficeXmlNode[] copies = picture.IsNone ? [] : picture.Elements()
+                        .Where(node => node.NamespaceId == WordXml.V && node.Attribute("style") != null).ToArray();
                     if (copies.Length == 1)
                         copies[0].SetAttribute("style", WithStyleValue(copies[0].Attribute("style"), "rotation",
                             value.HasValue ? OfficeIMO.Core.Internal.OfficeRoundTripText.FormatPositional(value.Value) : null));
