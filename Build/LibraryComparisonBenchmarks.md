@@ -94,7 +94,9 @@ measured samples per cell, a 95% confidence interval of the median, passed
 output validation, a clean source commit, the operating system, CPU, runtime and
 SDK, no machine or user name, and the version and SHA-256 of every compared
 package. The runner restores each project first and records the restored
-version and hash of every competitor package before measuring.
+version and hash of every competitor package before measuring. A library that is
+part of .NET, such as `System.IO.Compression`, is recorded with the hash of its
+assembly in the installed runtime.
 
 Benchmarks record their output validation by appending one JSON object per
 library and case (`{ "library": "ClosedXML", "case": "Default", "status": "passed", "detail": "rows=65000" }`)
