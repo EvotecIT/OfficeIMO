@@ -46,10 +46,13 @@ namespace OfficeIMO.PowerPoint {
                 }
 
                 var shapeInfos = new List<PowerPointAccessibilityShapeInfo>(shapes.Count);
-                foreach (PowerPointShape shape in shapes) {
-                    shapeInfos.Add(new PowerPointAccessibilityShapeInfo(shape.ReadingOrder, shape.Id, shape.Name,
+                var backgrounds = new TextBackgrounds(shapes);
+                var readingOrders = new PowerPointShape.DrawingOrders();
+                for (int shapeIndex = 0; shapeIndex < shapes.Count; shapeIndex++) {
+                    PowerPointShape shape = shapes[shapeIndex];
+                    shapeInfos.Add(new PowerPointAccessibilityShapeInfo(readingOrders.Of(shape), shape.Id, shape.Name,
                         shape.AltTextTitle, shape.AltText, shape.Decorative, shape.Language, shape.ShapeContentType));
-                    if (findings != null) InspectShapeAccessibility(slide, slideIndex, shape, shapes, resolved, findings);
+                    if (findings != null) InspectShapeAccessibility(slide, slideIndex, shape, shapeIndex, backgrounds, resolved, findings);
                 }
 
                 slideInfos.Add(new PowerPointAccessibilitySlideInfo(slideIndex, slideTitle, shapeInfos));
@@ -83,7 +86,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static void InspectShapeAccessibility(PowerPointSlide slide, int slideIndex, PowerPointShape shape,
-            IReadOnlyList<PowerPointShape> shapes,
+            int shapeIndex, TextBackgrounds backgrounds,
             PowerPointAccessibilityOptions options, IList<OfficeAccessibilityFinding> findings) {
             if (shape.Decorative) return;
             bool informativeVisual = IsInformativeVisual(shape);
@@ -110,7 +113,7 @@ namespace OfficeIMO.PowerPoint {
                 InspectLinks(textBox, slideIndex, shape, options, findings);
             }
             if (options.CheckContrast && shape is PowerPointTextBox contrastTextBox) {
-                InspectContrast(slide, contrastTextBox, shapes, slideIndex, options, findings);
+                InspectContrast(slide, contrastTextBox, shapeIndex, backgrounds, slideIndex, options, findings);
             }
             if (options.CheckColorOnlyMeaning && shape is PowerPointChart chart) {
                 InspectChartMeaning(chart, slideIndex, options, findings);
@@ -160,9 +163,9 @@ namespace OfficeIMO.PowerPoint {
                 StringComparison.Ordinal);
 
         private static void InspectContrast(PowerPointSlide slide, PowerPointTextBox textBox,
-            IReadOnlyList<PowerPointShape> shapes, int slideIndex,
+            int shapeIndex, TextBackgrounds backgrounds, int slideIndex,
             PowerPointAccessibilityOptions options, IList<OfficeAccessibilityFinding> findings) {
-            OfficeColor? background = ResolveBackgroundColor(slide, textBox, shapes);
+            OfficeColor? background = ResolveBackgroundColor(slide, textBox, shapeIndex, backgrounds);
             if (!background.HasValue) return;
             bool inspectedRun = false;
             foreach (PowerPointParagraph paragraph in textBox.Paragraphs) {
@@ -240,36 +243,41 @@ namespace OfficeIMO.PowerPoint {
                 code, message, slideIndex, shape);
 
         private static OfficeColor? ResolveBackgroundColor(PowerPointSlide slide, PowerPointTextBox textBox,
-            IReadOnlyList<PowerPointShape> shapes) {
+            int textBoxIndex, TextBackgrounds backgrounds) {
             if (textBox.ResolveFillColorForExport() is OfficeColor ownFill && (textBox.FillOpacity ?? 1D) > 0.5D) {
                 return ownFill;
             }
-            int textBoxIndex = IndexOfReference(shapes, textBox);
-            IEnumerable<PowerPointShape> earlierShapes = textBoxIndex >= 0
-                ? shapes.Take(textBoxIndex)
-                : shapes.Where(shape => shape.DrawingOrder < textBox.DrawingOrder);
-            PowerPointShape? containingShape = earlierShapes
-                .Where(shape => !ReferenceEquals(shape, textBox) && !shape.Hidden &&
-                                shape.ResolveFillColorForExport().HasValue &&
-                                (shape.FillOpacity ?? 1D) > 0.5D && Contains(shape, textBox))
-                .LastOrDefault();
-            if (containingShape != null) return containingShape.ResolveFillColorForExport();
+            if (backgrounds.FindBehind(textBox, textBoxIndex) is OfficeColor shapeFill) return shapeFill;
             PowerPointSlideBackground background = slide.GetBackground();
             return background.Kind == PowerPointSlideBackgroundKind.SolidColor
                 ? background.Color : null;
         }
 
-        private static int IndexOfReference(IReadOnlyList<PowerPointShape> shapes, PowerPointShape target) {
-            for (int i = 0; i < shapes.Count; i++) {
-                if (ReferenceEquals(shapes[i], target)) return i;
-            }
-            return -1;
-        }
+        /// <summary>The filled shapes of a slide, read once and only as far as a text box needs them.</summary>
+        private sealed class TextBackgrounds {
+            private readonly IReadOnlyList<PowerPointShape> _shapes;
+            private readonly List<(double Left, double Top, double Right, double Bottom, OfficeColor Fill)> _filled = new();
+            private int _read;
 
-        private static bool Contains(PowerPointShape outer, PowerPointShape inner) =>
-            inner.Left.ToPoints() >= outer.Left.ToPoints() - 0.5D && inner.Top.ToPoints() >= outer.Top.ToPoints() - 0.5D &&
-            inner.Left.ToPoints() + inner.Width.ToPoints() <= outer.Left.ToPoints() + outer.Width.ToPoints() + 0.5D &&
-            inner.Top.ToPoints() + inner.Height.ToPoints() <= outer.Top.ToPoints() + outer.Height.ToPoints() + 0.5D;
+            internal TextBackgrounds(IReadOnlyList<PowerPointShape> shapes) => _shapes = shapes;
+
+            /// <summary>The fill of the last shape before the text box that contains it.</summary>
+            internal OfficeColor? FindBehind(PowerPointTextBox textBox, int textBoxIndex) {
+                for (; _read < textBoxIndex; _read++) {
+                    PowerPointShape shape = _shapes[_read];
+                    if (shape.Hidden || shape.ResolveFillColorForExport() is not OfficeColor fill || (shape.FillOpacity ?? 1D) <= 0.5D) continue;
+                    double outerLeft = shape.Left.ToPoints() - 0.5D, outerTop = shape.Top.ToPoints() - 0.5D;
+                    _filled.Add((outerLeft, outerTop, outerLeft + shape.Width.ToPoints() + 1D, outerTop + shape.Height.ToPoints() + 1D, fill));
+                }
+                if (_filled.Count == 0) return null;
+                double left = textBox.Left.ToPoints(), top = textBox.Top.ToPoints(), right = left + textBox.Width.ToPoints(), bottom = top + textBox.Height.ToPoints();
+                for (int i = _filled.Count - 1; i >= 0; i--) {
+                    var shape = _filled[i];
+                    if (left >= shape.Left && top >= shape.Top && right <= shape.Right && bottom <= shape.Bottom) return shape.Fill;
+                }
+                return null;
+            }
+        }
 
         private static OfficeColor? ParseColor(string? value) {
             if (string.IsNullOrWhiteSpace(value)) return null;

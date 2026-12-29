@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Word 2003 XML and Flat OPC files are limited by `MaxInputBytes` and `MaxLegacyInputBytes` instead of a fixed 64 MiB and 250,000 elements, and DOC files up to 512 MiB load by default. `WordLoadOptions.UntrustedDefaults` keeps 64 MiB for both.",
+  "pr": 5166
+}

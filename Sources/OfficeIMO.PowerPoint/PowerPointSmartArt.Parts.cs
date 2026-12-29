@@ -51,7 +51,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static XDocument LoadPartXml(PowerPointPartRef part, LoadOptions options = LoadOptions.None) {
             using Stream stream = part.OpenContentStream(CancellationToken.None);
-            return PowerPointXmlReader.LoadPackagePartXml(stream, options);
+            return PowerPointXmlReader.LoadPackagePartXml(stream, options, part.Document?.ConfiguredPartCharacterLimit);
         }
 
         private static void WritePartXml(PowerPointPartRef part, XDocument document) =>

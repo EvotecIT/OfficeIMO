@@ -10,21 +10,23 @@ internal sealed partial class WordMl2003Projection {
     private static readonly XNamespace Auxiliary = "http://schemas.microsoft.com/office/word/2003/auxHint";
     private static readonly XNamespace ModernWord = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     private readonly CancellationToken _token;
+    private readonly string _inputLimitName;
     private readonly Dictionary<string, OfficeDiagnostic> _omissions = new(StringComparer.Ordinal);
-    private WordMl2003Projection(OfficeOpcEditablePackage package, OfficePackageSecurityOptions policy, CancellationToken token) {
+    private WordMl2003Projection(OfficeOpcEditablePackage package, OfficePackageSecurityOptions policy, string inputLimitName, CancellationToken token) {
         _package = package;
         _resourcePolicy = policy;
+        _inputLimitName = inputLimitName;
         _token = token;
     }
 
     internal static IReadOnlyList<OfficeDiagnostic> WritePackage(XElement root, Stream destination,
-        OfficePackageSecurityOptions policy, CancellationToken token) {
+        OfficePackageSecurityOptions policy, CancellationToken token, string inputLimitName = nameof(WordLoadOptions.MaxLegacyInputBytes)) {
         XElement? body = root.Element(Word + "body");
         if (body == null || body.ElementsAfterSelf(Word + "body").Any())
             throw new InvalidDataException("WordML 2003 must contain exactly one Word body.");
 
         using var package = OfficeOpcEditablePackage.Create();
-        var projection = new WordMl2003Projection(package, policy, token);
+        var projection = new WordMl2003Projection(package, policy, inputLimitName, token);
         projection.ValidateDocumentSingletons(root);
         projection.InitializeReconstructionLimits(root, policy);
         projection.AdmitSource(root, policy);

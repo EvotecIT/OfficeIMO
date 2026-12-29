@@ -41,7 +41,7 @@ internal static partial class LegacyXlsWriter {
         byte[] prepared = document.TryGetLegacyXlsPreservationPlan(options, out var plan)
             ? plan!.WriteEncrypted(filePass, Encrypt, maximumBytes, calculation)
             : BuildCompoundFile(document, Encrypt(BuildWorkbookStream(document, filePass, maximumBytes)), maximumBytes, Encrypt);
-        if (!OfficeCompoundFileReader.TryRead(prepared, out OfficeCompoundFile? compound, out string? error))
+        if (!OfficeCompoundFileReader.TryRead(prepared, OfficeCompoundReadOptions.ForFile(prepared.LongLength), out OfficeCompoundFile? compound, out string? error))
             throw new InvalidDataException("Encrypted XLS output could not be prepared: " + error);
         return LegacyXlsCompoundEncryption.ProtectSummaryEntries(compound!, protectedEntries, session, maximumBytes);
     }

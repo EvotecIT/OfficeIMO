@@ -68,7 +68,9 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Creates bounded options that reject active, embedded, and externally linked package content.</summary>
         public static ExcelLoadOptions UntrustedDefaults => new ExcelLoadOptions {
-            PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults
+            PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults,
+            MaxLegacyInputBytes = 64 * 1024 * 1024,
+            MaxDecodedImageBytes = 64 * 1024 * 1024
         };
 
         /// <summary>

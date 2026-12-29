@@ -73,6 +73,7 @@ public sealed class WordMl2003MigrationTests {
         if (!succeeds) {
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => WordMl2003Projection.WritePackage(source, output, policy, default));
             Assert.Equal(nameof(OfficePackageSecurityOptions.MaxTotalUncompressedBytes), error.LimitName);
+            Assert.Equal(PixelBytes.Length * 2L, error.Actual);
             Assert.Contains("written image resource limit", error.Message);
             return;
         }

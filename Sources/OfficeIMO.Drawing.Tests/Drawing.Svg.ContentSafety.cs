@@ -553,7 +553,7 @@ public sealed class SvgContentSafetyTests {
 
     [Fact]
     public void CleanupRejectsUtf8RewriteThatExceedsTheSvgReaderHardLimit() {
-        string retained = new string('界', 2_800_000);
+        string retained = new string('界', 11_400_000);
         string xml = "<svg xmlns='http://www.w3.org/2000/svg' width='220' height='120'>" +
             "<metadata>" + retained + "</metadata>" +
             "<text style='display:none' x='10' y='35'>remove me</text></svg>";

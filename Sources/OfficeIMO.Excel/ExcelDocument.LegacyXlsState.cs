@@ -19,6 +19,7 @@ namespace OfficeIMO.Excel {
         private XlsCompoundFeatureRecord[] _legacyXlsCompoundFeatures = Array.Empty<XlsCompoundFeatureRecord>();
         private OfficeCompoundFile? _legacyXlsSourceCompoundFile;
         private string? _legacyXlsSourcePath;
+        private int? _legacyXlsMaxDecodedImageBytes;
         private string? _xlsbSourcePath;
         private byte[]? _xlsbOriginalPackageBytes;
         private byte[]? _openXmlOriginalPackageBytes;
@@ -134,6 +135,7 @@ namespace OfficeIMO.Excel {
 
             SourceFormat = ExcelFileFormat.Xls;
             _legacyXlsSourcePath = sourcePath;
+            _legacyXlsMaxDecodedImageBytes ??= workbook.MaxDecodedImageBytes;
             _legacyXlsImportDiagnostics = workbook.Diagnostics.ToArray();
             CaptureLegacyLoadDiagnostics(workbook);
             _legacyXlsUnsupportedFeatures = workbook.UnsupportedFeatures.ToArray();

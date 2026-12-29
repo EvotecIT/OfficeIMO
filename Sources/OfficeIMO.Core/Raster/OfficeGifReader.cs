@@ -380,11 +380,12 @@ internal static class OfficeGifReader {
         offset += 9;
         if ((packed & 0x18) != 0 || width <= 0 || height <= 0 ||
             (long)left + width > canvasWidth || (long)top + height > canvasHeight ||
-            !OfficeRasterGuards.TryEnsurePixelCount(width, height, out int framePixels) ||
-            decodedFramePixels > OfficeRasterGuards.MaxPixels - framePixels) {
+            !OfficeRasterGuards.TryEnsurePixelCount(width, height, out int framePixels)) {
             return false;
         }
-        decodedFramePixels += framePixels;
+        // Frames of a long animation beyond the limit are checked without decoding them.
+        bool checkPixels = decodedFramePixels <= OfficeRasterGuards.MaxPixels - framePixels;
+        if (checkPixels) decodedFramePixels += framePixels;
 
         int colorCount = globalColorTable?.Length ?? 0;
         if ((packed & 0x80) != 0) {
@@ -396,6 +397,7 @@ internal static class OfficeGifReader {
         if (colorCount == 0 || offset >= bytes.Length) return false;
 
         int minimumCodeSize = bytes[offset++];
+        if (!checkPixels) return minimumCodeSize is >= 2 and <= 8 && SkipSubBlocks(bytes, ref offset, cancellationToken);
         return TryValidateImageData(
             bytes,
             ref offset,

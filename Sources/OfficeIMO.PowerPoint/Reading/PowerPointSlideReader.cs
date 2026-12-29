@@ -146,9 +146,7 @@ namespace OfficeIMO.PowerPoint {
             if (resolved.PackageSecurity != null) OfficePackageSecurityInspector.Validate(stream, resolved.PackageSecurity);
             cancellationToken.ThrowIfCancellationRequested();
 
-            long maximumCharacters = resolved.PackageOptions?.MaxCharactersInPart > 0
-                ? Math.Min(PowerPointXmlReader.MaximumPackageXmlCharacters, resolved.PackageOptions.MaxCharactersInPart)
-                : PowerPointXmlReader.MaximumPackageXmlCharacters;
+            long maximumCharacters = PowerPointXmlReader.ResolveMaxCharacters(resolved.PackageOptions?.MaxCharactersInPart);
             OfficeOpcPackage package = OfficeOpcPackage.Open(stream, leaveOpen: true);
             try {
                 string presentationPart = GetPresentationPart(package);

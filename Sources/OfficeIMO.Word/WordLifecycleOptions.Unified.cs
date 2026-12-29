@@ -21,14 +21,14 @@ public sealed partial class WordLoadOptions {
     public OfficeLossPolicy LossPolicy { get; set; }
     /// <summary>Password for an encrypted Office source.</summary>
     public string? Password { get; set; }
-    /// <summary>Maximum binary DOC stream size accepted by the native decoder.</summary>
-    public long MaxLegacyInputBytes { get; set; } = 64 * 1024 * 1024;
-    /// <summary>Maximum aggregate decoded legacy image bytes.</summary>
-    public int MaxDecodedImageBytes { get; set; } = 64 * 1024 * 1024;
-    /// <summary>Maximum legacy text characters decoded from the piece table.</summary>
-    public int MaxDecodedCharacters { get; set; } = 16 * 1024 * 1024;
-    /// <summary>Maximum legacy paragraph-property traversal work, in bytes.</summary>
-    public int MaxParagraphPropertyWorkBytes { get; set; } = 64 * 1024 * 1024;
+    /// <summary>Maximum binary DOC, Word 2003 XML and Flat OPC source bytes. Default: 512 MiB.</summary>
+    public long MaxLegacyInputBytes { get; set; } = LegacyDocImportOptions.DefaultMaxInputBytes;
+    /// <summary>Maximum aggregate decoded legacy image bytes. Default: 512 MiB.</summary>
+    public int MaxDecodedImageBytes { get; set; } = LegacyDocImportOptions.DefaultMaxInputBytes;
+    /// <summary>Maximum legacy text characters decoded from the piece table. Default: 128 Mi.</summary>
+    public int MaxDecodedCharacters { get; set; } = LegacyDocImportOptions.DefaultMaxDecodedCharacters;
+    /// <summary>Maximum legacy paragraph-property traversal work, in bytes. Each paragraph takes at least 512. Default: 1 GiB.</summary>
+    public int MaxParagraphPropertyWorkBytes { get; set; } = LegacyDocImportOptions.DefaultMaxParagraphPropertyWorkBytes;
     /// <summary>Maximum legacy Data records followed by one paragraph-property chain.</summary>
     public int MaxDataPropertyChainLength { get; set; } = 256;
     /// <summary>Reports recognized unsupported content during legacy projection.</summary>
