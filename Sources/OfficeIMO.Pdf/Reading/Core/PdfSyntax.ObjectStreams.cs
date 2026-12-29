@@ -148,8 +148,8 @@ internal static partial class PdfSyntax {
         objectCount = (int)rawObjectCount;
         firstObjectOffset = (int)rawFirstOffset;
         if (objectCount == 0) return decodedLength == firstObjectOffset;
-        if (firstObjectOffset == 0) return false;
-        return true;
+        // A pair takes at least four bytes, as in "1 0 "; only the last one may go without its separator.
+        return objectCount <= (firstObjectOffset + 1) / 4;
     }
 
     /// <summary>Reads the object-number and offset pairs from the first <paramref name="length"/> decoded bytes of an object stream.</summary>

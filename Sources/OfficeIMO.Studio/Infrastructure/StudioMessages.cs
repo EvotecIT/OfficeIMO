@@ -12,6 +12,13 @@ internal static class StudioMessages {
     internal static string Describe(Exception error) {
         ArgumentNullException.ThrowIfNull(error);
         if (error is StudioDocumentLimitException limit) return DescribeLimit(limit);
+        // A limit met after opening, such as on one page: the rest of the document still works.
+        if (error is OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } pdfLimit) {
+            StudioDocumentLimitException described = Features.Reader.StudioPdfSecurityPolicy.DescribeOpenLimit(pdfLimit);
+            return described.Limit == StudioDocumentLimit.Complexity
+                ? Localization.StudioLocalization.Current.Get("Errors.PartTooComplex")
+                : DescribeLimit(described);
+        }
         if (error is OfficeIMO.Pdf.PdfPermissionDeniedException { Permission: OfficeIMO.Pdf.PdfStandardPermissions.CopyContents })
             return Localization.StudioLocalization.Current.Get("Capability.CopyingDenied");
         if (DescribeSystemFailure(error) is { } system) return system;

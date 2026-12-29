@@ -636,6 +636,38 @@ public class PdfReadLimitTests {
         Assert.Equal(500_000, exception.Limit);
     }
 
+    [Fact]
+    public void ManyIndexEntriesOfAnUnreadableObjectStreamDoNotReadItsHeaderAgain() {
+        const int entries = 60_000;
+        var header = new StringBuilder();
+        for (int index = 0; index < 100_000; index++) header.Append(index + 100).Append(' ').Append(index * 2).Append(' ');
+        string content = header + "x " + string.Concat(Enumerable.Repeat("1 ", 100_000));
+        var rows = new StringBuilder(entries * 4);
+        for (int row = 0; row < entries; row++) rows.Append((char)2).Append((char)5).Append((char)(row >> 8)).Append((char)(row & 255));
+        var pdf = new StringBuilder("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n" +
+            "2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>\nendobj\n" +
+            "5 0 obj\n<< /Type /ObjStm /N 100000 /First " + (header.Length + 2) + " /Length " + content.Length + " >>\nstream\n" + content + "\nendstream\nendobj\n");
+        int index5 = pdf.Length;
+        pdf.Append("6 0 obj\n<< /Type /XRef /Root 1 0 R /Size 200000 /Index [100 " + entries + "] /W [1 1 2] /Length " + rows.Length + " >>\nstream\n")
+            .Append(rows).Append("\nendstream\nendobj\nstartxref\n" + index5 + "\n%%EOF");
+
+        // Reading the 100,000 pairs for each entry would take minutes and stop at the parsing time.
+        PdfDocument document = PdfDocument.Load(PdfEncoding.Latin1GetBytes(pdf.ToString()));
+
+        Assert.Equal(1, document.Inspect().PageCount);
+    }
+
+    [Fact]
+    public void AReadLimitMessageNamesTheOptionToRaise() {
+        byte[] pdf = BuildManyObjectPdf(100, _ => "1");
+        var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxIndirectObjects = 10 } };
+
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(pdf, options));
+
+        Assert.Contains("PdfLoadOptions.Limits." + nameof(PdfReadLimits.MaxIndirectObjects), exception.Message, StringComparison.Ordinal);
+    }
+
     private static byte[] BuildManyObjectPdf(int count, Func<int, string> body, string separator = "\n") {
         var pdf = new StringBuilder("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n" +
             "2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n" +

@@ -17,18 +17,20 @@ internal static class StudioPdfSecurityPolicy {
     internal const long MaximumRenderWorkingPixels = 64_000_000;
     // Uncompressed RGBA plus PNG framing, so the pixel budget rather than encoding governs a photographic page.
     internal const long MaximumRasterOutputBytes = MaxRasterPixels * 4L + 1024L * 1024L;
-    internal static readonly TimeSpan RenderTimeout = TimeSpan.FromSeconds(10);
+    internal static readonly TimeSpan RenderTimeout = TimeSpan.FromSeconds(30);
     // Display rendering keeps the drawings of the pages last shown and their decoded images: a 300 dpi scanned page
     // and its display-size copy take about 56 MB, so the tiles and zoom levels of the page in view reuse them. Larger
     // caches raised the peak footprint on scanned documents from 0.9 to 1.8 GB.
     internal const int DisplayCachedPages = 2;
     internal const long DisplayImageCacheBytes = 64L * 1024L * 1024L;
 
-    // Object streams of a tagged document decode to several times their size, so the total they may take grows with the
-    // file: a small file stays at 64 MB however much it claims.
-    private const long MinimumTotalDecodedStreamBytes = 64L * 1024L * 1024L;
-    private const long MaximumTotalDecodedStreamBytes = 512L * 1024L * 1024L;
+    // Content and object streams decode to several times their size, so what they may take grows with the file, up to
+    // the library's own limits: a small file stays at 64 MB however much it claims.
+    private const long MinimumDecodedBytes = 64L * 1024L * 1024L;
     private const int DecodedBytesPerInputByte = 16;
+
+    private static long DecodedBytes(long inputBytes, long maximum) =>
+        Math.Clamp(inputBytes * DecodedBytesPerInputByte, MinimumDecodedBytes, maximum);
 
     private static readonly TimeSpan MinimumParsingTime = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan MaximumParsingTime = TimeSpan.FromSeconds(60);
@@ -45,11 +47,11 @@ internal static class StudioPdfSecurityPolicy {
         Limits = new PdfReadLimits {
             MaxInputBytes = MaxInputBytes,
             // A 300 dpi colour A3 scan's page image decodes to 52 MB.
-            MaxDecodedStreamBytes = 64 * 1024 * 1024,
-            MaxTotalDecodedStreamBytes = Math.Clamp(inputBytes * DecodedBytesPerInputByte,
-                MinimumTotalDecodedStreamBytes, MaximumTotalDecodedStreamBytes),
-            MaxPageContentBytes = 16 * 1024 * 1024,
-            MaxRetainedContentBytes = 64L * 1024L * 1024L,
+            MaxDecodedStreamBytes = (int)DecodedBytes(inputBytes, PdfReadLimits.DefaultMaxDecodedStreamBytes),
+            MaxTotalDecodedStreamBytes = DecodedBytes(inputBytes, PdfReadLimits.DefaultMaxTotalDecodedStreamBytes),
+            // Drawings and maps can hold tens of megabytes of vector content on one page.
+            MaxPageContentBytes = (int)DecodedBytes(inputBytes, PdfReadLimits.DefaultMaxPageContentBytes),
+            MaxRetainedContentBytes = DecodedBytes(inputBytes, PdfReadLimits.DefaultMaxRetainedContentBytes),
             MaxPages = MaxPages,
             MaxTextSearchMatches = 1_000_000,
             MaxObjectParsingTime = ParsingTime(inputBytes)
@@ -57,7 +59,7 @@ internal static class StudioPdfSecurityPolicy {
     };
 
     /// <summary>
-    /// Restates a read limit met while opening a PDF in the interface's terms; the engine's message names the API
+    /// Restates a read limit in the interface's terms; the engine's message names the API
     /// setting, which Studio users can't change.
     /// </summary>
     internal static StudioDocumentLimitException DescribeOpenLimit(OfficeLimitExceededException exception) =>

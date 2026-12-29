@@ -6296,6 +6296,9 @@ Defeitos recuperados: {7:N0} · Apenas detectados: {8:N0}</value>
   <data name="Errors.TooComplex" xml:space="preserve">
     <value>Este PDF é complexo demais para o OfficeIMO Studio abrir com segurança. Ele pode estar danificado.</value>
   </data>
+  <data name="Errors.PartTooComplex" xml:space="preserve">
+    <value>Esta parte do PDF é complexa demais para o OfficeIMO Studio processar com segurança.</value>
+  </data>
   <data name="Commands.Watermark.Title" xml:space="preserve">
     <value>Adicionar uma marca-d'água</value>
   </data>

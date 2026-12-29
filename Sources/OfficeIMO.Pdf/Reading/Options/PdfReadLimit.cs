@@ -15,7 +15,10 @@ internal static class PdfReadLimit {
         new(OfficeLimitOwners.Pdf, limitName, limit, actual, message);
 
     internal static OfficeLimitExceededException Exceeded(string limitName, long? limit, long? actual) =>
-        Exceeded(limitName, limit, actual, "PDF read limit exceeded for " + limitName + ": observed " + actual + ", maximum " + limit + ".");
+        Exceeded(limitName, limit, actual, "PDF read limit exceeded for " + limitName + ": observed " + actual + ", maximum " + limit + "." +
+            // Some limits belong to other options, such as rendering ones, and are not named the same way there.
+            (typeof(PdfReadLimits).GetProperty(limitName) is null ? string.Empty
+                : " Raise PdfLoadOptions.Limits." + limitName + " to read this file."));
 
     /// <summary>Content nested deeper than the remaining call stack can follow.</summary>
     internal static OfficeLimitExceededException CallStackExhausted(long limit, long depth) {

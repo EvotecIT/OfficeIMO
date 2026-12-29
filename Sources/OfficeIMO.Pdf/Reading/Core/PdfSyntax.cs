@@ -304,7 +304,7 @@ internal static partial class PdfSyntax {
         cancellationToken.ThrowIfCancellationRequested();
         ResolveIndirectStreamLengths(map, text, streamLocations, limits, retainOwnedStreamSlices, cancellationToken);
         HashSet<int> activeClassicObjectNumbers = PdfCollectionSizing.CreateHashSet<int>(map.Count, map.Count);
-        var xrefScanBudget = new XrefObjectScanBudget(limits);
+        var xrefScanBudget = new XrefObjectScanBudget(limits, parseTimer);
         var decodedStreamBudget = new PdfDecodedStreamBudget(limits);
         bool reportedIncompleteXref = false;
         void ReportIncompleteXref() {
