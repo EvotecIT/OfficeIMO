@@ -260,7 +260,17 @@ namespace OfficeIMO.Word {
             var sourceLists = new WordListNumberingResolver.StyleCatalog(sourceMain, NumberingRoot(sourceMain));
             var targetLists = new WordListNumberingResolver.StyleCatalog(targetMain, NumberingRoot(targetMain));
             bool SourceNumbering(OfficeXmlNode paragraph, out WordListNumberingResolver.ResolvedNumbering numbering) =>
-                WordListNumberingResolver.TryResolve(paragraph, sourceLists, out numbering);
+                ResolveInSource(paragraph, out numbering);
+            // A list that got another number in the redline is looked up under the number the source uses.
+            bool ResolveInSource(OfficeXmlNode paragraph, out WordListNumberingResolver.ResolvedNumbering numbering) {
+                OfficeXmlNode number = paragraph.Child(W, "pPr").Child(W, "numPr").Child(W, "numId");
+                string? redlineId = number.Attribute(W, "val");
+                string? sourceId = redlineId == null ? null : NumberingCarriedInto(target)?.SourceNumber(redlineId) ?? redlineId;
+                if (sourceId != redlineId) number.SetAttribute(W, "val", sourceId!);
+                bool resolved = WordListNumberingResolver.TryResolve(paragraph, sourceLists, out numbering);
+                if (sourceId != redlineId) number.SetAttribute(W, "val", redlineId!);
+                return resolved;
+            }
             // Whether the edited document's styles give the paragraph the list and level it had. A paragraph or carried
             // style that names its own list keeps it, so only its level, which may have come from the style, is compared;
             // otherwise any numbering from the edited document's style stands.
@@ -268,8 +278,7 @@ namespace OfficeIMO.Word {
                 WordListNumberingResolver.TryResolve(paragraph, targetLists, out WordListNumberingResolver.ResolvedNumbering resolved) &&
                 (!ownList || resolved.Level == numbering.Level);
             void PinNumbering(OfficeXmlNode properties, WordListNumberingResolver.ResolvedNumbering numbering) {
-                string numId = numbering.NumberId.ToString(CultureInfo.InvariantCulture);
-                if (!CarryNumbering(target, numId)) return;
+                if (CarryNumbering(target, numbering.NumberId.ToString(CultureInfo.InvariantCulture)) is not { } numId) return;
                 properties.Child(W, "numPr").Remove();
                 OfficeXmlNode pinned = properties.CreateElement(W, "numPr");
                 pinned.Append(properties.CreateElement(W, "ilvl")).SetAttribute(W, "val", numbering.Level.ToString(CultureInfo.InvariantCulture));
@@ -341,8 +350,7 @@ namespace OfficeIMO.Word {
                 if (defined.Contains(id) || !sourceById.TryGetValue(id, out OfficeXmlNode style)) continue;
                 defined.Add(id);
                 OfficeXmlNode copy = ImportWordDiffElement(targetStyles, style);
-                OfficeXmlNode numbering = copy.Child(W, "pPr").Child(W, "numPr");
-                if (numbering.Child(W, "numId").Attribute(W, "val") is { } numId && !CarryNumbering(target, numId)) numbering.Remove();
+                CarryNumberingReference(NumberingCarriedInto(target), copy.Child(W, "pPr"));
                 targetStyles.Append(copy);
                 foreach (string related in new[] { "basedOn", "link", "next" }) {
                     if (copy.Child(W, related).Attribute(W, "val") is { Length: > 0 } relatedId && !defined.Contains(relatedId)) {

@@ -59,7 +59,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Copies the comment markers of <paramref name="sourceParagraph"/> whose comments are carried into
         /// <paramref name="targetParagraph"/>, at the words they were at; a marker whose place isn't between two runs there goes
-        /// before the content (a range start) or after it.
+        /// before the content (a range start) or after it. Both can also be the content of an inline content control.
         /// </summary>
         private static void CarryParagraphComments(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph) {
             WordPartView? targetPart = WordPackageView.OwnedPartContaining(targetParagraph);
@@ -98,6 +98,7 @@ namespace OfficeIMO.Word {
         /// <summary>The length of the source document's text in <paramref name="node"/>: what a paragraph of the redline inserts doesn't count.</summary>
         private static int SourceTextLength(OfficeXmlNode node, OfficeXmlNode paragraph) {
             int length = 0;
+            if (!paragraph.Is(W, "p")) paragraph = AncestorW(paragraph, "p");
             foreach (OfficeXmlNode element in node.DescendantElements(excludeUnknownContent: false).Prepend(node)) {
                 if (element.NamespaceId != W || !element.Parent.Is(W, "r")) continue;
                 int size = element.LocalName is "t" or "delText" ? element.InnerText.Length : element.LocalName is "tab" or "br" or "sym" ? 1 : 0;

@@ -12,7 +12,7 @@ namespace OfficeIMO.Word {
         /// <summary>Starts carrying the source's list definitions into <paramref name="document"/>, the redline being written.</summary>
         private static void BeginCarryingNumbering(WordPackageView source, WordPackageView target, WordDocument document) {
             OfficeXmlNode sourceNumbering = source.Main?.FirstPart(WordPackageView.NumberingRelationshipType)?.RootNamed(W, "numbering") ?? default;
-            if (sourceNumbering.IsNone || target.Main?.Root.Tree is not { } tree) return;
+            if (target.Main?.Root.Tree is not { } tree) return;
             CarriedNumberingState.Remove(tree);
             CarriedNumberingState.Add(tree, new CarriedNumbering(sourceNumbering, () => document.GetNumberingNode(create: true)));
         }
@@ -25,19 +25,47 @@ namespace OfficeIMO.Word {
             if (target.Main?.Root.Tree is { } tree) CarriedNumberingState.Remove(tree);
         }
 
+        private static CarriedNumbering? NumberingCarriedInto(WordPackageView? target) =>
+            target?.Main?.Root.Tree is { } tree && CarriedNumberingState.TryGetValue(tree, out CarriedNumbering? state) ? state : null;
+
         /// <summary>
-        /// True when the redline defines the list <paramref name="numId"/>: the target had it, or the source's definition was
-        /// copied in now. False when neither document defines it.
+        /// The number the source's list <paramref name="numId"/> has in the redline: the same when the target has that list too
+        /// or doesn't use the number, or another when the target uses the number for a different list. The source's definition
+        /// is copied in when it is missing. Null when the source doesn't define the list.
         /// </summary>
-        private static bool CarryNumbering(WordPackageView targetDocument, string numId) {
-            if (TargetDefinesNumbering(targetDocument, numId)) return true;
-            return targetDocument.Main?.Root.Tree is { } tree && CarriedNumberingState.TryGetValue(tree, out CarriedNumbering? state) && state.Carry(numId);
+        private static string? CarryNumbering(WordPackageView targetDocument, string numId) => NumberingCarriedInto(targetDocument)?.Carry(numId);
+
+        /// <summary>Points properties taken from the source at their list in the redline, or drops a list the source doesn't define.</summary>
+        private static void CarryNumberingReference(CarriedNumbering? carried, OfficeXmlNode properties) {
+            OfficeXmlNode numbering = properties.Child(W, "numPr"), number = numbering.Child(W, "numId");
+            if (number.Attribute(W, "val") is not { } numId) return;
+            if (carried?.Carry(numId) is not { } redlineId) numbering.Remove();
+            else if (redlineId != numId) number.SetAttribute(W, "val", redlineId);
+        }
+
+        /// <summary>Whether the target uses the number of the source's list for a different list.</summary>
+        private static bool NamesAnotherList(OfficeXmlNode sourceProperties, OfficeXmlNode targetProperties) =>
+            sourceProperties.Child(W, "numPr").Child(W, "numId").Attribute(W, "val") is { } numId &&
+            targetProperties.Child(W, "numPr").Child(W, "numId").Attribute(W, "val") == numId &&
+            NumberingCarriedInto(WordPackageView.OwnedPartContaining(targetProperties)?.Package)?.Carry(numId) is { } redlineId && redlineId != numId;
+
+        /// <summary>
+        /// Records the list of a paragraph that stays when both documents give it the same list number for different lists: its
+        /// properties look unchanged.
+        /// </summary>
+        private static void TrackKeptList(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
+            if (!options.TrackFormattingFindings || !options.CompareEffectiveFormatting || !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return;
+            OfficeXmlNode properties = targetParagraph.Child(W, "pPr");
+            if (properties.Child(W, "pPrChange").Exists || properties.Child(W, "rPr").Children().ToList().Any(child =>
+                    child.NamespaceId == W && child.LocalName is "ins" or "moveTo")) return;
+            if (NamesAnotherList(sourceParagraph.Child(W, "pPr"), properties)) ApplyParagraphFormattingFinding(sourceParagraph, targetParagraph, options);
         }
 
         private sealed class CarriedNumbering {
             private readonly OfficeXmlNode _source;
             private readonly Func<OfficeXmlNode> _targetRoot;
-            private readonly Dictionary<string, bool> _carried = new(StringComparer.Ordinal);
+            private readonly Dictionary<string, string?> _carried = new(StringComparer.Ordinal);
+            private readonly Dictionary<string, string> _renumbered = new(StringComparer.Ordinal);
 
             internal List<OfficeXmlNode> Definitions { get; } = new();
 
@@ -46,26 +74,58 @@ namespace OfficeIMO.Word {
                 _targetRoot = targetRoot;
             }
 
-            internal bool Carry(string numId) {
-                if (_carried.TryGetValue(numId, out bool known)) return known;
-                bool carried = Copy(numId);
+            /// <summary>The list's number in the redline. A number given out here stands for itself.</summary>
+            internal string? Carry(string numId) {
+                // Zero takes a paragraph out of the list its style gives it.
+                if (numId == "0" || _renumbered.ContainsKey(numId)) return numId;
+                if (_carried.TryGetValue(numId, out string? known)) return known;
+                string? carried = Copy(numId);
                 _carried.Add(numId, carried);
                 return carried;
             }
 
-            private bool Copy(string numId) {
+            /// <summary>The number the source uses for a list of the redline.</summary>
+            internal string SourceNumber(string numId) => _renumbered.TryGetValue(numId, out string? original) ? original : numId;
+
+            private static OfficeXmlNode Definition(OfficeXmlNode root, OfficeXmlNode num) =>
+                num.Child(W, "abstractNumId").Attribute(W, "val") is { } id
+                    ? root.Children(W, "abstractNum").ToList().FirstOrDefault(node => node.Attribute(W, "abstractNumId") == id) : default;
+
+            /// <summary>
+            /// Whether two definitions are the same list: they share the list id Word gave it, or the levels both have look the
+            /// same. Programs that write no ids, or new ones each time, still keep their lists together.
+            /// </summary>
+            private static bool SameList(OfficeXmlNode source, OfficeXmlNode target) {
+                if (source.Child(W, "nsid").Attribute(W, "val") is { } id && target.Child(W, "nsid").Attribute(W, "val") == id) return true;
+                List<OfficeXmlNode> sourceLevels = source.Children(W, "lvl").ToList(), targetLevels = target.Children(W, "lvl").ToList();
+                if (sourceLevels.Count == 0 || targetLevels.Count == 0) return sourceLevels.Count == targetLevels.Count;
+                foreach (OfficeXmlNode level in sourceLevels) {
+                    OfficeXmlNode other = targetLevels.FirstOrDefault(node => node.Attribute(W, "ilvl") == level.Attribute(W, "ilvl"));
+                    if (other.Exists && GetPropertySetSignature("lvl", level.Children().ToList()) != GetPropertySetSignature("lvl", other.Children().ToList())) return false;
+                }
+                return true;
+            }
+
+            private string? Copy(string numId) {
                 OfficeXmlNode num = _source.Children(W, "num").ToList().FirstOrDefault(node => node.Attribute(W, "numId") == numId);
-                string? abstractId = num.Child(W, "abstractNumId").Attribute(W, "val");
-                OfficeXmlNode abstractNum = abstractId == null ? default
-                    : _source.Children(W, "abstractNum").ToList().FirstOrDefault(node => node.Attribute(W, "abstractNumId") == abstractId);
-                if (num.IsNone || abstractNum.IsNone) return false;
+                OfficeXmlNode abstractNum = Definition(_source, num);
+                if (num.IsNone || abstractNum.IsNone) return null;
 
                 OfficeXmlNode root = _targetRoot();
-                if (root.IsNone) return false;
+                if (root.IsNone) return null;
                 // The definition may use attributes of later Word versions, which the redline's part must declare too.
                 WordDocumentMerge.MergeOwnedNamespaces(_source, root);
                 List<OfficeXmlNode> children = root.Children().ToList();
-                if (children.Any(child => child.Is(W, "num") && child.Attribute(W, "numId") == numId)) return true;
+                string redlineId = numId;
+                OfficeXmlNode existing = children.FirstOrDefault(child => child.Is(W, "num") && child.Attribute(W, "numId") == numId);
+                if (existing.Exists) {
+                    if (SameList(abstractNum, Definition(root, existing))) return numId;
+                    // A number neither document uses.
+                    redlineId = (children.Concat(_source.Children().ToList()).Where(child => child.Is(W, "num"))
+                        .Max(child => int.TryParse(child.Attribute(W, "numId"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int used) ? used : 0) + 1)
+                        .ToString(CultureInfo.InvariantCulture);
+                    _renumbered.Add(redlineId, numId);
+                }
 
                 int nextAbstractId = 0;
                 foreach (OfficeXmlNode child in children.Where(child => child.Is(W, "abstractNum"))) {
@@ -86,14 +146,19 @@ namespace OfficeIMO.Word {
                     abstractCopy.Child(W, "nsid").Remove();
                 }
                 OfficeXmlNode firstList = children.FirstOrDefault(child => child.Is(W, "num") || child.Is(W, "numIdMacAtCleanup"));
+                // The edited document's styles belong to its own list of that number.
+                if (redlineId != numId) {
+                    foreach (OfficeXmlNode level in abstractCopy.Children(W, "lvl").ToList()) level.RemoveChildren(W, "pStyle");
+                }
                 root.InsertBefore(abstractCopy, firstList);
                 Definitions.Add(abstractCopy);
 
                 OfficeXmlNode numCopy = ImportWordDiffElement(root, num);
+                numCopy.SetAttribute(W, "numId", redlineId);
                 numCopy.Child(W, "abstractNumId").SetAttribute(W, "val", newAbstractId);
                 foreach (OfficeXmlNode bullet in numCopy.DescendantElements(W, "lvlPicBulletId").ToList()) bullet.Remove();
                 root.InsertBefore(numCopy, children.FirstOrDefault(child => child.Is(W, "numIdMacAtCleanup")));
-                return true;
+                return redlineId;
             }
         }
     }

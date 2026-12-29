@@ -51,6 +51,10 @@ namespace OfficeIMO.Word {
                 switch (finding.ChangeKind) {
                     case WordComparisonChangeKind.Modified:
                         if (RewriteContentControlWithTrackedText(entry.ContentControl, sourceText, targetText, options)) {
+                            if (finding.SourceIndex is { } sourceIndex && sourceIndex >= 0 && sourceIndex < sourceControls.Count &&
+                                GetSdtKind(entry.ContentControl) == SdtKind.Run && GetSdtKind(sourceControls[sourceIndex].ContentControl) == SdtKind.Run) {
+                                CarryParagraphComments(sourceControls[sourceIndex].ContentControl.Child(W, "sdtContent"), entry.ContentControl.Child(W, "sdtContent"));
+                            }
                             RedlineStories.Active?.RevisedControls.Add(entry.ContentControl);
                             rewrittenControls.Add(targetIndex);
                         }

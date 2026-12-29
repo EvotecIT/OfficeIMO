@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Redlines keep lists apart when both documents use the same list number for different lists, so original items no longer show the other document's bullets or numbers, also after rejecting the changes."
+}
