@@ -248,7 +248,7 @@ namespace OfficeIMO.PowerPoint {
             for (int index = 0; index < sources.Count; index++) {
                 OfficeXmlNode source = sources[index];
                 string? typeface = ResolveTypeface(source.Child(Drawing, "font"), script);
-                if (!string.IsNullOrWhiteSpace(typeface)) return typeface;
+                if (!string.IsNullOrWhiteSpace(typeface)) return ResolveThemeFontReference(typeface, owner);
                 switch (source.Child(Drawing, "fontRef").Attribute("idx")) {
                     case "major": return ResolveThemeFontName(owner, major: true, script);
                     case "minor": return ResolveThemeFontName(owner, major: false, script);

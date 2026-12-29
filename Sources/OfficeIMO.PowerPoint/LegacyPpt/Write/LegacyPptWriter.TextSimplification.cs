@@ -174,7 +174,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             foreach (OfficeXmlNode paragraph in paragraphs) {
                 foreach (OfficeXmlNode item in paragraph.Children().ToList()) {
                     OfficeXmlNode child = item;
-                    if (child.Is(A, "fld") && !TryBuildTextFieldRecord(child.Attribute("type") ?? string.Empty, 0, out _, out _)) child = ReplaceFieldWithItsText(child);
+                    if (child.Is(A, "fld") && !IsWritableField(child)) child = ReplaceFieldWithItsText(child);
                     if (child.Is(A, "r") || child.Is(A, "br") || child.Is(A, "fld")) {
                         SimplifyRunProperties(child.Child(A, "rPr"), fonts, resolveColor);
                         OfficeXmlNode fieldParagraph = child.Child(A, "pPr");
@@ -188,6 +188,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 SimplifyParagraph(paragraph.Child(A, "pPr"), fonts, resolveColor, ruler);
             }
         }
+
+        private static bool IsWritableField(OfficeXmlNode field) =>
+            TryBuildTextFieldRecord(field.Attribute("type") ?? string.Empty, 0, out _, out _);
 
         // A field of a kind the format does not know keeps the text it shows.
         private static OfficeXmlNode ReplaceFieldWithItsText(OfficeXmlNode field) {

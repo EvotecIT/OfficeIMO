@@ -194,7 +194,9 @@ namespace OfficeIMO.Tests {
             Assert.Contains("shared vertical edge", finding.Description, StringComparison.Ordinal);
 
             // The format has no field of this kind and no title of a shape.
-            table.GetCell(0, 1).AddParagraph().AddField("custom", "shown");
+            PowerPointParagraph fields = table.GetCell(0, 1).AddParagraph();
+            fields.AddField("custom", "shown");
+            fields.AddText("link").Hyperlink = new Uri("https://example.org/");
             table.AltTextTitle = "Sales";
             table.AltText = "Sales by region";
             // Keynote states the text size and color of a cell in the list style of its text.
@@ -210,7 +212,8 @@ namespace OfficeIMO.Tests {
             PowerPointTable copy = Assert.Single(saved.Slides[0].Tables);
             Assert.Empty(saved.Slides[0].Images);
             Assert.Equal("Left", copy.GetCell(0, 0).Text);
-            Assert.Contains("shown", copy.GetCell(0, 1).Text, StringComparison.Ordinal);
+            Assert.Contains("shownlink", copy.GetCell(0, 1).Text, StringComparison.Ordinal);
+            Assert.Equal("link", Assert.Single(copy.GetCell(0, 1).Paragraphs.SelectMany(paragraph => paragraph.Runs), run => run.Hyperlink != null).Text);
             Assert.Equal("Sales by region", copy.AltText);
             Assert.Equal(32D, copy.GetCell(0, 0).FontSize!.Value.ToPoints(), 3);
             Assert.Equal(OfficeColor.Parse("00FF00"), copy.GetCell(0, 0).Color);
@@ -258,7 +261,7 @@ namespace OfficeIMO.Tests {
             const string styleId = "{9A53DA13-207B-4877-931D-000000000240}";
             var styles = source.EnsureTableStylesPart();
             byte[] style = System.Text.Encoding.UTF8.GetBytes($@"<a:tblStyle xmlns:a=""http://schemas.openxmlformats.org/drawingml/2006/main"" styleId=""{styleId}"" styleName=""Font reference"">
-  <a:wholeTbl><a:tcTxStyle><a:srgbClr val=""0000FF"" /></a:tcTxStyle></a:wholeTbl>
+  <a:wholeTbl><a:tcTxStyle><a:font><a:latin typeface=""+mn-lt"" /></a:font><a:srgbClr val=""0000FF"" /></a:tcTxStyle></a:wholeTbl>
   <a:firstRow><a:tcTxStyle><a:fontRef idx=""minor""><a:srgbClr val=""008000"" /></a:fontRef></a:tcTxStyle></a:firstRow>
 </a:tblStyle>");
             OfficeXmlTree markup = OfficeXmlTree.Parse(style, style.Length, styles.Root.Tree!.Namespaces);
@@ -271,7 +274,9 @@ namespace OfficeIMO.Tests {
 
             IReadOnlyList<PowerPointTextSpanInfo> spans = source.Slides[0].CreateVisualSnapshot().TextSpans;
             Assert.Equal(OfficeColor.Parse("008000"), Assert.Single(spans, span => span.Text == "Heading").Color);
-            Assert.Equal(OfficeColor.Parse("0000FF"), Assert.Single(spans, span => span.Text == "Body").Color);
+            PowerPointTextSpanInfo body = Assert.Single(spans, span => span.Text == "Body");
+            Assert.Equal(OfficeColor.Parse("0000FF"), body.Color);
+            Assert.False(body.BaseFont!.StartsWith("+", StringComparison.Ordinal));
             using (PowerPointDocument saved = Reopen(source, OfficeLossPolicy.Fail)) {
                 Assert.Equal(OfficeColor.Parse("008000"), Assert.Single(saved.Slides[0].Tables).GetCell(0, 0).Color);
             }

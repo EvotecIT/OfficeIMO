@@ -180,7 +180,7 @@ internal static partial class PowerPointSlideImageRenderer {
             cell.TextListStyleElement, TableCellMasterStyle(cell), textStyles);
         return new OfficeRichTextRun(inline.Text,
             OfficeLength.Points(mapping.MapFontSize(inherited.FontSizePoints ?? PowerPointTextDefaults.DefaultFontSizePoints)),
-            style.Color is { } color ? OfficeColor.Parse(color) : OfficeColor.Black,
+            style.Color == null ? OfficeColor.Black : ResolveTableCellTextRunColor(null, cell, textStyles, paragraph, colorScheme),
             style.Bold == true, style.Italic == true,
             style.UnderlineStyle is { } line && line != PowerPointUnderlineStyle.None,
             inherited.FontName ?? "Calibri",
