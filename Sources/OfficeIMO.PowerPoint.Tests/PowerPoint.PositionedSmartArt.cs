@@ -40,6 +40,27 @@ public class PowerPointPositionedSmartArt {
         Assert.True(LabelSize(deck) > edited);
     }
 
+    [Fact]
+    public void ResizingFitsEveryLineOfALabel() {
+        using var deck = PowerPointDocument.Create();
+        var art = deck.AddSlide().AddSmartArt(OfficeDiagramKind.HorizontalList, new[] { "A\nB\nC\nD\nE" },
+            new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(200), OfficeLength.Points(200)));
+        art.NodeTexts[0] = "A\nB\nC\nD\nE";
+
+        art.Height = OfficeLength.Points(100);
+
+        Assert.InRange(LabelSize(deck), 500, 2000);
+    }
+
+    [Fact]
+    public void ALabelTooLongToWrapGetsTheSmallestSize() {
+        using var deck = PowerPointDocument.Create();
+        deck.AddSlide().AddSmartArt(OfficeDiagramKind.HorizontalList, new[] { string.Concat(Enumerable.Repeat("x ", 4000)) },
+            new OfficeRect(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(100000), OfficeLength.Points(100)));
+
+        Assert.Equal(500, LabelSize(deck));
+    }
+
     private static int LabelSize(PowerPointDocument deck) {
         var bytes = deck.ToBytes();
         using var package = PresentationDocument.Open(new MemoryStream(bytes), false);

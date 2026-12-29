@@ -110,7 +110,7 @@ public partial class PowerPointSlide {
         XElement[] bodies = tree.Elements(dsp + "sp").Select(shape => shape.Element(dsp + "txBody")).OfType<XElement>().ToArray();
         if (bodies.Length == 0 || width <= 0L || height <= 0L) return;
         double size = OfficeDiagramDrawingRenderer.PositionedTextSize(PositionedKind(type),
-            bodies.Select(body => string.Concat(body.Descendants(a + "t").Select(text => text.Value))).ToArray(),
+            bodies.Select(body => PowerPointSmartArt.ReadNodeText(body, a)).ToArray(),
             fontFamily, OfficeLength.Emus(width).ToPoints(), OfficeLength.Emus(height).ToPoints());
         long margin = OfficeLength.Points(size * OfficeDiagramDrawingRenderer.TextMargin).ToEmus();
         foreach (XElement body in bodies) {

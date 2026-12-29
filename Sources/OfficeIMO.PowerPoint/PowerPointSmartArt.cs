@@ -599,7 +599,7 @@ namespace OfficeIMO.PowerPoint {
             return ((dgm, a), textBodies);
         }
 
-        private static string ReadNodeText(XElement textBody, XNamespace a) =>
+        internal static string ReadNodeText(XElement textBody, XNamespace a) =>
             string.Join("\n", textBody.Elements(a + "p")
                 .Select(paragraph => string.Concat(paragraph.Descendants()
                     .Where(element => element.Name == a + "t"

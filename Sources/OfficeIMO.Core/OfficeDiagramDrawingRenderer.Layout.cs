@@ -340,8 +340,13 @@ internal static partial class OfficeDiagramDrawingRenderer {
             double availableWidth = width - 2D * size * margin, availableHeight = height - 2D * size * margin;
             if (availableWidth <= 0D || LineHeight(size) > availableHeight) return false;
             for (int index = 0; index < labels.Count; index++) {
-                if (words[index].Any(word => Measure(word, size) > availableWidth)
-                    || OfficeTextLayoutEngine.WrapLines(labels[index], size, availableWidth, Measure).Count * LineHeight(size) > availableHeight) return false;
+                if (words[index].Any(word => Measure(word, size) > availableWidth)) return false;
+                try {
+                    if (OfficeTextLayoutEngine.WrapLines(labels[index], size, availableWidth, Measure).Count * LineHeight(size) > availableHeight) return false;
+                } catch (InvalidDataException) {
+                    // The label is too long to be wrapped, so it gets the smallest size.
+                    return false;
+                }
             }
             return true;
         }
