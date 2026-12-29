@@ -1,8 +1,10 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Email;
 using OfficeIMO.Ocr;
 using OfficeIMO.Pdf;
 using OfficeIMO.Reader;
+using OfficeIMO.Reader.Email;
 using OfficeIMO.Reader.Pdf;
 using Xunit;
 
@@ -63,20 +65,22 @@ public sealed class ReaderPdfContentLossTests {
         Assert.Contains("/F2", report.Message);
     }
 
-    [Fact]
-    public async Task ScanTilesAreRecognizedInOrderAndPlacedAtTheirPage() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ScanTilesAreRecognizedInOrderAndPlacedAtTheirPage(bool attached) {
         // The first page is one scan stored as an upper and a lower half; the second page has its own text.
         byte[] pdf = BuildPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /XObject << /Lower 8 0 R /Upper 9 0 R >> >> >>",
             Helvetica, Page(7),
             Stream("q 612 0 0 396 0 0 cm /Lower Do Q q 612 0 0 396 0 396 cm /Upper Do Q"),
             Stream(Line("Second page", 700)), Image('A'), Image('z'));
-        OfficeDocumentReadResult source = Read(pdf, ReaderProjection.Full);
+        OfficeDocumentReadResult source = attached ? ReadAttached(pdf) : Read(pdf, ReaderProjection.Full);
         var engine = new DelegateOcrEngine("fixture", (request, _) => Task.FromResult(new OcrResult {
             Text = request.Region!.Y > 0 ? "Upper half" : "Lower half"
         }));
 
-        OfficeDocumentReadResult result = (await source.ApplyOcrAsync(engine)).Document;
+        OfficeDocumentReadResult result = (await source.ApplyOcrTreeAsync(engine)).Document;
 
         foreach (string text in new[] { result.GetText(), result.Markdown!, string.Join("\n", result.Chunks.Select(static chunk => chunk.Text)) }) {
             int[] positions = new[] { "Upper half", "Lower half", "Second page" }
@@ -88,6 +92,13 @@ public sealed class ReaderPdfContentLossTests {
 
     private static OfficeDocumentReadResult Read(byte[] pdf, ReaderProjection projection) =>
         new OfficeDocumentReaderBuilder().AddPdfHandler().Build().ReadDocument(pdf, "document.pdf", new ReaderOptions { Projection = projection });
+
+    private static OfficeDocumentReadResult ReadAttached(byte[] pdf) {
+        EmailDocument message = EmailDocument.Create();
+        message.Body.Text = "Message body";
+        message.AddAttachment(new EmailAttachment { FileName = "scan.pdf", ContentType = "application/pdf", Content = pdf });
+        return new OfficeDocumentReaderBuilder().AddEmailHandlers().AddPdfHandler().Build().ReadDocument(message.ToBytes(), "message.eml");
+    }
 
     private static byte[] CreateForm() => BuildPdf(
         "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [6 0 R 7 0 R 8 0 R 9 0 R] >> >>",

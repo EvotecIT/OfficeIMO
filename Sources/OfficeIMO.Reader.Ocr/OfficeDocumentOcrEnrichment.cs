@@ -432,6 +432,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
         return new ReaderLocation {
             Path = location.Path,
             BlockIndex = location.BlockIndex,
+            LogicalOrder = location.LogicalOrder,
             SourceBlockIndex = location.SourceBlockIndex,
             StartLine = location.StartLine,
             EndLine = location.EndLine,

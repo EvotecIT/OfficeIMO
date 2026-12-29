@@ -28,6 +28,8 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             projected.ChunkHash = null; // A new container identity invalidates any chunk hash.
             chunks.Add(projected);
         }
+        OfficeDocumentOcrEnrichmentExtensions.InheritLogicalOrder(parent.Chunks,
+            blocks.Select(static block => block.Location).Concat(chunks.Select(static chunk => chunk.Location)));
         if (blocks.Count > 0) parent.Blocks = OfficeDocumentOcrEnrichmentExtensions.PreserveFallbackBlocks(parent).Concat(blocks).ToArray();
         if (appendMarkdown && blocks.Count > 0) {
             parent.Markdown = OfficeDocumentOcrEnrichmentExtensions.PlaceMarkdown(parent.Markdown, parent.Chunks,
