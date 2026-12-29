@@ -46,7 +46,7 @@ internal static partial class PdfWriter {
 
             // Scan the stored content bytes directly for the four standard-font resource names; compliance
             // only needs to detect usage, so no bytes -> string decode is required (content is ASCII).
-            byte[] layoutFontScanContent = layout.ReadContentBytes(page.Content);
+            using PdfPageContentBytes layoutFontScanContent = layout.ReadContentBytes(page.Content);
             AddLayoutStandardFontUsage(layoutFontScanContent, "F1", normalFont);
             AddLayoutStandardFontUsage(layoutFontScanContent, "F2", ChooseBold(normalFont));
             AddLayoutStandardFontUsage(layoutFontScanContent, "F3", ChooseItalic(normalFont));
@@ -126,7 +126,7 @@ internal static partial class PdfWriter {
                 images.Add(new PdfGeneratedImageAccessibilityEvidence(hasAlternativeText: false, isDecorativeArtifact: true));
             }
 
-            void AddLayoutStandardFontUsage(byte[] pageContent, string resourceName, PdfStandardFont font) {
+            void AddLayoutStandardFontUsage(PdfPageContentBytes pageContent, string resourceName, PdfStandardFont font) {
                 if (!UsesLayoutFontResource(layout, page, pageContent, resourceName)) {
                     return;
                 }
@@ -221,14 +221,15 @@ internal static partial class PdfWriter {
         string.Equals(left.Language, right.Language, StringComparison.Ordinal) &&
         left.DefaultTextFeatureSettings.Equals(right.DefaultTextFeatureSettings);
 
-    private static bool UsesLayoutFontResource(LayoutResult layout, LayoutResult.Page page, byte[] pageContent, string resourceName) {
+    private static bool UsesLayoutFontResource(LayoutResult layout, LayoutResult.Page page, PdfPageContentBytes pageContent, string resourceName) {
         string qualifiedName = "/" + resourceName;
-        if (UsesPdfResource(pageContent, qualifiedName)) {
+        if (UsesPdfResource(pageContent.Buffer, pageContent.Length, qualifiedName)) {
             return true;
         }
 
         foreach (PageEffectGroup effect in page.EffectGroups) {
-            if (UsesPdfResource(layout.ReadContentBytes(effect.Content), qualifiedName)) {
+            using PdfPageContentBytes effectContent = layout.ReadContentBytes(effect.Content);
+            if (UsesPdfResource(effectContent.Buffer, effectContent.Length, qualifiedName)) {
                 return true;
             }
         }
