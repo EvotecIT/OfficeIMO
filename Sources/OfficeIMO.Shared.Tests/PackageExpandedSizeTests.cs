@@ -46,6 +46,12 @@ public sealed class PackageExpandedSizeTests {
         Assert.Throws<OfficeLimitExceededException>(() => Load(format, MoveBehindOtherData(Oversized(format)), readOnly: false, null));
 
     [Fact]
+    public void ASmallPackageHasTheSameLimit() {
+        var error = Assert.Throws<OfficeLimitExceededException>(() => Load("docx", Oversized("docx", extraBytes: 1000), readOnly: false, null));
+        Assert.Equal("MaxTotalUncompressedBytes", error.LimitName);
+    }
+
+    [Fact]
     public void AFileBackedWorkbookHasNoDefaultLimit() {
         string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".xlsx");
         File.WriteAllBytes(path, Oversized("xlsx"));
@@ -68,7 +74,7 @@ public sealed class PackageExpandedSizeTests {
     }
 
     // The extra part stays unread, so only the directory says how large it is.
-    private static byte[] Oversized(string format) {
+    private static byte[] Oversized(string format, int extraBytes = 1_250_000) {
         using var source = new MemoryStream();
         if (format == "docx") {
             using WordDocument document = WordDocument.Create();
@@ -83,7 +89,7 @@ public sealed class PackageExpandedSizeTests {
             deck.AddSlide().AddTextBox("Harbour log");
             deck.Save(source);
         }
-        var noise = new byte[1_250_000];
+        var noise = new byte[extraBytes];
         new Random(5).NextBytes(noise);
         using var package = new MemoryStream();
         source.Position = 0;

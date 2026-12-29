@@ -23,8 +23,7 @@ namespace OfficeIMO {
         /// </summary>
         internal static void ValidateDefaultExpandedSize(Stream source) {
             long packageBytes = source.Length;
-            // Deflate cannot take a smaller package over the limit.
-            if (packageBytes < DefaultExpandedBytes / OfficeArchiveSafety.MaximumDeflateRatio) return;
+            // A small package counts too, because its members can share the same compressed bytes.
             long limit = Math.Max(DefaultExpandedBytes, checked(packageBytes * DefaultExpansionRatio));
             if (OfficeArchiveSafety.TotalEntryLength(source, 100_000) is not { } total || total <= limit) return;
             throw LimitExceeded(OfficePackageSecurityRule.TotalUncompressedSize,
