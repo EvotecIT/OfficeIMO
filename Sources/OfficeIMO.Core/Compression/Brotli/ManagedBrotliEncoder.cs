@@ -11,225 +11,231 @@ internal enum ManagedBrotliLevel {
     Smallest
 }
 
-/// <summary>Encodes independently matched blocks as meta-blocks that each have their own literal, command and distance codes.</summary>
-internal sealed class ManagedBrotliEncoder {
-    private const int PartSize = 128 * 1024;
-    private readonly int _windowLimit, _searchDepth;
-    private readonly bool _lazy;
-    private readonly int[]? _heads, _previous;
+/// <summary>Encodes blocks as meta-blocks that each have their own literal, command and distance codes. Matches reach back
+/// over earlier blocks, as far as the window.</summary>
+internal sealed partial class ManagedBrotliEncoder {
+    internal const int BlockSize = 128 * 1024;
+    private const int CommandAlphabet = 704, DistanceAlphabet = 64, NoDistance = -1;
+    private static readonly byte[] SmallInsertCodes = SmallCodes(InsertBase), SmallCopyCodes = SmallCodes(CopyBase);
+    // The command symbols of each range of eight insert codes and eight copy codes, for commands with a distance of their own.
+    private static readonly short[] Groups = { 2, 3, 6, 4, 5, 8, 7, 9, 10 };
+
+    private readonly ManagedBrotliEncodeCode _literalCode = new(256), _commandCode = new(CommandAlphabet), _distanceCode = new(DistanceAlphabet);
+    private readonly int[] _literalLanes = new int[3 * 256];
+    // The last four distances, latest first, as the decoder has them at the start of a block.
+    private readonly int[] _recent = { 4, 11, 15, 16 };
+    private Command[] _commands = Array.Empty<Command>();
+    private byte[] _literals = Array.Empty<byte>();
 
     internal ManagedBrotliEncoder(ManagedBrotliLevel level) {
-        (WindowBits, _searchDepth) = level switch {
-            ManagedBrotliLevel.Store => (16, 0),
-            ManagedBrotliLevel.Fastest => (16, 1),
-            ManagedBrotliLevel.Fast => (17, 4),
-            ManagedBrotliLevel.Default => (18, 12),
-            ManagedBrotliLevel.Best => (19, 32),
-            ManagedBrotliLevel.Smallest => (20, 96),
+        (WindowBits, _search, _longBits, _shortBits, _skipShift, _depth, _nice) = level switch {
+            ManagedBrotliLevel.Store => (17, Search.None, 0, 0, 0, 0, 0),
+            ManagedBrotliLevel.Fastest => (18, Search.Double, 15, 14, 4, 0, 0),
+            ManagedBrotliLevel.Fast => (19, Search.Double, 16, 15, 5, 0, 0),
+            ManagedBrotliLevel.Default => (20, Search.Bucket, 16, 16, 6, 0, 32),
+            ManagedBrotliLevel.Best => (20, Search.Chain, 0, 17, 8, 16, 128),
+            ManagedBrotliLevel.Smallest => (21, Search.Chain, 0, 17, 10, 64, int.MaxValue),
             _ => throw new ArgumentOutOfRangeException(nameof(level))
         };
-        BlockSize = 1 << WindowBits;
-        _windowLimit = BlockSize - 16;
-        _lazy = _searchDepth >= 12;
-        if (_searchDepth != 0) {
-            _heads = new int[1 << 16];
-            _previous = new int[BlockSize];
-        }
+        _window = (1 << WindowBits) - 16;
+        AllocateTables();
     }
 
     internal int WindowBits { get; }
-    internal int BlockSize { get; }
 
-    internal void WriteBlock(ManagedBrotliBitWriter destination, byte[] bytes, int length, CancellationToken token) {
-        if (_searchDepth == 0) {
-            WriteRaw(destination, bytes, 0, length);
-            return;
-        }
-        List<Command> commands = FindMatches(bytes, length, token);
-        // Matches reach back over the whole block, while its parts get codes of their own, which fit changing content better.
-        for (int first = 0, start = 0; first < commands.Count;) {
-            int next = first, end = start;
-            do end += commands[next++].Length;
-            while (next < commands.Count && end - start + commands[next].Length <= PartSize);
-            WritePart(destination, bytes, start, end - start, commands.GetRange(first, next - first));
-            first = next;
-            start = end;
-        }
-    }
-
-    private static void WritePart(ManagedBrotliBitWriter destination, byte[] bytes, int start, int length, List<Command> commands) {
-        using var compressed = new MemoryStream();
-        var candidate = new ManagedBrotliBitWriter(compressed);
-        int lengthBits = WriteBlockHeader(candidate, length, raw: false);
-        Encode(candidate, bytes, commands);
-        int padding = (8 - ((int)destination.BitLength + 4 + lengthBits)) & 7;
-        long rawBits = 4L + lengthBits + padding + (long)length * 8;
-        if (candidate.BitLength >= rawBits) {
-            WriteRaw(destination, bytes, start, length);
-            return;
-        }
-        long lengthInBits = candidate.BitLength;
-        candidate.Align();
-        candidate.Drain();
-        destination.Append(compressed.GetBuffer(), lengthInBits);
-    }
-
-    private static void WriteRaw(ManagedBrotliBitWriter destination, byte[] bytes, int start, int length) {
+    /// <summary>Encodes the bytes that the caller placed in <see cref="Input"/>.</summary>
+    internal void WriteBlock(ManagedBrotliBitWriter destination, int length) {
+        int start = _end;
+        _end += length;
+        if (_search != Search.None && WriteCompressed(destination, start, length)) return;
+        destination.Reserve(64);
         WriteBlockHeader(destination, length, raw: true);
         destination.Align();
-        destination.WriteAligned(bytes, start, length);
+        destination.WriteAligned(_source, start, length);
     }
 
-    private static int WriteBlockHeader(ManagedBrotliBitWriter writer, int length, bool raw) {
-        int lengthBits = length <= 65536 ? 16 : length <= 1048576 ? 20 : 24;
+    /// <summary>Writes the block unless it would take no less than its bytes do.</summary>
+    private bool WriteCompressed(ManagedBrotliBitWriter destination, int start, int length) {
+        if (_commands.Length == 0) {
+            _commands = new Command[BlockSize / MinimumMatch + 2];
+            _literals = new byte[BlockSize + 16];
+        }
+        int count = FindCommands(start, start + length, out int literals);
+        Span<int> recent = stackalloc int[4];
+        _recent.AsSpan().CopyTo(recent);
+        long bits = CodeCommands(count, recent);
+        CountLiterals(literals);
+        // One block type in each category takes 13 bits, with no direct distances, no postfix and one tree everywhere.
+        bits += _literalCode.Build() + _commandCode.Build() + _distanceCode.Build() + 13;
+        int headerBits = 4 + LengthBits(length);
+        int padding = (destination.Padding - headerBits) & 7;
+        if (bits >= padding + 8L * length) return false;
+
+        destination.Reserve(bits + headerBits);
+        WriteBlockHeader(destination, length, raw: false);
+        destination.Write(0, 13);
+        _literalCode.WriteDescription(destination);
+        _commandCode.WriteDescription(destination);
+        _distanceCode.WriteDescription(destination);
+        WriteCommands(destination, count);
+        recent.CopyTo(_recent);
+        return true;
+    }
+
+    private static int LengthBits(int length) => length <= 65536 ? 16 : 20;
+
+    private static void WriteBlockHeader(ManagedBrotliBitWriter writer, int length, bool raw) {
+        int lengthBits = LengthBits(length);
         writer.Write(0, 1); // Non-final block. The stream ends with ISLASTEMPTY.
         writer.Write((lengthBits - 16) >> 2, 2);
         writer.Write(length - 1, lengthBits);
         writer.Write(raw ? 1 : 0, 1);
-        return lengthBits;
     }
 
-    private static void Encode(ManagedBrotliBitWriter writer, byte[] bytes, List<Command> commands) {
-        var literalCounts = new int[256];
-        var commandCounts = new int[704];
-        var distanceCounts = new int[64];
-        foreach (Command command in commands) {
-            commandCounts[command.Symbol]++;
-            if (command.Distance != 0) distanceCounts[command.DistanceSymbol]++;
-            int end = command.Start + command.Literals;
-            for (int i = command.Start; i < end; i++) literalCounts[bytes[i]]++;
-        }
+    /// <summary>Gives every command its symbols, counts them and returns how many extra bits they have.</summary>
+    private long CodeCommands(int count, Span<int> recent) {
+        int[] commandCounts = _commandCode.Counts, distanceCounts = _distanceCode.Counts;
+        Array.Clear(commandCounts, 0, commandCounts.Length);
+        Array.Clear(distanceCounts, 0, distanceCounts.Length);
+        Command[] commands = _commands;
+        int recent0 = recent[0], recent1 = recent[1], recent2 = recent[2], recent3 = recent[3];
+        long extra = 0;
+        for (int index = 0; index < count; index++) {
+            ref Command command = ref commands[index];
+            int insertCode = command.Literals < SmallInsertCodes.Length ? SmallInsertCodes[command.Literals] : LengthCode(InsertBase, command.Literals);
+            int copyCode = command.Copy < SmallCopyCodes.Length ? SmallCopyCodes[command.Copy] : LengthCode(CopyBase, command.Copy);
+            command.InsertCode = (byte)insertCode;
+            command.CopyCode = (byte)copyCode;
+            extra += InsertExtra[insertCode] + CopyExtra[copyCode];
 
-        var literals = new ManagedBrotliEncodeCode(literalCounts);
-        var lengths = new ManagedBrotliEncodeCode(commandCounts);
-        var distances = new ManagedBrotliEncodeCode(distanceCounts);
-        // One block type in each category, direct/postfix counts zero, LSB6 mode, one tree per map.
-        writer.Write(0, 13);
-        literals.WriteHeader(writer);
-        lengths.WriteHeader(writer);
-        distances.WriteHeader(writer);
-        foreach (Command command in commands) {
-            lengths.Write(writer, command.Symbol);
-            writer.Write(command.Literals - InsertBase[command.InsertCode], InsertExtra[command.InsertCode]);
-            writer.Write(command.Copy - CopyBase[command.CopyCode], CopyExtra[command.CopyCode]);
-            int end = command.Start + command.Literals;
-            for (int i = command.Start; i < end; i++) literals.Write(writer, bytes[i]);
-            if (command.Distance != 0) {
-                distances.Write(writer, command.DistanceSymbol);
-                writer.Write(command.DistanceExtra, command.DistanceBits);
+            int distance = command.Distance, group = -1, symbol = NoDistance;
+            if (distance == recent0) {
+                // A command with short lengths can say this without a distance symbol.
+                if (insertCode < 8 && copyCode < 16) group = copyCode >> 3;
+                else symbol = 0;
+            } else if (distance != 0) {
+                if (distance == recent1) {
+                    symbol = 1;
+                } else if (distance == recent2) {
+                    symbol = 2;
+                } else if (distance == recent3) {
+                    symbol = 3;
+                } else if ((uint)(distance - recent0 + 3) <= 6) {
+                    symbol = NearSymbol(distance - recent0) + 4;
+                } else if ((uint)(distance - recent1 + 3) <= 6) {
+                    symbol = NearSymbol(distance - recent1) + 10;
+                } else {
+                    int shifted = distance + 3, bits = Log2((uint)shifted) - 1, high = shifted >> bits;
+                    symbol = 14 + 2 * bits + (high - 2);
+                    command.Distance = shifted - (high << bits);
+                    extra += bits;
+                }
+                recent3 = recent2;
+                recent2 = recent1;
+                recent1 = recent0;
+                recent0 = distance;
+            }
+            if (group < 0) group = Groups[(insertCode >> 3) * 3 + (copyCode >> 3)];
+            int code = group << 6 | (insertCode & 7) << 3 | (copyCode & 7);
+            command.Symbol = (short)code;
+            command.DistanceSymbol = (short)symbol;
+            commandCounts[code]++;
+            if (symbol >= 0) distanceCounts[symbol]++;
+        }
+        (recent[0], recent[1], recent[2], recent[3]) = (recent0, recent1, recent2, recent3);
+        return extra;
+    }
+
+    /// <summary>The place of a difference from -3 to 3, but not 0, in the order -1, 1, -2, 2, -3, 3.</summary>
+    private static int NearSymbol(int difference) => difference < 0 ? -2 * difference - 2 : 2 * difference - 1;
+
+    /// <summary>Counts the literals, spreading consecutive bytes over four tables so repeats don't wait on each other.</summary>
+    private void CountLiterals(int count) {
+        int[] counts = _literalCode.Counts, lanes = _literalLanes;
+        byte[] literals = _literals;
+        Array.Clear(counts, 0, counts.Length);
+        Array.Clear(lanes, 0, lanes.Length);
+        int index = 0;
+        for (; index <= count - 4; index += 4) {
+            counts[literals[index]]++;
+            lanes[literals[index + 1]]++;
+            lanes[256 + literals[index + 2]]++;
+            lanes[512 + literals[index + 3]]++;
+        }
+        for (; index < count; index++) counts[literals[index]]++;
+        for (int value = 0; value < 256; value++) counts[value] += lanes[value] + lanes[256 + value] + lanes[512 + value];
+    }
+
+    private void WriteCommands(ManagedBrotliBitWriter destination, int count) {
+        int[] literalCodes = _literalCode.Codes, commandCodes = _commandCode.Codes, distanceCodes = _distanceCode.Codes;
+        byte[] literals = _literals;
+        int literal = 0;
+        ManagedBrotliBitWriter.Cursor bits = destination.Begin();
+        foreach (ref readonly Command command in new ReadOnlySpan<Command>(_commands, 0, count)) {
+            bits.AddCode(commandCodes[command.Symbol]);
+            bits.Add((uint)(command.Literals - InsertBase[command.InsertCode]), InsertExtra[command.InsertCode]);
+            bits.Store();
+            bits.Add((uint)(command.Copy - CopyBase[command.CopyCode]), CopyExtra[command.CopyCode]);
+            bits.Store();
+            int end = literal + command.Literals;
+            // Codes have at most 15 bits, so three fit above the seven that a store can leave.
+            for (; literal <= end - 3; literal += 3) {
+                bits.AddCode(literalCodes[literals[literal]]);
+                bits.AddCode(literalCodes[literals[literal + 1]]);
+                bits.AddCode(literalCodes[literals[literal + 2]]);
+                bits.Store();
+            }
+            for (; literal < end; literal++) bits.AddCode(literalCodes[literals[literal]]);
+            bits.Store();
+            int symbol = command.DistanceSymbol;
+            if (symbol >= 0) {
+                bits.AddCode(distanceCodes[symbol]);
+                if (symbol >= 16) bits.Add((uint)command.Distance, (symbol - 14) >> 1);
+                bits.Store();
             }
         }
+        destination.Resume(bits);
     }
 
-    private List<Command> FindMatches(byte[] bytes, int length, CancellationToken token) {
-        for (int i = 0; i < _heads!.Length; i++) _heads[i] = -1;
-        var commands = new List<Command>();
-        int anchor = 0, position = 0, untilCancellation = 0;
-        while (position <= length - 4) {
-            if (position >= untilCancellation) {
-                token.ThrowIfCancellationRequested();
-                untilCancellation = position + 4096;
-            }
-            int previous = AddPosition(bytes, position);
-            int match = FindMatch(bytes, length, position, previous, 3, 0, out int distance);
-            if (match < 4) { position++; continue; }
-
-            if (_lazy && position < length - 4 && match < length - position - 1) {
-                int next = _heads[Hash(bytes, position + 1)];
-                if (FindMatch(bytes, length, position + 1, next, match, Gain(match, distance) + 2, out _) > match) { position++; continue; }
-            }
-
-            commands.Add(new Command(anchor, position - anchor, match, distance));
-            int end = position + match;
-            for (int i = position + 1; i < end && i <= length - 4; i++) AddPosition(bytes, i);
-            anchor = position = end;
-        }
-        if (anchor < length) commands.Add(new Command(anchor, length - anchor, 2, 0));
-        return commands;
+    private static byte[] SmallCodes(int[] bases) {
+        var codes = new byte[256];
+        for (int length = bases[0]; length < codes.Length; length++) codes[length] = (byte)LengthCode(bases, length);
+        return codes;
     }
 
-    /// <summary>Finds the match that saves the most bits, longer than <paramref name="minimum"/> and saving more than
-    /// <paramref name="gain"/>. Returns <paramref name="minimum"/> when there is none.</summary>
-    private int FindMatch(byte[] bytes, int length, int position, int candidate, int minimum, int gain, out int distance) {
-        int best = minimum;
-        int maximum = length - position;
-        int limit = Math.Max(0, position - _windowLimit);
-        distance = 0;
-        for (int attempts = 0; candidate >= limit && attempts < _searchDepth; attempts++, candidate = _previous![candidate]) {
-            if (bytes[candidate + best] != bytes[position + best] || bytes[candidate] != bytes[position]) continue;
-            int count = 1;
-            while (count < maximum && bytes[candidate + count] == bytes[position + count]) count++;
-            if (count <= best) continue;
-            int gained = Gain(count, position - candidate);
-            if (gained <= gain) continue;
-            gain = gained;
-            best = count;
-            distance = position - candidate;
-            if (count == maximum) break;
-        }
-        return best;
+    private static int LengthCode(int[] bases, int length) {
+        int index = bases.Length - 1;
+        while (bases[index] > length) index--;
+        return index;
     }
 
-    /// <summary>Roughly the bits a match saves: what its bytes would cost as literals, less what its length and distance cost.</summary>
-    private static int Gain(int length, int distance) {
+    private static int Log2(uint value) {
 #if NET8_0_OR_GREATER
-        int bits = System.Numerics.BitOperations.Log2((uint)distance);
+        return System.Numerics.BitOperations.Log2(value);
 #else
-        int bits = 0;
-        while ((distance >>= 1) != 0) bits++;
+        int bit = 0;
+        while ((value >>= 1) != 0) bit++;
+        return bit;
 #endif
-        return 4 * length - bits - 3;
     }
 
-    private int AddPosition(byte[] bytes, int position) {
-        int hash = Hash(bytes, position);
-        int previous = _heads![hash];
-        _heads[hash] = position;
-        _previous![position] = previous;
-        return previous;
-    }
-
-    private static int Hash(byte[] bytes, int position) {
-        uint value = (uint)(bytes[position] | bytes[position + 1] << 8 | bytes[position + 2] << 16 | bytes[position + 3] << 24);
-        return (int)(unchecked(value * 2654435761u) >> 16);
-    }
-
-    private readonly struct Command {
-        internal Command(int start, int literals, int copy, int distance) {
-            Start = start; Literals = literals; Copy = copy; Distance = distance;
-            InsertCode = LengthCode(InsertBase, literals);
-            CopyCode = LengthCode(CopyBase, copy);
-            int group = 2;
-            while (InsertGroup[group] != (InsertCode & ~7) || CopyGroup[group] != (CopyCode & ~7)) group++;
-            Symbol = (group << 6) | ((InsertCode & 7) << 3) | (CopyCode & 7);
-
-            DistanceSymbol = DistanceBits = DistanceExtra = 0;
-            if (distance == 0) return;
-            int shifted = distance + 3;
-            int bits = 1;
-            while (shifted >= 1 << (bits + 2)) bits++;
-            int high = shifted >> bits;
-            DistanceSymbol = 16 + 2 * (bits - 1) + (high - 2);
-            DistanceBits = bits;
-            DistanceExtra = shifted - (high << bits);
+    /// <summary>A run of literals and the copy after it. The last one of a block can have no copy, which is a distance of 0.</summary>
+    private struct Command {
+        internal Command(int literals, int copy, int distance) {
+            Literals = literals;
+            Copy = copy;
+            Distance = distance;
+            Symbol = DistanceSymbol = 0;
+            InsertCode = CopyCode = 0;
         }
 
-        internal int Start { get; }
-        internal int Literals { get; }
-        internal int Copy { get; }
-        /// <summary>The bytes this command produces; the last one of a block can have no match.</summary>
-        internal int Length => Distance == 0 ? Literals : Literals + Copy;
-        internal int Distance { get; }
-        internal int InsertCode { get; }
-        internal int CopyCode { get; }
-        internal int Symbol { get; }
-        internal int DistanceSymbol { get; }
-        internal int DistanceBits { get; }
-        internal int DistanceExtra { get; }
-
-        private static int LengthCode(int[] bases, int length) {
-            int index = Array.BinarySearch(bases, length);
-            return index < 0 ? ~index - 1 : index;
-        }
+        internal readonly int Literals;
+        internal readonly int Copy;
+        /// <summary>Its extra bits once the symbols are known.</summary>
+        internal int Distance;
+        internal short Symbol;
+        internal short DistanceSymbol;
+        internal byte InsertCode;
+        internal byte CopyCode;
     }
 }

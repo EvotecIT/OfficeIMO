@@ -4,6 +4,10 @@ namespace OfficeIMO.Compression;
 internal sealed class ManagedBrotliPrefixCode {
     private static readonly byte[] LengthOrder = { 1, 2, 3, 4, 0, 5, 17, 6, 16, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
     private const int LookupLimit = 10;
+    /// <summary>The size of the tables that <see cref="WriteTable"/> fills, and what cuts a place in them out of the input.</summary>
+    internal const int TableSize = 1 << LookupLimit, TableMask = TableSize - 1;
+    /// <summary>The entry of a code that is longer than the lookup, which <see cref="DecodeLong"/> reads.</summary>
+    internal const int LongCode = 0;
     private readonly int _single;
     private readonly int _lookupBits;
     private readonly ushort[]? _lookup, _symbols;
@@ -37,6 +41,29 @@ internal sealed class ManagedBrotliPrefixCode {
                 _lookup[slot] = (ushort)((symbol << 4) | length);
             }
         }
+    }
+
+    /// <summary>Fills the table at <paramref name="start"/> with a symbol in the upper 12 bits and its code length in the lower 4,
+    /// or <see cref="LongCode"/>.</summary>
+    internal void WriteTable(ushort[] tables, int start) {
+        var table = new Span<ushort>(tables, start, TableSize);
+        if (_lookup == null) {
+            table.Fill((ushort)(_single << 4));
+            return;
+        }
+        for (int filled = 0; filled < TableSize; filled += _lookup.Length) _lookup.AsSpan().CopyTo(table.Slice(filled));
+    }
+
+    /// <summary>The symbol and code length, as in a table, at the start of <paramref name="bits"/>.</summary>
+    internal int DecodeLong(ulong bits) {
+        if (_lookup == null) return _single << 4;
+        int code = Reverse((int)bits & ((1 << _lookupBits) - 1), _lookupBits);
+        for (int length = _lookupBits + 1; length < _counts!.Length; length++) {
+            code = (code << 1) | (int)(bits >> (length - 1) & 1);
+            int index = code - _firstCode![length];
+            if ((uint)index < (uint)_counts[length]) return _symbols![_firstIndex![length] + index] << 4 | length;
+        }
+        throw new InvalidOperationException("A complete prefix code has a symbol for every input.");
     }
 
     internal static int Reverse(int value, int bits) {
