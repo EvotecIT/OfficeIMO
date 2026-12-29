@@ -136,6 +136,7 @@ namespace OfficeIMO.Excel {
                 string reference = ExcelA1.CellReference(row, column);
                 string authorDisplay = NormalizeAuthor(author, initials);
 
+                RequireReadableCommentDrawing();
                 ExcelPartRef commentsPart = GetOrCreateCommentsPart();
                 OfficeXmlNode comments = commentsPart.Root;
                 OfficeXmlNode authors = GetOrCreateCommentAuthors(comments);
@@ -156,6 +157,7 @@ namespace OfficeIMO.Excel {
             if (imported.Count == 0) return;
             cancellationToken.ThrowIfCancellationRequested();
             WriteLock(() => {
+                RequireReadableCommentDrawing();
                 ExcelPartRef commentsPart = GetOrCreateCommentsPart();
                 OfficeXmlNode comments = commentsPart.Root;
                 OfficeXmlNode authors = GetOrCreateCommentAuthors(comments);
@@ -271,6 +273,7 @@ namespace OfficeIMO.Excel {
                     return;
                 }
 
+                if (HasNotesIn(row, column, row, column)) RequireReadableCommentDrawing();
                 bool removedComment = RemoveCommentInternal(list, reference);
                 if (removedComment) {
                     DeferPartSave(commentsPart);
@@ -446,6 +449,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
+                if (removals.Count > 0) RequireReadableCommentDrawing();
                 foreach (var removal in removals) {
                     removal.Comment.Remove();
                     RemoveCommentVmlShape(removal.Row, removal.Column);
@@ -1099,7 +1103,7 @@ namespace OfficeIMO.Excel {
             if (drawing.IsNone || !hasComments && drawing.Kind == ExcelPartKind.VmlDrawing) {
                 if (drawing.Exists) {
                     // Controls and pictures may share the worksheet's legacy drawing with notes.
-                    if (LoadCommentVmlDocument(drawing, createIfUnreadable: false).Root is not { } root || HasOtherVmlContent(root)) return changed;
+                    if (LoadOrCreateVmlDocument(drawing).Root is not { } root || HasOtherVmlContent(root)) return changed;
                     owner.DeletePart(drawing);
                 }
                 legacy.Remove();

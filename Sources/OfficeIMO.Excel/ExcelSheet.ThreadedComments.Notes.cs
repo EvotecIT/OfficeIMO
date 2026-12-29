@@ -16,6 +16,22 @@ namespace OfficeIMO.Excel {
         private const string CommentsContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml";
         private const string VmlDrawingRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "vmlDrawing";
 
+        /// <summary>Fails before threads are added to cells without a note, when the drawing could not take the shapes of their notes.</summary>
+        private void RequireDrawingForThreadNotes(IEnumerable<string> cells) {
+            foreach (string cell in cells) {
+                (int row, int column) = ExcelA1.ParseCellRef(cell);
+                if (HasNotesIn(row, column, row, column)) continue;
+                RequireReadableCommentDrawing();
+                return;
+            }
+        }
+
+        /// <summary>Fails before a thread is removed when the shape of its note could not go with it.</summary>
+        private void RequireDrawingWithoutThreadNote(string cell) {
+            (int row, int column) = ExcelA1.ParseCellRef(cell);
+            if (HasNotesIn(row, column, row, column)) RequireReadableCommentDrawing();
+        }
+
         /// <summary>Brings the notes behind the threads of these cells up to date, and removes them with the last message.</summary>
         private void WriteBoundThreadNotes(IEnumerable<string> cells) {
             var pending = new HashSet<string>(cells, StringComparer.OrdinalIgnoreCase);
@@ -54,7 +70,7 @@ namespace OfficeIMO.Excel {
             CommentVmlShapeIndex Shapes() {
                 if (loadedShapes != null) return loadedShapes;
                 XDocument vml = drawing == null ? CreateCommentVmlDocument()
-                    : LoadVmlXDocument(new MemoryStream(package.ReadPartBytes(drawing), writable: false));
+                    : ReadCommentVmlDocument(() => new MemoryStream(package.ReadPartBytes(drawing), writable: false), Name);
                 return loadedShapes = new CommentVmlShapeIndex(vml, vml.Root ?? throw new InvalidDataException("Comment drawing has no root element."));
             }
             OfficeXmlNode comments = OwnedThreadedRoot(package, commentsPart);

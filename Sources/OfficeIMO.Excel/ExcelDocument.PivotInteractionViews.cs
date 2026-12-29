@@ -682,7 +682,7 @@ namespace OfficeIMO.Excel {
                 ?? extension.AppendChild(new PivotXml.PivotCacheDefinition2010());
             if (marker.PivotCacheId is not > 0U) {
                 var used = new HashSet<uint>(ExcelPartRef.Workbook(this).PartsOfKind(ExcelPartKind.PivotCacheDefinition)
-                    .SelectMany(part => part.ReadPivotXml<PivotXml.PivotCacheDefinition>()?.PivotCacheDefinitionExtensionList?
+                    .SelectMany(part => ReadIfReadable<PivotXml.PivotCacheDefinition>(part)?.PivotCacheDefinitionExtensionList?
                         .Elements<PivotXml.PivotCacheDefinitionExtension>() ?? Enumerable.Empty<PivotXml.PivotCacheDefinitionExtension>())
                     .Select(item => item.GetFirstChild<PivotXml.PivotCacheDefinition2010>()?.PivotCacheId ?? 0U));
                 uint id = Math.Max(1U, pivot.CacheId);

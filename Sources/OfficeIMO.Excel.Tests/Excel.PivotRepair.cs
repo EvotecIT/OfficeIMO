@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO.Compression;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using OfficeIMO.Excel;
 using Xunit;
@@ -85,8 +86,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(refreshes, Assert.Single(reopened.GetPivotTables()).RefreshOnOpen);
         }
 
-        [Fact]
-        public void RepairingAnEarlierPivotKeepsAnUnreadableCacheOfAnotherPivot() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void RepairingAnEarlierPivotKeepsAnUnreadableCacheOfAnotherPivot(bool withoutCacheId) {
             const string broken = "<pivotCacheDefinition xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><cacheFields></pivotCacheDefinition>";
             using var workbook = new MemoryStream();
             using (FileStream file = File.OpenRead(Path.Combine(_directoryDocuments, "ExcelPivotInteractions", "slicers-timeline-4.1.0.xlsx"))) file.CopyTo(workbook);
@@ -105,6 +108,14 @@ namespace OfficeIMO.Tests {
                     "<Override PartName=\"/xl/pivotCache/broken.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.pivotCacheDefinition+xml\"/></Types>"));
                 Edit("xl/_rels/workbook.xml.rels", xml => xml.Replace("</Relationships>",
                     "<Relationship Id=\"broken\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/pivotCacheDefinition\" Target=\"pivotCache/broken.xml\"/></Relationships>"));
+                if (withoutCacheId) {
+                    string cache = Assert.Single(package.Entries, entry => entry.FullName.Contains("pivotCacheDefinition") && !entry.FullName.Contains("_rels")).FullName;
+                    Edit(cache, xml => {
+                        string without = Regex.Replace(xml, " pivotCacheId=\"1\"", string.Empty);
+                        Assert.NotEqual(xml, without);
+                        return without;
+                    });
+                }
                 Edit("xl/workbook.xml", xml => xml.Replace("</x:pivotCaches>",
                     "<x:pivotCache cacheId=\"9\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:id=\"broken\"/></x:pivotCaches>"));
             }
@@ -117,7 +128,7 @@ namespace OfficeIMO.Tests {
             string[] caches = result.Entries.Where(entry => entry.FullName.Contains("pivotCache/") && !entry.FullName.Contains("_rels"))
                 .Select(entry => { using var reader = new StreamReader(entry.Open()); return reader.ReadToEnd(); }).ToArray();
             Assert.Contains(broken, caches);
-            Assert.Contains(caches, xml => xml.Contains("{725AE2AE-9491-48be-B2B4-4EB974FC3084}"));
+            Assert.Contains(caches, xml => xml.Contains("{725AE2AE-9491-48be-B2B4-4EB974FC3084}") && xml.Contains("pivotCacheId=\"1\""));
         }
     }
 }

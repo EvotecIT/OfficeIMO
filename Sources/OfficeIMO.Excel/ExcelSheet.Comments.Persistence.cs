@@ -1,4 +1,5 @@
 using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using System.Xml.Linq;
 
@@ -7,25 +8,44 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Loads the note drawing for an edit that may change any of its shapes. The cell index kept for
         /// <see cref="SetCommentInternal"/> is dropped, because it no longer describes the tree once such an edit runs.
+        /// A drawing that cannot be read loads without a root, so that callers find no shape and leave the part as it is.
         /// </summary>
         private XDocument LoadOrCreateVmlDocument(ExcelPartRef part) {
             Persistence.CommentVmlShapes = null;
-            return LoadCommentVmlDocument(part);
+            try {
+                return LoadCommentVmlDocument(part);
+            } catch (InvalidDataException) {
+                return new XDocument();
+            }
         }
 
-        private XDocument LoadCommentVmlDocument(ExcelPartRef part, bool createIfUnreadable = true) {
-            if (PendingCommentVmlDocuments.TryGetValue(part, out XDocument? pending)) return pending;
+        /// <summary>Loads the note drawing for an edit that adds shapes, which must not replace a drawing it cannot read.</summary>
+        private XDocument LoadCommentVmlDocument(ExcelPartRef part) =>
+            PendingCommentVmlDocuments.TryGetValue(part, out XDocument? pending) ? pending : ReadCommentVmlDocument(part.OpenRead, Name);
+
+        private static XDocument ReadCommentVmlDocument(Func<Stream> open, string sheetName) {
             try {
-                using var stream = part.OpenRead();
-                if (stream.Length > 0) {
-                    return LoadVmlXDocument(stream);
-                }
-            } catch (Exception ex) {
-                System.Diagnostics.Debug.WriteLine($"Failed to load VML drawing part stream: {ex}");
-                // A failed read cannot establish that the last shape is gone.
-                if (!createIfUnreadable) return new XDocument();
+                using Stream stream = open();
+                return stream.Length > 0 ? LoadVmlXDocument(stream) : CreateCommentVmlDocument();
+            } catch (Exception exception) when (exception is not OutOfMemoryException) {
+                throw new InvalidDataException($"The notes of worksheet '{sheetName}' cannot be changed, because the drawing with their shapes cannot be read. "
+                    + "The drawing was left as it is.", exception);
             }
-            return CreateCommentVmlDocument();
+        }
+
+        /// <summary>Fails before an edit changes notes whose shapes it could not change.</summary>
+        private void RequireReadableCommentDrawing() {
+            ExcelPartRef part = TryGetCommentVmlPart();
+            if (part.Exists) LoadCommentVmlDocument(part);
+        }
+
+        private bool HasNotesIn(int firstRow = 1, int firstColumn = 1, int lastRow = ExcelA1.MaxRows, int lastColumn = ExcelA1.MaxColumns) {
+            foreach (OfficeXmlNode note in GetCommentsPart().Root.Child(WorksheetMarkup, "commentList").Children(WorksheetMarkup, "comment")) {
+                if (note.Attribute("ref") is not string reference) continue;
+                (int row, int column) = ExcelA1.ParseCellRef(reference);
+                if (row >= firstRow && row <= lastRow && column >= firstColumn && column <= lastColumn) return true;
+            }
+            return false;
         }
 
         private static XDocument CreateCommentVmlDocument() {

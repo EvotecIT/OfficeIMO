@@ -22,6 +22,7 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLock(() => {
+                if (HasNotesIn(firstDataRow, c1, r2, c2)) RequireReadableCommentDrawing();
                 var rows = new List<RowSnapshot>();
                 for (int row = firstDataRow; row <= r2; row++) {
                     rows.Add(CaptureRow(row, c1, c2, targetColumn));

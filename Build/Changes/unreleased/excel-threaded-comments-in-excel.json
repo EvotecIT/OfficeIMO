@@ -5,6 +5,6 @@
     "OfficeIMO.Excel.OpenDocument",
     "OfficeIMO.Reader.Excel"
   ],
-  "description": "Excel shows new threaded comments: each thread now has the note that Excel expects on its cell, kept up to date when the thread changes; as in files saved by Excel, GetComments, FindComments and HasComment return it as well. Sorting a range moves its threads, and ODS files and reader inspection list a thread once.",
+  "description": "Excel shows new threaded comments: each thread now has the note that Excel expects on its cell, kept up to date when the thread changes; as in files saved by Excel, GetComments, FindComments and HasComment return it as well. Sorting a range moves its threads, and ODS files and reader inspection list a thread once. Changing notes or threads now fails with a clear message when the drawing with their shapes cannot be read; earlier versions replaced that drawing and lost its other shapes.",
   "pr": 5142
 }

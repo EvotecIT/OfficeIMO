@@ -103,6 +103,7 @@ namespace OfficeIMO.Excel {
                     WriteOwnedThreadNotes(package, worksheet, prepared.Select(item => item.Address));
                     return true;
                 })) return;
+                RequireDrawingForThreadNotes(prepared.Select(item => item.Address));
                 var worksheet = ExcelPartRef.WorksheetForMetadata(this);
                 var workbook = ExcelPartRef.Workbook(_excelDocument);
                 var roots = ExcelPartRef.WorksheetParts(_excelDocument).SelectMany(part =>

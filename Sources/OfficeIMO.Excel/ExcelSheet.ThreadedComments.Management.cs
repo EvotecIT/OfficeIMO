@@ -105,6 +105,7 @@ namespace OfficeIMO.Excel {
                     commentsPart = part;
                     break;
                 }
+                if (comment.Attribute("ref") is string cell) RequireDrawingForThreadNotes(new[] { cell });
                 ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
                 var people = ThreadedPartRoots(workbook, PersonRelationship).SelectMany(root => ThreadedChildren(root, "person"));
                 ExcelPartRef peoplePart = ExcelPartRef.None;
@@ -138,12 +139,14 @@ namespace OfficeIMO.Excel {
             string normalizedId = NormalizeThreadedId(id, nameof(id), generateIfMissing: false);
             bool removed = false;
             WriteLock(() => {
-                string? cell = GetThreadedComment(normalizedId)?.CellReference;
+                ExcelThreadedCommentInfo? comment = GetThreadedComment(normalizedId);
+                string? cell = comment?.CellReference;
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) => {
                     removed = RemoveOwnedThreadedComments(package, worksheet, normalizedId, null, removeReplies) != 0;
                     if (removed && cell != null) WriteOwnedThreadNotes(package, worksheet, new[] { cell });
                     return removed;
                 })) return;
+                if (comment is { ParentId: null }) RequireDrawingWithoutThreadNote(comment.CellReference);
                 removed = RemoveBoundThreadedComments(normalizedId, null, removeReplies) != 0;
                 if (removed && cell != null) WriteBoundThreadNotes(new[] { cell });
             });
@@ -163,6 +166,7 @@ namespace OfficeIMO.Excel {
                     if (removed != 0) WriteOwnedThreadNotes(package, worksheet, new[] { cellReference });
                     return removed != 0;
                 })) return;
+                RequireDrawingWithoutThreadNote(cellReference);
                 removed = RemoveBoundThreadedComments(null, cellReference, removeReplies: false);
                 if (removed != 0) WriteBoundThreadNotes(new[] { cellReference });
             });

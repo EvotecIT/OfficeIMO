@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -85,6 +86,71 @@ namespace OfficeIMO.Tests {
                 document.Save(saved);
             }
             AssertNotes(saved, ("A3", thread, "Comment:\n    About Beta"));
+        }
+
+        /// <summary>A drawing that cannot be read may also hold buttons and pictures, so no edit may write a new one over it.</summary>
+        [Theory]
+        [InlineData("add note", false)]
+        [InlineData("add note", true)]
+        [InlineData("add thread", false)]
+        [InlineData("add thread", true)]
+        [InlineData("remove thread", false)]
+        [InlineData("remove thread", true)]
+        [InlineData("clear note", true)]
+        [InlineData("clear range", true)]
+        [InlineData("sort", true)]
+        [InlineData("insert row", true)]
+        [InlineData("insert column", true)]
+        public void NoteEditsFailWithoutReplacingAnUnreadableDrawing(string edit, bool loaded) {
+            const string unreadable = "<xml><button></xml>";
+            using var workbook = new MemoryStream();
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Review");
+                string[] rows = { "Name", "Beta", "Alpha" };
+                for (int row = 0; row < rows.Length; row++) sheet.Cell(row + 1, 1).Value(rows[row]);
+                sheet.AddComment("A2", "Own note", "Robin Vale");
+                sheet.AddThreadedComment("A3", "Is this final?", "Robin Vale");
+                document.Save(workbook);
+            }
+            string drawing;
+            using (var package = new ZipArchive(workbook, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry entry = Assert.Single(package.Entries, item => item.FullName.EndsWith(".vml", StringComparison.OrdinalIgnoreCase));
+                drawing = entry.FullName;
+                using Stream part = entry.Open();
+                part.SetLength(0);
+                using var writer = new StreamWriter(part);
+                writer.Write(unreadable);
+            }
+
+            using var saved = new MemoryStream();
+            workbook.Position = 0;
+            using (ExcelDocument document = ExcelDocument.Load(workbook)) {
+                ExcelSheet sheet = document["Review"];
+                if (loaded) sheet.Batch(_ => { });
+                InvalidDataException error = Assert.Throws<InvalidDataException>(() => {
+                    switch (edit) {
+                        case "add note": sheet.AddComment("C5", "New note", "Kim Lund"); break;
+                        case "add thread": sheet.AddThreadedComment("C5", "New thread", "Kim Lund"); break;
+                        case "remove thread": sheet.RemoveThreadedCommentsAt("A3"); break;
+                        case "clear note": sheet.ClearComment("A2"); break;
+                        case "clear range": sheet.Range("A1:A3").Clear(); break;
+                        case "sort": sheet.Range("A1:A3").SortByColumn(1, hasHeaderRow: true); break;
+                        case "insert row": sheet.InsertRows(1); break;
+                        case "insert column": sheet.InsertColumns(1); break;
+                    }
+                });
+                Assert.Contains("worksheet 'Review' cannot be changed", error.Message);
+                Assert.Equal("Beta", sheet.Cell(2, 1).GetValue<string>());
+                document.Save(saved);
+            }
+
+            using (var package = new ZipArchive(saved, ZipArchiveMode.Read, leaveOpen: true)) {
+                using var reader = new StreamReader(package.GetEntry(drawing)!.Open());
+                Assert.Equal(unreadable, reader.ReadToEnd());
+            }
+            using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(saved.ToArray()));
+            Assert.Equal(new[] { "A2", "A3" }, reopened["Review"].GetComments().Select(note => note.CellReference).OrderBy(cell => cell));
+            Assert.Equal("A3", Assert.Single(reopened["Review"].GetThreadedComments()).CellReference);
         }
 
         private static void AssertNotes(MemoryStream workbook, params (string Cell, string? Thread, string Ending)[] expected) {
