@@ -60,10 +60,11 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
+            OfficeXmlNode map = master.IsNone ? default : PowerPointColorMap.Of(master.Root);
             OfficeThemePalette palette = theme.Palette.With(
-                background: Read("lt1"),
-                text: Read("dk1"),
-                textMuted: Read("dk2"),
+                background: Read(PowerPointColorMap.Slot(map, "bg1")),
+                text: Read(PowerPointColorMap.Slot(map, "tx1")),
+                textMuted: Read(PowerPointColorMap.Slot(map, "tx2")),
                 accent1: Read("accent1"),
                 accent2: Read("accent2"),
                 accent3: Read("accent3"),
@@ -79,7 +80,7 @@ namespace OfficeIMO.PowerPoint {
             string? name = nativeTheme.Attribute("name");
             return PowerPointLayoutTheme.From(theme.WithName(string.IsNullOrWhiteSpace(name) ? theme.Name : name!)
                 .WithPalette(palette).WithFonts(fonts)
-                .WithSurfaces(theme.Surfaces.With(surface: Read("lt2"))));
+                .WithSurfaces(theme.Surfaces.With(surface: Read(PowerPointColorMap.Slot(map, "bg2")))));
         }
 
         private static string? LatinTypeface(OfficeXmlNode fontScheme, string font) =>

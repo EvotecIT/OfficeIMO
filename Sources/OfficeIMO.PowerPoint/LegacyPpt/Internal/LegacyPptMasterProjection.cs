@@ -111,7 +111,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 if (colors.IsNone) colors = ThemeColorScheme(masterPart.SlideMaster.Theme);
                 return CreateClassicColorFingerprints(colors);
             }
-            return CreateClassicColorFingerprints(ThemeColorScheme(masterPart.Theme));
+            return CreateClassicColorFingerprints(ThemeColorScheme(masterPart.Theme), PowerPointColorMap.Of(masterPart.Root));
         }
 
         /// <summary>The <c>a:clrScheme</c> of a theme part's theme elements.</summary>
@@ -120,9 +120,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
 
         /// <summary>The eight classic color-scheme slots of a DrawingML color scheme, in binary order.</summary>
         internal static IReadOnlyList<string> CreateClassicColorFingerprints(
-            OfficeXmlNode colors) {
+            OfficeXmlNode colors, OfficeXmlNode map = default) {
             string[] slots = {
-                "lt1", "dk1", "accent4", "dk2", "lt2", "accent1", "accent2", "accent3"
+                PowerPointColorMap.Slot(map, "bg1"), PowerPointColorMap.Slot(map, "tx1"), "accent4", PowerPointColorMap.Slot(map, "tx2"), PowerPointColorMap.Slot(map, "bg2"), "accent1", "accent2", "accent3"
             };
             return slots.Select(slot => Markup(colors.Child(LegacyPptXml.A, slot))).ToArray();
         }

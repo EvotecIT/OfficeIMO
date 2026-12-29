@@ -21,6 +21,7 @@ public sealed partial class OfficeTheme {
         using Stream input = File.OpenRead(path);
         using var package = new ZipArchive(input, ZipArchiveMode.Read);
         string mainPart = ReadThemeRelationship(package, string.Empty, "officeDocument");
+        XElement? colorMap = null;
         if (extension is ".pptx" or ".potx") {
             XDocument presentation = ReadThemePart(package, mainPart);
             XElement? master = presentation.Descendants().FirstOrDefault(element => element.Name.LocalName == "sldMasterId");
@@ -28,6 +29,8 @@ public sealed partial class OfficeTheme {
                 attribute.Name.NamespaceName.Length > 0)?.Value;
             if (masterId == null) throw new InvalidDataException("The presentation has no declared slide master.");
             mainPart = ReadThemeRelationship(package, mainPart, "slideMaster", masterId);
+            // A dark design maps its text to the light slots.
+            colorMap = ReadThemePart(package, mainPart).Root?.Elements().FirstOrDefault(element => element.Name.LocalName == "clrMap");
         }
         XDocument nativeTheme = ReadThemePart(package, ReadThemeRelationship(package, mainPart, "theme"));
         XElement root = nativeTheme.Root ?? throw new InvalidDataException("The theme is empty.");
@@ -45,11 +48,12 @@ public sealed partial class OfficeTheme {
                 throw new InvalidDataException("Theme colour " + slot + " has no literal RGB value.");
             return OfficeColor.Parse(hex, OfficeColorSyntax.Hex);
         }
+        string Mapped(string name, string slot) => (string?)colorMap?.Attribute(name) ?? slot;
         OfficeColor? OptionalColor(string slot) => colors.Element(drawing + slot) == null ? null : Color(slot);
-        var palette = new OfficeThemePalette(Color("lt1"), Color("dk1"), Color("dk2"),
+        var palette = new OfficeThemePalette(Color(Mapped("bg1", "lt1")), Color(Mapped("tx1", "dk1")), Color(Mapped("tx2", "dk2")),
             Color("accent1"), Color("accent2"), Color("accent3"), Color("accent4"), Color("accent5"), Color("accent6"),
             Modern.Palette.Success, Modern.Palette.Warning, Modern.Palette.Danger,
-            OptionalColor("lt2"), OptionalColor("hlink"), OptionalColor("folHlink"));
+            OptionalColor(Mapped("bg2", "lt2")), OptionalColor("hlink"), OptionalColor("folHlink"));
         XElement? fontScheme = elements.Element(drawing + "fontScheme");
         OfficeThemeFont Font(string slot, OfficeThemeFont fallback) {
             string? family = (string?)fontScheme?.Element(drawing + slot)?.Element(drawing + "latin")?.Attribute("typeface");

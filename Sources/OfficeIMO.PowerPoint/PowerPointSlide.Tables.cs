@@ -75,7 +75,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode properties = table.AppendNew(a, "tblPr");
             properties.SetBooleanAttribute("firstRow", true);
             properties.SetBooleanAttribute("bandRow", true);
-            properties.AppendNew(a, "tableStyleId").SetInnerText("{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}");
+            properties.AppendNew(a, "tableStyleId").SetInnerText(DefaultTableStyleId());
 
             OfficeXmlNode grid = table.AppendNew(a, "tblGrid");
             long columnWidth = (long)Math.Round(width * (1D / columns));
@@ -412,5 +412,12 @@ namespace OfficeIMO.PowerPoint {
             };
         }
 
+        // Medium Style 2 - Accent 1, whose header is written in the light color of the theme on the first accent. On an accent
+        // too bright for that, as dark themes have, the header stands on the dark color instead.
+        private string DefaultTableStyleId() {
+            OfficeThemePalette palette = AuthoringTheme.Palette;
+            return AuthoringTheme.IsDark && OfficeColorContrast.ContrastRatio(palette.Text, palette.Accent1) < 3D
+                ? "{073A0DAA-6AF3-43AB-8588-CEC1D06C72B9}" : "{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}";
+        }
     }
 }

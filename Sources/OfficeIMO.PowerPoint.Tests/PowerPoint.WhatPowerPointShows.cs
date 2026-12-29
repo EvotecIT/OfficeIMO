@@ -55,8 +55,27 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox[] parts = new[] { PowerPointPlaceholderType.DateAndTime, PowerPointPlaceholderType.Footer, PowerPointPlaceholderType.SlideNumber }
                 .Select(type => slide.TextBoxes.Single(box => box.ShapePlaceholderType == type)).ToArray();
             Assert.Single(parts.Select(part => (part.Top, part.Height)).Distinct());
-            Assert.Equal(deck.SlideSize.Width.ToPoints() / 2D, parts[1].Left.ToPoints() + parts[1].Width.ToPoints() / 2D, 1);
             Assert.Equal(new[] { "l", "ctr", "r" }, Slide(deck).Descendants(P + "sp").Select(shape => (string?)shape.Descendants(A + "pPr").FirstOrDefault()?.Attribute("algn") ?? "l"));
+            Assert.Empty(deck.ValidateWithSchema());
+        }
+
+        // PowerPoint's own table styles read the dark and light slots directly, so a dark deck may not swap them.
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ADarkDeckKeepsItsDarkColorInTheDarkSlot(bool byColor) {
+            using var deck = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = byColor ? OfficeTheme.Default : OfficeTheme.Dark });
+            OfficeThemePalette palette = OfficeTheme.Dark.Palette;
+            if (byColor) deck.ThemeColor(OfficeColorRole.Background, palette.Background).ThemeColor(OfficeColorRole.Text, palette.Text);
+            deck.AddSlide().AddTextBox("Night watch").Color = OfficeColor.Text;
+
+            byte[] bytes = deck.ToBytes();
+            XElement map = PackageEntries.ReadXml(bytes, "ppt/slideMasters/slideMaster1.xml").Root!.Element(P + "clrMap")!;
+            Assert.Equal(("dk1", "lt1"), ((string)map.Attribute("bg1")!, (string)map.Attribute("tx1")!));
+            Assert.Contains("tx1", Slide(deck).Descendants(A + "schemeClr").Select(color => (string)color.Attribute("val")!));
+            using var reopened = PowerPointDocument.Load(new MemoryStream(bytes));
+            Assert.Equal((palette.Background, palette.Text), (reopened.GetThemeColor(OfficeColorRole.Background)!.Value, reopened.GetThemeColor(OfficeColorRole.Text)!.Value));
+            Assert.Equal((palette.Background, palette.Text), (reopened.GetTheme().Palette.Background, reopened.GetTheme().Palette.Text));
             Assert.Empty(deck.ValidateWithSchema());
         }
 

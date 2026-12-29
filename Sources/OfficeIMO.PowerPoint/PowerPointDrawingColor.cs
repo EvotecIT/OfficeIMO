@@ -32,7 +32,7 @@ internal static partial class PowerPointDrawingColor {
     internal static OfficeXmlNode Append(OfficeXmlNode parent, OfficeColor color, OfficeTheme? theme) {
         if (color.ThemeSlot is string slot) {
             OfficeXmlNode scheme = parent.Append(parent.CreateElement(OfficeXmlNamespaces.DrawingML, "schemeClr"));
-            scheme.SetAttribute("val", slot);
+            scheme.SetAttribute("val", PowerPointColorMap.Mapped(slot));
             return scheme;
         }
         if (color.IsThemeRole) color = color.Resolve(theme ?? OfficeTheme.Default);
@@ -85,8 +85,8 @@ internal static partial class PowerPointDrawingColor {
                 "accent1" => OfficeColor.Accent1, "accent2" => OfficeColor.Accent2,
                 "accent3" => OfficeColor.Accent3, "accent4" => OfficeColor.Accent4,
                 "accent5" => OfficeColor.Accent5, "accent6" => OfficeColor.Accent6,
-                "dk1" => OfficeColor.Text, "dk2" => OfficeColor.TextMuted,
-                "lt1" => OfficeColor.Background, "lt2" => OfficeColor.Background2,
+                "tx1" or "dk1" => OfficeColor.Text, "tx2" or "dk2" => OfficeColor.TextMuted,
+                "bg1" or "lt1" => OfficeColor.Background, "bg2" or "lt2" => OfficeColor.Background2,
                 "hlink" => OfficeColor.Hyperlink, "folHlink" => OfficeColor.FollowedHyperlink,
                 _ => null
             };
