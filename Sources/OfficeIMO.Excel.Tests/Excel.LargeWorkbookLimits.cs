@@ -197,9 +197,10 @@ public sealed class ExcelLargeWorkbookLimitTests {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void PivotRefusesAnAlmostEmptyTableThatIsNotInTheSheetYet(bool grouped) {
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void PivotRefusesAnAlmostEmptyTableThatIsNotInTheSheetYet(bool grouped, bool savesRecords) {
         const int Rows = 100_000, Fields = 101;
         string[] headers = Enumerable.Range(1, Fields).Select(field => "Field" + field).ToArray();
         IReadOnlyDictionary<string, object?> row = new System.Collections.ObjectModel.ReadOnlyDictionary<string, object?>(
@@ -210,7 +211,8 @@ public sealed class ExcelLargeWorkbookLimitTests {
 
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() =>
             sheet.AddPivotTable("A1:" + sheet.Cell(Rows + 1, Fields).Address, "DA2", new ExcelPivotTableOptions {
-                RowFields = headers,
+                RowFields = savesRecords ? headers.Take(11).ToArray() : headers,
+                SaveSourceData = savesRecords,
                 Groupings = grouped ? new[] { ExcelPivotGrouping.Number("Field1", 10d) } : Array.Empty<ExcelPivotGrouping>(),
                 DataFields = new[] { new ExcelPivotDataField("Field1", ExcelPivotDataFunction.Sum, "Total") }
             }));

@@ -80,48 +80,74 @@ namespace OfficeIMO.Excel {
                 package.AddRelationship(sheet.PartName, CommentsRelationship, OfficeOpcPartNames.GetRelativeTarget(sheet.PartName, commentsPart));
             }
 
-            OfficeXmlNode worksheet = OwnedThreadedRoot(package, sheet.PartName);
-            OfficeXmlNode legacy = worksheet.Child(WorksheetMarkup, "legacyDrawing");
-            string? relationship = legacy.Attribute(OfficeXmlNamespaces.Relationships, "id");
-            string? drawing = string.IsNullOrWhiteSpace(relationship) ? null : package.GetRelationshipTarget(sheet.PartName, relationship!);
-            if (drawing != null && !package.PartExists(drawing)) drawing = null;
-            // Read only when a note comes or goes; a changed text leaves the shapes alone.
-            CommentVmlShapeIndex? loadedShapes = null;
-            CommentVmlShapeIndex Shapes() {
-                if (loadedShapes != null) return loadedShapes;
-                XDocument vml = drawing == null ? CreateCommentVmlDocument()
-                    : ReadCommentVmlDocument(() => new MemoryStream(package.ReadPartBytes(drawing), writable: false), Name);
-                return loadedShapes = new CommentVmlShapeIndex(vml, vml.Root ?? throw new InvalidDataException("Comment drawing has no root element."));
-            }
+            var drawing = new OwnedNoteDrawing(package, sheet.PartName, Name);
             OfficeXmlNode comments = OwnedThreadedRoot(package, commentsPart);
-            bool removed = WriteThreadNotes(comments, pending, noteCells, threads, (row, column) => {
-                CommentVmlShapeIndex shapes = Shapes();
-                shapes.RemoveCell(row, column);
-                shapes.Add(AppendCommentVmlShape(shapes.Document.Root!, row, column, visible: false, commentAnchor: null, shapes.NextShapeId));
-            }, (row, column) => Shapes().RemoveCell(row, column));
-
-            if (loadedShapes != null) {
-                if (drawing == null) {
-                    drawing = package.FreePartName("/xl/drawings/vmldrawing", ".vml", firstNumber: 1);
-                    package.CreateBinaryPart(drawing, HeaderFooterVmlContentType, Array.Empty<byte>());
-                    relationship = package.AddRelationship(sheet.PartName, VmlDrawingRelationship,
-                        OfficeOpcPartNames.GetRelativeTarget(sheet.PartName, drawing));
-                    if (legacy.IsNone) {
-                        legacy = worksheet.InsertBefore(worksheet.CreateElement(WorksheetMarkup, "legacyDrawing"), FirstChildAfterLegacyDrawing(worksheet));
-                    }
-                    legacy.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationship);
-                }
-                using var output = new MemoryStream();
-                loadedShapes.Document.Save(output);
-                byte[] payload = output.ToArray();
-                package.ReplacePart(drawing, payload, payload.Length);
-            }
+            bool removed = WriteThreadNotes(comments, pending, noteCells, threads, drawing.SetShape, (row, column) => drawing.Shapes.RemoveCell(row, column));
+            drawing.Save();
             if (!removed || comments.Child(WorksheetMarkup, "commentList").FirstChild.Exists) return;
 
             if (CanRemoveEmptyCommentsPart(comments)) RemoveOwnedRelatedPart(package, sheet.PartName, commentsPart);
-            if (drawing != null && loadedShapes != null && !HasOtherVmlContent(loadedShapes.Document.Root!)) {
-                legacy.Remove();
-                RemoveOwnedRelatedPart(package, sheet.PartName, drawing);
+            drawing.RemoveIfEmpty();
+        }
+
+        /// <summary>The drawing with the note shapes of a sheet that is not loaded.</summary>
+        private sealed class OwnedNoteDrawing {
+            private readonly OfficeOpcEditablePackage _package;
+            private readonly string _sheetPart;
+            private readonly string _sheetName;
+            private readonly OfficeXmlNode _worksheet;
+            private OfficeXmlNode _legacy;
+            private string? _part;
+            private CommentVmlShapeIndex? _shapes;
+
+            internal OwnedNoteDrawing(OfficeOpcEditablePackage package, string sheetPart, string sheetName) {
+                _package = package;
+                _sheetPart = sheetPart;
+                _sheetName = sheetName;
+                _worksheet = OwnedThreadedRoot(package, sheetPart);
+                _legacy = _worksheet.Child(WorksheetMarkup, "legacyDrawing");
+                string? relationship = _legacy.Attribute(OfficeXmlNamespaces.Relationships, "id");
+                _part = string.IsNullOrWhiteSpace(relationship) ? null : package.GetRelationshipTarget(sheetPart, relationship!);
+                if (_part != null && !package.PartExists(_part)) _part = null;
+            }
+
+            // Read only when a note comes or goes; a changed text leaves the shapes alone.
+            internal CommentVmlShapeIndex Shapes {
+                get {
+                    if (_shapes != null) return _shapes;
+                    XDocument vml = _part == null ? CreateCommentVmlDocument()
+                        : ReadCommentVmlDocument(() => new MemoryStream(_package.ReadPartBytes(_part), writable: false), _sheetName);
+                    return _shapes = new CommentVmlShapeIndex(vml, vml.Root ?? throw new InvalidDataException("Comment drawing has no root element."));
+                }
+            }
+
+            internal void SetShape(int row, int column) {
+                Shapes.RemoveCell(row, column);
+                Shapes.Add(AppendCommentVmlShape(Shapes.Document.Root!, row, column, visible: false, commentAnchor: null, Shapes.NextShapeId));
+            }
+
+            internal void Save() {
+                if (_shapes == null) return;
+                if (_part == null) {
+                    _part = _package.FreePartName("/xl/drawings/vmldrawing", ".vml", firstNumber: 1);
+                    _package.CreateBinaryPart(_part, HeaderFooterVmlContentType, Array.Empty<byte>());
+                    string relationship = _package.AddRelationship(_sheetPart, VmlDrawingRelationship,
+                        OfficeOpcPartNames.GetRelativeTarget(_sheetPart, _part));
+                    if (_legacy.IsNone) {
+                        _legacy = _worksheet.InsertBefore(_worksheet.CreateElement(WorksheetMarkup, "legacyDrawing"), FirstChildAfterLegacyDrawing(_worksheet));
+                    }
+                    _legacy.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationship);
+                }
+                using var output = new MemoryStream();
+                _shapes.Document.Save(output);
+                byte[] payload = output.ToArray();
+                _package.ReplacePart(_part, payload, payload.Length);
+            }
+
+            internal void RemoveIfEmpty() {
+                if (_part == null || _shapes == null || HasOtherVmlContent(_shapes.Document.Root!)) return;
+                _legacy.Remove();
+                RemoveOwnedRelatedPart(_package, _sheetPart, _part);
             }
         }
 

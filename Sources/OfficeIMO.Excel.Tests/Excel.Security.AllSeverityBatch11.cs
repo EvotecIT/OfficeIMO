@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests
             for (int field = 0; field < rowFields.Length; field++) sheet.Cell(1, field + 1).Value(rowFields[field]);
             sheet.Cell(1, 12).Value("Value");
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => sheet.AddPivotTable("A1:L1048576", "N2", options: new ExcelPivotTableOptions { RowFields = rowFields, DataFields = new[] { new ExcelPivotDataField("Value", ExcelPivotDataFunction.Sum) } }));
-            Assert.Contains("shared-item discovery", exception.Message, StringComparison.Ordinal);
+            Assert.Contains("without the empty rows and columns", exception.Message, StringComparison.Ordinal);
         }
 
         [Fact]

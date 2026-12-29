@@ -51,9 +51,10 @@ namespace OfficeIMO.Excel {
             foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas) {
                 int preceding = row.CompactsBefore(cell);
                 while (compact < preceding) yield return previous = new CellValueView(row, rowIndex, null, row.CompactCellAt(compact++));
-                // A cell without a readable reference follows the one before it.
-                yield return previous = new CellValueView(row, rowIndex, cell, default,
-                    ExcelA1.ParseColumnIndexFromCellReferenceFast(cell.Reference) > 0 ? 0 : (previous.Row == null ? 0 : previous.Column) + 1);
+                // A cell without a readable reference follows the one before it, up to the last column a sheet has.
+                int implied = ExcelA1.ParseColumnIndexFromCellReferenceFast(cell.Reference) > 0 ? 0 : (previous.Row == null ? 0 : previous.Column) + 1;
+                if (implied > ExcelA1.MaxColumns) continue;
+                yield return previous = new CellValueView(row, rowIndex, cell, default, implied);
             }
             while (compact < row.CompactCount) yield return new CellValueView(row, rowIndex, null, row.CompactCellAt(compact++));
         }

@@ -265,6 +265,89 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        /// <summary>Excel removes every note and thread of a sheet when one note has no shape.</summary>
+        [Theory]
+        [InlineData("NT", false)]
+        [InlineData("TN", false)]
+        [InlineData("TNT", false)]
+        [InlineData("TNT", true)]
+        [InlineData("NTN", false)]
+        [InlineData("NTN", true)]
+        public void EveryNoteHasItsShapeInAnyOrderOfNotesAndThreads(string order, bool loaded) {
+            void Add(ExcelSheet sheet, char kind, string cell) {
+                if (kind == 'T') sheet.AddThreadedComment(cell, kind + cell, "Robin Vale");
+                else sheet.AddComment(cell, kind + cell, "Kim Lund");
+            }
+            var expected = order.Select((kind, index) => (Cell: "A" + (index + 1), Thread: (string?)null, Ending: kind + "A" + (index + 1))).ToList();
+            using var created = new MemoryStream();
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Review");
+                foreach (var item in expected) Add(sheet, item.Ending[0], item.Cell);
+                document.Save(created);
+            }
+            AssertNotes(created, expected.ToArray());
+
+            using var edited = new MemoryStream();
+            created.Position = 0;
+            using (ExcelDocument document = ExcelDocument.Load(created)) {
+                ExcelSheet sheet = document["Review"];
+                if (loaded) sheet.Batch(_ => { });
+                foreach (char kind in "TNT") {
+                    string cell = "A" + (expected.Count + 1);
+                    Add(sheet, kind, cell);
+                    expected.Add((cell, null, kind + cell));
+                }
+                int note = expected.FindIndex(item => item.Ending[0] == 'N');
+                sheet.UpdateComments(new ExcelCommentFilter { A1Range = expected[note].Cell }, "Changed");
+                expected[note] = (expected[note].Cell, null, "Changed");
+                sheet.ClearComment(expected[order.Length + 1].Cell);
+                expected.RemoveAt(order.Length + 1);
+                document.Save(edited);
+            }
+            AssertNotes(edited, expected.ToArray());
+        }
+
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public void SavingAddsTheNoteShapesEarlierVersionsLeftOut(bool withoutDrawing, bool loaded) {
+            using var workbook = new MemoryStream();
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Review");
+                sheet.AddComment("A1", "First", "Kim Lund");
+                sheet.AddThreadedComment("B2", "Second", "Robin Vale");
+                document.Save(workbook);
+            }
+            using (var package = new ZipArchive(workbook, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry drawing = Assert.Single(package.Entries, item => item.FullName.EndsWith(".vml", StringComparison.OrdinalIgnoreCase));
+                if (withoutDrawing) {
+                    drawing.Delete();
+                    EditEntry(package, "xl/worksheets/sheet", xml => xml.Root!.Elements().Single(item => item.Name.LocalName == "legacyDrawing").Remove());
+                    EditEntry(package, "xl/worksheets/_rels/sheet", xml => xml.Root!.Elements().Single(item => ((string)item.Attribute("Type")!).EndsWith("/vmlDrawing", StringComparison.Ordinal)).Remove());
+                } else {
+                    EditEntry(package, drawing.FullName, xml => xml.Root!.Elements().First(item => item.Name.LocalName == "shape").Remove());
+                }
+            }
+
+            using var saved = new MemoryStream();
+            workbook.Position = 0;
+            using (ExcelDocument document = ExcelDocument.Load(workbook)) {
+                if (loaded) document["Review"].Batch(_ => { });
+                document.Save(saved);
+            }
+            AssertNotes(saved, ("A1", null, "First"), ("B2", null, "Second"));
+        }
+
+        private static void EditEntry(ZipArchive package, string start, Action<XDocument> edit) {
+            using Stream part = Assert.Single(package.Entries, item => item.FullName.StartsWith(start, StringComparison.OrdinalIgnoreCase)).Open();
+            XDocument xml = XDocument.Load(part);
+            edit(xml);
+            part.SetLength(0);
+            xml.Save(part);
+        }
+
         private static string ReplaceNoteDrawing(MemoryStream workbook, string markup) {
             using var package = new ZipArchive(workbook, ZipArchiveMode.Update, leaveOpen: true);
             ZipArchiveEntry entry = Assert.Single(package.Entries, item => item.FullName.EndsWith(".vml", StringComparison.OrdinalIgnoreCase));

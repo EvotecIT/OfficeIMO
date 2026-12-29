@@ -214,7 +214,8 @@ namespace OfficeIMO.Excel {
                     && groupingMap.Count == 0
                     && generatedGroupingFields.Count == 0;
                 // Counted before the table goes into the sheet, which then has a cell for each empty value too.
-                sourceSheet.ValidatePivotFieldScan(r1 + 1, r2, sourceSharedItemRequirements, c1, c2, generatedGroupingFields.Count, deferredPivotSource);
+                sourceSheet.ValidatePivotFieldScan(r1 + 1, r2, sourceSharedItemRequirements, c1, c2, generatedGroupingFields.Count,
+                    effectiveSavePivotCacheRecords, deferredPivotSource);
                 if (deferredPivotSource != null && !canUseDeferredPivotValues) {
                     _excelDocument.MaterializeDeferredDataSetImport();
                 }
