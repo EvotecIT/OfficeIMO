@@ -13692,7 +13692,7 @@
       "evidence":"OfficeIMO.PowerPoint.LegacyPpt::PowerPoint.Ppt.Tables::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.PowerPoint.LegacyPpt",
       "extensions":[".potm",".potx",".ppam",".ppsm",".ppsx",".pptm",".pptx"],
-      "limitation":"OfficeArt table groups project as editable DrawingML tables with semantic rows, columns, cell text, rich runs, hyperlinks, explicit RGB fills and borders, dimensions, and drawing order. Fresh PPT/POT/PPS writing and PPTX conversion emit native editable OfficeArt table groups rather than PNG fallbacks. Merged-cell writing and table-style features without an exact classic representation are explicitly loss-blocked; imported merged cells can still project when their native cell geometry exposes the complete grid."
+      "limitation":"OfficeArt table groups project as editable DrawingML tables with semantic rows, columns, cell text, rich runs, hyperlinks, explicit RGB fills and borders, dimensions, and drawing order. Fresh PPT/POT/PPS writing and PPTX conversion emit native editable OfficeArt table groups rather than PNG fallbacks. Merged cells, cell margins, anchors and the text color and emphasis of a table style are written natively. Different borders on the two sides of one edge, dashed and double borders, and cell text outside the binary text contract are loss-blocked; with accepted loss the table stays editable with the closest border and text. Diagonal borders and tables without a complete grid become pictures."
     },
     {
       "id":"legacy:OfficeIMO.PowerPoint.LegacyPpt:PowerPoint.Ppt.TextAutoFit:modern-to-legacy",
@@ -14602,7 +14602,7 @@
       "evidence":"OfficeIMO.PowerPoint.LegacyPpt::PowerPoint.Ppt.Tables::new-legacy-write",
       "sourceCatalog":"OfficeIMO.PowerPoint.LegacyPpt",
       "extensions":[".pot",".pps",".ppt"],
-      "limitation":"OfficeArt table groups project as editable DrawingML tables with semantic rows, columns, cell text, rich runs, hyperlinks, explicit RGB fills and borders, dimensions, and drawing order. Fresh PPT/POT/PPS writing and PPTX conversion emit native editable OfficeArt table groups rather than PNG fallbacks. Merged-cell writing and table-style features without an exact classic representation are explicitly loss-blocked; imported merged cells can still project when their native cell geometry exposes the complete grid."
+      "limitation":"OfficeArt table groups project as editable DrawingML tables with semantic rows, columns, cell text, rich runs, hyperlinks, explicit RGB fills and borders, dimensions, and drawing order. Fresh PPT/POT/PPS writing and PPTX conversion emit native editable OfficeArt table groups rather than PNG fallbacks. Merged cells, cell margins, anchors and the text color and emphasis of a table style are written natively. Different borders on the two sides of one edge, dashed and double borders, and cell text outside the binary text contract are loss-blocked; with accepted loss the table stays editable with the closest border and text. Diagonal borders and tables without a complete grid become pictures."
     },
     {
       "id":"legacy:OfficeIMO.PowerPoint.LegacyPpt:PowerPoint.Ppt.TextAutoFit:new-legacy-write",
@@ -15386,7 +15386,7 @@
       "evidence":"OfficeIMO.PowerPoint.LegacyPpt::PowerPoint.Ppt.Tables::legacy-import",
       "sourceCatalog":"OfficeIMO.PowerPoint.LegacyPpt",
       "extensions":[".pot",".ppa",".pps",".ppt"],
-      "limitation":"OfficeArt table groups project as editable DrawingML tables with semantic rows, columns, cell text, rich runs, hyperlinks, explicit RGB fills and borders, dimensions, and drawing order. Fresh PPT/POT/PPS writing and PPTX conversion emit native editable OfficeArt table groups rather than PNG fallbacks. Merged-cell writing and table-style features without an exact classic representation are explicitly loss-blocked; imported merged cells can still project when their native cell geometry exposes the complete grid."
+      "limitation":"OfficeArt table groups project as editable DrawingML tables with semantic rows, columns, cell text, rich runs, hyperlinks, explicit RGB fills and borders, dimensions, and drawing order. Fresh PPT/POT/PPS writing and PPTX conversion emit native editable OfficeArt table groups rather than PNG fallbacks. Merged cells, cell margins, anchors and the text color and emphasis of a table style are written natively. Different borders on the two sides of one edge, dashed and double borders, and cell text outside the binary text contract are loss-blocked; with accepted loss the table stays editable with the closest border and text. Diagonal borders and tables without a complete grid become pictures."
     },
     {
       "id":"legacy:OfficeIMO.PowerPoint.LegacyPpt:PowerPoint.Ppt.TextAutoFit:legacy-import",
@@ -16170,7 +16170,7 @@
       "evidence":"OfficeIMO.PowerPoint.LegacyPpt::PowerPoint.Ppt.Tables::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.PowerPoint.LegacyPpt",
       "extensions":[".pot",".pps",".ppt"],
-      "limitation":"OfficeArt table groups project as editable DrawingML tables with semantic rows, columns, cell text, rich runs, hyperlinks, explicit RGB fills and borders, dimensions, and drawing order. Fresh PPT/POT/PPS writing and PPTX conversion emit native editable OfficeArt table groups rather than PNG fallbacks. Merged-cell writing and table-style features without an exact classic representation are explicitly loss-blocked; imported merged cells can still project when their native cell geometry exposes the complete grid."
+      "limitation":"OfficeArt table groups project as editable DrawingML tables with semantic rows, columns, cell text, rich runs, hyperlinks, explicit RGB fills and borders, dimensions, and drawing order. Fresh PPT/POT/PPS writing and PPTX conversion emit native editable OfficeArt table groups rather than PNG fallbacks. Merged cells, cell margins, anchors and the text color and emphasis of a table style are written natively. Different borders on the two sides of one edge, dashed and double borders, and cell text outside the binary text contract are loss-blocked; with accepted loss the table stays editable with the closest border and text. Diagonal borders and tables without a complete grid become pictures."
     },
     {
       "id":"legacy:OfficeIMO.PowerPoint.LegacyPpt:PowerPoint.Ppt.TextAutoFit:legacy-round-trip-edit",
@@ -16954,7 +16954,7 @@
       "evidence":"OfficeIMO.PowerPoint.LegacyPpt::PowerPoint.Ppt.Tables::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.PowerPoint.LegacyPpt",
       "extensions":[".pot",".ppa",".pps",".ppt"],
-      "limitation":"OfficeArt table groups project as editable DrawingML tables with semantic rows, columns, cell text, rich runs, hyperlinks, explicit RGB fills and borders, dimensions, and drawing order. Fresh PPT/POT/PPS writing and PPTX conversion emit native editable OfficeArt table groups rather than PNG fallbacks. Merged-cell writing and table-style features without an exact classic representation are explicitly loss-blocked; imported merged cells can still project when their native cell geometry exposes the complete grid."
+      "limitation":"OfficeArt table groups project as editable DrawingML tables with semantic rows, columns, cell text, rich runs, hyperlinks, explicit RGB fills and borders, dimensions, and drawing order. Fresh PPT/POT/PPS writing and PPTX conversion emit native editable OfficeArt table groups rather than PNG fallbacks. Merged cells, cell margins, anchors and the text color and emphasis of a table style are written natively. Different borders on the two sides of one edge, dashed and double borders, and cell text outside the binary text contract are loss-blocked; with accepted loss the table stays editable with the closest border and text. Diagonal borders and tables without a complete grid become pictures."
     },
     {
       "id":"legacy:OfficeIMO.PowerPoint.LegacyPpt:PowerPoint.Ppt.TextAutoFit:legacy-round-trip-preserve",
@@ -17738,7 +17738,7 @@
       "evidence":"OfficeIMO.PowerPoint.LegacyPpt::PowerPoint.Ppt.Tables::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.PowerPoint.LegacyPpt",
       "extensions":[".pot",".ppa",".pps",".ppt"],
-      "limitation":"OfficeArt table groups project as editable DrawingML tables with semantic rows, columns, cell text, rich runs, hyperlinks, explicit RGB fills and borders, dimensions, and drawing order. Fresh PPT/POT/PPS writing and PPTX conversion emit native editable OfficeArt table groups rather than PNG fallbacks. Merged-cell writing and table-style features without an exact classic representation are explicitly loss-blocked; imported merged cells can still project when their native cell geometry exposes the complete grid."
+      "limitation":"OfficeArt table groups project as editable DrawingML tables with semantic rows, columns, cell text, rich runs, hyperlinks, explicit RGB fills and borders, dimensions, and drawing order. Fresh PPT/POT/PPS writing and PPTX conversion emit native editable OfficeArt table groups rather than PNG fallbacks. Merged cells, cell margins, anchors and the text color and emphasis of a table style are written natively. Different borders on the two sides of one edge, dashed and double borders, and cell text outside the binary text contract are loss-blocked; with accepted loss the table stays editable with the closest border and text. Diagonal borders and tables without a complete grid become pictures."
     },
     {
       "id":"legacy:OfficeIMO.PowerPoint.LegacyPpt:PowerPoint.Ppt.TextAutoFit:legacy-to-modern",

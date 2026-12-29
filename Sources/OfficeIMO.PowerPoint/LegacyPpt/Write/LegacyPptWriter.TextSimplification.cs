@@ -144,10 +144,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (!child.Is(A, "bodyPr") && !child.Is(A, "lstStyle") && !child.Is(A, "p")) child.Remove();
             }
             List<OfficeXmlNode> paragraphs = body.Children(A, "p").ToList();
-            // The paragraph mark sets the height of an empty line, so it needs the defaults as much as a run does.
-            foreach (OfficeXmlNode paragraph in paragraphs) {
-                if (paragraph.Child(A, "endParaRPr").IsNone) paragraph.Append(paragraph.CreateElement(A, "endParaRPr"));
-            }
+            AddParagraphMarks(paragraphs);
             OfficeXmlNode autofit = PowerPointEffectiveRunStyleResolver.ResolveAutoFit(textBox, out bool inheritedAutofit);
             if (autofit.Is(A, "normAutofit")) WriteShrunkTextSizes(textBox, paragraphs, autofit, inheritedAutofit);
             foreach (OfficeXmlNode paragraph in paragraphs) {
@@ -158,12 +155,26 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             foreach (OfficeXmlNode level in listStyle.Children().ToList()) level.Remove();
             SimplifyBodyProperties(bodyProperties);
 
-            Func<OfficeXmlNode, OfficeColor?> resolveColor = color =>
-                PowerPointEffectiveRunStyleResolver.ResolveTextColorElementForExport(color, textBox);
+            SimplifyParagraphs(paragraphs, textBox, fonts, color =>
+                PowerPointEffectiveRunStyleResolver.ResolveTextColorElementForExport(color, textBox));
+            return shape;
+        }
+
+        // The paragraph mark sets the height of an empty line, so it needs the defaults as much as a run does.
+        private static void AddParagraphMarks(IEnumerable<OfficeXmlNode> paragraphs) {
+            foreach (OfficeXmlNode paragraph in paragraphs) {
+                if (paragraph.Child(A, "endParaRPr").IsNone) paragraph.Append(paragraph.CreateElement(A, "endParaRPr"));
+            }
+        }
+
+        private static void SimplifyParagraphs(IReadOnlyList<OfficeXmlNode> paragraphs, PowerPointTextBox? textBox,
+            LegacyPptWriterFontCatalog fonts, Func<OfficeXmlNode, OfficeColor?> resolveColor) {
             ShareIndentPairs(paragraphs, textBox);
             var ruler = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (OfficeXmlNode paragraph in paragraphs) {
-                foreach (OfficeXmlNode child in paragraph.Children().ToList()) {
+                foreach (OfficeXmlNode item in paragraph.Children().ToList()) {
+                    OfficeXmlNode child = item;
+                    if (child.Is(A, "fld") && !IsWritableField(child)) child = ReplaceFieldWithItsText(child);
                     if (child.Is(A, "r") || child.Is(A, "br") || child.Is(A, "fld")) {
                         SimplifyRunProperties(child.Child(A, "rPr"), fonts, resolveColor);
                         OfficeXmlNode fieldParagraph = child.Child(A, "pPr");
@@ -176,7 +187,20 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 }
                 SimplifyParagraph(paragraph.Child(A, "pPr"), fonts, resolveColor, ruler);
             }
-            return shape;
+        }
+
+        private static bool IsWritableField(OfficeXmlNode field) =>
+            TryBuildTextFieldRecord(field.Attribute("type") ?? string.Empty, 0, out _, out _);
+
+        // A field of a kind the format does not know keeps the text it shows.
+        private static OfficeXmlNode ReplaceFieldWithItsText(OfficeXmlNode field) {
+            OfficeXmlNode run = field.Parent.InsertBefore(field.CreateElement(A, "r"), field);
+            foreach (string name in new[] { "rPr", "t" }) {
+                if (field.Child(A, name) is { IsNone: false } part) run.Append(Copy(part));
+            }
+            if (run.Child(A, "t").IsNone) run.AppendNew(A, "t");
+            field.Remove();
+            return run;
         }
 
         /// <summary>A copy of the text frame properties the format can hold, or none when the shape has no text.</summary>
@@ -225,7 +249,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 && TryReadTextSpecialInfo(node, out _, out _), resolveColor);
 
         // Gives all paragraphs of a level the margin and indent of the first one that states any, in whole master units.
-        private static void ShareIndentPairs(IReadOnlyList<OfficeXmlNode> paragraphs, PowerPointTextBox textBox) {
+        private static void ShareIndentPairs(IReadOnlyList<OfficeXmlNode> paragraphs, PowerPointTextBox? textBox) {
             foreach (IGrouping<int, OfficeXmlNode> level in paragraphs.GroupBy(paragraph =>
                          Math.Min(4, Math.Max(0, paragraph.Child(A, "pPr").Int("lvl") ?? 0))).ToList()) {
                 OfficeXmlNode first = level.Select(paragraph => paragraph.Child(A, "pPr")).FirstOrDefault(StatesIndent);
