@@ -15,6 +15,7 @@ namespace OfficeIMO;
 public sealed partial record OfficeSeries {
     private bool _markerVisibilitySpecified;
     private bool? _connectLine;
+    private bool? _showMarkerOutline;
     private bool _showMarkers = true;
     private IReadOnlyList<double>? _xValues;
     private IReadOnlyList<double>? _bubbleSizes;
@@ -255,7 +256,7 @@ public sealed partial record OfficeSeries {
             MarkerShape = MarkerShape,
             MarkerOutlineColor = MarkerOutlineColor,
             _markerOutlineWidth = MarkerOutlineWidth,
-            ShowMarkerOutline = ShowMarkerOutline,
+            _showMarkerOutline = _showMarkerOutline,
             _strokeWidth = StrokeWidth,
             StrokeDashStyle = StrokeDashStyle,
             ChartType = ChartType,
@@ -405,7 +406,13 @@ public sealed partial record OfficeSeries {
     }
 
     /// <summary>Whether the marker or bubble outline should be rendered.</summary>
-    public bool ShowMarkerOutline { get; init; } = true;
+    public bool ShowMarkerOutline {
+        get => _showMarkerOutline ?? true;
+        init => _showMarkerOutline = value;
+    }
+
+    /// <summary>Whether the caller asked for the marker outline, so that an update brings back a hidden one.</summary>
+    internal bool RequestsMarkerOutline => _showMarkerOutline == true;
 
     /// <summary>Optional source-defined series stroke physical width, greater than zero and at most 1584 points.</summary>
     public OfficeLength? StrokeWidth {
