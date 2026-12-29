@@ -713,7 +713,7 @@ namespace OfficeIMO.Excel.Utilities {
                 return false;
             }
 
-            if ((outline.WidthEmu ?? ExcelDrawingShapeReader.ReadStyleLineWidth(properties, workbookPart)) is long width) {
+            if ((outline.WidthEmu ?? ExcelDrawingShapeReader.GetStyleLine(properties, workbookPart).Int64Attribute("w")) is long width) {
                 strokeWidth = ExcelImageExportLimits.ClampStrokeWidth(Math.Max(1D, width / EmusPerPixel));
             }
 

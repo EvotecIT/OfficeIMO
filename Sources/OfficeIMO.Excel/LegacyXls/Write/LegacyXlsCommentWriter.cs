@@ -310,7 +310,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
 
                 // The box of a comment can look different and still hold the same comment.
-                if (!SupportsCommentShapeMetadata(shape, v)) LoseLook("shape");
+                CommentAnchor? anchor = TryParseAnchor(clientData.Element(x + "Anchor")?.Value);
+                if (!SupportsCommentShapeMetadata(shape, v, clientData.Element(x + "Anchor") != null)) LoseLook("shape");
                 if (!SupportsCommentShapeFillMetadata(shape, v)) LoseLook("fill");
                 if (!SupportsCommentShapeLineMetadata(shape, v)) LoseLook("line");
                 if (!SupportsCommentShapeShadowMetadata(shape, v)) LoseLook("shadow");
@@ -335,7 +336,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
                 bool visible = clientData.Element(x + "Visible") != null
                     || ((string?)shape.Attribute("style"))?.IndexOf("visibility:visible", StringComparison.OrdinalIgnoreCase) >= 0;
-                CommentAnchor? anchor = TryParseAnchor(clientData.Element(x + "Anchor")?.Value);
                 shapes[reference] = new CommentShapeInfo(visible, anchor);
             }
 
@@ -344,11 +344,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             void LoseLook(string detail) => LegacyXlsPictureWriter.Omit(sheet, $"comment object {detail} metadata");
         }
 
-        private static bool SupportsCommentShapeMetadata(XElement shape, XNamespace v) {
-            // The anchor of the comment has its place and size, so those of the style don't matter.
+        private static bool SupportsCommentShapeMetadata(XElement shape, XNamespace v, bool hasAnchor) {
+            // Those of the style matter only when the comment has no anchor with its place and size.
             if (NormalizeStyle((string?)shape.Attribute("style")).Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)
-                    .Any(static part => part.Split(':')[0].Trim().ToLowerInvariant() is not ("position" or "margin-left" or "margin-top" or "left" or "top"
-                        or "width" or "height" or "z-index" or "visibility" or "mso-wrap-style" or "mso-wrap-edited"))) {
+                    .Any(part => part.Split(':')[0].Trim().ToLowerInvariant() switch {
+                        "margin-left" or "margin-top" or "left" or "top" or "width" or "height" => !hasAnchor,
+                        "position" or "z-index" or "visibility" or "mso-wrap-style" or "mso-wrap-edited" => false,
+                        _ => true
+                    })) {
                 return false;
             }
 

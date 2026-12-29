@@ -158,12 +158,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return;
             }
             if (line.Child(A, "custDash").Exists) Approximate("custom dashes of lines");
-            string? join = line.Children().ToList().Select(static child => child.LocalName).FirstOrDefault(static name => name is "round" or "bevel" or "miter");
-            OfficeArtPaintWriter.AddLine(table, visible, outline.WidthEmu ?? ExcelDrawingShapeReader.ReadStyleLineWidth(properties, _workbookPart) ?? DefaultLineWidth,
-                line.Attribute("cmpd"), line.Child(A, "prstDash").Attribute("val"), line.Attribute("cap"), join, ReadEnd("headEnd"), ReadEnd("tailEnd"));
+            // What the line doesn't set itself comes from the line style of the theme.
+            OfficeXmlNode style = ExcelDrawingShapeReader.GetStyleLine(properties, _workbookPart);
+            string? Join(OfficeXmlNode source) => source.Children().ToList().Select(static child => child.LocalName).FirstOrDefault(static name => name is "round" or "bevel" or "miter");
+            bool hasDash = line.Child(A, "prstDash").Exists || line.Child(A, "custDash").Exists;
+            if (!hasDash && style.Child(A, "custDash").Exists) Approximate("custom dashes of lines");
+            OfficeArtPaintWriter.AddLine(table, visible, line.Int64Attribute("w") ?? style.Int64Attribute("w") ?? DefaultLineWidth,
+                line.Attribute("cmpd") ?? style.Attribute("cmpd"), (hasDash ? line : style).Child(A, "prstDash").Attribute("val"), line.Attribute("cap") ?? style.Attribute("cap"),
+                Join(line) ?? Join(style), ReadEnd("headEnd"), ReadEnd("tailEnd"));
 
             OfficeArtLineEnd ReadEnd(string name) {
                 OfficeXmlNode end = line.Child(A, name);
+                if (end.IsNone) end = style.Child(A, name);
                 return new OfficeArtLineEnd(end.Attribute("type"), end.Attribute("w"), end.Attribute("len"));
             }
         }

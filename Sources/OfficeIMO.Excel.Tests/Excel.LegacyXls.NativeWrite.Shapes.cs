@@ -246,6 +246,7 @@ namespace OfficeIMO.Tests {
             }, "Far");
             var frames = GroupFrames(document);
             using ExcelDocument saved = SaveAsXls(document);
+            Assert.Equal(frames.Length, GroupFrames(saved).Length);
             Assert.All(frames.Zip(GroupFrames(saved), (before, after) => (before, after)), pair => {
                 Assert.Equal(pair.before.Y, pair.after.Y, 2);
                 Assert.Equal(pair.before.Height, pair.after.Height, 2);
@@ -389,6 +390,32 @@ namespace OfficeIMO.Tests {
             Assert.All(Enum.GetValues(typeof(OfficePresetShapeType)).Cast<OfficePresetShapeType>().Select(type => ExcelOpenXmlValueTypeExtensions.ToOpenXmlToken(type)), preset =>
                 Assert.Equal((preset, byPreset.TryGetValue(preset, out string? adjustments) ? adjustments : string.Empty),
                     (preset, string.Join(" ", OfficeShapePresets.GetDefaultAdjustments(preset).Select(item => item.Key + "=" + item.Value.ToString(CultureInfo.InvariantCulture))))));
+        }
+
+        [Fact]
+        public void LinesTakeWhatTheyDontSetFromTheTheme() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.AddShape("B2:D6", new ExcelShapeOptions());
+            sheet.AddShape("F2:H6", new ExcelShapeOptions());
+            using ExcelDocument styled = EditDrawing(document, drawing => {
+                XElement[] shapes = drawing.Descendants(Xdr + "sp").ToArray();
+                foreach (XElement shape in shapes) {
+                    shape.Descendants(A + "ln").Remove();
+                    XElement Reference(string name, string index) => new(A + name, new XAttribute("idx", index), new XElement(A + "schemeClr", new XAttribute("val", "accent1")));
+                    shape.Element(Xdr + "spPr")!.AddAfterSelf(new XElement(Xdr + "style", Reference("lnRef", "1"), Reference("fillRef", "0"), Reference("effectRef", "0"),
+                        new XElement(A + "fontRef", new XAttribute("idx", "minor"))));
+                }
+                shapes[1].Element(Xdr + "spPr")!.Add(new XElement(A + "ln", new XAttribute("w", "0"), new XElement(A + "prstDash", new XAttribute("val", "solid"))));
+            });
+            using ExcelDocument themed = EditPart(styled, "xl/theme/theme1.xml", theme => {
+                XElement line = theme.Descendants(A + "lnStyleLst").Single().Elements().First();
+                line.SetAttributeValue("w", "38100");
+                line.Element(A + "prstDash")!.SetAttributeValue("val", "dash");
+            });
+            using ExcelDocument saved = SaveAsXls(themed, new List<string>());
+            Assert.Equal(new[] { ("38100", "dash"), ("0", null) }, Drawing(saved).Descendants(A + "ln")
+                .Select(line => ((string)line.Attribute("w")!, (string?)line.Element(A + "prstDash")?.Attribute("val"))));
         }
 
         // The old format has these shapes too, but its trapezoid is wide at the top and its arc fills the frame.

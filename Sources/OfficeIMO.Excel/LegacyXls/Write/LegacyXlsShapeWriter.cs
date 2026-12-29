@@ -72,7 +72,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             long originX = 0L, originY = 0L;
             if (Math.Min(left, top) < int.MinValue || Math.Max(right, bottom) > int.MaxValue) (originX, originY, unit) = (left, top, Math.Max(1D, Math.Max(width, height) / 1E9D));
             byte[] Rectangle(long x, long y, long cx, long cy) =>
-                BuildRectangle((long)Math.Round(((double)x - originX) / unit), (long)Math.Round(((double)y - originY) / unit), (long)Math.Round(cx / unit), (long)Math.Round(cy / unit));
+                BuildRectangle((long)Math.Round(((double)x - originX) / unit), (long)Math.Round(((double)y - originY) / unit), Extent(cx), Extent(cy));
+            // A side stays longer than nothing in the larger units.
+            long Extent(long length) => length <= 0L ? length : Math.Max(1L, (long)Math.Round(length / unit));
 
             int index = _records.Count;
             ushort objectId = NextObjectId();
