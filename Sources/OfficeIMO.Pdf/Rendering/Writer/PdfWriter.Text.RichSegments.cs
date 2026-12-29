@@ -57,39 +57,39 @@ internal static partial class PdfWriter {
             if (uri != null) Extras().Uri = uri;
             if (destinationName != null) Extras().DestinationName = destinationName;
             if (contents != null) Extras().Contents = contents;
-            Font = font;
+            _font = (byte)font;
             FontSize = fontSize;
-            Baseline = baseline;
+            _baseline = (byte)baseline;
             MeasuredWidth = measuredWidth;
             LeadingSpace = leadingSpace;
             LeadingIsOrdinarySpace = leadingIsOrdinarySpace;
             LeadingAdvance = leadingAdvance;
             if (leadingTabStop != null) Extras().LeadingTabStop = leadingTabStop;
             LeadingIsTab = leadingIsTab;
-            LeadingTabAlignment = leadingTabAlignment;
-            LeadingUnderlineStyle = leadingUnderlineStyle;
+            _leadingTabAlignment = (byte)leadingTabAlignment;
+            _leadingUnderlineStyle = (byte)leadingUnderlineStyle;
             LeadingDecorationColor = leadingDecorationColor;
             LeadingDecorationFontSize = leadingDecorationFontSize;
             LeadingDecorationTextRise = leadingDecorationTextRise;
-            LeadingStrikethroughStyle = leadingStrikethroughStyle;
+            _leadingStrikethroughStyle = (byte)leadingStrikethroughStyle;
             LeadingSpaceIsExpandable = leadingSpaceIsExpandable;
             LeadingSpaceCount = Math.Max(0, leadingSpaceCount);
             LeadingSpaceRemainder = leadingSpaceRemainder;
             LeadingSpaceUnitAdvance = leadingSpaceUnitAdvance;
-            LeadingTabLeader = leadingTabLeader;
+            _leadingTabLeader = (byte)leadingTabLeader;
             EndsWithHardBreak = endsWithHardBreak;
             EndsWithTextSeparator = endsWithTextSeparator;
             if (inlineElement != null) Extras().InlineElement = inlineElement;
             NamedFont = namedFont;
-            UnderlineStyle = underlineStyle != OfficeIMO.OfficeTextDecorationStyle.None
+            _underlineStyle = (byte)(underlineStyle != OfficeIMO.OfficeTextDecorationStyle.None
                 ? underlineStyle
-                : underline ? OfficeIMO.OfficeTextDecorationStyle.Single : OfficeIMO.OfficeTextDecorationStyle.None;
-            StrikethroughStyle = strikethroughStyle != OfficeIMO.OfficeTextDecorationStyle.None
+                : underline ? OfficeIMO.OfficeTextDecorationStyle.Single : OfficeIMO.OfficeTextDecorationStyle.None);
+            _strikethroughStyle = (byte)(strikethroughStyle != OfficeIMO.OfficeTextDecorationStyle.None
                 ? strikethroughStyle
-                : strike ? OfficeIMO.OfficeTextDecorationStyle.Single : OfficeIMO.OfficeTextDecorationStyle.None;
+                : strike ? OfficeIMO.OfficeTextDecorationStyle.Single : OfficeIMO.OfficeTextDecorationStyle.None);
             if (decorationColor.HasValue) Extras().DecorationColor = decorationColor;
             FeatureSettings = featureSettings ?? OfficeTextFeatureSettings.Default;
-            TextDirection = textDirection;
+            _textDirection = (byte)textDirection;
             HorizontalTextScaling = horizontalTextScaling;
             CharacterSpacing = characterSpacing;
             FontMetricScale = fontMetricScale;
@@ -104,6 +104,10 @@ internal static partial class PdfWriter {
             ScriptLineBox = scriptLineBox;
             LineAlignmentRise = baselineShift;
         }
+
+        // A document has one segment for each word, so the small values take a byte each.
+        private readonly byte _font, _baseline, _underlineStyle, _strikethroughStyle, _leadingUnderlineStyle, _leadingStrikethroughStyle;
+        private readonly byte _leadingTabAlignment, _leadingTabLeader, _textDirection;
 
         // Links, tab stops, inline objects, footnotes and the like are rare on a word, so they live apart and a
         // plain word carries one empty reference instead of their storage.
@@ -128,6 +132,12 @@ internal static partial class PdfWriter {
             internal WordCompressionPlan? CompressionPlan;
             internal RichSeg? TextSeparatorStyle;
             internal PdfRunEffects? Effects;
+            internal PdfScriptLineBox ScriptLineBox;
+            internal PdfTextShowCommand? KerningCommand;
+            internal double KerningAdvance;
+            internal double JustificationAdvance;
+            internal double LeadingSpaceRemainder;
+            internal double LeadingSpaceUnitAdvance;
         }
 
         public string Text { get; }
@@ -138,11 +148,11 @@ internal static partial class PdfWriter {
 
         public bool Underline { get; }
 
-        public OfficeIMO.OfficeTextDecorationStyle UnderlineStyle { get; }
+        public OfficeIMO.OfficeTextDecorationStyle UnderlineStyle => (OfficeIMO.OfficeTextDecorationStyle)_underlineStyle;
 
         public bool Strike { get; }
 
-        public OfficeIMO.OfficeTextDecorationStyle StrikethroughStyle { get; }
+        public OfficeIMO.OfficeTextDecorationStyle StrikethroughStyle => (OfficeIMO.OfficeTextDecorationStyle)_strikethroughStyle;
 
         public global::OfficeIMO.OfficeColor? Color { get; }
 
@@ -156,16 +166,19 @@ internal static partial class PdfWriter {
 
         public string? Contents => _extras?.Contents;
 
-        public PdfStandardFont Font { get; }
+        public PdfStandardFont Font => (PdfStandardFont)_font;
 
         public double FontSize { get; }
 
-        public OfficeTextBaseline Baseline { get; }
+        public OfficeTextBaseline Baseline => (OfficeTextBaseline)_baseline;
         public double LineAlignmentRise { get; set; }
         /// <summary>The source run's own baseline offset, part of <see cref="LineAlignmentRise"/>.</summary>
         public double BaselineShift { get; private set; }
 
-        public PdfScriptLineBox ScriptLineBox { get; private set; }
+        public PdfScriptLineBox ScriptLineBox {
+            get => _extras?.ScriptLineBox ?? default;
+            private set { if (value != default || _extras != null) Extras().ScriptLineBox = value; }
+        }
 
         /// <summary>The source run's automatic hyphenation, so text that continues in another frame is still hyphenated.</summary>
         internal PdfTextHyphenation? Hyphenation { get; set; }
@@ -212,8 +225,14 @@ internal static partial class PdfWriter {
 
         public double MeasuredWidth { get; internal set; }
 
-        public PdfTextShowCommand? KerningCommand { get; set; }
-        public double KerningAdvance { get; set; }
+        public PdfTextShowCommand? KerningCommand {
+            get => _extras?.KerningCommand;
+            set { if (value != null || _extras != null) Extras().KerningCommand = value; }
+        }
+        public double KerningAdvance {
+            get => _extras?.KerningAdvance ?? 0D;
+            set { if (value != 0D || _extras != null) Extras().KerningAdvance = value; }
+        }
 
         private RichSeg CopyLayoutMetadataFrom(RichSeg source) {
             KerningCommand = source.KerningCommand;
@@ -254,26 +273,35 @@ internal static partial class PdfWriter {
         public double LeadingAdvance { get; }
         public PdfTabStop? LeadingTabStop => _extras?.LeadingTabStop;
         public bool LeadingIsTab { get; }
-        public PdfTabAlignment LeadingTabAlignment { get; }
-        public OfficeIMO.OfficeTextDecorationStyle LeadingUnderlineStyle { get; }
+        public PdfTabAlignment LeadingTabAlignment => (PdfTabAlignment)_leadingTabAlignment;
+        public OfficeIMO.OfficeTextDecorationStyle LeadingUnderlineStyle => (OfficeIMO.OfficeTextDecorationStyle)_leadingUnderlineStyle;
         public global::OfficeIMO.OfficeColor? LeadingDecorationColor { get; }
         public double LeadingDecorationFontSize { get; }
         public double LeadingDecorationTextRise { get; }
-        public OfficeIMO.OfficeTextDecorationStyle LeadingStrikethroughStyle { get; }
+        public OfficeIMO.OfficeTextDecorationStyle LeadingStrikethroughStyle => (OfficeIMO.OfficeTextDecorationStyle)_leadingStrikethroughStyle;
 
         public bool LeadingSpaceIsExpandable { get; }
 
         public int LeadingSpaceCount { get; }
 
-        public double LeadingSpaceRemainder { get; }
+        public double LeadingSpaceRemainder {
+            get => _extras?.LeadingSpaceRemainder ?? 0D;
+            private set { if (value != 0D || _extras != null) Extras().LeadingSpaceRemainder = value; }
+        }
 
-        public double LeadingSpaceUnitAdvance { get; }
+        public double LeadingSpaceUnitAdvance {
+            get => _extras?.LeadingSpaceUnitAdvance ?? 0D;
+            private set { if (value != 0D || _extras != null) Extras().LeadingSpaceUnitAdvance = value; }
+        }
 
-        public PdfTabLeaderStyle LeadingTabLeader { get; }
+        public PdfTabLeaderStyle LeadingTabLeader => (PdfTabLeaderStyle)_leadingTabLeader;
 
         public bool EndsWithHardBreak { get; }
 
-        public bool EndsWithTextSeparator { get; }
+        public bool EndsWithTextSeparator { get; private set; }
+
+        /// <summary>Ends the line in a word space formatted like this segment, for a segment nothing else holds yet.</summary>
+        internal void EndWithOwnTextSeparator() => EndsWithTextSeparator = true;
 
         public PdfInlineElement? InlineElement => _extras?.InlineElement;
         public PdfInlineFormField? FormField {
@@ -337,14 +365,17 @@ internal static partial class PdfWriter {
 
         public OfficeTextFeatureSettings FeatureSettings { get; }
 
-        public OfficeTextDirection TextDirection { get; }
+        public OfficeTextDirection TextDirection => (OfficeTextDirection)_textDirection;
         public bool PreservesPaintedGlyphs { get; private set; }
         public double FontMetricScale { get; }
 
         public double HorizontalTextScaling { get; }
 
         public double CharacterSpacing { get; }
-        public double JustificationAdvance { get; private set; }
+        public double JustificationAdvance {
+            get => _extras?.JustificationAdvance ?? 0D;
+            private set { if (value != 0D || _extras != null) Extras().JustificationAdvance = value; }
+        }
         public RichLineJustificationPolicy? JustificationPolicy {
             get => _extras?.JustificationPolicy;
             private set { if (value != null || _extras != null) Extras().JustificationPolicy = value; }

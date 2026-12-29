@@ -236,7 +236,7 @@ namespace OfficeIMO.Tests {
                 CreateProjectedLegacyTextBody(body).Elements<A.Paragraph>())
                 .ParagraphProperties!;
             Assert.Equal(228600, properties.LeftMargin!.Value);
-            Assert.Equal(-114300, properties.Indent!.Value);
+            Assert.Equal(-342900, properties.Indent!.Value);
             Assert.Equal(1143000, properties.DefaultTabSize!.Value);
             Assert.Collection(properties.GetFirstChild<A.TabStopList>()!.Elements<A.TabStop>(),
                 tab => {

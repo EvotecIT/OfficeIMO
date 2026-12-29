@@ -14,7 +14,7 @@ public partial class PdfTableStyle {
     internal int GetSettingsColumn(int column, int columnSpan) => IsRightToLeft ? column + columnSpan - 1 : column;
 
     /// <summary>The cell alignments as authored, with Start and End.</summary>
-    internal IReadOnlyDictionary<(int Row, int Column), OfficeAlignment>? LogicalCellAlignments => _logicalCellAlignments;
+    internal IReadOnlyDictionary<(int Row, int Column), OfficeAlignment>? LogicalCellAlignments => _logicalCellAlignments ?? _cellAlignments;
 
     /// <summary>The column alignment as authored; Start when the column has none.</summary>
     internal OfficeAlignment GetLogicalAlignment(int column) =>
@@ -51,7 +51,7 @@ public partial class PdfTableStyle {
         style.CellHeaderScopes = MirrorCells(CellHeaderScopes);
         style.CellVerticalAlignments = MirrorCells(CellVerticalAlignments);
         style.AutoFitCellPreferredWidthPoints = MirrorCells(AutoFitCellPreferredWidthPoints);
-        style.CellAlignments = MirrorCells(_logicalCellAlignments?.ToDictionary(item => item.Key, item => PdfDocument.MirrorLogical(item.Value)));
+        style.CellAlignments = MirrorCells(LogicalCellAlignments?.ToDictionary(item => item.Key, item => PdfDocument.MirrorLogical(item.Value)));
         if (DiagnosticCellAddress is { } address) {
             Dictionary<(int Row, int Column), int> drawn = columnSpans.ToDictionary(
                 item => (item.Key.Row, MirrorColumn(item.Key.Column, item.Value)), item => item.Key.Column);

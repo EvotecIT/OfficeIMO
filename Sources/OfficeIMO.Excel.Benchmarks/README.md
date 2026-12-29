@@ -1122,7 +1122,7 @@ dotnet run -c Release --framework net10.0 --project .\OfficeIMO.Excel.Benchmarks
 
 This block shows the published runs of the Excel library comparisons for the
 platform and framework named in each entry, from the
-[benchmark evidence catalog](../../Website/static/data/benchmarks/evidence/index.json).
+[benchmark evidence catalog](https://officeimo.com/data/benchmarks/evidence/index.json).
 The [Excel benchmark page](https://officeimo.com/benchmarks/excel/) shows every
 platform and framework. A comparison without a published run says so instead of
 showing numbers.

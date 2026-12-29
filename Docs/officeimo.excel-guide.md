@@ -1035,7 +1035,7 @@ not a total memory budget: the framework XML parser can buffer an individual
 CDATA or attribute node before it is charged. It also does not bound objects
 created by a custom converter.
 
-For eligible plain ASCII shared-string tables, string-cache pages are allocated as values are requested.
+For shared-string tables in the usual layout, string-cache pages are allocated as values are requested. A table of 4,096 or more strings whose declared count shows that few of them repeat is not cached: each read decodes the string again.
 After disposal, one cleared offset/length index can remain available for later readers, capped at 2 MiB of entry payload plus fixed object overhead.
 The retained index contains no workbook text or references to package bytes; it trades idle managed memory for lower allocation on repeated opens.
 
@@ -2196,7 +2196,7 @@ document.Calculate();
 document.Save();
 ```
 
-A direct call such as `sheet.Cell(2, 7).Formula("SEQUENCE(A1,2)")` creates a dynamic anchor. This also applies to `UNIQUE`, `SORT`, `SORTBY`, `FILTER`, `RANDARRAY` and other array-producing functions. A scalar outer call such as `SUM(UNIQUE(A1:A5))` stays scalar.
+A direct call such as `sheet.Cell(2, 7).Formula("SEQUENCE(A1,2)")` creates a dynamic anchor. This also applies to `UNIQUE`, `SORT`, `SORTBY`, `FILTER`, `RANDARRAY` and other array-producing functions. So does a calculation with their result, such as `UNIQUE(A1:A5)*2` or `IF(E1,SORT(A1:A5),0)`. A function that takes the whole array and returns one value, as in `SUM(UNIQUE(A1:A5))`, stays an ordinary formula, as in Excel.
 
 Array formulas calculate every element of a range inside functions that return one value,
 for example `SUM(IF(A1:A5>2,A1:A5))`, `SUM(LEN(C1:C5))` and `SUM(COUNTIF(C1:C5,E1:E2))`.

@@ -127,7 +127,7 @@ namespace OfficeIMO.Excel {
                 : SharedStringCache.Build(
                     () => _parts.OpenPart(sharedStringsPart, maximumPartBytes, options.CancellationToken,
                         maximumBufferedBytes: SharedStringCache.MaximumIndexedPartBytes,
-                        acceptBufferedPrefix: SharedStringCache.CanIndexSimpleAsciiPrefix,
+                        acceptBufferedPrefix: SharedStringCache.CanIndexPrefix,
                         limitName: partLimitName),
                     options);
 

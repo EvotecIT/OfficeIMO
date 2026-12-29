@@ -78,6 +78,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             OfficeXmlNode titleStyle = styles.Child(Pml, "titleStyle");
             OfficeXmlNode bodyStyle = styles.Child(Pml, "bodyStyle");
             OfficeXmlNode otherStyle = styles.Child(Pml, "otherStyle");
+            titleStyle = CompleteMasterTextStyle(source, titleStyle, ref pictureBullets);
+            bodyStyle = CompleteMasterTextStyle(source, bodyStyle, ref pictureBullets);
+            otherStyle = CompleteMasterTextStyle(source, otherStyle, ref pictureBullets);
             if (OmitsLoss) {
                 titleStyle = Writable(titleStyle, (ushort)LegacyPptTextType.Title);
                 bodyStyle = Writable(bodyStyle, (ushort)LegacyPptTextType.Body);

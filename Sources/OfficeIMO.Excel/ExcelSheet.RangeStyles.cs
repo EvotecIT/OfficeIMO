@@ -102,13 +102,17 @@ public partial class ExcelSheet {
 
     /// <summary>
     /// The style change of one range edit and the styles it has resolved so far, keyed by the style a cell had. Cells
-    /// usually share one or a few styles, so the first pair is kept inline and the rest in a map made on demand.
+    /// usually share one or two styles, as when a row holds a date, so two pairs are kept inline and the rest in a map
+    /// made on demand.
     /// </summary>
     private sealed class RangeStyle {
         private Func<ExcelStylesheet, uint, uint>? _derive;
         private bool _hasFirst;
         private uint _firstBase;
         private uint _firstStyle;
+        private bool _hasSecond;
+        private uint _secondBase;
+        private uint _secondStyle;
         private Dictionary<uint, uint>? _others;
 
         internal ExcelStyleOperation? Operation { get; private set; }
@@ -117,11 +121,13 @@ public partial class ExcelSheet {
             Operation = operation;
             _derive = derive;
             _hasFirst = false;
+            _hasSecond = false;
             _others?.Clear();
         }
 
         internal uint Resolve(ExcelDocument document, uint baseStyle) {
             if (_hasFirst && _firstBase == baseStyle) return _firstStyle;
+            if (_hasSecond && _secondBase == baseStyle) return _secondStyle;
             if (_others != null && _others.TryGetValue(baseStyle, out uint known)) return known;
 
             uint style = Operation != null
@@ -131,6 +137,10 @@ public partial class ExcelSheet {
                 _hasFirst = true;
                 _firstBase = baseStyle;
                 _firstStyle = style;
+            } else if (!_hasSecond) {
+                _hasSecond = true;
+                _secondBase = baseStyle;
+                _secondStyle = style;
             } else {
                 (_others ??= new Dictionary<uint, uint>()).Add(baseStyle, style);
             }
