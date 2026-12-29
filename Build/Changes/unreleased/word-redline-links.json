@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Redlines track a changed link the way Word does, as a deleted and an inserted field, so rejecting the changes gives the original link back. Links that did not change stay as they are."
+}

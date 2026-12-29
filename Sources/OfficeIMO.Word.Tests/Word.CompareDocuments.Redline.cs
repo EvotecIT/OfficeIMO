@@ -434,8 +434,8 @@ namespace OfficeIMO.Tests {
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Body body = WordPartXml.Body(redline);
             Assert.Single(body.Elements<Paragraph>());
-            Assert.Equal("Open portal", Assert.Single(body.Descendants<DeletedRun>()).InnerText);
-            Assert.Equal("Open portal", Assert.Single(body.Descendants<InsertedRun>()).InnerText);
+            Assert.Equal("[HYPERLINK \"https://example.com/source\"]Open portal", LinkRevisionText(Assert.Single(body.Descendants<DeletedRun>())));
+            Assert.Equal("[HYPERLINK \"https://example.com/target\"]Open portal", LinkRevisionText(Assert.Single(body.Descendants<InsertedRun>())));
             Assert.DoesNotContain(result.Limitations, limitation => limitation.Code == "redline-report-only-findings");
         }
 

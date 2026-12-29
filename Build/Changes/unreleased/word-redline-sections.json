@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Word comparison redlines track changed page setup, added sections and the headers and footers that belong to each section. Page number fields that did not change stay as they are."
+}
