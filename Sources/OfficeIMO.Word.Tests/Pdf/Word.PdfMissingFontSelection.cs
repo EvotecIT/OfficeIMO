@@ -57,6 +57,25 @@ public sealed class WordPdfMissingFontSelectionTests {
             Assert.Contains(expected.Replace(" ", ""), letter.FontName!.Replace(" ", ""), StringComparison.Ordinal));
     }
 
+    // Word leaves the Courier and Times that macOS installs aside.
+    [Theory]
+    [InlineData("Courier", "Courier New", false)]
+    [InlineData("Courier", "Courier New", true)]
+    [InlineData("Times", "Times New Roman", false)]
+    [InlineData("Times", "Times New Roman", true)]
+    public void CourierAndTimesAreDrawnWithTheFontsWordUses(string name, string expected, bool documentDefault) {
+        if (!PdfEmbeddedFontFamily.TryFromSystem(expected, out _)) return;
+        using WordDocument document = WordDocument.Create();
+        var fonts = new W.RunFonts { Ascii = name, HighAnsi = name };
+        WordParagraph paragraph = document.AddParagraph("Sample");
+        if (documentDefault) WordPartXml.EditStyles(document, styles => styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = fonts);
+        else paragraph.EditRun(run => run.RunProperties = new W.RunProperties(fonts));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        Assert.All(pdf.GetPage(1).Letters, letter =>
+            Assert.Contains(expected.Replace(" ", ""), letter.FontName!.Replace(" ", ""), StringComparison.Ordinal));
+    }
+
     // Word draws only the ANSI characters of Times New Roman CYR with Times New Roman, once the font table lists the font.
     [Theory]
     [InlineData("Times New Roman CYR", "Times Times Calib")]

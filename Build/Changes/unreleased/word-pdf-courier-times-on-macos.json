@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Pdf"
+  ],
+  "description": "Word PDFs made on macOS draw Courier and Times text with Courier New and Times New Roman, as Word does, instead of the fonts of those names that macOS installs."
+}
