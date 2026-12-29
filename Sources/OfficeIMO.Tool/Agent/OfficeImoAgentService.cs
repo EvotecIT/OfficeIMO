@@ -403,8 +403,7 @@ internal sealed partial class OfficeImoAgentService {
     private static OfficeDocumentReader CreateReader(bool useIngestionProfile = true) {
         var email = new ReaderEmailHandlersOptions {
             Artifacts = new ReaderEmailOptions {
-                ConcealedTextPolicy = EmailConcealedTextPolicy.ExcludeRemovable,
-                IncludeAttachmentContent = false
+                ConcealedTextPolicy = EmailConcealedTextPolicy.ExcludeRemovable
             },
             Stores = new ReaderEmailStoreOptions {
                 ConcealedTextPolicy = EmailConcealedTextPolicy.ExcludeRemovable,

@@ -163,6 +163,7 @@ internal static class ExcelRichMapping {
         ExcelRangeSelection? selectedRange,
         ExcelCellDisplayText? display) {
         int tableIndex = 0;
+        int remainingCells = 4_000_000;
         foreach (ExcelWorksheetInfo sheet in worksheets) {
             Dictionary<(int Row, int Column), ExcelCellInfo> cells = sheet.Cells.ToDictionary(static cell => (cell.Row, cell.Column));
             foreach (ExcelTableInfo table in sheet.Tables) {
@@ -186,7 +187,10 @@ internal static class ExcelRichMapping {
                 int firstDataRow = Math.Max(projectedRange.Value.StartRow, table.StartRow + (table.HasHeaderRow ? 1 : 0));
                 int lastDataRow = Math.Min(projectedRange.Value.EndRow, table.EndRow - (table.TotalsRowShown ? 1 : 0));
                 int totalRows = Math.Max(0, lastDataRow - firstDataRow + 1);
-                int emittedRows = maxRows > 0 ? Math.Min(totalRows, maxRows) : totalRows;
+                // A table range is only declared, so a small file can claim a full worksheet. Keep at most 100 blank rows at its end.
+                int filledRows = (int)Math.Min(totalRows, (long)CountFilledRows(cells, firstDataRow, startColumn, lastDataRow, endColumn) + 100);
+                int emittedRows = Math.Min(Math.Min(filledRows, Math.Max(1, maxRows)), remainingCells / columnCount);
+                remainingCells -= emittedRows * columnCount;
                 var rows = new List<IReadOnlyList<string>>(emittedRows);
                 for (int row = firstDataRow; row < firstDataRow + emittedRows; row++) {
                     rows.Add(Enumerable.Range(0, columnCount)
@@ -209,11 +213,31 @@ internal static class ExcelRichMapping {
                     ColumnProfiles = ReaderTableProfiler.CreateProfiles(columns, rows),
                     Rows = rows,
                     TotalRowCount = totalRows,
-                    Truncated = emittedRows < totalRows
+                    Truncated = emittedRows < filledRows
                 };
                 tableIndex++;
             }
         }
+    }
+
+    /// <summary>Counts the rows up to the last one with a value. Cells that only carry a style do not count.</summary>
+    private static int CountFilledRows(Dictionary<(int Row, int Column), ExcelCellInfo> cells, int firstRow, int firstColumn, int lastRow, int lastColumn) {
+        // Look through whichever is smaller, the range or the stored cells.
+        if ((long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1) <= cells.Count) {
+            for (int row = lastRow; row >= firstRow; row--) {
+                for (int column = firstColumn; column <= lastColumn; column++) {
+                    if (cells.TryGetValue((row, column), out ExcelCellInfo? cell) && HasValue(cell)) return row - firstRow + 1;
+                }
+            }
+            return 0;
+        }
+        int last = firstRow - 1;
+        foreach (ExcelCellInfo cell in cells.Values) {
+            if (cell.Row > last && cell.Row <= lastRow && cell.Column >= firstColumn && cell.Column <= lastColumn && HasValue(cell)) last = cell.Row;
+        }
+        return last - firstRow + 1;
+
+        static bool HasValue(ExcelCellInfo cell) => cell.Value is not (null or "");
     }
 
     private static ExcelRangeSelection? ParseExcelRangeSelection(string? a1Range) {

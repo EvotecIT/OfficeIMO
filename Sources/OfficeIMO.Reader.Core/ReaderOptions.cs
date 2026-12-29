@@ -38,6 +38,7 @@ public sealed class ReaderOptions {
         }
     };
     internal const long DefaultOpenXmlMaxCharactersInPart = 10_000_000L;
+    internal const int DefaultMaxTableRows = 1_048_576;
     internal const int DefaultDetectionMaxProbeBytes = 64 * 1024;
     internal const int DefaultDetectionMaxContainerEntries = 512;
     internal const int MaxDetectionProbeBytes = 4 * 1024 * 1024;
@@ -133,9 +134,10 @@ public sealed class ReaderOptions {
     public int MaxChars { get; set; } = 8_000;
 
     /// <summary>
-    /// Maximum number of table rows included per table chunk (best-effort).
+    /// Maximum number of rows included per table (best-effort). Default: 1,048,576, the rows of a full Excel worksheet.
+    /// A table cut by this limit is marked <see cref="ReaderTable.Truncated"/> and reported as a warning.
     /// </summary>
-    public int MaxTableRows { get; set; } = 200;
+    public int MaxTableRows { get; set; } = DefaultMaxTableRows;
 
     /// <summary>
     /// When true, computes source/chunk hashes for incremental indexing workflows. Default: true.

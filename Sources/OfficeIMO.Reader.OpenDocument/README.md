@@ -23,11 +23,11 @@ The handler emits:
 
 Text outside the ordinary blocks follows in chunks of its own: comments, indexes, text boxes, formulas, charts, form fields, footnotes, headers and footers in ODT; comments, shapes, headers and footers in ODS. ODP and ODG chunks hold comments, formulas, charts, connector text and the text of the master page.
 
-ODT cells retain paragraphs, headings, list items, sections and nested tables in document order. Nested cells use tabs and nested rows use line feeds inside the parent cell. The parent table reports truncation at any level. The adapter limits ODT extraction to 32 table levels and 100,000 logical cells across tables, including repeated rows, repeated cells and rectangular padding in outer tables. Each level respects the selected row limit (200 by default) and the 256-column cap.
+ODT cells retain paragraphs, headings, list items, sections and nested tables in document order. Nested cells use tabs and nested rows use line feeds inside the parent cell. The parent table reports truncation at any level. The adapter limits ODT extraction to 32 table levels and 1,000,000 logical cells across tables, including repeated rows, repeated cells and rectangular padding in outer tables. Each level respects `MaxTableRows` and the 256-column cap.
 
 `ReaderOptions.MaxTableRows` bounds table extraction, and `MaxChars` splits oversized paragraph, table, sheet, and slide text using the shared Reader chunker. The Reader normalizes `MaxChars` to at least 256. Split segments preserve source locations and all extracted text; structured table metadata appears on the first segment and remains bounded separately by the row and column limits. Markdown tables may span segments.
 
-Pass `ReaderOpenDocumentOptions` to `AddOpenDocumentHandler(...)` to select `SheetName`, `A1Range`, `HasHeaderRow`, and `IncludeSpeakerNotes`. ODS extraction caps a sheet at 256 columns. Set `ReaderOptions.OpenPassword` to read supported encrypted ODF packages.
+Pass `ReaderOpenDocumentOptions` to `AddOpenDocumentHandler(...)` to select `SheetName`, `A1Range`, `HasHeaderRow`, and `IncludeSpeakerNotes`. ODS extraction caps a sheet at 256 columns and a document at 4,000,000 sheet cells, and warns when it cuts a sheet. More than 100 blank rows in a row are left out with a warning. Set `ReaderOptions.OpenPassword` to read supported encrypted ODF packages.
 
 `ReaderOpenDocumentOptions.MaxDrawingPages` limits ODG and FODG page extraction after loading the XML. Blank pages count. An over-limit drawing raises `OfficeLimitExceededException` before the first chunk or rich result. The default adds no page limit.
 

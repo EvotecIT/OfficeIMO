@@ -111,8 +111,17 @@ internal static partial class OpenDocumentReaderAdapter {
     private sealed class ProjectionBudget {
         private readonly long _maximum;
         private long _remaining;
-        private const int MaximumTableCells = 100_000;
+        private const int MaximumTableCells = 1_000_000;
         private int _remainingCells = MaximumTableCells;
+
+        // A small file can repeat one filled row a million times, so a sheet's grid is cut rather than rejected.
+        private int _remainingSheetCells = 4_000_000;
+
+        internal bool TryTakeSheetRow(int columns) {
+            if (_remainingSheetCells < columns) return false;
+            _remainingSheetCells -= columns;
+            return true;
+        }
 
         internal void CheckTableCells(int count) {
             if (count > _remainingCells) throw ReaderLimit.Exceeded("OpenDocument.MaxTableCells", MaximumTableCells);

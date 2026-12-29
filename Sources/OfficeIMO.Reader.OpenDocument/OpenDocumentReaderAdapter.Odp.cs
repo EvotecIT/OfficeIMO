@@ -64,7 +64,7 @@ internal static partial class OpenDocumentReaderAdapter {
 
     private static ReaderTable BuildPresentationTable(OdpTable table, string sourceName, int slideIndex, int tableIndex, ReaderOptions options, ProjectionBudget budget,
         CancellationToken cancellationToken, out bool rowsTruncated, out bool columnsTruncated) {
-        int maxRows = options.MaxTableRows > 0 ? options.MaxTableRows : 200;
+        int maxRows = options.MaxTableRows;
         IReadOnlyList<OdpTableRow> sourceRows = table.Rows;
         OdpTableRow[] selectedRows = sourceRows.Take(maxRows).ToArray();
         rowsTruncated = sourceRows.Count > maxRows;

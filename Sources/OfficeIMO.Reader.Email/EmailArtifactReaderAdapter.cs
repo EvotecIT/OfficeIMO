@@ -24,13 +24,13 @@ internal static partial class EmailArtifactReaderAdapter {
         };
     }
 
-    internal static OfficeDocumentReadResult ReadDocument(string path, ReaderOptions readerOptions, ReaderEmailOptions options, CancellationToken cancellationToken) {
+    internal static OfficeDocumentReadResult ReadDocument(string path, ReaderOptions readerOptions, ReaderEmailOptions options, CancellationToken cancellationToken, bool mailboxSource = false) {
         string extension = Path.GetExtension(path).ToLowerInvariant();
-        if (IsCalendar(extension) || IsVCard(extension)) {
+        if (!mailboxSource && (IsCalendar(extension) || IsVCard(extension))) {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             return ReadContentLines(stream, path, extension, readerOptions, options, cancellationToken);
         }
-        if (IsMailbox(extension)) {
+        if (mailboxSource || IsMailbox(extension)) {
             EmailMailboxReadResult mailbox = new EmailMailboxReader(EffectiveMailboxOptions(options, readerOptions)).Read(path, cancellationToken);
             return EmailReaderProjection.ProjectMailboxToPathResult(mailbox, path, readerOptions, cancellationToken, computeSourceHash: false,
                 includeEmbeddedMessageContent: options.MailboxOptions!.LoadOptions.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
@@ -42,13 +42,13 @@ internal static partial class EmailArtifactReaderAdapter {
             includeEmbeddedMessageContent: options.MessageOptions!.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
     }
 
-    internal static OfficeDocumentReadResult ReadDocument(Stream stream, string? sourceName, ReaderOptions readerOptions, ReaderEmailOptions options, CancellationToken cancellationToken) {
-        string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "message.eml" : sourceName!.Trim();
+    internal static OfficeDocumentReadResult ReadDocument(Stream stream, string? sourceName, ReaderOptions readerOptions, ReaderEmailOptions options, CancellationToken cancellationToken, bool mailboxSource = false) {
+        string logicalName = string.IsNullOrWhiteSpace(sourceName) ? mailboxSource ? "mailbox.mbox" : "message.eml" : sourceName!.Trim();
         string extension = Path.GetExtension(logicalName).ToLowerInvariant();
-        if (IsCalendar(extension) || IsVCard(extension)) {
+        if (!mailboxSource && (IsCalendar(extension) || IsVCard(extension))) {
             return ReadContentLines(stream, logicalName, extension, readerOptions, options, cancellationToken);
         }
-        if (IsMailbox(extension)) {
+        if (mailboxSource || IsMailbox(extension)) {
             EmailMailboxReadResult mailbox = new EmailMailboxReader(EffectiveMailboxOptions(options, readerOptions)).Read(stream, cancellationToken);
             return EmailReaderProjection.ProjectMailboxToStreamResult(mailbox, logicalName, stream, readerOptions, cancellationToken, computeSourceHash: false,
                 includeEmbeddedMessageContent: options.MailboxOptions!.LoadOptions.IncludeEmbeddedMessages, concealedTextPolicy: options.ConcealedTextPolicy);
