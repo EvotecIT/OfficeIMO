@@ -140,19 +140,19 @@ public sealed class ExcelDataValidationAlertTests {
     [Fact]
     public void An_xls_save_reports_every_reason_and_keeps_the_other_rules() {
         using ExcelDocument document = ExcelDocument.Create();
-        // The report counts a reason as seen when it names the cell, and a sheet name must not pass for one.
-        ExcelSheet sheet = document.AddSheet("A1 B65537");
-        foreach (string cell in new[] { "A1", "B65537", "C1" }) sheet.Range(cell).Validation().List("Red", "Green");
+        // The report counts a reason as seen when it names the cell. Neither the sheet name nor "BIFF8" does that.
+        ExcelSheet sheet = document.AddSheet("F8 B65537");
+        foreach (string cell in new[] { "B65537", "F8", "C1" }) sheet.Range(cell).Validation().List("Red", "Green");
         // The record holds 8,224 bytes, two for each character.
-        sheet.UpdateDataValidations("A1", static rule => { rule.Prompt = new string('p', 5000); rule.ShowInputMessage = true; });
+        sheet.UpdateDataValidations("F8", static rule => { rule.Prompt = new string('p', 5000); rule.ShowInputMessage = true; });
 
         OfficeConversionReport? report = null;
         using ExcelDocument saved = Load(document.ToBytes(new ExcelSaveOptions {
             Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report, OnReport = value => report = value
         }));
-        Assert.Equal("C1", Assert.Single(saved["A1 B65537"].GetDataValidations()).Range);
+        Assert.Equal("C1", Assert.Single(saved["F8 B65537"].GetDataValidations()).Range);
         OfficeDiagnostic finding = Assert.Single(report!.Diagnostics, static item => item.Code == "xls-write-data-validation");
-        Assert.Contains("A1, B65537", finding.Message);
+        Assert.Contains("B65537, F8", finding.Message);
         Assert.Equal(2, finding.Message.Split(new[] { "does not yet support" }, StringSplitOptions.None).Length - 1);
     }
 

@@ -319,7 +319,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             // The choices of a typed list are separated by NUL. A comma would be a part of one choice.
             if (type == "list" && Xlsb.Biff12.XlsbFutureFunctions.TryReadTextConstant(formula, out string choices)) {
-                formula = "\"" + string.Join("\0", choices.Split(',').Select(static choice => choice.Trim())).Replace("\"", "\"\"") + "\"";
+                formula = "\"" + choices.Replace(',', '\0').Replace("\"", "\"\"") + "\"";
             }
 
             string? formulaReason;

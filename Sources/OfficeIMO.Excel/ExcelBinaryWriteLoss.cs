@@ -66,12 +66,21 @@ namespace OfficeIMO.Excel {
                 finding.AddMessage(message);
                 _omitted.Add((code, sheet?.Name), finding);
                 _findings.Add(finding);
-            } else if (cell == null || (sheet == null ? message : message.Replace("'" + sheet.Name + "'", string.Empty)).IndexOf(cell, StringComparison.OrdinalIgnoreCase) < 0) {
+            } else if (cell == null || !NamesCell(sheet == null ? message : message.Replace("'" + sheet.Name + "'", string.Empty), cell)) {
                 // A sentence that names its cell stays the only example; otherwise the report would repeat it for every cell.
                 // The name of the sheet doesn't count, because it can look like a cell.
                 finding.AddMessage(message);
             }
             if (cell != null && finding.Seen.Add(cell)) finding.Cells.Add(cell);
+        }
+
+        /// <summary>Whether the sentence has the cell as a reference of its own, not as a part of a word such as BIFF8.</summary>
+        private static bool NamesCell(string message, string cell) {
+            for (int at = message.IndexOf(cell, StringComparison.OrdinalIgnoreCase); at >= 0; at = message.IndexOf(cell, at + 1, StringComparison.OrdinalIgnoreCase)) {
+                int end = at + cell.Length;
+                if ((at == 0 || !char.IsLetterOrDigit(message[at - 1])) && (end == message.Length || !char.IsLetterOrDigit(message[end]))) return true;
+            }
+            return false;
         }
 
         /// <summary>
