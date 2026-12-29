@@ -46,7 +46,7 @@ namespace OfficeIMO.Excel {
         /// <summary>The errors of the workbook, or none when its metadata is damaged or too large to read. <see cref="HoldsOnlyErrors"/> is false then.</summary>
         internal static RichValueErrorLookup TryFromWorkbook(ExcelPartRef workbook) => TryRead(() => FromWorkbook(workbook), Empty);
 
-        private static T TryRead<T>(Func<T> read, T unreadable) {
+        internal static T TryRead<T>(Func<T> read, T unreadable) {
             try {
                 return read();
             } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidDataException or System.Xml.XmlException) {
@@ -67,10 +67,51 @@ namespace OfficeIMO.Excel {
             if (structures.IsNone) return workbook.FirstPartOfKind(ExcelPartKind.RichValues).IsNone && !types.Contains("XLRICHVALUE");
             return !metadata.IsNone
                 && FromWorkbook(workbook)._errors.Count == metadata.Root.Child(Spreadsheet, "valueMetadata").Children(Spreadsheet, "bk").Count
-                && RichElementsAreErrors(structures.Root);
+                && AreErrors(structures.Root);
         }, unreadable: false);
 
-        private static bool RichElementsAreErrors(OfficeXmlNode structures) => Bounded(structures, "s", rich: true).All(structure =>
+        /// <summary>
+        /// Whether the rich values and the metadata naming them can be read. A workbook without rich values has none to damage.
+        /// </summary>
+        internal static bool AreIntact(ExcelPartRef workbook) => TryRead(() => {
+            ExcelPartRef metadata = workbook.FirstPartOfKind(ExcelPartKind.CellMetadata), values = workbook.FirstPartOfKind(ExcelPartKind.RichValues),
+                structures = workbook.FirstPartOfKind(ExcelPartKind.RichValueStructures);
+            foreach (ExcelPartRef part in new[] { metadata, values, structures }.Where(static part => part.Exists)) {
+                using Stream stream = part.OpenRead();
+                CheckPartLength(stream.Length, MaximumPartBytes);
+            }
+            uint?[] named = metadata.IsNone ? Array.Empty<uint?>() : ReadValueIndexes(metadata.Root);
+            if (values.IsNone) return named.All(static value => value == null);
+            if (structures.IsNone) return false;
+            CheckReferences(values.Root, structures.Root, named);
+            return true;
+        }, unreadable: false);
+
+        /// <summary>Whether the metadata holds nothing but dynamic arrays and rich values, all of them readable.</summary>
+        internal static bool NamesOnlyRichValues(OfficeXmlNode metadata) =>
+            metadata.Child(Spreadsheet, "metadataTypes").Children(Spreadsheet, "metadataType").ToList()
+                .TrueForAll(static type => type.Attribute("name") is ExcelSheet.RichValueMetadataName or ExcelCellMetadataIndex.DynamicArrayType)
+            && ReadValueIndexes(metadata).All(static value => value != null);
+
+        /// <summary>For each value-metadata block, in order, the zero-based rich value it names, or null when it names none.</summary>
+        internal static uint?[] ReadValueIndexes(OfficeXmlNode metadata) {
+            OfficeXmlNode[] types = Bounded(metadata.Child(Spreadsheet, "metadataTypes"), "metadataType");
+            OfficeXmlNode richMetadata = metadata.Children(Spreadsheet, "futureMetadata").ToList()
+                .FirstOrDefault(static item => item.Attribute("name") == ExcelSheet.RichValueMetadataName);
+            uint?[] future = Bounded(richMetadata, "bk").Select(static block =>
+                FindValueBlock(block) is { Exists: true } value && TryIndex(value, "i", out uint index) ? index : (uint?)null).ToArray();
+            return Bounded(metadata.Child(Spreadsheet, "valueMetadata"), "bk").Select(block => {
+                foreach (OfficeXmlNode record in block.Children(Spreadsheet, "rc")) {
+                    if (TryIndex(record, "t", out uint type) && type != 0 && type <= types.Length
+                        && types[type - 1].Attribute("name") == ExcelSheet.RichValueMetadataName
+                        && TryIndex(record, "v", out uint index) && index < future.Length) return future[index];
+                }
+                return null;
+            }).ToArray();
+        }
+
+        /// <summary>Whether the structures describe only errors that hold all there is to them.</summary>
+        internal static bool AreErrors(OfficeXmlNode structures) => Bounded(structures, "s", rich: true).All(structure =>
             structure.Attribute("t") == "_error" && Bounded(structure, "k", rich: true) is var keys
             && HasErrorLayout(keys) && keys.All(static key => RichValueError.IsPlainType(key.Attribute("t"))));
 
@@ -85,36 +126,11 @@ namespace OfficeIMO.Excel {
 
         internal static RichValueErrorLookup FromRoots(OfficeXmlNode metadata, OfficeXmlNode values, OfficeXmlNode structures) {
             if (!metadata.Is(Spreadsheet, "metadata") || !values.Is(RichData, "rvData") || !structures.Is(RichData, "rvStructures")) return Empty;
-            OfficeXmlNode[] types = Bounded(metadata.Child(Spreadsheet, "metadataTypes"), "metadataType");
-            OfficeXmlNode[] blocks = Bounded(metadata.Child(Spreadsheet, "valueMetadata"), "bk");
-            OfficeXmlNode richMetadata = default;
-            foreach (OfficeXmlNode futureMetadata in metadata.Children(Spreadsheet, "futureMetadata")) {
-                if (futureMetadata.Attribute("name") == "XLRICHVALUE") {
-                    richMetadata = futureMetadata;
-                    break;
-                }
-            }
-            OfficeXmlNode[] future = Bounded(richMetadata, "bk");
             Func<uint, RichValueError?> decodeValue = CreateDecoder(values, structures);
             var errors = new Dictionary<uint, RichValueError>();
-            // References may alias the same large payload. Cache successful and failed
-            // decodes for this operation only, so editable roots remain observable later.
-            var futureErrors = new Dictionary<uint, RichValueError?>();
-            RichValueError? DecodeFuture(uint futureIndex) {
-                if (futureErrors.TryGetValue(futureIndex, out RichValueError? cached)) return cached;
-                OfficeXmlNode valueBlock = FindValueBlock(future[futureIndex]);
-                RichValueError? error = valueBlock.Exists && TryIndex(valueBlock, "i", out uint valueIndex) ? decodeValue(valueIndex) : null;
-                futureErrors.Add(futureIndex, error);
-                return error;
-            }
-            for (int i = 0; i < blocks.Length; i++) {
-                foreach (OfficeXmlNode record in blocks[i].Children(Spreadsheet, "rc")) {
-                    if (!TryIndex(record, "t", out uint type) || type == 0 || type > types.Length
-                        || types[type - 1].Attribute("name") != "XLRICHVALUE"
-                        || !TryIndex(record, "v", out uint futureIndex) || futureIndex >= future.Length) continue;
-                    RichValueError? error = DecodeFuture(futureIndex);
-                    if (error != null) errors[(uint)i + 1] = error;
-                }
+            uint?[] named = ReadValueIndexes(metadata);
+            for (int i = 0; i < named.Length; i++) {
+                if (named[i] is uint valueIndex && decodeValue(valueIndex) is { } error) errors[(uint)i + 1] = error;
             }
             return new RichValueErrorLookup(errors);
         }
