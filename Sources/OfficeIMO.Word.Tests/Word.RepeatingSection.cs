@@ -175,6 +175,21 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void AnEmptyItemTextStaysEmptyBesideANestedControl() {
+            using WordDocument document = WordDocument.Create();
+            WordRepeatingSection section = document.AddParagraph().AddRepeatingSection("Tasks", "Tasks", "Tasks");
+            WordNodeXml.Edit<SdtBlock>(document, section.Node, block => block.Descendants<Paragraph>().Single().InnerXml =
+                "<w:sdt xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:sdtPr><w:text/></w:sdtPr><w:sdtContent><w:r><w:t>Keep</w:t></w:r></w:sdtContent></w:sdt>");
+            Assert.Equal("Keep", Assert.Single(section.TextItems));
+
+            section.TextItems(new[] { "" });
+
+            Assert.Equal("", Assert.Single(section.TextItems));
+            Assert.Equal("Keep", Assert.Single(WordRepeatingSection.ReadVisibleItemTexts(section.Node)));
+            Assert.Empty(document.ValidateDocument());
+        }
+
+        [Fact]
         public void WritingItemTextKeepsTheCellsOfRepeatedRows() {
             using WordDocument created = WordDocument.Create();
             WordTable table = created.AddTable(1, 2);
