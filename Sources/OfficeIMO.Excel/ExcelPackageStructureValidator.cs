@@ -236,16 +236,33 @@ namespace OfficeIMO.Excel {
         }
 
         private void ValidateChartExtensionCoverage(OfficeXmlNode chart, string partName) {
+            const string chart2010 = "http://schemas.microsoft.com/office/drawing/2007/8/2/chart";
             const string chart2014 = "http://schemas.microsoft.com/office/drawing/2014/chart";
             foreach (OfficeXmlNode extension in chart.Descendants(OfficeXmlNamespaces.Chart, "ext")) {
                 _cancellationToken.ThrowIfCancellationRequested();
                 OfficeXmlNode payload = extension.FirstChild;
-                if (string.Equals(extension.Attribute("uri"), ExcelExtensionUris.ChartUniqueId, StringComparison.OrdinalIgnoreCase)
+                bool hasText = !string.IsNullOrWhiteSpace(extension.InnerText);
+                if (!hasText && string.Equals(extension.Attribute("uri"), ExcelExtensionUris.ChartUniqueId, StringComparison.OrdinalIgnoreCase)
                     && payload.Is(chart2014, "uniqueId") && payload.NextSibling.IsNone
                     && payload.FirstChild.IsNone && Guid.TryParseExact(payload.Attribute("val"), "B", out _)) continue;
+                if (!hasText && string.Equals(extension.Attribute("uri"), ExcelExtensionUris.PivotChartOptions, StringComparison.OrdinalIgnoreCase)
+                    && payload.Is(chart2010, "pivotOptions") && payload.NextSibling.IsNone && IsKnownPivotChartOptions(payload)) continue;
                 ReportIncompleteCoverage(partName, "chart extensions");
                 return;
             }
+        }
+
+        // The field buttons of a pivot chart: each at most once, in schema order, with a Boolean value.
+        private static bool IsKnownPivotChartOptions(OfficeXmlNode options) {
+            string[] buttons = { "dropZoneFilter", "dropZoneCategories", "dropZoneData", "dropZoneSeries", "dropZonesVisible" };
+            int next = 0;
+            foreach (OfficeXmlNode button in options.Children()) {
+                int index = Array.IndexOf(buttons, button.LocalName, next);
+                if (index < 0 || button.FirstChild.Exists || !button.Is(options.NamespaceUri, button.LocalName)
+                    || button.Attribute("val") is not (null or "0" or "1" or "true" or "false")) return false;
+                next = index + 1;
+            }
+            return true;
         }
 
         // OfficeXmlTree lazily reads names, attributes and text from the caller's rented part buffer.

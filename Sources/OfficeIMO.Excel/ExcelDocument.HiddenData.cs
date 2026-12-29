@@ -50,7 +50,7 @@ namespace OfficeIMO.Excel {
                         () => sheet.RemoveThreadedComment(id, removeReplies: true));
                 }
 
-                foreach (ExcelCommentInfo note in sheet.GetComments()) {
+                foreach (ExcelCommentInfo note in sheet.GetNotesOutsideThreads()) {
                     string reference = note.CellReference;
                     collector.Add(OfficeHiddenDataKinds.Comments, sheet.Name + "!" + reference,
                         "Note by " + (note.Author ?? "unknown author"), note.Text, () => sheet.ClearComment(reference));

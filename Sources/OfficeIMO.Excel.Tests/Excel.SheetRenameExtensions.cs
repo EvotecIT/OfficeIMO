@@ -150,7 +150,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet summary = original.AddSheet("Summary");
             summary.AddSparklines("'Data'!A1:A2", "A1");
             const string validationUri = "{CCE6A557-97BC-4B89-ADB6-D9C93CAAB3DF}";
-            const string conditionalUri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}";
+            const string conditionalUri = "{78C0D931-6437-407d-A8EE-F0AAD7539E65}";
             const string vendorValidation = "urn:officeimo:opaque-validation";
             const string vendorConditional = "urn:officeimo:opaque-conditional";
             const string validation = "<x14:dataValidations count='1'><x14:dataValidation type='custom'>"

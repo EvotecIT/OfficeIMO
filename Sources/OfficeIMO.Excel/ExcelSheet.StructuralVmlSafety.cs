@@ -25,6 +25,7 @@ namespace OfficeIMO.Excel {
                 throw new InvalidOperationException(
                     "Cannot structurally edit a workbook containing form controls because their anchors and cross-sheet links cannot yet be remapped safely.");
             }
+            if (HasNotesIn()) RequireReadableCommentDrawing();
             ExcelPartRef current = ExcelPartRef.WorksheetForMetadata(this);
             if (InspectMutationPlanElements(StructuralWorksheetMarkup(WorksheetMetadataRoot, "oleObjects"), budget).Any()
                 || InspectMutationPlanElements(current.PartsOfKind(ExcelPartKind.EmbeddedObject), budget).Any()) {

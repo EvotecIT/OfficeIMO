@@ -6,14 +6,32 @@ namespace OfficeIMO.Excel;
 
 public partial class ExcelSheet {
     /// <summary>Creates a pivot table from a worksheet range and returns its editable object.</summary>
+    /// <remarks>
+    /// The workbook holds the pivot definition, not its results. Excel calculates them when it opens the file for editing;
+    /// Protected View and readers that do not refresh show empty pivot cells until then. Call
+    /// <see cref="MaterializePivotTable(string, ExcelMutationPlanOptions?, DateTime?, System.Threading.CancellationToken)"/>
+    /// to store the results too, which makes saving slower and the file larger.
+    /// </remarks>
     public ExcelPivotTable AddPivotTable(string sourceRange, string destinationCell) => AddPivotTable(sourceRange, destinationCell, null);
 
     /// <summary>Creates a pivot table from a worksheet range using the supplied authoring options.</summary>
+    /// <remarks>
+    /// The workbook holds the pivot definition, not its results. Excel calculates them when it opens the file for editing;
+    /// Protected View and readers that do not refresh show empty pivot cells until then. Call
+    /// <see cref="MaterializePivotTable(string, ExcelMutationPlanOptions?, DateTime?, System.Threading.CancellationToken)"/>
+    /// to store the results too, which makes saving slower and the file larger.
+    /// </remarks>
     public ExcelPivotTable AddPivotTable(string sourceRange, string destinationCell, ExcelPivotTableOptions? options) {
         return AddPivotTable(this, sourceRange, destinationCell, options);
     }
 
     /// <summary>Creates an editable pivot on this worksheet using source cells from another worksheet in the same workbook.</summary>
+    /// <remarks>
+    /// The workbook holds the pivot definition, not its results. Excel calculates them when it opens the file for editing;
+    /// Protected View and readers that do not refresh show empty pivot cells until then. Call
+    /// <see cref="MaterializePivotTable(string, ExcelMutationPlanOptions?, DateTime?, System.Threading.CancellationToken)"/>
+    /// to store the results too, which makes saving slower and the file larger.
+    /// </remarks>
     public ExcelPivotTable AddPivotTable(ExcelSheet sourceSheet, string sourceRange, string destinationCell, ExcelPivotTableOptions? options = null) {
         ArgumentNullException.ThrowIfNull(sourceSheet);
         if (!ReferenceEquals(_excelDocument, sourceSheet._excelDocument))

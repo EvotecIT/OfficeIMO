@@ -293,7 +293,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static OfficeXmlNode GetSectionExtension(OfficeXmlNode extensions) {
             foreach (OfficeXmlNode extension in extensions.Children(SectionPresentationNamespace, "ext")) {
-                if (string.Equals(extension.Attribute("uri"), PowerPointTreeSections.SectionListUri, StringComparison.Ordinal)) {
+                if (string.Equals(extension.Attribute("uri"), PowerPointTreeSections.SectionListUri, StringComparison.OrdinalIgnoreCase)) {
                     return extension;
                 }
             }

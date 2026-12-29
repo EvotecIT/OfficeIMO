@@ -8,6 +8,22 @@ namespace OfficeIMO.Excel {
                 ?? field.SharedItems?.ChildElements.Count ?? 0;
 
         /// <summary>
+        /// Describes the fields that OfficeIMO 4.0 and 4.1 marked as holding values of no kind, from the saved records or as
+        /// not known.
+        /// </summary>
+        internal static void DescribeEarlierPivotFields(IReadOnlyList<PivotXml.CacheField> fields, PivotXml.PivotCacheRecords? records) {
+            PivotXml.PivotCacheRecord[] rows = records?.Elements<PivotXml.PivotCacheRecord>().ToArray() ?? Array.Empty<PivotXml.PivotCacheRecord>();
+            for (int index = 0; index < fields.Count; index++) {
+                PivotXml.CacheField field = fields[index];
+                if (field.DatabaseField == false || field.SharedItems is not {
+                    ContainsNumber: false, ContainsDate: false, ContainsString: false, ContainsBlank: false } items || items.ChildElements.Any()) continue;
+                int column = index;
+                field.SharedItems = BuildSharedItems(new PivotFieldValues(rows.Select(row => row.ChildElements.ElementAt(column))
+                    .Select(OriginalPivotMaterializationKey).Distinct().ToList()), null, appendItems: false);
+            }
+        }
+
+        /// <summary>
         /// Lists the distinct values of a field in the pivot cache and in the pivot table, as a slicer or timeline needs
         /// for a field outside the pivot axes. Saved records then point at the listed values.
         /// </summary>

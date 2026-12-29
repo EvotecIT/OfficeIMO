@@ -31,9 +31,10 @@ public partial class ExcelSheet {
         return displayed;
     }
 
-    private static bool IsThreadPlaceholder(ExcelCommentInfo note) => string.IsNullOrWhiteSpace(note.Text)
+    internal static bool IsThreadPlaceholder(ExcelCommentInfo note) => string.IsNullOrWhiteSpace(note.Text)
         || note.Author?.StartsWith("tc=", StringComparison.OrdinalIgnoreCase) == true
-        || note.Text.StartsWith("[Threaded comment]", StringComparison.OrdinalIgnoreCase);
+        || note.Text.StartsWith("[Threaded comment]", StringComparison.OrdinalIgnoreCase)
+            && note.Text.IndexOf(ThreadNoteLink, StringComparison.OrdinalIgnoreCase) >= 0;
 
     private static ExcelCommentInfo CreateThreadNote(IGrouping<string, ExcelThreadedCommentInfo> thread) {
         // A reply may be stored before the message it answers.
