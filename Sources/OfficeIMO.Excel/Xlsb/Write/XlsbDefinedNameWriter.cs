@@ -95,6 +95,18 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
         }
 
+        /// <summary>Writes the sheet references and function names that streamed formulas use, in the order they were first used.</summary>
+        internal static void WriteStreaming(Stream output, IReadOnlyList<string> sheetNames, ExcelStreamingFormulaReferences references) {
+            if (!references.HasReferences && references.FutureFunctions.Count == 0) return;
+            XlsbRecordWriter.Write(output, BrtBeginExternals);
+            XlsbRecordWriter.Write(output, BrtSupSelf);
+            // XLSB has the Analysis ToolPak functions built in, so every reference is to sheets.
+            XlsbRecordWriter.Write(output, BrtExternSheet, CreateExternalSheetPayload(0,
+                references.Resolve(sheetNames).Select(static sheets => (0, sheets!.Value.First, sheets.Value.Last)).ToArray()));
+            XlsbRecordWriter.Write(output, BrtEndExternals);
+            foreach (string function in references.FutureFunctions) XlsbRecordWriter.Write(output, BrtName, CreateFutureFunctionPayload(function));
+        }
+
         private static IReadOnlyList<XlsbDefinedNameRecord> CreateRecords(IReadOnlyList<ExcelSheet> sheets, XlsbNewWorkbookFormulaContext formulas) {
             ArgumentNullException.ThrowIfNull(sheets);
             var records = formulas.Names.Select(name => CreateRecord(name, sheets, formulas, NewSheetReference)).ToList();

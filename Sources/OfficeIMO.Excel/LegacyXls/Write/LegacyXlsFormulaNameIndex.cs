@@ -5,6 +5,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private readonly LegacyXlsExternSheetTable _externSheetTable;
         private readonly Dictionary<string, uint> _futureFunctions;
         private readonly bool _allowsAddInFunctions;
+        private ExcelStreamingFormulaReferences? _streaming;
 
         internal LegacyXlsFormulaNameIndex(
             Dictionary<string, uint> globalNames,
@@ -30,6 +31,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase),
             LegacyXlsExternSheetTable.Empty);
 
+        /// <summary>An index for sheets written one at a time: every sheet reference and named function gets the next free position.</summary>
+        internal static LegacyXlsFormulaNameIndex CreateStreaming(ExcelStreamingFormulaReferences references) => new(
+            new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase),
+            new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase)) { _streaming = references };
+
+        /// <summary>Whether sheets are still being written, so that a sheet name can't be checked against them.</summary>
+        internal bool IsStreaming => _streaming != null;
+
         /// <summary>
         /// The same names for conditional formatting and data validation, whose formulas can't refer to external names and so
         /// can't call add-in functions.
@@ -40,12 +49,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         /// <summary>Names of the functions newer than Excel 2003 that the workbook calls, in the order of their name records.</summary>
         internal IEnumerable<string> FutureFunctionNames => _futureFunctions.OrderBy(pair => pair.Value).Select(pair => pair.Key);
 
-        internal bool TryGetFutureFunctionIndex(string storedName, out uint oneBasedNameIndex) =>
-            _futureFunctions.TryGetValue(storedName, out oneBasedNameIndex);
+        internal bool TryGetFutureFunctionIndex(string storedName, out uint oneBasedNameIndex) {
+            if (_streaming == null) return _futureFunctions.TryGetValue(storedName, out oneBasedNameIndex);
+            oneBasedNameIndex = _streaming.AddFutureFunction(storedName);
+            return true;
+        }
 
         internal bool TryGetAddInFunctionIndex(string name, out ushort externSheetIndex, out uint oneBasedNameIndex) {
             externSheetIndex = 0;
             oneBasedNameIndex = 0;
+            if (_streaming != null) {
+                if (!Biff.BiffNamedFunctions.IsAddInFunction(name)) return false;
+                oneBasedNameIndex = _streaming.AddAddInFunction(name, out externSheetIndex);
+                return true;
+            }
             return _allowsAddInFunctions && _externSheetTable.TryGetAddInFunctionIndex(name, out externSheetIndex, out oneBasedNameIndex);
         }
 
@@ -85,10 +102,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         internal bool TryGetExternSheetIndex(string sheetName, out ushort externSheetIndex) {
+            if (_streaming != null) return _streaming.TryAddSheets(sheetName, sheetName, out externSheetIndex);
             return _externSheetTable.TryGetSheetIndex(sheetName, out externSheetIndex);
         }
 
         internal bool TryGetExternSheetRangeIndex(string firstSheetName, string lastSheetName, out ushort externSheetIndex) {
+            if (_streaming != null) return _streaming.TryAddSheets(firstSheetName, lastSheetName, out externSheetIndex);
             return _externSheetTable.TryGetSheetRangeIndex(firstSheetName, lastSheetName, out externSheetIndex);
         }
 
