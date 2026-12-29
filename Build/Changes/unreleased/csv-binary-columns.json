@@ -1,5 +1,6 @@
 {
   "kind": "added",
   "packages": ["OfficeIMO.Csv"],
-  "description": "A CSV schema column of type `byte[]` reads the Base64 text that the CSV writer uses for binary values, also through `GetBytes`, so binary columns can go back into a database."
+  "description": "A CSV schema column of type `byte[]` reads the Base64 text that the CSV writer uses for binary values, also through `GetBytes`, so binary columns can go back into a database.",
+  "pr": 5135
 }

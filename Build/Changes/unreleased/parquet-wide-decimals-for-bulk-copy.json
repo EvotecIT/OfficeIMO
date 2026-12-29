@@ -1,5 +1,6 @@
 {
   "kind": "added",
   "packages": ["OfficeIMO.Data.Parquet"],
-  "description": "`ParquetReaderOptions.WideDecimalAsDecimal` returns decimals declared with more than 28 digits as .NET `decimal`, so bulk copy accepts them."
+  "description": "`ParquetReaderOptions.WideDecimalAsDecimal` returns decimals declared with more than 28 digits as .NET `decimal`, so bulk copy accepts them.",
+  "pr": 5135
 }
