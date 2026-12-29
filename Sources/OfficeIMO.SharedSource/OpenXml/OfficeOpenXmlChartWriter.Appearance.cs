@@ -144,12 +144,15 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (close) SetOrdered(marker, marker.CreateVal(NsC, "size", "5"), CMarkerView.Order);
             }
 
-            if (!series.ConnectLine || series.Color.HasValue || series.StrokeWidth.HasValue || series.StrokeDashStyle.HasValue)
-                ApplySharedSeriesShapeStyle(seriesElement, series, OfficeChartType.Stock, null, theme);
+            // A hidden line that comes back takes the color it had, which its marker still shows.
+            OfficeColor? hiddenColor = !newSeries && seriesElement.Child(NsC, "spPr").Child(NsA, "ln").Child(NsA, "noFill").Exists
+                ? ReadDirectSeriesColor(seriesElement) : null;
+            if (!series.ConnectLine || !newSeries && series.RequestsLine || series.Color.HasValue || series.StrokeWidth.HasValue || series.StrokeDashStyle.HasValue)
+                ApplySharedSeriesShapeStyle(seriesElement, series, OfficeChartType.Stock, hiddenColor, theme);
             bool styledMarker = series.HasExplicitMarkerVisibility || series.MarkerShape.HasValue || series.MarkerSize.HasValue
                 || series.MarkerOutlineColor.HasValue || series.MarkerOutlineWidth.HasValue;
             bool hiddenMarker = marker.ChildVal(NsC, "symbol") == "none";
-            if (styledMarker || series.Color.HasValue && !hiddenMarker)
+            if (styledMarker || (series.Color.HasValue || !series.ShowMarkerOutline || series.RequestsMarkerOutline) && !hiddenMarker)
                 ApplySharedSeriesMarker(seriesElement, series, OfficeChartType.Scatter, null, theme, preservePresentation: !styledMarker);
             // A marker shown again without a shape of its own gets the mark of a closing value.
             if (hiddenMarker && series.HasExplicitMarkerVisibility && series.ShowMarkers && !series.MarkerShape.HasValue)
@@ -167,14 +170,16 @@ namespace OfficeIMO.OpenXml.Internal {
             if (newMarker) marker = seriesElement.CreateElement(NsC, "marker");
             if (!preservePresentation && !series.ResolveMarkerVisibility(kind, theme))
                 SetOrdered(marker, marker.CreateVal(NsC, "symbol", "none"), CMarkerView.Order);
-            else if (!preservePresentation && (series.ResolveMarkerShape(kind, theme).HasValue || marker.Child(NsC, "symbol").IsNone))
+            else if (!preservePresentation && (series.ResolveMarkerShape(kind, theme).HasValue || marker.Child(NsC, "symbol").IsNone ||
+                series.HasExplicitMarkerVisibility && marker.ChildVal(NsC, "symbol") == "none"))
                 SetOrdered(marker, marker.CreateVal(NsC, "symbol", MapMarker(series.ResolveMarkerShape(kind, theme))), CMarkerView.Order);
             if (series.MarkerSize.HasValue) {
                 byte size = checked((byte)decimal.Round(OfficeChartStyleBounds.ClampNativeMarkerSize(series.MarkerSize.Value).ToEmus() / 12700m, 0, MidpointRounding.AwayFromZero));
                 SetOrdered(marker, marker.CreateVal(NsC, "size", Text((int)size)), CMarkerView.Order);
             }
             OfficeColor? markerFill = series.Color ?? fallbackColor;
-            if (markerFill.HasValue || series.MarkerOutlineColor.HasValue || series.MarkerOutlineWidth.HasValue) {
+            bool showOutlineAgain = series.RequestsMarkerOutline && marker.Child(NsC, "spPr").Child(NsA, "ln").Child(NsA, "noFill").Exists;
+            if (markerFill.HasValue || series.MarkerOutlineColor.HasValue || series.MarkerOutlineWidth.HasValue || !series.ShowMarkerOutline || showOutlineAgain) {
                 OfficeXmlNode properties = marker.Child(NsC, "spPr");
                 bool newProperties = properties.IsNone;
                 if (newProperties) properties = marker.CreateElement(NsC, "spPr");
@@ -185,10 +190,16 @@ namespace OfficeIMO.OpenXml.Internal {
                 OfficeXmlNode outline = properties.Child(NsA, "ln");
                 bool newOutline = outline.IsNone;
                 if (newOutline) outline = properties.CreateElement(NsA, "ln");
-                OfficeColor? markerColor = series.MarkerOutlineColor ?? markerFill;
-                if (markerColor.HasValue) {
+                OfficeColor? markerColor = series.MarkerOutlineColor ?? markerFill ?? (showOutlineAgain
+                    ? OfficeOpenXmlThemeColorResolver.ResolveColor(properties.Child(NsA, "solidFill"), OfficeXmlNode.None) : null);
+                if (!series.ShowMarkerOutline) {
+                    RemoveSharedFillChoices(outline);
+                    SetOrdered(outline, outline.CreateElement(NsA, "noFill"), DmlLinePropertiesView.Order);
+                } else if (markerColor.HasValue) {
                     RemoveSharedFillChoices(outline);
                     SetOrdered(outline, CreateSharedSolidFill(outline, markerColor.Value, theme), DmlLinePropertiesView.Order);
+                } else if (showOutlineAgain) {
+                    outline.RemoveChildren(NsA, "noFill");
                 }
                 if (series.MarkerOutlineWidth.HasValue) {
                     outline.SetAttribute("w", Text(checked((int)series.MarkerOutlineWidth.Value.ToEmus())));

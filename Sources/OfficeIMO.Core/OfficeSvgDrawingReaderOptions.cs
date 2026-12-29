@@ -50,10 +50,10 @@ public sealed class OfficeSvgDrawingReaderOptions {
     public double? ViewportHeight { get; set; }
 
     /// <summary>Default maximum number of descendant and expanded reference elements.</summary>
-    public static int DefaultMaxElements => 10000;
+    public static int DefaultMaxElements => 100000;
 
     /// <summary>Hard maximum accepted by the reader, even when explicitly requested.</summary>
-    public static int MaxAllowedElements => 100000;
+    public static int MaxAllowedElements => 1000000;
 
     /// <summary>Default maximum width or height of an imported SVG viewport.</summary>
     public static double DefaultMaxViewportDimension => 8192D;
@@ -84,8 +84,8 @@ public sealed class OfficeSvgDrawingReaderOptions {
     /// </summary>
     public int MaxElements { get; set; } = DefaultMaxElements;
 
-    /// <summary>Maximum geometric path/polygon commands, including expanded references. Defaults to 20000; explicitly bounded fixed-page imports can request up to 1000000. Text, effects, and raster safety retain their separate limits.</summary>
-    public int MaxGeometryCommands { get; set; } = 20000;
+    /// <summary>Maximum geometric path/polygon commands, including expanded references. Defaults to 250000; explicitly bounded fixed-page imports can request up to 1000000. Text, effects, and raster safety retain their separate limits.</summary>
+    public int MaxGeometryCommands { get; set; } = OfficeSvgDrawingReader.MaximumSvgPathCommands;
 
     /// <summary>Maximum SVG viewport width or height. Increase this only for trusted SVG input.</summary>
     public double MaxViewportDimension { get; set; } = DefaultMaxViewportDimension;

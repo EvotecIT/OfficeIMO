@@ -71,7 +71,7 @@ public partial class VisioDocument {
         byte[] packageBytes = normalized.ToArray();
         ValidatePackageSecurity(packageBytes, options);
         using VisioPackage package = VisioPackage.Open(normalized);
-        VisioDocument document = LoadCore(package, null, cancellationToken);
+        VisioDocument document = LoadCore(package, null, cancellationToken, limits.MaxPackageXmlCharacters);
         report.Add("VDX_MODEL_PROFILE", "The existing Visio model interprets supported shapes, text, masters and connectors; formula evaluation and advanced rendering follow its documented profile.", OfficeConversionLossKind.Approximation);
         document._importReport = report;
         cancellationToken.ThrowIfCancellationRequested();

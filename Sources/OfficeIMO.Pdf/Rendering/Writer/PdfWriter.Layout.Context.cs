@@ -78,7 +78,8 @@ internal static partial class PdfWriter {
         private readonly System.Collections.Generic.HashSet<PdfLayoutPositionCapture> initializedPositionCaptures = new System.Collections.Generic.HashSet<PdfLayoutPositionCapture>();
         private readonly System.Collections.Generic.List<PdfLayerDefinition> activeLayers = new System.Collections.Generic.List<PdfLayerDefinition>();
         private readonly System.Collections.Generic.List<ContainerRenderScope> activeContainerScopes = new System.Collections.Generic.List<ContainerRenderScope>();
-        private readonly OfficeIMO.Core.Internal.OfficeSegmentedDictionary<(string Key, string Type, PageStructElement? Parent, string Scope, int Columns, int Rows, string AlternativeText, string? Language, PdfListNumbering? Numbering), PageStructElement> canvasStructureElements = new();
+        // The element key stands apart: the hash code of a tuple with more than eight parts leaves out the first ones.
+        private readonly OfficeIMO.Core.Internal.OfficeSegmentedDictionary<(string Key, (string Type, PageStructElement? Parent, string Scope, int Columns, int Rows, string AlternativeText, string? Language, PdfListNumbering? Numbering) Shape), PageStructElement> canvasStructureElements = new();
 
         public LayoutContext(
             PdfCreateOptions options,

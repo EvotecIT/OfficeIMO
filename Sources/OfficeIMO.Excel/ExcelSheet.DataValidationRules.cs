@@ -153,8 +153,84 @@ namespace OfficeIMO.Excel {
             char.IsLetterOrDigit(character) || character is '_' or '.' or ':' or '[' or ']';
 
         private bool RequiresExtendedDataValidation(ExcelDataValidation rule) =>
-            rule.Type == ExcelDataValidationType.List && XlsbFutureFunctions.IsLongTextConstant(rule.Formula1)
+            rule.Type == ExcelDataValidationType.List && rule.Formula1?.TrimStart('=').Length > MaxDataValidationFormulaLength + 2
+                && XlsbFutureFunctions.TryReadTextConstant(rule.Formula1, out _)
             || RequiresExtendedDataValidation(rule.Formula1, Name) || RequiresExtendedDataValidation(rule.Formula2, Name);
+
+        /// <summary>Tells why Excel refuses a list source, or gives null. A file that has such a rule keeps it, but no other format gets it.</summary>
+        internal static string? ReadRefusedListReason(string? formula) {
+            if (formula == null) return null;
+            if (XlsbFutureFunctions.TryReadTextConstant(formula, out string text)) {
+                int length = text.Length + text.Count(static character => character == '"');
+                return length <= MaxValidationListLength ? null
+                    : $"Excel keeps at most {MaxValidationListLength} characters in a typed list, commas included, and this one has {length}. Put the choices in cells and use that range.";
+            }
+            return IsCalculatedRange(formula) ? "Excel doesn't accept a range between the results of functions, such as INDEX(...):INDEX(...), as a list source. Define a name for it and use the name." : null;
+        }
+
+        private static bool IsCalculatedRange(string formula) => FindTopLevel(formula, ':', out bool hasCall) && hasCall;
+
+        /// <summary>Moves a range between the results of functions to a defined name, because Excel only accepts it there as a list source.</summary>
+        private void NameCalculatedRange(ExcelDataValidation rule) {
+            if (rule.Type != ExcelDataValidationType.List || rule.Formula1 is not { } source || !IsCalculatedRange(source)
+                || !TryGetRuleOrigin(rule.Range, out var origin)) return;
+            rule.Formula1 = NameRuleFormula(source, origin, "ValidationList");
+        }
+
+        /// <summary>
+        /// Stores the formula of a rule as a new name of this sheet and gives that name. Rules with the same source share one
+        /// when the names given so far are passed, by formula.
+        /// </summary>
+        private string NameRuleFormula(string source, (int Row, int Column) origin, string prefix, Dictionary<string, string>? names = null) {
+            // A name counts its relative references from A1. It belongs to this sheet, so that the names defined only here resolve.
+            source = QualifyReferences(RebaseRuleFormula(source.Trim().TrimStart('='), origin, (1, 1)), Name);
+            if (names != null && names.TryGetValue(source, out string? known)) return known;
+            IReadOnlyDictionary<string, string> own = _excelDocument.GetNamedRangeMap(this), shared = _excelDocument.GetNamedRangeMap();
+            int number = 1;
+            while (own.ContainsKey(prefix + number) || shared.ContainsKey(prefix + number)) number++;
+            _excelDocument.SetNamedFormula(prefix + number, source, this, save: false);
+            names?.Add(source, prefix + number);
+            return prefix + number;
+        }
+
+        /// <summary>
+        /// Whether a .xls rule can hold the formula only through a name, because it refers to another sheet or workbook.
+        /// A list may refer to an area of another sheet by itself, but Excel drops such a rule when it saves the file again.
+        /// </summary>
+        internal static bool NeedsNameInXls(string? formula) {
+            if (formula == null || formula.IndexOf('!') < 0 && formula.IndexOf('[') < 0) return false;
+            string text = formula.Trim().TrimStart('=');
+            ExcelFormulaSyntaxNode? previous = null;
+            foreach (ExcelFormulaSyntaxNode node in ExcelFormulaSyntaxTree.Parse(text).Nodes) {
+                // [Other.xlsx]Name is read as a bracketed part and a name.
+                if (node is ExcelFormulaNameSyntax name && (name.Name.IndexOf('!') >= 0 || previous is ExcelFormulaStructuredReferenceSyntax { TableName: null })
+                    || node is ExcelFormulaReferenceSyntax { Reference.IsQualified: true }) return true;
+                previous = node;
+            }
+            return false;
+        }
+
+        /// <summary>Moves the rule formulas that .xls records can't hold to names of this sheet.</summary>
+        internal void NameRuleFormulasForXls() {
+            const int rows = LegacyXls.Write.LegacyXlsWriter.Biff8MaxRows, columns = LegacyXls.Write.LegacyXlsWriter.Biff8MaxColumns;
+            var names = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach ((OfficeXmlNode rule, bool extended) in EnumerateDataValidationRules(WorksheetMetadataRoot).ToList()) {
+                bool isList = rule.Attribute("type") == "list";
+                foreach (string part in new[] { "formula1", "formula2" }) {
+                    string? formula = ReadDataValidationFormula(rule, extended, part);
+                    if (!NeedsNameInXls(formula) || ReadRefusedListReason(isList ? formula : null) != null
+                        || !TryGetRuleOrigin(ReadDataValidationReferences(rule, extended), out var origin)) continue;
+                    // A name couldn't hold a reference that starts past the .xls sheet either. The rule keeps it and is left out with its reason.
+                    if (ExcelFormulaReferenceRewriter.FindReferences(formula!).Any(static match => ExcelFormulaReferenceRewriter.StartsOutside(match.Reference, rows, columns))) continue;
+                    formula = ExcelFormulaReferenceRewriter.ClipRanges(formula!, rows, columns);
+                    WriteDataValidationFormula(rule, extended, part, NameRuleFormula(formula, origin, isList ? "ValidationList" : "ValidationFormula", names));
+                }
+            }
+            if (names.Count != 0) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
+        }
+
+        private static string QualifyReferences(string formula, string sheetName) => ExcelFormulaReferenceRewriter.RewriteReferences(formula,
+            reference => reference.Reference.IsQualified ? reference.Text : "'" + sheetName.Replace("'", "''") + "'!" + reference.Text);
 
         private static void ValidateDataValidationRule(ExcelDataValidation rule, ExcelDataValidation current) {
             if (!Enum.IsDefined(typeof(ExcelDataValidationType), rule.Type)) {
@@ -167,11 +243,10 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentException($"'{style}' is not a data validation error style.", nameof(rule));
             }
             string? source = rule.Formula1;
-            int start = source?.StartsWith("=", StringComparison.Ordinal) == true ? 1 : 0;
-            bool quoted = rule.Type == ExcelDataValidationType.List && source != null && XlsbFutureFunctions.TryReadTextConstant(source, out _);
-            bool stillLong = quoted && current.Type == ExcelDataValidationType.List && XlsbFutureFunctions.IsLongTextConstant(current.Formula1);
-            if (!stillLong && (rule.Type != current.Type || source != current.Formula1) && source != null
-                    && source.Length > MaxDataValidationFormulaLength + (quoted ? start + 2 : 0)
+            bool changed = rule.Type != current.Type || source != current.Formula1;
+            bool typedList = rule.Type == ExcelDataValidationType.List && source != null && XlsbFutureFunctions.TryReadTextConstant(source, out _);
+            if (changed && typedList && ReadRefusedListReason(source) is { } reason) throw new ArgumentException(reason, nameof(rule));
+            if (changed && !typedList && source?.Length > MaxDataValidationFormulaLength
                 || rule.Formula2 != current.Formula2 && rule.Formula2?.Length > MaxDataValidationFormulaLength) {
                 throw new ArgumentException($"A validation formula exceeds Excel's {MaxDataValidationFormulaLength}-character limit.", nameof(rule));
             }
@@ -302,14 +377,58 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Adds a rule in the form Excel uses for its formulas and keeps the container count current.</summary>
         private void AppendDataValidationRule(ExcelDataValidation rule) {
+            NameCalculatedRange(rule);
             bool extended = RequiresExtendedDataValidation(rule);
             using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
-            WriteLockWorksheetPreparationOnly(() => {
-                OfficeXmlNode validations = extended ? GetOrCreateExtendedDataValidations() : GetOrCreateStandardDataValidations();
-                OfficeXmlNode last = validations.LastChild;
-                OfficeXmlNode before = !extended && last.Is(ValidationNamespace, "extLst") ? last : default;
-                validations.InsertBefore(CreateDataValidationRule(validations, rule, rule.Range, extended), before);
-                RecountDataValidations(validations, extended);
+            WriteLockWorksheetPreparationOnly(() =>
+                InsertDataValidationRule(extended, default, validations => CreateDataValidationRule(validations, rule, rule.Range, extended)));
+        }
+
+        /// <param name="extended">Whether the rule is in the Office 2010 form.</param>
+        /// <param name="settings">The collection whose prompt settings a new one takes, or none.</param>
+        /// <param name="create">Gives the detached rule for its collection.</param>
+        private void InsertDataValidationRule(bool extended, OfficeXmlNode settings, Func<OfficeXmlNode, OfficeXmlNode> create) {
+            OfficeXmlNode validations = extended ? GetOrCreateExtendedDataValidations() : GetOrCreateStandardDataValidations();
+            OfficeXmlNode last = validations.LastChild;
+            if (last.IsNone && settings.Exists) CopyDataValidationSettings(settings, validations);
+            validations.InsertBefore(create(validations), !extended && last.Is(ValidationNamespace, "extLst") ? last : default);
+            RecountDataValidations(validations, extended);
+        }
+
+        /// <summary>The lists of this sheet that only its own file can keep, because Excel refuses them.</summary>
+        internal IReadOnlyList<(OfficeXmlNode Rule, bool Extended, string Reason)> FindRefusedLists() {
+            var found = new List<(OfficeXmlNode, bool, string)>();
+            foreach ((OfficeXmlNode rule, bool extended) in EnumerateDataValidationRules(WorksheetMetadataRoot)) {
+                if (rule.Attribute("type") == "list" && ReadRefusedListReason(ReadDataValidationFormula(rule, extended, "formula1")) is { } reason) {
+                    found.Add((rule, extended, reason));
+                }
+            }
+            return found;
+        }
+
+        /// <summary>Removes the lists that Excel refuses for one save. The result puts them back.</summary>
+        internal Action RemoveRefusedLists() {
+            var removed = new List<(OfficeXmlNode Rule, bool Extended, OfficeXmlNode Settings)>();
+            var settings = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
+            Edit(() => {
+                foreach ((OfficeXmlNode rule, bool extended, _) in FindRefusedLists()) {
+                    if (!settings.TryGetValue(rule.Parent, out OfficeXmlNode kept)) {
+                        kept = rule.CreateElement(ValidationNamespace, "dataValidations");
+                        CopyDataValidationSettings(rule.Parent, kept);
+                        settings.Add(rule.Parent, kept);
+                    }
+                    removed.Add((rule.Clone(), extended, kept));
+                    rule.Remove();
+                }
+                RemoveEmptyDataValidationContainers(WorksheetMetadataRoot);
+            });
+            return () => Edit(() => {
+                foreach (var entry in removed) InsertDataValidationRule(entry.Extended, entry.Settings, _ => entry.Rule);
+            });
+
+            void Edit(Action edit) => WriteLock(() => {
+                edit();
+                ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
             });
         }
 
@@ -362,6 +481,10 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private void ReplaceDataValidationRule(OfficeXmlNode existing, bool extended, ExcelDataValidation rule) {
             string references = ReadDataValidationReferences(existing, extended);
+            if (existing.Attribute("type") != "list" || rule.Formula1 != ReadDataValidationFormula(existing, extended, "formula1")) {
+                rule.Range = references;
+                NameCalculatedRange(rule);
+            }
             bool targetExtended = RequiresExtendedDataValidation(rule);
             if (targetExtended == extended) {
                 WriteDataValidationAttributes(existing, rule);
@@ -370,11 +493,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            OfficeXmlNode validations = targetExtended ? GetOrCreateExtendedDataValidations() : GetOrCreateStandardDataValidations();
-            OfficeXmlNode last = validations.LastChild;
-            if (last.IsNone) CopyDataValidationSettings(existing.Parent, validations);
-            OfficeXmlNode before = !targetExtended && last.Is(ValidationNamespace, "extLst") ? last : default;
-            validations.InsertBefore(CreateDataValidationRule(validations, rule, references, targetExtended), before);
+            InsertDataValidationRule(targetExtended, existing.Parent, validations => CreateDataValidationRule(validations, rule, references, targetExtended));
             existing.Remove();
         }
     }

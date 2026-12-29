@@ -101,6 +101,37 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Preflight_FindsCollisionsInLongColumnsAndSkipsHiddenShapesWithInvalidSizes() {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            PowerPointSlide slide = presentation.AddSlide();
+            for (int index = 0; index < 20; index++)
+                slide.AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20 * index), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(index == 7 ? 32 : 15), "Row " + index);
+            slide.AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Emus(7777), OfficeIMO.OfficeLength.Points(20), "Broken").Hidden = true;
+            PowerPointPackagePart part = presentation.GetPackagePart("/ppt/slides/slide1.xml")!;
+            part.ReplaceXml(part.ReadXml().Replace("cx=\"7777\"", "cx=\"-7777\""));
+
+            PowerPointDeckPreflightReport report = presentation.Preflight(new PowerPointDeckPreflightOptions { IncludeVisualSnapshotDiagnostics = false });
+
+            PowerPointDeckPreflightFinding collision = Assert.Single(report.Findings, finding => finding.Code == "layout-shape-collision");
+            Assert.Equal("Row 7", collision.ShapeName);
+        }
+
+        [Fact]
+        public void Preflight_ListsAThousandCollisionsAndCountsTheRest() {
+            const int count = 60;
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            PowerPointSlide slide = presentation.AddSlide();
+            for (int index = 0; index < count; index++)
+                slide.AddRectangle(OfficeIMO.OfficeLength.Points(20 + 2 * index), OfficeIMO.OfficeLength.Points(20 + 2 * index), OfficeIMO.OfficeLength.Points(300), OfficeIMO.OfficeLength.Points(300));
+
+            PowerPointDeckPreflightReport report = presentation.Preflight(new PowerPointDeckPreflightOptions { IncludeVisualSnapshotDiagnostics = false });
+
+            Assert.Equal(1_000, report.Findings.Count(finding => finding.Code == "layout-shape-collision" && finding.Severity == OfficeDiagnosticSeverity.Warning));
+            PowerPointDeckPreflightFinding rest = Assert.Single(report.Findings, finding => finding.Code == "layout-shape-collision" && finding.Severity == OfficeDiagnosticSeverity.Information);
+            Assert.StartsWith((count * (count - 1) / 2 - 1_000).ToString() + " more", rest.Message, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void Preflight_ReportsOffSlideShapesAndSignificantPeerCollisions() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);

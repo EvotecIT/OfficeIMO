@@ -701,7 +701,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                     IncludeNotes = options.IncludeNotes,
                     IncludeTables = options.IncludeTables,
                     IncludeHiddenShapes = options.IncludeHiddenShapes
-                })
+                }, new PptCore.PowerPointExtractChunkingOptions { MaxChars = int.MaxValue })
             .Select(chunk => chunk.Markdown ?? chunk.Text ?? string.Empty)
             .ToList();
     }

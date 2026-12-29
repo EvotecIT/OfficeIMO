@@ -90,7 +90,9 @@ internal static partial class DocumentReaderEngine {
     }
 
     private static NotSupportedException CreateUnsupportedInputException(string sourceName, ReaderDetectionResult detection) {
-        string kind = detection.Kind == ReaderInputKind.Unknown ? "unknown" : detection.Kind.ToString();
+        string kind = detection.ContentExtension != null && detection.Kind == detection.ContentKind
+            ? detection.MediaType + ", " + detection.ContentExtension
+            : detection.Kind == ReaderInputKind.Unknown ? "unknown" : detection.Kind.ToString();
         return new NotSupportedException(
             $"No registered Reader handler accepts '{sourceName}' (detected kind: {kind}). " +
             "Install the matching OfficeIMO.Reader.<Format> package and add its handler to OfficeDocumentReaderBuilder.");

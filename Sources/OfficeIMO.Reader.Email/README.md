@@ -12,7 +12,7 @@ Email body, text attachment, iCalendar, and vCard chunks retain complete Unicode
 Text attachments use the shared email charset decoder before projection or delegation to a registered text handler.
 Decoding recovery warnings appear in the document diagnostics and attachment chunk warnings.
 
-Attachments are read only by handlers registered on the same reader, or as plain text. Each ordinary attachment
+Attachments are read only by handlers registered on the same reader, or as plain text. An attachment without an extension, or named `.bin` or `.dat`, is recognized by its content. Each ordinary attachment
 reports a Reader extraction outcome: succeeded, unsupported, content unavailable,
 empty, or failed. Unsupported payloads are skipped before opening their content stream. Outcomes carry
 the logical attachment path in document diagnostics and `ReaderEmailStoreItemResult.ItemDiagnostics`;

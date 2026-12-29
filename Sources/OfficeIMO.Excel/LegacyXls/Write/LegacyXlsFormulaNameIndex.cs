@@ -79,6 +79,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return _globalNames.TryGetValue(name, out oneBasedNameIndex);
         }
 
+        /// <summary>Gets a name of the sheet that holds the formula, although the formula states that sheet.</summary>
+        internal bool TryGetOwnSheetNameIndex(string sheetName, string name, int formulaSheetIndex, out uint oneBasedNameIndex) {
+            oneBasedNameIndex = 0;
+            return formulaSheetIndex >= 0
+                && SheetNameLookup.IndexOf(_externSheetTable.SheetNames, sheetName) == formulaSheetIndex
+                && _localNames.TryGetValue(CreateLocalKey(formulaSheetIndex, name), out oneBasedNameIndex);
+        }
+
         /// <summary>Gets a name that belongs to a sheet of this workbook, for a formula that states the sheet.</summary>
         internal bool TryGetSheetNameIndex(string sheetName, string name, out ushort externSheetIndex, out uint oneBasedNameIndex) {
             externSheetIndex = 0;

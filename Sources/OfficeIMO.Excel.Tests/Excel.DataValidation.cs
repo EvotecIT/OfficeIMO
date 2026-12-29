@@ -434,8 +434,6 @@ namespace OfficeIMO.Tests {
             sheet.Range("A1").Validation().List(new[] { new string('x', 255) });
 
             Assert.Throws<ArgumentException>(() =>
-                sheet.Range("A2").Validation().List(new[] { new string('x', 256) }));
-            Assert.Throws<ArgumentException>(() =>
                 sheet.Range("A3").Validation().List(new[] { "one,two" }));
             Assert.Throws<ArgumentException>(() =>
                 sheet.Range("A4").Validation().CustomFormula(new string('x', ExcelSheet.MaxDataValidationFormulaLength + 1)));

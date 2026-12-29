@@ -598,9 +598,7 @@ namespace OfficeIMO.PowerPoint {
                 _persistenceMode = options.PersistenceMode,
                 // Keep the settings as they were when the document was opened.
                 _deferredPackageOptions = options.PackageOptions?.Snapshot(),
-                _maximumSlideXmlCharacters = options.PackageOptions?.MaxCharactersInPart > 0
-                    ? Math.Min(PowerPointXmlReader.MaximumPackageXmlCharacters, options.PackageOptions.MaxCharactersInPart)
-                    : PowerPointXmlReader.MaximumPackageXmlCharacters
+                _maximumSlideXmlCharacters = PowerPointXmlReader.ResolveMaxCharacters(options.PackageOptions?.MaxCharactersInPart)
             };
             if (sourceExtension != ".pptx") deferred._loadedDocumentType = GetPresentationDocumentType(sourceExtension);
             if (deferred.ProcessesMarkupCompatibility) {

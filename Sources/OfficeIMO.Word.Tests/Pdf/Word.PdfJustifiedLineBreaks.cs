@@ -126,7 +126,8 @@ public partial class Word {
         using WordDocument document = LoadReviewMarkupDocument(starts ? body.Replace("<w:p/><w:tbl>", "<w:tbl>") : body,
             "<w:comments " + ReviewMarkupWordNamespaces + ">" + BalloonComment(1, "Check") + "</w:comments>");
         document.Settings.AutoHyphenation = true;
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup })
+        // Word for Mac draws no balloon for a comment that crosses a table boundary.
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup, WordEdition = WordPdfWordEdition.WordForWindows })
             .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(BalloonBaseline(pdf, target), BalloonBaseline(pdf, "[AS1]:"), 3D);
     }

@@ -111,9 +111,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 Omit(sheet, Codes.Hyperlink, hyperlinkReason ?? "hyperlinks");
             }
 
-            if (!LegacyXlsDataValidationWriter.SupportsWorksheetDataValidations(sheet, sheetIndex, formulaNameIndex, out string? dataValidationReason)) {
-                Omit(sheet, Codes.DataValidation, dataValidationReason ?? "data validation");
-            }
+            LegacyXlsDataValidationWriter.CheckRules(sheet, sheetIndex, formulaNameIndex,
+                (reason, cells) => Omit(sheet, Codes.DataValidation, reason ?? "data validation", cells));
 
             if (!LegacyXlsConditionalFormattingWriter.SupportsWorksheetConditionalFormatting(sheet, sheetIndex, formulaNameIndex, fontTable, out string? conditionalFormattingReason)) {
                 Omit(sheet, Codes.ConditionalFormatting, conditionalFormattingReason ?? "conditional formatting");
@@ -240,8 +239,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
         }
 
-        private static void Omit(ExcelSheet sheet, string code, string feature) =>
-            LegacyXlsWriter.OmitOrRefuse(code, sheet, Describe($"{feature} on worksheet '{sheet.Name}'"));
+        private static void Omit(ExcelSheet sheet, string code, string feature, string? cells = null) =>
+            LegacyXlsWriter.OmitOrRefuse(code, sheet, Describe($"{feature} on worksheet '{sheet.Name}'"), cells);
 
         private static void Omit(string code, string feature) =>
             LegacyXlsWriter.OmitOrRefuse(code, null, Describe(feature));

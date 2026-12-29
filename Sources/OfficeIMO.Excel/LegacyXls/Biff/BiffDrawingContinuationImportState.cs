@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             bool requiresContinuation = TryGetRequiredPayloadLength(record.Payload, out int requiredPayloadLength)
                 && requiredPayloadLength > record.Payload.Length;
-            LegacyXlsDecodedImageBudget? preliminaryBudget = requiresContinuation ? null : _decodedImageBudget;
+            LegacyXlsDecodedImageBudget? preliminaryBudget = requiresContinuation ? _decodedImageBudget?.Copy() : _decodedImageBudget;
             if (!BiffDrawingMetadataReader.TryRead(record, _sheetName, out LegacyXlsDrawingRecord? drawingRecord, preliminaryBudget)) {
                 return false;
             }
@@ -135,6 +135,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return CompletePending(unsupportedFeatures, preservedFeatureRecords, diagnostics, reportDiagnostics);
             }
 
+            // Nothing followed, so the drawing stays as it is and its images count now.
+            var record = new BiffRecord(_pendingDrawing.RecordType, _pendingDrawing.RecordOffset, _pendingDrawing.GetAssembledPayload());
+            if (BiffDrawingMetadataReader.TryRead(record, _sheetName, out LegacyXlsDrawingRecord? counted, _decodedImageBudget))
+                _drawingRecords[_pendingDrawing.DrawingRecordIndex] = counted!;
             LegacyXlsDrawingRecord drawingRecord = _drawingRecords[_pendingDrawing.DrawingRecordIndex];
             if (!drawingRecord.HasSupportedDrawingMetadata) {
                 AddUnsupportedFeature(

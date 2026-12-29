@@ -51,6 +51,16 @@ public static class OfficeColorSpaceConverter {
     public static OfficeColor FromLinearSrgb(double red, double green, double blue) =>
         OfficeColor.FromRgb(ToSrgbByte(red), ToSrgbByte(green), ToSrgbByte(blue));
 
+    /// <summary>Mixes two opaque colors by their light instead of by their encoded values.</summary>
+    internal static OfficeColor MixLight(OfficeColor from, OfficeColor to, double share) {
+        return FromLinearSrgb(Mix(from.R, to.R), Mix(from.G, to.G), Mix(from.B, to.B));
+
+        double Mix(byte start, byte end) {
+            double light = OfficeColor.DecodeSrgb(start / 255D);
+            return light + (OfficeColor.DecodeSrgb(end / 255D) - light) * share;
+        }
+    }
+
     /// <summary>Converts OKLab coordinates to encoded sRGB.</summary>
     public static OfficeColor FromOklab(double lightness, double a, double b) {
         ToLinearSrgbFromOklab(lightness, a, b, out double red, out double green, out double blue);

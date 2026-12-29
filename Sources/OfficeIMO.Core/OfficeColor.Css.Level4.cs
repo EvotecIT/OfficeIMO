@@ -416,7 +416,7 @@ public readonly partial struct OfficeColor {
         blue = DecodeSrgb(color.B / 255D);
     }
 
-    private static double DecodeSrgb(double value) {
+    internal static double DecodeSrgb(double value) {
         double absolute = Math.Abs(value);
         double linear = absolute <= 0.04045D
             ? absolute / 12.92D

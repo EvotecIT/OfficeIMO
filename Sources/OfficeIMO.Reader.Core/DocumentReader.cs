@@ -54,7 +54,7 @@ internal static partial class DocumentReaderEngine {
             ".vcf" or ".vcard" => ReaderInputKind.VCard,
             ".txt" or ".log" => ReaderInputKind.Text,
             ".csv" or ".tsv" => ReaderInputKind.Csv,
-            ".json" => ReaderInputKind.Json,
+            ".json" or ".jsonl" or ".ndjson" => ReaderInputKind.Json,
             ".xml" => ReaderInputKind.Xml,
             ".yml" or ".yaml" => ReaderInputKind.Yaml,
             ".toml" => ReaderInputKind.Toml,

@@ -13,7 +13,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var normal = new List<HtmlRenderVisual>();
         var projectionIdentities = new Dictionary<HtmlRenderVisual, object>();
         void FlushNormal() {
+            int phases = 0;
+            foreach (HtmlRenderVisual visual in normal) phases |= CollectFlowPaintPhases(visual);
             foreach (HtmlRenderPaintPhase phase in FlowPaintPhases) {
+                // A large table seldom floats or outlines anything; do not walk every cell to find that out.
+                if ((phases & 1 << (int)phase) == 0) continue;
                 foreach (HtmlRenderVisual visual in normal) {
                     HtmlRenderVisual? fragment = FilterFlowPaint(visual, phase, projectionIdentities);
                     if (fragment != null) result.Add(fragment.WithPaintOrder(result.Count, owned: !ReferenceEquals(fragment, visual)));
@@ -65,6 +69,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Empty groups can own logical text or paint-neutral pagination anchors.
         // Keep them as one content leaf rather than filtering away every phase.
         return children is { Count: > 0 } ? children : null;
+    }
+
+    /// <summary>The phases for which <see cref="FilterFlowPaint"/> returns paint, as bits.</summary>
+    private static int CollectFlowPaintPhases(HtmlRenderVisual visual) {
+        if (visual.StackingContext == null && visual.PaintPhase == HtmlRenderPaintPhase.Content
+            && GetFlowPaintChildren(visual, invariantOnly: true) is { } children) {
+            int phases = 0;
+            for (int index = 0; index < children.Count; index++) phases |= CollectFlowPaintPhases(children[index]);
+            return phases;
+        }
+        return 1 << (int)(visual.PaintPhase == HtmlRenderPaintPhase.Atomic ? HtmlRenderPaintPhase.Content : visual.PaintPhase);
     }
 
     private static HtmlRenderVisual? FilterFlowPaint(

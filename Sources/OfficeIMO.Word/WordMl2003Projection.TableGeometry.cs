@@ -8,14 +8,12 @@ internal sealed partial class WordMl2003Projection {
     private readonly Dictionary<string, long> _storyGridMarkupBytes = new();
 
     private void InitializeReconstructionLimits(XElement root, OfficePackageSecurityOptions policy) {
-        _remainingGeneratedElements = WordXmlInterchange.MaximumXmlElements;
+        int elements = 0;
         int depth = 0;
         XElement? element = root;
         while (element != null) {
             _token.ThrowIfCancellationRequested();
-            if (_remainingGeneratedElements == 0)
-                throw new InvalidDataException("WordML 2003 exceeds the XML element reconstruction limit.");
-            _remainingGeneratedElements--;
+            elements++;
             if (depth > 128)
                 throw new InvalidDataException("WordML 2003 exceeds the XML depth reconstruction limit.");
 
@@ -36,7 +34,9 @@ internal sealed partial class WordMl2003Projection {
             }
             element = next;
         }
-        _remainingReconstructionBytes = Math.Min(WordXmlInterchange.MaxXmlBytes, policy.MaxTotalUncompressedBytes);
+        // Reading the source has limited its elements; those added for missing table grids may at most double them.
+        _remainingGeneratedElements = Math.Max(WordXmlInterchange.BaseXmlElements, elements);
+        _remainingReconstructionBytes = Math.Min(policy.MaxPackageBytes, policy.MaxTotalUncompressedBytes);
     }
 
     private int AdmitTableGrid(XElement table, XElement? grid) {
@@ -59,19 +59,19 @@ internal sealed partial class WordMl2003Projection {
             columns = Math.Max(columns, occupied);
 
             void Add(int units) {
-                if (units > WordXmlInterchange.MaximumXmlElements - occupied) throw TableGridLimit();
+                if (units > WordXmlInterchange.BaseXmlElements - occupied) throw TableGridLimit();
                 occupied += units;
             }
         }
         bool generated = explicitColumns == 0;
         int reserved = generated ? columns : explicitColumns;
-        if (reserved > WordXmlInterchange.MaximumXmlElements || generated && reserved > _remainingGeneratedElements)
+        if (reserved > WordXmlInterchange.BaseXmlElements || generated && reserved > _remainingGeneratedElements)
             throw TableGridLimit();
 
         // Even namespace-free <gridCol/> requires ten characters and UTF-8 bytes.
         // Reserve this lower bound before building DOM nodes; exact package admission still follows.
         long minimumMarkup = (long)reserved * 10;
-        long partLimit = Math.Min(WordXmlInterchange.MaxXmlBytes,
+        long partLimit = Math.Min(_resourcePolicy.MaxPackageBytes,
             Math.Min(_resourcePolicy.MaxPartUncompressedBytes, _resourcePolicy.MaxXmlCharactersInPart));
         _storyGridMarkupBytes.TryGetValue(_story.PartName, out long used);
         if (minimumMarkup > partLimit || used > partLimit - minimumMarkup || minimumMarkup > _remainingReconstructionBytes)

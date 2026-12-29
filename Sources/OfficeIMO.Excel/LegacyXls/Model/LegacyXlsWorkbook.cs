@@ -45,6 +45,8 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         internal Dictionary<int, int> NativeSheetOrder { get; } = new();
 
         internal OfficeCompoundFile? SourceCompoundFile { get; private set; }
+        /// <summary>The limit of the load for decoded images.</summary>
+        internal int MaxDecodedImageBytes { get; private set; } = LegacyXlsImportOptions.DefaultMaxInputBytes;
 
         /// <summary>Names and kinds of auxiliary entries that must remain protected on an encrypted save.</summary>
         internal Dictionary<string, bool> EncryptedSummaryEntries { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -694,7 +696,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             options.CancellationToken.ThrowIfCancellationRequested();
             if (!OfficeCompoundFileReader.TryRead(
                     bytes,
-                    new OfficeCompoundReadOptions(preserveResourceLimits: true),
+                    OfficeCompoundReadOptions.ForFile(bytes.LongLength, preserveResourceLimits: true),
                     options.CancellationToken,
                     out OfficeCompoundFile? compoundFile,
                     out string? compoundError)) {
@@ -736,6 +738,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
                     workbookStream, decodedSource, options, parsedWorkbook.MutableDiagnostics, parsedWorkbook.EncryptedSummaryEntries);
             }
             parsedWorkbook.SourceCompoundFile = compoundFile;
+            parsedWorkbook.MaxDecodedImageBytes = options.MaxDecodedImageBytes;
             options.CancellationToken.ThrowIfCancellationRequested();
             LegacyOleDocumentPropertyReader.AddDocumentProperties(compoundFile, parsedWorkbook, options);
             options.CancellationToken.ThrowIfCancellationRequested();

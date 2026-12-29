@@ -458,7 +458,7 @@ public class DrawingSvgReaderSecurityTests {
 
     [Fact]
     public void SvgSafetyPredicateChargesTextPathGeometryPerConsumer() {
-        string geometry = "M0 0" + string.Concat(Enumerable.Repeat(" L1 1", 10000));
+        string geometry = "M0 0" + string.Concat(Enumerable.Repeat(" L1 1", 125_000));
         string oneUse = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'><defs><path id='p' d='"
             + geometry + "'/></defs><text><textPath href='#p'>a</textPath></text></svg>";
         string twoUses = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'><defs><path id='p' d='"
@@ -486,7 +486,7 @@ public class DrawingSvgReaderSecurityTests {
 
     [Fact]
     public void SvgSafetyPredicateUsesRasterizerGeometryAttributeIdentity() {
-        string commands = "M0 0" + string.Concat(Enumerable.Repeat(" L1 1", 20000));
+        string commands = "M0 0" + string.Concat(Enumerable.Repeat(" L1 1", 250_000));
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' xmlns:x='urn:test' width='16' height='8'>"
             + "<path d='' x:d='" + commands + "'/></svg>";
 

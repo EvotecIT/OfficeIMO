@@ -5,13 +5,12 @@ using System.Xml.Linq;
 namespace OfficeIMO.Visio {
     // Load core and parse helpers for VisioDocument.
     public partial class VisioDocument {
-        private static VisioDocument LoadCore(VisioPackage package, string? filePath, CancellationToken cancellationToken = default,
-            long maxPackageXmlCharacters = MaxPackageXmlCharacters) {
+        private static VisioDocument LoadCore(VisioPackage package, string? filePath, CancellationToken cancellationToken, long maxPackageXmlCharacters) {
             cancellationToken.ThrowIfCancellationRequested();
             VisioDocument document = new() { _filePath = filePath };
             Dictionary<int, string> faceNamesById = new();
 
-            (document.Properties.Title, document.Properties.Author, document._loadedCoreProperties) = package.ReadCoreProperties(cancellationToken);
+            (document.Properties.Title, document.Properties.Author, document._loadedCoreProperties) = package.ReadCoreProperties(cancellationToken, maxPackageXmlCharacters);
 
             OfficeOpcRelationship documentRel = GetRequiredSingleRelationship(
                 package.GetRelationships(null, DocumentRelationshipType),
@@ -27,7 +26,7 @@ namespace OfficeIMO.Visio {
             }
             document._packageType = packageType;
             LoadVbaProject(documentPart, document);
-            document.CaptureUnmodelledContent(package, documentPart, cancellationToken);
+            document.CaptureUnmodelledContent(package, documentPart, maxPackageXmlCharacters, cancellationToken);
             XDocument documentXml = LoadPackageXml(documentPart, "Visio document XML part", cancellationToken, maxPackageXmlCharacters);
             VisioFontWireCodec? fontWire = documentXml.Root == null ? null : VisioFontWireCodec.ReadDocument(documentXml.Root);
             if (documentXml.Root != null) fontWire!.DecodeCells(documentXml.Root, VisioNativeCellMetadata.Read(documentXml.Root.Elements()));

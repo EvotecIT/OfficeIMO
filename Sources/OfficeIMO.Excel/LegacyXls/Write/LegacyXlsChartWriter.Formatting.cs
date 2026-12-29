@@ -99,6 +99,16 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return record;
         }
 
+        // Excel uses the exact lines and markers of a line series only while its fill is automatic.
+        private void WriteAutomaticArea() {
+            using var stream = new MemoryStream();
+            stream.Write(new byte[10], 0, 10);
+            WriteUInt16(stream, 1);
+            WriteUInt16(stream, 0x4d);
+            WriteUInt16(stream, 0x4d);
+            WriteRecord(0x100a, stream.ToArray());
+        }
+
         // Texts pass no number for their frame, and keep the closest line the format has.
         private void WriteFrame(OfficeXmlNode properties, bool sizesItself, OfficeColor? defaultFill, OfficeColor? defaultLine, int? number = null) {
             WriteRecord(0x1032, 0, sizesItself ? 3 : 2);
@@ -154,11 +164,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteRecord(0x1006, point ?? 0xffff, index, index, 0);
             Begin();
             Line line = ReadLine(outlined, isLine ? automatic : null, isLine ? 2.25d : 0.75d);
-            byte[] lineRecord = WriteLine(line), areaRecord;
-            byte[]? markerRecord = null;
+            byte[] lineRecord = WriteLine(line);
+            byte[]? areaRecord = null, markerRecord = null;
             if (isLine) {
                 ReadFill(filled, null);
-                areaRecord = WriteArea(null);
+                WriteAutomaticArea();
             } else {
                 areaRecord = WriteArea(ReadFill(filled, automatic), invertsNegative: group.Kind == "barChart" && OfficeOpenXmlChartPlotDetails.InvertsNegativeValues(inverts));
             }
@@ -169,8 +179,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
             if (point == null && ReadLabelFlags(series) is int labels && labels != 0) WriteRecord(0x100c, labels);
             EnterBlock(DataFormatBlock, index, point ?? 0xffff);
-            WriteExactSeriesLine(line, lineRecord, areaRecord, hasFill: !isLine);
-            if (markerRecord != null && markerRecord[8] != 0) WriteExactMarker(marker, markerRecord, areaRecord);
+            WriteExactLine(0, line, lineRecord, areaRecord);
+            if (markerRecord != null && markerRecord[8] != 0) WriteExactMarker(marker, markerRecord);
             LeaveBlock();
             End();
         }
@@ -368,7 +378,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             Begin();
             WritePosition(5, 2, x, y, 0, 0);
             WriteText(style, link: null);
-            EnterBlock(LegendBlock);
+            EnterBlock(LegendBlock, 1);
             WriteFrame(legend.Child(C, "spPr"), sizesItself: true, defaultFill: null, defaultLine: null, number: 0);
             LeaveBlock();
             End();

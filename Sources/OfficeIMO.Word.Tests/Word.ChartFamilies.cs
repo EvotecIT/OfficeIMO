@@ -70,11 +70,23 @@ public sealed class WordChartFamilyTests {
         Assert.Equal(C.MarkerStyleValues.Diamond, colored.Marker!.Symbol!.Val!.Value);
         Assert.Contains("0000C0", colored.Marker.OuterXml);
         Assert.DoesNotContain("C00000", colored.OuterXml);
+        Assert.Equal("noFill", Update(series => series with { ShowMarkerOutline = false }).Marker!
+            .Descendants<DocumentFormat.OpenXml.Drawing.Outline>().Single().FirstChild!.LocalName);
+        Assert.Equal("noFill", MarkerOutline(Update(series => series)).FirstChild!.LocalName);
+        Assert.Contains("0000C0", MarkerOutline(Update(series => series with { ShowMarkerOutline = true })).GetFirstChild<DocumentFormat.OpenXml.Drawing.SolidFill>()!.OuterXml);
         Assert.Equal("noFill", Update(series => series with { ConnectLine = false }).ChartShapeProperties!
             .Descendants<DocumentFormat.OpenXml.Drawing.Outline>().Single().FirstChild!.LocalName);
+        Assert.Equal("noFill", Outline(Update(series => series)).FirstChild!.LocalName);
+        Assert.Contains("0000C0", Outline(Update(series => series with { ConnectLine = true })).GetFirstChild<DocumentFormat.OpenXml.Drawing.SolidFill>()!.OuterXml);
         Assert.Equal(C.MarkerStyleValues.None, Update(series => series with { ShowMarkers = false }).Marker!.Symbol!.Val!.Value);
         Assert.Equal(C.MarkerStyleValues.Dash, Update(series => series with { ShowMarkers = true }).Marker!.Symbol!.Val!.Value);
         Assert.Empty(document.ValidateDocument());
+
+        static DocumentFormat.OpenXml.Drawing.Outline Outline(C.LineChartSeries series) =>
+            series.ChartShapeProperties!.GetFirstChild<DocumentFormat.OpenXml.Drawing.Outline>()!;
+
+        static DocumentFormat.OpenXml.Drawing.Outline MarkerOutline(C.LineChartSeries series) =>
+            series.Marker!.ChartShapeProperties!.GetFirstChild<DocumentFormat.OpenXml.Drawing.Outline>()!;
 
         C.LineChartSeries Update(Func<OfficeSeries, OfficeSeries> change) {
             document.Charts.Single().UpdateData(Close(change));
@@ -85,6 +97,27 @@ public sealed class WordChartFamilyTests {
         static OfficeChartData Close(Func<OfficeSeries, OfficeSeries> change) {
             OfficeChartData data = Data(new[] { "High", "Low", "Close" }, 0);
             return new OfficeChartData(data.Categories, data.Series.Select((series, index) => index == 2 ? change(series) : series).ToArray());
+        }
+    }
+
+    [Fact]
+    public void LineChart_ShowsHiddenMarkersAgain() {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Line, Markers(true));
+
+        Assert.Equal(C.MarkerStyleValues.None, Update(false));
+        Assert.Equal(C.MarkerStyleValues.None, Update(null));
+        Assert.Equal(C.MarkerStyleValues.Circle, Update(true));
+
+        C.MarkerStyleValues Update(bool? visible) {
+            document.Charts.Single().UpdateData(Markers(visible));
+            using WordprocessingDocument saved = WordPackageXml.OpenSaved(document);
+            return saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.LineChartSeries>().Single().Marker!.Symbol!.Val!.Value;
+        }
+
+        static OfficeChartData Markers(bool? visible) {
+            OfficeChartData data = Data(new[] { "Sales" }, 0);
+            return new OfficeChartData(data.Categories, data.Series.Select(series => visible is bool show ? series with { ShowMarkers = show } : series).ToArray());
         }
     }
 

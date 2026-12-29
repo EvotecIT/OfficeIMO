@@ -44,8 +44,19 @@ internal static partial class PdfWriter {
         OfficeTextFeatureSettings? featureSettings, OfficeTextDirection textDirection, bool preservesPaintedGlyphs, byte[]? paragraphBidiLevels,
         double fontMetricScale, out PdfTextShowCommand? command) {
         command = null;
-        if (preservesPaintedGlyphs || paragraphBidiLevels != null || !UsesPlainText(options, featureSettings) ||
-            !font.TryShapePlainText(text, CreateRenderingShapingOptions(font, text, options, featureSettings, textDirection,
+        if (preservesPaintedGlyphs || paragraphBidiLevels != null || !UsesPlainText(options, featureSettings)) return false;
+        if (options.TextShapingModeSnapshot != PdfTextShapingMode.OpenTypeLigatures) {
+            if (textDirection != OfficeTextDirection.Auto || !font.TryGetPlainTextCodes(text, options.TextShapingModeSnapshot, out PdfPlainText plain, out int[] codes)) return false;
+            StringBuilder hex = PdfGlyphRun.RentHexBuilder(text.Length * 4);
+            int advance = 0;
+            foreach (char character in text) {
+                PdfGlyphRun.AppendGlyphHex(hex, codes[character - ' ']);
+                advance += plain.GetWidth(character);
+            }
+            command = new PdfTextShowCommand(PdfGlyphRun.ReturnHexBuilder(hex), null, null, advanceWidth1000: advance, glyphCount: text.Length);
+            return true;
+        }
+        if (!font.TryShapePlainText(text, CreateRenderingShapingOptions(font, text, options, featureSettings, textDirection,
                 preservesPaintedGlyphs, paragraphBidiLevels), out PdfGlyphRun run)) return false;
         command = font.ToTextShowCommand(text, run, fontMetricScale);
         return true;

@@ -13,7 +13,10 @@ namespace OfficeIMO.Visio {
     public sealed class VisioLoadOptions {
         /// <summary>Creates bounded options that reject active, embedded, and externally linked package content.</summary>
         public static VisioLoadOptions UntrustedDefaults => new VisioLoadOptions {
-            PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults
+            PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults,
+            Limits = new VisioLoadLimits {
+                MaxLegacyXmlCharacters = 30_000_000, MaxPackageXmlCharacters = 30_000_000, MaxLegacyXmlElements = 1_000_000
+            }
         };
 
         /// <summary>Default for <see cref="MaxInputBytes"/>: 512 MiB.</summary>
@@ -47,14 +50,14 @@ namespace OfficeIMO.Visio {
     /// <summary>Resource budgets applied while loading Visio documents. Limits must be positive; a nullable limit set to null is not enforced.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed class VisioLoadLimits {
-        /// <summary>Maximum characters in a legacy XML document. Default: 30 million.</summary>
-        public long MaxLegacyXmlCharacters { get; set; } = 30_000_000;
-        /// <summary>Maximum characters in each VSDX content XML part. Default: 30 million.</summary>
-        public long MaxPackageXmlCharacters { get; set; } = 30_000_000;
+        /// <summary>Maximum characters in a legacy XML document. Default: 256 Mi.</summary>
+        public long MaxLegacyXmlCharacters { get; set; } = VisioDocument.DefaultMaxXmlCharacters;
+        /// <summary>Maximum characters in each VSDX content XML part. Default: 256 Mi.</summary>
+        public long MaxPackageXmlCharacters { get; set; } = VisioDocument.DefaultMaxXmlCharacters;
         /// <summary>Maximum legacy XML nesting depth, enforced before materialization.</summary>
         public int MaxLegacyXmlDepth { get; set; } = 128;
-        /// <summary>Maximum legacy XML elements and cumulative attributes, enforced before materialization.</summary>
-        public int MaxLegacyXmlElements { get; set; } = 1_000_000;
+        /// <summary>Maximum legacy XML elements and cumulative attributes, enforced before materialization. Default: 10 million.</summary>
+        public int MaxLegacyXmlElements { get; set; } = 10_000_000;
 
         /// <summary>Source bytes, compound streams, records, projected items and text budgets for binary VSD, VSS and VST sources.</summary>
         public LegacyImportLimits LegacyBinary { get; set; } = new();

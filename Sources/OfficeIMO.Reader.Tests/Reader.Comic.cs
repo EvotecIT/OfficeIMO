@@ -73,17 +73,17 @@ public sealed class ReaderComicTests {
 
     [Theory]
     [InlineData("harbour-aes-content-marker.cb7", "book.cbr", ReaderInputKind.Comic, 3)]
-    [InlineData("harbour-aes-content-marker.cb7", "book.7z", ReaderInputKind.Pdf, 0)]
-    [InlineData("text-aes-content-marker.7z", "document.cb7", ReaderInputKind.Pdf, 0)]
-    [InlineData("text-aes-content-marker.7z", "document.cbr", ReaderInputKind.Pdf, 0)]
+    [InlineData("harbour-aes-content-marker.cb7", "book.7z", ReaderInputKind.Zip, 0)]
+    [InlineData("text-aes-content-marker.7z", "document.cb7", ReaderInputKind.Zip, 0)]
+    [InlineData("text-aes-content-marker.7z", "document.cbr", ReaderInputKind.Zip, 0)]
     public void PreferContentAdmitsAConfirmedSevenZipComicOnlyWithComicIntent(
         string fixture, string sourceName, ReaderInputKind expectedKind, int pages) {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
             .AddAllOfficeIMOHandlers()
             .AddHandler(new ReaderHandlerRegistration {
-                Id = "test.detected-pdf", Kind = ReaderInputKind.Pdf, Extensions = new[] { ".pdf" },
+                Id = "test.detected-archive", Kind = ReaderInputKind.Zip, Extensions = new[] { ".7z" },
                 ReadDocumentStream = static (_, name, _, _) => new OfficeDocumentReadResult {
-                    Kind = ReaderInputKind.Pdf, Source = new OfficeDocumentSource { Path = name }
+                    Kind = ReaderInputKind.Zip, Source = new OfficeDocumentSource { Path = name }
                 }
             }, replaceExisting: true)
             .Build();

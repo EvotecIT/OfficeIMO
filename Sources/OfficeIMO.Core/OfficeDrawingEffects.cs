@@ -47,6 +47,61 @@ internal static class OfficeDrawingEffects {
         target.AddEffectDrawing(canvas, OfficeTransform.Translate(coverage.X, coverage.Y), OfficeBlendMode.Normal, new OfficeDrawingSoftMask(mask));
     }
 
+    /// <summary>Adds the content with a raised edge that follows its silhouette. The light also falls on the flat part.</summary>
+    internal static void AddBeveled(OfficeDrawing target, OfficeDrawing content, OfficeBevel bevel, IOfficeRasterImageCodec? imageCodec = null,
+        ICollection<OfficeDiagnostic>? diagnostics = null, string? source = null, CancellationToken cancellationToken = default, OfficeTransform? later = null) {
+        // The margin leaves room to read the direction of the outermost edge.
+        double margin = 1D + Math.Min(bevel.Width, content.Width + content.Height) / 12D;
+        if (!TryRender(content, OfficeTransform.Identity, margin, 0D, cancellationToken, out OfficeRasterImage raster, out double left, out double top, out double density,
+            imageCodec: imageCodec, diagnostics: diagnostics, source: source)) {
+            target.AddDrawingForClippedRendering(content, 0D, 0D, null);
+            return;
+        }
+        int width = raster.Width, height = raster.Height;
+        byte[] pixels = raster.PixelBuffer;
+        float[] depth = MeasureDepth(pixels, width, height, cancellationToken);
+        // The direction of the edge is read over a distance that hides the rounding to pixels and is short next to the bevel.
+        int reach = Math.Max(1, Math.Min(8, (int)(bevel.Width * density / 12D)));
+        OfficeTransform turn = later ?? OfficeTransform.Identity;
+        OfficeBevel.Light(0D, 0D, 0D, out double flatShare, out double flatShine);
+        for (int y = 0, i = 0; y < height; y++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            for (int x = 0; x < width; x++, i++) {
+                if (pixels[i * 4 + 3] == 0) continue;
+                double share = flatShare, shine = flatShine, rise = bevel.RiseAt(depth[i] / density);
+                if (rise != 0D && x >= reach && y >= reach && x < width - reach && y < height - reach) {
+                    double outX = depth[i - reach] - depth[i + reach], outY = depth[i - reach * width] - depth[i + reach * width], length = Math.Sqrt(outX * outX + outY * outY);
+                    // Opposite edges meet where the depth no longer changes.
+                    if (length > 0.2D * reach) OfficeBevel.Light(rise, (turn.M11 * outX + turn.M21 * outY) / length, (turn.M12 * outX + turn.M22 * outY) / length, out share, out shine);
+                }
+                for (int channel = i * 4; channel < i * 4 + 3; channel++) pixels[channel] = (byte)Math.Max(0D, Math.Min(255D, Math.Round(pixels[channel] * share + shine)));
+            }
+        }
+        var image = new OfficeDrawing(width / density, height / density);
+        image.AddImage(raster.ToBytes(OfficeImageExportFormat.Png), "image/png", new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, image.Width, image.Height)),
+            new OfficeDrawingImageOptions { Decorative = true });
+        target.AddDrawingForClippedRendering(image, left, top, null);
+    }
+
+    /// <summary>How many pixels each pixel lies inside the silhouette, smoothed so that the direction of the edge can be read from it.</summary>
+    private static float[] MeasureDepth(byte[] pixels, int width, int height, CancellationToken cancellationToken) {
+        var alpha = new byte[width * height];
+        for (int i = 0; i < alpha.Length; i++) alpha[i] = pixels[i * 4 + 3];
+        byte[] inside = HighestNeighbour(alpha, width, height);
+        var depth = new float[alpha.Length];
+        FindNearest(width, height, i => alpha[i] == 0 || alpha[i] < inside[i] - 2, cancellationToken, (i, site, distance) =>
+            depth[i] = alpha[i] == 0 ? 0F : (float)Math.Max(0D, distance + (inside[site] == 0 ? 0D : alpha[site] / (double)inside[site]) - 0.5D));
+        var smooth = new float[depth.Length];
+        for (int pass = 0; pass < 2; pass++) {
+            for (int y = 1; y < height - 1; y++)
+                for (int i = y * width + 1, end = i + width - 2; i < end; i++)
+                    smooth[i] = (4F * depth[i] + 2F * (depth[i - 1] + depth[i + 1] + depth[i - width] + depth[i + width])
+                        + depth[i - width - 1] + depth[i - width + 1] + depth[i + width - 1] + depth[i + width + 1]) / 16F;
+            (depth, smooth) = (smooth, depth);
+        }
+        return depth;
+    }
+
     /// <summary>Adds the content turned or mirrored as a whole. Paint beyond its frame is kept.</summary>
     internal static void AddTransformed(OfficeDrawing target, OfficeDrawing content, OfficeTransform transform) {
         if (Measure(content) is not { } bounds) return;
@@ -58,11 +113,27 @@ internal static class OfficeDrawingEffects {
     private static bool TryRenderCoverage(OfficeDrawing content, OfficeTransform placement, double spread, double sigma,
         CancellationToken cancellationToken, out Coverage coverage, (double Left, double Top, double Right, double Bottom)? area = null, double? densitySigma = null, bool solid = false) {
         coverage = default;
-        if (Measure(content) is not { } source) return false;
-        (double left, double top, double right, double bottom) = area ?? placement.TransformRectangleBounds(source.Left, source.Top, source.Right - source.Left, source.Bottom - source.Top);
         double detail = densitySigma ?? sigma;
-        double density = detail > 0D ? Math.Min(MaximumPixelsPerUnit, PixelsPerSigma / detail) : MaximumPixelsPerUnit;
-        double margin = Math.Max(0D, spread) + 3D * detail + 1D;
+        if (!TryRender(content, placement, Math.Max(0D, spread) + 3D * detail + 1D, detail, cancellationToken, out OfficeRasterImage raster, out double left, out double top, out double density, area)) return false;
+        int width = raster.Width, height = raster.Height;
+        var alpha = new byte[width * height];
+        byte[] pixels = raster.PixelBuffer;
+        for (int i = 0; i < alpha.Length; i++) alpha[i] = solid && pixels[i * 4 + 3] > 0 ? (byte)255 : pixels[i * 4 + 3];
+        if (spread != 0D) alpha = Spread(alpha, width, height, spread * density, cancellationToken);
+        if (sigma > 0D) alpha = OfficeRasterFilters.GaussianBlurCoverage(alpha, width, height, sigma * density, cancellationToken);
+        coverage = new Coverage(alpha, width, height, left, top, density);
+        return true;
+    }
+
+    /// <summary>Draws the placed content with a margin, at the density that a blur of <paramref name="detail"/> needs.</summary>
+    private static bool TryRender(OfficeDrawing content, OfficeTransform placement, double margin, double detail, CancellationToken cancellationToken,
+        out OfficeRasterImage raster, out double left, out double top, out double density, (double Left, double Top, double Right, double Bottom)? area = null,
+        IOfficeRasterImageCodec? imageCodec = null, ICollection<OfficeDiagnostic>? diagnostics = null, string? source = null) {
+        raster = null!;
+        left = top = density = 0D;
+        if (Measure(content) is not { } bounds) return false;
+        (left, top, double right, double bottom) = area ?? placement.TransformRectangleBounds(bounds.Left, bounds.Top, bounds.Right - bounds.Left, bounds.Bottom - bounds.Top);
+        density = detail > 0D ? Math.Min(MaximumPixelsPerUnit, PixelsPerSigma / detail) : MaximumPixelsPerUnit;
         left -= margin; top -= margin; right += margin; bottom += margin;
         double surface = (right - left) * (bottom - top);
         if (!(surface > 0D) || double.IsInfinity(surface)) return false;
@@ -73,14 +144,9 @@ internal static class OfficeDrawingEffects {
         var canvas = new OfficeDrawing(width / density, height / density) { TextShapingProvider = content.TextShapingProvider, TextShapingLanguage = content.TextShapingLanguage };
         if (placement.Equals(OfficeTransform.Identity)) canvas.AddDrawingForClippedRendering(content, -left, -top, null);
         else AddTransformed(canvas, content, placement.Then(OfficeTransform.Translate(-left, -top)));
-        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(canvas, new OfficeDrawingRasterRenderOptions { Scale = density, CancellationToken = cancellationToken });
-        width = raster.Width; height = raster.Height;
-        var alpha = new byte[width * height];
-        byte[] pixels = raster.PixelBuffer;
-        for (int i = 0; i < alpha.Length; i++) alpha[i] = solid && pixels[i * 4 + 3] > 0 ? (byte)255 : pixels[i * 4 + 3];
-        if (spread != 0D) alpha = Spread(alpha, width, height, spread * density, cancellationToken);
-        if (sigma > 0D) alpha = OfficeRasterFilters.GaussianBlurCoverage(alpha, width, height, sigma * density, cancellationToken);
-        coverage = new Coverage(alpha, width, height, left, top, density);
+        raster = OfficeDrawingRasterRenderer.Render(canvas, new OfficeDrawingRasterRenderOptions {
+            Scale = density, ImageCodec = imageCodec, DiagnosticSink = diagnostics, DiagnosticSource = source, CancellationToken = cancellationToken
+        });
         return true;
     }
 
@@ -123,17 +189,23 @@ internal static class OfficeDrawingEffects {
         return result;
     }
 
+    // The distance to the nearest pixel of a level and the coverage of that pixel give the coverage at the new edge.
+    private static void GrowLevel(byte[] source, byte[] inside, byte[] result, int width, int height, double reach, int lowest, int opacity, CancellationToken cancellationToken) =>
+        FindNearest(width, height, index => source[index] > 0 && inside[index] >= lowest, cancellationToken, (index, site, distance) => {
+            double covered = Math.Min(1D, reach + Math.Min(1D, source[site] / (double)opacity) - distance);
+            if (covered > 0D) result[index] = Math.Max(result[index], (byte)Math.Round(opacity * covered));
+        });
+
     /// <summary>
-    /// Finds the nearest pixel of a level for each pixel, first within its column and then, as the lowest of the parabolas the
-    /// columns give, within its row. The distance and the coverage of that pixel give the coverage at the new edge.
+    /// Finds the nearest site for each pixel, first within its column and then, as the lowest of the parabolas the
+    /// columns give, within its row. Reports the pixel, its site and the distance between them.
     /// </summary>
-    private static void GrowLevel(byte[] source, byte[] inside, byte[] result, int width, int height, double reach, int lowest, int opacity, CancellationToken cancellationToken) {
+    private static void FindNearest(int width, int height, Func<int, bool> isSite, CancellationToken cancellationToken, Action<int, int, double> found) {
         const int none = -1;
-        var nearestRow = new int[source.Length];
-        bool IsSite(int index) => source[index] > 0 && inside[index] >= lowest;
+        var nearestRow = new int[width * height];
         for (int x = 0; x < width; x++) {
             int row = none;
-            for (int y = 0, i = x; y < height; y++, i += width) nearestRow[i] = IsSite(i) ? row = y : row;
+            for (int y = 0, i = x; y < height; y++, i += width) nearestRow[i] = isSite(i) ? row = y : row;
             row = none;
             for (int y = height - 1, i = (height - 1) * width + x; y >= 0; y--, i -= width) {
                 if (nearestRow[i] == y) row = y;
@@ -163,10 +235,8 @@ internal static class OfficeDrawingEffects {
             if (last < 0) continue;
             for (int x = 0, k = 0; x < width; x++) {
                 while (k < last && from[k + 1] < x) k++;
-                double run = x - column[k], distance = Math.Sqrt(run * run + Rise(column[k]));
-                double share = Math.Min(1D, source[nearestRow[start + column[k]] * width + column[k]] / (double)opacity);
-                double covered = Math.Min(1D, reach + share - distance);
-                if (covered > 0D) result[start + x] = Math.Max(result[start + x], (byte)Math.Round(opacity * covered));
+                double run = x - column[k];
+                found(start + x, nearestRow[start + column[k]] * width + column[k], Math.Sqrt(run * run + Rise(column[k])));
             }
         }
     }
