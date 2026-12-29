@@ -1,0 +1,71 @@
+using System.Xml.Linq;
+using OfficeIMO.Drawing;
+using OfficeIMO.PowerPoint;
+using OfficeIMO.TestSupport;
+using Xunit;
+
+namespace OfficeIMO.Tests {
+    /// <summary>Markup that PowerPoint needs before it shows what was asked for.</summary>
+    public class PowerPointWhatPowerPointShowsTests {
+        private static readonly XNamespace A = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        private static readonly XNamespace P = "http://schemas.openxmlformats.org/presentationml/2006/main";
+
+        [Fact]
+        public void AListThatContinuesRepeatsItsStartOnEveryItem() {
+            using var deck = PowerPointDocument.Create();
+            PowerPointTextBox box = deck.AddSlide().AddTextBox("");
+            box.SetNumberedList(new[] { "Third", "Fourth" }, 3);
+            box.AddParagraph("Fifth").Numbered(PowerPointNumberingScheme.ArabicPeriod);
+            box.AddNumberedList(new[] { "One", "Two" }, PowerPointNumberingScheme.RomanUpperCharacterPeriod);
+
+            Assert.Equal(new int?[] { 3, 3, 3, 1, null }, box.Paragraphs.Select(paragraph => paragraph.NumberingStartAt));
+        }
+
+        [Fact]
+        public void AReflectionIsAMirrorImage() {
+            using var deck = PowerPointDocument.Create();
+            deck.AddSlide().AddRectangle(Points(10), Points(10), Points(100), Points(50)).Reflection();
+
+            XElement reflection = Assert.Single(Slide(deck).Descendants(A + "reflection"));
+            Assert.Equal((-100000, "b"), ((int)reflection.Attribute("sy")!, (string)reflection.Attribute("algn")!));
+        }
+
+        // PowerPoint draws the line of one of the two cells at an edge.
+        [Fact]
+        public void ABorderIsWrittenOnBothSidesOfAnEdge() {
+            using var deck = PowerPointDocument.Create();
+            PowerPointTable table = deck.AddSlide().AddTable(4, 4);
+            table.MergeCells(1, 1, 2, 2);
+            PowerPointTableCell cell = table.GetCell(1, 1);
+            cell.Borders(PowerPointTableCellBorders.All, OfficeColor.Red, Points(4));
+
+            Assert.Equal(new[] { "0,1 lnB", "0,2 lnB", "1,0 lnR", "1,1 lnB", "1,1 lnL", "1,1 lnR", "1,1 lnT", "1,3 lnL", "2,0 lnR", "2,3 lnL", "3,1 lnT", "3,2 lnT" }, Lines(deck));
+
+            cell.ClearBorders(PowerPointTableCellBorders.All);
+
+            Assert.Empty(Lines(deck));
+        }
+
+        [Fact]
+        public void TheFooterLineIsSharedByDateFooterAndNumber() {
+            using var deck = PowerPointDocument.Create();
+            PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank);
+            slide.HeaderFooter = new PowerPointHeaderFooter { ShowDate = true, DateText = "4 May 2026", ShowFooter = true, FooterText = "Harbour log", ShowSlideNumber = true };
+
+            PowerPointTextBox[] parts = new[] { PowerPointPlaceholderType.DateAndTime, PowerPointPlaceholderType.Footer, PowerPointPlaceholderType.SlideNumber }
+                .Select(type => slide.TextBoxes.Single(box => box.ShapePlaceholderType == type)).ToArray();
+            Assert.Single(parts.Select(part => (part.Top, part.Height)).Distinct());
+            Assert.Equal(deck.SlideSize.Width.ToPoints() / 2D, parts[1].Left.ToPoints() + parts[1].Width.ToPoints() / 2D, 1);
+            Assert.Equal(new[] { "l", "ctr", "r" }, Slide(deck).Descendants(P + "sp").Select(shape => (string?)shape.Descendants(A + "pPr").FirstOrDefault()?.Attribute("algn") ?? "l"));
+            Assert.Empty(deck.ValidateWithSchema());
+        }
+
+        private static string[] Lines(PowerPointDocument deck) => Slide(deck).Descendants(A + "tr").SelectMany((row, r) => row.Elements(A + "tc").SelectMany((cell, c) =>
+            cell.Element(A + "tcPr")?.Elements().Where(line => line.Name.LocalName.StartsWith("ln", StringComparison.Ordinal)).Select(line => $"{r},{c} {line.Name.LocalName}")
+            ?? Array.Empty<string>())).OrderBy(line => line, StringComparer.Ordinal).ToArray();
+
+        private static XElement Slide(PowerPointDocument deck) => PackageEntries.ReadXml(deck.ToBytes(), "ppt/slides/slide1.xml").Root!;
+
+        private static OfficeLength Points(double value) => OfficeLength.Points(value);
+    }
+}

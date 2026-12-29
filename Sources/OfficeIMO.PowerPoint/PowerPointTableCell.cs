@@ -386,10 +386,8 @@ namespace OfficeIMO.PowerPoint {
             int? lineWidth = width.HasValue ? PowerPointShape.ToDrawingLineWidth(width.Value, nameof(width)) : null;
             OfficeTheme? theme = ThemeFor(color);
 
-            OfficeXmlNode properties = EnsureProperties();
-            foreach ((PowerPointTableCellBorders side, string name) in BorderElements) {
-                if (!borders.HasFlag(side)) continue;
-                OfficeXmlNode line = properties.GetOrAddChild(D, name, ATableCellPropertiesView.Order);
+            foreach ((OfficeXmlNode cell, string name) in EdgesOf(borders)) {
+                OfficeXmlNode line = cell.GetOrAddChild(D, "tcPr", ATableCellView.Order).GetOrAddChild(D, name, ATableCellPropertiesView.Order);
                 SetBorderLineFill(line, PowerPointDrawingColor.CreateFill(line, color, theme));
                 if (lineWidth != null) line.SetInt32Attribute("w", lineWidth);
                 if (dashToken != null) {
@@ -404,10 +402,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Clears borders on the specified sides.
         /// </summary>
         public void ClearBorders(PowerPointTableCellBorders borders) {
-            OfficeXmlNode properties = EnsureProperties();
-            foreach ((PowerPointTableCellBorders side, string name) in BorderElements) {
-                if (borders.HasFlag(side)) properties.RemoveChildren(D, name);
-            }
+            foreach ((OfficeXmlNode cell, string name) in EdgesOf(borders)) cell.Child(D, "tcPr").RemoveChildren(D, name);
             MarkEdited();
         }
 

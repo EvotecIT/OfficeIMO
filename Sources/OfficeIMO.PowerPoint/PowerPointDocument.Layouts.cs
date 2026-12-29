@@ -350,11 +350,13 @@ namespace OfficeIMO.PowerPoint {
 
             PowerPointSlideLayout layout = GetLayout(RequireLayoutPartRef(masterIndex, layoutIndex));
             SetHeaderFooterFlag(layout, placeholderType);
+            bool added = FindLayoutPlaceholderShape(layout, placeholderType, null).IsNone;
 
             // A layout has one of each; the one it has is used whatever its index.
             PowerPointTextBox textBox = EnsureLayoutPlaceholderTextBox(masterIndex, layoutIndex, placeholderType,
                 FindLayoutPlaceholderShape(layout, placeholderType, null).Exists ? null : index,
-                bounds ?? GetDefaultHeaderFooterBounds(placeholderType), name);
+                bounds ?? GetDefaultHeaderFooterBounds(layout.Master.PartRef.Root, placeholderType), name);
+            if (added) PowerPointHeaderFooterXml.UseFooterTextBox(FindLayoutPlaceholderShape(layout, placeholderType, null), layout.Master.PartRef.Root);
             if (text != null) {
                 textBox.Text = text;
             }
@@ -372,10 +374,29 @@ namespace OfficeIMO.PowerPoint {
             };
             PowerPointSlideLayout layout = GetLayout(RequireLayoutPartRef(masterIndex, layoutIndex));
             if (FindLayoutPlaceholderShape(layout, placeholderType, null).Exists) return;
-            EnsureLayoutPlaceholderTextBox(masterIndex, layoutIndex, placeholderType, index, GetDefaultHeaderFooterBounds(placeholderType), name);
+            EnsureLayoutPlaceholderTextBox(masterIndex, layoutIndex, placeholderType, index, GetDefaultHeaderFooterBounds(layout.Master.PartRef.Root, placeholderType), name);
+            PowerPointHeaderFooterXml.UseFooterTextBox(FindLayoutPlaceholderShape(layout, placeholderType, null), layout.Master.PartRef.Root);
         }
 
-        private OfficeRect GetDefaultHeaderFooterBounds(PowerPointPlaceholderType placeholderType) {
+        // The place on the master, or a third of its footer line where the master doesn't place all three.
+        private static OfficeRect? MasterHeaderFooterBounds(OfficeXmlNode master, PowerPointPlaceholderType placeholderType) {
+            OfficeRect? Bounds(string type) {
+                OfficeXmlNode transform = PowerPointHeaderFooterXml.FindPlaceholder(master, type).Child(LayoutPresentationNamespace, "spPr").Child(OfficeXmlNamespaces.DrawingML, "xfrm");
+                OfficeXmlNode offset = transform.Child(OfficeXmlNamespaces.DrawingML, "off"), size = transform.Child(OfficeXmlNamespaces.DrawingML, "ext");
+                return offset.Int64Attribute("x") is { } x && offset.Int64Attribute("y") is { } y && size.Int64Attribute("cx") is { } width && size.Int64Attribute("cy") is { } height
+                    ? new OfficeRect(OfficeLength.Emus(x), OfficeLength.Emus(y), OfficeLength.Emus(width), OfficeLength.Emus(height)) : null;
+            }
+            OfficeRect? footer = Bounds("ftr"), date = Bounds("dt"), number = Bounds("sldNum");
+            if (footer != null && date != null && number != null)
+                return placeholderType == PowerPointPlaceholderType.DateAndTime ? date : placeholderType == PowerPointPlaceholderType.SlideNumber ? number : footer;
+            if (footer is not { } left || number is not { } right || right.Left < left.Left) return null;
+            long third = (right.Left + right.Width - left.Left).ToEmus() / 3;
+            int column = placeholderType == PowerPointPlaceholderType.DateAndTime ? 0 : placeholderType == PowerPointPlaceholderType.SlideNumber ? 2 : 1;
+            return new OfficeRect(OfficeLength.Emus(left.Left.ToEmus() + column * third), left.Top, OfficeLength.Emus(third), left.Height);
+        }
+
+        private OfficeRect GetDefaultHeaderFooterBounds(OfficeXmlNode master, PowerPointPlaceholderType placeholderType) {
+            if (MasterHeaderFooterBounds(master, placeholderType) is { } inherited) return inherited;
             long slideWidth = SlideSize.Width.ToEmus();
             long slideHeight = SlideSize.Height.ToEmus();
             long margin = PowerPointUnits.FromCentimeters(0.6);

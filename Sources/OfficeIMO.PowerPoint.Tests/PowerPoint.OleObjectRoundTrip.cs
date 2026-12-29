@@ -21,7 +21,8 @@ public class PowerPointOleObjectRoundTripTests {
         using var stream = new MemoryStream();
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
             PowerPointEmbeddedObject ole = presentation.AddSlide().AddEmbeddedObject(new MemoryStream(first), "Package");
-            Assert.Null(ole.PreviewImage);
+            // PowerPoint shows an empty frame for an object without a picture, so a new one has a drawn one.
+            Assert.NotNull(ole.PreviewImage);
             byte[] preview = (byte[])red.Clone();
             ole.PreviewImage(preview, OfficeImageFormat.Png);
             // The presentation keeps its own copy of the picture.

@@ -48,7 +48,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // The child at an index among those with a name, or none.
-        private static OfficeXmlNode NthChild(OfficeXmlNode parent, string localName, int index) {
+        internal static OfficeXmlNode NthChild(OfficeXmlNode parent, string localName, int index) {
             if (index < 0) return default;
             foreach (OfficeXmlNode child in parent.Children(D, localName)) {
                 if (index-- == 0) return child;
