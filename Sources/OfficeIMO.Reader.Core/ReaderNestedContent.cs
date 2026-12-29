@@ -15,6 +15,27 @@ public static class ReaderNestedContent {
         return DocumentReaderEngine.CanReadNestedSource(sourceName);
     }
 
+    /// <summary>Finds a handler for nested content whose name does not identify its format. The stream position is restored.</summary>
+    internal static bool CanReadContent(Stream stream, string sourceName, ReaderOptions options, CancellationToken cancellationToken,
+        out ReaderInputKind kind) => DocumentReaderEngine.CanReadNestedContent(stream, sourceName, options, cancellationToken, out kind);
+
+    /// <summary>Whether nested content is text rather than a binary format. The stream position is restored.</summary>
+    internal static bool IsText(Stream stream) => DocumentReaderEngine.IsNestedText(stream);
+
+    /// <summary>Copies a forward-only stream so its content can be recognized. The limits of the nested read apply; nothing is reserved.</summary>
+    internal static Stream Buffer(Stream stream, string sourceName, ReaderOptions? options, CancellationToken cancellationToken) =>
+        Buffer(stream, sourceName, options, ReaderReadScope.Current?.Budget, cancellationToken, out _);
+
+    private static Stream Buffer(Stream stream, string sourceName, ReaderOptions? options, ReaderOperationBudget? budget,
+        CancellationToken cancellationToken, out bool ownsInput) {
+        using var bounded = new ReaderIncrementalInputStream(stream, budget?.RemainingNestedBytes, cancellationToken,
+            nameof(ReaderResourceLimits.MaxNestedInputBytes), budget?.NestedInputMaximum);
+        ReaderOptions effective = DocumentReaderEngine.NormalizeOptions(options);
+        return ReaderInputLimits.EnsureSeekableReadStream(bounded,
+            DocumentReaderEngine.ResolveStreamMaxInputBytes(sourceName, effective, streamCanSeek: false),
+            DocumentReaderEngine.ResolveStreamInputLimitProbe(sourceName, effective), cancellationToken, out ownsInput);
+    }
+
     /// <summary>Reads nested content through the active Reader handler set.</summary>
     public static IReadOnlyList<ReaderChunk> Read(
         Stream stream,
@@ -47,13 +68,7 @@ public static class ReaderNestedContent {
                 if (budget != null && !budget.IsReserved(stream)) {
                     if (!stream.CanSeek) {
                         budget.ReserveNestedInput(0);
-                        long? remaining = budget.RemainingNestedBytes;
-                        using var bounded = new ReaderIncrementalInputStream(stream, remaining, cancellationToken,
-                            nameof(ReaderResourceLimits.MaxNestedInputBytes), budget.NestedInputMaximum);
-                        var effective = DocumentReaderEngine.NormalizeOptions(options);
-                        input = ReaderInputLimits.EnsureSeekableReadStream(bounded,
-                            DocumentReaderEngine.ResolveStreamMaxInputBytes(sourceName, effective, streamCanSeek: false),
-                            DocumentReaderEngine.ResolveStreamInputLimitProbe(sourceName, effective), cancellationToken, out ownsInput);
+                        input = Buffer(stream, sourceName, options, budget, cancellationToken, out ownsInput);
                         budget.ReserveNestedBytes(input.Length);
                     } else {
                         budget.ReserveNestedInput(input.Length);

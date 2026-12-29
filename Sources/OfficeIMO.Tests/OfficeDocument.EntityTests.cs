@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using OfficeIMO.OpenDocument;
 using OfficeIMO.Pdf;
 using System.Text.Json;
 using OfficeIMO.Entities;
@@ -112,7 +113,34 @@ public sealed class OfficeDocumentEntityTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void OmittedWordTableRowsMakeAnEmptySearchIncomplete(bool embedded) {
+    public void OmittedSheetColumnsMakeAnEmptySearchIncomplete(bool embedded) {
+        string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".ods");
+        try {
+            using (var document = OdsDocument.Create()) {
+                OdsSheet sheet = document.AddSheet("Contacts");
+                sheet.Cell(0, 0).Text("Contact");
+                sheet.Cell(1, 299).Text("confidential@example.org");
+                document.Save(path);
+            }
+            if (embedded) {
+                var pdf = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile(new PdfEmbeddedFile("contacts.ods",
+                    File.ReadAllBytes(path), "application/vnd.oasis.opendocument.spreadsheet")));
+                pdf.AddParagraph("Cover");
+                pdf.Save(path + ".pdf");
+            }
+            var report = OfficeDocument.InspectEntities(embedded ? path + ".pdf" : path, new EntityFinderOptions { Kinds = { EntityKind.Email } });
+            Assert.Empty(report.Findings);
+            Assert.True(report.Truncated);
+        } finally {
+            File.Delete(path + ".pdf");
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ContactInALongWordTableIsFound(bool embedded) {
         string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".docx");
         try {
             using (var document = WordDocument.Create(path)) {
@@ -129,8 +157,8 @@ public sealed class OfficeDocumentEntityTests {
                 pdf.Save(path + ".pdf");
             }
             var report = OfficeDocument.InspectEntities(embedded ? path + ".pdf" : path, new EntityFinderOptions { Kinds = { EntityKind.Email } });
-            Assert.Empty(report.Findings);
-            Assert.True(report.Truncated);
+            Assert.Single(report.Findings);
+            Assert.False(report.Truncated);
         } finally {
             File.Delete(path + ".pdf");
             File.Delete(path);

@@ -18,6 +18,18 @@ internal static class TextReaderAdapter {
         foreach (ReaderChunk chunk in Chunk(reader, logicalName, kind, options.MaxChars, decoding, cancellationToken)) yield return chunk;
     }
 
+    /// <summary>Returns the text of an input its format adapter could not parse, from the stream's current position.</summary>
+    internal static IEnumerable<ReaderChunk> ReadUnparsed(Stream stream, string sourceName, ReaderInputKind kind, string idPrefix,
+        ReaderOptions options, CancellationToken cancellationToken) {
+        var decoding = new ReaderTextDecoding();
+        using var reader = decoding.Open(stream, options, cancellationToken);
+        foreach (ReaderChunk chunk in Chunk(reader, sourceName, kind, options.MaxChars, decoding, cancellationToken)) {
+            if (chunk.Text.Length == 0) continue;
+            chunk.Id = idPrefix + "-text-" + chunk.Location.BlockIndex!.Value.ToString("D4", CultureInfo.InvariantCulture);
+            yield return chunk;
+        }
+    }
+
     private static IEnumerable<ReaderChunk> Chunk(TextReader reader, string sourceName, ReaderInputKind kind, int maxChars,
         ReaderTextDecoding decoding, CancellationToken cancellationToken) {
         int limit = Math.Max(256, maxChars);

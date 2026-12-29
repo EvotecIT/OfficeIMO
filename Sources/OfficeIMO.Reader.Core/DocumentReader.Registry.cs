@@ -190,7 +190,7 @@ internal static partial class DocumentReaderEngine {
             MaxOpenXmlImageAssetBytes = source == null ? ReaderOptions.DefaultMaxOpenXmlImageAssetBytes : source.MaxOpenXmlImageAssetBytes,
             MaxOpenXmlImageTotalAssetBytes = source == null ? ReaderOptions.DefaultMaxOpenXmlImageTotalAssetBytes : source.MaxOpenXmlImageTotalAssetBytes,
             MaxChars = source?.MaxChars ?? 8_000,
-            MaxTableRows = source?.MaxTableRows ?? 200,
+            MaxTableRows = source?.MaxTableRows ?? ReaderOptions.DefaultMaxTableRows,
             ComputeHashes = source?.ComputeHashes ?? true,
             DetectionMode = source?.DetectionMode ?? ReaderDetectionMode.ContentWhenUnknown,
             DetectionMaxProbeBytes = source?.DetectionMaxProbeBytes ?? ReaderOptions.DefaultDetectionMaxProbeBytes,

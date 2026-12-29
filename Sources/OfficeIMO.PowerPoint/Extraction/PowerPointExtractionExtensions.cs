@@ -34,7 +34,7 @@ public static class PowerPointExtractionExtensions {
     }
 
     /// <summary>
-    /// Extracts a presentation into slide-aligned chunks (one chunk per slide by default).
+    /// Extracts a presentation into slide-aligned chunks (one chunk per slide, or several when a slide is longer than the chunk limit).
     /// </summary>
     public static IEnumerable<PowerPointExtractChunk> ExtractMarkdownChunks(
         this PowerPointDocument presentation,
@@ -158,30 +158,73 @@ public static class PowerPointExtractionExtensions {
             int reserved = BuildSlideMarkdown(slide, extract, 0, null, cancellationToken).Length;
             markdown = BuildSlideMarkdown(slide, extract, Math.Max(0, maxChars - reserved), warnings, cancellationToken);
         }
-        if (markdown.Length > maxChars) {
-            int truncationLength = maxChars;
-            if (truncationLength > 0
-                && char.IsHighSurrogate(markdown[truncationLength - 1])
-                && char.IsLowSurrogate(markdown[truncationLength])) {
-                truncationLength--;
-            }
-            markdown = markdown.Substring(0, truncationLength)
-                + "\n\n<!-- truncated -->";
-            warnings.Add("Markdown truncated to MaxChars.");
-        }
-
         var id = BuildStableId("ppt-md", sourcePath, slideNumber);
-        yield return new PowerPointExtractChunk {
-            Id = id,
-            Location = new PowerPointExtractLocation {
-                Path = sourcePath,
-                Slide = slideNumber,
-                BlockIndex = i
-            },
-            Text = markdown,
-            Markdown = markdown,
-            Warnings = warnings.Count > 0 ? warnings : null
-        };
+        int part = 0;
+        foreach (string text in SplitMarkdown(markdown, maxChars)) {
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return new PowerPointExtractChunk {
+                Id = part == 0 ? id : id + ":" + part.ToString(CultureInfo.InvariantCulture),
+                Location = new PowerPointExtractLocation {
+                    Path = sourcePath,
+                    Slide = slideNumber,
+                    BlockIndex = i
+                },
+                Text = text,
+                Markdown = text,
+                Warnings = part == 0 && warnings.Count > 0 ? warnings : null
+            };
+            part++;
+        }
+    }
+
+    /// <summary>
+    /// Splits a slide between lines, so no content is lost at the limit. A table that continues in the next part repeats
+    /// its header there, and only a line longer than the limit is cut inside.
+    /// </summary>
+    private static IEnumerable<string> SplitMarkdown(string markdown, int maxChars) {
+        if (markdown.Length <= maxChars) {
+            yield return markdown;
+            yield break;
+        }
+        var part = new StringBuilder();
+        string? tableHeader = null;
+        int separator = -1;
+        bool hasContent = false;
+        string[] lines = markdown.Split('\n');
+        for (int index = 0; index < lines.Length; index++) {
+            string line = lines[index];
+            int unit = line.Length;
+            bool tableRow = line.StartsWith("|", StringComparison.Ordinal);
+            if (!tableRow) tableHeader = null;
+            else if (tableHeader == null && index + 1 < lines.Length && lines[index + 1].StartsWith("| ---", StringComparison.Ordinal)) {
+                // The header and its separator stay together.
+                tableHeader = line + "\n" + lines[index + 1] + "\n";
+                unit = tableHeader.Length - 1;
+                separator = index + 1;
+            }
+
+            if (hasContent && part.Length + unit > maxChars) {
+                yield return part.ToString().TrimEnd();
+                part.Clear();
+                hasContent = false;
+                // The header is repeated only when a row still fits beside it.
+                if (tableHeader != null && index > separator && tableHeader.Length + line.Length <= maxChars) part.Append(tableHeader);
+            }
+            // A part does not open with blank lines, however many there are.
+            if (!hasContent && string.IsNullOrWhiteSpace(line)) continue;
+            int offset = 0;
+            while (part.Length + line.Length - offset > maxChars) {
+                int length = maxChars - part.Length;
+                if (length < line.Length - offset && char.IsHighSurrogate(line[offset + length - 1]) && char.IsLowSurrogate(line[offset + length])) length = length == 1 ? 2 : length - 1;
+                yield return part.Append(line, offset, length).ToString();
+                part.Clear();
+                offset += length;
+            }
+            if (offset == line.Length && offset > 0) continue;
+            part.Append(line, offset, line.Length - offset).Append('\n');
+            hasContent = true;
+        }
+        if (hasContent) yield return part.ToString().TrimEnd();
     }
 
     private static string NormalizeLineEndings(string value) =>

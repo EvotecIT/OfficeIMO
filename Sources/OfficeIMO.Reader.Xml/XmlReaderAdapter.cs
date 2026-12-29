@@ -44,6 +44,7 @@ internal static partial class XmlReaderAdapter {
             cancellationToken);
         UpdateSourceMetadataFromSeekableStream(source, parseStream, effectiveReaderOptions.ComputeHashes);
 
+        long start = parseStream.Position;
         try {
             List<StructuredRow>? rows = null;
             string? parseError = null;
@@ -54,6 +55,16 @@ internal static partial class XmlReaderAdapter {
             }
             if (parseError != null) {
                 yield return EnrichChunk(BuildWarningChunk(sourcePath, "xml-warning-0000", parseError), source, effectiveReaderOptions.ComputeHashes);
+                parseStream.Position = start;
+                ReaderOptions textOptions = effectiveReaderOptions;
+                if (textOptions.TextEncoding == null && DetectEncoding(parseStream) is { } encoding) {
+                    textOptions = effectiveReaderOptions.Copy();
+                    textOptions.TextEncoding = encoding;
+                }
+                parseStream.Position = start;
+                foreach (ReaderChunk chunk in TextReaderAdapter.ReadUnparsed(parseStream, sourcePath, ReaderInputKind.Xml, "xml", textOptions, cancellationToken)) {
+                    yield return EnrichChunk(chunk, source, effectiveReaderOptions.ComputeHashes);
+                }
                 yield break;
             }
             if (rows!.Count == 0) {
@@ -68,6 +79,33 @@ internal static partial class XmlReaderAdapter {
             if (ownsParseStream) {
                 parseStream.Dispose();
             }
+        }
+    }
+
+    /// <summary>Finds the encoding of XML without a byte order mark, from its first bytes or its declaration. Null means UTF-8.</summary>
+    private static Encoding? DetectEncoding(Stream stream) {
+        var prefix = new byte[256];
+        int count = 0;
+        for (int read; count < prefix.Length && (read = stream.Read(prefix, count, prefix.Length - count)) > 0;) count += read;
+        if (count < 4) return null;
+        switch (prefix[0], prefix[1], prefix[2], prefix[3]) {
+            case (0, 0, 0, (byte)'<'): return new UTF32Encoding(bigEndian: true, byteOrderMark: false);
+            case ((byte)'<', 0, 0, 0): return new UTF32Encoding(bigEndian: false, byteOrderMark: false);
+            case (0, (byte)'<', 0, _): return Encoding.BigEndianUnicode;
+            case ((byte)'<', 0, _, 0): return Encoding.Unicode;
+        }
+        string text = Encoding.ASCII.GetString(prefix, 0, count);
+        int end = text.StartsWith("<?xml", StringComparison.Ordinal) ? text.IndexOf("?>", StringComparison.Ordinal) : -1;
+        int name = end < 0 ? -1 : text.IndexOf("encoding", 0, end, StringComparison.Ordinal);
+        int open = name < 0 ? -1 : text.IndexOfAny(new[] { '"', '\'' }, name, end - name);
+        int close = open < 0 ? -1 : text.IndexOf(text[open], open + 1, end - open - 1);
+        if (close < 0) return null;
+        try {
+            Encoding declared = Encoding.GetEncoding(text.Substring(open + 1, close - open - 1));
+            // The declaration was readable as ASCII, so a two- or four-byte encoding is a wrong label.
+            return declared.GetByteCount("<") == 1 ? declared : null;
+        } catch (Exception exception) when (exception is ArgumentException or NotSupportedException) {
+            return null;
         }
     }
 
