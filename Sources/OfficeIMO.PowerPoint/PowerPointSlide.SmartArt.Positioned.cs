@@ -28,7 +28,7 @@ public partial class PowerPointSlide {
                 CreateNamedConstraint("h", name, "h", frame.Height),
                 CreateNamedConstraint("ctrX", name, "w", frame.X),
                 CreateNamedConstraint("ctrY", name, "h", frame.Y));
-            XElement node = CreateIndexedTextLayoutNode(name, frame.Shape, (uint)i + 1, square: false);
+            XElement node = CreateIndexedTextLayoutNode(name, frame.Shape, (uint)i + 1);
             double? adjustment = type switch {
                 PowerPointSmartArtType.ChevronProcess => OfficeDiagramDrawingRenderer.ChevronTip,
                 PowerPointSmartArtType.VerticalProcess => OfficeDiagramDrawingRenderer.VerticalArrowShaft,
