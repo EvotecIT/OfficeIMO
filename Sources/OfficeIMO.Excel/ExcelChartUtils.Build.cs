@@ -923,10 +923,10 @@ namespace OfficeIMO.Excel {
             return axis;
         }
 
-        // Seen from above, the value axis is a single point and its labels would lie on top of each other.
+        // Seen from above, every number of the value axis stands on the same spot. The legend names the values.
         private static OfficeXmlNode CreateContourValueAxis(OfficeXmlNode parent, uint axisId, uint crossingAxisId) {
             OfficeXmlNode axis = CreateValueAxis(parent, axisId, crossingAxisId);
-            axis.Child(C, "tickLblPos").SetAttribute("val", "none");
+            axis.Child(C, "tickLblPos").SetVal("none");
             return axis;
         }
 

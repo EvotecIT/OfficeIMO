@@ -128,7 +128,7 @@ namespace OfficeIMO.Excel {
                 if (_chartEx != null) return _chartEx.DataRange;
                 // Resolving the part also refreshes a range invalidated by a save.
                 ExcelPartRef chartPart = ChartPartRef();
-                return _dataRange ?? ExcelChartUtils.TryExtractDataRange(chartPart);
+                return _dataRange ?? ExcelChartUtils.TryExtractDataRange(chartPart, chartDataSheet: _document.GetOwnedChartDataSheetName());
             }
         }
 

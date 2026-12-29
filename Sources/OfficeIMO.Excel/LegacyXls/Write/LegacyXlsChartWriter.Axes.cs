@@ -11,18 +11,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteAxisStart(0);
             if (hasTwoValueAxes) WriteValueRange(categories, crossingAxis: values);
             else WriteCategoryRange(categories, values);
-            WriteAxisAppearance(categories);
+            WriteAxisAppearance(categories, 0);
             End();
             WriteAxisStart(1);
             WriteValueRange(values, crossingAxis: categories);
-            WriteAxisAppearance(values);
+            WriteAxisAppearance(values, 1);
             End();
 
             WriteAxisTitle(values, linkedObject: 2);
             WriteAxisTitle(categories, linkedObject: 3);
             if (isSecondary) return;
             WriteRecord(0x1035);
-            WriteFrame(_plot.Child(C, "spPr"), sizesItself: true, defaultFill: White, defaultLine: null);
+            WriteFrame(_plot.Child(C, "spPr"), sizesItself: true, defaultFill: White, defaultLine: null, number: 1);
         }
 
         private void WriteAxisStart(int kind) {
@@ -67,7 +67,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteRecord(0x101f, range.ToArray());
         }
 
-        private void WriteAxisAppearance(OfficeXmlNode axis) {
+        private void WriteAxisAppearance(OfficeXmlNode axis, int number) {
             bool isDeleted = axis.Child(C, "delete") is var delete && delete.Exists && delete.BoolVal() != false;
             OfficeXmlNode format = axis.Child(C, "numFmt");
             if (format.Exists && format.BooleanAttribute("sourceLinked") != true) WriteRecord(0x104e, FindNumberFormat(format));
@@ -89,13 +89,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteRecord(0x1021, 0);
             Line line = isDeleted ? new Line(null, 5, -1) : ReadLine(axis.Child(C, "spPr"), Gray);
             // Without this flag Excel removes the axis, not just its line.
-            WriteLine(line, flags: isDeleted ? 0 : 4);
+            var lines = new List<(int Kind, Line Line, byte[] Record)> { (0, line, WriteLine(line, flags: isDeleted ? 0 : 4)) };
             for (int kind = 1; !isDeleted && kind <= 2; kind++) {
                 OfficeXmlNode gridlines = axis.Child(C, kind == 1 ? "majorGridlines" : "minorGridlines");
                 if (gridlines.IsNone) continue;
                 WriteRecord(0x1021, kind);
-                WriteLine(ReadLine(gridlines.Child(C, "spPr"), Gray));
+                line = ReadLine(gridlines.Child(C, "spPr"), Gray);
+                lines.Add((kind, line, WriteLine(line)));
             }
+            EnterBlock(AxisBlock, 0, number);
+            foreach ((int kind, Line exact, byte[] record) in lines) WriteExactLine(kind, exact, record);
+            LeaveBlock();
         }
 
         private static byte TickMark(OfficeXmlNode mark) => mark.IsNone ? (byte)0 : mark.Val() switch { "none" => (byte)0, "in" => (byte)1, "out" => (byte)2, _ => (byte)3 };

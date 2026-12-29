@@ -333,6 +333,14 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>Gets decoded OfficeArt fill-property metadata from GelFrame records, when present.</summary>
         public LegacyXlsChartGelFrame? GelFrame { get; }
 
+        /// <summary>Gets the exact line widths from the newer shape records that follow this one, and which line of the part each is.</summary>
+        public IReadOnlyList<(ushort Context, OfficeLength Width)> ExactLines =>
+            (IReadOnlyList<(ushort Context, OfficeLength Width)>?)_exactLines ?? Array.Empty<(ushort Context, OfficeLength Width)>();
+
+        private List<(ushort Context, OfficeLength Width)>? _exactLines;
+
+        internal void AddExactLine((ushort Context, OfficeLength Width) line) => (_exactLines ??= new()).Add(line);
+
         /// <summary>Gets decoded data-label display metadata from AttachedLabel records, when present.</summary>
         public LegacyXlsChartAttachedLabel? AttachedLabel { get; }
 

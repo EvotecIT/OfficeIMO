@@ -88,6 +88,7 @@ namespace OfficeIMO.OpenXml.Internal {
             bool previousContour = GetSharedNativeChartLayers(plotArea).Any(layer => layer.Is(NsC, "surfaceChart"));
             bool previousLegendUsesCategories = firstLayer.Is(NsC, "pieChart") || firstLayer.Is(NsC, "pie3DChart") || firstLayer.Is(NsC, "ofPieChart") || firstLayer.Is(NsC, "doughnutChart");
 
+            int previousSeriesCount = EnumerateSharedSeriesElements(plotArea).Count();
             ISet<uint>? preservedSeriesIndexes = null;
             if (defaultKind == OfficeChartType.Scatter && IsOnlySharedScatterPlot(plotArea)) {
                 preservedSeriesIndexes = new HashSet<uint>(EnumerateSharedSeriesElements(plotArea)
@@ -122,13 +123,13 @@ namespace OfficeIMO.OpenXml.Internal {
             }
 
             UpdateSharedLegend(chart, data, defaultKind, previousLegendUsesCategories);
-            ApplySharedChartSeriesStyle(chartPart, data, defaultKind, preservedSeriesIndexes, theme);
+            ApplySharedChartSeriesStyle(chartPart, data, defaultKind, preservedSeriesIndexes, theme, previousSeriesCount);
             chartPart.MarkEdited();
         }
 
         internal static void ApplySharedChartSeriesStyle(IOfficeChartPart chartPart, OfficeChartData data,
             OfficeChartType defaultKind,
-            ISet<uint>? preservedSeriesIndexes = null, OfficeTheme? theme = null) {
+            ISet<uint>? preservedSeriesIndexes = null, OfficeTheme? theme = null, int? previousSeriesCount = null) {
             theme ??= OfficeTheme.Default;
             OfficeXmlNode plotArea = chartPart.ChartSpace.Child(NsC, "chart").Child(NsC, "plotArea");
             if (plotArea.IsNone) return;
@@ -143,11 +144,11 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (kind is OfficeChartType.PieOfPie or OfficeChartType.BarOfPie) kind = OfficeChartType.Pie;
                 // Surface charts color bands, not series.
                 if (IsSurfaceKind(kind)) continue;
+                bool newSeries = preservedSeriesIndexes == null || !preservedSeriesIndexes.Contains(nativeIndex);
                 if (kind == OfficeChartType.Stock) {
-                    OfficeOpenXmlChartStockStyle.Apply(seriesElement, index, data.Series.Count);
+                    ApplySharedStockSeriesStyle(seriesElement, series, index, data.Series.Count, newSeries, previousSeriesCount, theme);
                     continue;
                 }
-                bool newSeries = preservedSeriesIndexes == null || !preservedSeriesIndexes.Contains(nativeIndex);
                 OfficeColor? fallbackSeriesColor = newSeries &&
                     kind is not OfficeChartType.Pie and not OfficeChartType.Doughnut &&
                     !series.Color.HasValue
@@ -225,11 +226,8 @@ namespace OfficeIMO.OpenXml.Internal {
                 plotArea.Append(CreateSharedSurfaceChart(plotArea, descriptors[0].Kind, descriptors, data.Categories,
                     categoryId, valueId, seriesId));
                 plotArea.Append(CreateSharedCategoryAxis(plotArea, categoryId, valueId, "b", secondary: false));
-                OfficeXmlNode valueAxis = CreateSharedValueAxis(plotArea, valueId, categoryId, "l", secondary: false,
-                    showMajorGridlines: true, materializeDefaultGridlineStyle: false);
-                // Seen from above, the value axis is a single point and its labels would lie on top of each other.
-                if (IsContourKind(descriptors[0].Kind)) valueAxis.Child(NsC, "tickLblPos").SetAttribute("val", "none");
-                plotArea.Append(valueAxis);
+                plotArea.Append(CreateSharedValueAxis(plotArea, valueId, categoryId, "l", secondary: false,
+                    showMajorGridlines: true, materializeDefaultGridlineStyle: false));
                 plotArea.Append(CreateSharedSeriesAxis(plotArea, seriesId, valueId));
                 return;
             }

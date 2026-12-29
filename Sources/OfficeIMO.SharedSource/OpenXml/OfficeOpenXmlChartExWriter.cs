@@ -111,16 +111,20 @@ namespace OfficeIMO.OpenXml.Internal {
                     new XAttribute("layoutId", layout),
                     new XAttribute("uniqueId", NewUniqueId()),
                     new XElement(cx + "tx", text));
-                XNamespace a = DrawingNamespace;
-                XElement? properties = seriesFill?.Invoke(index) is string fill
-                    ? new XElement(cx + "spPr", new XElement(a + "solidFill", new XElement(a + "srgbClr", new XAttribute("val", fill)))) : null;
-                // The outline also draws the median and the average mark. In the color of the box, both are invisible.
-                if (kind == OfficeChartType.BoxWhisker) {
-                    properties ??= new XElement(cx + "spPr");
-                    properties.Add(new XElement(a + "ln", new XAttribute("w", "12700"), new XElement(a + "solidFill",
-                        new XElement(a + "schemeClr", new XAttribute("val", "tx1")))));
+                if (seriesFill?.Invoke(index) is string fill) {
+                    XNamespace a = DrawingNamespace;
+                    element.Add(new XElement(cx + "spPr", new XElement(a + "solidFill",
+                        new XElement(a + "srgbClr", new XAttribute("val", fill)))));
                 }
-                if (properties != null) element.Add(properties);
+                // Without a line of its own a box draws its median, whiskers and average in the color of its fill.
+                if (kind == OfficeChartType.BoxWhisker) {
+                    XNamespace a = DrawingNamespace;
+                    XElement? properties = element.Element(cx + "spPr");
+                    if (properties == null) element.Add(properties = new XElement(cx + "spPr"));
+                    properties.Add(new XElement(a + "ln", new XAttribute("w", "9525"), new XElement(a + "solidFill",
+                        new XElement(a + "schemeClr", new XAttribute("val", "tx1"),
+                            new XElement(a + "lumMod", new XAttribute("val", "75000")), new XElement(a + "lumOff", new XAttribute("val", "25000"))))));
+                }
                 // These two have no axes, so the categories are named on the plot, in the theme's light text color as Office
                 // does for a new chart. The shared chart style's label color is too dark to read on the filled areas.
                 if (kind is OfficeChartType.Treemap or OfficeChartType.Sunburst) {
