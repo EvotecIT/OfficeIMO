@@ -93,7 +93,7 @@ public partial class ExcelDocument {
         internal string?[] HeaderAttributes { get; }
         internal bool[] AutoFitColumns { get; }
         internal string ViewsXml { get; }
-        /// <summary>The widths of the columns that a reader declares as dates, or null.</summary>
+        /// <summary>The widths of the columns whose declared type is a date, or null.</summary>
         internal double[]? DateColumnWidths { get; set; }
         internal string Range(int columns, int rows, bool includeHeaderRow) =>
             columns <= 0 || (rows == 0 && !includeHeaderRow) ? string.Empty :

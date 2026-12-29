@@ -40,7 +40,7 @@ public sealed class ExcelWorkbookWriter : IDisposable {
         try {
             ArgumentNullException.ThrowIfNull(rows);
             var projection = ExcelSheet.CreateStreamingRowProjection<T>();
-            return WriteTable(name, rows, projection.Headers, projection.WriteRow, cancellationToken);
+            return WriteTableCore(name, rows, projection.Headers, projection.WriteRow, projection.ColumnTypes, cancellationToken);
         } catch { _workbook.Abort(); throw; }
     }
 
@@ -51,17 +51,23 @@ public sealed class ExcelWorkbookWriter : IDisposable {
         try {
             ArgumentNullException.ThrowIfNull(rows);
             var projection = ExcelSheet.CreateStreamingRowProjection<T>();
-            return WriteTableAsync(name, rows, projection.Headers, projection.WriteRow, cancellationToken);
+            EnsureNoActiveTable();
+            return _workbook.WriteTable(name, rows, projection.Headers, projection.WriteRow, cancellationToken, columnTypes: projection.ColumnTypes);
         } catch { _workbook.Abort(); throw; }
     }
 
     /// <summary>Writes a single-pass sequence using an explicit column schema and a row callback.</summary>
     public ExcelDataSetImportResult WriteTable<T>(string name, IEnumerable<T> rows, IReadOnlyList<string> headers,
-        Action<ExcelDocument.ExcelTabularRowWriter, T> writeRow, CancellationToken cancellationToken = default) {
+        Action<ExcelDocument.ExcelTabularRowWriter, T> writeRow, CancellationToken cancellationToken = default) =>
+        WriteTableCore(name, rows, headers, writeRow, null, cancellationToken);
+
+    private ExcelDataSetImportResult WriteTableCore<T>(string name, IEnumerable<T> rows, IReadOnlyList<string> headers,
+        Action<ExcelDocument.ExcelTabularRowWriter, T> writeRow, IReadOnlyList<Type>? columnTypes, CancellationToken cancellationToken) {
         try {
             EnsureNoActiveTable();
             ArgumentNullException.ThrowIfNull(rows);
-            return _workbook.WriteTable(name, new ExcelDocument.SynchronousRows<T>(rows), headers, writeRow, cancellationToken).GetAwaiter().GetResult();
+            return _workbook.WriteTable(name, new ExcelDocument.SynchronousRows<T>(rows), headers, writeRow, cancellationToken,
+                columnTypes: columnTypes).GetAwaiter().GetResult();
         } catch { _workbook.Abort(); throw; }
     }
 
@@ -78,12 +84,12 @@ public sealed class ExcelWorkbookWriter : IDisposable {
         try {
             ArgumentNullException.ThrowIfNull(table);
             string[] headers = table.Columns.Cast<DataColumn>().Select(column => column.ColumnName).ToArray();
-            return WriteTable(name, table.Rows.Cast<DataRow>(), headers, (writer, row) => {
+            return WriteTableCore(name, table.Rows.Cast<DataRow>(), headers, (writer, row) => {
                 for (int column = 0; column < headers.Length; column++) {
                     if (row.IsNull(column)) writer.WriteBlank();
                     else writer.Write(row[column]);
                 }
-            }, cancellationToken);
+            }, table.Columns.Cast<DataColumn>().Select(column => column.DataType).ToArray(), cancellationToken);
         } catch { _workbook.Abort(); throw; }
     }
 

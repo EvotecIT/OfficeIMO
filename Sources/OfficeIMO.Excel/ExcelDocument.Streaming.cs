@@ -166,8 +166,7 @@ public partial class ExcelDocument {
                 var styles = ExcelTabularStylePlan.Create(styleOptions, names.Length, cancellationToken, _theme);
                 _styles ??= styles;
                 var layout = new StreamingWorksheetLayout(sheetOptions, names, styles) {
-                    DateColumnWidths = columnTypes?.Select(type =>
-                        ExcelSheet.GetDateColumnWidth(type, null, sheetOptions.CellValueNumberFormats, 8.43D)).ToArray()
+                    DateColumnWidths = ExcelSheet.CreateDateColumnWidths(columnTypes, sheetOptions.CellValueNumberFormats)
                 };
                 string? tableName = sheetOptions.CreateTable
                     ? DirectDataSetWorkbookModel.SanitizeTableName(string.IsNullOrWhiteSpace(sheetOptions.TableName) ? name : sheetOptions.TableName!) : null;
@@ -198,7 +197,7 @@ public partial class ExcelDocument {
                     _binary ??= new BinaryStreamingWorkbook(_format, _archive, sheetOptions, BinaryStreamingStyles.Get(
                         DirectDataSetWorkbookWriter.CreateNativeStreamingStylesXml(model, _theme),
                         DirectDataSetWorkbookWriter.CreateNativeStreamingTheme(_theme), _theme), _saving);
-                    rowCount = await _binary.WriteTable(sheetName, names, rows, writeRow, cancellationToken).ConfigureAwait(false);
+                    rowCount = await _binary.WriteTable(sheetName, names, rows, writeRow, layout.DateColumnWidths, cancellationToken).ConfigureAwait(false);
                 }
                 _sheets.Add(sheet);
                 return new ExcelDataSetImportResult(sheetName, tableName,

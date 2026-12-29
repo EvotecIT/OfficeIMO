@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -27,11 +28,24 @@ namespace OfficeIMO.Excel {
             return width > defaultWidth ? width : 0D;
         }
 
-        private static bool IsDateColumnType(Type type) => type == typeof(DateTime) || type == typeof(DateTimeOffset)
+        /// <summary>The widths for streamed columns of these types, zero for columns that need none, or null when none does.</summary>
+        internal static double[]? CreateDateColumnWidths(IReadOnlyList<Type>? columnTypes, bool cellValueFormats) {
+            double[]? widths = null;
+            for (int i = 0; i < (columnTypes?.Count ?? 0); i++) {
+                double width = GetDateColumnWidth(columnTypes![i], null, cellValueFormats, 8.43D);
+                if (width > 0D) (widths ??= new double[columnTypes.Count])[i] = width;
+            }
+            return widths;
+        }
+
+        private static bool IsDateColumnType(Type type) {
+            type = Nullable.GetUnderlyingType(type) ?? type;
+            return type == typeof(DateTime) || type == typeof(DateTimeOffset)
 #if NET6_0_OR_GREATER
-            || type == typeof(DateOnly)
+                || type == typeof(DateOnly)
 #endif
-            ;
+                ;
+        }
 
         /// <summary>Widens the inserted date columns that have no width of their own.</summary>
         private void WidenDateColumns(int startColumn, int count, Func<int, Type?> columnType, bool cellValueFormats = false) {
@@ -54,7 +68,8 @@ namespace OfficeIMO.Excel {
         /// <summary>Applies date widths to the columns that have none. A width of the caller, the file or AutoFit stays.</summary>
         internal void ApplyDateColumnWidths(int startColumn, double[] widths) {
             if (!widths.Any(static width => width > 0D)) return;
-            WriteLock(() => {
+            // Typed cells stay in their buffer, and widths need no check of the workbook before saving.
+            WriteLockWorksheetPreparationOnly(() => {
                 OfficeXmlNode columns = GetWorksheetColumns(insertAtStart: false);
                 for (int i = 0; i < widths.Length; i++) {
                     if (widths[i] <= 0D) continue;
@@ -78,9 +93,13 @@ namespace OfficeIMO.Excel {
             && ReadLayoutDouble(column, "width") == assigned!.Width;
 
         /// <summary>Whether the column definitions hold nothing but widths for dates, which a direct save writes itself.</summary>
-        internal bool HasOnlyDateWidths(OfficeXmlNode columns) => columns.Children().All(column =>
-            column.Is(OfficeXmlNamespaces.SpreadsheetML, "col") && IsDateWidthColumn(column)
-            && !column.HasAttribute("style") && !column.HasAttribute("hidden") && !column.HasAttribute("outlineLevel"));
+        internal bool HasOnlyDateWidths(OfficeXmlNode columns) {
+            foreach (OfficeXmlNode column in columns.Children()) {
+                if (!column.Is(OfficeXmlNamespaces.SpreadsheetML, "col") || !IsDateWidthColumn(column)
+                    || column.HasAttribute("style") || column.HasAttribute("hidden") || column.HasAttribute("outlineLevel")) return false;
+            }
+            return true;
+        }
     }
 
     public partial class ExcelDocument {

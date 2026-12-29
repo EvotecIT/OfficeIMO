@@ -16,6 +16,10 @@ public class ExcelDateColumnWidths {
     [InlineData("reader", false)]
     [InlineData("reader", true)]
     public void Date_columns_get_a_width_in_every_format(string source, bool secondSheet) {
+        foreach (ExcelFileFormat format in new[] { ExcelFileFormat.Xlsx, ExcelFileFormat.Xlsb, ExcelFileFormat.Xls }) AssertDateWidth(source, secondSheet, format);
+    }
+
+    private static void AssertDateWidth(string source, bool secondSheet, ExcelFileFormat format) {
         using var document = ExcelDocument.Create();
         if (secondSheet) document.AddSheet("First").CellValue(1, 1, "x");
         ExcelSheet sheet = document.AddSheet("Data");
@@ -24,9 +28,11 @@ public class ExcelDateColumnWidths {
         else if (source == "objects") sheet.InsertObjects(table.Rows.Cast<DataRow>(), ("Name", row => row[0]), ("When", row => row[1]), ("Count", row => row[2]));
         else sheet.InsertDataReader(table.CreateDataReader(), createTable: false);
 
-        foreach (ExcelFileFormat format in new[] { ExcelFileFormat.Xlsx, ExcelFileFormat.Xlsb, ExcelFileFormat.Xls }) {
-            using var saved = ExcelDocument.Load(new MemoryStream(document.ToBytes(format)));
-            ExcelColumnInfo column = Assert.Single(saved["Data"].GetColumnDefinitions());
+        // A later format is written from the materialized sheet, so the first save is of the format under test.
+        foreach (ExcelFileFormat target in new[] { format, ExcelFileFormat.Xlsx }) {
+            using var saved = ExcelDocument.Load(new MemoryStream(document.ToBytes(target)));
+            Assert.True(saved["Data"].GetColumnDefinitions().Count == 1, format.ToString());
+            ExcelColumnInfo column = saved["Data"].GetColumnDefinitions()[0];
             Assert.Equal((2, 2, true), (column.StartIndex, column.EndIndex, column.CustomWidth));
             // A small block of objects beside another sheet is written as single cells, which get the short date.
             Assert.Contains(column.StoredWidth!.Value, new[] { DateAndTime, 12D });
@@ -78,6 +84,25 @@ public class ExcelDateColumnWidths {
         using var saved = ExcelDocument.Load(new MemoryStream(output.ToArray()));
         Assert.Equal(new[] { (1, 12D), (2, DateAndTime), (3, 8.43D) }, Widths(saved));
     }
+
+    [Theory]
+    [InlineData(ExcelFileFormat.Xlsx)]
+    [InlineData(ExcelFileFormat.Xlsb)]
+    [InlineData(ExcelFileFormat.Xls)]
+    public void Streamed_rows_take_the_width_from_their_declared_types(ExcelFileFormat format) {
+        using var output = new MemoryStream();
+        using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { Format = format })) {
+            writer.WriteTable("Table", Table());
+            writer.WriteTable("Rows", new[] { new Visit("A", new DateTime(2026, 12, 30, 14, 30, 0)) });
+        }
+        using var saved = ExcelDocument.Load(new MemoryStream(output.ToArray()));
+        foreach (ExcelSheet sheet in saved.Sheets) {
+            ExcelColumnInfo column = Assert.Single(sheet.GetColumnDefinitions());
+            Assert.Equal((2, 2, DateAndTime), (column.StartIndex, column.EndIndex, column.StoredWidth!.Value));
+        }
+    }
+
+    public sealed record Visit(string Name, DateTime? When);
 
     private static DataTable Table() {
         var table = new DataTable("Data");
