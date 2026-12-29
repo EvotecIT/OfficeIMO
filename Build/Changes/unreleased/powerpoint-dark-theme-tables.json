@@ -4,5 +4,5 @@
     "OfficeIMO.PowerPoint",
     "OfficeIMO.Core"
   ],
-  "description": "Tables, charts and shapes stay readable in PowerPoint in a dark presentation. A new dark presentation stores its dark and light colors in the matching theme slots and turns them around in the master's color map, as PowerPoint does. A new table in it uses Medium Style 2. For a dark presentation made in PowerPoint, OfficeTheme.FromDocument, GetTheme and GetThemeColor now return the light color as Text and the dark one as Background; before, they returned the opposite."
+  "description": "Tables, charts and shapes stay readable in PowerPoint in a dark presentation. A new dark presentation stores its dark and light colors in the matching theme slots and turns them around in the master's color map, as PowerPoint does. A new table in it uses Medium Style 2. For a dark presentation made in PowerPoint, OfficeTheme.FromDocument, GetTheme and GetThemeColor returned Text and Background swapped; they now return them the right way round."
 }
