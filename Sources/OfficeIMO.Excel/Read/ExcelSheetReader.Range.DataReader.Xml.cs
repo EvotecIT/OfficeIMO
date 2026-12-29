@@ -45,6 +45,8 @@ namespace OfficeIMO.Excel {
             private bool[]? _currentCellPresence;
             private Dictionary<string, int>? _ordinals;
             private object?[]? _currentRow;
+            // A value read without a mark in the loaded or primitive arrays; the row is then cleared as a whole.
+            private bool _hasUnmarkedValue;
             private int _nextLogicalRow;
             private int _nextWorksheetRowIndex = 1;
             private int _pendingRowIndex;
@@ -581,6 +583,7 @@ namespace OfficeIMO.Excel {
                         out bool deferObjectMaterialization,
                         out _currentValues[ordinal]);
                     _currentValueLoaded[ordinal] = !deferObjectMaterialization;
+                    if (deferObjectMaterialization && _currentPrimitiveKinds[ordinal] == XmlDataReaderPrimitiveKind.None) _hasUnmarkedValue = true;
                     if (!deferObjectMaterialization && _owner._opt.NumericAsDecimal
                         && _currentPrimitiveKinds[ordinal] == XmlDataReaderPrimitiveKind.Double
                         && TryConvertExcelNumberToDecimal(_currentDoubleValues[ordinal], out _currentDecimalValues[ordinal])) {

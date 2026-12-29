@@ -27,7 +27,9 @@ namespace OfficeIMO.Excel {
             int bufferedRows = Math.Max(Math.Min(ExcelSheetReader.DataReaderChunkRows, options.MaxDataReaderChunkRows),
                 options.SchemaSampleRows);
             return extent is WorksheetExtent known
-                && known.Columns * Math.Min(known.Rows, bufferedRows) <= options.MaxDataReaderBufferedCells;
+                // Wide rows are read one at a time and sampled by their filled cells.
+                && (known.Columns >= ExcelSparseRowSlots.MinimumFields
+                    || known.Columns * Math.Min(known.Rows, bufferedRows) <= options.MaxDataReaderBufferedCells);
         }
 
         private WorksheetExtent? MeasureWorksheet(string worksheet, ExcelReaderOptions options) {

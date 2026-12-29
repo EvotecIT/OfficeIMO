@@ -188,7 +188,11 @@ namespace OfficeIMO.Excel {
         /// <summary>Maximum rows retained for data-reader schema inference.</summary>
         public int MaxDataReaderSchemaSampleRows { get; set; } = 4_096;
 
-        /// <summary>Maximum cells materialized by a data-reader chunk or schema sample.</summary>
+        /// <summary>
+        /// Maximum cells materialized by a data-reader chunk or schema sample. XLSX rows of 256 or more columns count the
+        /// values they hold, not the blank cells between them. One row has to fit by its full width when a range is named,
+        /// and rows stored out of order count every column.
+        /// </summary>
         public long MaxDataReaderBufferedCells { get; set; } = 1_000_000L;
 
         /// <summary>

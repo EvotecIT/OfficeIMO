@@ -836,6 +836,7 @@ namespace OfficeIMO.Excel {
                     int cellIndex = rowOffset >= 0 && (uint)ordinal < (uint)_fieldCount
                         ? rowOffset + ordinal
                         : -1;
+                    if (cellIndex >= 0 && UsesSparseRows) ResetSparseCell(cellIndex);
 
                     bool sharedFormulaFollower = false;
                     bool hasCachedValue = false;
@@ -1453,13 +1454,35 @@ namespace OfficeIMO.Excel {
             // Below this width the calls cost more than writing the few slots one by one.
             private const int WideMetadataRowCells = 32;
 
+            /// <summary>
+            /// Whether missing cells of a row have no start and length: only their kind is reset, and
+            /// <see cref="ResetSparseCell"/> prepares each cell the row does contain. Every reader checks the kind first.
+            /// </summary>
+            private bool UsesSparseRows => _fieldCount >= ExcelSparseRowSlots.MinimumFields;
+
             private void InitializeWideMetadataRow(int start, int count) {
                 _cellKinds.AsSpan(start, count).Fill((byte)Utf8CellKind.Missing);
+                if (UsesSparseRows) return;
                 _valueStarts.AsSpan(start, count).Clear();
                 _valueLengths.AsSpan(start, count).Fill(-1);
                 if (_formulaStarts == null) return;
                 _formulaStarts.AsSpan(start, count).Clear();
                 _formulaLengths.AsSpan(start, count).Fill(-1);
+            }
+
+            // The cell indexers write only the parts a cell contains.
+            private void ResetSparseCell(int cellIndex) {
+                _valueStarts![cellIndex] = 0;
+                _valueLengths![cellIndex] = -1;
+                if (_formulaStarts == null) return;
+                _formulaStarts[cellIndex] = 0;
+                _formulaLengths![cellIndex] = -1;
+            }
+
+            /// <summary>Returns the next present cell of the current row up to <paramref name="lastOrdinal"/>, or -1.</summary>
+            internal int NextPresentOrdinal(int ordinal, int lastOrdinal) {
+                EnsureNotDisposed();
+                return ExcelSparseRowSlots.NextFilled(_cellKinds.AsSpan(_currentRowOffset, lastOrdinal + 1), ordinal);
             }
 
             private byte EncodeCellKind(Utf8CellKind kind, int styleIndex) {
