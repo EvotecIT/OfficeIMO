@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "#SPILL! and #CALC! stay in .xlsb files. Before, saving or loading one turned them into #VALUE!. Saving to .xls, which has no code for them, names the cells that show #VALUE! instead.",
+  "description": "#SPILL! and #CALC! stay in .xlsb files instead of turning into #VALUE! when one is saved or loaded. Saving to .xls, which has no code for them, names the cells that show #VALUE! instead.",
   "pr": 5097
 }

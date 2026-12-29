@@ -69,8 +69,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 LegacyXlsWriter.ApproximateOrRefuse(LegacyXlsWritePreflight.Codes.HeaderFooterImage, sheet,
                     "Native XLS saving does not yet keep the crop and color changes of header and footer pictures, so the whole picture is saved in its own colors.");
             }
-            if (info.DifferentFirstPage && HasPicture(info.FirstHeaderLeft, info.FirstHeaderCenter, info.FirstHeaderRight, info.FirstFooterLeft, info.FirstFooterCenter, info.FirstFooterRight)
-                || info.DifferentOddAndEvenPages && HasPicture(info.EvenHeaderLeft, info.EvenHeaderCenter, info.EvenHeaderRight, info.EvenFooterLeft, info.EvenFooterCenter, info.EvenFooterRight)) {
+            // These texts are saved even while the page setup doesn't use them, so their pictures count too.
+            if (HasPicture(info.FirstHeaderLeft, info.FirstHeaderCenter, info.FirstHeaderRight, info.FirstFooterLeft, info.FirstFooterCenter, info.FirstFooterRight)
+                || HasPicture(info.EvenHeaderLeft, info.EvenHeaderCenter, info.EvenHeaderRight, info.EvenFooterLeft, info.EvenFooterCenter, info.EvenFooterRight)) {
                 Omit(sheet, "pictures in the header or footer of the first page or of even pages");
             }
             return new SheetPictures(sections, shapes);

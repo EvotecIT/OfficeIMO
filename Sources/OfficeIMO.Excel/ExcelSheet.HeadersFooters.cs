@@ -234,6 +234,8 @@ namespace OfficeIMO.Excel {
                 "cropleft" or "croptop" or "cropright" or "cropbottom" or "blacklevel" => number != 0d,
                 "gain" or "gamma" => number != (value.EndsWith("f", StringComparison.Ordinal) ? 65536d : 1d),
                 "grayscale" or "bilevel" => value is "t" or "true",
+                // The color shown as transparent.
+                "chromakey" => value.Length != 0,
                 _ => false
             };
         });
