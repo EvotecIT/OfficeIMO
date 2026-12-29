@@ -5488,7 +5488,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::modern-to-legacy",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
-      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks, defined names, LET and LAMBDA they use. A LAMBDA called where it is written, a trimmed range and an undefined name block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:modern-to-legacy",
@@ -7994,7 +7994,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::new-legacy-write",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks, defined names, LET and LAMBDA they use. A LAMBDA called where it is written, a trimmed range and an undefined name block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:new-legacy-write",
@@ -8414,7 +8414,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::legacy-import",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks, defined names, LET and LAMBDA they use. A LAMBDA called where it is written, a trimmed range and an undefined name block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:legacy-import",
@@ -8834,7 +8834,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::legacy-round-trip-edit",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks, defined names, LET and LAMBDA they use. A LAMBDA called where it is written, a trimmed range and an undefined name block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:legacy-round-trip-edit",
@@ -9254,7 +9254,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::legacy-round-trip-preserve",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks, defined names, LET and LAMBDA they use. A LAMBDA called where it is written, a trimmed range and an undefined name block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:legacy-round-trip-preserve",
@@ -9674,7 +9674,7 @@
       "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Formulas.Tokens::legacy-to-modern",
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
-      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."
+      "limitation":"Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks, defined names, LET and LAMBDA they use. A LAMBDA called where it is written, a trimmed range and an undefined name block; unchanged unsupported payloads in a loaded XLSB remain native."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Lifecycle.File:legacy-to-modern",

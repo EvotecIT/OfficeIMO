@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5103,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Saving as XLSB no longer refuses spilled results of volatile functions such as RANDARRAY, formulas with names that belong to another worksheet, and calls of functions the workbook doesn't define, such as add-in functions."
+}

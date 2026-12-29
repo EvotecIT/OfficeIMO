@@ -165,6 +165,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             // spaces, because "Amount" and " Amount " are different headers.
             string inner = selector.Substring(1, selector.Length - 2);
             bool current = false;
+            // Excel stores the row of the formula as #This Row, and a column whose name starts with @ without an escape.
+            if (inner.StartsWith("@", StringComparison.Ordinal) && !TryFindColumn(table, inner.Substring(1), out _) && TryFindColumn(table, inner, out first)) {
+                last = first;
+                columns = 1;
+                return true;
+            }
             if (inner.TrimStart().StartsWith("@", StringComparison.Ordinal)) {
                 current = true;
                 inner = inner.TrimStart().Substring(1);

@@ -81,7 +81,7 @@ internal static class ExcelCompatibilityCatalog {
             XlsbNative("Structure.Worksheets", "Structure", "Worksheet order, names, visibility, workbook views, and date system."),
             XlsbNative("Cells.Values", "Cells", "Numeric, text, rich text, Boolean, error, blank, date, shared-string, and cached formula values."),
             XlsbSubset("Formulas.Tokens", "Formulas", "BIFF12 formulas, cached values, and supported defined-name tokens.",
-                "Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks and defined names they use. LET, LAMBDA and names local to another worksheet block; unchanged unsupported payloads in a loaded XLSB remain native."),
+                "Scalar, shared, array and dynamic-array formulas are written with the functions, whole rows and columns, structured references, other-sheet and multi-sheet references, links to other workbooks, defined names, LET and LAMBDA they use. A LAMBDA called where it is written, a trimmed range and an undefined name block; unchanged unsupported payloads in a loaded XLSB remain native."),
             XlsbSubset("Formatting.Styles", "Formatting", "Fonts, number formats, fills, borders, alignment, protection, and cell formats.",
                 "Cell formats, gradients, named cell styles, differential formats, custom table styles and workbook colors project and are written natively. Style extensions such as slicer styles, and borders with inner lines, block."),
             XlsbSubset("Formatting.Conditional", "Formatting", "Conditional formatting rules, color scales, data bars, and icon sets.",

@@ -174,7 +174,7 @@ namespace OfficeIMO.Excel {
             string sheet = formula.Substring(first, end - first);
             if (sheet.IndexOf(']') >= 0) return false;
             string extension = sheet.Substring(Math.Max(sheet.LastIndexOf('.'), 0)).TrimEnd('\'').ToUpperInvariant();
-            return extension is not (".XLA" or ".XLAM" or ".XLL" or ".XLS" or ".XLSB" or ".XLSM" or ".XLSX");
+            return extension is not (".XLA" or ".XLAM" or ".XLL" or ".XLS" or ".XLSB" or ".XLSM" or ".XLSX" or ".XLT" or ".XLTM");
         }
 
         // Built-in functions win over a name spelled like them.

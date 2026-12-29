@@ -10,12 +10,12 @@ namespace OfficeIMO.Tests;
 public sealed class ExcelXlsbLambdaFormulaTests {
     private const int BrtFmlaNum = 9, BrtName = 39;
 
-    // The losses are lambdas that are called where they are written, names of another worksheet and an undefined name.
+    // The losses are lambdas that are called where they are written and an undefined name.
     [Theory]
     [InlineData("named-lambdas.xlsx", 3)]
-    [InlineData("lambda-review.xlsx", 3)]
+    [InlineData("lambda-review.xlsx", 1)]
     [InlineData("lambda-aggregate-and-closure.xlsx", 20)]
-    [InlineData("isomitted-lambda-native.xlsx", 71)]
+    [InlineData("isomitted-lambda-native.xlsx", 68)]
     [InlineData("group-aggregation-native.xlsx", 0)]
     [InlineData("let-aggregate-and-shape.xlsx", 0)]
     public void Formulas_and_results_that_Excel_saved_survive_xlsb_unless_they_are_reported(string fixture, int expectedLoss) {
