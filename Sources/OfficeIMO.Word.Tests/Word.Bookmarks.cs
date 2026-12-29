@@ -35,6 +35,32 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ABookmarkGoesAroundTheTextItIsAddedTo() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph line = document.AddParagraph("The boat ");
+            WordBookmark boat = line.AddText("Osprey").AddBookmark("Boat");
+            line.AddText(" is ready.");
+            WordBookmark place = document.AddParagraph().AddBookmark("Place");
+            place.Paragraph.AddText("Later text");
+            WordField reference = document.AddParagraph("First: ").AddCrossReference("Boat", WordCrossReferenceType.Bookmark);
+
+            document.UpdateFields();
+            Assert.Equal(("Osprey", "", "Osprey"), (boat.Text, place.Text, reference.Text));
+            WordParagraph whole = document.AddParagraph();
+            whole.AddText("Two ").Bold();
+            whole.AddText("runs");
+            Assert.Equal("Two runs", whole.AddBookmark("Whole").Text);
+            boat.Text = "Heron";
+            document.UpdateFields();
+
+            using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            Assert.Equal("The boat Heron is ready.", string.Concat(saved.Paragraphs.TakeWhile(run => !run.Text.StartsWith("Later", StringComparison.Ordinal)).Select(run => run.Text)));
+            Assert.Equal("Heron", saved.Bookmarks.Single(bookmark => bookmark.Name == "Boat").Text);
+            Assert.Equal("Heron", saved.Fields.Single().Text);
+            Assert.Empty(saved.ValidateDocument());
+        }
+
+        [Fact]
         public void Test_CreatingWordDocumentWithBookmarks() {
             string filePath = Path.Combine(_directoryWithFiles, "CreatedDocumentWithBookmarks.docx");
 

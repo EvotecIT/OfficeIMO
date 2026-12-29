@@ -1,0 +1,11 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Word",
+    "PSWriteOffice"
+  ],
+  "description": "`AddBookmark` on a paragraph or run with text and `Add-OfficeWordBookmark` put the bookmark around that text, so cross-references show it and `WordBookmark.Text` replaces it. On an empty paragraph the bookmark stays empty.",
+  "breaking": [
+    "word/word-bookmark-around-text"
+  ]
+}

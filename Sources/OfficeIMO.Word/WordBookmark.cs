@@ -84,11 +84,19 @@ namespace OfficeIMO.Word {
             if (start.Parent.Exists) start.RemoveKeepingLeadingMarkup();
         }
 
-        /// <summary>Adds a bookmark to the specified paragraph.</summary>
-        /// <param name="paragraph">Paragraph to contain the bookmark.</param>
+        /// <summary>
+        /// Adds a bookmark around the content of the specified paragraph or run, so that references to the bookmark show its
+        /// text. Without content the bookmark is empty and marks the position only.
+        /// </summary>
+        /// <param name="paragraph">Paragraph or run to bookmark.</param>
         /// <param name="bookmarkName">Name of the bookmark.</param>
         /// <returns>The created bookmark.</returns>
-        public static WordBookmark AddBookmark(WordParagraph paragraph, string bookmarkName) {
+        public static WordBookmark AddBookmark(WordParagraph paragraph, string bookmarkName) => Add(paragraph, bookmarkName, aroundContent: true);
+
+        /// <summary>Adds an empty bookmark after the paragraph's content or after the run, for converters that mark a position.</summary>
+        internal static WordBookmark AddPosition(WordParagraph paragraph, string bookmarkName) => Add(paragraph, bookmarkName, aroundContent: false);
+
+        private static WordBookmark Add(WordParagraph paragraph, string bookmarkName, bool aroundContent) {
             const int W = WordXml.W;
             WordDocument document = paragraph._document;
             string id = document.GetNextBookmarkId().ToString(CultureInfo.InvariantCulture);
@@ -102,15 +110,27 @@ namespace OfficeIMO.Word {
 
             paragraph.MarkInlineEdit(container);
             if (run.Exists) {
-                run.InsertAfterSelf(start).InsertAfterSelf(end);
+                if (aroundContent && HasContent(run)) {
+                    start = run.Parent.InsertBefore(start, run);
+                    run.InsertAfterSelf(end);
+                } else {
+                    run.InsertAfterSelf(start).InsertAfterSelf(end);
+                }
             } else {
-                WordParagraph.InsertBeforeTerminalExtension(container, start);
+                // Without a run of its own the handle stands for the whole paragraph.
+                OfficeXmlNode first = aroundContent && container.DescendantElements(excludeUnknownContent: true).Any(node => node.IsW("r") && HasContent(node))
+                    ? container.Elements().First(child => !child.IsW("pPr")) : default;
+                if (first.Exists) start = container.InsertBefore(start, first);
+                else WordParagraph.InsertBeforeTerminalExtension(container, start);
                 WordParagraph.InsertBeforeTerminalExtension(container, end);
             }
 
             paragraph.RememberBookmark(start);
             return new WordBookmark(document, container, start) { _authoringParagraph = paragraph };
         }
+
+        private static bool HasContent(OfficeXmlNode run) =>
+            run.Elements().Any(child => !(child.IsW("rPr") || child.IsW("fldChar") || child.IsW("instrText")));
 
         internal static void Collect(IEnumerable<WordParagraph> paragraphs, List<WordBookmark> bookmarks) {
             var visited = new HashSet<OfficeXmlNode>();

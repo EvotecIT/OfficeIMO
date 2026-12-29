@@ -362,13 +362,13 @@ public static partial class WordOdtConverterExtensions {
                     break;
                 case OdtInlineNodeKind.Bookmark:
                     if (!string.IsNullOrWhiteSpace(node.Name)) {
-                        target.AddBookmark(node.Name!);
+                        WordBookmark.AddPosition(target, node.Name!);
                         context.Bookmarks++;
                     }
                     break;
                 case OdtInlineNodeKind.BookmarkStart:
                     if (!string.IsNullOrWhiteSpace(node.Name)) {
-                        target.AddBookmark(node.Name!);
+                        WordBookmark.AddPosition(target, node.Name!);
                         context.Bookmarks++;
                         context.ApproximatedBookmarkRanges++;
                     }

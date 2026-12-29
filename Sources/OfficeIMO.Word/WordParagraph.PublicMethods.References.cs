@@ -56,7 +56,9 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Add bookmark to a word document proceeding from the paragraph this was called on.
+        /// Adds a bookmark around the text or picture this was called on, so that references to the bookmark show it.
+        /// Called on a run, it encloses that run; called on a paragraph, everything in the paragraph so far. On an empty
+        /// paragraph the bookmark is empty and marks the position only.
         /// </summary>
         /// <param name="bookmarkName">The name of the bookmark.</param>
         /// <returns>The created object.</returns>
