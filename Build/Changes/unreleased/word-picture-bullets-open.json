@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.Rtf"
+  ],
+  "description": "Documents with picture bullets open in Word and show the pictures, for `AddPictureBulletList` and for RTF files converted to Word. Word refused these files before."
+}
