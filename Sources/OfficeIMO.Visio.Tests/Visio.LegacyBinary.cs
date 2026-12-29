@@ -122,6 +122,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(128, shape.FillColor.G);
             Assert.Equal(128, shape.FillColor.A);
             Assert.Equal(255, shape.LineColor.B); Assert.Equal(128, shape.LineColor.A);
+
+            input.Position = 0;
+            var limit = Assert.Throws<OfficeLimitExceededException>(() => VisioLegacyRoutes.LoadXml(input, options: new() { Limits = { MaxPackageXmlCharacters = 100 } }));
+            Assert.Equal(nameof(VisioLoadLimits.MaxPackageXmlCharacters), limit.LimitName);
         }
 
         [Fact]

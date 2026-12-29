@@ -299,6 +299,14 @@ public class PdfDocumentPngImageTests {
     }
 
     [Fact]
+    public void Image_WithOpaquePngOverOneHundredMegapixels_IsAccepted() {
+        byte[] poster = PdfPngTestImages.CreatePngWithScanlines(20_000, 6_000, 1, 0, new byte[(20_000 / 8 + 1) * 6_000]);
+
+        Assert.True(PdfDocument.TryValidateImageBytes(poster, out OfficeImageInfo? imageInfo, out string? unsupportedReason), unsupportedReason);
+        Assert.Equal((20_000, 6_000), (imageInfo!.Width, imageInfo.Height));
+    }
+
+    [Fact]
     public void Image_WithInvalidPngCrc_RejectsImageBytes() {
         Assert.False(PdfDocument.TryValidateImageBytes(
             PdfPngTestImages.CreatePngWithInvalidCrc(),

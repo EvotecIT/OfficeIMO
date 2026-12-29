@@ -34,7 +34,7 @@ public sealed class AccessCommandTests {
     }
 
     [Fact]
-    public async Task ExplicitInputByteLimitAllowsJet3BeyondTheDefaultPageLimit() {
+    public async Task Jet3WithMoreThan16384PagesLoadsAndFollowsAnExplicitInputByteLimit() {
         using var files = new WorkFiles();
         string input = files.PathFor("larger-jet3.mdb");
         const long inputBytes = (16_384L + 1) * 2048;
@@ -43,8 +43,7 @@ public sealed class AccessCommandTests {
         using (FileStream database = File.OpenWrite(input)) database.SetLength(inputBytes);
 
         var defaults = await RunAsync("inspect", input);
-        Assert.Equal((int)OfficeImoToolExitCode.UnsupportedInput, defaults.ExitCode);
-        Assert.Empty(defaults.Output);
+        Assert.Equal((int)OfficeImoToolExitCode.Success, defaults.ExitCode);
 
         var allowed = await RunAsync("inspect", input, "--max-input-bytes", inputBytes.ToString(CultureInfo.InvariantCulture));
         Assert.Equal((int)OfficeImoToolExitCode.Success, allowed.ExitCode);
@@ -96,8 +95,8 @@ public sealed class AccessCommandTests {
     }
 
     [Theory]
-    [InlineData("1", 1L, 1_000_000L)]
-    [InlineData("1000001", 1_000_001L, 1_000_001L)]
+    [InlineData("1", 1L, 100_000_000L)]
+    [InlineData("100000001", 100_000_001L, 100_000_001L)]
     public void AttachmentExportKeepsNativeScanAllowanceForExplicitParentRowLimit(string limit, long parentLimit, long nativeLimit) {
         AccessArguments arguments = AccessArguments.Parse(["export-attachments", "inventory.accdb", "--table", "Structured",
             "--column", "Files", "--output-directory", "attachments", "--max-rows", limit]);

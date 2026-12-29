@@ -140,6 +140,21 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
+        /// <summary>The drawing orders of many shapes. The shapes beside each other are counted once.</summary>
+        internal sealed class DrawingOrders {
+            private readonly HashSet<OfficeXmlNode> _parents = new();
+            private readonly Dictionary<OfficeXmlNode, int> _orders = new();
+
+            internal int Of(PowerPointShape shape) {
+                OfficeXmlNode element = shape.XmlElement, parent = element.Parent;
+                if (!parent.IsNone && _parents.Add(parent)) {
+                    int order = 0;
+                    foreach (OfficeXmlNode child in parent.Children()) if (IsDrawingElement(child)) _orders[child] = order++;
+                }
+                return _orders.TryGetValue(element, out int found) ? found : -1;
+            }
+        }
+
         /// <summary>
         ///     Removes this shape from its owning slide or parent shape tree.
         /// </summary>

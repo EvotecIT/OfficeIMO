@@ -24,6 +24,21 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyXls_ImagesOfCutOffDrawingsCountAgainstTheDecodedImageBudget() {
+            (byte[] payload, int imageLength) = LegacyXlsTestWorkbookBuilder.CreateCutOffDrawingWithPng();
+            var budget = new LegacyXlsDecodedImageBudget(imageLength + 1);
+            var drawings = new List<LegacyXlsDrawingRecord>();
+            var state = new BiffDrawingContinuationImportState("Sheet1", drawings, budget);
+            for (int index = 0; index < 2; index++) {
+                Assert.True(state.TryReadDrawing(new BiffRecord((ushort)BiffRecordType.Drawing, index, payload), new(), new(), new(), false));
+                state.AddUnresolvedFeatures(new(), new(), new(), false);
+            }
+
+            Assert.Equal(1, budget.RemainingBytes);
+            Assert.Equal(new[] { true, false }, drawings.Select(drawing => drawing.BlipStoreEntries.Any(entry => entry.HasEmbeddedBlipPayloadBytes)));
+        }
+
+        [Fact]
         public void LegacyXls_BiffRecordReader_ReadsRecordsAndReportsTruncation() {
             var diagnostics = new List<XlsImportDiagnostic>();
             byte[] bytes = {

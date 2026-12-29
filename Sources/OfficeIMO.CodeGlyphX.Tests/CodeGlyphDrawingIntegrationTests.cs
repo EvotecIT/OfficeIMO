@@ -128,7 +128,7 @@ public sealed class CodeGlyphDrawingIntegrationTests {
 
         OfficeDrawing drawing = barcode.ToDrawing(new BarcodeSvgRenderOptions());
 
-        Assert.True(EnumerateElements(drawing).OfType<OfficeDrawingShape>().Count() > OfficeSvgDrawingReaderOptions.DefaultMaxElements);
+        Assert.True(EnumerateElements(drawing).OfType<OfficeDrawingShape>().Count() > 10_000);
     }
 
     [Fact]

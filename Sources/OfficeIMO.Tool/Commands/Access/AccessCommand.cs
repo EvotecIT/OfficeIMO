@@ -25,16 +25,16 @@ Usage:
   --output-directory <directory>  Create the attachment directory.
   --dry-run                       Validate edits or conversion without creating output.
   --allow-loss                    Accept reported caption and description omissions.
-  --max-rows <count>              Limit each selected table scan. The default is 1,000,000 rows.
+  --max-rows <count>              Limit each selected table scan. The default is 100,000,000 rows.
   --max-attachment-bytes <bytes>  Limit total decoded attachment bytes. The default is 256 MiB.
-  --max-input-bytes <bytes>       Limit bytes per input database. The default is 64 MiB.
+  --max-input-bytes <bytes>       Limit bytes per input database. The default is 512 MiB.
 
 All commands write versioned JSON to standard output. Comparison reports differences in JSON.
 Table export supports scalar columns. Use export-attachments for attachment fields.
 CSV escapes formula-like text. XLSX writes text as literal cells.
 """;
 
-    private const long DefaultMaxRows = 1_000_000;
+    private const long DefaultMaxRows = 100_000_000;
     private const long DefaultMaxAttachmentBytes = 256L * 1024 * 1024;
     private const int MinimumAccessPageBytes = 2048;
 

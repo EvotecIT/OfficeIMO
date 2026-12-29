@@ -80,6 +80,13 @@ public sealed class PdfPngPassThroughTests {
         }
     }
 
+    [Fact]
+    public void PassThroughRefusesRowsOverTwoGibibytesBeforeUnpackingThem() {
+        byte[] png = PdfPngTestImages.CreatePngWithScanlines(1, int.MaxValue, 1, 0, new byte[2]);
+        Assert.False(PdfWriter.TryGetPngImageData(png, out _, out string? reason));
+        Assert.Contains("2 GiB", reason);
+    }
+
     private static byte[] ReadIdat(byte[] png) {
         using var bytes = new MemoryStream();
         for (int offset = 8; offset < png.Length;) {

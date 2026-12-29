@@ -91,8 +91,9 @@ internal static class OfficePngAnimationValidator {
                             if (frameControlCount == 0 && seenImageData &&
                                 !OfficeRasterGuards.TryEnsurePixelCount(
                                     canvasWidth, canvasHeight, out fallbackCanvasPixels)) return false;
-                            if (!TryReserveDecodedFramePixels(
-                                    ref decodedFramePixels, fallbackCanvasPixels, framePixels)) return false;
+                            // The structure of a long animation is checked to its end, the pixels only within the limit.
+                            validateCompressedPayloads = TryReserveDecodedFramePixels(
+                                ref decodedFramePixels, fallbackCanvasPixels, framePixels);
                         }
 
                         bool usesDefaultImageData = frameControlCount == 0 && !seenImageData;

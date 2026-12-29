@@ -13,7 +13,10 @@ internal static class ExcelLegacyVbaHostEditor {
             .Where(item => !string.IsNullOrEmpty(item.Value)).ToArray();
         var added = bindings.Where(binding => binding.Original == null && binding.Part.Kind == ExcelPartKind.Worksheet).ToArray();
         if (removed.Length == 0 && added.Length == 0) return bytes;
-        var project = OfficeVbaProject.Load(bytes);
+        // The project was already read within the limits of the workbook. New modules add little to it.
+        var writeOptions = new OfficeVbaEditOptions();
+        writeOptions.MaxProjectBytes += bytes.LongLength;
+        var project = OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaxProjectBytes = writeOptions.MaxProjectBytes });
         foreach (var item in removed) {
             var module = project.Modules.FirstOrDefault(module => module.Name.Equals(item.Value, StringComparison.OrdinalIgnoreCase));
             if (module != null) project.DeleteDocumentModule(module.Name);
@@ -31,6 +34,6 @@ internal static class ExcelLegacyVbaHostEditor {
             project.AddDocumentModule(name!, string.Empty, WorksheetClass);
             allocatedNames[uri] = name!; newCodeNames[binding.Name] = name!;
         }
-        return project.Write().ToBytes();
+        return project.Write(writeOptions).ToBytes();
     }
 }

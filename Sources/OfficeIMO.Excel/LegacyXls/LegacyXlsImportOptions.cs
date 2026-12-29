@@ -6,10 +6,12 @@ namespace OfficeIMO.Excel.LegacyXls {
         /// <summary>
         /// Maximum size, in bytes, of the extracted workbook input stream.
         /// </summary>
-        public int MaxInputBytes { get; set; } = 64 * 1024 * 1024;
+        public int MaxInputBytes { get; set; } = DefaultMaxInputBytes;
+
+        internal const int DefaultMaxInputBytes = 512 * 1024 * 1024;
 
         /// <summary>Maximum aggregate decoded OfficeArt image bytes retained during import.</summary>
-        public int MaxDecodedImageBytes { get; set; } = 64 * 1024 * 1024;
+        public int MaxDecodedImageBytes { get; set; } = DefaultMaxInputBytes;
 
         /// <summary>
         /// When true, unsupported legacy content is reported as warnings.

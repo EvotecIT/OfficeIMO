@@ -81,13 +81,15 @@ public sealed class SvgContentSafetyAdversarialTests {
     }
 
     [Fact]
-    public void ComparisonVariantSerializationOverflowFailsClosed() {
-        string comment = new string('界', 2_850_000);
+    public void DocumentsTooLargeForVisualComparisonAreStillInspected() {
+        string comment = new string('界', 11_500_000);
         string xml = $"<?xml version='1.0' encoding='utf-16'?><svg xmlns='http://www.w3.org/2000/svg' width='220' height='120'><!--{comment}--><text x='10' y='35'>visible text</text></svg>";
         byte[] svg = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray();
-        Assert.True(svg.Length < 8 * 1024 * 1024);
+        Assert.True(svg.Length < 32 * 1024 * 1024);
 
-        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeSvgDrawingReader.InspectContentSafety(svg));
+        OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg);
+
+        Assert.Contains(report.Diagnostics, message => message.Contains("work budget", StringComparison.Ordinal));
     }
 
     [Fact]
