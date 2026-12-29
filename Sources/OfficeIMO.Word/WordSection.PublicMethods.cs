@@ -60,7 +60,7 @@ namespace OfficeIMO.Word {
         public WordWatermark AddWatermark(WordWatermarkOptions options) {
             WordWatermark.Validate(options);
             // A picture that can't be read must not leave the section with other headers than it had.
-            WordWatermark.ValidateImage(options);
+            byte[]? image = WordWatermark.ReadImage(options);
             var types = new List<OfficeHeaderFooterKind> { OfficeHeaderFooterKind.Default };
             if (PageSetup.DifferentFirstPage) types.Insert(0, OfficeHeaderFooterKind.First);
             if (DocumentOddEvenSettingEnabled) types.Insert(types.Count - 1, OfficeHeaderFooterKind.Even);
@@ -68,9 +68,9 @@ namespace OfficeIMO.Word {
             bool[] fromOtherSection = types.Select(type => IsLinkedToPrevious(header: true, type) || SharesStoryWithAnotherSection(header: true, type)).ToArray();
             var copies = new List<WordWatermark>();
             for (int index = 0; index < types.Count - 1; index++) {
-                copies.Add(new WordWatermark(_document, HeaderForWatermark(types[index], fromOtherSection[index]), options));
+                copies.Add(new WordWatermark(_document, HeaderForWatermark(types[index], fromOtherSection[index]), options, image: image));
             }
-            return new WordWatermark(_document, HeaderForWatermark(OfficeHeaderFooterKind.Default, fromOtherSection[types.Count - 1]), options, copies);
+            return new WordWatermark(_document, HeaderForWatermark(OfficeHeaderFooterKind.Default, fromOtherSection[types.Count - 1]), options, copies, image);
         }
 
         /// <summary>

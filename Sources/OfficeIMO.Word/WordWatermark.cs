@@ -271,14 +271,16 @@ namespace OfficeIMO.Word {
             if (options.Scale <= 0D || double.IsNaN(options.Scale) || double.IsInfinity(options.Scale)) throw new ArgumentOutOfRangeException(nameof(options), "Scale must be a positive finite number.");
         }
 
-        /// <summary>Throws what adding the picture would throw when it is missing or can't be read.</summary>
-        internal static void ValidateImage(WordWatermarkOptions options) {
-            if (options.Text != null) return;
-            using Stream image = options.ImagePath != null ? File.OpenRead(options.ImagePath) : new MemoryStream(options.ImageBytes!, writable: false);
+        /// <summary>The picture's bytes, or null for a text watermark. Throws when the picture is missing or can't be read.</summary>
+        internal static byte[]? ReadImage(WordWatermarkOptions options) {
+            if (options.Text != null) return null;
+            byte[] bytes = options.ImagePath != null ? File.ReadAllBytes(options.ImagePath) : options.ImageBytes!;
+            using var image = new MemoryStream(bytes, writable: false);
             WordImage.ValidateImagePayload(image, options.ImagePath != null ? Path.GetFileName(options.ImagePath) : WordParagraph.ResolveImageFileName(image, null));
+            return bytes;
         }
 
-        internal WordWatermark(WordDocument document, WordHeader header, WordWatermarkOptions options, IReadOnlyList<WordWatermark>? copies = null) {
+        internal WordWatermark(WordDocument document, WordHeader header, WordWatermarkOptions options, IReadOnlyList<WordWatermark>? copies = null, byte[]? image = null) {
             Validate(options);
             WordWatermarkStyle style = options.Text != null ? WordWatermarkStyle.Text : WordWatermarkStyle.Image;
             _document = document;
@@ -292,7 +294,7 @@ namespace OfficeIMO.Word {
             var block = new OfficeXmlNode(template, template.Root);
             document.AssignNewSdtIds(block);
             WordDrawingIdAllocator.Reassign(document, block);
-            using Stream? imageStream = options.ImagePath != null ? File.OpenRead(options.ImagePath)
+            using Stream? imageStream = image != null ? new MemoryStream(image, writable: false) : options.ImagePath != null ? File.OpenRead(options.ImagePath)
                 : options.ImageBytes != null ? new MemoryStream(options.ImageBytes, writable: false) : null;
             _block = document.TrackRetainedNode(WordParagraph.InsertBeforeTerminalExtension(owner, block));
             MarkChanged();
