@@ -132,13 +132,20 @@ public partial class ExcelSheet {
         }
     }
 
-    private static bool HasHeaderFooterCode(string? text, char code) {
+    internal static string RemoveHeaderFooterCode(string text, char code) {
+        if (!HasHeaderFooterCode(text, code)) return text;
+        var kept = new StringBuilder(text);
+        foreach (var token in HeaderFooterCodes(text).Where(token => token.Code == code).Reverse()) kept.Remove(token.Offset, 2);
+        return kept.ToString();
+    }
+
+    internal static bool HasHeaderFooterCode(string? text, char code) {
         if (string.IsNullOrEmpty(text)) return false;
         foreach (var token in HeaderFooterCodes(text!)) if (token.Code == code) return true;
         return false;
     }
 
-    private static (string L, string C, string R) ParseHeaderFooterSections(string text) {
+    internal static (string L, string C, string R) ParseHeaderFooterSections(string text) {
         var left = new StringBuilder();
         var center = new StringBuilder();
         var right = new StringBuilder();
@@ -159,7 +166,7 @@ public partial class ExcelSheet {
         return (left.ToString(), center.ToString(), right.ToString());
     }
 
-    private static string? BuildHeaderFooterSections(string? left, string? center, string? right) {
+    internal static string? BuildHeaderFooterSections(string? left, string? center, string? right) {
         var builder = new StringBuilder();
         if (!string.IsNullOrEmpty(left)) builder.Append("&L").Append(EscapeHeaderFooter(left));
         if (!string.IsNullOrEmpty(center)) builder.Append("&C").Append(EscapeHeaderFooter(center));

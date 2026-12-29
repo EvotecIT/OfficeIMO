@@ -875,6 +875,70 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void LegacyXls_NativeSave_KeepsHeaderAndFooterPicturesWithTheirText() {
+            byte[] logo = HeaderFooterEscapesTestImage();
+            // Noise doesn't compress, so this image needs several records.
+            var random = new Random(7);
+            var noise = new OfficeRasterImage(120, 90);
+            for (int y = 0; y < noise.Height; y++) {
+                for (int x = 0; x < noise.Width; x++) noise.SetPixel(x, y, OfficeColor.FromRgb((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256)));
+            }
+            byte[] photo = OfficePngWriter.Encode(noise);
+            Assert.True(photo.Length > 2 * 8224);
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet report = document.AddSheet("Report");
+            report.Cell(1, 1).Value("Totals");
+            report.AddImage("C3:D6", photo, new ExcelImageOptions { ContentType = "image/png" });
+            report.PageSetup.Header.Left.Text = "R&&Contoso && Sons";
+            report.PageSetup.Header.Right.Text = "Page &P of &N";
+            report.PageSetup.Header.Right.Image(photo, width: OfficeLength.Points(60d), height: OfficeLength.Points(45d));
+            report.PageSetup.Footer.Center.Text = "Confidential";
+            report.PageSetup.Footer.Center.Image(logo, width: OfficeLength.Points(24d), height: OfficeLength.Points(18d));
+            ExcelSheet second = document.AddSheet("Second");
+            second.Cell(1, 1).Value("More");
+            second.SetLegacyComment(1, 1, "Checked", "Reviewer", visible: false, anchor: null);
+            second.PageSetup.Header.Center.Image(logo, width: OfficeLength.Points(36d), height: OfficeLength.Points(27d));
+
+            // Saving without accepting any loss succeeds.
+            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+
+            ExcelSheet.ExcelHeaderFooterInfo saved = report.GetHeaderFooter(), read = loaded.Sheets[0].GetHeaderFooter();
+            Assert.Equal((saved.HeaderLeft, saved.HeaderCenter, saved.HeaderRight), (read.HeaderLeft, read.HeaderCenter, read.HeaderRight));
+            Assert.Equal((saved.FooterLeft, saved.FooterCenter, saved.FooterRight), (read.FooterLeft, read.FooterCenter, read.FooterRight));
+            AssertPicture(photo, 60d, 45d, read.HeaderRightImage);
+            AssertPicture(logo, 24d, 18d, read.FooterCenterImage);
+            Assert.Null(read.HeaderLeftImage);
+            Assert.Equal(photo, Assert.Single(loaded.Sheets[0].Images).ToBytes());
+            AssertPicture(logo, 36d, 27d, loaded.Sheets[1].GetHeaderFooter().HeaderCenterImage);
+            Assert.Equal("Checked", Assert.Single(loaded.Sheets[1].GetComments()).Text);
+
+            static void AssertPicture(byte[] bytes, double width, double height, ExcelHeaderFooterImageInfo? picture) {
+                Assert.NotNull(picture);
+                Assert.Equal(bytes, picture!.Bytes);
+                Assert.Equal(width, picture.Width.ToPoints(), 3);
+                Assert.Equal(height, picture.Height.ToPoints(), 3);
+            }
+        }
+
+        [Fact]
+        public void LegacyXls_NativeSave_ReportsAFirstPagePictureAndKeepsAllText() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Report");
+            sheet.Cell(1, 1).Value("Totals");
+            sheet.PageSetup.Header.Center.Text = "Every page";
+            sheet.PageSetup.Footer.Left.Image(HeaderFooterEscapesTestImage());
+            sheet.PageSetup.FirstPageHeader.Center.Text = "&GCover && more";
+
+            Assert.Throws<OfficeConversionException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report })));
+
+            ExcelSheet.ExcelHeaderFooterInfo read = loaded.Sheets.Single().GetHeaderFooter();
+            Assert.Equal("Every page", read.HeaderCenter);
+            Assert.Equal("Cover && more", read.FirstHeaderCenter);
+            Assert.NotNull(read.FooterLeftImage);
+        }
+
+        [Fact]
         public void LegacyXls_PageLayoutRecordWithTheViewSwitchedOffIsANormalView() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("View");

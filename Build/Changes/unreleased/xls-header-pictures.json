@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Saving to .xls keeps the text and pictures of worksheet headers and footers. Before, one picture left out the whole header and footer. Reading .xls files places several header pictures in their sections with their size, and a literal && in a header is no longer doubled.",
+  "pr": 5093
+}
