@@ -55,22 +55,36 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>
         /// An emoji that a joiner builds from several characters is one glyph in the font of its first character, also when editing
-        /// split it into runs of different fonts.
+        /// split it into runs of different fonts. Runs of another size, style or color stay on their own.
         /// </summary>
         private static List<PdfCore.PdfTextRun> JoinNativeEmoji(List<PdfCore.PdfTextRun> runs) {
             const char joiner = '\u200D';
             List<PdfCore.PdfTextRun>? joined = null;
+            // The run that holds the emoji so far. A run that gives it all its text is left empty.
+            int owner = 0;
             for (int index = 1; index < runs.Count; index++) {
-                PdfCore.PdfTextRun previous = (joined ?? runs)[index - 1], run = (joined ?? runs)[index];
-                if (previous.InlineElement != null || run.InlineElement != null || run.Text.Length < 2 || run.Text[0] != joiner || !EndsInEmoji(previous.Text)) continue;
+                PdfCore.PdfTextRun previous = (joined ?? runs)[owner], run = runs[index];
                 int end = 0;
-                while (end < run.Text.Length && run.Text[end] == joiner && MeasureEmoji(run.Text, end + 1) is > 0 and int length) end += 1 + length;
-                if (end == 0) continue;
-                joined ??= new List<PdfCore.PdfTextRun>(runs);
-                joined[index - 1] = previous.WithText(previous.Text + run.Text.Substring(0, end));
-                joined[index] = run.WithText(run.Text.Substring(end));
+                if (previous.InlineElement == null && run.InlineElement == null && run.Text.Length > 0 && HaveSameLook(previous, run)) {
+                    if (previous.Text.Length > 1 && previous.Text[previous.Text.Length - 1] == joiner && EndsInEmoji(previous.Text.Substring(0, previous.Text.Length - 1)))
+                        end = MeasureEmoji(run.Text, 0);
+                    else if (run.Text[0] == joiner && EndsInEmoji(previous.Text) && run.Text.Length == 1 && index + 1 < runs.Count &&
+                             runs[index + 1].InlineElement == null && HaveSameLook(previous, runs[index + 1]) && MeasureEmoji(runs[index + 1].Text, 0) > 0) end = 1;
+                    if (end > 0 || EndsInEmoji(previous.Text))
+                        while (end < run.Text.Length && run.Text[end] == joiner && MeasureEmoji(run.Text, end + 1) is > 0 and int length) end += 1 + length;
+                }
+                if (end > 0) {
+                    joined ??= new List<PdfCore.PdfTextRun>(runs);
+                    joined[owner] = previous.WithText(previous.Text + run.Text.Substring(0, end));
+                    joined[index] = run.WithText(run.Text.Substring(end));
+                    if (end == run.Text.Length) continue;
+                }
+                owner = index;
             }
             return joined ?? runs;
+
+            static bool HaveSameLook(PdfCore.PdfTextRun previous, PdfCore.PdfTextRun run) => previous.Bold == run.Bold && previous.Italic == run.Italic &&
+                NullableDoubleEquals(previous.FontSize?.ToPoints(), run.FontSize?.ToPoints()) && Equals(previous.Color, run.Color);
 
             // An emoji or a symbol that can be one, with its skin tone and its choice of the colored form.
             static int MeasureEmoji(string text, int start) {
@@ -85,6 +99,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static bool EndsInEmoji(string text) => text.Length > 1 && (text[text.Length - 1] == '\uFE0F' ||
+            text[text.Length - 1] is >= '\u2190' and <= '\u2BFF' && text[text.Length - 2] == '\u200D' ||
             char.IsLowSurrogate(text[text.Length - 1]) && text[text.Length - 2] is '\uD83C' or '\uD83D' or '\uD83E');
 
         /// <summary>Adds the space of autoSpaceDE (letters) and autoSpaceDN (digits) where East Asian and Latin text meet.</summary>

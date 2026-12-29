@@ -717,6 +717,26 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(linked ? letters.First(letter => letter.Value == "A").EndBaseLine.X - letters[0].StartBaseLine.X : 0D, links.Sum(link => link.Rectangle.Width), 1);
     }
 
+    // The font of the first run holds for the whole emoji, wherever editing split it. Word draws the parts one by one where a run has
+    // another size, style or color.
+    [Theory]
+    [InlineData("", 1, "\U0001F9B8", "\u200D\u2642", "\u200D\u2640A")]
+    [InlineData("", 1, "\U0001F9B8", "\u200D", "\u2642", "\u200D\u2640A")]
+    [InlineData("", 1, "\U0001F9B8\u200D", "\u2642\u200D\u2640A")]
+    [InlineData("<w:b/>", 0, "\U0001F9B8", "\u200D\u2642\u200D\u2640A")]
+    [InlineData("<w:i/>", 0, "\U0001F9B8", "\u200D\u2642\u200D\u2640A")]
+    [InlineData("<w:color w:val=\"FF0000\"/>", 0, "\U0001F9B8", "\u200D\u2642\u200D\u2640A")]
+    public void SaveAsPdf_EmojiSplitIntoManyRunsKeepsOneFont(string format, int joined, params string[] parts) {
+        static string Letter(string font, string text, string format) => $"<w:r><w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\" w:eastAsia=\"{font}\" w:cs=\"{font}\"/>{format}<w:sz w:val=\"40\"/></w:rPr><w:t>{text}</w:t></w:r>";
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Emoji Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', 0x1F9B8, 0x200D, 0x2640, 0x2642)));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Text Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, blankSpace: true, ' ', 'A', 0x200D, 0x2640, 0x2642)));
+        using WordDocument document = Load("<w:p>" + string.Concat(parts.Select((part, index) => Letter(index == 0 ? "Emoji Face" : "Text Face", part, index == 0 ? "" : format))) + "</w:p>");
+        using PdfPigDocument pdf = Export(document, options);
+        Assert.All(new[] { '\u2640', '\u2642' }, part => Assert.Equal(joined == 1 ? 20D : 10D, pdf.GetPage(1).Letters.First(letter => letter.Value.Contains(part)).Width, 1));
+        Assert.Equal(10D, pdf.GetPage(1).Letters.Single(letter => letter.Value == "A").Width, 1);
+    }
+
     // A joiner before anything but an emoji takes no letter to the font before it.
     [Fact]
     public void SaveAsPdf_JoinerBeforeALetterLeavesTheLetterItsFont() {
