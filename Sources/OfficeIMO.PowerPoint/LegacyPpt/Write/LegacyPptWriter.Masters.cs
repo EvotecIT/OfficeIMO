@@ -67,7 +67,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         BuildRoundTripThemeRecords(source.Theme.Root,
                             source.Root.Child(Pml, "clrMap"), isOverride: false);
                     persistObjects.Add(BuildMasterRecord(prototype,
-                        ReadColorScheme(source.Theme), background,
+                        ReadColorScheme(source.Theme, source.Root), background,
                         supportedShapes, drawingId,
                         LegacyPptWriterShapeContext.MainMaster,
                         textStyles.Get(source),
@@ -100,7 +100,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 ? notesMasterPart.Theme
                 : masterParts[0].Theme;
             byte[] notesMaster = BuildMasterRecord(notesMasterPrototype,
-                ReadColorScheme(notesTheme), notesBackground,
+                ReadColorScheme(notesTheme, notesMasterPart.Root), notesBackground,
                 notesShapes, notesDrawingId,
                 LegacyPptWriterShapeContext.NotesMaster,
                 roundTripThemeRecords: BuildRoundTripThemeRecords(
@@ -130,7 +130,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     : masterParts[0].Theme;
                 handoutMaster = BuildHandoutMasterRecord(
                     notesMasterPrototype,
-                    ReadColorScheme(handoutTheme), handoutBackground,
+                    ReadColorScheme(handoutTheme, handoutMasterPart.Root), handoutBackground,
                     handoutShapes, topology.HandoutMasterDrawingId,
                     BuildRoundTripThemeRecords(
                         handoutTheme.Root,
@@ -292,7 +292,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     "A projected binary master has no DrawingML theme to preserve.");
             }
             ArgumentNullException.ThrowIfNull(changedClassicColorSlots);
-            return BuildMasterRecord(prototype, ReadColorScheme(themePart),
+            return BuildMasterRecord(prototype, ReadColorScheme(themePart, source.Root),
                 background: null,
                 roundTripThemeRecords: BuildRoundTripThemeRecords(
                     masterTheme, source.Root.Child(Pml, "clrMap"), isOverride: false),
@@ -495,11 +495,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return BuildRecord(version: 0, instance: 1, RecordColorSchemeAtom, payload);
         }
 
-        private static LegacyPptWriterColorScheme ReadColorScheme(LegacyPptPartView themePart) =>
-            ReadColorScheme(ThemeElement(themePart, "clrScheme"));
+        private static LegacyPptWriterColorScheme ReadColorScheme(LegacyPptPartView themePart, OfficeXmlNode master) =>
+            ReadColorScheme(ThemeElement(themePart, "clrScheme"), PowerPointColorMap.Of(master));
 
         private static LegacyPptWriterColorScheme ReadColorScheme(
-            OfficeXmlNode source) {
+            OfficeXmlNode source, OfficeXmlNode map = default) {
             string Read(string slot, string fallback) {
                 OfficeXmlNode element = source.Child(Dml, slot);
                 string? value = element.Child(Dml, "srgbClr").Attribute("val");
@@ -510,11 +510,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
 
             return new LegacyPptWriterColorScheme(new[] {
-                Read("lt1", "FFFFFF"),
-                Read("dk1", "000000"),
+                Read(PowerPointColorMap.Slot(map, "bg1"), "FFFFFF"),
+                Read(PowerPointColorMap.Slot(map, "tx1"), "000000"),
                 Read("accent4", "808080"),
-                Read("dk2", "000000"),
-                Read("lt2", "FFFFFF"),
+                Read(PowerPointColorMap.Slot(map, "tx2"), "000000"),
+                Read(PowerPointColorMap.Slot(map, "bg2"), "FFFFFF"),
                 Read("accent1", "4472C4"),
                 Read("accent2", "ED7D31"),
                 Read("accent3", "A5A5A5")

@@ -123,6 +123,41 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         Assert.Equal(new[] { "0", "1" }, series.Select(item => Values(item, "smooth").Single()));
     }
 
+    // Excel rounds the corners of a chart that doesn't say otherwise.
+    [Fact]
+    public void NewChartHasSquareCorners() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out _);
+        using ExcelDocument read = EditPart(document, "charts/chart", chart => Assert.Equal("0", (string?)chart.Element(C + "roundedCorners")?.Attribute("val")));
+    }
+
+    // The widths Excel gives these lines in its own files.
+    [Theory]
+    [InlineData(0.75D, 0xffff)]
+    [InlineData(1D, 0)]
+    [InlineData(1.5D, 0)]
+    [InlineData(2D, 1)]
+    [InlineData(2.25D, 1)]
+    [InlineData(3D, 2)]
+    public void LinesHaveTheWidthsExcelSaves(double points, int weight) {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.Line, out ExcelChart chart);
+        chart.SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.FromRgb(0x12, 0x34, 0x56), lineWidth: OfficeLength.Points(points));
+        chart.SetSeriesLineColor(0, OfficeColor.FromRgb(0x65, 0x43, 0x21), OfficeLength.Points(points));
+        byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+        AssertWeights(workbook);
+
+        // Loading and saving again leaves the widths alone.
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(workbook));
+        AssertWeights(reopened.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+
+        void AssertWeights(byte[] bytes) {
+            foreach (byte[] color in new[] { new byte[] { 0x12, 0x34, 0x56 }, new byte[] { 0x65, 0x43, 0x21 } }) {
+                int line = bytes.AsSpan().IndexOf(new byte[] { 0x07, 0x10, 0x0c, 0x00, color[0], color[1], color[2], 0x00 });
+                Assert.True(line >= 0);
+                Assert.Equal(weight, bytes[line + 10] | bytes[line + 11] << 8);
+            }
+        }
+    }
+
     [Fact]
     public void AddedMinorGridlinesStandWhereExcelReadsThem() {
         using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);

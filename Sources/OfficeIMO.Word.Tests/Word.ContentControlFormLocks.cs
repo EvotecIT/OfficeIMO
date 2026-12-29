@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(stream)) {
                 document.AddParagraph().AddRepeatingSection("Items", "Items", "Items").TextItems(new[] { "ORIGINAL" });
                 WordPartXml.EditDocument(document, root => {
-                    SdtRun child = root.Descendants<SdtRun>().First().Descendants<SdtRun>().First();
+                    SdtBlock child = root.Descendants<SdtBlock>().First().Descendants<SdtBlock>().First();
                     child.SdtProperties = new SdtProperties(new Tag { Val = "Child" },
                         new Lock { Val = new DocumentFormat.OpenXml.EnumValue<LockingValues> { InnerText = lockValue } });
                 });

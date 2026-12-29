@@ -57,6 +57,7 @@
     <Compile Include="..\OfficeIMO.TestAssets\PdfEditTestExtensions.cs" Link="Shared\PdfEditTestExtensions.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\TestStreams\**\*.cs" Link="TestStreams\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\TestSupport\Zip\PackageEntries.cs" Link="Shared\PackageEntries.cs" />
+    <Compile Include="..\TestSupport\Http\LocalHttpListener.cs" Link="Shared\LocalHttpListener.cs" />
     <Compile Include="..\TestSupport\Security\FailingSecurityProvider.cs" Link="Shared\FailingSecurityProvider.cs" />
     <Compile Include="..\TestSupport\OpenXml\OpenXmlComparableParts.cs" Link="Shared\OpenXmlComparableParts.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\OpenXmlValidationFormatting.cs" Link="Shared\OpenXmlValidationFormatting.cs" />

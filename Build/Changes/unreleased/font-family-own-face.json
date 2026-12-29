@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Core"],
+  "description": "Text in an installed family such as Aptos is measured and drawn with that family's own face, also when a relative with the same typographic family, weight and width, such as Aptos Display, is installed.",
+  "pr": 5145
+}

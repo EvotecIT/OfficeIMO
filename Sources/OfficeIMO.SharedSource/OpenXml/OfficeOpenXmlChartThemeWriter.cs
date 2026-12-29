@@ -72,8 +72,42 @@ internal static class OfficeOpenXmlChartThemeWriter {
         }
     }
 
-    internal static void ApplyTitle(OfficeXmlNode title, OfficeTheme theme) => AddTextDefaults(title,
-        theme.ChartStyle.TitleFont.Family, theme.ChartStyle.TitleFontSize, theme.Palette.Text);
+    internal static void ApplyTitle(OfficeXmlNode title, OfficeTheme theme) {
+        OfficeXmlNode rich = title.Child(NsC, "tx").Child(NsC, "rich");
+        if (rich.IsNone) {
+            AddTextDefaults(title, theme.ChartStyle.TitleFont.Family, theme.ChartStyle.TitleFontSize, theme.Palette.Text);
+            return;
+        }
+        // Office reads c:txPr only for a title without its own text. A typed title takes its defaults from its paragraphs.
+        foreach (OfficeXmlNode paragraph in rich.Children(NsA, "p").ToList()) {
+            OfficeXmlNode run = TitleRunDefaults(paragraph);
+            if (run.Attribute("sz") == null && run.FirstChild.IsNone)
+                AddRunDefaults(run, theme.ChartStyle.TitleFont.Family, theme.ChartStyle.TitleFontSize, theme.Palette.Text);
+        }
+    }
+
+    /// <summary>Has a typed axis title follow the text of the chart. Without defaults of its own Office draws it black in Arial.</summary>
+    internal static void ApplyAxisTitle(OfficeXmlNode title) {
+        foreach (OfficeXmlNode paragraph in title.Child(NsC, "tx").Child(NsC, "rich").Children(NsA, "p").ToList()) TitleRunDefaults(paragraph);
+    }
+
+    /// <summary>Replaces the text of a title and keeps the format of the old text's paragraph.</summary>
+    internal static void ReplaceTitleText(OfficeXmlNode title, OfficeXmlNode text) {
+        OfficeXmlNode old = title.Child(NsC, "tx").Child(NsC, "rich");
+        if (old.IsNone) old = title.Child(NsC, "txPr");
+        OfficeXmlNode format = old.Child(NsA, "p").Child(NsA, "pPr");
+        if (format.Exists) {
+            foreach (OfficeXmlNode paragraph in text.Child(NsC, "rich").Children(NsA, "p").ToList()) {
+                paragraph.RemoveChildren(NsA, "pPr");
+                paragraph.InsertBefore(format.Clone(), paragraph.FirstChild);
+            }
+        }
+        title.RemoveChildren(NsC, "tx");
+        SetOrdered(title, text, CTitleView.Order);
+    }
+
+    private static OfficeXmlNode TitleRunDefaults(OfficeXmlNode paragraph) =>
+        paragraph.GetOrPrependChild(NsA, "pPr").GetOrPrependChild(NsA, "defRPr");
 
     internal static void RestoreAxisTextDefaults(OfficeXmlNode properties, OfficeTheme theme) {
         properties.SetAttribute("sz", Text(checked((int)Math.Round(theme.ChartStyle.AxisFontSize.ToPoints() * 100D))));
@@ -95,11 +129,15 @@ internal static class OfficeOpenXmlChartThemeWriter {
         OfficeXmlNode paragraph = text.AppendNew(NsA, "p");
         OfficeXmlNode paragraphProperties = paragraph.AppendNew(NsA, "pPr");
         OfficeXmlNode run = paragraphProperties.AppendNew(NsA, "defRPr");
+        AddRunDefaults(run, family, size, color);
+        paragraph.AppendNew(NsA, "endParaRPr");
+        SetOrdered(owner, text, OrderOf(owner));
+    }
+
+    private static void AddRunDefaults(OfficeXmlNode run, string family, OfficeLength size, OfficeColor color) {
         run.SetAttribute("sz", Text(checked((int)Math.Round(size.ToPoints() * 100D))));
         AppendFill(run, color);
         run.AppendNew(NsA, "latin").SetAttribute("typeface", family);
-        paragraph.AppendNew(NsA, "endParaRPr");
-        SetOrdered(owner, text, OrderOf(owner));
     }
 
     // The schema order of the elements that take text defaults.

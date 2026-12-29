@@ -4,7 +4,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
-        private const string AuthoredChartRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "chart";
+        internal const string AuthoredChartRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "chart";
         private const string AuthoredChartContentType = "application/vnd.openxmlformats-officedocument.drawingml.chart+xml";
         private const string ChartStyleContentType = "application/vnd.ms-office.chartstyle+xml";
         private const string ChartColorStyleContentType = "application/vnd.ms-office.chartcolorstyle+xml";

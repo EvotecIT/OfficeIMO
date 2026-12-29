@@ -1531,8 +1531,12 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         lock (FontCacheLock) {
             if (FamilyPaths.TryGetValue(key, out var recent) && now - recent.Created <= FamilyPathsLifetime) return recent.Paths;
         }
-        string[] paths = CandidateFamilyPaths(family, cancellationToken)
-            .Distinct(StringComparer.Ordinal).Take(OfficeFontFaceCollection.MaximumInstalledCffCandidates).ToArray();
+        string[] paths = CandidateFamilyPaths(family, cancellationToken).Distinct(StringComparer.Ordinal).ToArray();
+        if (paths.Length > OfficeFontFaceCollection.MaximumInstalledCffCandidates) {
+            // Relatives with longer file names must not push the family's own files past the limit.
+            paths = paths.OrderBy(path => OfficeFontNameMetadata.ReadFamilyKeys(path, cancellationToken, ownNameOnly: true).Contains(key) ? 0 : 1)
+                .Take(OfficeFontFaceCollection.MaximumInstalledCffCandidates).ToArray();
+        }
         lock (FontCacheLock) {
             if (FamilyPaths.Count >= MaxFontCacheEntries) FamilyPaths.Clear();
             FamilyPaths[key] = (now, paths);
@@ -1551,13 +1555,10 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             }
             if (key == "aptos") {
                 yield return Path.Combine(fonts, "aptos.ttf");
-                yield return Path.Combine(fonts, "aptosdisplay.ttf");
             } else if (key == "aptosdisplay") {
                 yield return Path.Combine(fonts, "aptosdisplay.ttf");
-                yield return Path.Combine(fonts, "aptos.ttf");
             } else if (key == "aptosnarrow") {
                 yield return Path.Combine(fonts, "aptosnarrow.ttf");
-                yield return Path.Combine(fonts, "aptos.ttf");
             } else if (key == "calibri") {
                 yield return Path.Combine(fonts, "calibri.ttf");
             } else if (key == "arial") {

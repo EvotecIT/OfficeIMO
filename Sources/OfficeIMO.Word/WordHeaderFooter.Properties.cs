@@ -125,7 +125,7 @@ namespace OfficeIMO.Word {
         /// Gets paragraphs that contain a repeating section control.
         /// </summary>
         public IReadOnlyList<WordParagraph> ParagraphsRepeatingSections {
-            get { return Paragraphs.Where(p => p.IsRepeatingSection).ToList(); }
+            get { return Paragraphs.Where(p => p.IsRepeatingSection).Concat(WordInlineCollections.BlockRepeatingSections(_document, StoryRoot.SelectedChildren())).ToList(); }
         }
         /// <summary>
         /// Provides a list of paragraphs that contain Image
@@ -326,7 +326,8 @@ namespace OfficeIMO.Word {
         private IEnumerable<WordParagraph> GetInlineControlParagraphs() {
             OfficeXmlNode story = StoryRoot;
             if (story.Tree is { } tree) TrackOwnedParagraphs(tree);
-            return WordInlineCollections.Controls(_document, story.WElements("p"));
+            return WordInlineCollections.Controls(_document, story.WElements("p"))
+                .Concat(WordInlineCollections.BlockRepeatingSections(_document, story.SelectedChildren(), withControls: true));
         }
 
         /// <summary>

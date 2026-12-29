@@ -14,7 +14,7 @@ internal static partial class PdfTextEditor {
         Guard.NotNull(text, nameof(text));
         cancellationToken.ThrowIfCancellationRequested();
         if (text.Length == 0 && findRanges is null) return Array.Empty<TextSearchHit>();
-        workBudget?.Charge((long)pdf.Length + text.Length + 1_000L);
+        workBudget?.Charge(text.Length + 1_000L);
         PdfTextSearchOptions snapshot = (options ?? new PdfTextSearchOptions()).Snapshot();
         PdfReadLimits limits = readOptions?.Limits ?? new PdfReadLimits();
         document ??= PdfReadDocument.Open(pdf, PdfLoadOptions.WithArtifactText(readOptions), cancellationToken);

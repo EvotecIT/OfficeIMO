@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5146,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Excel scatter charts show their points at the X values given; Excel placed them at 1, 2, 3 and so on when the series had X values equal to the categories. New stock charts no longer have lines through their bars, and new charts have square corners, as in PowerPoint and Word. XLS files keep the line widths Excel saves, and report shape shadows whose color can't be found."
+}
