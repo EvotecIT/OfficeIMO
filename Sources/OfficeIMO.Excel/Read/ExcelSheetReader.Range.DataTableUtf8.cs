@@ -1,6 +1,5 @@
 using System.Data;
 using System.Diagnostics.CodeAnalysis;
-using System.Xml;
 
 namespace OfficeIMO.Excel {
     internal sealed partial class ExcelSheetReader {
@@ -35,7 +34,11 @@ namespace OfficeIMO.Excel {
         private DataTable? TryBuildDataTableUtf8(ExcelUtf8RangeRowSource source, int firstRow, int lastRow, int firstOrdinal, int lastOrdinal,
             bool headersInFirstRow, bool requireCellsAtEveryEdge, int workload, CancellationToken ct) {
             int cols = lastOrdinal - firstOrdinal + 1;
-            var builder = new DataTableBuilder(this, cols, lastRow - firstRow + (headersInFirstRow ? 0 : 1));
+            var builder = new DataTableBuilder(this, cols,
+                // The declared height can be far above the rows; the table then grows with them.
+                requireCellsAtEveryEdge ? 0 : lastRow - firstRow + (headersInFirstRow ? 0 : 1), ct);
+            // Blank rows wait for a later row with cells, so an oversized dimension adds no empty tail.
+            int blankRows = 0;
             // A declared dimension may be larger than the cells. It is the used range when a cell stands at every edge.
             bool top = false, left = false, right = false, bottom = false;
             try {
@@ -62,14 +65,20 @@ namespace OfficeIMO.Excel {
                         }
                     }
                     if (row == firstRow && headersInFirstRow) builder.SetHeaders(values);
-                    else if (!builder.Add(values)) return null;
+                    else if (values == null) blankRows++;
+                    else {
+                        for (; blankRows > 0; blankRows--) builder.Add(null);
+                        if (!builder.Add(values)) return null;
+                    }
                 }
-            } catch (Exception exception) when (exception is NotSupportedException or InvalidDataException or XmlException or FormatException
-                && !ExcelReadLimitFailure.Is(exception)) {
+                // Cells after the last declared row and errors found behind the rows are reported here.
+                source.CompleteStreaming(ct);
+            } catch (Exception exception) when (IsDeclinedByUtf8Source(exception)) {
                 // The XML reader reports a damaged worksheet the way it always has.
                 return null;
             }
             if (requireCellsAtEveryEdge && !(top && left && right && bottom)) return null;
+            for (; blankRows > 0; blankRows--) builder.Add(null);
             _opt.Execution.ReportDecision("ReadRangeAsDataTable", workload, ExcelExecutionMode.Sequential);
             return builder.Complete();
         }
@@ -79,6 +88,8 @@ namespace OfficeIMO.Excel {
             private readonly ExcelSheetReader _owner;
             private readonly int _cols;
             private readonly int _rowCount;
+            private readonly CancellationToken _ct;
+            private int _rowsUntilCancellationCheck = 1024;
             private readonly Type?[] _types;
             private object?[]? _headers;
             private List<object?[]?>? _buffered = new();
@@ -88,10 +99,11 @@ namespace OfficeIMO.Excel {
             private object[]? _blankRow;
             private bool _sawNegativeZero;
 
-            internal DataTableBuilder(ExcelSheetReader owner, int cols, int rowCount) {
+            internal DataTableBuilder(ExcelSheetReader owner, int cols, int rowCount, CancellationToken ct) {
                 _owner = owner;
                 _cols = cols;
                 _rowCount = rowCount;
+                _ct = ct;
                 _types = new Type?[cols];
                 if (!owner._opt.InferDataTableColumnTypes) {
                     for (int column = 0; column < cols; column++) _types[column] = typeof(object);
@@ -113,11 +125,9 @@ namespace OfficeIMO.Excel {
                     for (int column = 0; column < _cols; column++) {
                         object? value = values[column];
                         if (value == null) continue;
+                        if (value is double number && number == 0d && BitConverter.DoubleToInt64Bits(number) != 0) _sawNegativeZero = true;
                         Type? type = _types[column];
-                        if (type == typeof(object) || value.GetType() == type) {
-                            if (value is double number && number == 0d && BitConverter.DoubleToInt64Bits(number) != 0) _sawNegativeZero = true;
-                            continue;
-                        }
+                        if (type == typeof(object) || value.GetType() == type) continue;
                         _types[column] = MergeDataTableColumnType(type, value);
                         typesChanged = true;
                     }
@@ -143,8 +153,11 @@ namespace OfficeIMO.Excel {
                 // Typed columns store -0 as 0, so a column that becomes an object column has to be read again.
                 if (_sawNegativeZero) return false;
                 DataTable table = _table!;
-                _buffered = new List<object?[]?>(_rowCount);
-                foreach (DataRow row in table.Rows) _buffered.Add(row.ItemArray);
+                _buffered = new List<object?[]?>(table.Rows.Count + 1);
+                foreach (DataRow row in table.Rows) {
+                    CheckCancellation();
+                    _buffered.Add(row.ItemArray);
+                }
                 _sampleRows = int.MaxValue;
                 _table = null;
                 // The row that is being added came from the shared array and now stays in the buffer.
@@ -170,7 +183,14 @@ namespace OfficeIMO.Excel {
                 _row = null;
             }
 
+            private void CheckCancellation() {
+                if (--_rowsUntilCancellationCheck > 0) return;
+                _rowsUntilCancellationCheck = 1024;
+                _ct.ThrowIfCancellationRequested();
+            }
+
             private void AddToTable(object?[]? values) {
+                CheckCancellation();
                 if (values == null) {
                     _table!.Rows.Add(_blankRow ??= CreateDbNullRow(_cols));
                     return;
