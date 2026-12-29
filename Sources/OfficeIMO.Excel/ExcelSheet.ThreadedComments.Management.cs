@@ -92,6 +92,7 @@ namespace OfficeIMO.Excel {
             WriteLock(() => {
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) => {
                     result = UpdateOwnedThreadedComment(package, worksheet, id, options);
+                    WriteOwnedThreadNotes(package, worksheet, new[] { result.CellReference });
                     return true;
                 })) return;
                 var worksheet = ExcelPartRef.WorksheetForMetadata(this);
@@ -111,6 +112,7 @@ namespace OfficeIMO.Excel {
                     () => (peoplePart = GetOrCreateBoundPersonPart(workbook)).Root, id, options,
                     () => peoplePart.SaveRoot());
                 commentsPart.SaveRoot();
+                WriteBoundThreadNotes(new[] { result.CellReference });
                 _excelDocument.MarkPackageDirty();
             });
 
@@ -135,12 +137,15 @@ namespace OfficeIMO.Excel {
         public bool RemoveThreadedComment(string id, bool removeReplies = true) {
             string normalizedId = NormalizeThreadedId(id, nameof(id), generateIfMissing: false);
             bool removed = false;
+            string? cell = GetThreadedComment(normalizedId)?.CellReference;
             WriteLock(() => {
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) => {
                     removed = RemoveOwnedThreadedComments(package, worksheet, normalizedId, null, removeReplies) != 0;
+                    if (removed && cell != null) WriteOwnedThreadNotes(package, worksheet, new[] { cell });
                     return removed;
                 })) return;
                 removed = RemoveBoundThreadedComments(normalizedId, null, removeReplies) != 0;
+                if (removed && cell != null) WriteBoundThreadNotes(new[] { cell });
             });
 
             return removed;
@@ -155,9 +160,11 @@ namespace OfficeIMO.Excel {
             WriteLock(() => {
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) => {
                     removed = RemoveOwnedThreadedComments(package, worksheet, null, cellReference, removeReplies: false);
+                    if (removed != 0) WriteOwnedThreadNotes(package, worksheet, new[] { cellReference });
                     return removed != 0;
                 })) return;
                 removed = RemoveBoundThreadedComments(null, cellReference, removeReplies: false);
+                if (removed != 0) WriteBoundThreadNotes(new[] { cellReference });
             });
 
             return removed;

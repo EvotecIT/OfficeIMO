@@ -25,7 +25,10 @@ namespace OfficeIMO.Excel {
                 // A failed read cannot establish that the last shape is gone.
                 if (!createIfUnreadable) return new XDocument();
             }
+            return CreateCommentVmlDocument();
+        }
 
+        private static XDocument CreateCommentVmlDocument() {
             var v = XNamespace.Get("urn:schemas-microsoft-com:vml");
             var o = XNamespace.Get("urn:schemas-microsoft-com:office:office");
             var x = XNamespace.Get("urn:schemas-microsoft-com:office:excel");

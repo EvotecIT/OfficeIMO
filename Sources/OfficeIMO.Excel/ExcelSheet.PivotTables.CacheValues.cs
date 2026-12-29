@@ -400,6 +400,40 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>
+        /// The values a field stands for. A field without shared items keeps only those that tell its types and range, so
+        /// describing a wide or long source does not hold every distinct value.
+        /// </summary>
+        private sealed class PivotFieldCollector {
+            private readonly HashSet<PivotFieldValue>? _seen;
+            private readonly List<PivotFieldValue> _values = new();
+            private readonly PivotFieldValue?[] _first = new PivotFieldValue?[(int)PivotFieldValueKind.Error + 1];
+            private PivotFieldValue? _low, _high, _fraction, _earliest, _latest;
+
+            internal PivotFieldCollector(bool sharedItems) => _seen = sharedItems ? new HashSet<PivotFieldValue>() : null;
+
+            internal void Add(PivotFieldValue value) {
+                if (_seen != null) {
+                    if (_seen.Add(value)) _values.Add(value);
+                    return;
+                }
+                _first[(int)value.Kind] ??= value;
+                if (value.Number is { } number) {
+                    if (_low == null || number < _low.Number) _low = value;
+                    if (_high == null || number > _high.Number) _high = value;
+                    if (_fraction == null && Math.Abs(number - Math.Round(number)) >= 0.0000001d) _fraction = value;
+                } else if (value.Date is { } date) {
+                    if (_earliest == null || date < _earliest.Date) _earliest = value;
+                    if (_latest == null || date > _latest.Date) _latest = value;
+                }
+            }
+
+            internal PivotFieldValues ToValues() {
+                if (_seen == null) _values.AddRange(_first.Concat(new[] { _low, _high, _fraction, _earliest, _latest }).OfType<PivotFieldValue>());
+                return new PivotFieldValues(_values);
+            }
+        }
+
         private sealed class PivotFieldValues {
             public PivotFieldValues(IReadOnlyList<PivotFieldValue> items) {
                 Items = items;

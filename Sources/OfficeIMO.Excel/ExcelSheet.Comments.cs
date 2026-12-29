@@ -324,7 +324,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Gets all legacy worksheet comments (notes) on this sheet.
+        /// Gets all legacy worksheet comments (notes) on this sheet, including the note Excel keeps behind each threaded comment.
         /// </summary>
         public IReadOnlyList<ExcelCommentInfo> GetComments() {
             return FindComments(null);
@@ -1099,16 +1099,19 @@ namespace OfficeIMO.Excel {
             if (drawing.IsNone || !hasComments && drawing.Kind == ExcelPartKind.VmlDrawing) {
                 if (drawing.Exists) {
                     // Controls and pictures may share the worksheet's legacy drawing with notes.
-                    XNamespace v = "urn:schemas-microsoft-com:vml";
-                    XNamespace office = "urn:schemas-microsoft-com:office:office";
-                    if (LoadCommentVmlDocument(drawing, createIfUnreadable: false).Root?.Elements().Any(element =>
-                        element.Name != v + "shapetype" && element.Name != office + "shapelayout") != false) return changed;
+                    if (LoadCommentVmlDocument(drawing, createIfUnreadable: false).Root is not { } root || HasOtherVmlContent(root)) return changed;
                     owner.DeletePart(drawing);
                 }
                 legacy.Remove();
                 return true;
             }
             return changed;
+        }
+
+        private static bool HasOtherVmlContent(XElement root) {
+            XNamespace v = "urn:schemas-microsoft-com:vml";
+            XNamespace office = "urn:schemas-microsoft-com:office:office";
+            return root.Elements().Any(element => element.Name != v + "shapetype" && element.Name != office + "shapelayout");
         }
 
         private static bool CanRemoveEmptyCommentsPart(OfficeXmlNode root) {

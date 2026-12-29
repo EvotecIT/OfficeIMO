@@ -31,7 +31,7 @@ public partial class ExcelSheet {
         return displayed;
     }
 
-    private static bool IsThreadPlaceholder(ExcelCommentInfo note) => string.IsNullOrWhiteSpace(note.Text)
+    internal static bool IsThreadPlaceholder(ExcelCommentInfo note) => string.IsNullOrWhiteSpace(note.Text)
         || note.Author?.StartsWith("tc=", StringComparison.OrdinalIgnoreCase) == true
         || note.Text.StartsWith("[Threaded comment]", StringComparison.OrdinalIgnoreCase);
 

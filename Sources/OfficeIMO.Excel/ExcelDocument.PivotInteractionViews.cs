@@ -476,7 +476,7 @@ namespace OfficeIMO.Excel {
                 new PivotXml.TimelineState(
                     new PivotXml.BoundsTimelineRange {
                         StartDate = new DateTime(minimum.Year, 1, 1),
-                        EndDate = new DateTime(Math.Min(maximum.Year, 9998) + 1, 1, 1)
+                        EndDate = maximum.Year == 9999 ? new DateTime(9999, 12, 31) : new DateTime(maximum.Year + 1, 1, 1)
                     }) {
                     MinimalRefreshVersion = 6U,
                     LastRefreshVersion = 6U,

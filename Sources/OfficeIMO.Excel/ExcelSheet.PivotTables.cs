@@ -206,7 +206,6 @@ namespace OfficeIMO.Excel {
 
                 // Saved records need the type and range of every field, not only of those with shared items.
                 bool effectiveSavePivotCacheRecords = options?.SaveSourceData == true;
-                bool[]? describedFields = effectiveSavePivotCacheRecords ? null : sourceSharedItemRequirements;
 
                 const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
                 ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
@@ -220,8 +219,8 @@ namespace OfficeIMO.Excel {
                 }
 
                 var fieldValueMap = canUseDeferredPivotValues
-                    ? BuildPivotFieldValueMap(deferredPivotSource!, headers.Count, r1 + 1, r2, c1, describedFields)
-                    : sourceSheet.BuildPivotFieldValueMap(headers.Count, r1 + 1, r2, c1, groupingMap, describedFields);
+                    ? BuildPivotFieldValueMap(deferredPivotSource!, headers.Count, r1 + 1, r2, c1, sourceSharedItemRequirements, describeOthers: effectiveSavePivotCacheRecords)
+                    : sourceSheet.BuildPivotFieldValueMap(headers.Count, r1 + 1, r2, c1, groupingMap, sourceSharedItemRequirements, describeOthers: effectiveSavePivotCacheRecords);
                 PrepareNativeDateGroupingFields(generatedGroupingFields, fieldValueMap);
                 var generatedFieldValueMap = sourceSheet.BuildGeneratedPivotFieldValueMap(generatedGroupingFields, r1 + 1, r2, c1);
                 ReportPivotTiming("AddPivotTable.BuildFieldValueMap");

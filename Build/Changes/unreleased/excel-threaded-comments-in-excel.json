@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.Reader.Excel"
+  ],
+  "description": "Excel shows new threaded comments: each thread now has the note that Excel expects on its cell, kept up to date when the thread changes. As in files saved by Excel, GetComments, FindComments and HasComment return that note as well. Sorting a range moves its threads, and ODS files and reader inspection list a thread once."
+}

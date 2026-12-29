@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Excel opens workbooks with new pivot slicers, timelines and date groups, and shows data bars and icon sets that use the Excel 2010 extension. New pivot tables keep their style, layout and date order.",
+  "description": "Excel opens workbooks with new pivot slicers, timelines and date groups, and shows data bars and icon sets that use the Excel 2010 extension in .xlsx workbooks. New pivot tables keep their style, layout and date order.",
   "pr": 5139
 }

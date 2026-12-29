@@ -60,7 +60,8 @@ namespace OfficeIMO.Tests {
                     .SelectMany(_ => Regex.Matches(ReadPartText(_), @"_x0000_s(\d+)").Cast<Match>())
                     .Select(_ => int.Parse(_.Groups[1].Value))
                     .ToList();
-                Assert.Equal(targetHasCommentedSheet ? 3 : 2, shapeIds.Count);
+                // Each sheet has a shape for its note and one for the note behind its thread.
+                Assert.Equal(targetHasCommentedSheet ? 6 : 4, shapeIds.Count);
                 Assert.Equal(shapeIds.Count, shapeIds.Distinct().Count());
 
                 foreach (string sheetName in new[] { "Copy1", "Copy2" }) {
@@ -427,8 +428,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Logo", Assert.Single(sheet.Images).Name);
             Assert.Single(sheet.Charts);
 
-            ExcelCommentInfo comment = Assert.Single(sheet.GetComments());
-            Assert.Equal("D1", comment.CellReference);
+            // The thread on E1 brings the note behind it.
+            Assert.Equal(2, sheet.GetComments().Count);
+            ExcelCommentInfo comment = Assert.Single(sheet.GetComments(), note => note.CellReference == "D1");
             Assert.Equal("Check the totals", comment.Text);
             Assert.Equal("Reviewer", comment.Author);
 

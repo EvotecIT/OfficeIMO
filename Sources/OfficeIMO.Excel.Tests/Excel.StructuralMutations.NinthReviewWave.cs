@@ -58,8 +58,9 @@ namespace OfficeIMO.Tests {
 
             sheet.Range("A1:B1").MoveTo("E1");
 
-            ExcelCommentInfo legacy = Assert.Single(sheet.GetComments());
-            Assert.Equal("E1", legacy.CellReference);
+            // The moved thread brings the note behind it.
+            Assert.Equal(new[] { "E1", "F1" }, sheet.GetComments().Select(note => note.CellReference).OrderBy(cell => cell, StringComparer.Ordinal));
+            ExcelCommentInfo legacy = sheet.FindComments(new ExcelCommentFilter { A1Range = "E1" }).Single();
             Assert.Equal("Keep legacy", legacy.Text);
             ExcelThreadedCommentInfo threaded = Assert.Single(sheet.GetThreadedComments());
             Assert.Equal("F1", threaded.CellReference);

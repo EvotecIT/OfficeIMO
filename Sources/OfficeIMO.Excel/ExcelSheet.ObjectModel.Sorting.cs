@@ -92,7 +92,18 @@ namespace OfficeIMO.Excel {
 
         private void RemapSortedComments(IReadOnlyDictionary<int, int> rowMap, int firstRow, int lastRow, int firstColumn, int lastColumn) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            ExcelPartRef notes = ExcelPartRef.WorksheetForMetadata(this).FirstPartOfKind(ExcelPartKind.WorksheetComments);
+            ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(this);
+            // A thread follows its row together with the note behind it.
+            foreach (ExcelPartRef threads in worksheet.PartsOfKind(ExcelPartKind.ThreadedComments).ToList()) {
+                bool changed = false;
+                foreach (OfficeXmlNode message in ThreadedChildren(threads.Root, "threadedComment")) {
+                    if (!TryRemapReferenceForSortedRange(message.Attribute("ref") ?? string.Empty, rowMap, firstRow, lastRow, firstColumn, lastColumn, out string target)) continue;
+                    message.SetAttribute("ref", target);
+                    changed = true;
+                }
+                if (changed) threads.SaveRoot();
+            }
+            ExcelPartRef notes = worksheet.FirstPartOfKind(ExcelPartKind.WorksheetComments);
             OfficeXmlNode comments = notes.Root.Child(spreadsheet, "commentList");
             if (comments.IsNone) return;
 

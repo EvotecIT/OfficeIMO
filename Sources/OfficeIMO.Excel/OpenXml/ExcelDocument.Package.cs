@@ -295,6 +295,7 @@ namespace OfficeIMO.Excel {
                 ExcelDocument document = CreateDocument(package, filePath, ownedOpenStream: packageStream,
                     packageContentTypesKnownNormalized: normalized, persistenceMode: options.PersistenceMode);
                 document._sourceMaxCharactersInPart = maximum;
+                document._extensionIdsUnchecked = true;
                 document._loadSettings = settings;
                 document._usesFileBackedPackage = true;
                 document._readSnapshotAllowed = IsPlainLoadSettings(settings);

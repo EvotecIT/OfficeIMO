@@ -789,6 +789,10 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     /// <summary>Whether a part is still the one stored in the package that was opened, neither replaced nor given new content.</summary>
     internal bool IsStoredPart(string partName) => Find(partName) is { FromSource: true, Content: null };
 
+    /// <summary>Whether the part is still as the opened package stored it, with the time Microsoft Office stamps on its parts.</summary>
+    internal bool IsStoredByOffice(string partName) =>
+        Find(partName) is { FromSource: true, Content: null, AssembledFromPieces: false } part && _zip!.HasOfficeTimestamp(part.Member);
+
     /// <summary>
     /// The part's bytes as stored in the package that was opened, whatever tree or content it holds now; null when the
     /// opened package did not store it.

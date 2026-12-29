@@ -119,10 +119,10 @@ public static partial class ExcelOdsConverterExtensions {
                 } else if (cell.Style != null) {
                     skippedStyles++;
                 }
-                if (cell.Comment != null) {
-                    converted.AddAnnotation(cell.Comment.Text, cell.Comment.Author);
+                if (worksheet.NoteOutsideThreads(cell) is { } note) {
+                    converted.AddAnnotation(note.Text, note.Author);
                     comments++;
-                    if (cell.Comment.RichTextRuns.Any(HasRichTextFormatting)) richComments++;
+                    if (note.RichTextRuns.Any(HasRichTextFormatting)) richComments++;
                 }
                 cells++;
             }
