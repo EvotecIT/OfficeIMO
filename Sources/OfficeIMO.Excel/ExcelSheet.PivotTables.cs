@@ -253,7 +253,8 @@ namespace OfficeIMO.Excel {
                     MinRefreshableVersion = PivotMinimumRefreshableVersion,
                     RecordCount = effectiveSavePivotCacheRecords ? (uint)sourceRecordCount : null,
                     SaveData = effectiveSavePivotCacheRecords,
-                    RefreshOnLoad = options?.RefreshOnOpen ?? !effectiveSavePivotCacheRecords
+                    // The sheet holds no results yet, so without a refresh Excel opens an empty pivot table.
+                    RefreshOnLoad = options?.RefreshOnOpen ?? true
                 };
 
                 for (int i = 0; i < headers.Count; i++) {

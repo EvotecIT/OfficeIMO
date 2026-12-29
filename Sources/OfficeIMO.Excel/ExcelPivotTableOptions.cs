@@ -11,7 +11,8 @@ namespace OfficeIMO.Excel {
         public int? ValuesAxisPosition { get; set; }
 
         /// <summary>
-        /// Gets or sets whether Excel should refresh the pivot cache when the workbook opens.
+        /// Gets or sets whether Excel should refresh the pivot cache when the workbook opens. Defaults to true, because
+        /// a new pivot table shows no results before its first refresh. MaterializePivotTable stores the results and turns it off.
         /// </summary>
         public bool? RefreshOnOpen { get; set; }
 

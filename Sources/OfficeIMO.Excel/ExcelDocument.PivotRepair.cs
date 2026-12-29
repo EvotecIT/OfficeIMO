@@ -34,6 +34,9 @@ namespace OfficeIMO.Excel {
 
                 using (Locking.EnterNoLockScope()) {
                     foreach ((ExcelPartRef pivotPart, ExcelPivotTableInfo pivot) in ExcelSheet.ReadPivotTablesOf(this, Sheets, caches.Keys)) {
+                        if (IsEmptyPivotOverWorkbookData(pivot)) {
+                            caches[pivotPart.FirstPartOfKind(ExcelPartKind.PivotCacheDefinition)].RefreshOnLoad = true;
+                        }
                         ExcelSheet.RepairEarlierPivotTable(pivotPart.ReadPivotXml<PivotXml.PivotTableDefinition>()!);
                         RepairEarlierSlicers(pivot, pivotPart);
                         RepairEarlierTimelines(pivot, pivotPart);
@@ -57,6 +60,24 @@ namespace OfficeIMO.Excel {
                 ExcelPartRef.Workbook(this).SaveRoot();
                 MarkPackageDirty();
             });
+        }
+
+        /// <summary>
+        /// Whether Excel would show this pivot empty until someone refreshes it, and can refresh it. Stored results always
+        /// include the captions in the first rows.
+        /// </summary>
+        private bool IsEmptyPivotOverWorkbookData(ExcelPivotTableInfo pivot) {
+            ExcelSheet? Sheet(string? name) => Sheets.FirstOrDefault(sheet => string.Equals(sheet.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (Sheet(pivot.SourceSheet) == null || !ExcelA1.TryParseRange(pivot.SourceRange ?? string.Empty, out _, out _, out _, out _)
+                || Sheet(pivot.SheetName) is not { } sheet
+                || !ExcelA1.TryParseRange(pivot.Location ?? string.Empty, out int top, out int left, out int bottom, out int right)) return false;
+            for (int row = top; row <= Math.Min(bottom, top + 1); row++) {
+                for (int column = left; column <= right; column++) {
+                    if (sheet.TryGetCellValueSnapshot(row, column, out ExcelNativeCellValueInfo? cell)
+                        && cell!.Text.Length > 0) return false;
+                }
+            }
+            return true;
         }
 
         private static bool HasEarlierPivots(OfficeOpcEditablePackage package) {

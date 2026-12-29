@@ -36,6 +36,7 @@ namespace OfficeIMO.Tests {
             XElement marker = Assert.Single(extension.Elements());
             Assert.Null(marker.Attribute("slicerData"));
             string cacheId = marker.Attribute("pivotCacheId")!.Value;
+            Assert.Equal("1", cache.Attribute("refreshOnLoad")!.Value);
             Assert.True(Version(cache, "createdVersion") >= 5 && Version(cache, "refreshedVersion") >= 5);
 
             XElement table = Assert.Single(Roots("pivotTableDefinition"));
@@ -68,6 +69,20 @@ namespace OfficeIMO.Tests {
             Assert.Contains(timeline.Attribute("name")!.Value, names);
             Assert.Equal(cacheId, Assert.Single(All(timeline, "state")).Attribute("pivotCacheId")!.Value);
             Assert.Empty(All(timeline, "selection"));
+        }
+
+        /// <summary>An empty pivot has to refresh when Excel opens it; one with stored results keeps its setting.</summary>
+        [Theory]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        public void AnEarlierPivotRefreshesOnOpenOnlyWithoutStoredResults(bool stored, bool refreshes) {
+            using var saved = new MemoryStream();
+            using (ExcelDocument document = ExcelDocument.Load(Path.Combine(_directoryDocuments, "ExcelPivotInteractions", "date-group-4.1.0.xlsx"))) {
+                if (stored) document["Sales"].Cell(2, 6).Value("Row Labels");
+                document.Save(saved);
+            }
+            using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(saved.ToArray()));
+            Assert.Equal(refreshes, Assert.Single(reopened.GetPivotTables()).RefreshOnOpen);
         }
 
         [Fact]
