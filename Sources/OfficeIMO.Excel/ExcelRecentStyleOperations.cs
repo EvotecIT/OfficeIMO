@@ -6,15 +6,23 @@ namespace OfficeIMO.Excel {
     internal sealed class ExcelRecentStyleOperations<TKey> where TKey : struct {
         private const int SlotBits = 7;
         private readonly Entry?[] _entries = new Entry?[1 << SlotBits];
+        // Consecutive changes mostly repeat one argument.
+        private Entry? _last;
 
         /// <summary>The change kept for <paramref name="key"/> while <paramref name="theme"/> was in use.</summary>
         internal bool TryGet(in TKey key, OfficeTheme? theme, out ExcelStyleOperation? operation) {
+            if (_last is { } last && last.Matches(key, theme)) {
+                operation = last.Operation;
+                return true;
+            }
             int slot = Slot(key);
             if (_entries[slot] is { } first && first.Matches(key, theme)) {
+                _last = first;
                 operation = first.Operation;
                 return true;
             }
             if (_entries[slot ^ 1] is { } second && second.Matches(key, theme)) {
+                _last = second;
                 operation = second.Operation;
                 return true;
             }
