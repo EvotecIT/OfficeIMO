@@ -185,8 +185,9 @@ namespace OfficeIMO.Excel {
             // A name counts its relative references from A1. It belongs to this sheet, so that the names defined only here resolve.
             source = QualifyReferences(RebaseRuleFormula(source.Trim().TrimStart('='), origin, (1, 1)), Name);
             if (names != null && names.TryGetValue(source, out string? known)) return known;
+            IReadOnlyDictionary<string, string> own = _excelDocument.GetNamedRangeMap(this), shared = _excelDocument.GetNamedRangeMap();
             int number = 1;
-            while (_excelDocument.GetNamedRangeText(prefix + number, this) != null) number++;
+            while (own.ContainsKey(prefix + number) || shared.ContainsKey(prefix + number)) number++;
             _excelDocument.SetNamedFormula(prefix + number, source, this, save: false);
             names?.Add(source, prefix + number);
             return prefix + number;
