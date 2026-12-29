@@ -67,7 +67,29 @@ namespace OfficeIMO.Tests
                     Assert.All(workbookPart.SlicerCacheParts.SelectMany(part => part.SlicerCacheDefinition!.SlicerCachePivotTables!.Elements<X14.SlicerCachePivotTable>()), target => Assert.Equal(stableSalesSheetId, target.TabId!.Value));
                     Assert.All(workbookPart.SlicerCacheParts, part => Assert.Single(workbookPart.Workbook.DefinedNames!.Elements<DefinedName>(),
                         name => name.Name == part.SlicerCacheDefinition!.Name && name.Text == "#N/A" && name.LocalSheetId == null));
-                    Assert.Single(workbookPart.TimeLineCacheParts);
+                    // Every slicer lists its values, and slicers and timelines name the pivot cache by the id in its extension.
+                    PivotTableDefinition firstPivot = workbookPart.WorksheetParts.SelectMany(part => part.PivotTableParts)
+                        .Select(part => part.PivotTableDefinition!).Single(pivot => pivot.Name!.Value == "SalesPivot");
+                    PivotCacheDefinition pivotCache = workbookPart.PivotTableCacheDefinitionParts.Single().PivotCacheDefinition!;
+                    uint cacheId = pivotCache.PivotCacheDefinitionExtensionList!.Descendants<X14.PivotCacheDefinition>().Single().PivotCacheId!.Value;
+                    CacheField[] cacheFields = pivotCache.CacheFields!.Elements<CacheField>().ToArray();
+                    Assert.All(workbookPart.SlicerCacheParts, part => {
+                        X14.TabularSlicerCache tabular = part.SlicerCacheDefinition!.SlicerCacheData!.GetFirstChild<X14.TabularSlicerCache>()!;
+                        int field = Array.FindIndex(cacheFields, item => item.Name == part.SlicerCacheDefinition.SourceName);
+                        Assert.Equal(cacheId, tabular.PivotCacheId!.Value);
+                        Assert.Equal(2, tabular.TabularSlicerCacheItems!.Elements<X14.TabularSlicerCacheItem>().Count(item => item.IsSelected!.Value));
+                        Assert.Equal(2, cacheFields[field].SharedItems!.ChildElements.Count);
+                    });
+                    Assert.NotEmpty(firstPivot.PivotFields!.Elements<PivotField>().ElementAt(1).Items!);
+                    // Excel compares extension ids by case and refuses the file, or hides the controls, when a letter differs.
+                    Assert.Contains(pivotCache.PivotCacheDefinitionExtensionList.Elements<PivotCacheDefinitionExtension>(), item => item.Uri!.Value == "{725AE2AE-9491-48be-B2B4-4EB974FC3084}");
+                    Assert.Equal(new[] { "{7E03D99C-DC04-49d9-9315-930204A7B6E9}", "{A8765BA9-456A-4dab-B4F3-ACF838C121DE}" },
+                        workbookPart.WorksheetParts.SelectMany(part => part.Worksheet.Descendants<WorksheetExtension>()).Select(item => item.Uri!.Value!).OrderBy(uri => uri, StringComparer.Ordinal));
+                    X15.TimelineState state = Assert.Single(workbookPart.TimeLineCacheParts).TimelineCacheDefinition!.TimelineState!;
+                    Assert.Equal(cacheId, state.PivotCacheId!.Value);
+                    Assert.Null(state.SelectionTimelineRange);
+                    Assert.Equal(new DateTime(2026, 1, 1), state.BoundsTimelineRange!.StartDate!.Value);
+                    Assert.Equal(new DateTime(2027, 1, 1), state.BoundsTimelineRange.EndDate!.Value);
                 }
                 Assert.Empty(document.ValidateDocument());
                 Assert.Equal(OfficeFeatureSupportLevel.PartiallyEditable, Assert.Single(document.InspectFeatures().FindFeatures("Slicers")).SupportLevel);
@@ -88,12 +110,13 @@ namespace OfficeIMO.Tests
                 Assert.True(document.RemovePivotInteraction("RegionFilter2"));
                 Assert.Single(document.SdkSnapshot().WorkbookPart.SlicerCacheParts);
                 PivotCacheDefinition slicerPivotCache = data.SdkWorksheetPart().PivotTableParts.First().PivotTableCacheDefinitionPart!.PivotCacheDefinition!;
-                Assert.Contains(slicerPivotCache.PivotCacheDefinitionExtensionList!.Elements<PivotCacheDefinitionExtension>(), extension => extension.Uri?.Value == "{725AE2AE-9491-48BE-B2B4-4EB974FC3084}");
+                Assert.Contains(slicerPivotCache.PivotCacheDefinitionExtensionList!.Elements<PivotCacheDefinitionExtension>(), extension => extension.Uri?.Value == "{725AE2AE-9491-48be-B2B4-4EB974FC3084}");
                 Assert.True(document.RemovePivotInteraction("SalesFilter"));
                 Assert.Empty(document.SdkSnapshot().WorkbookPart.SlicerCacheParts);
-                Assert.DoesNotContain(document.SdkSnapshot().WorkbookPart.Workbook.DefinedNames?.Elements<DefinedName>() ?? Enumerable.Empty<DefinedName>(), name => name.Text == "#N/A");
+                Assert.DoesNotContain(document.SdkSnapshot().WorkbookPart.Workbook.DefinedNames?.Elements<DefinedName>() ?? Enumerable.Empty<DefinedName>(), name => name.Name == salesSlicer.CacheName);
                 slicerPivotCache = data.SdkWorksheetPart().PivotTableParts.First().PivotTableCacheDefinitionPart!.PivotCacheDefinition!;
-                Assert.DoesNotContain(slicerPivotCache.PivotCacheDefinitionExtensionList?.Elements<PivotCacheDefinitionExtension>() ?? Enumerable.Empty<PivotCacheDefinitionExtension>(), extension => extension.Uri?.Value == "{725AE2AE-9491-48BE-B2B4-4EB974FC3084}");
+                // The timeline still refers to the pivot cache.
+                Assert.Single(slicerPivotCache.PivotCacheDefinitionExtensionList!.Descendants<X14.PivotCacheDefinition>());
                 Assert.Single(document.GetPivotInteractions());
                 Assert.Equal(timeline.Name, document.GetPivotInteractions()[0].Name);
                 Assert.Empty(document.ValidateDocument());

@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Projection;
 using OfficeIMO.Excel.Xlsb.Read;
 using OfficeIMO.Excel.Xlsb.Styles;
@@ -145,7 +146,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                         XlsbFutureRecord.AppendText(sparkline, "sqref", cell);
                         break;
                     case BrtEndSparklineGroup:
-                        _owner.ExtensionGroup(ExcelSheet.SparklineExtensionUri, ElementName).Append(_group);
+                        _owner.ExtensionGroup(ExcelExtensionUris.Sparklines, ElementName).Append(_group);
                         _group = _sparklines = default;
                         break;
                 }

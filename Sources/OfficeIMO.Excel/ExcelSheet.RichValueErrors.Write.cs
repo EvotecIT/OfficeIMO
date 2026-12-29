@@ -85,7 +85,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode block = future.Append(future.CreateElement(WorksheetMarkup, "bk"));
             OfficeXmlNode extensions = block.Append(block.CreateElement(WorksheetMarkup, "extLst"));
             OfficeXmlNode extension = extensions.Append(extensions.CreateElement(WorksheetMarkup, "ext"));
-            extension.SetAttribute("uri", RichValueMetadataExtensionUri);
+            extension.SetAttribute("uri", ExcelExtensionUris.RichValue);
             extension.Append(extension.CreateElement(RichValueErrorLookup.RichData, "rvb", "xlrd")).SetUInt32Attribute("i", value);
         }
 
