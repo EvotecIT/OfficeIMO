@@ -111,8 +111,11 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 related.Link(WorkbookPart, partName, OfficeIMO.Excel.Xlsb.Write.XlsbWorkbookRelatedPartWriter.CustomXmlRelationshipType);
             foreach ((_, string partName) in native.PersonParts)
                 related.Link(WorkbookPart, partName, OfficeIMO.Excel.Xlsb.Write.XlsbThreadedCommentParts.PersonRelationshipType);
-            if (native.HasDynamicArrays || native.RichErrors.Count != 0) {
-                byte[] metadata = ExcelSheet.CreateCellMetadata(native.HasDynamicArrays, native.RichErrors, out byte[]? richValues, out byte[]? richStructures);
+            if (native.CarriedRichValues != null) {
+                foreach ((_, string type, string partName) in native.RichValueParts) related.Link(WorkbookPart, partName, type);
+            }
+            if (native.HasDynamicArrays || native.RichErrors.Count != 0 || native.CarriedRichValues?.Count > 0) {
+                byte[] metadata = ExcelSheet.CreateCellMetadata(native.HasDynamicArrays, native.RichErrors, native.CarriedRichValues, out byte[]? richValues, out byte[]? richStructures);
                 if (richValues != null) AddRichPart(ExcelPartKind.RichValues, richValues);
                 if (richStructures != null) AddRichPart(ExcelPartKind.RichValueStructures, richStructures);
                 package.CreateBinaryPart("/xl/metadata.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheetMetadata+xml", metadata);

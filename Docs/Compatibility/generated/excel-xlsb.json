@@ -229,6 +229,21 @@
       "note":""
     },
     {
+      "id":"Excel.Xlsb.Cells.RichValues",
+      "formatId":"Excel.Xlsb",
+      "family":"Excel",
+      "category":"Cells",
+      "description":"Pictures in cells, linked data types, and errors such as #SPILL!.",
+      "representability":"Native",
+      "legacyImport":"Native",
+      "newLegacyWrite":"Approximated",
+      "legacyRoundTrip":"PreservedOpaque",
+      "modernToLegacy":"Approximated",
+      "legacyToModern":"Native",
+      "affectedFidelity":"Editability, Carrier",
+      "note":"Rich values project with their parts and are written natively. Pictures in cells can be added, replaced and removed in a loaded XLSB, except when its cells also hold cube values or its rich values can't be read. Other metadata of cell values, such as cube values, blocks."
+    },
+    {
       "id":"Excel.Xlsb.Security.Protection",
       "formatId":"Excel.Xlsb",
       "family":"Excel",

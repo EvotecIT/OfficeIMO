@@ -16,9 +16,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         };
 
         /// <summary>Whether <see cref="Append"/> writes this workbook part, or a generated part takes its place.</summary>
-        internal static bool Carries(ExcelPartRef workbook, ExcelPartRef part) =>
+        internal static bool Carries(RichValueParts richValues, ExcelPartRef part) =>
             IsCopied(part) || part.Kind is ExcelPartKind.ExternalWorkbook or ExcelPartKind.PivotCacheDefinition
-            || RichValueErrorLookup.IsErrorPart(part) && RichValueErrorLookup.HoldsOnlyErrors(workbook);
+            || richValues.Written.Contains(part);
 
         private static bool IsCopied(ExcelPartRef part) => part.NormalizedRelationshipType is VbaProjectRelationshipType or CustomXmlRelationshipType
             or XlsbThreadedCommentParts.PersonRelationshipType;

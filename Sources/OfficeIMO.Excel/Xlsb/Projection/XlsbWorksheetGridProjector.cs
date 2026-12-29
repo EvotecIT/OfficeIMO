@@ -75,13 +75,14 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             // lookup because it determines indices of later plain strings in the same workbook.
             if (richText && cell.TextRuns != null && cell.FormulaBytes == null && cell.Value is string text) {
                 writer.WriteAttributeString("t", "inlineStr");
+                if (cell.RichValueIndex != 0U) writer.WriteAttributeString("vm", InvariantNumberText.Get(cell.RichValueIndex));
                 WriteRichText(writer, text, cell.TextRuns, styles);
                 writer.WriteEndElement();
                 recordMutation(null, true);
                 return;
             }
             if (type != null) writer.WriteAttributeString("t", type);
-            if (cell.RichErrorIndex != 0U) writer.WriteAttributeString("vm", InvariantNumberText.Get(cell.RichErrorIndex));
+            if (cell.RichValueIndex != 0U) writer.WriteAttributeString("vm", InvariantNumberText.Get(cell.RichValueIndex));
             if (formula != null) {
                 writer.WriteStartElement("f", Namespace);
                 if (value != null) writer.WriteAttributeString("ca", "1");

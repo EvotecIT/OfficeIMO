@@ -465,7 +465,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     bool marked = cell.SourceRecordData == null && cell.CellMetadataIndex != 0U;
                     if (cell.KeepsSourceMetadata) {
                         foreach (XlsbRecord record in metadata)
-                            if (!marked || record.Type != XlsbCellMetadata.BrtCellMeta) WriteRecord(output, record);
+                            if (record.Type == XlsbCellMetadata.BrtCellMeta ? !marked : !cell.ReplacesValueMetadata) WriteRecord(output, record);
                     }
                     WriteCell(output, cell);
                 }
@@ -502,6 +502,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         private static void WriteCell(Stream output, XlsbWriteCell cell, XlsbSharedStringTable? sharedStrings = null) {
             if (cell.SourceRecordType.HasValue && cell.SourceRecordData != null) {
+                if (cell.ReplacesValueMetadata && cell.ValueMetadataIndex != 0U)
+                    XlsbRecordWriter.Write(output, XlsbCellMetadata.BrtValueMeta, XlsbCellMetadata.CellMetadata(cell.ValueMetadataIndex));
                 XlsbRecordWriter.Write(output, cell.SourceRecordType.Value, cell.SourceRecordData);
                 if (cell.FormulaGroup != null) XlsbRecordWriter.Write(output, cell.FormulaGroup.Type, cell.FormulaGroup.Payload);
                 return;

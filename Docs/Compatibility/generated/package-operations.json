@@ -5323,6 +5323,20 @@
       "limitation":""
     },
     {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Cells.RichValues:modern-to-legacy",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel",
+      "targetFormatId":"Excel.Xlsb",
+      "capabilityId":"Excel.Xlsb.Cells.RichValues",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Cells.RichValues::modern-to-legacy",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlam",".xlsm",".xlsx",".xltm",".xltx"],
+      "limitation":"Rich values project with their parts and are written natively. Pictures in cells can be added, replaced and removed in a loaded XLSB, except when its cells also hold cube values or its rich values can't be read. Other metadata of cell values, such as cube values, blocks."
+    },
+    {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Cells.Values:modern-to-legacy",
       "packageId":"OfficeIMO.Excel",
       "formatId":"Excel",
@@ -7829,6 +7843,20 @@
       "limitation":""
     },
     {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Cells.RichValues:new-legacy-write",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Cells.RichValues",
+      "operation":"Create",
+      "state":"Partial",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Cells.RichValues::new-legacy-write",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Rich values project with their parts and are written natively. Pictures in cells can be added, replaced and removed in a loaded XLSB, except when its cells also hold cube values or its rich values can't be read. Other metadata of cell values, such as cube values, blocks."
+    },
+    {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Cells.Values:new-legacy-write",
       "packageId":"OfficeIMO.Excel",
       "formatId":"Excel.Xlsb",
@@ -8247,6 +8275,20 @@
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
       "limitation":""
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Cells.RichValues:legacy-import",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Cells.RichValues",
+      "operation":"Read",
+      "state":"Supported",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Cells.RichValues::legacy-import",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Rich values project with their parts and are written natively. Pictures in cells can be added, replaced and removed in a loaded XLSB, except when its cells also hold cube values or its rich values can't be read. Other metadata of cell values, such as cube values, blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Cells.Values:legacy-import",
@@ -8669,6 +8711,20 @@
       "limitation":""
     },
     {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Cells.RichValues:legacy-round-trip-edit",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Cells.RichValues",
+      "operation":"Edit",
+      "state":"Preserved",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Cells.RichValues::legacy-round-trip-edit",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Rich values project with their parts and are written natively. Pictures in cells can be added, replaced and removed in a loaded XLSB, except when its cells also hold cube values or its rich values can't be read. Other metadata of cell values, such as cube values, blocks."
+    },
+    {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Cells.Values:legacy-round-trip-edit",
       "packageId":"OfficeIMO.Excel",
       "formatId":"Excel.Xlsb",
@@ -9089,6 +9145,20 @@
       "limitation":""
     },
     {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Cells.RichValues:legacy-round-trip-preserve",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"",
+      "capabilityId":"Excel.Xlsb.Cells.RichValues",
+      "operation":"Preserve",
+      "state":"Preserved",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Cells.RichValues::legacy-round-trip-preserve",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Rich values project with their parts and are written natively. Pictures in cells can be added, replaced and removed in a loaded XLSB, except when its cells also hold cube values or its rich values can't be read. Other metadata of cell values, such as cube values, blocks."
+    },
+    {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Cells.Values:legacy-round-trip-preserve",
       "packageId":"OfficeIMO.Excel",
       "formatId":"Excel.Xlsb",
@@ -9507,6 +9577,20 @@
       "sourceCatalog":"OfficeIMO.Excel.Xlsb",
       "extensions":[".xlsb"],
       "limitation":""
+    },
+    {
+      "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Cells.RichValues:legacy-to-modern",
+      "packageId":"OfficeIMO.Excel",
+      "formatId":"Excel.Xlsb",
+      "targetFormatId":"Excel",
+      "capabilityId":"Excel.Xlsb.Cells.RichValues",
+      "operation":"Convert",
+      "state":"Supported",
+      "publicApi":"ExcelCompatibilityCatalog.Xlsb",
+      "evidence":"OfficeIMO.Excel.Xlsb::Excel.Xlsb.Cells.RichValues::legacy-to-modern",
+      "sourceCatalog":"OfficeIMO.Excel.Xlsb",
+      "extensions":[".xlsb"],
+      "limitation":"Rich values project with their parts and are written natively. Pictures in cells can be added, replaced and removed in a loaded XLSB, except when its cells also hold cube values or its rich values can't be read. Other metadata of cell values, such as cube values, blocks."
     },
     {
       "id":"legacy:OfficeIMO.Excel.Xlsb:Excel.Xlsb.Cells.Values:legacy-to-modern",
