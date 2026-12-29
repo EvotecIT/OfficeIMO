@@ -65,7 +65,7 @@ internal static partial class DocumentReaderEngine {
         if (!TryResolveCustomHandlerBySourceName(sourceName, out ReaderHandlerDescriptor handler) ||
             !handler.SupportsPathInput) return CombineMaxInputBytes(options.MaxInputBytes, options.InputByteBudget);
         long? configured = options.MaxInputBytes ?? handler.ResolveDefaultMaxInputBytes(sourceName);
-        return CombineMaxInputBytes(CombineMaxInputBytes(configured, handler.MaxInputBytesCeiling), options.InputByteBudget);
+        return CombineMaxInputBytes(CombineMaxInputBytes(configured, handler.ResolveInputCeiling(options)), options.InputByteBudget);
     }
 
     internal static long? ResolveStreamMaxInputBytes(string? sourceName, ReaderOptions options, bool streamCanSeek) {
@@ -76,28 +76,27 @@ internal static partial class DocumentReaderEngine {
         else if (TryResolveCustomHandlerBySourceName(sourceName, out ReaderHandlerDescriptor handler) &&
             handler.SupportsStreamInput) configured = handler.ResolveDefaultMaxInputBytes(sourceName);
         else configured = streamCanSeek ? null : DefaultUnidentifiedStreamMaxInputBytes;
-        return CombineHandlerInputCeiling(sourceName, configured, requireStreamInput: true);
+        return CombineHandlerInputCeiling(sourceName, configured, options, requireStreamInput: true);
     }
 
     private static long ResolvePreferContentInputLimit(string? sourceName, ReaderOptions options,
         bool requireStreamInput) {
         if (options.MaxInputBytes.HasValue) return CombineHandlerInputCeiling(
-            sourceName, options.MaxInputBytes.Value, requireStreamInput)
+            sourceName, options.MaxInputBytes.Value, options, requireStreamInput)
             ?? options.MaxInputBytes.Value;
         if (!TryResolveCustomHandlerBySourceName(sourceName, out ReaderHandlerDescriptor handler)
             || (requireStreamInput ? !handler.SupportsStreamInput : !handler.SupportsPathInput)) {
             return DefaultUnidentifiedStreamMaxInputBytes;
         }
         long? knownLimit = CombineMaxInputBytes(handler.ResolveDefaultMaxInputBytes(sourceName),
-            handler.MaxInputBytesCeiling);
+            handler.ResolveInputCeiling(options));
         return knownLimit ?? DefaultUnidentifiedStreamMaxInputBytes;
     }
 
-    private static long? CombineHandlerInputCeiling(string? sourceName, long? configured, bool requireStreamInput) {
+    private static long? CombineHandlerInputCeiling(string? sourceName, long? configured, ReaderOptions options, bool requireStreamInput) {
         if (TryResolveCustomHandlerBySourceName(sourceName, out ReaderHandlerDescriptor handler) &&
-            (requireStreamInput ? handler.SupportsStreamInput : handler.SupportsPathInput) &&
-            handler.MaxInputBytesCeiling.HasValue) {
-            return CombineMaxInputBytes(configured, handler.MaxInputBytesCeiling);
+            (requireStreamInput ? handler.SupportsStreamInput : handler.SupportsPathInput)) {
+            return CombineMaxInputBytes(configured, handler.ResolveInputCeiling(options));
         }
         return configured;
     }
@@ -105,7 +104,7 @@ internal static partial class DocumentReaderEngine {
     internal static ReaderInputLimitProbe? ResolveStreamInputLimitProbe(string? sourceName, ReaderOptions options) {
         if (options.DetectionInspectContainers && string.IsNullOrEmpty(TryGetExtension(sourceName)) &&
             TryResolveCustomHandlerByKind(ReaderInputKind.Project, false, out var project) &&
-            (project.MaxInputBytesCeiling ?? (options.MaxInputBytes.HasValue ? null : project.DefaultMaxInputBytes)) is long ceiling) {
+            (project.ResolveInputCeiling(options) ?? (options.MaxInputBytes.HasValue ? null : project.DefaultMaxInputBytes)) is long ceiling) {
             // A nameless stream has no extension policy. Apply the registered limit as soon as
             // the bounded prefix contains enough of the compound directory to identify Project.
             int length = Math.Max(1, Math.Min(options.DetectionMaxProbeBytes, ReaderOptions.MaxDetectionProbeBytes));
@@ -134,7 +133,7 @@ internal static partial class DocumentReaderEngine {
         string? sourceName,
         ReaderOptions options) {
         long? configured = options.MaxInputBytes ?? handler.ResolveDefaultMaxInputBytes(sourceName);
-        return CombineMaxInputBytes(CombineMaxInputBytes(configured, handler.MaxInputBytesCeiling), options.InputByteBudget);
+        return CombineMaxInputBytes(CombineMaxInputBytes(configured, handler.ResolveInputCeiling(options)), options.InputByteBudget);
     }
 
     private static long? CombineMaxInputBytes(long? configured, long? ceiling) =>

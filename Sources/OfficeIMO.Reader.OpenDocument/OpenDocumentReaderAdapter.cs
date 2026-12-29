@@ -168,7 +168,7 @@ internal static partial class OpenDocumentReaderAdapter {
             DeferBinaryPayloads = options.Projection == ReaderProjection.TextAndMetadata };
         if (options.MaxInputBytes.HasValue) result.MaxInputBytes = options.MaxInputBytes.Value;
         if (formatOptions.MaxXmlCharacters is long characters) {
-            result.MaxXmlCharacters = options.StrictFormatLimits && characters == ReaderOptions.DefaultOpenXmlMaxCharactersInPart
+            result.MaxXmlCharacters = options.StrictFormatLimits && !formatOptions.HasExplicitXmlLimit
                 ? ReaderOptions.SafeXmlCharacters : characters;
         }
         return result;

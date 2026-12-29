@@ -24,7 +24,8 @@ internal static class HtmlRenderInputGuard {
             options.MaxInputCharacters);
     }
 
-    internal static void ValidateDocument(IHtmlDocument document, HtmlRenderOptions options, CancellationToken cancellationToken) {
+    /// <summary>Checks the node limit and returns the number of nodes.</summary>
+    internal static int ValidateDocument(IHtmlDocument document, HtmlRenderOptions options, CancellationToken cancellationToken) {
         var limits = new HtmlDomLimitTracker(options.MaxHtmlNodes, null);
         var pending = new Stack<INode>();
         PushChildren(document, pending);
@@ -36,7 +37,7 @@ internal static class HtmlRenderInputGuard {
             nodes++;
             PushChildren(node, pending);
         }
-        options.DocumentNodeCount = nodes;
+        return nodes;
     }
 
     private static void PushChildren(INode node, Stack<INode> pending) {

@@ -3271,7 +3271,7 @@
     <value>Compare o documento atual com este PDF. As páginas são pareadas na ordem de seleção.</value>
   </data>
   <data name="Comparison.PageLimit" xml:space="preserve">
-    <value>A comparação é limitada a 100 páginas por documento. Extraia um intervalo menor para revisar.</value>
+    <value>A comparação é limitada a 1.000 páginas por documento. Extraia um intervalo menor para revisar.</value>
   </data>
   <data name="PrintPreview.Resolution" xml:space="preserve">
     <value>Resolução de rasterização (DPI)</value>
@@ -6057,7 +6057,7 @@ Defeitos recuperados: {7:N0} · Apenas detectados: {8:N0}</value>
     <value>Todas as páginas ou, por exemplo, 5-8,last</value>
   </data>
   <data name="Comparison.RangeDescription" xml:space="preserve">
-    <value>Até 100 páginas selecionadas por documento, pareadas em ordem. Sem detecção semântica nem de páginas movidas.</value>
+    <value>Até 1.000 páginas selecionadas por documento, pareadas em ordem. Sem detecção semântica nem de páginas movidas.</value>
   </data>
   <data name="Comparison.ExportReport" xml:space="preserve">
     <value>Exportar relatório</value>

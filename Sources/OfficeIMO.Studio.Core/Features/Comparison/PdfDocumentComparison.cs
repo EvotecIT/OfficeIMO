@@ -207,12 +207,15 @@ internal static class PdfDocumentComparison {
 
         private void Add(PdfDifferenceKind kind, int? page, int? otherPage) => _differences.Add(new PdfDifference(kind, page, otherPage, [], []));
 
+        // Keeps every page number up to the limit below half a page.
+        private const double PageFraction = MaximumPages * 10D;
+
         /// <summary>Where the difference is in this document; a page only in the other one follows the page before it.</summary>
         private double Position(PdfDifference difference) {
             if (difference.Page is { } page) return page;
             for (int previous = (difference.OtherPage ?? 0) - 1; previous > 0; previous--)
-                if (_otherPageMap.TryGetValue(previous, out int mapped)) return mapped + 0.5 + (difference.OtherPage!.Value / 10_000D);
-            return (difference.OtherPage ?? 0) / 10_000D;
+                if (_otherPageMap.TryGetValue(previous, out int mapped)) return mapped + 0.5 + (difference.OtherPage!.Value / PageFraction);
+            return (difference.OtherPage ?? 0) / PageFraction;
         }
 
         /// <summary>What concerns the whole page comes first, except the general remarks, which follow the exact differences.</summary>

@@ -31,7 +31,7 @@ public sealed partial class MainWindowViewModel {
     public string ComparisonExpectedRangeLabel => ComparisonText("ExpectedRange", "Current pages");
     public string ComparisonActualRangeLabel => ComparisonText("ActualRange", "Comparison pages");
     public string ComparisonRangeHint => ComparisonText("RangeHint", "All pages, or e.g. 5-8,last");
-    public string ComparisonRangeDescription => ComparisonText("RangeDescription", "Up to 100 selected pages per document, paired in order. No semantic or moved-page detection.");
+    public string ComparisonRangeDescription => ComparisonText("RangeDescription", "Up to 1,000 selected pages per document, paired in order. No semantic or moved-page detection.");
     public string ComparisonExportReportLabel => ComparisonText("ExportReport", "Export report");
     public bool HasComparisonDifferences => ComparisonDifferences.Count > 0;
     public bool HasComparisonDifferenceImage => ComparisonDifferenceImage is not null;
@@ -84,7 +84,8 @@ public sealed partial class MainWindowViewModel {
                     ExpectedPages = expectedPages, ActualPages = actualPages,
                     Scale = 1, MaxPages = MaximumComparisonPages, MaxPixelsPerImage = MaximumComparisonRasterPixels,
                     MaxTotalPixels = 3_000_000_000L,
-                    MaxTotalOutputBytes = 512L * 1024 * 1024
+                    // As text in the exported report these images stay below the document limit.
+                    MaxTotalOutputBytes = 360L * 1024 * 1024
                 }, operation.Token), operation.Token).ConfigureAwait(true);
             operation.Token.ThrowIfCancellationRequested();
             if (_disposed || !ReferenceEquals(_session, primary) || !ReferenceEquals(_comparisonSession, actual) ||

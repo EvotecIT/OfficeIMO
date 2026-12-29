@@ -20,7 +20,13 @@ public sealed class ReaderOpenDocumentOptions {
 
     /// <summary>Maximum decoded XML characters accepted by the OpenDocument parser. Default: 256 Mi, or 10,000,000 with
     /// <see cref="ReaderOptions.CreateSafeIngestion"/>.</summary>
-    public long? MaxXmlCharacters { get; set; } = ReaderOptions.DefaultOpenXmlMaxCharactersInPart;
+    public long? MaxXmlCharacters {
+        get => _maxXmlCharacters;
+        set { _maxXmlCharacters = value; HasExplicitXmlLimit = true; }
+    }
+
+    private long? _maxXmlCharacters = ReaderOptions.DefaultOpenXmlMaxCharactersInPart;
+    internal bool HasExplicitXmlLimit { get; private set; }
 
     /// <summary>Maximum text characters extracted across the document before building joined text or Markdown. Repeated cells consume this budget for each logical occurrence.</summary>
     public long MaxExtractedCharacters { get; set; } = 16_000_000L;
@@ -50,7 +56,8 @@ public sealed class ReaderOpenDocumentOptions {
         MaxLinks = MaxLinks,
         MaxLinkCharacters = MaxLinkCharacters,
         MaxRichBlocks = MaxRichBlocks,
-        MaxXmlCharacters = MaxXmlCharacters,
+        _maxXmlCharacters = _maxXmlCharacters,
+        HasExplicitXmlLimit = HasExplicitXmlLimit,
         MaxExtractedCharacters = MaxExtractedCharacters
     };
 }

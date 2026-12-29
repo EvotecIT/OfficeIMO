@@ -160,7 +160,7 @@ public static class HtmlRenderEngine {
         HtmlSerializedShadowRootProjector.Apply(document, resolved, diagnostics, cancellationToken);
         HtmlRenderAdditionalStylesheetApplier.Apply(document, resolved.AdditionalStylesheets.ToList());
         HtmlCssRuleBlockScanner.ValidateDocument(document, limits);
-        HtmlRenderInputGuard.ValidateDocument(document, resolved, cancellationToken);
+        resolved.DocumentNodeCount = HtmlRenderInputGuard.ValidateDocument(document, resolved, cancellationToken);
         var resourceOptions = new HtmlResourcePipelineOptions {
             BaseUri = resolved.BaseUri,
             UrlPolicy = (resolved.UrlPolicy ?? HtmlUrlPolicy.CreateOfficeIMOProfile()).Clone(),
@@ -360,7 +360,7 @@ public static class HtmlRenderEngine {
         HtmlSerializedShadowRootProjector.Apply(document, resolved, diagnostics, cancellationToken);
         HtmlRenderAdditionalStylesheetApplier.Apply(document, resolved.AdditionalStylesheets.ToList());
         HtmlCssRuleBlockScanner.ValidateDocument(document, limits);
-        HtmlRenderInputGuard.ValidateDocument(document, resolved, cancellationToken);
+        resolved.DocumentNodeCount = HtmlRenderInputGuard.ValidateDocument(document, resolved, cancellationToken);
         var resourceOptions = new HtmlResourcePipelineOptions {
             BaseUri = resolved.BaseUri,
             UrlPolicy = (resolved.UrlPolicy ?? HtmlUrlPolicy.CreateOfficeIMOProfile()).Clone(),

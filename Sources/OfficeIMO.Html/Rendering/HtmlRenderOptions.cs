@@ -244,7 +244,7 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     internal bool HasExplicitHtmlNodeLimit => _maxHtmlNodes.HasValue;
 
     // Counted when a render starts, so that work limits the caller did not set allow for a long document
-    // while a small one still cannot ask for more than its size explains.
+    // while a small one still cannot ask for more than its size explains. A frame shares the limits of its page.
     internal int DocumentNodeCount { get; set; }
 
     private int ScaleToDocument(int minimum, int perNode) =>

@@ -35,8 +35,8 @@ public static partial class HtmlComputedStyleEngine {
     }
 
     /// <summary>Computes styles keyed by owned nodes from the supplied document snapshot.</summary>
-    /// <remarks>Prepared documents use the untrusted input and CSS budgets by default. To supply
-    /// different limits, create an HtmlConversionDocument with explicit limits and use that overload.</remarks>
+    /// <remarks>Prepared documents use the default limits of <see cref="HtmlLoadOptions"/>. For untrusted input, create an
+    /// HtmlConversionDocument with <see cref="HtmlLoadOptions.UntrustedDefaults"/> and use that overload.</remarks>
     public static IReadOnlyDictionary<Dom.HtmlElement, HtmlComputedStyle> Compute(
         Dom.HtmlDocument document,
         HtmlCssMediaContext mediaContext = HtmlCssMediaContext.Screen) =>

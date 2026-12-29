@@ -8,7 +8,7 @@ namespace OfficeIMO.Word.Pdf {
         private const double NativeEmusPerPoint = 12700D;
         private const int MaxNativeWordChartSeries = 256;
         private const int MaxNativeWordChartPoints = 1_000_000;
-        // Points across all series, with the gaps of a sparse cache filled in.
+        // The renderer keeps every category for every series, also where a series has no point.
         private const long MaxNativeWordChartTotalPoints = 4_000_000L;
         // The chart fills its wp:extent frame. The bounds only reject degenerate or runaway
         // frames; page-width fitting happens when the drawing is placed (NativeChartDrawingStyle).
@@ -347,7 +347,6 @@ namespace OfficeIMO.Word.Pdf {
             var automaticColors = new OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartAutomaticColors.SeriesResolutionContext();
 
             int seriesIndex = 0;
-            long totalPoints = 0L;
             foreach ((OfficeXmlNode seriesElement, int originalSeriesIndex) in GetNativeWordOrderedSeriesElements(chartElement)) {
                 if (seriesIndex >= MaxNativeWordChartSeries) {
                     throw new NativeWordChartLimitException("Word chart cache exceeds the maximum supported series count.");
@@ -377,8 +376,8 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
-                totalPoints += values.Count;
-                if (totalPoints > MaxNativeWordChartTotalPoints) {
+                long categoryCount = Math.Max(categoryList.Count, Math.Max(currentCategories.Count, values.Count));
+                if (categoryCount * (series.Count + 1) > MaxNativeWordChartTotalPoints) {
                     throw new NativeWordChartLimitException("Word chart cache exceeds the maximum supported point count.");
                 }
 
@@ -518,6 +517,7 @@ namespace OfficeIMO.Word.Pdf {
                 return Array.Empty<string>();
             }
 
+            EnsureNativeWordChartDeclaredCount(container);
             var values = new SortedDictionary<uint, string>();
             uint fallbackIndex = 0;
             uint maxIndex = 0;
@@ -559,6 +559,7 @@ namespace OfficeIMO.Word.Pdf {
                 return Array.Empty<double>();
             }
 
+            EnsureNativeWordChartDeclaredCount(container);
             var values = new SortedDictionary<uint, double>();
             uint fallbackIndex = 0;
             uint maxIndex = 0;
@@ -1643,6 +1644,12 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>An <c>xsd:boolean</c> value as the SDK's <c>BooleanValue</c> reads it; a value it can't parse throws as the SDK does.</summary>
         private static bool ParseNativeWordChartBoolean(string text) =>
             ParseBoolean(text) ?? throw new FormatException("The text value is not a valid boolean.");
+
+        private static void EnsureNativeWordChartDeclaredCount(OfficeXmlNode container) {
+            if (container.FirstDescendant(C, "ptCount").UIntVal() > MaxNativeWordChartPoints) {
+                throw new NativeWordChartLimitException("Word chart cache exceeds the maximum supported point count.");
+            }
+        }
 
         private static void EnsureNativeWordChartPointIndex(uint index) {
             if (index >= MaxNativeWordChartPoints) {

@@ -22,16 +22,33 @@ public sealed class ReaderRtfOptions {
     /// Options passed to the shared RTF parser and semantic binder.
     /// </summary>
     public RtfLoadOptions? LoadOptions {
-        get => _loadOptions ??= new RtfLoadOptions();
-        set => _loadOptions = value;
+        get {
+            if (_loadOptions == null) {
+                _loadOptions = new RtfLoadOptions();
+                _createdByReading = true;
+            }
+            return _loadOptions;
+        }
+        set {
+            _loadOptions = value;
+            _createdByReading = false;
+        }
     }
 
     private RtfLoadOptions? _loadOptions;
+    // Reading the property only creates the defaults, so safe ingestion still tightens the limits left at them.
+    private bool _createdByReading;
 
     /// <summary>The options to read with: a copy of the caller's, or the defaults for ordinary or safe ingestion.</summary>
-    internal RtfLoadOptions ResolveLoadOptions(bool strict) =>
-        _loadOptions != null ? CloneReadOptions(_loadOptions)! : strict ? RtfLoadOptions.UntrustedDefaults : new RtfLoadOptions();
-
+    internal RtfLoadOptions ResolveLoadOptions(bool strict) {
+        if (_loadOptions == null) return strict ? RtfLoadOptions.UntrustedDefaults : new RtfLoadOptions();
+        RtfLoadOptions result = CloneReadOptions(_loadOptions)!;
+        if (strict && _createdByReading) {
+            if (result.MaxInputBytes == new RtfLoadOptions().MaxInputBytes) result.MaxInputBytes = RtfLoadOptions.UntrustedDefaults.MaxInputBytes;
+            result.Limits.TightenDefaults();
+        }
+        return result;
+    }
 
     /// <summary>
     /// When true, emits one or more chunks per top-level RTF block. Default: true.
@@ -71,6 +88,7 @@ public sealed class ReaderRtfOptions {
     /// </summary>
     public ReaderRtfOptions Clone() => new ReaderRtfOptions {
         LoadOptions = CloneReadOptions(_loadOptions),
+        _createdByReading = _createdByReading,
         ChunkByBlock = ChunkByBlock,
         IncludeHeadersAndFooters = IncludeHeadersAndFooters,
         IncludeNotes = IncludeNotes,

@@ -18,5 +18,6 @@
     "PSWriteOffice",
     "OfficeIMO Studio"
   ],
-  "description": "Large scans in PDFs, HTML reports of more than 4,096 table rows or 1,000 pages, RTF files with photographs, Office, Project and command-line inputs above the old size limits, long Word charts and PDF comparisons beyond 100 pages now work without raising a limit. `UntrustedDefaults` and `ReaderOptions.CreateSafeIngestion` keep the tight limits for uploaded files."
+  "description": "Large scans in PDFs, HTML reports of more than 4,096 table rows or 1,000 pages, RTF files with photographs, Office, Project and command-line inputs above the old size limits, long Word charts and PDF comparisons beyond 100 pages now work without raising a limit. `UntrustedDefaults` and `ReaderOptions.CreateSafeIngestion` keep the tight limits for uploaded files.",
+  "pr": 5163
 }

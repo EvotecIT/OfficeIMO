@@ -14,6 +14,7 @@ public static class OfficeDocumentReaderBuilderProjectExtensions {
             Description = "Stored tasks, resources and assignments from Microsoft Project schedules.",
             Kind = ReaderInputKind.Project, Extensions = extensions,
             DefaultMaxInputBytes = new global::OfficeIMO.Project.ProjectLoadOptions().MaxInputBytes,
+            SafeIngestionMaxInputBytes = global::OfficeIMO.Project.ProjectLoadOptions.UntrustedDefaults.MaxInputBytes,
             ExtensionValidationProbeStream = ProjectReaderAdapter.RecognizesMpx,
             ReadPath = ProjectReaderAdapter.Read,
             ReadStream = ProjectReaderAdapter.Read,

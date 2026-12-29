@@ -1,8 +1,11 @@
 using System.IO.Compression;
 using System.Text;
 using OfficeIMO.Reader.Html;
+using OfficeIMO.OpenDocument;
+using OfficeIMO.Reader.OpenDocument;
 using OfficeIMO.Reader.Project;
 using OfficeIMO.Reader.Rtf;
+using OfficeIMO.Rtf;
 using OfficeIMO.Reader.Word;
 using OfficeIMO.Word;
 using Xunit;
@@ -48,6 +51,38 @@ public sealed class ReaderLargeSourceDefaultsTests {
 
         AssertOnlySafeIngestionRefuses(new OfficeDocumentReaderBuilder().AddRtfHandler().Build(),
             Encoding.ASCII.GetBytes(rtf), "book.rtf", "Last paragraph");
+    }
+
+    [Fact]
+    public void ReadingTheRtfLoadOptionsKeepsTheSafeLimits() {
+        byte[] rtf = Encoding.ASCII.GetBytes(@"{\rtf1\ansi " + string.Concat(Enumerable.Repeat(new string('x', 1_000_000) + @"\par ", 9)) + "}");
+        var options = new ReaderRtfOptions();
+        options.LoadOptions!.HyperlinkPolicy = RtfHyperlinkReadPolicy.AllowAll;
+        var raised = new ReaderRtfOptions { LoadOptions = new RtfLoadOptions() };
+
+        Assert.Equal("MaxTextCharacters", Assert.Throws<OfficeLimitExceededException>(() => Read(options)).LimitName);
+        Assert.NotEmpty(Read(raised));
+
+        IReadOnlyList<ReaderChunk> Read(ReaderRtfOptions format) => new OfficeDocumentReaderBuilder().AddRtfHandler(format).Build()
+            .ReadDocument(new MemoryStream(rtf), "book.rtf", ReaderOptions.CreateSafeIngestion()).Chunks;
+    }
+
+    [Fact]
+    public void AnExplicitOpenDocumentLimitAppliesToSafeIngestionEvenWhenItEqualsTheDefault() {
+        OdtDocument document = OdtDocument.Create();
+        // Varied letters keep the compression ratio of an ordinary document.
+        var random = new Random(1);
+        document.AddParagraph(new string(Enumerable.Range(0, 11_000_000).Select(_ => (char)('a' + random.Next(26))).ToArray()));
+        using var flat = new MemoryStream();
+        document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml });
+        var unset = new ReaderOpenDocumentOptions();
+        var explicitLimit = new ReaderOpenDocumentOptions { MaxXmlCharacters = unset.MaxXmlCharacters };
+
+        Assert.Contains("MaxXmlCharacters", Assert.Throws<OfficeLimitExceededException>(() => Read(unset)).LimitName);
+        Assert.NotEmpty(Read(explicitLimit));
+
+        IReadOnlyList<ReaderChunk> Read(ReaderOpenDocumentOptions format) => new OfficeDocumentReaderBuilder().AddOpenDocumentHandler(format).Build()
+            .ReadDocument(new MemoryStream(flat.ToArray()), "book.fodt", ReaderOptions.CreateSafeIngestion()).Chunks;
     }
 
     private static void AssertOnlySafeIngestionRefuses(OfficeDocumentReader reader, byte[] source, string name, string lastText) {

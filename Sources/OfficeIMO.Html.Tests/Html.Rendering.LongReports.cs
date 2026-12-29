@@ -10,7 +10,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlRender_LongReportTableNeedsNoRaisedLimit() {
         const int rows = 6_000;
-        var html = new StringBuilder("<style>table{border-collapse:collapse}td{border:1px solid;font:8px Arial}</style><table>");
+        var html = new StringBuilder("<style>table{border-collapse:collapse}td{border:1px solid;font:8px Arial}</style><iframe srcdoc='A small frame'></iframe><table>");
         for (int row = 0; row < rows; row++) {
             html.Append("<tr>");
             for (int column = 0; column < 9; column++) html.Append("<td>R").Append(row).Append('C').Append(column).Append("</td>");

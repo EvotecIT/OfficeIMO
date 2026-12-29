@@ -11,7 +11,7 @@ public sealed partial class HtmlConversionDocument {
     /// Parses HTML and builds a shared conversion document with logical, style, resource, and normalized-output evidence.
     /// </summary>
     /// <param name="text">HTML source text.</param>
-    /// <param name="options">Parsing and trust options. <see langword="null"/> uses the untrusted defaults.</param>
+    /// <param name="options">Parsing and trust options. <see langword="null"/> uses the default options; pass <see cref="HtmlLoadOptions.UntrustedDefaults"/> for uploaded files.</param>
     /// <param name="cancellationToken">Token that cancels parsing.</param>
     public static HtmlConversionDocument Parse(string text, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("HTML", options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(text);
@@ -52,7 +52,7 @@ public sealed partial class HtmlConversionDocument {
 
     /// <summary>Creates a conversion snapshot from an owned tree without reparsing its serialized markup.</summary>
     /// <param name="document">Owned tree to capture. It is copied; later edits to it do not change the snapshot.</param>
-    /// <param name="options">Trust and limit options. <see langword="null"/> uses the untrusted defaults.</param>
+    /// <param name="options">Trust and limit options. <see langword="null"/> uses the default options; pass <see cref="HtmlLoadOptions.UntrustedDefaults"/> for uploaded files.</param>
     /// <param name="cancellationToken">Token that cancels validation, cloning, projection and serialization.</param>
     public static HtmlConversionDocument FromDocument(Dom.HtmlDocument document, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("HTML", options?.OnReport, () => {
         ArgumentNullException.ThrowIfNull(document);

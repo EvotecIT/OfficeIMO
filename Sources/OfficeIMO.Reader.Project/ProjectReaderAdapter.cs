@@ -26,6 +26,9 @@ internal static class ProjectReaderAdapter {
         maximum = Math.Min(maximum, int.MaxValue);
         double growth = Math.Max(1D, maximum / (double)limits.MaxInputBytes);
         limits.MaxInputBytes = maximum;
+        // MPX text is counted in bytes against the character limit.
+        limits.MaxXmlCharacters = Math.Max(limits.MaxXmlCharacters, maximum);
+        limits.MaxElements = (int)(limits.MaxElements * growth);
         limits.MaxTasks = (int)(limits.MaxTasks * growth);
         limits.MaxEntities = (int)(limits.MaxEntities * growth);
         limits.MaxNativeValues = (int)(limits.MaxNativeValues * growth);

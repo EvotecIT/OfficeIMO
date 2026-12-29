@@ -81,6 +81,24 @@ public sealed class RtfReadLimits {
     /// <summary>Maximum depth used by the explicit legacy compatibility profile.</summary>
     public static int CompatibilityMaxDepth => 512;
 
+    /// <summary>Replaces every size and count limit that still has its default value with the untrusted one.</summary>
+    internal void TightenDefaults() {
+        RtfReadLimits usual = new RtfReadLimits(), tight = CreateUntrusted();
+        if (MaxInputCharacters == usual.MaxInputCharacters) MaxInputCharacters = tight.MaxInputCharacters;
+        if (MaxTokens == usual.MaxTokens) MaxTokens = tight.MaxTokens;
+        if (MaxGroups == usual.MaxGroups) MaxGroups = tight.MaxGroups;
+        if (MaxTextCharacters == usual.MaxTextCharacters) MaxTextCharacters = tight.MaxTextCharacters;
+        if (MaxBinaryPayloadBytes == usual.MaxBinaryPayloadBytes) MaxBinaryPayloadBytes = tight.MaxBinaryPayloadBytes;
+        if (MaxTotalBinaryBytes == usual.MaxTotalBinaryBytes) MaxTotalBinaryBytes = tight.MaxTotalBinaryBytes;
+        if (MaxImages == usual.MaxImages) MaxImages = tight.MaxImages;
+        if (MaxImageBytes == usual.MaxImageBytes) MaxImageBytes = tight.MaxImageBytes;
+        if (MaxTotalImageBytes == usual.MaxTotalImageBytes) MaxTotalImageBytes = tight.MaxTotalImageBytes;
+        if (MaxObjects == usual.MaxObjects) MaxObjects = tight.MaxObjects;
+        if (MaxObjectBytes == usual.MaxObjectBytes) MaxObjectBytes = tight.MaxObjectBytes;
+        if (MaxTotalObjectBytes == usual.MaxTotalObjectBytes) MaxTotalObjectBytes = tight.MaxTotalObjectBytes;
+        if (MaxSemanticBlocks == usual.MaxSemanticBlocks) MaxSemanticBlocks = tight.MaxSemanticBlocks;
+    }
+
     internal static RtfReadLimits CreateUntrusted() => new RtfReadLimits {
         MaxInputCharacters = 16 * 1024 * 1024,
         MaxTokens = 1_000_000,
