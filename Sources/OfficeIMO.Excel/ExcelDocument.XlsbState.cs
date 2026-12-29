@@ -123,8 +123,10 @@ namespace OfficeIMO.Excel {
         }
 
         private bool CanCopyUnchangedXlsb(ExcelSaveOptions? options) {
+            // Excel can't open the source as it is, so it's rewritten without any edit too.
+            bool needsRepair = _xlsbAdvancedWorkbook?.NeedsExtensionSeparators == true;
             if (IsPackageDeferred && _xlsbDeferredBaseline != null) {
-                if (ReferenceEquals(_deferredPackageBytes, _xlsbDeferredBaseline)
+                if (!needsRepair && ReferenceEquals(_deferredPackageBytes, _xlsbDeferredBaseline)
                     && !_packageDirty && !_packagePropertiesDirty && !_customDocumentPropertiesDirty
                     && _xlsbOriginalPackageBytes != null && !HasXlsbTransformSaveWork(options) && !HasCalculationSaveWork(options)) {
                     return true;
@@ -134,6 +136,7 @@ namespace OfficeIMO.Excel {
             // A related-part change the rewrite can't carry isn't an unchanged copy; the rewrite reports it under the loss policy.
             if (!ProjectionMatchesSource()) return false;
             return SourceFormat == ExcelFileFormat.Xlsb
+                && !needsRepair
                 && !_packageDirty
                 && _xlsbPreservationGuard?.HasWorksheetChanges(this) != true
                 && _xlsbOriginalPackageBytes != null

@@ -83,6 +83,9 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>Whether a value-metadata block names something besides a rich value, so that the blocks can't be written again.</summary>
         internal bool HasOtherValueMetadata { get; set; }
 
+        /// <summary>Whether Excel can't open a worksheet because its extensions follow a conditional format directly. Any rewrite separates them.</summary>
+        internal bool NeedsExtensionSeparators { get; set; }
+
         /// <summary>The position of <see cref="ValueMetadataBlocks"/> for a one-based value-metadata block, or 0.</summary>
         internal uint FindRichValue(uint block) => block >= 1U && block <= (uint)ValueMetadataBlocks.Count ? ValueMetadataBlocks[(int)block - 1] : 0U;
 

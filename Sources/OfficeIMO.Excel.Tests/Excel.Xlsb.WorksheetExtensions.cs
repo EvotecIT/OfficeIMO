@@ -52,6 +52,54 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         AssertSame(Describe(sample), converted);
     }
 
+    [Theory]
+    [InlineData(Rules)]
+    [InlineData(Sparklines)]
+    [InlineData(Validations)]
+    public void Print_options_separate_extensions_from_conditional_formats(string extensions) {
+        // Excel can't open a worksheet in which an extension follows an ordinary conditional format directly.
+        const int brtHLink = 494, brtMargins = 476, brtPrintOptions = 477;
+        using ExcelDocument source = Load(CreateWorkbook(extensions));
+        byte[] created = source.ToBytes(ExcelFileFormat.Xlsb);
+        AssertSeparated(created, brtPrintOptions);
+
+        // A hyperlink takes the place of the print options, and is gone again after an edit.
+        source["Data"].AddHyperlink("J9", source["Limits"], "A1");
+        byte[] linked = source.ToBytes(ExcelFileFormat.Xlsb);
+        AssertSeparated(linked, brtHLink);
+        using (ExcelDocument edited = Load(linked)) {
+            edited["Data"].RemoveHyperlink("J9");
+            AssertSeparated(edited.ToBytes(ExcelFileFormat.Xlsb), brtPrintOptions);
+        }
+
+        // A file saved without a separator gets one, with and without an edit.
+        IReadOnlyList<XlsbRecord> records = ReadRecords(created);
+        using var part = new MemoryStream();
+        foreach (XlsbRecord record in records.Where(static record => record.Type != brtPrintOptions)) XlsbRecordWriter.Write(part, record.Type, record.Data);
+        byte[] adjacent = PackageEntries.Replace(created, "xl/worksheets/sheet1.bin", part.ToArray());
+        foreach (Action<ExcelDocument> edit in new Action<ExcelDocument>[] {
+            static _ => { },
+            static workbook => workbook["Limits"].Cell(1, 1).Value(7),
+            static workbook => workbook["Data"].Cell(1, 1).Value(7),
+            static workbook => workbook["Data"].AddSparklines("A2:C2", "H1")
+        }) {
+            using ExcelDocument repaired = Load(adjacent);
+            edit(repaired);
+            byte[] saved = repaired.ToBytes(ExcelFileFormat.Xlsb);
+            AssertSeparated(saved, brtPrintOptions);
+            using ExcelDocument unchanged = Load(saved);
+            Assert.Equal(saved, unchanged.ToBytes(ExcelFileFormat.Xlsb));
+        }
+
+        static void AssertSeparated(byte[] xlsb, int separator) {
+            const int brtEndConditionalFormatting = 462;
+            int[] types = ReadRecords(xlsb).Select(static record => record.Type).ToArray();
+            Assert.Equal(separator, types[Array.LastIndexOf(types, brtEndConditionalFormatting) + 1]);
+            Assert.Equal(separator == brtPrintOptions ? 1 : 0, types.Count(static type => type == brtPrintOptions));
+            Assert.DoesNotContain(brtMargins, types);
+        }
+    }
+
     private const string Validations = "<ext uri='{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}'><x14:dataValidations disablePrompts='1' xWindow='40' yWindow='60' count='5'>"
         + "<x14:dataValidation type='list' allowBlank='1' showInputMessage='1' showErrorMessage='1' promptTitle='Pick' prompt='One_x000A_of these'><x14:formula1><xm:f>Limits!$A$1:$A$2</xm:f></x14:formula1><xm:sqref>F1:F5 H2</xm:sqref></x14:dataValidation>"
         + "<x14:dataValidation type='list' showDropDown='1'><x14:formula1><xm:f>Limits!$A$1</xm:f></x14:formula1><xm:sqref>G1</xm:sqref></x14:dataValidation>"
