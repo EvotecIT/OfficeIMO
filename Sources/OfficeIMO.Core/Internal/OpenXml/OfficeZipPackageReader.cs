@@ -111,10 +111,6 @@ internal sealed class OfficeZipPackageReader : IDisposable {
         return found;
     }
 
-    /// <summary>Whether a member carries the fixed time 1980-01-01 00:00 that Microsoft Office stamps on every member.</summary>
-    internal bool HasOfficeTimestamp(string name) =>
-        _entries.TryGetValue(name, out int index) && _records[index].DosDate == 0x21 && _records[index].DosTime == 0;
-
     /// <summary>Inflates one member into a buffer the caller disposes.</summary>
     /// <returns><see langword="false"/> when no member has this name.</returns>
     /// <exception cref="InvalidDataException">The member's local header, length or checksum disagrees with the directory.</exception>

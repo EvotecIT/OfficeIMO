@@ -41,9 +41,8 @@ namespace OfficeIMO.Excel {
                     && !string.Equals(contentType, pivotCaches, StringComparison.OrdinalIgnoreCase)) continue;
                 try {
                     OfficeXmlTree? tree = package.GetParsedXml(name);
-                    // Parsing every worksheet for this would slow each save down, so its bytes are searched first. Those
-                    // versions stamped their parts with the time of the save, so a part Office wrote needs no search.
-                    if (tree == null && !package.IsStoredByOffice(name) && HasCapitalizedExtensionId(package, name)) tree = package.GetXml(name);
+                    // Parsing every worksheet for this would slow each save down, so its bytes are searched first.
+                    if (tree == null && HasCapitalizedExtensionId(package, name)) tree = package.GetXml(name);
                     if (tree == null) continue;
                     foreach (OfficeXmlNode extension in new OfficeXmlNode(tree, tree.Root)
                         .Child(OfficeXmlNamespaces.SpreadsheetML, "extLst").Children(OfficeXmlNamespaces.SpreadsheetML, "ext")) {
