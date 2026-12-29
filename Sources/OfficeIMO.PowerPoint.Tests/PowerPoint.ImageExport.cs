@@ -466,6 +466,7 @@ namespace OfficeIMO.Tests {
 
             PowerPointTableCell header = table.GetCell(0, 0);
             header.Text = "Region";
+            header.PaddingLeft = header.PaddingRight = OfficeLength.Points(3);
             header.FillColor = OfficeColor.Parse("22AA66");
             header.BorderColor = OfficeColor.Parse("114433");
             header.Color = OfficeColor.Parse("FFFFFF");

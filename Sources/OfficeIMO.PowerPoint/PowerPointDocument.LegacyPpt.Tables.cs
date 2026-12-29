@@ -94,11 +94,6 @@ namespace OfficeIMO.PowerPoint {
                         ownerPart.MarkEdited();
                     }));
                 }
-                if (sourceCell.SourceShape.Style.FillEnabled == false) {
-                    targetCell.NoFill = true;
-                } else if (sourceCell.SourceShape.FillColor != null) {
-                    targetCell.FillColor = OfficeColor.Parse(sourceCell.SourceShape.FillColor);
-                }
                 if (!tableSource.HasExplicitGridLines
                     && sourceCell.SourceShape.LineColor != null) {
                     targetCell.BorderColor = OfficeColor.Parse(sourceCell.SourceShape.LineColor);
@@ -112,6 +107,9 @@ namespace OfficeIMO.PowerPoint {
                     ApplyLegacyTableBorder(targetCell,
                         PowerPointTableCellBorders.Bottom, sourceCell.BottomBorder);
                 }
+                OfficeXmlNode cellProperties = targetCell.Element.GetOrAddChild(LegacyPptXml.A, "tcPr", ATableCellView.Order);
+                ApplyLegacyShapeFill(ownerPart, cellProperties, sourceCell.SourceShape);
+                ApplyLegacyTableTextFrame(cellProperties, sourceCell.SourceShape.TextFrame);
             }
             foreach (LegacyPptTableCell sourceCell in tableSource.Cells.Where(
                          cell => cell.RowSpan > 1 || cell.ColumnSpan > 1)) {
@@ -131,6 +129,30 @@ namespace OfficeIMO.PowerPoint {
             }
             LegacyPptTableBorder value = border.Value;
             cell.SetBorders(side, OfficeColor.Parse(value.Color), global::OfficeIMO.OfficeLength.Points(ToDrawingBorderPoints(value.WidthPoints)));
+            if (value.Style == null) return;
+            OfficeXmlNode line = cell.Element.Child(LegacyPptXml.A, "tcPr").Child(LegacyPptXml.A, LegacyTableBorderName(side));
+            if (value.Style.LineOpacity is < 1D) {
+                SetLegacyOutlineFill(line, CreateLegacySolidFill(line, value.Color, value.Style.LineOpacity));
+            }
+            if (value.Style.LineDashing is > 0U) ApplyLegacyLineDash(line, value.Style.LineDashing);
+            if (value.Style.LineStyle == 1U) line.Set("cmpd", "dbl");
+        }
+
+        // A table cell keeps its margins, anchor and direction in its own properties, not in those of its text.
+        private static void ApplyLegacyTableTextFrame(OfficeXmlNode properties, LegacyPptTextFrameProperties? frame) {
+            if (frame == null) return;
+            if (frame.AutoTextMargin != true) {
+                properties.Set("marL", NotDefault(frame.LeftInsetEmus, 91440));
+                properties.Set("marR", NotDefault(frame.RightInsetEmus, 91440));
+                properties.Set("marT", NotDefault(frame.TopInsetEmus, 45720));
+                properties.Set("marB", NotDefault(frame.BottomInsetEmus, 45720));
+            }
+            if (frame.TextFlow is 1U or 2U or 3U or 5U) properties.Set("vert", frame.TextFlow == 2U ? "vert270" : "vert");
+            if (frame.AnchorMode is 1U or 4U) properties.Set("anchor", "ctr");
+            else if (frame.AnchorMode is 2U or 5U or 7U or 9U) properties.Set("anchor", "b");
+            if (frame.AnchorMode is 3U or 4U or 5U or 8U or 9U) properties.Set("anchorCtr", true);
+
+            static int? NotDefault(int? value, int defaultValue) => value == defaultValue ? null : value;
         }
 
         // DrawingML line widths run from 0 to 1584 points; a damaged record's width is kept inside that range.
@@ -139,17 +161,18 @@ namespace OfficeIMO.PowerPoint {
 
         private static void ApplyInvisibleLegacyTableBorder(PowerPointTableCell cell, PowerPointTableCellBorders side) {
             const int a = LegacyPptXml.A;
-            string name = side switch {
-                PowerPointTableCellBorders.Left => "lnL",
-                PowerPointTableCellBorders.Top => "lnT",
-                PowerPointTableCellBorders.Right => "lnR",
-                PowerPointTableCellBorders.Bottom => "lnB",
-                _ => throw new ArgumentOutOfRangeException(nameof(side))
-            };
             OfficeXmlNode properties = cell.Element.GetOrAddChild(a, "tcPr", ATableCellView.Order);
-            OfficeXmlNode border = properties.SetChild(a, name, ATableCellPropertiesView.Order);
+            OfficeXmlNode border = properties.SetChild(a, LegacyTableBorderName(side), ATableCellPropertiesView.Order);
             border.AddA("noFill");
         }
+
+        private static string LegacyTableBorderName(PowerPointTableCellBorders side) => side switch {
+            PowerPointTableCellBorders.Left => "lnL",
+            PowerPointTableCellBorders.Top => "lnT",
+            PowerPointTableCellBorders.Right => "lnR",
+            PowerPointTableCellBorders.Bottom => "lnB",
+            _ => throw new ArgumentOutOfRangeException(nameof(side))
+        };
 
         private static void WriteLegacyTableTextBody(OfficeXmlNode cell, PowerPointPartRef ownerPart, LegacyPptShape source,
             IReadOnlyDictionary<uint, PowerPointPartRef>? slidePartsByLegacyId,
@@ -159,7 +182,7 @@ namespace OfficeIMO.PowerPoint {
             LegacyPptTextProjection.InteractionProjector? project = suppressInteractions ? null
                 : (interaction, run) => ProjectLegacyInteraction(ownerPart, interaction, run,
                     slidePartsByLegacyId: slidePartsByLegacyId, soundContext: soundContext);
-            LegacyPptTextProjection.WriteTextBody(body, source.TextBody, source.TextFrame, project,
+            LegacyPptTextProjection.WriteTextBody(body, source.TextBody, frame: null, project,
                 bullet => ProjectLegacyPictureBullet(ownerPart, bullet));
             PowerPointLayoutNativeText.Replace(cell, a, "txBody", body, ATableCellView.Order);
         }

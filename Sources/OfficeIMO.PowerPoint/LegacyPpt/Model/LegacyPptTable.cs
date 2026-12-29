@@ -90,12 +90,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
                 return null;
             }
 
-            IReadOnlyDictionary<(int Left, int Top, int Width, int Height),
-                LegacyPptShape> gridLines = children
-                .Where(IsGridLineCandidate)
-                .GroupBy(shape => (shape.Bounds.Left, shape.Bounds.Top,
-                    shape.Bounds.Width, shape.Bounds.Height))
-                .ToDictionary(group => group.Key, group => group.Last());
+            LegacyPptShape[] lines = children.Where(IsGridLineCandidate).ToArray();
+            ILookup<int, LegacyPptShape> horizontalLines = lines.Where(line => line.Bounds.Height == 0)
+                .ToLookup(line => line.Bounds.Top);
+            ILookup<int, LegacyPptShape> verticalLines = lines.Where(line => line.Bounds.Width == 0)
+                .ToLookup(line => line.Bounds.Left);
             var cells = new List<LegacyPptTableCell>(candidates.Length);
             foreach (LegacyPptShape candidate in candidates) {
                 int left = Array.BinarySearch(horizontal, candidate.Bounds.Left);
@@ -113,14 +112,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
                 int cellBottom = vertical[bottom];
                 cells.Add(new LegacyPptTableCell(top, left,
                     bottom - top, right - left, candidate,
-                    FindBorder(gridLines, cellLeft, cellTop, 0,
-                        cellBottom - cellTop),
-                    FindBorder(gridLines, cellLeft, cellTop,
-                        cellRight - cellLeft, 0),
-                    FindBorder(gridLines, cellRight, cellTop, 0,
-                        cellBottom - cellTop),
-                    FindBorder(gridLines, cellLeft, cellBottom,
-                        cellRight - cellLeft, 0)));
+                    FindBorder(verticalLines[cellLeft], cellTop, vertical: true),
+                    FindBorder(horizontalLines[cellTop], cellLeft, vertical: false),
+                    FindBorder(verticalLines[cellRight], cellTop, vertical: true),
+                    FindBorder(horizontalLines[cellBottom], cellLeft, vertical: false)));
             }
             if (cells.GroupBy(cell => (cell.Row, cell.Column)).Any(group => group.Count() > 1)) {
                 return null;
@@ -128,7 +123,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
             return new LegacyPptTable(horizontal, vertical, cells
                 .OrderBy(cell => cell.Row)
                 .ThenBy(cell => cell.Column)
-                .ToArray(), styleFlags, gridLines.Count > 0);
+                .ToArray(), styleFlags, lines.Length > 0);
         }
 
         private static bool IsCellCandidate(LegacyPptShape shape) =>
@@ -141,14 +136,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
             shape.Kind == LegacyPptShapeKind.Line
             && (shape.Bounds.Width == 0 || shape.Bounds.Height == 0);
 
-        private static LegacyPptTableBorder? FindBorder(
-            IReadOnlyDictionary<(int Left, int Top, int Width, int Height),
-                LegacyPptShape> gridLines, int left, int top,
-            int width, int height) {
-            if (!gridLines.TryGetValue((left, top, width, height),
-                    out LegacyPptShape? line)) {
-                return null;
-            }
+        // One line often serves a whole row or column, and a merged cell can have one for each column or row it spans, so the
+        // border is the last line that covers the start of the side.
+        private static LegacyPptTableBorder? FindBorder(IEnumerable<LegacyPptShape> lines, int start, bool vertical) {
+            LegacyPptShape? line = lines.LastOrDefault(candidate => {
+                int from = vertical ? candidate.Bounds.Top : candidate.Bounds.Left;
+                return from <= start && start < from + (vertical ? candidate.Bounds.Height : candidate.Bounds.Width);
+            });
+            if (line == null) return null;
             if (line.Style.LineEnabled == false
                 || line.Style.LineWidthEmus is <= 0) {
                 return new LegacyPptTableBorder(isVisible: false,
@@ -158,7 +153,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
                 color: line.LineColor ?? "000000",
                 widthPoints: line.Style.LineWidthEmus.HasValue
                     ? line.Style.LineWidthEmus.Value / 12700D
-                    : 0.75D);
+                    : 0.75D,
+                line.Style);
         }
 
         private static bool HasStyleFlag(byte? flags, int bit) =>
@@ -223,10 +219,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
     /// <summary>Describes one native binary PowerPoint table border.</summary>
     internal readonly struct LegacyPptTableBorder {
         internal LegacyPptTableBorder(bool isVisible, string color,
-            double widthPoints) {
+            double widthPoints, OfficeArtShapeStyle? style = null) {
             IsVisible = isVisible;
             Color = color;
             WidthPoints = widthPoints;
+            Style = style;
         }
 
         /// <summary>Gets whether the border is explicitly visible.</summary>
@@ -237,5 +234,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
 
         /// <summary>Gets the border width in points.</summary>
         public double WidthPoints { get; }
+
+        /// <summary>Gets the style of the line that draws a visible border.</summary>
+        internal OfficeArtShapeStyle? Style { get; }
     }
 }

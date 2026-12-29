@@ -108,13 +108,18 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         /// <summary>The binary fill of a linear gradient the shape shows; other gradients are stored as pictures.</summary>
         private static bool TryReadGradientFill(PowerPointShape shape, out IReadOnlyList<LegacyPptWriterFoptProperty> properties) {
-            properties = Array.Empty<LegacyPptWriterFoptProperty>();
             OfficeXmlNode fill = shape.FillForExport(out _, out OfficeXmlNode group, out OfficeXmlNode placeholder);
+            return TryReadGradientFill(group.IsNone ? fill : default, stop => shape.ResolveExportColor(stop, placeholder), out properties);
+        }
+
+        private static bool TryReadGradientFill(OfficeXmlNode fill, Func<OfficeXmlNode, OfficeColor?> resolveColor,
+            out IReadOnlyList<LegacyPptWriterFoptProperty> properties) {
+            properties = Array.Empty<LegacyPptWriterFoptProperty>();
             OfficeXmlNode linear = fill.Child(LegacyPptXml.A, "lin");
-            if (!fill.Is(LegacyPptXml.A, "gradFill") || !group.IsNone || !fill.Child(LegacyPptXml.A, "path").IsNone) return false;
+            if (!fill.Is(LegacyPptXml.A, "gradFill") || !fill.Child(LegacyPptXml.A, "path").IsNone) return false;
             var stops = new List<LegacyPptWriterGradientStop>();
             foreach (OfficeXmlNode stop in fill.Child(LegacyPptXml.A, "gsLst").Children(LegacyPptXml.A, "gs").ToList().OrderBy(item => OfficeDrawingColorTransforms.ParsePercentage(item.Attribute("pos")) ?? 0)) {
-                if (shape.ResolveExportColor(stop, placeholder) is not OfficeColor color) return false;
+                if (resolveColor(stop) is not OfficeColor color) return false;
                 stops.Add(new LegacyPptWriterGradientStop(color, Math.Max(0D, Math.Min(1D, (OfficeDrawingColorTransforms.ParsePercentage(stop.Attribute("pos")) ?? 0) / 100000D))));
             }
             if (stops.Count < 2 || stops.Count > ushort.MaxValue || !TryGetGradientOpacityRamp(stops, out byte firstAlpha, out byte lastAlpha)) return false;

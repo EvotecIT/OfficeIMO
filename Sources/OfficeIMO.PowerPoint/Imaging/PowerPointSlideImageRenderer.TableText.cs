@@ -11,6 +11,7 @@ internal static partial class PowerPointSlideImageRenderer {
         OfficeDrawing drawing,
         PowerPointTable table,
         PowerPointTableCell cell,
+        IReadOnlyList<OfficeXmlNode> textStyles,
         double cellLeft,
         double cellTop,
         double cellWidth,
@@ -31,10 +32,10 @@ internal static partial class PowerPointSlideImageRenderer {
         AddWavyDoubleUnderlineApproximationDiagnosticIfNeeded(table, cell, diagnostics);
         AddBaselineApproximationDiagnosticIfNeeded(table, cell, diagnostics);
 
-        double marginLeft = mapping.MapHorizontalLength(cell.PaddingLeft?.ToPoints() ?? 3.6D);
-        double marginTop = mapping.MapVerticalLength(cell.PaddingTop?.ToPoints() ?? 1.8D);
-        double marginRight = mapping.MapHorizontalLength(cell.PaddingRight?.ToPoints() ?? 3.6D);
-        double marginBottom = mapping.MapVerticalLength(cell.PaddingBottom?.ToPoints() ?? 1.8D);
+        double marginLeft = mapping.MapHorizontalLength(cell.PaddingLeft?.ToPoints() ?? 7.2D);
+        double marginTop = mapping.MapVerticalLength(cell.PaddingTop?.ToPoints() ?? 3.6D);
+        double marginRight = mapping.MapHorizontalLength(cell.PaddingRight?.ToPoints() ?? 7.2D);
+        double marginBottom = mapping.MapVerticalLength(cell.PaddingBottom?.ToPoints() ?? 3.6D);
         double textWidth = cellWidth - marginLeft - marginRight;
         double textHeight = cellHeight - marginTop - marginBottom;
         if (textWidth <= 0D || textHeight <= 0D) {
@@ -46,6 +47,7 @@ internal static partial class PowerPointSlideImageRenderer {
             drawing,
             table,
             cell,
+            textStyles,
             cellLeft,
             cellTop,
             cellWidth,
@@ -65,7 +67,7 @@ internal static partial class PowerPointSlideImageRenderer {
         }
 
         var padding = new OfficeTextPadding(marginLeft, marginTop, marginRight, marginBottom);
-        List<OfficeRichTextRun> richRuns = CreateRichTextRuns(cell, colorScheme, mapping);
+        List<OfficeRichTextRun> richRuns = CreateRichTextRuns(cell, textStyles, colorScheme, mapping);
         if (ShouldRenderRichText(richRuns) || cell.Paragraphs.Any(HasEquation)) {
             drawing.AddRichText(
                 richRuns,
@@ -91,8 +93,8 @@ internal static partial class PowerPointSlideImageRenderer {
             cellTop,
             cellWidth,
             cellHeight,
-            CreateFont(cell, mapping),
-            ResolveTableCellTextColor(cell, colorScheme),
+            CreateFont(cell, textStyles, mapping),
+            ResolveTableCellTextRunColor(FirstShownRun(cell), cell, textStyles, null, colorScheme),
             MapTextAlignment(cell.HorizontalAlignment),
             verticalAlignment: MapTextVerticalAlignment(cell.VerticalAlignment),
             rotationDegrees: table.Rotation ?? 0D,
@@ -109,35 +111,34 @@ internal static partial class PowerPointSlideImageRenderer {
         run?.FontSize?.ToPoints() ?? ResolveInheritedStyle(run, paragraph, cell).FontSizePoints ?? PowerPointTextDefaults.DefaultFontSizePoints;
 
     private static PowerPointEffectiveRunStyle ResolveInheritedStyle(PowerPointTextRun? run, PowerPointParagraph? paragraph,
-        PowerPointTableCell cell) {
+        PowerPointTableCell cell, IReadOnlyList<OfficeXmlNode>? textStyles = null) {
         paragraph ??= cell.Paragraphs.FirstOrDefault();
         if (paragraph == null) return default;
         return run == null
-            ? ResolveParagraphStyle(paragraph, cell)
-            : PowerPointEffectiveRunStyleResolver.Resolve(run, paragraph, TableCellListStyle(cell), TableCellMasterStyle(cell));
+            ? PowerPointEffectiveRunStyleResolver.ResolveParagraph(paragraph, TableCellListStyle(cell), TableCellMasterStyle(cell), textStyles)
+            : PowerPointEffectiveRunStyleResolver.Resolve(run, paragraph, TableCellListStyle(cell), TableCellMasterStyle(cell), textStyles);
     }
 
-    private static OfficeFontInfo CreateFont(PowerPointTableCell cell, PowerPointShapeBoundsMapping mapping) {
-        PowerPointTextRun? firstRun = cell.Paragraphs
-            .SelectMany(paragraph => paragraph.ShownInlineNodes)
-            .FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run;
+    private static OfficeFontInfo CreateFont(PowerPointTableCell cell, IReadOnlyList<OfficeXmlNode> textStyles, PowerPointShapeBoundsMapping mapping) {
+        PowerPointTextRun? firstRun = FirstShownRun(cell);
+        PowerPointEffectiveRunStyle inherited = ResolveInheritedStyle(firstRun, null, cell, textStyles);
         OfficeFontStyle style = OfficeFontStyle.Regular;
-        if (firstRun?.Bold == true || cell.Bold) {
+        if (inherited.Bold ?? cell.Bold) {
             style |= OfficeFontStyle.Bold;
         }
 
-        if (firstRun?.Italic == true || cell.Italic) {
+        if (inherited.Italic ?? cell.Italic) {
             style |= OfficeFontStyle.Italic;
         }
 
         return new OfficeFontInfo(
             ResolveThemeFontReference(firstRun?.FontFamily ?? cell.FontFamily,
-                firstRun, null, cell) ?? ResolveInheritedStyle(firstRun, null, cell).FontName ?? "Calibri",
+                firstRun, null, cell) ?? inherited.FontName ?? "Calibri",
             mapping.MapFontSize(ResolveTableCellFontSize(firstRun, null, cell)),
             style);
     }
 
-    private static List<OfficeRichTextRun> CreateRichTextRuns(PowerPointTableCell cell, OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping) {
+    private static List<OfficeRichTextRun> CreateRichTextRuns(PowerPointTableCell cell, IReadOnlyList<OfficeXmlNode> textStyles, OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping) {
         var richRuns = new List<OfficeRichTextRun>();
         if (cell.Element.Child(D, "txBody").IsNone) {
             return richRuns;
@@ -151,7 +152,7 @@ internal static partial class PowerPointSlideImageRenderer {
             }
 
             if (richRuns.Count > 0) {
-                richRuns.Add(CreateRichTextRun(Environment.NewLine, null, cell, paragraphModel, colorScheme, mapping));
+                richRuns.Add(CreateRichTextRun(Environment.NewLine, null, cell, textStyles, paragraphModel, colorScheme, mapping));
             }
 
             for (int inlineIndex = 0; inlineIndex < inlineNodes.Count; inlineIndex++) {
@@ -161,7 +162,7 @@ internal static partial class PowerPointSlideImageRenderer {
                     continue;
                 }
 
-                richRuns.Add(CreateRichTextRun(inline, cell, paragraphModel, colorScheme, mapping));
+                richRuns.Add(CreateRichTextRun(inline, cell, textStyles, paragraphModel, colorScheme, mapping));
             }
         }
 
@@ -171,12 +172,12 @@ internal static partial class PowerPointSlideImageRenderer {
     // The plain-text paths take their style from the first run, which says nothing about an equation.
     private static bool HasEquation(PowerPointParagraph paragraph) => paragraph.ShownInlineNodes.Any(node => node.IsEquation);
 
-    private static OfficeRichTextRun CreateRichTextRun(PowerPointParagraphInline inline, PowerPointTableCell cell, PowerPointParagraph paragraph,
+    private static OfficeRichTextRun CreateRichTextRun(PowerPointParagraphInline inline, PowerPointTableCell cell, IReadOnlyList<OfficeXmlNode> textStyles, PowerPointParagraph paragraph,
         OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping) {
-        if (!inline.IsEquation) return CreateRichTextRun(inline.Text, inline.Run, cell, paragraph, colorScheme, mapping);
-        PowerPointEffectiveRunStyle style = PowerPointEffectiveRunStyleResolver.ResolveEquation(paragraph, cell.TextListStyleElement, default);
+        if (!inline.IsEquation) return CreateRichTextRun(inline.Text, inline.Run, cell, textStyles, paragraph, colorScheme, mapping);
+        PowerPointEffectiveRunStyle style = PowerPointEffectiveRunStyleResolver.ResolveEquation(paragraph, cell.TextListStyleElement, default, textStyles);
         PowerPointEffectiveRunStyle inherited = PowerPointEffectiveRunStyleResolver.ResolveEquation(paragraph,
-            cell.TextListStyleElement, TableCellMasterStyle(cell));
+            cell.TextListStyleElement, TableCellMasterStyle(cell), textStyles);
         return new OfficeRichTextRun(inline.Text,
             OfficeLength.Points(mapping.MapFontSize(inherited.FontSizePoints ?? PowerPointTextDefaults.DefaultFontSizePoints)),
             style.Color is { } color ? OfficeColor.Parse(color) : OfficeColor.Black,
@@ -188,12 +189,13 @@ internal static partial class PowerPointSlideImageRenderer {
             MapBaseline(style.BaselinePercent));
     }
 
-    private static OfficeRichTextRun CreateRichTextRun(string text, PowerPointTextRun? run, PowerPointTableCell cell, OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping) {
-        return CreateRichTextRun(text, run, cell, paragraph: null, colorScheme, mapping, markerRun: false);
+    private static OfficeRichTextRun CreateRichTextRun(string text, PowerPointTextRun? run, PowerPointTableCell cell, IReadOnlyList<OfficeXmlNode> textStyles, OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping) {
+        return CreateRichTextRun(text, run, cell, textStyles, paragraph: null, colorScheme, mapping, markerRun: false);
     }
 
-    private static OfficeRichTextRun CreateRichTextRun(string text, PowerPointTextRun? run, PowerPointTableCell cell, PowerPointParagraph? paragraph, OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping, bool markerRun = false) {
-        OfficeColor color = ResolveTableCellTextRunColor(run, cell, colorScheme);
+    private static OfficeRichTextRun CreateRichTextRun(string text, PowerPointTextRun? run, PowerPointTableCell cell, IReadOnlyList<OfficeXmlNode> textStyles, PowerPointParagraph? paragraph, OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping, bool markerRun = false) {
+        OfficeColor color = ResolveTableCellTextRunColor(run, cell, textStyles, paragraph, colorScheme);
+        PowerPointEffectiveRunStyle inherited = ResolveInheritedStyle(run, paragraph, cell, textStyles);
         if (markerRun && paragraph != null)
             color = ResolveTableCellBulletColor(paragraph, cell, colorScheme, color);
         OfficeColor? backgroundColor = ResolveTableCellTextRunBackgroundColor(run, cell, paragraph, colorScheme);
@@ -202,12 +204,12 @@ internal static partial class PowerPointSlideImageRenderer {
             ResolvePowerPointDisplayText(text, run, paragraph, markerRun),
             OfficeLength.Points(mapping.MapFontSize((markerRun ? paragraph?.BulletSize?.ToPoints() : null) ?? ResolveTableCellFontSize(run, paragraph, cell))),
             color,
-            run?.Bold == true,
-            run?.Italic == true,
+            inherited.Bold == true,
+            inherited.Italic == true,
             run?.Underline == true,
             ResolveThemeFontReference(
                 (markerRun ? paragraph?.BulletFontFamily : null) ?? run?.FontFamily ?? cell.FontFamily,
-                run, paragraph, cell) ?? ResolveInheritedStyle(run, paragraph, cell).FontName ?? "Calibri",
+                run, paragraph, cell) ?? inherited.FontName ?? "Calibri",
             run?.Strikethrough == true,
             backgroundColor,
             MapUnderlineStyle(run?.UnderlineStyle),
@@ -281,26 +283,28 @@ internal static partial class PowerPointSlideImageRenderer {
             OfficeConversionLossKind.Approximation));
     }
 
-    private static OfficeColor ResolveTableCellTextRunColor(PowerPointTextRun? run, PowerPointTableCell cell, OfficeXmlNode colorScheme) {
-        OfficeColor? runColor = OfficeXmlThemeColors.ResolveColor(RunSolidFill(run), colorScheme,
-            colorMap: GetSlideColorMap(TableCellSlide(cell)));
-        if (runColor.HasValue) {
-            return runColor.Value;
+    /// <summary>The color of a run: its own, or that of its paragraph, the cell's list style or the table style.</summary>
+    private static OfficeColor ResolveTableCellTextRunColor(PowerPointTextRun? run, PowerPointTableCell cell, IReadOnlyList<OfficeXmlNode> textStyles,
+        PowerPointParagraph? paragraph, OfficeXmlNode colorScheme) {
+        OfficeXmlNode colorMap = GetSlideColorMap(TableCellSlide(cell));
+        if (OfficeXmlThemeColors.ResolveColor(RunSolidFill(run), colorScheme, colorMap: colorMap) is { } own) return own;
+        OfficeXmlNode paragraphProperties = (paragraph ?? (run == null ? cell.Paragraphs.FirstOrDefault() : FindRunParagraph(cell.Paragraphs, run)))
+            ?.PropertiesElement ?? default;
+        OfficeXmlNode listStyle = TableCellListStyle(cell);
+        foreach (OfficeXmlNode source in new[] {
+                     paragraphProperties, LevelParagraphProperties(listStyle, paragraphProperties.Int32Attribute("lvl") ?? 0), listStyle.Child(D, "defPPr")
+                 }) {
+            if (OfficeXmlThemeColors.ResolveColor(source.Child(D, "defRPr").Child(D, "solidFill"), colorScheme, colorMap: colorMap) is { } color) return color;
         }
-
-        return ResolveTableCellTextColor(cell, colorScheme);
+        foreach (OfficeXmlNode style in textStyles) {
+            if (OfficeXmlThemeColors.ResolveColor(style, colorScheme, colorMap: colorMap) is { } color) return color;
+        }
+        return OfficeXmlThemeColors.ResolveColor(RunSolidFill(FirstShownRun(cell)), colorScheme, colorMap: colorMap) ?? OfficeColor.Black;
     }
 
-    private static OfficeColor ResolveTableCellTextColor(PowerPointTableCell cell, OfficeXmlNode colorScheme) {
-        PowerPointTextRun? run = cell.Paragraphs
-            .SelectMany(paragraph => paragraph.ShownInlineNodes)
-            .FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run;
-        OfficeColor? cellColor = OfficeXmlThemeColors.ResolveColor(RunSolidFill(run), colorScheme,
-            colorMap: GetSlideColorMap(TableCellSlide(cell)));
-        return cellColor.HasValue
-            ? cellColor.Value
-            : OfficeColor.Black;
-    }
+    private static PowerPointTextRun? FirstShownRun(PowerPointTableCell cell) => cell.Paragraphs
+        .SelectMany(paragraph => paragraph.ShownInlineNodes)
+        .FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run;
 
     /// <summary>The run's <c>a:rPr/a:solidFill</c>, or none.</summary>
     private static OfficeXmlNode RunSolidFill(PowerPointTextRun? run) =>

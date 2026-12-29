@@ -102,6 +102,10 @@ namespace OfficeIMO.PowerPoint {
             PowerPointTable table, int row, int column) =>
             ResolveTableCellFillColorForExport(table, table.GetCell(row, column), row, column);
 
+        /// <summary>The color of a color element of a table, in the colors of the slide the table is on.</summary>
+        internal static OfficeColor? ResolveTableColorForBinary(PowerPointTable table, OfficeXmlNode color) =>
+            OfficeXmlThemeColors.ResolveColor(color, ResolveTableColorScheme(table), colorMap: ResolveTableColorMap(table));
+
         internal static OfficeBorderBox ResolveTableCellBordersForBinary(
             PowerPointTable table, int row, int column) =>
             ResolveTableCellBordersForExport(table, table.GetCell(row, column), row, column);

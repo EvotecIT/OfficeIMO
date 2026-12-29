@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Tables saved as `.ppt` stay editable tables where most became pictures before: merged cells, table styles, cell margins and alignment, gradient fills and text sizes and colors from a cell's list style are kept. Tables in `.ppt` files made by PowerPoint show all their borders, and slide images draw table headings in the color and weight of the table style, with the default cell margins of PowerPoint.",
+  "pr": 0
+}

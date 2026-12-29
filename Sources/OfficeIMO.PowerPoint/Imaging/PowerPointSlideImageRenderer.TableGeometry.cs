@@ -38,7 +38,7 @@ internal static partial class PowerPointSlideImageRenderer {
             }
 
             AddTableCellShape(drawing, table, cell, row, column, rowSpan, columnSpan, tableStyle, cellLeft, cellTop, cellWidth, cellHeight, left, top, width, height, colorScheme);
-            AddTableCellText(drawing, table, cell, cellLeft, cellTop, cellWidth, cellHeight, left, top, width, height, diagnostics, mapping, colorScheme);
+            AddTableCellText(drawing, table, cell, ResolveTableCellTextStyleElements(table, row, column, tableStyle), cellLeft, cellTop, cellWidth, cellHeight, left, top, width, height, diagnostics, mapping, colorScheme);
         }
     }
 

@@ -120,6 +120,7 @@ A `.ppt` file loads into the same model as a `.pptx` file and is drawn by the sa
 | Feature | In a `.ppt` file saved with accepted loss |
 | --- | --- |
 | Charts and SmartArt | A picture, or an embedded object with a preview picture. |
+| Table styles, and different borders on the two sides of one cell edge | The table stays editable, with the fills, borders and text of its style stored in its cells. The wider of two different borders is kept. A table with diagonal borders is a picture. |
 | Shrink text on overflow | The text keeps its full size. |
 | Glows, reflections, soft edges and more than one shadow | Not stored. One outer shadow is. |
 | Custom geometry, warped text and shapes newer than PowerPoint 2003 | Only the shapes of PowerPoint 97-2003 are stored. |

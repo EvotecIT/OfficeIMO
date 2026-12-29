@@ -185,7 +185,7 @@ namespace OfficeIMO.PowerPoint.Legacy {
                     PptCapabilityState.Native,
                     PptCapabilityState.Native,
                     PptCapabilityState.Native,
-                    "OfficeArt table groups project as editable DrawingML tables with semantic rows, columns, cell text, rich runs, hyperlinks, explicit RGB fills and borders, dimensions, and drawing order. Fresh PPT/POT/PPS writing and PPTX conversion emit native editable OfficeArt table groups rather than PNG fallbacks. Merged-cell writing and table-style features without an exact classic representation are explicitly loss-blocked; imported merged cells can still project when their native cell geometry exposes the complete grid."),
+                    "OfficeArt table groups project as editable DrawingML tables with semantic rows, columns, cell text, rich runs, hyperlinks, explicit RGB fills and borders, dimensions, and drawing order. Fresh PPT/POT/PPS writing and PPTX conversion emit native editable OfficeArt table groups rather than PNG fallbacks. Merged cells, cell margins, anchors and the text color and emphasis of a table style are written natively. Different borders on the two sides of one edge, dashed and double borders, and cell text outside the binary text contract are loss-blocked; with accepted loss the table stays editable with the closest border and text. Diagonal borders and tables without a complete grid become pictures."),
                 new PptCapability(PptFeature.Charts, "Content",
                     "Legacy Microsoft Graph and embedded chart objects.",
                     PptRepresentability.Approximation,

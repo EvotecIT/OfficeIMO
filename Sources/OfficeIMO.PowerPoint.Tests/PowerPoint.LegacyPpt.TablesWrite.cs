@@ -2,6 +2,8 @@ using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using P = DocumentFormat.OpenXml.Presentation;
@@ -117,47 +119,105 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void NativeWriter_BlocksMergedCellsInsteadOfFlatteningThem() {
+        public void NativeWriter_RoundTripsMergedCells() {
             using PowerPointDocument source = PowerPointDocument.Create();
-            PowerPointTable table = source.AddSlide().AddTable(2,2);
+            PowerPointTable table = source.AddSlide().AddTable(3, 3);
+            for (int row = 0; row < 3; row++) {
+                for (int column = 0; column < 3; column++) table.GetCell(row, column).Text = $"{row}{column}";
+            }
+            table.CellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("2563EB"), OfficeLength.Points(1.25D));
             table.MergeCells(0, 0, 0, 1);
+            table.MergeCells(1, 2, 2, 2);
 
-            PptWriteFinding finding = Assert.Single(
-                source.AnalyzeLegacyPptWrite().Findings,
-                candidate => candidate.Code == "ppt-write-table");
-            Assert.Equal(PptFeature.Tables, finding.Feature);
-            Assert.Contains("Merged", finding.Description);
-            Assert.Throws<OfficeConversionException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+            Assert.DoesNotContain(source.AnalyzeLegacyPptWrite().Findings, finding => finding.Code == "ppt-write-table");
+            using PowerPointDocument saved = Reopen(source, OfficeLossPolicy.Fail);
+            PowerPointTable copy = Assert.Single(saved.Slides[0].Tables);
 
-            byte[] converted = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                    LossPolicy = OfficeLossPolicy.Report
-                });
-            using var input = new MemoryStream(converted, writable: false);
-            using PowerPointDocument reopened =
-                PowerPointDocument.Load(input);
-            Assert.Empty(reopened.Slides[0].Tables);
-            Assert.Single(reopened.Slides[0].Images);
+            Assert.Equal((1, 2), (copy.GetCell(0, 0).RowSpan, copy.GetCell(0, 0).ColumnSpan));
+            Assert.True(copy.GetCell(0, 1).IsMergedCell);
+            Assert.Equal((2, 1), (copy.GetCell(1, 2).RowSpan, copy.GetCell(1, 2).ColumnSpan));
+            Assert.Equal(new[] { "00", "02", "10", "11", "12", "20", "21" },
+                copy.EnumerateAnchorCells().Select(item => item.Cell.Text));
+            // The lines inside a merged cell are gone and those around it are kept.
+            foreach ((int row, int column, PowerPointTableCell _) in copy.EnumerateAnchorCells()) {
+                OfficeBorderBox borders = PowerPointSlideImageRenderer.ResolveTableCellBordersForBinary(copy, row, column);
+                Assert.All(new[] { borders.Left, borders.Top, borders.Right, borders.Bottom }, side =>
+                    Assert.Equal(new OfficeBorderSide(OfficeColor.Parse("2563EB"), OfficeLength.Points(1.25D)), side));
+            }
+            Assert.Empty(saved.ValidateWithSchema());
         }
 
         [Fact]
-        public void NativeWriter_BlocksConflictingSharedTableBorders() {
-            using PowerPointDocument source = PowerPointDocument
-                .Create();
-            PowerPointTable table = source.AddSlide().AddTable(1,2);
-            table.GetCell(0, 0).Borders(PowerPointTableCellBorders.Right,
-                OfficeColor.Parse("C1121F"), width: global::OfficeIMO.OfficeLength.Points(1.25D));
-            table.GetCell(0, 1).Borders(PowerPointTableCellBorders.Left,
-                OfficeColor.Parse("2563EB"), width: global::OfficeIMO.OfficeLength.Points(2D));
+        public void NativeWriter_KeepsStyledTableWithItsHeadingTextMarginsAndAnchor() {
+            using PowerPointDocument source = PowerPointDocument.Create();
+            PowerPointTable table = source.AddSlide().AddTable(2, 2);
+            table.GetCell(0, 0).Text = "Region";
+            table.GetCell(1, 0).Text = "North";
+            table.GetCell(1, 0).PaddingLeft = OfficeLength.Points(14D);
+            table.GetCell(1, 0).VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
 
-            PptWriteFinding finding = Assert.Single(
-                source.AnalyzeLegacyPptWrite().Findings,
-                candidate => candidate.Code == "ppt-write-table");
+            using PowerPointDocument saved = Reopen(source, OfficeLossPolicy.Fail);
+            PowerPointTable copy = Assert.Single(saved.Slides[0].Tables);
 
-            Assert.Equal(PptFeature.Tables, finding.Feature);
-            Assert.Contains("shared vertical edge", finding.Description,
-                StringComparison.Ordinal);
-            Assert.Throws<OfficeConversionException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+            // The style of the table draws its heading white and bold with a thick line below, and its body in the text color.
+            Assert.Equal(OfficeColor.White, copy.GetCell(0, 0).Color);
+            Assert.True(copy.GetCell(0, 0).Bold);
+            Assert.False(copy.GetCell(1, 0).Bold);
+            Assert.Equal(3D, PowerPointSlideImageRenderer.ResolveTableCellBordersForBinary(copy, 1, 0).Top!.Value.Width.ToPoints(), 3);
+            Assert.Equal(14D, copy.GetCell(1, 0).PaddingLeft!.Value.ToPoints(), 3);
+            Assert.Equal(OfficeTextVerticalAlignment.Bottom, copy.GetCell(1, 0).VerticalAlignment);
+            Assert.Equal(OfficeColor.White, Assert.Single(source.Slides[0].CreateVisualSnapshot().TextSpans, span => span.Text == "Region").Color);
         }
+
+        [Fact]
+        public void NativeWriter_KeepsTableEditableWhenItsBordersAndListStyleAreSimplified() {
+            using PowerPointDocument source = PowerPointDocument.Create();
+            PowerPointTable table = source.AddSlide().AddTable(1, 2);
+            table.GetCell(0, 0).Text = "Left";
+            table.GetCell(0, 0).Borders(PowerPointTableCellBorders.Right,
+                OfficeColor.Parse("C1121F"), width: OfficeLength.Points(1.25D));
+            table.GetCell(0, 1).Borders(PowerPointTableCellBorders.Left,
+                OfficeColor.Parse("2563EB"), width: OfficeLength.Points(2D));
+            PptWriteFinding finding = Assert.Single(source.AnalyzeLegacyPptWrite().Findings,
+                candidate => candidate.Code == "ppt-write-table");
+            Assert.Equal(PptFeature.Tables, finding.Feature);
+            Assert.Contains("shared vertical edge", finding.Description, StringComparison.Ordinal);
+
+            // Keynote states the text size and color of a cell in the list style of its text.
+            OfficeXmlNode defaults = table.GetCell(0, 0).Element.Child(OfficeXmlNamespaces.DrawingML, "txBody")
+                .Child(OfficeXmlNamespaces.DrawingML, "lstStyle").AppendNew(OfficeXmlNamespaces.DrawingML, "lvl1pPr")
+                .AppendNew(OfficeXmlNamespaces.DrawingML, "defRPr");
+            defaults.SetAttribute("sz", "3200");
+            defaults.AppendNew(OfficeXmlNamespaces.DrawingML, "solidFill").AppendNew(OfficeXmlNamespaces.DrawingML, "srgbClr")
+                .SetAttribute("val", "00FF00");
+            Assert.Throws<OfficeConversionException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+
+            using PowerPointDocument saved = Reopen(source, OfficeLossPolicy.Report);
+            PowerPointTable copy = Assert.Single(saved.Slides[0].Tables);
+            Assert.Empty(saved.Slides[0].Images);
+            Assert.Equal("Left", copy.GetCell(0, 0).Text);
+            Assert.Equal(32D, copy.GetCell(0, 0).FontSize!.Value.ToPoints(), 3);
+            Assert.Equal(OfficeColor.Parse("00FF00"), copy.GetCell(0, 0).Color);
+            Assert.Equal(new OfficeBorderSide(OfficeColor.Parse("2563EB"), OfficeLength.Points(2D)),
+                PowerPointSlideImageRenderer.ResolveTableCellBordersForBinary(copy, 0, 0).Right);
+        }
+
+        [Fact]
+        public void NativeReader_GivesEveryCellTheLineThatRunsAlongItsRowOrColumn() {
+            // PowerPoint draws one line for a whole row or column of borders that look the same.
+            using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(AppContext.BaseDirectory,
+                "Documents", "DesktopLegacyOracle", "Workshop.ppt"));
+            PowerPointTable table = document.Slides.SelectMany(slide => slide.Tables).First();
+            for (int column = 0; column < 2; column++) {
+                Assert.Equal(3D, PowerPointSlideImageRenderer.ResolveTableCellBordersForBinary(table, 0, column).Bottom!.Value.Width.ToPoints(), 3);
+                Assert.True(PowerPointSlideImageRenderer.ResolveTableCellBordersForBinary(table, 1, column).Right!.Value.IsVisible);
+            }
+        }
+
+        private static PowerPointDocument Reopen(PowerPointDocument source, OfficeLossPolicy policy) =>
+            PowerPointDocument.Load(new MemoryStream(source.ToBytes(new PowerPointSaveOptions {
+                Format = PowerPointFileFormat.Ppt, LossPolicy = policy
+            }), writable: false));
 
         [Fact]
         public void NativeWriter_RoundTripsExplicitInvisibleTableBorders() {

@@ -104,6 +104,7 @@ namespace OfficeIMO.Tests {
             PowerPointTableCell cell = slide.AddTable(1, 1, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(170), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(120), Height = global::OfficeIMO.OfficeLength.Points(50) }).GetCell(0, 0);
             cell.Text = "small caps";
             cell.Runs[0].Capitalization = OfficeCapitalization.SmallCaps;
+            cell.Runs[0].FontSize = OfficeLength.Points(12);
             cell.Paragraphs[0].AddLineBreak().AddField("custom", "CellField");
 
             OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });

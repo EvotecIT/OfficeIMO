@@ -63,9 +63,10 @@ namespace OfficeIMO.PowerPoint {
 
         // Blank paragraphs still have a formatted paragraph mark and inherited line metrics.
         internal static PowerPointEffectiveRunStyle ResolveParagraph(
-            PowerPointParagraph paragraph, OfficeXmlNode listStyle, OfficeXmlNode masterTextStyle) {
+            PowerPointParagraph paragraph, OfficeXmlNode listStyle, OfficeXmlNode masterTextStyle,
+            IReadOnlyList<OfficeXmlNode>? tableTextStyles = null) {
             PowerPointTextRun? run = paragraph.InlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
-            return Resolve(run, paragraph, listStyle, masterTextStyle, null, null, includeParagraphMark: true);
+            return Resolve(run, paragraph, listStyle, masterTextStyle, tableTextStyles, null, includeParagraphMark: true);
         }
 
         internal static PowerPointEffectiveRunStyle Resolve(
