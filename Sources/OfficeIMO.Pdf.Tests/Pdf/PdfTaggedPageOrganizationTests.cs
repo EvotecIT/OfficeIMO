@@ -37,6 +37,36 @@ public sealed partial class PdfTaggedPageOrganizationTests {
     }
 
     [Fact]
+    public void RewrittenParentTreesOfHeavilyTaggedPagesStayReadable() {
+        byte[] source = PdfDocumentObjectGraphRewriter.Rewrite(CreateTaggedSource(), null, null, (objects, security) => {
+            var catalog = (PdfDictionary)objects[security.RootObjectNumber!.Value].Value;
+            var root = (PdfDictionary)PdfObjectLookup.Resolve(objects, catalog.Items["StructTreeRoot"])!;
+            var tree = (PdfDictionary)PdfObjectLookup.Resolve(objects, root.Items["ParentTree"])!;
+            var entries = (PdfArray)PdfObjectLookup.Resolve(objects, tree.Items["Nums"])!;
+            for (int index = 1; index < entries.Items.Count; index += 2)
+                if (PdfObjectLookup.Resolve(objects, entries.Items[index]) is PdfArray parents)
+                    while (parents.Items.Count < 10_000) parents.Items.Add(PdfNull.Instance);
+            // Merging refuses documents with page actions.
+            foreach (PdfDictionary page in objects.Values.Select(item => item.Value).OfType<PdfDictionary>().ToArray()) page.Items.Remove("AA");
+            return security.InfoObjectNumber;
+        });
+        var input = PdfDocument.Load(source);
+        // Room for the source's parent tree of two pages, not for three pages in the same object.
+        var limited = new PdfLoadOptions { Limits = new PdfReadLimits { MaxTokensPerObject = 25_000 } };
+
+        foreach (PdfDocument output in new[] {
+            input.Edited(copy => copy.Pages.Duplicate(OfficePageSelector.From(1))),
+            input.Edited(copy => copy.Pages.Insert(1, input)),
+            PdfDocument.Merge(input, input)
+        }.Concat(input.Pages.Split())) {
+            PdfReadDocument read = PdfReadDocument.Open(output.ToBytes(), limited);
+            PdfTaggedContentInfo tags = PdfDocument.Load(output.ToBytes(), limited).Inspect().TaggedContent!;
+            foreach (PdfReadPage page in read.Pages)
+                Assert.Contains((int)page.PageDictionary.Get<PdfNumber>("StructParents")!.Value, tags.ParentTreeStructParentIndexes);
+        }
+    }
+
+    [Fact]
     public void CopiesAndImportsRetainOpaqueStructureIdsAndRemapStructuredDestinations() {
         byte[] source = CreateTaggedSource();
         source = PdfDocumentObjectGraphRewriter.Rewrite(source, null, null, (objects, security) => {

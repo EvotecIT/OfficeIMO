@@ -57,17 +57,17 @@ public partial class PdfInspectorTests {
     }
 
     [Fact]
-    public void ReadApis_LimitWideOutlineTraversal() {
+    public void ReadApis_ReadEveryItemOfAWideOutline() {
         PdfDocumentInfo info = PdfInspector.Inspect(BuildWideOutlinePdf(2_100));
 
-        Assert.Equal(2_048, info.Bookmarks.Count);
+        Assert.Equal(2_100, info.Bookmarks.Count);
         Assert.Equal("Item 0", info.Bookmarks[0].Title);
-        Assert.Equal("Item 2047", info.Bookmarks[2_047].Title);
+        Assert.Equal("Item 2099", info.Bookmarks[2_099].Title);
     }
 
     [Fact]
-    public void ReadApis_LimitDeepOutlineTraversal() {
-        PdfDocumentInfo info = PdfInspector.Inspect(BuildDeepOutlinePdf(80));
+    public void ReadApis_LimitVeryDeepOutlineTraversal() {
+        PdfDocumentInfo info = PdfInspector.Inspect(BuildDeepOutlinePdf(300));
 
         PdfBookmarkItem current = Assert.Single(info.Bookmarks);
         int depth = 1;
@@ -76,8 +76,8 @@ public partial class PdfInspectorTests {
             depth++;
         }
 
-        Assert.Equal(64, depth);
-        Assert.Equal("Depth 64", current.Title);
+        Assert.Equal(256, depth);
+        Assert.Equal("Depth 256", current.Title);
     }
 
 

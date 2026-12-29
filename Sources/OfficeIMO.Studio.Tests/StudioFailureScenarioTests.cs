@@ -48,6 +48,19 @@ public sealed class StudioFailureScenarioTests {
     }
 
     [Fact]
+    public async Task Opening_a_small_PDF_that_claims_millions_of_objects_says_it_is_too_complex() {
+        string path = Path.Combine(Path.GetTempPath(), $"officeimo-many-objects-{Guid.NewGuid():N}.pdf");
+        File.WriteAllText(path, "%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Count 0 /Kids [] >>\nendobj\n" +
+            "3 0 obj\n<< /Type /ObjStm /N 3000000 /First 1 /Length 1 >>\nstream\n0\nendstream\nendobj\ntrailer\n<< /Root 1 0 R /Size 4 >>\n%%EOF");
+        try {
+            StudioDocumentLimitException error = await Assert.ThrowsAsync<StudioDocumentLimitException>(() => PdfWorkspace.OpenAsync(path, default));
+
+            Assert.Equal(StudioDocumentLimit.Complexity, error.Limit);
+            Assert.Equal(StudioLocalization.Current.Get("Errors.TooComplex"), StudioMessages.Describe(error));
+        } finally { File.Delete(path); }
+    }
+
+    [Fact]
     public async Task A_workflow_output_that_meets_a_full_disk_needs_checking_and_keeps_a_recovery_copy() {
         using var session = TestAppBuilder.StartSession();
         await session.Dispatch(async () => {

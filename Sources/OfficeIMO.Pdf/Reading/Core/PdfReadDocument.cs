@@ -9,6 +9,7 @@ internal sealed partial class PdfReadDocument {
     private readonly PdfDictionary? _catalog;
     private readonly string _trailerRaw;
     private readonly PdfLoadOptions _options;
+    private readonly PdfLoadOptions? _openedWith;
     private readonly long _decodedStreamBytes;
     private readonly PdfDecodedStreamBudget _decodedStreamBudget;
     private Dictionary<int, int>? _pageNumberByObject;
@@ -35,6 +36,8 @@ internal sealed partial class PdfReadDocument {
     internal string TrailerRaw => _trailerRaw;
     internal PdfDictionary? CatalogDictionary => FindCatalog();
     internal PdfLoadOptions ReadOptions => _options;
+    /// <summary>Whether this parse was made with exactly these settings, so that it can stand in for another one.</summary>
+    internal bool WasOpenedWith(PdfLoadOptions? options) => options is not null && ReferenceEquals(_openedWith, options);
     internal int FormWidgetJavaScriptCount => _formWidgetJavaScriptCount;
     internal long FormWidgetJavaScriptBytes => _formWidgetJavaScriptBytes;
     internal long DecodedStreamBytes => _decodedStreamBytes;
@@ -56,7 +59,8 @@ internal sealed partial class PdfReadDocument {
         if (objects.Count == 0) {
             throw PdfInvalidFile.Create("no-indirect-objects", "The PDF contains no readable indirect objects and cannot be opened.");
         }
-        _objects = objects; _trailerRaw = trailerRaw; _options = options ?? new PdfLoadOptions();
+        _openedWith = options;
+        _objects = objects; _trailerRaw = trailerRaw; _options = (options ?? new PdfLoadOptions()).WithLoadedObjects(objects.Count);
         _namedDestinationsFeature = Defer(ExtractNamedDestinations);
         _attachmentsFeature = Defer(ExtractAttachmentInfos);
         _xmpMetadataFeature = Defer(ExtractXmpMetadata);

@@ -5,16 +5,18 @@ internal sealed partial class PdfDocumentReader {
     public PdfPageInteractionMap Interactions(
         int pageNumber,
         PdfPageInteractionOptions? interactionOptions = null,
-        PdfLoadOptions? readOptions = null) {
-        return PdfPageInteractionMap.Create(
-            _document.GetBytesForOperation(),
-            pageNumber,
-            interactionOptions,
-            ResolveReadOptions(readOptions));
-    }
+        PdfLoadOptions? readOptions = null) =>
+        Interactions(pageNumber, interactionOptions, ResolveReadOptions(readOptions), CancellationToken.None);
 
     internal PdfPageInteractionMap Interactions(int pageNumber, PdfPageInteractionOptions interactionOptions, CancellationToken cancellationToken) =>
-        PdfPageInteractionMap.Create(_document.GetBytesForOperation(cancellationToken), pageNumber, interactionOptions, ResolveReadOptions(null), cancellationToken);
+        Interactions(pageNumber, interactionOptions, ResolveReadOptions(null), cancellationToken);
+
+    // Every page of an opened document shares its one parse.
+    private PdfPageInteractionMap Interactions(int pageNumber, PdfPageInteractionOptions? interactionOptions, PdfLoadOptions readOptions,
+        CancellationToken cancellationToken) {
+        PdfReadSnapshot snapshot = _document.GetReadSnapshot(readOptions, cancellationToken);
+        return PdfPageInteractionMap.Create(snapshot.Document, PdfDocumentSource.GetWholeArrayOrCopy(snapshot.Bytes), pageNumber, interactionOptions, cancellationToken);
+    }
 
     /// <summary>Creates a shared-Drawing word, line, region, and reading-order diagnostic overlay.</summary>
     public OfficeIMO.Drawing.OfficeDrawing LayoutDebugOverlay(

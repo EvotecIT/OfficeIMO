@@ -16,7 +16,7 @@ internal sealed class PdfRewriteMarkerSource {
         _pdf = pdf;
         _options = options;
         _usesDocumentSnapshot = readDocument is not null &&
-            ReferenceEquals(readDocument.ReadOptions, options) &&
+            readDocument.WasOpenedWith(options) &&
             !readDocument.Security.HasEncryption &&
             !readDocument.RepairReport.HasRepairs;
         _parsed = _usesDocumentSnapshot

@@ -39,8 +39,14 @@ public sealed partial class PdfReadLimits {
     /// <summary>Maximum input byte count accepted before text/object scanning. Set through <see cref="PdfLoadOptions.MaxInputBytes"/>.</summary>
     internal long MaxInputBytes { get; set; } = 512L * 1024L * 1024L;
 
-    /// <summary>Maximum number of indirect object declarations accepted. Default: 500,000.</summary>
-    public int MaxIndirectObjects { get; set; } = 500_000;
+    /// <summary>
+    /// Maximum number of indirect objects accepted. Default: 500,000, or one for every 32 bytes of the file and its decoded
+    /// object streams when that is more, so a long tagged document opens. A value set here stays the limit for any file.
+    /// </summary>
+    public int MaxIndirectObjects {
+        get => _maxIndirectObjects ?? _defaultMaxIndirectObjects;
+        set => _maxIndirectObjects = value;
+    }
 
     /// <summary>Maximum raw byte count allocated for one stream. Default: 256 MiB.</summary>
     public int MaxRawStreamBytes { get; set; } = 256 * 1024 * 1024;
@@ -216,7 +222,8 @@ public sealed partial class PdfReadLimits {
         if (minimumIndirectObjects <= 0) throw new ArgumentOutOfRangeException(nameof(minimumIndirectObjects), "Minimum indirect objects must be positive.");
         return new PdfReadLimits {
             MaxInputBytes = Math.Max(MaxInputBytes, minimumInputBytes),
-            MaxIndirectObjects = Math.Max(MaxIndirectObjects, minimumIndirectObjects),
+            _maxIndirectObjects = _maxIndirectObjects is int fixedObjects ? Math.Max(fixedObjects, minimumIndirectObjects) : null,
+            _defaultMaxIndirectObjects = Math.Max(_defaultMaxIndirectObjects, minimumIndirectObjects),
             MaxRawStreamBytes = Math.Max(MaxRawStreamBytes, growth.MinimumRawStreamBytes),
             MaxDecodedStreamBytes = Math.Max(MaxDecodedStreamBytes, growth.MinimumDecodedStreamBytes),
             MaxTotalDecodedStreamBytes = SaturatingAdd(MaxTotalDecodedStreamBytes, growth.AdditionalTotalDecodedStreamBytes),
@@ -280,9 +287,11 @@ public sealed partial class PdfReadLimits {
         if (minimumInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(minimumInputBytes), "Minimum input bytes must be positive.");
         if (minimumIndirectObjects <= 0) throw new ArgumentOutOfRangeException(nameof(minimumIndirectObjects), "Minimum indirect objects must be positive.");
 
+        int indirectObjects = Math.Max(minimumIndirectObjects, SaturatingSum(sources, static limits => limits.MaxIndirectObjects));
         return new PdfReadLimits {
             MaxInputBytes = Math.Max(minimumInputBytes, sources.Max(static limits => limits.MaxInputBytes)),
-            MaxIndirectObjects = Math.Max(minimumIndirectObjects, SaturatingSum(sources, static limits => limits.MaxIndirectObjects)),
+            _maxIndirectObjects = sources.All(static limits => limits._maxIndirectObjects is null) ? null : indirectObjects,
+            _defaultMaxIndirectObjects = indirectObjects,
             MaxRawStreamBytes = sources.Max(static limits => limits.MaxRawStreamBytes),
             MaxDecodedStreamBytes = sources.Max(static limits => limits.MaxDecodedStreamBytes),
             MaxTotalDecodedStreamBytes = SaturatingSum(sources, static limits => limits.MaxTotalDecodedStreamBytes),
@@ -388,7 +397,7 @@ public sealed partial class PdfReadLimits {
             : requestedDecodedStreamBytes;
         return new PdfReadLimits {
             MaxInputBytes = MaxInputBytes,
-            MaxIndirectObjects = Math.Min(MaxIndirectObjects, maximumContainerEntries),
+            MaxIndirectObjects = Math.Min(_maxIndirectObjects ?? int.MaxValue, maximumContainerEntries),
             MaxRawStreamBytes = effectiveRawStreamBytes,
             MaxDecodedStreamBytes = effectiveDecodedStreamBytes,
             MaxTotalDecodedStreamBytes = maximumTotalDecodedStreamBytes ?? maximumDecodedStreamBytes

@@ -15,7 +15,7 @@ internal static partial class PdfSanitizer {
         var namedJavaScriptScan = new PdfSanitizerNamedJavaScriptScan(
             readLimits.MaxNameTreeDepth,
             readLimits.MaxNameTreeNodes,
-            readLimits.MaxIndirectObjects);
+            readLimits.GetMaxIndirectObjectsAfterLoading(objects.Count));
         foreach (KeyValuePair<int, PdfIndirectObject> item in objects.OrderBy(static item => item.Key)) {
             policy.CancellationToken.ThrowIfCancellationRequested();
             ScanObject(

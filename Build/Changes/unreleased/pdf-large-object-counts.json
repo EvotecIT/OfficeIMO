@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "PDFs with more than 500,000 objects, such as tagged specifications of several thousand pages, open with the default read limits: the default for MaxIndirectObjects grows with the file. A limit you set stays as it is, and small files that claim millions of objects are still refused.",
+  "pr": 5154
+}

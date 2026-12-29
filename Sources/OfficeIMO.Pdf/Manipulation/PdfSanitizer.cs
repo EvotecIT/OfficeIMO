@@ -60,7 +60,6 @@ internal static partial class PdfSanitizer {
 
         PdfReadLimits readLimits = readOptions?.Limits ?? new PdfReadLimits();
         int maximumActionDepth = readLimits.MaxObjectNestingDepth;
-        int maximumActionNodes = readLimits.MaxIndirectObjects;
         byte[] sanitized;
         PdfFileVersion writtenVersion = default;
         PdfStructureTreePruning? pruning = null;
@@ -71,7 +70,8 @@ internal static partial class PdfSanitizer {
                 outputEncryption: null,
                 (objects, security) => {
                     cancellationToken.ThrowIfCancellationRequested();
-                    pruning = SanitizeObjectGraph(objects, security, policy, maximumActionDepth, maximumActionNodes);
+                    pruning = SanitizeObjectGraph(objects, security, policy, maximumActionDepth,
+                        readLimits.GetMaxIndirectObjectsAfterLoading(objects.Count));
                     return security.InfoObjectNumber.HasValue && objects.ContainsKey(security.InfoObjectNumber.Value)
                         ? security.InfoObjectNumber
                         : null;

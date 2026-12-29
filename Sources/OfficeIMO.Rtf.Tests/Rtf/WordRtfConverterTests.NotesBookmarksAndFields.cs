@@ -121,12 +121,12 @@ public partial class WordRtfConverterTests {
         RtfParagraph paragraph = Assert.Single(rtfDocument.Paragraphs);
         Assert.Equal("Target", paragraph.ToPlainText());
         Assert.Collection(paragraph.Inlines,
-            inline => Assert.Equal("Target", Assert.IsType<RtfRun>(inline).Text),
             inline => {
                 RtfBookmarkMarker marker = Assert.IsType<RtfBookmarkMarker>(inline);
                 Assert.Equal(RtfBookmarkMarkerKind.Start, marker.Kind);
                 Assert.Equal("Anchor", marker.Name);
             },
+            inline => Assert.Equal("Target", Assert.IsType<RtfRun>(inline).Text),
             inline => {
                 RtfBookmarkMarker marker = Assert.IsType<RtfBookmarkMarker>(inline);
                 Assert.Equal(RtfBookmarkMarkerKind.End, marker.Kind);

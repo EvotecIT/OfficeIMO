@@ -7,6 +7,7 @@ internal static partial class PdfImageEditor {
     private static PdfImagePlacement[] BindSourceIdentity(
         PdfImagePlacement[] placements,
         byte[] pdf) {
+        if (placements.Length == 0) return placements;
         string identity = ComputeSourceIdentity(pdf);
         for (int i = 0; i < placements.Length; i++) placements[i].SourceDocumentIdentity = identity;
         return placements;

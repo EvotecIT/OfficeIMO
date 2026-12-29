@@ -9,7 +9,7 @@ internal sealed partial class PdfWorkspace {
     /// <summary>True when owner authorization is the only barrier to changing password protection.</summary>
     internal bool RequiresOwnerPasswordForEncryption {
         get {
-            PdfMutationPlan plan = LoadDocument(_bytes).PlanMutation(PdfMutationOperation.ChangeEncryption);
+            PdfMutationPlan plan = PlanOperation(PdfMutationOperation.ChangeEncryption);
             const string ownerRequired = "FullRewrite.Encryption.OwnerAuthorizationRequired";
             return plan.BlockerCodes.Contains(ownerRequired, StringComparer.Ordinal) &&
                 plan.BlockerCodes.All(code => code == ownerRequired || code.StartsWith("AppendOnly.", StringComparison.Ordinal));
@@ -59,7 +59,7 @@ internal sealed partial class PdfWorkspace {
             "Applied Bates numbering",
             Enumerable.Range(1, Pages.Count).ToArray(),
             bytes => {
-                var source = new PdfBatesDocument(bytes, FileName) { ReadOptions = _readOptions };
+                var source = new PdfBatesDocument(bytes, FileName) { ReadOptions = ReadOptionsFor(bytes) };
                 return PdfBatesNumberer.Apply(new[] { source }, options).Documents[0].ToBytes();
             },
             cancellationToken,

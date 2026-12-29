@@ -2852,7 +2852,7 @@ Content streams have their own budgets in `PdfReadLimits`: operations and operan
 | Limit | Default | `UntrustedDefaults` |
 | --- | ---: | ---: |
 | `MaxInputBytes` | 512 MiB | 64 MiB |
-| `MaxIndirectObjects` | 500,000 | 100,000 |
+| `MaxIndirectObjects` | 500,000, more for large files | 100,000 |
 | `MaxRawStreamBytes` | 256 MiB | 32 MiB |
 | `MaxDecodedStreamBytes` | 256 MiB | 64 MiB |
 | `MaxTotalDecodedStreamBytes` | 512 MiB | 128 MiB |
@@ -2862,7 +2862,7 @@ Content streams have their own budgets in `PdfReadLimits`: operations and operan
 | `MaxContentOperands` | 16,000,000 | 1,000,000 |
 | `MaxClippingIntersectionWorkPerPage` | 5,000,000 | 1,000,000 |
 
-Other limits share the default value in both profiles. Each draw of a form counts as 16 operations towards `MaxContentOperations`, which applies to each page or form content stream on its own, so one stream can draw forms about 1,000,000 times by default and about 62,500 times in the untrusted profile; raise it for a map or plan that repeats more symbols. `MaxClippingIntersectionWorkPerPage` bounds clip-path intersection work per page; dense papers and drawings need a few million, and raising it also raises render memory because each element keeps its clipped geometry. A file that exceeds a limit fails with `OfficeLimitExceededException`, whose `LimitName` is the name of the option to raise, with the configured value in `Limit` and the value reached in `Actual`. Content nested deeper than the thread's call stack allows stops the same way; page rendering skips only that nested form and reports `render.resource.form-nesting-stack-limit`, and an element beyond the rasterizer's per-element work limit is omitted with `render.raster.element-work-limit`.
+Unless you set `MaxIndirectObjects`, it grows with the file: one object for every 32 bytes of the file and its decoded object streams, counting at most eight times the file size, so a tagged specification of several thousand pages opens and a small file that claims millions of objects does not. A value you set stays the limit. Other limits share the default value in both profiles. Each draw of a form counts as 16 operations towards `MaxContentOperations`, which applies to each page or form content stream on its own, so one stream can draw forms about 1,000,000 times by default and about 62,500 times in the untrusted profile; raise it for a map or plan that repeats more symbols. `MaxClippingIntersectionWorkPerPage` bounds clip-path intersection work per page; dense papers and drawings need a few million, and raising it also raises render memory because each element keeps its clipped geometry. A file that exceeds a limit fails with `OfficeLimitExceededException`, whose `LimitName` is the name of the option to raise, with the configured value in `Limit` and the value reached in `Actual`. Content nested deeper than the thread's call stack allows stops the same way; page rendering skips only that nested form and reports `render.resource.form-nesting-stack-limit`, and an element beyond the rasterizer's per-element work limit is omitted with `render.raster.element-work-limit`.
 
 ### Choose a deployment path
 
