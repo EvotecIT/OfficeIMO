@@ -344,7 +344,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
         // The preset pattern a picture tile of eight by eight dots shows. A black and white tile takes the colors of the shape, white for the
         // first one, and Excel smooths diagonals with gray; a tile that has its own two colors is a pattern as well.
         private static OfficeShapeFill? FindPattern(byte[] bytes, (OfficeColor Front, OfficeColor Back)? colors) {
-            if (OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo size) && (size.Width != 8 || size.Height != 8)) return null;
+            // A metafile is decoded in another size than the one it states.
+            if (OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo size) && size.Format is not (OfficeImageFormat.Emf or OfficeImageFormat.Wmf)
+                && (size.Width != 8 || size.Height != 8)) return null;
             if (!OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? tile) || tile!.Width != 8 || tile.Height != 8) return null;
             OfficeColor[] own = Enumerable.Range(0, 64).Select(place => tile.GetPixel(place & 7, place >> 3)).Distinct().Take(3).ToArray();
             if (colors == null && own.Length != 2) return null;
