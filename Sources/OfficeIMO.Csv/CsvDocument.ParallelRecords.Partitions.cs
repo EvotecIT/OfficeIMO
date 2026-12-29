@@ -166,7 +166,7 @@ public sealed partial class CsvDocument
                 if (text.Length > state.RecordStart)
                 {
                     if (StartsWithSpecialComment(text, state.RecordStart, options)) return false;
-                    state.PartitionRows++;
+                    if (options.AllowEmptyLines || !IsEmptyTextRecord(text, state.RecordStart, text.Length, options)) state.PartitionRows++;
                 }
                 state.RecordStart = text.Length;
             }
@@ -451,7 +451,7 @@ public sealed partial class CsvDocument
             recordEnd++;
             skipThrough = recordEnd - 1;
         }
-        if (index > state.RecordStart || options.AllowEmptyLines)
+        if (options.AllowEmptyLines || !IsEmptyTextRecord(text, state.RecordStart, index, options))
         {
             state.PartitionRows++;
         }
@@ -459,6 +459,11 @@ public sealed partial class CsvDocument
         state.QuoteStart = -1;
         return true;
     }
+
+    /// <summary>Whether the parser passes over this record: a blank line, or one empty quoted field.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsEmptyTextRecord(string text, int start, int end, CsvParsingSettings options) =>
+        end == start || end - start == 2 && text[start] == '"' && !options.QuotesAreData;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool StartsWithSpecialComment(

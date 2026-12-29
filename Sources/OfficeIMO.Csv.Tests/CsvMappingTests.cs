@@ -171,6 +171,32 @@ public class CsvMappingTests
         }
     }
 
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("")]
+    public void ParallelProjectionSkipsQuotedEmptyRecordsLikeOneThread(string ending)
+    {
+        // The long record needs the ordinary parser, which starts after the partitions already read.
+        string text = "Value\n" + string.Concat(Enumerable.Repeat("1\n\"\"\n", 2_000)) + new string('x', 70_000) + "\n\"\"" + ending;
+
+        Assert.Equal(Read(1), Read(4));
+
+        List<string> Read(int degreeOfParallelism) => CsvDocument.ReadTextRowsAsParallel<string>(text, _ => record => record.GetString(0),
+            parallelOptions: new ParallelRowMappingOptions { MaxDegreeOfParallelism = degreeOfParallelism, BatchSize = 64 }).ToList();
+    }
+
+    [Fact]
+    public void TypedRecordGettersReadTheConvertedValueOfTextColumns()
+    {
+        var options = new CsvLoadOptions {
+            Schema = new CsvSchemaBuilder().Column("Value").AsString().ConvertUsing(value => value + "0").Done().Build()
+        };
+
+        int[] rows = CsvDocument.ReadTextRowsAsParallel<int>("Value\n4\n5\n", _ => record => record.GetInt32(0), options).ToArray();
+
+        Assert.Equal(new[] { 40, 50 }, rows);
+    }
+
     [Fact]
     public void Transient_Record_Projection_Falls_Back_After_The_Partition_Metadata_Budget()
     {

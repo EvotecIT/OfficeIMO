@@ -291,8 +291,12 @@ public readonly ref struct CsvRecord
     {
         CsvDataReader reader = _reader!;
         if (reader.GetFieldType(ordinal) != typeof(string)) return convert(reader, ordinal);
+        if (IsNull(ordinal)) throw new InvalidCastException($"CSV field {ordinal} is null.");
+        // A schema converter or default supplies the value of its column, so the source text does not count.
+        object value = reader.GetValue(ordinal);
+        if (value is T typed) return typed;
         var metadata = (IDataReaderMappingMetadata)reader;
-        return parse(GetNonNullSpan(ordinal), metadata.MappingCulture, metadata.MappingDateTimeFormats)
+        return parse((value as string ?? reader.GetString(ordinal)).AsSpan(), metadata.MappingCulture, metadata.MappingDateTimeFormats)
             ?? throw CreateFormatException(ordinal, typeof(T).Name);
     }
 
