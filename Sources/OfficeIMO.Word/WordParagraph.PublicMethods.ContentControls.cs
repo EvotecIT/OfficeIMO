@@ -131,22 +131,38 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Adds a repeating section content control to the paragraph.
+        /// Adds a repeating section content control. Word only accepts one around whole paragraphs, so it takes the place of
+        /// this paragraph when the paragraph is empty, and follows it otherwise. Its items start with the paragraph's format.
         /// </summary>
         /// <param name="sectionTitle">Optional title of the repeating section.</param>
         /// <param name="alias">Optional alias for the control.</param>
         /// <param name="tag">Optional tag for the control.</param>
         /// <returns>The created <see cref="WordRepeatingSection"/> instance.</returns>
         public WordRepeatingSection AddRepeatingSection(string? sectionTitle = null, string? alias = null, string? tag = null) {
-            OfficeXmlNode control = NewInlineControl(alias, tag, addId: false);
+            OfficeXmlNode control = NewInlineControl(alias, tag);
             OfficeXmlNode properties = control.WChild("sdtPr");
             OfficeXmlNode section = InsertBeforeTerminalExtension(properties, properties.CreateElement(WordXml.W15, "repeatingSection", "w15"));
             if (!string.IsNullOrEmpty(sectionTitle))
-                WordXmlNodes.SetAttribute(section, "w15", WordXml.W15, "sectionTitle", sectionTitle!);
-            AddInlineControlId(properties);
+                section.Append(section.CreateElement(WordXml.W15, "sectionTitle", "w15")).SetAttribute(W, "val", sectionTitle);
             OfficeXmlNode content = WordStructuredDocumentTag.Child(control, "sdtContent", create: true);
-            content.Append(WordRepeatingSection.CreateItem(content));
-            return new WordRepeatingSection(_document, AttachInlineControl(control));
+
+            OfficeXmlNode paragraph = ParagraphNode;
+            OfficeXmlNode story = paragraph.Parent;
+            if (story.IsNone) throw new InvalidOperationException("Add the paragraph to the document before adding a repeating section.");
+            bool endsSection = WordSection.IsSectionBoundaryParagraph(paragraph);
+            OfficeXmlNode added = story.InsertBefore(control, endsSection ? paragraph : paragraph.NextSibling);
+            content = added.WChild("sdtContent");
+            // A new table cell starts with a run that holds nothing yet.
+            bool isEmpty = paragraph.Elements().All(child => child.IsW("pPr") || (child.IsW("r") && child.Elements().All(part => part.IsW("rPr"))));
+            if (!endsSection && isEmpty) {
+                OfficeXmlNode item = content.Append(WordRepeatingSection.CreateItem(_document, content, default));
+                paragraph.Remove();
+                item.WChild("sdtContent").Append(paragraph);
+            } else {
+                content.Append(WordRepeatingSection.CreateItem(_document, content, paragraph));
+            }
+            WordStructuredDocumentTag.MarkChanged(_document, added);
+            return new WordRepeatingSection(_document, added);
         }
         private OfficeXmlNode NewInlineControl(string? alias, string? tag, bool addId = true) {
             OfficeXmlNode control = ParagraphNode.CreateElement(W, "sdt");

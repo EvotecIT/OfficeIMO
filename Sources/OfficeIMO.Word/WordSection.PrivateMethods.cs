@@ -115,9 +115,11 @@ namespace OfficeIMO.Word {
             OfficeXmlNode[] blocks = WordInlineCollections.SectionBlocks(this, _document).Where(block => within?.Contains(block) != false).ToArray();
             foreach (WordParagraph paragraph in WordInlineCollections.Controls(_document, blocks.Where(block => block.Is(WordXml.W, "p"))))
                 yield return paragraph;
+            foreach (WordParagraph paragraph in WordInlineCollections.BlockRepeatingSections(_document, blocks)) yield return paragraph;
             foreach (OfficeXmlNode table in blocks.Where(block => block.Is(WordXml.W, "tbl"))) {
                 foreach (OfficeXmlNode cell in WordInlineCollections.TableCells(table, includeNestedTables: true)) {
                     foreach (WordParagraph paragraph in WordInlineCollections.Controls(_document, cell.WElements("p"))) yield return paragraph;
+                    foreach (WordParagraph paragraph in WordInlineCollections.BlockRepeatingSections(_document, cell.WElements("sdt"))) yield return paragraph;
                 }
             }
         }

@@ -1,10 +1,11 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
+using System.Globalization;
 
 namespace OfficeIMO.Word;
 
-/// <summary>Represents a repeating section content control within a paragraph.</summary>
+/// <summary>Represents a repeating section content control, which repeats whole paragraphs.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class WordRepeatingSection : WordElement {
     private readonly WordDocument _document;
@@ -16,7 +17,7 @@ public sealed class WordRepeatingSection : WordElement {
         _node = _document.TrackRetainedNode(node);
     }
 
-    /// <summary>Gets the native text stored directly inside the control.</summary>
+    /// <summary>Gets the native text stored directly inside the control, outside its items.</summary>
     public string? Text => WordStructuredDocumentTag.ReadText(Node);
 
     /// <summary>Gets the alias associated with this repeating section control.</summary>
@@ -51,27 +52,41 @@ public sealed class WordRepeatingSection : WordElement {
         OfficeXmlNode content = WordStructuredDocumentTag.Child(Node, "sdtContent", create: true);
         List<OfficeXmlNode> oldItems = Items(content).ToList();
         OfficeXmlNode template = oldItems.FirstOrDefault(item => item.IsW("sdt") && TextElements(item).Any());
-        OfficeXmlNode first = oldItems.Count == 0 ? default : oldItems[0];
-
-        foreach (string text in texts) {
-            OfficeXmlNode item = template.IsNone ? CreateItem(content) : template.Clone();
-            WriteItemText(item, text);
-            if (first.IsNone) WordParagraph.InsertBeforeTerminalExtension(content, item);
-            else first.Parent.InsertBefore(item, first);
+        // Documents from earlier versions hold the section inside a paragraph, so its items have no paragraphs of their own.
+        bool inline = content.Ancestor(WordXml.W, "p").Exists;
+        if (template.IsNone) template = oldItems.FirstOrDefault(item => item.IsW("sdt"));
+        if (template.IsNone) {
+            template = CreateItem(_document, content, default);
+            template = oldItems.Count == 0 ? WordParagraph.InsertBeforeTerminalExtension(content, template) : content.InsertBefore(template, oldItems[0]);
         }
-        foreach (OfficeXmlNode item in oldItems) item.Remove();
+        // The template stays as the first item, so handles to its paragraph keep working.
+        OfficeXmlNode last = template;
+        for (int index = 1; index < texts.Length; index++) {
+            OfficeXmlNode item = template.Clone();
+            _document.AssignNewSdtIds(item);
+            WriteItemText(item, texts[index], inline);
+            last = content.InsertBefore(item, last.NextSibling);
+        }
+        WriteItemText(template, texts[0], inline);
+        foreach (OfficeXmlNode item in oldItems) if (item != template) item.Remove();
         WordStructuredDocumentTag.MarkChanged(_document, Node);
     }
 
-    /// <summary>Removes the repeating section from the paragraph.</summary>
+    /// <summary>Removes the repeating section and its items.</summary>
     public void Remove() => WordStructuredDocumentTag.Remove(_document, Node);
 
-    internal static OfficeXmlNode CreateItem(OfficeXmlNode content) {
+    /// <summary>Creates an item; with <paramref name="format"/> it holds a paragraph formatted like that one, otherwise no content yet.</summary>
+    internal static OfficeXmlNode CreateItem(WordDocument document, OfficeXmlNode content, OfficeXmlNode format) {
         OfficeXmlNode item = content.CreateElement(WordXml.W, "sdt");
         OfficeXmlNode properties = WordStructuredDocumentTag.Child(item, "sdtPr", create: true);
+        WordStructuredDocumentTag.Child(properties, "id", create: true)
+            .SetAttribute(WordXml.W, "val", document.GenerateSdtId().ToString(CultureInfo.InvariantCulture));
         properties.Append(properties.CreateElement(WordXml.W15, "repeatingSectionItem", "w15"));
-        var itemContent = WordStructuredDocumentTag.Child(item, "sdtContent", create: true);
-        WordStructuredDocumentTag.Child(itemContent, "r", create: true);
+        OfficeXmlNode itemContent = WordStructuredDocumentTag.Child(item, "sdtContent", create: true);
+        if (format.IsNone) return item;
+        OfficeXmlNode paragraph = WordStructuredDocumentTag.Child(itemContent, "p", create: true);
+        OfficeXmlNode paragraphProperties = format.WChild("pPr");
+        if (paragraphProperties.Exists) paragraph.Append(paragraphProperties.Clone()).RemoveChildren(WordXml.W, "sectPr");
         return item;
     }
 
@@ -82,12 +97,13 @@ public sealed class WordRepeatingSection : WordElement {
     private static IEnumerable<OfficeXmlNode> TextElements(OfficeXmlNode item) =>
         WordFieldInventory.EnumerateFieldContent(item).Where(node => node.IsW("t"));
 
-    private static void WriteItemText(OfficeXmlNode item, string value) {
+    private static void WriteItemText(OfficeXmlNode item, string value, bool inline) {
         List<OfficeXmlNode> texts = TextElements(item).ToList();
         OfficeXmlNode destination;
         if (texts.Count == 0) {
-            OfficeXmlNode run = WordStructuredDocumentTag.Child(
-                WordStructuredDocumentTag.Child(item, "sdtContent", create: true), "r", create: true);
+            OfficeXmlNode content = WordStructuredDocumentTag.Child(item, "sdtContent", create: true);
+            if (!inline) content = WordStructuredDocumentTag.Child(content, "p", create: true);
+            OfficeXmlNode run = WordStructuredDocumentTag.Child(content, "r", create: true);
             destination = WordStructuredDocumentTag.Child(run, "t", create: true);
         } else {
             destination = texts[0];

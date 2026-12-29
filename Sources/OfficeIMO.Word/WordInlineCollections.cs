@@ -115,6 +115,20 @@ internal static class WordInlineCollections {
         }
     }
 
+    /// <summary>The repeating sections around whole paragraphs, each seen through its first paragraph.</summary>
+    internal static IEnumerable<WordParagraph> BlockRepeatingSections(WordDocument document, IEnumerable<OfficeXmlNode> blocks, int depth = 0) {
+        if (depth >= 128) throw new InvalidDataException("Word block containers exceed the supported depth.");
+        foreach (OfficeXmlNode block in blocks) {
+            if (!block.IsW("sdt")) continue;
+            OfficeXmlNode content = block.WChild("sdtContent");
+            if (block.WChild("sdtPr").Elements(WordXml.W15, "repeatingSection").Any()) {
+                OfficeXmlNode paragraph = TextParagraphs(content).FirstOrDefault();
+                yield return WordParagraph.WrapContentControl(document, paragraph.IsNone ? content.CreateElement(WordXml.W, "p") : paragraph, block);
+            }
+            foreach (WordParagraph nested in BlockRepeatingSections(document, content.SelectedChildren(), depth + 1)) yield return nested;
+        }
+    }
+
     internal static IEnumerable<WordParagraph> Controls(WordDocument document, IEnumerable<OfficeXmlNode> paragraphs) {
         foreach (OfficeXmlNode paragraph in paragraphs) {
             foreach (OfficeXmlNode control in InlineElements(paragraph, "sdt"))
