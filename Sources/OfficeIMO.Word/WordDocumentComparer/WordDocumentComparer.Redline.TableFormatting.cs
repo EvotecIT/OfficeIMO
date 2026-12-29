@@ -15,6 +15,8 @@ namespace OfficeIMO.Word {
             bool cells = RedlineStories.IncludesScope(options, WordComparisonScope.TableCell);
             if (!tables && !rows && !cells) return;
 
+            // Rows and cells are all in place now, so where each one is in its table is read once.
+            using IDisposable formattingScope = WordRunFormatting.BeginConversionScope();
             foreach (MatchedIndexPair pair in RedlinePairs(result, WordComparisonScope.Table, sourceTables.Count, targetTables.Count)) {
                 OfficeXmlNode source = sourceTables[pair.SourceIndex].Table, target = targetTables[pair.TargetIndex].Table;
                 if (!target.IsAttached || moves.BoxedTables.Contains(target) || moves.MovedTables.Contains(source) ||

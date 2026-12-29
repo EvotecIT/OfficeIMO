@@ -68,7 +68,8 @@ namespace OfficeIMO.Word {
             OfficeXmlNode firstContent = targetParagraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
             var ends = new List<OfficeXmlNode>();
             var placed = new List<OfficeXmlNode>();
-            bool afterContent = false, startsAfterContent = false;
+            bool afterContent = false;
+            var startedAfterContent = new HashSet<string>(StringComparer.Ordinal);
             int offset = 0;
             // A place inside a run is only certain when the redline has all of the source's text.
             bool sameText = SourceTextLength(sourceParagraph, sourceParagraph) == SourceTextLength(targetParagraph, targetParagraph);
@@ -89,13 +90,15 @@ namespace OfficeIMO.Word {
                 // A marker with nothing before it in its paragraph stays first: Word shows a comment whose range ends
                 // there without a balloon, and its compare keeps the range and the reference where they were.
                 bool start = copy.Is(W, "commentRangeStart");
-                // A comment that starts after all of the content is on what follows, and the markers after its start stay after it.
-                startsAfterContent |= start && afterContent && !content.Skip(index + 1).Any(HasVisibleContent);
-                if (!startsAfterContent && offset > 0 && PlaceAtSourceText(copy, targetParagraph, offset, before: start, placed, mayDivide: sameText)) {
+                // A comment that starts after all of the content is on what follows, so its other markers stay behind its start.
+                string id = marker.Attribute(W, "id") ?? string.Empty;
+                if (start && offset > 0 && !content.Skip(index + 1).Any(node => HasVisibleContent(node) || SourceTextLength(node, sourceParagraph) > 0)) startedAfterContent.Add(id);
+                bool atEnd = startedAfterContent.Contains(id);
+                if (!atEnd && offset > 0 && PlaceAtSourceText(copy, targetParagraph, offset, before: start, placed, mayDivide: sameText)) {
                     placed.Add(copy);
                     continue;
                 }
-                if (!startsAfterContent && (start || !afterContent)) targetParagraph.InsertBefore(copy, firstContent);
+                if (!atEnd && (start || !afterContent)) targetParagraph.InsertBefore(copy, firstContent);
                 else ends.Add(copy);
             }
             foreach (OfficeXmlNode end in ends) targetParagraph.Append(end);
