@@ -171,7 +171,7 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         Assert.Single(Describe(document.ToBytes(ExcelFileFormat.Xlsx)), static line => line.StartsWith("worksheet/extLst/ext/dataValidations ", StringComparison.Ordinal) && line.Contains(" count=6 disablePrompts=1"));
 
         document["Data"].InsertColumns(1, 1);
-        document["Data"].UpdateDataValidations("L1", static item => item.Prompt = "Pick");
+        document["Data"].UpdateDataValidations("L1", item => (item.Formula1, item.Prompt) = (" =" + list, "Pick"));
         // Joined texts are a formula, not one long list.
         Assert.Throws<ArgumentException>(() => document["Data"].UpdateDataValidations("L1", static item => item.Formula1 = "\"" + new string('b', 200) + "\"&\"" + new string('c', 80) + "\""));
         byte[] saved = document.ToBytes(ExcelFileFormat.Xlsb);

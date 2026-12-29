@@ -898,7 +898,7 @@ namespace OfficeIMO.Excel.Xlsb {
                         break;
                     case XlsbCellMetadata.BrtValueMeta when inSheetData:
                         uint valueBlock = XlsbCellMetadata.ReadBlock(record.Data);
-                        valueMetadata = workbook.FindRichError(valueBlock);
+                        valueMetadata = workbook.FindRichValue(valueBlock);
                         // A block added later must not become the one this cell names.
                         if (valueBlock == 0U || valueBlock > (uint)workbook.ValueMetadataBlocks.Count) workbook.HasUnreadableRichValues = true;
                         if (valueMetadata == 0U) PreserveRecord(options, workbook, partName, record);
@@ -934,7 +934,7 @@ namespace OfficeIMO.Excel.Xlsb {
                         }
                         previousCellColumn = cell.Column - 1;
                         cell.IsDynamicArray = cellMetadata != 0U && workbook.DynamicArrayBlocks.Contains(cellMetadata);
-                        if (cell.Kind == XlsbCellValueKind.Error) cell.RichErrorIndex = valueMetadata;
+                        if (cell.Kind == XlsbCellValueKind.Error || workbook.CarriedRichValues != null) cell.RichValueIndex = valueMetadata;
                         cellMetadata = valueMetadata = 0U;
                         worksheet.AddCell(cell);
                         break;

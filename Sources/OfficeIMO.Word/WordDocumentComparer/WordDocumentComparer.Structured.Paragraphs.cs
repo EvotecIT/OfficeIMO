@@ -464,7 +464,7 @@ namespace OfficeIMO.Word {
         }
 
         private static string GetParagraphText(OfficeXmlNode paragraph) {
-            return GetParagraphTextSnapshot(paragraph, null).Text;
+            return ReadParagraphText(paragraph, null, null, null);
         }
 
         private static string GetParagraphMatchText(OfficeXmlNode paragraph) {
@@ -491,10 +491,16 @@ namespace OfficeIMO.Word {
             EnumToken(breakNode.Attribute(W, "type"), "page", "column", "textWrapping") ?? "textWrapping";
 
         private static ParagraphTextSnapshot GetParagraphTextSnapshot(OfficeXmlNode paragraph, WordPartView? part, WordComparisonOptions options) {
-            var textBuilder = new StringBuilder();
-            var matchBuilder = new StringBuilder();
-            var pendingTextBuilder = new StringBuilder();
-            AppendNumberingMatchToken(matchBuilder, paragraph, part, options);
+            var match = new TextPieces();
+            string text = ReadParagraphText(paragraph, part, options, match);
+            return new ParagraphTextSnapshot(text, NormalizeComparisonText(text, options), match.ToString());
+        }
+
+        /// <summary>The paragraph's text. With <paramref name="matchBuilder"/> it also writes what identifies the content when paragraphs are matched.</summary>
+        private static string ReadParagraphText(OfficeXmlNode paragraph, WordPartView? part, WordComparisonOptions? options, TextPieces? matchBuilder) {
+            var textBuilder = new TextPieces();
+            TextPieces? pendingTextBuilder = matchBuilder == null ? null : new TextPieces();
+            if (matchBuilder != null) AppendNumberingMatchToken(matchBuilder, paragraph, part, options!);
             foreach (OfficeXmlNode element in EnumerateComparableDescendants(paragraph)) {
                 if (element.NamespaceId != W || AncestorW(element, "p") != paragraph) {
                     continue;
@@ -504,47 +510,47 @@ namespace OfficeIMO.Word {
                     case "t":
                         string text = element.InnerText;
                         textBuilder.Append(text);
-                        pendingTextBuilder.Append(text);
+                        pendingTextBuilder?.Append(text);
                         break;
                     case "delText":
                         FlushPendingTextToken(matchBuilder, pendingTextBuilder, options);
                         string deletedValue = element.InnerText;
                         textBuilder.Append("[Deleted:");
                         textBuilder.Append(deletedValue);
-                        textBuilder.Append(']');
-                        AppendMatchToken(matchBuilder, "deletedText", NormalizeComparisonText(deletedValue, options));
+                        textBuilder.Append("]");
+                        if (matchBuilder != null) AppendMatchToken(matchBuilder, "deletedText", NormalizeComparisonText(deletedValue, options!));
                         break;
                     case "hyperlink":
                         FlushPendingTextToken(matchBuilder, pendingTextBuilder, options);
-                        AppendMatchToken(matchBuilder, "hyperlink", NormalizeComparisonText(GetHyperlinkSignature(part, element), options));
+                        if (matchBuilder != null) AppendMatchToken(matchBuilder, "hyperlink", NormalizeComparisonText(GetHyperlinkSignature(part, element), options!));
                         break;
                     case "fldSimple":
                         FlushPendingTextToken(matchBuilder, pendingTextBuilder, options);
-                        AppendMatchToken(matchBuilder, "simpleField", NormalizeComparisonText(element.Attribute(W, "instr") ?? string.Empty, options));
+                        if (matchBuilder != null) AppendMatchToken(matchBuilder, "simpleField", NormalizeComparisonText(element.Attribute(W, "instr") ?? string.Empty, options!));
                         break;
                     case "instrText":
                         FlushPendingTextToken(matchBuilder, pendingTextBuilder, options);
-                        AppendMatchToken(matchBuilder, "fieldCode", NormalizeComparisonText(element.InnerText, options));
+                        if (matchBuilder != null) AppendMatchToken(matchBuilder, "fieldCode", NormalizeComparisonText(element.InnerText, options!));
                         break;
                     case "tab" when IsTabChar(element):
                         FlushPendingTextToken(matchBuilder, pendingTextBuilder, options);
-                        textBuilder.Append('\t');
-                        AppendMatchToken(matchBuilder, "tab", string.Empty);
+                        textBuilder.Append("\t");
+                        if (matchBuilder != null) AppendMatchToken(matchBuilder, "tab", string.Empty);
                         break;
                     case "br":
                         FlushPendingTextToken(matchBuilder, pendingTextBuilder, options);
                         switch (GetBreakType(element)) {
                             case "page":
                                 textBuilder.Append("[PageBreak]");
-                                AppendMatchToken(matchBuilder, "break", "page");
+                                if (matchBuilder != null) AppendMatchToken(matchBuilder, "break", "page");
                                 break;
                             case "column":
                                 textBuilder.Append("[ColumnBreak]");
-                                AppendMatchToken(matchBuilder, "break", "column");
+                                if (matchBuilder != null) AppendMatchToken(matchBuilder, "break", "column");
                                 break;
                             default:
-                                textBuilder.Append('\n');
-                                AppendMatchToken(matchBuilder, "break", "textWrapping");
+                                textBuilder.Append("\n");
+                                if (matchBuilder != null) AppendMatchToken(matchBuilder, "break", "textWrapping");
                                 break;
                         }
 
@@ -554,16 +560,16 @@ namespace OfficeIMO.Word {
                         long? footnoteId = GetNoteId(element);
                         textBuilder.Append("[FootnoteReference:");
                         textBuilder.Append(footnoteId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
-                        textBuilder.Append(']');
-                        AppendMatchToken(matchBuilder, "footnoteReference", NormalizeComparisonText(GetFootnoteReferenceSignature(part, footnoteId, options), options));
+                        textBuilder.Append("]");
+                        if (matchBuilder != null) AppendMatchToken(matchBuilder, "footnoteReference", NormalizeComparisonText(GetFootnoteReferenceSignature(part, footnoteId, options!), options!));
                         break;
                     case "endnoteReference":
                         FlushPendingTextToken(matchBuilder, pendingTextBuilder, options);
                         long? endnoteId = GetNoteId(element);
                         textBuilder.Append("[EndnoteReference:");
                         textBuilder.Append(endnoteId?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
-                        textBuilder.Append(']');
-                        AppendMatchToken(matchBuilder, "endnoteReference", NormalizeComparisonText(GetEndnoteReferenceSignature(part, endnoteId, options), options));
+                        textBuilder.Append("]");
+                        if (matchBuilder != null) AppendMatchToken(matchBuilder, "endnoteReference", NormalizeComparisonText(GetEndnoteReferenceSignature(part, endnoteId, options!), options!));
                         break;
                     case "sym":
                         FlushPendingTextToken(matchBuilder, pendingTextBuilder, options);
@@ -571,35 +577,34 @@ namespace OfficeIMO.Word {
                         string symbolChar = element.Attribute(W, "char") ?? string.Empty;
                         textBuilder.Append("[Symbol:");
                         textBuilder.Append(symbolFont);
-                        textBuilder.Append(':');
+                        textBuilder.Append(":");
                         textBuilder.Append(symbolChar);
-                        textBuilder.Append(']');
-                        AppendMatchToken(matchBuilder, "symbol", symbolFont + ":" + symbolChar);
+                        textBuilder.Append("]");
+                        if (matchBuilder != null) AppendMatchToken(matchBuilder, "symbol", symbolFont + ":" + symbolChar);
                         break;
                     case "noBreakHyphen":
                         FlushPendingTextToken(matchBuilder, pendingTextBuilder, options);
-                        textBuilder.Append('-');
-                        AppendMatchToken(matchBuilder, "noBreakHyphen", string.Empty);
+                        textBuilder.Append("-");
+                        if (matchBuilder != null) AppendMatchToken(matchBuilder, "noBreakHyphen", string.Empty);
                         break;
                     case "softHyphen":
                         FlushPendingTextToken(matchBuilder, pendingTextBuilder, options);
                         textBuilder.Append("[SoftHyphen]");
-                        AppendMatchToken(matchBuilder, "softHyphen", string.Empty);
+                        if (matchBuilder != null) AppendMatchToken(matchBuilder, "softHyphen", string.Empty);
                         break;
                     case "cr":
                         FlushPendingTextToken(matchBuilder, pendingTextBuilder, options);
-                        textBuilder.Append('\n');
-                        AppendMatchToken(matchBuilder, "carriageReturn", string.Empty);
+                        textBuilder.Append("\n");
+                        if (matchBuilder != null) AppendMatchToken(matchBuilder, "carriageReturn", string.Empty);
                         break;
                 }
             }
 
             FlushPendingTextToken(matchBuilder, pendingTextBuilder, options);
-            string paragraphText = textBuilder.ToString();
-            return new ParagraphTextSnapshot(paragraphText, NormalizeComparisonText(paragraphText, options), matchBuilder.ToString());
+            return textBuilder.ToString();
         }
 
-        private static void AppendNumberingMatchToken(StringBuilder builder, OfficeXmlNode paragraph, WordPartView? part, WordComparisonOptions options) {
+        private static void AppendNumberingMatchToken(TextPieces builder, OfficeXmlNode paragraph, WordPartView? part, WordComparisonOptions options) {
             OfficeXmlNode numberingProperties = paragraph.Child(W, "pPr").Child(W, "numPr");
             if (numberingProperties.IsNone) {
                 return;
@@ -619,22 +624,51 @@ namespace OfficeIMO.Word {
                 GetMainDocumentPart(part)?.FirstPart(WordPackageView.NumberingRelationshipType), numberingId.Value, level);
         }
 
-        private static void FlushPendingTextToken(StringBuilder builder, StringBuilder pendingTextBuilder, WordComparisonOptions options) {
-            if (pendingTextBuilder.Length == 0) {
+        private static void FlushPendingTextToken(TextPieces? builder, TextPieces? pendingTextBuilder, WordComparisonOptions? options) {
+            if (builder == null || pendingTextBuilder == null || pendingTextBuilder.IsEmpty) {
                 return;
             }
 
-            AppendMatchToken(builder, "text", NormalizeComparisonText(pendingTextBuilder.ToString(), options));
+            AppendMatchToken(builder, "text", NormalizeComparisonText(pendingTextBuilder.ToString(), options!));
             pendingTextBuilder.Clear();
         }
 
-        private static void AppendMatchToken(StringBuilder builder, string kind, string value) {
-            builder.Append(kind);
-            builder.Append(':');
-            builder.Append(value.Length.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            builder.Append(':');
-            builder.Append(value);
-            builder.Append(';');
+        private static void AppendMatchToken(TextPieces builder, string kind, string value) {
+            builder.Append(string.Concat(kind + ":", value.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":", value, ";"));
+        }
+
+        /// <summary>
+        /// Joins pieces of text. Most paragraphs hold a single piece, which comes back as it is instead of being copied
+        /// through a builder.
+        /// </summary>
+        private sealed class TextPieces {
+            private string? _single;
+            private StringBuilder? _builder;
+
+            internal bool IsEmpty => string.IsNullOrEmpty(_single) && (_builder == null || _builder.Length == 0);
+
+            internal void Append(string? piece) {
+                if (string.IsNullOrEmpty(piece)) return;
+                if (_builder == null && _single == null) {
+                    _single = piece;
+                    return;
+                }
+
+                _builder ??= new StringBuilder();
+                if (_single != null) {
+                    _builder.Append(_single);
+                    _single = null;
+                }
+
+                _builder.Append(piece);
+            }
+
+            internal void Clear() {
+                _single = null;
+                _builder?.Clear();
+            }
+
+            public override string ToString() => _single ?? _builder?.ToString() ?? string.Empty;
         }
 
         private static string GetHyperlinkSignature(WordPartView? part, OfficeXmlNode hyperlink) {

@@ -107,7 +107,18 @@ namespace OfficeIMO.Word {
                 .ToArray();
 
             if (matches.Count != 0) MarkRevisionMutation();
+            List<OfficeXmlNode> fields = FieldsBesideRevisions(matches);
+            List<OfficeXmlNode> comments = matches.SelectMany(match => match.Element.DescendantElements(excludeUnknownContent: true))
+                .Where(node => node.Is(W, "commentReference")).ToList();
             ResolveCandidates(operation, matches, filter);
+            RestoreLinks(fields);
+            // A comment goes with the text it was on.
+            List<string> removed = comments.Where(node => !node.IsAttached).Select(node => node.Attribute(W, "id")).OfType<string>().Distinct().ToList();
+            if (removed.Count > 0) {
+                var kept = new HashSet<string?>(EnumerateRevisionStories(WordPackageView.For(this).Main!)
+                    .SelectMany(story => story.Root.DescendantElements(W, "commentReference")).Select(node => node.Attribute(W, "id")));
+                foreach (string id in removed.Where(id => !kept.Contains(id))) RemoveComment(id);
+            }
             return new WordRevisionOperationReport(operation, matchedInfo);
         }
 

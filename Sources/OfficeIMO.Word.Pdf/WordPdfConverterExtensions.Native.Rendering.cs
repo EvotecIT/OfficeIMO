@@ -11,7 +11,7 @@ namespace OfficeIMO.Word.Pdf {
             switch (element) {
                 case WordParagraph paragraph:
                     RenderNativeParagraph(pdf, paragraph, getMarker(paragraph), getMarker, footnoteNumbers, footnoteNumbersById, options, headingDestinations,
-                        contentWidth.HasValue && nativeFontMap.MathFonts != null && ResolveNativeDisplayMathAlign(paragraph) != null ? nativeDefaults with { EquationWidth = contentWidth } : nativeDefaults,
+                        contentWidth.HasValue && nativeFontMap.MathFonts != null && paragraph.Node().HasDescendant(WordXml.M, "oMath") ? nativeDefaults with { EquationWidth = contentWidth } : nativeDefaults,
                         nativeFontMap, nextElement as WordParagraph);
                     if (ShouldSuppressNativeContextualSpacingAfter(paragraph, nextElement as WordParagraph) &&
                         pdf is NativeSpacingCollapseFlow collapseFlow)
@@ -560,9 +560,10 @@ namespace OfficeIMO.Word.Pdf {
         private static global::OfficeIMO.OfficeAlignment? ResolveNativeDisplayMathAlign(WordParagraph paragraph) {
             OfficeXmlNode source = paragraph.Node();
             OfficeXmlNode mathParagraph = source.IsNone ? default : source.Child(WordXml.M, "oMathPara");
-            if (source.IsNone || mathParagraph.IsNone) return null;
+            if (source.IsNone || paragraph.IsListItem) return null;
+            if (mathParagraph.IsNone) return WordEquation.StandsAlone(source.Child(WordXml.M, "oMath")) ? global::OfficeIMO.OfficeAlignment.Center : null;
             bool hasOtherText = source.WElements("r").Any(run => run.WElements("t").Any(text => !string.IsNullOrWhiteSpace(text.InnerText)));
-            if (hasOtherText) return null;
+            if (hasOtherText || WordEquation.SharesLine(mathParagraph)) return null;
             string? justification = mathParagraph.Child(WordXml.M, "oMathParaPr").Child(WordXml.M, "jc").Attribute(WordXml.M, "val");
             return justification switch {
                 "left" => global::OfficeIMO.OfficeAlignment.Left,

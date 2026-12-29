@@ -1,0 +1,358 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word;
+using Xunit;
+
+namespace OfficeIMO.Tests {
+    public partial class Word {
+        [Fact]
+        public void CompareRedlineTracksAnEditedDefaultStyleOverTheOriginalDocumentDefaults() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_style_change");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                using (WordDocument document = WordDocument.Create(path)) {
+                    document.Settings.FontSize = OfficeIMO.OfficeLength.Points(path == source ? 10 : 14);
+                    document.AddParagraph(path == source ? "Kept text" : "Kept text and more");
+                    document.Save();
+                }
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                DefaultParagraphStyle(package).StyleParagraphProperties =
+                    new StyleParagraphProperties(new SpacingBetweenLines { After = path == source ? "60" : "240" });
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            Assert.Equal(("20", "28", "240"), DefaultStyleLook(output));
+            Assert.Equal(("28", "240"), Look(ResolveRedline(output, prefix, accept: true)));
+            Assert.Equal(("20", "60"), Look(ResolveRedline(output, prefix, accept: false)));
+            AssertValidRedline(output);
+
+            static (string? Size, string? After) Look(string path) {
+                (string? defaultSize, string? size, string? after) = DefaultStyleLook(path);
+                return (size ?? defaultSize, after);
+            }
+        }
+
+        private static Style DefaultParagraphStyle(WordprocessingDocument package) =>
+            package.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>()
+                .Single(style => style.Type?.Value == StyleValues.Paragraph && style.Default?.Value == true);
+
+        private static (string? DefaultSize, string? Size, string? After) DefaultStyleLook(string path) {
+            using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+            Style style = DefaultParagraphStyle(package);
+            return (package.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle?.FontSize?.Val?.Value,
+                style.StyleRunProperties?.FontSize?.Val?.Value, style.StyleParagraphProperties?.SpacingBetweenLines?.After?.Value);
+        }
+
+        [Fact]
+        public void CompareRedlinePairsTheLastSectionsAndTracksTheirPageSetup() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_last_sections");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument document = WordDocument.Create(source)) {
+                document.AddParagraph("Budget figures for the year");
+                document.PageSetup.Header!.AddParagraph("Old report");
+                document.Save();
+            }
+            using (WordDocument document = WordDocument.Create(target)) {
+                document.AddParagraph("Cover");
+                document.PageSetup.Header!.AddParagraph("Cover note");
+                WordSection last = document.AddSection();
+                last.AddParagraph("Budget figures for the year");
+                last.PageSetup.Header!.AddParagraph("New report");
+                document.Save();
+            }
+            using (WordprocessingDocument package = WordprocessingDocument.Open(target, true)) {
+                SectionProperties last = package.MainDocumentPart!.Document.Body!.Elements<SectionProperties>().Single();
+                last.RemoveAllChildren<PageSize>();
+                last.InsertAfter(new PageSize { Width = 15840, Height = 12240, Orient = PageOrientationValues.Landscape }, (OpenXmlElement?)last.GetFirstChild<SectionType>() ?? last.Elements<HeaderReference>().Last());
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            using (WordprocessingDocument redline = WordprocessingDocument.Open(output, false)) {
+                Header cover = SectionHeaderPart(redline, 0).Header!, report = SectionHeaderPart(redline, 1).Header!;
+                Assert.Equal("Cover note", cover.InnerText);
+                Assert.Empty(cover.Descendants<InsertedRun>());
+                Assert.NotEmpty(report.Descendants<InsertedRun>());
+                Assert.NotEmpty(report.Descendants<DeletedRun>());
+            }
+            using (WordprocessingDocument accepted = OpenResolved(output, accept: true)) {
+                Assert.Equal(new[] { "Cover note" }, SectionStoryText<HeaderReference>(accepted, 0, HeaderFooterValues.Default));
+                Assert.Equal(new[] { "New report" }, SectionStoryText<HeaderReference>(accepted, 1, HeaderFooterValues.Default));
+                Assert.Equal(15840U, LastPageWidth(accepted));
+            }
+            using (WordprocessingDocument rejected = OpenResolved(output, accept: false)) {
+                Assert.Single(rejected.MainDocumentPart!.Document.Body!.Descendants<SectionProperties>());
+                Assert.Equal(new[] { "Old report" }, SectionStoryText<HeaderReference>(rejected, 0, HeaderFooterValues.Default));
+                using WordprocessingDocument original = WordprocessingDocument.Open(source, false);
+                Assert.Equal(LastPageWidth(original), LastPageWidth(rejected));
+            }
+            AssertValidRedline(output);
+
+            static uint? LastPageWidth(WordprocessingDocument package) =>
+                package.MainDocumentPart!.Document.Body!.Elements<SectionProperties>().Single().GetFirstChild<PageSize>()?.Width?.Value;
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareRedlineSwitchesOffPageSetupOnlyOneDocumentNames(bool originalNamesIt) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_unset_page_setup_" + originalNamesIt);
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach ((string path, bool named) in new[] { (source, originalNamesIt), (target, !originalNamesIt) }) {
+                using (WordDocument document = WordDocument.Create(path)) {
+                    document.AddParagraph("Budget figures for the year");
+                    document.Save();
+                }
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                SectionProperties section = package.MainDocumentPart!.Document.Body!.Elements<SectionProperties>().Single();
+                section.RemoveAllChildren();
+                section.Append(new PageSize { Width = 15840, Height = 12240 });
+                if (!named) continue;
+                section.GetFirstChild<PageSize>()!.Orient = PageOrientationValues.Landscape;
+                section.InsertAt(new EndnoteProperties(new NumberingFormat { Val = NumberFormatValues.Decimal }), 0);
+                section.InsertAt(new FootnoteProperties(new FootnotePosition { Val = FootnotePositionValues.BeneathText }), 0);
+                section.Append(new PageBorders(new TopBorder { Val = BorderValues.Single, Size = 4U, Space = 24U }));
+                section.Append(new Columns { ColumnCount = 2, Space = "720" }, new TitlePage(), new DocGrid { Type = DocGridValues.Lines, LinePitch = 312 });
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            // Word lays the new page setup over the recorded one, so the side that lacks a setting has to say so.
+            using (WordprocessingDocument redline = WordprocessingDocument.Open(output, false)) {
+                SectionProperties section = redline.MainDocumentPart!.Document.Body!.Elements<SectionProperties>().Single();
+                OpenXmlElement previous = section.GetFirstChild<SectionPropertiesChange>()!.GetFirstChild<PreviousSectionProperties>()!;
+                OpenXmlElement unset = originalNamesIt ? section : previous, set = originalNamesIt ? previous : section;
+                Assert.False(unset.GetFirstChild<TitlePage>()!.Val!.Value);
+                Assert.Equal(1, unset.GetFirstChild<Columns>()!.ColumnCount!.Value);
+                Assert.Equal(PageOrientationValues.Portrait, unset.GetFirstChild<PageSize>()!.Orient!.Value);
+                Assert.Equal(DocGridValues.Default, unset.GetFirstChild<DocGrid>()!.Type!.Value);
+                Assert.Equal(FootnotePositionValues.PageBottom, unset.GetFirstChild<FootnoteProperties>()!.FootnotePosition!.Val!.Value);
+                Assert.Equal(NumberFormatValues.LowerRoman, unset.GetFirstChild<EndnoteProperties>()!.NumberingFormat!.Val!.Value);
+                Assert.Equal(BorderValues.None, unset.GetFirstChild<PageBorders>()!.TopBorder!.Val!.Value);
+                Assert.Null(unset.GetFirstChild<PageBorders>()!.LeftBorder);
+                Assert.Equal(2, set.GetFirstChild<Columns>()!.ColumnCount!.Value);
+                Assert.Null(set.GetFirstChild<TitlePage>()!.Val);
+            }
+            AssertValidRedline(output);
+        }
+
+        [Theory]
+        [InlineData("Old one", "New first|New second|New third")]
+        [InlineData("Old one|Old two|Old three", "New first|New second")]
+        [InlineData("Kept line|Old two", "Kept line")]
+        [InlineData("Kept line", "Kept line|New second|New third")]
+        [InlineData("Old one|Kept line|Old three", "Kept line|New first|New second")]
+        public void CompareRedlineGivesBackTheParagraphsOfAChangedCell(string original, string edited) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_cell_paragraphs");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach ((string path, string text) in new[] { (source, original), (target, edited) }) {
+                using WordDocument document = WordDocument.Create(path);
+                WordTable table = document.AddTable(1, 2);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Label";
+                string[] lines = text.Split('|');
+                table.Rows[0].Cells[1].Paragraphs[0].Text = lines[0];
+                foreach (string line in lines.Skip(1)) table.Rows[0].Cells[1].AddParagraph(line);
+                foreach (WordParagraph paragraph in table.Rows[0].Cells[1].Paragraphs) paragraph.Bold = true;
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            Assert.Equal(CellLines(target), CellLines(ResolveRedline(output, prefix, accept: true)));
+            Assert.Equal(CellLines(source), CellLines(ResolveRedline(output, prefix, accept: false)));
+            AssertValidRedline(output);
+
+            static string[] CellLines(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Last().Elements<Paragraph>()
+                    .Select(paragraph => paragraph.InnerText + (paragraph.Descendants<Run>().All(run => run.RunProperties?.Bold != null) ? " bold" : string.Empty)).ToArray();
+            }
+        }
+
+        [Fact]
+        public void CompareRedlineShowsARemovedParagraphAfterTheParagraphsThatReplaceIt() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_replaced_order");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument document = WordDocument.Create(source)) {
+                document.AddParagraph("Walking on imported air");
+                document.Save();
+            }
+            using (WordDocument document = WordDocument.Create(target)) {
+                document.AddParagraph("Small Font Size Demo");
+                document.AddParagraph("This document demonstrates small text.");
+                document.AddParagraph("Small fonts are used in footnotes.");
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            using (WordprocessingDocument redline = WordprocessingDocument.Open(output, false)) {
+                List<Paragraph> paragraphs = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ToList();
+                Assert.Equal(3, paragraphs.Count);
+                Assert.Empty(paragraphs[0].Elements<DeletedRun>());
+                Assert.Empty(paragraphs[1].Elements<DeletedRun>());
+                Assert.IsType<InsertedRun>(paragraphs[2].ChildElements.First(child => child is InsertedRun or DeletedRun));
+                Assert.Equal("Walking on imported air", string.Concat(paragraphs[2].Descendants<DeletedText>().Select(text => text.Text)));
+            }
+            Assert.Equal(BodyBlocks(source), BodyBlocks(ResolveRedline(output, prefix, accept: false)));
+            Assert.Equal(BodyBlocks(target), BodyBlocks(ResolveRedline(output, prefix, accept: true)));
+            AssertValidRedline(output);
+        }
+
+        [Fact]
+        public void CompareRedlineKeepsAnUnchangedPageNumberInAChangedFooter() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_page_number");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                using (WordDocument document = WordDocument.Create(path)) {
+                    document.AddParagraph("Kept text");
+                    document.PageSetup.Footer!.AddParagraph("placeholder");
+                    document.Save();
+                }
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                Paragraph footer = package.MainDocumentPart!.FooterParts.SelectMany(part => part.Footer!.Elements<Paragraph>()).Single(item => item.InnerText == "placeholder");
+                footer.RemoveAllChildren<Run>();
+                bool edited = path == target;
+                footer.Append(new Run(new Text(edited ? "Final report page " : "Draft report page ") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(" PAGE ") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text(edited ? "2" : "7")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            using (WordprocessingDocument redline = WordprocessingDocument.Open(output, false)) {
+                Footer footer = redline.MainDocumentPart!.FooterParts.Select(part => part.Footer!).Single(item => item.InnerText.Contains("report"));
+                Assert.Equal("Final", string.Concat(footer.Descendants<InsertedRun>().Select(run => run.InnerText)).Trim());
+                Assert.Equal("Draft", string.Concat(footer.Descendants<DeletedRun>().Select(run => run.InnerText)).Trim());
+                Assert.Equal(3, footer.Descendants<FieldChar>().Count());
+            }
+            Assert.Equal("Final report page ", FooterStart(ResolveRedline(output, prefix, accept: true)));
+            Assert.Equal("Draft report page ", FooterStart(ResolveRedline(output, prefix, accept: false)));
+            AssertValidRedline(output);
+
+            static string FooterStart(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                string text = package.MainDocumentPart!.FooterParts.Select(part => part.Footer!.InnerText).Single(item => item.Contains("report"));
+                return text.Substring(0, text.IndexOf("page ", StringComparison.Ordinal) + 5);
+            }
+        }
+
+        [Theory]
+        [InlineData("Kept line||Last line", "Kept line|#|Last line")]
+        [InlineData("Kept line|Last line", "Kept line#|Last line")]
+        [InlineData("Kept line|Last line", "Kept line|New line#|Last line")]
+        public void CompareRedlineTakesAnAddedSectionAwayWithItsBreak(string original, string edited) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_added_section");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            WriteBodyLines(source, original);
+            WriteBodyLines(target, edited);
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            Assert.Equal(edited.Split('|'), ReadBodyLines(ResolveRedline(output, prefix, accept: true)));
+            Assert.Equal(original.Split('|'), ReadBodyLines(ResolveRedline(output, prefix, accept: false)));
+            AssertValidRedline(output);
+        }
+
+        // A line ending with # is the last paragraph of a section.
+        private static void WriteBodyLines(string path, string lines) {
+            using (WordDocument document = WordDocument.Create(path)) document.Save();
+            using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+            Body body = package.MainDocumentPart!.Document.Body!;
+            body.RemoveAllChildren<Paragraph>();
+            InsertBeforeLastSection(body, lines.Split('|').Select(line => {
+                var paragraph = new Paragraph();
+                if (line.EndsWith("#", StringComparison.Ordinal)) {
+                    paragraph.Append(new ParagraphProperties(new SectionProperties(new PageSize { Width = 15840, Height = 12240 })));
+                }
+                if (line.TrimEnd('#').Length > 0) paragraph.Append(new Run(new Text(line.TrimEnd('#'))));
+                return paragraph;
+            }));
+
+            static void InsertBeforeLastSection(Body body, IEnumerable<Paragraph> paragraphs) {
+                SectionProperties? last = body.Elements<SectionProperties>().FirstOrDefault();
+                foreach (Paragraph paragraph in paragraphs.ToList()) {
+                    if (last == null) body.Append(paragraph);
+                    else body.InsertBefore(paragraph, last);
+                }
+            }
+        }
+
+        private static string[] ReadBodyLines(string path) {
+            using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+            return package.MainDocumentPart!.Document.Body!.Elements<Paragraph>()
+                .Select(paragraph => paragraph.InnerText + (paragraph.ParagraphProperties?.SectionProperties == null ? string.Empty : "#")).ToArray();
+        }
+
+        [Theory]
+        [InlineData("Quarterly budget")]
+        [InlineData("Quarterly budget", "")]
+        public void CompareRedlineTakesTheRemovedLastSectionsAwayWithTheirBreaks(params string[] edited) {
+            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_removed_sections_{edited.Length}_source.docx");
+            string targetPath = Path.Combine(_directoryWithFiles, $"compare_redline_removed_sections_{edited.Length}_target.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Quarterly budget");
+                document.AddParagraph("Walking on imported air");
+                document.AddParagraph("");
+                document.AddSection();
+                document.AddParagraph("Birds rest in winter");
+                document.AddSection();
+                document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text("Harvest");
+                document.AddParagraph("Rivers freeze early");
+                document.Save();
+            }
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                foreach (string text in edited) document.AddParagraph(text);
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_removed_sections_{edited.Length}_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
+
+            AssertValidRedline(outputPath);
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Single(accepted.Sections);
+                Assert.Equal(edited, accepted.Paragraphs.Select(paragraph => paragraph.Text));
+            }
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(3, rejected.Sections.Count);
+            }
+        }
+
+        [Fact]
+        public void CompareRedlineKeepsTheFormattingOfTheLastParagraphOnBothSides() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_story_end");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach ((string path, string[] lines, OfficeAlignment alignment) in new[] {
+                (source, new[] { "Walking on imported air", "Birds rest in winter", "Rivers freeze early" }, OfficeAlignment.Right),
+                (target, new[] { "Quarterly budget", "Approved totals" }, OfficeAlignment.Center) }) {
+                using WordDocument document = WordDocument.Create(path);
+                foreach (string line in lines) document.AddParagraph(line).Alignment = alignment;
+                document.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            Assert.Equal(Lines(target), Lines(ResolveRedline(output, prefix, accept: true)));
+            Assert.Equal(Lines(source), Lines(ResolveRedline(output, prefix, accept: false)));
+            AssertValidRedline(output);
+
+            static string[] Lines(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Elements<Paragraph>()
+                    .Select(paragraph => paragraph.InnerText + " " + paragraph.ParagraphProperties?.Justification?.Val?.InnerText).ToArray();
+            }
+        }
+    }
+}

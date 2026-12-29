@@ -23,14 +23,16 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// A cell metadata part whose first cell block marks a dynamic array when the workbook has one, and whose value blocks
-        /// name <paramref name="errors"/> in order, with the parts for their rich values.
+        /// name <paramref name="carried"/>, or else <paramref name="errors"/> with the parts for their rich values, in order.
         /// </summary>
-        internal static byte[] CreateCellMetadata(bool dynamicArray, IReadOnlyList<RichValueError> errors, out byte[]? richValues, out byte[]? richStructures) {
+        internal static byte[] CreateCellMetadata(bool dynamicArray, IReadOnlyList<RichValueError> errors, IReadOnlyList<uint>? carried, out byte[]? richValues, out byte[]? richStructures) {
             var tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), OfficeXmlNamespaces.SpreadsheetML, "metadata", 32);
             var root = new OfficeXmlNode(tree, tree.Root);
             if (dynamicArray) EnsureDynamicArrayMetadata(root);
             richValues = richStructures = null;
-            if (errors.Count != 0) {
+            if (carried?.Count > 0) {
+                AddImportedValueBlocks(root, carried);
+            } else if (errors.Count != 0) {
                 OfficeXmlNode values = CreateRichRoot("rvData"), structures = CreateRichRoot("rvStructures");
                 AddImportedErrors(root, values, structures, errors);
                 richValues = values.OuterXmlPreservingMarkup();

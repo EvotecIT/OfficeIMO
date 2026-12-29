@@ -75,6 +75,8 @@ namespace OfficeIMO.Word {
                         TrackInsertedRows(TableRows(table), options);
                     } else {
                         RewriteTableWithTrackedText(table, trackInserted: true, options);
+                        // The rows are marked too, so rejecting removes the table rather than leaving it empty.
+                        foreach (OfficeXmlNode row in TableRows(table)) MarkRowRevision(row, "ins", options);
                     }
                     RemoveEmptyWordColorAttributes(table);
                 } else {
@@ -107,6 +109,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode deletedTable = PlaceDeletedTable(targetDocument, sourceTables, targetTables, sourceEntry, options,
                 insertedBeforeTableAnchors, insertedAfterTableAnchors, appendedDeletedTables, paragraphAnchors, out bool rebuilt);
             if (!deletedTable.Exists || !deletedTable.IsAttached) return false;
+            if (RedlineStories.Active is { } stories) stories.Boxes.RemovedTables[sourceEntry.Table] = deletedTable;
 
             // A comment range that ends right after the table, between it and the next paragraph, ends after its copy, as
             // Word's compare keeps it; Word shows no balloon for a range that ends there.
@@ -304,6 +307,39 @@ namespace OfficeIMO.Word {
             OfficeXmlNode revision = properties.CreateElement(W, kind);
             SetRevisionAttributes(revision, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
             properties.Append(revision);
+        }
+
+        /// <summary>
+        /// Lets a cell of a removed or an added row stand on its own when it continues a vertical merge that the rows shown
+        /// with it no longer start: a kept row above it has the edited document's cells, which can lie on other columns.
+        /// </summary>
+        private static void ReleaseLooseMerges(OfficeXmlNode container) {
+            foreach (OfficeXmlNode table in container.DescendantElements(W, "tbl").ToList()) {
+                List<OfficeXmlNode> rows = TableRows(table);
+                foreach (string hidden in new[] { "ins", "del" }) {
+                    string shown = hidden == "ins" ? "del" : "ins";
+                    var above = new HashSet<int>();
+                    foreach (OfficeXmlNode row in rows) {
+                        OfficeXmlNode properties = row.Child(W, "trPr");
+                        if (properties.Child(W, hidden).Exists) continue;
+                        bool tracked = properties.Child(W, shown).Exists;
+                        var merged = new HashSet<int>();
+                        int column = Number(properties.Child(W, "gridBefore"), 0);
+                        foreach (OfficeXmlNode cell in RowCells(row)) {
+                            OfficeXmlNode cellProperties = cell.Child(W, "tcPr");
+                            OfficeXmlNode merge = cellProperties.Child(W, "vMerge");
+                            if (merge.Exists) {
+                                if (!tracked || WVal(merge) == "restart" || above.Contains(column)) merged.Add(column);
+                                else merge.Remove();
+                            }
+                            column += Number(cellProperties.Child(W, "gridSpan"), 1);
+                        }
+                        above = merged;
+                    }
+                }
+            }
+
+            static int Number(OfficeXmlNode node, int fallback) => int.TryParse(Int32Text(WVal(node)), out int value) ? value : fallback;
         }
 
         private static RedlineTableEntry? FindNextSurvivingTargetTable(

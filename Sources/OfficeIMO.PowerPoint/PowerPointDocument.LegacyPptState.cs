@@ -222,15 +222,19 @@ namespace OfficeIMO.PowerPoint {
             get {
                 if (_legacyPptProjectionMap == null || _legacyPptPreservationFingerprint == null) return false;
                 using LegacyPptPackageView view = LegacyPptPackageView.Capture(this);
-                return HasOnlyLegacyPptPreservableChangesIn(view);
+                return HasOnlyLegacyPptPreservableChangesIn(view, out _);
             }
         }
 
         /// <summary>Whether the package read through <paramref name="view"/> holds only edits the preserving writer encodes.</summary>
-        internal bool HasOnlyLegacyPptPreservableChangesIn(LegacyPptPackageView view) =>
-            _legacyPptProjectionMap != null
-            && _legacyPptPreservationFingerprint != null
-            && _legacyPptPreservationFingerprint.Matches(view, _legacyPptProjectionMap);
+        /// <param name="view">The package to check.</param>
+        /// <param name="changedPart">The name of the first part that holds another edit, or null when it is not a slide.</param>
+        internal bool HasOnlyLegacyPptPreservableChangesIn(LegacyPptPackageView view, out string? changedPart) {
+            changedPart = null;
+            return _legacyPptProjectionMap != null
+                && _legacyPptPreservationFingerprint != null
+                && _legacyPptPreservationFingerprint.Matches(view, _legacyPptProjectionMap, out changedPart);
+        }
 
         internal bool TryCopyOriginalLegacyPackage(out byte[] bytes) {
             if (CanPreserveOriginalLegacyPackage) {

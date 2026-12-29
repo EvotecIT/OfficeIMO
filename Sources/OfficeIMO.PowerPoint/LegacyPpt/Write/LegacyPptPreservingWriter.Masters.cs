@@ -166,22 +166,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     || !projection.TryGetShape(openXmlShapeId.Value,
                         out LegacyPptShapeProjection? shapeProjection)
                     || shapeProjection == null
-                    || shapeProjection.Kind == LegacyPptShapeKind.Table
                     || !MatchesProjectedKind(shape, shapeProjection.Kind)) {
                     return false;
                 }
                 LegacyPptProjectedShape projected = LegacyPptProjectedShape.Resolve(view, shape);
-                LegacyPptBounds bounds = GetBounds(shape);
-                LegacyPptBounds? changedBounds = BoundsEqual(
-                    bounds, shapeProjection.Bounds) ? null : bounds;
-                if (!LegacyPptWriter.TryReadPlaceholderForWrite(shape,
-                        shapeContext,
-                        out LegacyPptWriter.LegacyPptWriterPlaceholder?
-                            currentPlaceholder, out _)) {
+                LegacyPptBounds? changedBounds = GetChangedBounds(shape, shapeProjection);
+                LegacyPptWriter.LegacyPptWriterPlaceholder? currentPlaceholder = null;
+                bool placeholderChanged = !shapeProjection.PlaceholderMatches(projected);
+                if (placeholderChanged && !LegacyPptWriter.TryReadPlaceholderForWrite(shape,
+                        shapeContext, out currentPlaceholder, out _)) {
                     return false;
                 }
-                bool placeholderChanged = !shapeProjection
-                    .PlaceholderMatches(currentPlaceholder);
                 PowerPointShape? changedShapeTransform = null;
                 if (shapeProjection.CanEditShapeTransform
                     && !shapeProjection.ShapeTransformMatches(projected)) {

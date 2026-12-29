@@ -63,7 +63,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         extensionList.Append(extension);
         row.Markup.Append(ExcelGridMarkup.Parse(extensionList.OuterXml));
 
-        XlsbWriteCell cell = Assert.Single(XlsbWorksheetCellExtractor.ExtractNew(document, sheet, new XlsbRichErrorTable(document)));
+        XlsbWriteCell cell = Assert.Single(XlsbWorksheetCellExtractor.ExtractNew(document, sheet, new XlsbRichValueTable(document)));
 
         Assert.Equal(1, cell.Row);
         Assert.Equal(1, cell.Column);

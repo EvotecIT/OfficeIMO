@@ -114,7 +114,8 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     public XlsbWriteCell RebindSourceCell(XlsbWriteCell cell) {
         if (cell.SourceRecordType == null || cell.SourceRecordData == null || !_structure.References.HasMoves) return cell;
         byte[] data = XlsbFormulaRecordRebinder.Rebind(cell.SourceRecordType.Value, cell.SourceRecordData, _structure.References);
-        return new XlsbWriteCell(cell.Row, cell.Column, cell.StyleIndex, cell.Kind, cell.Value, cell.FormulaPayload, cell.SourceRecordType, data) { KeepsSourceMetadata = cell.KeepsSourceMetadata };
+        return new XlsbWriteCell(cell.Row, cell.Column, cell.StyleIndex, cell.Kind, cell.Value, cell.FormulaPayload, cell.SourceRecordType, data) {
+            KeepsSourceMetadata = cell.KeepsSourceMetadata, ReplacesValueMetadata = cell.ReplacesValueMetadata, ValueMetadataIndex = cell.ValueMetadataIndex };
     }
 
     public byte[] RebindSourceFormula(byte[] payload) => _structure.References.HasMoves

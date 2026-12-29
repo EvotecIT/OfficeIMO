@@ -80,6 +80,7 @@ internal static partial class PdfWriter {
                 }
 
                 EnsurePage();
+                AdvanceForPushedPictures(block);
                 if (block is not SpacerBlock { IsEmptyLine: false }) AlignParagraphGap();
                 ReserveFootnoteKeepChain(blockList, blockIndex);
 

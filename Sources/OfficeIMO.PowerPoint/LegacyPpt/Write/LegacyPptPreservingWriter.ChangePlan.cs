@@ -9,7 +9,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             LegacyPptPackageView view,
             out IReadOnlyDictionary<uint, byte[]> modifiedPersistObjects,
             out IReadOnlyList<uint> currentSlideIds,
-            out byte[]? replacementPicturesStream) {
+            out byte[]? replacementPicturesStream,
+            out string? refusal) {
+            refusal = null;
             var rewritten = new Dictionary<uint, byte[]>();
             var slideIds = new List<uint>(presentation.Slides.Count);
             modifiedPersistObjects = rewritten;
@@ -17,8 +19,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             replacementPicturesStream = null;
             LegacyPptPackage? package = presentation.LegacyPptPackage;
             LegacyPptProjectionMap? projectionMap = presentation.LegacyPptProjectionMap;
-            if (package == null || projectionMap == null || !presentation.HasOnlyLegacyPptPreservableChangesIn(view)
-                || presentation.Slides.Count > 4082) {
+            if (package == null || projectionMap == null || presentation.Slides.Count > 4082) return false;
+            if (!presentation.HasOnlyLegacyPptPreservableChangesIn(view, out string? changedSlide)) {
+                refusal = DescribeUnmappedChange(presentation, projectionMap, changedSlide);
                 return false;
             }
             if (LegacyPptWriter.HasModernComments(presentation)
@@ -51,15 +54,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (presentation.LegacyPptImportDiagnostics.Any(diagnostic =>
                     diagnostic.Code.StartsWith("ppt-picture-bullet",
                         StringComparison.Ordinal))
-                || !LegacyPptWriter.TryReadPictureBulletCatalog(view, presentation,
+                || !LegacyPptWriter.TryReadPictureBulletCatalog(view, presentation, omitUnsupported: false,
                     out LegacyPptWriter
                         .LegacyPptWriterPictureBulletCatalog pictureBullets,
-                    out _)) return false;
+                    out _, projectionMap.PictureBullets)) return false;
             bool customShowsChanged = !CustomShowsEqual(projectionMap, customShows);
             if (customShowsChanged && !projectionMap.CanEditCustomShows) return false;
 
             try {
                 var oleObjectEdits = new List<LegacyPptOleObjectEdit>();
+                var outlineTextEdits = new List<OutlineTextEdit>();
+                int slideNumber = 0;
                 var pictureStore = new PreservingPictureStoreUpdate(package);
                 if (!TryBuildModifiedMasterPersistObjects(presentation, view, package,
                         projectionMap, rewritten, textFonts,
@@ -83,6 +88,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     MaterializedLayoutDrawingUpdate>();
                 bool encounteredAddedSlide = false;
                 foreach (PowerPointSlide slide in presentation.Slides) {
+                    slideNumber++;
                     if (!projectionMap.TryGetSlide(slide, out LegacyPptSlideProjection? slideProjection)
                         || slideProjection == null) {
                         if (!LegacyPptWritePreflight.CanWriteSlideLosslessly(slide)) return false;
@@ -237,7 +243,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                             out string? groupShapeReason)
                         .ToArray();
                     if (groupShapeReason != null) return false;
-                    if (shapes.Length != slideProjection.Shapes.Count) return false;
+                    if (shapes.Length != slideProjection.Shapes.Count) {
+                        refusal = $"Slide {slideNumber} has shapes that were added or removed.";
+                        return false;
+                    }
                     var editsByOfficeArtId = new Dictionary<uint, ProjectedShapeEdit>();
                     foreach (PowerPointShape shape in shapes) {
                         uint? openXmlShapeId = shape.Id;
@@ -245,8 +254,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                             || !slideProjection.TryGetShape(openXmlShapeId.Value,
                                 out LegacyPptShapeProjection? shapeProjection)
                             || shapeProjection == null
-                            || shapeProjection.Kind == LegacyPptShapeKind.Table
                             || !MatchesProjectedKind(shape, shapeProjection.Kind)) {
+                            refusal = DescribeRefusal(slideNumber, shape, "it was replaced by another kind of shape");
                             return false;
                         }
                         LegacyPptProjectedShape projected = LegacyPptProjectedShape.Resolve(view, shape);
@@ -269,18 +278,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                                 }
                             }
                         }
-                        LegacyPptBounds bounds = GetBounds(shape);
-                        LegacyPptBounds? changedBounds = BoundsEqual(bounds, shapeProjection.Bounds)
-                            ? null
-                            : bounds;
-                        if (!LegacyPptWriter.TryReadPlaceholderForWrite(shape,
+                        LegacyPptBounds? changedBounds = GetChangedBounds(shape, shapeProjection);
+                        LegacyPptWriter.LegacyPptWriterPlaceholder? currentPlaceholder = null;
+                        bool placeholderChanged = !shapeProjection.PlaceholderMatches(projected);
+                        if (placeholderChanged && !LegacyPptWriter.TryReadPlaceholderForWrite(shape,
                                 LegacyPptWriter.LegacyPptWriterShapeContext.Slide,
-                                out LegacyPptWriter.LegacyPptWriterPlaceholder?
-                                    currentPlaceholder, out _)) {
+                                out currentPlaceholder, out _)) {
                             return false;
                         }
-                        bool placeholderChanged = !shapeProjection
-                            .PlaceholderMatches(currentPlaceholder);
                         PowerPointShape? changedShapeTransform = null;
                         if (shapeProjection.CanEditShapeTransform
                             && !shapeProjection.ShapeTransformMatches(projected)) {
@@ -355,53 +360,66 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         string? changedText = null;
                         PowerPointTextBox? changedTextFormatting = null;
                         PowerPointTextBox? changedTextFrame = null;
+                        LegacyPptTextReplacement? textReplacement = null;
+                        LegacyPptWriter.LegacyPptWriterShapeInteractions currentInteractions =
+                            interactionCatalog.Get(shape);
                         if (shape is PowerPointTextBox textBox) {
                             if (!shapeProjection.TextFrameMatches(projected)) {
                                 if (!shapeProjection.CanEditTextFrame
                                     || !LegacyPptWriter
                                         .TryReadTextFrameForWrite(textBox,
-                                            out _, out _)) return false;
+                                            out _, out _)) {
+                                    refusal = DescribeRefusal(slideNumber, shape,
+                                        "its original text box settings have no counterpart to change them with");
+                                    return false;
+                                }
                                 changedTextFrame = textBox;
                             }
                             bool formattingMatches =
                                 MatchesProjectedTextFormatting(projected,
                                     shapeProjection);
-                            if (!formattingMatches) {
-                                if (!shapeProjection.CanEditTextFormatting
-                                    || !LegacyPptWriter
-                                        .TryReadTextBoxForWrite(textBox,
-                                            textFonts, pictureBullets,
-                                            out _)) return false;
-                                changedTextFormatting = textBox;
-                            }
                             string currentText = NormalizeLogicalText(
                                 LegacyPptWriter.ReadLogicalTextForWrite(
                                     textBox));
-                            if (!string.Equals(currentText, NormalizeLogicalText(shapeProjection.Text),
-                                    StringComparison.Ordinal)) {
-                                changedText = currentText;
-                                if (shapeProjection
-                                        .TextFormattingFingerprint != null) {
-                                    if (!shapeProjection
-                                            .CanEditTextFormatting) {
+                            bool textChanged = !string.Equals(currentText,
+                                NormalizeLogicalText(shapeProjection.Text), StringComparison.Ordinal);
+                            if (textChanged) {
+                                textReplacement = CreateTextReplacement(projected, shapeProjection,
+                                    formattingMatches, currentInteractions);
+                                // Links that changed as well are written together with the text.
+                                if (textReplacement?.ReplacesAll == false && shapeProjection.CanEditInteractions
+                                    && !TextInteractionsEqual(shapeProjection, currentInteractions,
+                                        interactionCatalog, projectionMap, textReplacement)) {
+                                    textReplacement = null;
+                                }
+                            }
+                            if (textReplacement == null && (textChanged || !formattingMatches)) {
+                                if (textChanged) changedText = currentText;
+                                if (!formattingMatches || shapeProjection.TextFormattingFingerprint != null) {
+                                    string? textReason = null;
+                                    if (!shapeProjection.CanEditTextFormatting
+                                        || !LegacyPptWriter.TryReadTextBoxForWrite(textBox, textFonts,
+                                            pictureBullets, out textReason)) {
+                                        refusal = DescribeRefusal(slideNumber, shape, textReason == null
+                                            ? "its original text formatting has settings that the changed formatting would lose"
+                                            : "its text formatting cannot be written (" + textReason.TrimEnd('.') + ")");
                                         return false;
                                     }
-                                    if (!LegacyPptWriter
-                                            .TryReadTextBoxForWrite(textBox,
-                                                textFonts, pictureBullets,
-                                                out _)) return false;
                                     changedTextFormatting = textBox;
                                 }
                             }
                         }
-                        LegacyPptWriter.LegacyPptWriterShapeInteractions currentInteractions =
-                            interactionCatalog.Get(shape);
                         if (!shapeProjection.CanEditInteractions
-                            && currentInteractions.HasInteractions) return false;
+                            && currentInteractions.HasInteractions) {
+                            refusal = DescribeRefusal(slideNumber, shape,
+                                "its original link or action has settings that cannot be written back");
+                            return false;
+                        }
                         bool shapeInteractionsChanged = shapeProjection.CanEditInteractions
                             && !ShapeInteractionsEqual(shapeProjection, currentInteractions,
                                 interactionCatalog, projectionMap);
                         bool textInteractionsChanged = shapeProjection.CanEditInteractions
+                            && textReplacement == null
                             && !TextInteractionsEqual(shapeProjection, currentInteractions,
                                 interactionCatalog, projectionMap);
                         ProjectedInteractionEdit? interactionEdit =
@@ -415,9 +433,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         bool animationChanged = !AnimationsEqual(
                             shapeProjection.Animation, currentAnimation);
                         if (animationChanged && !shapeProjection.CanEditAnimation) {
+                            refusal = DescribeRefusal(slideNumber, shape,
+                                "its original animation has settings that cannot be written back");
                             return false;
                         }
                         if (changedBounds.HasValue || changedText != null
+                            || textReplacement != null
                             || changedTextFormatting != null
                             || changedTextFrame != null
                             || placeholderChanged
@@ -460,6 +481,22 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                                     : pictureBullets;
                             editsByOfficeArtId[shapeProjection.OfficeArtShapeId]
                                 .PictureFormatting = changedPictureFormatting;
+                            editsByOfficeArtId[shapeProjection.OfficeArtShapeId]
+                                .TextReplacement = textReplacement;
+                        }
+                    }
+                    LegacyPptRecord? editedSlide = null;
+                    if (editsByOfficeArtId.Count > 0) {
+                        editedSlide = LegacyPptRecordReader.ReadSingle(persistObject.RecordBytes, 0,
+                            new LegacyPptImportOptions());
+                        if (!TryMoveOutlineTextEdits(editedSlide, slideProjection.PersistId, editsByOfficeArtId,
+                                outlineTextEdits, out uint refusedShapeId)) {
+                            uint? openXmlId = slideProjection.Shapes.FirstOrDefault(item =>
+                                item.OfficeArtShapeId == refusedShapeId)?.OpenXmlShapeId;
+                            refusal = DescribeRefusal(slideNumber, shapes.First(shape => shape.Id == openXmlId),
+                                "its text is part of the presentation's outline, where only the text itself can be changed, "
+                                + "not its formatting or links");
+                            return false;
                         }
                     }
                     bool? hidden = slide.Hidden == slideProjection.Hidden ? null : slide.Hidden;
@@ -470,10 +507,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         ? null
                         : currentFollowsMasterObjects;
                     LegacyPptWriter.LegacyPptWriterHeaderFooter? currentHeaderFooter =
-                        LegacyPptWriter.ReadSlideHeaderFooter(slide);
+                        LegacyPptWriter.ReadSlideHeaderFooter(slideView);
                     LegacyPptWriter.LegacyPptWriterHeaderFooter? originalHeaderFooter =
-                        LegacyPptWriter.LegacyPptWriterHeaderFooter.FromLegacy(
-                            slideProjection.HeaderFooter);
+                        slideProjection.HeaderFooter;
                     bool headerFooterChanged = originalHeaderFooter == null
                         ? currentHeaderFooter != null
                         : !originalHeaderFooter.IsEquivalentTo(currentHeaderFooter);
@@ -518,8 +554,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         && !themeChanged
                         && materializedLayoutShapes.Count == 0) continue;
 
-                    LegacyPptRecord slideRecord = LegacyPptRecordReader.ReadSingle(persistObject.RecordBytes, 0,
-                        new LegacyPptImportOptions());
+                    LegacyPptRecord slideRecord = editedSlide ?? LegacyPptRecordReader.ReadSingle(
+                        persistObject.RecordBytes, 0, new LegacyPptImportOptions());
                     byte[] slideBytes = slideRecord.CopyRecordBytes();
                     if (hasSlideRecordChanges) {
                         if (!TryRewriteSlide(slide, slideRecord, editsByOfficeArtId,
@@ -537,6 +573,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                                 out RecordRewrite result)
                             || !result.Changed
                             || result.PatchedShapeCount != editsByOfficeArtId.Count) {
+                            refusal = $"The original records of slide {slideNumber} cannot take the edited shapes.";
                             return false;
                         }
                         slideBytes = result.Bytes;
@@ -581,6 +618,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 bool originalTopologyChanged = !currentSlideOrder.Select(slide => slide.PersistId)
                     .SequenceEqual(projectionMap.Slides.Select(slide => slide.PersistId));
                 if (addedSlides.Count > 0 || originalTopologyChanged) return false;
+                if (outlineTextEdits.Count > 0) {
+                    rewritten.TryGetValue(package.DocumentPersistId, out byte[]? currentDocumentBytes);
+                    if (!TryRewriteOutlineTexts(package, currentDocumentBytes, outlineTextEdits,
+                            out byte[] documentWithOutlineTexts)) {
+                        refusal = "The original outline records cannot take the changed title or body text.";
+                        return false;
+                    }
+                    rewritten[package.DocumentPersistId] = documentWithOutlineTexts;
+                }
                 if (materializedLayoutDrawingUpdates.Count > 0) {
                     rewritten.TryGetValue(package.DocumentPersistId,
                         out byte[]? currentDocumentBytes);
@@ -642,23 +688,16 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                             out byte[] documentWithFonts)) return false;
                     rewritten[package.DocumentPersistId] = documentWithFonts;
                 }
-                rewritten.TryGetValue(package.DocumentPersistId,
-                    out byte[]? currentPictureBulletDocument);
-                LegacyPptPersistObject sourceDocument = package
-                    .PersistObjects[package.DocumentPersistId];
-                byte[] pictureBulletSource = currentPictureBulletDocument
-                    ?? sourceDocument.RecordBytes;
-                LegacyPptRecord pictureBulletDocument =
-                    LegacyPptRecordReader.ReadSingle(pictureBulletSource, 0,
-                        new LegacyPptImportOptions());
-                if (!LegacyPptWriter.TryRewriteDocumentPictureBullets(
-                        pictureBulletDocument, pictureBullets,
-                        replaceExisting: true,
-                        out byte[] documentWithPictureBullets)) return false;
-                if (!documentWithPictureBullets.SequenceEqual(
-                        pictureBulletSource)) {
-                    rewritten[package.DocumentPersistId] =
-                        documentWithPictureBullets;
+                ushort[] removedPictureBullets = projectionMap.ShownPictureBullets
+                    .Except(pictureBullets.UsedIndexes).ToArray();
+                if (pictureBullets.HasAddedEntries || removedPictureBullets.Length != 0) {
+                    byte[] source = rewritten.TryGetValue(package.DocumentPersistId, out byte[]? currentDocumentBytes)
+                        ? currentDocumentBytes
+                        : package.PersistObjects[package.DocumentPersistId].RecordBytes;
+                    if (!LegacyPptWriter.TryRewriteDocumentPictureBullets(
+                            LegacyPptRecordReader.ReadSingle(source, 0, new LegacyPptImportOptions()),
+                            pictureBullets, removedPictureBullets, out byte[] documentWithPictureBullets)) return false;
+                    rewritten[package.DocumentPersistId] = documentWithPictureBullets;
                 }
                 if (!TryRewriteVbaProject(view, package,
                         projectionMap, rewritten)) {

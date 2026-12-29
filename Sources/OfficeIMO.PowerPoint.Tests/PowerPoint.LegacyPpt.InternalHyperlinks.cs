@@ -202,13 +202,13 @@ namespace OfficeIMO.Tests {
             }
             using (LegacyPptPackageView view = LegacyPptPackageView.Capture(projected)) {
                 Assert.True(fingerprint.Matches(view,
-                    projected.LegacyPptProjectionMap!));
+                    projected.LegacyPptProjectionMap!, out _));
             }
             foreach (var link in links) link.Remove();
             projectedMaster.MarkEdited();
             using (LegacyPptPackageView view = LegacyPptPackageView.Capture(projected)) {
                 Assert.False(fingerprint.Matches(view,
-                    projected.LegacyPptProjectionMap!));
+                    projected.LegacyPptProjectionMap!, out _));
             }
         }
 

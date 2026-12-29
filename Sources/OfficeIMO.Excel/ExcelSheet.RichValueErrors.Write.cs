@@ -25,16 +25,20 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Adds the errors of an imported workbook, so that the first one gets value-metadata index 1.</summary>
         internal static void AddImportedErrors(OfficeXmlNode metadata, OfficeXmlNode values, OfficeXmlNode structures, IReadOnlyList<RichValueError> errors) {
+            AddImportedValueBlocks(metadata, AppendRichValues(values, structures, errors));
+        }
+
+        /// <summary>Adds a value-metadata block for each zero-based rich value to metadata without any, so that the first one gets index 1.</summary>
+        internal static void AddImportedValueBlocks(OfficeXmlNode metadata, IReadOnlyList<uint> richValues) {
             uint typeIndex = EnsureRichValueMetadataType(metadata);
             OfficeXmlNode future = EnsureFutureMetadata(metadata, RichValueMetadataName);
             OfficeXmlNode blocks = GetOrCreateMetadataChild(metadata, "valueMetadata");
-            IReadOnlyList<uint> added = AppendRichValues(values, structures, errors);
-            foreach (uint value in added) {
-                AppendValueBlock(future, value);
-                AppendMetadataBlock(blocks, typeIndex, value);
+            for (int index = 0; index < richValues.Count; index++) {
+                AppendValueBlock(future, richValues[index]);
+                AppendMetadataBlock(blocks, typeIndex, (uint)index);
             }
-            future.SetUInt32Attribute("count", (uint)added.Count);
-            blocks.SetUInt32Attribute("count", (uint)added.Count);
+            future.SetUInt32Attribute("count", (uint)richValues.Count);
+            blocks.SetUInt32Attribute("count", (uint)richValues.Count);
         }
 
         /// <summary>Adds a rich value for each error without looking for one that is there already, and returns their zero-based indexes.</summary>

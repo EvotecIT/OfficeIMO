@@ -7,7 +7,8 @@ namespace OfficeIMO.Word.OpenXml;
 /// <summary>
 /// The changes a save makes to the package so saved files keep the shape 3.x wrote: a body without final section
 /// properties gets Word's default ones, section breaks without a revision identifier get one, the final section
-/// properties move before trailing extensions, and absolute relationship targets become relative, as Word writes them.
+/// properties move before trailing extensions, absolute relationship targets become relative, as Word writes them, and an
+/// application version Word can't read is replaced.
 /// </summary>
 internal static class WordOwnedSave {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
@@ -55,6 +56,28 @@ internal static class WordOwnedSave {
         PlaceFinalSectionProperties(model);
         NormalizeRelationshipTargets(model, "/");
         NormalizeRelationshipTargets(model, model.MainPartName);
+        RepairApplicationVersion(model);
+    }
+
+    /// <summary>
+    /// Replaces an application version Word can't read, such as <c>1.0.0</c>: Word refuses to open the whole file for
+    /// it. It reads two numbers with a dot between them, each up to 65535, and a file without a version.
+    /// </summary>
+    private static void RepairApplicationVersion(WordPackageModel model) {
+        // Saving a signed document that wasn't changed keeps its signature valid.
+        if (model.HasSignatureMarkup && !model.IsChanged) return;
+        OfficeXmlNode properties = model.ApplicationPropertiesRoot(create: false);
+        if (properties.IsNone) return;
+        OfficeXmlNode version = properties.Child(OfficeXmlNamespaces.ExtendedProperties, "AppVersion");
+        if (version.IsNone || IsReadableApplicationVersion(version.InnerText)) return;
+        version.SetInnerText("16.0000");
+        model.MarkChanged();
+    }
+
+    private static bool IsReadableApplicationVersion(string version) {
+        string[] numbers = version.Trim().Split('.');
+        return numbers.Length == 2 && numbers.All(static number =>
+            ushort.TryParse(number, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out _));
     }
 
     /// <summary>

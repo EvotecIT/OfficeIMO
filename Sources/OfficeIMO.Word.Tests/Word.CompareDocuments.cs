@@ -830,12 +830,14 @@ namespace OfficeIMO.Tests {
                 // Deleted runs hold deleted text, as Word writes them.
                 Body body = WordPartXml.Body(compared);
                 Assert.All(body.Descendants<DeletedRun>(), deleted => Assert.Empty(deleted.Descendants<Text>()));
-                Assert.Contains(body.Descendants<DeletedText>(), text => text.Text == "the portal");
+                // The words around the link changed, not the link.
+                Assert.Equal("the portal", Assert.Single(body.Descendants<Hyperlink>()).InnerText);
+                Assert.DoesNotContain(body.Descendants<DeletedText>(), text => text.Text == "the portal");
             }
 
             // Both sides keep their hyperlink and the formatting of each run.
-            AssertResolvedParagraph(outputPath, accept: true, "Visit the portal now", "https://example.com/portal", run => run.InnerText == " now" && run.RunProperties?.Italic != null);
-            AssertResolvedParagraph(outputPath, accept: false, "See the portal today", "https://example.com/portal", run => run.InnerText == " today" && run.RunProperties?.Bold != null);
+            AssertResolvedParagraph(outputPath, accept: true, "Visit the portal now", "https://example.com/portal", run => run.InnerText == "now" && run.RunProperties?.Italic != null);
+            AssertResolvedParagraph(outputPath, accept: false, "See the portal today", "https://example.com/portal", run => run.InnerText == "today" && run.RunProperties?.Bold != null);
         }
 
         [Fact]
@@ -858,7 +860,8 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument compared = WordDocument.Load(outputPath)) {
                 Body body = WordPartXml.Body(compared);
-                Assert.Equal("Portal: Open portalOpen portal", body.InnerText);
+                Assert.Equal("Open portal", string.Concat(body.Descendants<DeletedText>().Select(text => text.Text)));
+                Assert.Equal("Portal: Open portal", string.Concat(body.Descendants<Text>().Select(text => text.Text)));
                 Assert.Single(body.Elements<Paragraph>());
             }
 

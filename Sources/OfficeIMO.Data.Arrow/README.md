@@ -1,7 +1,8 @@
 # OfficeIMO.Data.Arrow
 
 `OfficeIMO.Data.Arrow` converts any forward-only `DbDataReader`—including readers from
-`OfficeIMO.Excel` and `OfficeIMO.Csv`—into bounded Apache Arrow record batches.
+`OfficeIMO.Excel` and `OfficeIMO.Csv`—into bounded Apache Arrow record batches, and reads record batches back as a
+`DbDataReader` that the Excel and CSV writers accept.
 
 ```powershell
 dotnet add package OfficeIMO.Data.Arrow
@@ -54,10 +55,59 @@ timestamps and preserve their instant. Temporal columns use nanoseconds by defau
 `TimeUnit.Microsecond` when the wider microsecond timestamp range is required and accepting
 sub-microsecond precision loss is appropriate.
 
-For XLSX output, applications can orchestrate the [Excel row writers](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel/README.md)
-while consuming Arrow batches. This package does not expose a dedicated
-`RecordBatch`-to-XLSX adapter; the remaining adapter contract is tracked in the
-[spreadsheet roadmap](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Roadmap/excel.md#other-formats-and-data-sources).
+## Record batches to XLSX
+
+`OpenDataReader` reads Arrow record batches as one `DbDataReader`. Pass it to the workbook writer of
+[OfficeIMO.Excel](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel/README.md)
+to write the rows batch by batch, without a `DataTable`:
+
+```csharp
+using System.Data.Common;
+using Apache.Arrow;
+using Apache.Arrow.Ipc;
+using OfficeIMO.Data.Arrow;
+using OfficeIMO.Excel;
+
+using var source = new ArrowStreamReader(File.OpenRead("sales.arrows"));
+
+using (ExcelWorkbookWriter workbook = ExcelDocument.CreateWriter("sales.xlsx"))
+using (DbDataReader rows = Batches(source).OpenDataReader(source.Schema)) {
+    workbook.WriteTable("Sales", rows);
+}
+
+static IEnumerable<RecordBatch> Batches(ArrowStreamReader source) {
+    while (source.ReadNextRecordBatch() is { } batch) {
+        using (batch) yield return batch;
+    }
+}
+```
+
+The same reader works with the CSV writer, `SqlBulkCopy` and other ADO.NET consumers.
+
+- **Ownership**: the batches stay yours. The reader has finished with one when it asks for the next,
+  so an iterator like the one above disposes each batch in time and only one is in memory.
+- **Schema**: every batch must have the column names, order and types of the schema you pass. A batch
+  that differs throws `InvalidDataException`, and a workbook written to a file is not published. Without
+  any batches, the sheet has the headers only.
+- **Unsupported columns**: lists, structs, maps, unions, intervals, run-end encoded columns and
+  extension types other than Arrow's UUID throw `NotSupportedException` from `OpenDataReader`, before a batch is
+  requested. The message names all of them. Dictionary-encoded columns are read as their values.
+- **Too many rows**: a sheet holds 1,048,576 rows, headers included. More rows fail the write and
+  leave an existing file as it was. To use several sheets, call `WriteTable` once for each group of batches.
+
+| Arrow | CLR | In the XLSX cell |
+| --- | --- | --- |
+| Null, in any column | `DBNull` | Blank cell |
+| Text, empty text | `string` | Text, empty text |
+| Boolean | `bool` | Boolean |
+| Integers, floating point | The matching type; half precision as `float` | Number. Integers with more than 15 significant digits are exact text, because Excel would round them. |
+| Decimals (32 to 256 bits) | `decimal` | Number, or exact text above 15 significant digits. A value that `decimal` can't hold exactly throws `InvalidDataException`. |
+| Date | `DateOnly` | Date |
+| Timestamp without a time zone, any unit | `DateTime` | Date and time, to the millisecond |
+| Timestamp with a time zone, any unit | `DateTimeOffset` in UTC | ISO 8601 text, or a date with `ExcelWriterOptions.DateTimeOffsetWriteMode` |
+| Time, duration, any unit | `TimeOnly`, `TimeSpan` | Time, to the millisecond |
+| Binary | `byte[]` | Base64 text |
+| UUID | `Guid` | Text |
 
 ## Managed and C streams
 

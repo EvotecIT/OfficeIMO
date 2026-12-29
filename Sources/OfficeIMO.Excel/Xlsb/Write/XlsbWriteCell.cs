@@ -38,11 +38,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// <summary>The one-based cell-metadata block that marks a dynamic array, written as BrtCellMeta; 0 for none.</summary>
         internal uint CellMetadataIndex { get; set; }
 
-        /// <summary>The one-based value-metadata block with the error the cell shows instead of the stored one, written as BrtValueMeta; 0 for none.</summary>
+        /// <summary>The one-based value-metadata block with the error, picture or linked data the cell shows instead of the stored value, written as BrtValueMeta; 0 for none.</summary>
         internal uint ValueMetadataIndex { get; set; }
 
         /// <summary>Whether the cell still holds what the loaded file stored, so the metadata records in front of it stay.</summary>
         internal bool KeepsSourceMetadata { get; set; }
+
+        /// <summary>Whether <see cref="ValueMetadataIndex"/> takes the place of the value metadata in front of a cell that is otherwise kept.</summary>
+        internal bool ReplacesValueMetadata { get; set; }
 
         /// <summary>RichStr formatting runs for generated text cells, written as BrtCellRString.</summary>
         internal XlsbTextRun[]? TextRuns { get; set; }

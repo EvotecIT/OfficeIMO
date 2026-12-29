@@ -247,6 +247,16 @@
           "file": "excel-generated/long-validation-list.xlsb",
           "sha256": "00bb4bdb2be2af9cd1c475fae2cd5275577fe24d8afd876904d93925a807b035",
           "focus": ["data validation", "text constants over 255 characters"]
+        },
+        {
+          "file": "excel-generated/pictures-in-cells.xlsb",
+          "sha256": "905511a9071db6df07f0a187d59c5f57b681eea0959bdf5b364362151757a646",
+          "focus": ["pictures in cells", "value metadata", "rich values"]
+        },
+        {
+          "file": "excel-generated/dynamic-array-error.xlsb",
+          "sha256": "9ad14070967033eb28945a2e7fa997abb59badc78cdd8741703b3162bf2e518c",
+          "focus": ["dynamic arrays", "spill errors", "cell metadata", "rich values"]
         }
       ]
     },
