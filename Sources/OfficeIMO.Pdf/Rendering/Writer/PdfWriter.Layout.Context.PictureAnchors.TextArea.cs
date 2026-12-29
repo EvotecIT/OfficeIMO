@@ -55,6 +55,11 @@ internal static partial class PdfWriter {
         private bool FitsPictureColumn(PdfCanvasBlock? canvas) => activeColumnFlow == null ||
             GetDepthOfPicturesPastTextArea(canvas, y) <= GetMaximumBlockContinuationHeight() + .001D;
 
+        /// <summary>After the line of a picture that no column can hold, the text goes on on the next page.</summary>
+        private void SkipColumnsBesidePicture(PdfCanvasBlock? canvas) {
+            if (activeColumnFlow is { } column && !FitsPictureColumn(canvas)) column.RequiresPhysicalContinuation = true;
+        }
+
         private T WithoutPictures<T>(PdfCanvasBlock canvas, Func<T> layout) {
             HashSet<PictureAnchorKey>? previous = ignoredPictures;
             ignoredPictures = new HashSet<PictureAnchorKey>(canvas.Items.OfType<PdfCanvasAnchoredImageItem>().Select(GetPictureAnchorKey));
