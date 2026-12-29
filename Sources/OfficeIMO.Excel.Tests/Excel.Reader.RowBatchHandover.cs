@@ -55,6 +55,52 @@ public partial class Excel {
         }
     }
 
+    /// <summary>Rows with many columns, most of them empty, keep each cell in its own column in every batch.</summary>
+    [Fact]
+    public void OpenReader_WideRowsWithGapsKeepTheirColumns() {
+        const int columns = 45;
+        const int rows = 9_000;
+        static bool HasNumber(int row, int column) => (row + column) % 7 == 0;
+        static bool HasText(int row, int column) => (row + column) % 11 == 0;
+        static bool HasSharedText(int row, int column) => (row + column) % 13 == 0;
+        string path = CreateCompactFastPathWorkbook();
+        try {
+            var xml = new StringBuilder(rows * 500);
+            xml.Append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><dimension ref=\"A1:")
+                .Append(ExcelA1.ColumnIndexToLetters(columns)).Append(rows.ToString(CultureInfo.InvariantCulture)).Append("\"/><sheetData>");
+            for (int row = 1; row <= rows; row++) {
+                string r = row.ToString(CultureInfo.InvariantCulture);
+                xml.Append("<row r=\"").Append(r).Append("\">");
+                for (int column = 1; column <= columns; column++) {
+                    string reference = ExcelA1.ColumnIndexToLetters(column) + r;
+                    if (row == 1) xml.Append("<c r=\"").Append(reference).Append("\" t=\"inlineStr\"><is><t>H").Append(column).Append("</t></is></c>");
+                    else if (HasNumber(row, column)) xml.Append("<c r=\"").Append(reference).Append("\"><v>").Append(row * 100 + column).Append("</v></c>");
+                    else if (HasText(row, column)) xml.Append("<c r=\"").Append(reference).Append("\" t=\"inlineStr\"><is><t>").Append(reference).Append("</t></is></c>");
+                    else if (HasSharedText(row, column)) xml.Append("<c r=\"").Append(reference).Append("\" t=\"s\"><v>").Append(column % 2).Append("</v></c>");
+                }
+                xml.Append("</row>");
+            }
+            xml.Append("</sheetData></worksheet>");
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml.ToString()));
+            PackageEntries.Replace(path, "xl/sharedStrings.xml", Encoding.UTF8.GetBytes(
+                "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><si><t>even</t></si><si><t>odd</t></si></sst>"));
+
+            using DbDataReader reader = ExcelDocument.OpenReader(path);
+            for (int row = 2; row <= rows; row++) {
+                Assert.True(reader.Read());
+                for (int column = 1; column <= columns; column++) {
+                    object expected = HasNumber(row, column) ? (double)(row * 100 + column)
+                        : HasText(row, column) ? ExcelA1.ColumnIndexToLetters(column) + row.ToString(CultureInfo.InvariantCulture)
+                        : HasSharedText(row, column) ? column % 2 == 0 ? "even" : "odd" : DBNull.Value;
+                    Assert.Equal(expected, reader.GetValue(column - 1));
+                }
+            }
+            Assert.False(reader.Read());
+        } finally {
+            File.Delete(path);
+        }
+    }
+
     /// <summary>More trailing content than the read window holds after the last row still ends the rows normally.</summary>
     [Fact]
     public void OpenReader_LargeTrailingWhitespaceAfterRowsKeepsTheSameValues() {
