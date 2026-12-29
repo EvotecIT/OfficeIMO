@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 5164,
+  "packages": [
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "HTML with large tables converts to PDF faster. A table with 50,000 rows and no spanning cells takes about a third of the time."
+}

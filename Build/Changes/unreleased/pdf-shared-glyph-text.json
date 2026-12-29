@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5164,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Text copied or extracted from a PDF keeps its letters when the font draws several of them with one glyph, such as a font with capitals only."
+}
