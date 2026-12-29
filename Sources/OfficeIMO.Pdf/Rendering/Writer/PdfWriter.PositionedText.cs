@@ -24,6 +24,41 @@ internal static partial class PdfWriter {
         return new PositionedTextBoxMeasurement(width, ascent, descent);
     }
 
+    /// <summary>The size the run is painted at: subscript and superscript text is smaller than its font size.</summary>
+    internal static double MeasureRenderedFontSize(PdfTextRun run, PdfCreateOptions options) {
+        PdfTextRun painted = run.Baseline == OfficeTextBaseline.Normal ? run : NormalizeFallbackRuns(new[] { run }, ChooseNormal(options.DefaultFont), options)[0];
+        return EffectiveRichFontSize((painted.FontSize ?? options.DefaultFontSize).ToPoints(), painted.Baseline);
+    }
+
+    /// <summary>
+    /// Widens each character of a bold run by one unit of its font when that font has no bold face and its square has no more than 256
+    /// units. Characters that the font lacks are drawn by another one, together with the marks on them, and keep their width. Null when
+    /// nothing changes.
+    /// </summary>
+    internal static IReadOnlyList<PdfTextRun>? WidenSyntheticBold(PdfTextRun run, PdfCreateOptions options) {
+        PdfStandardFont font = ResolveFontForRun(run, ChooseNormal(options.DefaultFont));
+        PdfNamedFontFace? namedFont = options.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace resolved) ? resolved : null;
+        if (!options.NeedsSyntheticBold(font, namedFont)) return null;
+        PdfTrueTypeFontProgram? program = null;
+        if (namedFont.HasValue) options.TryGetNamedFontProgram(namedFont.Value, out program);
+        else options.TryGetEmbeddedStandardFontProgram(font, out program);
+        if (program is not { UnitsPerEm: > 0 and <= 256 }) return null;
+        var spacing = global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() +
+            MeasureRenderedFontSize(run, options) * run.HorizontalTextScaling / 100D / program.UnitsPerEm);
+        var parts = new List<PdfTextRun>();
+        string text = run.Text;
+        for (int start = 0, end; start < text.Length; start = end) {
+            bool drawn = IsDrawn(start, out int length);
+            for (end = start + length; end < text.Length && IsDrawn(end, out length) == drawn; end += length) { }
+            PdfTextRun part = start == 0 && end == text.Length ? run : run.WithText(text.Substring(start, end - start))
+                .WithLayoutAnchor(PdfTextRun.KeepLayoutAnchorEdges(run.LayoutAnchor, start == 0, end == text.Length));
+            parts.Add(drawn ? part.WithCharacterSpacing(spacing) : part);
+        }
+        return parts;
+
+        bool IsDrawn(int index, out int length) => TryGetSelectedFontCoveredFallbackTextLength(text, index, run, font, options, out length);
+    }
+
     private static List<PdfTextRun>? GetPositionedTextMeasurementRuns(PdfTextRun run, PdfCreateOptions options) {
         PdfStandardFont baseFont = ChooseNormal(options.DefaultFont);
         var parts = NormalizeFallbackRuns(new[] { run }, baseFont, options).ToList();

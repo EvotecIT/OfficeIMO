@@ -21,7 +21,7 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeXmlNode drawingNode = chart.DrawingNode();
                     if (drawingNode.Child(Wp, "inline").IsNone || objects.ContainsKey(drawingNode)) continue;
                     if (PrepareNativeChart(chart, options, "body paragraph chart") is { Width: > 0D, Height: > 0D } drawing)
-                        objects[drawingNode] = CreateNativeInlineDrawingRun(drawing);
+                        objects[drawingNode] = CreateNativeInlineDrawingRun(drawing, drawingNode);
                 }
                 foreach (OfficeXmlNode groupDrawing in EnumerateNativeInlineGroups(run)) {
                     if (objects.ContainsKey(groupDrawing) || IsNativeHiddenShapeGroupDrawing(groupDrawing) ||
@@ -32,7 +32,7 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeXmlNode group = GetNativeDrawingShapeGroup(groupDrawing);
                     var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, layOutText: null);
                     if (TryAddNativeGroup(scene, group, run, groupDrawing, options, ref imageCount))
-                        objects[groupDrawing] = CreateNativeInlineDrawingRun(scene.Drawing,
+                        objects[groupDrawing] = CreateNativeInlineDrawingRun(scene.Drawing, groupDrawing,
                             lines.Value?.TryGetValue(groupDrawing, out NativeInlineObjectLine line) == true ? line : default);
                 }
                 foreach (WordShape shape in run.EnumerateShapes()) {
@@ -43,7 +43,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (CreateNativeShape(shape) is not { } nativeShape) continue;
                     OfficeDrawing drawing = CreateNativePictureFilledShape(shape, nativeShape, options, ref imageCount) ??
                         new OfficeDrawing(Math.Max(size.Width, MinimumNativeShapeSceneExtent), Math.Max(size.Height, MinimumNativeShapeSceneExtent)).AddShape(nativeShape, 0D, 0D);
-                    objects[key] = CreateNativeInlineDrawingRun(TurnNativeInlineShape(drawing, shape));
+                    objects[key] = CreateNativeInlineDrawingRun(TurnNativeInlineShape(drawing, shape), key);
                 }
             }
             return objects;
@@ -58,10 +58,22 @@ namespace OfficeIMO.Word.Pdf {
         private static IEnumerable<OfficeXmlNode> EnumerateNativeInlineGroups(WordParagraph run) =>
             run.EffectiveRunContentNodes().Where(node => node.IsW("drawing") && node.Child(Wp, "inline").Exists && IsNativeShapeGroupDrawing(node));
 
-        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, NativeInlineObjectLine line = default) =>
-            PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing,
+        /// <summary>
+        /// Places a drawing in its line of text. Like an inline picture, it stands on its bottom effect extent, raised or lowered
+        /// with its run, and the other extents keep the text around it clear. It keeps its size past the end of a line, page or
+        /// cell, and stands out of the top of an exact line that is lower.
+        /// </summary>
+        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, OfficeXmlNode node, NativeInlineObjectLine line = default) {
+            OfficeXmlNode inline = node.Child(Wp, "inline");
+            double top = GetNativeInlineEffectExtent(inline, "t"), bottom = GetNativeInlineEffectExtent(inline, "b");
+            return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing,
                 global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height),
-                null, default) { SpaceAbove = Math.Max(0D, line.Height - drawing.Height), LeadingBelow = line.Leading });
+                null, global::OfficeIMO.OfficeLength.Points(bottom + ReadNativeInlinePosition(node))) {
+                AllowFrameOverflow = true, PaintsAboveExactLine = true,
+                SpaceAbove = Math.Max(0D, line.Height - drawing.Height - top - bottom), LeadingBelow = line.Leading
+            }
+                .WithFrameMargin(GetNativeInlineEffectExtent(inline, "l"), top, GetNativeInlineEffectExtent(inline, "r"), 0D));
+        }
 
         /// <summary>
         /// The node that identifies a shape placed in line with text: the <c>w:drawing</c> of an inline DrawingML
@@ -76,17 +88,18 @@ namespace OfficeIMO.Word.Pdf {
                 string.Equals(position, "absolute", StringComparison.OrdinalIgnoreCase) ? default : vml;
         }
 
+        /// <summary>Finds the charts, groups and shapes of a run with their source nodes, in the order they stand in it.</summary>
         private static bool TryGetNativeInlineObject(IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineObjects,
-            WordParagraph run, out List<PdfCore.PdfTextRun> objects) {
-            objects = new List<PdfCore.PdfTextRun>();
+            WordParagraph run, out List<(OfficeXmlNode Node, PdfCore.PdfTextRun Object)> objects) {
+            objects = new List<(OfficeXmlNode, PdfCore.PdfTextRun)>();
             if (inlineObjects == null || inlineObjects.Count == 0) return false;
-            foreach (WordChart chart in run.EnumerateCharts())
-                if (inlineObjects.TryGetValue(chart.DrawingNode(), out PdfCore.PdfTextRun? inline)) objects.Add(inline);
-            foreach (OfficeXmlNode groupDrawing in EnumerateNativeInlineGroups(run))
-                if (inlineObjects.TryGetValue(groupDrawing, out PdfCore.PdfTextRun? inline)) objects.Add(inline);
-            foreach (WordShape shape in run.EnumerateShapes())
-                if (GetNativeInlineShapeKey(shape) is { IsNone: false } key && inlineObjects.TryGetValue(key, out PdfCore.PdfTextRun? inline))
-                    objects.Add(inline);
+            foreach (OfficeXmlNode node in run.EnumerateCharts().Select(chart => chart.DrawingNode())
+                .Concat(EnumerateNativeInlineGroups(run)).Concat(run.EnumerateShapes().Select(GetNativeInlineShapeKey)))
+                if (node.Exists && inlineObjects.TryGetValue(node, out PdfCore.PdfTextRun? inline)) objects.Add((node, inline));
+            if (objects.Count > 1) {
+                List<OfficeXmlNode> order = run.EffectiveRunContentNodes().SelectMany(child => child.DescendantElements().Prepend(child)).ToList();
+                objects = objects.OrderBy(entry => order.IndexOf(entry.Node)).ToList();
+            }
             return objects.Count > 0;
         }
 

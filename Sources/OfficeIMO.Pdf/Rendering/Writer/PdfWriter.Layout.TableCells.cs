@@ -53,6 +53,7 @@ internal static partial class PdfWriter {
     }
 
     private static double GetTableCellPaddingTop(PdfTableStyle style, int rowIndex, int columnIndex) {
+        if (style.BreakRow == rowIndex) return style.BreakBorders!.TopPaddings[rowIndex];
         double padding = GetTableCellPaddingOverride(style, rowIndex, columnIndex)?.Top?.ToPoints() ?? GetTableCellPaddingTop(style);
         return Math.Max(padding, GetTablePairedBorderClearance(style, rowIndex, columnIndex, TableCellBorderEdge.Top));
     }
@@ -171,7 +172,8 @@ internal static partial class PdfWriter {
         if (style.RowMinHeights != null &&
             rowIndex < style.RowMinHeights.Count &&
             style.RowMinHeights[rowIndex].HasValue) {
-            return style.RowMinHeights[rowIndex]!.Value.ToPoints();
+            double height = style.RowMinHeights[rowIndex]!.Value.ToPoints();
+            return style.BreakRow == rowIndex ? Math.Max(0D, height + style.BreakBorders!.MinimumHeightShifts[rowIndex]) : height;
         }
 
         return style.MinRowHeight.ToPoints();
@@ -181,7 +183,8 @@ internal static partial class PdfWriter {
         if (style.FixedRowHeights != null &&
             rowIndex < style.FixedRowHeights.Count &&
             style.FixedRowHeights[rowIndex].HasValue) {
-            return style.FixedRowHeights[rowIndex]!.Value.ToPoints();
+            double height = style.FixedRowHeights[rowIndex]!.Value.ToPoints();
+            return style.BreakRow == rowIndex ? Math.Max(.001D, height + style.BreakBorders!.FixedHeightShifts[rowIndex]) : height;
         }
 
         return null;

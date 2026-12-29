@@ -153,6 +153,7 @@ public sealed partial class PdfContentBuilder {
     public PdfContentBuilder HorizontalRule(global::OfficeIMO.OfficeLength? thickness = null, global::OfficeIMO.OfficeColor? color = null, global::OfficeIMO.OfficeLength? spacingBefore = null, global::OfficeIMO.OfficeLength? spacingAfter = null, PdfHorizontalRuleStyle? style = null) { _doc.HR((thickness?.ToPoints()), color, (spacingBefore?.ToPoints()), (spacingAfter?.ToPoints()), style); return this; }
     /// <summary>Adds a named bookmark at the current flow position.</summary>
     public PdfContentBuilder Bookmark(string name) { _doc.Bookmark(name); return this; }
+    internal PdfContentBuilder LayoutAnchor(string anchor) { _doc.LayoutAnchor(anchor); return this; }
     /// <summary>Adds a simple AcroForm text field at the current flow position. Without a width, the field fills its column or narrower container, and is 180 points wide on the page.</summary>
     public PdfContentBuilder TextField(string name, OfficeLength? width = null, OfficeLength? height = null, string value = "", OfficeAlignment alignment = OfficeAlignment.Start, OfficeLength? fontSize = null, OfficeLength? spacingBefore = null, OfficeLength? spacingAfter = null, PdfFormFieldStyle? style = null) { _doc.TextField(name, width, height, value, alignment, fontSize, spacingBefore, spacingAfter, style); return this; }
     /// <summary>

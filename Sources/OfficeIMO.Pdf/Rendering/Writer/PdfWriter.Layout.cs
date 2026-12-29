@@ -186,12 +186,14 @@ internal static partial class PdfWriter {
         var svgForms = new SvgFormRegistry();
         IReadOnlyList<PageNumberInfo>? previousRunningPages = null;
         int previousDocumentPages = 1;
+        IReadOnlyList<IReadOnlyList<int>>? previousPageMarks = null;
         IReadOnlyDictionary<PictureAnchorKey, PictureAnchorPlacement>? previousPictures = null;
         IReadOnlyDictionary<int, PageBodyExtent>? previousBodyExtents = null;
         IReadOnlyDictionary<TableBlock, EarlierTextTable>? previousTables = null;
         LayoutResult result = null!;
         bool picturesStable = true;
-        for (int pass = 0; pass < MaxLayoutPasses; pass++) {
+        int passes = MaxLayoutPasses;
+        for (int pass = 0; pass < passes; pass++) {
             cancellationToken.ThrowIfCancellationRequested();
             result?.Dispose();
             using var layoutDiagnostics = opts.BeginLayoutDiagnosticBuffer();
@@ -200,16 +202,23 @@ internal static partial class PdfWriter {
                 runningAssets: runningAssets, previousRunningPages: previousRunningPages,
                 previousDocumentPages: previousDocumentPages, cancellationToken: cancellationToken,
                 drawingPatternAnnotations: drawingPatternAnnotations, pictureAnchors: pictures, svgForms: svgForms, previousBodyExtents: previousBodyExtents) {
-                NumbersLines = true, PreviousEarlierTextTables = previousTables
+                NumbersLines = true, PreviousEarlierTextTables = previousTables, PreviousPageMarks = previousPageMarks
             };
             result = context.Layout(blockList);
             IReadOnlyList<PageNumberInfo> runningPages = BuildPageNumberInfos(result.Pages);
-            bool runningStable = RunningContentContextsMatch(result, runningPages);
+            IReadOnlyList<IReadOnlyList<int>> pageMarks = ReadPageMarks(result);
+            // A heading can move to the next page because of the header or page number that shows it, and back without it. The last pass
+            // keeps what they show, and where that changed the number of pages, one more pass with the same headers shows the new number.
+            bool lastPass = pass >= MaxLayoutPasses - 1, contextsMatch = RunningContentContextsMatch(result, runningPages);
+            bool runningStable = contextsMatch && (lastPass ||
+                RunningContentMarksMatch(result, pageMarks) && RefreshPageNumberTexts(result, opts.PageNumberTexts, pageMarks, runningPages));
+            if (!lastPass) previousPageMarks = pageMarks;
+            else if (!contextsMatch && !RunningContentMarksMatch(result, pageMarks)) passes = MaxLayoutPasses + 1;
             picturesStable = PictureAnchorsEqual(previousPictures, pictures.Observed);
             previousPictures = pictures.Observed;
             // An aligned page keeps its last position when its content still changes after the final pass.
             bool alignmentStable = PageBodyExtent.AreEqual(previousBodyExtents, context.BodyExtents) &&
-                EarlierTextTablesEqual(previousTables, context.EarlierTextTables) || pass == MaxLayoutPasses - 1;
+                EarlierTextTablesEqual(previousTables, context.EarlierTextTables) || lastPass;
             previousTables = context.EarlierTextTables;
             previousBodyExtents = context.BodyExtents;
             previousRunningPages = runningPages;
@@ -219,7 +228,7 @@ internal static partial class PdfWriter {
             // rather than failing the whole document.
             // Imported documents keep that layout even when running page numbers or a table of
             // contents would change again; otherwise those must settle too.
-            if (!picturesStable && pass == MaxLayoutPasses - 1 &&
+            if (!picturesStable && lastPass &&
                 (opts.KeepLastUnstableAnchoredPictureLayout || (runningStable && !result.HasTableOfContents))) {
                 opts.AddLayoutDiagnostic("anchored-picture-layout-unstable", "anchored image",
                     "Anchored picture placement did not settle within " + MaxLayoutPasses +

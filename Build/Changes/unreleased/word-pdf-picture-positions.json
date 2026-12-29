@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "In Word to PDF export, picture watermarks stand between the margins at full strength, wrapped pictures stay below the top margin, and a picture at the start of a paragraph follows its first-line indent. In documents of Word 2013 and later, a wrapped picture too tall for the rest of the page moves to the next page with its text.",
+  "pr": 5028
+}

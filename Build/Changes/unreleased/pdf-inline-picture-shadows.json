@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Word.Pdf"],
+  "description": "PDF pictures in a line of text show the shadow of their style, also in Word to PDF export.",
+  "pr": 5028
+}

@@ -11,6 +11,10 @@ internal static partial class OfficeDrawingSvgExporter {
             || OfficeLineMarkerGeometry.CreateContourCommands(shape.StrokeEndMarker, end, endDirection).Count > 0;
     }
 
+    /// <summary>Whether a stroke gradient states its own coordinates: markers share them, and SVG paints nothing by the box of a flat line, which has no height or width.</summary>
+    private static bool UsesStrokeFieldCoordinates(OfficeShape shape) =>
+        shape.Width <= .0001D || shape.Height <= .0001D || UsesSharedMarkerField(shape);
+
     private static void AppendPathMarkers(StringBuilder sb, OfficeShape shape, double originX, double originY, string transform, string? strokeGradientId) {
         if (shape.StrokeStartMarker == null && shape.StrokeEndMarker == null) return;
         if (!OfficeLineMarkerGeometry.TryEndpoints(shape, out var start, out var startDirection, out var end, out var endDirection)) return;
@@ -27,13 +31,13 @@ internal static partial class OfficeDrawingSvgExporter {
 
     private static void AppendStrokeLinearPaintDefinition(StringBuilder output, string id, OfficeLinearGradient gradient,
         OfficeDrawingShape drawing) {
-        if (UsesSharedMarkerField(drawing.Shape)) output.AppendLinearGradientFieldDefinition(id, gradient, GetStrokeFieldCoordinates(drawing));
+        if (UsesStrokeFieldCoordinates(drawing.Shape)) output.AppendLinearGradientFieldDefinition(id, gradient, GetStrokeFieldCoordinates(drawing));
         else output.AppendLinearGradientDefinition(id, gradient);
     }
 
     private static void AppendStrokeRadialPaintDefinition(StringBuilder output, string id, OfficeRadialGradient gradient,
         OfficeDrawingShape drawing, CancellationToken token) {
-        if (UsesSharedMarkerField(drawing.Shape) && gradient.OutsideColor == null)
+        if (UsesStrokeFieldCoordinates(drawing.Shape) && gradient.OutsideColor == null)
             output.AppendRadialGradientFieldDefinition(id, gradient.TransformCoordinates(GetStrokeFieldCoordinates(drawing)));
         else AppendRadialPaintDefinition(output, id, gradient, drawing, token);
     }

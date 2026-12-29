@@ -193,7 +193,7 @@ public static partial class WordPdfConverterExtensions {
                             yield return nested;
             } else if (element is WordStructuredDocumentTag structured) {
                 EnsureNativeStructuredDocumentTagDepth(structuredDepth);
-                if (TryGetNativeStructuredBlockPropertyValue(structured.Document, structured.SdtBlockNode(), out _)) continue;
+                if (TryGetNativeReplacingPropertyValue(structured.Document, structured.SdtBlockNode(), out _)) continue;
                 foreach (WordParagraph nested in EnumerateNativeNoteParagraphs(
                     GetNativeStructuredBlockElements(structured.Document, structured.SdtBlockNode()), structuredDepth + 1, tableDepth))
                     yield return nested;

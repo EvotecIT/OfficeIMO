@@ -336,7 +336,8 @@ namespace OfficeIMO.Word.Pdf {
                 ResolveNativeToggle(ReadNativeOnOff(markProperties.WChild("i")), markStyle.Italic, styleDefaults.Italic, tableRunStyleDefaults.Italic, nativeDefaults.RunStyle.Italic),
                 EnumerateNativeRunFontFamilies(paragraph._document, markFonts).Concat(EnumerateNativeStyleFontFamilies(
                     markStyle, styleDefaults, tableRunStyleDefaults, nativeDefaults,
-                    nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray());
+                    nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray(),
+                ReadNativeOnOff(markProperties.WChild("rtl")) == true || ReadNativeOnOff(markProperties.WChild("cs")) == true);
         }
 
         /// <summary>The single line height of a run's own font, as a multiple of its size.</summary>
@@ -350,7 +351,8 @@ namespace OfficeIMO.Word.Pdf {
                 ResolveNativeToggle(ReadNativeOnOff(GetNativeRunProperties(run).WChild("i")), characterStyle.Italic, styleDefaults.Italic, tableRunStyleDefaults.Italic, nativeDefaults.RunStyle.Italic),
                 EnumerateNativeParagraphOwnFontFamilies(run).Concat(EnumerateNativeStyleFontFamilies(
                     characterStyle, styleDefaults, tableRunStyleDefaults, nativeDefaults,
-                    nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray());
+                    nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray(),
+                IsNativeComplexScriptRun(run, GetNativeRunProperties(run)));
         }
 
         private static double ResolveNativeLineSpacingHeight(double lineSpacingPoints, string? lineSpacingRule, double fontSize, double naturalLineHeight) {

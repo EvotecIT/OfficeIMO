@@ -40,19 +40,7 @@ internal static partial class PdfWriter {
             item = FitUnwrappedWidth(item);
             double pageWidth = currentOpts.PageWidth.ToPoints();
             double pageHeight = currentOpts.PageHeight.ToPoints();
-            PdfCreateOptions frame = currentOpts.CreateRunningContentFrame(0D, 0D);
-            frame.MarginLeft = OfficeLength.Points(item.X);
-            frame.MarginRight = OfficeLength.Points(Math.Max(0D, pageWidth - item.X - item.Width));
-            // The frame never paints running content, so the page header and footer offsets do not apply to it.
-            frame.HeaderOffsetY = OfficeLength.Zero;
-            frame.FooterOffsetY = OfficeLength.Zero;
-            // The frame is its own story: body pictures on this page must not wrap its text, and its own
-            // pictures must not wrap the body. Measuring and painting both use it.
-            string frameStory = GetFrameStory(item);
-            int framePage = PicturePage;
-            double? contentHeight = MeasureCanvasFlow(item, frame.DefaultFontSize.ToPoints());
-            double measured = contentHeight ?? pageHeight;
-            double virtualHeight = Math.Ceiling(Math.Max(item.Height, measured)) + 1D;
+            double? contentHeight = MeasureCanvasFlow(item, currentOpts.DefaultFontSize.ToPoints());
             double clipHeight = item.ClipHeight, clipX = item.ClipX, clipY = item.ClipY, moveX = 0D, moveY = 0D;
             if (item.GrowingFrameTurn != 0D && contentHeight is { } turned) {
                 // The center of the grown frame is half the growth lower or, for a frame that lies on its side, further right.
@@ -65,23 +53,43 @@ internal static partial class PdfWriter {
                 moveY = offset * ((sideways ? -Math.Sin(angle) : Math.Cos(angle)) - 1D);
                 clipX += moveX;
                 clipY += moveY;
-            } else if (contentHeight is { } fitted) {
-                moveY = item.FitOffset(fitted);
+            } else if (contentHeight is { } stored) {
+                moveY = item.FitOffset(stored);
                 clipY += moveY;
             }
-            if (item.GrowingBackground is { } background) {
+            if (item.Fit != null) {
                 // The background reaches below the content by its inset. The frame may sit in moved coordinates,
                 // so the page edge is left to clip it. Content that cannot be measured keeps a page of room.
                 double grown = contentHeight is { } height ? item.FitHeight(height) : pageHeight;
                 // Word also shrinks a box to its text. A turned one keeps its stored height as the least.
-                clipHeight = item.GrowingFrameTurn != 0D ? Math.Max(item.ClipHeight, grown) : grown;
-                OfficeShape painted = background.Clone();
-                painted.Width = item.ClipWidth;
-                painted.Height = clipHeight;
-                RenderCanvasShape(new PdfCanvasShapeItem(
-                    PdfDocument.CreateShapeBlock(painted, OfficeAlignment.Left, spacingBefore: 0D, spacingAfter: 0D, null, null, null),
-                    clipX, clipY, 0D));
+                if (item.GrowingFrameTurn != 0D) grown = Math.Max(item.StoredFrameHeight, grown);
+                PdfFittedFrame fitted = item.Fit(item.ClipWidth, grown);
+                if (fitted.Drawing != null || fitted.Shape != null) clipHeight = grown;
+                if (fitted.Drawing is { } scene)
+                    RenderCanvasDrawing(new PdfCanvasDrawingItem(
+                        PdfDocument.CreateDrawingBlock(scene, OfficeAlignment.Left, spacingBefore: 0D, spacingAfter: 0D),
+                        clipX, clipY, item.ClipWidth, clipHeight, 0D));
+                else if (fitted.Shape is { } background)
+                    RenderCanvasShape(new PdfCanvasShapeItem(
+                        PdfDocument.CreateShapeBlock(background, OfficeAlignment.Left, spacingBefore: 0D, spacingAfter: 0D, null, null, null),
+                        clipX, clipY, 0D));
+                if (contentHeight != null && item.WithInsets(fitted) is var inner && !ReferenceEquals(inner, item)) {
+                    item = inner;
+                    contentHeight = MeasureCanvasFlow(item, currentOpts.DefaultFontSize.ToPoints());
+                }
             }
+            PdfCreateOptions frame = currentOpts.CreateRunningContentFrame(0D, 0D);
+            frame.MarginLeft = OfficeLength.Points(item.X);
+            frame.MarginRight = OfficeLength.Points(Math.Max(0D, pageWidth - item.X - item.Width));
+            // The frame never paints running content, so the page header and footer offsets do not apply to it.
+            frame.HeaderOffsetY = OfficeLength.Zero;
+            frame.FooterOffsetY = OfficeLength.Zero;
+            // The frame is its own story: body pictures on this page must not wrap its text, and its own
+            // pictures must not wrap the body. Measuring and painting both use it.
+            string frameStory = GetFrameStory(item);
+            int framePage = PicturePage;
+            double measured = contentHeight ?? pageHeight;
+            double virtualHeight = Math.Ceiling(Math.Max(item.Height, measured)) + 1D;
             frame.PageHeight = OfficeLength.Points(virtualHeight);
 
             using var story = new LayoutContext(frame, cancellationToken: cancellationToken,
@@ -116,7 +124,7 @@ internal static partial class PdfWriter {
             // A frame that does not grow aligns its measured content within the content rectangle. Content taller
             // than the rectangle starts at its top whatever the alignment, as Word lays it out, unless it runs over it.
             double alignedY = item.Y;
-            if (item.ContentAlignment > 0D && item.GrowingBackground == null && contentHeight is { } aligned)
+            if (item.ContentAlignment > 0D && item.Fit == null && contentHeight is { } aligned)
                 alignedY += (item.ContentRunsOver ? item.Height - aligned : Math.Max(0D, item.Height - aligned)) * item.ContentAlignment;
             double shift = pageHeight - alignedY - moveY - virtualHeight;
             // Interactive regions and destinations were placed on the virtual page; move them into the frame.

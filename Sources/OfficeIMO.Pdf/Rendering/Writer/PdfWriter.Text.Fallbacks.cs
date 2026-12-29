@@ -22,6 +22,7 @@ internal static partial class PdfWriter {
         System.Collections.Generic.IReadOnlyList<PdfTextRun> source =
             runs as System.Collections.Generic.IReadOnlyList<PdfTextRun>
             ?? new System.Collections.Generic.List<PdfTextRun>(runs);
+        source = SpacePageNumberEnds(source);
         source = ApplyInheritedRunFontStyle(source, baseFont);
         source = ApplyImportedScriptGeometry(source, baseFont, options);
         source = SplitKernedRunsAtOptionalHyphens(source, options);
@@ -66,6 +67,27 @@ internal static partial class PdfWriter {
         }
 
         return normalized ?? source;
+    }
+
+    // Gives the space after a page number to the character that is the last one now.
+    private static System.Collections.Generic.IReadOnlyList<PdfTextRun> SpacePageNumberEnds(System.Collections.Generic.IReadOnlyList<PdfTextRun> source) {
+        System.Collections.Generic.List<PdfTextRun>? result = null;
+        for (int index = 0; index < source.Count; index++) {
+            PdfTextRun run = source[index];
+            if (run.EndSpacing == 0D || run.Text.Length == 0) {
+                result?.Add(run);
+                continue;
+            }
+            result ??= new System.Collections.Generic.List<PdfTextRun>(source.Take(index));
+            int last = run.Text.Length - 1;
+            if (last > 0) result.Add(run.WithText(run.Text.Substring(0, last)).WithLayoutAnchor(PdfTextRun.KeepLayoutAnchorEdges(run.LayoutAnchor, start: true, end: false)));
+            PdfTextRun end = run.WithText(run.Text.Substring(last)).WithEndSpacing(0D)
+                .WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + run.EndSpacing))
+                .WithLayoutAnchor(PdfTextRun.KeepLayoutAnchorEdges(run.LayoutAnchor, start: last == 0, end: true));
+            end.LineBreakRules = (end.LineBreakRules ?? PdfTextLineBreakRules.Default).EndingWithGap;
+            result.Add(end);
+        }
+        return result ?? source;
     }
 
     // A numbering label sizes its line from the numbering font, which a separate strut carries when it is not

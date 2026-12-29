@@ -148,12 +148,12 @@ namespace OfficeIMO.Word.Pdf {
                         var frame = new NativeVmlFrame(0D, 0D, scene.Width, scene.Height, cw, ch, cx, cy);
                         canvas.Effect(OfficeTransform.Translate(x, y), 1D, target =>
                             rendered = RenderNativeVmlCoverChildren(target, paragraph._document, fallback.Elements(),
-                                frame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options?.CancellationToken ?? default));
+                                frame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options));
                     } else {
                         // Children are placed at their page position, so visibility and clipping use the page bounds.
                         var frame = new NativeVmlFrame(x, y, scene.Width, scene.Height, cw, ch, cx, cy);
                         rendered = RenderNativeVmlCoverChildren(canvas, paragraph._document, fallback.Elements(),
-                            frame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options?.CancellationToken ?? default);
+                            frame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options);
                     }
                     if (!rendered) {
                         WarnNativeGroup(options, "native-shape-group-unsupported", "The shape group's VML fallback produced no visible content.");
@@ -171,7 +171,7 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
                 AddNativeGroupCanvas(style, canvas, paragraphRelative, layout.RelativeHeight, horizontalMarginOrigin,
-                    inFrontOfText: !layout.BehindDocument, followsLine: FollowsNativeLine(paragraph._document, drawing, layout), verticalMargins: verticalMargins);
+                    inFrontOfText: !layout.BehindDocument, lineCharacter: GetNativeAnchorLineCharacter(paragraph._document, drawing), followsLine: FollowsNativeLine(paragraph._document, drawing, layout), verticalMargins: verticalMargins);
             }
             return renderedFlowObject;
         }
@@ -247,9 +247,11 @@ namespace OfficeIMO.Word.Pdf {
                 items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, horizontalMarginOrigin.Value) { FollowsLine = followsLine } };
             if (paragraphRelative)
                 items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasParagraphAnchorItem(items, fromFirstLine, lineCharacter) };
-            combined.AddItems(new PdfCore.PdfCanvasItem[] { inFrontOfText
+            items = new PdfCore.PdfCanvasItem[] { inFrontOfText
                 ? new PdfCore.PdfCanvasInFrontOfTextItem(items, zOrder)
-                : new PdfCore.PdfCanvasBehindTextItem(items, zOrder) });
+                : new PdfCore.PdfCanvasBehindTextItem(items, zOrder) };
+            SetNativeAnchorCharacter(items, lineCharacter);
+            combined.AddItems(items);
             style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(combined.Items);
         }
 
@@ -270,7 +272,7 @@ namespace OfficeIMO.Word.Pdf {
             var frame = new NativeVmlFrame(0D, 0D, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(),
                 pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), 0D, 0D);
             var canvas = new PdfCore.PdfPageCanvas();
-            if (RenderNativeVmlGroup(canvas, paragraph._document, group, frame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options?.CancellationToken ?? default))
+            if (RenderNativeVmlGroup(canvas, paragraph._document, group, frame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options))
                 AddNativeGroupCanvas(style, canvas, paragraphRelative: !pageY, zOrder: zIndex);
             else WarnNativeGroup(options, "native-shape-group-unsupported", "The legacy shape group produced no visible content.");
         }
@@ -287,7 +289,7 @@ namespace OfficeIMO.Word.Pdf {
             (double cw, double ch) = GetNativeVmlCoordSize(fallback, width, height);
             (double cx, double cy) = GetNativeVmlCoordOrigin(fallback);
             return RenderNativeVmlCoverChildren(canvas, document, fallback.Elements(), new NativeVmlFrame(x, y, width, height, cw, ch, cx, cy),
-                pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options?.CancellationToken ?? default);
+                pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options);
         }
 
         private static bool HasNativeMultipleColumns(WordSection section) =>
@@ -494,11 +496,12 @@ namespace OfficeIMO.Word.Pdf {
             bytes = Array.Empty<byte>();
             crop = default;
             OfficeXmlNode blip = fill.Child(A, "blip");
-            // Recoloring changes the picture's pixels, which the group's stored copy may already show.
-            if (blip.IsNone || blip.Elements().Any(effect => !effect.Is(A, "extLst"))) return false;
+            // The group's stored copy may already show an effect that cannot be drawn here.
+            if (blip.IsNone || ReadNativePictureEffects(blip, default)?.Unsupported.Count > 0) return false;
             CancellationToken cancellation = options?.CancellationToken ?? default;
             if (!fill.TryGetRelatedImagePartBytes(blip.Attribute(WordXml.R, "embed"), NativeVmlImageMaxBytes, out byte[]? source) || source == null ||
                 !TryPrepareNativePdfImageBytes(source, out bytes, out _, cancellation)) return false;
+            bytes = ApplyNativePictureEffects(bytes, blip, default, options, "picture fill", cancellation);
             OfficeXmlNode part = fill.Child(A, "srcRect");
             double left = ReadNativeRelativeEdge(part, "l"), top = ReadNativeRelativeEdge(part, "t"),
                 right = ReadNativeRelativeEdge(part, "r"), bottom = ReadNativeRelativeEdge(part, "b");
@@ -513,38 +516,46 @@ namespace OfficeIMO.Word.Pdf {
         /// The drawing of a shape that a stretched picture fills: the picture inside the shape's outline, then the outline.
         /// Null for a shape with any other fill. The picture counts against the paragraph's limit.
         /// </summary>
-        private static OfficeDrawing? CreateNativePictureFilledShape(WordShape shape, OfficeShape outline, WordPdfExportOptions? options, ref int imageCount) {
+        private static OfficeDrawing? CreateNativePictureFilledShape(WordShape shape, OfficeShape outline, WordPdfExportOptions? options, ref int imageCount) =>
+            PrepareNativePictureFilledShape(shape, outline, options, ref imageCount)?.Invoke(outline);
+
+        /// <summary>Reads the picture that fills a shape once and returns what draws it inside the outline, which may have another size by then.</summary>
+        private static Func<OfficeShape, OfficeDrawing>? PrepareNativePictureFilledShape(WordShape shape, OfficeShape outline, WordPdfExportOptions? options, ref int imageCount) {
             OfficeXmlNode properties = GetNativeWpsShapeProperties(shape.WpsShapeNode());
             OfficeXmlNode fill = properties.IsNone ? default : properties.Child(A, "blipFill");
             OfficeXmlNode stretch = fill.IsNone ? default : fill.Child(A, "stretch");
-            if (stretch.IsNone || outline.Width <= 0D || outline.Height <= 0D) return null;
-            OfficeClipPath? clip = outline.Kind switch {
-                OfficeShapeKind.Rectangle => OfficeClipPath.Rectangle(outline.Width, outline.Height),
-                OfficeShapeKind.RoundedRectangle => OfficeClipPath.RoundedRectangle(outline.Width, outline.Height, outline.CornerRadius),
-                OfficeShapeKind.Path => OfficeClipPath.Path(outline.Width, outline.Height, outline.PathCommands),
-                _ => null
-            };
-            if (clip == null) return null;
+            if (stretch.IsNone || outline.Width <= 0D || outline.Height <= 0D ||
+                outline.Kind is not (OfficeShapeKind.Rectangle or OfficeShapeKind.RoundedRectangle or OfficeShapeKind.Path)) return null;
             if (++imageCount > (options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph)) throw ImageLimit(options);
-            if (!TryReadNativePictureFill(fill, options, out byte[] bytes, out OfficeImageSourceCrop crop)) return null;
+            if (!TryReadNativePictureFill(fill, options, out byte[] bytes, out OfficeImageSourceCrop crop)) {
+                if (options != null) AddNativeExportWarning(options, "native-shape-picture-fill-unsupported", "shape fill",
+                    "The picture that fills a shape was left out because the PDF engine cannot prepare it.");
+                return null;
+            }
             // The picture can end inside the shape or reach past it.
             OfficeXmlNode target = stretch.Child(A, "fillRect");
-            double left = ReadNativeRelativeEdge(target, "l") * outline.Width, top = ReadNativeRelativeEdge(target, "t") * outline.Height;
-            double width = outline.Width - left - ReadNativeRelativeEdge(target, "r") * outline.Width;
-            double height = outline.Height - top - ReadNativeRelativeEdge(target, "b") * outline.Height;
+            double left = ReadNativeRelativeEdge(target, "l"), top = ReadNativeRelativeEdge(target, "t");
+            double width = 1D - left - ReadNativeRelativeEdge(target, "r"), height = 1D - top - ReadNativeRelativeEdge(target, "b");
             if (width <= 0D || height <= 0D) return null;
             OfficeXmlNode transform = properties.Child(A, "xfrm");
-            var scene = new OfficeDrawing(outline.Width, outline.Height);
-            // The shadow lies behind the picture. A shape with neither fill nor outline paints only its shadow.
-            OfficeShape shadow = outline.Clone();
-            shadow.FillColor = shadow.StrokeColor = null;
-            ApplyNativeDrawingShadow(shadow, properties, GetNativeDrawingThemeColors(GetNativeShapeSourcePart(shape)));
-            outline.Shadow = null;
-            if (shadow.Shadow != null) scene.AddShape(shadow, 0D, 0D);
-            scene.AddImage(bytes, null, new OfficeImageProjection(new OfficeImagePlacement(left, top, width, height), crop,
-                    flipHorizontal: ParseBoolean(transform.Attr("flipH")) == true, flipVertical: ParseBoolean(transform.Attr("flipV")) == true),
-                new OfficeDrawingImageOptions { ClipPath = clip });
-            return scene.AddShape(outline, 0D, 0D);
+            bool flipHorizontal = ParseBoolean(transform.Attr("flipH")) == true, flipVertical = ParseBoolean(transform.Attr("flipV")) == true;
+            return frame => {
+                var scene = new OfficeDrawing(frame.Width, frame.Height);
+                // The shadow lies behind the picture. A shape with neither fill nor outline paints only its shadow.
+                OfficeShape shadow = frame.Clone();
+                shadow.FillColor = shadow.StrokeColor = null;
+                ApplyNativeDrawingShadow(shadow, properties, GetNativeDrawingThemeColors(GetNativeShapeSourcePart(shape)));
+                frame.Shadow = null;
+                if (shadow.Shadow != null) scene.AddShape(shadow, 0D, 0D);
+                OfficeClipPath clip = frame.Kind switch {
+                    OfficeShapeKind.RoundedRectangle => OfficeClipPath.RoundedRectangle(frame.Width, frame.Height, frame.CornerRadius),
+                    OfficeShapeKind.Path => OfficeClipPath.Path(frame.Width, frame.Height, frame.PathCommands),
+                    _ => OfficeClipPath.Rectangle(frame.Width, frame.Height)
+                };
+                scene.AddImage(bytes, null, new OfficeImageProjection(new OfficeImagePlacement(left * frame.Width, top * frame.Height, width * frame.Width, height * frame.Height),
+                    crop, flipHorizontal: flipHorizontal, flipVertical: flipVertical), new OfficeDrawingImageOptions { ClipPath = clip });
+                return scene.AddShape(frame, 0D, 0D);
+            };
         }
 
         /// <summary>Draws a group from its own markup and counts its pictures against the paragraph's limit.</summary>

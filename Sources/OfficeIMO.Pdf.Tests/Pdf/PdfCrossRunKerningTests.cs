@@ -199,13 +199,41 @@ public sealed class PdfCrossRunKerningTests {
             fontSize: OfficeLength.Points(20D), fontFamily: ManagedTextShapingTestAssets.FamilyName,
             color: index % 2 == 0 ? global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0) : global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255))
             .WithFeatureSettings(OfficeTextFeatureSettings.Default.With("kern", kern ? 1 : 0))).ToArray();
-        if (kern) {
-            var error = Assert.Throws<System.IO.InvalidDataException>(() => Create(30_000D, OfficeAlignment.Left, runs));
-            Assert.Contains("kerning work limit", error.Message);
-        } else {
-            using var pdf = PdfPigDocument.Open(Create(30_000D, OfficeAlignment.Left, runs));
-            Assert.Equal(2048, pdf.GetPage(1).Letters.Count);
+        // Kerning between runs is measured up to a limit; the word is drawn whole on both sides of it.
+        using var pdf = PdfPigDocument.Open(Create(30_000D, OfficeAlignment.Left, runs));
+        Assert.Equal(2048, pdf.GetPage(1).Letters.Count);
+    }
+
+    // The last word follows one that used up what a paragraph measures of its kerning between runs.
+    [Theory]
+    [InlineData(-200)]
+    [InlineData(200)]
+    public void WordOfManyRunsStaysWithinItsLinesAfterALongOne(short adjustment) {
+        PdfTextRun Run(string text) => new PdfTextRun(text, fontSize: OfficeLength.Points(20D), fontFamily: ManagedTextShapingTestAssets.FamilyName)
+            .WithFeatureSettings(OfficeTextFeatureSettings.Default.With("kern", 1));
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithFontUnitKerning(1000, 'A', 'B', adjustment);
+        PdfTextRun[] Word(int pairs) => Enumerable.Range(0, pairs * 2).Select(index => Run(index % 2 == 0 ? "A" : "B")).ToArray();
+        Letter[] Last(PdfTextRun[] before, PdfTextRun[] word) {
+            using var pdf = PdfPigDocument.Open(Create(1_002D, OfficeAlignment.Left, before.Append(Run("\n")).Concat(word).ToArray(), font));
+            return pdf.GetPages().SelectMany(page => page.Letters).Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).Skip(before.Length).ToArray();
         }
+        Letter[] actual = Last(Word(400), Word(100));
+        Letter[] expected = Last(new[] { Run("A") }, new[] { Run(string.Concat(Enumerable.Repeat("AB", 100))) });
+        Assert.Equal(expected.Select(letter => Math.Round(letter.StartBaseLine.X, 2)), actual.Select(letter => Math.Round(letter.StartBaseLine.X, 2)));
+        Assert.All(actual, letter => Assert.True(letter.EndBaseLine.X <= 1_022.01D));
+    }
+
+    [Fact]
+    public void LongKernedWordFillsEveryLine() {
+        var word = new PdfTextRun(string.Concat(Enumerable.Repeat("AV", 500)), fontSize: OfficeLength.Points(20D),
+            fontFamily: ManagedTextShapingTestAssets.FamilyName).WithFeatureSettings(OfficeTextFeatureSettings.Default.With("kern", 1));
+        Letter[] letters = Render(3_000D, OfficeAlignment.Left, word);
+        Assert.Equal(1_000, letters.Length);
+        // Every line but the last has no room for one more letter, which is less than 20 points wide.
+        double[] edges = letters.GroupBy(letter => Math.Round(letter.StartBaseLine.Y, 1)).OrderByDescending(line => line.Key)
+            .Select(line => line.Max(letter => letter.EndBaseLine.X) - 20D).ToArray();
+        Assert.True(edges.Length > 2);
+        Assert.All(edges.Take(edges.Length - 1), edge => Assert.InRange(edge, 2_980D, 3_000.01D));
     }
 
     private static byte[] Create(double width, OfficeAlignment align, params PdfTextRun[] runs) {

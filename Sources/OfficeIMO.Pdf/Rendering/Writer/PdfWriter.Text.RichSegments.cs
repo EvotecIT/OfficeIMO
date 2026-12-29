@@ -131,6 +131,7 @@ internal static partial class PdfWriter {
             internal RichLineJustificationPolicy? JustificationPolicy;
             internal WordCompressionPlan? CompressionPlan;
             internal RichSeg? TextSeparatorStyle;
+            internal IReadOnlyList<RichSeg>? EndingSpaces;
             internal PdfRunEffects? Effects;
             internal PdfScriptLineBox ScriptLineBox;
             internal PdfTextShowCommand? KerningCommand;
@@ -184,6 +185,11 @@ internal static partial class PdfWriter {
         internal PdfTextHyphenation? Hyphenation { get; set; }
         /// <summary>Whether this is the first segment of a source run.</summary>
         internal bool StartsRun { get; set; }
+        /// <summary>
+        /// Where in <see cref="Text"/> the next block of a long source run starts, which a device grid places anew. Further blocks follow
+        /// at their fixed length, and a block that starts in the space before the text has a negative place.
+        /// </summary>
+        internal int? BlockStart { get; set; }
         /// <summary>Whether this segment has its own position on a line joined from positioned pieces.</summary>
         internal bool StartsPositionedPiece { get; set; }
         /// <summary>The source run's own rules for ending a line inside a word.</summary>
@@ -244,6 +250,7 @@ internal static partial class PdfWriter {
             ScriptLineBox = source.ScriptLineBox;
             Hyphenation = source.Hyphenation;
             StartsRun = source.StartsRun;
+            BlockStart = source.BlockStart;
             StartsPositionedPiece = source.StartsPositionedPiece;
             LineBreakRules = source.LineBreakRules;
             Embedding = source.Embedding;
@@ -262,6 +269,7 @@ internal static partial class PdfWriter {
             LeadingIsOrdinarySpace = source.LeadingIsOrdinarySpace;
             CompressionPlan = source.CompressionPlan;
             TextSeparatorStyle = source.TextSeparatorStyle;
+            EndingSpaces = source.EndingSpaces;
             return this;
         }
 
@@ -391,6 +399,11 @@ internal static partial class PdfWriter {
             new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, LeadingSpace, LeadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, true, true, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
 
         /// <summary>The run a line-ending word space came from, when it is formatted unlike this segment.</summary>
+        /// <summary>The underlined or struck spaces after the last text of a line, for a document that rules them.</summary>
+        internal IReadOnlyList<RichSeg>? EndingSpaces {
+            get => _extras?.EndingSpaces;
+            set { if (value != null || _extras != null) Extras().EndingSpaces = value; }
+        }
         internal RichSeg? TextSeparatorStyle {
             get => _extras?.TextSeparatorStyle;
             private set { if (value != null || _extras != null) Extras().TextSeparatorStyle = value; }
@@ -423,7 +436,8 @@ internal static partial class PdfWriter {
         public RichSeg WithLeadingAdvance(double advance) =>
             new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, advance > 0, advance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, EndsWithTextSeparator, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
 
-        internal RichSeg WithBidiPaintSlice(string text, bool first, bool last, PdfCreateOptions options) {
+        internal RichSeg WithBidiPaintSlice(string text, int start, bool last, PdfCreateOptions options) {
+            bool first = start == 0;
             double width = MeasureRichText(text, Font, NamedFont, FontSize, Baseline, options, FeatureSettings,
                 HorizontalTextScaling, CharacterSpacing, TextDirection, FontMetricScale);
             var slice = new RichSeg(text, Bold, Italic, Underline, Strike, Color, BackgroundColor,
@@ -442,7 +456,11 @@ internal static partial class PdfWriter {
             slice.KerningAdvance = 0D;
             slice.CompressionPlan = null;
             slice.TextSeparatorStyle = last ? TextSeparatorStyle : null;
+            slice.EndingSpaces = last ? EndingSpaces : null;
             slice.StartsRun = first && StartsRun;
+            int? block = BlockStart - start;
+            while (!first && block < 0) block += PdfTextPlacement.RunBlockLength;
+            slice.BlockStart = block < text.Length ? block : null;
             slice.EndsWithAddedHyphen = last && EndsWithAddedHyphen;
             slice.LeadingIsOrdinarySpace = first && LeadingIsOrdinarySpace;
             slice.FootnoteReference = first ? FootnoteReference : null;

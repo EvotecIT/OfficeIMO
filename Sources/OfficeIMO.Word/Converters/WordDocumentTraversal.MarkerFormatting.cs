@@ -70,6 +70,9 @@ namespace OfficeIMO.Word {
             if (format == WordNumberFormat.DecimalZero && number >= 1 && number <= 9) {
                 return number.ToString("D2", System.Globalization.CultureInfo.InvariantCulture);
             }
+            if (format == WordNumberFormat.DecimalEnclosedCircle && number is >= 1 and <= 20) {
+                return ((char)('\u2460' + number - 1)).ToString();
+            }
             if (format == WordNumberFormat.LowerRoman) {
                 return ToRoman(number).ToLowerInvariant();
             }

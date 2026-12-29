@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf"],
+  "description": "Very long words without a break no longer stop a PDF export when kerning is on.",
+  "pr": 5028
+}

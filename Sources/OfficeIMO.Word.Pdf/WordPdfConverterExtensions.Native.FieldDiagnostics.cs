@@ -43,7 +43,7 @@ public static partial class WordPdfConverterExtensions {
     // unknown or unparsed instruction included, has a visible result that the PDF
     // only shows when the source stores it.
     private static bool IsNativeDisplayResultField(WordDocument document, WordFieldInventory.FieldInfoCandidate field) =>
-        !IsNativeNonDisplayField(field.Info.FieldType) && !IsNativeRenderedLegacyFormField(document, field.SourceNode());
+        !IsNativeNonDisplayField(field.Info.FieldType) && !IsNativeRenderedLegacyFormField(field.SourceNode());
 
     private static bool IsNativeNonDisplayField(WordFieldType? type) => type is
         WordFieldType.Advance or WordFieldType.Ask or WordFieldType.Next or WordFieldType.NextIf or

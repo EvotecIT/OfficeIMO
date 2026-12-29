@@ -36,6 +36,5 @@ public sealed class WordListNumberingBudgetTests {
         Assert.False(WordListNumberingResolver.TryResolve(first, out _, catalog));
         Assert.False(WordListNumberingResolver.TryResolve(second, out _, catalog));
         Assert.Single(catalog.NumberingByStyle!);
-        Assert.Single(catalog.LinkedStyleByStyle!);
     }
 }

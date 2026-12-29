@@ -18,8 +18,8 @@ public sealed partial class WordPdfWordLayoutTests {
     private static string Line(string properties, string? text, string? content = null) =>
         $"<w:p><w:pPr>{properties}</w:pPr>" + (content == null ? null : $"<w:r>{content}</w:r>") + (text == null ? null : $"<w:r><w:t>{text}</w:t></w:r>") + "</w:p>";
 
-    private static PdfPigDocument Export(WordDocument document, PdfCreateOptions? pdf = null) => PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-        IncludePageNumbers = false, PdfOptions = pdf ?? new PdfCreateOptions()
+    private static PdfPigDocument Export(WordDocument document, PdfCreateOptions? pdf = null, WordPdfMarkupView markup = WordPdfMarkupView.AllMarkup) => PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
+        IncludePageNumbers = false, PdfOptions = pdf ?? new PdfCreateOptions(), Markup = markup
     }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
 
     // Word takes the default paragraph style when the named one is missing or styles characters.

@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "In Word to PDF export, shaded and bordered paragraphs meet without white gaps, and double, triple and thick-thin borders of paragraphs and tables show all their lines.",
+  "pr": 5028
+}

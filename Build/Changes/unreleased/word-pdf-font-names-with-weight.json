@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word to PDF export draws fonts named with their weight that are not installed, such as Helvetica Neue Medium or Arial-BoldMT, with the fonts Word uses.",
+  "pr": 5028
+}

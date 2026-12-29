@@ -142,6 +142,9 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
     /// <summary>Whether that box is centered between the edges of the page instead of its margins, across and down.</summary>
     internal (bool Across, bool Down) BoxOnPage { get; set; }
 
+    /// <summary>Whether a picture is centered between the page margins instead of the edges of the page, across and down.</summary>
+    internal (bool Across, bool Down) ImageBetweenMargins { get; set; }
+
     internal PdfTextWatermark? ToTextWatermark() => ImageBytes is not null ? null : new PdfTextWatermark(Text) {
         Font = Font,
         Bold = Font is PdfStandardFont.HelveticaBold or PdfStandardFont.HelveticaBoldOblique or PdfStandardFont.TimesBold
@@ -157,7 +160,7 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
     };
 
     internal PdfImageWatermark? ToImageWatermark() => ImageBytes is { } image
-        ? new PdfImageWatermark(image, Width, Height) { Opacity = Opacity, RotationAngle = -Rotation }
+        ? new PdfImageWatermark(image, Width, Height) { Opacity = Opacity, RotationAngle = -Rotation, CenteredBetweenMargins = ImageBetweenMargins }
         : null;
 
     private static void Positive(global::OfficeIMO.OfficeLength value, string name) {

@@ -34,13 +34,14 @@ namespace OfficeIMO.Word.Pdf {
             NativeFontMap? nativeFontMap,
             bool bold,
             bool italic,
-            string?[] familyCandidates) {
+            string?[] familyCandidates,
+            bool complexScript = false) {
             foreach (string? candidate in familyCandidates) {
                 if (string.IsNullOrWhiteSpace(candidate)) {
                     continue;
                 }
 
-                if (nativeFontMap?.TryResolveLineSpacingRatio(candidate, bold, italic, out double resolvedRatio) == true) {
+                if (nativeFontMap?.TryResolveLineSpacingRatio(candidate, bold, italic, complexScript, out double resolvedRatio) == true) {
                     return resolvedRatio;
                 }
 
@@ -72,6 +73,7 @@ namespace OfficeIMO.Word.Pdf {
             void ParagraphSpacingBefore(double height);
             void ParagraphSpacingAfter(double height);
             void Bookmark(string name);
+            void LayoutAnchor(string anchor);
             void TableOfContents(PdfCore.PdfTableOfContentsOptions options);
             void HR(double? thickness = null, global::OfficeIMO.OfficeColor? color = null, double? spacingBefore = null, double? spacingAfter = null, PdfCore.PdfHorizontalRuleStyle? style = null);
             void Paragraph(Action<PdfCore.PdfParagraph> build, global::OfficeIMO.OfficeAlignment align = global::OfficeIMO.OfficeAlignment.Left, global::OfficeIMO.OfficeColor? defaultColor = null, PdfCore.PdfParagraphStyle? style = null);
@@ -116,6 +118,7 @@ namespace OfficeIMO.Word.Pdf {
             // Word never carries a paragraph's space after onto the next page.
             public void ParagraphSpacingAfter(double height) { if (height > 0D) _pdf.Spacer(height, clipsAtFrameEnd: true); }
             public void Bookmark(string name) => _pdf.Bookmark(name);
+            public void LayoutAnchor(string anchor) => _pdf.LayoutAnchor(anchor);
             public void TableOfContents(PdfCore.PdfTableOfContentsOptions options) => _pdf.TableOfContents(options);
             public void HR(double? thickness = null, global::OfficeIMO.OfficeColor? color = null, double? spacingBefore = null, double? spacingAfter = null, PdfCore.PdfHorizontalRuleStyle? style = null) => _pdf.HR(thickness, color, spacingBefore, spacingAfter, style);
             public void Paragraph(Action<PdfCore.PdfParagraph> build, global::OfficeIMO.OfficeAlignment align = global::OfficeIMO.OfficeAlignment.Left, global::OfficeIMO.OfficeColor? defaultColor = null, PdfCore.PdfParagraphStyle? style = null) => _pdf.Paragraph(build, align, defaultColor, style);
@@ -169,6 +172,7 @@ namespace OfficeIMO.Word.Pdf {
             public void ParagraphSpacingBefore(double height) { if (height > 0D) _column.SpaceBeforeParagraph(height); }
             public void ParagraphSpacingAfter(double height) { if (height > 0D) _column.SpaceAfterParagraph(height); }
             public void Bookmark(string name) => _column.Bookmark(name);
+            public void LayoutAnchor(string anchor) => _column.LayoutAnchor(anchor);
             public void TableOfContents(PdfCore.PdfTableOfContentsOptions options) => _column.TableOfContents(options);
             public void HR(double? thickness = null, global::OfficeIMO.OfficeColor? color = null, double? spacingBefore = null, double? spacingAfter = null, PdfCore.PdfHorizontalRuleStyle? style = null) => _column.HorizontalRule(((double?)(thickness) is double physicalLength4 ? global::OfficeIMO.OfficeLength.Points(physicalLength4) : (global::OfficeIMO.OfficeLength?)null), color, ((double?)(spacingBefore) is double physicalLength5 ? global::OfficeIMO.OfficeLength.Points(physicalLength5) : (global::OfficeIMO.OfficeLength?)null), ((double?)(spacingAfter) is double physicalLength6 ? global::OfficeIMO.OfficeLength.Points(physicalLength6) : (global::OfficeIMO.OfficeLength?)null), style);
             public void Paragraph(Action<PdfCore.PdfParagraph> build, global::OfficeIMO.OfficeAlignment align = global::OfficeIMO.OfficeAlignment.Left, global::OfficeIMO.OfficeColor? defaultColor = null, PdfCore.PdfParagraphStyle? style = null) => _column.Paragraph(build, align, defaultColor, style);
@@ -213,7 +217,7 @@ namespace OfficeIMO.Word.Pdf {
         private static PdfCore.PdfDocument CreateOfficeIMOPdfDocument(WordDocument document, WordPdfExportOptions? options) {
             CancellationToken cancellationToken = options?.CancellationToken ?? CancellationToken.None;
             cancellationToken.ThrowIfCancellationRequested();
-            ResetNativeStyleLookupCache(document);
+            ResetNativeStyleLookupCache(document, options);
             OfficeDocumentProperties properties = document.Properties;
             var nativeFontMap = new NativeFontMap(options?.Report, document);
             Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> resolvedMarkers =
@@ -420,7 +424,8 @@ namespace OfficeIMO.Word.Pdf {
 
             // The lookup cache is conversion-scoped. Releasing it here preserves the pre-existing
             // post-conversion behavior and prevents disposed document state from being reused.
-            ResetNativeStyleLookupCache(document);
+            // Headers and footers are drawn later.
+            ResetNativeStyleLookupCache(document, options);
             cancellationToken.ThrowIfCancellationRequested();
             if (options != null) {
                 ReportNativeLinearEquations(document, options, nativeFontMap);

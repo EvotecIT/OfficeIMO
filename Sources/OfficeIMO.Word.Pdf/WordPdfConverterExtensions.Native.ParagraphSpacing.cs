@@ -73,7 +73,7 @@ public static partial class WordPdfConverterExtensions {
     private const double NativeUnspacedLineGridPitch = 1D / 20D;
 
     private static double? GetNativeSectionLineGridPitch(WordParagraph paragraph, WordSection? sourceSection = null) {
-        OfficeXmlNode grid = (sourceSection ?? ResolveNativeFrameSourceParagraph(paragraph).GetBodySection())?.Node().WChild("docGrid") ?? default;
+        OfficeXmlNode grid = (sourceSection ?? GetNativeSourceParagraph(paragraph).GetBodySection())?.Node().WChild("docGrid") ?? default;
         return grid.WAttr("type") is { } type && type != "default"
             ? grid.WInt32("linePitch") is int pitch && pitch > 0 ? pitch / 20D : NativeUnspacedLineGridPitch : null;
     }
@@ -89,6 +89,14 @@ public static partial class WordPdfConverterExtensions {
         // so normal page/column breaks continue to suppress spacing at the top.
         pdf.Spacer(spacingBefore, leadsLine: true);
         return true;
+    }
+
+    /// <summary>The first paragraph of a header, a footer or a section keeps its spacing before, and its drawings are measured from above it.</summary>
+    private static void KeepNativeAnchorsAbovePreservedSpacing(INativePdfFlow pdf, PdfCore.PdfParagraphStyle style) {
+        if (style.AnchoredCanvas == null || pdf is not NativeSpacingCollapseFlow preserving ||
+            preserving.EmitPreservedSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints()) is not double preserved) return;
+        KeepNativeAnchorsAboveLeadingSpace(style, preserved);
+        style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
     }
 
     /// <summary>

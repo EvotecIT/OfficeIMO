@@ -18,6 +18,10 @@ namespace OfficeIMO.Word.Pdf {
             IReadOnlyList<NativeEastAsianFont> EastAsia, bool EastAsiaHint) {
             /// <summary>The face the run is drawn with when it lacks Arabic or Hebrew letters, and the font that draws them instead.</summary>
             public NativeRightToLeftSubstitute? RightToLeft { get; init; }
+            /// <summary>Whether lines of the family lack the room that Word leaves in an East Asian font.</summary>
+            public Func<string?, bool> OmitsEastAsianLeading { get; init; } = _ => false;
+            /// <summary>The font of the characters beyond the ANSI set when the high-ANSI font does not draw them.</summary>
+            public (string? Family, PdfCore.PdfStandardFont? Slot) BeyondAnsi { get; init; }
         }
 
         private sealed record NativeRightToLeftSubstitute(OfficeOpenTypeReader Own, string? Family, PdfCore.PdfStandardFont? Slot);
@@ -101,8 +105,9 @@ namespace OfficeIMO.Word.Pdf {
                 if (slot == NativeFontSlot.RightToLeft) map.RightToLeftText.Add(codePoint);
                 if (slot == NativeFontSlot.EastAsia) eastAsian.Add(codePoint);
             }
-            if (highAnsi && UsesNativeSeparateHighAnsiFont(families))
-                RegisterNativeFontCandidate(families.HighAnsi, options, registeredFamilies, registeredSlots, allowSystemFontEmbedding, map);
+            if (highAnsi)
+                foreach (string? font in new[] { GetNativeHighAnsiFont(families), GetNativeBeyondAnsiFont(families, map) })
+                    if (font != null) RegisterNativeFontCandidate(font, options, registeredFamilies, registeredSlots, allowSystemFontEmbedding, map);
             if (eastAsian.Count > 0)
                 map.RegisterEastAsianFonts(options, families.EastAsia, eastAsian, allowSystemFontEmbedding && map.UsesInstalledFonts);
         }
@@ -110,21 +115,30 @@ namespace OfficeIMO.Word.Pdf {
         private static NativeScriptFonts? ResolveNativeScriptFonts(WordParagraph run, NativeRunFontFamilies families, string? ownFamily, PdfCore.PdfStandardFont? ownSlot,
             bool bold, bool italic, NativeFontMap? map) {
             if (map == null || !HasNativeNonAsciiText(run.Text)) return null;
-            string? highAnsi = null;
-            PdfCore.PdfStandardFont? highAnsiSlot = null;
             // A right-to-left or complex-script run draws all its other characters with its complex-script font.
-            bool separate = UsesNativeSeparateHighAnsiFont(families) && !IsNativeComplexScriptRun(run, GetNativeRunProperties(run));
-            if (separate && !map.TryGetNamedFontFamily(families.HighAnsi, out highAnsi) &&
-                map.TryGetFontSlot(families.HighAnsi, out PdfCore.PdfStandardFont slot)) highAnsiSlot = slot;
+            bool complexScript = IsNativeComplexScriptRun(run, GetNativeRunProperties(run));
+            (string? highAnsi, PdfCore.PdfStandardFont? highAnsiSlot) = Find(GetNativeHighAnsiFont(families));
+            (string? Family, PdfCore.PdfStandardFont? Slot) beyondAnsi = Find(GetNativeBeyondAnsiFont(families, map));
             IReadOnlyList<NativeEastAsianFont> eastAsia = map.GetEastAsianFonts(families.EastAsia);
             NativeRightToLeftSubstitute? rightToLeft = map.GetRightToLeftSubstitute(ownFamily, ownSlot, bold, italic);
-            return highAnsi == null && highAnsiSlot == null && eastAsia.Count == 0 && rightToLeft == null ? null
-                : new NativeScriptFonts(highAnsi, highAnsiSlot, eastAsia, HasNativeEastAsiaHint(run, families.EastAsia)) { RightToLeft = rightToLeft };
+            return highAnsi == null && highAnsiSlot == null && beyondAnsi == default && eastAsia.Count == 0 && rightToLeft == null ? null
+                : new NativeScriptFonts(highAnsi, highAnsiSlot, eastAsia, HasNativeEastAsiaHint(run, families.EastAsia)) {
+                    RightToLeft = rightToLeft, BeyondAnsi = beyondAnsi, OmitsEastAsianLeading = family => map.OmitsEastAsianLeading(family, complexScript)
+                };
+
+            (string? Family, PdfCore.PdfStandardFont? Slot) Find(string? font) =>
+                font == null || complexScript ? default : map.TryGetNamedFontFamily(font, out string? family) ? (family, null)
+                : map.TryGetFontSlot(font, out PdfCore.PdfStandardFont slot) ? (null, slot) : default;
         }
 
-        private static bool UsesNativeSeparateHighAnsiFont(NativeRunFontFamilies families) =>
-            families.Ascii != null && families.HighAnsi != null &&
-            !string.Equals(NormalizeNativeFontFamily(families.Ascii), NormalizeNativeFontFamily(families.HighAnsi), StringComparison.OrdinalIgnoreCase);
+        /// <summary>The font of the run's characters beyond ASCII when it isn't the run's own font.</summary>
+        private static string? GetNativeHighAnsiFont(NativeRunFontFamilies families) => families.Ascii != null && families.HighAnsi != null &&
+            !string.Equals(NormalizeNativeFontFamily(families.Ascii), NormalizeNativeFontFamily(families.HighAnsi), StringComparison.OrdinalIgnoreCase)
+            ? families.HighAnsi : null;
+
+        /// <summary>The font of the run's characters beyond the ANSI set when the high-ANSI font does not draw them.</summary>
+        private static string? GetNativeBeyondAnsiFont(NativeRunFontFamilies families, NativeFontMap map) =>
+            map.DrawsOnlyAnsi(families.HighAnsi ?? families.Ascii) ? NativeBeyondAnsiFont : null;
 
         // Word follows the hint whatever the run's language is, unless the run has no East Asian font or it is Times New Roman.
         private static bool HasNativeEastAsiaHint(WordParagraph run, string? eastAsianFont) =>
@@ -159,6 +173,10 @@ namespace OfficeIMO.Word.Pdf {
                 }
                 int codePoint = NativeCodePoint(text, index);
                 switch (ClassifyNativeCharacter(codePoint, fonts.EastAsiaHint)) {
+                    case NativeFontSlot.HighAnsi when fonts.BeyondAnsi != default && !IsNativeAnsiCharacter(codePoint):
+                        style = style with { FontFamily = fonts.BeyondAnsi.Family, Font = fonts.BeyondAnsi.Slot };
+                        key = "b";
+                        break;
                     case NativeFontSlot.HighAnsi when fonts.HighAnsi != null:
                         style = style with { FontFamily = fonts.HighAnsi, Font = null };
                         key = "h";
@@ -180,12 +198,12 @@ namespace OfficeIMO.Word.Pdf {
                         }
                         break;
                 }
-                if (current.HasValue && key != currentKey) {
-                    yield return new NativeCasedTextSegment(text.Substring(start, index - start), current.Value);
+                if (key != currentKey) {
+                    if (current.HasValue) yield return new NativeCasedTextSegment(text.Substring(start, index - start), current.Value);
                     start = index;
+                    current = key.Length == 0 ? style : style with { TextSpacing = style.TextSpacing with { OmitsEastAsianLeading = fonts.OmitsEastAsianLeading(style.FontFamily) } };
+                    currentKey = key;
                 }
-                current = style;
-                currentKey = key;
                 index += length;
             }
             if (current.HasValue) yield return new NativeCasedTextSegment(text.Substring(start), current.Value);

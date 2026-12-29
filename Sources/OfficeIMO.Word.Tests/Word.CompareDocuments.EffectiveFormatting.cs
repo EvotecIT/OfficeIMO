@@ -267,15 +267,15 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void CompareAppliesNumberingLevelsLinkedOnlyFromTheLevel() {
-            // The style names no numbering; the level's w:pStyle alone makes the paragraph a list item.
+        public void CompareLeavesOutNumberingLevelsLinkedOnlyFromTheLevel() {
+            // The style names no numbering, and Word doesn't number a paragraph for the level's w:pStyle alone.
             string source = CreateEffectiveFormattingDocument("numbering_level_link_source", main => LinkStyleToFirstLevel(main, styleNumbering: false), list: true);
             string target = CreateEffectiveFormattingDocument("numbering_level_link_target", main => {
                 LinkStyleToFirstLevel(main, styleNumbering: false);
                 EditFirstLevel(main, level => level.PreviousParagraphProperties = new PreviousParagraphProperties(new Indentation { Left = "2160" }));
             }, list: true);
 
-            Assert.True(HasParagraphFormattingFinding(source, target));
+            Assert.False(HasParagraphFormattingFinding(source, target));
         }
 
         [Fact]

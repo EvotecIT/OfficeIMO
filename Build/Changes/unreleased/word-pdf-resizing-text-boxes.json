@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "In Word to PDF export, the picture, rounded corners and outline of a text box that resizes to its text follow its new size. Rounded boxes much taller than their text no longer stop the export.",
+  "pr": 5028
+}

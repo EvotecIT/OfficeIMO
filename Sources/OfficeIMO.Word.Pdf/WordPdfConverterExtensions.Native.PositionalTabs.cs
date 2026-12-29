@@ -4,8 +4,8 @@ namespace OfficeIMO.Word.Pdf;
 
 
 public static partial class WordPdfConverterExtensions {
-    private static PdfCore.PdfTextRun CreateNativePositionalTab(OfficeXmlNode tab, WordParagraph paragraph,
-        NativeDocumentDefaults defaults, NativeTableStyleDefaults? tableDefaults = null) {
+    private static PdfCore.PdfTextRun CreateNativePositionalTab(OfficeXmlNode tab, WordParagraph run, WordParagraph paragraph,
+        NativeDocumentDefaults defaults, NativeFontMap? fontMap, NativeTableStyleDefaults? tableDefaults = null) {
         string? alignment = tab.WAttr("alignment");
         double fraction = alignment == "center" ? 0.5D : alignment == "right" ? 1D : 0D;
         PdfCore.PdfTabAlignment pdfAlignment = alignment == "center" ? PdfCore.PdfTabAlignment.Center :
@@ -34,7 +34,8 @@ public static partial class WordPdfConverterExtensions {
         double offset = tab.WAttr("relativeTo") == "indent"
             ? alignment == "center" ? right / 2D : 0D
             : fraction * (left + right) - left;
-        return PdfCore.PdfTextRun.RelativeTab(pdfAlignment, leader, fraction, offset);
+        return PdfCore.PdfTextRun.RelativeTab(pdfAlignment, leader, fraction, offset,
+            CreateNativeCellTextRun(string.Empty, run, tableDefaults, defaults, fontMap));
     }
 
     private static bool HasNativePositionalTabs(WordParagraph run) =>
