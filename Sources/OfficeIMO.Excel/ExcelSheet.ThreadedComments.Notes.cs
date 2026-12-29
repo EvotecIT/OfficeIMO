@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel {
             var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (comments.IsNone) return found;
             List<string> authors = ReadCommentAuthors(comments.Child(WorksheetMarkup, "authors"));
-            Func<ExcelCommentInfo, bool> isBehindMessage = NotesBehind(ReadThreadedComments(threads, new Dictionary<string, string>(), string.Empty), includeReplies: true);
+            Func<ExcelCommentInfo, bool> isBehindMessage = NotesBehind(ReadThreadedComments(threads, new Dictionary<string, string>(), string.Empty));
             foreach (OfficeXmlNode comment in comments.Child(WorksheetMarkup, "commentList").Children(WorksheetMarkup, "comment")) {
                 if (comment.Attribute("ref") is string reference && pending.Contains(reference)
                     && CreateCommentInfo(comment, authors) is { } note && isBehindMessage(note)) found.Add(reference);
@@ -237,9 +237,9 @@ namespace OfficeIMO.Excel {
                 ThreadedPartRoots(ExcelPartRef.WorksheetForMetadata(this), ThreadedRelationship), new Dictionary<string, string>(), string.Empty)))(note);
         }
 
-        /// <summary>Recognizes the notes behind these threads: they name a thread of their cell, or carry Excel's text without naming any.</summary>
-        internal static Func<ExcelCommentInfo, bool> NotesBehind(IEnumerable<ExcelThreadedCommentInfo> messages, bool includeReplies = false) {
-            Dictionary<string, HashSet<string>> threads = messages.Where(message => includeReplies || message.ParentId == null)
+        /// <summary>Recognizes the notes behind these threads: they name a message of their cell, or carry Excel's text without naming any.</summary>
+        internal static Func<ExcelCommentInfo, bool> NotesBehind(IEnumerable<ExcelThreadedCommentInfo> messages) {
+            Dictionary<string, HashSet<string>> threads = messages
                 .GroupBy(message => message.CellReference, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => new HashSet<string>(group.Select(message => message.Id ?? string.Empty),
                     StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);

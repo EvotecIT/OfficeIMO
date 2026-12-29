@@ -981,6 +981,7 @@ namespace OfficeIMO.Excel {
             Dictionary<string, ExcelCommentInfo> comments = ExcelWorksheetCommentResolver.BuildLegacyCommentMap(ExcelPartRef.Worksheet(sheet));
             IReadOnlyList<ExcelThreadedCommentInfo> messages = sheet.GetThreadedComments();
             Func<ExcelCommentInfo, bool> isBehindThread = ExcelSheet.NotesBehind(messages);
+            var threadCells = new HashSet<string>(messages.Select(message => message.CellReference), StringComparer.OrdinalIgnoreCase);
             foreach (KeyValuePair<string, ExcelCommentInfo> pair in comments.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)) {
                 string reference = pair.Key;
                 if (isBehindThread(pair.Value)) continue;
@@ -991,7 +992,8 @@ namespace OfficeIMO.Excel {
                 string source = sheet.Name + "!" + sourceCell;
                 if (TryCreateCommentIndicator(sheet.Name, sourceCell, threaded: false, columnsByIndex, rowsByIndex, out ExcelVisualCommentIndicator indicator)) {
                     indicators[sourceCell] = indicator;
-                    if (options.Includes(ExcelImageExportContent.CommentBodies) && TryCreateCommentBody(
+                    // A note beside a thread is shown in the callout of the thread.
+                    if (options.Includes(ExcelImageExportContent.CommentBodies) && !threadCells.Contains(reference) && TryCreateCommentBody(
                         indicator,
                         snapshotWidth,
                         snapshotHeight,
@@ -1030,12 +1032,13 @@ namespace OfficeIMO.Excel {
                     : replies.Count.ToString(CultureInfo.InvariantCulture) + " Excel threaded comment bodies are not rendered by the dependency-free image exporter yet; only the cell indicator is rendered.";
                 if (TryCreateCommentIndicator(sheet.Name, sourceCell, threaded: true, columnsByIndex, rowsByIndex, out ExcelVisualCommentIndicator indicator)) {
                     indicators[sourceCell] = indicator;
+                    ExcelCommentInfo? note = comments.TryGetValue(group.Key, out ExcelCommentInfo? stored) && !isBehindThread(stored) ? stored : null;
                     if (options.Includes(ExcelImageExportContent.CommentBodies) && TryCreateCommentBody(
                         indicator,
                         snapshotWidth,
                         snapshotHeight,
-                        ResolveThreadedCommentTitle(replies),
-                        FormatThreadedCommentBody(replies),
+                        note == null ? ResolveThreadedCommentTitle(replies) : note.Author,
+                        (note == null ? string.Empty : NormalizeCommentBodyText(note.Text) + "\n") + FormatThreadedCommentBody(replies),
                         Array.Empty<ExcelVisualTextRun>(),
                         bodyObstacles,
                         out ExcelVisualCommentBody body)) {

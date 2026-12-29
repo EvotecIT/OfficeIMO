@@ -152,8 +152,10 @@ public sealed class ExcelLargeWorkbookLimitTests {
         Assert.NotEmpty(document.ToPdf(new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 32 }).ToBytes());
     }
 
-    [Fact]
-    public void PdfExportCountsCellsWithoutAReference() {
+    [Theory]
+    [InlineData("$1")]
+    [InlineData("$1 r=\"1\"")]
+    public void PdfExportCountsCellsWithoutAReference(string cell) {
         using ExcelDocument created = ExcelDocument.Create();
         ExcelSheet sheet = created.AddSheet("Data");
         for (int row = 1; row <= 4; row++) sheet.Cell(row, 1).Value(row);
@@ -163,7 +165,7 @@ public sealed class ExcelLargeWorkbookLimitTests {
         using (var package = new ZipArchive(workbook, ZipArchiveMode.Update, leaveOpen: true)) {
             using Stream part = Assert.Single(package.Entries, entry => entry.FullName.Contains("worksheets/sheet")).Open();
             string xml = new StreamReader(part).ReadToEnd();
-            string bare = System.Text.RegularExpressions.Regex.Replace(xml, "(<(?:x:)?c) r=\"A[1-4]\"", "$1");
+            string bare = System.Text.RegularExpressions.Regex.Replace(xml, "(<(?:x:)?c) r=\"A[1-4]\"", cell);
             Assert.NotEqual(xml, bare);
             part.SetLength(0);
             using var writer = new StreamWriter(part);
@@ -194,8 +196,10 @@ public sealed class ExcelLargeWorkbookLimitTests {
         Assert.NotEmpty(document.ToPdf(new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 151 }).ToBytes());
     }
 
-    [Fact]
-    public void PivotRefusesAnAlmostEmptyTableThatIsNotInTheSheetYet() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PivotRefusesAnAlmostEmptyTableThatIsNotInTheSheetYet(bool grouped) {
         const int Rows = 100_000, Fields = 101;
         string[] headers = Enumerable.Range(1, Fields).Select(field => "Field" + field).ToArray();
         IReadOnlyDictionary<string, object?> row = new System.Collections.ObjectModel.ReadOnlyDictionary<string, object?>(
@@ -207,6 +211,7 @@ public sealed class ExcelLargeWorkbookLimitTests {
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() =>
             sheet.AddPivotTable("A1:" + sheet.Cell(Rows + 1, Fields).Address, "DA2", new ExcelPivotTableOptions {
                 RowFields = headers,
+                Groupings = grouped ? new[] { ExcelPivotGrouping.Number("Field1", 10d) } : Array.Empty<ExcelPivotGrouping>(),
                 DataFields = new[] { new ExcelPivotDataField("Field1", ExcelPivotDataFunction.Sum, "Total") }
             }));
         Assert.Contains("10100000 cells", error.Message);

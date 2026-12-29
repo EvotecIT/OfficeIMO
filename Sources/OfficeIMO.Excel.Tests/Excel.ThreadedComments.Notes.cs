@@ -182,6 +182,37 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, reopened["Review"].GetThreadedComments().Count);
         }
 
+        [Fact]
+        public void AReplyThatStaysWithoutItsThreadIsShownOnce() {
+            using var workbook = new MemoryStream();
+            string thread, reply;
+            using (ExcelDocument created = ExcelDocument.Create()) {
+                ExcelSheet review = created.AddSheet("Review");
+                thread = review.AddThreadedComment("A1", "Question", "Robin Vale").Id;
+                reply = review.ReplyToThreadedComment(thread, "Answer", "Kim Lund").Id;
+                created.Save(workbook);
+            }
+            using (var package = new ZipArchive(workbook, ZipArchiveMode.Update, leaveOpen: true)) {
+                foreach (ZipArchiveEntry entry in package.Entries.Where(item => item.FullName.IndexOf("comments", StringComparison.OrdinalIgnoreCase) >= 0
+                    && item.FullName.EndsWith(".xml", StringComparison.Ordinal)).ToArray()) {
+                    using Stream part = entry.Open();
+                    XDocument xml = XDocument.Load(part);
+                    if (entry.FullName.IndexOf("threaded", StringComparison.OrdinalIgnoreCase) >= 0) xml.Root!.Elements().Single(message => message.Value == "Question").Remove();
+                    else xml = XDocument.Parse(xml.ToString(SaveOptions.DisableFormatting).Replace(thread, reply));
+                    part.SetLength(0);
+                    xml.Save(part);
+                }
+            }
+            workbook.Position = 0;
+            using ExcelDocument document = ExcelDocument.Load(workbook);
+            ExcelSheet sheet = document["Review"];
+
+            Assert.Contains(sheet.GetComments(), note => note.Author == "tc=" + reply);
+            Assert.Empty(sheet.GetNotesOutsideThreads());
+            Assert.Equal("Kim Lund: Answer", Assert.Single(sheet.Range("A1:F20").CreateVisualSnapshot(
+                new ExcelImageExportOptions { Content = ExcelImageExportContent.Default | ExcelImageExportContent.CommentBodies }).CommentBodies).Text);
+        }
+
         /// <summary>A note whose thread is gone holds the only copy of its text.</summary>
         [Theory]
         [InlineData(false)]
@@ -213,6 +244,13 @@ namespace OfficeIMO.Tests {
                 Assert.True(sheet.RemoveThreadedComment(sheet.AddThreadedComment("A1", "New thread", "Robin Vale").Id));
                 sheet.AddThreadedComment("A1", "Newer thread", "Robin Vale");
                 Assert.Contains("Lost question", sheet.GetComments().Single(note => note.CellReference == "A1").Text);
+                IReadOnlyList<ExcelVisualCommentBody> callouts = sheet.Range("A1:F20").CreateVisualSnapshot(
+                    new ExcelImageExportOptions { Content = ExcelImageExportContent.Default | ExcelImageExportContent.CommentBodies }).CommentBodies;
+                Assert.Equal(2, callouts.Count);
+                Assert.Contains("Lost question", callouts[0].Text);
+                Assert.Contains("Newer thread", callouts[0].Text);
+                Assert.Contains("Editorial note", callouts[1].Text);
+                Assert.Contains("Beside the note", callouts[1].Text);
                 Assert.Equal("Editorial note", sheet.GetComments().Single(note => note.CellReference == "A2").Text);
                 document.Save(saved);
             }

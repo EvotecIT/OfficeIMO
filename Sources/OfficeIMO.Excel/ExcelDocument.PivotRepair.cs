@@ -101,7 +101,9 @@ namespace OfficeIMO.Excel {
 
         // Looks at the stored text first, because a cache can be large and hardly any workbook needs the repair.
         private static bool NamesEarlierPivotCacheId(OfficeOpcEditablePackage package, string name) {
-            byte[][] ids = { Encoding.ASCII.GetBytes(ExcelExtensionUris.PivotCacheId.ToUpperInvariant()), Encoding.ASCII.GetBytes(MisplacedTimelineMarkerUri) };
+            // Without their braces, which a file may hold as character references.
+            byte[][] ids = new[] { ExcelExtensionUris.PivotCacheId.ToUpperInvariant(), MisplacedTimelineMarkerUri }
+                .Select(id => Encoding.ASCII.GetBytes(id.Trim('{', '}'))).ToArray();
             int kept = 0, longest = ids.Max(id => id.Length);
             var buffer = new byte[64 * 1024];
             using Stream part = package.OpenPartContentStream(name, CancellationToken.None);
