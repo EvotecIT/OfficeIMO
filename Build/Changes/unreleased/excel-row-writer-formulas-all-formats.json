@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Forward-only Excel writers also write formulas to XLSB and XLS, and in the rows of `BeginTable`, where an `ExcelCellData` of the kind `Formula` marks one. A formula that XLSB or XLS can't store follows `LossPolicy`.",
+  "pr": 5098
+}

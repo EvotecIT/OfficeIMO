@@ -13,6 +13,7 @@ internal static partial class LegacyXlsWriter {
         private readonly ushort[] _styles;
         private readonly LegacyXlsDirectSharedStringBuilder _strings;
         private readonly bool _inlineText;
+        private readonly ExcelStreamingFormulas _formulas;
         private readonly DirectTabularWorkbookStream _block = new(16 * 1024);
         private readonly int[] _firstCells = new int[DirectRowsPerDbCellBlock];
         private readonly List<uint> _dbCells = new();
@@ -28,8 +29,9 @@ internal static partial class LegacyXlsWriter {
         private int _rkLastColumn;
         private bool _complete;
 
-        internal StreamingSheet(int columns, ushort[] styles, LegacyXlsDirectSharedStringBuilder strings, bool inlineText) {
-            _columns = columns; _styles = styles; _strings = strings; _inlineText = inlineText;
+        internal StreamingSheet(int columns, ushort[] styles, LegacyXlsDirectSharedStringBuilder strings, bool inlineText,
+            ExcelStreamingFormulas formulas) {
+            _columns = columns; _styles = styles; _strings = strings; _inlineText = inlineText; _formulas = formulas;
         }
         internal override void BeginRow(int oneBasedRow) {
             _rkRunStart = -1;
@@ -108,6 +110,21 @@ internal static partial class LegacyXlsWriter {
             int position = PrepareCell(18);
             WriteCellHeader(ref position, 0x0201, 6);
             _block.CommitDirectWrite(position);
+        }
+        internal override byte[]? EncodeFormula(string formula, int row, int column) {
+            if (!_formulas.TryEncode(formula, row, column, out byte[] tokens, out byte[] extraData)) return null;
+            // The result is empty until Excel calculates the formula, which fAlwaysCalc asks for.
+            byte[] record = BuildFormulaSpecialPayload(0, 0, 3, 0, 0, tokens, extraData);
+            record[14] |= 1;
+            return record;
+        }
+        internal override void WriteFormula(byte[] encoded) {
+            const int cellBytes = 6;
+            _rkRunStart = -1;
+            int position = PrepareCell(4 + encoded.Length);
+            WriteCellHeader(ref position, 0x0006, checked((ushort)encoded.Length));
+            Buffer.BlockCopy(encoded, cellBytes, _block.Buffer, position, encoded.Length - cellBytes);
+            _block.CommitDirectWrite(position + encoded.Length - cellBytes);
         }
         /// <summary>Extends adjacent RK cells in the owned row block without deferring any values.</summary>
         private void WriteRkCell(ref int position, uint rk) {
