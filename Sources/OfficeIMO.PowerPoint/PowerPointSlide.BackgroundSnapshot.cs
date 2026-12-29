@@ -198,12 +198,13 @@ namespace OfficeIMO.PowerPoint {
 
             OfficeColor? startColor = OfficeOpenXmlThemeColorResolver.ResolveColor(first, scope.ColorScheme, placeholderColor, scope.ColorMap);
             OfficeColor? endColor = OfficeOpenXmlThemeColorResolver.ResolveColor(last, scope.ColorScheme, placeholderColor, scope.ColorMap);
-            if (!startColor.HasValue || !endColor.HasValue) {
+            if (!startColor.HasValue || !endColor.HasValue ||
+                !PowerPointSlideImageRenderer.TryResolveGradientStops(gradient, scope.ColorScheme, placeholderColor, scope.ColorMap, out IReadOnlyList<OfficeGradientStop>? stops)) {
                 return PowerPointSlideBackground.Unsupported("The slide background gradient uses colors that could not be resolved.");
             }
 
             double angle = (linear.Int32Attribute("ang") ?? 0) / 60000D;
-            return PowerPointSlideBackground.LinearGradient(startColor.Value, endColor.Value, angle);
+            return PowerPointSlideBackground.LinearGradient(startColor.Value, endColor.Value, angle, stops!, linear.BooleanAttribute("scaled") == true);
         }
 
 

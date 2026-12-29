@@ -176,8 +176,24 @@ public sealed partial class OfficeLinearGradient {
         double directionY = Math.Sin(radians);
         double normalizedX = localWidth * (localToDestination.M11 * directionX + localToDestination.M12 * directionY);
         double normalizedY = localHeight * (localToDestination.M21 * directionX + localToDestination.M22 * directionY);
-        double localDegrees = Math.Atan2(normalizedY, normalizedX) * 180D / Math.PI;
-        return FromAngle(stops, localDegrees);
+        return FromCornerToCorner(stops, normalizedX, normalizedY);
+    }
+
+    /// <summary>
+    /// Creates a gradient that starts in one corner of the box and ends in the opposite one, as Office draws it.
+    /// The direction is that of the color field in normalized coordinates, so a real angle is multiplied by the size of the box.
+    /// </summary>
+    internal static OfficeLinearGradient FromCornerToCorner(IReadOnlyList<OfficeGradientStop> stops, double directionX, double directionY) {
+        double scale = (Math.Abs(directionX) + Math.Abs(directionY)) / (2D * (directionX * directionX + directionY * directionY));
+        double halfX = directionX * scale, halfY = directionY * scale;
+        return CreateImported(0.5D - halfX, 0.5D - halfY, 0.5D + halfX, 0.5D + halfY, stops);
+    }
+
+    /// <summary>Creates the gradient that Office draws in a box for an angle, which a scaled gradient measures as if the box were a square.</summary>
+    internal static OfficeLinearGradient FromOfficeAngle(IReadOnlyList<OfficeGradientStop> stops, double degrees, bool scaled, double width, double height) {
+        double radians = OfficeGeometry.DegreesToRadians(NormalizeDegrees(degrees));
+        bool square = scaled || !(width > 0D && height > 0D);
+        return FromCornerToCorner(stops, Math.Cos(radians) * (square ? 1D : width), Math.Sin(radians) * (square ? 1D : height));
     }
 
     /// <summary>Creates a detached copy.</summary>

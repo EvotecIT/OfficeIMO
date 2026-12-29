@@ -89,6 +89,15 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Last linear gradient color when <see cref="Kind"/> is <see cref="PowerPointSlideBackgroundKind.LinearGradient"/>.</summary>
         public OfficeColor? GradientEndColor { get; }
 
+        /// <summary>The stops that show the gradient in an export, also those between its first and last color.</summary>
+        private IReadOnlyList<OfficeGradientStop>? GradientStops { get; set; }
+
+        private bool GradientIsScaled { get; set; }
+
+        /// <summary>The gradient as PowerPoint shows it on a slide of this size.</summary>
+        internal OfficeLinearGradient? CreateGradient(double width, double height) => GradientStops == null
+            ? null : OfficeLinearGradient.FromOfficeAngle(GradientStops, GradientAngleDegrees ?? 0D, GradientIsScaled, width, height);
+
         /// <summary>PowerPoint linear gradient angle in degrees when available.</summary>
         public double? GradientAngleDegrees { get; }
 
@@ -104,8 +113,8 @@ namespace OfficeIMO.PowerPoint {
         internal static PowerPointSlideBackground Image(byte[] imageBytes, string? contentType, OfficeImageSourceCrop imageCrop, int storedLength, bool keepsStoredColors) =>
             new PowerPointSlideBackground(PowerPointSlideBackgroundKind.Image, null, imageBytes, contentType, imageCrop, null, null, null, null) { ImageByteLength = storedLength, KeepsStoredColors = keepsStoredColors };
 
-        internal static PowerPointSlideBackground LinearGradient(OfficeColor startColor, OfficeColor endColor, double angleDegrees) =>
-            new PowerPointSlideBackground(PowerPointSlideBackgroundKind.LinearGradient, null, null, null, OfficeImageSourceCrop.None, startColor, endColor, angleDegrees, null);
+        internal static PowerPointSlideBackground LinearGradient(OfficeColor startColor, OfficeColor endColor, double angleDegrees, IReadOnlyList<OfficeGradientStop> stops, bool scaled) =>
+            new PowerPointSlideBackground(PowerPointSlideBackgroundKind.LinearGradient, null, null, null, OfficeImageSourceCrop.None, startColor, endColor, angleDegrees, null) { GradientStops = stops, GradientIsScaled = scaled };
 
         internal static PowerPointSlideBackground Unsupported(string reason) =>
             new PowerPointSlideBackground(PowerPointSlideBackgroundKind.Unsupported, null, null, null, OfficeImageSourceCrop.None, null, null, null, reason);

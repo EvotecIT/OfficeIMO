@@ -61,15 +61,20 @@ namespace OfficeIMO.PowerPoint {
             }
             if (picture != null) AddPictureLine(lines, shape, frameWidth, frameHeight, context);
 
-            if (shape.HasBevelForExport())
-                AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, "Rendered a PowerPoint shape flat, without its bevel or depth.", OfficeConversionLossKind.Approximation);
+            OfficeBevel? bevel = ResolveBevel(shape, context);
             // The preview of an embedded object turns with the frame of the object.
             placed ??= shape;
             OfficeImageFrameTransform frame = drawn == PowerPointDrawnPart.Body ? default
                 : new OfficeImageFrameTransform(placed.Rotation ?? 0D, width / 2D, height / 2D, placed.HorizontalFlip == true, placed.VerticalFlip == true);
             OfficeXmlNode effects = shape.EffectsForExport(out OfficeXmlNode placeholder);
             var result = new OfficeDrawing(frameWidth, frameHeight);
-            if (picture == null && body.Elements.Count == 1 && body.Elements[0] is OfficeDrawingShape { Shape: var only }) {
+            if (bevel != null && body.Elements.Count > 0 && drawn != PowerPointDrawnPart.EffectsBelow) {
+                // The light stays above the slide when the shape is turned.
+                var turned = new OfficeDrawing(frameWidth, frameHeight);
+                turned.AddDrawingForClippedRendering(body, 0D, 0D, frame.HasTransform ? frame : null);
+                body = new OfficeDrawing(frameWidth, frameHeight);
+                OfficeDrawingEffects.AddBeveled(body, turned, bevel, context.CancellationToken);
+            } else if (picture == null && body.Elements.Count == 1 && body.Elements[0] is OfficeDrawingShape { Shape: var only }) {
                 if (frame.HasTransform) only.Transform = frame.CreateDestinationTransform();
                 if (drawn == PowerPointDrawnPart.All && TryApplyShapeEffects(only, effects, placeholder, shape, context)) {
                     result.AddShapeForRendering(only);
@@ -200,7 +205,7 @@ namespace OfficeIMO.PowerPoint {
             target.FillRadialGradient = fill.Radial;
             if (part.Fill == OfficePresetPartFill.Normal || fill.Stops is not { } stops) return;
             List<OfficeGradientStop> toned = stops.Select(stop => new OfficeGradientStop(stop.Offset, part.Tone(stop.Color))).ToList();
-            if (fill.Linear is { } linear) target.FillGradient = new OfficeLinearGradient(linear.StartX, linear.StartY, linear.EndX, linear.EndY, toned);
+            if (fill.Linear is { } linear) target.FillGradient = OfficeLinearGradient.CreateImported(linear.StartX, linear.StartY, linear.EndX, linear.EndY, toned);
             if (fill.Radial is { } radial) target.FillRadialGradient = new OfficeRadialGradient(radial.StartX, radial.StartY, radial.StartRadius, radial.EndX, radial.EndY, radial.EndRadius, toned);
         }
 

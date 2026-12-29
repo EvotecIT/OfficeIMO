@@ -29,7 +29,8 @@ namespace OfficeIMO.PowerPoint {
                 OfficeXmlNode colorScheme = table.OwnerSlide == null
                     ? default
                     : GetSlideColorScheme(table.OwnerSlide);
-                AddTable(drawing, table, diagnostics, mapping, colorScheme);
+                // The picture takes the place of the table, so it keeps the size of its frame.
+                AddTable(drawing, table, diagnostics, mapping, colorScheme, growRows: false);
                 OfficeDiagnostic? failure = diagnostics
                     .FirstOrDefault(diagnostic => diagnostic.Severity
                         != OfficeDiagnosticSeverity.Information);

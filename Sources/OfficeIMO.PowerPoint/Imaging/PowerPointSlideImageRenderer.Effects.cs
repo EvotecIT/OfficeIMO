@@ -70,6 +70,23 @@ namespace OfficeIMO.PowerPoint {
             ReportMissingEffects(effects, source, context);
         }
 
+        /// <summary>The raised edge that a shape shows from the front. Reports what else its depth, light and material would change.</summary>
+        private static OfficeBevel? ResolveBevel(PowerPointShape shape, PowerPointShapePaintContext context) {
+            OfficeXmlNode depth = shape.DepthForExport();
+            if (depth.IsNone) return null;
+            OfficeXmlNode edge = depth.Child(D, "bevelT"), scene = depth.Parent.Child(D, "scene3d"), light = scene.Child(D, "lightRig"), camera = scene.Child(D, "camera");
+            double width = PowerPointUnits.ToPoints(edge.Int64Attribute("w") ?? 76200L) * context.ScaleX, height = PowerPointUnits.ToPoints(edge.Int64Attribute("h") ?? 76200L) * context.ScaleX;
+            OfficeBevel? bevel = edge.IsNone || width <= 0D || height <= 0D ? null : new OfficeBevel(edge.Attribute("prst") ?? "circle", width, height);
+            if ((depth.Int64Attribute("extrusionH") ?? 0L) > 0L || (camera.Attribute("prst") ?? "orthographicFront") != "orthographicFront" || !camera.Child(D, "rot").IsNone)
+                Report("Rendered a PowerPoint shape from the front, without its depth.");
+            if (bevel != null && (!bevel.IsKnown || (depth.Attribute("prstMaterial") ?? "warmMatte") != "warmMatte" || (light.Attribute("rig") ?? "threePt") != "threePt"
+                || (light.Attribute("dir") ?? "t") != "t" || !light.Child(D, "rot").IsNone))
+                Report("Rendered the bevel of a PowerPoint shape with the basic profile, light and material.");
+            return bevel;
+
+            void Report(string message) => AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, message, OfficeConversionLossKind.Approximation);
+        }
+
         private static void ReportMissingEffects(OfficeXmlNode effects, PowerPointShape source, PowerPointShapePaintContext context) {
             foreach (string name in new[] { "reflection", "blur", "fillOverlay", "prstShdw" }) {
                 if (!effects.Child(D, name).IsNone)

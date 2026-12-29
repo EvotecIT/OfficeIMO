@@ -23,6 +23,9 @@ public sealed class PowerPointSlideAppearanceTests {
     [InlineData(14, 360, 265, "7096A7")] // the shadow seen through a transparent fill
     [InlineData(16, 756, 280, "B2EBFE")] // a glow
     [InlineData(16, 720, 470, "FAFBFC")] // a soft edge
+    [InlineData(11, 870, 70, "3C8433")] // a circular gradient that starts in a corner
+    [InlineData(19, 594, 304, "51A3C9")] // the lit top of a wide bevel
+    [InlineData(19, 594, 506, "2A6580")] // its bottom in the shade
     [InlineData(21, 498, 52, "FFFFFF")] // a picture cut to an ellipse
     [InlineData(22, 90, 70, "ACCAD7")] // a transparent picture
     [InlineData(23, 800, 110, "156082")] // a mirrored group
@@ -41,7 +44,7 @@ public sealed class PowerPointSlideAppearanceTests {
     [Theory]
     [InlineData(12, "compound line")]
     [InlineData(17, "'reflection'")]
-    [InlineData(19, "bevel")]
+    [InlineData(19, "bevel")] // of metal
     [InlineData(20, "gradient, pattern or picture")]
     [InlineData(20, "curved or stretched")]
     public void WhatStaysApproximatedIsReported(int number, string part) {
@@ -73,6 +76,64 @@ public sealed class PowerPointSlideAppearanceTests {
                     if (matches(raster.GetPixel(x, y))) count++;
             return count;
         }
+    }
+
+    [Fact]
+    public void GradientsBetweenTwoColoursEaseInShapesAndBackgrounds() {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointSlide shape = presentation.AddSlide(), background = presentation.AddSlide();
+        var fill = OfficeShapeFill.LinearGradient(0D, OfficeColor.Black, OfficeColor.White);
+        shape.AddRectangle(OfficeLength.Zero, OfficeLength.Zero, presentation.SlideSize.Width, presentation.SlideSize.Height).Fill = fill;
+        background.SetBackgroundGradient(OfficeColor.Black, OfficeColor.White, 0D);
+        foreach (PowerPointSlide slide in new[] { shape, background }) {
+            // PowerPoint shows 13, 108, 187 and 236 at these places.
+            Assert.True(OfficePngReader.TryDecode(slide.ToImage().Bytes, out OfficeRasterImage? raster));
+            foreach ((double share, int expected) in new[] { (0.05D, 13), (0.25D, 108), (0.5D, 187), (0.75D, 236) })
+                Assert.InRange(raster!.GetPixel((int)(raster.Width * share), raster.Height / 2).R, expected - 8, expected + 8);
+        }
+    }
+
+    [Fact]
+    public void ASlantedGradientRunsFromCornerToCornerAlsoInPartsOfAShape() {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointSlide slide = presentation.AddSlide();
+        var fill = OfficeShapeFill.LinearGradient(30D, OfficeColor.Black, OfficeColor.White);
+        slide.AddRectangle(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(200), OfficeLength.Points(215)).Fill = fill;
+        slide.AddShape(OfficePresetShapeType.Cube, OfficeLength.Points(300), OfficeLength.Points(20), OfficeLength.Points(200), OfficeLength.Points(215)).Fill = fill;
+        Assert.True(OfficePngReader.TryDecode(slide.ToImage().Bytes, out OfficeRasterImage? raster));
+        double scale = raster!.Height / presentation.SlideSize.Height.ToPoints();
+        // Half of the gradient lies in the middle and its start only in the corner. A gradient cut to the frame is still black further down the side.
+        Assert.InRange(raster.GetPixel((int)(120 * scale), (int)(127 * scale)).R, 179, 195);
+        Assert.True(raster.GetPixel((int)(24 * scale), (int)(24 * scale)).R < 20);
+        Assert.True(raster.GetPixel((int)(24 * scale), (int)(80 * scale)).R is > 20 and < 100);
+        Assert.True(raster.GetPixel((int)(490 * scale), (int)(100 * scale)).R > 60);
+    }
+
+    [Fact]
+    public void TableRowsGrowWithAWordThatIsWiderThanItsCell() {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointSlide slide = presentation.AddSlide();
+        double slideHeight = presentation.SlideSize.Height.ToPoints(), top = slideHeight - 150D;
+        PowerPointTable table = slide.AddTable(2, 1, new PowerPointTableOptions {
+            Left = OfficeLength.Points(100), Top = OfficeLength.Points(top), Width = OfficeLength.Points(60), Height = OfficeLength.Points(60)
+        });
+        table.GetCell(0, 0).Text = "WWWWWWWW";
+        table.GetCell(0, 0).Fill = OfficeShapeFill.Solid(OfficeColor.White);
+        table.GetCell(1, 0).Text = string.Join("\n", Enumerable.Repeat("x", 9));
+        table.GetCell(1, 0).Fill = OfficeShapeFill.Solid(OfficeColor.Red);
+        OfficeImageExportResult image = slide.ToImage();
+        Assert.True(OfficePngReader.TryDecode(image.Bytes, out OfficeRasterImage? raster));
+        double scale = raster!.Height / slideHeight;
+        int x = (int)(157D * scale), y = (int)(top * scale) + 4;
+        while (y < raster.Height && raster.GetPixel(x, y) is not { R: > 200, G: < 60 }) y++;
+
+        // The first row holds lines of 21.6 points between its margins, and the second one runs over the edge of the slide.
+        double lines = (y / scale - top - 7.2D) / 21.6D;
+        Assert.InRange(lines, 1.9D, 5.1D);
+        // The line below the header row covers the first point or two of the second row.
+        Assert.InRange(lines - Math.Floor(lines), 0D, 0.15D);
+        Assert.True(raster.GetPixel(x, raster.Height - 1) is { R: > 200, G: < 60 });
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.PowerpointTextOverflow);
     }
 
     [Fact]

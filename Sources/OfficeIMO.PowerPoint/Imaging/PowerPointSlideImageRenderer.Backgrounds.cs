@@ -37,8 +37,8 @@ internal static partial class PowerPointSlideImageRenderer {
                 }
                 return;
             case PowerPointSlideBackgroundKind.LinearGradient:
-                if (TryCreateGradient(background, out OfficeLinearGradient? gradient)) {
-                    AddBackgroundRectangle(drawing, gradient!.Stops[0].Color, gradient);
+                if (background.CreateGradient(drawing.Width, drawing.Height) is { } gradient) {
+                    AddBackgroundRectangle(drawing, gradient.Stops[0].Color, gradient);
                 } else {
                     AddDiagnostic(
                         diagnostics,
@@ -111,16 +111,6 @@ internal static partial class PowerPointSlideImageRenderer {
         shape.FillGradient = fillGradient?.Clone();
         shape.StrokeWidth = 0D;
         drawing.AddShape(shape, 0D, 0D);
-    }
-
-    private static bool TryCreateGradient(PowerPointSlideBackground background, out OfficeLinearGradient? gradient) {
-        gradient = null;
-        if (background.GradientStartColor is not { } start || background.GradientEndColor is not { } end) {
-            return false;
-        }
-
-        gradient = OfficeLinearGradient.FromAngle(start, end, background.GradientAngleDegrees ?? 0D);
-        return true;
     }
 
     private static (double Width, double Height) GetSlideSizePoints(PowerPointSlide slide) {

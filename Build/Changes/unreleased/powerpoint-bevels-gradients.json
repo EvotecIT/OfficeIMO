@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Slide images and PDF show the bevels of shapes and pictures, and gradients look as in PowerPoint: two colors ease into each other, linear gradients run from corner to corner at their real angle, circular ones start in the right corner, and backgrounds keep all colors of a gradient."
+}

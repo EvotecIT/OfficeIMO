@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Table rows in slide images grow with their text, as in PowerPoint. Words wider than their cell and further lines were cut off with dots."
+}

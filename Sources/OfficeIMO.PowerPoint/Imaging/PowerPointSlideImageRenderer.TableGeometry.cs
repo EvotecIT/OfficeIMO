@@ -6,7 +6,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint;
 
 internal static partial class PowerPointSlideImageRenderer {
-    private static void AddTable(OfficeDrawing drawing, PowerPointTable table, List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping, OfficeXmlNode colorScheme) {
+    private static void AddTable(OfficeDrawing drawing, PowerPointTable table, List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping, OfficeXmlNode colorScheme, bool growRows = true) {
         if (!TryValidateTableRasterLimits(table, out string? limitReason)) {
             AddUnsupportedShapeDiagnostic(diagnostics, table,
                 limitReason!);
@@ -24,8 +24,18 @@ internal static partial class PowerPointSlideImageRenderer {
         double[] columnWidths = CreateTableColumnWidths(table, width);
         double[] rowHeights = CreateTableRowHeights(table, height);
         double[] columnLefts = CreateOffsets(columnWidths);
-        double[] rowTops = CreateOffsets(rowHeights);
         OfficeXmlNode tableStyle = ResolveTableStyleElement(table);
+        OfficeDrawing? grown = null;
+        double originalLeft = left, originalTop = top;
+        if (growRows && GrowRowsToText(table, columnWidths, rowHeights, tableStyle, mapping, colorScheme, OfficeDrawingTextLayout.CreateMetrics(drawing).MeasureText)
+            && top + rowHeights.Sum() > drawing.Height) {
+            // Rows that no longer fit on the slide run over its lower edge.
+            grown = drawing;
+            drawing = new OfficeDrawing(width, rowHeights.Sum());
+            drawing.Fonts.AddRange(grown.Fonts);
+            left = top = 0D;
+        }
+        double[] rowTops = CreateOffsets(rowHeights);
 
         foreach ((int row, int column, PowerPointTableCell cell) in table.EnumerateAnchorCells()) {
             (int rowSpan, int columnSpan) = cell.Merge;
@@ -40,6 +50,25 @@ internal static partial class PowerPointSlideImageRenderer {
             AddTableCellShape(drawing, table, cell, row, column, rowSpan, columnSpan, tableStyle, cellLeft, cellTop, cellWidth, cellHeight, left, top, width, height, colorScheme);
             AddTableCellText(drawing, table, cell, ResolveTableCellTextStyleElements(table, row, column, tableStyle), cellLeft, cellTop, cellWidth, cellHeight, left, top, width, height, diagnostics, mapping, colorScheme);
         }
+        grown?.AddDrawingForClippedRendering(drawing, originalLeft, originalTop, null);
+    }
+
+    /// <summary>
+    /// Makes rows as high as their text, as PowerPoint does when it shows a table: the stored height is only the least one.
+    /// Text over several rows makes the last of them higher.
+    /// </summary>
+    private static bool GrowRowsToText(PowerPointTable table, double[] columnWidths, double[] rowHeights, OfficeXmlNode tableStyle,
+        PowerPointShapeBoundsMapping mapping, OfficeXmlNode colorScheme, Func<string?, double, string?, OfficeFontStyle, double> measure) {
+        bool changed = false;
+        foreach ((int row, int column, PowerPointTableCell cell) in table.EnumerateAnchorCells()) {
+            (int rowSpan, int columnSpan) = cell.Merge;
+            double missing = MeasureTableCellHeight(cell, ResolveTableCellTextStyleElements(table, row, column, tableStyle),
+                SumSpan(columnWidths, column, columnSpan), mapping, colorScheme, measure) - SumSpan(rowHeights, row, rowSpan);
+            if (missing <= 0.01D) continue;
+            rowHeights[Math.Min(rowHeights.Length, row + Math.Max(1, rowSpan)) - 1] += missing;
+            changed = true;
+        }
+        return changed;
     }
 
     private static bool TryValidateTableRasterLimits(
