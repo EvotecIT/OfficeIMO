@@ -4,7 +4,6 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private const string IgnoredErrors2010Extension = "{01252117-D84E-4E92-8308-4BE1C098FCBB}";
 
         private void RemapShiftedProtectedRanges(int firstAffectedRow, int rowDelta, int? lastDeletedRow) =>
             RemapShiftedMetadataReferenceGroup(
@@ -15,7 +14,7 @@ namespace OfficeIMO.Excel {
             RemapShiftedMetadataReferenceGroup(
                 WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "ignoredErrors"),
                 "ignoredError", extended: false, firstAffectedRow, rowDelta, lastDeletedRow);
-            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(IgnoredErrors2010Extension, "ignoredErrors")) {
+            foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(ExcelExtensionUris.IgnoredErrors, "ignoredErrors")) {
                 RemapShiftedMetadataReferenceGroup(group, "ignoredError", extended: true, firstAffectedRow, rowDelta, lastDeletedRow);
             }
         }

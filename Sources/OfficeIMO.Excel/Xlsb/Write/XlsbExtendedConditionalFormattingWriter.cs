@@ -17,7 +17,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal const int BrtCFVO14 = 1050, BrtBeginDatabar14 = 1051, BrtBeginIconSet14 = 1052, BrtColor14 = 1055, BrtCFIcon = 1112;
         internal const int BrtEndIconSet14 = 1155, BrtEndDatabar14 = 1156, BrtBeginColorScale14 = 1157, BrtEndColorScale14 = 1158;
         internal const int BrtCFRuleExt = 1146;
-        internal const string LinkExtensionUri = "{B025F937-C7B1-47D3-B67F-A62EFF666E3E}";
         internal const uint NoDifferentialFormat = 0xFFFFFFFFU, NoIcons = 0xFFFFFFFFU;
         internal static readonly string[] Directions = { "context", "leftToRight", "rightToLeft" };
         internal static readonly string[] AxisPositions = { "automatic", "middle", "none" };
@@ -223,7 +222,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             id = null;
             if (!extensions.Is(OfficeXmlNamespaces.SpreadsheetML, "extLst") || extensions.Children().Count != 1) return false;
             OfficeXmlNode extension = extensions.FirstChild, value = extension.FirstChild;
-            if (!string.Equals(extension.Attribute("uri"), LinkExtensionUri, StringComparison.OrdinalIgnoreCase) || extension.Children().Count != 1
+            if (!string.Equals(extension.Attribute("uri"), ExcelExtensionUris.ConditionalFormattingLink, StringComparison.OrdinalIgnoreCase) || extension.Children().Count != 1
                 || !value.Is(XlsbFutureRecord.Excel2010, "id") || !Guid.TryParse(value.InnerText, out Guid parsed)) return false;
             id = parsed;
             return true;

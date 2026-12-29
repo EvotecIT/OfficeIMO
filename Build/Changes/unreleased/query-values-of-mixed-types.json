@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Csv", "OfficeIMO.Data.Parquet", "OfficeIMO.Data.Arrow"],
+  "description": "CSV files written from SQLite queries keep every value when a column holds several types; before, 5.25 in a column that started with a whole number was written as 5, and text as 0. Parquet files and Arrow batches hold one type per column, so they refuse a value that would change, with a message that names the column.",
+  "pr": 5135
+}

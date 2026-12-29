@@ -48,9 +48,13 @@ public sealed class ExcelPivotPhysicalGeometryTests {
         Xdr.Extent extent = Assert.Single(drawing.Descendants<Xdr.Extent>());
         Assert.Equal(width.ToEmus(), extent.Cx!.Value);
         Assert.Equal(height.ToEmus(), extent.Cy!.Value);
-        var transform = Assert.Single(drawing.Descendants<DocumentFormat.OpenXml.Drawing.Extents>());
-        Assert.Equal(width.ToEmus(), transform.Cx!.Value);
-        Assert.Equal(height.ToEmus(), transform.Cy!.Value);
+        // One in the slicer or timeline, one in the shape shown by versions that know neither.
+        var transforms = drawing.Descendants<DocumentFormat.OpenXml.Drawing.Extents>().ToArray();
+        Assert.Equal(2, transforms.Length);
+        Assert.All(transforms, transform => {
+            Assert.Equal(width.ToEmus(), transform.Cx!.Value);
+            Assert.Equal(height.ToEmus(), transform.Cy!.Value);
+        });
         Assert.True(reopened["Sales"].TryGetCellText(2, 1, out string? region));
         Assert.Equal("East", region);
         Assert.Empty(reopened.ValidateDocument());

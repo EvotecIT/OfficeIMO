@@ -67,8 +67,10 @@ public partial class ExcelSheet {
     private string ResolveChartPivotTable(string pivotTableName) {
         if (string.IsNullOrWhiteSpace(pivotTableName))
             throw new ArgumentException("The pivot table name cannot be empty.", nameof(pivotTableName));
-        return GetPivotTables()
+        string pivotTable = GetPivotTables()
             .FirstOrDefault(pivot => string.Equals(pivot.Name, pivotTableName, StringComparison.OrdinalIgnoreCase))?.Name
             ?? throw new InvalidOperationException($"Pivot table '{pivotTableName}' was not found on sheet '{Name}'.");
+        string workbook = string.IsNullOrEmpty(_excelDocument.FilePath) ? "Book1.xlsx" : Path.GetFileName(_excelDocument.FilePath);
+        return $"[{workbook}]{Name}!{pivotTable}";
     }
 }

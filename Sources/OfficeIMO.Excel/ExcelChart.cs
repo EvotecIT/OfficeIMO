@@ -340,7 +340,14 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets the pivot table name used as this chart's pivot source, if present.
         /// </summary>
-        public string? PivotTableName => ChartPartRef().Root.Child(C, "pivotSource").ChildText(C, "name");
+        public string? PivotTableName {
+            get {
+                // Excel stores [Book.xlsx]Sheet!Table. Neither a sheet name nor the prefix is part of the table name.
+                string? source = ChartPartRef().Root.Child(C, "pivotSource").ChildText(C, "name");
+                int sheetEnd = source != null && source.StartsWith("[", StringComparison.Ordinal) ? source.LastIndexOf('!') : -1;
+                return sheetEnd < 0 ? source : source!.Substring(sheetEnd + 1);
+            }
+        }
 
         /// <summary>
         /// Marks the chart as sourced from a pivot table.

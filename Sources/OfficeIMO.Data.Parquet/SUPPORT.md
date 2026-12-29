@@ -27,9 +27,18 @@ timestamps as their stored `int` or `long` values, including dates outside
 integer type for an explicit temporal field. Timestamps with a 12-byte
 carrier use exact `BigInteger` counts. Decimals with precision up to 28 use
 `decimal`. Larger declarations use `ParquetDecimal` with a
-`BigInteger` coefficient and scale. UUID uses `Guid`. Deprecated INT96 is
+`BigInteger` coefficient and scale; `GetDecimal` returns those that fit a
+`decimal`, and `WideDecimalAsDecimal` makes the reader report and return them as
+`decimal`, as bulk copy needs. A schema inferred from a query takes the precision
+and scale the query reports when the precision is 1 to 38 and the scale isn't larger
+than it, and 57 digits with 28 decimals otherwise.
+UUID uses `Guid`. Deprecated INT96 is
 read as a UTC `DateTime` at .NET tick precision; a schema taken from such a file
 writes it as an INT64 UTC microsecond timestamp.
+
+A column holds one type. A query column whose values have several types, which
+SQLite allows, is refused with an error that names it: use `CAST` in the query,
+or pass a schema whose type can hold every value.
 
 The writer never delta-encodes dates, times, timestamps and decimals, even when
 delta encoding would be smaller, because some widely used readers reject those

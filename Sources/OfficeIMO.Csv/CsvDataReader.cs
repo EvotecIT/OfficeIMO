@@ -350,7 +350,34 @@ public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, I
 
     /// <inheritdoc />
     public override long GetBytes(int ordinal, long dataOffset, byte[]? buffer, int bufferOffset, int length) =>
-        throw new NotSupportedException("CSV fields are exposed as scalar values.");
+        CopyBytes(GetValue(ordinal), dataOffset, buffer, bufferOffset, length);
+
+    /// <summary>Copies part of a binary column's value; other columns have no bytes to read.</summary>
+    internal static long CopyBytes(object value, long dataOffset, byte[]? buffer, int bufferOffset, int length)
+    {
+        if (value is not byte[] bytes)
+        {
+            throw new NotSupportedException("Only CSV columns declared as byte[] hold binary values.");
+        }
+
+        if (buffer is null)
+        {
+            return bytes.Length;
+        }
+
+        if (dataOffset < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(dataOffset));
+        }
+
+        int count = (int)Math.Min(length, Math.Max(0, bytes.Length - dataOffset));
+        if (count > 0)
+        {
+            Array.Copy(bytes, (int)dataOffset, buffer, bufferOffset, count);
+        }
+
+        return Math.Max(0, count);
+    }
 
     /// <inheritdoc />
     public override char GetChar(int ordinal)

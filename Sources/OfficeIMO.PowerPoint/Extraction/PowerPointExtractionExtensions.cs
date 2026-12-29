@@ -132,7 +132,7 @@ public static class PowerPointExtractionExtensions {
         int slideNumber = slide.Number;
         int i = slideNumber - 1;
         List<string> warnings = slide.Shapes.Where(static shape => shape.GraphicText?.IsUnreadable == true)
-            .Select(static shape => $"{shape.Name ?? shape.Kind.ToString()}: its words could not be read, as its part is missing or damaged.").ToList();
+            .Select(static shape => $"{(string.IsNullOrWhiteSpace(shape.Name) ? shape.Kind.ToString() : shape.Name)}: its words could not be read, as its part is missing or damaged.").ToList();
 
         if (!extract.IncludeMarkdown) {
             string plain = BuildSlidePlainText(slide, extract, cancellationToken);
@@ -433,7 +433,7 @@ public static class PowerPointExtractionExtensions {
         }
         foreach (string node in Fit(graphic.Nodes)) markdown.Append("- ").AppendLine(node);
         markdown.AppendLine();
-        if (omitted > 0) warnings?.Add($"{shape.Name ?? shape.Kind.ToString()}: {omitted.ToString(CultureInfo.InvariantCulture)} names were left out to fit MaxChars.");
+        if (omitted > 0) warnings?.Add($"{(string.IsNullOrWhiteSpace(shape.Name) ? shape.Kind.ToString() : shape.Name)}: {omitted.ToString(CultureInfo.InvariantCulture)} names were left out to fit MaxChars.");
         return available - limit;
 
         IEnumerable<string> Fit(IReadOnlyList<string> texts) {
