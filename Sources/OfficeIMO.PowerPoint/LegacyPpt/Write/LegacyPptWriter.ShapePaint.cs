@@ -113,9 +113,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             OfficeXmlNode linear = fill.Child(LegacyPptXml.A, "lin");
             if (!fill.Is(LegacyPptXml.A, "gradFill") || !group.IsNone || !fill.Child(LegacyPptXml.A, "path").IsNone) return false;
             var stops = new List<LegacyPptWriterGradientStop>();
-            foreach (OfficeXmlNode stop in fill.Child(LegacyPptXml.A, "gsLst").Children(LegacyPptXml.A, "gs").ToList().OrderBy(item => item.Int("pos") ?? 0)) {
+            foreach (OfficeXmlNode stop in fill.Child(LegacyPptXml.A, "gsLst").Children(LegacyPptXml.A, "gs").ToList().OrderBy(item => OfficeDrawingColorTransforms.ParsePercentage(item.Attribute("pos")) ?? 0)) {
                 if (shape.ResolveExportColor(stop, placeholder) is not OfficeColor color) return false;
-                stops.Add(new LegacyPptWriterGradientStop(color, Math.Max(0D, Math.Min(1D, (stop.Int("pos") ?? 0) / 100000D))));
+                stops.Add(new LegacyPptWriterGradientStop(color, Math.Max(0D, Math.Min(1D, (OfficeDrawingColorTransforms.ParsePercentage(stop.Attribute("pos")) ?? 0) / 100000D))));
             }
             if (stops.Count < 2 || !TryGetGradientOpacityRamp(stops, out byte firstAlpha, out byte lastAlpha)) return false;
             byte[] table = BuildGradientStopArray(stops);

@@ -100,7 +100,7 @@ namespace OfficeIMO.PowerPoint {
             out IReadOnlyList<OfficeGradientStop>? result) {
             result = null;
             OfficeXmlNode[] sourceStops = gradient.Child(D, "gsLst").Children(D, "gs").ToList()
-                .OrderBy(stop => stop.Int32Attribute("pos") ?? 0)
+                .OrderBy(stop => OfficeDrawingColorTransforms.ParsePercentage(stop.Attribute("pos")) ?? 0)
                 .ToArray();
             if (sourceStops.Length < 2) return false;
 
@@ -110,7 +110,7 @@ namespace OfficeIMO.PowerPoint {
                     sourceStop, colorScheme, placeholderColor, colorMap);
                 if (!color.HasValue) return false;
                 double offset = Math.Max(0D, Math.Min(1D,
-                    (sourceStop.Int32Attribute("pos") ?? 0) / 100000D));
+                    (OfficeDrawingColorTransforms.ParsePercentage(sourceStop.Attribute("pos")) ?? 0) / 100000D));
                 stops.Add(new OfficeGradientStop(offset, color.Value));
             }
 

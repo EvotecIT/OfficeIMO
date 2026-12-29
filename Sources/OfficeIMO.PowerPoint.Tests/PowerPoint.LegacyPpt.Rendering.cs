@@ -172,6 +172,29 @@ public sealed class PowerPointLegacyPptRenderingTests {
         double Points(ushort id) => saved.Style.Properties.Where(property => property.PropertyId == id).Select(property => unchecked((int)property.Value) / 12700D).FirstOrDefault();
     }
 
+    [Fact]
+    public void GradientStopsWrittenAsPercentagesKeepTheirPlaceWhenSavedAsPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointShape box = AddBox(deck.AddSlide(PowerPointSlideLayoutType.Blank), 100D, 80D);
+        OfficeXmlNode properties = box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr");
+        properties.RemoveChildren(OfficeXmlNamespaces.DrawingML, "solidFill");
+        OfficeXmlNode gradient = properties.CreateElement(OfficeXmlNamespaces.DrawingML, "gradFill");
+        properties.Child(OfficeXmlNamespaces.DrawingML, "prstGeom").InsertAfterSelf(gradient);
+        OfficeXmlNode stops = gradient.AppendNew(OfficeXmlNamespaces.DrawingML, "gsLst");
+        foreach ((string position, string color) in new[] { ("0%", "FF0000"), ("75%", "00FF00"), ("100%", "0000FF") }) {
+            OfficeXmlNode stop = stops.AppendNew(OfficeXmlNamespaces.DrawingML, "gs");
+            stop.SetAttribute("pos", position);
+            stop.AppendNew(OfficeXmlNamespaces.DrawingML, "srgbClr").SetAttribute("val", color);
+        }
+        gradient.AppendNew(OfficeXmlNamespaces.DrawingML, "lin").SetAttribute("ang", "0");
+        box.OwnerPartRef.MarkEdited();
+        using PowerPointDocument binary = SaveAsPpt(deck);
+        Assert.Equal(new[] { "0", "75000", "100000" }, Assert.Single(binary.Slides[0].Shapes).XmlElement
+            .Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(OfficeXmlNamespaces.DrawingML, "gradFill")
+            .Child(OfficeXmlNamespaces.DrawingML, "gsLst").Children().ToList().Select(stop => stop.Attribute("pos")));
+        Assert.True(ShareOfChangedBlocks(deck.ToImages(new PowerPointImageExportOptions())[0].Bytes, binary.ToImages(new PowerPointImageExportOptions())[0].Bytes) < 0.01D);
+    }
+
     // The share of blocks of 4 by 4 pixels whose average color differs clearly, so that moved edges count little.
     private static double ShareOfChangedBlocks(byte[] expected, byte[] actual) {
         OfficeRasterImage first = OfficeRasterImage.Load(expected)!, second = OfficeRasterImage.Load(actual)!;
