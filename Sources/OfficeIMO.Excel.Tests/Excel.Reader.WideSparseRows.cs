@@ -41,6 +41,58 @@ public partial class Excel {
         }
     }
 
+    // Sheets read in order are inflated ahead on a pool thread; one thread reads each part when it is asked for.
+    [Fact]
+    public void WideSparseSheets_ReadTheSameInOrderWithAndWithoutReadingAhead() {
+        const int sheets = 5;
+        string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
+        try {
+            using (ExcelDocument created = ExcelDocument.Create(path)) {
+                for (int sheet = 1; sheet <= sheets; sheet++) created.AddSheet("Wide" + sheet).Cell(1, 1).Value("H0");
+                created.Save();
+            }
+            for (int sheet = 1; sheet <= sheets; sheet++) {
+                string xml = WideSparseWorksheet(new[] { "A", "B", "C", "ZZ", "XFC", "XFD" }, 400, rowsOutOfOrder: false, shift: sheet);
+                Assert.True(xml.Length > 32 * 1024); // Smaller parts are not read ahead.
+                PackageEntries.Replace(path, $"xl/worksheets/sheet{sheet}.xml", Encoding.UTF8.GetBytes(xml));
+            }
+
+            List<object?>[] ahead = ReadSheets(new ExcelReaderOptions().Execution.Mode);
+            List<object?>[] alone = ReadSheets(ExcelExecutionMode.Sequential);
+            for (int sheet = 0; sheet < sheets; sheet++) {
+                Assert.Equal(alone[sheet], ahead[sheet]);
+                // Every sheet has its own cells: kinds and numbers are shifted between sheets.
+                for (int other = 0; other < sheet; other++) Assert.NotEqual(ahead[other], ahead[sheet]);
+            }
+        } finally {
+            File.Delete(path);
+        }
+
+        List<object?>[] ReadSheets(ExcelExecutionMode mode) {
+            var options = new ExcelReaderOptions { InferSchema = true };
+            options.Execution.Mode = mode;
+            var read = Enumerable.Range(0, sheets).Select(_ => new List<object?>()).ToArray();
+            using (ExcelDocument document = ExcelDocument.Load(path)) {
+                for (int sheet = 0; sheet < sheets; sheet++) {
+                    foreach (ExcelCellValueInfo cell in document.Sheets[sheet].EnumerateCells(options)) read[sheet].AddRange(new[] { cell.Row, cell.Column, cell.Value });
+                }
+            }
+            using (ExcelDocument document = ExcelDocument.Load(path)) {
+                for (int sheet = 0; sheet < sheets; sheet++) {
+                    using IDataReader reader = document.Sheets[sheet].CreateDataReader(options);
+                    var values = new object[reader.FieldCount];
+                    while (reader.Read()) {
+                        reader.GetValues(values);
+                        for (int column = 0; column < values.Length; column++) {
+                            if (values[column] != DBNull.Value) read[sheet].AddRange(new[] { column, values[column] });
+                        }
+                    }
+                }
+            }
+            return read;
+        }
+    }
+
     [Fact]
     public void WideSparseSheet_SampledValuesStillCountAgainstTheBufferLimit() {
         string path = CreateWindowedIndexWorkbook(WideSparseWorksheet(new[] { "A", "B", "C", "ZZ", "XFC", "XFD" }, 150, rowsOutOfOrder: false));
@@ -86,7 +138,7 @@ public partial class Excel {
         Assert.Equal(expectedRows, rows);
     }
 
-    private static string WideSparseWorksheet(string[] columns, int dataRows, bool rowsOutOfOrder) {
+    private static string WideSparseWorksheet(string[] columns, int dataRows, bool rowsOutOfOrder, int shift = 0) {
         var rows = new List<string> {
             "<row r=\"1\">" + string.Concat(columns.Select((column, index) =>
                 $"<c r=\"{column}1\" t=\"inlineStr\"><is><t>H{index}</t></is></c>")) + "</row>"
@@ -95,8 +147,8 @@ public partial class Excel {
             var cells = new StringBuilder();
             for (int column = 0; column < columns.Length; column++) {
                 string start = $"<c r=\"{columns[column]}{row}\"";
-                int number = row * 10 + column;
-                cells.Append(((row + column * 3) % 9) switch {
+                int number = (row + shift * 1000) * 10 + column;
+                cells.Append(((row + shift + column * 3) % 9) switch {
                     0 => start + $"><v>{number}</v></c>",
                     1 => start + "/>",
                     2 => start + $" t=\"inlineStr\"><is><t>Żółć &amp; {number}</t></is></c>",

@@ -49,6 +49,35 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
+            /// <summary>
+            /// Matches a cached tag whose style number changed, as banded and conditionally styled rows write them, and
+            /// moves past it. The caller checks the new style.
+            /// </summary>
+            private bool TryReadRestyledCellStartTag(ref int position, in Utf8ExplicitCellTagCacheEntry cached, out int styleIndex) {
+                styleIndex = 0;
+                // 16 bytes, at most seven row digits, five bytes before the style, at most seven style digits, 16 bytes.
+                if (cached.TailLength == 0 || position > _length - 52) return false;
+                ref byte start = ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(_buffer!), position);
+                if ((Vector128.LoadUnsafe(ref start) & cached.PrefixMask) != cached.Prefix) return false;
+                int rowStart = cached.PrefixLength;
+                int cursor = rowStart;
+                while ((uint)(Unsafe.Add(ref start, cursor) - '0') <= 9) {
+                    if (++cursor - rowStart > 7) return false;
+                }
+                if (cursor == rowStart
+                    || !MemoryMarshal.CreateReadOnlySpan(ref Unsafe.Add(ref start, cursor), 5).SequenceEqual("\" s=\""u8)) return false;
+                int styleStart = cursor += 5;
+                uint digit;
+                while ((digit = (uint)(Unsafe.Add(ref start, cursor) - '0')) <= 9) {
+                    if (++cursor - styleStart > 7) return false;
+                    styleIndex = styleIndex * 10 + (int)digit;
+                }
+                if (cursor == styleStart
+                    || (Vector128.LoadUnsafe(ref start, (nuint)cursor) & cached.TailMask) != cached.Tail) return false;
+                position += cursor + cached.TailLength;
+                return true;
+            }
+
             private void CacheExplicitCellTag(ref Utf8ExplicitCellTagCacheEntry entry, int start, int end,
                 Utf8CellKind kind, int styleIndex, bool isEmpty, byte encodedKind, bool dateStylesEnabled) {
                 if (entry.Replacements >= MaximumCachedTagReplacements) return;
@@ -73,12 +102,25 @@ namespace OfficeIMO.Excel {
                 suffix.CopyTo(bytes);
                 mask.Clear();
                 mask.Slice(0, suffix.Length).Fill(0xFF);
+                Vector128<byte> suffixBytes = Vector128.Create<byte>(bytes);
+                Vector128<byte> suffixMask = Vector128.Create<byte>(mask);
+                // The part after the style number lets a tag with another style match too.
+                int tailStart = suffix.StartsWith("\" s=\""u8) ? 5 : suffix.Length;
+                while (tailStart < suffix.Length && (uint)(suffix[tailStart] - '0') <= 9) tailStart++;
+                ReadOnlySpan<byte> tail = suffix.Slice(tailStart);
+                bytes.Clear();
+                tail.CopyTo(bytes);
+                mask.Clear();
+                mask.Slice(0, tail.Length).Fill(0xFF);
                 entry = new Utf8ExplicitCellTagCacheEntry {
+                    Tail = Vector128.Create<byte>(bytes),
+                    TailMask = Vector128.Create<byte>(mask),
+                    TailLength = (byte)tail.Length,
                     Prefix = prefix,
                     PrefixMask = prefixMask,
                     PrefixLength = (byte)prefixLength,
-                    Suffix = Vector128.Create<byte>(bytes),
-                    SuffixMask = Vector128.Create<byte>(mask),
+                    Suffix = suffixBytes,
+                    SuffixMask = suffixMask,
                     SuffixLength = (byte)suffix.Length,
                     Kind = kind,
                     StyleIndex = styleIndex,
@@ -102,10 +144,13 @@ namespace OfficeIMO.Excel {
                 internal Vector128<byte> SuffixMask;
                 internal Vector128<byte> Prefix;
                 internal Vector128<byte> PrefixMask;
+                internal Vector128<byte> Tail;
+                internal Vector128<byte> TailMask;
                 internal int StyleIndex;
                 internal Utf8CellKind Kind;
                 internal byte PrefixLength;
                 internal byte SuffixLength;
+                internal byte TailLength;
                 internal byte EncodedKind;
                 internal byte Replacements;
                 internal bool IsEmpty;
