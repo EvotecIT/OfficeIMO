@@ -3,5 +3,5 @@
   "packages": [
     "OfficeIMO.Word"
   ],
-  "description": "Citations and bibliographies added in code show their sources, such as (Vale, 2024), instead of a placeholder. A style other than APA is still calculated by Word."
+  "description": "Citations and bibliographies added in code show their sources, such as (Robin Vale, 2024), instead of a placeholder. A style other than APA is still calculated by Word."
 }

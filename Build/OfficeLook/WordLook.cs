@@ -667,7 +667,7 @@ internal static class WordLook {
                 document.AddParagraph("Author: ").AddField(WordFieldType.Author);
                 document.UpdateFields();
             });
-            pages.Page("WR13", "Citation and bibliography", "A sentence that ends with a citation in brackets such as (Vale, 2024), and below it a list with the source \"Tides of the North\".", () => {
+            pages.Page("WR13", "Citation and bibliography", "A sentence that ends with a citation in brackets such as (Robin Vale, 2024), and below it a list with the source \"Tides of the North\".", () => {
                 document.AddBibliographySource(new WordBibliographySource("Vale24", WordBibliographySourceType.Book) { Author = "Robin Vale", Title = "Tides of the North", Year = "2024" });
                 document.AddParagraph("The tide is late in May ").AddCitation("Vale24");
                 document.AddField(WordFieldType.Bibliography);
