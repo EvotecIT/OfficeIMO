@@ -119,6 +119,8 @@ internal static partial class EmailReaderProjection {
             }
             string? decodedText = decoded?.Text;
             if (filterHtml) decodedText = WithoutConcealedText(decodedText!, attachmentPath, projection);
+            // Filtering drops the root element, which an unnamed page is recognized by when it is read.
+            if (filterHtml && !NamesFormat(sourceName)) decodedText = "<html>" + decodedText;
             using Stream stream = filterArchive
                 ? WithoutConcealedArchiveText(attachment, attachmentPath, projection, options, cancellationToken)
                 : decodedText != null

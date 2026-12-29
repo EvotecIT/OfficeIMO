@@ -1,6 +1,7 @@
 using OfficeIMO.Email;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.Email;
+using OfficeIMO.Reader.Html;
 using OfficeIMO.Reader.Json;
 using System.Text;
 using Xunit;
@@ -57,6 +58,23 @@ public sealed class ReaderEmailAttachmentOutcomeTests {
         Assert.Contains(result.Chunks, chunk => chunk.Text.Contains("Readable body"));
         Assert.Contains(result.Diagnostics, value => value.Code == outcome);
         Assert.Equal(limit == null, result.Chunks.Any(chunk => chunk.Text.Contains("North")));
+    }
+
+    [Theory]
+    [InlineData("page")]
+    [InlineData("page.bin")]
+    public void UnnamedHtmlAttachmentIsStillReadAsHtmlWithoutItsConcealedText(string name) {
+        var message = EmailDocument.Create();
+        message.Body.Text = "Readable body";
+        message.AddAttachment(new EmailAttachment { FileName = name, ContentType = "application/octet-stream",
+            Content = Encoding.UTF8.GetBytes("<html><body><p>Visible page</p><div style='display:none'>Hidden page</div></body></html>") });
+        var reader = new OfficeDocumentReaderBuilder().AddHtmlHandler().AddEmailHandler(new ReaderEmailOptions {
+            ConcealedTextPolicy = EmailConcealedTextPolicy.ExcludeRemovable
+        }).Build();
+        var result = reader.ReadDocument(message.ToBytes(), "message.eml");
+        Assert.Contains(result.Diagnostics, value => value.Code == "EMAIL_ATTACHMENT_READER_SUCCEEDED");
+        Assert.Contains(result.Chunks, chunk => chunk.Text.Contains("Visible page"));
+        Assert.DoesNotContain(result.Chunks, chunk => chunk.Text.Contains("Hidden page") || chunk.Text.Contains("<p>"));
     }
 
     private sealed class ForwardOnlyContentSource : IEmailContentSource {

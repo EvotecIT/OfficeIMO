@@ -366,7 +366,7 @@ internal static partial class DocumentReaderEngine {
 
         try {
             byte[] prefix = ReadDetectionPrefix(stream, options.MaxProbeBytes);
-            DetectionCandidate candidate = DetectContent(prefix);
+            DetectionCandidate candidate = DetectContent(prefix, IsCutOff(stream, prefix, options.MaxProbeBytes));
             bool zipContainer = candidate.Kind == ReaderInputKind.Zip && candidate.ContentExtension == null;
             bool containerInspected = false;
 
@@ -419,7 +419,7 @@ internal static partial class DocumentReaderEngine {
 
         try {
             byte[] prefix = await ReadDetectionPrefixAsync(stream, options.MaxProbeBytes, cancellationToken).ConfigureAwait(false);
-            DetectionCandidate candidate = DetectContent(prefix);
+            DetectionCandidate candidate = DetectContent(prefix, IsCutOff(stream, prefix, options.MaxProbeBytes));
             bool zipContainer = candidate.Kind == ReaderInputKind.Zip && candidate.ContentExtension == null;
             bool containerInspected = false;
             if (zipContainer && options.InspectContainers && restorePosition) {
@@ -577,6 +577,16 @@ internal static partial class DocumentReaderEngine {
         return exact;
     }
 
+    /// <summary>Whether the input goes on after the inspected part, or may do so when its length is not known.</summary>
+    private static bool IsCutOff(Stream stream, byte[] prefix, int maxBytes) {
+        if (prefix.Length < maxBytes) return false;
+        try {
+            return !stream.CanSeek || stream.Position < stream.Length;
+        } catch (NotSupportedException) {
+            return true;
+        }
+    }
+
     // A seekable input shorter than the probe needs a buffer only as long as what remains of it.
     private static int ProbeBufferLength(Stream stream, int maxBytes) {
         if (!stream.CanSeek) return maxBytes;
@@ -615,7 +625,7 @@ internal static partial class DocumentReaderEngine {
         return records > 0 && firstRecord >= 78 + 8 * records;
     }
 
-    private static DetectionCandidate DetectContent(byte[] prefix) {
+    private static DetectionCandidate DetectContent(byte[] prefix, bool cutOff) {
         if (prefix.Length == 0) {
             return DetectionCandidate.Unknown("content:empty");
         }
@@ -743,7 +753,7 @@ internal static partial class DocumentReaderEngine {
         if (LooksLikeMarkdown(trimmed)) {
             return DetectionCandidate.Medium(ReaderInputKind.Markdown, "text/markdown", "text:markdown-marker");
         }
-        if (trimmed.StartsWith("<", StringComparison.Ordinal) && LooksLikeXmlRoot(trimmed, qualifiedRootName, rootTag)) {
+        if (trimmed.StartsWith("<", StringComparison.Ordinal) && LooksLikeXmlRoot(trimmed, qualifiedRootName, rootTag, cutOff)) {
             return DetectionCandidate.Low(ReaderInputKind.Xml, "application/xml", "text:xml-root");
         }
 

@@ -209,28 +209,28 @@ internal static partial class DocumentReaderEngine {
     }
 
     /// <summary>Tells a root element from prose in angle brackets: anything after its name has to be an attribute.</summary>
-    private static bool LooksLikeXmlRoot(string text, string rootName, string rootTag) {
+    private static bool LooksLikeXmlRoot(string text, string rootName, string rootTag, bool cutOff) {
         if (text.StartsWith("<!", StringComparison.Ordinal) || text.StartsWith("<?", StringComparison.Ordinal)) return true;
-        if (rootName.Length == 0) return IsUnfinishedOpeningTag(text);
+        if (rootName.Length == 0) return cutOff && IsUnfinishedOpeningTag(text);
         if (!char.IsLetter(rootName[0]) && rootName[0] != '_') return false;
         string attributes = rootTag.Substring(1 + rootName.Length).TrimEnd('>').TrimEnd('/').Trim();
         return attributes.Length == 0 || attributes.IndexOf('=') > 0;
     }
 
-    /// <summary>Whether an element name and quoted attributes run to the end of the text, as when a long value fills the inspected part.</summary>
+    /// <summary>Whether an element name and quoted attributes run to the end of a text that was cut off there.</summary>
     private static bool IsUnfinishedOpeningTag(string text) {
         int position = 1;
         if (!SkipName()) return false;
-        for (int attributes = 0; ; attributes++) {
+        while (true) {
             int nameEnd = position;
             SkipWhitespace();
-            if (position == text.Length) return attributes > 0;
+            if (position == text.Length) return true;
             if (position == nameEnd || !SkipName()) return false;
             SkipWhitespace();
-            if (position == text.Length) return attributes > 0;
+            if (position == text.Length) return true;
             if (text[position++] != '=') return false;
             SkipWhitespace();
-            if (position == text.Length) return attributes > 0;
+            if (position == text.Length) return true;
             char quote = text[position++];
             if (quote is not ('"' or '\'')) return false;
             int end = text.IndexOf(quote, position);

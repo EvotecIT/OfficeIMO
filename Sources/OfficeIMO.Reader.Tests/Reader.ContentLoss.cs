@@ -58,6 +58,7 @@ public sealed class ReaderContentLossTests {
     [InlineData("<not really xml, just a note about a < b", "just a note")]
     [InlineData("<see the note> about the budget", "about the budget")]
     [InlineData("<see note = \"draft\", then the budget", "then the budget")]
+    [InlineData("<see note=\"draft\"", "draft")]
     public void ProseThatOpensWithABracketStaysText(string text, string expected) {
         OfficeDocumentReadResult result = ReaderTestReaders.All.ReadDocument(Encoding.UTF8.GetBytes(text));
         Assert.Equal(ReaderInputKind.Text, result.Kind);
@@ -160,6 +161,22 @@ public sealed class ReaderContentLossTests {
         OfficeDocumentReadResult result = ReaderTestReaders.All.ReadDocument(Encoding.UTF8.GetBytes(start + new string('x', 100_000) + "\"><item>kept</item>" + close));
         Assert.Equal(ReaderInputKind.Xml, result.Kind);
         Assert.Contains(result.Tables.SelectMany(table => table.Rows), row => row.Contains("kept"));
+    }
+
+    [Theory]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(10)]
+    [InlineData(11)]
+    [InlineData(12)]
+    [InlineData(14)]
+    public void UnnamedXmlIsRecognizedWhereverTheInspectedPartEndsInItsOpeningTag(int inspected) {
+        const string xml = "<root note=\"x\"><item>kept</item></root>";
+        var options = new ReaderOptions { DetectionMaxProbeBytes = inspected };
+        Assert.Equal(ReaderInputKind.Xml, ReaderTestReaders.All.ReadDocument(Encoding.UTF8.GetBytes(xml), options: options).Kind);
+        // The same place in the tag at the default size, after leading spaces.
+        byte[] padded = Encoding.UTF8.GetBytes(new string(' ', 64 * 1024 - inspected) + xml);
+        Assert.Equal(ReaderInputKind.Xml, ReaderTestReaders.All.ReadDocument(padded).Kind);
     }
 
     [Fact]
