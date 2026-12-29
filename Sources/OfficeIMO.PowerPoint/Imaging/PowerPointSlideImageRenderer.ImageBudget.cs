@@ -18,6 +18,9 @@ internal static partial class PowerPointSlideImageRenderer {
                 _remainingBytes = maximumTotalBytes;
             }
 
+            /// <summary>The decoder of the caller for formats that the renderer does not read.</summary>
+            internal IOfficeRasterImageCodec? ImageCodec { get; set; }
+
             internal bool IsExhausted => _remainingBytes <= 0;
             internal int GetBackgroundReadLimit() => IsExhausted ? 1 : GetNextReadLimit();
 

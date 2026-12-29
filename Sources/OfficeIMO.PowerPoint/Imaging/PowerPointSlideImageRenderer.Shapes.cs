@@ -20,7 +20,7 @@ internal static partial class PowerPointSlideImageRenderer {
         PowerPointEmbeddedImageReadBudget imageBudget, CancellationToken token) =>
         new(diagnostics, imageBudget.Read, imageBudget.Recolor) {
             X = mapping.OriginX + left, Y = mapping.OriginY + top, ScaleX = mapping.MapHorizontalLength(1D), ScaleY = mapping.MapVerticalLength(1D),
-            HasTransformedAncestor = mapping.HasTransformedAncestor, CancellationToken = token
+            HasTransformedAncestor = mapping.HasTransformedAncestor, ImageCodec = imageBudget.ImageCodec, CancellationToken = token
         };
 
     /// <summary>The surroundings of a shape for an export that places it itself, with the stretch and turn of its groups.</summary>

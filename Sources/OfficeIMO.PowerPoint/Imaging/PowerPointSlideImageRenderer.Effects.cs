@@ -80,7 +80,7 @@ namespace OfficeIMO.PowerPoint {
             if ((depth.Int64Attribute("extrusionH") ?? 0L) > 0L || (camera.Attribute("prst") ?? "orthographicFront") != "orthographicFront" || !camera.Child(D, "rot").IsNone)
                 Report("Rendered a PowerPoint shape from the front, without its depth.");
             if (bevel != null && (!bevel.IsKnown || (depth.Attribute("prstMaterial") ?? "warmMatte") != "warmMatte" || (light.Attribute("rig") ?? "threePt") != "threePt"
-                || (light.Attribute("dir") ?? "t") != "t" || !light.Child(D, "rot").IsNone))
+                || (light.Attribute("dir") ?? "t") != "t" || !light.Child(D, "rot").IsNone || context.HasTransformedAncestor))
                 Report("Rendered the bevel of a PowerPoint shape with the basic profile, light and material.");
             return bevel;
 

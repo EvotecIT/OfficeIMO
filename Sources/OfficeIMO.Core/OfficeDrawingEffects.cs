@@ -48,8 +48,12 @@ internal static class OfficeDrawingEffects {
     }
 
     /// <summary>Adds the content with a raised edge that follows its silhouette. The light also falls on the flat part.</summary>
-    internal static void AddBeveled(OfficeDrawing target, OfficeDrawing content, OfficeBevel bevel, CancellationToken cancellationToken = default) {
-        if (!TryRender(content, OfficeTransform.Identity, 1D, 0D, cancellationToken, out OfficeRasterImage raster, out double left, out double top, out double density)) {
+    internal static void AddBeveled(OfficeDrawing target, OfficeDrawing content, OfficeBevel bevel, IOfficeRasterImageCodec? imageCodec = null,
+        ICollection<OfficeDiagnostic>? diagnostics = null, string? source = null, CancellationToken cancellationToken = default) {
+        // The margin leaves room to read the direction of the outermost edge.
+        double margin = 1D + Math.Min(bevel.Width, content.Width + content.Height) / 12D;
+        if (!TryRender(content, OfficeTransform.Identity, margin, 0D, cancellationToken, out OfficeRasterImage raster, out double left, out double top, out double density,
+            imageCodec: imageCodec, diagnostics: diagnostics, source: source)) {
             target.AddDrawingForClippedRendering(content, 0D, 0D, null);
             return;
         }
@@ -122,11 +126,12 @@ internal static class OfficeDrawingEffects {
 
     /// <summary>Draws the placed content with a margin, at the density that a blur of <paramref name="detail"/> needs.</summary>
     private static bool TryRender(OfficeDrawing content, OfficeTransform placement, double margin, double detail, CancellationToken cancellationToken,
-        out OfficeRasterImage raster, out double left, out double top, out double density, (double Left, double Top, double Right, double Bottom)? area = null) {
+        out OfficeRasterImage raster, out double left, out double top, out double density, (double Left, double Top, double Right, double Bottom)? area = null,
+        IOfficeRasterImageCodec? imageCodec = null, ICollection<OfficeDiagnostic>? diagnostics = null, string? source = null) {
         raster = null!;
         left = top = density = 0D;
-        if (Measure(content) is not { } source) return false;
-        (left, top, double right, double bottom) = area ?? placement.TransformRectangleBounds(source.Left, source.Top, source.Right - source.Left, source.Bottom - source.Top);
+        if (Measure(content) is not { } bounds) return false;
+        (left, top, double right, double bottom) = area ?? placement.TransformRectangleBounds(bounds.Left, bounds.Top, bounds.Right - bounds.Left, bounds.Bottom - bounds.Top);
         density = detail > 0D ? Math.Min(MaximumPixelsPerUnit, PixelsPerSigma / detail) : MaximumPixelsPerUnit;
         left -= margin; top -= margin; right += margin; bottom += margin;
         double surface = (right - left) * (bottom - top);
@@ -138,7 +143,9 @@ internal static class OfficeDrawingEffects {
         var canvas = new OfficeDrawing(width / density, height / density) { TextShapingProvider = content.TextShapingProvider, TextShapingLanguage = content.TextShapingLanguage };
         if (placement.Equals(OfficeTransform.Identity)) canvas.AddDrawingForClippedRendering(content, -left, -top, null);
         else AddTransformed(canvas, content, placement.Then(OfficeTransform.Translate(-left, -top)));
-        raster = OfficeDrawingRasterRenderer.Render(canvas, new OfficeDrawingRasterRenderOptions { Scale = density, CancellationToken = cancellationToken });
+        raster = OfficeDrawingRasterRenderer.Render(canvas, new OfficeDrawingRasterRenderOptions {
+            Scale = density, ImageCodec = imageCodec, DiagnosticSink = diagnostics, DiagnosticSource = source, CancellationToken = cancellationToken
+        });
         return true;
     }
 

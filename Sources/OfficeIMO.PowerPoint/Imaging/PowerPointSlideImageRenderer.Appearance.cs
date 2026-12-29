@@ -73,7 +73,8 @@ namespace OfficeIMO.PowerPoint {
                 var turned = new OfficeDrawing(frameWidth, frameHeight);
                 turned.AddDrawingForClippedRendering(body, 0D, 0D, frame.HasTransform ? frame : null);
                 body = new OfficeDrawing(frameWidth, frameHeight);
-                OfficeDrawingEffects.AddBeveled(body, turned, bevel, context.CancellationToken);
+                OfficeDrawingEffects.AddBeveled(body, turned, bevel,
+                    new OfficeRasterImageFallbackCodec(context.ImageCodec, context.Diagnostics, "PowerPoint slide"), context.Diagnostics, "PowerPoint slide", context.CancellationToken);
             } else if (picture == null && body.Elements.Count == 1 && body.Elements[0] is OfficeDrawingShape { Shape: var only }) {
                 if (frame.HasTransform) only.Transform = frame.CreateDestinationTransform();
                 if (drawn == PowerPointDrawnPart.All && TryApplyShapeEffects(only, effects, placeholder, shape, context)) {

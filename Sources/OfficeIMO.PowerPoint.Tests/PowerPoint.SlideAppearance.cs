@@ -137,6 +137,83 @@ public sealed class PowerPointSlideAppearanceTests {
     }
 
     [Fact]
+    public void ATableThatRunsOverTheSlideKeepsItsBordersAndItsWidth() {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointSlide slide = presentation.AddSlide();
+        double slideHeight = presentation.SlideSize.Height.ToPoints();
+        // The nine column widths add up to slightly more than 500 points.
+        PowerPointTable table = slide.AddTable(1, 9, new PowerPointTableOptions {
+            Left = OfficeLength.Points(100), Top = OfficeLength.Points(slideHeight - 60D), Width = OfficeLength.Points(500), Height = OfficeLength.Points(30)
+        });
+        table.GetCell(0, 0).Text = string.Join("\n", Enumerable.Repeat("x", 9));
+        table.GetCell(0, 0).SetBorders(PowerPointTableCellBorders.All, OfficeColor.Red, OfficeLength.Points(12));
+        Assert.True(OfficePngReader.TryDecode(slide.ToImage().Bytes, out OfficeRasterImage? raster));
+        double scale = raster!.Height / slideHeight;
+        foreach (double x in new[] { 96D, 104D }) Assert.True(raster.GetPixel((int)(x * scale), (int)((slideHeight - 20D) * scale)) is { R: > 200, G: < 60 });
+        Assert.True(raster.GetPixel((int)(130D * scale), (int)((slideHeight - 64D) * scale)) is { R: > 200, G: < 60 });
+    }
+
+    [Fact]
+    public void RowsGrowForTheirOwnTextBeforeTextOverSeveralRows() {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointSlide slide = presentation.AddSlide();
+        PowerPointTable table = slide.AddTable(3, 2, new PowerPointTableOptions {
+            Left = OfficeLength.Points(100), Top = OfficeLength.Points(100), Width = OfficeLength.Points(120), Height = OfficeLength.Points(90)
+        });
+        table.MergeCells(0, 0, 2, 0);
+        table.GetCell(0, 0).Text = string.Join("\n", Enumerable.Repeat("x", 5));
+        table.GetCell(1, 1).Text = string.Join("\n", Enumerable.Repeat("x", 3));
+        table.GetCell(2, 1).Fill = OfficeShapeFill.Solid(OfficeColor.Red);
+        Assert.True(OfficePngReader.TryDecode(slide.ToImage().Bytes, out OfficeRasterImage? raster));
+        double scale = raster!.Height / presentation.SlideSize.Height.ToPoints();
+        // The middle row takes 72 points for its three lines. The three rows are then high enough for the merged cell.
+        Assert.True(raster.GetPixel((int)(215D * scale), (int)(228D * scale)) is { R: > 200, G: < 60 });
+        Assert.False(raster.GetPixel((int)(215D * scale), (int)(236D * scale)) is { R: > 200, G: < 60 });
+    }
+
+    [Fact]
+    public void AMirroredTableStaysInItsPlaceWhenRowsGrow() {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointSlide slide = presentation.AddSlide();
+        PowerPointTable table = slide.AddTable(2, 1, new PowerPointTableOptions {
+            Left = OfficeLength.Points(100), Top = OfficeLength.Points(200), Width = OfficeLength.Points(60), Height = OfficeLength.Points(60)
+        });
+        table.GetCell(0, 0).Fill = table.GetCell(1, 0).Fill = OfficeShapeFill.Solid(OfficeColor.Red);
+        table.GetCell(1, 0).Text = string.Join("\n", Enumerable.Repeat("x", 6));
+        table.VerticalFlip = true;
+        Assert.True(OfficePngReader.TryDecode(slide.ToImage().Bytes, out OfficeRasterImage? raster));
+        double scale = raster!.Height / presentation.SlideSize.Height.ToPoints();
+        Assert.False(raster.GetPixel((int)(157D * scale), (int)(190D * scale)) is { R: > 200, G: < 60 });
+        Assert.True(raster.GetPixel((int)(157D * scale), (int)(330D * scale)) is { R: > 200, G: < 60 });
+    }
+
+    [Fact]
+    public void ABeveledPictureUsesTheDecoderOfTheCaller() {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        PowerPointSlide slide = presentation.AddSlide();
+        // The header of a Windows metafile without any records that can be drawn.
+        var metafile = new byte[108];
+        metafile[0] = 1;
+        metafile[4] = 108;
+        " EMF"u8.CopyTo(metafile.AsSpan(40));
+        PowerPointImage picture = slide.AddImageFromStream(new MemoryStream(metafile), OfficeImageFormat.Emf,
+            OfficeLength.Points(100), OfficeLength.Points(100), OfficeLength.Points(100), OfficeLength.Points(100));
+        picture.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").AppendNew(OfficeXmlNamespaces.DrawingML, "sp3d")
+            .AppendNew(OfficeXmlNamespaces.DrawingML, "bevelT").SetAttribute("w", "254000");
+        Assert.True(OfficePngReader.TryDecode(slide.ToImage(new PowerPointImageExportOptions { ImageCodec = new RedCodec() }).Bytes, out OfficeRasterImage? raster));
+        double scale = raster!.Height / presentation.SlideSize.Height.ToPoints();
+        Assert.True(raster.GetPixel((int)(150D * scale), (int)(150D * scale)) is { R: > 200, G: < 60 });
+        Assert.NotEqual(raster.GetPixel((int)(150D * scale), (int)(150D * scale)), raster.GetPixel((int)(150D * scale), (int)(198D * scale)));
+    }
+
+    private sealed class RedCodec : IOfficeRasterImageCodec {
+        public bool TryDecode(byte[] encodedBytes, string? contentType, out OfficeRasterImage? image) {
+            image = new OfficeRasterImage(8, 8, OfficeColor.Red);
+            return true;
+        }
+    }
+
+    [Fact]
     public void OutlinedLettersTakeTheFontsOfThePdf() {
         using PowerPointDocument presentation = PowerPointDocument.Load(Fixture);
         foreach (int index in Enumerable.Range(0, presentation.Slides.Count).Where(index => index != 19).Reverse()) presentation.RemoveSlide(index);

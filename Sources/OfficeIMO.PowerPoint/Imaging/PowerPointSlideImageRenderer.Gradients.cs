@@ -122,6 +122,9 @@ namespace OfficeIMO.PowerPoint {
             if (stops[stops.Count - 1].Offset < 1D) {
                 stops.Add(new OfficeGradientStop(1D, stops[stops.Count - 1].Color));
             }
+            // PDF viewers take a limited number of colors, and more of them cannot be told apart.
+            const int most = 1024;
+            if (stops.Count > most) stops = Enumerable.Range(0, most).Select(i => stops[(int)((long)i * (stops.Count - 1) / (most - 1))]).ToList();
             result = OfficeGradientEasing.Apply(stops);
             return true;
         }

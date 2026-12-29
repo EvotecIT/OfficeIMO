@@ -56,13 +56,13 @@ internal static partial class PowerPointSlideImageRenderer {
 
     private static OfficeXmlNode PictureBlip(PowerPointImage picture) => picture.XmlElement.Child(Pml, "blipFill").Child(D, "blip");
 
-    /// <summary>Whether a picture shows more than its image in a rectangle: another outline, a fill, a line, an effect or transparency.</summary>
+    /// <summary>Whether a picture shows more than its image in a rectangle: another outline, a fill, a line, an effect, a bevel or transparency.</summary>
     internal static bool HasPictureAppearance(PowerPointImage picture) {
         if (!picture.XmlElement.Is(Pml, "pic")) return false;
         OfficeXmlNode geometry = picture.GeometryPropertiesForExport();
         OfficeXmlNode effects = picture.EffectsForExport(out _);
         return !geometry.Child(D, "custGeom").IsNone || geometry.Child(D, "prstGeom").Attribute("prst") is not (null or "rect")
-            || !effects.IsNone && !effects.FirstChild.IsNone || HasVisibleFrame(picture) || ResolvePictureOpacity(PictureBlip(picture)) < 1D;
+            || !effects.IsNone && !effects.FirstChild.IsNone || HasVisibleFrame(picture) || !picture.DepthForExport().IsNone || ResolvePictureOpacity(PictureBlip(picture)) < 1D;
     }
 
     /// <summary>Draws a picture, already recolored, inside its outline, with its line and effects.</summary>

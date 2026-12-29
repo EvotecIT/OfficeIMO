@@ -184,6 +184,9 @@ public sealed partial class OfficeLinearGradient {
     /// The direction is that of the color field in normalized coordinates, so a real angle is multiplied by the size of the box.
     /// </summary>
     internal static OfficeLinearGradient FromCornerToCorner(IReadOnlyList<OfficeGradientStop> stops, double directionX, double directionY) {
+        double longest = Math.Max(Math.Abs(directionX), Math.Abs(directionY));
+        directionX /= longest;
+        directionY /= longest;
         double scale = (Math.Abs(directionX) + Math.Abs(directionY)) / (2D * (directionX * directionX + directionY * directionY));
         double halfX = directionX * scale, halfY = directionY * scale;
         return CreateImported(0.5D - halfX, 0.5D - halfY, 0.5D + halfX, 0.5D + halfY, stops);
