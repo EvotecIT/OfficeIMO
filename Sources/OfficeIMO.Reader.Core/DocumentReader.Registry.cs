@@ -210,7 +210,7 @@ internal static partial class DocumentReaderEngine {
     private static ReaderFolderOptions NormalizeFolderOptions(ReaderFolderOptions? options) {
         var clone = new ReaderFolderOptions {
             Recurse = options?.Recurse ?? true,
-            MaxFiles = Math.Max(1, options?.MaxFiles ?? 500),
+            MaxFiles = Math.Max(1, options?.MaxFiles ?? ReaderFolderOptions.DefaultMaxFiles),
             MaxTraversalEntries = Math.Max(1, options?.MaxTraversalEntries ?? 10_000),
             MaxTotalBytes = options?.MaxTotalBytes,
             Extensions = options?.Extensions == null ? null : options.Extensions.ToArray(),

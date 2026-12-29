@@ -45,7 +45,7 @@ public sealed partial class CsvDocument
         var options = readerOptions?.Clone() ?? new CsvLoadOptions();
         ValidateAsyncReaderOptions(options);
         options.ParallelProcessing?.GetDegreeOfParallelism();
-        int skip = GetInitialRecordsToSkip(options);
+        GetInitialRecordsToSkip(options);
         var explicitHeader = NormalizeExplicitHeader(options);
         CancellationToken loadToken = options.CancellationToken;
         var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token, loadToken);
@@ -60,6 +60,7 @@ public sealed partial class CsvDocument
             textReader = readerFactory(options);
             if (options.DetectDelimiter)
                 textReader = await DetectIncrementalDelimiterAsync(textReader, options, lifetime.Token).ConfigureAwait(false);
+            int skip = GetInitialRecordsToSkip(options);
             records = new CsvParser.IncrementalRecords(textReader, options);
             IReadOnlyList<string>? header = explicitHeader is null ? null : AppendStaticColumnsToHeader(explicitHeader, options);
             var buffered = new Queue<CsvIncrementalRowSource.BufferedRecord>();

@@ -4,6 +4,8 @@ public sealed partial class CsvDocument
 {
     private const int DelimiterDetectionSampleLimit = 64;
 
+    private const int DelimiterDetectionCharacterLimit = 64 * 1024;
+
     private static readonly char[] DefaultDelimiterCandidates = { ',', ';', '|', '\t' };
 
     private static CsvLoadOptions ResolveReaderOptions(Func<TextReader> readerFactory, CsvLoadOptions options, bool useHeaderDiscoveryForDelimiterDetection = true)
@@ -22,9 +24,117 @@ public sealed partial class CsvDocument
         }
 
         var resolved = options.Clone();
+        using (var reader = readerFactory())
+        {
+            if (TryReadDelimiterDirective(reader.ReadLine(), out var declared))
+            {
+                ApplyDelimiterDirective(resolved, declared);
+                return resolved;
+            }
+        }
+
         resolved.Delimiter = DetectDelimiter(readerFactory, options, useHeaderDiscoveryForDelimiterDetection);
         resolved.DetectDelimiter = false;
         return resolved;
+    }
+
+    /// <summary>Reads the <c>sep=;</c> line that Excel accepts at the top of a CSV file.</summary>
+    private static bool TryReadDelimiterDirective(string? line, out char delimiter)
+    {
+        delimiter = default;
+        if (line is null)
+        {
+            return false;
+        }
+
+        var text = line.Length > 0 && line[0] == '\uFEFF' ? line.Substring(1) : line;
+        if (text.Length == 7 && text[0] == '"' && text[6] == '"')
+        {
+            text = text.Substring(1, 5);
+        }
+
+        if (text.Length != 5 || !text.StartsWith("sep=", StringComparison.OrdinalIgnoreCase) ||
+            text[4] == '"' || char.IsLetterOrDigit(text[4]))
+        {
+            return false;
+        }
+
+        delimiter = text[4];
+        return true;
+    }
+
+    private static void ApplyDelimiterDirective(CsvParsingSettings options, char delimiter)
+    {
+        options.Delimiter = delimiter;
+        options.DetectDelimiter = false;
+        // The directive is not data. A caller that already skips leading records has skipped it.
+        if (options.SkipInitialRecords == 0)
+        {
+            options.SkipInitialRecords = 1;
+        }
+    }
+
+    /// <summary>
+    /// Settles the delimiter from a bounded prefix and returns a reader that replays it, so a stream is neither
+    /// buffered whole nor read twice. Samples are parsed exactly as the records will be.
+    /// </summary>
+    private static TextReader ResolveLeadingRecords(TextReader reader, CsvParsingSettings options)
+    {
+        var prefix = ReadDetectionPrefix(reader, options, out var ended);
+        var replay = new CsvPrefixTextReader(prefix, reader);
+        var firstLineEnd = prefix.IndexOfAny(new[] { '\r', '\n' });
+        if (TryReadDelimiterDirective(firstLineEnd < 0 ? prefix : prefix.Substring(0, firstLineEnd), out var declared))
+        {
+            var configured = options.Delimiter;
+            var detect = options.DetectDelimiter;
+            ApplyDelimiterDirective(options, declared);
+            if (!detect)
+            {
+                options.Delimiter = configured;
+            }
+
+            return replay;
+        }
+
+        if (options.DetectDelimiter)
+        {
+            var sampleLength = ended ? prefix.Length : Math.Max(prefix.LastIndexOf('\n'), prefix.LastIndexOf('\r')) + 1;
+            var sample = sampleLength == 0 ? prefix : prefix.Substring(0, sampleLength);
+            var skip = GetInitialRecordsToSkip(options);
+            options.Delimiter = SelectDetectedDelimiter(options, candidate =>
+            {
+                var candidateOptions = options.Clone();
+                candidateOptions.Delimiter = candidate;
+                candidateOptions.ParseErrors = null;
+                candidateOptions.ProgressCallback = null;
+                return CsvParser.Parse(new StringReader(sample), candidateOptions).Skip(skip).Take(DelimiterDetectionSampleLimit).ToArray();
+            });
+            options.DetectDelimiter = false;
+        }
+
+        return replay;
+    }
+
+    private static string ReadDetectionPrefix(TextReader reader, CsvParsingSettings options, out bool ended)
+    {
+        // Without detection only the first line matters, and only when it is short enough to be a directive.
+        var buffer = new char[options.DetectDelimiter ? DelimiterDetectionCharacterLimit : 16];
+        var length = 0;
+        ended = false;
+        while (length < buffer.Length)
+        {
+            options.CancellationToken.ThrowIfCancellationRequested();
+            var read = reader.Read(buffer, length, buffer.Length - length);
+            if (read == 0)
+            {
+                ended = true;
+                break;
+            }
+
+            length += read;
+        }
+
+        return new string(buffer, 0, length);
     }
 
     private static char DetectDelimiter(Func<TextReader> readerFactory, CsvParsingSettings options, bool useHeaderDiscovery)
@@ -34,30 +144,82 @@ public sealed partial class CsvDocument
         return SelectDetectedDelimiter(samples, options);
     }
 
-    private static char SelectDetectedDelimiter(IReadOnlyList<string> samples, CsvParsingSettings options)
+    private static char SelectDetectedDelimiter(IReadOnlyList<string> samples, CsvParsingSettings options) =>
+        SelectDetectedDelimiter(options, candidate => samples.Select(sample => SplitDetectionSample(sample, candidate)).ToArray());
+
+    private static char SelectDetectedDelimiter(CsvParsingSettings options, Func<char, IReadOnlyList<string[]>> readSamples)
     {
         var candidates = options.DelimiterCandidates is { Length: > 0 }
             ? options.DelimiterCandidates
             : DefaultDelimiterCandidates;
-        if (samples.Count == 0)
-        {
-            return options.Delimiter;
-        }
-
         var bestDelimiter = options.Delimiter;
         var bestScore = DelimiterScore.Empty;
+        var splitsAroundCommas = false;
 
         foreach (var candidate in candidates)
         {
-            var score = ScoreDelimiter(samples, candidate);
-            if (score.CompareTo(bestScore) > 0)
+            var samples = readSamples(candidate);
+            if (samples.Count == 0)
+            {
+                continue;
+            }
+
+            var score = ScoreDelimiter(samples);
+            var keepsCommasInValues = candidate != ',' && KeepsCommasInValues(samples);
+            var better = bestDelimiter == ',' && keepsCommasInValues ||
+                (candidate != ',' || !splitsAroundCommas) && score.CompareTo(bestScore) > 0;
+            if (better && score.FirstLineFieldCount > 1)
             {
                 bestDelimiter = candidate;
                 bestScore = score;
+                splitsAroundCommas = keepsCommasInValues;
             }
         }
 
-        return bestScore.FirstLineFieldCount > 1 ? bestDelimiter : options.Delimiter;
+        return bestDelimiter;
+    }
+
+    /// <summary>
+    /// Whether a delimiter other than the comma gives every record the same number of fields and leaves commas only
+    /// where values have them: as the decimal sign in <c>1,5;2,5</c>, or before a space in text.
+    /// </summary>
+    private static bool KeepsCommasInValues(IReadOnlyList<string[]> samples)
+    {
+        var decimals = 0;
+        for (var row = 0; row < samples.Count; row++)
+        {
+            var fields = samples[row];
+            if (fields.Length < 2 || fields.Length != samples[0].Length)
+            {
+                return false;
+            }
+
+            foreach (var field in fields)
+            {
+                var decimalsInField = 0;
+                for (var comma = field.IndexOf(','); comma >= 0; comma = field.IndexOf(',', comma + 1))
+                {
+                    var next = comma + 1 < field.Length ? field[comma + 1] : ' ';
+                    if (comma > 0 && char.IsDigit(field[comma - 1]) && char.IsDigit(next))
+                    {
+                        decimalsInField++;
+                    }
+                    else if (!char.IsWhiteSpace(next))
+                    {
+                        return false;
+                    }
+                }
+
+                if (decimalsInField > 1)
+                {
+                    return false;
+                }
+
+                decimals += decimalsInField;
+            }
+        }
+
+        return decimals > 0;
     }
 
     private static IEnumerable<string> ReadDelimiterDetectionSamples(TextReader reader, CsvParsingSettings options, bool useHeaderDiscovery)
@@ -292,9 +454,9 @@ public sealed partial class CsvDocument
     private static bool IsDelimiterDetectionHeaderCandidate(string line, CsvParsingSettings options, IReadOnlyList<char> candidates) =>
         IsW3CFieldsLine(line, options) || candidates.Any(line.Contains);
 
-    private static DelimiterScore ScoreDelimiter(IReadOnlyList<string> samples, char delimiter)
+    private static DelimiterScore ScoreDelimiter(IReadOnlyList<string[]> samples)
     {
-        var firstCount = CountFields(samples[0], delimiter);
+        var firstCount = samples[0].Length;
         var matchingLines = 0;
         var usableLines = 0;
         var totalFields = 0;
@@ -303,7 +465,7 @@ public sealed partial class CsvDocument
 
         foreach (var sample in samples)
         {
-            var count = CountFields(sample, delimiter);
+            var count = sample.Length;
             if (count <= 1)
             {
                 continue;
@@ -324,9 +486,10 @@ public sealed partial class CsvDocument
         return new DelimiterScore(firstCount, matchingLines, usableLines, totalFields, spread);
     }
 
-    private static int CountFields(string line, char delimiter)
+    private static string[] SplitDetectionSample(string line, char delimiter)
     {
-        var count = 1;
+        var fields = new List<string>();
+        var start = 0;
         var inQuotes = false;
 
         for (var i = 0; i < line.Length; i++)
@@ -346,11 +509,13 @@ public sealed partial class CsvDocument
 
             if (!inQuotes && current == delimiter)
             {
-                count++;
+                fields.Add(line.Substring(start, i - start));
+                start = i + 1;
             }
         }
 
-        return count;
+        fields.Add(line.Substring(start));
+        return fields.ToArray();
     }
 
     private readonly struct DelimiterScore : IComparable<DelimiterScore>
@@ -378,13 +543,14 @@ public sealed partial class CsvDocument
 
         public int CompareTo(DelimiterScore other)
         {
-            var comparison = FirstLineFieldCount.CompareTo(other.FirstLineFieldCount);
+            // Records that agree with the first one say more than a character that is only frequent in the header.
+            var comparison = MatchingLines.CompareTo(other.MatchingLines);
             if (comparison != 0)
             {
                 return comparison;
             }
 
-            comparison = MatchingLines.CompareTo(other.MatchingLines);
+            comparison = FirstLineFieldCount.CompareTo(other.FirstLineFieldCount);
             if (comparison != 0)
             {
                 return comparison;

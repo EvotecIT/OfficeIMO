@@ -49,6 +49,7 @@ public static class OfficeDocumentReaderBuilderCsvExtensions {
         if (options == null) return null;
 
         return new ReaderCsvOptions {
+            Delimiter = options.Delimiter,
             MaxColumns = options.MaxColumns,
             ChunkRows = options.ChunkRows,
             HasHeaderRow = options.HasHeaderRow,

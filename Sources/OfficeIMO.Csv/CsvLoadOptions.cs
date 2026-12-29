@@ -172,6 +172,7 @@ public sealed partial class CsvLoadOptions
     /// <summary>
     /// Gets or sets whether the delimiter should be detected from the first meaningful records.
     /// Detection is opt-in and leaves <see cref="Delimiter"/> unchanged when no candidate clearly fits.
+    /// A first line such as <c>sep=;</c> names the delimiter and is not returned as data.
     /// </summary>
     public bool DetectDelimiter { get => Parsing.DetectDelimiter; set => Parsing.DetectDelimiter = value; }
 

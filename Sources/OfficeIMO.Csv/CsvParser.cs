@@ -299,7 +299,11 @@ internal static partial class CsvParser
             string[] fields;
             try
             {
-                if (!TryParseQuotedRecordWithContinuations(lineReader, pendingLines, line, lineSeparator, delimiter, trim, strictQuotes, options, ref lineNumber, out fields))
+                if (options.RecoverStrayQuotes)
+                {
+                    fields = ParseRecordRecoveringStrayQuotes(lineReader, pendingLines, line, lineSeparator, delimiter, options, ref lineNumber);
+                }
+                else if (!TryParseQuotedRecordWithContinuations(lineReader, pendingLines, line, lineSeparator, delimiter, trim, strictQuotes, options, ref lineNumber, out fields))
                 {
                     throw new CsvParseException("Unterminated quoted field.", lineNumber);
                 }

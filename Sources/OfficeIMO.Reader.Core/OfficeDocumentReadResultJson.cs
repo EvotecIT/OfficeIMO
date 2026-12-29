@@ -332,8 +332,25 @@ public static partial class OfficeDocumentReadResultJson {
         result.Visuals ??= Array.Empty<ReaderVisual>();
         result.Diagnostics ??= Array.Empty<OfficeDocumentDiagnostic>();
         result.NestedDocuments ??= Array.Empty<OfficeDocumentNestedResult>();
+        RestoreChunkProjections(result);
         foreach (var nested in result.NestedDocuments) NormalizeDeserializedResult(nested.Document);
         return result;
+    }
+
+    // Blocks promoted from chunks carry the chunk's identifier and location. The transport has no other link between
+    // them, and without it the text projection repeats tables and breaks continued lines.
+    private static void RestoreChunkProjections(OfficeDocumentReadResult result) {
+        if (result.Chunks.Count == 0) return;
+        ILookup<string, ReaderChunk> chunksById = result.Chunks
+            .Select(static (chunk, index) => (Chunk: chunk, Index: index))
+            .Where(static item => item.Chunk != null)
+            .ToLookup(static item => DocumentReaderEngine.BuildChunkBlockId(item.Chunk, item.Index), static item => item.Chunk, StringComparer.Ordinal);
+        foreach (OfficeDocumentBlock block in OfficeDocumentModelTraversal.BlockInstances(result)) {
+            if (string.IsNullOrEmpty(block.Id)) continue;
+            block.ChunkProjection = chunksById[block.Id].FirstOrDefault(chunk =>
+                string.Equals(chunk.Text, block.Text, StringComparison.Ordinal) &&
+                OfficeDocumentModelTraversal.SameContainerWhenKnown(block.Location, chunk.Location));
+        }
     }
 
     private static object ProjectResult(OfficeDocumentReadResult result) {

@@ -91,7 +91,9 @@ public static partial class OfficeDocumentReadResultExtensions {
     private static bool HasMatchingStructuredTable(OfficeDocumentModelTraversal.ContentEntry item, IReadOnlyDictionary<string, ReaderLocation[]> tables) {
         if (item.Block?.Kind != "table" || string.IsNullOrWhiteSpace(item.Location?.BlockAnchor)
             || !tables.TryGetValue(item.Location!.BlockAnchor!, out ReaderLocation[]? locations)) return false;
-        return locations.Count(location => OfficeDocumentModelTraversal.SameContainerWhenKnown(item.Location, location)) == 1;
+        ReaderLocation[] matches = locations.Where(location => OfficeDocumentModelTraversal.SameContainerWhenKnown(item.Location, location)).Take(2).ToArray();
+        // A chunk that starts with a table takes the table's anchor, but may hold more text after it.
+        return matches.Length == 1 && !(item.Location.EndLine > matches[0].EndLine);
     }
 
     /// <summary>
