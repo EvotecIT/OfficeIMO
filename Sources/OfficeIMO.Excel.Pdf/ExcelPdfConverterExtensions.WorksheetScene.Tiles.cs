@@ -96,11 +96,14 @@ namespace OfficeIMO.Excel.Pdf {
             var vertical = CreateSceneAxisWindows(bounds.Top, bottom, tileHeight, rowBreaks, scale);
             var tiles = new List<WorksheetSceneTile>();
             void Add((double Start, double Length) x, (double Start, double Length) y) {
-                bool hasContent = rects.Any(rect => rect.X < x.Start + x.Length && rect.X + rect.Width > x.Start &&
-                    rect.Y < y.Start + y.Length && rect.Y + rect.Height > y.Start);
-                if (hasContent) tiles.Add(new WorksheetSceneTile((x.Start - bounds.Left) * scale,
+                bool Shows((double X, double Y, double Width, double Height) rect, double margin = 0D) =>
+                    rect.X < x.Start + x.Length + margin && rect.X + rect.Width > x.Start - margin &&
+                    rect.Y < y.Start + y.Length + margin && rect.Y + rect.Height > y.Start - margin;
+                // A chart at the very edge of the page counts, since painting measures it from rounded page positions.
+                bool hasChartsOrDrawings = rects.Skip(cellAndImageRects).Any(rect => Shows(rect, margin: 1D));
+                if (rects.Any(rect => Shows(rect))) tiles.Add(new WorksheetSceneTile((x.Start - bounds.Left) * scale,
                     (y.Start - bounds.Top) * scale, x.Length * scale, y.Length * scale,
-                    plan.RightToLeft ? tableWidth - x.Start - x.Length : x.Start, y.Start, rects.Count > cellAndImageRects));
+                    plan.RightToLeft ? tableWidth - x.Start - x.Length : x.Start, y.Start, hasChartsOrDrawings));
             }
             if (plan.PageSetup?.PageOrder == ExcelPageOrder.OverThenDown) {
                 foreach (var y in vertical) foreach (var x in horizontal) Add(x, y);
