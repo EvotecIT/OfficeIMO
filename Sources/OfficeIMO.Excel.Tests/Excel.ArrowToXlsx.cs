@@ -191,6 +191,11 @@ public partial class Excel {
     [InlineData("-79228162514264337593543950335", 0, "-79228162514264337593543950335")]
     [InlineData("79228162514264337593543950336", 0, null)]
     [InlineData("1", 29, null)]
+    [InlineData("0", int.MaxValue, "0")]
+    [InlineData("1", int.MaxValue, null)]
+    [InlineData("0", int.MinValue, "0")]
+    [InlineData("1", int.MinValue, null)]
+    [InlineData("7", -28, "70000000000000000000000000000")]
     public void ArrowDecimals_AreExactOrRefused(string coefficient, int scale, string? expected) {
         var type = new Decimal128Type(38, scale);
         byte[] bytes = new byte[16];
@@ -276,11 +281,21 @@ public partial class Excel {
     private static DurationArray Durations(DurationType type, long value) =>
         new(type, new ArrowBuffer.Builder<long>().Append(value).Build(), ArrowBuffer.Empty, 1, 0, 0);
 
+    /// <summary>Reads the cells of the first sheet, with each style index replaced by its number format.</summary>
     private static XElement[][] ArrowSheetRows(MemoryStream workbook) {
         using var archive = new ZipArchive(new MemoryStream(workbook.ToArray()), ZipArchiveMode.Read);
-        using Stream part = archive.GetEntry("xl/worksheets/sheet1.xml")!.Open();
-        return XDocument.Load(part).Descendants().Where(element => element.Name.LocalName == "row")
-            .Select(row => row.Elements().ToArray()).ToArray();
+        XElement[] Elements(string part, string name) {
+            using Stream stream = archive.GetEntry(part)!.Open();
+            return XDocument.Load(stream).Descendants().Where(element => element.Name.LocalName == name).ToArray();
+        }
+        var formats = Elements("xl/styles.xml", "numFmt").ToDictionary(format => format.Attribute("numFmtId")!.Value, format => format.Attribute("formatCode")!.Value);
+        XElement[] styles = Elements("xl/styles.xml", "cellXfs").Single().Elements().ToArray();
+        XElement[][] rows = Elements("xl/worksheets/sheet1.xml", "row").Select(row => row.Elements().ToArray()).ToArray();
+        foreach (XAttribute style in rows.SelectMany(row => row).Attributes("s")) {
+            string id = styles[int.Parse(style.Value, CultureInfo.InvariantCulture)].Attribute("numFmtId")!.Value;
+            style.Value = formats.GetValueOrDefault(id, id);
+        }
+        return rows;
     }
 
     private static string ArrowCellText(XElement cell, string kind) {
@@ -289,11 +304,10 @@ public partial class Excel {
         if (type is "inlineStr") return "text:" + cell.Value;
         if (type != null) return type + ":" + cell.Value;
         double number = double.Parse(cell.Value, CultureInfo.InvariantCulture);
-        bool styled = cell.Attribute("s") != null;
-        return (kind, styled) switch {
-            ("date", true) => "date:" + ExcelDateSystemConverter.FromSerial(number, ExcelDateSystem.NineteenHundred)
+        return (kind, cell.Attribute("s")?.Value) switch {
+            ("date", "yyyy-mm-dd hh:mm") => "date:" + ExcelDateSystemConverter.FromSerial(number, ExcelDateSystem.NineteenHundred)
                 .ToString("yyyy-MM-ddTHH:mm:ss.fff", CultureInfo.InvariantCulture),
-            ("time", true) => "time:" + TimeSpan.FromDays(number).ToString("c", CultureInfo.InvariantCulture),
+            ("time", "[h]:mm:ss") => "time:" + TimeSpan.FromDays(number).ToString("c", CultureInfo.InvariantCulture),
             _ => "number:" + number.ToString(CultureInfo.InvariantCulture)
         };
     }
