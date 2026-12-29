@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Pdf"
   ],
-  "description": "Reading, extracting, merging, redacting and editing images stops at damaged reference loops in a PDF, and saving a web-optimized PDF with thousands of bookmarks works."
+  "description": "Reading, extracting, merging, redacting and editing images stops at damaged reference loops in a PDF, and saving a web-optimized PDF with thousands of bookmarks works.",
+  "pr": 5152
 }
