@@ -274,6 +274,9 @@ namespace OfficeIMO.Word {
         /// <summary>The picture's bytes, or null for a text watermark. Throws when the picture is missing or can't be read.</summary>
         internal static byte[]? ReadImage(WordWatermarkOptions options) {
             if (options.Text != null) return null;
+            // No picture this large can be embedded, so the file is refused before it is read.
+            if (options.ImagePath != null && new FileInfo(options.ImagePath).Length > OfficeRasterGuards.MaxEncodedBytes)
+                throw new InvalidDataException("The stream does not contain a supported image payload.");
             byte[] bytes = options.ImagePath != null ? File.ReadAllBytes(options.ImagePath) : options.ImageBytes!;
             using var image = new MemoryStream(bytes, writable: false);
             WordImage.ValidateImagePayload(image, options.ImagePath != null ? Path.GetFileName(options.ImagePath) : WordParagraph.ResolveImageFileName(image, null));

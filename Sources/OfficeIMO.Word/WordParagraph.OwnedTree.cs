@@ -372,7 +372,10 @@ namespace OfficeIMO.Word {
             } else {
                 WordXmlEdits.RemoveChild(properties, "bidi");
             }
-            foreach (OfficeXmlNode run in WordInlineCollections.InlineElements(ParagraphNode, "r").ToList()) MarkRightToLeftRun(run);
+            // Runs in links, fields and content controls belong to the paragraph too; those in a text box have their own.
+            foreach (OfficeXmlNode run in WordFieldInventory.EnumerateFieldContent(ParagraphNode)
+                .Where(node => node.IsW("r") && node.AncestorOrSelf(W, "p") == ParagraphNode && node.AncestorOrSelf(W, "moveFrom").IsNone).ToList())
+                MarkRightToLeftRun(run);
         }
 
         /// <summary>

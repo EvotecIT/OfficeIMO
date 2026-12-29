@@ -211,9 +211,12 @@ namespace OfficeIMO.Tests {
             line.AddText("الميناء (");
             line.AddText("Latin");
             document.AddParagraph("مرحبا.");
+            WordParagraph linked = document.AddParagraph();
+            linked.AddHyperlink("مرحبا.", new Uri("https://example.com"));
+            linked.RightToLeft = true;
 
             using WordprocessingDocument saved = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
-            Assert.Equal(new[] { true, true, false, false }, saved.MainDocumentPart!.Document!.Descendants<Run>().Select(run => run.RunProperties?.RightToLeftText != null));
+            Assert.Equal(new[] { true, true, false, false, true }, saved.MainDocumentPart!.Document!.Descendants<Run>().Select(run => run.RunProperties?.RightToLeftText != null));
             Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(saved));
         }
 

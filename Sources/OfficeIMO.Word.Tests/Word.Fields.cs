@@ -339,6 +339,15 @@ namespace OfficeIMO.Tests {
             using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
             Assert.Equal(new[] { "(Robin Vale, 2024)", "[Document Citation]", "Atlas. (n.d.).\nRobin Vale. (2024). Tides." }, saved.Fields.Select(field => field.Text));
 
+            // Word shows a line feed in a text as a space, so the entries need a break between them.
+            using (WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false)) {
+                Assert.DoesNotContain(package.MainDocumentPart!.Document!.Descendants<Text>(), text => text.Text.Contains('\n'));
+                Assert.Single(package.MainDocumentPart.Document.Descendants<Break>());
+            }
+            document.AddBibliographySource(new WordBibliographySource("C", WordBibliographySourceType.Book) { Title = "Coasts" });
+            using (WordDocument again = WordDocument.Load(new MemoryStream(document.ToBytes())))
+                Assert.Equal("Atlas. (n.d.).\nCoasts. (n.d.).\nRobin Vale. (2024). Tides.", again.Fields[2].Text);
+
             using (WordDocument formatted = WordDocument.Create()) {
                 formatted.AddBibliographySource(new WordBibliographySource("B", WordBibliographySourceType.Book) { Author = "Robin Vale", Year = "2024" });
                 formatted.AddField(WordFieldType.Citation, WordFieldFormat.Upper, parameters: new List<string> { "B" });

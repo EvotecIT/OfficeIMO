@@ -1009,9 +1009,8 @@ namespace OfficeIMO.Word {
 
         private static bool IsDigit(char character) => character is >= '0' and <= '9';
 
-        private static string GetResultText(MutableFieldCandidate candidate) => string.Concat((candidate.SimpleField.Exists
-            ? WordFieldInventory.EnumerateFieldContent(candidate.SimpleField).Where(element => element.Is(FieldNamespace, "t"))
-            : GetResultTexts(candidate)).Select(text => text.InnerText));
+        private static string GetResultText(MutableFieldCandidate candidate) =>
+            string.Concat(GetResultTexts(candidate).Select(part => part.IsW("t") ? part.InnerText : "\n"));
 
         private static void SetResultText(WordDocument document, MutableFieldCandidate candidate, string value) {
             WordPackageModel? model = document._ownedModel;
@@ -1020,23 +1019,21 @@ namespace OfficeIMO.Word {
                 model.MarkChanged();
             }
             const int W = FieldNamespace;
-            if (candidate.SimpleField.Exists) {
-                List<OfficeXmlNode> simpleTexts = WordFieldInventory.EnumerateFieldContent(candidate.SimpleField)
-                    .Where(element => element.Is(W, "t")).ToList();
-                if (simpleTexts.Count > 0) SetText(simpleTexts, value);
-                else candidate.SimpleField.Append(CreateResultRun(candidate.SimpleField, value));
+            var texts = GetResultTexts(candidate).ToList();
+            if (texts.Count > 0) {
+                if (HasEntriesOnLines(candidate)) WordOwnedText.Write(texts[0].Parent, value, sourceChildren: texts);
+                else SetText(texts, value);
                 return;
             }
 
-            var texts = GetResultTexts(candidate).ToList();
-            if (texts.Count > 0) {
-                SetText(texts, value);
+            if (candidate.SimpleField.Exists) {
+                candidate.SimpleField.Append(CreateResultRun(candidate, candidate.SimpleField, value));
                 return;
             }
 
             OfficeXmlNode reference = candidate.EndRun.Exists ? candidate.EndRun : candidate.AnchorElement;
             OfficeXmlNode parent = reference.Parent;
-            OfficeXmlNode run = CreateResultRun(parent, value);
+            OfficeXmlNode run = CreateResultRun(candidate, parent, value);
             if (candidate.EndRun.Exists) {
                 if (!candidate.HasSeparator) {
                     OfficeXmlNode separatorRun = parent.CreateElement(W, "r");
@@ -1053,26 +1050,40 @@ namespace OfficeIMO.Word {
             candidate.ResultRuns.Add(run);
         }
 
+        /// <summary>A bibliography has one entry on each line, separated by line breaks.</summary>
+        private static bool HasEntriesOnLines(MutableFieldCandidate candidate) =>
+            candidate.InstructionText.TrimStart().StartsWith("BIBLIOGRAPHY", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>The texts of the result, and the line breaks between the entries of a bibliography.</summary>
         private static IEnumerable<OfficeXmlNode> GetResultTexts(MutableFieldCandidate candidate) {
             const int W = FieldNamespace;
+            bool lines = HasEntriesOnLines(candidate);
+            bool IsText(OfficeXmlNode node) => node.Is(W, "t") || (lines && node.Is(W, "br") && node.Attribute(W, "type") is null or "textWrapping");
+            if (candidate.SimpleField.Exists) {
+                foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(candidate.SimpleField))
+                    if (IsText(node)) yield return node;
+                yield break;
+            }
+
             foreach (OfficeXmlNode run in candidate.ResultRuns) {
                 if (run != candidate.EndRun) {
-                    foreach (OfficeXmlNode text in run.Children(W, "t")) yield return text;
+                    foreach (OfficeXmlNode text in run.Children()) if (IsText(text)) yield return text;
                     continue;
                 }
 
                 foreach (OfficeXmlNode child in run.Children()) {
                     if (child.Is(W, "fldChar") && child.Attribute(W, "fldCharType") == "end") break;
-                    if (child.Is(W, "t")) yield return child;
+                    if (IsText(child)) yield return child;
                 }
             }
         }
 
-        private static OfficeXmlNode CreateResultRun(OfficeXmlNode parent, string value) {
+        private static OfficeXmlNode CreateResultRun(MutableFieldCandidate candidate, OfficeXmlNode parent, string value) {
             OfficeXmlNode run = parent.CreateElement(FieldNamespace, "r");
             OfficeXmlNode text = run.CreateElement(FieldNamespace, "t");
-            SetText(text, value);
             run.Append(text);
+            if (HasEntriesOnLines(candidate)) WordOwnedText.Write(run, value);
+            else SetText(text, value);
             return run;
         }
 
