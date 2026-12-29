@@ -460,7 +460,7 @@ When a workbook comes from an untrusted source, pass the bounded load profile be
 using var incoming = ExcelDocument.Load("upload.xlsx", ExcelLoadOptions.UntrustedDefaults);
 ```
 
-This profile rejects macros, embedded payloads, ActiveX, and external relationships. Ordinary load options retain compatibility with workbooks containing those parts; `PackageSecurity` can be set explicitly for a different policy.
+This profile rejects macros, embedded payloads, ActiveX, and external relationships. Ordinary load options retain compatibility with workbooks containing those parts; `PackageSecurity` can be set explicitly for a different policy. Without it, a load refuses only a package that unpacks to more than 1 GiB and more than 200 times its size; `FileBacked` loads have no such limit.
 
 Retain original-package evidence without a second file read:
 

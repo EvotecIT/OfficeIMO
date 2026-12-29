@@ -126,8 +126,10 @@ namespace OfficeIMO.Core.Internal {
 
         /// <summary>Inspects the exact bounded view that the model will open, when admission or capture requests it.</summary>
         public static OfficePackageSecurityReport? InspectInPlace(OfficePackageSourceView view,
-            OfficePackageSecurityOptions? policy, bool capture, CancellationToken cancellationToken) =>
-            policy != null || capture ? OfficePackageSecurityInspector.InspectSeekableForLoad(view, policy, cancellationToken) : null;
+            OfficePackageSecurityOptions? policy, bool capture, CancellationToken cancellationToken) {
+            if (policy == null) OfficePackageSecurityInspector.ValidateDefaultExpandedSize(view);
+            return policy != null || capture ? OfficePackageSecurityInspector.InspectSeekableForLoad(view, policy, cancellationToken) : null;
+        }
 
         /// <summary>Returns true when <paramref name="bytes"/> starts with a ZIP local file header.</summary>
         public static bool HasZipSignature(byte[] bytes) =>

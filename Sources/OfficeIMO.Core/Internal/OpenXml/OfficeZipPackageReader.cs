@@ -278,6 +278,8 @@ internal sealed class OfficeZipPackageReader : IDisposable {
             throw new InvalidDataException("A package member is encrypted or uses an unsupported compression method.");
         if (record.UncompressedSize > _maximumEntryLength || record.UncompressedSize > int.MaxValue - 64)
             throw new InvalidDataException("A package member is larger than the reader accepts.");
+        if (record.CompressionMethod != 0 && record.UncompressedSize / OfficeArchiveSafety.MaximumDeflateRatio > record.CompressedSize)
+            throw new InvalidDataException("A package member states a length that its compressed data cannot reach.");
     }
 
     private void CopyStored(long payload, byte[] target, int length) {

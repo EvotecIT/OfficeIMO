@@ -52,11 +52,11 @@ internal static partial class LegacyXlsWriter {
             _strings = _leasedStrings;
         }
 
-        internal ExcelTabularRowSink AddSheet(string name, int columns) {
+        internal ExcelTabularRowSink AddSheet(string name, int columns, double[]? dateColumnWidths) {
             // The facade has already resolved and registered this exact name.
             if (name.Length > 31) throw new NotSupportedException("Native XLS saving supports worksheet names up to 31 characters.");
             _names.Add(name);
-            var sheet = new StreamingSheet(columns, _styles.CellStyles, _strings, _inlineText, _formulas);
+            var sheet = new StreamingSheet(columns, dateColumnWidths, _styles.CellStyles, _strings, _inlineText, _formulas);
             _sheets.Add(sheet);
             return sheet;
         }

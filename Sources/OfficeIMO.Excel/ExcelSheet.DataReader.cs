@@ -102,6 +102,8 @@ namespace OfficeIMO.Excel {
 
                 if (autoFit) {
                     AutoFitContiguousColumns(startColumn, headers.Length, ct: cancellationToken);
+                } else {
+                    WidenDateColumns(startColumn, headers.Length, index => fieldTypes[index]);
                 }
 
                 RegisterDirectDataReaderSaveCandidateIfPossible(
@@ -188,6 +190,8 @@ namespace OfficeIMO.Excel {
 
             if (autoFit) {
                 AutoFitContiguousColumns(startColumn, headers.Length, ct: cancellationToken);
+            } else {
+                WidenDateColumns(startColumn, headers.Length, index => fieldTypes[index]);
             }
 
             RegisterDirectDataReaderSaveCandidateIfPossible(

@@ -25,6 +25,21 @@ namespace OfficeIMO.Shared.Tests {
             Assert.Throws<InvalidDataException>(() => OfficeEncryption.DecryptPackage(changed, "test-password"));
         }
 
+        // The rounds run before the password is checked, so the stated number is checked first.
+        [Theory]
+        [InlineData("10000001")]
+        [InlineData("4294967295")]
+        [InlineData("-1")]
+        public void DecryptPackage_RefusesASpinCountOutsideTheRangeOfTheFormat(string count) {
+            byte[] encrypted = OfficeEncryption.EncryptPackage(new byte[] { 1, 2, 3 }, "test-password",
+                new OfficeEncryptionOptions { SpinCount = 1 });
+            byte[] changed = RewriteDescriptor(encrypted, descriptor =>
+                descriptor.Descendants().Attributes("spinCount").Single().Value = count);
+
+            var error = Assert.Throws<InvalidDataException>(() => OfficeEncryption.DecryptPackage(changed, "test-password"));
+            Assert.Contains("spinCount '" + count + "'", error.Message);
+        }
+
         [Fact]
         public void DecryptPackage_DoesNotDistinguishIntegrityPaddingFromAuthenticationFailure() {
             byte[] encrypted = ReadFixture("agile-digest-sha1.xlsx");

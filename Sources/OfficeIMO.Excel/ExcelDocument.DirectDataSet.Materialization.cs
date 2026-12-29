@@ -302,6 +302,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (_keepMaterializedCellsInBuffers && TryMaterializeTypedCellsToCellValueBuffer(sheet, sheetModel, cancellationToken)) {
+                    if (sheetModel.CreateDateColumnWidths() is { } bufferedWidths) sheet.ApplyDateColumnWidths(1, bufferedWidths);
                     continue;
                 }
 
@@ -406,6 +407,7 @@ namespace OfficeIMO.Excel {
                         cancellationToken: cancellationToken);
                 }
 
+                if (sheetModel.CreateDateColumnWidths() is { } dateWidths) sheet.ApplyDateColumnWidths(1, dateWidths);
                 ApplyDirectMaterializedColumnNumberFormats(sheet, sheetModel, cancellationToken);
                 ApplyCapturedDirectWorksheetMetadata(
                     sheet,
