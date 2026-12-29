@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Data.Parquet"],
+  "description": "`DataTable.Load` works with a `ParquetReader` whose file has text columns."
+}
