@@ -109,6 +109,9 @@ public sealed partial class OdsDataStyle {
             if (!TryReadNonNegativeInteger(embedded, "position", 0, out int position)) return false;
             texts.Add((position, embedded.Value));
         }
+        // More digits than the style requires can stand after the text, as in a telephone number.
+        int present = integerPart.Count(static character => character is '0' or '#'), furthest = texts.Count == 0 ? 0 : texts.Max(static item => item.Position);
+        if (present < furthest && furthest < MaxExcelNumberFormatCodeLength && !integerPart.Contains(',')) integerPart = new string('#', furthest + 1 - present) + integerPart;
         // Inserting from the left keeps the later positions, which count from the right.
         foreach ((int position, string text) in texts.OrderByDescending(static item => item.Position)) {
             int index = integerPart.Length, digits = 0;
@@ -152,7 +155,8 @@ public sealed partial class OdsDataStyle {
                 || !TryReadNonNegativeInteger(component, "min-exponent-digits", 1, out int exponents) || exponents > MaxExcelNumberFormatCodeLength
                 || !TryReadNonNegativeInteger(component, "exponent-interval", Math.Max(1, integers), out int interval)
                 // ODF 1.2 cannot state the interval. LibreOffice then takes the number of integer digits, as Excel does.
-                || interval != Math.Max(1, integers)) return false;
+                || interval < Math.Max(1, integers) || interval > MaxExcelNumberFormatCodeLength || interval > Math.Max(1, integers) && (grouping || integers == 0)) return false;
+            if (interval > Math.Max(1, integers)) integerPart = new string('#', interval - integers) + integerPart;
             bool sign = OdfBoolean.ReadCompatible((string?)component.Attribute(OdfNamespaces.Number + "forced-exponent-sign"), fallback: true);
             number = integerPart + decimalPart + (sign ? "E+" : "E-") + new string('0', Math.Max(1, exponents));
         } else if (component.Name == OdfNamespaces.Number + "fraction") {

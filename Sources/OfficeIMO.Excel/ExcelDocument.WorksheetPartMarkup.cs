@@ -22,6 +22,32 @@ namespace OfficeIMO.Excel {
             foreach (ExcelPartRef part in parts) part.SaveRoot();
         }
 
+        private RichValueErrorIndex? _richValueErrors;
+
+        /// <summary>The errors such as #SPILL! that cells name by value metadata. They are read again after another change to their parts.</summary>
+        internal RichValueErrorLookup GetRichValueErrors() {
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            RichValueErrorIndex? index = _richValueErrors;
+            // Reading them for the first time checks the size of the parts before their content is loaded.
+            RichValueErrorLookup? lookup = index == null ? RichValueErrorLookup.FromWorkbook(workbook) : null;
+            OfficeXmlNode metadata = workbook.FindWorkbookPart(ExcelReadWorkbookParts.Metadata).Root;
+            OfficeXmlNode values = workbook.FindWorkbookPart(ExcelReadWorkbookParts.RichValues).Root;
+            OfficeXmlNode structures = workbook.FindWorkbookPart(ExcelReadWorkbookParts.RichStructures).Root;
+            if (index?.IsCurrent(metadata, values, structures) != true) {
+                _richValueErrors = index = new RichValueErrorIndex(metadata, values, structures, lookup ?? RichValueErrorLookup.FromWorkbook(workbook));
+            }
+            return index.GetLookup(workbook);
+        }
+
+        /// <summary>The value-metadata index that shows an error in a cell. The workbook gets the error when it doesn't have it.</summary>
+        internal uint GetOrAddRichValueError(RichValueError error) {
+            OfficeXmlNode metadata = GetOrCreateCellMetadataPart().Root;
+            OfficeXmlNode values = GetOrCreateRichValuePart().Root;
+            OfficeXmlNode structures = GetOrCreateRichValueStructurePart().Root;
+            if (_richValueErrors?.IsCurrent(metadata, values, structures) != true) _richValueErrors = new RichValueErrorIndex(metadata, values, structures);
+            return _richValueErrors!.GetOrAdd(error);
+        }
+
         private ExcelPartRef GetOrCreateWorkbookMarkupPart(ExcelPartKind kind, string namespaceUri, string localName, string prefix) =>
             GetOrCreateMarkupPart(ExcelPartRef.Workbook(this), kind, namespaceUri, localName, prefix);
 
