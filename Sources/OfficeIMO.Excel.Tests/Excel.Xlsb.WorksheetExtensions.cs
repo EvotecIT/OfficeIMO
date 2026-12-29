@@ -97,6 +97,30 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         Assert.Contains(reloaded["Data"].GetConditionalFormattingRules(), static rule => rule.Range == "C2:C5");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Cell_edits_that_would_break_the_ranges_of_an_Excel_2010_rule_change_nothing(bool validation) {
+        string Rule(string range) => validation
+            ? "<ext uri='{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}'><x14:dataValidations count='1'><x14:dataValidation type='custom'><x14:formula1><xm:f>TRUE</xm:f></x14:formula1><xm:sqref>" + range + "</xm:sqref></x14:dataValidation></x14:dataValidations></ext>"
+            : "<ext uri='{78C0D931-6437-407D-A8EE-F0AAD7539E65}'><x14:conditionalFormattings><x14:conditionalFormatting><x14:cfRule type='expression' priority='9' id='{AAAAAAAA-0000-4000-8000-000000000009}'><xm:f>TRUE</xm:f></x14:cfRule><xm:sqref>" + range + "</xm:sqref></x14:conditionalFormatting></x14:conditionalFormattings></ext>";
+        string[] Ranges(ExcelDocument document) => validation
+            ? document["Data"].GetDataValidations().Select(static rule => rule.Range).ToArray()
+            : document["Data"].GetConditionalFormattingRules().Select(static rule => rule.Range).Where(static range => range != "A1:A5").ToArray();
+
+        using ExcelDocument partial = Load(CreateWorkbook(Rule("J2:K3")));
+        Assert.Throws<InvalidOperationException>(() => partial["Data"].DeleteCells("J2:K2", ExcelCellShiftDirection.Left));
+        Assert.Equal(new[] { "J2:K3" }, Ranges(partial));
+        partial["Data"].DeleteCells("J2:J3", ExcelCellShiftDirection.Left);
+        Assert.Equal(new[] { "J2:J3" }, Ranges(partial));
+
+        using ExcelDocument last = Load(CreateWorkbook(Rule("XFD1")));
+        last["Data"].Cell(9, 1).Value("stays");
+        Assert.Throws<InvalidOperationException>(() => last["Data"].InsertColumns(1, 1));
+        Assert.Equal("stays", last["Data"].Cell(9, 1).GetFormattedText());
+        Assert.Equal(new[] { "XFD1" }, Ranges(last));
+    }
+
     [Fact]
     public void A_validation_that_cannot_be_read_leaves_the_others_and_the_sheet_usable() {
         // DVALS14 as MS-XLSB lays it out: BrtBeginDVals14 (FRTBlank, DVals), then rules of an FRTHeader, flags and four strings.
