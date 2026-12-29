@@ -253,6 +253,19 @@ public sealed partial class SharedStringIndexTests {
         Assert.Same(phoneticBuffer, copied.Array);
     }
 
+    [Theory]
+    [InlineData("<si><r><t/></r></si>")]
+    [InlineData("<si><r><t/></r><r><t/></r></si>")]
+    [InlineData("<si><r><t></t></r><r><t></t></r></si>")]
+    public void IndexedTable_ReadsEmptyRichText(string item) {
+        using OpenXmlPooledPartStream stream = CreateStream(item + "<si><t>plain</t></si>");
+        using SharedStringCache cache = SharedStringCache.Build(() => stream, new ExcelReaderOptions());
+        Assert.Equal(string.Empty, cache.Get(0));
+        Assert.True(cache.TryGetUtf8(0, out ArraySegment<byte> text));
+        Assert.Equal(0, text.Count);
+        Assert.Equal("plain", cache.Get(1));
+    }
+
     private static string[] CreateIndexedValues(int count) {
         string[] values = Enumerable.Range(0, count)
             .Select(index => "item-" + index.ToString(CultureInfo.InvariantCulture)).ToArray();

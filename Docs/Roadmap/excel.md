@@ -49,8 +49,8 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 
 ## Speed and memory
 
-- **Opening and scanning XLSX**: Lower first-row delay for worksheets with large shared-string tables, the cost of the first workbook opened in a process, and the allocation for styles and the ZIP index in small workbooks. The checks that run before the first row stay the same.
+- **Opening and scanning XLSX**: Lower the cost of the first workbook opened in a process, which is mostly just-in-time compilation, and the first-row delay for shared-string tables that need the general XML reader. The checks that run before the first row stay the same.
 - **Large typed reads**: Reduce the remaining cost of sheets that span all 16,384 columns but fill only a few.
-- **CSV first use**: Shorten the first read and write in a new process. The time is just-in-time compilation spread over 130 to 210 small methods, so measure precompiled (ReadyToRun) packages first. Measure CSV reading and writing on Windows and Linux too.
+- **CSV first use**: Shorten the first read and write in a new process. The time is just-in-time compilation spread over 130 to 210 small methods, so it needs fewer methods on that path. Precompiled (ReadyToRun) packages don't help: on .NET 10 on an Arm64 Mac, loading the larger Core library took back what they saved, and reading was about 10% slower once warm. Measure CSV reading and writing on Windows and Linux too.
 - **Tabular benchmarks**: Extend the Windows .NET 10 reading benchmarks to native Linux and macOS and the remaining sizes, covering first-row delay, peak memory and high-cardinality strings. Compared readers must return equivalent, validated output.
 - **Database pipelines**: Benchmark SQL query results to Excel and CSV, and Excel and CSV into bulk copy for SQL Server, PostgreSQL, MySQL and SQLite, against common alternatives. DbaClientX is a benchmark reference only.
