@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "`ChartAreaStyle`, `PlotAreaStyle` and point colors save their settings at the place the file format asks for, also in charts that already have a text style or a data table."
+}
