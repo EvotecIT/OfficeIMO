@@ -5,5 +5,8 @@
     "OfficeIMO.Excel",
     "PSWriteOffice"
   ],
-  "description": "Excel now rejects values outside a new validation rule, also when the rule has no error text; before, such a rule let any value through. Set `ShowErrorMessage` to `false` in `UpdateDataValidations`, or use `Set-OfficeExcelValidation -ShowErrorMessage:$false`, to accept other values."
+  "description": "Excel now rejects values outside a new validation rule, also when the rule has no error text; before, such a rule let any value through. Set `ShowErrorMessage` to `false` in `UpdateDataValidations`, or use `Set-OfficeExcelValidation -ShowErrorMessage:$false`, to accept other values.",
+  "breaking": [
+    "excel/excel-validation-error-alert"
+  ]
 }
