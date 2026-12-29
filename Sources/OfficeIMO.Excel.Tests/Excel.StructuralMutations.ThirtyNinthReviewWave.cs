@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests {
         public async Task Test_SheetBatch_DoesNotExposeItsUnlockedFastPathToAnotherThread() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            ReaderWriterLockSlim workbookLock = document.EnsureLock();
+            ExcelDocumentLock workbookLock = document.EnsureLock();
             using var batchEntered = new ManualResetEventSlim(false);
             using var releaseBatch = new ManualResetEventSlim(false);
 

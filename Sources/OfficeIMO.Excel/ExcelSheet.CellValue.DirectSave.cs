@@ -59,7 +59,17 @@ namespace OfficeIMO.Excel {
 #endif
         private bool TrySetPendingDirectCell(int row, int column, in ExcelBufferedCell cell) {
             if (_isBatchOperation || Locking.IsNoLock) return TryAppendPendingDirectCell(row, column, cell) || TrySetPendingDirectCellLocked(row, column, cell);
-            ReaderWriterLockSlim lck = _excelDocument.EnsureLock();
+            ExcelDocumentLock lck = _excelDocument.EnsureLock();
+            if (lck.TryEnterOwnerAppend()) {
+                bool appended;
+                try {
+                    // Marking the package as changed can enter the lock, so the first change goes the long way.
+                    appended = _excelDocument.IsPackageDirty && TryAppendPendingDirectCell(row, column, cell);
+                } finally {
+                    lck.ExitOwnerAppend();
+                }
+                if (appended) return true;
+            }
             if (lck.IsWriteLockHeld) return TryAppendPendingDirectCell(row, column, cell) || TrySetPendingDirectCellLocked(row, column, cell);
             lck.EnterWriteLock();
             try {

@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Reads workbook metadata under the read lock without writing deferred worksheet rows first.</summary>
         internal T ExecuteReadWithoutMaterializing<T>(Func<T> read) {
             ArgumentNullException.ThrowIfNull(read);
-            ReaderWriterLockSlim lck = EnsureLock();
+            ExcelDocumentLock lck = EnsureLock();
             if (Locking.IsNoLock || lck.IsWriteLockHeld || lck.IsReadLockHeld || lck.IsUpgradeableReadLockHeld) {
                 return read();
             }
@@ -22,7 +22,7 @@ namespace OfficeIMO.Excel {
         internal T ExecuteReadAfterMaterializing<T>(Func<T> read, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(read);
             cancellationToken.ThrowIfCancellationRequested();
-            ReaderWriterLockSlim lck = EnsureLock();
+            ExcelDocumentLock lck = EnsureLock();
             if (Locking.IsNoLock || lck.IsWriteLockHeld) {
                 MaterializeDeferredDataSetImportLocked(cancellationToken, preserveFastSaveModel: true);
                 cancellationToken.ThrowIfCancellationRequested();

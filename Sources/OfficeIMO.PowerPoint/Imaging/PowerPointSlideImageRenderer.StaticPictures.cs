@@ -8,7 +8,7 @@ internal enum PowerPointDrawnPart {
     All,
     /// <summary>Only the shadow and glow, which lie below the shape.</summary>
     EffectsBelow,
-    /// <summary>The shape with its soft edges and inner shadow, without what lies below it.</summary>
+    /// <summary>The shape with its soft edges and inner shadow, without what lies below it and without a line that soft edges do not fade.</summary>
     Body
 }
 
