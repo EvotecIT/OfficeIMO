@@ -105,15 +105,37 @@ namespace OfficeIMO.Word {
         /// <summary>Renders this equation through the shared dependency-free math renderer.</summary>
         public OfficeDrawing ToDrawing(OfficeMathRenderOptions? options = null) => OfficeMathRenderer.Render(ToExpression(), options);
 
-        /// <summary>Whether the equation stands on its own line as a display equation, rather than inside the text.</summary>
-        internal bool IsDisplay => MathNode.Is(M, "oMathPara");
+        /// <summary>
+        /// Whether the equation stands on its own line as a display equation, rather than inside the text or after a list number.
+        /// </summary>
+        internal bool IsDisplay => (MathNode.Is(M, "oMathPara") ? !SharesLine(MathNode) : StandsAlone(MathNode)) && !Paragraph.IsListItem;
+
+        /// <summary>Word sets a display equation inside the line when its paragraph holds text beside it, deleted text included.</summary>
+        internal static bool SharesLine(OfficeXmlNode math) {
+            OfficeXmlNode paragraph = math.Ancestors().FirstOrDefault(node => node.IsW("p"));
+            if (paragraph.IsNone) return false;
+            OfficeXmlNode[] content = paragraph.WElements("r").Concat(paragraph.Elements()
+                    .Where(node => node.IsW("ins") || node.IsW("del") || node.IsW("hyperlink")).SelectMany(node => node.WElements("r")))
+                .SelectMany(run => run.Elements()).ToArray();
+            // A line break can put the equation on a line of its own.
+            return !content.Any(node => node.IsW("br") || node.IsW("cr")) &&
+                content.Any(node => (node.IsW("t") || node.IsW("delText")) && !string.IsNullOrWhiteSpace(node.InnerText));
+        }
+
+        /// <summary>Word sets an equation inside the text on its own line when the paragraph holds nothing else.</summary>
+        internal static bool StandsAlone(OfficeXmlNode math) => math.Is(M, "oMath") && math.Parent.IsW("p") &&
+            !math.Parent.DescendantElements().Any(node => node != math && !node.Ancestors().Contains(math) &&
+                (node.Is(M, "oMath") || node.IsW("r") && node.Elements().Any(content => !content.IsW("rPr"))));
+
+        /// <summary>Whether the equation is one array spread over the width of the column, which leaves no room beside it.</summary>
+        internal bool FillsColumn => WordMath.FillsColumn(MathNode);
+
+        /// <summary>How far Word indents the continuation lines of a wrapped display equation, in points.</summary>
+        internal double WrapIndent => WordMath.ReadWrapIndent(WordConverterNodes.SettingsNode(Paragraph._document));
 
         /// <summary>
         /// The equation as Word sets it on the page, split where a long equation may wrap; empty for an EQ field.
         /// </summary>
-        /// <summary>How far Word indents the continuation lines of a wrapped display equation, in points.</summary>
-        internal double WrapIndent => WordMath.ReadWrapIndent(WordConverterNodes.SettingsNode(Paragraph._document));
-
         internal IReadOnlyList<WordEquationLayoutPiece> ToLayoutPieces(Func<OfficeXmlNode, OfficeColor?>? color = null) => MathNode.IsNone
             ? Array.Empty<WordEquationLayoutPiece>()
             : WordMath.ToLayoutPieces(MathNode, WordConverterNodes.SettingsNode(Paragraph._document), IsDisplay, color);

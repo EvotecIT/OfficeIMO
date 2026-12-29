@@ -26,7 +26,8 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Gets or sets the version of the application that created the document.
+        /// Gets or sets the version of the application that created the document, as two numbers with a dot between them
+        /// (such as <c>16.0000</c>). Word can't open a file with a version in another form, so saving replaces one.
         /// </summary>
         public string ApplicationVersion {
             get => ReadText("AppVersion") ?? string.Empty;

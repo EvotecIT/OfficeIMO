@@ -273,6 +273,84 @@ public partial class Word {
         Assert.Empty(Assert.Single(document.Equations).ToLayoutPieces());
     }
 
+    [Fact]
+    public void SaveAsPdf_SpreadsAnArrayWithMaximumDistributionOverTheLine() {
+        const string rows = "<m:e><m:r><m:t>x=1</m:t></m:r></m:e><m:e><m:r><m:t>y=2</m:t></m:r></m:e></m:eqArr></m:oMath><w:r><w:t>After</w:t></w:r></w:p>";
+        List<(double Left, double Baseline, string Text)>? spread = EquationLines(
+            "<w:p><m:oMath><m:eqArr><m:eqArrPr><m:maxDist m:val=\"1\"/></m:eqArrPr>" + rows);
+        if (spread == null) return;
+        // The array takes the whole line, centred, and the text after it goes to the next one.
+        Assert.Equal(new[] { "x=1", "y=2", "After" }, spread.Select(line => line.Text));
+        Assert.InRange(spread[0].Left, 280D, 306D);
+        Assert.InRange(spread[2].Left, 71D, 74D);
+        List<(double Left, double Baseline, string Text)> beside = EquationLines("<w:p><m:oMath><m:eqArr>" + rows)!;
+        Assert.InRange(beside[0].Left, 71D, 74D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_CentresAnInlineEquationThatStandsAloneInItsParagraph() {
+        const string equation = "<m:oMath><m:r><m:t>x=1</m:t></m:r></m:oMath>";
+        List<(double Left, double Baseline, string Text)>? alone = EquationLines("<w:p>" + equation + "</w:p>");
+        if (alone == null) return;
+        Assert.InRange(Assert.Single(alone).Left, 280D, 306D);
+        Assert.InRange(Assert.Single(EquationLines("<w:p>" + equation + "<w:r><w:t xml:space=\"preserve\"> </w:t></w:r></w:p>")!).Left, 71D, 74D);
+    }
+
+    // Each level that can't stretch its fence is laid out another way once, not twice for every level around it.
+    [Fact]
+    public void NestedListsWithoutAStretchyFenceAreLaidOutInLinearTime() {
+        const int depth = 60;
+        string open = string.Concat(Enumerable.Repeat("<m:d><m:dPr><m:begChr m:val=\"a\"/><m:sepChr m:val=\"|\"/><m:endChr m:val=\"b\"/></m:dPr><m:e>", depth));
+        string close = string.Concat(Enumerable.Repeat("</m:e><m:e><m:r><m:t>y</m:t></m:r></m:e></m:d>", depth));
+        List<(double Left, double Baseline, string Text)>? lines = EquationLines("<w:p><m:oMath>" + open + "<m:r><m:t>x</m:t></m:r>" + close + "</m:oMath></w:p>");
+        if (lines != null) Assert.NotEmpty(lines);
+    }
+
+    // A list number is text beside the equation, so the paragraph keeps its place at the left.
+    [Theory]
+    [InlineData("<m:oMath><m:r><m:t>x=1</m:t></m:r></m:oMath>")]
+    [InlineData("<m:oMathPara><m:oMath><m:r><m:t>x=1</m:t></m:r></m:oMath></m:oMathPara>")]
+    public void SaveAsPdf_NumberedEquationStaysInTheLine(string equation) {
+        using PdfPigDocument pdf = RenderTextFlow("<w:p xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><w:pPr><w:numPr>" +
+            "<w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr>" + equation + "</w:p>", string.Format(TextFlowDefaults, string.Empty));
+        var number = pdf.GetPage(1).Letters.OrderBy(letter => letter.Location.X).First();
+        var first = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value.Normalize(NormalizationForm.FormKC) == "x");
+        Assert.InRange(first.Location.X, number.Location.X + 5D, 115D);
+        Assert.InRange(first.StartBaseLine.Y - number.StartBaseLine.Y, -1D, 1D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_SetsTheBarBetweenTheFenceAndItsPartsWithoutSpace() {
+        List<(double Left, double Baseline, string Text)>? bar = EquationLines(FencedPair(string.Empty));
+        if (bar == null) return;
+        // The same bar as a relation in the formula keeps its space on both sides.
+        List<(double Left, double Baseline, string Text)> relation = EquationLines(FencedPair("<m:sepChr m:val=\"\u2223\"/>"))!;
+        Assert.True(Width(bar) < Width(relation) - 4D, $"{Width(bar)} against {Width(relation)}");
+
+        static string FencedPair(string separator) => "<w:p><m:oMathPara><m:oMathParaPr><m:jc m:val=\"right\"/></m:oMathParaPr><m:oMath><m:d><m:dPr>" + separator +
+            "</m:dPr><m:e><m:r><m:t>x</m:t></m:r></m:e><m:e><m:r><m:t>y</m:t></m:r></m:e></m:d></m:oMath></m:oMathPara></w:p>";
+        // The equation ends at the right margin.
+        static double Width(List<(double Left, double Baseline, string Text)> lines) => 540D - lines.Min(line => line.Left);
+    }
+
+    [Theory]
+    [InlineData("top", "top", true)]
+    [InlineData("bot", "bot", true)]
+    [InlineData("top", "bot", false)]
+    [InlineData("bot", "top", false)]
+    public void SaveAsPdf_SetsTheBaseOfAGroupCharacterAsItsLabelWhenTheCharacterStandsOnTheLine(string position, string alignment, bool label) {
+        string body = "<w:p><m:oMathPara><m:oMath><m:r><m:t>a</m:t></m:r><m:groupChr><m:groupChrPr><m:chr m:val=\"\u2192\"/><m:pos m:val=\"" + position +
+            "\"/><m:vertJc m:val=\"" + alignment + "\"/></m:groupChrPr><m:e><m:r><m:t>xyz</m:t></m:r></m:e></m:groupChr></m:oMath></m:oMathPara></w:p>";
+        List<(double Left, double Baseline, string Text)>? lines = EquationLines(body);
+        if (lines == null) return;
+        // The arrow can stand among the letters under it, depending on the font.
+        double line = lines.Single(item => item.Text.Contains('a')).Baseline, text = lines.Single(item => item.Text.Contains('x')).Baseline;
+        // The label hangs below an arrow above it, and stands above an arrow below it.
+        if (!label) Assert.Equal(line, text, 1);
+        else if (position == "top") Assert.True(text < line - 3D);
+        else Assert.True(text > line + 3D);
+    }
+
     private static List<(double Left, double Baseline, string Text)>? EquationLines(string body) {
         using WordDocument document = LoadReviewMarkupDocument(body);
         using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }, out OfficeConversionReport report);

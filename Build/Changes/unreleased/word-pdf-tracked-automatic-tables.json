@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word to PDF export keeps the saved column widths of an automatic table whose width and columns have tracked changes, so the table no longer runs off the page.",
+  "pr": 5120
+}

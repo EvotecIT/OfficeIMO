@@ -66,6 +66,8 @@ namespace OfficeIMO.Word {
         private static WordComparisonResult CompareCore(WordDocument source, WordDocument target, string sourceLabel, string targetLabel,
             string? outputPath, WordComparisonOptions? options) {
             options ??= new WordComparisonOptions();
+            EnsureParagraphLimit(source, "original", options);
+            EnsureParagraphLimit(target, "modified", options);
             // The output shows property fields as a saved file does, so the comparison has to read them the same way.
             using WordDocument? filledSource = source.CreateSnapshotWithPropertyFields();
             using WordDocument? filledTarget = target.CreateSnapshotWithPropertyFields();
@@ -95,6 +97,16 @@ namespace OfficeIMO.Word {
                 (IsReviewFinding(finding) || finding.Scope is WordComparisonScope.Field or WordComparisonScope.Bookmark or WordComparisonScope.List)));
 
             return result;
+        }
+
+        private static void EnsureParagraphLimit(WordDocument document, string role, WordComparisonOptions options) {
+            int limit = options.MaxParagraphs;
+            if (limit < 1) throw new ArgumentOutOfRangeException(nameof(options), limit, "WordComparisonOptions.MaxParagraphs must be positive.");
+            if (BodyOf(WordPackageView.For(document).Main).Descendants(W, "p").Skip(limit).Any()) {
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Word, nameof(WordComparisonOptions.MaxParagraphs), limit, message: "The " + role + " document has more than " +
+                    limit.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) +
+                    " paragraphs, the comparison limit set by WordComparisonOptions.MaxParagraphs.");
+            }
         }
 
         private static WordComparisonResult CompareStructureCore(
@@ -529,7 +541,7 @@ namespace OfficeIMO.Word {
                 null,
                 GetRowText(targetRows[rowIndex]),
                 "Table row inserted."),
-                GetTableChildDocumentOrder(tableDocumentOrder, targetRows[rowIndex]));
+                GetTableChildDocumentOrder(result, tableDocumentOrder, targetRows[rowIndex]));
         }
 
         private static void AddDeletedTableRowFinding(IReadOnlyList<OfficeXmlNode> sourceRows, int tableIndex, int tableDocumentOrder, int rowIndex, int targetIndex, WordComparisonResult result) {
@@ -542,7 +554,7 @@ namespace OfficeIMO.Word {
                 GetRowText(sourceRows[rowIndex]),
                 null,
                 "Table row deleted.") { DeletedRowTargetIndex = targetIndex },
-                GetTableChildDocumentOrder(tableDocumentOrder, sourceRows[rowIndex]));
+                GetTableChildDocumentOrder(result, tableDocumentOrder, sourceRows[rowIndex]));
         }
 
         private static void AnalyzeTableRow(
@@ -641,7 +653,7 @@ namespace OfficeIMO.Word {
                         sourceText,
                         targetText,
                         AreComparisonTextEqual(sourceText, targetText, options) ? "Table cell structure changed." : "Table cell text changed.") { ModifiedCellSourceRow = sourceRowIndex, MixedCell = sourceMixed || targetMixed },
-                        GetTableChildDocumentOrder(tableDocumentOrder, targetCells[targetIndex]));
+                        GetTableChildDocumentOrder(result, tableDocumentOrder, targetCells[targetIndex]));
                 } else {
                     AnalyzeCellFormatting(sourceCells[sourceIndex], targetCells[targetIndex], sourcePart, targetPart, tableIndex, tableDocumentOrder, targetRowIndex, sourceIndex, targetIndex, result, options);
                 }
@@ -671,7 +683,7 @@ namespace OfficeIMO.Word {
                 null,
                 GetCellText(targetCells[cellIndex]),
                 "Table cell inserted."),
-                GetTableChildDocumentOrder(tableDocumentOrder, targetCells[cellIndex]));
+                GetTableChildDocumentOrder(result, tableDocumentOrder, targetCells[cellIndex]));
         }
 
         private static void AddDeletedTableCellFinding(IReadOnlyList<OfficeXmlNode> sourceCells, int tableIndex, int tableDocumentOrder, int sourceRowIndex, int targetRowIndex, int cellIndex, int targetIndex, WordComparisonResult result) {
@@ -684,7 +696,7 @@ namespace OfficeIMO.Word {
                 GetCellText(sourceCells[cellIndex]),
                 null,
                 "Table cell deleted.") { DeletedCellTargetRow = targetRowIndex, DeletedCellTargetIndex = targetIndex },
-                GetTableChildDocumentOrder(tableDocumentOrder, sourceCells[cellIndex]));
+                GetTableChildDocumentOrder(result, tableDocumentOrder, sourceCells[cellIndex]));
         }
 
         // Myers' linear-space diff from OfficeIMO.Core keeps the alignment exact for large documents; the greedy
@@ -992,13 +1004,13 @@ namespace OfficeIMO.Word {
                 GetCellText(sourceCell),
                 GetCellText(targetCell),
                 TableCellFormattingChangedMessage),
-                GetIndexedTableChildDocumentOrder(result, tableDocumentOrder, targetCell));
+                GetTableChildDocumentOrder(result, tableDocumentOrder, targetCell));
         }
 
         // Each table's descendant order, indexed once per comparison: a style change can report every cell of a table.
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WordComparisonResult, Dictionary<OfficeXmlNode, Dictionary<OfficeXmlNode, int>>> TableDescendantOrders = new();
 
-        private static int GetIndexedTableChildDocumentOrder(WordComparisonResult result, int tableDocumentOrder, OfficeXmlNode child) {
+        private static int GetTableChildDocumentOrder(WordComparisonResult result, int tableDocumentOrder, OfficeXmlNode child) {
             OfficeXmlNode table = AncestorW(child, "tbl");
             if (table.IsNone) return tableDocumentOrder;
             Dictionary<OfficeXmlNode, Dictionary<OfficeXmlNode, int>> tables = TableDescendantOrders.GetOrCreateValue(result);
@@ -1108,28 +1120,59 @@ namespace OfficeIMO.Word {
         /// A path of element names and ordinals among same-named siblings; siblings share a parent, so their names tell
         /// the same element kinds apart.
         /// </summary>
-        private static string GetStableElementPath(OfficeXmlNode element) => GetStableElementPathRelativeTo(element, default);
+        private static string GetStableElementPath(OfficeXmlNode element, SiblingOrdinals? ordinals = null) => GetStableElementPathRelativeTo(element, default, ordinals);
 
-        private static string GetStableElementPathRelativeTo(OfficeXmlNode element, OfficeXmlNode root) {
+        private static string GetStableElementPathRelativeTo(OfficeXmlNode element, OfficeXmlNode root, SiblingOrdinals? ordinals = null) {
             var segments = new Stack<string>();
             OfficeXmlNode current = element;
             while (!current.IsNone && !current.Parent.IsNone && current != root) {
                 OfficeXmlNode parent = current.Parent;
-                string namespaceUri = current.NamespaceUri;
-                string localName = current.LocalName;
-                int ordinal = 0;
-                for (OfficeXmlNode sibling = parent.FirstChild; !sibling.IsNone && sibling != current; sibling = sibling.NextSibling) {
-                    if (string.Equals(sibling.LocalName, localName, StringComparison.Ordinal) &&
-                        string.Equals(sibling.NamespaceUri, namespaceUri, StringComparison.Ordinal)) {
-                        ordinal++;
-                    }
-                }
-
-                segments.Push("{" + namespaceUri + "}" + localName + "[" + ordinal.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]");
+                int ordinal = ordinals?.Of(current, parent) ?? CountSameNamed(parent.FirstChild, current);
+                segments.Push("{" + current.NamespaceUri + "}" + current.LocalName + "[" + ordinal.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]");
                 current = parent;
             }
 
             return string.Join("/", segments.ToArray());
+        }
+
+        /// <summary>The siblings named like <paramref name="element"/> from <paramref name="first"/> up to it, or -1 when it is before <paramref name="first"/>.</summary>
+        private static int CountSameNamed(OfficeXmlNode first, OfficeXmlNode element) {
+            string namespaceUri = element.NamespaceUri, localName = element.LocalName;
+            int count = 0;
+            for (OfficeXmlNode sibling = first; sibling != element; sibling = sibling.NextSibling) {
+                if (sibling.IsNone) return -1;
+                if (string.Equals(sibling.LocalName, localName, StringComparison.Ordinal) &&
+                    string.Equals(sibling.NamespaceUri, namespaceUri, StringComparison.Ordinal)) {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        /// <summary>
+        /// Ordinals among same-named siblings. Each parent remembers the last element counted, so the rows of a long table are
+        /// counted once instead of again for every row. Notes follow their references, so one can be asked about after a
+        /// later one; its siblings are then all counted at once.
+        /// </summary>
+        private sealed class SiblingOrdinals {
+            private readonly Dictionary<(OfficeXmlNode Parent, string LocalName, string NamespaceUri), (OfficeXmlNode Element, int Ordinal)> _last = new();
+            private readonly Dictionary<(OfficeXmlNode Parent, string LocalName, string NamespaceUri), Dictionary<OfficeXmlNode, int>> _all = new();
+
+            internal int Of(OfficeXmlNode element, OfficeXmlNode parent) {
+                var key = (parent, element.LocalName, element.NamespaceUri);
+                if (_all.TryGetValue(key, out Dictionary<OfficeXmlNode, int>? all)) return all[element];
+                (OfficeXmlNode from, int ordinal) = _last.TryGetValue(key, out var last) ? last : (parent.FirstChild, 0);
+                int count = CountSameNamed(from, element);
+                if (count < 0) {
+                    _all[key] = all = new Dictionary<OfficeXmlNode, int>();
+                    foreach (OfficeXmlNode sibling in parent.Children()) {
+                        if (sibling.LocalName == key.LocalName && sibling.NamespaceUri == key.NamespaceUri) all[sibling] = all.Count;
+                    }
+                    return all[element];
+                }
+                _last[key] = (element, ordinal + count);
+                return ordinal + count;
+            }
         }
 
         private static string TableLocation(int tableIndex) {
@@ -1142,24 +1185,6 @@ namespace OfficeIMO.Word {
 
         private static string CellLocation(int tableIndex, int rowIndex, int cellIndex) {
             return RowLocation(tableIndex, rowIndex) + "/cell[" + cellIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]";
-        }
-
-        private static int GetTableChildDocumentOrder(int tableDocumentOrder, OfficeXmlNode child) {
-            OfficeXmlNode table = child.Is(W, "tbl") ? child : AncestorW(child, "tbl");
-            if (table.IsNone) {
-                return tableDocumentOrder;
-            }
-
-            int offset = 1;
-            foreach (OfficeXmlNode descendant in Descendants(table)) {
-                if (descendant == child) {
-                    return tableDocumentOrder + offset;
-                }
-
-                offset++;
-            }
-
-            return tableDocumentOrder;
         }
 
         private readonly struct OrderedElement {

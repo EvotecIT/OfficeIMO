@@ -300,12 +300,15 @@ namespace OfficeIMO.Word {
             MarkShapeChanged();
         }
 
+        // Style names are written in any case and may have spaces around them.
+        private static bool IsStyleName(string text, string name) => string.Equals(text.Trim(), name, StringComparison.OrdinalIgnoreCase);
+
         private string? GetStyleValue(string name) {
             var style = GetStyle();
             if (style is not { Length: > 0 } s) return null;
             foreach (var part in s.Split(';')) {
                 var kv = part.Split(':');
-                if (kv.Length == 2 && kv[0] == name) return kv[1];
+                if (kv.Length == 2 && IsStyleName(kv[0], name)) return kv[1].Trim();
             }
             return null;
         }
@@ -335,7 +338,7 @@ namespace OfficeIMO.Word {
             bool updated = false;
             for (int i = 0; i < parts.Count; i++) {
                 var kv = parts[i].Split(':');
-                if (kv.Length == 2 && kv[0] == name) {
+                if (kv.Length == 2 && IsStyleName(kv[0], name)) {
                     parts[i] = $"{name}:{value}";
                     updated = true;
                     break;
@@ -349,7 +352,7 @@ namespace OfficeIMO.Word {
             var style = GetStyle();
             if (style is not { Length: > 0 } s) return;
             var parts = s.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).ToList();
-            parts.RemoveAll(p => p.Split(':').FirstOrDefault() == name);
+            parts.RemoveAll(p => IsStyleName(p.Split(':')[0], name));
             SetStyle(string.Join(";", parts));
         }
 
@@ -357,11 +360,7 @@ namespace OfficeIMO.Word {
         /// Width of the shape in points.
         /// </summary>
         internal double WidthPoints {
-            get {
-                var v = GetStyleValue("width");
-                if (v is { Length: > 0 } s) return OfficeIMO.Core.Internal.OfficeRoundTripText.ParseDouble(s.Replace("pt", string.Empty), System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowThousands, CultureInfo.InvariantCulture);
-                return 0;
-            }
+            get => WordVmlImageGeometry.ReadPoints(GetStyleValue("width")) ?? 0D;
             set => SetStyleValue("width", $"{value.ToString(CultureInfo.InvariantCulture)}pt");
         }
 
@@ -369,11 +368,7 @@ namespace OfficeIMO.Word {
         /// Height of the shape in points.
         /// </summary>
         internal double HeightPoints {
-            get {
-                var v = GetStyleValue("height");
-                if (v is { Length: > 0 } s) return OfficeIMO.Core.Internal.OfficeRoundTripText.ParseDouble(s.Replace("pt", string.Empty), System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowThousands, CultureInfo.InvariantCulture);
-                return 0;
-            }
+            get => WordVmlImageGeometry.ReadPoints(GetStyleValue("height")) ?? 0D;
             set => SetStyleValue("height", $"{value.ToString(CultureInfo.InvariantCulture)}pt");
         }
 
@@ -381,11 +376,7 @@ namespace OfficeIMO.Word {
         /// Left position of the shape in points. Returns null when not explicitly set.
         /// </summary>
         internal double? LeftPoints {
-            get {
-                var v = GetStyleValue("margin-left");
-                if (v is not { Length: > 0 } s) return null;
-                return OfficeIMO.Core.Internal.OfficeRoundTripText.ParseDouble(s.Replace("pt", string.Empty), System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowThousands, CultureInfo.InvariantCulture);
-            }
+            get => WordVmlImageGeometry.ReadPoints(GetStyleValue("margin-left"));
             set {
                 if (value == null) {
                     RemoveStyleValue("margin-left");
@@ -400,11 +391,7 @@ namespace OfficeIMO.Word {
         /// Top position of the shape in points. Returns null when not explicitly set.
         /// </summary>
         internal double? TopPoints {
-            get {
-                var v = GetStyleValue("margin-top");
-                if (v is not { Length: > 0 } s) return null;
-                return OfficeIMO.Core.Internal.OfficeRoundTripText.ParseDouble(s.Replace("pt", string.Empty), System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowThousands, CultureInfo.InvariantCulture);
-            }
+            get => WordVmlImageGeometry.ReadPoints(GetStyleValue("margin-top"));
             set {
                 if (value == null) {
                     RemoveStyleValue("margin-top");
@@ -421,8 +408,12 @@ namespace OfficeIMO.Word {
         public double? Rotation {
             get {
                 var v = GetStyleValue("rotation");
-                if (string.IsNullOrEmpty(v)) return null;
-                return OfficeIMO.Core.Internal.OfficeRoundTripText.ParseDouble(v, System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowThousands, CultureInfo.InvariantCulture);
+                if (v is not { Length: > 0 } text) return null;
+                // "fd" counts 65536ths of a degree.
+                bool fraction = text.EndsWith("fd", StringComparison.OrdinalIgnoreCase);
+                if (fraction) text = text.Substring(0, text.Length - 2);
+                return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, System.Globalization.NumberStyles.Float, CultureInfo.InvariantCulture, out double degrees)
+                    ? fraction ? degrees / 65536D : degrees : null;
             }
             set {
                 if (value == null) {

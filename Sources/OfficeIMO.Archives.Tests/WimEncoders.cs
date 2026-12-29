@@ -1,3 +1,5 @@
+using OfficeIMO.Compression;
+
 namespace OfficeIMO.Archives.Tests;
 
 /// <summary>Compresses single WIM chunks for tests, from [MS-XCA] and [MS-PATCH]. Ratio is not a goal; reaching every
@@ -10,7 +12,7 @@ internal static class WimEncoders {
         foreach (var token in tokens) frequencies[Symbol(token)]++;
         frequencies[256]++;
         var lengths = new byte[512];
-        ArchiveHuffman.BuildLengths(frequencies, lengths, 15);
+        HuffmanLengths.Build(frequencies, lengths, 15);
         int[] codes = Codes(lengths, 15);
 
         var output = new List<byte>();
@@ -90,12 +92,12 @@ internal static class WimEncoders {
 
         var alignedLengths = new byte[8];
         if (aligned) {
-            ArchiveHuffman.BuildLengths(alignedCounts, alignedLengths, 7);
+            HuffmanLengths.Build(alignedCounts, alignedLengths, 7);
             foreach (byte length in alignedLengths) writer.Bits(3, length);
         }
         byte[] nextMain = new byte[496], nextFooters = new byte[249];
-        ArchiveHuffman.BuildLengths(mainCounts, nextMain, 16);
-        if (footerCounts.Any(count => count != 0)) ArchiveHuffman.BuildLengths(footerCounts, nextFooters, 16);
+        HuffmanLengths.Build(mainCounts, nextMain, 16);
+        if (footerCounts.Any(count => count != 0)) HuffmanLengths.Build(footerCounts, nextFooters, 16);
         PathLengths(writer, main, nextMain, 0, 256);
         PathLengths(writer, main, nextMain, 256, 496);
         PathLengths(writer, footers, nextFooters, 0, 249);
@@ -131,7 +133,7 @@ internal static class WimEncoders {
         var counts = new int[20];
         foreach (var code in codes) { counts[code.Code]++; if (code.Delta >= 0) counts[code.Delta]++; }
         var lengths = new byte[20];
-        ArchiveHuffman.BuildLengths(counts, lengths, 15);
+        HuffmanLengths.Build(counts, lengths, 15);
         foreach (byte length in lengths) writer.Bits(4, length);
         int[] tree = Codes(lengths, 15);
         foreach (var (code, bits, value, delta) in codes) {

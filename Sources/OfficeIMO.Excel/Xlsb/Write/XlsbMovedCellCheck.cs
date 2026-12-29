@@ -46,7 +46,7 @@ internal static class XlsbMovedCellCheck {
             kept.Add("formulas that could not be read");
         AddRecords(kept, part, moved, workbook);
         if (source.HasUnprojectedConditionalFormatting) kept.Add("conditional formatting");
-        if (source.HasUndecodedDataValidations || source.HasExtendedDataValidations) kept.Add("data validations");
+        if (source.HasUndecodedDataValidations) kept.Add("data validations");
         if (source.HasUnprojectedSparklines) kept.Add("sparklines");
         if (source.HasUnreadableTables) kept.Add("tables that could not be read");
         else if (source.Tables.Values.Any(static table => table.HasUnreadFormula)) kept.Add("table formulas that could not be read");
@@ -93,8 +93,8 @@ internal static class XlsbMovedCellCheck {
         int depth = 0, end = -1;
         for (int index = 0; index < records.Count; index++) {
             int type = records[index].Type;
-            // A cell that shows an error such as #SPILL! takes it along.
-            if (type == XlsbCellMetadata.BrtValueMeta && workbook.FindRichError(XlsbCellMetadata.ReadBlock(records[index].Data)) != 0U) continue;
+            // A cell that shows an error such as #SPILL!, a picture or linked data takes it along.
+            if (type == XlsbCellMetadata.BrtValueMeta && workbook.FindRichValue(XlsbCellMetadata.ReadBlock(records[index].Data)) != 0U) continue;
             if (AnyCellRecords.TryGetValue(type, out string? name) || moved && OwnCellRecords.TryGetValue(type, out name)) kept.Add(name);
             if (end >= 0) {
                 if (type == end) end = -1;

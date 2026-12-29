@@ -1,3 +1,5 @@
+using OfficeIMO.Compression;
+
 namespace OfficeIMO.Archives;
 
 internal sealed partial class ArchiveDeflateEncoder {
@@ -16,15 +18,15 @@ internal sealed partial class ArchiveDeflateEncoder {
         internal long FixedBits, DynamicBits;
 
         internal void Fill(int[] literalFrequencies, int[] distanceFrequencies) {
-            ArchiveHuffman.BuildLengths(literalFrequencies, LiteralLengths, 15);
-            ArchiveHuffman.BuildLengths(distanceFrequencies, DistanceLengths, 15);
+            HuffmanLengths.Build(literalFrequencies, LiteralLengths, 15);
+            HuffmanLengths.Build(distanceFrequencies, DistanceLengths, 15);
             int literalCount = LiteralAlphabet; while (literalCount > 257 && LiteralLengths[literalCount - 1] == 0) literalCount--;
             int distanceCount = DistanceAlphabet; while (distanceCount > 1 && DistanceLengths[distanceCount - 1] == 0) distanceCount--;
             RunCount = AppendCodeLengthRuns(LiteralLengths, literalCount, Runs, 0);
             RunCount = AppendCodeLengthRuns(DistanceLengths, distanceCount, Runs, RunCount);
             Array.Clear(_codeLengthFrequencies, 0, CodeLengthAlphabet);
             for (int index = 0; index < RunCount; index++) _codeLengthFrequencies[Runs[index] & 0xff]++;
-            ArchiveHuffman.BuildLengths(_codeLengthFrequencies, CodeLengthLengths, 7);
+            HuffmanLengths.Build(_codeLengthFrequencies, CodeLengthLengths, 7);
             int codeLengthCount = CodeLengthAlphabet;
             while (codeLengthCount > 4 && CodeLengthLengths[CodeLengthOrder[codeLengthCount - 1]] == 0) codeLengthCount--;
 

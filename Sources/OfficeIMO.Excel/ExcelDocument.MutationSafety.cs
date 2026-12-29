@@ -126,7 +126,15 @@ namespace OfficeIMO.Excel {
                 .Concat(worksheetPart.PartsOfKind(ExcelPartKind.NamedSheetViews).Select(part => part.Root));
             foreach (OfficeXmlNode root in roots) {
                 if (root.IsNone) continue;
-                foreach (OfficeXmlNode element in EnumerateMutationMetadataElements(root).Prepend(root).Where(IsMutationRangeMetadataElement)) {
+                foreach (OfficeXmlNode element in EnumerateMutationMetadataElements(root).Prepend(root)) {
+                    if (HasExtensionRanges(element)) {
+                        foreach (string item in element.Child(ExcelMainNamespace, "sqref").InnerText
+                            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
+                            yield return item;
+                        }
+                        continue;
+                    }
+                    if (!IsMutationRangeMetadataElement(element)) continue;
                     foreach (OfficeXmlAttribute attribute in element.Attributes().Where(attribute =>
                         string.Equals(attribute.LocalName, "ref", StringComparison.OrdinalIgnoreCase)
                         || string.Equals(attribute.LocalName, "sqref", StringComparison.OrdinalIgnoreCase))) {

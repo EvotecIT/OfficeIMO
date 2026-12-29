@@ -8782,6 +8782,12 @@
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "MaxParagraphs",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }

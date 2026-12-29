@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Redlines track inserted, deleted and replaced shapes, lines, text boxes, charts and diagrams. A picture replaced in a new paragraph is deleted where the original had it.",
+  "pr": 5120
+}

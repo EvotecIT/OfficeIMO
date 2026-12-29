@@ -80,6 +80,8 @@ public sealed class NewOfficeWordComparisonOptionsCommand : PSCmdlet {
     [Parameter] public WordComparisonOutputMode? OutputMode { get; set; }
     /// <summary>Author recorded on the tracked changes in the output document.</summary>
     [Parameter, ValidateNotNullOrEmpty] public string? RevisionAuthor { get; set; }
+    /// <summary>Largest number of paragraphs compared in each document. A larger document is refused. The default is 1,000,000.</summary>
+    [Parameter, ValidateRange(1, int.MaxValue)] public int? MaxParagraphs { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -115,6 +117,7 @@ public sealed class NewOfficeWordComparisonOptionsCommand : PSCmdlet {
         if (ExcludeScope != null) options.ExcludedScopes = new HashSet<WordComparisonScope>(ExcludeScope);
         if (OutputMode.HasValue) options.OutputMode = OutputMode.Value;
         if (RevisionAuthor != null) options.RevisionAuthor = RevisionAuthor;
+        if (MaxParagraphs.HasValue) options.MaxParagraphs = MaxParagraphs.Value;
         WriteObject(options);
     }
 

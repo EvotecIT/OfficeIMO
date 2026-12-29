@@ -276,10 +276,12 @@ public sealed class ParquetReader : DbDataReader {
         var table = new DataTable("SchemaTable") { Locale = System.Globalization.CultureInfo.InvariantCulture };
         table.Columns.Add(SchemaTableColumn.ColumnName, typeof(string));
         table.Columns.Add(SchemaTableColumn.ColumnOrdinal, typeof(int));
+        table.Columns.Add(SchemaTableColumn.ColumnSize, typeof(int));
         table.Columns.Add(SchemaTableColumn.DataType, typeof(Type));
         table.Columns.Add(SchemaTableColumn.AllowDBNull, typeof(bool));
         for (int i = 0; i < FieldCount; i++)
-            table.Rows.Add(GetName(i), i, GetFieldType(i), Schema[i].IsNullable);
+            // DataTable.Load requires a size for text columns; -1 means no limit.
+            table.Rows.Add(GetName(i), i, -1, GetFieldType(i), Schema[i].IsNullable);
         return table;
     }
 

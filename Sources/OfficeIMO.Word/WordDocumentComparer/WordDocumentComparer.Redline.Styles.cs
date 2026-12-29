@@ -13,25 +13,27 @@ namespace OfficeIMO.Word {
         };
 
         /// <summary>
-        /// Gives the redline the original document's document defaults, compatibility settings and theme, as Word's compare
-        /// does: its result keeps the original's base formatting and shows the edited document's content in it.
+        /// Gives the redline the original document's document defaults, compatibility and layout settings and theme, as
+        /// Word's compare does. What the edited document's styles need over those defaults goes in the styles, with the
+        /// original's settings as a tracked change.
         /// </summary>
         /// <param name="source">The original document.</param>
         /// <param name="target">The redline, built on the edited document.</param>
-        /// <param name="sameDefaultParagraphStyle">
-        /// Whether the two documents had the same default paragraph style before the redline carried any source styles.
-        /// When they differ, Word writes the edited one into its result with the edited document's defaults folded in, so
-        /// its text keeps the edited document's look: the defaults stay as they are.
-        /// </param>
-        private static void KeepSourceBaseFormatting(WordPackageView source, WordPackageView target, bool sameDefaultParagraphStyle) {
+        /// <param name="editedStyleIds">The styles the edited document defines, without those carried over for deleted text.</param>
+        /// <param name="options">The comparison options.</param>
+        private static void KeepSourceBaseFormatting(WordPackageView source, WordPackageView target, HashSet<string> editedStyleIds, WordComparisonOptions options) {
             if (source.Main is not { } sourceMain || target.Main is not { } targetMain) return;
 
             OfficeXmlNode sourceStyles = StylesOf(sourceMain);
             OfficeXmlNode targetStyles = StylesOf(targetMain);
             OfficeXmlNode sourceDefaults = sourceStyles.Child(W, "docDefaults");
-            if (sameDefaultParagraphStyle && sourceStyles.Exists && targetStyles.Exists) {
+            if (sourceStyles.Exists && targetStyles.Exists) {
                 OfficeXmlNode targetDefaults = targetStyles.Child(W, "docDefaults");
-                KeepInsertedListSpacing(sourceMain, targetMain, sourceDefaults, targetDefaults);
+                bool sameDefaultParagraphStyle = HaveSameDefaultParagraphStyle(sourceStyles, targetStyles);
+                if (sameDefaultParagraphStyle) KeepInsertedListSpacing(sourceMain, targetMain, sourceDefaults, targetDefaults);
+                WordDocumentMerge.MergeOwnedNamespaces(sourceStyles, targetStyles);
+                TrackStyleChanges(target, sourceStyles, targetStyles, editedStyleIds, sameDefaultParagraphStyle, options);
+                KeepSourceTableStyleText(sourceStyles, targetStyles, editedStyleIds);
                 // An original without document defaults gives the redline none either, so nothing the edited document
                 // set as a default stays.
                 if (sourceDefaults.Exists) {
@@ -51,6 +53,8 @@ namespace OfficeIMO.Word {
                 WordSettingsXml.SetChild(targetSettings, ImportWordDiffElement(targetSettings, sourceCompat), WordSettingsXml.SettingsOrder);
             }
 
+            KeepSourceLayoutSettings(sourceSettings, targetSettings);
+
             // Only between parts written alike: a theme read from a strict document keeps its own namespaces.
             WordPartView? sourceTheme = sourceMain.FirstPart(WordPackageView.ThemeRelationshipType);
             WordPartView? targetTheme = targetMain.FirstPart(WordPackageView.ThemeRelationshipType);
@@ -59,6 +63,43 @@ namespace OfficeIMO.Word {
                 targetTheme.ReplaceContent(sourceTheme.ReadBytes());
                 if (sourceTheme.Relationships.Count > 0) {
                     RedlineStories.CopyStoryRelationships(targetTheme.Root, sourceTheme, targetTheme);
+                }
+            }
+        }
+
+        // Settings that move text or go with the theme, which Word's compare takes from the original.
+        private static readonly string[] SourceLayoutSettings = {
+            "defaultTabStop", "characterSpacingControl", "autoHyphenation", "consecutiveHyphenLimit", "hyphenationZone", "doNotHyphenateCaps",
+            "bordersDoNotSurroundHeader", "bordersDoNotSurroundFooter", "noLineBreaksAfter", "noLineBreaksBefore", "strictFirstAndLastChars",
+            "noPunctuationKerning", "drawingGridHorizontalSpacing", "drawingGridVerticalSpacing", "themeFontLang", "clrSchemeMapping"
+        };
+
+        private static void KeepSourceLayoutSettings(OfficeXmlNode sourceSettings, OfficeXmlNode targetSettings) {
+            if (sourceSettings.IsNone || targetSettings.IsNone) return;
+            foreach (string name in SourceLayoutSettings) {
+                targetSettings.RemoveChildren(W, name);
+                foreach (OfficeXmlNode setting in sourceSettings.Children(W, name).ToList()) {
+                    targetSettings.InsertOrdered(ImportWordDiffElement(targetSettings, setting), WordSettingsXml.SettingsOrder);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Gives the table styles both documents define the original's paragraph and run settings, as Word's compare does:
+        /// a table style has no tracked change to give them back when the changes are rejected.
+        /// </summary>
+        private static void KeepSourceTableStyleText(OfficeXmlNode sourceStyles, OfficeXmlNode targetStyles, HashSet<string> editedStyleIds) {
+            Dictionary<string, OfficeXmlNode> original = sourceStyles.Children(W, "style").ToList()
+                .Where(style => style.Attribute(W, "type") == "table" && StyleNameKey(style) != null)
+                .GroupBy(style => StyleNameKey(style)!, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+            foreach (OfficeXmlNode style in targetStyles.Children(W, "style").ToList()) {
+                if (style.Attribute(W, "type") != "table" || !editedStyleIds.Contains(style.Attribute(W, "styleId") ?? string.Empty) ||
+                    StyleNameKey(style) is not { } key || !original.TryGetValue(key, out OfficeXmlNode match)) continue;
+                foreach (string name in StylePropertyNames) {
+                    OfficeXmlNode properties = match.Child(W, name);
+                    if (HaveSameSettings(properties, style.Child(W, name))) continue;
+                    style.RemoveChildren(W, name);
+                    if (properties.Exists) style.InsertOrdered(ImportWordDiffElement(style, properties), WStyleView.Order);
                 }
             }
         }
@@ -133,10 +174,6 @@ namespace OfficeIMO.Word {
 
         private static OfficeXmlNode StylesOf(WordPartView main) =>
             main.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;
-
-        private static bool HaveSameDefaultParagraphStyle(WordPackageView source, WordPackageView target) =>
-            source.Main is { } sourceMain && target.Main is { } targetMain &&
-            HaveSameDefaultParagraphStyle(StylesOf(sourceMain), StylesOf(targetMain));
 
         private static bool HaveSameDefaultParagraphStyle(OfficeXmlNode sourceStyles, OfficeXmlNode targetStyles) {
             var original = DefaultParagraphStyle(sourceStyles);

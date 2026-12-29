@@ -1339,6 +1339,8 @@ internal static partial class PdfWriter {
             }
 
             int idx = 0;
+            // Each space after another one ends an empty token, and all of those look alike.
+            RichSeg? emptyTokenProbe = null;
             while (idx < text.Length) {
                 int tokenStart = idx;
                 string wordStart = resumedWordStart;
@@ -1362,7 +1364,8 @@ internal static partial class PdfWriter {
                 startsWordPart |= pendingLeadingSeparator;
                 RichSeg? tokenProbe = compressWordSpaces || continuation.HasKerning ||
                     run.FeatureSettings.TryGetValue("kern", out int tokenKern) && tokenKern > 0
-                        ? CreateRunKerningProbe(token, run, baseFont, fontSize, options) : null;
+                        ? token.Length > 0 ? CreateRunKerningProbe(token, run, baseFont, fontSize, options)
+                            : emptyTokenProbe ??= CreateRunKerningProbe(token, run, baseFont, fontSize, options) : null;
                 double wordWidth = tokenW + continuation.Width;
                 if (!oversizedWordContinuation && continuation.HasKerning)
                     wordWidth += runKerning.MeasureWordAdjustment(tokenProbe!, continuation.Parts);
@@ -1896,6 +1899,11 @@ internal static partial class PdfWriter {
                 } else if (nextWs != -1) {
                     bool hadTab = text[nextWs] == '\t';
                     SetPendingSeparator(hadTab, spaceW, tabAlignment, tabLeader);
+                    // Behind a space every further one only adds to the pending spaces. The last goes the usual way.
+                    if (token.Length == 0 && text[nextWs] == ' ' && whitespaceMode == PdfTextWhitespaceMode.Preserve) {
+                        for (; idx + 1 < text.Length && text[idx] == ' ' && text[idx + 1] == ' '; idx++)
+                            SetPendingSeparator(hadTab: false, spaceW, tabAlignment, tabLeader);
+                    }
                 }
             }
         }

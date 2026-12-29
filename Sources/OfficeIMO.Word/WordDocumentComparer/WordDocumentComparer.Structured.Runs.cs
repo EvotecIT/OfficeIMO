@@ -54,18 +54,19 @@ namespace OfficeIMO.Word {
 
             List<RunTextSegment> sourceSegments = CreateRunTextSegments(sourceRuns);
             List<RunTextSegment> targetSegments = CreateRunTextSegments(targetRuns);
+            int firstSource = 0;
             foreach (RunTextSegment targetSegment in targetSegments) {
                 if (targetSegment.Length == 0) {
                     continue;
                 }
 
+                // Segments follow the text, so the ones that end before this one are behind every later one too.
+                while (firstSource < sourceSegments.Count && sourceSegments[firstSource].End <= targetSegment.Start) firstSource++;
+
                 bool overlaps = false;
                 int? sourceRunIndex = null;
-                foreach (RunTextSegment sourceSegment in sourceSegments) {
-                    if (!sourceSegment.Overlaps(targetSegment)) {
-                        continue;
-                    }
-
+                for (int source = firstSource; source < sourceSegments.Count && sourceSegments[source].Start < targetSegment.End; source++) {
+                    RunTextSegment sourceSegment = sourceSegments[source];
                     overlaps = true;
                     if (!string.Equals(sourceSegment.FormatSignature, targetSegment.FormatSignature, StringComparison.Ordinal)) {
                         sourceRunIndex = sourceSegment.Run.Index;
@@ -374,9 +375,6 @@ namespace OfficeIMO.Word {
 
             internal string FormatSignature => Run.FormatSignature;
 
-            internal bool Overlaps(RunTextSegment other) {
-                return Start < other.End && other.Start < End;
-            }
         }
 
         private sealed class RunSnapshotEqualityComparer : IEqualityComparer<RunSnapshot> {

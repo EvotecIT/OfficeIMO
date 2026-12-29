@@ -30,6 +30,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 relatedParts.ProjectExternalLinks();
                 relatedParts.ProjectPivotCaches();
                 document.AddImportedErrors(workbook.RichErrors);
+                relatedParts.ProjectRichValues();
                 foreach (XlsbSheet sourceSheet in workbook.Sheets) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (sourceSheet.IsChartSheet) {
@@ -51,7 +52,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                     }
                     foreach (XlsbCell cell in sourceSheet.Cells) {
                         if (cell.AwaitsCalculation) targetSheet.ClearImportedFormulaResult(cell.Row, cell.Column);
-                        if (cell.RichErrorIndex != 0U && targetSheet.TryGetExistingCell(cell.Row, cell.Column) is { } projected) projected.ValueMetadataIndex = cell.RichErrorIndex;
+                        if (cell.RichValueIndex != 0U && targetSheet.TryGetExistingCell(cell.Row, cell.Column) is { } projected) projected.ValueMetadataIndex = cell.RichValueIndex;
                     }
                     XlsbWorksheetPropertiesProjector.Apply(targetSheet, sourceSheet.Properties);
                     XlsbWorksheetGeometryProjector.Apply(targetSheet, sourceSheet);

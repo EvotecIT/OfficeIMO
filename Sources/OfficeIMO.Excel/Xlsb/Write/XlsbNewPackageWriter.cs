@@ -46,12 +46,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbSharedStringTable? sharedStrings = useSharedStrings ? new XlsbSharedStringTable() : null;
             XlsbNewWorkbookFormulaContext formulas = CreateFormulaContext(document, sheets, markup.DefinedNames);
             bool hasDynamicArrays = false;
-            var richErrors = new XlsbRichErrorTable(document);
+            var richValues = new XlsbRichValueTable(document);
             XlsbPivotCacheTable pivotCaches = XlsbPivotCacheTable.Create(document, partNames, Math.Max(1, remainingBytes), cancellationToken);
             remainingBytes -= pivotCaches.Size;
             for (int index = 0; index < sheets.Length; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                IReadOnlyList<XlsbWriteCell> cells = XlsbWorksheetCellExtractor.ExtractNew(document, sheets[index], richErrors, formulas, richText);
+                IReadOnlyList<XlsbWriteCell> cells = XlsbWorksheetCellExtractor.ExtractNew(document, sheets[index], richValues, formulas, richText);
                 hasDynamicArrays |= cells.Any(static cell => cell.CellMetadataIndex != 0U);
                 ExcelSheet sheet = sheets[index];
                 if (!XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Hyperlink, sheet, () => hyperlinkPlans[index] = XlsbWorksheetHyperlinkPlan.Create(sheet))) {
@@ -98,7 +98,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbWorkbookRelatedPartWriter.Append(ExcelPartRef.Workbook(document), workbookParts);
             formulas.ExternalLinkIds = formulas.ExternalLinks.AppendParts(workbookParts);
             IReadOnlyList<XlsbGeneratedRecord> pivotCacheList = pivotCaches.AppendParts(workbookParts);
-            richErrors.AppendParts(workbookParts, hasDynamicArrays);
+            richValues.AppendParts(workbookParts, hasDynamicArrays);
             // A save that collects loss refuses here, before the first byte reaches the destination, or reports what it left out.
             ExcelBinaryWriteLoss.Current?.Complete();
             WritePackage(document, destination, sheets, stylesPart, worksheetParts, hyperlinkPlans, packageParts, workbookParts, sharedStringsPart, formulas, markup, pivotCacheList);
@@ -424,6 +424,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 throw new NotSupportedException("Native XLSB generation requires a standalone DrawingML workbook theme without related parts.");
             }
 
+            RichValueParts richValues = RichValueParts.Find(workbook);
             foreach (var relationship in workbook.Parts) {
                 ExcelPartRef part = relationship.Part;
                 string? type = part.NormalizedRelationshipType;
@@ -431,7 +432,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     || type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "sharedStrings"
                     || type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "styles"
                     || type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "calcChain"
-                    || carriesRelatedParts && XlsbWorkbookRelatedPartWriter.Carries(workbook, part)) continue;
+                    || carriesRelatedParts && XlsbWorkbookRelatedPartWriter.Carries(richValues, part)) continue;
                 XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.PackagePart, null, $"Native XLSB generation does not yet support workbook part '{part.ContentType}'.");
             }
         }

@@ -7,10 +7,12 @@ internal sealed class ManagedBrotliMetaBlock {
     private readonly BlockTypes _literal, _command, _distance;
     private readonly int _postfix, _direct;
     private readonly byte[] _modes;
+    private readonly int[] _uniform;
     private readonly byte[]? _literalMap, _distanceMap;
     private readonly ManagedBrotliPrefixCode[] _literals, _commands, _distances;
 
-    internal ManagedBrotliMetaBlock(ManagedBrotliBitReader input, Action<long>? chargeWork) {
+    internal ManagedBrotliMetaBlock(ManagedBrotliBitReader input, ManagedBrotliTables tables, Action<long>? chargeWork) {
+        Tables = tables;
         _literal = new BlockTypes(input, chargeWork);
         _command = new BlockTypes(input, chargeWork);
         _distance = new BlockTypes(input, chargeWork);
@@ -25,6 +27,59 @@ internal sealed class ManagedBrotliMetaBlock {
         _literals = ReadCodes(input, literalTrees, 256, chargeWork);
         _commands = ReadCodes(input, _command.Count, 704, chargeWork);
         _distances = ReadCodes(input, distanceTrees, 16 + _direct + (48 << _postfix), chargeWork);
+        ManagedBrotliTables.Fill(ref tables.Literals, _literals);
+        ManagedBrotliTables.Fill(ref tables.Commands, _commands);
+        ManagedBrotliTables.Fill(ref tables.Distances, _distances);
+        _uniform = UniformTrees(_literalMap, _literal.Count);
+    }
+
+    internal ManagedBrotliTables Tables { get; }
+    internal BlockTypes LiteralTypes => _literal;
+    internal BlockTypes CommandTypes => _command;
+    internal BlockTypes DistanceTypes => _distance;
+    internal byte[]? LiteralMap => _literalMap;
+    internal byte[]? DistanceMap => _distanceMap;
+
+    /// <summary>The tree of a literal block type that uses the same one in every context, or -1.</summary>
+    internal int UniformLiteralTree(int type) => _uniform[type];
+    internal byte[] LastContexts(int type) => LiteralContexts.Last[_modes[type]];
+    internal byte[] PreviousContexts(int type) => LiteralContexts.Previous[_modes[type]];
+    internal ManagedBrotliPrefixCode LiteralCode(int tree) => _literals[tree];
+    internal ManagedBrotliPrefixCode CommandCode(int tree) => _commands[tree];
+    internal ManagedBrotliPrefixCode DistanceCode(int tree) => _distances[tree];
+
+    private static int[] UniformTrees(byte[]? map, int types) {
+        var trees = new int[types];
+        if (map == null) return trees;
+        for (int type = 0; type < types; type++) {
+            var contexts = new ReadOnlySpan<byte>(map, type << 6, 64);
+            byte tree = contexts[0];
+            trees[type] = tree;
+            foreach (byte other in contexts) {
+                if (other != tree) trees[type] = -1;
+            }
+        }
+        return trees;
+    }
+
+    /// <summary>One of the distances next to the last two.</summary>
+    internal static int NearDistance(int code, int last, int second) {
+        int adjustment = code < 10 ? code - 4 : code - 10;
+        int delta = 1 + (adjustment >> 1);
+        return (code < 10 ? last : second) + ((adjustment & 1) == 0 ? -delta : delta);
+    }
+
+    /// <summary>The distance of a code from 16 on, whose extra bits are taken from <paramref name="bits"/>.</summary>
+    internal int Distance(int code, ref ulong bits, ref int available) {
+        int shifted = code - 16 - _direct;
+        if (shifted < 0) return code - 15;
+        int high = shifted >> _postfix;
+        int low = shifted & ((1 << _postfix) - 1);
+        int extra = 1 + (high >> 1);
+        int offset = ((2 + (high & 1)) << extra) - 4 + (int)(bits & ((1UL << extra) - 1));
+        bits >>= extra;
+        available -= extra;
+        return (offset << _postfix) + low + _direct + 1;
     }
 
     internal int ReadCommand(ManagedBrotliBitReader input, out int insert, out int copy) {
@@ -62,11 +117,7 @@ internal sealed class ManagedBrotliMetaBlock {
         int code = _distances[tree].Decode(input);
         push = code != 0;
         if (code < 4) return recent[code];
-        if (code < 16) {
-            int adjustment = code < 10 ? code - 4 : code - 10;
-            int delta = 1 + (adjustment >> 1);
-            return recent[code < 10 ? 0 : 1] + ((adjustment & 1) == 0 ? -delta : delta);
-        }
+        if (code < 16) return NearDistance(code, recent[0], recent[1]);
         int shifted = code - 16 - _direct;
         if (shifted < 0) return code - 15;
 
@@ -132,7 +183,7 @@ internal sealed class ManagedBrotliMetaBlock {
         return map;
     }
 
-    private sealed class BlockTypes {
+    internal sealed class BlockTypes {
         private readonly ManagedBrotliPrefixCode? _types, _counts;
         private int _current, _previous = 1, _remaining;
 
@@ -145,6 +196,21 @@ internal sealed class ManagedBrotliMetaBlock {
         }
 
         internal int Count { get; }
+        internal int Current => _current;
+
+        /// <summary>How many elements are left of the current block. A meta-block is too short to use up a single type.</summary>
+        internal int Left {
+            get => _types == null ? int.MaxValue : _remaining;
+            set => _remaining = value;
+        }
+
+        internal void Switch(ManagedBrotliBitReader input) {
+            int code = _types!.Decode(input);
+            int next = code == 0 ? _previous : code == 1 ? (_current + 1) % Count : code - 2;
+            _previous = _current;
+            _current = next;
+            _remaining = ReadLength(input);
+        }
 
         internal int Next(ManagedBrotliBitReader input) {
             Next(input, 1, out int type);
@@ -157,13 +223,7 @@ internal sealed class ManagedBrotliMetaBlock {
                 type = 0;
                 return count;
             }
-            if (_remaining == 0) {
-                int code = _types.Decode(input);
-                int next = code == 0 ? _previous : code == 1 ? (_current + 1) % Count : code - 2;
-                _previous = _current;
-                _current = next;
-                _remaining = ReadLength(input);
-            }
+            if (_remaining == 0) Switch(input);
             count = Math.Min(count, _remaining);
             _remaining -= count;
             type = _current;
@@ -174,5 +234,18 @@ internal sealed class ManagedBrotliMetaBlock {
             int code = _counts!.Decode(input);
             return BlockBase[code] + input.Read(BlockExtra[code]);
         }
+    }
+}
+
+/// <summary>The lookup tables of a meta-block's codes, one after another per category. The next meta-block reuses the arrays.</summary>
+internal sealed class ManagedBrotliTables {
+    internal ushort[] Literals = Array.Empty<ushort>();
+    internal ushort[] Commands = Array.Empty<ushort>();
+    internal ushort[] Distances = Array.Empty<ushort>();
+
+    internal static void Fill(ref ushort[] tables, ManagedBrotliPrefixCode[] codes) {
+        int length = codes.Length * ManagedBrotliPrefixCode.TableSize;
+        if (tables.Length < length) tables = new ushort[length];
+        for (int code = 0; code < codes.Length; code++) codes[code].WriteTable(tables, code * ManagedBrotliPrefixCode.TableSize);
     }
 }

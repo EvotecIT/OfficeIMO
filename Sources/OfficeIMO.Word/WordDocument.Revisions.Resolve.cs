@@ -41,6 +41,34 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>The runs that start a field in the paragraphs <paramref name="matches"/> are in, inner fields first.</summary>
+        private static List<OfficeXmlNode> FieldsBesideRevisions(List<RevisionCandidate> matches) {
+            var paragraphs = new HashSet<OfficeXmlNode>();
+            var fields = new List<OfficeXmlNode>();
+            foreach (RevisionCandidate match in matches) {
+                OfficeXmlNode paragraph = match.Element.Parent;
+                while (paragraph.Exists && !paragraph.Is(W, "p")) paragraph = paragraph.Parent;
+                if (!paragraph.Exists || !paragraphs.Add(paragraph)) continue;
+                fields.AddRange(paragraph.DescendantElements(excludeUnknownContent: true)
+                    .Where(node => node.Is(W, "r") && WordHyperlinkField.StartsField(node)));
+            }
+            fields.Reverse();
+            return fields;
+        }
+
+        /// <summary>
+        /// Turns changed links back into hyperlinks once no tracked change is left in them, as Word does: while one is, a
+        /// changed link is stored as a HYPERLINK field.
+        /// </summary>
+        private static void RestoreLinks(List<OfficeXmlNode> fields) {
+            var parts = new Dictionary<OfficeXmlTree, WordPartView?>();
+            foreach (OfficeXmlNode field in fields) {
+                if (!field.IsAttached || field.Tree is not { } tree) continue;
+                if (!parts.TryGetValue(tree, out WordPartView? part)) parts[tree] = part = WordPackageView.OwnedPartContaining(field);
+                if (part != null) WordHyperlinkField.Restore(field, part);
+            }
+        }
+
         private static bool IsRevisionRangeMarker(OfficeXmlNode element) => element.LocalName is "moveFromRangeStart" or "moveToRangeStart";
 
         private static bool IsPropertyChange(OfficeXmlNode element) =>
@@ -201,9 +229,8 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Joins a paragraph whose mark was removed with the paragraph after it, as Word does: what is left of its content
-        /// moves to the start of the next paragraph. The joined paragraph keeps the first paragraph's properties when
-        /// any of its content is left, and the next paragraph's otherwise; the mark that is left, its run properties and
-        /// any section break stay the next paragraph's. A section break on the removed mark goes with it, joining its
+        /// moves to the start of the next paragraph. The properties belong to the mark that is left, so the joined paragraph
+        /// has the next paragraph's, and a formatting change pending on the removed mark goes with it. A section break on the removed mark goes with it, joining its
         /// section to the next one. A paragraph with no paragraph after it in the same container keeps its mark.
         /// </summary>
         private static void RemoveParagraphMark(OfficeXmlNode paragraph) {
@@ -225,25 +252,6 @@ namespace OfficeIMO.Word {
                     paragraph.RemoveKeepingLeadingMarkup();
                 }
                 return;
-            }
-
-            if (properties.Exists && HasVisibleRunContent(paragraph)) {
-                OfficeXmlNode nextProperties = next.Child(W, "pPr");
-                if (nextProperties.IsNone) nextProperties = next.InsertBefore(next.CreateElement(W, "pPr"), next.FirstChild);
-                foreach (OfficeXmlNode child in nextProperties.Elements().ToArray()) {
-                    if (!IsParagraphMarkProperty(child)) child.RemoveKeepingLeadingMarkup();
-                }
-                OfficeXmlNode markProperties = nextProperties.FirstChild;
-                while (markProperties.Exists && !IsParagraphMarkProperty(markProperties)) markProperties = markProperties.NextSibling;
-                foreach (OfficeXmlNode child in properties.Elements().ToArray()) {
-                    if (!IsParagraphMarkProperty(child)) MoveReviewNode(child, nextProperties, markProperties);
-                }
-                // A pending formatting change describes the properties that just moved, so it goes with them.
-                OfficeXmlNode formattingChange = properties.Child(W, "pPrChange");
-                if (formattingChange.Exists) {
-                    nextProperties.RemoveChildren(W, "pPrChange", keepLeadingMarkup: true);
-                    MoveReviewNode(formattingChange, nextProperties, default);
-                }
             }
 
             OfficeXmlNode before = next.FirstChild;
@@ -268,9 +276,6 @@ namespace OfficeIMO.Word {
             if (value != "cont") return;
             cellProperties.InsertOrdered(cellProperties.CreateElement(W, "vMerge"), WTcPrView.Order);
         }
-
-        private static bool IsParagraphMarkProperty(OfficeXmlNode child) =>
-            child.NamespaceId == W && child.LocalName is "rPr" or "sectPr" or "pPrChange";
 
         private static bool HasVisibleRunContent(OfficeXmlNode paragraph) {
             // Only the branch of each mc:AlternateContent that Word renders counts. An equation's runs are m:r, so it
