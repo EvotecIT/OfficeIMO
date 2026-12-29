@@ -31,19 +31,19 @@ public partial class ExcelSheet {
         RangeStyle style = styles.Get(operation, derive);
         try {
             if (_isBatchOperation || Locking.IsNoLock) {
-                StyleCellsLocked(range, firstRow, firstColumn, lastRow, lastColumn, style);
+                StyleCellsLocked(range, firstRow, firstColumn, lastRow, lastColumn, styles, style);
                 return;
             }
 
             ReaderWriterLockSlim lck = _excelDocument.EnsureLock();
             if (lck.IsWriteLockHeld) {
-                StyleCellsLocked(range, firstRow, firstColumn, lastRow, lastColumn, style);
+                StyleCellsLocked(range, firstRow, firstColumn, lastRow, lastColumn, styles, style);
                 return;
             }
 
             lck.EnterWriteLock();
             try {
-                StyleCellsLocked(range, firstRow, firstColumn, lastRow, lastColumn, style);
+                StyleCellsLocked(range, firstRow, firstColumn, lastRow, lastColumn, styles, style);
             } finally {
                 lck.ExitWriteLock();
             }
@@ -53,12 +53,13 @@ public partial class ExcelSheet {
         }
     }
 
-    private void StyleCellsLocked(ExcelRange? range, int firstRow, int firstColumn, int lastRow, int lastColumn, RangeStyle style) {
+    private void StyleCellsLocked(ExcelRange? range, int firstRow, int firstColumn, int lastRow, int lastColumn,
+        RangeStyleSet styles, RangeStyle style) {
         // Cells in a pending buffer take their styles there.
         MaterializeDeferredDataSetImportKeepingPendingCells();
         // Materialize the workbook while the write lock is held, before another thread can record a cell edit against
         // the deferred package.
-        style.KeepWhileUnchanged(_excelDocument.GetAttachedStylesheet());
+        styles.KeepWhileUnchanged(_excelDocument.GetAttachedStylesheet());
         if (range == null) {
             StyleArea(firstRow, firstColumn, lastRow, lastColumn, style);
         } else {
@@ -108,6 +109,19 @@ public partial class ExcelSheet {
         private const int SlotCount = 64;
         private readonly RangeStyle?[] _slots = new RangeStyle?[SlotCount];
         private RangeStyle? _derived;
+        private ExcelStylesheet? _stylesheet;
+        private int _derivationVersion;
+
+        /// <summary>
+        /// Drops what every change resolved unless it came from this stylesheet and it still stands by it. All changes
+        /// share one stylesheet, so replaced ones are not kept. Call it before the first cell of an edit.
+        /// </summary>
+        internal void KeepWhileUnchanged(ExcelStylesheet? stylesheet) {
+            if (stylesheet != null && ReferenceEquals(stylesheet, _stylesheet) && stylesheet.DerivationVersion == _derivationVersion) return;
+            foreach (RangeStyle? style in _slots) style?.ForgetResolved();
+            _stylesheet = stylesheet;
+            _derivationVersion = stylesheet?.DerivationVersion ?? 0;
+        }
 
         internal RangeStyle Get(ExcelStyleOperation? operation, Func<ExcelStylesheet, uint, uint>? derive) {
             if (operation == null) {
@@ -138,29 +152,18 @@ public partial class ExcelSheet {
         private uint _secondStyle;
         private Dictionary<uint, uint>? _others;
 
-        private ExcelStylesheet? _stylesheet;
-        private int _derivationVersion;
-
         internal ExcelStyleOperation? Operation { get; private set; }
-
-        /// <summary>
-        /// Drops the resolved styles unless they came from this stylesheet and it still stands by them. Call it before the
-        /// first cell of an edit.
-        /// </summary>
-        internal void KeepWhileUnchanged(ExcelStylesheet? stylesheet) {
-            if (stylesheet != null && ReferenceEquals(stylesheet, _stylesheet) && stylesheet.DerivationVersion == _derivationVersion) return;
-            Reset(Operation, _derive);
-            _stylesheet = stylesheet;
-            _derivationVersion = stylesheet?.DerivationVersion ?? 0;
-        }
 
         internal void Reset(ExcelStyleOperation? operation, Func<ExcelStylesheet, uint, uint>? derive) {
             Operation = operation;
             _derive = derive;
+            ForgetResolved();
+        }
+
+        internal void ForgetResolved() {
             _hasFirst = false;
             _hasSecond = false;
             _others?.Clear();
-            _stylesheet = null;
         }
 
         internal uint Resolve(ExcelDocument document, uint baseStyle) {
