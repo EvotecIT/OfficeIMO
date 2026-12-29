@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Workbooks that store cell text inline, as many exporters write them, open with much less memory: saving a sheet of 50,000 rows as PDF needs a third less at its peak. Sheets with formula results outside ASCII gain as well."
+}

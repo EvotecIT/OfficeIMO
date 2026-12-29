@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Writing a number, date, boolean or formula over a cell that stored its text inline no longer leaves the old text behind in the saved cell."
+}
