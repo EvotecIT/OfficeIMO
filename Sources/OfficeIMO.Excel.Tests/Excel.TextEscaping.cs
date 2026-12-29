@@ -64,7 +64,7 @@ public class ExcelTextEscapingTests {
                 : cell.InlineString?.InnerText ?? cell.CellValue?.Text ?? "").ToArray();
         string[] expected = new[] { header }.Concat(values.Select(value =>
             new string(value.Where(c => c >= 0x20 || c == '\t' || c == '\n' || c == '\r').ToArray()))).ToArray();
-        Assert.Equal(expected, actual);
+        Assert.Equal(expected.Select(ExcelSanitizer.EncodeXString), actual);
         Assert.Equal("Data & '\"", workbook.Workbook.Sheets!.Elements<Sheet>().Single().Name!.Value);
         if (cellReferences) {
             stream.Position = 0;
@@ -297,6 +297,7 @@ public class ExcelTextEscapingTests {
         foreach (int offset in new[] { 0, 15, 16, 31, 32, 63, 64, 4096, 32000 }) {
             yield return new string('a', offset) + "&<\u0001>tail";
             yield return "<&>" + new string('b', offset);
+            yield return new string('c', offset) + "_x0041_ _x00\u000141_ 😀_plain_\u0002&end";
         }
     }
 }

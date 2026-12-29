@@ -2,7 +2,6 @@
 using System.Buffers;
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
@@ -12,91 +11,7 @@ namespace OfficeIMO.Csv;
 public sealed partial class CsvDocument
 {
     private const int MaximumPlannedTextPartitions = 16_384;
-
-    private static IEnumerable<T> EnumeratePartitionedTextRows<T>(
-        string text,
-        CsvParser.CsvTextDataReaderRowSource preparedSource,
-        CsvTextPartition[] partitions,
-        int degreeOfParallelism,
-        int batchSize,
-        CsvRecordFactory<T> factory,
-        CancellationToken cancellationToken)
-    {
-        CancellationToken loadCancellationToken = preparedSource.Options.CancellationToken;
-        bool canCancel = cancellationToken.CanBeCanceled || loadCancellationToken.CanBeCanceled;
-        for (int waveStart = 0; waveStart < partitions.Length; waveStart += degreeOfParallelism)
-        {
-            if (canCancel)
-            {
-                ThrowIfParallelReadCancellationRequested(cancellationToken, loadCancellationToken);
-            }
-            int waveCount = Math.Min(degreeOfParallelism, partitions.Length - waveStart);
-            var mapped = new CsvMappedRecordBatch<T>[waveCount];
-            var completed = new bool[waveCount];
-            try
-            {
-                try
-                {
-                    int capturedWaveStart = waveStart;
-                    Parallel.For(
-                        0,
-                        waveCount,
-                        new ParallelOptions {
-                            MaxDegreeOfParallelism = waveCount,
-                            CancellationToken = cancellationToken
-                        },
-                        index => {
-                            if (canCancel)
-                            {
-                                ThrowIfParallelReadCancellationRequested(cancellationToken, loadCancellationToken);
-                            }
-                            mapped[index] = MapTextPartition(
-                                text,
-                                preparedSource.Options,
-                                preparedSource.SourceColumnCount,
-                                partitions[capturedWaveStart + index],
-                                factory,
-                                cancellationToken);
-                            Volatile.Write(ref completed[index], true);
-                            if (canCancel)
-                            {
-                                ThrowIfParallelReadCancellationRequested(cancellationToken, loadCancellationToken);
-                            }
-                        });
-                }
-                catch (AggregateException exception)
-                {
-                    IReadOnlyCollection<Exception> failures = exception.Flatten().InnerExceptions;
-                    Exception first = failures.FirstOrDefault(
-                        static failure => failure is not OperationCanceledException)
-                        ?? failures.First();
-                    ExceptionDispatchInfo.Capture(first).Throw();
-                }
-                for (int partitionIndex = 0; partitionIndex < mapped.Length; partitionIndex++)
-                {
-                    CsvMappedRecordBatch<T> batch = mapped[partitionIndex];
-                    for (int rowIndex = 0; rowIndex < batch.Count; rowIndex++)
-                    {
-                        if (canCancel)
-                        {
-                            ThrowIfParallelReadCancellationRequested(cancellationToken, loadCancellationToken);
-                        }
-                        yield return batch.Rows[rowIndex];
-                    }
-                }
-            }
-            finally
-            {
-                for (int index = 0; index < mapped.Length; index++)
-                {
-                    if (Volatile.Read(ref completed[index]))
-                    {
-                        mapped[index].Return();
-                    }
-                }
-            }
-        }
-    }
+    private const int SmallestPlannedPartition = 256;
 
     private static CsvMappedRecordBatch<T> MapTextPartition<T>(
         string text,
@@ -163,6 +78,27 @@ public sealed partial class CsvDocument
         loadCancellationToken.ThrowIfCancellationRequested();
     }
 
+    private static bool CanPartitionText(string text, int dataStart, int degreeOfParallelism, int batchSize, CsvParsingSettings options) =>
+        dataStart < text.Length &&
+        degreeOfParallelism > 1 &&
+        batchSize > 0 &&
+        !options.TrimWhitespace &&
+        !options.SkipCommentRows &&
+        options.ProgressCallback is null &&
+        !options.CollectParseErrors &&
+        options.ParseErrorAction == CsvParseErrorAction.Throw &&
+        options.Delimiter is not ('\r' or '\n' or '"') &&
+        string.IsNullOrEmpty(options.DelimiterText) &&
+        !options.UsesCustomQuoting &&
+        !options.DetectDelimiter &&
+        options.StaticColumns is null &&
+        options.MaxFieldLength is null &&
+        options.MaxQuotedFieldLength is null &&
+        !options.NormalizeQuotes &&
+        !options.DecodesBackslashEscapes &&
+        !options.InternStrings;
+
+    /// <summary>Plans the whole text at once, for callers that need balanced rounds.</summary>
     private static bool TryCreateTextPartitions(
         string text,
         int dataStart,
@@ -173,197 +109,212 @@ public sealed partial class CsvDocument
         out CsvTextPartition[]? partitions)
     {
         partitions = null;
-        if (dataStart >= text.Length ||
-            degreeOfParallelism <= 1 ||
-            batchSize <= 0 ||
-            options.TrimWhitespace ||
-            options.SkipCommentRows ||
-            options.ProgressCallback is not null ||
-            options.CollectParseErrors ||
-            options.ParseErrorAction != CsvParseErrorAction.Throw ||
-            options.Delimiter is '\r' or '\n' or '"' ||
-            !string.IsNullOrEmpty(options.DelimiterText) ||
-            options.UsesCustomQuoting ||
-            options.DetectDelimiter ||
-            options.StaticColumns is not null ||
-            options.MaxFieldLength is not null ||
-            options.MaxQuotedFieldLength is not null ||
-            options.NormalizeQuotes ||
-            options.DecodesBackslashEscapes ||
-            options.InternStrings)
+        if (!CanPartitionText(text, dataStart, degreeOfParallelism, batchSize, options)) return false;
+
+        var planner = new CsvTextPartitionPlanner(text, dataStart, options);
+        var chunks = new List<CsvTextPartition>(Math.Max(4, (text.Length - dataStart) / 262_144));
+        while (true)
         {
-            return false;
+            if (!planner.TryTakeNext(Math.Min(batchSize, SmallestPlannedPartition), cancellationToken, out CsvTextPartition chunk)) return false;
+            if (chunk.RowCount == 0) break;
+            if (chunks.Count >= MaximumPlannedTextPartitions) return false;
+            chunks.Add(chunk);
+        }
+        if (chunks.Count <= 1) return false;
+
+        partitions = CreateBalancedTextPartitions(chunks, degreeOfParallelism, batchSize);
+        return true;
+    }
+
+    /// <summary>
+    /// Finds the record boundaries of consecutive partitions without parsing fields, so workers can parse one partition
+    /// while the next is looked for.
+    /// </summary>
+    private sealed class CsvTextPartitionPlanner(string text, int dataStart, CsvParsingSettings options)
+    {
+        private readonly int _dataStart = dataStart;
+
+        /// <summary>Gets the start of the first record that no returned partition holds.</summary>
+        internal int Position { get; private set; } = dataStart;
+
+        /// <summary>Gets the number of records in the returned partitions.</summary>
+        internal int PlannedRows { get; private set; }
+
+        internal bool IsAtEnd => Position >= text.Length;
+
+        /// <summary>Returns a partition size that gives every worker several partitions, within the given limits.</summary>
+        internal int GetBalancedRowCount(int degreeOfParallelism, int smallest, int largest)
+        {
+            if (PlannedRows == 0) return smallest;
+            long remainingRows = (long)(text.Length - Position) * PlannedRows / Math.Max(1, Position - _dataStart);
+            return (int)Math.Clamp(remainingRows / (degreeOfParallelism * 4L), smallest, largest);
         }
 
-        var state = new CsvTextPartitionScanState(
-            dataStart,
-            text.Length,
-            Math.Min(batchSize, 256));
-        bool canCancel = cancellationToken.CanBeCanceled || options.CancellationToken.CanBeCanceled;
-        int index = dataStart;
-        int skipThrough = -1;
-        if (Avx2.IsSupported)
+        /// <summary>
+        /// Takes the next records, none at the end of the text. Returns false when they need the ordinary parser; the
+        /// position then stays at the first record of the refused partition.
+        /// </summary>
+        internal bool TryTakeNext(int rowCount, CancellationToken cancellationToken, out CsvTextPartition partition)
         {
-            ref ushort textStart = ref Unsafe.As<char, ushort>(
-                ref MemoryMarshal.GetReference(text.AsSpan()));
-            Vector256<ushort> quote = Vector256.Create((ushort)'"');
-            Vector256<ushort> carriageReturn = Vector256.Create((ushort)'\r');
-            Vector256<ushort> lineFeed = Vector256.Create((ushort)'\n');
-            int vectorEnd = text.Length - Vector256<ushort>.Count;
-            while (index <= vectorEnd)
+            partition = default;
+            var state = new CsvTextPartitionScanState(Position, rowCount);
+            if (!TryScan(ref state, cancellationToken)) return false;
+            if (state.PartitionRows < rowCount)
             {
-                if (canCancel && ((index - dataStart) & 0xFFFF) == 0)
+                // The text ended first: what follows the last line break is a record of its own.
+                if (state.InQuotes || text.Length - state.RecordStart > ushort.MaxValue) return false;
+                if (text.Length > state.RecordStart)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    options.CancellationToken.ThrowIfCancellationRequested();
+                    if (StartsWithSpecialComment(text, state.RecordStart, options)) return false;
+                    if (options.AllowEmptyLines || !IsEmptyTextRecord(text, state.RecordStart, text.Length, options)) state.PartitionRows++;
                 }
+                state.RecordStart = text.Length;
+            }
+            partition = new CsvTextPartition(Position, state.RecordStart, state.PartitionRows);
+            Position = state.RecordStart;
+            PlannedRows += state.PartitionRows;
+            return true;
+        }
 
-                Vector256<ushort> values = Vector256.LoadUnsafe(
-                    ref textStart,
-                    (nuint)index);
-                Vector256<ushort> matches = Avx2.Or(
-                    Avx2.CompareEqual(values, quote),
-                    Avx2.Or(
-                        Avx2.CompareEqual(values, carriageReturn),
-                        Avx2.CompareEqual(values, lineFeed)));
-                uint mask = unchecked((uint)Avx2.MoveMask(matches.AsByte())) & 0x55555555u;
-                while (mask != 0)
+        /// <summary>Scans until the partition is full or the text ends. Returns false for a record that needs the ordinary parser.</summary>
+        private bool TryScan(ref CsvTextPartitionScanState state, CancellationToken cancellationToken)
+        {
+            bool canCancel = cancellationToken.CanBeCanceled || options.CancellationToken.CanBeCanceled;
+            int scanStart = Position;
+            int index = scanStart;
+            int skipThrough = -1;
+            if (Avx2.IsSupported)
+            {
+                ref ushort textStart = ref Unsafe.As<char, ushort>(
+                    ref MemoryMarshal.GetReference(text.AsSpan()));
+                Vector256<ushort> quote = Vector256.Create((ushort)'"');
+                Vector256<ushort> carriageReturn = Vector256.Create((ushort)'\r');
+                Vector256<ushort> lineFeed = Vector256.Create((ushort)'\n');
+                int vectorEnd = text.Length - Vector256<ushort>.Count;
+                while (index <= vectorEnd)
                 {
-                    int offset = BitOperations.TrailingZeroCount(mask) >> 1;
-                    int specialIndex = index + offset;
-                    mask &= mask - 1;
-                    if (specialIndex <= skipThrough)
+                    if (canCancel && ((index - scanStart) & 0xFFFF) == 0)
                     {
-                        continue;
+                        cancellationToken.ThrowIfCancellationRequested();
+                        options.CancellationToken.ThrowIfCancellationRequested();
                     }
-                    if (!TryProcessTextPartitionSpecial(
-                            text,
-                            specialIndex,
-                            options,
-                            ref state,
-                            ref skipThrough))
-                    {
-                        return false;
-                    }
-                }
-                index += Vector256<ushort>.Count;
-            }
-        }
-        else if (System.Runtime.Intrinsics.Arm.AdvSimd.IsSupported)
-        {
-            ref ushort textStart = ref Unsafe.As<char, ushort>(ref MemoryMarshal.GetReference(text.AsSpan()));
-            int vectorEnd = text.Length - 32;
-            for (; index <= vectorEnd; index += 32)
-            {
-                if (canCancel && ((index - dataStart) & 0xFFFF) == 0)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    options.CancellationToken.ThrowIfCancellationRequested();
-                }
-                uint mask = CsvSimdMasks.ReadTextSpecial32Arm(ref textStart, index, (byte)'"', includeQuote: false);
-                while (mask != 0)
-                {
-                    int specialIndex = index + BitOperations.TrailingZeroCount(mask);
-                    mask &= mask - 1;
-                    if (specialIndex <= skipThrough) continue;
-                    if (!TryProcessTextPartitionSpecial(text, specialIndex, options, ref state, ref skipThrough))
-                        return false;
-                }
-            }
-        }
-        else if (Vector128.IsHardwareAccelerated)
-        {
-            ref ushort textStart = ref Unsafe.As<char, ushort>(ref MemoryMarshal.GetReference(text.AsSpan()));
-            var quote = Vector128.Create((ushort)'"');
-            var cr = Vector128.Create((ushort)'\r');
-            var lf = Vector128.Create((ushort)'\n');
-            int vectorEnd = text.Length - Vector128<ushort>.Count;
-            for (; index <= vectorEnd; index += Vector128<ushort>.Count)
-            {
-                if (canCancel && ((index - dataStart) & 0xFFFF) == 0)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    options.CancellationToken.ThrowIfCancellationRequested();
-                }
-                var values = Vector128.LoadUnsafe(ref textStart, (nuint)index);
-                uint mask = (Vector128.Equals(values, quote) | Vector128.Equals(values, cr)
-                    | Vector128.Equals(values, lf)).ExtractMostSignificantBits();
-                while (mask != 0)
-                {
-                    int specialIndex = index + BitOperations.TrailingZeroCount(mask);
-                    mask &= mask - 1;
-                    if (specialIndex <= skipThrough) continue;
-                    if (!TryProcessTextPartitionSpecial(text, specialIndex, options, ref state, ref skipThrough))
-                        return false;
-                }
-            }
-        }
 
-        for (; index < text.Length; index++)
-        {
-            if (canCancel && ((index - dataStart) & 0xFFFF) == 0)
+                    Vector256<ushort> values = Vector256.LoadUnsafe(
+                        ref textStart,
+                        (nuint)index);
+                    Vector256<ushort> matches = Avx2.Or(
+                        Avx2.CompareEqual(values, quote),
+                        Avx2.Or(
+                            Avx2.CompareEqual(values, carriageReturn),
+                            Avx2.CompareEqual(values, lineFeed)));
+                    uint mask = unchecked((uint)Avx2.MoveMask(matches.AsByte())) & 0x55555555u;
+                    while (mask != 0)
+                    {
+                        int offset = BitOperations.TrailingZeroCount(mask) >> 1;
+                        int specialIndex = index + offset;
+                        mask &= mask - 1;
+                        if (specialIndex <= skipThrough)
+                        {
+                            continue;
+                        }
+                        if (!TryProcessTextPartitionSpecial(
+                                text,
+                                specialIndex,
+                                options,
+                                ref state,
+                                ref skipThrough))
+                        {
+                            return false;
+                        }
+                        if (state.IsFull) return true;
+                    }
+                    index += Vector256<ushort>.Count;
+                }
+            }
+            else if (System.Runtime.Intrinsics.Arm.AdvSimd.IsSupported)
+            {
+                ref ushort textStart = ref Unsafe.As<char, ushort>(ref MemoryMarshal.GetReference(text.AsSpan()));
+                int vectorEnd = text.Length - 32;
+                for (; index <= vectorEnd; index += 32)
+                {
+                    if (canCancel && ((index - scanStart) & 0xFFFF) == 0)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        options.CancellationToken.ThrowIfCancellationRequested();
+                    }
+                    uint mask = CsvSimdMasks.ReadTextSpecial32Arm(ref textStart, index, (byte)'"', includeQuote: false);
+                    while (mask != 0)
+                    {
+                        int specialIndex = index + BitOperations.TrailingZeroCount(mask);
+                        mask &= mask - 1;
+                        if (specialIndex <= skipThrough) continue;
+                        if (!TryProcessTextPartitionSpecial(text, specialIndex, options, ref state, ref skipThrough))
+                            return false;
+                        if (state.IsFull) return true;
+                    }
+                }
+            }
+            else if (Vector128.IsHardwareAccelerated)
+            {
+                ref ushort textStart = ref Unsafe.As<char, ushort>(ref MemoryMarshal.GetReference(text.AsSpan()));
+                var quote = Vector128.Create((ushort)'"');
+                var cr = Vector128.Create((ushort)'\r');
+                var lf = Vector128.Create((ushort)'\n');
+                int vectorEnd = text.Length - Vector128<ushort>.Count;
+                for (; index <= vectorEnd; index += Vector128<ushort>.Count)
+                {
+                    if (canCancel && ((index - scanStart) & 0xFFFF) == 0)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        options.CancellationToken.ThrowIfCancellationRequested();
+                    }
+                    var values = Vector128.LoadUnsafe(ref textStart, (nuint)index);
+                    uint mask = (Vector128.Equals(values, quote) | Vector128.Equals(values, cr)
+                        | Vector128.Equals(values, lf)).ExtractMostSignificantBits();
+                    while (mask != 0)
+                    {
+                        int specialIndex = index + BitOperations.TrailingZeroCount(mask);
+                        mask &= mask - 1;
+                        if (specialIndex <= skipThrough) continue;
+                        if (!TryProcessTextPartitionSpecial(text, specialIndex, options, ref state, ref skipThrough))
+                            return false;
+                        if (state.IsFull) return true;
+                    }
+                }
+            }
+
+            for (; index < text.Length; index++)
+            {
+                if (canCancel && ((index - scanStart) & 0xFFFF) == 0)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    options.CancellationToken.ThrowIfCancellationRequested();
+                }
+
+                char value = text[index];
+                if (value is not '"' and not '\r' and not '\n' || index <= skipThrough)
+                {
+                    continue;
+                }
+                if (!TryProcessTextPartitionSpecial(
+                        text,
+                        index,
+                        options,
+                        ref state,
+                        ref skipThrough))
+                {
+                    return false;
+                }
+                if (state.IsFull) return true;
+            }
+
+            if (canCancel)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 options.CancellationToken.ThrowIfCancellationRequested();
             }
-
-            char value = text[index];
-            if (value is not '"' and not '\r' and not '\n' || index <= skipThrough)
-            {
-                continue;
-            }
-            if (!TryProcessTextPartitionSpecial(
-                    text,
-                    index,
-                    options,
-                    ref state,
-                    ref skipThrough))
-            {
-                return false;
-            }
+            return true;
         }
-
-        if (canCancel)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            options.CancellationToken.ThrowIfCancellationRequested();
-        }
-
-        if (state.InQuotes || text.Length - state.RecordStart > ushort.MaxValue)
-        {
-            return false;
-        }
-        int finalLength = text.Length - state.RecordStart;
-        if (finalLength > 0)
-        {
-            if (StartsWithSpecialComment(text, state.RecordStart, options))
-            {
-                return false;
-            }
-            state.PartitionRows++;
-        }
-        if (state.PartitionRows > 0)
-        {
-            if (state.Result.Count >= MaximumPlannedTextPartitions)
-            {
-                return false;
-            }
-            state.Result.Add(new CsvTextPartition(
-                state.PartitionStart,
-                text.Length,
-                state.PartitionRows));
-        }
-
-        if (state.Result.Count <= 1)
-        {
-            return false;
-        }
-
-        partitions = CreateBalancedTextPartitions(
-            state.Result,
-            degreeOfParallelism,
-            batchSize);
-        return true;
     }
 
     private static CsvTextPartition[] CreateBalancedTextPartitions(
@@ -500,27 +451,19 @@ public sealed partial class CsvDocument
             recordEnd++;
             skipThrough = recordEnd - 1;
         }
-        if (index > state.RecordStart || options.AllowEmptyLines)
+        if (options.AllowEmptyLines || !IsEmptyTextRecord(text, state.RecordStart, index, options))
         {
             state.PartitionRows++;
         }
         state.RecordStart = recordEnd;
         state.QuoteStart = -1;
-        if (state.PartitionRows == state.BatchSize)
-        {
-            if (state.Result.Count >= MaximumPlannedTextPartitions)
-            {
-                return false;
-            }
-            state.Result.Add(new CsvTextPartition(
-                state.PartitionStart,
-                recordEnd,
-                state.PartitionRows));
-            state.PartitionStart = recordEnd;
-            state.PartitionRows = 0;
-        }
         return true;
     }
+
+    /// <summary>Whether the parser passes over this record: a blank line, or one empty quoted field.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsEmptyTextRecord(string text, int start, int end, CsvParsingSettings options) =>
+        end == start || end - start == 2 && text[start] == '"' && !options.QuotesAreData;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool StartsWithSpecialComment(
@@ -531,29 +474,14 @@ public sealed partial class CsvDocument
         text[recordStart] == options.CommentCharacter &&
         (options.SkipCommentRowsBeforeHeader || options.RecognizeW3CFieldsHeader);
 
-    private struct CsvTextPartitionScanState
+    private struct CsvTextPartitionScanState(int start, int rowCount)
     {
-        internal CsvTextPartitionScanState(
-            int dataStart,
-            int textLength,
-            int batchSize)
-        {
-            Result = new List<CsvTextPartition>(Math.Max(4, (textLength - dataStart) / 262_144));
-            PartitionStart = dataStart;
-            PartitionRows = 0;
-            BatchSize = batchSize;
-            RecordStart = dataStart;
-            QuoteStart = -1;
-            InQuotes = false;
-        }
-
-        internal List<CsvTextPartition> Result;
-        internal int PartitionStart;
         internal int PartitionRows;
-        internal int BatchSize;
-        internal int RecordStart;
-        internal int QuoteStart;
+        internal int RecordStart = start;
+        internal int QuoteStart = -1;
         internal bool InQuotes;
+
+        internal readonly bool IsFull => PartitionRows == rowCount;
     }
 
     private readonly struct CsvTextPartition
