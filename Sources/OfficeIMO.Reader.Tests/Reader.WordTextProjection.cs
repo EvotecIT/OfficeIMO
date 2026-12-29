@@ -335,6 +335,44 @@ public sealed class ReaderWordTextProjectionTests {
         Assert.Contains(StreamedCapability, text.CapabilitiesUsed);
     }
 
+    // What a paragraph shows beside its plain text: check boxes, symbols, and the words of text boxes and grouped shapes.
+    // "|" stands for a line break. Every projection reads the same.
+    [Theory]
+    [InlineData("<w:p>" + TickedBox + "<w:r><w:t xml:space=\"preserve\"> Agree</w:t></w:r></w:p>", "\u2612 Agree")]
+    [InlineData("<w:p><w:sdt><w:sdtPr><w14:checkbox><w14:checked w14:val=\"0\"/></w14:checkbox></w:sdtPr><w:sdtContent><w:r><w:t>\u2610</w:t></w:r></w:sdtContent></w:sdt>"
+        + "<w:r><w:t xml:space=\"preserve\"> Agree</w:t></w:r></w:p>", "\u2610 Agree")]
+    [InlineData("<w:p>" + FormBoxStart + "<w:default w:val=\"0\"/><w:checked/>" + FormBoxEnd + "<w:r><w:t xml:space=\"preserve\"> Agree</w:t></w:r></w:p>", "\u2612 Agree")]
+    [InlineData("<w:p>" + FormBoxStart + "<w:default w:val=\"1\"/><w:checked w:val=\"0\"/>" + FormBoxEnd + "<w:r><w:t xml:space=\"preserve\"> Agree</w:t></w:r></w:p>", "\u2610 Agree")]
+    [InlineData("<w:p><w:r><w:t xml:space=\"preserve\">Dose 5 </w:t><w:sym w:font=\"Symbol\" w:char=\"F06D\"/><w:t>g</w:t></w:r></w:p>", "Dose 5 \u03BCg")]
+    [InlineData("<w:p><w:r><w:t xml:space=\"preserve\">Call </w:t><w:sym w:font=\"Wingdings 2\" w:char=\"F027\"/></w:r></w:p>", "Call [Wingdings 2 F027]")]
+    [InlineData("<w:p><w:r><w:t>Body text</w:t></w:r><w:r><w:pict><v:shape><v:textbox><w:txbxContent>"
+        + "<w:p>" + TickedBox + "<w:r><w:t>Invoice number</w:t></w:r></w:p><w:p><w:r><w:t>12345</w:t></w:r></w:p>"
+        + "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Total</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>99</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>"
+        + "</w:txbxContent></v:textbox></v:shape></w:pict></w:r><w:r><w:t>after</w:t></w:r></w:p>", "Body text|\u2612Invoice number|12345|Total|99|after")]
+    [InlineData("<w:p><w:r><w:t>Body</w:t></w:r><w:r><w:pict><v:group><v:shape><v:textbox><w:txbxContent><w:p><w:r><w:t>First</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape>"
+        + "<v:group><v:shape><v:textbox><w:txbxContent><w:p><w:r><w:t>Second</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></v:group></v:group></w:pict></w:r></w:p>", "Body|First|Second")]
+    [InlineData("<w:p><w:r><w:t>Body</w:t></w:r><w:r><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">"
+        + "<mc:Choice Requires=\"wpg\"><w:drawing><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\"><wp:extent cx=\"100\" cy=\"100\"/><wp:docPr id=\"7\" name=\"Group\"/>"
+        + "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:wgp><wpg:grpSp><wps:wsp><wps:txbx><w:txbxContent>"
+        + "<w:p><w:r><w:t>Grouped</w:t></w:r></w:p></w:txbxContent></wps:txbx></wps:wsp></wpg:grpSp></wpg:wgp></a:graphicData></a:graphic></wp:inline></w:drawing></mc:Choice>"
+        + "<mc:Fallback><w:t>Fallback</w:t></mc:Fallback></mc:AlternateContent></w:r></w:p>", "Body|Grouped")]
+    public void EveryProjectionReadsCheckBoxesSymbolsAndShapeText(string paragraph, string expected) {
+        byte[] package = CreateDocumentWithParagraph(paragraph.Replace("<w:pict>", "<w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\">"));
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
+        OfficeDocumentReadResult Read(ReaderProjection projection) => reader.ReadDocument(package, "shown.docx", new ReaderOptions { Projection = projection });
+
+        foreach (ReaderProjection projection in new[] { ReaderProjection.Full, ReaderProjection.TextAndMetadata }) {
+            Assert.Equal(expected, Assert.Single(Read(projection).Blocks, block => block.Text.Length > 0).Text.Replace('\n', '|'));
+        }
+        OfficeDocumentReadResult streamed = Read(ReaderProjection.Text);
+        Assert.Equal(expected, streamed.GetText().Replace("\r\n", "\n").Replace('\n', '|'));
+        Assert.Contains(StreamedCapability, streamed.CapabilitiesUsed);
+    }
+
+    private const string TickedBox = "<w:sdt><w:sdtPr><w14:checkbox><w14:checked w14:val=\"1\"/></w14:checkbox></w:sdtPr><w:sdtContent><w:r><w:t>\u2612</w:t></w:r></w:sdtContent></w:sdt>";
+    private const string FormBoxStart = "<w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:name w:val=\"Agree\"/><w:enabled/><w:checkBox><w:sizeAuto/>";
+    private const string FormBoxEnd = "</w:checkBox></w:ffData></w:fldChar></w:r><w:r><w:instrText> FORMCHECKBOX </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
+
     // A paragraph of plain runs still belongs to the field an earlier paragraph opened: instruction text stays hidden
     // and result text stays visible.
     [Theory]

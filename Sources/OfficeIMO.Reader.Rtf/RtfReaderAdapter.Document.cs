@@ -152,13 +152,13 @@ internal static partial class RtfReaderAdapter {
                     AddRtfImage(image, location, projection, ref assetIndex);
                     break;
                 case RtfObject rtfObject:
-                    projection.Blocks.Add(new OfficeDocumentBlock { Id = location.BlockAnchor!, Kind = "object", Text = rtfObject.ToPlainText(), Location = location });
+                    projection.Blocks.Add(new OfficeDocumentBlock { Id = location.BlockAnchor!, Kind = "object", Text = RtfCurrentText.Read(rtfObject), Location = location });
                     ProjectRtfParagraphContent(rtfObject.Result, location, projection, ref linkIndex, ref assetIndex, ref formIndex);
                     if (rtfObject.ResultImage != null) AddRtfImage(rtfObject.ResultImage, location, projection, ref assetIndex);
                     if (rtfObject.Data.Length > 0) projection.Assets.Add(BuildRtfObjectAsset(rtfObject, location, assetIndex++));
                     break;
                 case RtfShape shape:
-                    projection.Blocks.Add(new OfficeDocumentBlock { Id = location.BlockAnchor!, Kind = "shape", Text = shape.ToPlainText(), Location = location });
+                    projection.Blocks.Add(new OfficeDocumentBlock { Id = location.BlockAnchor!, Kind = "shape", Text = RtfCurrentText.Read(shape), Location = location });
                     foreach (RtfParagraph paragraph in shape.TextBoxParagraphs) ProjectRtfParagraphContent(paragraph, location, projection, ref linkIndex, ref assetIndex, ref formIndex);
                     break;
             }
@@ -170,7 +170,7 @@ internal static partial class RtfReaderAdapter {
             projection.Blocks.Add(new OfficeDocumentBlock {
                 Id = id,
                 Kind = "header-footer",
-                Text = headerFooter.ToPlainText(),
+                Text = RtfCurrentText.Read(headerFooter),
                 Location = location
             });
             foreach (RtfParagraph paragraph in headerFooter.Paragraphs) {
@@ -184,7 +184,7 @@ internal static partial class RtfReaderAdapter {
             projection.Blocks.Add(new OfficeDocumentBlock {
                 Id = id,
                 Kind = "note",
-                Text = note.ToPlainText(),
+                Text = RtfCurrentText.Read(note),
                 Location = location
             });
             foreach (RtfParagraph paragraph in note.Paragraphs) {
@@ -199,7 +199,7 @@ internal static partial class RtfReaderAdapter {
         bool isList = paragraph.ListKind != RtfListKind.None;
         return new OfficeDocumentBlock {
             Id = location.BlockAnchor!, Kind = isList ? "list-item" : paragraph.OutlineLevel.HasValue ? "heading" : "paragraph",
-            Text = paragraph.ToPlainText(), Level = paragraph.OutlineLevel ?? paragraph.ListLevel,
+            Text = RtfCurrentText.Read(paragraph), Level = paragraph.OutlineLevel ?? paragraph.ListLevel,
             // The plain text leaves list numbering out, so a numbered item carries the number its list resolves to.
             // An item whose list cannot be resolved gets no marker rather than a placeholder.
             Marker = paragraph.ListKind == RtfListKind.Bullet ? "-"
@@ -219,7 +219,7 @@ internal static partial class RtfReaderAdapter {
             if (inline is RtfRun run && run.Hyperlink != null) projection.Links.Add(BuildRtfLink(run.Hyperlink.ToString(), null, run.Text, location, linkIndex++));
             else if (inline is RtfField field) {
                 RtfHyperlinkField? hyperlink = field.HyperlinkField;
-                if (hyperlink != null && (hyperlink.Target != null || !string.IsNullOrWhiteSpace(hyperlink.SubAddress))) projection.Links.Add(BuildRtfLink(hyperlink.Target?.ToString(), hyperlink.SubAddress, field.ToPlainText(), location, linkIndex++));
+                if (hyperlink != null && (hyperlink.Target != null || !string.IsNullOrWhiteSpace(hyperlink.SubAddress))) projection.Links.Add(BuildRtfLink(hyperlink.Target?.ToString(), hyperlink.SubAddress, RtfCurrentText.Read(field), location, linkIndex++));
                 if (field.FormFieldData != null) projection.Forms.Add(BuildRtfForm(field, location, formIndex++));
                 ProjectRtfParagraphContent(field.Result, location, projection, ref linkIndex, ref assetIndex, ref formIndex);
             } else if (inline is RtfImage image) AddRtfImage(image, location, projection, ref assetIndex);
@@ -270,7 +270,7 @@ internal static partial class RtfReaderAdapter {
         RtfFormFieldData data = field.FormFieldData!;
         return new OfficeDocumentFormField {
             Id = "rtf-form-" + index.ToString("D4", CultureInfo.InvariantCulture), Name = data.Name,
-            Kind = data.Kind?.ToString() ?? "unknown", Value = field.ToPlainText(), IsReadOnly = data.Protected == true,
+            Kind = data.Kind?.ToString() ?? "unknown", Value = data.IsChecked is bool ticked ? ticked ? "true" : "false" : RtfCurrentText.Read(field), IsReadOnly = data.Protected == true,
             Location = BuildRtfRichLocation(owner.Path!, owner.SourceBlockIndex, "form-field", "rtf-form-" + index.ToString("D4", CultureInfo.InvariantCulture))
         };
     }

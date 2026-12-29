@@ -126,6 +126,7 @@ internal static partial class OdfTextCodec {
         }
         internal int SourceCharacters { get; private set; }
         internal string Text => JoinBounded(_order.Select(node => _text.TryGetValue(node, out string? value) ? value : string.Empty), string.Empty);
+        internal IEnumerable<(XNode Node, string Text)> Parts => _order.Select(node => (node, _text.TryGetValue(node, out string? value) ? value : string.Empty));
         internal void Register(XNode node, int characters) {
             if (characters > _maximumCharacters - SourceCharacters)
                 throw Limit(nameof(MaximumDecodedCharacters), _admissionMaximum);

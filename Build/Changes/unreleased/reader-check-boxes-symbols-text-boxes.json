@@ -1,0 +1,11 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Word",
+    "OfficeIMO.Reader.Rtf",
+    "OfficeIMO.Reader.OpenDocument",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "The Reader shows ticked and unticked check boxes in Word and RTF files as ☒ and ☐, and an RTF check box reports `true` or `false` in `Forms`. Word symbols read as their characters, or as the font and code when the character is not known, and text in grouped Word shapes is included. Text boxes in Word and OpenDocument text files are on lines of their own, as are their paragraphs. RTF text that a tracked change deleted is left out."
+}
