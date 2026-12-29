@@ -1,6 +1,7 @@
 using OfficeIMO.Excel.Xlsb.Biff12;
 using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
 
 namespace OfficeIMO.Excel.Xlsb.Projection {
@@ -110,10 +111,12 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 related.Link(WorkbookPart, partName, OfficeIMO.Excel.Xlsb.Write.XlsbWorkbookRelatedPartWriter.CustomXmlRelationshipType);
             foreach ((_, string partName) in native.PersonParts)
                 related.Link(WorkbookPart, partName, OfficeIMO.Excel.Xlsb.Write.XlsbThreadedCommentParts.PersonRelationshipType);
-            if (native.HasDynamicArrays) {
-                byte[] metadata = ExcelSheet.CreateDynamicArrayMetadata();
+            if (native.HasDynamicArrays || native.RichErrors.Count != 0) {
+                byte[] metadata = ExcelSheet.CreateCellMetadata(native.HasDynamicArrays, native.RichErrors, out byte[]? richValues, out byte[]? richStructures);
+                if (richValues != null) AddRichPart(ExcelPartKind.RichValues, richValues);
+                if (richStructures != null) AddRichPart(ExcelPartKind.RichValueStructures, richStructures);
                 package.CreateBinaryPart("/xl/metadata.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheetMetadata+xml", metadata);
-                package.AddRelationship(WorkbookPart, Biff12.XlsbDynamicArrayMetadata.RelationshipType, "metadata.xml");
+                package.AddRelationship(WorkbookPart, Biff12.XlsbCellMetadata.RelationshipType, "metadata.xml");
             }
             if (!strings.TryWrite(package, WorkbookPart, declareNewCounts: false)) throw new InvalidOperationException("The projected workbook cannot add its shared strings.");
 
@@ -122,6 +125,13 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             using var output = new MemoryStream(16 * 1024);
             package.Save(output);
             return output.ToArray();
+
+            void AddRichPart(ExcelPartKind kind, byte[] content) {
+                ExcelPackagePartType type = ExcelPackagePartTypes.Get(kind);
+                string name = "richData/" + type.Name + ".xml";
+                package.CreateBinaryPart("/xl/" + name, type.ContentType, content);
+                package.AddRelationship(WorkbookPart, type.RelationshipType, name);
+            }
 
             int? LookupSharedString(string text) {
                 int index = strings.IndexOf(text);

@@ -47,6 +47,6 @@ internal static partial class XlsbWorksheetPartWriter {
             value = code;
         }
         return new XlsbWriteCell(cell.Row, cell.Column, cell.StyleIndex, kind, value, formula) { FormulaGroup = cell.FormulaGroup, CellMetadataIndex = cell.CellMetadataIndex,
-            KeepsSourceMetadata = cell.KeepsSourceMetadata };
+            ValueMetadataIndex = cell.ValueMetadataIndex, KeepsSourceMetadata = cell.KeepsSourceMetadata };
     }
 }

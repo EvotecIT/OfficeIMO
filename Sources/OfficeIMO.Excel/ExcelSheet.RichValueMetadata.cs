@@ -21,12 +21,31 @@ namespace OfficeIMO.Excel {
             return index;
         }
 
-        /// <summary>A cell metadata part whose first block marks a dynamic array.</summary>
-        internal static byte[] CreateDynamicArrayMetadata() {
+        /// <summary>
+        /// A cell metadata part whose first cell block marks a dynamic array when the workbook has one, and whose value blocks
+        /// name <paramref name="errors"/> in order, with the parts for their rich values.
+        /// </summary>
+        internal static byte[] CreateCellMetadata(bool dynamicArray, IReadOnlyList<RichValueError> errors, out byte[]? richValues, out byte[]? richStructures) {
             var tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), OfficeXmlNamespaces.SpreadsheetML, "metadata", 32);
             var root = new OfficeXmlNode(tree, tree.Root);
-            EnsureDynamicArrayMetadata(root);
+            if (dynamicArray) EnsureDynamicArrayMetadata(root);
+            richValues = richStructures = null;
+            if (errors.Count != 0) {
+                OfficeXmlNode values = CreateRichRoot("rvData"), structures = CreateRichRoot("rvStructures");
+                AddImportedErrors(root, values, structures, errors);
+                richValues = values.OuterXmlPreservingMarkup();
+                richStructures = structures.OuterXmlPreservingMarkup();
+            }
             return root.OuterXmlPreservingMarkup();
+        }
+
+        /// <summary>An empty root for a rich value or rich value structure part.</summary>
+        internal static OfficeXmlNode CreateRichRoot(string name) {
+            var namespaces = new OfficeXmlNamespaces.Table();
+            OfficeXmlTree tree = OfficeXmlTree.Create(namespaces, namespaces.GetId(RichValueErrorLookup.RichData), name, 8);
+            var root = new OfficeXmlNode(tree, tree.Root);
+            root.DeclareNamespace("xlrd", RichValueErrorLookup.RichData);
+            return root;
         }
 
         private static uint EnsureDynamicArrayMetadata(OfficeXmlNode metadata) {

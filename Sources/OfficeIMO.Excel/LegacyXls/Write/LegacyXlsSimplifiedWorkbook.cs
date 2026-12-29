@@ -60,10 +60,28 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private void Simplify(ExcelDocument document) {
             // Cells may leave out their address. The steps below need it.
             foreach (ExcelSheet sheet in _sheets) sheet.NormalizeImplicitCellReferences();
+            NoteNewerErrors(document);
             foreach (ExcelSheet sheet in _sheets) FixDynamicArrays(sheet);
             foreach (ExcelSheet sheet in _sheets) RewriteFormulas(sheet);
             RewriteDefinedNames(document);
             foreach (ExcelSheet sheet in _sheets) RemoveTables(document, sheet);
+        }
+
+        /// <summary>
+        /// Reports the cells whose error BIFF8 has no code for. They are written with the error the cell stores for this case,
+        /// which is #VALUE! in Excel's own files too.
+        /// </summary>
+        private void NoteNewerErrors(ExcelDocument document) {
+            RichValueErrorLookup errors = RichValueErrorLookup.TryFromWorkbook(ExcelPartRef.Workbook(document));
+            foreach (ExcelSheet sheet in _sheets) {
+                foreach (var cells in sheet.GetWorksheetGridIncludingPendingCells().Rows.SelectMany(static row => row.Cells())
+                    .Where(static cell => cell.ValueType == ExcelCellValueType.Error)
+                    .Select(cell => (cell.Reference, Stored: cell.ValueText, Newer: errors.Find(cell.ValueMetadataIndex)))
+                    .Where(static cell => cell.Newer != null).GroupBy(static cell => (cell.Newer!.Text, cell.Stored)).ToList()) {
+                    LegacyXlsWriter.ApproximateOrRefuse(LegacyXlsWritePreflight.Codes.FormulaResult, sheet,
+                        $"The .xls format has no {(cells.Key.Text == null ? "place for the details of newer errors" : cells.Key.Text + " error")}, so on worksheet '{sheet.Name}' these cells show {cells.Key.Stored} instead: {string.Join(", ", cells.Select(static cell => cell.Reference))}.");
+                }
+            }
         }
 
         /// <summary>Notes the range each dynamic array fills now, and gives the array a cell for every member.</summary>

@@ -77,6 +77,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 value = null;
             }
             if (type != null) writer.WriteAttributeString("t", type);
+            if (cell is { RichErrorIndex: not 0U }) writer.WriteAttributeString("vm", InvariantNumberText.Get(cell.RichErrorIndex));
             if (owner != null && cell!.IsDynamicArray) writer.WriteAttributeString("cm", "1");
             if (formula != null) {
                 writer.WriteStartElement("f", Namespace);
