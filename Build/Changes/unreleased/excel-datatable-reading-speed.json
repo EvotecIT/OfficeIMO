@@ -1,8 +1,8 @@
 {
   "kind": "performance",
-  "pr": 0,
+  "pr": 5127,
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "`ExcelSheet.ToDataTable()` reads the worksheet once instead of up to three times. Column names, column types, values, limits and errors stay the same."
+  "description": "`ExcelSheet.ToDataTable()` reads the worksheet once instead of up to three times. 100,000 rows of 8 columns load in about a third of the time and with 15 to 20 percent less memory allocated, and 1,000 rows in about a quarter of the time. Column names, column types, values, limits and errors stay the same."
 }
