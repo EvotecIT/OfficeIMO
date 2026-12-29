@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
+using OfficeIMO.Excel.LegacyXls.Model;
 using System.Globalization;
 using System.IO.Compression;
 using System.Xml.Linq;
@@ -249,6 +250,26 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(pair.before.Y, pair.after.Y, 2);
                 Assert.Equal(pair.before.Height, pair.after.Height, 2);
             });
+        }
+
+        // The format has a text direction for quarter turns. Excel keeps other text upright, and turns text upside down with a vertical flip.
+        [Theory]
+        [InlineData(90, false, true, 3)]
+        [InlineData(270, true, true, 2)]
+        [InlineData(90, false, false, 2)]
+        [InlineData(45, false, true, null)]
+        [InlineData(180, false, true, null)]
+        public void TextTurnsWithItsShapeByAQuarter(int rotation, bool flipHorizontal, bool keepVertical, int? direction) {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").AddShape("B2:F12", new ExcelShapeOptions { Text = "Go", Rotation = rotation, HorizontalFlip = flipHorizontal, VerticalFlip = !keepVertical, TextVerticalAlignment = OfficeTextVerticalAlignment.Bottom });
+            var messages = new List<string>();
+            using ExcelDocument saved = SaveAsXls(document, direction == null ? messages : null);
+            LegacyXlsDrawingTextObject text = LegacyXlsWorkbook.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report })))
+                .DrawingRecords.Select(record => record.TextObject).Single(item => item != null)!;
+            Assert.Equal(direction ?? 0, (int)text.Rotation);
+            Assert.Equal(direction == null, messages.Any(message => message.Contains("upright", StringComparison.Ordinal)));
+            XElement body = Drawing(saved).Descendants(A + "bodyPr").Single();
+            Assert.Equal((direction == null ? "1" : null, "b"), ((string?)body.Attribute("upright"), (string?)body.Attribute("anchor")));
         }
 
         [Fact]

@@ -38,6 +38,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             string? direction = bodyProperties.Attribute("vert");
             if (direction is "eaVert" or "mongolianVert" or "wordArtVertRtl") Approximate("East Asian vertical text, which is turned instead");
             ushort rotation = direction switch { "wordArtVert" => 1, "vert270" => 2, null or "horz" => 0, _ => 3 };
+            // Text stays upright when the format turns a shape, but it can have a direction of its own, which does for quarter turns.
+            OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(shape);
+            long turn = bodyProperties.BooleanAttribute("upright") == true ? 0L
+                : (transform.Int64Attribute("rot") ?? 0L) + (transform.BooleanAttribute("flipV") == true ? 10800000L : 0L);
+            bool isTurned = turn % 21600000L != 0L;
+            if (isTurned && rotation != 1) {
+                long angle = (turn + rotation switch { 2 => 16200000L, 3 => 5400000L, _ => 0L }) % 21600000L;
+                ushort? direct = (angle < 0L ? angle + 21600000L : angle) switch { 0L => (ushort)0, 5400000L => (ushort)3, 16200000L => (ushort)2, _ => null };
+                isTurned = direct == null;
+                rotation = direct ?? rotation;
+            }
+            if (isTurned) Approximate("text that turns with its shape by other angles than a quarter to the left or right, which stays upright");
             bool isLocked = shape.BooleanAttribute("fLocksText") ?? true;
             return new TextRecords((ushort)(horizontal << 1 | vertical << 4 | (isLocked ? 0x0200 : 0)), rotation, text.ToString(), runs);
         }
@@ -178,7 +190,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             if (new ParagraphProperties(body.Child(A, "p")).Attribute("rtl") is "1" or "true") table.Add(0x008b, 1U);
             if (properties.Child(A, "spAutoFit").Exists) flags |= 0x00020002U; // The shape grows with its text.
             if (flags != 0U) table.Add(0x00bf, flags);
-            if ((properties.Int32Attribute("rot") ?? 0) != 0 || (properties.Int32Attribute("numCol") ?? 1) > 1 || properties.BooleanAttribute("anchorCtr") == true || properties.BooleanAttribute("upright") == true
+            if ((properties.Int32Attribute("rot") ?? 0) != 0 || (properties.Int32Attribute("numCol") ?? 1) > 1 || properties.BooleanAttribute("anchorCtr") == true
                 || (properties.Child(A, "prstTxWarp").Attribute("prst") ?? "textNoShape") != "textNoShape" || properties.Child(A, "sp3d").Exists) {
                 Approximate("columns, turned or centered text areas, WordArt outlines and 3-D effects of shape text");
             }

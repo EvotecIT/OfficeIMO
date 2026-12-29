@@ -415,7 +415,15 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             foreach ((ushort property, string name, uint automatic) in new[] { ((ushort)0x0081, "lIns", 27432U), ((ushort)0x0082, "tIns", 22860U), ((ushort)0x0083, "rIns", 27432U), ((ushort)0x0084, "bIns", 22860U) }) {
                 if ((isAutomatic ? automatic : Value(property)) is <= int.MaxValue and uint inset) body.SetInt64Attribute(name, inset);
             }
-            if (source.Rotation is >= 1 and <= 3) body.SetAttribute("vert", source.Rotation == 1 ? "wordArtVert" : source.Rotation == 2 ? "vert270" : "vert");
+            // The format doesn't turn text with its shape, unless Excel keeps the shape as DrawingML beside its records.
+            OfficeXmlNode transform = shape.Child(Xdr, "spPr").Child(A, "xfrm");
+            long turn = ((transform.Int64Attribute("rot") ?? 0L) + (transform.BooleanAttribute("flipV") == true ? 10800000L : 0L)) % 21600000L;
+            if (turn < 0L) turn += 21600000L;
+            bool isUpright = turn != 0L && properties.All(static property => property.PropertyId != 0x03A9);
+            // A quarter turn of the text that is the same as the one of the shape is text that turns with it.
+            bool turnsAlong = isUpright && ((source.Rotation == 3 && turn == 5400000L) || (source.Rotation == 2 && turn == 16200000L));
+            if (isUpright && !turnsAlong) body.SetAttribute("upright", "1");
+            if (!turnsAlong && source.Rotation is >= 1 and <= 3) body.SetAttribute("vert", source.Rotation == 1 ? "wordArtVert" : source.Rotation == 2 ? "vert270" : "vert");
             body.SetAttribute("anchor", source.VerticalAlignment switch { 2 => "ctr", 3 => "b", 4 => "just", 7 => "dist", _ => "t" });
             if (OfficeArtProperty.GetBoolean(properties, 0x00BF, 0x00020000U, 0x00000002U) == true) body.Append(body.New(A, "spAutoFit"));
         }
