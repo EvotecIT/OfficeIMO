@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel {
                     writer.Write(metadata!.SheetFormatPropertiesXml);
                 }
 
-                WriteDeclaredColumns(writer, sheet.ColumnWidths, stylePlan.TabularStyles);
+                WriteDeclaredColumns(writer, sheet, sheet.ColumnWidths, stylePlan.TabularStyles);
                 if (!string.IsNullOrEmpty(metadata?.Structure?.ColumnsXml)) {
                     writer.Write(metadata!.Structure!.ColumnsXml);
                 }
@@ -895,37 +895,6 @@ namespace OfficeIMO.Excel {
                 if (dataType == typeof(TimeOnly)) return DirectCellValueKind.TimeOnly;
 #endif
                 return DirectCellValueKind.Object;
-            }
-
-            private static void WriteColumns(TextWriter writer, double[]? columnWidths) {
-                if (columnWidths == null || columnWidths.Length == 0) {
-                    return;
-                }
-
-                bool started = false;
-                for (int i = 0; i < columnWidths.Length; i++) {
-                    double width = NormalizeColumnWidth(columnWidths[i]);
-                    if (width <= 0D) {
-                        continue;
-                    }
-
-                    if (!started) {
-                        writer.Write("<cols>");
-                        started = true;
-                    }
-
-                    writer.Write("<col min=\"");
-                    WriteInvariant(writer, i + 1);
-                    writer.Write("\" max=\"");
-                    WriteInvariant(writer, i + 1);
-                    writer.Write("\" width=\"");
-                    WriteColumnWidth(writer, width);
-                    writer.Write("\" bestFit=\"1\" customWidth=\"1\"/>");
-                }
-
-                if (started) {
-                    writer.Write("</cols>");
-                }
             }
 
             private static double NormalizeColumnWidth(double width) {

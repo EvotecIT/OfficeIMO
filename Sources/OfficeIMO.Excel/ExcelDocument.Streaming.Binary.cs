@@ -26,17 +26,17 @@ public partial class ExcelDocument {
         }
 
         internal async Task<int> WriteTable<T>(string name, string[] headers, IAsyncEnumerable<T> rows,
-            Action<ExcelTabularRowWriter, T> writeRow, CancellationToken ct) {
+            Action<ExcelTabularRowWriter, T> writeRow, double[]? dateColumnWidths, CancellationToken ct) {
             Stream? output = null;
             ExcelTabularRowSink? sink = null;
             bool completed = false;
             try {
                 _formulas.BeginSheet(name);
-                if (_legacy != null) sink = _legacy.AddSheet(name, headers.Length);
+                if (_legacy != null) sink = _legacy.AddSheet(name, headers.Length, dateColumnWidths);
                 else {
                     output = _archive!.OpenEntry("xl/worksheets/sheet" + (++_sheetCount).ToString(System.Globalization.CultureInfo.InvariantCulture) + ".bin",
                         CompressionLevel.Fastest, background: true);
-                    sink = new XlsbWorksheetPartWriter.StreamingRowSink(output, headers.Length, _formulas);
+                    sink = new XlsbWorksheetPartWriter.StreamingRowSink(output, headers.Length, dateColumnWidths, _formulas);
                 }
                 if (_options.IncludeHeaderRow) {
                     sink.BeginRow(1);

@@ -86,7 +86,11 @@ namespace OfficeIMO.Excel {
 
         internal sealed class DeclaredStyle {
             private readonly string[] _temporal;
-            internal DeclaredStyle(string attribute, string[] temporal) { Attribute = attribute; _temporal = temporal; }
+            internal DeclaredStyle(string attribute, string[] temporal, double? dateWidth) {
+                Attribute = attribute; _temporal = temporal; DateWidth = dateWidth;
+            }
+            /// <summary>The width that the style's date format needs, zero for any other format, or null without a format.</summary>
+            internal double? DateWidth { get; }
             internal string Attribute { get; }
             internal string ForValue(string? temporalAttribute) => temporalAttribute switch {
                 " s=\"1\"" => _temporal[0], " s=\"2\"" => _temporal[1],

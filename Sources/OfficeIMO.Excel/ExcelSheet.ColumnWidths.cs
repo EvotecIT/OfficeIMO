@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -39,6 +40,14 @@ namespace OfficeIMO.Excel {
             Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
                 bool canReuse = _excelDocument.CanReuseWorksheetMetadataSnapshots;
                 OfficeXmlNode columns = SetColumnWidthsCore(indexes, widths, bestFit: false);
+                // The widths are the caller's now, even when they equal the ones this library gave. New definitions have no entry.
+                if (columns.IsNone) {
+                    foreach (OfficeXmlNode column in GetWorksheetColumns().Children(OfficeXmlNamespaces.SpreadsheetML, "col")) {
+                        if (ReadLayoutUInt32(column, "min") is uint first && Array.BinarySearch(indexes, (int)first) >= 0) {
+                            _excelDocument.DefaultWidthColumns.Remove(column);
+                        }
+                    }
+                }
                 MarkRequiresSavePreparation();
                 if (canReuse && columns.Exists) _excelDocument.RememberAuthoredColumnWidths(ExcelPartRef.WorksheetForMetadata(this), columns, indexes, widths);
             });

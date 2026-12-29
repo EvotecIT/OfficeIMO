@@ -562,7 +562,8 @@ namespace OfficeIMO.Excel {
                 sheet.Table,
                 sheet.IncludeHeaderRow,
                 preserveMissingValues: sheet.OmitBlankCells,
-                useCellValueNumberFormats: sheet.UseCellValueNumberFormats);
+                useCellValueNumberFormats: sheet.UseCellValueNumberFormats,
+                dateColumnWidths: sheet.CreateDateColumnWidths());
             return true;
         }
 
