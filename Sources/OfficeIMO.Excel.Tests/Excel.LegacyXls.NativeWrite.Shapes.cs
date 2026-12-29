@@ -267,6 +267,8 @@ namespace OfficeIMO.Tests {
             LegacyXlsDrawingTextObject text = LegacyXlsWorkbook.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report })))
                 .DrawingRecords.Select(record => record.TextObject).Single(item => item != null)!;
             Assert.Equal(direction ?? 0, (int)text.Rotation);
+            // The text starts at the left and lies at the bottom. In the old format, turned text has the sides of the shape for these.
+            Assert.Equal(direction switch { 2 => (3, 3), 3 => (1, 1), _ => (1, 3) }, ((int)text.HorizontalAlignment, (int)text.VerticalAlignment));
             Assert.Equal(direction == null, messages.Any(message => message.Contains("upright", StringComparison.Ordinal)));
             XElement body = Drawing(saved).Descendants(A + "bodyPr").Single();
             Assert.Equal((direction == null ? "1" : null, "b"), ((string?)body.Attribute("upright"), (string?)body.Attribute("anchor")));
@@ -289,6 +291,148 @@ namespace OfficeIMO.Tests {
             Assert.InRange(shapes[0].Values["adj1"], 29900, 30100);
             Assert.InRange(shapes[0].Values["adj2"], 119000, 121000);
             Assert.InRange(shapes[1].Values.TryGetValue("adj2", out double head) ? head : 50000, 49500, 50500);
+        }
+
+        // Excel doesn't open a workbook with a preset that has only some of its adjustments.
+        [Fact]
+        public void EveryPresetHasAllOfItsAdjustmentsOrNone() {
+            var complete = new Dictionary<string, string>();
+            foreach (string name in "roundRect plaque bracketPair triangle moon parallelogram octagon plus cube donut sun homePlate chevron can star4 star8 star16 star24 star32 bevel leftBracket rightBracket bracePair".Split(' ')) complete.Add(name, "adj");
+            foreach (string name in "rightArrow leftArrow upArrow downArrow leftRightArrow upDownArrow stripedRightArrow notchedRightArrow wedgeRectCallout wedgeEllipseCallout cloudCallout wave doubleWave leftBrace rightBrace".Split(' ')) complete.Add(name, "adj1 adj2");
+            complete.Add("hexagon", "adj vf");
+            complete.Add("wedgeRoundRectCallout", "adj1 adj2 adj3");
+
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            int row = 1;
+            foreach (OfficePresetShapeType type in Enum.GetValues(typeof(OfficePresetShapeType))) {
+                sheet.AddShape(row, 1, new ExcelShapeOptions { ShapeType = type, Width = OfficeLength.Points(90), Height = OfficeLength.Points(60) });
+                row += 5;
+            }
+            using ExcelDocument adjusted = EditDrawing(document, drawing => {
+                foreach (XElement geometry in drawing.Descendants(A + "prstGeom")) {
+                    string names = complete.TryGetValue((string)geometry.Attribute("prst")!, out string? all) ? all : "adj1";
+                    geometry.Element(A + "avLst")!.Add(new XElement(A + "gd", new XAttribute("name", names.Contains("adj2") ? "adj2" : names.Split(' ')[0]), new XAttribute("fmla", "val 30000")));
+                }
+            });
+            using ExcelDocument saved = SaveAsXls(adjusted, new List<string>());
+            Dictionary<string, string> found = Drawing(saved).Descendants(A + "prstGeom").Where(geometry => geometry.Descendants(A + "gd").Any())
+                .ToDictionary(geometry => (string)geometry.Attribute("prst")!, geometry => string.Join(" ", geometry.Descendants(A + "gd").Select(guide => (string)guide.Attribute("name")!)));
+            Assert.Equal(complete.OrderBy(pair => pair.Key, StringComparer.Ordinal), found.OrderBy(pair => pair.Key, StringComparer.Ordinal));
+        }
+
+        [Fact]
+        public void EveryPresetHasTheDefaultAdjustmentsOfTheFormat() {
+            var expected = new Dictionary<string, string> {
+                ["adj=50000"] = "triangle homePlate chevron moon diagStripe",
+                ["adj=25000"] = "parallelogram trapezoid donut cube can sun plus",
+                ["adj1=25000 adj2=25000"] = "nonIsoscelesTrapezoid",
+                ["hf=105146 vf=110557"] = "pentagon",
+                ["adj=25000 vf=115470"] = "hexagon",
+                ["hf=102572 vf=105210"] = "heptagon",
+                ["adj=29289"] = "octagon",
+                ["vf=105146"] = "decagon",
+                ["adj=12500"] = "star4 bevel verticalScroll horizontalScroll",
+                ["adj=19098 hf=105146 vf=110557"] = "star5",
+                ["adj=28868 hf=115470"] = "star6",
+                ["adj=34601 hf=102572 vf=105210"] = "star7",
+                ["adj=37500"] = "star8 star12 star16 star24 star32",
+                ["adj=42533 hf=105146"] = "star10",
+                ["adj=16667"] = "roundRect round1Rect snip1Rect plaque foldedCorner bracketPair",
+                ["adj1=16667 adj2=0"] = "round2SameRect round2DiagRect snip2SameRect",
+                ["adj1=16667 adj2=16667"] = "snipRoundRect",
+                ["adj1=0 adj2=16667"] = "snip2DiagRect",
+                ["adj=100000"] = "teardrop",
+                ["adj1=0 adj2=16200000"] = "pie",
+                ["adj1=10800000 adj2=0 adj3=25000"] = "blockArc",
+                ["adj=18750"] = "noSmoking",
+                ["adj1=50000 adj2=50000"] = "rightArrow leftArrow upArrow downArrow stripedRightArrow notchedRightArrow leftRightArrow upDownArrow corner bentConnector4 curvedConnector4",
+                ["adj1=25000 adj2=25000 adj3=25000"] = "bentUpArrow leftUpArrow leftRightUpArrow",
+                ["adj1=22500 adj2=22500 adj3=22500"] = "quadArrow",
+                ["adj1=25000 adj2=25000 adj3=25000 adj4=64977"] = "leftArrowCallout rightArrowCallout upArrowCallout downArrowCallout",
+                ["adj1=25000 adj2=25000 adj3=25000 adj4=48123"] = "leftRightArrowCallout upDownArrowCallout",
+                ["adj1=18515 adj2=18515 adj3=18515 adj4=48123"] = "quadArrowCallout",
+                ["adj1=25000 adj2=25000 adj3=25000 adj4=43750"] = "bentArrow",
+                ["adj1=25000 adj2=25000 adj3=25000 adj4=43750 adj5=75000"] = "uturnArrow",
+                ["adj1=12500 adj2=1142319 adj3=20457681 adj4=10800000 adj5=12500"] = "circularArrow",
+                ["adj1=12500 adj2=-1142319 adj3=1142319 adj4=10800000 adj5=12500"] = "leftCircularArrow",
+                ["adj1=12500 adj2=1142319 adj3=20457681 adj4=11942319 adj5=12500"] = "leftRightCircularArrow",
+                ["adj1=25000 adj2=50000 adj3=25000"] = "curvedRightArrow curvedLeftArrow curvedUpArrow curvedDownArrow",
+                ["adj1=25000 adj2=16667"] = "swooshArrow",
+                ["adj=4653"] = "smileyFace",
+                ["adj1=12500"] = "frame",
+                ["adj1=33333 adj2=33333"] = "halfFrame",
+                ["adj1=2700000 adj2=16200000"] = "chord",
+                ["adj1=16200000 adj2=0"] = "arc",
+                ["adj=8333"] = "leftBracket rightBracket bracePair",
+                ["adj1=8333 adj2=50000"] = "leftBrace rightBrace",
+                ["adj1=50000"] = "bentConnector3 curvedConnector3",
+                ["adj1=50000 adj2=50000 adj3=50000"] = "bentConnector5 curvedConnector5",
+                ["adj1=18750 adj2=-8333 adj3=112500 adj4=-38333"] = "callout1 accentCallout1 borderCallout1 accentBorderCallout1",
+                ["adj1=18750 adj2=-8333 adj3=18750 adj4=-16667 adj5=112500 adj6=-46667"] = "callout2 accentCallout2 borderCallout2 accentBorderCallout2",
+                ["adj1=18750 adj2=-8333 adj3=18750 adj4=-16667 adj5=100000 adj6=-16667 adj7=112963 adj8=-8333"] = "callout3 accentCallout3 borderCallout3 accentBorderCallout3",
+                ["adj1=-20833 adj2=62500"] = "wedgeRectCallout wedgeEllipseCallout cloudCallout",
+                ["adj1=-20833 adj2=62500 adj3=16667"] = "wedgeRoundRectCallout",
+                ["adj1=16667 adj2=50000"] = "ribbon ribbon2",
+                ["adj1=25000 adj2=50000 adj3=12500"] = "ellipseRibbon ellipseRibbon2",
+                ["adj1=50000 adj2=50000 adj3=16667"] = "leftRightRibbon",
+                ["adj1=12500 adj2=0"] = "wave",
+                ["adj1=6250 adj2=0"] = "doubleWave",
+                ["adj1=15000 adj2=3526"] = "gear6",
+                ["adj1=10000 adj2=1763"] = "gear9",
+                ["adj1=23520"] = "mathPlus mathMinus mathMultiply",
+                ["adj1=23520 adj2=5880 adj3=11760"] = "mathDivide",
+                ["adj1=23520 adj2=11760"] = "mathEqual",
+                ["adj1=23520 adj2=6600000 adj3=11760"] = "mathNotEqual",
+            };
+            Dictionary<string, string> byPreset = expected.SelectMany(pair => pair.Value.Split(' ').Select(preset => (preset, pair.Key))).ToDictionary(item => item.preset, item => item.Key);
+            Assert.All(Enum.GetValues(typeof(OfficePresetShapeType)).Cast<OfficePresetShapeType>().Select(type => ExcelOpenXmlValueTypeExtensions.ToOpenXmlToken(type)), preset =>
+                Assert.Equal((preset, byPreset.TryGetValue(preset, out string? adjustments) ? adjustments : string.Empty),
+                    (preset, string.Join(" ", OfficeShapePresets.GetDefaultAdjustments(preset).Select(item => item.Key + "=" + item.Value.ToString(CultureInfo.InvariantCulture))))));
+        }
+
+        // The old format has these shapes too, but its trapezoid is wide at the top and its arc fills the frame.
+        [Theory]
+        [InlineData(OfficePresetShapeType.Trapezoid)]
+        [InlineData(OfficePresetShapeType.Arc)]
+        public void DefaultTrapezoidsAndArcsKeepTheirOutline(OfficePresetShapeType type) {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").AddShape("B2:F12", new ExcelShapeOptions { ShapeType = type });
+            using ExcelDocument saved = SaveAsXls(document, new List<string>());
+            (double X, double Y) first = FirstPoint(saved);
+            if (type == OfficePresetShapeType.Trapezoid) Assert.True(first.X > 0.05 && first.Y < 0.001);
+            else Assert.True(Math.Abs(first.X - 0.5) < 0.001 && first.Y < 0.001);
+
+            using ExcelDocument plain = ExcelDocument.Create();
+            plain.AddSheet("Data").AddShape("B2:F12", new ExcelShapeOptions());
+            byte native = type == OfficePresetShapeType.Trapezoid ? (byte)8 : (byte)19;
+            using ExcelDocument read = LoadPatched(plain, new byte[] { 0x12, 0x00, 0x0a, 0xf0 }, new byte[] { (byte)(native << 4 | 2), (byte)(native >> 4), 0x0a, 0xf0 });
+            Assert.Equal((0D, 0D), FirstPoint(read));
+
+            static (double X, double Y) FirstPoint(ExcelDocument document) {
+                XElement path = Drawing(document).Descendants(A + "path").First(), point = path.Descendants(A + "pt").First();
+                return ((double)point.Attribute("x")! / (double)path.Attribute("w")!, (double)point.Attribute("y")! / (double)path.Attribute("h")!);
+            }
+        }
+
+        // Excel measures the rotation of a drawing with one flip the other way round, so it anchors these four angles around another frame.
+        [Theory]
+        [InlineData(45, false)]
+        [InlineData(135, true)]
+        [InlineData(225, false)]
+        [InlineData(315, true)]
+        public void AFlippedShapeKeepsItsFrameAtTheAnglesBetweenQuarterTurns(int rotation, bool isWide) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            var options = new ExcelShapeOptions { ShapeType = OfficePresetShapeType.RightArrow, Rotation = rotation, HorizontalFlip = true, Width = OfficeLength.Points(110), Height = OfficeLength.Points(50) };
+            sheet.AddShape(5, 5, options);
+            options.HorizontalFlip = false;
+            sheet.AddShape(25, 5, options).HorizontalFlip = true;
+            Assert.All(Drawing(document).Descendants(Xdr + "ext"), anchor => Assert.Equal(isWide, (long)anchor.Attribute("cx")! < (long)anchor.Attribute("cy")!));
+            using ExcelDocument saved = SaveAsXls(document);
+            Assert.All(saved.Sheets[0].Shapes, shape => Assert.Equal((110D, 50D), (Math.Round(shape.Width.ToPoints()), Math.Round(shape.Height.ToPoints()))));
+            Assert.All(Drawing(saved).Descendants(A + "gd").Where(guide => (string)guide.Attribute("name")! == "adj2"),
+                guide => Assert.InRange(int.Parse(((string)guide.Attribute("fmla")!).Substring(4), CultureInfo.InvariantCulture), 49000, 51000));
         }
 
         [Fact]
@@ -362,6 +506,8 @@ namespace OfficeIMO.Tests {
             Assert.True(OfficeRasterImageDecoder.TryDecode(saved.Sheets[0].Shapes[0].Fill!.ImageBytes!, out OfficeRasterImage? image));
             Assert.InRange(image!.GetPixel(0, 0).G, 30, 40);
             Assert.InRange(image.GetPixel(image.Width - 1, image.Height - 1).G, 220, 230);
+            // Halfway, Excel shows the mean of the light of both colors, which is brighter than the mean of their values.
+            Assert.InRange(image.GetPixel(image.Width / 2, 0).G, 160, 172);
         }
 
         [Fact]

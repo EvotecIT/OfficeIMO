@@ -97,6 +97,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         // Rectangles inside each other, from the inner one with the first color to the edges with the last one.
+        // As Excel paints them, the colors mix in linear light and change slowly next to each stop.
         private static OfficeRasterImage PaintRectangularGradient(IReadOnlyList<OfficeGradientStop> stops, double left, double top, double right, double bottom, int width, int height) {
             var image = new OfficeRasterImage(width, height);
             double Distance(int place, int length, double before, double after) {
@@ -104,9 +105,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return position < before ? (before - position) / before : position > 1D - after ? (position - 1D + after) / after : 0D;
             }
             for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) image.SetPixel(x, y, OfficeRasterCanvas.InterpolateGradientStops(stops, Math.Max(Distance(x, width, left, right), Distance(y, height, top, bottom))));
+                for (int x = 0; x < width; x++) {
+                    double ratio = Ease(Math.Max(Distance(x, width, left, right), Distance(y, height, top, bottom)));
+                    image.SetPixel(x, y, OfficeRasterCanvas.InterpolateGradientStops(stops, ratio, interpolation: OfficeGradientColorInterpolation.LinearRgb));
+                }
             }
             return image;
+
+            double Ease(double ratio) {
+                for (int index = 1; index < stops.Count; index++) {
+                    double start = stops[index - 1].Offset, length = stops[index].Offset - start, share = (ratio - start) / length;
+                    if (length > 0D && share is >= 0D and <= 1D) return start + length * share * share * (3D - 2D * share);
+                }
+                return ratio;
+            }
         }
 
         private static byte[] CreatePatternTile(OfficeShapeFill fill) {

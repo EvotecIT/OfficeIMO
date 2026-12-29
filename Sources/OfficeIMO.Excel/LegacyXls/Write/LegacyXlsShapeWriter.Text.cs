@@ -50,6 +50,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 rotation = direct ?? rotation;
             }
             if (isTurned) Approximate("text that turns with its shape by other angles than a quarter to the left or right, which stays upright");
+            // The format aligns turned text by the sides of the shape, and DrawingML along its lines, where 1 is the start and 3 the end.
+            static int Reverse(int side) => side is 1 or 3 ? 4 - side : side;
+            if (rotation == 2) (horizontal, vertical) = (vertical, Reverse(horizontal));
+            else if (rotation == 3) (horizontal, vertical) = (Reverse(vertical), horizontal);
             bool isLocked = shape.BooleanAttribute("fLocksText") ?? true;
             return new TextRecords((ushort)(horizontal << 1 | vertical << 4 | (isLocked ? 0x0200 : 0)), rotation, text.ToString(), runs);
         }

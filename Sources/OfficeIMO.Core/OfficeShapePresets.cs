@@ -42,11 +42,25 @@ internal static partial class OfficeShapePresets {
         }
         if (!HasArea(width, height)) return false;
         var pen = new OfficePresetPen(width, height, scaleX, scaleY, horizontalFlip, verticalFlip, adjustments ?? NoAdjustments);
-        if (!DrawBasic(name, pen) && !DrawArrow(name, pen) && !DrawFlowchart(name, pen) && !DrawConnector(name, pen) && !DrawCallout(name, pen)
-            && !DrawCurved(name, pen) && !DrawActionButton(name, pen)) return false;
+        if (!Draw(name, pen)) return false;
         geometry = pen.Finish();
         return true;
     }
+
+    /// <summary>
+    /// All adjustments of a preset with the values of a shape that has none, in the order of the format. Excel can't open a file with a
+    /// preset that has only some of them.
+    /// </summary>
+    internal static IReadOnlyDictionary<string, long> GetDefaultAdjustments(string? presetName) {
+        var defaults = new SortedDictionary<string, long>(StringComparer.Ordinal);
+        string name = NormalizePresetName(presetName);
+        // Some flowchart symbols are drawn as other presets, but can't be adjusted.
+        if (!name.StartsWith("flowchart", StringComparison.Ordinal)) Draw(name, new OfficePresetPen(100D, 100D, 1D, 1D, false, false, NoAdjustments, defaults));
+        return defaults;
+    }
+
+    private static bool Draw(string name, OfficePresetPen pen) => DrawBasic(name, pen) || DrawArrow(name, pen) || DrawFlowchart(name, pen) || DrawConnector(name, pen)
+        || DrawCallout(name, pen) || DrawCurved(name, pen) || DrawActionButton(name, pen);
 
     internal static OfficePathCommand[] CreateRoundedRectanglePath(double width, double height, double radius) {
         if (radius == 0D) return new[] { OfficePathCommand.MoveTo(0, 0), OfficePathCommand.LineTo(width, 0),

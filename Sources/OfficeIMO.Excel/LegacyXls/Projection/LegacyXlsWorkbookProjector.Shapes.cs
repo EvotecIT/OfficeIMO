@@ -268,13 +268,24 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 OfficeDrawingGeometryWriter.SetCustomGeometry(shapeProperties, freeform.Width, freeform.Height, freeform.Paths, freeform.TextArea);
                 return true;
             }
+            IReadOnlyList<int?> values = OfficeArtShapeGeometry.Decode(properties).AdjustmentValues;
+            if (OfficeArtPresetShapes.IsDrawnDifferently(shapeType)) {
+                (width, height) = (Math.Max(1D / EmusPerPoint, width), Math.Max(1D / EmusPerPoint, height));
+                OfficeDrawingGeometryWriter.SetCustomGeometry(shapeProperties, width, height, OfficeArtPresetShapes.GetOutline(shapeType, values[0], width, height));
+                return true;
+            }
             OfficePresetShapeType preset = OfficePresetShapeType.Rectangle;
             if (shapeType != OfficeArtPresetShapes.TextBox && !OfficeArtPresetShapes.TryGetPreset(shapeType, out preset)) return false;
             OfficeXmlNode geometry = shapeProperties.New(A, "prstGeom").Attr("prst", preset.ToOpenXmlToken()), list = geometry.New(A, "avLst");
-            IReadOnlyList<int?> values = OfficeArtShapeGeometry.Decode(properties).AdjustmentValues;
+            var own = new Dictionary<string, long>();
             foreach (OfficeArtPresetAdjustment adjustment in OfficeArtPresetShapes.GetAdjustments(shapeType)) {
-                if (adjustment.ToDrawing(values[adjustment.Slot], width, height) is not long value) continue;
-                list.With(list.New(A, "gd").Attr("name", adjustment.Name).Attr("fmla", "val " + value.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                if (adjustment.ToDrawing(values[adjustment.Slot], width, height) is long value) own[adjustment.Name] = value;
+            }
+            if (own.Count != 0) {
+                foreach (KeyValuePair<string, long> guide in OfficeShapePresets.GetDefaultAdjustments(preset.ToOpenXmlToken())) {
+                    long value = own.TryGetValue(guide.Key, out long changed) ? changed : guide.Value;
+                    list.With(list.New(A, "gd").Attr("name", guide.Key).Attr("fmla", "val " + value.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                }
             }
             shapeProperties.With(geometry.With(list));
             return true;
@@ -399,7 +410,14 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             int CountBefore(int character) => Array.BinarySearch(joined, character) is var place && place < 0 ? ~place : place;
             if (formatting.All(static run => run.StartCharacter != 0)) formatting.Insert(0, new LegacyXlsTextFormattingRun(0, 0));
             if (!TryCreateRichTextRuns(workbook, text, formatting, out IReadOnlyList<ExcelRichTextRun> runs)) runs = new[] { new ExcelRichTextRun(text) };
-            ExcelDrawingShapeWriter.SetText(shape, runs, source.HorizontalAlignment switch {
+            // The format aligns turned text by the sides of the shape, and DrawingML along its lines, where 1 is the start and 3 the end.
+            static int Reverse(int side) => side is 1 or 3 ? 4 - side : side;
+            (int alignment, int anchor) = source.Rotation switch {
+                2 => (Reverse(source.VerticalAlignment), source.HorizontalAlignment),
+                3 => (source.VerticalAlignment, Reverse(source.HorizontalAlignment)),
+                _ => ((int)source.HorizontalAlignment, (int)source.VerticalAlignment)
+            };
+            ExcelDrawingShapeWriter.SetText(shape, runs, alignment switch {
                 2 => OfficeAlignment.Center,
                 3 => OfficeAlignment.Right,
                 4 => OfficeAlignment.Justify,
@@ -424,7 +442,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             bool turnsAlong = isUpright && ((source.Rotation == 3 && turn == 5400000L) || (source.Rotation == 2 && turn == 16200000L));
             if (isUpright && !turnsAlong) body.SetAttribute("upright", "1");
             if (!turnsAlong && source.Rotation is >= 1 and <= 3) body.SetAttribute("vert", source.Rotation == 1 ? "wordArtVert" : source.Rotation == 2 ? "vert270" : "vert");
-            body.SetAttribute("anchor", source.VerticalAlignment switch { 2 => "ctr", 3 => "b", 4 => "just", 7 => "dist", _ => "t" });
+            body.SetAttribute("anchor", anchor switch { 2 => "ctr", 3 => "b", 4 => "just", 7 => "dist", _ => "t" });
             if (OfficeArtProperty.GetBoolean(properties, 0x00BF, 0x00020000U, 0x00000002U) == true) body.Append(body.New(A, "spAutoFit"));
         }
     }

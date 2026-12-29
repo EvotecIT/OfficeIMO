@@ -164,15 +164,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private bool TryAddGeometry(OfficeArtPropertyTableWriter table, OfficeXmlNode properties, bool isConnector, Placement placement, bool hasText, out ushort shapeType) {
             OfficeXmlNode preset = properties.Child(A, "prstGeom");
             shapeType = 0;
+            OfficePresetShapeType type = default;
             bool isAdjusted = false, isKnown = properties.Child(A, "custGeom").IsNone
-                && ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(preset.Attribute("prst") ?? "rect", out OfficePresetShapeType type)
+                && ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(preset.Attribute("prst") ?? "rect", out type)
                 && OfficeArtPresetShapes.TryGetShapeType(type, out shapeType)
                 && (isConnector || !OfficeArtPresetShapes.IsConnector(shapeType));
             if (isKnown) {
                 IReadOnlyDictionary<string, long> adjustments = OfficeDrawingGeometryReader.ReadAdjustmentValues(preset.Child(A, "avLst"));
-                isAdjusted = adjustments.Count != 0;
+                IReadOnlyDictionary<string, long> defaults = OfficeShapePresets.GetDefaultAdjustments(type.ToOpenXmlToken());
+                string[] changed = adjustments.Where(pair => !defaults.TryGetValue(pair.Key, out long value) || value != pair.Value).Select(static pair => pair.Key).ToArray();
+                isAdjusted = changed.Length != 0;
                 IReadOnlyList<OfficeArtPresetAdjustment> known = OfficeArtPresetShapes.GetAdjustments(shapeType);
-                if (!isAdjusted || adjustments.Keys.All(name => known.Any(item => IsNamed(item, name)))) {
+                if (!OfficeArtPresetShapes.IsDrawnDifferently(shapeType) && changed.All(name => known.Any(item => IsNamed(item, name)))) {
                     foreach (OfficeArtPresetAdjustment item in known.OrderBy(static item => item.Slot)) {
                         long? own = adjustments.Where(pair => IsNamed(item, pair.Key)).Select(static pair => (long?)pair.Value).FirstOrDefault();
                         // The defaults of the two formats differ, so a shape without adjustments can need one here.

@@ -437,8 +437,7 @@ namespace OfficeIMO.Excel {
         internal ExcelImage SetFlip(bool horizontal, bool vertical) {
             OfficeXmlNode transform = EnsureTransform();
             if (transform.IsNone) return this;
-            transform.SetBooleanAttribute("flipH", horizontal);
-            transform.SetBooleanAttribute("flipV", vertical);
+            ExcelDrawingAnchorGeometry.SetFlips(AnchorNode, transform, DrawingsPartRef, horizontal, vertical);
             Save();
             return this;
         }

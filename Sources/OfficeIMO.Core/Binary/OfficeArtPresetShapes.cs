@@ -2,7 +2,7 @@ namespace OfficeIMO.Drawing.Binary;
 
 /// <summary>Maps OfficeArt shape types (MSOSPT) to the preset shapes of DrawingML and back.</summary>
 internal static class OfficeArtPresetShapes {
-    internal const ushort Freeform = 0, RoundRectangle = 2, Line = 20, Donut = 23, StraightConnector = 32, PictureFrame = 75, TextBox = 202;
+    internal const ushort Freeform = 0, RoundRectangle = 2, Trapezoid = 8, Arc = 19, Line = 20, Donut = 23, StraightConnector = 32, PictureFrame = 75, TextBox = 202;
     private const ushort Last = 202;
     // Office measures adjustments in 21,600ths of the shape and DrawingML in 100,000ths.
     private const double AdjustmentScale = 21600D / 100000D;
@@ -178,6 +178,26 @@ internal static class OfficeArtPresetShapes {
 
     internal static bool IsConnector(ushort shapeType) => shapeType is >= 32 and <= 40;
 
+    /// <summary>
+    /// Whether DrawingML draws the preset in another way: its trapezoid is narrow at the top, and its arc is a part of an ellipse that
+    /// fills the frame, while the one of OfficeArt fills the frame itself.
+    /// </summary>
+    internal static bool IsDrawnDifferently(ushort shapeType) => shapeType is Trapezoid or Arc;
+
+    /// <summary>The outline of a shape type that <see cref="IsDrawnDifferently"/>, with the paths that are filled and those with a line.</summary>
+    internal static IReadOnlyList<(IReadOnlyList<OfficePathCommand> Commands, bool Filled, bool Stroked)> GetOutline(ushort shapeType, int? adjustment, double width, double height) {
+        if (shapeType == Trapezoid) {
+            double inset = Math.Max(0, Math.Min(10800, adjustment ?? 5400)) / 21600D * width;
+            return new (IReadOnlyList<OfficePathCommand>, bool, bool)[] { (new[] { OfficePathCommand.MoveTo(0D, 0D), OfficePathCommand.LineTo(width, 0D),
+                OfficePathCommand.LineTo(width - inset, height), OfficePathCommand.LineTo(inset, height), OfficePathCommand.Close() }, true, true) };
+        }
+        const double Control = 0.5522847498307936D;
+        var arc = new[] { OfficePathCommand.MoveTo(0D, 0D), OfficePathCommand.CubicBezierTo(width * Control, 0D, width, height * (1D - Control), width, height) };
+        return new (IReadOnlyList<OfficePathCommand>, bool, bool)[] {
+            (arc.Concat(new[] { OfficePathCommand.LineTo(0D, height), OfficePathCommand.Close() }).ToArray(), true, false), (arc, false, true)
+        };
+    }
+
     /// <summary>Whether DrawingML only has a similar preset for the shape type.</summary>
     internal static bool IsApproximation(ushort shapeType) => shapeType is 14 or 17 or 18 or 100 or >= 178 and <= 181;
 
@@ -221,7 +241,7 @@ internal static class OfficeArtPresetShapes {
 
     /// <summary>Whether a shape has adjustments that DrawingML measures in a way that isn't known here, so it gets its usual proportions.</summary>
     internal static bool LosesAdjustments(ushort shapeType, IReadOnlyList<OfficeArtProperty> properties) =>
-        shapeType is not (Freeform or TextBox or Line or StraightConnector or PictureFrame) && OfficeArtShapeGeometry.Decode(properties).HasAdjustments && GetAdjustments(shapeType).Count == 0;
+        shapeType is not (Freeform or TextBox or Trapezoid or Line or StraightConnector or PictureFrame) && OfficeArtShapeGeometry.Decode(properties).HasAdjustments && GetAdjustments(shapeType).Count == 0;
 
     private static OfficeArtPresetAdjustment[] One(int value, long drawingValue, OfficeArtAdjustmentMeasure measure) =>
         new OfficeArtPresetAdjustment[] { new(0, "adj", value, drawingValue, measure) };

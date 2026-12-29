@@ -21,8 +21,8 @@ public class PowerPointPositionedSmartArt {
         Assert.All(PackageEntries.ReadXml(bytes, layout).Descendants().Where(node => node.Name.LocalName == "adj"),
             node => Assert.Equal(0.7, (double)node.Attribute("val")!));
         var guides = PackageEntries.ReadXml(bytes, drawing).Descendants().Where(node => node.Name.LocalName == "gd").ToList();
-        Assert.Equal(5, guides.Count);
-        Assert.All(guides, guide => Assert.Equal(("adj1", "val 70000"), ((string)guide.Attribute("name")!, (string)guide.Attribute("fmla")!)));
+        Assert.Equal(Enumerable.Repeat(new[] { ("adj1", "val 70000"), ("adj2", "val 50000") }, 5).SelectMany(pair => pair),
+            guides.Select(guide => ((string)guide.Attribute("name")!, (string)guide.Attribute("fmla")!)));
     }
 
     [Fact]

@@ -195,9 +195,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             }
             LegacyXlsDrawingShape shape = source.Shape!;
             var turn = OfficeIMO.Drawing.Binary.OfficeArtShapeTransform.Decode(shape.Flags, source.Properties.Select(static property => property.Property).ToArray(), relativeToParent: groupPlace != null);
+            if (shape.ShapeType == 0x004B && (turn.FlipHorizontal || turn.FlipVertical)) picture.SetFlip(turn.FlipHorizontal, turn.FlipVertical);
             picture.SetImportedFrame(Math.Max(1L, width), Math.Max(1L, height), OfficeIMO.Drawing.Binary.OfficeArtShapeTransform.ConvertRotation(turn.RotationDegrees ?? 0D, turn.FlipHorizontal, turn.FlipVertical), groupPlace);
             if (TryReadCrop(source, out double left, out double top, out double right, out double bottom)) picture.SetCropRatio(left, top, right, bottom);
-            if (shape.ShapeType == 0x004B && (turn.FlipHorizontal || turn.FlipVertical)) picture.SetFlip(turn.FlipHorizontal, turn.FlipVertical);
         }
 
         private static OfficeLength Fraction(OfficeLength length, ushort offset, int units) =>
