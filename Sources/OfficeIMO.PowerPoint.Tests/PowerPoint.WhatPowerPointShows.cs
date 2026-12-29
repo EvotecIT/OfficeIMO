@@ -79,6 +79,34 @@ namespace OfficeIMO.Tests {
             Assert.Empty(deck.ValidateWithSchema());
         }
 
+        // PowerPoint works out a fit only while someone edits the text.
+        [Fact]
+        public void SavingStoresHowTextFits() {
+            using var deck = PowerPointDocument.Create();
+            PowerPointSlide slide = deck.AddSlide();
+            string text = string.Join(" ", Enumerable.Repeat("Every boat that arrives before noon is written down.", 8));
+            PowerPointTextBox shrinks = slide.AddTextBox(text, Points(20), Points(20), Points(300), Points(100));
+            PowerPointTextBox grows = slide.AddTextBox(text, Points(400), Points(20), Points(300), Points(100));
+            PowerPointTextBox stated = slide.AddTextBox(text, Points(20), Points(300), Points(300), Points(100));
+            shrinks.TextAutoFit = PowerPointTextAutoFit.Normal;
+            grows.TextAutoFit = PowerPointTextAutoFit.Shape;
+            stated.TextAutoFitOptions = new PowerPointTextAutoFitOptions(90);
+            foreach (PowerPointTextBox box in new[] { shrinks, grows, stated }) box.FontSize = Points(20);
+
+            deck.ToBytes();
+
+            Assert.InRange(shrinks.TextAutoFitOptions!.Value.FontScalePercent!.Value, 25D, 80D);
+            Assert.InRange(grows.Height.ToPoints(), 200D, 500D);
+            Assert.Equal((20D, 90D), (grows.Top.ToPoints(), stated.TextAutoFitOptions!.Value.FontScalePercent!.Value));
+
+            shrinks.Text = grows.Text = "Short";
+            deck.ToBytes();
+
+            Assert.Null(shrinks.TextAutoFitOptions!.Value.FontScalePercent);
+            Assert.InRange(grows.Height.ToPoints(), 20D, 50D);
+            Assert.Empty(deck.ValidateWithSchema());
+        }
+
         private static string[] Lines(PowerPointDocument deck) => Slide(deck).Descendants(A + "tr").SelectMany((row, r) => row.Elements(A + "tc").SelectMany((cell, c) =>
             cell.Element(A + "tcPr")?.Elements().Where(line => line.Name.LocalName.StartsWith("ln", StringComparison.Ordinal)).Select(line => $"{r},{c} {line.Name.LocalName}")
             ?? Array.Empty<string>())).OrderBy(line => line, StringComparer.Ordinal).ToArray();

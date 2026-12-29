@@ -47,6 +47,7 @@ namespace OfficeIMO.PowerPoint {
             bool preserveVbaProject = false,
             PowerPointPackageType? destinationType = null) {
             EnsureWritableForSave();
+            StoreTextFitting(storeScale: true);
             ApplySignatureMutationPolicy(options);
             bool keepsSubtype = destinationType is { } type
                 ? _loadedDocumentType == type
@@ -161,6 +162,7 @@ namespace OfficeIMO.PowerPoint {
         private byte[] CreatePlainLegacyPptBytesForSave(
             PowerPointSaveOptions? options) {
             EnsureWritableForSave();
+            StoreTextFitting(storeScale: false);
             if (LastSignatureReport?.Action
                     != PowerPointSignatureMutationAction.Removed
                 && TryCopyOriginalLegacyPackage(out byte[] originalBytes)) {
