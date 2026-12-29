@@ -318,6 +318,23 @@ public partial class Word {
         Assert.Equal(5D * Math.Sqrt(0.5D), (shadow.Bottom - picture.Bottom) / 4D, 0.5D);
     }
 
+    // Word shadows what the picture shows. A vector picture that covers all of its frame has the shadow of the frame.
+    [Theory]
+    [InlineData("<rect width=\"60\" height=\"40.5\" fill=\"#FF0000\"/>", false, true)]
+    [InlineData("<rect width=\"60\" height=\"40.5\" fill=\"#FF0000\"/>", true, true)]
+    [InlineData("<rect width=\"60\" height=\"40.5\" fill=\"#FF0000\" fill-opacity=\"0.97\"/>", false, false)]
+    [InlineData("<rect width=\"60\" height=\"40.5\" rx=\"9\" fill=\"#FF0000\"/>", false, false)]
+    public void SaveAsPdf_PaintsTheShadowOfAVectorPictureThatFillsItsFrame(string shapes, bool floating, bool shadowed) {
+        using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40.5\" viewBox=\"0 0 60 40.5\">" + shapes + "</svg>"));
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" + (floating ? FloatDrawing(drawing) : drawing).Replace("</a:prstGeom>",
+            "</a:prstGeom><a:effectLst><a:outerShdw dist=\"63500\" dir=\"2700000\"><a:srgbClr val=\"FFFF00\"/></a:outerShdw></a:effectLst>") + "</w:r></w:p>", vector: source);
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        var picture = FindColor(page, IsRed);
+
+        // Two points outside the corner of the picture, where only its shadow can be.
+        Assert.Equal(shadowed, IsYellow(page.GetPixel(picture.Right + 8, picture.Bottom + 8)));
+    }
+
     /// <summary>Places an inline drawing in front of the text, below and to the right of the page margins.</summary>
     private static string FloatDrawing(string drawing) => Regex.Replace(Regex.Replace(drawing, "<wp:inline[^>]*>", "<wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" " +
             "behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"margin\"><wp:posOffset>254000</wp:posOffset></wp:positionH>" +

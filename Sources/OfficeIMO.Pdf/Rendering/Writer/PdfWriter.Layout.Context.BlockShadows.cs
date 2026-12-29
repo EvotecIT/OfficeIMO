@@ -165,7 +165,8 @@ internal static partial class PdfWriter {
             if (image.Outline is { } line) {
                 left -= line.Width; low -= line.Width; right += line.Width; high += line.Width;
             }
-            bool opaque = image.Info.Format == OfficeImageFormat.Jpeg || image.PreparedStream is { SoftMask: null };
+            bool opaque = image.SvgDrawing is { } vector ? svgForms.IsOpaque(vector, cancellationToken)
+                : image.Info.Format == OfficeImageFormat.Jpeg || image.PreparedStream is { SoftMask: null };
             if (image.ShadowNeedsOpaquePicture && !opaque) return;
             OfficeShape outline;
             if (image.ClipPath is { } clip) {

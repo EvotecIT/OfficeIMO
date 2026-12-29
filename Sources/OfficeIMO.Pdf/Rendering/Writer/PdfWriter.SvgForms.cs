@@ -58,6 +58,30 @@ internal static partial class PdfWriter {
             return raster;
         }
 
+        private readonly Dictionary<OfficeDrawing, bool> _opaque = new();
+
+        /// <summary>Whether a drawing leaves nothing of the page behind it visible, seen at the size of an icon.</summary>
+        internal bool IsOpaque(OfficeDrawing drawing, CancellationToken cancellationToken) {
+            if (_opaque.TryGetValue(drawing, out bool opaque)) return opaque;
+            double scale = 64D / Math.Max(drawing.Width, drawing.Height);
+            // The drawing covers only a part of the last pixel when its size is not a whole number of them.
+            int width = (int)Math.Floor(drawing.Width * scale + 0.001D), height = (int)Math.Floor(drawing.Height * scale + 0.001D);
+            if (width > 0 && height > 0) {
+                try {
+                    OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
+                        Scale = scale, Background = OfficeColor.Transparent, LimitRasterPaintWork = true, CancellationToken = cancellationToken
+                    });
+                    opaque = true;
+                    for (int y = 0; y < height && opaque; y++)
+                        for (int x = 0; x < width && opaque; x++) opaque = image.GetPixel(x, y).A == 255;
+                } catch (Exception exception) when (exception is NotSupportedException or OfficeLimitExceededException) {
+                    opaque = false;
+                }
+            }
+            _opaque.Add(drawing, opaque);
+            return opaque;
+        }
+
         internal bool TryGet(OfficeDrawing drawing, out SvgFormXObject? form) => _byDrawing.TryGetValue(drawing, out form);
 
         /// <summary>Records the Form captured for a drawing, or that it has none, and returns the shared Form.</summary>
