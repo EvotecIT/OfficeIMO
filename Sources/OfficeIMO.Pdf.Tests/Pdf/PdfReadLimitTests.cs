@@ -658,6 +658,44 @@ public class PdfReadLimitTests {
         Assert.Equal(1, document.Inspect().PageCount);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ObjectStreamsOfDifferentDensityOpenInAnyOrder(bool denseFirst) {
+        // Two streams of many tiny objects pass the default limit; what a sparse third stream decodes to allows for them.
+        using var output = new MemoryStream();
+        Write("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>\nendobj\n");
+        if (!denseFirst) WriteObjectStream(4, 700_000, 1, new string(' ', 14_000_000));
+        WriteObjectStream(5, 10, 260_000, string.Empty);
+        WriteObjectStream(6, 300_010, 260_000, string.Empty);
+        if (denseFirst) WriteObjectStream(7, 700_000, 1, new string(' ', 14_000_000));
+        // The objects stay small next to the file, as they do beside pictures.
+        Write("8 0 obj\n<< /Length 4000000 >>\nstream\n" + new string('0', 4_000_000) + "\nendstream\nendobj\ntrailer\n<< /Root 1 0 R /Size 700001 >>\n%%EOF");
+
+        PdfReadDocument document = PdfReadDocument.Open(output.ToArray());
+
+        Assert.Single(document.Pages);
+        Assert.InRange(document.Objects.Count, 520_000, 521_000);
+
+        void Write(string text) {
+            byte[] bytes = PdfEncoding.Latin1GetBytes(text);
+            output.Write(bytes, 0, bytes.Length);
+        }
+
+        void WriteObjectStream(int number, int firstMember, int count, string padding) {
+            var header = new StringBuilder();
+            for (int index = 0; index < count; index++) header.Append(firstMember + index).Append(' ').Append(index * 2).Append(' ');
+            byte[] content = PdfEncoding.Latin1GetBytes(header + string.Concat(Enumerable.Repeat("1 ", count)) + padding);
+            using var encoded = new MemoryStream();
+            encoded.Write(new byte[] { 0x78, 0x9C }, 0, 2);
+            using (var compressor = new DeflateStream(encoded, CompressionLevel.Optimal, leaveOpen: true)) compressor.Write(content, 0, content.Length);
+            Write(number + " 0 obj\n<< /Type /ObjStm /N " + count + " /First " + header.Length + " /Filter /FlateDecode /Length " + encoded.Length + " >>\nstream\n");
+            encoded.WriteTo(output);
+            Write("\nendstream\nendobj\n");
+        }
+    }
+
     [Fact]
     public void ARevisionThatReplacesItsCompressedObjectsStaysWithinAnExactObjectLimit() {
         // The first revision holds objects 20-27 in object stream 4; the second adds 10-17 in stream 6 and frees 20-27.
@@ -696,6 +734,12 @@ public class PdfReadLimitTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(pdf, options));
 
         Assert.Contains("PdfLoadOptions.Limits." + nameof(PdfReadLimits.MaxIndirectObjects), exception.Message, StringComparison.Ordinal);
+
+        // An operation with a page limit of its own names that one, not the read limit of the same name.
+        byte[] pages = PdfDocument.Create().Paragraph(static p => p.AddText("One")).PageBreak().Paragraph(static p => p.AddText("Two")).ToBytes();
+        exception = Assert.Throws<OfficeLimitExceededException>(() => PdfAssetExtractor.Extract(PdfReadDocument.Open(pages), static _ => new MemoryStream(),
+            new PdfAssetExtractionOptions { MaxPages = 1 }, default));
+        Assert.Contains("PdfAssetExtractionOptions.MaxPages", exception.Message, StringComparison.Ordinal);
     }
 
     private static byte[] BuildManyObjectPdf(int count, Func<int, string> body, string separator = "\n") {

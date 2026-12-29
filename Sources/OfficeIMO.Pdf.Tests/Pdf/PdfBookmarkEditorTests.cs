@@ -60,6 +60,20 @@ public class PdfBookmarkEditorTests {
     }
 
     [Fact]
+    public void ARefusedMoveLeavesTheBookmarkWhereItWas() {
+        PdfBookmarkEditResult edited = PdfBookmarkEditor.Edit(BuildDestinationModesPdf(), session => {
+            string first = session.Roots[0].Id;
+            Assert.Throws<KeyNotFoundException>(() => session.Move(first, "missing"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => session.Move(first, index: 2));
+            session.Move(session.Roots[1].Id, first);
+        });
+
+        PdfBookmarkItem root = Assert.Single(edited.Bookmarks);
+        Assert.Equal("Fit horizontal", root.Title);
+        Assert.Equal("XYZ", Assert.Single(root.Children).Title);
+    }
+
+    [Fact]
     public void EditAndMerge_KeepThousandsOfBookmarksAndDeepLevels() {
         // Each of the 5,000 top-level bookmarks has a child; the last child starts a chain 200 levels deep.
         byte[] source = BuildLargeOutlinePdf(roots: 5_000, depth: 200);

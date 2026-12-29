@@ -22,8 +22,9 @@ internal static class PdfReviewComparer {
         }
         int changedPairCount = pairs.Count(static pair => pair.Kind == PdfPageChangeKind.ModifiedCandidate);
         int maximumVisualPairs = Math.Min(effective.MaxChangedPagePairs, effective.Visual.MaxPages);
-        if (changedPairCount > maximumVisualPairs) throw PdfReadLimit.Exceeded(
-            effective.Visual.MaxPages < effective.MaxChangedPagePairs ? nameof(effective.Visual.MaxPages) : nameof(effective.MaxChangedPagePairs), maximumVisualPairs, changedPairCount);
+        if (changedPairCount > maximumVisualPairs) throw effective.Visual.MaxPages < effective.MaxChangedPagePairs
+            ? PdfReadLimit.ExceededOption(nameof(PdfVisualComparisonOptions), nameof(effective.Visual.MaxPages), maximumVisualPairs, changedPairCount)
+            : PdfReadLimit.Exceeded(nameof(effective.MaxChangedPagePairs), maximumVisualPairs, changedPairCount);
         if (pairs.Length == 0) return new PdfReviewComparisonReport(alignment, Array.Empty<PdfReviewPageComparison>());
 
         IReadOnlyDictionary<int, IReadOnlyList<PdfLogicalFormWidget>> expectedWidgets =

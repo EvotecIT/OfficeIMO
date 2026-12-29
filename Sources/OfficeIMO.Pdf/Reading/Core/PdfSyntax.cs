@@ -380,7 +380,8 @@ internal static partial class PdfSyntax {
             ThrowIfEncryptedXrefStream(map, cancellationToken);
         }
 
-        ThrowIfTooManyObjects(map, text.Length, limits, decodedStreamBudget);
+        // Every stream is decoded by now, so the limit no longer depends on their order.
+        ThrowIfTooManyObjects(map, limits.GetMaxCompressedObjects(text.Length, text.Length + decodedStreamBudget.UsedBytes));
 
         ThrowIfParsingTimeExceeded(parseTimer, limits);
 

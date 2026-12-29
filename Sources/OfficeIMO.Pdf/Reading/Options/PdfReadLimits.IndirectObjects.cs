@@ -20,6 +20,9 @@ public sealed partial class PdfReadLimits {
     internal int GetMaxCompressedObjects(long storedBytes, long decodedBytes) =>
         GetMaxIndirectObjects(Math.Min(decodedBytes, storedBytes * MaximumDecodedBytesPerFileByte));
 
+    /// <summary>The most compressed objects a file of this size may hold, before all of its streams are decoded.</summary>
+    internal int GetMaxCompressedObjects(long storedBytes) => GetMaxCompressedObjects(storedBytes, long.MaxValue);
+
     /// <summary>
     /// The object limit for work on a document that was read with <paramref name="loadedObjects"/> objects. An unset limit
     /// leaves room for as many again, so walking or editing an accepted document does not stop at the default.

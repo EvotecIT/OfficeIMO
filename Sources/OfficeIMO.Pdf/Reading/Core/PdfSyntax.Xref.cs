@@ -518,7 +518,7 @@ internal static partial class PdfSyntax {
         // Dictionary enumeration follows insertion and removal order, never capacity, so presizing keeps entry order.
         var activeEntries = new Dictionary<int, XrefStreamEntry>(entryCapacity);
         // The object streams are not decoded yet, so the file size alone bounds the entries.
-        int maximumObjects = limits.GetMaxCompressedObjects(text.Length, long.MaxValue);
+        int maximumObjects = limits.GetMaxCompressedObjects(text.Length);
         foreach (XrefSection section in sections) {
             cancellationToken.ThrowIfCancellationRequested();
             ThrowIfTooManyEntries(maximumObjects);
@@ -890,7 +890,7 @@ internal static partial class PdfSyntax {
 
             objectStream = stream;
             data = decodedStreamBudget.Decode(objectStream, map, int.MaxValue, cancellationToken);
-            if (!TryReadObjectStreamLayout(objectStream.Dictionary, sourceLength, sourceLength + decodedStreamBudget.UsedBytes, data.Length, limits, out n, out first)) {
+            if (!TryReadObjectStreamLayout(objectStream.Dictionary, sourceLength, data.Length, limits, out n, out first)) {
                 headerMemo?.SetUnreadable(objectStreamNumber, objectStreamIndirect);
                 return false;
             }

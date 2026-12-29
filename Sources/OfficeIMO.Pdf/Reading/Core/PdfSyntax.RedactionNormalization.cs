@@ -100,7 +100,7 @@ internal static partial class PdfSyntax {
     internal static IEnumerable<(int Number, PdfObject Value)> ReadRedactionObjectStreamMembers(PdfStream stream,
         Dictionary<int, PdfIndirectObject> objects, PdfReadLimits limits, PdfDecodedStreamBudget budget, CancellationToken cancellationToken) {
         byte[] data = budget.Decode(stream, objects, limits.MaxDecodedStreamBytes, cancellationToken);
-        if (!TryReadObjectStreamLayout(stream.Dictionary, stream.DataLength, data.Length, data.Length, limits, out int count, out int first))
+        if (!TryReadObjectStreamLayout(stream.Dictionary, stream.DataLength, data.Length, limits, out int count, out int first))
             throw new InvalidDataException("The object stream layout cannot be verified.");
         var pairs = ParsePairs(data, first, count, out bool complete, cancellationToken);
         if (!complete) throw new InvalidDataException("The object stream header cannot be verified.");

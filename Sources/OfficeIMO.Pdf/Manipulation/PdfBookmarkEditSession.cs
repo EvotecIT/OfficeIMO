@@ -55,11 +55,12 @@ public sealed class PdfBookmarkEditSession {
     public PdfBookmarkEditSession Move(string id, string? parentId = null, int index = -1) {
         (List<PdfBookmarkNode> oldSiblings, int oldIndex) = RequireLocation(id); PdfBookmarkNode node = oldSiblings[oldIndex];
         if (parentId != null && Contains(node, parentId)) throw new InvalidOperationException("A bookmark cannot be moved below itself or one of its descendants.");
-        oldSiblings.RemoveAt(oldIndex); List<PdfBookmarkNode> target = GetChildren(parentId); if (index < 0) index = target.Count;
+        // Everything is checked first, so a refused move leaves the bookmark where it was.
+        List<PdfBookmarkNode> target = GetChildren(parentId); int targetCount = ReferenceEquals(target, oldSiblings) ? target.Count - 1 : target.Count; if (index < 0) index = targetCount;
         #pragma warning disable CA1512 // ThrowIfGreaterThan is unavailable on every target framework.
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(index, target.Count);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(index, targetCount);
         #pragma warning restore CA1512
-        target.Insert(index, node); return this;
+        oldSiblings.RemoveAt(oldIndex); target.Insert(index, node); return this;
     }
     /// <summary>Retargets a bookmark to a page and optional top coordinate.</summary>
     public PdfBookmarkEditSession Retarget(string id, int pageNumber, double? destinationTop = null) { ValidatePage(pageNumber); ValidateCoordinate(destinationTop, nameof(destinationTop)); PdfBookmarkNode node = Require(id); node.PageNumber = pageNumber; node.DestinationTop = destinationTop; node.DestinationMode = PdfOpenActionDestinationMode.Xyz; node.DestinationLeft = null; node.DestinationBottom = null; node.DestinationRight = null; node.DestinationZoom = null; return this; }
