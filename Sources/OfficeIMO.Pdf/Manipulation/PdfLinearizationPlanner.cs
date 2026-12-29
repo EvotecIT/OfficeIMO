@@ -142,19 +142,23 @@ internal static class PdfLinearizationPlanner {
         List<int> pageObjectNumbers,
         HashSet<int> pageTreeObjectNumbers,
         HashSet<int> visited) {
-        if (value is not PdfReference reference || !objects.TryGetValue(reference.ObjectNumber, out PdfIndirectObject? indirect) || !visited.Add(reference.ObjectNumber)) return;
-        if (indirect.Value is not PdfDictionary dictionary) return;
+        var pending = new Stack<PdfObject>();
+        pending.Push(value);
+        while (pending.Count > 0) {
+            if (pending.Pop() is not PdfReference reference || !objects.TryGetValue(reference.ObjectNumber, out PdfIndirectObject? indirect) || !visited.Add(reference.ObjectNumber)) continue;
+            if (indirect.Value is not PdfDictionary dictionary) continue;
 
-        string? type = dictionary.Get<PdfName>("Type")?.Name;
-        if (string.Equals(type, "Page", StringComparison.Ordinal)) {
-            pageObjectNumbers.Add(reference.ObjectNumber);
-            return;
+            string? type = dictionary.Get<PdfName>("Type")?.Name;
+            if (string.Equals(type, "Page", StringComparison.Ordinal)) {
+                pageObjectNumbers.Add(reference.ObjectNumber);
+                continue;
+            }
+
+            if (!string.Equals(type, "Pages", StringComparison.Ordinal) && !dictionary.Items.ContainsKey("Kids")) continue;
+            pageTreeObjectNumbers.Add(reference.ObjectNumber);
+            if (!dictionary.Items.TryGetValue("Kids", out PdfObject? kidsObject) || PdfObjectLookup.Resolve(objects, kidsObject) is not PdfArray kids) continue;
+            for (int index = kids.Items.Count - 1; index >= 0; index--) pending.Push(kids.Items[index]);
         }
-
-        if (!string.Equals(type, "Pages", StringComparison.Ordinal) && !dictionary.Items.ContainsKey("Kids")) return;
-        pageTreeObjectNumbers.Add(reference.ObjectNumber);
-        if (!dictionary.Items.TryGetValue("Kids", out PdfObject? kidsObject) || PdfObjectLookup.Resolve(objects, kidsObject) is not PdfArray kids) return;
-        foreach (PdfObject kid in kids.Items) CollectPages(kid, objects, pageObjectNumbers, pageTreeObjectNumbers, visited);
     }
 
     private static void MaterializeInheritedPageValues(int pageObjectNumber, Dictionary<int, PdfIndirectObject> objects) {
@@ -185,31 +189,36 @@ internal static class PdfLinearizationPlanner {
         HashSet<int> seen,
         List<int> ordered,
         bool isPage = false) {
-        if (value is PdfReference reference) {
-            int objectNumber = reference.ObjectNumber;
-            if (objectNumber == catalogObjectNumber || pageTreeObjectNumbers.Contains(objectNumber) || pageObjectNumbers.Contains(objectNumber) ||
-                !objects.TryGetValue(objectNumber, out PdfIndirectObject? indirect) || !seen.Add(objectNumber)) return;
-            ordered.Add(objectNumber);
-            CollectPageReachableObjects(indirect.Value, objects, pageObjectNumbers, pageTreeObjectNumbers, catalogObjectNumber, seen, ordered);
-            return;
-        }
-
-        if (value is PdfArray array) {
-            foreach (PdfObject item in array.Items) CollectPageReachableObjects(item, objects, pageObjectNumbers, pageTreeObjectNumbers, catalogObjectNumber, seen, ordered);
-            return;
-        }
-
-        PdfDictionary? dictionary = value switch {
-            PdfDictionary directDictionary => directDictionary,
-            PdfStream stream => stream.Dictionary,
-            _ => null
-        };
-        if (dictionary == null) return;
-        foreach (KeyValuePair<string, PdfObject> entry in dictionary.Items) {
-            if (isPage && entry.Key is ("Parent" or "Thumb")) continue;
-            // Stream lengths are written as direct numbers, so a separate length object is not part of the page.
-            if (value is PdfStream && entry.Key == "Length") continue;
-            CollectPageReachableObjects(entry.Value, objects, pageObjectNumbers, pageTreeObjectNumbers, catalogObjectNumber, seen, ordered);
+        // Bookmarks form one chain through /Next, often longer than the call stack allows, so the walk uses its own stack.
+        // Children are pushed in reverse, which visits the objects in document order.
+        var pending = new Stack<PdfObject>();
+        var children = new List<PdfObject>();
+        pending.Push(value);
+        while (pending.Count > 0) {
+            PdfObject current = pending.Pop();
+            children.Clear();
+            switch (current) {
+                case PdfReference reference:
+                    int objectNumber = reference.ObjectNumber;
+                    if (objectNumber == catalogObjectNumber || pageTreeObjectNumbers.Contains(objectNumber) || pageObjectNumbers.Contains(objectNumber) ||
+                        !objects.TryGetValue(objectNumber, out PdfIndirectObject? indirect) || !seen.Add(objectNumber)) break;
+                    ordered.Add(objectNumber);
+                    children.Add(indirect.Value);
+                    break;
+                case PdfArray array:
+                    children.AddRange(array.Items);
+                    break;
+                case PdfDictionary or PdfStream:
+                    PdfDictionary dictionary = current as PdfDictionary ?? ((PdfStream)current).Dictionary;
+                    foreach (KeyValuePair<string, PdfObject> entry in dictionary.Items) {
+                        if (isPage && ReferenceEquals(current, value) && entry.Key is ("Parent" or "Thumb")) continue;
+                        // Stream lengths are written as direct numbers, so a separate length object is not part of the page.
+                        if (current is PdfStream && entry.Key == "Length") continue;
+                        children.Add(entry.Value);
+                    }
+                    break;
+            }
+            for (int index = children.Count - 1; index >= 0; index--) pending.Push(children[index]);
         }
     }
 }

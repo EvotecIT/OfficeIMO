@@ -103,7 +103,7 @@ internal static partial class PdfImageEditor {
             if (indirect.Value is not PdfDictionary page ||
                 !string.Equals(page.Get<PdfName>("Type")?.Name, "Page", StringComparison.Ordinal) ||
                 !page.Items.TryGetValue("Contents", out PdfObject? contents)) continue;
-            foreach (PdfReference reference in EnumeratePageContentReferences(contents, objects)) {
+            foreach (PdfReference reference in PdfPageContentReferences.Enumerate(objects, contents)) {
                 AddOwner(reference.ObjectNumber, page);
             }
         }
@@ -174,7 +174,7 @@ internal static partial class PdfImageEditor {
                 !string.Equals(page.Get<PdfName>("Type")?.Name, "Page", StringComparison.Ordinal) ||
                 !page.Items.TryGetValue("Contents", out PdfObject? contents)) continue;
             long pageBytes = 0L;
-            foreach (PdfReference reference in EnumeratePageContentReferences(contents, objects)) {
+            foreach (PdfReference reference in PdfPageContentReferences.Enumerate(objects, contents)) {
                 var activeForms = new HashSet<int>();
                 ChargePageContentInvocation(reference.ObjectNumber, page, 0, activeForms, streams, objects, limits, ref pageBytes);
             }
@@ -284,7 +284,7 @@ internal static partial class PdfImageEditor {
                 !string.Equals(page.Get<PdfName>("Type")?.Name, "Page", StringComparison.Ordinal) ||
                 !page.Items.TryGetValue("Contents", out PdfObject? contents)) continue;
             int markedContentDepth = 0;
-            foreach (PdfReference reference in EnumeratePageContentReferences(contents, objects)) {
+            foreach (PdfReference reference in PdfPageContentReferences.Enumerate(objects, contents)) {
                 if (contentByObjectNumber.TryGetValue(reference.ObjectNumber, out string? content) &&
                     InvokesSelectedTargetInsideMarkedContent(
                         content,
@@ -294,24 +294,6 @@ internal static partial class PdfImageEditor {
             }
         }
         return false;
-    }
-
-    private static IEnumerable<PdfReference> EnumeratePageContentReferences(
-        PdfObject contents,
-        Dictionary<int, PdfIndirectObject> objects) {
-        if (contents is PdfReference reference) {
-            if (PdfObjectLookup.TryGet(objects, reference, out PdfIndirectObject? indirect) && indirect.Value is PdfArray array) {
-                for (int i = 0; i < array.Items.Count; i++) {
-                    foreach (PdfReference item in EnumeratePageContentReferences(array.Items[i], objects)) yield return item;
-                }
-            } else {
-                yield return reference;
-            }
-        } else if (contents is PdfArray directArray) {
-            for (int i = 0; i < directArray.Items.Count; i++) {
-                foreach (PdfReference item in EnumeratePageContentReferences(directArray.Items[i], objects)) yield return item;
-            }
-        }
     }
 
     private static void EnsureFormInvocationIsIsolated(

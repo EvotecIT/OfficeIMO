@@ -24,7 +24,6 @@ public static partial class WordOdtConverterExtensions {
         internal WordDocument Source { get; }
         internal OdtDocument Target { get; }
         internal WordOdtExportOptions Options { get; }
-        internal OdfImageValidationBudget ImageBudget { get; } = new();
         internal OdtStyleWriter Styles { get; }
         /// <summary>The width between the page margins.</summary>
         internal OfficeLength TextWidth { get; }

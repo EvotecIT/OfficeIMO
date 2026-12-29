@@ -345,7 +345,7 @@ namespace OfficeIMO.Tests {
             slide.AddImage(new MemoryStream(png),
                 global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20));
-            slide.AddImage(new MemoryStream(png),
+            slide.AddImage(new MemoryStream(OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Navy))),
                 global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20));
 
@@ -356,8 +356,33 @@ namespace OfficeIMO.Tests {
 
             Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
             Assert.Equal(OfficeColor.CornflowerBlue, image!.GetPixel(33, 33));
-            Assert.NotEqual(OfficeColor.CornflowerBlue, image.GetPixel(73, 33));
+            Assert.NotEqual(OfficeColor.Navy, image.GetPixel(73, 33));
             Assert.Contains(result.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void APictureOnEverySlideCountsOnceTowardsTheLimit(bool background) {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.CornflowerBlue));
+            PowerPointSlide slide = presentation.AddSlide();
+            if (background) slide.BackgroundImage(new MemoryStream(png));
+            else slide.AddImage(new MemoryStream(png), OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(20));
+            presentation.DuplicateSlide(0);
+            presentation.DuplicateSlide(0);
+            using PowerPointDocument saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+
+            IReadOnlyList<OfficeImageExportResult> images = saved.ToImages(new PowerPointImageExportOptions { MaxTotalEmbeddedImageBytes = png.Length });
+
+            Assert.Equal(3, images.Count);
+            Assert.All(images, result => {
+                Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission);
+                Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
+                Assert.Equal(OfficeColor.CornflowerBlue, image!.GetPixel(33, 33));
+            });
+            var pdf = saved.SaveAsPdf(new MemoryStream(), new PowerPointPdfExportOptions { LossPolicy = OfficeLossPolicy.Report, MaxTotalEmbeddedImageBytes = png.Length });
+            Assert.DoesNotContain(pdf.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission);
         }
 
         [Fact]

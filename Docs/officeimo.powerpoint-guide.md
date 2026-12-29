@@ -245,7 +245,7 @@ For a deck from an untrusted source, use the bounded load profile:
 using var incoming = PowerPointDocument.Load("upload.pptx", PowerPointLoadOptions.UntrustedDefaults);
 ```
 
-It rejects macros, embedded payloads, ActiveX, and external relationships before parsing. Ordinary load options retain compatibility with decks containing those parts; set `PackageSecurity` explicitly for another policy.
+It rejects macros, embedded payloads, ActiveX, and external relationships before parsing. Ordinary load options retain compatibility with decks containing those parts; set `PackageSecurity` explicitly for another policy. Without it, a load refuses only a package that unpacks to more than 1 GiB and more than 200 times its size.
 
 Retain a structural report of the exact input used by the loader:
 
