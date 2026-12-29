@@ -83,10 +83,7 @@ namespace OfficeIMO.Excel {
                     if (!source.SelectRow(row, ct, ct)) continue;
 
                     for (int ordinal = firstOrdinal; ordinal <= lastOrdinal; ordinal++) {
-                        if (!source.IsCellPresent(ordinal)) continue;
-                        source.ReadValue(ordinal, XmlDataReaderTargetKind.None,
-                            out _, out _, out _, out _, out _, out _, out object? value);
-                        if (value != null) {
+                        if (source.TryReadCellValue(ordinal, out object? value)) {
                             yield return new ExcelCellValueInfo(row, ordinal + declaredFirstColumn, value);
                         }
                     }

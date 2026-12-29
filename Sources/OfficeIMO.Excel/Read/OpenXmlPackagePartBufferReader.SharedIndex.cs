@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel {
             if (TryGetZipCoordinates(entry, cancellationToken, out var record)) {
                 try {
                     long payload = OfficeArchiveSafety.ValidateEntryPayload(_stream, record);
-                    var window = new SeekableReadWindowStream(_stream, payload, record.CompressedSize);
+                    var window = new SeekableReadWindowStream(_stream, payload, record.CompressedSize, cancellationToken: cancellationToken);
                     if (record.CompressionMethod == 0) return window;
                     try {
                         if (!_sharedEntryIndex) return new DeclaredLengthInflateStream(window, record.UncompressedSize);

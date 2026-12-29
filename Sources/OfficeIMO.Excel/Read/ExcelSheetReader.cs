@@ -146,6 +146,18 @@ namespace OfficeIMO.Excel {
 
         private StylesCache Styles => _stylesCache ??= _styles.GetValue(_opt.CancellationToken);
 
+        /// <summary>Loads both workbook tables a styled text cell needs at the same time when the style table is large.</summary>
+        private void LoadStylesBesideSharedStrings() {
+            if (!_opt.Execution.AllowsBackgroundProcessing || _sst.IsLoaded) return;
+            _styles.BuildBeside(() => {
+                try {
+                    _sst.EnsureLoaded();
+                } catch (Exception) {
+                    // The cell's own checks follow in their usual order and report the first error; the string table keeps its own.
+                }
+            }, _opt.CancellationToken);
+        }
+
         // Background indexing helpers may only read styles that this reader already resolved.
         private bool StylesLoaded => Volatile.Read(ref _stylesCache) != null;
 

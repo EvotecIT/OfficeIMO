@@ -16,7 +16,15 @@ namespace OfficeIMO.Excel {
         /// <exception cref="InvalidOperationException">A destination collision prevents generation.</exception>
         /// <exception cref="OfficeIMO.OfficeLimitExceededException">A budget is too small for the pivot table.</exception>
         public ExcelPivotMaterializationResult MaterializePivotTable(string pivotTableName, ExcelMutationPlanOptions? options = null,
-            DateTime? referenceDate = null, CancellationToken cancellationToken = default) {
+            DateTime? referenceDate = null, CancellationToken cancellationToken = default) =>
+            MaterializePivotTable(pivotTableName, options, referenceDate, collectDiagnostics: true, cancellationToken);
+
+        /// <summary>
+        /// Generates the pivot views without writing and validating the whole workbook afterwards when
+        /// <paramref name="collectDiagnostics"/> is false, for a caller that does not read the result's diagnostics.
+        /// </summary>
+        internal ExcelPivotMaterializationResult MaterializePivotTable(string pivotTableName, ExcelMutationPlanOptions? options,
+            DateTime? referenceDate, bool collectDiagnostics, CancellationToken cancellationToken) {
             ArgumentException.ThrowIfNullOrWhiteSpace(pivotTableName);
             var effective = (options ?? new ExcelMutationPlanOptions()).CloneAndValidate();
             DateTime pivotReferenceDate = DateTime.SpecifyKind((referenceDate ?? DateTime.Today).Date, DateTimeKind.Unspecified);
@@ -87,7 +95,7 @@ namespace OfficeIMO.Excel {
                             PivotXml.PivotRefreshValidation.ValidateRefresh(item.Plan.Definition);
                         }
                         return affectedCells;
-                    }, effective, cancellationToken);
+                    }, effective, cancellationToken, collectDiagnostics);
                 } catch {
                     foreach (var item in plans) item.Sheet.ResetMutationCaches();
                     throw;

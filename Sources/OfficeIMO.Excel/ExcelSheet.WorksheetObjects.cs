@@ -77,8 +77,18 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
+        /// <summary>Opens the stored package with the cells written since it was opened, or returns null when there is none.</summary>
+        internal OfficeOpcPackage? OpenPackageIncludingRecordedCells() {
+            byte[]? bytes = WithDeferredOpenGate(() => SnapshotIncludingRecordedCells());
+            return bytes == null ? null : OfficeOpcPackage.Open(OpenSnapshot(bytes));
+        }
+
         internal bool TryReadWorksheetPackage<T>(ExcelDeferredSheet sheet, Func<OfficeOpcPackage, ExcelDeferredSheet, T> read, out T result) =>
             TryReadWorkbookObjectPackage(sheet, read, out result);
+
+        /// <summary>Reads the stored package once, for a read that covers several sheets.</summary>
+        internal bool TryReadWorkbookPackage<T>(Func<OfficeOpcPackage, T> read, out T result) =>
+            TryReadWorkbookObjectPackage(read, static (package, run) => run(package), out result);
 
         private bool TryReadWorkbookObjectPackage<TState, T>(TState state, Func<OfficeOpcPackage, TState, T> read, out T result) {
             ThrowIfDisposed();

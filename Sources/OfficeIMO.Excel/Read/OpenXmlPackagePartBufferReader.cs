@@ -296,6 +296,11 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
+        /// <summary>Whether the part's size lies in this range and its stored data is not larger than the part itself.</summary>
+        internal bool HasOrdinarySize(string partName, int minimumBytes, int maximumBytes) =>
+            _entries.TryGetValue(NormalizePartName(partName), out PartEntry? entry)
+            && entry.Length >= minimumBytes && entry.Length <= maximumBytes && entry.CompressedLength <= entry.Length;
+
         internal Stream OpenPart(
             string partName,
             int maximumBytes,

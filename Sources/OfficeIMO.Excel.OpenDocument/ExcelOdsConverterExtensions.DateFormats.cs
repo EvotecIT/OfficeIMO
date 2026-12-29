@@ -75,12 +75,7 @@ public static partial class ExcelOdsConverterExtensions {
         if (target.Kind == OdsDataStyleKind.Time && parts.Any(static part => part.Name.LocalName is "year" or "month" or "day" or "day-of-week")) return false;
         target.Element.ReplaceNodes(parts);
         if (elapsed) target.Element.SetAttributeValue(OdfNamespaces.Number + "truncate-on-overflow", "false");
-        if (culture != null) {
-            string[] tag = culture.Name.Split('-');
-            target.Element.SetAttributeValue(OdfNamespaces.Number + "language", tag[0]);
-            if (tag.Length > 2) target.Element.SetAttributeValue(OdfNamespaces.Number + "script", tag[1]);
-            if (tag.Length > 1) target.Element.SetAttributeValue(OdfNamespaces.Number + "country", tag[tag.Length - 1]);
-        }
+        if (culture != null) WriteLanguage(target.Element, culture);
         return true;
     }
 

@@ -9,22 +9,28 @@ namespace OfficeIMO.Excel {
         private const string PivotCacheDefinitionRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "pivotCacheDefinition";
 
         /// <summary>Returns pivot tables defined on this worksheet.</summary>
-        public IReadOnlyList<ExcelPivotTableInfo> GetPivotTables() =>
-            _excelDocument.ExecuteReadWithoutMaterializing(() => {
-                if (DeferredEntry is { } entry && _excelDocument.TryReadWorksheetPackage(entry, ReadOwnedPivotTables,
-                    out IReadOnlyList<ExcelPivotTableInfo> owned)) return owned;
+        public IReadOnlyList<ExcelPivotTableInfo> GetPivotTables() => ReadPivotTables(_excelDocument, new[] { this });
 
-                ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
-                return ReadPivotTables(workbook.Root, ExcelDocument.ReadWorkbookStyles(workbook),
-                    ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot).Select(part => part.ReadPivotRoot()),
-                    id => workbook.GetPartById(id).ReadPivotRoot(), Name);
+        /// <summary>Reads the pivot tables of several sheets, with the workbook, its styles and each pivot cache read once for all of them.</summary>
+        internal static IReadOnlyList<ExcelPivotTableInfo> ReadPivotTables(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) =>
+            document.ExecuteReadWithoutMaterializing(() => {
+                if (sheets.Any(sheet => sheet.DeferredEntry != null) &&
+                    document.TryReadWorkbookPackage(package => ReadOwnedPivotTables(document, package, sheets), out IReadOnlyList<ExcelPivotTableInfo> owned)) return owned;
+                return ReadLivePivotTables(document, sheets);
             });
 
-        private static IReadOnlyList<ExcelPivotTableInfo> ReadOwnedPivotTables(OfficeOpcPackage package, ExcelDeferredSheet sheet) {
-            OfficeOpcRelationship[] pivots = package.GetRelationships(sheet.PartName)
-                .Where(relationship => relationship.Type == PivotTableRelationship).ToArray();
-            if (pivots.Length == 0) return Array.Empty<ExcelPivotTableInfo>();
+        private static IReadOnlyList<ExcelPivotTableInfo> ReadLivePivotTables(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) {
+            ExcelPartRef workbook = ExcelPartRef.Workbook(document);
+            var source = new PivotWorkbookSource(workbook.Root, () => ExcelDocument.ReadWorkbookStyles(workbook), id => workbook.GetPartById(id).ReadPivotRoot());
+            var list = new List<ExcelPivotTableInfo>();
+            foreach (ExcelSheet sheet in sheets) {
+                ReadPivotTables(source, ExcelPartRef.WorksheetForMetadata(sheet).PartsOfKind(ExcelPartKind.Pivot).Select(part => part.ReadPivotRoot()), sheet.Name, list);
+            }
+            return list;
+        }
 
+        private static IReadOnlyList<ExcelPivotTableInfo> ReadOwnedPivotTables(ExcelDocument document, OfficeOpcPackage package, IReadOnlyList<ExcelSheet> sheets) {
+            var list = new List<ExcelPivotTableInfo>();
             var buffers = new List<OfficePooledBytes>();
             OfficeXmlNode ReadRoot(string? target) {
                 if (target == null || !package.PartExists(target)) return default;
@@ -35,42 +41,66 @@ namespace OfficeIMO.Excel {
             }
 
             try {
-                string? workbook = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);
-                if (workbook == null) throw new InvalidOperationException("Workbook is missing.");
-                return ReadPivotTables(ReadRoot(workbook), ReadRoot(package.GetRelatedPartName(workbook,
-                        OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "styles")),
-                    pivots.Select(relationship => ReadRoot(relationship.TargetPartName)),
-                    id => {
-                        OfficeOpcRelationship? relationship = package.FindRelationship(workbook, id);
-                        return relationship?.Type == PivotCacheDefinitionRelationship ? ReadRoot(relationship.TargetPartName) : default;
-                    }, sheet.Name);
+                PivotWorkbookSource? source = null;
+                foreach (ExcelSheet owner in sheets) {
+                    if (owner.DeferredEntry is not { } sheet) {
+                        list.AddRange(ReadLivePivotTables(document, new[] { owner }));
+                        continue;
+                    }
+                    OfficeOpcRelationship[] pivots = package.GetRelationships(sheet.PartName)
+                        .Where(relationship => relationship.Type == PivotTableRelationship).ToArray();
+                    if (pivots.Length == 0) continue;
+                    if (source == null) {
+                        string? workbook = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);
+                        if (workbook == null) throw new InvalidOperationException("Workbook is missing.");
+                        source = new PivotWorkbookSource(ReadRoot(workbook), () => ReadRoot(package.GetRelatedPartName(workbook,
+                                OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "styles")),
+                            id => {
+                                OfficeOpcRelationship? relationship = package.FindRelationship(workbook, id);
+                                return relationship?.Type == PivotCacheDefinitionRelationship ? ReadRoot(relationship.TargetPartName) : default;
+                            });
+                    }
+                    ReadPivotTables(source, pivots.Select(relationship => ReadRoot(relationship.TargetPartName)), sheet.Name, list);
+                }
+                return list;
             } finally {
                 foreach (OfficePooledBytes buffer in buffers) buffer.Dispose();
             }
         }
 
-        private static IReadOnlyList<ExcelPivotTableInfo> ReadPivotTables(OfficeXmlNode workbook, OfficeXmlNode styles,
-            IEnumerable<OfficeXmlNode> definitions, Func<string, OfficeXmlNode> readCache, string sheetName) {
-            if (!workbook.Is(WorksheetMarkup, "workbook")) throw new InvalidOperationException("Workbook is missing.");
-            var list = new List<ExcelPivotTableInfo>();
-            Dictionary<uint, OfficeXmlNode>? cacheMap = null;
-            Dictionary<uint, string>? numberFormatCodes = null;
-            int sheetIndex = -1;
-            int position = 0;
-            foreach (OfficeXmlNode sheet in workbook.Child(WorksheetMarkup, "sheets").Children(WorksheetMarkup, "sheet")) {
-                if (string.Equals(sheet.Attribute("name"), sheetName, StringComparison.Ordinal)) {
-                    sheetIndex = position;
-                    break;
-                }
-                position++;
+        /// <summary>What the pivot tables of a workbook share: its sheet order, number formats and pivot caches, each read when first needed.</summary>
+        private sealed class PivotWorkbookSource {
+            private readonly Lazy<Dictionary<uint, OfficeXmlNode>> _caches;
+            private readonly Lazy<Dictionary<uint, string>> _numberFormatCodes;
+            private readonly Lazy<Dictionary<string, int>> _sheetIndexes;
+
+            internal PivotWorkbookSource(OfficeXmlNode workbook, Func<OfficeXmlNode> readStyles, Func<string, OfficeXmlNode> readCache) {
+                if (!workbook.Is(WorksheetMarkup, "workbook")) throw new InvalidOperationException("Workbook is missing.");
+                _caches = new Lazy<Dictionary<uint, OfficeXmlNode>>(() => BuildPivotCacheMap(workbook, readCache));
+                _numberFormatCodes = new Lazy<Dictionary<uint, string>>(() => BuildNumberFormatCodeMap(readStyles()));
+                _sheetIndexes = new Lazy<Dictionary<string, int>>(() => {
+                    var indexes = new Dictionary<string, int>(StringComparer.Ordinal);
+                    int position = 0;
+                    foreach (OfficeXmlNode sheet in workbook.Child(WorksheetMarkup, "sheets").Children(WorksheetMarkup, "sheet")) {
+                        if (sheet.Attribute("name") is { } name && !indexes.ContainsKey(name)) indexes.Add(name, position);
+                        position++;
+                    }
+                    return indexes;
+                });
             }
 
+            internal Dictionary<uint, OfficeXmlNode> Caches => _caches.Value;
+            internal Dictionary<uint, string> NumberFormatCodes => _numberFormatCodes.Value;
+            internal int IndexOfSheet(string name) => _sheetIndexes.Value.TryGetValue(name, out int index) ? index : -1;
+        }
+
+        private static void ReadPivotTables(PivotWorkbookSource workbook, IEnumerable<OfficeXmlNode> definitions, string sheetName,
+            List<ExcelPivotTableInfo> list) {
             foreach (OfficeXmlNode def in definitions) {
                 if (!def.Is(WorksheetMarkup, "pivotTableDefinition")) continue;
-                cacheMap ??= BuildPivotCacheMap(workbook, readCache);
-                numberFormatCodes ??= BuildNumberFormatCodeMap(styles);
+                Dictionary<uint, string> numberFormatCodes = workbook.NumberFormatCodes;
                 uint cacheId = def.UInt32Attribute("cacheId") ?? 0U;
-                cacheMap.TryGetValue(cacheId, out var cacheDef);
+                workbook.Caches.TryGetValue(cacheId, out var cacheDef);
                 var cacheFields = BuildCacheFieldNames(cacheDef);
                 OfficeXmlNode worksheetSource = cacheDef.Child(WorksheetMarkup, "cacheSource").Child(WorksheetMarkup, "worksheetSource");
                 var rowAxis = def.Child(WorksheetMarkup, "rowFields").Children(WorksheetMarkup, "field");
@@ -104,7 +134,7 @@ namespace OfficeIMO.Excel {
                     sourceSheet: sourceSheet,
                     sourceRange: sourceRange,
                     sheetName: sheetName,
-                    sheetIndex: sheetIndex,
+                    sheetIndex: workbook.IndexOfSheet(sheetName),
                     pivotStyle: def.Attribute("pivotTableStyle"),
                     layout: layout,
                     dataOnRows: def.BooleanAttribute("dataOnRows"),
@@ -145,7 +175,6 @@ namespace OfficeIMO.Excel {
                     ValuesAxisPosition = valuesAxis.HasValue ? Array.IndexOf(valuesAxis == ExcelPivotTableAxis.AxisRow ? rowAxisIndices : columnAxisIndices, -2) : null
                 });
             }
-            return list;
         }
 
         private static Dictionary<uint, OfficeXmlNode> BuildPivotCacheMap(OfficeXmlNode workbook, Func<string, OfficeXmlNode> readCache) {

@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Reading the sheets of an XLSX workbook one after another takes up to half the time, because the next sheet is decompressed while the current one is read and a large style table loads beside the shared strings. Cells whose style changes from row to row are read faster on one thread too.",
+  "pr": 5112
+}
