@@ -39,4 +39,49 @@ public class PowerPointSmartArtReleasedLayoutTests {
 
         Assert.All(deck.Slides[1].SmartArts, diagram => Assert.False(diagram.TryGetOfficeDiagramSnapshot(out _)));
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EditingADiagramOfVersion41GivesOnlyThatDiagramTheCurrentLayout(bool structure) {
+        using PowerPointDocument deck = PowerPointDocument.Load(Fixture);
+        PowerPointSlide slide = deck.Slides[1];
+        byte[][] original = Layouts(slide);
+
+        for (int index = 0; index < Kinds.Length; index++) {
+            PowerPointSmartArt diagram = slide.SmartArts[index];
+            if (structure) {
+                Assert.True(diagram.TryGetTopology(out PowerPointSmartArtTopology topology, out string diagnostic), diagnostic);
+                PowerPointSmartArtNode[] last = topology.Nodes.Skip(2).ToArray();
+                (last[0].Order, last[1].Order) = (last[1].Order, last[0].Order);
+                diagram.UpdateTopology(topology.Nodes);
+            } else {
+                diagram.NodeTexts[1] = "Edited";
+            }
+
+            byte[][] current = Layouts(slide);
+            Assert.NotEqual(original[index], current[index]);
+            Assert.Equal(original.Skip(index + 1), current.Skip(index + 1));
+        }
+
+        using var stream = new MemoryStream();
+        deck.Save(stream);
+        using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(stream.ToArray()));
+        using PowerPointDocument created = PowerPointDocument.Create();
+        PowerPointSlide expected = created.AddSlide();
+        foreach (OfficeDiagramKind kind in Kinds) expected.AddSmartArt(kind, new[] { "1", "2", "3", "4" });
+        Assert.Equal(Layouts(expected).Select(Markup), Layouts(reopened.Slides[1]).Select(Markup));
+        Assert.Equal(Layouts(deck.Slides[0]), Layouts(reopened.Slides[0]));
+        Assert.Empty(reopened.ValidateWithSchema());
+    }
+
+    /// <summary>The layout parts in the order of the diagrams.</summary>
+    private static byte[][] Layouts(PowerPointSlide slide) => slide.SmartArts.Select(diagram => {
+        string id = diagram.XmlElement.ContentDescendants(OfficeXmlNamespaces.Diagram, "relIds").Single()
+            .Attribute(OfficeXmlNamespaces.Relationships, "lo")!;
+        return slide.PartRef.RelatedPartsById(PowerPointSmartArt.DiagramLayoutRelationshipType).Single(part => part.Key == id).Value.ReadBytes();
+    }).ToArray();
+
+    private static string Markup(byte[] layout) =>
+        System.Xml.Linq.XElement.Load(new MemoryStream(layout)).ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
 }

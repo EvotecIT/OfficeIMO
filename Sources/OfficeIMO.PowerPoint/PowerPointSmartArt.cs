@@ -100,7 +100,8 @@ namespace OfficeIMO.PowerPoint {
             XElement layout = XElement.Parse(layoutMarkup);
             if (layout.Name != DiagramNamespace + "layoutDef") return false;
             // Namespace declaration placement and attribute order do not change a canonical layout.
-            if (HasSameLayoutContent(layout, XElement.Parse(expected)) || IsReleasedLayout(type, layout, nodeCount)) return true;
+            if (HasSameLayoutContent(layout, XElement.Parse(expected)) || 
+                TryFindReleasedLayout(layout, nodeCount, out PowerPointSmartArtType released) && released == type) return true;
             return type == PowerPointSmartArtType.BasicProcess
                 && IsMicrosoftBasicProcessLayout(layout);
         }
@@ -550,6 +551,7 @@ namespace OfficeIMO.PowerPoint {
             }
             if (updateCachedDrawing) SaveDiagramTopologyAtomically(dataPart, xdoc, persistPart, persistDocument!);
             else SaveDiagramData(dataPart, xdoc);
+            ReplaceReleasedLayout(textBodies.Count);
         }
 
         private (XDocument xdoc, (XNamespace dgm, XNamespace a) ns,

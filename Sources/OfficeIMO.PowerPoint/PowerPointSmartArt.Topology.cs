@@ -159,6 +159,7 @@ namespace OfficeIMO.PowerPoint {
             } else {
                 SaveDiagramData(dataPart, xdoc);
             }
+            ReplaceReleasedLayout(textBodies.Count);
             return this;
         }
 

@@ -1,4 +1,6 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Internal;
+using OfficeIMO.PowerPoint.OpenXml;
 using System.Text;
 using System.Xml.Linq;
 
@@ -8,12 +10,24 @@ namespace OfficeIMO.PowerPoint {
         /// Whether a layout is one that version 4.0 or 4.1 wrote. Those placed every item by its own numbered node, so the
         /// digest leaves out the numbers and positions, and the number of items is compared by itself.
         /// </summary>
-        private static bool IsReleasedLayout(PowerPointSmartArtType type, XElement layout, int nodeCount) {
-            string digest = DigestReleasedLayout(layout);
+        private static bool TryFindReleasedLayout(XElement layout, int nodeCount, out PowerPointSmartArtType type) {
+            if (!ReleasedLayoutDigests.TryGetValue(DigestReleasedLayout(layout), out type)) return false;
             bool numbered = type is PowerPointSmartArtType.BasicHierarchy or PowerPointSmartArtType.BasicList
                 or PowerPointSmartArtType.BasicMatrix or PowerPointSmartArtType.BasicPyramid;
-            return ReleasedLayoutDigests.TryGetValue(digest, out PowerPointSmartArtType released) && released == type
-                && (!numbered || layout.Descendants(DiagramNamespace + "alg").Count(algorithm => (string?)algorithm.Attribute("type") == "tx") == nodeCount);
+            return !numbered || layout.Descendants(DiagramNamespace + "alg").Count(algorithm => (string?)algorithm.Attribute("type") == "tx") == nodeCount;
+        }
+
+        /// <summary>
+        /// Gives an edited diagram the current definition of its layout when it still has the one of version 4.0 or 4.1,
+        /// from which PowerPoint draws items over each other.
+        /// </summary>
+        private void ReplaceReleasedLayout(int nodeCount) {
+            if (TryGetDiagramPart(GraphicDataRelationshipIds.Attribute(OfficeXmlNamespaces.Relationships, "lo"),
+                    DiagramLayoutRelationshipType, out PowerPointPartRef part)
+                && LoadPartXml(part).Root is { } layout && layout.Name == DiagramNamespace + "layoutDef"
+                && TryFindReleasedLayout(layout, nodeCount, out PowerPointSmartArtType type)) {
+                WritePartXml(part, XDocument.Parse(CanonicalLayoutDefinitionXml(type, nodeCount)));
+            }
         }
 
         private static readonly Dictionary<string, PowerPointSmartArtType> ReleasedLayoutDigests = new(StringComparer.Ordinal) {
