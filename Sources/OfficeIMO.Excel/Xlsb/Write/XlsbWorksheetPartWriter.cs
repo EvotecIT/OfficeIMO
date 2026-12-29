@@ -109,6 +109,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteFeature(output, XlsbWriteLoss.Codes.Layout, sheet,
                 buffer => WriteRecords(buffer, XlsbPhoneticSettingsCodec.CreateRecords(worksheetRoot, sheet.Name)));
             WriteRecords(output, features.ConditionalFormatting);
+            long endOfConditionalFormatting = features.ConditionalFormatting.Count == 0 ? -1L : output.Position;
             WriteRecords(output, features.DataValidations);
             WriteRecords(output, hyperlinkRecords);
             WriteFeature(output, XlsbWriteLoss.Codes.PrintSettings, sheet,
@@ -117,6 +118,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteRecords(output, features.IgnoredErrors);
             WriteRecords(output, features.Drawings);
             WriteRecords(output, features.TableParts);
+            if (features.FutureRecords.Count > 0 && output.Position == endOfConditionalFormatting) WriteDefaultPrintOptions(output);
             WriteRecords(output, features.FutureRecords);
             XlsbRecordWriter.Write(output, 130); // BrtEndSheet
             return output.ToArray();
@@ -134,6 +136,18 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             using var buffer = new MemoryStream();
             if (XlsbWriteLoss.TryWrite(code, sheet, () => write(buffer))) buffer.WriteTo(output);
         }
+
+        /// <summary>
+        /// Writes one of a worksheet's records, given the type of the one before it. Excel can't open a worksheet in which future records
+        /// follow an ordinary conditional formatting directly, so print options without any setting go between them, as Excel writes there itself.
+        /// </summary>
+        internal static void WriteNext(Stream output, ref int previousType, int type, byte[] payload) {
+            if (type == XlsbFutureRecord.BrtFRTBegin && previousType == XlsbWorksheetConditionalFormattingWriter.BrtEndConditionalFormatting) WriteDefaultPrintOptions(output);
+            XlsbRecordWriter.Write(output, type, payload);
+            previousType = type;
+        }
+
+        private static void WriteDefaultPrintOptions(Stream output) => XlsbRecordWriter.Write(output, BrtPrintOptions, new byte[] { 0x10, 0x00 });
 
         private static void WriteRecords(Stream output, IReadOnlyList<XlsbGeneratedRecord> records) {
             foreach (XlsbGeneratedRecord record in records) {
@@ -215,14 +229,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
             }
 
+            int previousType = BrtBeginSheetData;
             for (int index = endIndex; index < records.Count; index++) {
                 if (rewriteHyperlinks && index == hyperlinkInsertionIndex) {
                     foreach (XlsbGeneratedRecord hyperlink in hyperlinkRecords) {
-                        XlsbRecordWriter.Write(output, hyperlink.Type, hyperlink.Payload);
+                        WriteNext(output, ref previousType, hyperlink.Type, hyperlink.Payload);
                     }
                 }
                 if (rewriteHyperlinks && records[index].Type == BrtHLink) continue;
-                WriteRecord(output, records[index]);
+                WriteNext(output, ref previousType, records[index].Type, records[index].Data);
             }
 
             return output.ToArray();
