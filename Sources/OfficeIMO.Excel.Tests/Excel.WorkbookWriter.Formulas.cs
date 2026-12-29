@@ -8,10 +8,10 @@ namespace OfficeIMO.Tests;
 public class ExcelWorkbookWriterFormulaTests {
     [Fact]
     public void WriterFormulasAreStoredAndCalculatedLikeCellFormulas() {
-        string[] formulas = { "=A2*2", "IF(A2>1,\"<a & b>\",\"ż\")", "=XLOOKUP(2,A2:A3,A2:A3)" };
+        string[] formulas = { "=A2*2", "IF(A2>1,\"<a & b>\",\"ż\")", "=XLOOKUP(2,A2:A3,A2:A3)", "=SUM(MAP({1,4},SQRT))" };
         using var streamed = new MemoryStream();
         using (var writer = ExcelDocument.CreateWriter(streamed, new ExcelWriterOptions { LeaveOpen = true, CreateTable = true })) {
-            writer.WriteTable("Data", new[] { 1, 2 }, new[] { "Value", "Double", "Text", "Found" }, (row, value) => {
+            writer.WriteTable("Data", new[] { 1, 2 }, new[] { "Value", "Double", "Text", "Found", "Roots" }, (row, value) => {
                 row.Write(value);
                 foreach (string formula in formulas) row.WriteFormula(formula);
             });
@@ -33,6 +33,7 @@ public class ExcelWorkbookWriterFormulaTests {
         Assert.Equal(2d, data.Cell("B2").GetValue<double>());
         Assert.Equal("ż", data.Cell("C2").GetValue<string>());
         Assert.Equal(2d, data.Cell("D3").GetValue<double>());
+        Assert.Equal(3d, data.Cell("E2").GetValue<double>());
     }
 
     [Theory]

@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel {
 
         private static readonly HashSet<string> SpillingFunctions = new(StringComparer.OrdinalIgnoreCase) {
             "UNIQUE", "SORT", "SORTBY", "FILTER", "SEQUENCE", "RANDARRAY", "VSTACK", "HSTACK", "TEXTSPLIT", "TAKE", "DROP",
-            "CHOOSECOLS", "CHOOSEROWS", "MAP", "SCAN", "BYROW", "BYCOL", "MAKEARRAY", "TOCOL", "TOROW", "WRAPROWS", "WRAPCOLS",
+            "CHOOSECOLS", "CHOOSEROWS", "MAP", "SCAN", "REDUCE", "BYROW", "BYCOL", "MAKEARRAY", "TOCOL", "TOROW", "WRAPROWS", "WRAPCOLS",
             "EXPAND", "TRIMRANGE", "GROUPBY", "PIVOTBY"
         };
 
@@ -34,18 +34,22 @@ namespace OfficeIMO.Excel {
         };
 
         private readonly string _formula;
+        private readonly Func<string, string?>? _definedName;
         private readonly Dictionary<string, bool> _names = new(StringComparer.OrdinalIgnoreCase);
         private int _position;
         private bool _meetsSingleValue;
         private bool _unreadable;
 
-        private ExcelFormulaSpills(string formula) {
+        private ExcelFormulaSpills(string formula, Func<string, string?>? definedName) {
             _formula = formula;
+            _definedName = definedName;
         }
 
-        internal static bool IsDynamicArrayFormula(string formula) {
-            if (!MayReturnArray(formula)) return false;
-            var reader = new ExcelFormulaSpills(formula);
+        /// <param name="formula">The formula text.</param>
+        /// <param name="definedName">Gives the text of a name the workbook defines, to find calls of a LAMBDA saved as a name.</param>
+        internal static bool IsDynamicArrayFormula(string formula, Func<string, string?>? definedName = null) {
+            if (!MayReturnArray(formula, definedName)) return false;
+            var reader = new ExcelFormulaSpills(formula, definedName);
             while (reader._position < formula.Length && (char.IsWhiteSpace(formula[reader._position]) || formula[reader._position] == '=')) {
                 reader._position++;
             }
@@ -54,16 +58,20 @@ namespace OfficeIMO.Excel {
         }
 
         // Most formulas call none of these functions and no LAMBDA, which the names before the parentheses show.
-        private static bool MayReturnArray(string formula) {
+        private static bool MayReturnArray(string formula, Func<string, string?>? definedName) {
             for (int open = formula.IndexOf('('); open >= 0; open = formula.IndexOf('(', open + 1)) {
                 int end = open;
                 while (end > 0 && char.IsWhiteSpace(formula[end - 1])) end--;
                 int start = end;
                 while (start > 0 && char.IsLetter(formula[start - 1])) start--;
                 // The names have three to ten letters.
-                if (end - start is < 3 or > 10) continue;
-                string name = formula.Substring(start, end - start);
-                if (SpillingFunctions.Contains(name) || name.Equals("LAMBDA", StringComparison.OrdinalIgnoreCase)) return true;
+                if (end - start is >= 3 and <= 10) {
+                    string name = formula.Substring(start, end - start);
+                    if (SpillingFunctions.Contains(name) || name.Equals("LAMBDA", StringComparison.OrdinalIgnoreCase)) return true;
+                }
+                while (start > 0 && IsNamePart(formula[start - 1])) start--;
+                if (start == end) continue;
+                if (FollowsSheetName(formula, start) || IsNamedLambda(formula.Substring(start, end - start), definedName)) return true;
             }
             return false;
         }
@@ -116,8 +124,9 @@ namespace OfficeIMO.Excel {
 
         private bool ReadName(int depth) {
             bool qualified = _position > 0 && _formula[_position - 1] == '!';
+            bool onSheet = FollowsSheetName(_formula, _position);
             string name = ReadPlainName();
-            int next = _position;
+            int end = _position, next = end;
             while (next < _formula.Length && char.IsWhiteSpace(_formula[next])) next++;
             // A sheet name and a function are not the LET name spelled like them.
             qualified |= _position < _formula.Length && _formula[_position] == '!';
@@ -136,7 +145,9 @@ namespace OfficeIMO.Excel {
             List<bool> arguments = ReadArguments(depth);
             if (_unreadable) return false;
             if (known) return CallLambda(array, arguments);
-            return !qualified && Call(name, arguments, start);
+            // Only a LAMBDA saved as a name is called with a sheet in front. A space makes it an intersection with the parentheses.
+            if (qualified) return onSheet && start == end;
+            return IsNamedLambda(name, _definedName) || Call(name, arguments, start);
         }
 
         // Excel takes what a LAMBDA returns for a possible array, and stores one that works with an array as an array
@@ -145,6 +156,28 @@ namespace OfficeIMO.Excel {
             _meetsSingleValue |= returnsArray || arguments.Contains(true);
             return true;
         }
+
+        // An add-in function has its file in front, as in Tools.xlam!Rate(1) or [1]!Rate(1).
+        private static bool FollowsSheetName(string formula, int start) {
+            int end = start - 1;
+            if (end <= 0 || formula[end] != '!') return false;
+            int first = end - 1;
+            if (formula[first] == '\'') {
+                for (first--; first >= 0 && (formula[first] != '\'' || first > 0 && formula[first - 1] == '\''); first--) {
+                    if (formula[first] == '\'') first--;
+                }
+            } else {
+                while (first > 0 && IsNamePart(formula[first - 1])) first--;
+            }
+            if (first < 0) return false;
+            string sheet = formula.Substring(first, end - first);
+            return sheet.IndexOf(']') < 0 && sheet.IndexOf(".xl", StringComparison.OrdinalIgnoreCase) < 0;
+        }
+
+        // Built-in functions win over a name spelled like them.
+        private static bool IsNamedLambda(string name, Func<string, string?>? definedName) =>
+            definedName != null && name.Length != 0 && IsNameStart(name[0]) && !name.StartsWith("_xl", StringComparison.OrdinalIgnoreCase)
+            && !ExcelFormulaCapabilities.IsBuiltInFunction(name) && ExcelSheet.IsLambdaText(definedName(name));
 
         private bool Call(string name, List<bool> arguments, int start) {
             if (name.Equals("SINGLE", StringComparison.OrdinalIgnoreCase)) return false;

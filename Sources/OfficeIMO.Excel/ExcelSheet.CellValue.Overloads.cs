@@ -480,7 +480,7 @@ namespace OfficeIMO.Excel {
         /// <param name="column">The 1-based column index.</param>
         /// <param name="formula">The formula expression.</param>
         internal void CellFormula(int row, int column, string formula) {
-            if (ExcelFormulaSpills.IsDynamicArrayFormula(formula)) {
+            if (ExcelFormulaSpills.IsDynamicArrayFormula(formula, DefinedNameText)) {
                 string address = ExcelA1.CellReference(row, column);
                 SetArrayFormulaCore(address + ":" + address, formula, dynamic: true, replaceAnchor: true);
                 return;
