@@ -16,8 +16,8 @@ namespace OfficeIMO.Tests {
                 .Where(collection => collection.Format is "xls" or "xlsb")
                 .ToArray();
             Assert.Equal(5, collections.Length);
-            Assert.Equal(32, collections.Sum(collection => collection.Artifacts.Count));
-            Assert.Contains(collections, collection => collection.Format == "xlsb" && collection.Artifacts.Count == 8);
+            Assert.Equal(33, collections.Sum(collection => collection.Artifacts.Count));
+            Assert.Contains(collections, collection => collection.Format == "xlsb" && collection.Artifacts.Count == 9);
             Assert.Contains(collections, collection => collection.Role == "diagnostic");
 
             foreach (OfficeInteroperabilityCorpusCollection collection in collections.Where(item => item.Role == "compatibility")) {
