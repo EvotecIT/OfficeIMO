@@ -342,7 +342,8 @@ internal static partial class PdfWriter {
             string alternativeText = options.AltText ?? string.Empty;
             string? language = options.Language ?? _canvasStructureParentElement?.Language ?? currentOpts.Language;
             PageStructElement? structureElement;
-            var structureKey = (options.StructureElementKey ?? string.Empty, structureType, _canvasStructureParentElement, headerScope, options.ColumnSpan, options.RowSpan, alternativeText, language, options.ListNumbering);
+            var structureKey = (options.StructureElementKey ?? string.Empty,
+                (structureType, _canvasStructureParentElement, headerScope, options.ColumnSpan, options.RowSpan, alternativeText, language, options.ListNumbering));
             if (options.StructureElementKey != null && canvasStructureElements.TryGetValue(structureKey, out PageStructElement? existingStructureElement)) {
                 structureElement = existingStructureElement;
                 if (!currentPage!.StructElements.Contains(structureElement)) structureElement.SpansPages = true;

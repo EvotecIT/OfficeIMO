@@ -3,15 +3,17 @@ namespace OfficeIMO.Pdf;
 internal sealed partial class PdfTrueTypeFontProgram {
     // Shared by every document fork, like the caches of shaped text.
     private readonly Lazy<PdfPlainText?> _plainText;
+    private readonly Lazy<PdfPlainText?> _nominalPlainText;
     private PlainTextUsage? _plainTextUsage;
 
-    /// <summary>The font's tables for printable ASCII; null when such text always needs the general shaper.</summary>
-    internal PdfPlainText? PlainText => _plainText.Value;
+    /// <summary>The font's tables for printable ASCII in a shaping mode; null when such text always needs the general shaper.</summary>
+    internal PdfPlainText? GetPlainText(PdfTextShapingMode mode) =>
+        mode == PdfTextShapingMode.OpenTypeLigatures ? _plainText.Value : _nominalPlainText.Value;
 
     /// <summary>Measures text the tables can shape, in 1/1000 em, and records its glyphs as shaping does.</summary>
-    internal bool TryMeasurePlainText(string text, out int advance) {
+    internal bool TryMeasurePlainText(string text, PdfTextShapingMode mode, out int advance) {
         advance = 0;
-        if (PlainText is not { } plain || !plain.TryMeasure(text, out advance)) return false;
+        if (GetPlainText(mode) is not { } plain || !plain.TryMeasure(text, out advance)) return false;
         RecordPlainTextUsage(text, plain);
         return true;
     }
@@ -21,7 +23,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
     /// options must be the ones resolved for the text.
     /// </summary>
     internal bool TryShapePlainText(string text, in PdfTextShapingOptions options, out PdfGlyphRun run) {
-        if (!PdfPlainText.Accepts(options) || PlainText is not { } plain || !plain.TryShape(text, options.Direction, out run)) {
+        if (!PdfPlainText.Accepts(options) || _plainText.Value is not { } plain || !plain.TryShape(text, options.Direction, out run)) {
             run = null!;
             return false;
         }
@@ -34,11 +36,17 @@ internal sealed partial class PdfTrueTypeFontProgram {
     /// Prepares text the tables can shape for writing glyph by glyph: records its glyphs and returns the code of each
     /// character. Returns false when a glyph needs ActualText, a grid position or artwork.
     /// </summary>
-    internal bool TryGetPlainTextCodes(string text, out PdfPlainText plain, out int[] codes) {
+    internal bool TryGetPlainTextCodes(string text, PdfTextShapingMode mode, out PdfPlainText plain, out int[] codes) {
         plain = null!;
         codes = Array.Empty<int>();
-        if (PlainText is not { } tables || _textPins.TextPlacement != null || HasPaintedColorArt || !tables.TryMeasure(text, out _)) return false;
+        if (GetPlainText(mode) is not { } tables || _textPins.TextPlacement != null || HasPaintedColorArt || !tables.TryMeasure(text, out _)) return false;
         PlainTextUsage usage = RecordPlainTextUsage(text, tables);
+        if (mode != PdfTextShapingMode.OpenTypeLigatures) {
+            // Text written one glyph per character shows the glyphs themselves, never a substitute code.
+            plain = tables;
+            codes = tables.NominalGlyphs;
+            return true;
+        }
         foreach (char character in text) {
             ref int known = ref usage.Codes[character - ' '];
             int code = Volatile.Read(ref known);
