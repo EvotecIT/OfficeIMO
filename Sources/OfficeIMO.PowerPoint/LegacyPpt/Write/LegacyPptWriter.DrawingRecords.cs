@@ -162,7 +162,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     pictureBullets ?? LegacyPptWriterPictureBulletCatalog.Empty);
                 shapeType = MapTextBoxShapeType(textBox);
                 children.Add(BuildFsp(shapeType, shapeId, shape));
-                byte[]? formatting = BuildShapeFoptRecord(shape, shapeType == TextBoxShapeType ? null : shapeType);
+                byte[]? formatting = BuildShapeFoptRecord(shape, shapeType == TextBoxShapeType ? null : shapeType, pictureCatalog);
                 if (formatting != null) children.Add(formatting);
                 children.Add(BuildAnchor(shape));
                 byte[]? clientData = BuildClientData(shape,
@@ -179,7 +179,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     throw new NotSupportedException(reason);
                 }
                 children.Add(BuildFsp(shapeType, shapeId, shape));
-                byte[]? formatting = BuildShapeFoptRecord(shape, shapeType);
+                byte[]? formatting = BuildShapeFoptRecord(shape, shapeType, pictureCatalog);
                 if (formatting != null) children.Add(formatting);
                 children.Add(BuildAnchor(shape));
                 byte[]? clientData = BuildClientData(shape,
@@ -192,7 +192,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     throw new NotSupportedException(reason);
                 }
                 children.Add(BuildFsp(shapeType, shapeId, shape));
-                byte[]? formatting = BuildShapeFoptRecord(shape, shapeType);
+                byte[]? formatting = BuildShapeFoptRecord(shape, shapeType, pictureCatalog);
                 if (formatting != null) children.Add(formatting);
                 children.Add(BuildAnchor(shape));
                 byte[]? clientData = BuildClientData(shape,
@@ -215,6 +215,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         "The media shape has no external-object reference.");
                 }
                 children.Add(clientData);
+            } else if (shape is PowerPointImage filled && pictureCatalog?.FindFill(filled) != null) {
+                shapeType = MapPictureShapeType(filled);
+                children.Add(BuildFsp(shapeType, shapeId, shape));
+                byte[]? formatting = BuildShapeFoptRecord(shape, shapeType, pictureCatalog);
+                if (formatting != null) children.Add(formatting);
+                children.Add(BuildAnchor(shape));
+                byte[]? clientData = BuildClientData(shape,
+                    interactions.ShapeInteractions, animation, shapeContext);
+                if (clientData != null) children.Add(clientData);
             } else if (shape is PowerPointImage picture) {
                 LegacyPptWriterPicture catalogPicture = pictureCatalog?.Get(
                         picture)
@@ -358,10 +367,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         // A shape that holds text keeps its outline when the format has one like it. Adjustments may be left out.
         private static ushort MapTextBoxShapeType(PowerPointTextBox textBox) =>
-            ReadPresetGeometry(ShapeXml(textBox)) is OfficePresetShapeType preset && preset != OfficePresetShapeType.Rectangle
+            IsWrittenAsFreeform(textBox) ? FreeformShapeType
+            : ReadShownPreset(textBox) is OfficePresetShapeType preset && preset != OfficePresetShapeType.Rectangle
             && LegacyPptShapeGeometryMapper.TryGetShapeType(preset, out ushort type) && !LegacyPptShapeGeometryMapper.IsConnector(type)
             && (OmitsLoss || TryReadShapeGeometry(textBox, type, out _, out _))
                 ? type : TextBoxShapeType;
+
+        // A placeholder can take its outline from its layout.
+        private static OfficePresetShapeType? ReadShownPreset(PowerPointTextBox textBox) =>
+            !OmitsLoss ? ReadPresetGeometry(ShapeXml(textBox))
+            : PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(textBox.GeometryPropertiesForExport().Child(LegacyPptXml.A, "prstGeom").Attribute("prst"),
+                out OfficePresetShapeType preset) ? preset : null;
 
         // Whether the shape sits in a group shape's tree.
         private static bool IsGroupChild(PowerPointShape shape) =>

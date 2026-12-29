@@ -921,14 +921,18 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        [Fact]
-        public void LegacyXls_NativeSave_ReportsAFirstPagePictureAndKeepsAllText() {
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void LegacyXls_NativeSave_ReportsAFirstPagePictureAndKeepsAllText(bool differentFirstPage) {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Report");
             sheet.Cell(1, 1).Value("Totals");
             sheet.PageSetup.Header.Center.Text = "Every page";
             sheet.PageSetup.Footer.Left.Image(HeaderFooterEscapesTestImage());
             sheet.PageSetup.FirstPageHeader.Center.Text = "&GCover && more";
+            // The text stays in the file while it is switched off.
+            sheet.PageSetup.DifferentFirstPage = differentFirstPage;
 
             Assert.Throws<OfficeConversionException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
             using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report })));
@@ -986,6 +990,7 @@ namespace OfficeIMO.Tests {
         [Theory]
         [InlineData("cropleft=\"32768f\"", true)]
         [InlineData("grayscale=\"t\"", true)]
+        [InlineData("chromakey=\"white\"", true)]
         [InlineData("cropleft=\"0\" gain=\"65536f\"", false)]
         public void LegacyXls_NativeSave_ReportsACroppedOrRecoloredHeaderPicture(string attributes, bool reported) {
             string filePath = Path.Combine(_directoryWithFiles, "HeaderPictureEffects" + Guid.NewGuid().ToString("N") + ".xlsx");

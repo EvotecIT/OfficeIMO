@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO Studio"],
+  "description": "OfficeIMO Studio no longer crashes now and then on iPhone and iPad when a document closes.",
+  "pr": 5108
+}

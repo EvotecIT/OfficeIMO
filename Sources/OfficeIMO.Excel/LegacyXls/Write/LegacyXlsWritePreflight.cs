@@ -350,7 +350,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 yield return "slicers or timelines";
             }
 
-            if (HasMetadataBesideDynamicArrays(workbookPart.FirstPartOfKind(ExcelPartKind.CellMetadata))
+            bool onlyErrors = RichValueErrorLookup.HoldsOnlyErrors(workbookPart);
+            if (!onlyErrors && workbookPart.FirstPartOfKind(ExcelPartKind.CellMetadata).Exists
                 || HasPartWithRelationship(workbookPart, CustomDataPropertiesRelationship)
                 || HasPart(workbookPart, ExcelPartKind.CustomXmlMappings)
                 || HasPartWithRelationship(workbookPart, FeaturePropertyBagsRelationship)) {
@@ -358,9 +359,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             if (HasPartWithRelationship(workbookPart, RichDataArrayRelationship)
-                || HasPart(workbookPart, ExcelPartKind.RichValues)
-                || HasPart(workbookPart, ExcelPartKind.RichValueStructures)
-                || HasPartWithRelationship(workbookPart, RichValueTypesRelationship)
+                || !onlyErrors && (HasPart(workbookPart, ExcelPartKind.RichValues)
+                    || HasPart(workbookPart, ExcelPartKind.RichValueStructures)
+                    || HasPartWithRelationship(workbookPart, RichValueTypesRelationship))
                 || HasPartWithRelationship(workbookPart, RichValueWebImageRelationship)
                 || HasPartWithRelationship(workbookPart, SupportingPropertyBagRelationship)
                 || HasPartWithRelationship(workbookPart, SupportingPropertyBagStructureRelationship)) {
@@ -680,11 +681,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
         }
-
-        /// <summary>Whether cell metadata says more than which formulas are dynamic arrays; those are written as array formulas.</summary>
-        private static bool HasMetadataBesideDynamicArrays(ExcelPartRef metadata) =>
-            metadata.Exists && metadata.Root.Child(Main, "metadataTypes").Children(Main, "metadataType").ToList()
-                .Any(type => !string.Equals(type.Attribute("name"), ExcelCellMetadataIndex.DynamicArrayType, StringComparison.OrdinalIgnoreCase));
 
         private static bool HasPart(ExcelPartRef container, ExcelPartKind kind) => container.FirstPartOfKind(kind).Exists;
 

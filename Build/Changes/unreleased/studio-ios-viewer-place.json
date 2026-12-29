@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO Studio"],
+  "description": "On iPhone and iPad, Word, Excel, PowerPoint and other viewed documents open again where you left them, and **Edit as PDF** starts at the part you were looking at.",
+  "pr": 5108
+}

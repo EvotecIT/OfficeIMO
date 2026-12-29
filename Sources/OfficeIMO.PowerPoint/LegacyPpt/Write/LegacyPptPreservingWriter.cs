@@ -448,7 +448,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (kind == LegacyPptShapeKind.Table) return shape is PowerPointTable;
             if (kind == LegacyPptShapeKind.Group) return shape is PowerPointGroupShape;
             if (shape is not PowerPointAutoShape autoShape) return false;
-            if (kind == LegacyPptShapeKind.AutoShape) return autoShape.ShapeType.HasValue;
+            if (kind == LegacyPptShapeKind.AutoShape) return autoShape.ShapeType.HasValue
+                || !autoShape.XmlElement.Child(LegacyPptXml.P, "spPr").Child(LegacyPptXml.A, "custGeom").IsNone;
             if (kind == LegacyPptShapeKind.Rectangle) return autoShape.ShapeType == OfficePresetShapeType.Rectangle;
             if (kind == LegacyPptShapeKind.Ellipse) return autoShape.ShapeType == OfficePresetShapeType.Ellipse;
             return kind == LegacyPptShapeKind.Line && autoShape.ShapeType == OfficePresetShapeType.Line;

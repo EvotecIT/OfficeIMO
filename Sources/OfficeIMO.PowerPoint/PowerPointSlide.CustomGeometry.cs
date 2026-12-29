@@ -239,10 +239,39 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Replaces the preset outline of a shape with paths in points from the corner of its frame.</summary>
         internal static void SetCustomGeometry(PowerPointShape target, double width, double height,
             IReadOnlyList<(IReadOnlyList<OfficePathCommand> Commands, bool Filled, bool Stroked)> paths) {
-            OfficeXmlNode properties = target.ShapePropertiesElement(create: true);
+            SetCustomGeometry(target.ShapePropertiesElement(create: true), width, height, paths);
+            target.OwnerPartRef.MarkEdited();
+        }
+
+        /// <summary>
+        /// Replaces the outline in shape properties with paths in points from the corner of the frame. <paramref name="textArea"/> is
+        /// where the text goes, as shares of the frame, or null for the whole frame.
+        /// </summary>
+        internal static void SetCustomGeometry(OfficeXmlNode properties, double width, double height,
+            IReadOnlyList<(IReadOnlyList<OfficePathCommand> Commands, bool Filled, bool Stroked)> paths,
+            (double Left, double Top, double Right, double Bottom)? textArea = null) {
             var frame = OfficeShape.Rectangle(width, height);
             OfficeXmlNode custom = properties.CreateElement(CustomGeometryDrawing, "custGeom");
             AppendGeometryChild(custom, "avLst");
+            if (textArea is { } area) {
+                // Guides keep the area in proportion when the shape is resized.
+                OfficeXmlNode guides = AppendGeometryChild(custom, "gdLst");
+                AddShare("textLeft", "w", area.Left);
+                AddShare("textTop", "h", area.Top);
+                AddShare("textRight", "w", area.Right);
+                AddShare("textBottom", "h", area.Bottom);
+                OfficeXmlNode rectangle = AppendGeometryChild(custom, "rect");
+                rectangle.SetAttribute("l", "textLeft");
+                rectangle.SetAttribute("t", "textTop");
+                rectangle.SetAttribute("r", "textRight");
+                rectangle.SetAttribute("b", "textBottom");
+
+                void AddShare(string name, string size, double share) {
+                    OfficeXmlNode guide = AppendGeometryChild(guides, "gd");
+                    guide.SetAttribute("name", name);
+                    guide.SetAttribute("fmla", "*/ " + size + " " + ((long)Math.Round(share * 1000000D)).ToString(CultureInfo.InvariantCulture) + " 1000000");
+                }
+            }
             OfficeXmlNode list = AppendGeometryChild(custom, "pathLst");
             foreach ((IReadOnlyList<OfficePathCommand> commands, bool filled, bool stroked) in paths) {
                 OfficeXmlNode path = AppendGeometryPath(list, frame, commands);
@@ -252,7 +281,6 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode transform = properties.Child(CustomGeometryDrawing, "xfrm");
             properties.RemoveChildren(CustomGeometryDrawing, "prstGeom");
             properties.InsertBefore(custom, transform.NextNode());
-            target.OwnerPartRef.MarkEdited();
         }
 
         private static OfficeXmlNode AppendGeometryPath(OfficeXmlNode list, OfficeShape geometry, IReadOnlyList<OfficePathCommand> commands) {

@@ -81,6 +81,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 return;
             }
             if (type != null) writer.WriteAttributeString("t", type);
+            if (cell.RichErrorIndex != 0U) writer.WriteAttributeString("vm", InvariantNumberText.Get(cell.RichErrorIndex));
             if (formula != null) {
                 writer.WriteStartElement("f", Namespace);
                 if (value != null) writer.WriteAttributeString("ca", "1");

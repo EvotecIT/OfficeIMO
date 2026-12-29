@@ -90,6 +90,7 @@ internal sealed class XlsbProjectionPreservationGuard {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         const string relationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
         HashSet<ExcelPartRef> rewritten = FindRewrittenGraphs(document);
+        bool onlyErrors = RichValueErrorLookup.HoldsOnlyErrors(ExcelPartRef.Workbook(document));
         var visited = new HashSet<ExcelPartRef>();
         var queue = new Queue<ExcelPartRef>(document.ReadPackageRootParts());
         while (queue.Count > 0) {
@@ -101,6 +102,8 @@ internal sealed class XlsbProjectionPreservationGuard {
             string? type = part.RelationshipType;
             if (type is XlsbDocumentPropertyParts.CoreRelationshipType or XlsbDocumentPropertyParts.ExtendedRelationshipType
                 or XlsbDocumentPropertyParts.CustomRelationshipType) continue;
+            // The save adds what cells with a dynamic array or an error such as #SPILL! need to the source's metadata.
+            if (onlyErrors && RichValueErrorLookup.IsErrorPart(part)) continue;
             // Parts that the native writers compare directly to their source.
             bool worksheetOwned = part.Kind is ExcelPartKind.Worksheet or ExcelPartKind.Table || rewritten.Contains(part)
                 || type is XlsbCommentRelationships.Comments or XlsbCommentRelationships.VmlDrawing;
@@ -108,17 +111,17 @@ internal sealed class XlsbProjectionPreservationGuard {
             bool editablePart = worksheetOwned || part.Kind == ExcelPartKind.Workbook || sharedContent;
             if (worksheets ? !editablePart : worksheetOwned || sharedContent) continue;
             bool normalizeChartNames = !worksheets && part.Kind == ExcelPartKind.Chart;
-            result.Add(part.Name, Fingerprint(part, worksheets, normalizeChartNames ? chartNames : renames, normalizeChartNames));
+            result.Add(part.Name, Fingerprint(part, worksheets, normalizeChartNames ? chartNames : renames, normalizeChartNames, onlyErrors));
         }
         return result;
     }
 
     private static string Fingerprint(ExcelPartRef part, bool worksheets, IReadOnlyDictionary<string, string>? renames,
-        bool normalizeChartNames = false) {
+        bool normalizeChartNames = false, bool onlyErrors = false) {
         OfficeXmlNode root = renames?.Count > 0 ? part.Root : default;
         return ExcelPackagePartFingerprint.Compute(part, includeContent: worksheets || part.Kind != ExcelPartKind.Workbook,
             writeContent: root.IsNone ? null : writer => ExcelPartRef.WriteMarkup(ExcelPackageReferenceNormalizer.Copy(root, renames, normalizeChartNames), writer),
-            includeChildPart: part.Kind == ExcelPartKind.Workbook ? child => child.Kind is not (ExcelPartKind.Worksheet or ExcelPartKind.WorkbookPeople or ExcelPartKind.ExternalWorkbook or ExcelPartKind.PivotCacheDefinition) : null);
+            includeChildPart: part.Kind == ExcelPartKind.Workbook ? child => !(onlyErrors && RichValueErrorLookup.IsErrorPart(child)) && child.Kind is not (ExcelPartKind.Worksheet or ExcelPartKind.WorkbookPeople or ExcelPartKind.ExternalWorkbook or ExcelPartKind.PivotCacheDefinition) : null);
     }
 
 }
