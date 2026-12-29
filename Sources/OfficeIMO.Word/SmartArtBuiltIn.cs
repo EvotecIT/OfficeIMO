@@ -1,11 +1,13 @@
 using System.Collections.Concurrent;
 using System.Text;
+using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Drawing;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
-    /// Adds the parts of a built-in SmartArt diagram. Each layout ships as the part markup it writes, in
+    /// Adds the parts of a built-in SmartArt diagram. Each diagram ships as the part markup it writes, in
     /// <c>SmartArt/Templates</c>; <c>$IDn$</c> marks a model identifier that is new for every diagram and
     /// <c>$PERSIST$</c> the relationship to the persisted layout drawing.
     /// </summary>
@@ -27,7 +29,7 @@ namespace OfficeIMO.Word {
             var ids = new Dictionary<string, string>(StringComparer.Ordinal);
 
             using OfficeOpcEditablePackage.Edit edit = owner.Package.OwnedPackage.BeginEdit();
-            string relLayout = owner.AddDiagramPart(WordDiagramPartKind.Layout, Fill(name + ".layout.xml", ids, null));
+            string relLayout = owner.AddDiagramPart(WordDiagramPartKind.Layout, LayoutDefinition(type) ?? Fill(name + ".layout.xml", ids, null));
             string relColors = owner.AddDiagramPart(WordDiagramPartKind.Colors, Fill(styleSet + ".colors.xml", ids, null));
             string relStyle = owner.AddDiagramPart(WordDiagramPartKind.Style, Fill(styleSet + ".quickStyle.xml", ids, null));
             string? persist = custom
@@ -37,6 +39,20 @@ namespace OfficeIMO.Word {
             edit?.Commit();
             owner.Package.Document?._ownedModel?.MarkChanged();
             return (relLayout, relColors, relStyle, relData);
+        }
+
+        /// <summary>The definition from which Word lays the diagram out, or none for the exported designs, which have their own.</summary>
+        private static byte[]? LayoutDefinition(WordSmartArtType type) {
+            (string Id, string Category, XElement Root)? layout = type switch {
+                WordSmartArtType.BasicProcess => ("process1", "process", OfficeDiagramLayoutDefinitions.CreateLinearSmartArtLayout()),
+                WordSmartArtType.ContinuousBlockProcess => ("process6", "process", OfficeDiagramLayoutDefinitions.CreateLinearSmartArtLayout()),
+                WordSmartArtType.Cycle => ("cycle2", "cycle", OfficeDiagramLayoutDefinitions.CreateCycleSmartArtLayout()),
+                WordSmartArtType.Hierarchy => ("hierarchy1", "hierarchy", OfficeDiagramLayoutDefinitions.CreateHierarchySmartArtLayout()),
+                WordSmartArtType.PictureOrgChart => ("pictureorgchart", "hierarchy", OfficeDiagramLayoutDefinitions.CreateHierarchySmartArtLayout()),
+                _ => null
+            };
+            return layout is not { } known ? null : Encoding.UTF8.GetBytes(OfficeDiagramLayoutDefinitions
+                .Create("urn:microsoft.com/office/officeart/2005/8/layout/" + known.Id, known.Category, known.Root).ToString(SaveOptions.DisableFormatting));
         }
 
         private static byte[] Fill(string template, Dictionary<string, string> ids, string? persistRelationshipId) {
