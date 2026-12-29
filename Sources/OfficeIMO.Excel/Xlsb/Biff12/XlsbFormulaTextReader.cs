@@ -351,6 +351,16 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             FormulaExpression[] arguments = new FormulaExpression[count];
             for (int index = count - 1; index >= 0; index--) arguments[index] = stack.Pop();
             if (!arguments[0].IsFutureFunctionName && !arguments[0].IsCallable || arguments.Skip(1).Any(argument => argument.IsFutureFunctionName)) return false;
+            if (arguments[0].IsFutureFunctionName && count > 1 && arguments[0].Text is XlsbFutureFunctions.LongText or "_xlfn.LONGTEXT") {
+                // A text constant of more than 255 characters. SpreadsheetML has it in one piece.
+                var text = new StringBuilder();
+                foreach (FormulaExpression argument in arguments.Skip(1)) {
+                    if (!XlsbFutureFunctions.TryReadTextConstant(argument.Text, out string part)) return false;
+                    text.Append(part);
+                }
+                stack.Push(new FormulaExpression(QuoteFormulaString(text.ToString()), AtomPrecedence));
+                return true;
+            }
             stack.Push(new FormulaExpression(XlsbFunctions.ToSpreadsheetName(arguments[0].Text) + "(" + string.Join(",", arguments.Skip(1).Select(argument =>
                 argument.HasUngroupedUnion ? "(" + argument.Text + ")" : argument.Text)) + ")", AtomPrecedence));
             return true;

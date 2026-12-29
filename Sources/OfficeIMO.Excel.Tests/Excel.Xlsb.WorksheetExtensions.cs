@@ -97,6 +97,41 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         Assert.Contains(reloaded["Data"].GetConditionalFormattingRules(), static rule => rule.Range == "C2:C5");
     }
 
+    [Fact]
+    public void A_typed_list_longer_than_a_text_constant_is_stored_like_Excel_stores_it() {
+        byte[] sample = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "XlsbCorpus", "excel-generated", "long-validation-list.xlsb"));
+        string list = "\"" + string.Join(",", Enumerable.Range(1, 50).Select(static index => "Color" + index)) + "\"";
+        using ExcelDocument excel = Load(sample);
+        Assert.Equal(list, Assert.Single(excel["Data"].GetDataValidations()).Formula1);
+
+        // SpreadsheetML allows such a list in an Excel 2010 rule only.
+        byte[] xlsx = excel.ToBytes(ExcelFileFormat.Xlsx);
+        Assert.Contains(Describe(xlsx), static line => line.Contains("extLst/ext/dataValidations/dataValidation/formula1/f \"Color1,"));
+        using ExcelDocument converted = Load(xlsx);
+        Assert.Equal(Assert.Single(ReadRecords(sample), static record => record.Type == 64).Data,
+            Assert.Single(ReadRecords(converted.ToBytes(ExcelFileFormat.Xlsb)), static record => record.Type == 64).Data);
+    }
+
+    [Fact]
+    public void Long_lists_of_a_loaded_xlsb_can_be_edited_next_to_other_rules() {
+        // The first cut would fall into the surrogate pair, the second one between two escaped quotes.
+        string list = "\"" + new string('a', 254) + "\U0001F600," + new string('b', 251) + "\"\"\"\",c\"";
+        string rule = "<x14:dataValidation type='list'><x14:formula1><xm:f>" + list + "</xm:f></x14:formula1><xm:sqref>K1</xm:sqref></x14:dataValidation>";
+        using ExcelDocument source = Load(CreateWorkbook(Validations.Replace("count='5'>", "count='6'>" + rule)));
+        source["Data"].Range("L1").Validation().WholeNumber(ExcelDataValidationOperator.GreaterThan, 0);
+        using ExcelDocument document = Load(source.ToBytes(ExcelFileFormat.Xlsb));
+        Assert.Single(Describe(document.ToBytes(ExcelFileFormat.Xlsx)), static line => line.StartsWith("worksheet/extLst/ext/dataValidations ", StringComparison.Ordinal) && line.Contains(" count=6 disablePrompts=1"));
+
+        document["Data"].InsertColumns(1, 1);
+        document["Data"].UpdateDataValidations("L1", static item => item.Prompt = "Pick");
+        byte[] saved = document.ToBytes(ExcelFileFormat.Xlsb);
+        Assert.Equal(2, ReadRecords(saved).Count(static record => record.Type == 64));
+        using ExcelDocument reloaded = Load(saved);
+        var read = Assert.Single(reloaded["Data"].GetDataValidations(), static item => item.Range == "L1");
+        Assert.Equal((list, "Pick"), (read.Formula1, read.Prompt));
+        Assert.Equal(7, reloaded["Data"].GetDataValidations().Count);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

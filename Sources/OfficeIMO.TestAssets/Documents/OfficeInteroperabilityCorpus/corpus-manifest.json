@@ -242,6 +242,11 @@
           "file": "excel-generated/tables.xlsb",
           "sha256": "bd4c0ef5406bcf6bb3bdbafc7660df12c0b18f690f33599a0a681350ec14dda8",
           "focus": ["tables", "table totals row", "structured references"]
+        },
+        {
+          "file": "excel-generated/long-validation-list.xlsb",
+          "sha256": "00bb4bdb2be2af9cd1c475fae2cd5275577fe24d8afd876904d93925a807b035",
+          "focus": ["data validation", "text constants over 255 characters"]
         }
       ]
     },
