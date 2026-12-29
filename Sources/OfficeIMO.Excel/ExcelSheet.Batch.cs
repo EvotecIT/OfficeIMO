@@ -1,6 +1,6 @@
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        // Batch ownership is thread-affine because ReaderWriterLockSlim write ownership is
+        // Batch ownership is thread-affine because ExcelDocumentLock write ownership is
         // thread-affine. A workbook mutation on another thread must never inherit this fast path.
         private int _batchOwnerThreadId;
         private bool _isBatchOperation {
@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            ReaderWriterLockSlim lck = _excelDocument.EnsureLock();
+            ExcelDocumentLock lck = _excelDocument.EnsureLock();
             if (_isBatchOperation && lck.IsWriteLockHeld) {
                 MaterializeDeferredDataSetImportIfNeeded();
                 action(this);

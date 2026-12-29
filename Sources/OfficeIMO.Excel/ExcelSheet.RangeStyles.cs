@@ -35,7 +35,7 @@ public partial class ExcelSheet {
                 return;
             }
 
-            ReaderWriterLockSlim lck = _excelDocument.EnsureLock();
+            ExcelDocumentLock lck = _excelDocument.EnsureLock();
             if (lck.IsWriteLockHeld) {
                 StyleCellsLocked(range, firstRow, firstColumn, lastRow, lastColumn, styles, style);
                 return;

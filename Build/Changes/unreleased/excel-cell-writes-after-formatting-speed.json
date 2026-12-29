@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Writing Excel cells one at a time after the first range was formatted is faster while a single thread writes the workbook.",
+  "pr": 5122
+}
