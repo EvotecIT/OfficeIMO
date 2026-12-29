@@ -16,6 +16,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private const ushort RecordSlideAtom = 0x03EF;
         private const ushort RecordSlideShowSlideInfoAtom = 0x03F9;
         private const ushort RecordSlideListWithText = 0x0FF0;
+        private const ushort RecordOutlineTextRef = 0x0F9E;
         private const ushort RecordTextHeader = 0x0F9F;
         private const ushort RecordTextChars = 0x0FA0;
         private const ushort RecordTextBytes = 0x0FA8;
@@ -24,6 +25,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private const ushort OfficeArtSpContainer = 0xF004;
         private const ushort OfficeArtDgg = 0xF006;
         private const ushort OfficeArtFspgr = 0xF009;
+        private const ushort OfficeArtSpgrContainer = 0xF003;
         private const ushort OfficeArtFsp = 0xF00A;
         private const ushort OfficeArtFopt = 0xF00B;
         private const ushort OfficeArtTertiaryFopt = 0xF122;
@@ -95,13 +97,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static RecordRewrite RewriteRecord(LegacyPptRecord record,
-            IReadOnlyDictionary<uint, ProjectedShapeEdit> editsByOfficeArtId) {
+            IReadOnlyDictionary<uint, ProjectedShapeEdit> editsByOfficeArtId, bool anchorsUseEmus = false) {
             if (record.Type == OfficeArtSpContainer) {
                 LegacyPptRecord? fsp = record.Children.FirstOrDefault(child => child.Type == OfficeArtFsp);
                 if (fsp != null && fsp.PayloadLength >= 4
                     && editsByOfficeArtId.TryGetValue(fsp.ReadUInt32(0), out ProjectedShapeEdit? edit)
                     && edit != null) {
-                    return TryRewriteShapeContainer(record, edit, out byte[] rewrittenShape)
+                    return TryRewriteShapeContainer(record, edit, anchorsUseEmus, out byte[] rewrittenShape)
                         ? new RecordRewrite(rewrittenShape, changed: true, patchedShapeCount: 1)
                         : new RecordRewrite(record.CopyRecordBytes(), changed: false, patchedShapeCount: 0);
                 }
@@ -113,8 +115,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             var children = new List<byte[]>(record.Children.Count);
             bool changed = false;
             int patchedShapeCount = 0;
+            LegacyPptRecord? group = record.Type == OfficeArtSpgrContainer
+                ? record.Children.FirstOrDefault(IsGroupDescriptor)
+                : null;
+            LegacyPptRecord? groupCoordinates = group?.Children.First(child => child.Type == OfficeArtFspgr);
+            bool childrenUseEmus = groupCoordinates?.PayloadLength >= 16 && LegacyPptGroupCoordinates.UsesEmus(groupCoordinates);
             foreach (LegacyPptRecord child in record.Children) {
-                RecordRewrite childResult = RewriteRecord(child, editsByOfficeArtId);
+                // The group's own anchor lies in the coordinates around it, the anchors of its shapes in its own.
+                RecordRewrite childResult = RewriteRecord(child, editsByOfficeArtId,
+                    ReferenceEquals(child, group) ? anchorsUseEmus : childrenUseEmus);
                 children.Add(childResult.Bytes);
                 changed |= childResult.Changed;
                 patchedShapeCount = checked(patchedShapeCount + childResult.PatchedShapeCount);
@@ -383,16 +392,29 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static LegacyPptBounds GetBounds(PowerPointShape shape) {
-            int left = ToMasterUnits(shape.Left.ToEmus());
-            int top = ToMasterUnits(shape.Top.ToEmus());
-            int width = Math.Max(0, ToMasterUnits(shape.Width.ToEmus()));
-            int height = Math.Max(0, ToMasterUnits(shape.Height.ToEmus()));
+            OfficeRect bounds = shape.GetInheritedBounds();
+            int left = ToMasterUnits(bounds.Left.ToEmus());
+            int top = ToMasterUnits(bounds.Top.ToEmus());
+            int width = Math.Max(0, ToMasterUnits(bounds.Width.ToEmus()));
+            int height = Math.Max(0, ToMasterUnits(bounds.Height.ToEmus()));
             return new LegacyPptBounds(left, top, width, height);
         }
 
-        private static byte[] BuildAnchor(ushort type, ushort instance, LegacyPptBounds bounds) {
+        private static bool IsGroupDescriptor(LegacyPptRecord record) => record.Type == OfficeArtSpContainer
+            && record.Children.Any(child => child.Type == OfficeArtFspgr);
+
+        private static byte[] BuildAnchor(ushort type, ushort instance, LegacyPptBounds bounds, bool childAnchorUsesEmus) {
             int right = checked(bounds.Left + bounds.Width);
             int bottom = checked(bounds.Top + bounds.Height);
+            if (type == OfficeArtChildAnchor) {
+                var childPayload = new byte[16];
+                int[] edges = { bounds.Left, bounds.Top, right, bottom };
+                for (int index = 0; index < edges.Length; index++) {
+                    WriteInt32(childPayload, index * 4,
+                        childAnchorUsesEmus ? LegacyPptGroupCoordinates.ToEmus(edges[index]) : edges[index]);
+                }
+                return BuildRecord(version: 0, instance, type, childPayload);
+            }
             if (FitsInt16(bounds.Left) && FitsInt16(bounds.Top) && FitsInt16(right) && FitsInt16(bottom)) {
                 var payload = new byte[8];
                 WriteInt16(payload, 0, unchecked((short)bounds.Top));

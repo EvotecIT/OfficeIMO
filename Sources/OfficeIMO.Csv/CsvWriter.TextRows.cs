@@ -84,41 +84,62 @@ internal static partial class CsvWriter
 
     /// <summary>
     /// Copies text with every quote doubled: eight units at a time while they hold no quote, one at a time where they do.
-    /// <paramref name="destination"/> holds at least twice the text length.
+    /// <paramref name="destination"/> holds at least twice the text length. UTF-8 output takes ASCII text only.
     /// </summary>
-    private static int DoubleQuotes(ReadOnlySpan<char> text, Span<char> destination)
+    private static int DoubleQuotes<TChar>(ReadOnlySpan<char> text, Span<TChar> destination)
+        where TChar : unmanaged
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(destination.Length, text.Length * 2L, nameof(destination));
+        ref ushort source = ref Unsafe.As<char, ushort>(ref MemoryMarshal.GetReference(text));
+        ref TChar target = ref MemoryMarshal.GetReference(destination);
         int read = 0;
         int written = 0;
         if (Vector128.IsHardwareAccelerated)
         {
-            ref ushort source = ref Unsafe.As<char, ushort>(ref MemoryMarshal.GetReference(text));
             Vector128<ushort> quote = Vector128.Create((ushort)'"');
             while (read <= text.Length - Vector128<ushort>.Count)
             {
                 Vector128<ushort> units = Vector128.LoadUnsafe(ref source, (nuint)read);
-                if (!Vector128.EqualsAny(units, quote))
+                if (Vector128.EqualsAny(units, quote))
                 {
-                    units.CopyTo(MemoryMarshal.Cast<char, ushort>(destination.Slice(written, Vector128<ushort>.Count)));
-                    read += Vector128<ushort>.Count;
+                    written = DoubleQuotes(ref source, read, read + Vector128<ushort>.Count, ref target, written);
+                }
+                else
+                {
+                    if (typeof(TChar) == typeof(byte))
+                    {
+                        Unsafe.WriteUnaligned(ref Unsafe.As<TChar, byte>(ref Unsafe.Add(ref target, written)),
+                            Vector128.Narrow(units, units).AsUInt64().ToScalar());
+                    }
+                    else
+                    {
+                        units.StoreUnsafe(ref Unsafe.As<TChar, ushort>(ref target), (nuint)written);
+                    }
+
                     written += Vector128<ushort>.Count;
-                    continue;
                 }
 
-                for (int end = read + Vector128<ushort>.Count; read < end; read++)
-                {
-                    char character = text[read];
-                    destination[written++] = character;
-                    if (character == '"') destination[written++] = '"';
-                }
+                read += Vector128<ushort>.Count;
             }
         }
 
-        for (; read < text.Length; read++)
+        return DoubleQuotes(ref source, read, text.Length, ref target, written);
+    }
+
+    /// <summary>
+    /// Copies units one at a time, always writing a quote after each and keeping it only after a quote, so text dense
+    /// with quotes costs no mispredicted branches. The spare quote stays within twice the units read.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int DoubleQuotes<TChar>(ref ushort source, int read, int end, ref TChar target, int written)
+        where TChar : unmanaged
+    {
+        for (; read < end; read++)
         {
-            char character = text[read];
-            destination[written++] = character;
-            if (character == '"') destination[written++] = '"';
+            char character = (char)Unsafe.Add(ref source, read);
+            Unsafe.Add(ref target, written) = CsvShortestDouble.Unit<TChar>(character);
+            Unsafe.Add(ref target, written + 1) = CsvShortestDouble.Unit<TChar>('"');
+            written += character == '"' ? 2 : 1;
         }
 
         return written;

@@ -156,6 +156,15 @@ internal static partial class PdfWriter {
         return CreateDrawingTextMetrics(options).MeasureText;
     }
 
+    /// <summary>
+    /// Creates measures that share their parsed font faces. Each measure still has its own CFF execution allowance per
+    /// face, so what one of them measured never changes the result of another.
+    /// </summary>
+    internal static Func<Func<string?, double, string?, OfficeFontStyle, double>> CreateDrawingTextMeasureFactory(PdfCreateOptions options) {
+        var canvases = new DrawingTextMeasurementCanvases();
+        return () => CreateDrawingTextMetrics(options, canvases, default).MeasureText;
+    }
+
     internal static OfficeDrawingTextMetrics CreateDrawingTextMetrics(PdfCreateOptions options, System.Threading.CancellationToken cancellationToken = default) =>
         CreateDrawingTextMetrics(options, null, cancellationToken);
 

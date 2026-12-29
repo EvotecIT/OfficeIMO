@@ -45,7 +45,9 @@ if (-not $Check) {
         $versions = [ordered]@{}
         foreach ($library in $declarations.libraries) {
             $package = @($run.provenance.packages | Where-Object name -eq $library.package)
-            if ($package) { $versions[$library.id] = $package[0].version }
+            if (-not $package) { continue }
+            # A library that is part of .NET has the version of the runtime it ran on, such as ".NET 10.0.16".
+            $versions[$library.id] = $package[0].version -eq 'runtime' ? ($run.provenance.runtime -replace ' \(.*$') : $package[0].version
         }
         $words.versions[$run.resultPath] = $versions
     }

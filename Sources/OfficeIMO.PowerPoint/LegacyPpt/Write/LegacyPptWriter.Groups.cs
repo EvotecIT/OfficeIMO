@@ -195,6 +195,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             GetGroupCoordinateValues(group, out int left, out int top,
                 out int right, out int bottom);
+            if (LegacyPptGroupCoordinates.UsesEmus(prototype)) {
+                left = LegacyPptGroupCoordinates.ToEmus(left);
+                top = LegacyPptGroupCoordinates.ToEmus(top);
+                right = LegacyPptGroupCoordinates.ToEmus(right);
+                bottom = LegacyPptGroupCoordinates.ToEmus(bottom);
+            }
             byte[] bytes = prototype.CopyRecordBytes();
             WriteInt32(bytes, 8, left);
             WriteInt32(bytes, 12, top);

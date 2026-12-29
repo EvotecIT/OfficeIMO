@@ -54,7 +54,6 @@ namespace OfficeIMO.Excel {
                 ExcelGridCell cell = GetCell(row, column);
                 ExcelWorksheetScan.SetValueText(cell, errorText);
                 cell.ValueType = ExcelCellValueType.Error;
-                ExcelWorksheetScan.RemoveInlineString(cell);
                 CompleteCellValueMutation(row, column);
             });
         }

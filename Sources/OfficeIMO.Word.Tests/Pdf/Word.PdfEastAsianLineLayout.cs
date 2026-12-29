@@ -25,6 +25,13 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(digitGap, starts[3] - starts[2] - advance, 1);
     }
 
+    // A page reference is brought up to date from one digit to two, and the space beside the ideograph after it follows its last digit.
+    [Fact]
+    public void SpaceFollowsTheLastDigitOfAPageReference() {
+        double[] starts = Letters("\u6F22", true, null, pageReference: 11).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(new[] { 0D, 25D, 45D, 70D }, starts.Select(x => Math.Round(x - starts[0], 1)));
+    }
+
     // An ideograph outside the first plane takes two characters in the text but is one letter.
     [Fact]
     public void SpaceSeparatesSupplementaryIdeographsFromLatinText() {
@@ -45,16 +52,140 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(joined[1] - joined[0], split[1] - split[0], 1);
     }
 
-    // The run is condensed by 2 points; balancing counts the ideograph as two characters and the letter as one.
+    // The run is condensed by 2 points; balancing counts the ideograph as two characters and the letter as one. A single Korean
+    // letter counts as two as well, and a Hangul syllable as one.
     [Theory]
-    [InlineData(true, 16D)]
-    [InlineData(false, 18D)]
-    public void BalancedIdeographsTakeCharacterSpacingTwice(bool balanced, double ideographAdvance) {
-        double[] starts = Letters("\u6F22\u6F22", true, null, condensed: true, balanced).Select(letter => letter.StartBaseLine.X).ToArray();
+    [InlineData('\u6F22', true, 16D)]
+    [InlineData('\u6F22', false, 18D)]
+    [InlineData('\u3131', true, 16D)]
+    [InlineData('\uAC00', true, 18D)]
+    public void BalancedIdeographsTakeCharacterSpacingTwice(char ideograph, bool balanced, double ideographAdvance) {
+        double[] starts = Letters(new string(ideograph, 2), true, null, condensed: true, balanced).Select(letter => letter.StartBaseLine.X).ToArray();
         Assert.Equal(ideographAdvance, starts[1] - starts[0], 1);
         starts = Letters("AAA", true, null, condensed: true, balanced).Select(letter => letter.StartBaseLine.X).ToArray();
         Assert.Equal(18D, starts[1] - starts[0], 1);
     }
+
+    // Full-width marks count twice as well. In a grid of lines and characters every character takes the grid's spacing, here -2 points,
+    // whatever its size; where the widths are balanced a letter takes half of it.
+    [Theory]
+    [InlineData("\u3002\u3002", true, 0, 16D)]
+    [InlineData("\u6F22\u6F22", true, -8192, 14D)]
+    [InlineData("AA", true, -8192, 17D)]
+    [InlineData("\u6F22\u6F22", false, -8192, 16D)]
+    [InlineData("AA", false, -8192, 16D)]
+    public void BalancedMarksAndTheCharacterGridSpaceTheText(string text, bool balanced, int grid, double advance) {
+        double[] starts = Letters(text, true, null, condensed: true, balanced, grid: grid).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(advance, starts[1] - starts[0], 1);
+    }
+
+    // Kerned text closes up two adjacent full-width marks: the first one gives up half of its width.
+    [Theory]
+    [InlineData("\u3002\u300C\u6F22", true, "zh-CN", 10D)]
+    [InlineData("\u3002\u300C\u6F22", true, "ja-JP", 10D)]
+    [InlineData("\u3002\u300C\u6F22", false, "zh-CN", 20D)]
+    [InlineData("\u3002\u300C\u6F22", true, "ko-KR", 20D)]
+    [InlineData("\u3002\u6F22\u6F22", true, "zh-CN", 20D)]
+    public void KernedTextClosesUpAdjacentMarks(string text, bool kerned, string language, double advance) {
+        double[] starts = Letters(text, true, null, language: language, kerned: kerned).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(advance, starts[1] - starts[0], 1);
+        Assert.Equal(20D, starts[2] - starts[1], 1);
+    }
+
+    // Smaller text beside the line gives up half of the width it is drawn with, and takes a quarter of it where scripts meet.
+    [Theory]
+    [InlineData("\u6F22\u3002\u300C\u6F22", .5D)]
+    [InlineData("\u6F22\u6F22A\u6F22", 1.25D)]
+    public void RaisedTextClosesUpAndSpacesItsMarksByTheSizeItIsDrawnWith(string text, double share) {
+        double[] starts = Letters(text, true, null, kerned: true, raised: true).Select(letter => letter.StartBaseLine.X).ToArray();
+        double size = starts[1] - starts[0];
+        Assert.InRange(size, 5D, 15D);
+        Assert.Equal(share * size, starts[2] - starts[1], 1);
+    }
+
+    // A proportional font has no empty half beside its marks, so Word leaves them where they are.
+    [Theory]
+    [InlineData("\u300C\u300C\u6F22", 500)]
+    [InlineData("\u3002\u300C\u6F22", 800)]
+    public void KernedTextKeepsAdjacentMarksOfProportionalFonts(string text, int width) {
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithLayoutMetrics(1000, 800, -200, 800, 200, new Dictionary<int, ushort> {
+            [' '] = 500, [text[0]] = (ushort)width, [text[1]] = (ushort)width, [0x6F22] = 1000
+        });
+        double[] starts = Letters(text, true, null, font: font, kerned: true).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(width / 50D, starts[1] - starts[0], 1);
+    }
+
+    // Two opening marks that closed up touch each other, so the line takes the room before the first one. A closing mark leaves the room before the
+    // opening one after it, which can give that up as well. These are the positions of Word's own PDF.
+    [Theory]
+    [InlineData("\u300C\u300C", 162, 12D, 10D)]
+    [InlineData("\u300C\u300C", 180, 10D, 10D)]
+    [InlineData("\u3002\u300C", 162, 20D, 2D)]
+    [InlineData("\u3002\u300C", 180, 20D, 0D)]
+    public void ClosedUpMarksGiveUpOnlyTheRoomTheyHave(string marks, int width, double before, double between) {
+        double[] line = FirstLine(Letters("\u6F22\u6F22\u6F22" + marks + new string('\u6F22', 14), true, null, justified: (width + 20, true, false), modern: true, kerned: true)).ToArray();
+        Assert.Equal((before, between), (Math.Round(line[3] - line[2], 1), Math.Round(line[4] - line[3], 1)));
+    }
+
+    // Windows thickens a font without a bold face and widens each letter by a unit of the em square, here 1/256 of 20 points.
+    [Theory]
+    [InlineData(256, 20D * 257D / 256D)]
+    [InlineData(1000, 20D)]
+    public void ThickenedLettersOfACoarseFontAreAUnitWider(int unitsPerEm, double advance) {
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithUniformAdvance((ushort)unitsPerEm, (ushort)unitsPerEm, blankSpace: true, ' ', 0x6F22);
+        double[] starts = Letters(new string('\u6F22', 11), true, null, font: font, bold: true).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(advance, (starts[10] - starts[0]) / 10D, 2);
+    }
+
+    // A letter that the coarse font lacks comes from another font and keeps the width it has there.
+    [Fact]
+    public void ThickenedLettersOfAnotherFontKeepTheirWidth() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("AA\u0416\u0416").EditRun(run => run.RunProperties = new W.RunProperties(
+            new W.RunFonts { Ascii = "Contoso Kaiti", HighAnsi = "Contoso Kaiti", EastAsia = "Contoso Kaiti" }, new W.Bold(), new W.FontSize { Val = "40" }));
+        var options = new PdfCreateOptions();
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Contoso Kaiti", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(256, 256, ' ', 'A')));
+        options.RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] { new PdfEmbeddedFontFallbackCandidate(
+            new PdfEmbeddedFontFamily("Fallback", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', 0x0416))) }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        double[] starts = pdf.GetPage(1).Letters.Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(20D * 257D / 256D, starts[1] - starts[0], 2);
+        Assert.Equal(20D, starts[3] - starts[2], 2);
+    }
+
+    // A mark that the coarse font lacks takes its letter along to the other font, where neither is widened.
+    [Fact]
+    public void ThickenedLetterStaysWithItsMark() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("A\u0301A\u0301").EditRun(run => run.RunProperties = new W.RunProperties(
+            new W.RunFonts { Ascii = "Contoso Kaiti", HighAnsi = "Contoso Kaiti", EastAsia = "Contoso Kaiti" }, new W.Bold(), new W.FontSize { Val = "40" }));
+        var options = new PdfCreateOptions();
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Contoso Kaiti", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(256, 256, ' ', 'A')));
+        options.RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] { new PdfEmbeddedFontFallbackCandidate(
+            new PdfEmbeddedFontFamily("Fallback", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', 'A', 0x0301))) }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        Assert.Single(pdf.GetPage(1).Letters.Select(letter => letter.FontName).Distinct());
+    }
+
+    // The unit is that of the size the letter is drawn with, which is smaller for raised text.
+    [Fact]
+    public void ThickenedRaisedLettersAreAUnitOfTheirOwnSizeWider() {
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(256, 256, blankSpace: true, ' ', 0x6F22);
+        double Advance(bool bold) {
+            double[] starts = Letters(new string('\u6F22', 11), true, null, font: font, bold: bold, raised: true).Select(letter => letter.StartBaseLine.X).ToArray();
+            return (starts[10] - starts[0]) / 10D;
+        }
+        Assert.Equal(257D / 256D, Advance(true) / Advance(false), 3);
+    }
+
+    // Without rules for its language, a line also ends between a letter or digit and a full-width mark.
+    [Theory]
+    [InlineData("\u6F22AAA\u3002AAA")]
+    [InlineData("\u6F22111\u3002111")]
+    public void LinesBreakBetweenLettersAndFullWidthMarksOfOtherLanguages(string text) =>
+        Assert.Equal(4, FirstLine(Letters(text, true, null, justified: (85, false, false), left: true, mode: "15", language: "en-US")).Count);
 
     // Up to Word 2007 an unspaced stretch of ideographs is one word without an East Asian default font, so it starts on the next line.
     [Theory]
@@ -358,7 +489,8 @@ public sealed class WordPdfEastAsianLineLayoutTests {
     private static IReadOnlyList<UglyToad.PdfPig.Content.Letter> Letters(string text, bool eastAsian, bool? digitSpacing,
         bool condensed = false, bool balanced = false, string? afterEmptyRun = null,
         (int Width, bool Compress, bool Overflow)? justified = null, bool wordPerfect = false, string? larger = null,
-        bool modern = false, bool distributed = false, bool left = false, string? mode = null, string language = "zh-CN", bool? kinsoku = null, (string Name, string Charset)? defaultFont = null, bool tracked = false, byte[]? font = null, bool kerned = false) {
+        bool modern = false, bool distributed = false, bool left = false, string? mode = null, string language = "zh-CN", bool? kinsoku = null, (string Name, string Charset)? defaultFont = null, bool tracked = false, byte[]? font = null, bool kerned = false,
+        bool bold = false, int grid = 0, bool raised = false, int? pageReference = null) {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ThemeFontLanguages>();
@@ -383,6 +515,12 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         WordParagraph paragraph = document.AddParagraph(text);
         paragraph.EditRun(run => run.RunProperties = new W.RunProperties(
             new W.RunFonts { Ascii = Family, HighAnsi = Family, EastAsia = Family }, new W.FontSize { Val = "40" }));
+        if (bold) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Bold(), run.RunProperties.GetFirstChild<W.FontSize>()));
+        if (grid != 0) WordPartXml.EditSectionProperties(document.Sections[0], section => {
+            section.RemoveAllChildren<W.DocGrid>();
+            section.AppendChild(new W.DocGrid { Type = W.DocGridValues.LinesAndChars, LinePitch = 360, CharacterSpace = grid });
+        });
+        if (raised) paragraph.EditRun(run => run.RunProperties!.AppendChild(new W.VerticalTextAlignment { Val = W.VerticalPositionValues.Superscript }));
         if (kerned) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Kern { Val = 2U }, run.RunProperties.GetFirstChild<W.FontSize>()));
         if (condensed) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Spacing { Val = -40 }, run.RunProperties.GetFirstChild<W.FontSize>()));
         if (tracked) {
@@ -415,6 +553,19 @@ public sealed class WordPdfEastAsianLineLayoutTests {
             W.Run Copy(string value) => new((W.RunProperties)first.RunProperties!.CloneNode(true), new W.Text(value));
             p.Append(Copy(string.Empty), Copy(afterEmptyRun));
         });
+        // The field stores page 1, and its bookmark is on the page given.
+        if (pageReference is { } target) {
+            paragraph.Edit(p => {
+                W.Run first = p.GetFirstChild<W.Run>()!;
+                W.Run Copy(string value) => new((W.RunProperties)first.RunProperties!.CloneNode(true), new W.Text(value));
+                p.Append(new W.SimpleField(Copy("1")) { Instruction = " PAGEREF target " }, Copy(text));
+            });
+            for (int number = 2; number <= target; number++) document.AddParagraph("A").Edit(p => {
+                p.ParagraphProperties = new W.ParagraphProperties(new W.PageBreakBefore());
+                if (number == target) p.PrependChild(new W.BookmarkStart { Id = "7", Name = "target" });
+                if (number == target) p.AppendChild(new W.BookmarkEnd { Id = "7" });
+            });
+        }
         if (larger != null) paragraph.Edit(p => {
             var properties = (W.RunProperties)p.GetFirstChild<W.Run>()!.RunProperties!.CloneNode(true);
             properties.GetFirstChild<W.FontSize>()!.Val = "80";
@@ -422,7 +573,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         });
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family,
-            font ?? ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', '-', '1', 'A', 0x00AD, 0x0301, 0x2002, 0x2019, 0x3000, 0x3001, 0x3002, 0x300C, 0x6F22, 0xF900, 0x20000)));
+            font ?? ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', '-', '1', 'A', 0x00AD, 0x0301, 0x2002, 0x2019, 0x3000, 0x3001, 0x3002, 0x300C, 0x3131, 0x6F22, 0xAC00, 0xF900, 0x20000)));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return pdf.GetPage(1).Letters.Where(letter => letter.Value != " ").ToArray();

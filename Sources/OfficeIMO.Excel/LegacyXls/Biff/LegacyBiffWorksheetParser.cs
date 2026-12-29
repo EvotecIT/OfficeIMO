@@ -153,8 +153,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     continue;
                 }
 
+                int nextOffset = payloadOffset + length;
+                if (type == (ushort)BiffRecordType.HfPicture) payload = JoinHeaderFooterPicture(workbookStream, payload, ref nextOffset);
                 ParseWorksheetRecord(sheet, workbookGlobalsBiffVersion, sharedStrings, externSheets, externalReferences, sheetNames, definedNames, unsupportedFeatures, preservedFeatureRecords, pivotTableRecords, chartRecords, drawingRecords, externalQueryConnections, calculationSettings, formulaTokenRecords, diagnostics, options, decodedImageBudget, commentState, drawingTextObjectState, drawingContinuationState, conditionalFormattingState, sharedFormulaState, chartMetadataState, pivotTableMetadataState, type, offset, payload, ReadFormulaString, ref frozenWindow, ref pendingFormulaString);
-                offset = payloadOffset + length;
+                offset = nextOffset;
             }
 
             FlushPendingFormulaString(sheet, sharedFormulaState, ReadFormulaString, ref pendingFormulaString);
@@ -164,6 +166,20 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             drawingTextObjectState.AddUnresolvedFeatures(unsupportedFeatures, preservedFeatureRecords, diagnostics, options.ReportUnsupportedContent);
             conditionalFormattingState.AddUnresolvedFeatures(unsupportedFeatures, preservedFeatureRecords, diagnostics, options.ReportUnsupportedContent);
             sharedFormulaState.AddUnresolvedDiagnostics();
+        }
+
+        private static byte[] JoinHeaderFooterPicture(byte[] workbookStream, byte[] first, ref int nextOffset) {
+            using var joined = new MemoryStream();
+            joined.Write(first, 0, first.Length);
+            while (nextOffset + 4 <= workbookStream.Length) {
+                ushort type = BiffRecordReader.ReadUInt16(workbookStream, nextOffset), length = BiffRecordReader.ReadUInt16(workbookStream, nextOffset + 2);
+                if (type is not ((ushort)BiffRecordType.HfPicture or (ushort)BiffRecordType.Continue) || nextOffset + 4 + length > workbookStream.Length) break;
+                byte[] payload = new byte[length];
+                Buffer.BlockCopy(workbookStream, nextOffset + 4, payload, 0, length);
+                if (!BiffDrawingMetadataReader.TryContinueHeaderFooterPicture(type, payload, joined)) break;
+                nextOffset += 4 + length;
+            }
+            return joined.ToArray();
         }
 
         private static void ParseWorksheetRecord(
@@ -572,8 +588,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                             sheet.AddFutureMetadataRecord(pageLayoutViewMetadataRecord!);
                         }
 
-                        if (BiffPageLayoutViewReader.TryRead(pageLayoutViewRecord, out uint? pageLayoutZoomScale)) {
-                            sheet.SetPageLayoutView(true, pageLayoutZoomScale);
+                        if (BiffPageLayoutViewReader.TryRead(pageLayoutViewRecord, out bool pageLayoutView, out uint? pageLayoutZoomScale)) {
+                            sheet.SetPageLayoutView(pageLayoutView, pageLayoutZoomScale);
                         }
 
                         break;
@@ -1238,6 +1254,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             LegacyXlsWorksheet.RequireColumn(column);
             ushort styleIndex = BiffRecordReader.ReadUInt16(payload, 4);
             BiffFormulaValue formulaValue = BiffFormulaValueReader.Read(payload, 6);
+            bool awaitsCalculation = (BiffRecordReader.ReadUInt16(payload, 14) & 0x0001) != 0 && formulaValue.Value is "";
             payload = sharedFormulaState.ToBiff8(payload, 20, row - 1, column - 1);
             BiffSharedFormulaReference? sharedFormulaReference = null;
             bool isSharedFormulaReference = BiffSharedFormulaImportState.TryReadFormulaReference(payload, 20, out BiffSharedFormulaReference formulaReference);
@@ -1289,7 +1306,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 formulaValue.Value,
                 styleIndex,
                 isFormula: true,
-                formulaText: formulaText));
+                formulaText: formulaText,
+                awaitsCalculation: awaitsCalculation));
             sharedFormulaState.RegisterFormulaCell(row, column, sharedFormulaReference, recordOffset);
         }
 
@@ -1649,6 +1667,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             bool ignorePrinterSettings = (flags & 0x0004) != 0;
             bool ignoreOrientation = (flags & 0x0040) != 0;
 
+            ushort paperSize = BiffRecordReader.ReadUInt16(payload, 0);
+            if (!ignorePrinterSettings && paperSize != 0) {
+                pageSetup.PaperSize = paperSize;
+            }
+
             if (!ignorePrinterSettings && scale >= 10 && scale <= 400) {
                 pageSetup.Scale = scale;
             }
@@ -1758,7 +1781,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return;
             }
 
-            sheet.SetDefaultColumnWidth(width);
+            sheet.SetBaseColumnWidth(width);
         }
 
         private static void ParseDefaultRowHeight(LegacyXlsWorksheet sheet, byte[] payload) {

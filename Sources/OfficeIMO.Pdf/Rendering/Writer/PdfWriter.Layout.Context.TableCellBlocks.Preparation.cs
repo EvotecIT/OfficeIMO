@@ -10,8 +10,11 @@ internal static partial class PdfWriter {
             public TableCellLayout Cell { get; }
             public List<FootnoteUnit> Units { get; }
             public double Width { get; }
-            /// <summary>The height of a cell the ordinary cell painter draws whole in the row's first part, such as turned text.</summary>
-            public double WholeHeight { get; init; }
+            /// <summary>
+            /// The height, without the cell's padding, of content the ordinary cell painter draws whole in the row's first part, such as
+            /// turned text.
+            /// </summary>
+            public double? WholeContentHeight { get; init; }
         }
 
         private readonly record struct CellFlowCursor(int Unit, TableFlowCursor? Table);
@@ -80,8 +83,8 @@ internal static partial class PdfWriter {
                     if (cell.RowSpan > 1) continue;
                     PreparedCellFlow flow = PrepareContainedCellFlow(cell, style, rows, row, widths, gap);
                     flows.Add(flow);
-                    height = Math.Max(height, Math.Max(flow.WholeHeight, MeasureFootnoteUnits(flow.Units) +
-                        GetTableCellPaddingTop(style, row, cell.Column) + GetTableCellPaddingBottom(style, row, cell.Column)));
+                    height = Math.Max(height, (flow.WholeContentHeight ?? MeasureFootnoteUnits(flow.Units)) +
+                        GetTableCellPaddingTop(style, row, cell.Column) + GetTableCellPaddingBottom(style, row, cell.Column));
                 }
                 result.Add(row, flows.ToArray());
                 rows.IntrinsicHeights[row] = ResolveTableRowHeight(style, row, height);
@@ -101,7 +104,7 @@ internal static partial class PdfWriter {
             var units = new List<FootnoteUnit>();
             if (cell.Blocks.Count == 0 && !IsOrderedCell(cell))
                 return new PreparedCellFlow(cell, units, Math.Max(0D, width)) {
-                    WholeHeight = padding + MeasureTableCellContentHeight(cell, rows.Lines[row][cell.Column], 0,
+                    WholeContentHeight = MeasureTableCellContentHeight(cell, rows.Lines[row][cell.Column], 0,
                         rows.Lines[row][cell.Column].LineCount, rows.Leadings[row], Math.Max(1D, width))
                 };
             if (cell.TextRotation != 0 || cell.Viewport != null || cell.ShrinkTextToFit)

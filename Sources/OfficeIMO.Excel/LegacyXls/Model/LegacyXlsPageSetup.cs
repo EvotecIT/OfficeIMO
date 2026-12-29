@@ -69,6 +69,9 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>Gets whether the sheet should be printed in landscape orientation, when present.</summary>
         public bool? Landscape { get; internal set; }
 
+        /// <summary>Gets the paper size code, when present.</summary>
+        public ushort? PaperSize { get; internal set; }
+
         /// <summary>Gets the print scale percentage, when present.</summary>
         public ushort? Scale { get; internal set; }
 

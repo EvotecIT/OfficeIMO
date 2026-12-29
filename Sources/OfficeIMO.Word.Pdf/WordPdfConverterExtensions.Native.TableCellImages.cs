@@ -37,6 +37,10 @@ namespace OfficeIMO.Word.Pdf {
             return extent is > 0L and <= 12_700L * 1_584L ? extent.Value / 12_700D : 0D;
         }
 
+        /// <summary>How far the run of an inline object raises it above the baseline, or with a negative value lowers it.</summary>
+        private static double ReadNativeInlinePosition(OfficeXmlNode node) =>
+            ReadNativeTextPosition(node.Ancestor(WordXml.W, "r").WChild("rPr").WChild("position")) is { } position ? Math.Max(-1_584D, Math.Min(1_584D, position)) : 0D;
+
         // The other extents widen the picture's advance and move its top down, by at most the size of a large page.
         // Turned nearer to upright than to level, the picture lies in its line with its width and height exchanged.
         private static PdfCore.PdfInlineImage WithNativeInlineImageMargin(WordImage image, PdfCore.PdfInlineImage inline) {
@@ -50,11 +54,23 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>
         /// Gives inline pictures the font, colour, underline, strike and review markup of the run that holds them.
         /// </summary>
-        private static List<PdfCore.PdfTextRun> StyleNativeInlinePictures(IEnumerable<PdfCore.PdfTextRun> pictures, WordParagraph run,
-            NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
+        private static List<PdfCore.PdfTextRun> StyleNativeInlinePictures(IEnumerable<(OfficeXmlNode Node, PdfCore.PdfTextRun Object)> pictures, WordParagraph run,
+            NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, bool drawnObjects = false) {
             PdfCore.PdfTextRun style = CreateNativeCellTextRun(string.Empty, run, tableStyleDefaults, nativeDefaults, nativeFontMap);
-            return pictures.Select(picture => picture.InlineElement is PdfCore.PdfInlineImage image
-                ? PdfCore.PdfTextRun.Inline(image, style).WithLayoutAnchor(style.LayoutAnchor) : picture).ToList();
+            // Word crosses a VML picture out like text, but through its middle. A deleted DrawingML picture has the strike where
+            // text has it and a bar through its middle.
+            // The strike of a chart, shape or group lies behind it, only a chart has the bar, and a VML shape has neither.
+            bool deleted = IsNativeDeletedRevisionRun(run.RunNode());
+            PdfCore.PdfInlineImageStrike Strike(OfficeXmlNode node) {
+                if (!node.IsW("drawing") && node.Ancestor(WordXml.W, "drawing").IsNone)
+                    return drawnObjects ? PdfCore.PdfInlineImageStrike.None : PdfCore.PdfInlineImageStrike.Middle;
+                PdfCore.PdfInlineImageStrike strike = PdfCore.PdfInlineImageStrike.Text;
+                if (drawnObjects) strike |= PdfCore.PdfInlineImageStrike.Behind;
+                if (deleted && (!drawnObjects || run.EnumerateCharts().Any(chart => chart.DrawingNode() == node))) strike |= PdfCore.PdfInlineImageStrike.Bar;
+                return strike;
+            }
+            return pictures.Select(picture => picture.Object.InlineElement is PdfCore.PdfInlineImage image
+                ? PdfCore.PdfTextRun.Inline(image.WithStrike(Strike(picture.Node)), style).WithLayoutAnchor(style.LayoutAnchor) : picture.Object).ToList();
         }
 
         private static bool TryCreateNativeCellInlineImage(WordImage image, out PdfCore.PdfTextRun? run, WordPdfExportOptions? options = null,
@@ -67,7 +83,7 @@ namespace OfficeIMO.Word.Pdf {
             double height = image.Height?.ToPoints() ?? 144D;
             (double above, double below) = GetNativeInlineImageRoom(image, height, line);
             var inline = new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height),
-                CreateNativeImageStyle(image, options, "inline image"), baselineOffset: global::OfficeIMO.OfficeLength.Points(below),
+                CreateNativeImageStyle(image, options, "inline image"), baselineOffset: global::OfficeIMO.OfficeLength.Points(below + ReadNativeInlinePosition(image.OccurrenceNode())),
                 linkUri: linkUri) {
                 ClipToParagraphFragment = clipToParagraphFragment,
                 AllowFrameOverflow = allowFrameOverflow,

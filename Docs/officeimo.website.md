@@ -73,6 +73,10 @@ Both workflows:
 - build the website in CI mode
 - verify required output routes before upload/deploy
 
+A PR that only adds documentation (`Docs/**` or a package README) doesn't build the full site. It checks the package lists and format tables, builds the website data such as the roadmap, runs the content checks and renders every page without the API reference. After the merge, `website-ci.yml` builds the full site on `master` without deploying it, unless the same merge starts the deployment. `Docs/Compatibility/generated` is website data, so a change there builds the full site in the PR.
+
+Every PR also runs `python Build/validate_documentation_links.py`, which fails when a guide, package README or website page links to a file in this repository that doesn't exist.
+
 ## Studio installer downloads
 
 The downloads page links signed Windows Studio MSIs to `downloads.officeimo.com`,

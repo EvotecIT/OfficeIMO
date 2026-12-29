@@ -74,7 +74,13 @@ namespace OfficeIMO.Word.Pdf {
             // An art border stores its size in points, not eighths, and is drawn as a thin line in its place.
             if (IsNativeArtBorder(border.WVal())) return CreateNativeCellBorderSide("single", color, 8U);
             PdfCore.PdfCellBorderSide? side = CreateNativeCellBorderSide(border.WVal(), color, border.WUInt32("sz"));
-            if (side != null) side.DashPattern = GetNativePageBorderDashes(border.WVal());
+            if (side == null) return null;
+            side.DashPattern = GetNativePageBorderDashes(border.WVal());
+            // The thin line of a page border is a frame of its own, so each frame draws one line.
+            if (border.WVal() != "double") {
+                side.Strokes = null;
+                side.LineStyle = PdfCore.PdfCellBorderLineStyle.Standard;
+            }
             return side;
         }
 

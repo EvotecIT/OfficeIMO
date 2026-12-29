@@ -339,8 +339,7 @@ namespace OfficeIMO.Word {
             internal OfficeXmlNode StylesRoot { get; }
 
             /// <summary>
-            /// The numbering level a paragraph uses: its own numbering, its style's, or the level whose <c>w:pStyle</c>
-            /// names its style, resolved as lists resolve them.
+            /// The numbering level a paragraph uses: its own numbering or its style's, resolved as lists resolve them.
             /// </summary>
             internal OfficeXmlNode NumberingLevel(OfficeXmlNode paragraph) {
                 if (_numbering.IsNone || _document == null ||

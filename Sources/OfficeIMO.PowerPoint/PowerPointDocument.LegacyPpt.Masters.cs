@@ -28,11 +28,17 @@ namespace OfficeIMO.PowerPoint {
                 masterParts.Add(CloneLegacyMasterScaffold(parts, presentationPart, firstMasterPart));
             }
 
+            OfficeXmlNode defaultTextStyle = presentationPart.Root.GetOrAddChild(LegacyP, "defaultTextStyle", PPresentationView.Order);
+            if (defaultTextStyle.FirstChild.IsNone) {
+                AppendLegacyTextStyleLevels(presentationPart, defaultTextStyle, legacy.DefaultTextStyle);
+                presentationPart.MarkEdited();
+            }
+
             var masterTargets = new Dictionary<uint, LegacyPptLayoutTarget>();
             for (int index = 0; index < mainMasters.Length; index++) {
                 LegacyPptMaster mainMaster = mainMasters[index];
                 PowerPointPartRef masterPart = masterParts[index];
-                ApplyLegacyMaster(parts, masterPart, mainMaster,
+                ApplyLegacyMaster(parts, masterPart, mainMaster, legacy.DefaultTextStyle,
                     GetEffectiveLegacySlideHeaderFooter(legacy, mainMaster),
                     soundContext, deferredInteractions);
                 var target = new LegacyPptLayoutTarget(index, 0);
@@ -48,6 +54,7 @@ namespace OfficeIMO.PowerPoint {
                 }
                 PowerPointPartRef parentPart = masterParts[parentTarget.MasterIndex];
                 int layoutIndex = AddLegacyTitleMasterLayout(parts, parentPart, titleMaster,
+                    mainMasters.ElementAtOrDefault(parentTarget.MasterIndex),
                     soundContext, deferredInteractions);
                 var titleTarget = new LegacyPptLayoutTarget(parentTarget.MasterIndex, layoutIndex);
                 masterTargets[titleMaster.MasterId] = titleTarget;
@@ -184,7 +191,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static void ApplyLegacyMaster(LegacyPptImportParts parts, PowerPointPartRef masterPart, LegacyPptMaster master,
-            LegacyPptHeaderFooterSettings? headerFooter,
+            LegacyPptTextMasterStyle? defaultTextStyle, LegacyPptHeaderFooterSettings? headerFooter,
             LegacyPptSoundProjectionContext soundContext,
             ICollection<LegacyPptDeferredProjection>
                 deferredInteractions) {
@@ -209,7 +216,7 @@ namespace OfficeIMO.PowerPoint {
                 ApplyLegacyBackground(commonSlideData, master.ColorScheme.Background);
             }
             ApplyLegacyMasterTextStyles(masterPart, slideMaster,
-                master.TextMasterStyles);
+                master.TextMasterStyles, defaultTextStyle);
             ApplyLegacyHeaderFooter(slideMaster, commonSlideData,
                 headerFooter, allowHeader: false);
             PowerPointPartRef blankLayout = LegacyPptImportParts.Related(masterPart, LegacySlideLayoutRelationshipType).First();
@@ -222,7 +229,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static int AddLegacyTitleMasterLayout(LegacyPptImportParts parts, PowerPointPartRef masterPart,
-            LegacyPptMaster titleMaster,
+            LegacyPptMaster titleMaster, LegacyPptMaster? mainMaster,
             LegacyPptSoundProjectionContext soundContext,
             ICollection<LegacyPptDeferredProjection>
                 deferredInteractions) {
@@ -235,6 +242,7 @@ namespace OfficeIMO.PowerPoint {
                 "title", titleMaster.Shapes,
                 titleMaster.ConnectorRules, soundContext,
                 deferredInteractions);
+            ApplyLegacyLayoutTextStyles(layoutPart, titleMaster.Shapes, mainMaster);
             package.AddRelationship(layoutPart.Name, LegacySlideMasterRelationshipType, masterPart.RelativeTo(layoutPart),
                 id: OfficeOpcEditablePackage.RandomRelationshipId());
             parts.Document.InvalidatePackageRelationships();

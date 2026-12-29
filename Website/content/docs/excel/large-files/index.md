@@ -55,6 +55,8 @@ using (var writer = ExcelDocument.CreateWriter("Events.xlsb", new ExcelWriterOpt
 record LogEvent(DateTime Time, string Level, string Message);
 ```
 
+Call `row.WriteFormula("=B2*C2")` to write a formula in any of the three formats. Excel calculates it when the workbook opens.
+
 Binary row writers create plain worksheets: tables, AutoFit, freeze panes, and declared styles are rejected. XLS (`ExcelFileFormat.Xls`) is limited to 65,536 rows and 256 columns.
 
 ## Read a large worksheet

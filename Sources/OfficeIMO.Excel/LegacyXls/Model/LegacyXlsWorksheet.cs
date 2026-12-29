@@ -338,9 +338,15 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         public double? DefaultRowHeight { get; private set; }
 
         /// <summary>
-        /// Gets the default column width in character units, when specified by the legacy worksheet metadata.
+        /// Gets the characters that fit in a column without its own width, when specified by the legacy worksheet metadata.
+        /// The padding of the cell comes on top.
         /// </summary>
-        public double? DefaultColumnWidth { get; private set; }
+        public ushort? BaseColumnWidth { get; private set; }
+
+        /// <summary>
+        /// Gets the default column width in character units with the padding of a cell, when stored. It wins over <see cref="BaseColumnWidth"/>.
+        /// </summary>
+        public double? ExactDefaultColumnWidth { get; private set; }
 
         /// <summary>
         /// Gets whether empty rows are hidden by default, when specified by the legacy worksheet metadata.
@@ -433,7 +439,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
 
         internal bool TryReplaceFormulaText(int row, int column, string formulaText) =>
             TryReplaceFormulaCell(row, column, cell => new LegacyXlsCell(
-                cell.Row, cell.Column, cell.Kind, cell.Value, cell.StyleIndex, isFormula: true, formulaText, cell.TextFormattingRuns));
+                cell.Row, cell.Column, cell.Kind, cell.Value, cell.StyleIndex, isFormula: true, formulaText, cell.TextFormattingRuns, cell.AwaitsCalculation));
 
         /// <summary>Sets the text result of a formula cell whose String record followed another record.</summary>
         internal bool TryReplaceFormulaTextResult(int row, int column, string value) =>
@@ -644,17 +650,9 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             DefaultRowsHidden = hidden;
         }
 
-        internal void SetDefaultColumnWidth(double width) {
-            if (!_hasExactDefaultColumnWidth) DefaultColumnWidth = width;
-        }
+        internal void SetBaseColumnWidth(ushort characters) => BaseColumnWidth = characters;
 
-        // An exact width wins over the count of whole characters, whichever record comes first.
-        private bool _hasExactDefaultColumnWidth;
-
-        internal void SetExactDefaultColumnWidth(double width) {
-            DefaultColumnWidth = width;
-            _hasExactDefaultColumnWidth = true;
-        }
+        internal void SetExactDefaultColumnWidth(double width) => ExactDefaultColumnWidth = width;
 
         internal void SetGridLinesVisible(bool visible) {
             ShowGridLines = visible;

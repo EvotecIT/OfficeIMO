@@ -36,13 +36,13 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>
     /// The text Word draws for a legacy FORMCHECKBOX or FORMDROPDOWN field, whose state lives in
-    /// <c>w:ffData</c> instead of a field result; or <see langword="null"/> when the field stores a
-    /// result or its state cannot be shown.
+    /// <c>w:ffData</c>, whatever result the field stores; or <see langword="null"/> when the state cannot be
+    /// shown or the stored result goes on in another paragraph.
     /// </summary>
-    private static string? GetNativeLegacyFormFieldText(WordDocument document, OfficeXmlNode fieldBegin) {
+    private static string? GetNativeLegacyFormFieldText(OfficeXmlNode fieldBegin) {
         if (!fieldBegin.IsW("fldChar") || fieldBegin.WAttr("fldCharType") != "begin") return null;
         OfficeXmlNode data = fieldBegin.WChild("ffData");
-        if (data.IsNone || HasNativeStoredFieldResult(document, fieldBegin)) return null;
+        if (data.IsNone || HasNativeResultBeyondParagraph(fieldBegin)) return null;
 
         OfficeXmlNode checkBox = data.WChild("checkBox");
         if (checkBox.Exists) {
@@ -69,7 +69,7 @@ public static partial class WordPdfConverterExtensions {
             foreach (OfficeXmlNode element in root.DescendantElements()) {
                 if (element.IsW("sym")) {
                     if (TryMapNativeSymbol(element, out string symbol)) text.Append(symbol);
-                } else if (element.IsW("fldChar") && GetNativeLegacyFormFieldText(document, element) is string state) {
+                } else if (element.IsW("fldChar") && GetNativeLegacyFormFieldText(element) is string state) {
                     text.Append(state);
                 }
             }
@@ -77,58 +77,75 @@ public static partial class WordPdfConverterExtensions {
         return text.ToString();
     }
 
-    private static bool IsNativeRenderedLegacyFormField(WordDocument document, OfficeXmlNode fieldBegin) =>
-        GetNativeLegacyFormFieldText(document, fieldBegin) != null;
+    private static bool IsNativeRenderedLegacyFormField(OfficeXmlNode fieldBegin) =>
+        GetNativeLegacyFormFieldText(fieldBegin) != null;
 
-    // Some programs separate a field from a result that they leave empty or hide; Word still draws the state of its form field.
-    private static bool HasNativeStoredFieldResult(WordDocument document, OfficeXmlNode fieldBegin) {
-        OfficeXmlNode paragraph = fieldBegin.Ancestor(WordXml.W, "p");
-        if (paragraph.IsNone) return false;
-        bool started = false, separated = false;
+    // The state is the only content made for a run that holds field marks; other views keep the children they show.
+    private static bool IsNativeFormFieldState(WordParagraph run) =>
+        run.VisibleRunNode.Exists && run.VisibleRunSourceChildren == null && run.RunNode().WElements("fldChar").Any(IsNativeRenderedLegacyFormField);
+
+    // A result that goes on in the next paragraph is drawn as it is stored. Marks that a tracked change removed count only where it is shown.
+    private static bool HasNativeResultBeyondParagraph(OfficeXmlNode fieldBegin) {
+        bool separated = false;
         int depth = 0;
-        foreach (OfficeXmlNode node in paragraph.DescendantElements()) {
-            if (!started) {
-                started = node == fieldBegin;
-                continue;
-            }
-            // What a tracked change removed or moved away is not there without its markup.
-            if (!ShowsNativeRevisionMarkup && (node.Ancestor(WordXml.W, "del").Exists || node.Ancestor(WordXml.W, "moveFrom").Exists)) continue;
-            if (separated && ((node.IsW("t") || node.IsW("delText")) && node.InnerText.Length > 0 || node.IsW("sym") || node.IsW("drawing") || node.Is(WordXml.V, "imagedata") && !IsNativeVmlHidden(node.Parent) ||
-                node.Parent.IsW("r") && WordOwnedText.ReadVisibleRunControl(node) != null) &&
-                !IsNativeHiddenRunContent(document, node)) return true;
-            if (!node.IsW("fldChar")) continue;
-            switch (node.WAttr("fldCharType")) {
-                case "begin":
-                    depth++;
-                    break;
-                case "separate" when depth == 0:
-                    separated = true;
-                    break;
-                case "end" when depth == 0:
-                    return false;
-                case "end":
-                    depth--;
-                    break;
-            }
+        OfficeXmlNode paragraph = fieldBegin.Ancestor(WordXml.W, "p");
+        for (OfficeXmlNode mark = fieldBegin; mark.Exists; mark = NextNativeStoryElement(mark, paragraph, ShowsNativeRevisionMarkup)) {
+            if (!mark.IsW("fldChar")) continue;
+            string? type = mark.WAttr("fldCharType");
+            if (type == "begin") depth++;
+            else if (type == "separate" && depth == 1) separated = true;
+            else if (type == "end" && --depth == 0) return false;
         }
-        // A result that goes on in the next paragraph.
         return separated;
     }
 
     /// <summary>
-    /// Adds the drawn state of a legacy check box or drop-down field that starts in
-    /// <paramref name="run"/>, formatted like the run that holds its field code.
+    /// Adds what a run with marks or the stored result of legacy form fields shows: the state of each check box or drop-down field that
+    /// starts in it, formatted like the run, and the content before, between and after the fields. The depth is the number of open
+    /// fields, counted from the form field that shows its state.
     /// </summary>
-    private static void AddNativeLegacyFormFieldRun(List<WordParagraph> runs, WordParagraph paragraph,
-        OfficeXmlNode run, OfficeXmlNode hyperlink) {
-        foreach (OfficeXmlNode fieldBegin in run.WElements("fldChar")) {
-            if (GetNativeLegacyFormFieldText(paragraph._document, fieldBegin) is not string text) continue;
-            OfficeXmlNode paragraphNode = paragraph.Node();
+    private static void AddNativeLegacyFormFieldRuns(List<WordParagraph> runs, WordParagraph paragraph, OfficeXmlNode run, OfficeXmlNode hyperlink,
+        WordComplexFieldRunVisibility fieldVisibility, ref int depth, Dictionary<OfficeXmlNode, OfficeXmlNode>? markupRunSources) {
+        static List<OfficeXmlNode> ReadContent(OfficeXmlNode source) => source.SelectedChildren().Where(child => !child.IsW("rPr")).ToList();
+        OfficeXmlNode paragraphNode = paragraph.Node();
+        List<OfficeXmlNode> content = ReadContent(run), shown = new();
+        // The markup of a tracked change keeps the children of the run in their order.
+        OfficeXmlNode markup = ApplyNativeTrackedChangeMarkup(run);
+        List<OfficeXmlNode> drawn = markup == run ? content : ReadContent(markup);
+        if (drawn.Count != content.Count) {
+            markup = run;
+            drawn = content;
+        }
+        if (markup != run && markupRunSources != null) markupRunSources[markup] = run;
+        for (int index = 0; index < content.Count; index++) {
+            OfficeXmlNode child = content[index];
+            if (!child.IsW("fldChar")) {
+                if (depth > 0 || !fieldVisibility.IsVisible || child.IsW("instrText") || child.IsW("delInstrText")) continue;
+                shown.Add(drawn[index]);
+                continue;
+            }
+            string? state = depth == 0 && fieldVisibility.IsVisible ? GetNativeLegacyFormFieldText(child) : null;
+            fieldVisibility.Observe(child);
+            if (depth > 0) {
+                string? type = child.WAttr("fldCharType");
+                if (type == "begin") depth++;
+                else if (type == "end") depth--;
+            }
+            if (state == null) continue;
+            AddShown();
+            depth = 1;
             OfficeXmlNode resolvedRun = paragraphNode.CreateElement(WordXml.W, "r");
-            OfficeXmlNode properties = run.WChild("rPr");
+            OfficeXmlNode properties = markup.WChild("rPr");
             if (properties.Exists) resolvedRun.Append(properties.Clone());
-            resolvedRun.Append(CreateNativeTextElement(resolvedRun, text));
-            runs.Add(paragraph._document.RunView(paragraphNode, run, hyperlink, resolvedRun));
+            resolvedRun.Append(CreateNativeTextElement(resolvedRun, state));
+            runs.Add(paragraph._document.RunView(paragraphNode, markup, hyperlink, resolvedRun));
+        }
+        AddShown();
+
+        void AddShown() {
+            if (shown.Count == 0) return;
+            AppendNativeVisibleRunContent(runs, CreateNativeRunContentView(paragraph._document.RunView(paragraphNode, markup, hyperlink), shown.ToArray()));
+            shown.Clear();
         }
     }
 
@@ -161,7 +178,7 @@ public static partial class WordPdfConverterExtensions {
             Add(OfficeShape.Line(side, 0D, 0D, side), CrossWidth);
         }
         return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing, OfficeLength.Points(line), OfficeLength.Points(frame),
-            text, OfficeLength.Points(Inset - font.Descent)) { SearchableText = text }, metricStyle);
+            text, OfficeLength.Points(Inset - font.Descent)) { SearchableText = text }, metricStyle).WithLayoutAnchor(metricStyle.LayoutAnchor);
     }
 
     private static OfficeXmlNode CreateNativeTextElement(OfficeXmlNode context, string text) {
@@ -410,8 +427,8 @@ public static partial class WordPdfConverterExtensions {
             pending.Push((element.NextSibling, link));
             if (element.IsW("r")) yield return (element, link);
             else if (element.IsW("hyperlink")) pending.Push((element.FirstChild, element));
-            else if (element.IsW("fldSimple") || IsNativeInlineWrapper(element)) pending.Push((element.FirstChild, link));
-            else if (GetNativeVisibleRevisionContainer(element) is { Exists: true } revision) pending.Push((revision.FirstChild, link));
+            else if (element.IsW("fldSimple")) pending.Push((element.FirstChild, link));
+            else if (GetNativeInlineContainer(element) is { Exists: true } container) pending.Push((container.FirstChild, link));
         }
     }
 }

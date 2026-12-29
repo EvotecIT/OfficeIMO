@@ -184,7 +184,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     }
 
                     continue;
-                } else if (BiffDrawingMetadataReader.TryRead(record.Type == (ushort)BiffRecordType.DrawingGroup ? JoinDrawingGroup(records, ref i) : record,
+                } else if (BiffDrawingMetadataReader.TryRead(record.Type == (ushort)BiffRecordType.DrawingGroup ? JoinDrawingGroup(records, ref i)
+                        : record.Type == (ushort)BiffRecordType.HfPicture ? JoinHeaderFooterPicture(records, ref i) : record,
                     sheetName: null, out LegacyXlsDrawingRecord? drawingRecord, decodedImageBudget)) {
                     workbook.MutableDrawingRecords.Add(drawingRecord!);
                     if (record.Type == (ushort)BiffRecordType.DrawingGroup || drawingRecord!.HasSupportedDrawingMetadata) {
@@ -447,6 +448,14 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 byte[] payload = records[++index].Payload;
                 joined.Write(payload, 0, payload.Length);
             }
+            return new BiffRecord(first.Type, first.Offset, joined.ToArray());
+        }
+
+        private static BiffRecord JoinHeaderFooterPicture(IReadOnlyList<BiffRecord> records, ref int index) {
+            BiffRecord first = records[index];
+            using var joined = new MemoryStream();
+            joined.Write(first.Payload, 0, first.Payload.Length);
+            while (index + 1 < records.Count && BiffDrawingMetadataReader.TryContinueHeaderFooterPicture(records[index + 1].Type, records[index + 1].Payload, joined)) index++;
             return new BiffRecord(first.Type, first.Offset, joined.ToArray());
         }
 

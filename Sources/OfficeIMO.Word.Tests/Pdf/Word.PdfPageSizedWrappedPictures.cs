@@ -8,7 +8,8 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     // A wrapped picture as large as the page leaves its own paragraph no line, so Word starts the next page with the
-    // paragraph and its picture. The picture never passes the top or the sides of the page, and the text after it goes on a further page.
+    // paragraph and its picture. Since Word 2013 the picture then starts at the top margin, even where its end leaves the page. It never
+    // passes the sides of the page, and the text after it goes on a further page.
     [Fact]
     public void SaveAsPdf_PageSizedWrappedPictureTakesItsParagraphToTheNextPage() {
         using WordDocument document = WordDocument.Create();
@@ -24,12 +25,12 @@ public partial class Word {
         image.VerticalPositionOffset = OfficeLength.Points(-90D);
         document.AddParagraph("AFTER");
 
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf().ToBytes());
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
 
         Assert.Equal(3, pdf.NumberOfPages);
         Assert.Empty(pdf.GetPage(1).GetImages());
         var bounds = Assert.Single(pdf.GetPage(2).GetImages()).BoundingBox;
-        Assert.Equal(pageHeight, bounds.Top, 1);
+        Assert.Equal(pageHeight - 72D, bounds.Top, 1);
         Assert.Equal(0D, bounds.Left, 1);
         Assert.Contains(pdf.GetPage(3).GetWords(), word => word.Text == "AFTER");
     }

@@ -12,7 +12,7 @@ public static partial class WordPdfConverterExtensions {
         if (GetNativeCellTextRotation(cell.TextDirection) == 0 || cell.HideMark == true ||
             runs.Any(run => run.InlineElement != null) || embedded.Images.Count > 0 ||
             embedded.CheckBoxes.Count > 0 || embedded.FormFields.Count > 0) return null;
-        WordParagraph? paragraph = cell.Paragraphs.FirstOrDefault();
+        WordParagraph? paragraph = EnumerateNativeTableCellElements(cell).OfType<WordParagraph>().FirstOrDefault();
         if (paragraph == null) return null;
         NativeParagraphStyleDefaults style = GetNativeParagraphStyleDefaults(paragraph, tableStyle.RunStyle);
         OfficeXmlNode mark = paragraph.Node().WChild("pPr").WChild("rPr");

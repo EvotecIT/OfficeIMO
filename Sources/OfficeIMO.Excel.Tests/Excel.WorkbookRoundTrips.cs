@@ -145,6 +145,86 @@ public sealed class ExcelWorkbookRoundTrips {
         Assert.Equal("SUM(_xlfn.UNIQUE(A1:A3))", Cell(xml, "C1").Element(Main + "f")!.Value);
     }
 
+    // How desktop Excel saved each formula, or one of the same form.
+    [Theory]
+    [InlineData("(SEQUENCE(3))", true)]
+    [InlineData("SEQUENCE(3)*2", true)]
+    [InlineData("-SEQUENCE(3)", true)]
+    [InlineData("IF(MOD(SEQUENCE(2,3),2),SEQUENCE(2,3)*10,\"even\")", true)]
+    [InlineData("ISEVEN(FILTER({2;3},{TRUE;FALSE}))", true)]
+    [InlineData("SUM(E1^SEQUENCE(3))", true)]
+    [InlineData("LET(items,SEQUENCE(6),mask,MOD(items,2),FILTER(items,mask))", true)]
+    [InlineData("SUM(LAMBDA(item,SEQUENCE(item,2))(2))", true)]
+    [InlineData("INDEX(SEQUENCE(2,3),0,1)", true)]
+    [InlineData("COLUMNS(SEQUENCE(2,3))", false)]
+    [InlineData("SUM(CHOOSECOLS(A1:C3,HSTACK(\"2\")))", false)]
+    [InlineData("TYPE(FILTER({2;3},{TRUE;FALSE}))", false)]
+    [InlineData("LET(bound,SEQUENCE(2,3),ROWS(bound))", false)]
+    [InlineData("ROWS(SEQUENCE(2,3))+1", false)]
+    [InlineData("INDEX(SORT(A1:A3),1)", false)]
+    [InlineData("INDEX(SORT(A1:A3),1.0)", false)]
+    [InlineData("LAMBDA(amount,amount*2)(7)", true)]
+    [InlineData("LAMBDA(amount,amount*2) (7)", true)]
+    [InlineData("SUM(LAMBDA(item,\"8\")(2))", false)]
+    [InlineData("RANK.EQ(2,SEQUENCE(3))", false)]
+    [InlineData("LET(n,SEQUENCE(3),IFNA(#N/A,0)+SUM(n))", false)]
+    [InlineData("IFERROR(#DIV/0!,SEQUENCE(3))", true)]
+    [InlineData("XIRR(VSTACK(-100,110),VSTACK(45000,45365))", false)]
+    [InlineData("XNPV(0.1,VSTACK(-100,110),VSTACK(45000,45365))", false)]
+    [InlineData("LET(x,SEQUENCE(3),SUM(LAMBDA(_xlop.x,_xlpm.x+1)(1)))", false)]
+    [InlineData("LAMBDA(items,items+1)(SEQUENCE(3))", true)]
+    [InlineData("LET(items,SEQUENCE(3),addOne,LAMBDA(item,item+1),addOne(2))", true)]
+    [InlineData("LET(items,SEQUENCE(3),SUM(LAMBDA(items,[more],items+1)(1)))", false)]
+    [InlineData("LET(e,SEQUENCE(3),SUM(e)*1E-3+Data!A1)", false)]
+    [InlineData("LET(data,SEQUENCE(3),rows,2,ROWS(data)+Data!A1)", false)]
+    [InlineData("sumproduct(A1:A3,B1:B3,sequence(3))", false)]
+    [InlineData("\"SORT(\"&A1&'SORT('!A1", false)]
+    [InlineData("REDUCE(0,{1,2,3},LAMBDA(total,amount,total+amount))", true)]
+    [InlineData("SUM(REDUCE(0,{1,2,3},SUM))", false)]
+    [InlineData("LET(fn,LAMBDA(item,item+1),'SORT('!fn(2))", true)]
+    [InlineData("AddOne(2)", true)]
+    [InlineData("SUM(AddOne(2))", false)]
+    [InlineData("SUM(Data!AddOne(2))", false)]
+    [InlineData("SUM(AddOne(SEQUENCE(3)))", true)]
+    [InlineData("SUM(Data!AddOne(SEQUENCE(3)))", true)]
+    [InlineData("'Q1.xlabel'!AddOne(2)", true)]
+    [InlineData("Tools.xlam!Rate(2)", false)]
+    [InlineData("Tools.xlt!Rate(2)", false)]
+    [InlineData("Tools.xltm!Rate(2)", false)]
+    [InlineData("'Old rates.xlsm'!Rate(2)", false)]
+    [InlineData("[Book.xlsx]Data!Rate(2)", false)]
+    public void FormulaWithAnArrayInsideIsStoredAsExcelStoresIt(string formula, bool dynamic) {
+        using var doc = ExcelDocument.Create();
+        doc.AddSheet("SORT(");
+        doc.SetNamedFormula("AddOne", "LAMBDA(item,item+1)");
+        doc.AddSheet("Data").Cell(1, 5).Formula(formula);
+        var cell = Cell(Read(doc.ToBytes(), "xl/worksheets/sheet2.xml"), "E1");
+        Assert.Equal(dynamic, cell.Attribute("cm") != null);
+        Assert.Equal(dynamic ? "array" : null, (string?)cell.Element(Main + "f")!.Attribute("t"));
+    }
+
+    [Theory]
+    [InlineData("INDEX(SEQUENCE(3),\"x")]
+    [InlineData("INDEX(INDEX(SEQUENCE(3)")]
+    [InlineData("SEQUENCE(3))")]
+    public void UnfinishedFormulaIsStoredAsWritten(string formula) {
+        using var doc = ExcelDocument.Create();
+        doc.AddSheet("Data").Cell(1, 5).Formula(formula);
+        var cell = Cell(Read(doc.ToBytes()), "E1");
+        Assert.Null(cell.Attribute("cm"));
+        Assert.Equal(formula.Replace("SEQUENCE", "_xlfn.SEQUENCE"), cell.Element(Main + "f")!.Value);
+    }
+
+    // Reading the array of every INDEX twice would take 2^60 steps here.
+    [Fact]
+    public void FormulaWithNestedIndexCallsIsStoredAsDynamic() {
+        string formula = "SEQUENCE(3,3)";
+        for (int level = 0; level < 60; level++) formula = "INDEX(" + formula + ",A1,1)";
+        using var doc = ExcelDocument.Create();
+        doc.AddSheet("Data").Cell(1, 5).Formula(formula);
+        Assert.NotNull(Cell(Read(doc.ToBytes()), "E1").Attribute("cm"));
+    }
+
     [Theory]
     [InlineData(" Amount ")]
     [InlineData("Amount")]

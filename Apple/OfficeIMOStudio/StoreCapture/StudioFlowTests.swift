@@ -25,11 +25,18 @@ final class StudioFlowTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
     }
 
+    /// Edit as PDF once the converted pages are there. A tap on the dimmed button scrolls the pages to the top.
+    private func editAsPDF() -> XCUIElement {
+        let edit = app.buttons["Edit as PDF"]
+        let isReady = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND isEnabled == true"), object: edit)
+        XCTAssertEqual(XCTWaiter.wait(for: [isReady], timeout: 30), .completed, app.debugDescription)
+        return edit
+    }
+
     func testEditAsPDFOpensTheConvertedDocument() {
         start("open")
         pick("Quarterly Sales, xlsx")
-        let edit = app.buttons["Edit as PDF"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 30), app.debugDescription)
+        let edit = editAsPDF()
         edit.tap()
         XCTAssertTrue(app.descendants(matching: .any)[StudioAccessibilityID.pages].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
         // The PDF must stay open rather than give way to the viewed document again.
@@ -127,8 +134,7 @@ final class StudioFlowTests: XCTestCase {
     func testPDFMadeFromADocumentLeadsBackToIt() {
         start("open")
         pick("Quarterly Sales, xlsx")
-        let edit = app.buttons["Edit as PDF"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 30), app.debugDescription)
+        let edit = editAsPDF()
         // The document stays in sight until the PDF is there, and the other way round.
         let handover = app.descendants(matching: .any)[StudioAccessibilityID.handover].firstMatch
         edit.tap()

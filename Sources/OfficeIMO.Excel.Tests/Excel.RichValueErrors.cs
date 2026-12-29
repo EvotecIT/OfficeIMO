@@ -51,6 +51,191 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void RichValueErrors_SurviveXlsbAndAnEditOfTheLoadedFile() {
+            // Saved by Excel, with blocked spills, empty arrays and formulas that pass both errors on.
+            using var source = ExcelDocument.Load(Path.Combine(_directoryDocuments, "ExcelFormulaCorpus", "dynamic-spills.xlsx"));
+            List<string> expected = ShownErrors(source);
+            Assert.Contains("Blocked!G1=#SPILL!", expected);
+            Assert.Contains("EmptyFilter!G1=#CALC!", expected);
+            var xlsb = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
+
+            byte[] saved = source.ToBytes(xlsb);
+            using var loaded = ExcelDocument.Load(new MemoryStream(saved));
+            Assert.Equal(expected, ShownErrors(loaded));
+            Assert.Equal(saved, loaded.ToBytes(xlsb));
+            using var asXlsx = ExcelDocument.Load(new MemoryStream(loaded.ToBytes()));
+            Assert.Equal(expected, ShownErrors(asXlsx));
+            Assert.Empty(asXlsx.ValidateDocument());
+
+            // The error moves with its cell, and the other worksheets keep theirs.
+            ExcelSheet sheet = loaded["EmptyFilter"];
+            sheet.InsertRows(1);
+            using var edited = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(xlsb)));
+            Assert.Equal("#CALC!", edited["EmptyFilter"].Cell(2, 7).GetValue().Value);
+            Assert.Equal(expected.Where(cell => !cell.StartsWith("EmptyFilter!", StringComparison.Ordinal)),
+                ShownErrors(edited).Where(cell => !cell.StartsWith("EmptyFilter!", StringComparison.Ordinal)));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void RichValueErrors_CanBeAddedToALoadedXlsb(bool hasMetadata) {
+            var xlsb = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
+            using var created = ExcelDocument.Create();
+            ExcelSheet data = created.AddSheet("Data");
+            data.Cell(1, 1).Value(1d);
+            if (hasMetadata) data.SetDynamicArrayFormula("C1", "SEQUENCE(2)");
+            created.Calculate();
+            using var loaded = ExcelDocument.Load(new MemoryStream(created.ToBytes(xlsb)));
+
+            loaded["Data"].SetArrayFormula("G1:G1", "SEQUENCE(0)");
+            loaded["Data"].CellFormula(1, 9, "G1");
+            loaded.Calculate();
+
+            using var reloaded = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(xlsb)));
+            Assert.Equal(new[] { "Data!G1=#CALC!", "Data!I1=#CALC!" }, ShownErrors(reloaded));
+            Assert.Equal(hasMetadata ? 1 : 0, reloaded["Data"].InspectFormulas().Formulas.Count(formula => formula.IsDynamicArray));
+        }
+
+        [Fact]
+        public void RichValueErrors_BecomeTheStoredErrorInXlsAndAreReported() {
+            using var source = ExcelDocument.Create();
+            source.AddSheet("Data").SetArrayFormula("G1:G1", "SEQUENCE(0)");
+            source.Calculate();
+            var refused = Assert.Throws<OfficeConversionException>(() => source.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+            Assert.Contains("no #CALC! error", refused.Message, StringComparison.Ordinal);
+
+            using var xls = ExcelDocument.Load(new MemoryStream(source.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report })));
+            Assert.Equal("#VALUE!", xls["Data"].Cell(1, 7).GetValue().Value);
+        }
+
+        [Theory]
+        [InlineData("unknown kind", "details of newer errors")]
+        [InlineData("unresolved block", "rich data features")]
+        [InlineData("oversized part", "rich data features")]
+        public void RichValueErrors_ThatXlsCannotNameAreReported(string change, string reported) {
+            byte[] xlsx = change switch {
+                "unknown kind" => EditPart(CreateEmptyArrayError().ToBytes(), "rdrichvalue.xml", xml => ReplaceOnce(xml, "v>13<", "v>99<")),
+                "unresolved block" => EditPart(CreateEmptyArrayError().ToBytes(), "metadata1.xml", xml => ReplaceOnce(xml, " v=\"0\"/></x:bk></x:valueMetadata>", "/></x:bk></x:valueMetadata>")),
+                _ => EditPart(CreateEmptyArrayError().ToBytes(), "rdrichvalue.xml", xml => xml.Insert(xml.LastIndexOf("</", StringComparison.Ordinal), new string(' ', 17 * 1024 * 1024)))
+            };
+            using var loaded = ExcelDocument.Load(new MemoryStream(xlsx));
+
+            var refused = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+
+            Assert.Contains(reported, refused.Message, StringComparison.Ordinal);
+            using var xls = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report })));
+            Assert.Equal("#VALUE!", xls["Data"].Cell(1, 7).GetValue().Value);
+        }
+
+        [Theory]
+        [InlineData("empty metadata")]
+        [InlineData("truncated header")]
+        [InlineData("truncated block")]
+        [InlineData("wrong count")]
+        [InlineData("broken values")]
+        [InlineData("no values")]
+        [InlineData("missing field")]
+        [InlineData("repeated types")]
+        [InlineData("cut-off cell record")]
+        [InlineData("cell names a missing block")]
+        public void RichValueErrors_ADamagedXlsbOpensAndDoesNotTakeNewErrors(string damage) {
+            byte[] xlsb = CreateEmptyArrayError().ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+            xlsb = damage switch {
+                "empty metadata" => EditPart(xlsb, "metadata.bin", static _ => Array.Empty<byte>()),
+                "truncated header" => EditRecord(xlsb, "metadata.bin", 335, static data => data.Take(6).ToArray()),
+                "truncated block" => EditRecord(xlsb, "metadata.bin", 51, static data => data.Take(4).ToArray()),
+                "wrong count" => EditRecord(xlsb, "metadata.bin", 339, static data => new byte[4].Concat(data.Skip(4)).ToArray()),
+                "broken values" => EditPart(xlsb, "rdrichvalue.xml", static _ => System.Text.Encoding.UTF8.GetBytes("<broken")),
+                "no values" => EditPart(xlsb, "rdrichvalue.xml", static _ => System.Text.Encoding.UTF8.GetBytes("<rvData xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata\" count=\"0\"/>")),
+                "missing field" => EditPart(xlsb, "rdrichvalue.xml", static (string xml) => System.Text.RegularExpressions.Regex.Replace(xml, @"<(\w+:)?v>13</(\w+:)?v>", string.Empty)),
+                "repeated types" => EditPart(xlsb, "metadata.bin", static (byte[] content) => {
+                    var records = OfficeIMO.Excel.Xlsb.Biff12.XlsbRecordReader.ReadAll(new MemoryStream(content)).ToList();
+                    int types = records.FindIndex(static record => record.Type == 334), end = records.FindIndex(static record => record.Type == 336);
+                    records.InsertRange(end + 1, records.GetRange(types, end - types + 1));
+                    using var output = new MemoryStream();
+                    foreach (var record in records) OfficeIMO.Excel.Xlsb.Biff12.XlsbRecordWriter.Write(output, record.Type, record.Data);
+                    return output.ToArray();
+                }),
+                "cut-off cell record" => EditRecord(xlsb, "sheet1.bin", 50, static _ => new byte[] { 1, 0 }),
+                _ => EditRecord(xlsb, "sheet1.bin", 50, static _ => new byte[] { 2, 0, 0, 0 })
+            };
+            using var loaded = ExcelDocument.Load(new MemoryStream(xlsb));
+            Assert.Equal("#VALUE!", loaded["Data"].Cell(1, 7).GetValue().Value);
+
+            // Another error than the stored one, which needs a new block.
+            loaded["Data"].Cell(2, 9).SetValue("x");
+            loaded["Data"].SetDynamicArrayFormula("I1", "SEQUENCE(3)");
+            loaded.Calculate();
+            Assert.Equal("#SPILL!", loaded["Data"].Cell(1, 9).GetValue().Value);
+
+            var refused = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+            Assert.Contains("rich values", refused.Message, StringComparison.Ordinal);
+            using var saved = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report })));
+            Assert.Equal("#VALUE!", saved["Data"].Cell(1, 9).GetValue().Value);
+        }
+
+        [Fact]
+        public void RichValueErrors_ManyValuesOfALongStructureShareItsText() {
+            const string ns = "xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata\"";
+            const int count = 20_000;
+            static OfficeIMO.OpenXml.Internal.OfficeXmlNode Parse(string xml) => OfficeIMO.Excel.Xlsb.XlsbWorkbookReader.ParseRichData(System.Text.Encoding.UTF8.GetBytes(xml));
+            // The names alone would take 8 GB if each value held a copy.
+            string keys = "<k n=\"errorType\" t=\"i\"/><k n=\"" + new string('n', 200_000) + "\" t=\"i\"/>";
+            var structures = Parse($"<rvStructures {ns}><s t=\"_error\">{keys}</s><s t=\"_error\">{keys}</s><s t=\"_error\"><k n=\"errorType\" t=\"i\"/><k n=\"n\" t=\"i\"/></s></rvStructures>");
+            var values = Parse($"<rvData {ns}>" + string.Concat(Enumerable.Range(0, count).Select(index => $"<rv s=\"0\"><v>8</v><v>{index}</v></rv>"))
+                + "<rv s=\"1\"><v>8</v><v>5</v></rv><rv s=\"2\"><v>8</v><v>5</v></rv></rvData>");
+
+            Func<uint, RichValueError?> decode = RichValueErrorLookup.CreateDecoder(values, structures);
+            string[] identities = Enumerable.Range(0, count + 2).Select(index => decode((uint)index)!.Key).ToArray();
+
+            Assert.Equal(count + 1, identities.Distinct().Count());
+            Assert.Equal(identities[5], identities[count]);
+        }
+
+        private static ExcelDocument CreateEmptyArrayError() {
+            ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").SetArrayFormula("G1:G1", "SEQUENCE(0)");
+            document.Calculate();
+            return document;
+        }
+
+        private static string ReplaceOnce(string xml, string text, string replacement) {
+            Assert.Contains(text, xml, StringComparison.Ordinal);
+            return xml.Replace(text, replacement);
+        }
+
+        private static byte[] EditPart(byte[] file, string name, Func<string, string> edit) =>
+            EditPart(file, name, content => System.Text.Encoding.UTF8.GetBytes(edit(System.Text.Encoding.UTF8.GetString(content))));
+
+        private static byte[] EditRecord(byte[] file, string name, int type, Func<byte[], byte[]> edit) => EditPart(file, name, content => {
+            var records = OfficeIMO.Excel.Xlsb.Biff12.XlsbRecordReader.ReadAll(new MemoryStream(content));
+            Assert.Contains(records, record => record.Type == type);
+            using var output = new MemoryStream();
+            foreach (var record in records) OfficeIMO.Excel.Xlsb.Biff12.XlsbRecordWriter.Write(output, record.Type, record.Type == type ? edit(record.Data) : record.Data);
+            return output.ToArray();
+        });
+
+        private static byte[] EditPart(byte[] file, string name, Func<byte[], byte[]> edit) {
+            using var package = new MemoryStream();
+            package.Write(file, 0, file.Length);
+            using (var archive = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+                var entry = Assert.Single(archive.Entries, item => item.Name == name);
+                using var content = new MemoryStream();
+                using (Stream input = entry.Open()) input.CopyTo(content);
+                using Stream output = entry.Open();
+                output.SetLength(0);
+                byte[] changed = edit(content.ToArray());
+                output.Write(changed, 0, changed.Length);
+            }
+            return package.ToArray();
+        }
+
+        private static List<string> ShownErrors(ExcelDocument document) => document.Sheets
+            .SelectMany(sheet => sheet.EnumerateCells().Where(cell => cell.Value is "#SPILL!" or "#CALC!")
+                .Select(cell => sheet.Name + "!" + ExcelA1.CellReference(cell.Row, cell.Column) + "=" + cell.Value)).ToList();
+
         [Theory]
         [InlineData("SEQUENCE(0)", false)]
         [InlineData("SEQUENCE(0)", true)]

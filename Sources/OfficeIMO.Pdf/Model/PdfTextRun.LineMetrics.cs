@@ -55,7 +55,10 @@ public sealed partial class PdfTextRun {
     }
 
     /// <summary>The line box of imported superscript or subscript text that is set at its reduced size.</summary>
-    internal PdfScriptLineBox ScriptLineBox { get; set; }
+    internal PdfScriptLineBox ScriptLineBox {
+        get => _rare?.ScriptLineBox ?? default;
+        set { if (_rare != null || value != default) EditRare().ScriptLineBox = value; }
+    }
 
     /// <summary>Copies this run as baseline text at an explicit size, raised or lowered by <paramref name="baselineShift"/>.</summary>
     internal PdfTextRun WithScriptGeometry(double fontSize, double baselineShift) {
@@ -86,6 +89,9 @@ internal readonly record struct PdfScriptLineBox(double FontSize, double Rise) {
 
     /// <summary>How far an effect of the text makes the font's line box reach down.</summary>
     internal double EffectBelow { get; init; }
+
+    /// <summary>Whether the line box leaves out the leading an East Asian font adds.</summary>
+    internal bool OmitsEastAsianLeading { get; init; }
 
     internal PdfScriptLineBox WithEffectReach(string text, double above, double below) =>
         string.IsNullOrWhiteSpace(text) ? this with { EffectAbove = 0D, EffectBelow = 0D } : this with { EffectAbove = above, EffectBelow = below };

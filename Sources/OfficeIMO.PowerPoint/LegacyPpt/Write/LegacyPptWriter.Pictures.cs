@@ -255,7 +255,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             out byte[] pngBytes, out string? reason) {
             ArgumentNullException.ThrowIfNull(table);
             pngBytes = Array.Empty<byte>();
-            if (!PowerPointSlideImageRenderer.TryCreateTableDrawing(table,
+            if (!PowerPointSlideImageRenderer.TryCreateTableDrawing(table, OmitsLoss,
                     out OfficeDrawing drawing, out reason)) {
                 return false;
             }
@@ -306,7 +306,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     OfficeImageExportFormat.Png, options,
                     MaximumStaticVisualRasterPixels, ownerName);
                 pngBytes = OfficeDrawingRasterRenderer.ToPng(drawing,
-                    plan.Limit.Scale, OfficeColor.White);
+                    plan.Limit.Scale, OfficeColor.Transparent);
                 reason = null;
                 return true;
             } catch (Exception exception) when (exception

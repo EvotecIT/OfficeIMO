@@ -226,7 +226,12 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 return TryAddReference(candidate!);
             if (char.IsDigit(Current) || Current == '.') return TryParseNumber();
             if (TryReadOtherWorkbookName(out string qualifier, out string name, out length)) return TryAddOtherWorkbookName(qualifier, name, length);
-            if (ExcelFormulaSyntaxTree.TryReadQualifiedName(_text, _position, out length)) return TryAddQualifiedName(length);
+            if (TryReadQualifiedCall(out length)) return TryParseCall(length);
+            if (ExcelFormulaSyntaxTree.TryReadQualifiedName(_text, _position, out length)) {
+                string qualified = _text.Substring(_position, length);
+                _position += length;
+                return TryAddQualifiedName(qualified);
+            }
             if (ExcelFormulaSyntaxTree.TryReadStructuredReference(_text, _position, out length, out string? table, out string selector))
                 return TryAddStructuredReference(length, table, selector);
             return TryAddName();
@@ -434,16 +439,22 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return true;
         }
 
-        /// <summary>Adds the PtgName that a call by name starts with: a future function, a parameter or a defined name that holds a lambda.</summary>
+        /// <summary>
+        /// Adds the PtgName that a call by name starts with: a future function, a parameter, a defined name that holds a lambda
+        /// or a function the workbook doesn't define.
+        /// </summary>
         private bool TryAddCalledName(string name, out string canonical) {
             // user-defined-or-future-function (2.5.98.10, iftab 0x00FF): PtgName to the BrtName, then the arguments,
             // then PtgFuncVar counting the name as its first parameter.
             canonical = string.Empty;
+            if (name.IndexOf('!') >= 0) return TryAddQualifiedName(name);
             string storedName = XlsbFunctions.ToStoredName(name);
             if (!storedName.StartsWith(FutureFunctionPrefix, StringComparison.OrdinalIgnoreCase)) {
                 if (name.StartsWith(XlsbFutureFunctions.ParameterPrefix, StringComparison.OrdinalIgnoreCase)) return TryAddLambdaName(name);
-                return _names.TryGetNameIndex(name, _sheetIndex, out uint defined)
-                    ? TryAddName(defined, name)
+                if (_names.TryGetNameIndex(name, _sheetIndex, out uint defined)) return TryAddName(defined, name);
+                bool declares = XlsbFutureFunctions.IsUndefinedFunctionName(name) && !(_tables != null && _tables.TryGet(name, out _));
+                return declares && _futureFunctions?.Invoke(name) is uint added
+                    ? TryAddName(added, name)
                     : Fail($"Function '{name}' is not supported by native XLSB formula generation.");
             }
             if (!XlsbFutureFunctions.TryGetName(storedName, out canonical) || !XlsbFutureFunctions.IsEncodable(canonical))
@@ -600,6 +611,23 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return name.Length != 0;
         }
 
+        /// <summary>Reads Sheet1!Name or 'Sheet 1'!Name in front of an opening parenthesis: a call of a lambda that a worksheet's name holds.</summary>
+        private bool TryReadQualifiedCall(out int length) {
+            length = 0;
+            int end = _position;
+            if (Current == '\'') {
+                if (!TryReadQuoted(ref end)) return false;
+            } else {
+                while (end < _text.Length && ExcelFormulaSyntaxTree.IsNamePart(_text[end])) end++;
+            }
+            if (end == _position || end >= _text.Length || _text[end] != '!') return false;
+            int name = ++end;
+            while (end < _text.Length && ExcelFormulaSyntaxTree.IsNamePart(_text[end])) end++;
+            if (end == name || end >= _text.Length || _text[end] != '(') return false;
+            length = end - _position;
+            return true;
+        }
+
         private bool TryReadQuoted(ref int position) {
             for (int index = position + 1; index < _text.Length; index++) {
                 if (_text[index] != '\'') continue;
@@ -620,19 +648,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return true;
         }
 
-        private bool TryAddQualifiedName(int length) {
-            string text = _text.Substring(_position, length);
+        private bool TryAddQualifiedName(string text) {
             int separator = text.LastIndexOf('!');
             string name = text.Substring(separator + 1);
             string sheet = ExcelReference.NormalizeQualifierForComparison(text.Substring(0, separator));
-            bool local = _names.TryGetSheetNameIndex(sheet, name, out _, out uint nameIndex);
-            // A name of the formula's own sheet, or of the workbook when no sheet has one, needs no sheet in front.
-            bool plain = local
-                ? _names.TryGetNameIndex(name, _sheetIndex, out uint own) && own == nameIndex
-                : _names.TryGetWorkbookNameIndex(sheet, name, _sheetIndex, out nameIndex);
-            if (!plain) return Fail(local ? $"Native XLSB formulas can't yet store '{text}', a name of another worksheet." : $"The formula refers to '{text}', which this workbook does not define.");
-            _position += length;
-            return TryAddName(nameIndex, name);
+            // PtgName counts the names of every worksheet, and the name's record states its own one.
+            return _names.TryGetSheetNameIndex(sheet, name, out _, out uint nameIndex) || _names.TryGetWorkbookNameIndex(sheet, name, _sheetIndex, out nameIndex)
+                ? TryAddName(nameIndex, name)
+                : Fail($"The formula refers to '{text}', which this workbook does not define.");
         }
 
         private bool TryAddName() {

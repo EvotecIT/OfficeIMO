@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Buffers;
+using System.Numerics;
 using System.Runtime.ExceptionServices;
 
 namespace OfficeIMO.Excel {
@@ -557,14 +558,24 @@ namespace OfficeIMO.Excel {
                     lengths.CopyTo(batch.ValueLengths.AsSpan(target, fields));
                     producer._cellKinds.AsSpan(rowOffset, fields).CopyTo(batch.CellKinds.AsSpan(target, fields));
                     Span<int> batchStarts = batch.ValueStarts.AsSpan(target, fields);
-                    for (int ordinal = 0; ordinal < batchStarts.Length; ordinal++) {
-                        // Shared-string cells keep their table index and missing values their sentinel; both have a
-                        // negative length, whose sign bits clear the delta.
+                    // Shared-string cells keep their table index and missing values their sentinel; both have a
+                    // negative length, whose sign bits clear the delta.
+                    int ordinal = 0;
+#if NET8_0_OR_GREATER
+                    if (fields >= WideMetadataRowCells) {
+                        var deltas = new Vector<int>(delta);
+                        for (; ordinal <= batchStarts.Length - Vector<int>.Count; ordinal += Vector<int>.Count) {
+                            Vector<int> negative = Vector.LessThan(new Vector<int>(lengths.Slice(ordinal)), Vector<int>.Zero);
+                            (new Vector<int>(starts.Slice(ordinal)) + Vector.AndNot(deltas, negative)).CopyTo(batchStarts.Slice(ordinal));
+                        }
+                    }
+#endif
+                    for (; ordinal < batchStarts.Length; ordinal++) {
                         batchStarts[ordinal] = starts[ordinal] + (delta & ~(lengths[ordinal] >> 31));
                     }
                     if (producer._formulaStarts != null) {
                         batch.EnsureFormulas(fields, FillingRowLimit);
-                        for (int ordinal = 0; ordinal < fields; ordinal++) {
+                        for (ordinal = 0; ordinal < fields; ordinal++) {
                             int source = rowOffset + ordinal;
                             int formulaLength = producer._formulaLengths![source];
                             batch.FormulaLengths[target + ordinal] = formulaLength;

@@ -150,8 +150,8 @@ internal static partial class PdfWriter {
                 } else if (segmentBorderRows) {
                     DrawTableHorizontalLine(sb, style.BorderColor.Value, style.BorderWidth.ToPoints(), xOrigin, colPixel, colGapPx, yRect + hRect, topBorderSkips, emitGeneratedStructure);
                     DrawTableHorizontalLine(sb, style.BorderColor.Value, style.BorderWidth.ToPoints(), xOrigin, colPixel, colGapPx, yRect, bottomBorderSkips, emitGeneratedStructure);
-                    DrawVLine(sb, style.BorderColor.Value, style.BorderWidth.ToPoints(), xOrigin, yRect + hRect, yRect, emitGeneratedStructure);
-                    DrawVLine(sb, style.BorderColor.Value, style.BorderWidth.ToPoints(), xOrigin + tableWidth, yRect + hRect, yRect, emitGeneratedStructure);
+                    DrawTableVerticalLine(sb, style.BorderColor.Value, style.BorderWidth.ToPoints(), xOrigin, yRect + hRect, yRect, emitGeneratedStructure);
+                    DrawTableVerticalLine(sb, style.BorderColor.Value, style.BorderWidth.ToPoints(), xOrigin + tableWidth, yRect + hRect, yRect, emitGeneratedStructure);
                 } else {
                     DrawRoundedRowRect(sb, style.BorderColor.Value, style.BorderWidth.ToPoints(), xOrigin, yRect, rowWidth, hRect, cornerRadius, roundTop, roundTop, roundBottom, roundBottom, emitGeneratedStructure);
                 }
@@ -169,7 +169,7 @@ internal static partial class PdfWriter {
                     if (currentOpts.Debug?.ShowTableColumnGuides == true)
                         DrawVLine(sb, global::OfficeIMO.OfficeColor.FromNormalizedRgb(0, 0, 1), Math.Max(0.3, style.BorderWidth.ToPoints()), xi2, yTop, yBottom);
                     else
-                        DrawVLine(sb, style.BorderColor.Value, style.BorderWidth.ToPoints(), xi2, yTop, yBottom, emitGeneratedStructure);
+                        DrawTableVerticalLine(sb, style.BorderColor.Value, style.BorderWidth.ToPoints(), xi2, yTop, yBottom, emitGeneratedStructure);
                     xi2 += colGapPx;
                 }
             }
@@ -230,11 +230,11 @@ internal static partial class PdfWriter {
                 double roundedOuterBorder = (style.BorderColor is not null && style.BorderWidth.ToPoints() > 0) ? style.BorderWidth.ToPoints() : 0D;
                 double borderX = xOrigin;
                 for (int borderColumn = 0; borderColumn < cols; borderColumn++) {
-                    if (!spanFlow.Contains(rowIndex, borderColumn) && style.CellBorders.TryGetValue((rowIndex, borderColumn), out PdfCellBorder? cellBorder) &&
+                    if (!spanFlow.Contains(rowIndex, borderColumn) && GetTableCellBorder(style, rowIndex, borderColumn) is { } cellBorder &&
                         TryGetTableCellLayoutAtColumn(cells, borderColumn, out TableCellLayout borderCell) &&
                         (borderColumn >= rowFillSkips.Length || !rowFillSkips[borderColumn]) &&
-                        HasRenderableCellBorder(cellBorder)) {
-                        int span = wholeRowSegment || cellBorder.HasHiddenSegments ? borderCell.ColumnSpan : 1;
+                        (HasRenderableCellBorder(cellBorder) || collapsedBorders?.Breaks != null)) {
+                        int span = borderCell.ColumnSpan;
                         double borderHeight = hRect;
                         double borderBottom = yRect;
                         if (wholeRowSegment) {

@@ -62,6 +62,25 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>The one-based cell-metadata blocks that mark an array formula as dynamic.</summary>
         internal HashSet<uint> DynamicArrayBlocks { get; set; } = new();
 
+        /// <summary>The different errors such as #SPILL! that cells show, in the order the projection adds them to the cell metadata.</summary>
+        internal List<RichValueError> RichErrors { get; } = new();
+
+        /// <summary>By value-metadata block, the one-based position in <see cref="RichErrors"/> of its error; 0 for other content.</summary>
+        internal List<uint> ValueMetadataBlocks { get; } = new();
+
+        /// <summary>The one-based position in <see cref="RichErrors"/> that a one-based value-metadata block names, or 0.</summary>
+        internal uint FindRichError(uint block) => block >= 1U && block <= (uint)ValueMetadataBlocks.Count ? ValueMetadataBlocks[(int)block - 1] : 0U;
+
+        /// <summary>The parts with the cell metadata and rich values, or null when the package has none.</summary>
+        internal string? MetadataPartName { get; set; }
+
+        internal string? RichValuesPartName { get; set; }
+
+        internal string? RichStructuresPartName { get; set; }
+
+        /// <summary>Whether the cell metadata or its rich values are damaged or too large to read, so that nothing can be added to them.</summary>
+        internal bool HasUnreadableRichValues { get; set; }
+
         /// <summary>Whether a decoded array formula is dynamic, which the projection needs cell metadata for.</summary>
         internal bool HasDynamicArrays => _worksheets.Any(sheet => sheet.Cells.Any(cell => cell.IsDynamicArray && !string.IsNullOrWhiteSpace(cell.FormulaText)));
 

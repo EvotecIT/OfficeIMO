@@ -16,14 +16,14 @@ namespace OfficeIMO.Excel {
             }
 
             private bool TryConsumeCompactRowEnd(ref int position) {
-                int prefixLength = _worksheetPrefixLength;
-                if (prefixLength == 0 ? !MatchesUtf8(position, "</row>"u8)
-                    : !MatchesPrefixedCompactTag(position, "</row>"u8)) return false;
-                position += 6 + prefixLength;
+                if (_prefixedCellTags != null ? !MatchesUtf8(position, _prefixedCellTags.RowEnd)
+                    : _worksheetPrefixLength != 0 || !MatchesUtf8(position, "</row>"u8)) return false;
+                position += 6 + _worksheetPrefixLength;
                 return true;
             }
 
             private bool TryIndexPrefixedCompactValueCell(
+                PrefixedCellTags tags,
                 ref int position,
                 int cellIndex,
                 Utf8CellKind kind,
@@ -32,46 +32,35 @@ namespace OfficeIMO.Excel {
                 out int valueLength) {
                 hasCachedValue = false;
                 valueStart = valueLength = -1;
-                int cursor = position;
-                int prefixLength = _worksheetPrefixLength;
-                if (MatchesPrefixedCompactTag(cursor, "</c>"u8)) {
-                    position = cursor + 4 + prefixLength;
-                    return true;
-                }
-
-                bool inlineString = kind == Utf8CellKind.InlineString;
                 int contentStart;
-                if (inlineString) {
-                    if (!MatchesPrefixedCompactTag(cursor, "<is>"u8)
-                        || !MatchesPrefixedCompactTag(cursor + 4 + prefixLength, "<t>"u8)) return false;
-                    contentStart = cursor + 7 + 2 * prefixLength;
+                byte[] contentEnd;
+                if (kind != Utf8CellKind.InlineString && MatchesUtf8(position, tags.ValueStart)) {
+                    contentStart = position + tags.ValueStart.Length;
+                    contentEnd = tags.ValueAndCellEnd;
+                } else if (MatchesUtf8(position, tags.CellEnd)) {
+                    position += tags.CellEnd.Length;
+                    return true;
+                } else if (kind != Utf8CellKind.InlineString) {
+                    return false;
                 } else {
-                    if (!MatchesPrefixedCompactTag(cursor, "<v>"u8)) return false;
-                    contentStart = cursor + 3 + prefixLength;
+                    contentEnd = tags.TextAndCellEnd;
+                    if (MatchesUtf8(position, tags.TextStart)) contentStart = position + tags.TextStart.Length;
+                    // Writers mark leading or trailing spaces this way; the text is read verbatim either way.
+                    else if (MatchesUtf8(position, tags.PreservedTextStart)) contentStart = position + tags.PreservedTextStart.Length;
+                    else return false;
                 }
 
                 int relativeEnd = _buffer!.AsSpan(contentStart, _length - contentStart).IndexOf((byte)'<');
-                if (relativeEnd < 0) return false;
-                int valueEnd = contentStart + relativeEnd;
-                int cellEnd;
-                if (inlineString) {
-                    if (!MatchesPrefixedCompactTag(valueEnd, "</t>"u8)
-                        || !MatchesPrefixedCompactTag(valueEnd + 4 + prefixLength, "</is>"u8)) return false;
-                    cellEnd = valueEnd + 9 + 2 * prefixLength;
-                } else {
-                    if (!MatchesPrefixedCompactTag(valueEnd, "</v>"u8)) return false;
-                    cellEnd = valueEnd + 4 + prefixLength;
-                }
-                if (!MatchesPrefixedCompactTag(cellEnd, "</c>"u8)) return false;
+                if (relativeEnd < 0 || !MatchesUtf8(contentStart + relativeEnd, contentEnd)) return false;
 
                 valueStart = contentStart;
-                valueLength = valueEnd - contentStart;
-                hasCachedValue = !inlineString;
+                valueLength = relativeEnd;
+                hasCachedValue = kind != Utf8CellKind.InlineString;
                 if (cellIndex >= 0) {
                     _valueStarts![cellIndex] = valueStart;
                     _valueLengths![cellIndex] = valueLength;
                 }
-                position = cellEnd + 4 + prefixLength;
+                position = contentStart + relativeEnd + contentEnd.Length;
                 return true;
             }
 

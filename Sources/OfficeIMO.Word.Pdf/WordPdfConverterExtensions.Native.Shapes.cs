@@ -42,9 +42,15 @@ namespace OfficeIMO.Word.Pdf {
                 OfficeDrawing scene = CreateNativePictureFilledShape(shape, nativeShape, options, ref imageCount) ?? new OfficeDrawing(Math.Max(nativeShape.Width, MinimumNativeShapeSceneExtent),
                     Math.Max(nativeShape.Height, MinimumNativeShapeSceneExtent)).AddShape(nativeShape, 0D, 0D);
                 scene = TurnNativeInlineShape(scene, shape);
-                RenderNativeFlowObject(pdf, paragraphSpacing,
-                    flow => flow.Drawing(scene, global::OfficeIMO.OfficeAlignment.Left, spacingAfter: spacingAfter,
-                        style: new PdfCore.PdfDrawingStyle { ConstrainToContentWidth = true, ConstrainToContentHeight = true }), alignToLineTop);
+                // The room of its effects belongs to a shape's line, except for a flat line, which is no taller than the paragraph mark.
+                OfficeXmlNode inline = nativeShape.Height > 0D ? shape.DrawingNode().Child(WordXml.Wp, "inline") : default;
+                double above = GetNativeInlineEffectExtent(inline, "t"), below = GetNativeInlineEffectExtent(inline, "b");
+                RenderNativeFlowObject(pdf, paragraphSpacing, flow => {
+                    if (above > 0D) flow.Spacer(above);
+                    flow.Drawing(scene, global::OfficeIMO.OfficeAlignment.Left, spacingAfter: spacingAfter,
+                        style: new PdfCore.PdfDrawingStyle { ConstrainToContentWidth = true, ConstrainToContentHeight = true });
+                    if (below > 0D) flow.Spacer(below);
+                }, alignToLineTop);
                 return true;
             }
 

@@ -34,11 +34,14 @@ internal sealed class PdfTextLineBreakRules {
     /// <summary>Whether East Asian text can end a line at any of its characters, so punctuation marks start and end lines too.</summary>
     internal bool BreaksAroundMarks { get; private set; }
 
-    internal PdfTextLineBreakRules WithPunctuation(PdfPunctuationFit punctuation) =>
-        new(Dashes, NotAtLineStart) { UsesContext = UsesContext, Punctuation = punctuation, BreaksAroundMarks = BreaksAroundMarks };
+    /// <summary>Which adjacent marks close up when the text is kerned.</summary>
+    internal PdfMarkPairs MarkPairs { get; private set; }
 
-    internal PdfTextLineBreakRules WithBreaksAroundMarks() =>
-        new(Dashes, NotAtLineStart) { UsesContext = UsesContext, Punctuation = Punctuation, BreaksAroundMarks = true };
+    internal PdfTextLineBreakRules WithPunctuation(PdfPunctuationFit punctuation) =>
+        new(Dashes, NotAtLineStart) { UsesContext = UsesContext, Punctuation = punctuation, BreaksAroundMarks = BreaksAroundMarks, MarkPairs = MarkPairs };
+
+    internal PdfTextLineBreakRules WithMarks(PdfMarkPairs pairs, bool breaksAroundMarks) =>
+        new(Dashes, NotAtLineStart) { UsesContext = UsesContext, Punctuation = Punctuation, BreaksAroundMarks = breaksAroundMarks, MarkPairs = pairs };
 
     private PdfTextLineBreakRules? endingWithGap;
 

@@ -116,6 +116,64 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
+        /// Reads the number formats and cell formats without an XmlReader, whose buffers are larger than most small
+        /// workbooks need for everything else. Returns null for anything but the markup spreadsheet programs write, so
+        /// the readers below decide about it and report what is wrong with it.
+        /// </summary>
+        private static StylesCache? TryBuildUsual(byte[] bytes, int length, CancellationToken cancellationToken) {
+            if (!StylesheetMarkup.IsUsual(bytes.AsSpan(0, length))) return null;
+            Dictionary<uint, string>? numberingFormats = null;
+            var cellFormats = new List<uint>();
+            int main = OfficeXmlNamespaces.TransitionalUriId(OfficeXmlNamespaces.SpreadsheetML);
+            bool numberingRead = false, cellFormatsRead = false;
+            string? collection = null;
+            try {
+                var reader = new OfficeXmlPullReader(bytes, length, processMarkupCompatibility: false);
+                while (reader.Read()) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth > 3) continue;
+                    // The root is at depth 1.
+                    if (reader.NamespaceId != OfficeXmlNamespaces.SpreadsheetML || reader.ElementUriId != main) {
+                        if (reader.Depth != 3 || collection != null) return null;
+                    } else if (reader.Depth == 1) {
+                        if (!reader.LocalNameEquals("styleSheet")) return null;
+                    } else if (reader.Depth == 2) {
+                        // Only the first collection of a kind counts.
+                        collection = null;
+                        if (!numberingRead && reader.LocalNameEquals("numFmts")) {
+                            numberingRead = true;
+                            collection = "numFmt";
+                        } else if (!cellFormatsRead && reader.LocalNameEquals("cellXfs")) {
+                            cellFormatsRead = true;
+                            collection = "xf";
+                        }
+                    } else if (collection != null && reader.LocalNameEquals(collection)) {
+                        bool hasId = TryFindAttribute(reader, "numFmtId", out int attribute);
+                        uint id = 0U;
+                        if (hasId && !uint.TryParse(reader.GetAttributeValue(attribute), NumberStyles.None, CultureInfo.InvariantCulture, out id)) return null;
+                        if (collection == "xf") cellFormats.Add(id);
+                        else if (hasId && TryFindAttribute(reader, "formatCode", out attribute)) (numberingFormats ??= new Dictionary<uint, string>())[id] = reader.GetAttributeValue(attribute);
+                    }
+                }
+            } catch (Exception exception) when (IsXmlException(exception)) {
+                return null;
+            }
+
+            return new StylesCache().Classify(cellFormats, numberingFormats);
+        }
+
+        private static bool TryFindAttribute(OfficeXmlPullReader reader, string name, out int index) {
+            for (index = 0; index < reader.AttributeCount; index++) {
+                if (ExcelReaderPackage.IsUnqualifiedAttribute(reader, index, name)) return true;
+            }
+            return false;
+        }
+
+        // Naming the type in a catch clause would load System.Xml for every workbook, well-formed or not.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static bool IsXmlException(Exception exception) => exception is XmlException;
+
+        /// <summary>
         /// Reads the number formats and cell formats while checking that the whole part is well formed. Returns null when
         /// the stylesheet has markup beside them that a compatibility rule may replace, which the tree resolves.
         /// </summary>
@@ -179,6 +237,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     if (length == 0) return new StylesCache();
+                    if (TryBuildUsual(bytes, length, cancellationToken) is { } usual) return usual;
                     if (TryBuild(new MemoryStream(bytes, 0, length, writable: false), cancellationToken) is { } simple) return simple;
                     // The cache keeps only per-format flags, so the parsed stylesheet and its bytes go back to the pool once they are read.
                     OfficeXmlTree tree = OfficeXmlTree.ParsePooled(bytes, length, new OfficeXmlNamespaces.Table());

@@ -268,7 +268,7 @@ namespace OfficeIMO.Excel {
                             // The implicit indexer initializes every slot of a committed row itself.
                             indexed = implicitRows
                                 ? TryIndexCanonicalImplicitDenseRow(ref position, rowIndex, rowOffset, ct)
-                                : TryIndexCanonicalDenseRow(ref position, rowIndex, rowOffset, ct);
+                                : TryIndexNumberedDenseRow(ref position, rowIndex, rowOffset, ct);
                         } catch (Exception) {
                             // The sequential indexer reparses this row and reports its own failure.
                             indexed = false;
@@ -466,6 +466,9 @@ namespace OfficeIMO.Excel {
                         return true;
                     } finally {
                         shadow.ReturnImplicitCellTagCache();
+#if NET8_0_OR_GREATER
+                        shadow.ReturnExplicitCellTagCache();
+#endif
                     }
                 }
 
@@ -517,6 +520,7 @@ namespace OfficeIMO.Excel {
                     _isParallelIndexHelper = true,
                     _worksheetPrefixStart = _worksheetPrefixStart,
                     _worksheetPrefixLength = _worksheetPrefixLength,
+                    _prefixedCellTags = _prefixedCellTags,
                     _firstColumn = _firstColumn,
                     _fieldCount = _fieldCount,
                     _repeatedRowSuffixStart = _repeatedRowSuffixStart,

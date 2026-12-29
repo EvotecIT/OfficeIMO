@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF export keeps the size of shapes and charts in a line of text that are wider or taller than their room. Those taller than the page no longer stop the export, nor do such pictures in headings or in shaded or bordered paragraphs.",
+  "pr": 5028
+}

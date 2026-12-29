@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests {
             A.Level1ParagraphProperties nativeBody = Assert.IsType<A.Level1ParagraphProperties>(
                 slideMaster.TextStyles.BodyStyle!.FirstChild);
             Assert.Equal(228600, nativeBody.LeftMargin!.Value);
-            Assert.Equal(0, nativeBody.Indent!.Value);
+            Assert.Equal(-228600, nativeBody.Indent!.Value);
             Assert.Equal(2800, nativeBody.GetFirstChild<A.DefaultRunProperties>()!.FontSize!.Value);
 
             Assert.Equal(2, paragraphs.Length);
@@ -249,7 +249,7 @@ namespace OfficeIMO.Tests {
             LegacyPptTextRulerLevel rulerLevel = Assert.Single(
                 ruler.Levels, level => level.Level == 1);
             Assert.Equal((short)200, rulerLevel.LeftMargin);
-            Assert.Equal((short)-100, rulerLevel.Indent);
+            Assert.Equal((short)100, rulerLevel.Indent);
             Assert.Equal((short)400, ruler.DefaultTabSize);
             LegacyPptTabStop tab = Assert.Single(ruler.TabStops);
             Assert.Equal((short)300, tab.Position);

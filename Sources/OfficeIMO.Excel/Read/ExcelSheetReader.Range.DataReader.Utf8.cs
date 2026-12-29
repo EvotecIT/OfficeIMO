@@ -726,11 +726,7 @@ namespace OfficeIMO.Excel {
                     if (!tag.IsEmpty && !rowAlreadyIndexed) {
                         int rowContentStart = position;
                         bool indexedCanonicalRow = rowOffset >= 0
-#if NET8_0_OR_GREATER
-                            && TryIndexCanonicalDenseRow(ref position, rowIndex, rowOffset, ct);
-#else
-                            && TryIndexDenseRowDownLevel(ref position, rowIndex, rowOffset, ct);
-#endif
+                            && TryIndexNumberedDenseRow(ref position, rowIndex, rowOffset, ct);
                         if (!indexedCanonicalRow) {
                             position = rowContentStart;
                             if (rowOffset >= 0) {
@@ -1417,8 +1413,13 @@ namespace OfficeIMO.Excel {
 
             // Preserve an already indexed prefix when only absent trailing cells need clearing.
             private void InitializeMetadataRow(int rowOffset, int firstOrdinal = 0) {
+                int start = rowOffset + firstOrdinal;
                 int end = rowOffset + _fieldCount;
-                for (int i = rowOffset + firstOrdinal; i < end; i++) {
+                if (end - start >= WideMetadataRowCells) {
+                    InitializeWideMetadataRow(start, end - start);
+                    return;
+                }
+                for (int i = start; i < end; i++) {
                     _cellKinds![i] = (byte)Utf8CellKind.Missing;
                     _valueStarts![i] = 0;
                     _valueLengths![i] = -1;
@@ -1427,6 +1428,18 @@ namespace OfficeIMO.Excel {
                         _formulaLengths![i] = -1;
                     }
                 }
+            }
+
+            // Below this width the calls cost more than writing the few slots one by one.
+            private const int WideMetadataRowCells = 32;
+
+            private void InitializeWideMetadataRow(int start, int count) {
+                _cellKinds.AsSpan(start, count).Fill((byte)Utf8CellKind.Missing);
+                _valueStarts.AsSpan(start, count).Clear();
+                _valueLengths.AsSpan(start, count).Fill(-1);
+                if (_formulaStarts == null) return;
+                _formulaStarts.AsSpan(start, count).Clear();
+                _formulaLengths.AsSpan(start, count).Fill(-1);
             }
 
             private byte EncodeCellKind(Utf8CellKind kind, int styleIndex) {

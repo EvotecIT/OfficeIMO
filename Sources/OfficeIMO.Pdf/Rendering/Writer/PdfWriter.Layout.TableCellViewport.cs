@@ -27,6 +27,13 @@ internal static partial class PdfWriter {
     }
 
     /// <summary>Inside-frame borders bound text at the paint interior; independent perimeters also retain vertical cell margins.</summary>
+    /// <summary>
+    /// How far the paint of a cell may reach past its clip. Text on a device grid moves by up to one step from its layout, and the clip
+    /// does not, so a cell clipped to its bounds leaves that step free.
+    /// </summary>
+    private static double GetTableCellClipBleed(PdfTableStyle style, PdfCreateOptions options) =>
+        style.ClipTextToCellBounds ? options.TextPlacement?.Unit ?? 0D : TableCellClipBleed;
+
     private static TableCellContentFrame GetTableCellInkClipFrame(PdfTableStyle style, int row, int column,
         double left, double top, double width, double height) {
         if (!style.ClipTextToCellBounds || style.CellBorders == null ||

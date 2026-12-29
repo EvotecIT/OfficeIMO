@@ -37,9 +37,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             var style9Records = new Dictionary<string,
                 IReadOnlyList<byte[]>>(StringComparer.Ordinal);
             foreach (LegacyPptPartView masterPart in SlideMasterPartsInRelationshipOrder(view)) {
+                LegacyPptWriterPictureBulletCatalog bullets = pictureBullets;
                 if (!TryBuildMasterTextStyleRecords(presentation, masterPart.Name,
-                        masterPart.Root.Child(Pml, "txStyles"), fonts,
-                        pictureBullets,
+                        WithAllTextStyles(masterPart.Root, ref bullets), fonts,
+                        bullets,
                         out IReadOnlyList<byte[]> masterRecords,
                         out IReadOnlyList<byte[]> masterStyle9Records,
                         out reason)) {
@@ -55,6 +56,26 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 style9Records, fonts);
             reason = null;
             return true;
+        }
+
+        // The text styles of a master. A master without them, or without one of the three, gets empty ones: a binary master
+        // that leaves a style out takes it from the document instead of from the defaults.
+        private static OfficeXmlNode WithAllTextStyles(OfficeXmlNode master,
+            ref LegacyPptWriterPictureBulletCatalog pictureBullets) {
+            string[] names = { "titleStyle", "bodyStyle", "otherStyle" };
+            OfficeXmlNode styles = master.Child(Pml, "txStyles");
+            if (names.All(name => styles.Child(Pml, name).Exists)) return styles;
+            if (styles.IsNone) {
+                styles = Copy(master).AppendNew(Pml, "txStyles");
+            } else {
+                OfficeXmlNode copy = Copy(styles);
+                pictureBullets = pictureBullets.WithCopy(styles, copy);
+                styles = copy;
+            }
+            foreach (string name in names) {
+                if (styles.Child(Pml, name).IsNone) styles.AppendNew(Pml, name);
+            }
+            return styles;
         }
 
         /// <summary>
@@ -78,6 +99,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             OfficeXmlNode titleStyle = styles.Child(Pml, "titleStyle");
             OfficeXmlNode bodyStyle = styles.Child(Pml, "bodyStyle");
             OfficeXmlNode otherStyle = styles.Child(Pml, "otherStyle");
+            titleStyle = CompleteMasterTextStyle(source, titleStyle, ref pictureBullets);
+            bodyStyle = CompleteMasterTextStyle(source, bodyStyle, ref pictureBullets);
+            otherStyle = CompleteMasterTextStyle(source, otherStyle, ref pictureBullets);
             if (OmitsLoss) {
                 titleStyle = Writable(titleStyle, (ushort)LegacyPptTextType.Title);
                 bodyStyle = Writable(bodyStyle, (ushort)LegacyPptTextType.Body);

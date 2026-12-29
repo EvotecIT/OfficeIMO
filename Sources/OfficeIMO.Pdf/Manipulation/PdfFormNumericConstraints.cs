@@ -6,8 +6,8 @@ namespace OfficeIMO.Pdf;
 /// <summary>Recovers a small inert metadata grammar; never evaluates document scripts.</summary>
 internal static class PdfFormNumericConstraints {
     private const string Number = @"[-+]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)";
-    private static readonly Regex Format = new(@"\A\s*AFNumber_(?<kind>Format|Keystroke)\s*\(\s*(?<precision>[0-9]{1,2})\s*,\s*(?<separator>[0-3])\s*,\s*0\s*,\s*0\s*,\s*(?:""""|'')\s*,\s*(?:true|false)\s*\)\s*;?\s*\z", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50));
-    private static readonly Regex Range = new(@"\A\s*AFRange_Validate\s*\(\s*(?<hasMin>true|false)\s*,\s*(?<min>" + Number + @")\s*,\s*(?<hasMax>true|false)\s*,\s*(?<max>" + Number + @")\s*\)\s*;?\s*\z", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50));
+    private static readonly Regex Format = new(@"\A\s*AFNumber_(?<kind>Format|Keystroke)\s*\(\s*(?<precision>[0-9]{1,2})\s*,\s*(?<separator>[0-3])\s*,\s*0\s*,\s*0\s*,\s*(?:""""|'')\s*,\s*(?:true|false)\s*\)\s*;?\s*\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+    private static readonly Regex Range = new(@"\A\s*AFRange_Validate\s*\(\s*(?<hasMin>true|false)\s*,\s*(?<min>" + Number + @")\s*,\s*(?<hasMax>true|false)\s*,\s*(?<max>" + Number + @")\s*\)\s*;?\s*\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     internal static IReadOnlyList<PdfFormFieldValueIssue> Assess(PdfFormField field, IReadOnlyList<string> values) {
         var actions = field.Actions.Concat(field.Widgets.SelectMany(widget => widget.Actions)).Where(action => action.IsJavaScript).ToArray();

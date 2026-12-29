@@ -33,13 +33,18 @@ internal sealed class PdfRunningContent {
     // A geometry-only imported story can reserve its source line while the
     // caller-configured text projection retains its physical-margin anchor.
     internal bool RetainTextProjection { get; }
+    // The body keeps its margin however tall the story is, and the two may overlap.
+    internal bool OverlapsBody { get; private set; }
     internal PdfRunningContent WithTextFallback() =>
         new(Materialize, DistanceFromEdge, BodyGap, UsesPageContext, allowTextFallback: true,
-            reserveDistanceWhenEmpty: ReserveDistanceWhenEmpty, retainTextProjection: RetainTextProjection);
+            reserveDistanceWhenEmpty: ReserveDistanceWhenEmpty, retainTextProjection: RetainTextProjection) { OverlapsBody = OverlapsBody };
     internal PdfRunningContent WithReservedEmptyDistance() =>
         new(Materialize, DistanceFromEdge, BodyGap, UsesPageContext, AllowTextFallback,
-            reserveDistanceWhenEmpty: true, retainTextProjection: RetainTextProjection);
+            reserveDistanceWhenEmpty: true, retainTextProjection: RetainTextProjection) { OverlapsBody = OverlapsBody };
     internal PdfRunningContent WithTextProjection() =>
         new(Materialize, DistanceFromEdge, BodyGap, UsesPageContext, AllowTextFallback,
-            ReserveDistanceWhenEmpty, retainTextProjection: true);
+            ReserveDistanceWhenEmpty, retainTextProjection: true) { OverlapsBody = OverlapsBody };
+    internal PdfRunningContent WithBodyOverlap() =>
+        new(Materialize, DistanceFromEdge, BodyGap, UsesPageContext, AllowTextFallback,
+            ReserveDistanceWhenEmpty, RetainTextProjection) { OverlapsBody = true };
 }

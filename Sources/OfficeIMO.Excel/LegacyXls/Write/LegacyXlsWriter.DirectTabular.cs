@@ -81,7 +81,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsSharedStringTable sharedStrings,
             ExcelDateSystem dateSystem,
             CancellationToken cancellationToken,
-            List<long> boundSheetPositions) {
+            List<long> boundSheetPositions,
+            IReadOnlyList<string>? futureFunctions = null) {
             WriteRecord(stream, 0x0809, WorkbookGlobalsBof);
             WriteRecord(stream, 0x00e1, BuildUInt16Payload(1200));
             WriteRecord(stream, 0x00c1, BuildUInt16Payload(0));
@@ -128,6 +129,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 WriteRecord(stream, supportingLinkRecord.RecordType, supportingLinkRecord.Payload);
             }
             WriteRecord(stream, 0x0017, externSheetTable.Payload);
+            foreach (string futureFunction in futureFunctions ?? Array.Empty<string>()) {
+                WriteRecord(stream, 0x0018, LegacyXlsDefinedNameWriter.BuildFutureFunctionNamePayload(futureFunction));
+            }
             sharedStrings.WriteRecords(stream, cancellationToken);
             WriteRecord(stream, 0x000a, Array.Empty<byte>());
         }
@@ -383,17 +387,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             int priorPosition = firstRowPosition + 20;
             int offsetPosition = position + 8;
             for (int index = 0; index < firstCellPositions.Length; index++) {
-                int cellPosition = firstCellPositions[index];
-                WriteUInt16(output, offsetPosition, checked((ushort)(cellPosition - priorPosition)));
-                priorPosition = cellPosition;
+                ushort offset = GetDbCellOffset(firstCellPositions[index] - priorPosition);
+                WriteUInt16(output, offsetPosition, offset);
+                priorPosition += offset;
                 offsetPosition += 2;
             }
             position = offsetPosition;
         }
 
         private static byte[] BuildDefaultDirectSetupPayload() => [
-            0x01, 0x00, 0x64, 0x00, 0x01, 0x00, 0x01, 0x00, 0x01, 0x00,
-            0x02, 0x00, 0x2c, 0x01, 0x2c, 0x01, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x64, 0x00, 0x01, 0x00, 0x01, 0x00, 0x01, 0x00,
+            (byte)SetupWithoutPrinterSettings, 0x00, 0x2c, 0x01, 0x2c, 0x01, 0x00, 0x00, 0x00, 0x00,
             0x00, 0x00, 0xe0, 0x3f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             0xe0, 0x3f, 0x01, 0x00
         ];

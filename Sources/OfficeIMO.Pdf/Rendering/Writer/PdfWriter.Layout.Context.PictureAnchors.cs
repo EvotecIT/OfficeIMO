@@ -83,11 +83,14 @@ internal static partial class PdfWriter {
             // The content that this picture pushed down takes its anchor along, but not the picture.
             if (position.ParagraphY && pictureAnchors.Displacements.TryGetValue(key, out var displacement) && displacement.Page == PicturePage)
                 top += displacement.Distance;
-            // Word keeps a body picture that text wraps around on the page: it does not rise above the page with its paragraph,
-            // pass its sides or reach below the text area, or in Word 2010 and earlier layout below the page.
+            // Word keeps a body picture that text wraps around in the height of the text area, or in Word 2010 and earlier layout
+            // of the page, and between the sides of the page. One too tall for that starts at the top.
             if (!isRunningContent && position.ParagraphY && item.Exclusion != null && paragraphCanvasLeft == null) {
-                top = Math.Max(top, height + (currentOpts.UsesWord2010PictureLayout ? 0D : currentOpts.MarginBottom.ToPoints()));
-                top = Math.Min(top, currentOpts.PageHeight.ToPoints());
+                bool wholePage = currentOpts.UsesWord2010PictureLayout;
+                double raised = Math.Max(top, height + (wholePage ? 0D : currentOpts.MarginBottom.ToPoints()));
+                // Later layouts raise it no further than the end of the line it is anchored to.
+                top = pictureLineHeights.TryGetValue(key, out double lineHeight) ? Math.Min(raised, Math.Max(top, lineTop - lineHeight)) : raised;
+                top = Math.Min(top, currentOpts.PageHeight.ToPoints() - (wholePage ? 0D : currentOpts.MarginTop.ToPoints()));
                 x = Math.Max(0D, Math.Min(x, currentOpts.PageWidth.ToPoints() - width));
             }
             return new PictureAnchorPlacement(key, PicturePage,
@@ -310,6 +313,13 @@ internal static partial class PdfWriter {
             double fontSize, double top, HashSet<int>? pageStarts,
             Func<RichRowLayout,
                 (List<List<RichSeg>> Lines, List<double> LineHeights)> compose) {
+            if (GetPicturesPastTextArea(canvas, top, y - top) is { Count: > 0 } low) {
+                double lineHeight = compose((row, _, _, _, _) => {
+                    double start = (row == 0 ? textFrame.FirstLineX : textFrame.X) - textFrame.X;
+                    return new RichTextRowFrame(new[] { new RichTextInterval(start, row == 0 ? textFrame.FirstLineWidth : textFrame.Width) }, 0D);
+                }).LineHeights.FirstOrDefault();
+                foreach (PdfCanvasAnchoredImageItem item in low) pictureLineHeights[GetPictureAnchorKey(item)] = lineHeight;
+            }
             RegisterParagraphPictures(canvas, top, y - top);
             TextExclusionBounds[] exclusions = GetCurrentTextExclusions().ToArray();
             double origin = isRunningContent ? pictureStoryOrigin ?? yStart : 0D;
@@ -327,7 +337,9 @@ internal static partial class PdfWriter {
             pageStarts?.Clear();
             int nextPageRow = -1;
             double spacingBefore = source is RichParagraphBlock paragraph ? GetParagraphSpacingBefore(EffectiveParagraphStyle(paragraph)) : 0D;
-            var wrapped = compose((row, completed, required, minimumWidth, clearance) => {
+            KeptLinesBesideDrawings? kept = source is RichParagraphBlock block && currentOpts.UsesWord2010PictureLayout && exclusions.Length > 0 &&
+                EffectiveParagraphStyle(block)?.KeepTogether == true ? new KeptLinesBesideDrawings(exclusions, column, HasAnchoredPictures(canvas)) : null;
+            RichRowLayout layOutRow = (row, completed, required, minimumWidth, clearance) => {
                 double indent = row == 0 ? Math.Max(0D, textFrame.FirstLineX - textFrame.X) : 0D;
                 double left = row == 0 ? textFrame.FirstLineX - indent : textFrame.X;
                 double available = row == 0 ? textFrame.FirstLineWidth + indent : textFrame.Width;
@@ -338,6 +350,7 @@ internal static partial class PdfWriter {
                 double flowTop = top - completed;
                 double rowTop = clearance == PdfFloatClearance.None ? flowTop
                     : ClearTextRowOfFloats(left, available, flowTop, required, clearance, exclusions);
+                if (kept != null) rowTop = kept.LowerRow(row, rowTop, required);
                 RichTextRowFrame? resolved = pageStarts != null && rowTop - required < pageBottom
                     ? null : IndentFirstRow(ResolveFlowRowFrame(left, available, rowTop, required,
                         minimumWidth, exclusions, column, indent), indent);
@@ -356,13 +369,74 @@ internal static partial class PdfWriter {
                     return Unobstructed(startsPage: true);
                 }
                 RichTextRowFrame frame = resolved!;
+                kept?.AddRow(row, rowTop - frame.Gap, required);
                 return new RichTextRowFrame(frame.Intervals.Select(slot =>
                     new RichTextInterval(slot.X - textFrame.X, slot.Width)).ToArray(), frame.Gap + flowTop - rowTop);
-            });
+            };
+            var wrapped = compose(layOutRow);
+            while (nextPageRow < 0 && kept?.TryLower(wrapped.Lines.Count) == true) wrapped = compose(layOutRow);
             pageStarts?.RemoveWhere(row => row >= wrapped.Lines.Count);
             pictureAnchors.Paragraphs[key] = new PictureParagraphPlan(wrapped.Lines, wrapped.LineHeights, relative,
                 currentOpts.CreateTextMeasurementSnapshot(), pageStarts?.ToArray() ?? Array.Empty<int>());
             return wrapped;
+        }
+
+        /// <summary>
+        /// Up to Word 2010's layout, lines that stay together are one block beside a drawing. A line that the top of the drawing
+        /// would cut starts at that top, and the block goes down line by line until every line of it stands beside the same
+        /// drawings or clear of them. The lines before a paragraph's own drawing keep their place.
+        /// </summary>
+        private sealed class KeptLinesBesideDrawings(IReadOnlyList<TextExclusionBounds> exclusions, (double X, double Width) column, bool ownDrawing) {
+            /// <summary>Bounds the search for a place; a block that finds none stays where it is.</summary>
+            private const int MaximumSteps = 200;
+
+            private readonly SortedDictionary<int, (double Top, double Height)> _rows = new();
+            private int _start = -1;
+            private int _steps;
+            private double _cut;
+            private double _lowered;
+
+            /// <summary>Returns where a row starts that would start at <paramref name="top"/>.</summary>
+            internal double LowerRow(int row, double top, double height) {
+                if (_steps > 0) return row == _start ? top - _lowered : top;
+                // A row is composed again when a longer word changes its height.
+                if (row <= _start) _start = -1;
+                if (_start >= 0) return top;
+                TextExclusionBounds[] beside = Beside(top, height).ToArray();
+                if (beside.Length == 0) return top;
+                _start = row;
+                double cutBy = beside.Where(region => region.Top < top).Select(region => region.Top).DefaultIfEmpty(top).Max();
+                _cut = top - cutBy;
+                return cutBy;
+            }
+
+            internal void AddRow(int row, double top, double height) => _rows[row] = (top, height);
+
+            /// <summary>Whether the block has to be laid out again further down.</summary>
+            internal bool TryLower(int count) {
+                if (_start < 0) return false;
+                int first = ownDrawing ? _start : 0;
+                (double Top, double Height)[] rows = _rows.Where(row => row.Key >= first && row.Key < count).Select(row => row.Value).ToArray();
+                _rows.Clear();
+                if (rows.Length < 2) return false;
+                TextExclusionBounds[] beside = Beside(rows[0].Top, rows[0].Height).ToArray();
+                if (rows.All(row => Beside(row.Top, row.Height).SequenceEqual(beside))) return false;
+                if (_steps == 0) {
+                    // Lines above the one that is cut go down with it from their own place.
+                    _lowered = _start == first ? _cut : 0D;
+                    _start = first;
+                }
+                if (++_steps > MaximumSteps) {
+                    _lowered = 0D;
+                    return _steps == MaximumSteps + 1;
+                }
+                _lowered += Math.Max(rows[0].Height, MinimumPolygonRowStep);
+                return true;
+            }
+
+            private IEnumerable<TextExclusionBounds> Beside(double top, double height) => exclusions.Where(region =>
+                region.Kind != PdfImageTextWrapKind.TopAndBottom && top - height < region.Top - .001D && top > region.Bottom + .001D &&
+                region.Right > column.X && region.Left < column.X + column.Width);
         }
 
         /// <summary>
@@ -398,8 +472,9 @@ internal static partial class PdfWriter {
             double leading = GetParagraphLeading(style, fontSize);
             double before = ResolveTopLevelSpacingBefore(GetParagraphSpacingBefore(style));
             var wrapped = WrapPictureParagraph(paragraph, frameX, frameWidth, fontSize, y - before);
+            double pictureDepth = GetDepthOfPicturesPastTextArea(style?.AnchoredCanvas, y - before);
             if (!firstVisualOnly) return before + wrapped.LineHeights.Sum() + GetParagraphSpacingAfter(style, leading);
-            if (wrapped.Lines.Count == 0) return before;
+            if (wrapped.Lines.Count == 0) return before + pictureDepth;
             // The first placement keeps the lines the paragraph cannot leave behind: all of them
             // when it keeps its lines together, otherwise its orphan and widow minimums.
             int reserve = 1;
@@ -410,8 +485,8 @@ internal static partial class PdfWriter {
             }
             double leadingLines = 0D;
             for (int line = 0; line < reserve - 1; line++) leadingLines += wrapped.LineHeights[line];
-            return before + leadingLines + GetRichLineFrameFitHeight(wrapped.Lines[reserve - 1], wrapped.LineHeights[reserve - 1],
-                ((RichLine)wrapped.Lines[reserve - 1]).FragmentTopGap);
+            return before + Math.Max(pictureDepth, leadingLines + GetRichLineFrameFitHeight(wrapped.Lines[reserve - 1], wrapped.LineHeights[reserve - 1],
+                ((RichLine)wrapped.Lines[reserve - 1]).FragmentTopGap));
         }
     }
 }

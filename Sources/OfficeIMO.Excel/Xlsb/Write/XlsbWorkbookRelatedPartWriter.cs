@@ -16,16 +16,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         };
 
         /// <summary>Whether <see cref="Append"/> writes this workbook part, or a generated part takes its place.</summary>
-        internal static bool Carries(ExcelPartRef part) =>
-            IsCopied(part) || part.Kind is ExcelPartKind.ExternalWorkbook or ExcelPartKind.PivotCacheDefinition || part.Kind == ExcelPartKind.CellMetadata && HasOnlyDynamicArrays(part.Root);
-
-        private static bool HasOnlyDynamicArrays(OfficeXmlNode metadata) {
-            const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
-            foreach (OfficeXmlNode type in metadata.Child(spreadsheet, "metadataTypes").Children(spreadsheet, "metadataType")) {
-                if (!string.Equals(type.Attribute("name"), ExcelCellMetadataIndex.DynamicArrayType, StringComparison.OrdinalIgnoreCase)) return false;
-            }
-            return true;
-        }
+        internal static bool Carries(ExcelPartRef workbook, ExcelPartRef part) =>
+            IsCopied(part) || part.Kind is ExcelPartKind.ExternalWorkbook or ExcelPartKind.PivotCacheDefinition
+            || RichValueErrorLookup.IsErrorPart(part) && RichValueErrorLookup.HoldsOnlyErrors(workbook);
 
         private static bool IsCopied(ExcelPartRef part) => part.NormalizedRelationshipType is VbaProjectRelationshipType or CustomXmlRelationshipType
             or XlsbThreadedCommentParts.PersonRelationshipType;
@@ -47,13 +40,6 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 });
                 if (!written) parts.Restore(before);
             }
-        }
-
-        /// <summary>Adds the Metadata part that BrtCellMeta records of dynamic arrays refer to.</summary>
-        internal static void AppendDynamicArrayMetadata(XlsbWorksheetPackageParts parts) {
-            string name = parts.Names.TryReserve(XlsbDynamicArrayMetadata.PartName) ? XlsbDynamicArrayMetadata.PartName : parts.Names.Next("xl/metadata", ".bin");
-            parts.AddPart(new XlsbGeneratedPart(name, XlsbDynamicArrayMetadata.ContentType, XlsbDynamicArrayMetadata.Create()));
-            parts.AddRelationship(XlsbDynamicArrayMetadata.RelationshipType, name);
         }
     }
 }

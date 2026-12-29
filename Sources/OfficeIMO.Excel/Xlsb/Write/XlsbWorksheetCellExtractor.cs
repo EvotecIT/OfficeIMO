@@ -11,32 +11,32 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ExcelDocument document,
             ExcelSheet sheet,
             XlsbSheet sourceSheet,
-            int availableCellFormatCount, IXlsbFormulaEncodingContext? formulas = null, XlsbCellTextRuns? textRuns = null,
+            int availableCellFormatCount, XlsbRichErrorTable richErrors, IXlsbFormulaEncodingContext? formulas = null, XlsbCellTextRuns? textRuns = null,
             uint dynamicArrayIndex = 0U, XlsbRichTextFontTable? richText = null) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(sheet);
             ArgumentNullException.ThrowIfNull(sourceSheet);
 
             ThrowIfUnsupportedWorksheetMutation(sheet, sourceSheet);
-            return ExtractCore(document, sheet, sourceSheet, availableCellFormatCount, formulas, richText, textRuns, dynamicArrayIndex);
+            return ExtractCore(document, sheet, sourceSheet, availableCellFormatCount, richErrors, formulas, richText, textRuns, dynamicArrayIndex);
         }
 
         internal static IReadOnlyList<XlsbWriteCell> ExtractNew(
             ExcelDocument document,
-            ExcelSheet sheet, IXlsbFormulaEncodingContext? formulas = null, XlsbRichTextFontTable? richText = null,
-            XlsbCellTextRuns? textRuns = null, uint dynamicArrayIndex = Biff12.XlsbDynamicArrayMetadata.CreatedIndex) {
+            ExcelSheet sheet, XlsbRichErrorTable richErrors, IXlsbFormulaEncodingContext? formulas = null, XlsbRichTextFontTable? richText = null,
+            XlsbCellTextRuns? textRuns = null, uint dynamicArrayIndex = Biff12.XlsbCellMetadata.CreatedIndex) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(sheet);
 
             ThrowIfUnsupportedNewWorksheetContent(sheet);
-            return ExtractCore(document, sheet, sourceSheet: null, availableCellFormatCount: null, formulas, richText, textRuns, dynamicArrayIndex);
+            return ExtractCore(document, sheet, sourceSheet: null, availableCellFormatCount: null, richErrors, formulas, richText, textRuns, dynamicArrayIndex);
         }
 
         private static IReadOnlyList<XlsbWriteCell> ExtractCore(
             ExcelDocument document,
             ExcelSheet sheet,
             XlsbSheet? sourceSheet,
-            int? availableCellFormatCount, IXlsbFormulaEncodingContext? formulas, XlsbRichTextFontTable? richText = null,
+            int? availableCellFormatCount, XlsbRichErrorTable richErrors, IXlsbFormulaEncodingContext? formulas, XlsbRichTextFontTable? richText = null,
             XlsbCellTextRuns? textRuns = null, uint dynamicArrayIndex = 0U) {
             textRuns ??= richText?.TextRuns ?? XlsbCellTextRuns.ForWorkbook(document);
             var sourceCells = sourceSheet?.Cells.ToDictionary(cell => (cell.Row, cell.Column))
@@ -69,7 +69,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         cellColumn,
                         allowNewStyles: sourceSheet == null,
                         availableCellFormatCount);
+                    uint? valueMetadata = XlsbWorkbookMarkup.ReadUInt32(node, "vm");
                     if (sourceCell != null
+                        && richErrors.Matches(sourceCell, valueMetadata)
                         && !(unreadReplaced && sourceCell.FormulaBytes != null && sourceCell.FormulaText == null)
                         && CellMatchesSource(sheet, cell, sourceCell, resolvedFormulaTexts, formulas, textRuns)) {
                         var preserved = XlsbWriteCell.PreserveSource(sourceCell, styleIndex);
@@ -87,6 +89,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         cellColumn,
                         styleIndex,
                         resolvedFormulaTexts, formulas, richText, textRuns);
+                    if (writeCell?.Kind is XlsbWriteCellKind.Error or XlsbWriteCellKind.FormulaError) writeCell.ValueMetadataIndex = richErrors.GetBlock(valueMetadata);
                     if (writeCell != null) result.Add(writeCell);
                     sequentialColumn = cellColumn + 1;
                 }
@@ -262,7 +265,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             if (XlsbWorkbookMarkup.ReadBoolean(cell.Formula, "ca") == true && !unchanged) { formulaPayload = (byte[])formulaPayload.Clone(); formulaPayload[0] |= 2; }
-            if (cell.Value.IsNone && cell.InlineString.IsNone) {
+            // A value element without text or a type is no result either.
+            if (cell.InlineString.IsNone && (cell.Value.IsNone || cell.DataType is null or "n" && string.IsNullOrWhiteSpace(cell.Value.InnerText))) {
                 formulaPayload = (byte[])formulaPayload.Clone(); formulaPayload[0] |= 2;
                 return new XlsbWriteCell(row, column, styleIndex, XlsbWriteCellKind.FormulaText, string.Empty, formulaPayload);
             }
@@ -334,6 +338,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             string rawValue = cell.Value.InnerText;
+            if (sourceCell.AwaitsCalculation && currentFormula != null && cell.DataType is null or "n") {
+                return rawValue.Length == 0 && cell.InlineString.IsNone;
+            }
             // The same stored value means something else in another type, such as 5 and the fifth shared string.
             bool sameType = sourceCell.Kind switch {
                 XlsbCellValueKind.Number => cell.DataType is null or "n",
@@ -405,7 +412,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             internal string? Reference => Node.Attribute("r");
             internal string? DataType => XlsbCellTextRuns.ReadCellType(Node);
             internal uint? StyleIndex => XlsbWorkbookMarkup.ReadUInt32(Node, "s");
-            internal OfficeXmlNode Formula => XlsbWorksheetMarkup.Child(Node, "f");
+            /// <summary>The formula of the cell. The empty element that Excel writes for the other cells of a volatile spilled result is none.</summary>
+            internal OfficeXmlNode Formula {
+                get {
+                    OfficeXmlNode formula = XlsbWorksheetMarkup.Child(Node, "f");
+                    return formula.Exists && formula.Attribute("t") is null or "normal" && string.IsNullOrWhiteSpace(formula.InnerText) ? OfficeXmlNode.None : formula;
+                }
+            }
             internal OfficeXmlNode Value => XlsbWorksheetMarkup.Child(Node, "v");
             internal OfficeXmlNode InlineString => XlsbWorksheetMarkup.Child(Node, "is");
         }

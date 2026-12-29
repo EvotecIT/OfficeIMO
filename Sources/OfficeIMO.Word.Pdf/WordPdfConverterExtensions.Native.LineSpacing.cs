@@ -87,9 +87,8 @@ namespace OfficeIMO.Word.Pdf {
             NativeDocumentDefaults documentDefaults, NativeTableStyleDefaults table) {
             bool snap = ResolveNativeParagraphSpacing(paragraph, styleDefaults, documentDefaults, table).SnapToGrid ?? true;
             if (!snap || documentDefaults.IsNoteSeparator) return null;
-            // A projected frame copy keeps the line grid of the section its paragraph is in.
-            if (IsNativeFrameCopy(paragraph)) return GetNativeSectionLineGridPitch(ResolveNativeFrameSourceParagraph(paragraph), documentDefaults.NoteContentSection);
-            if (paragraph.Node().Ancestor(WordXml.W, "tc").Exists && ReadNativeOnOff(paragraph._document
+            // The copy of a paragraph in a frame is drawn in a cell, but keeps the line grid of the section its source is in.
+            if (GetNativeNodeSource(paragraph.Node()).Node.Ancestor(WordXml.W, "tc").Exists && ReadNativeOnOff(paragraph._document
                 .SettingsNode().WChild("compat").WChild("adjustLineHeightInTable")) != true) return null;
             return GetNativeSectionLineGridPitch(paragraph, documentDefaults.NoteContentSection);
         }
@@ -99,8 +98,18 @@ namespace OfficeIMO.Word.Pdf {
         private static bool IsNativeParagraphMetricBearingRun(WordParagraph run, WordParagraph paragraph, bool noteContent) =>
             !run.IsImage && !IsNativeHiddenTextRun(run, paragraph) &&
             // A no-break space is text of its own, so its font sizes the line like a letter's.
-            (run.Text?.Any(character => character == '\u00A0' || !char.IsWhiteSpace(character)) == true || noteContent &&
+            (run.Text?.Any(character => character == '\u00A0' || !char.IsWhiteSpace(character)) == true && HasNativeTextOutsideDrawings(run) || noteContent &&
                 run.EffectiveRunContentNodes().Any(child => child.IsW("separator") || child.IsW("continuationSeparator")));
+
+        // The text of a run with a text box is the text of the box, which has lines of its own.
+        private static bool HasNativeTextOutsideDrawings(WordParagraph run) {
+            bool drawing = false;
+            foreach (OfficeXmlNode node in run.EffectiveRunContentNodes()) {
+                if (node.IsW("t") || node.IsW("delText") || node.IsW("sym") || node.IsW("noBreakHyphen") || node.IsW("softHyphen")) return true;
+                drawing |= node.IsW("drawing") || node.IsW("pict") || node.IsW("object");
+            }
+            return !drawing;
+        }
 
         // A paragraph mark or a large run on another line must not impose a
         // paragraph-wide minimum on every content line. Runs retain their own sizes.

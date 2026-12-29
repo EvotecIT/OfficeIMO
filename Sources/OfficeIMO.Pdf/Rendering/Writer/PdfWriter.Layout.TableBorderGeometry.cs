@@ -71,15 +71,18 @@ internal static partial class PdfWriter {
                     for (int c = cell.Column; c < cell.Column + cell.ColumnSpan; c++) owners[(r, c)] = anchor;
             }
         }
+        bool pairs = style.CellBorders?.Values.Any(HasPairedCellBorder) == true;
+        // The rules of a page are painted together, so that the first and the last one close the lines of the frame.
+        prepared.CollapseHorizontalCellBorders |= pairs;
         var borders = prepared.CellBorders ?? new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCellBorder>();
         var verticalInsets = new System.Collections.Generic.Dictionary<(int Row, int Column), (double Top, double Bottom)>();
         foreach (var entry in borders) {
             if (!layouts.TryGetValue(entry.Key, out TableCellLayout? cell)) continue;
             PdfCellBorder border = entry.Value;
-            border.TopBorder = PrepareSide(border.Top, border.TopBorderSnapshot, border, !border.PaintInsideFrame && entry.Key.Row > 0);
-            border.RightBorder = PrepareSide(border.Right, border.RightBorderSnapshot, border, !border.PaintInsideFrame && (style.CenterOuterBorderPairs || cell.Column + cell.ColumnSpan < columns));
-            border.BottomBorder = PrepareSide(border.Bottom, border.BottomBorderSnapshot, border, !border.PaintInsideFrame && entry.Key.Row + cell.RowSpan < table.Rows.Count);
-            border.LeftBorder = PrepareSide(border.Left, border.LeftBorderSnapshot, border, !border.PaintInsideFrame && (style.CenterOuterBorderPairs || cell.Column > 0));
+            border.TopBorder = PrepareSide(border.Top, border.TopBorderSnapshot, border, entry.Key.Row > 0);
+            border.RightBorder = PrepareSide(border.Right, border.RightBorderSnapshot, border, cell.Column + cell.ColumnSpan < columns, style.CenterOuterBorderPairs);
+            border.BottomBorder = PrepareSide(border.Bottom, border.BottomBorderSnapshot, border, entry.Key.Row + cell.RowSpan < table.Rows.Count);
+            border.LeftBorder = PrepareSide(border.Left, border.LeftBorderSnapshot, border, cell.Column > 0, style.CenterOuterBorderPairs);
         }
         if (addBorderInsets) {
             foreach (var anchor in layouts.Keys) {
@@ -131,11 +134,15 @@ internal static partial class PdfWriter {
         }
         return prepared;
 
-        static PdfCellBorderSide? PrepareSide(bool enabled, PdfCellBorderSide? side, PdfCellBorder border, bool internalBoundary) {
+        PdfCellBorderSide? PrepareSide(bool enabled, PdfCellBorderSide? side, PdfCellBorder border, bool interior, bool centerOuter = false) {
             PdfCellBorderSide? resolved = ResolveCellBorderSide(side, border);
-            if (!HasPair(enabled, resolved)) return side;
+            if (!pairs || !enabled || !IsRenderableCellBorderSide(resolved)) return side;
+            interior &= !border.PaintInsideFrame;
+            bool pair = HasPair(enabled, resolved);
+            if (!pair && !interior) return side;
             var result = resolved!.Clone();
-            result.CenteredPair = internalBoundary;
+            result.Interior = interior;
+            if (pair) result.CenteredPair = interior || centerOuter && !border.PaintInsideFrame;
             return result;
         }
         void ReserveNeighbour(bool enabled, PdfCellBorderSide? side, System.Collections.Generic.ISet<int>? hidden, int segment,

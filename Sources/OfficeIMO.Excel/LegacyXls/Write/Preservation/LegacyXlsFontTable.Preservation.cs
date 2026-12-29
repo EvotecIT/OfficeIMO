@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
     internal sealed partial class LegacyXlsFontTable {
         // Existing records are retained verbatim; this table reserves their indices for newly encoded cells.
         internal static LegacyXlsFontTable CreatePreserving(ExcelDocument document, LegacyXlsWorkbook source, IReadOnlyList<BiffRecord> records) {
-            var table = new LegacyXlsFontTable(LegacyXlsThemeColorResolver.Create(document), false) {
+            var table = new LegacyXlsFontTable(LegacyXlsThemeColorResolver.Create(document)) {
                 _stylesheet = ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(document)),
                 ExtendedColors = LegacyXlsStyleExtensions.CanExtend(records) ? new LegacyXlsExtendedColors() : null
             };

@@ -106,10 +106,10 @@ namespace OfficeIMO.Excel {
         internal SharedStringCache CreateSharedStrings(ExcelReaderOptions options, bool keepUnmarkedWhitespace) {
             string? name = FindWorkbookPart(ExcelReadWorkbookParts.SharedStrings);
             if (name == null) return SharedStringCache.Empty(options);
-            // A plain ASCII table is indexed and decodes only the strings a read asks for.
-            Stream Open() => Parts.OpenPart(name!, int.MaxValue, options.CancellationToken,
+            // A table in the usual layout is indexed and decodes only the strings a read asks for.
+            Stream Open(OpenXmlPartProgress? progress) => Parts.OpenPart(name!, int.MaxValue, options.CancellationToken,
                 maximumBufferedBytes: SharedStringCache.MaximumIndexedPartBytes,
-                acceptBufferedPrefix: SharedStringCache.CanIndexSimpleAsciiPrefix);
+                acceptBufferedPrefix: SharedStringCache.CanIndexPrefix, progress: progress);
             return SharedStringCache.BuildForPackage(Open, options, keepUnmarkedWhitespace);
         }
 

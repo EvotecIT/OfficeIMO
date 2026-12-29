@@ -26,13 +26,13 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
     internal double ClipHeight { get; }
 
     /// <summary>
-    /// An optional rectangle painted under the frame at the clip rectangle. Its lower edge follows
-    /// the content, as in a box that resizes to fit its text, and the clip goes with it.
+    /// For a frame that resizes to its content, returns what depends on its size: the background painted under it, whose lower
+    /// edge and clip follow the content, and the insets of its text. It is called with the final width and height.
     /// </summary>
-    internal OfficeIMO.Drawing.OfficeShape? GrowingBackground { get; init; }
+    internal Func<double, double, PdfFittedFrame>? Fit { get; init; }
 
-    /// <summary>The space the growing background keeps below the content.</summary>
-    internal double GrowingBackgroundBottomInset { get; init; }
+    /// <summary>The space a frame that resizes to its content keeps below it, taken from the stored size as Word does.</summary>
+    internal double StoredBottomInset { get; init; }
 
     /// <summary>
     /// The clockwise turn in degrees that the surrounding canvas gives the frame about the center of its stored height, for
@@ -51,7 +51,7 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
     internal double HeightAnchor { get; init; }
 
     /// <summary>The height of a frame that resizes to content of the given height.</summary>
-    internal double FitHeight(double contentHeight) => Y - ClipY + contentHeight + GrowingBackgroundBottomInset;
+    internal double FitHeight(double contentHeight) => Y - ClipY + contentHeight + StoredBottomInset;
 
     /// <summary>How far such a frame moves down from its stored place.</summary>
     internal double FitOffset(double contentHeight) =>
@@ -76,12 +76,28 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
     internal PdfCanvasFlowItem WithContentWidth(double width) {
         double change = width - Width;
         double shift = -change * (UnwrappedAnchor ?? 0D);
-        return new PdfCanvasFlowItem(Blocks, X + shift, Y, width, Height, ClipX + shift, ClipY, ClipWidth + change, ClipHeight) {
-            GrowingBackground = GrowingBackground, GrowingBackgroundBottomInset = GrowingBackgroundBottomInset, ContentAlignment = ContentAlignment, ContentRunsOver = ContentRunsOver,
-            GrowingFrameTurn = GrowingFrameTurn, StoredFrameHeight = StoredFrameHeight, HeightAnchor = HeightAnchor
-        };
+        return WithFrame(X + shift, Y, width, ClipX + shift, ClipWidth + change);
     }
+
+    /// <summary>Moves the content to the insets of the resized frame, or returns this frame when they are the ones it has.</summary>
+    internal PdfCanvasFlowItem WithInsets(PdfFittedFrame fitted) {
+        double x = ClipX + fitted.LeftInset, y = ClipY + fitted.TopInset;
+        double width = Math.Max(1D, ClipWidth - fitted.LeftInset - fitted.RightInset);
+        // Lines that do not wrap keep their width.
+        if (UnwrappedAnchor != null) width = Math.Max(width, Width);
+        return Math.Abs(x - X) < 0.001D && Math.Abs(y - Y) < 0.001D && Math.Abs(width - Width) < 0.02D ? this : WithFrame(x, y, width, ClipX, ClipWidth);
+    }
+
+    private PdfCanvasFlowItem WithFrame(double x, double y, double width, double clipX, double clipWidth) =>
+        new(Blocks, x, y, width, Height, clipX, ClipY, clipWidth, ClipHeight) {
+            Fit = Fit, StoredBottomInset = StoredBottomInset, ContentAlignment = ContentAlignment, ContentRunsOver = ContentRunsOver,
+            UnwrappedAnchor = UnwrappedAnchor, GrowingFrameTurn = GrowingFrameTurn, StoredFrameHeight = StoredFrameHeight, HeightAnchor = HeightAnchor
+        };
 }
+
+/// <summary>What a frame has at one size: the shape or drawing that is its background, if any, and the insets of its text.</summary>
+internal sealed record PdfFittedFrame(OfficeIMO.Drawing.OfficeShape? Shape, OfficeIMO.Drawing.OfficeDrawing? Drawing,
+    double LeftInset, double TopInset, double RightInset);
 
 public sealed partial class PdfPageCanvas {
     /// <summary>
@@ -90,7 +106,7 @@ public sealed partial class PdfPageCanvas {
     /// </summary>
     internal PdfPageCanvas PlacedFlow(IReadOnlyList<IPdfBlock> blocks, double x, double y, double width, double height,
         double clipX, double clipY, double clipWidth, double clipHeight,
-        OfficeIMO.Drawing.OfficeShape? growingBackground = null, double growingBackgroundBottomInset = 0D,
+        Func<double, double, PdfFittedFrame>? fit = null, double storedBottomInset = 0D,
         double contentAlignment = 0D, double? unwrappedAnchor = null, double growingFrameTurn = 0D, double storedFrameHeight = 0D,
         double heightAnchor = 0D, bool contentRunsOver = false) {
         Guard.NotNull(blocks, nameof(blocks));
@@ -99,8 +115,8 @@ public sealed partial class PdfPageCanvas {
             !IsFinite(width) || !IsFinite(height) || !IsFinite(clipWidth) || !IsFinite(clipHeight))
             throw new ArgumentOutOfRangeException(nameof(width), "A placed flow needs finite, positive rectangles.");
         _items.Add(new PdfCanvasFlowItem(blocks, x, y, width, height, clipX, clipY, clipWidth, clipHeight) {
-            GrowingBackground = growingBackground,
-            GrowingBackgroundBottomInset = IsFinite(growingBackgroundBottomInset) ? Math.Max(0D, growingBackgroundBottomInset) : 0D,
+            Fit = fit,
+            StoredBottomInset = IsFinite(storedBottomInset) ? Math.Max(0D, storedBottomInset) : 0D,
             ContentAlignment = IsFinite(contentAlignment) ? Math.Min(1D, Math.Max(0D, contentAlignment)) : 0D,
             ContentRunsOver = contentRunsOver,
             UnwrappedAnchor = unwrappedAnchor,

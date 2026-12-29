@@ -79,9 +79,10 @@ The current partitions are:
 - `excel-legacy-reader`
 - `excel-core-named`
 - `word-rtf-html`
+- `office-formats`
 - `other-projects`
 
-Word, Excel, RTF, HTML, Reader, PDF, Markdown, Drawing, Markup, Google Workspace, and shared partitions run `OfficeIMO.Word.Tests`, `OfficeIMO.Excel.Tests`, `OfficeIMO.Rtf.Tests`, `OfficeIMO.Html.Tests`, `OfficeIMO.Reader.Tests`, `OfficeIMO.Pdf.Tests`, `OfficeIMO.Markdown.Tests`, `OfficeIMO.Drawing.Tests`, `OfficeIMO.Markup.Tests`, `OfficeIMO.GoogleWorkspace.Tests`, and `OfficeIMO.Shared.Tests` directly. The `other-projects` partition runs Drawing, Google Workspace, Markup, PowerPoint, Visio, Reader, Shared, CSV, Verify, and MarkdownRenderer WPF tests directly. The `markdown-large` partition also runs the Word/Markdown round-trip tests from `OfficeIMO.Word.Tests`, because those tests exercise Word document conversion behavior even though their class names are Markdown-oriented.
+Word, Excel, RTF, HTML, Reader, PDF, Markdown, Drawing, Markup, Google Workspace, and shared partitions run `OfficeIMO.Word.Tests`, `OfficeIMO.Excel.Tests`, `OfficeIMO.Rtf.Tests`, `OfficeIMO.Html.Tests`, `OfficeIMO.Reader.Tests`, `OfficeIMO.Pdf.Tests`, `OfficeIMO.Markdown.Tests`, `OfficeIMO.Drawing.Tests`, `OfficeIMO.Markup.Tests`, `OfficeIMO.GoogleWorkspace.Tests`, and `OfficeIMO.Shared.Tests` directly. The `office-formats` partition runs PowerPoint, Visio, Project, Access, Publisher, OneNote, OpenDocument, iWork, XPS, DjVu, and Reader tests. The `other-projects` partition runs the remaining projects, such as Drawing, Google Workspace, Markup, Shared, CSV, Verify, and MarkdownRenderer WPF. The `markdown-large` partition also runs the Word/Markdown round-trip tests from `OfficeIMO.Word.Tests`, because those tests exercise Word document conversion behavior even though their class names are Markdown-oriented.
 
 Keep `max-parallel` bounded so the workflow improves wall-clock time without flooding the organization with too many simultaneous jobs.
 

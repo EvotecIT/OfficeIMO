@@ -7,6 +7,19 @@ public sealed partial class PdfCreateOptions {
     /// Layout can run more than once, so the callback must return the same result for the same input.
     /// </summary>
     internal Func<PdfPageOverlayContext, PdfPageOverlay?>? PageOverlay { get; set; }
+
+    /// <summary>
+    /// How much <see cref="PageOverlay"/> shrinks the content of a page with these options and how far below the top of the paper, in
+    /// points, it then starts. Text painted on a device grid needs it before the page is laid out.
+    /// </summary>
+    internal Func<PdfCreateOptions, (double Scale, double Top)>? PageOverlayScale { get; set; }
+
+    /// <summary>Has text painted from now on keep to the grid of a page that <see cref="PageOverlay"/> shrinks.</summary>
+    internal void ApplyPageOverlayScale() {
+        if (PageOverlayScale == null || TextPlacement is not { WrittenUnit: > 0D } placement) return;
+        (double scale, double top) = PageOverlayScale(this);
+        if (placement.PageScale != scale || placement.PageTop != top) TextPlacement = placement with { PageScale = scale, PageTop = top };
+    }
 }
 
 /// <summary>Where an anchored run was laid out, in unscaled page points measured from the top-left corner.</summary>
@@ -75,6 +88,6 @@ internal sealed class PdfPageOverlay {
     /// <summary>Where the scaled page's top-left corner lands, in page points from the top-left corner.</summary>
     internal double ContentLeft { get; }
     internal double ContentTop { get; }
-    /// <summary>Items drawn over the page in unscaled page coordinates.</summary>
+    /// <summary>Items drawn over the page in its own full-size coordinates. They shrink with the page and may reach beyond it.</summary>
     internal IReadOnlyList<PdfCanvasItem> Items { get; }
 }

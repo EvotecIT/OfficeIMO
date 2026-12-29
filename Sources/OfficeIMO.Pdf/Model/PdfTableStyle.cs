@@ -100,6 +100,10 @@ public sealed partial class PdfTableStyle {
     internal bool CellPaddingFromBorderInterior { get; set; }
     /// <summary>Resolves source cell rules against inherited rules at physical row boundaries.</summary>
     internal bool CollapseHorizontalCellBorders { get; set; }
+    /// <summary>The lines that close and open the table where a page ends, or null where they are the lines between the rows.</summary>
+    internal PdfTableBreakBorders? BreakBorders { get; set; }
+    /// <summary>The row that opens the current page, on a prepared copy of a style with <see cref="BreakBorders"/>.</summary>
+    internal int? BreakRow { get; private set; }
     /// <summary>Prepared inside-frame cells retain the vertical margin clip after their border insets are resolved.</summary>
     internal bool CellTextClipIncludesVerticalPadding { get; set; }
     /// <summary>Imported fixed grids compress the width above each physical cell minimum.</summary>
@@ -338,14 +342,14 @@ public sealed partial class PdfTableStyle {
                 return;
             }
 
-            var logical = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>(value.Count);
+            System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>? logical = null;
             var resolved = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>(value.Count);
             foreach (var cellAlignment in value) {
                 if (cellAlignment.Key.Row < 0 || cellAlignment.Key.Column < 0) {
                     throw new System.ArgumentException("Table cell alignment coordinates cannot be negative.", nameof(CellAlignments));
                 }
 
-                StoreCellAlignment(logical, resolved, cellAlignment.Key, cellAlignment.Value, nameof(CellAlignments));
+                StoreCellAlignment(ref logical, resolved, cellAlignment.Key, cellAlignment.Value, nameof(CellAlignments));
             }
 
             _logicalCellAlignments = logical;
@@ -751,6 +755,14 @@ public sealed partial class PdfTableStyle {
     /// </summary>
     public OfficeIMO.Drawing.OfficeShadow? Shadow { get; set; }
 
+    /// <summary>This prepared style for a page that the row opens. It shares everything else, so a long table costs no copy per page.</summary>
+    internal PdfTableStyle WithBreakRow(int? row) {
+        if (BreakRow == row) return this;
+        var style = (PdfTableStyle)MemberwiseClone();
+        style.BreakRow = row;
+        return style;
+    }
+
     /// <summary>Creates a deep copy of this style.</summary>
     public PdfTableStyle Clone() {
         var clone = new PdfTableStyle {
@@ -803,6 +815,8 @@ public sealed partial class PdfTableStyle {
             CellPaddingBottom = CellPaddingBottom,
             CellPaddingFromBorderInterior = CellPaddingFromBorderInterior,
             CollapseHorizontalCellBorders = CollapseHorizontalCellBorders,
+            BreakBorders = BreakBorders,
+            BreakRow = BreakRow,
             CellTextClipIncludesVerticalPadding = CellTextClipIncludesVerticalPadding,
             CompressFixedColumnsAboveMinimums = CompressFixedColumnsAboveMinimums,
             BorderFrame = BorderFrame?.Clone(),
@@ -853,7 +867,7 @@ public sealed partial class PdfTableStyle {
         clone.CellBorders = CellBorders;
         clone.CellPaddings = CellPaddings;
         clone.CellHeaderScopes = CellHeaderScopes;
-        clone.CellAlignments = _logicalCellAlignments;
+        clone.CellAlignments = LogicalCellAlignments;
         clone.CellVerticalAlignments = CellVerticalAlignments;
         clone.Alignments = _logicalAlignments;
         clone.VerticalAlignments = VerticalAlignments;

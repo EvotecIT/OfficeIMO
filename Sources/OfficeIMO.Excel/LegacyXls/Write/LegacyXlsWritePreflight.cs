@@ -120,10 +120,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             ExcelSheet.ExcelHeaderFooterInfo headerFooter = sheet.GetHeaderFooter();
-            if (headerFooter.HeaderHasPicturePlaceholder || headerFooter.FooterHasPicturePlaceholder) {
-                Omit(sheet, Codes.HeaderFooterImage, "header or footer images");
-            }
-
             if (!SupportsHeaderFooterText(headerFooter, out string? headerFooterReason)) {
                 Omit(sheet, Codes.HeaderFooter, headerFooterReason ?? "header or footer text");
             }
@@ -136,7 +132,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 Omit(sheet, Codes.PageBreak, pageBreakReason ?? "manual page breaks");
             }
 
-            string[] worksheetPackageParts = UnsupportedWorksheetPackageParts(worksheetPart).ToArray();
+            string[] worksheetPackageParts = UnsupportedWorksheetPackageParts(sheet, worksheetPart).ToArray();
             if (worksheetPackageParts.Length != 0) {
                 Omit(sheet, Codes.PackagePart, string.Join(", ", worksheetPackageParts));
             }
@@ -354,7 +350,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 yield return "slicers or timelines";
             }
 
-            if (HasMetadataBesideDynamicArrays(workbookPart.FirstPartOfKind(ExcelPartKind.CellMetadata))
+            bool onlyErrors = RichValueErrorLookup.HoldsOnlyErrors(workbookPart);
+            if (!onlyErrors && workbookPart.FirstPartOfKind(ExcelPartKind.CellMetadata).Exists
                 || HasPartWithRelationship(workbookPart, CustomDataPropertiesRelationship)
                 || HasPart(workbookPart, ExcelPartKind.CustomXmlMappings)
                 || HasPartWithRelationship(workbookPart, FeaturePropertyBagsRelationship)) {
@@ -362,9 +359,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             if (HasPartWithRelationship(workbookPart, RichDataArrayRelationship)
-                || HasPart(workbookPart, ExcelPartKind.RichValues)
-                || HasPart(workbookPart, ExcelPartKind.RichValueStructures)
-                || HasPartWithRelationship(workbookPart, RichValueTypesRelationship)
+                || !onlyErrors && (HasPart(workbookPart, ExcelPartKind.RichValues)
+                    || HasPart(workbookPart, ExcelPartKind.RichValueStructures)
+                    || HasPartWithRelationship(workbookPart, RichValueTypesRelationship))
                 || HasPartWithRelationship(workbookPart, RichValueWebImageRelationship)
                 || HasPartWithRelationship(workbookPart, SupportingPropertyBagRelationship)
                 || HasPartWithRelationship(workbookPart, SupportingPropertyBagStructureRelationship)) {
@@ -622,7 +619,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return true;
         }
 
-        private static IEnumerable<string> UnsupportedWorksheetPackageParts(ExcelPartRef worksheetPart) {
+        private static IEnumerable<string> UnsupportedWorksheetPackageParts(ExcelSheet sheet, ExcelPartRef worksheetPart) {
             OfficeXmlNode worksheet = worksheetPart.Root;
             if (HasPart(worksheetPart, ExcelPartKind.Pivot)) {
                 yield return "PivotTables";
@@ -633,7 +630,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             if (!HasPart(worksheetPart, ExcelPartKind.WorksheetComments)
-                && (HasPart(worksheetPart, ExcelPartKind.VmlDrawing) || HasRelatedPart(worksheetPart, "vmlDrawing"))) {
+                && LegacyXlsHeaderFooterPictureWriter.GetOtherVmlDrawings(sheet).Any()) {
                 yield return "legacy VML drawings or shapes";
             }
 
@@ -684,11 +681,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
         }
-
-        /// <summary>Whether cell metadata says more than which formulas are dynamic arrays; those are written as array formulas.</summary>
-        private static bool HasMetadataBesideDynamicArrays(ExcelPartRef metadata) =>
-            metadata.Exists && metadata.Root.Child(Main, "metadataTypes").Children(Main, "metadataType").ToList()
-                .Any(type => !string.Equals(type.Attribute("name"), ExcelCellMetadataIndex.DynamicArrayType, StringComparison.OrdinalIgnoreCase));
 
         private static bool HasPart(ExcelPartRef container, ExcelPartKind kind) => container.FirstPartOfKind(kind).Exists;
 
@@ -825,17 +817,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool SupportsHeaderFooterText(ExcelSheet.ExcelHeaderFooterInfo headerFooter, out string? reason) {
             reason = null;
-            string? oddHeaderText = BuildHeaderFooterText(headerFooter.HeaderLeft, headerFooter.HeaderCenter, headerFooter.HeaderRight);
-            string? oddFooterText = BuildHeaderFooterText(headerFooter.FooterLeft, headerFooter.FooterCenter, headerFooter.FooterRight);
+            string? oddHeaderText = ExcelSheet.BuildHeaderFooterSections(headerFooter.HeaderLeft, headerFooter.HeaderCenter, headerFooter.HeaderRight);
+            string? oddFooterText = ExcelSheet.BuildHeaderFooterSections(headerFooter.FooterLeft, headerFooter.FooterCenter, headerFooter.FooterRight);
             if (!SupportsBiffUnicodeStringRecord(oddHeaderText) || !SupportsBiffUnicodeStringRecord(oddFooterText)) {
                 reason = "header or footer text lengths outside BIFF8 limits";
                 return false;
             }
 
-            string? firstHeaderText = BuildHeaderFooterText(headerFooter.FirstHeaderLeft, headerFooter.FirstHeaderCenter, headerFooter.FirstHeaderRight);
-            string? firstFooterText = BuildHeaderFooterText(headerFooter.FirstFooterLeft, headerFooter.FirstFooterCenter, headerFooter.FirstFooterRight);
-            string? evenHeaderText = BuildHeaderFooterText(headerFooter.EvenHeaderLeft, headerFooter.EvenHeaderCenter, headerFooter.EvenHeaderRight);
-            string? evenFooterText = BuildHeaderFooterText(headerFooter.EvenFooterLeft, headerFooter.EvenFooterCenter, headerFooter.EvenFooterRight);
+            string? firstHeaderText = ExcelSheet.BuildHeaderFooterSections(headerFooter.FirstHeaderLeft, headerFooter.FirstHeaderCenter, headerFooter.FirstHeaderRight);
+            string? firstFooterText = ExcelSheet.BuildHeaderFooterSections(headerFooter.FirstFooterLeft, headerFooter.FirstFooterCenter, headerFooter.FirstFooterRight);
+            string? evenHeaderText = ExcelSheet.BuildHeaderFooterSections(headerFooter.EvenHeaderLeft, headerFooter.EvenHeaderCenter, headerFooter.EvenHeaderRight);
+            string? evenFooterText = ExcelSheet.BuildHeaderFooterSections(headerFooter.EvenFooterLeft, headerFooter.EvenFooterCenter, headerFooter.EvenFooterRight);
 
             if (!SupportsHeaderFooterExtensionRecord(firstHeaderText, firstFooterText, evenHeaderText, evenFooterText)) {
                 reason = "header or footer text lengths outside BIFF8 limits";
@@ -874,60 +866,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             return true;
-        }
-
-        private static string? BuildHeaderFooterText(string? left, string? center, string? right) {
-            var builder = new StringBuilder();
-            if (!string.IsNullOrEmpty(left)) {
-                builder.Append("&L").Append(EscapeHeaderFooterText(left!));
-            }
-
-            if (!string.IsNullOrEmpty(center)) {
-                builder.Append("&C").Append(EscapeHeaderFooterText(center!));
-            }
-
-            if (!string.IsNullOrEmpty(right)) {
-                builder.Append("&R").Append(EscapeHeaderFooterText(right!));
-            }
-
-            return builder.Length == 0 ? null : builder.ToString();
-        }
-
-        private static string EscapeHeaderFooterText(string text) {
-            var builder = new StringBuilder(text.Length);
-            for (int i = 0; i < text.Length; i++) {
-                char ch = text[i];
-                if (ch == '&' && (i + 1 >= text.Length || !IsHeaderFooterTokenStarter(text[i + 1]))) {
-                    builder.Append("&&");
-                } else {
-                    builder.Append(ch);
-                }
-            }
-
-            return builder.ToString();
-        }
-
-        private static bool IsHeaderFooterTokenStarter(char ch) {
-            return char.IsDigit(ch)
-                || ch == '&'
-                || ch == 'A'
-                || ch == 'B'
-                || ch == 'D'
-                || ch == 'E'
-                || ch == 'F'
-                || ch == 'G'
-                || ch == 'I'
-                || ch == 'K'
-                || ch == 'L'
-                || ch == 'N'
-                || ch == 'P'
-                || ch == 'R'
-                || ch == 'S'
-                || ch == 'T'
-                || ch == 'U'
-                || ch == 'X'
-                || ch == 'Y'
-                || ch == 'Z';
         }
 
         private static long GetEncodedHeaderFooterByteCount(string value) {

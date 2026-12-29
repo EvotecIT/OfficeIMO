@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf", "OfficeIMO.Word"],
+  "description": "Word to PDF export shows the heading of each page in headers with `STYLEREF` fields, the current page of each bookmark in the `PAGEREF` fields of the text and the selected entry of drop-down fields. Content controls for the title, subject, author or company of a document show that property, also when their text has tracked changes.",
+  "pr": 5028
+}

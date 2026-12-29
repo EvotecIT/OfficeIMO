@@ -39,6 +39,23 @@ public sealed class PdfRunningContentContext {
     public PdfPageNumberStyle PageNumberStyle { get; }
     internal bool PageNumberInDashes { get; set; }
 
+    private readonly IReadOnlyList<IReadOnlyList<int>>? _pageMarks;
+
+    /// <summary>The marks of the text on each page as the document was last laid out, in the order the text is drawn, or null in the first pass.</summary>
+    internal IReadOnlyList<IReadOnlyList<int>>? PageMarks {
+        get {
+            ReadsPageMarks = true;
+            return _pageMarks;
+        }
+        init => _pageMarks = value;
+    }
+
+    /// <summary>Whether the content depends on what stands on the pages.</summary>
+    internal bool ReadsPageMarks { get; private set; }
+
+    internal bool HasPageMarks(IReadOnlyList<IReadOnlyList<int>> marks) => _pageMarks != null && _pageMarks.Count == marks.Count &&
+        _pageMarks.Zip(marks, (left, right) => left.SequenceEqual(right)).All(equal => equal);
+
     /// <summary>The current page number as the page's numbering shows it, unless a field asks for its own style.</summary>
     internal string FormatCurrentPageNumber(PdfPageNumberStyle? style) =>
         PageNumberInDashes && !style.HasValue ? PdfPageNumberFormatter.FormatInDashes(PageNumber, PageNumberStyle) : FormatPageNumber(PageNumber, style);

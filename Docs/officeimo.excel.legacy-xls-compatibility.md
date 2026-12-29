@@ -99,6 +99,7 @@ BIFF8 has no tables and no spilling formulas, so with `OfficeLossPolicy.Report` 
 
 - A table becomes plain cells with the look of its built-in style, and references such as `Sales[Qty]` become cell ranges. Filter buttons and automatic growth are gone, and the look of a custom table style is left out.
 - A spilling formula becomes an array formula over the cells it fills at the time of saving, and `A1#` becomes that range. It no longer grows when it returns more values. When the claimed range is far larger than the data in the workbook, the formula fills only its first cell, and a table leaves its missing cells without a format. Both are reported.
+- `#SPILL!` and `#CALC!` have no code in BIFF8. Such a cell gets the error that its `.xlsx` file stores underneath, which is `#VALUE!` in files saved by Excel, and the save reports it. `.xlsb` keeps both errors.
 
 Pictures keep their image, place, size, name, alternative text, crop, rotation and flips. PNG, JPEG, BMP, TIFF, EMF and WMF images are stored as they are. Other raster images, such as GIF, are stored as PNG with the same pixels, and an animation keeps its first frame, which is reported. An SVG picture is saved as the PNG or JPEG image stored with it, which is reported; it is left out only when it has neither. Borders, shapes, tiling, transparency, effects, titles, the decorative mark, links to an image file and locks other than the aspect ratio of a picture are dropped and reported as approximations. Hidden pictures stay hidden. A picture that reaches before the first cell or past column IV or row 65,536 ends there, which is reported too. Shapes, groups and links on pictures are reported and left out.
 
@@ -107,6 +108,14 @@ Column, bar, line, area, pie and scatter charts, and combinations of columns, li
 - Doughnut, bubble, stock, radar, surface, 3-D and newer chart types, logarithmic axes, and series that aren't a single row or column of cells in the workbook have no writer yet. The chart is reported and left out.
 - Trendlines, error bars, drop lines, up/down bars, a data table, labels set for single points, a title beside the alternative text, the decorative mark, gradients, transparency, shadows and own positions of the title, legend or plot area are left out of a chart, and a date axis becomes a category axis. They are reported as approximations.
 - `.xls` has room for 56 colors in a workbook. When the cells and charts use more, a chart takes the closest one, which is reported.
+
+Pages of an `.xls` file are laid out like those of the `.xlsx` it was saved from: the default font, column widths, page size and orientation, margins, and the fonts of chart titles, legends and axes are kept. Data labels take the font of the chart when the file is read back. What saving to `.xls` leaves out is missing from the pages too:
+
+- Headers and footers keep their text and their pictures. Pictures that only the first page or even pages show, and images in a format `.xls` can't hold, are reported and left out; the text stays. A cropped or recolored picture is saved whole and in its own colors, which is reported.
+- Text boxes, shapes and SmartArt are reported and left out. Pictures and the charts listed above stay.
+- Custom table styles are reported and left out, so the cells of such a table keep only their own formatting.
+
+A formula that was never calculated has no result in the file. PDF export calculates it for the page when the formula is supported, as it does for `.xlsx` and `.xlsb`, and reports the others. It doesn't when `WorksheetRead` is `Bounded`.
 
 Conditional formatting rules keep their font style and color, borders and fill. A number format, font name or font size set by a rule, and a gradient fill, are reported.
 

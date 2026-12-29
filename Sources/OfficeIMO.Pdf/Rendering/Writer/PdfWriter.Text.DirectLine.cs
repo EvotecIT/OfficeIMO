@@ -31,7 +31,7 @@ internal static partial class PdfWriter {
             for (int index = 0; index < line.Count; index++) {
                 RichSeg segment = line[index];
                 if (segment.InlineElement != null || segment.FormField != null || segment.LayoutAnchor != null ||
-                    segment.BackgroundColor.HasValue || segment.Effects != null || segment.Underline || segment.Strike ||
+                    segment.BackgroundColor.HasValue || segment.Effects != null || segment.EndingSpaces != null || segment.Underline || segment.Strike ||
                     !string.IsNullOrEmpty(segment.Uri) || !string.IsNullOrEmpty(segment.DestinationName) ||
                     segment.Baseline != OfficeTextBaseline.Normal || segment.LineAlignmentRise != 0D ||
                     HasRichTextSpacing(segment.HorizontalTextScaling, segment.CharacterSpacing)) return false;
@@ -60,6 +60,7 @@ internal static partial class PdfWriter {
             .EndPath();
         content.Reset(sb)
             .BeginText()
+            .GridOrigin(xOrigin)
             .TextLeading(defaultLeading);
 
         OfficeAlignment paragraphAlign = ResolveParagraphAlignment(block);
@@ -76,10 +77,7 @@ internal static partial class PdfWriter {
             double wordSpacing = plan.WordSpacing;
             // Tw applies only to single-byte code 32. Composite-font lines are positioned explicitly.
             double pdfWordSpacing = wordSpacing != 0D && !AllUseSimpleFontText(segs, opts) ? 0D : wordSpacing;
-            double dx = 0;
-            if (lineAlign == OfficeAlignment.Center || plan.AlignCenter) dx = Math.Max(0, (lineWidthUsed - plan.Width) / 2);
-            else if (lineAlign == OfficeAlignment.Right) dx = Math.Max(0, lineWidthUsed - plan.Width);
-            else if (plan.AlignRight) dx = Math.Max(0, lineWidthUsed - plan.Width);
+            double dx = AlignRichLine(xOrigin, lineXOrigin, lineWidthUsed, plan.Width, lineAlign, plan, opts);
             content
                 .TextMatrix(lineXOrigin + dx, lineY)
                 .WordSpacing(pdfWordSpacing);

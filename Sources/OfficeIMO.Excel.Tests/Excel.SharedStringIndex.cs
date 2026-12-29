@@ -82,15 +82,17 @@ public sealed partial class SharedStringIndexTests {
     [InlineData('a', "_x005F_x0041_", "_x0041_")]
     [InlineData('a', "_X0041_", "_X0041_")]
     [InlineData('a', "\u007f", "\u007f")]
+    [InlineData('a', "\ufffd&#xE000;\r\n&#13;", "\ufffd\ue000\n\r")]
     [InlineData(' ', " ", " ")]
-    public void IndexedTable_LongTextKeepsCanonicalFallbackAndReleasesBufferedStorage(char prefix, string suffix, string expectedSuffix) {
+    public void IndexedTable_DecodesLongTextWithEscapesAndNonAsciiCharacters(char prefix, string suffix, string expectedSuffix) {
         string value = new string(prefix, 16 * 1024 - 1) + suffix;
         string expected = new string(prefix, 16 * 1024 - 1) + expectedSuffix;
         using OpenXmlPooledPartStream stream = CreateStream("<si><t>" + value + "</t></si>", declaredCount: "1");
         using SharedStringCache cache = SharedStringCache.Build(() => stream, new ExcelReaderOptions());
 
         Assert.Equal(expected, cache.Get(0));
-        Assert.False(stream.CanRead);
+        // Only text of nothing but whitespace is left to the XML reader, which releases the buffer.
+        Assert.Equal(prefix != ' ', stream.CanRead);
         Assert.True(cache.TryGetUtf8(0, out ArraySegment<byte> text));
         Assert.Equal(expected, Decode(text));
     }
@@ -98,6 +100,9 @@ public sealed partial class SharedStringIndexTests {
     [Theory]
     [InlineData("]]>")]
     [InlineData("\u0001")]
+    [InlineData("\uffff")]
+    [InlineData("&#xD800;")]
+    [InlineData("&nbsp;")]
     public void IndexedTable_LongMalformedUnreferencedTailPreventsValueDelivery(string invalidText) {
         using OpenXmlPooledPartStream stream = CreateStream(
             "<si><t>ready</t></si><si><t>" + new string('a', 16 * 1024 - 1) + invalidText + "</t></si>");
@@ -105,6 +110,37 @@ public sealed partial class SharedStringIndexTests {
 
         Assert.Throws<XlsxTabularFastPathNotSupportedException>(() => cache.Get(0));
         Assert.False(stream.CanRead);
+    }
+
+    // The marks stand for a truncated character, an overlong form and an encoded surrogate.
+    [Theory]
+    [InlineData(new byte[] { 0xC5, (byte)'a', (byte)'a' })]
+    [InlineData(new byte[] { 0xE0, 0x80, 0xAF })]
+    [InlineData(new byte[] { 0xED, 0xA0, 0x80 })]
+    public void IndexedTable_RejectsInvalidUtf8(byte[] invalid) {
+        using OpenXmlPooledPartStream stream = CreateStream("<si><t>ready ą</t></si><si><t>ZZZ</t></si>");
+        byte[] buffer = stream.BorrowBuffer(out _);
+        Buffer.BlockCopy(invalid, 0, buffer, Array.IndexOf(buffer, (byte)'Z'), invalid.Length);
+        using SharedStringCache cache = SharedStringCache.Build(() => stream, new ExcelReaderOptions());
+
+        Assert.Throws<XlsxTabularFastPathNotSupportedException>(() => cache.Get(0));
+    }
+
+    [Fact]
+    public void IndexedTable_RejectsPrefixReservedByXml() {
+        using OpenXmlPooledPartStream stream = CreateStream("<xml:si><xml:t>ą</xml:t></xml:si>", declaredCount: "1", prefix: "xml:");
+        using SharedStringCache cache = SharedStringCache.Build(() => stream, new ExcelReaderOptions());
+
+        Assert.Throws<XlsxTabularFastPathNotSupportedException>(() => cache.Get(0));
+    }
+
+    [Fact]
+    public void IndexedTable_CountsCharactersNotBytesForLimits() {
+        using OpenXmlPooledPartStream stream = CreateStream("<si><t>żółw</t></si><si><t>客户名称</t></si>");
+        using SharedStringCache cache = SharedStringCache.Build(() => stream,
+            new ExcelReaderOptions { MaxSharedStringItemCharacters = 4, MaxSharedStringCharacters = 8 });
+
+        Assert.Equal(new[] { "żółw", "客户名称" }, new[] { cache.Get(0), cache.Get(1) });
     }
 
     [Theory]
@@ -192,7 +228,7 @@ public sealed partial class SharedStringIndexTests {
     }
 
     [Fact]
-    public void IndexedTable_JoinsRichTextRunsAndLeavesPhoneticRunsToTheXmlReader() {
+    public void IndexedTable_JoinsRichTextRunsAndSkipsPhoneticRuns() {
         const string runs =
             "<si><r><rPr><b/><sz val=\"11\"/><rFont val=\"Calibri\"/></rPr><t>single</t></r></si>" +
             "<si><r><rPr><i /><color rgb=\"FF000000\" /></rPr><t xml:space=\"preserve\">two </t></r><r><t>runs</t></r></si>" +
@@ -214,7 +250,20 @@ public sealed partial class SharedStringIndexTests {
         using SharedStringCache read = SharedStringCache.Build(() => phonetic, new ExcelReaderOptions());
         Assert.Equal(new[] { "single", "two runs", "plain", "ab c", "kanji" }, Enumerable.Range(0, 5).Select(read.Get).ToArray());
         Assert.True(read.TryGetUtf8(0, out ArraySegment<byte> copied));
-        Assert.NotSame(phoneticBuffer, copied.Array);
+        Assert.Same(phoneticBuffer, copied.Array);
+    }
+
+    [Theory]
+    [InlineData("<si><r><t/></r></si>")]
+    [InlineData("<si><r><t/></r><r><t/></r></si>")]
+    [InlineData("<si><r><t></t></r><r><t></t></r></si>")]
+    public void IndexedTable_ReadsEmptyRichText(string item) {
+        using OpenXmlPooledPartStream stream = CreateStream(item + "<si><t>plain</t></si>");
+        using SharedStringCache cache = SharedStringCache.Build(() => stream, new ExcelReaderOptions());
+        Assert.Equal(string.Empty, cache.Get(0));
+        Assert.True(cache.TryGetUtf8(0, out ArraySegment<byte> text));
+        Assert.Equal(0, text.Count);
+        Assert.Equal("plain", cache.Get(1));
     }
 
     private static string[] CreateIndexedValues(int count) {
@@ -233,11 +282,11 @@ public sealed partial class SharedStringIndexTests {
         return CreateStream(items.ToString(), declaredCount ?? values.Length.ToString(CultureInfo.InvariantCulture));
     }
 
-    private static OpenXmlPooledPartStream CreateStream(string items, string declaredCount = "2") {
+    private static OpenXmlPooledPartStream CreateStream(string items, string declaredCount = "2", string prefix = "") {
         byte[] bytes = Encoding.UTF8.GetBytes(
             "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
-            "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"" + declaredCount +
-            "\" uniqueCount=\"" + declaredCount + "\">" + items + "</sst>");
+            "<" + prefix + "sst xmlns" + (prefix.Length == 0 ? "" : ":" + prefix.TrimEnd(':')) + "=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"" + declaredCount +
+            "\" uniqueCount=\"" + declaredCount + "\">" + items + "</" + prefix + "sst>");
         byte[] buffer = ArrayPool<byte>.Shared.Rent(bytes.Length);
         Buffer.BlockCopy(bytes, 0, buffer, 0, bytes.Length);
         return new OpenXmlPooledPartStream(buffer, bytes.Length);

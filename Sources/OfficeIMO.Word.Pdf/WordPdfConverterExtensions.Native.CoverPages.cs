@@ -20,7 +20,7 @@ namespace OfficeIMO.Word.Pdf {
             global::OfficeIMO.OfficePageSize pageSize = GetNativePageSize(section, options);
             var rootFrame = new NativeVmlFrame(0D, 0D, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), 0D, 0D);
             bool rendered = false;
-            pdf.Canvas(canvas => rendered = RenderNativeVmlCoverChildren(canvas, document, content.SelectedChildren(), rootFrame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options?.CancellationToken ?? default) || rendered);
+            pdf.Canvas(canvas => rendered = RenderNativeVmlCoverChildren(canvas, document, content.SelectedChildren(), rootFrame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options) || rendered);
             return rendered;
         }
 
@@ -51,21 +51,21 @@ namespace OfficeIMO.Word.Pdf {
         }
 
 
-        private static bool RenderNativeVmlCoverChildren(PdfCore.PdfPageCanvas canvas, WordDocument document, IEnumerable<OfficeXmlNode> children, NativeVmlFrame frame, double pageWidth, double pageHeight, CancellationToken cancellationToken) {
+        private static bool RenderNativeVmlCoverChildren(PdfCore.PdfPageCanvas canvas, WordDocument document, IEnumerable<OfficeXmlNode> children, NativeVmlFrame frame, double pageWidth, double pageHeight, WordPdfExportOptions? options) {
             bool rendered = false;
             foreach (OfficeXmlNode child in OrderNativeVmlCoverChildren(children)) {
-                cancellationToken.ThrowIfCancellationRequested();
+                options?.CancellationToken.ThrowIfCancellationRequested();
                 if (child.NamespaceUri == "urn:schemas-microsoft-com:vml") {
                     if (child.LocalName == "group") {
-                        rendered = RenderNativeVmlGroup(canvas, document, child, frame, pageWidth, pageHeight, cancellationToken) || rendered;
+                        rendered = RenderNativeVmlGroup(canvas, document, child, frame, pageWidth, pageHeight, options) || rendered;
                     } else if (child.LocalName == "shape" || child.LocalName == "rect" || child.LocalName == "line" || child.LocalName == "oval" || child.LocalName == "roundrect") {
-                        rendered = RenderNativeVmlShape(canvas, document, child, frame, pageWidth, pageHeight, cancellationToken) || rendered;
+                        rendered = RenderNativeVmlShape(canvas, document, child, frame, pageWidth, pageHeight, options) || rendered;
                     }
 
                     continue;
                 }
 
-                rendered = RenderNativeVmlCoverChildren(canvas, document, child.SelectedChildren(), frame, pageWidth, pageHeight, cancellationToken) || rendered;
+                rendered = RenderNativeVmlCoverChildren(canvas, document, child.SelectedChildren(), frame, pageWidth, pageHeight, options) || rendered;
             }
 
             return rendered;
@@ -142,20 +142,20 @@ namespace OfficeIMO.Word.Pdf {
         }
 
 
-        private static bool RenderNativeVmlGroup(PdfCore.PdfPageCanvas canvas, WordDocument document, OfficeXmlNode group, NativeVmlFrame parentFrame, double pageWidth, double pageHeight, CancellationToken cancellationToken) {
+        private static bool RenderNativeVmlGroup(PdfCore.PdfPageCanvas canvas, WordDocument document, OfficeXmlNode group, NativeVmlFrame parentFrame, double pageWidth, double pageHeight, WordPdfExportOptions? options) {
             if (group.Ancestors().Count(ancestor => ancestor.Is(WordXml.V, "group")) >= 32)
                 throw new InvalidDataException("Word shape group nesting exceeds the PDF export limit of 32 levels.");
             if (!TryGetNativeVmlBox(group, parentFrame, pageWidth, pageHeight, out NativeVmlBox box)) {
-                return RenderNativeVmlCoverChildren(canvas, document, group.Elements(), parentFrame, pageWidth, pageHeight, cancellationToken);
+                return RenderNativeVmlCoverChildren(canvas, document, group.Elements(), parentFrame, pageWidth, pageHeight, options);
             }
 
             (double coordWidth, double coordHeight) = GetNativeVmlCoordSize(group, box.Width, box.Height);
             (double coordOriginX, double coordOriginY) = GetNativeVmlCoordOrigin(group);
             var frame = new NativeVmlFrame(box.X, box.Y, box.Width, box.Height, coordWidth, coordHeight, coordOriginX, coordOriginY);
-            return RenderNativeVmlCoverChildren(canvas, document, group.Elements(), frame, pageWidth, pageHeight, cancellationToken);
+            return RenderNativeVmlCoverChildren(canvas, document, group.Elements(), frame, pageWidth, pageHeight, options);
         }
 
-        private static bool RenderNativeVmlShape(PdfCore.PdfPageCanvas canvas, WordDocument document, OfficeXmlNode element, NativeVmlFrame frame, double pageWidth, double pageHeight, CancellationToken cancellationToken) {
+        private static bool RenderNativeVmlShape(PdfCore.PdfPageCanvas canvas, WordDocument document, OfficeXmlNode element, NativeVmlFrame frame, double pageWidth, double pageHeight, WordPdfExportOptions? options) {
             bool isLine = element.LocalName.Equals("line", StringComparison.OrdinalIgnoreCase);
             if (IsNativeVmlHidden(element) ||
                 !TryGetNativeVmlBox(element, frame, pageWidth, pageHeight, out NativeVmlBox box) ||
@@ -164,7 +164,7 @@ namespace OfficeIMO.Word.Pdf {
                 return false;
             }
 
-            bool renderedImage = TryRenderNativeVmlImage(canvas, document, element, box, pageWidth, pageHeight, cancellationToken);
+            bool renderedImage = TryRenderNativeVmlImage(canvas, document, element, box, pageWidth, pageHeight, options);
             bool rendered = renderedImage;
             if ((ShouldRenderNativeVmlShapeFallback(element) || renderedImage) &&
                 TryCreateNativeVmlShape(element, box.Width, box.Height, frame, out OfficeShape? shape) &&
@@ -197,7 +197,8 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool ShouldRenderNativeVmlShapeFallback(OfficeXmlNode element) => element.Child(WordXml.V, "imagedata").IsNone;
 
-        private static bool TryRenderNativeVmlImage(PdfCore.PdfPageCanvas canvas, WordDocument document, OfficeXmlNode element, NativeVmlBox box, double pageWidth, double pageHeight, CancellationToken cancellationToken) {
+        private static bool TryRenderNativeVmlImage(PdfCore.PdfPageCanvas canvas, WordDocument document, OfficeXmlNode element, NativeVmlBox box, double pageWidth, double pageHeight, WordPdfExportOptions? options) {
+            CancellationToken cancellationToken = options?.CancellationToken ?? default;
             OfficeXmlNode imageData = element.Child(WordXml.V, "imagedata");
             if (imageData.IsNone ||
                 !IsNativeVmlBoxVisibleOnPage(box, pageWidth, pageHeight) ||
@@ -206,6 +207,7 @@ namespace OfficeIMO.Word.Pdf {
                 !TryPrepareNativePdfImageBytes(imageBytes, out byte[] preparedBytes, out _, cancellationToken)) {
                 return false;
             }
+            preparedBytes = ApplyNativePictureEffects(preparedBytes, default, imageData, options, "VML image", cancellationToken);
 
             double rotation = GetNativeVmlRotationDegrees(element) ?? 0D;
             bool horizontalFlip = false;

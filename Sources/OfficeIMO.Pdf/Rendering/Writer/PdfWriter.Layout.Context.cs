@@ -181,6 +181,8 @@ internal static partial class PdfWriter {
             frame.MarginRight = mirrored ? options.MarginLeft : options.MarginRight;
             frame.MarginTop = currentPage!.Options.MarginTop;
             frame.MarginBottom = currentPage.Options.MarginBottom;
+            // The page keeps the scale its first section gave it.
+            frame.TextPlacement = currentPage.Options.TextPlacement;
             currentOpts = frame;
             continuedPageAnchorOptions = frame;
             width = frame.PageWidth.ToPoints() - frame.MarginLeft.ToPoints() - frame.MarginRight.ToPoints();
@@ -209,12 +211,14 @@ internal static partial class PdfWriter {
             currentVisiblePageNumber = ResolveNextVisiblePageNumber(pages.Count,
                 !emittedPageGroups.Contains(currentPageGroupId), previousVisiblePageNumber, options);
             currentOpts = GetEffectivePageOptions(options, currentVisiblePageNumber);
+            currentOpts.ApplyPageOverlayScale();
             width = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
             yStart = currentOpts.PageHeight.ToPoints() - currentOpts.MarginTop.ToPoints();
             y = yStart;
             currentPage = new LayoutResult.Page {
                 Options = currentOpts, PageGroupId = currentPageGroupId,
                 OperationCancellationToken = cancellationToken,
+                PaintInlineShadow = DrawInlineImageShadow,
                 // The section at the page start owns its running fields even
                 // when it is empty and a continuous successor supplies the body.
                 RunningContentSectionId = currentRunningSectionId,
@@ -327,6 +331,7 @@ internal static partial class PdfWriter {
             if (currentPage.ContinuedPageGroups != null)
                 foreach (var continued in currentPage.ContinuedPageGroups) currentPage.Options.MergeFontProgramUsageFrom(continued.Options);
             currentPage.Content = pageContents.Store(sb, PredictSavedContentPrefix(currentPage));
+            currentPage.PaintInlineShadow = null;
             pages.Add(currentPage);
             emittedPageGroups.Add(currentPage.PageGroupId);
             emittedPageGroupCounts.TryGetValue(currentPage.PageGroupId, out int groupCount);

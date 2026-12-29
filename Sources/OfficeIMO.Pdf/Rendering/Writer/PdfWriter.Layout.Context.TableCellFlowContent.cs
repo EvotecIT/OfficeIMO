@@ -39,7 +39,7 @@ internal static partial class PdfWriter {
             int c = cell.Column;
             string headerScope = GetTableCellHeaderScope(style, rowIndex, c, renderAsHeader);
             renderAsHeader = headerScope.Length != 0;
-            double textClipBleed = style.ClipTextToCellBounds ? 0D : TableCellClipBleed;
+            double textClipBleed = GetTableCellClipBleed(style, currentOpts);
             double cellPadLeft = GetTableCellPaddingLeft(style, rowIndex, c);
             double cellPadRight = GetTableCellPaddingRight(style, rowIndex, c);
             FlowTableCellTextFrame textFrame = PrepareFlowTableCellTextFrame(style, cell, lines, rowIndex,
@@ -76,7 +76,7 @@ internal static partial class PdfWriter {
 
             if (cell.TextRotation == 0)
                 RenderTableCellParagraphShading(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, innerW, textFrame.ContentTop,
-                    GetTableCellShadingClip(style, GetTableCellInkClipFrame(style, rowIndex, c, cellX, cellTop, cellWidth, cellHeight)));
+                    cellBottom, GetTableCellShadingClip(style, GetTableCellInkClipFrame(style, rowIndex, c, cellX, cellTop, cellWidth, cellHeight)));
 
             int? cellLinkStructElementIndex = null, textStructElementIndex = null;
             if (visibleLineCount > 0) {
@@ -156,7 +156,7 @@ internal static partial class PdfWriter {
             if (cell.TextRotation == 0) {
                 // A row of a fixed height cuts its text, and with it the border below the text.
                 RenderTableCellParagraphBorders(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, innerW, textFrame.ContentTop,
-                    style.PreservesPartialLinesInRow(rowIndex) ? GetTableCellInkClipFrame(style, rowIndex, c, cellX, cellTop, cellWidth, cellHeight) : null);
+                    cellBottom, style.PreservesPartialLinesInRow(rowIndex) ? GetTableCellInkClipFrame(style, rowIndex, c, cellX, cellTop, cellWidth, cellHeight) : null);
                 RenderTableCellParagraphDrawings(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, textFrame.ContentTop, cellTop,
                     GetTableCellAnchorArea(cell, innerW));
             }
