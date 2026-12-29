@@ -48,6 +48,9 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                         if (string.IsNullOrWhiteSpace(anchor?.FormulaText)) continue;
                         targetSheet.SetLegacyArrayFormula(group.Range.ToA1Reference(), anchor!.FormulaText!, cancellationToken, dynamic: anchor.IsDynamicArray);
                     }
+                    foreach (XlsbCell cell in sourceSheet.Cells) {
+                        if (cell.AwaitsCalculation) targetSheet.ClearImportedFormulaResult(cell.Row, cell.Column);
+                    }
                     XlsbWorksheetPropertiesProjector.Apply(targetSheet, sourceSheet.Properties);
                     XlsbWorksheetGeometryProjector.Apply(targetSheet, sourceSheet);
                     XlsbWorksheetProtectionProjector.Apply(targetSheet, sourceSheet.Protection);

@@ -412,6 +412,9 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 foreach ((string range, string formula) in arrayFormulas) {
                     currentSheet.SetLegacyArrayFormula(range, formula, cancellationToken);
                 }
+                foreach (LegacyXlsCell cell in legacySheet.Cells) {
+                    if (cell.AwaitsCalculation) currentSheet.ClearImportedFormulaResult(cell.Row, cell.Column);
+                }
 
                 foreach (LegacyXlsDataTable dataTable in legacySheet.DataTables) {
                     cancellationToken.ThrowIfCancellationRequested();

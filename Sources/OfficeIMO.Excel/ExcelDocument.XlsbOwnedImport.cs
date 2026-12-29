@@ -56,7 +56,6 @@ namespace OfficeIMO.Excel {
             _legacyXlsWasEncryptedSource = false;
             _openXmlOriginalPackageBytes = null;
             _xlsbAdvancedWorkbook = workbook;
-            NoteFormulasWithoutResult(workbook);
             _xlsbImportDiagnostics = workbook.Diagnostics.ToArray();
             CaptureBinaryLoadDiagnostics(workbook);
             _xlsbPreservedRecords = workbook.PreservedRecords.ToArray();

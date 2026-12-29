@@ -134,8 +134,6 @@ namespace OfficeIMO.Excel {
 
             SourceFormat = ExcelFileFormat.Xls;
             _legacyXlsSourcePath = sourcePath;
-            NoteFormulasWithoutResult(workbook.Worksheets.Select(sheet => (sheet.Name,
-                sheet.Cells.Where(cell => cell.AwaitsCalculation).Select(cell => (cell.Row, cell.Column)))));
             _legacyXlsImportDiagnostics = workbook.Diagnostics.ToArray();
             CaptureLegacyLoadDiagnostics(workbook);
             _legacyXlsUnsupportedFeatures = workbook.UnsupportedFeatures.ToArray();
@@ -170,7 +168,6 @@ namespace OfficeIMO.Excel {
             _openXmlOriginalPackageBytes = null;
             _xlsbAdvancedWorkbook = workbook;
             _xlsbPreservationGuard = OfficeIMO.Excel.Xlsb.Write.XlsbProjectionPreservationGuard.Capture(this);
-            NoteFormulasWithoutResult(workbook);
             _xlsbImportDiagnostics = workbook.Diagnostics.ToArray();
             CaptureBinaryLoadDiagnostics(workbook);
             _xlsbPreservedRecords = workbook.PreservedRecords.ToArray();
@@ -182,33 +179,6 @@ namespace OfficeIMO.Excel {
             _packageContentTypesKnownNormalized = false;
             if (!string.IsNullOrEmpty(sourcePath)) {
                 FilePath = sourcePath!;
-            }
-        }
-
-        // XLS and XLSB have no way to leave out a formula's result, so a formula saved before it was calculated has an empty
-        // text and a flag that asks for the calculation. The cells are kept by worksheet name.
-        private Dictionary<string, HashSet<(int Row, int Column)>>? _formulasWithoutResult;
-
-        /// <summary>The cells of a worksheet whose formula was loaded without a result, or null when it has none.</summary>
-        internal ISet<(int Row, int Column)>? FindFormulasWithoutResult(string sheetName) =>
-            _formulasWithoutResult != null && _formulasWithoutResult.TryGetValue(sheetName, out HashSet<(int Row, int Column)>? cells) ? cells : null;
-
-        private void RenameFormulasWithoutResult(string currentName, string newName) {
-            if (_formulasWithoutResult == null || !_formulasWithoutResult.TryGetValue(currentName, out HashSet<(int Row, int Column)>? cells)) return;
-            _formulasWithoutResult.Remove(currentName);
-            _formulasWithoutResult[newName] = cells;
-        }
-
-        private void NoteFormulasWithoutResult(XlsbWorkbook workbook) =>
-            NoteFormulasWithoutResult(workbook.Worksheets.Select(sheet => (sheet.Name, sheet.Cells
-                .Where(cell => cell.Value is "" && cell.FormulaPayloadBytes is { Length: > 0 } payload && (payload[0] & 0x02) != 0)
-                .Select(cell => (cell.Row, cell.Column)))));
-
-        private void NoteFormulasWithoutResult(IEnumerable<(string Sheet, IEnumerable<(int Row, int Column)> Cells)> source) {
-            _formulasWithoutResult = null;
-            foreach ((string sheet, IEnumerable<(int Row, int Column)> found) in source) {
-                var cells = new HashSet<(int Row, int Column)>(found);
-                if (cells.Count != 0) (_formulasWithoutResult ??= new(StringComparer.OrdinalIgnoreCase))[sheet] = cells;
             }
         }
 
