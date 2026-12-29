@@ -33,8 +33,8 @@ namespace OfficeIMO.Excel.Pdf {
         internal Func<string, int, int, (double Left, double Top, double Right, double Bottom)?>? WorksheetCellInsets { get; set; }
         internal IReadOnlyList<WorksheetCanvasGroup>? WorksheetCanvasGroups { get; set; }
 
-        /// <summary>Default for <see cref="MaxMaterializedWorksheetCells"/> (1,000,000).</summary>
-        public static long DefaultMaxMaterializedWorksheetCells => 1_000_000;
+        /// <summary>Default for <see cref="MaxMaterializedWorksheetCells"/> (5,000,000).</summary>
+        public static long DefaultMaxMaterializedWorksheetCells => 5_000_000;
 
         private PdfCore.PdfCreateOptions _pdfOptions = new PdfCore.PdfCreateOptions();
         private bool _pdfOptionsCreatedByRenderingProfile;

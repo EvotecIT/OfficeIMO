@@ -510,7 +510,7 @@ internal sealed partial class PdfUnderstandingPipeline {
             _limits.MaxTextCharactersPerPage);
         context.TableCandidates = tableCandidates;
         cancellationToken.ThrowIfCancellationRequested();
-        trace.Add(new PdfUnderstandingStageTrace("table-detection", tableProviderType, lines.Count, tableCandidates.Count));
+        trace.Add(new PdfUnderstandingStageTrace("table-detection", tableProviderType, lines.Count, tableCandidates.Count) { SkippedTableBorders = context.SkippedTableBorders });
         IReadOnlyList<PdfUnderstandingRegion> regions = NotNull(_pageSegmentation.Segment(context, lines), nameof(IPdfPageSegmentationStage));
         EnsureCount(regions.Count, _limits.MaxRegionsPerPage, nameof(_limits.MaxRegionsPerPage));
         cancellationToken.ThrowIfCancellationRequested();

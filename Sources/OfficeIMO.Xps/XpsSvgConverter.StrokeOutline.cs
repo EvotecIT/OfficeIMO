@@ -8,7 +8,7 @@ internal sealed partial class XpsSvgConverter {
 
     private string StrokeOutline(string path, double thickness, double miterLimit, double[] dashes,
         double offset, string startCap, string endCap, string dashCap, string join, BrushRegion region, IReadOnlyList<StrokeFigure>? figures) {
-        if (!OfficeSvgPathDataParser.TryParse(path, 100000, out var commands, out _, allowEmptyGeometry: true))
+        if (!OfficeSvgPathDataParser.TryParse(path, MaximumPathCommands, out var commands, out _, allowEmptyGeometry: true))
             throw new InvalidDataException("Invalid XPS stroke geometry.");
         int flattenedPoints = 0;
         var options = new OfficeStrokeOutlineOptions {
@@ -32,7 +32,7 @@ internal sealed partial class XpsSvgConverter {
             }
             if (figures == null) AddFlattened(commands, true, true);
             else foreach (var figure in figures) {
-                if (!OfficeSvgPathDataParser.TryParse(figure.Path, 100000, out var figureCommands, out _, allowEmptyGeometry: true))
+                if (!OfficeSvgPathDataParser.TryParse(figure.Path, MaximumPathCommands, out var figureCommands, out _, allowEmptyGeometry: true))
                     throw new InvalidDataException("Invalid XPS stroke figure.");
                 AddFlattened(figureCommands, figure.UseStartCap, figure.UseEndCap);
             }

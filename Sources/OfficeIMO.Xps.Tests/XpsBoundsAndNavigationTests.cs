@@ -70,7 +70,7 @@ public sealed class XpsBoundsAndNavigationTests {
         var page = XpsDocument.Create().AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100))); var xml = page.GetMarkup(); XNamespace ns = xml.Name.Namespace;
         var geometry = new XElement(ns + "PathGeometry", new XAttribute(Key + "Key", "geometry"), new XAttribute("Figures", "M0,0" + new string(' ', 256 * 1024) + "L10,10"));
         xml.Add(new XElement(ns + "FixedPage.Resources", new XElement(ns + "ResourceDictionary", geometry)));
-        for (int i = 0; i < 160; i++) xml.Add(new XElement(ns + "Path", new XAttribute("Data", "{StaticResource geometry}"), new XAttribute("Fill", "#FF000000")));
+        for (int i = 0; i < 640; i++) xml.Add(new XElement(ns + "Path", new XAttribute("Data", "{StaticResource geometry}"), new XAttribute("Fill", "#FF000000")));
         page.ReplaceMarkup(xml);
         Assert.Contains("output budget", Assert.Throws<InvalidDataException>(() => page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report })).Message);
     }

@@ -128,6 +128,15 @@ public static partial class PdfPowerPointConverterExtensions {
                 tableImport.Omitted,
                 omittedVectors,
                 imageImport.Omitted));
+            if (PdfCore.PdfLogicalPage.DescribeSkippedTableBorders(new[] { page }) is { } skippedBorders) {
+                warnings.Add(new PdfCore.PdfConversionWarning(
+                    "OfficeIMO.Pdf.PowerPoint",
+                    PdfCore.PdfLogicalPage.SkippedTableBordersCode,
+                    "PDF page " + page.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    skippedBorders,
+                    OfficeDiagnosticSeverity.Warning,
+                    OfficeConversionLossKind.Approximation));
+            }
             if (page.OmittedArtifactTextSpanCount > 0) {
                 warnings.Add(new PdfCore.PdfConversionWarning(
                     "OfficeIMO.Pdf.PowerPoint",

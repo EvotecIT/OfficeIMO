@@ -15,7 +15,7 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("One page, slide or worksheet: a one-based number, last, or a worksheet or Visio page name.")] string page = "1",
         [Description("Worksheets only: cells to draw, for example A1:H40. Use it to read part of a large worksheet.")] string? range = null,
         [Description("Longest side of the picture in pixels, 64-3000.")] int maxSize = OfficeImoAgentService.DefaultPageViewSize,
-        [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,
+        [Description("Maximum input bytes, 1-2147483591.")] long maxInputBytes = 268435456,
         CancellationToken cancellationToken = default) => ExecuteSafeAsync(async () => {
             AgentPageView view = await _service.ViewPageAsync(path, page, range, maxSize, maxInputBytes, cancellationToken).ConfigureAwait(false);
             return new CallToolResult {
@@ -45,8 +45,8 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("png, jpeg, webp, tiff, or svg.")] string format = "png",
         [Description("Optional one-based selection of pages, slides or worksheets in caller order, for example 1-3,last. Worksheets also accept names.")] string? pages = null,
         [Description("Output density, where 1 is 96 pixels per inch; greater than 0 and at most 8.")] double scale = 1,
-        [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,
-        [Description("Maximum aggregate output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
+        [Description("Maximum input bytes, 1-2147483591.")] long maxInputBytes = 268435456,
+        [Description("Maximum aggregate output bytes, 1-2147483591.")] long maxOutputBytes = 536870912,
         [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
         CancellationToken cancellationToken = default) => ExecuteSafePdfAsync(() => _service.ExportImagesAsync(path, outputDirectory, format,
             pages, scale, maxInputBytes, maxOutputBytes, maxOutputCharacters, cancellationToken),

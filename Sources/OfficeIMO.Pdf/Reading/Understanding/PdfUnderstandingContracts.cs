@@ -80,6 +80,8 @@ public sealed class PdfUnderstandingPageContext {
     internal void CompleteOperation() => _workBudget.CompleteOperation();
     /// <summary>Set on pages whose tables a tagged structure tree is expected to supply: the painted-border pass is skipped there.</summary>
     internal bool SkipPaintedBorders { get; set; }
+    /// <summary>Set when a page draws more lines and fills than the painted-border pass reads.</summary>
+    internal bool SkippedTableBorders { get; set; }
     internal void RewindWork(long consumed) => _workBudget.Rewind(consumed);
     internal PdfUnderstandingReadingFrame? ReadingFrame { get; private set; }
     internal void SetReadingFrame(PdfUnderstandingReadingFrame frame) {
@@ -347,6 +349,8 @@ public sealed class PdfUnderstandingStageTrace {
     public int InputCount { get; }
     /// <summary>Output artifact count.</summary>
     public int OutputCount { get; }
+    /// <summary>On the table-detection stage: the page draws too many lines to look for table borders.</summary>
+    internal bool SkippedTableBorders { get; init; }
 }
 
 /// <summary>All intermediate and final artifacts for one page.</summary>

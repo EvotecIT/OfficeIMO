@@ -1,0 +1,5 @@
+{
+  "kind": "changed",
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Html.Pdf", "OfficeIMO.Pdf.Word", "OfficeIMO.Pdf.Excel", "OfficeIMO.Pdf.PowerPoint"],
+  "description": "Table borders are read on much denser PDF pages. When a page draws too many lines to look for borders, converting it reports `pdf-table-borders-skipped` with the page number."
+}

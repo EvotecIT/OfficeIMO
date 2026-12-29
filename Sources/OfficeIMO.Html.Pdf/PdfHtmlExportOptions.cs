@@ -113,9 +113,26 @@ public sealed class PdfHtmlExportOptions : OfficeOutputOptions {
     public long? MaxEmbeddedImageBytes { get; set; } = 10L * 1024L * 1024L;
 
     /// <summary>
-    /// Maximum UTF-16 characters retained by generated HTML. Defaults to 32 million; set to null to disable this guard for trusted input.
+    /// Maximum UTF-16 characters retained by generated HTML. Unless set, 32 million, raised to one million per converted page
+    /// for longer documents, up to 512 million. Set to null to disable this guard for trusted input.
     /// </summary>
-    public int? MaxOutputCharacters { get; set; } = 32_000_000;
+    public int? MaxOutputCharacters {
+        get => _maxOutputCharacters;
+        set {
+            _maxOutputCharacters = value;
+            _maxOutputCharactersSet = true;
+        }
+    }
+
+    private int? _maxOutputCharacters = DefaultMaxOutputCharacters;
+    private bool _maxOutputCharactersSet;
+    private const int DefaultMaxOutputCharacters = 32_000_000;
+
+    // Embedded images and markup grow with the pages, so the default does too. A value the caller set stays the limit.
+    internal void ScaleDefaultOutputLimit(int pageCount) {
+        if (!_maxOutputCharactersSet)
+            _maxOutputCharacters = (int)Math.Min(512_000_000L, Math.Max(DefaultMaxOutputCharacters, pageCount * 1_000_000L));
+    }
 
     /// <summary>Maximum annotation-action comparisons per conversion and estimated inline placement work per page.</summary>
     public long MaxAnnotationMatchWork { get; set; } = 1_000_000;
@@ -169,7 +186,8 @@ public sealed class PdfHtmlExportOptions : OfficeOutputOptions {
         IncludePageContainers = IncludePageContainers,
         ImageExportMode = ImageExportMode,
         MaxEmbeddedImageBytes = MaxEmbeddedImageBytes,
-        MaxOutputCharacters = MaxOutputCharacters,
+        _maxOutputCharacters = _maxOutputCharacters,
+        _maxOutputCharactersSet = _maxOutputCharactersSet,
         MaxAnnotationMatchWork = MaxAnnotationMatchWork,
         IncludeLinkAnnotations = IncludeLinkAnnotations,
         IncludeInlineEmphasis = IncludeInlineEmphasis,

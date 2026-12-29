@@ -6,6 +6,19 @@ namespace OfficeIMO.Xps.Tests;
 
 public sealed class XpsPdfStreamTests {
     [Fact]
+    public void DetailedDrawingsConvertWithTheDefaultLimits() {
+        var document = XpsDocument.Create();
+        var page = document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(500), global::OfficeIMO.OfficeLength.Pixels(500)));
+        string figure = "M0,0" + string.Concat(Enumerable.Range(1, 1_000).Select(static step => "L" + step % 500 + "," + step * 7 % 500));
+        for (int path = 0; path < 250; path++) page = page.AddPath(figure).Page;
+
+        using var output = new MemoryStream();
+        document.SaveAsPdf(output);
+
+        output.Position = 0;
+        Assert.Equal(1, PdfDocument.Load(output).Inspect().PageCount);
+    }
+    [Fact]
     public void RepeatedPageOccurrencesShareProjectionCommandBudget() {
         var document = XpsDocument.Create();
         var page = document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100))).AddPath("M10,10H20V20H10Z").Page;
