@@ -182,8 +182,7 @@ public static partial class PowerPointPdfConverterExtensions {
 
         PptCore.PowerPointSlideBackground background;
         try {
-            background = slide.GetBackground(options.ImageBudget.GetNextReadLimit, (bytes, effects) => options.ImageBudget.Recolor(bytes, effects, options.CancellationToken));
-            options.ImageBudget.Consume(background.ImageByteLength);
+            background = slide.GetBackground(options.ImageBudget.Read, (bytes, effects) => options.ImageBudget.Recolor(bytes, effects, options.CancellationToken));
         } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException ||
             exception is InvalidDataException invalid && OfficeIMO.Core.Internal.OfficeStreamReader.IsSizeLimitException(invalid)) {
             AddWarning(options, slideNumber, "embedded-image-limit", exception.Message, lossKind: OfficeConversionLossKind.Omission);

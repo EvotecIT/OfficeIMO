@@ -200,11 +200,39 @@ internal static partial class OfficeArchiveSafety {
         return largest;
     }
 
-    private static List<ZipCentralDirectoryRecord>? ReadEntries(byte[] bytes, int entryLimit) {
-        var records = new List<ZipCentralDirectoryRecord>();
-        using var source = new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true);
+    /// <summary>The most bytes that one byte of Deflate data can expand to: 258 bytes from two bits.</summary>
+    internal const int MaximumDeflateRatio = 1032;
+
+    /// <summary>
+    /// The uncompressed length that the central directory of the archive in <paramref name="source"/> declares for all
+    /// entries together; null when the scan does not accept the directory. The stream position is left unchanged.
+    /// </summary>
+    internal static long? TotalEntryLength(Stream source, int entryLimit) {
+        ArgumentNullException.ThrowIfNull(source);
+        long position = source.Position;
         try {
-            ZipCentralDirectoryScanResult scan = ScanZipCentralDirectoryForExtraction(source, bytes.Length, entryLimit, records);
+            source.Position = 0;
+            if (ReadEntries(source, entryLimit) is not { } records) return null;
+            long total = 0;
+            foreach (ZipCentralDirectoryRecord record in records) {
+                if (record.UncompressedSize > long.MaxValue - total) return long.MaxValue;
+                total += record.UncompressedSize;
+            }
+            return total;
+        } finally {
+            source.Position = position;
+        }
+    }
+
+    private static List<ZipCentralDirectoryRecord>? ReadEntries(byte[] bytes, int entryLimit) {
+        using var source = new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true);
+        return ReadEntries(source, entryLimit);
+    }
+
+    private static List<ZipCentralDirectoryRecord>? ReadEntries(Stream source, int entryLimit) {
+        var records = new List<ZipCentralDirectoryRecord>();
+        try {
+            ZipCentralDirectoryScanResult scan = ScanZipCentralDirectoryForExtraction(source, source.Length - source.Position, entryLimit, records);
             return scan.IsValid && !scan.LimitExceeded ? records : null;
         } catch (Exception exception) when (exception is InvalidDataException or IOException or OverflowException) {
             return null;
