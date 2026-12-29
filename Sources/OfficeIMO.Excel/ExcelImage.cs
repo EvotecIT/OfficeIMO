@@ -386,12 +386,12 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Gives an imported picture its rotation and the size of its anchor, which surrounds the turned picture.</summary>
-        internal void SetImportedFrame(long anchorWidth, long anchorHeight, double degrees) {
+        internal void SetImportedFrame(long anchorWidth, long anchorHeight, double degrees, (long X, long Y)? groupPlace = null) {
             OfficeXmlNode transform = EnsureTransform();
             if (transform.IsNone) return;
             if (degrees != 0D) transform.SetInt32Attribute("rot", ExcelDrawingAnchorGeometry.RotationUnits(degrees));
-            var frame = ExcelDrawingAnchorGeometry.SwapForQuarterTurn((0L, 0L, anchorWidth, anchorHeight), transform);
-            ExcelDrawingAnchorGeometry.SetFrame(transform, 0L, 0L, frame.Width, frame.Height);
+            var frame = ExcelDrawingAnchorGeometry.SwapForQuarterTurn((groupPlace?.X ?? 0L, groupPlace?.Y ?? 0L, anchorWidth, anchorHeight), transform);
+            ExcelDrawingAnchorGeometry.SetFrame(transform, groupPlace == null ? 0L : frame.X, groupPlace == null ? 0L : frame.Y, frame.Width, frame.Height);
             Save();
         }
 
@@ -437,8 +437,7 @@ namespace OfficeIMO.Excel {
         internal ExcelImage SetFlip(bool horizontal, bool vertical) {
             OfficeXmlNode transform = EnsureTransform();
             if (transform.IsNone) return this;
-            transform.SetBooleanAttribute("flipH", horizontal);
-            transform.SetBooleanAttribute("flipV", vertical);
+            ExcelDrawingAnchorGeometry.SetFlips(AnchorNode, transform, DrawingsPartRef, horizontal, vertical);
             Save();
             return this;
         }

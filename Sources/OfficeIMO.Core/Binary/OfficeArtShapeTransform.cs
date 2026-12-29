@@ -45,6 +45,12 @@ internal sealed class OfficeArtShapeTransform {
         return new OfficeArtShapeTransform(rotationDegrees, flipHorizontal, flipVertical);
     }
 
+    /// <summary>
+    /// Converts a rotation between DrawingML and the one Excel stores in OfficeArt records, which runs the other way for a shape with one flip.
+    /// </summary>
+    internal static double ConvertRotation(double degrees, bool flipHorizontal, bool flipVertical) =>
+        flipHorizontal != flipVertical ? -degrees : degrees;
+
     /// <summary>Gets clockwise rotation in degrees, or null when no rotation property is present.</summary>
     public double? RotationDegrees { get; }
 

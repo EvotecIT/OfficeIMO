@@ -2,8 +2,8 @@ using static OfficeIMO.Excel.LegacyXls.Write.LegacyXlsOfficeArt;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     /// <summary>
-    /// The pictures, charts and comments of a workbook as BIFF8 drawings: one image store for the workbook, and for each worksheet
-    /// one drawing whose shapes are its pictures and charts followed by its comments.
+    /// The pictures, charts, shapes and comments of a workbook as BIFF8 drawings: one image store for the workbook, and for each worksheet
+    /// one drawing whose shapes are its pictures, charts and shapes followed by its comments.
     /// </summary>
     internal sealed class LegacyXlsDrawingTable {
         private readonly SheetDrawing[] _sheets;
@@ -107,7 +107,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     HeaderFooterDrawing = Combine(new[] { BuildContainerPrefix(drawingId, shapeIdBase, pictures.Count, pictures.Sum(shape => shape.Length)) }.Concat(pictures).ToArray());
                 }
                 if (ShapeCount == 0) return;
-                ContainerPrefix = BuildContainerPrefix(drawingId, shapeIdBase, ShapeCount, checked(Shapes.Sum(shape => shape.DrawingPayload.Length)
+                ContainerPrefix = BuildContainerPrefix(drawingId, shapeIdBase, ShapeCount, checked(Shapes.Sum(shape => shape.DrawingLength)
                     + Comments.Count * LegacyXlsCommentWriter.CommentShapeContainerLength));
             }
 

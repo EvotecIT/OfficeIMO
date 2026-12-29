@@ -17,6 +17,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 WriteShape(shape.DrawingPayload);
                 WriteRecord(stream, 0x005d, shape.ObjectPayload);
                 stream.Write(shape.ChartRecords, 0, shape.ChartRecords.Length);
+                if (shape.Text == null) continue;
+                foreach ((ushort type, byte[] payload) in shape.Text.Create()) WriteRecord(stream, type, payload);
             }
             foreach (LegacyXlsCommentWriter.CommentRecordSet comment in drawing.Comments) {
                 WriteShape(comment.DrawingPayload);

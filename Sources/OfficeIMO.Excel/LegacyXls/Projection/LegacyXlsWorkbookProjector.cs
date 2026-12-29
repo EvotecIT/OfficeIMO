@@ -643,7 +643,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             ProjectScenarios(legacySheet, sheet);
             ProjectPageBreaks(legacySheet, sheet);
             cancellationToken.ThrowIfCancellationRequested();
-            ProjectWorksheetImages(workbook, legacySheet, sheet, cancellationToken);
+            ProjectWorksheetDrawings(workbook, legacySheet, sheet, cancellationToken);
             ProjectHeaderFooterImages(workbook, legacySheet, sheet);
 
             if (legacySheet.Visibility != 0) {

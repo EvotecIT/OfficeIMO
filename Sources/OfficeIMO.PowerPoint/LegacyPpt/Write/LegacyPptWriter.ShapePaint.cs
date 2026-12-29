@@ -69,7 +69,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private static ushort MapPictureShapeType(PowerPointImage picture) =>
             IsWrittenAsFreeform(picture) ? FreeformShapeType
             : PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(picture.GeometryPropertiesForExport().Child(LegacyPptXml.A, "prstGeom").Attribute("prst") ?? "rect",
-                out OfficePresetShapeType preset) && LegacyPptShapeGeometryMapper.TryGetShapeType(preset, out ushort type) ? type : (ushort)1;
+                out OfficePresetShapeType preset) && OfficeArtPresetShapes.TryGetShapeType(preset, out ushort type) ? type : (ushort)1;
 
         // A picture stretched over the whole shape, unchanged but for its opacity, is stored as it is.
         private static bool TryReadPlainPictureFill(OfficeXmlNode fill, PowerPointPartRef owner, out byte[]? bytes, out string? contentType, out double opacity) {
@@ -119,25 +119,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             properties = Array.Empty<LegacyPptWriterFoptProperty>();
             OfficeXmlNode linear = fill.Child(LegacyPptXml.A, "lin");
             if (!fill.Is(LegacyPptXml.A, "gradFill") || !fill.Child(LegacyPptXml.A, "path").IsNone) return false;
-            var stops = new List<LegacyPptWriterGradientStop>();
+            var stops = new List<OfficeGradientStop>();
             foreach (OfficeXmlNode stop in fill.Child(LegacyPptXml.A, "gsLst").Children(LegacyPptXml.A, "gs").ToList().OrderBy(item => OfficeDrawingColorTransforms.ParsePercentage(item.Attribute("pos")) ?? 0)) {
                 if (resolveColor(stop) is not OfficeColor color) return false;
-                stops.Add(new LegacyPptWriterGradientStop(color, Math.Max(0D, Math.Min(1D, (OfficeDrawingColorTransforms.ParsePercentage(stop.Attribute("pos")) ?? 0) / 100000D))));
+                stops.Add(new OfficeGradientStop(Math.Max(0D, Math.Min(1D, (OfficeDrawingColorTransforms.ParsePercentage(stop.Attribute("pos")) ?? 0) / 100000D)), color));
             }
-            if (stops.Count < 2 || stops.Count > ushort.MaxValue || !TryGetGradientOpacityRamp(stops, out byte firstAlpha, out byte lastAlpha)) return false;
-            byte[] table = BuildGradientStopArray(stops);
-            double angle = NormalizeBackgroundAngle(270D - (linear.Int("ang") ?? 0) / 60000D);
-            properties = new[] {
-                new LegacyPptWriterFoptProperty(0x0180, linear.Bool("scaled") == true ? 7U : 4U),
-                new LegacyPptWriterFoptProperty(0x0181, PackOfficeArtColor(stops[0].Color)),
-                new LegacyPptWriterFoptProperty(0x0182, PackOfficeArtOpacity(firstAlpha)),
-                new LegacyPptWriterFoptProperty(0x0183, PackOfficeArtColor(stops[stops.Count - 1].Color)),
-                new LegacyPptWriterFoptProperty(0x0184, PackOfficeArtOpacity(lastAlpha)),
-                new LegacyPptWriterFoptProperty(0x018B, unchecked((uint)(int)Math.Round(angle * 65536D, MidpointRounding.AwayFromZero))),
-                new LegacyPptWriterFoptProperty(0x018C, 0U),
-                new LegacyPptWriterFoptProperty(0x8197, (uint)table.Length, table),
-                new LegacyPptWriterFoptProperty(0x01BF, FillFlags(fill))
-            };
+            var table = new OfficeArtPropertyTableWriter();
+            if (!OfficeArtPaintWriter.TryAddLinearGradient(table, stops, (linear.Int("ang") ?? 0) / 60000D, linear.Bool("scaled") == true, fill.Bool("rotWithShape") != false)) return false;
+            properties = ToFoptProperties(table);
             return true;
         }
 
@@ -212,15 +201,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             double y = Math.Sin(direction) * distance + (scaleY - 1D) * (height / 2D - anchorY);
             double offsetX = x * Math.Cos(turn) - y * Math.Sin(turn), offsetY = x * Math.Sin(turn) + y * Math.Cos(turn);
             if (!(Math.Abs(offsetX) < int.MaxValue && Math.Abs(offsetY) < int.MaxValue)) return null;
-            return new[] {
-                new LegacyPptWriterFoptProperty(0x0200, 0U),
-                new LegacyPptWriterFoptProperty(0x0201, PackOfficeArtColor(color)),
-                new LegacyPptWriterFoptProperty(0x0204, PackOfficeArtOpacity(color.A)),
-                new LegacyPptWriterFoptProperty(0x0205, unchecked((uint)(int)Math.Round(offsetX))),
-                new LegacyPptWriterFoptProperty(0x0206, unchecked((uint)(int)Math.Round(offsetY))),
-                new LegacyPptWriterFoptProperty(0x021C, (uint)blur),
-                new LegacyPptWriterFoptProperty(0x023F, 0x00020002U)
-            };
+            var table = new OfficeArtPropertyTableWriter();
+            OfficeArtPaintWriter.AddShadow(table, color, offsetX, offsetY, blur);
+            return ToFoptProperties(table);
         }
 
         /// <summary>
@@ -234,8 +217,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (geometry.Child(LegacyPptXml.A, "custGeom").IsNone) {
                 if (token == null) return false;
                 if (PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out OfficePresetShapeType preset)
-                    && LegacyPptShapeGeometryMapper.TryGetShapeType(preset, out ushort type)
-                    && (shape is PowerPointConnector || !LegacyPptShapeGeometryMapper.IsConnector(type))
+                    && OfficeArtPresetShapes.TryGetShapeType(preset, out ushort type)
+                    && (shape is PowerPointConnector || !OfficeArtPresetShapes.IsConnector(type))
                     && TryReadShapeGeometry(shape, type, out _, out _)
                     && (IsOwn(geometry) || !HasAdjustments(geometry))) return false;
             }
@@ -250,106 +233,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             properties = Array.Empty<LegacyPptWriterFoptProperty>();
             (double width, double height) = FrameInPoints(shape);
             if (!PowerPointSlideImageRenderer.TryCreateShapeGeometry(shape, width, height, out OfficePresetGeometry? geometry)) return false;
-            var points = new List<(int X, int Y)>();
-            var segments = new List<ushort>();
-            foreach (OfficePresetPart part in geometry!.Parts) {
-                if (ReadPath(part.Shape) is not { Count: > 0 } commands) continue;
-                if (commands[0].Kind != OfficePathCommandKind.MoveTo) return false;
-                OfficePoint current = default, start = default;
-                bool closed = false;
-                foreach (OfficePathCommand command in commands) {
-                    if (closed && command.Kind is not (OfficePathCommandKind.MoveTo or OfficePathCommandKind.Close)) Move(start);
-                    closed = false;
-                    switch (command.Kind) {
-                        case OfficePathCommandKind.MoveTo:
-                            Move(command.Point);
-                            start = command.Point;
-                            break;
-                        case OfficePathCommandKind.LineTo:
-                            Draw(0, command.Point);
-                            break;
-                        case OfficePathCommandKind.QuadraticBezierTo:
-                            OfficePoint control = command.ControlPoint1;
-                            Draw(1, Toward(current, control), Toward(command.Point, control), command.Point);
-                            break;
-                        case OfficePathCommandKind.CubicBezierTo:
-                            Draw(1, command.ControlPoint1, command.ControlPoint2, command.Point);
-                            break;
-                        default:
-                            segments.Add(0x6001);
-                            closed = true;
-                            current = start;
-                            continue;
-                    }
-                    current = command.Point;
-                }
-                if (part.Fill == OfficePresetPartFill.None || part.Shape.Kind == OfficeShapeKind.Line) segments.Add(0xAA00);
-                if (!part.Stroked) segments.Add(0xAB00);
-                segments.Add(0x8000);
-            }
-            if (points.Count is 0 or > ushort.MaxValue || segments.Count > ushort.MaxValue) return false;
-
-            byte[] vertices = new byte[6 + points.Count * 8], order = new byte[6 + segments.Count * 2];
-            WriteUInt16(vertices, 0, (ushort)points.Count);
-            WriteUInt16(vertices, 2, (ushort)points.Count);
-            WriteUInt16(vertices, 4, 8);
-            for (int index = 0; index < points.Count; index++) {
-                WriteInt32(vertices, 6 + index * 8, points[index].X);
-                WriteInt32(vertices, 10 + index * 8, points[index].Y);
-            }
-            WriteUInt16(order, 0, (ushort)segments.Count);
-            WriteUInt16(order, 2, (ushort)segments.Count);
-            WriteUInt16(order, 4, 2);
-            for (int index = 0; index < segments.Count; index++) WriteUInt16(order, 6 + index * 2, segments[index]);
-            var result = new List<LegacyPptWriterFoptProperty> {
-                new(0x0142, (uint)Math.Max(1, ToEmu(width))),
-                new(0x0143, (uint)Math.Max(1, ToEmu(height))),
-                new(0x0144, 4U),
-                new(0x8145, (uint)vertices.Length, vertices),
-                new(0x8146, (uint)order.Length, order)
-            };
-            var area = geometry.TextArea;
-            if (shape is PowerPointTextBox && area.Width > 0D && area.Height > 0D && (area.X != 0D || area.Y != 0D || area.Width != width || area.Height != height)) {
-                var rectangle = new byte[22];
-                WriteUInt16(rectangle, 0, 1);
-                WriteUInt16(rectangle, 2, 1);
-                WriteUInt16(rectangle, 4, 16);
-                WriteInt32(rectangle, 6, ToEmu(area.X));
-                WriteInt32(rectangle, 10, ToEmu(area.Y));
-                WriteInt32(rectangle, 14, ToEmu(area.X + area.Width));
-                WriteInt32(rectangle, 18, ToEmu(area.Y + area.Height));
-                result.Add(new LegacyPptWriterFoptProperty(0x8157, (uint)rectangle.Length, rectangle));
-            }
-            properties = result;
+            var table = new OfficeArtPropertyTableWriter();
+            if (!OfficeArtPathWriter.TryAdd(table, geometry!, width, height, shape is PowerPointTextBox)) return false;
+            properties = ToFoptProperties(table);
             return true;
-
-            void Move(OfficePoint point) {
-                Add(point);
-                segments.Add(0x4000);
-            }
-
-            // Lines and curves that follow each other share one entry.
-            void Draw(int kind, params OfficePoint[] through) {
-                foreach (OfficePoint point in through) Add(point);
-                int last = segments.Count - 1;
-                if (segments[last] >> 13 == kind && (segments[last] & 0x1FFF) is > 0 and < 0x1FFF) segments[last]++;
-                else segments.Add((ushort)(kind << 13 | 1));
-            }
-
-            void Add(OfficePoint point) => points.Add((ToEmu(point.X), ToEmu(point.Y)));
-
-            static OfficePoint Toward(OfficePoint from, OfficePoint control) =>
-                new(from.X + (control.X - from.X) * 2D / 3D, from.Y + (control.Y - from.Y) * 2D / 3D);
-
-            // The values next to the lowest integer stand for formulas, and no shape reaches that far.
-            static int ToEmu(double value) => (int)Math.Max(-1E9D, Math.Min(1E9D, Math.Round(value * 12700D)));
         }
 
-        private static IReadOnlyList<OfficePathCommand>? ReadPath(OfficeShape shape) {
-            if (shape.Kind == OfficeShapeKind.Path) return shape.PathCommands;
-            if (shape.Kind == OfficeShapeKind.Line) return shape.Points.Select((point, index) => index == 0 ? OfficePathCommand.MoveTo(point) : OfficePathCommand.LineTo(point)).ToArray();
-            return OfficeSvgDrawingReader.TryCreateShapeClipPath(shape, out OfficeClipPath? path) && path!.Kind == OfficeClipPathKind.Path ? path.Commands : null;
-        }
+        private static LegacyPptWriterFoptProperty[] ToFoptProperties(OfficeArtPropertyTableWriter table) =>
+            table.Properties.Select(static property => new LegacyPptWriterFoptProperty(property.Id, property.Value, property.Data)).ToArray();
 
         /// <summary>A fill stored as an image.</summary>
         internal sealed class LegacyPptWriterFillPicture {

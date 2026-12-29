@@ -68,13 +68,12 @@ public partial class PowerPointSlide {
             new XElement(dsp + "nvGrpSpPr", NonVisual(0), new XElement(dsp + "cNvGrpSpPr")),
             new XElement(dsp + "grpSpPr"));
         var points = data.Descendants(SmartArtDiagram + "pt").Where(p => (string?)p.Attribute("type") != "doc").ToArray();
-        // Preset geometry stores the same adjustment in 100,000ths.
-        XElement? tip = type switch {
-            PowerPointSmartArtType.ChevronProcess => new XElement(a + "gd", new XAttribute("name", "adj"),
-                new XAttribute("fmla", "val " + (int)(OfficeDiagramDrawingRenderer.ChevronTip * 100000D))),
-            PowerPointSmartArtType.VerticalProcess => new XElement(a + "gd", new XAttribute("name", "adj1"),
-                new XAttribute("fmla", "val " + (int)(OfficeDiagramDrawingRenderer.VerticalArrowShaft * 100000D))),
-            _ => null
+        // Preset geometry stores the same adjustment in 100,000ths, and a list with one of them has the others too.
+        XElement Guide(string name, double share) => new(a + "gd", new XAttribute("name", name), new XAttribute("fmla", "val " + (int)(share * 100000D)));
+        XElement[] tip = type switch {
+            PowerPointSmartArtType.ChevronProcess => new[] { Guide("adj", OfficeDiagramDrawingRenderer.ChevronTip) },
+            PowerPointSmartArtType.VerticalProcess => new[] { Guide("adj1", OfficeDiagramDrawingRenderer.VerticalArrowShaft), Guide("adj2", 0.5D) },
+            _ => Array.Empty<XElement>()
         };
         for (int i = 0; i < points.Length; i++) {
             var frame = NodeFrame(type, i, points.Length);
