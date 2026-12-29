@@ -136,29 +136,82 @@ namespace OfficeIMO.PowerPoint {
 
             PowerPointPartRef part = PartRef;
             OfficeXmlNode slide = part.Root;
-            OfficeXmlNode timing = slide.Child(ClassicPresentationNamespace, "timing");
-            bool onlyClassic = HasOnlyClassicTiming(timing, previous);
-            bool preserveOtherTiming = timing.Exists && !onlyClassic;
-            if (preserveOtherTiming) {
-                if (ordered.Length > 0) CheckMixedClassicTimingIds(slide, timing, previous, ordered);
-                RemoveClassicTimingNodes(timing, previous);
-            }
+            EditTimeline(slide, () => {
+                var added = new List<PowerPointClassicAnimation>(ordered);
+                OfficeXmlNode timing = slide.Child(ClassicPresentationNamespace, "timing");
+                if (HasOnlyClassicTiming(timing, previous)) timing.Remove();
+                else ReplaceMixedClassicTiming(slide, timing, previous, added);
 
-            if (ordered.Length == 0) {
-                if (onlyClassic) timing.Remove();
-            } else {
-                uint firstId = preserveOtherTiming ? GetNextTimingId() : 2U;
-                var replacement = CreateClassicTimingMarkup(slide, ordered, firstId);
-                if (preserveOtherTiming) {
-                    AppendClassicTiming(timing, replacement.Children, replacement.Builds);
-                } else {
-                    timing.Remove();
-                    slide.InsertBefore(replacement.Timing, FindTerminalPresentationExtension(slide));
+                uint nextId = added.Count > 0 ? GetNextTimingId(slide) : 0U;
+                List<ClassicStep>[] steps = added.Select(animation => PlanClassicSteps(slide, animation)).ToArray();
+                int count = steps.Sum(plan => plan.Count);
+                for (int index = 0; index < added.Count; index++) {
+                    AppendClassicAnimation(slide, added[index], steps[index], ClassicDelay(added[index], count), ref nextId);
                 }
-            }
+                return true;
+            });
             WriteClassicAnimationMetadata(slide, ordered);
             part.MarkEdited();
             RemoveUnusedSlideSounds(previousSounds);
+        }
+
+        // Other effects on the slide stay, and so does the place of the entrances between them. Entrances that keep their
+        // place are taken out of the list of those to add.
+        private void ReplaceMixedClassicTiming(OfficeXmlNode slide, OfficeXmlNode timing,
+            IReadOnlyList<PowerPointClassicAnimation> previous, List<PowerPointClassicAnimation> added) {
+            var older = new List<PowerPointClassicAnimation>();
+            foreach (PowerPointClassicAnimation animation in previous) {
+                List<(OfficeXmlNode Effect, ClassicStep Step)> effects = FindClassicSteps(timing, animation);
+                if (effects.Count == 0) {
+                    older.Add(animation);
+                    continue;
+                }
+                List<ClassicStep> steps = effects.ConvertAll(item => item.Step);
+                List<OfficeXmlNode> written = CreateClassicEffects(animation, steps, 1U);
+                bool unchanged = effects.Select(item => DescribeTiming(item.Effect)).SequenceEqual(written.Select(DescribeTiming), StringComparer.Ordinal);
+                PowerPointClassicAnimation? next = added.FirstOrDefault(item =>
+                    item.ShapeId == animation.ShapeId && item.Order == animation.Order);
+                bool sameSound = next != null && next.PlaysSound == animation.PlaysSound && next.StopsSound == animation.StopsSound
+                    && next.SoundRelationshipId == animation.SoundRelationshipId && next.SoundName == animation.SoundName;
+                if (next != null && (sameSound || unchanged)) {
+                    added.Remove(next);
+                    if (sameSound) continue;
+                    // The effects that go give their identifiers back.
+                    foreach (OfficeXmlNode time in effects.SelectMany(item => TimingNodesNamed(item.Effect, "cTn")).ToList()) time.SetAttribute("id", null);
+                    List<OfficeXmlNode> replacements = CreateClassicEffects(next, steps, GetNextTimingId(slide));
+                    for (int index = 0; index < effects.Count; index++) {
+                        OfficeXmlNode replacement = replacements[index], effect = effects[index].Effect;
+                        replacement.Remove();
+                        effect.Parent.InsertBefore(replacement, effect);
+                        effect.Remove();
+                    }
+                    continue;
+                }
+                for (int index = 0; index < effects.Count; index++) RemoveClassicEffect(effects[index].Effect, written[index]);
+                OfficeXmlNode builds = timing.Child(ClassicPresentationNamespace, "bldLst");
+                foreach (OfficeXmlNode build in builds.Children(ClassicPresentationNamespace, "bldP").ToList()) {
+                    if (build.UInt32Attribute("spid") == animation.ShapeId && build.UInt32Attribute("grpId") == 0U) build.Remove();
+                }
+                if (builds.Exists && builds.FirstChild.IsNone) builds.Remove();
+            }
+            if (older.Count > 0) RemoveClassicTimingNodes(timing, older);
+        }
+
+        // Takes out the actions this version wrote. Actions another producer added to the effect stay.
+        private static void RemoveClassicEffect(OfficeXmlNode effect, OfficeXmlNode written) {
+            const int p = ClassicPresentationNamespace;
+            OfficeXmlNode clickGroup = ClickGroupOf(effect), owner = effect.Child(p, "cTn");
+            foreach (string list in new[] { "childTnLst", "subTnLst" }) {
+                OfficeXmlNode actions = owner.Child(p, list);
+                foreach (OfficeXmlNode expected in written.Child(p, "cTn").Child(p, list).Children().ToList()) {
+                    string description = DescribeTiming(expected);
+                    OfficeXmlNode match = actions.Children().ToList().Find(action => DescribeTiming(action) == description);
+                    if (match.Exists) match.Remove();
+                }
+                if (list == "subTnLst" && actions.Exists && actions.FirstChild.IsNone) actions.Remove();
+            }
+            if (owner.Child(p, "childTnLst").FirstChild.IsNone) RemoveWithEmptyGroups(effect);
+            ReflowAfterPreviousGroups(clickGroup);
         }
 
         internal bool HasOnlyClassicAnimationTiming() =>
