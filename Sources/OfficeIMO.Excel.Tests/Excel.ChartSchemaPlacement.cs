@@ -57,6 +57,30 @@ namespace OfficeIMO.Tests {
             });
 
         [Fact]
+        public void Test_Chart_AreaStylesGoBeforeTheTextStyleAndExtensions() {
+            const string table = "<c:dTable xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:showHorzBorder val=\"1\"/></c:dTable>";
+            byte[] package = CreateChartWorkbook(OfficeChartType.ColumnClustered, space => {
+                space.RemoveAllChildren<C.ShapeProperties>();
+                if (space.GetFirstChild<C.TextProperties>() == null) {
+                    var text = new C.TextProperties(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph(new A.EndParagraphRunProperties { Language = "en-US" }));
+                    space.InsertAfter(text, space.GetFirstChild<C.Chart>());
+                }
+                C.PlotArea plot = space.Descendants<C.PlotArea>().Single();
+                plot.RemoveAllChildren<C.ShapeProperties>();
+                plot.Append(new C.DataTable(table), new C.ExtensionList());
+            });
+
+            byte[] saved = EditChart(package, chart => chart
+                .ChartAreaStyle(fillColor: OfficeColor.White, lineColor: OfficeColor.Navy)
+                .PlotAreaStyle(fillColor: OfficeColor.White, lineColor: OfficeColor.Orange));
+
+            C.ChartSpace result = ReadChartSpace(saved);
+            Assert.NotNull(result.GetFirstChild<C.ShapeProperties>());
+            Assert.NotNull(result.Descendants<C.PlotArea>().Single().GetFirstChild<C.ShapeProperties>());
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(result).Select(error => error.Description));
+        }
+
+        [Fact]
         public void Test_Chart_DataLabelNumberFormatReplacesDeletedLabels() {
             byte[] package = CreateChartWorkbook(OfficeChartType.ColumnClustered, space => {
                 C.BarChart bars = space.Descendants<C.BarChart>().Single();
