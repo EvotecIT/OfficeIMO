@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "XLS files of Excel 5 and later load up to 512 MiB by default instead of 64 MiB. `ExcelLoadOptions.UntrustedDefaults` keeps 64 MiB.",
+  "pr": 5166
+}

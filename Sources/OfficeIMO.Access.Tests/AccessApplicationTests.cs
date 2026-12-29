@@ -73,8 +73,12 @@ namespace OfficeIMO.Access.Tests {
 
         [Fact]
         public void DesignerRecordLimitPreservesTheLastEditableForm() {
-            using var model = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Mdb });
-            model.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
+            using var created = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Mdb });
+            created.Tables.Add("Items").Columns.Add("ItemId", AccessDataType.Int32);
+            using var file = new MemoryStream();
+            created.Save(file);
+            file.Position = 0;
+            using var model = AccessDocument.Load(file, new AccessLoadOptions { MaxCatalogObjects = 4096 });
             var design = new AccessDesign("Example");
             for (int i = 0; i < 511; i++) design.Label("Caption" + i, "Sample", 0, 0, 500, 300);
             var form = model.Forms.Add("Example", design);

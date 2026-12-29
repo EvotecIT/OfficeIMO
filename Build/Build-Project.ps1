@@ -19,9 +19,8 @@ if ($ValidateHtmlPdfRelease -and
     & "$PSScriptRoot/Test-HtmlPdfReleaseGate.ps1" -PdfComplianceProofPath $PdfComplianceProofPath
 }
 
-# PSPublishModule 3.0.208 packs OfficeIMO.Tool's per-platform packages and generates the PSWriteOffice loader that matches
-# PowerForge.ModuleLoader 3.0.208, which refuses a source import that would load no commands.
-Import-Module PSPublishModule -MinimumVersion 3.0.208 -Force -ErrorAction Stop
+# Keep the generated loader in sync with the PowerForge.ModuleLoader package.
+Import-Module PSPublishModule -MinimumVersion 3.0.214 -Force -ErrorAction Stop
 
 if (($PublishNuget -eq $true -or $PublishGitHub -eq $true) -and $Plan -ne $true) {
     if ($ConfigPath -ne "$PSScriptRoot\project.build.json") {

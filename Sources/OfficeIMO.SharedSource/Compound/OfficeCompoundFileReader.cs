@@ -883,6 +883,11 @@ namespace OfficeIMO.Core.Internal {
             PreserveResourceLimits = preserveResourceLimits;
         }
 
+        /// <summary>The default limits, raised so that a stream may be as large as the file it is in.</summary>
+        internal static OfficeCompoundReadOptions ForFile(long length, bool preserveResourceLimits = false) =>
+            new OfficeCompoundReadOptions(maxStreamBytes: Math.Max(Default.MaxStreamBytes, length),
+                maxTotalStreamBytes: Math.Max(Default.MaxTotalStreamBytes, length), preserveResourceLimits: preserveResourceLimits);
+
         internal int MaxDirectoryEntries { get; }
 
         internal int MaxStreamCount { get; }

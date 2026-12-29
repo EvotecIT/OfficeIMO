@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void LoadRejectsOversizedCorePagePartBeforeParsing() {
+        public void TheCallerSetsHowLargeAPagePartMayBe() {
             string filePath = CreateBasicVisioDocument();
             ReplaceZipEntry(filePath, "visio/pages/page1.xml", writer => {
                 writer.Write("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
@@ -60,13 +60,15 @@ namespace OfficeIMO.Tests {
                 writer.Write("</Shapes></PageContents>");
             });
 
-            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => VisioDocument.Load(filePath));
+            var options = new VisioLoadOptions { Limits = new VisioLoadLimits { MaxPackageXmlCharacters = 30_000_000 } };
+            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => VisioDocument.Load(filePath, options));
+            Assert.Equal(nameof(VisioLoadLimits.MaxPackageXmlCharacters), exception.LimitName);
+            Assert.Equal(30_000_000, exception.Limit);
 
-            // Either the package byte cap or the XML character cap stops the part before it is parsed.
-            Assert.Contains(exception.LimitName, new[] { nameof(VisioDocument.MaxPackageXmlPartBytes), nameof(VisioLoadLimits.MaxPackageXmlCharacters) });
-            Assert.Contains(
-                exception.LimitName == nameof(VisioDocument.MaxPackageXmlPartBytes) ? VisioDocument.MaxPackageXmlPartBytes.ToString() : "MaxCharactersInDocument",
-                exception.Message);
+            // A higher limit counts, and what loads can be validated too.
+            options.Limits.MaxPackageXmlCharacters = 40_000_000;
+            Assert.Single(VisioDocument.Load(filePath, options).Pages);
+            Assert.Empty(VisioValidator.Validate(filePath));
         }
 
         [Theory]

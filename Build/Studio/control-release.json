@@ -4,7 +4,7 @@
   "remoteRef": "origin/master",
   "profileName": "officeimo-studio",
   "publisherCertificateThumbprint": "92e95fb58effa6a4a75e77a33cdd6bfe6dd30f1a",
-  "powerForgeVersion": "3.0.213",
+  "powerForgeVersion": "3.0.214",
   "build": { "scriptPath": "Build/Studio/Build-StudioWindowsRelease.ps1" },
   "paths": {
     "manifest": "Artifacts/Studio/manifest.json",

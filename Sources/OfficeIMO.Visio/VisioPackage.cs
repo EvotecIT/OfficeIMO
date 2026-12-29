@@ -121,12 +121,12 @@ internal sealed class VisioPackage : IDisposable {
         ?? throw new InvalidDataException("The relationship '" + relationship.Id + "' does not target a package part.");
 
     /// <summary>The title and creator stored in the core-properties part, null for one the package does not have, and its other properties.</summary>
-    internal (string? Title, string? Creator, IReadOnlyList<XElement> Others) ReadCoreProperties(CancellationToken cancellationToken = default) {
+    internal (string? Title, string? Creator, IReadOnlyList<XElement> Others) ReadCoreProperties(CancellationToken cancellationToken = default, long maxXmlCharacters = long.MaxValue) {
         OfficeOpcRelationship[] relationships = GetRelationships(null, OfficeOpcRelationshipTypes.CoreProperties).ToArray();
         if (relationships.Length == 0) return (null, null, Array.Empty<XElement>());
         if (relationships.Length > 1) throw new InvalidDataException("A Visio package may have only one core-properties part.");
         XElement? root = VisioDocument.LoadPackageXml(GetTargetPart(relationships[0]), "Visio core properties", cancellationToken,
-            preserveWhitespace: true).Root;
+            maxXmlCharacters, preserveWhitespace: true).Root;
         if (root?.Name != CoreNamespace + "coreProperties") throw new InvalidDataException("The Visio core-properties part has an unexpected root element.");
         return (Read("title"), Read("creator"), root.Elements()
             .Where(element => element.Name != DublinCoreNamespace + "title" && element.Name != DublinCoreNamespace + "creator").ToArray());

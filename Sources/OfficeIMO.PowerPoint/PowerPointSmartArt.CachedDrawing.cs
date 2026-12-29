@@ -162,12 +162,15 @@ namespace OfficeIMO.PowerPoint {
             return true;
         }
 
+        // A larger cached drawing is left out and the diagram is laid out from its data instead.
+        internal const long MaximumCachedDrawingCharacters = 16L * 1024L * 1024L;
+
         // The most bytes the character limit allows: four UTF-8 bytes a character, and a byte order mark.
-        private const long MaximumCachedDrawingBytes = 4L * PowerPointXmlReader.MaximumPackageXmlCharacters + 4L;
+        private const long MaximumCachedDrawingBytes = 4L * MaximumCachedDrawingCharacters + 4L;
 
         private static OfficeXmlNode ReadValidatedCachedDrawing(PowerPointPartRef part) {
             // Check the stored size before reading the XML, then validate its structure before projecting it.
-            using (Stream stream = part.OpenRead(MaximumCachedDrawingBytes)) OfficeSmartArtDrawing.Validate(stream, PowerPointXmlReader.MaximumPackageXmlCharacters);
+            using (Stream stream = part.OpenRead(MaximumCachedDrawingBytes)) OfficeSmartArtDrawing.Validate(stream, MaximumCachedDrawingCharacters);
             return part.Root;
         }
 

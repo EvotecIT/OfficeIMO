@@ -29,10 +29,19 @@ $parameters = @{
 if ($ReleaseVersion) { $parameters.ReleaseVersion = $ReleaseVersion }
 
 try {
+    Import-Module PSPublishModule -MinimumVersion 3.0.214 -Force -ErrorAction Stop
+    if ($Publish -and -not $Validate -and -not $Plan) {
+        # Reuse the repository release credential reference, never its contents.
+        $project = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../project.build.json') -Raw | ConvertFrom-Json
+        $parameters.GitHubTokenFilePath = $project.GitHubAccessTokenFilePath
+        if (-not $parameters.GitHubTokenFilePath -or -not (Test-Path -LiteralPath $parameters.GitHubTokenFilePath -PathType Leaf)) {
+            throw 'Configure GitHubAccessTokenFilePath in the release project before drafting Studio.'
+        }
+        $parameters.PublishToolGitHub = $true
+    }
     if (-not $Validate -and -not $Plan) {
         & (Join-Path $PSScriptRoot 'Tesseract/Build-StudioTesseract.ps1')
     }
-    Import-Module PSPublishModule -MinimumVersion 3.0.146 -Force -ErrorAction Stop
     Push-Location $repositoryRoot -ErrorAction Stop
     try {
         if ($Validate) {
@@ -46,7 +55,6 @@ try {
         $versions = @($planned.DotNetToolPlan.MsiVersions.Values.Version | Sort-Object -Unique)
         if ($versions.Count -ne 1) { throw "Expected one Studio version for both installers, found '$($versions -join ', ')'." }
         $parameters.ReleaseVersion = $versions[0]
-        if ($Publish) { $parameters.PublishToolGitHub = $true }
         Invoke-PowerForgeRelease @parameters
     } finally {
         Pop-Location

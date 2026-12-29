@@ -347,7 +347,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 || !OfficeArtBlipStoreEntryReader.TryRead(payload, contentStart,
                     contentEnd - contentStart, recordInstance, delayStream: null,
                     out OfficeArtBlipStoreEntry? sharedEntry,
-                    decodedImageBudget?.RemainingBytes ?? 64 * 1024 * 1024) || sharedEntry == null) {
+                    decodedImageBudget?.RemainingBytes ?? LegacyXlsImportOptions.DefaultMaxInputBytes) || sharedEntry == null) {
                 return false;
             }
             decodedImageBudget?.Consume(sharedEntry.ImageByteCount);

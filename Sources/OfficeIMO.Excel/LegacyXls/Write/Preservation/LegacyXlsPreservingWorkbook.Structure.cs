@@ -19,7 +19,7 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
         byte[] edited = ExcelLegacyVbaHostEditor.Reconcile(bytes, structure.Bindings,
             _model.Worksheets.ToDictionary(sheet => sheet.Name, sheet => sheet.CodeName, StringComparer.Ordinal), _allocatedCodeNames, structure.NewCodeNames);
         if (ReferenceEquals(bytes, edited)) return _compound;
-        if (!OfficeCompoundFileReader.TryRead(edited, out OfficeCompoundFile? replacement, out string? error) || replacement == null)
+        if (!OfficeCompoundFileReader.TryRead(edited, OfficeCompoundReadOptions.ForFile(edited.LongLength), out OfficeCompoundFile? replacement, out string? error) || replacement == null)
             throw new InvalidDataException("The edited VBA storage is invalid: " + error);
         return OfficeCompoundStorage.Replace(_compound, "_VBA_PROJECT_CUR", replacement);
     }

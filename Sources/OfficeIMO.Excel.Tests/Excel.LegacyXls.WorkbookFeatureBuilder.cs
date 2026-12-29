@@ -2200,6 +2200,12 @@ namespace OfficeIMO.Tests {
                 return BuildOfficeArtRecord(0xf000, instance: 2, version: 0x0f, drawingGroupPayload);
             }
 
+            internal static (byte[] Payload, int ImageLength) CreateCutOffDrawingWithPng() {
+                byte[] payload = BuildDrawingGroupWithPngBlipStorePayload();
+                payload[4] += 24;
+                return (payload, Png1x1Transparent.Length);
+            }
+
             private static byte[] BuildDrawingWithPictureShapePayload() {
                 byte[] drawingInfo = BuildOfficeArtRecord(0xf008, instance: 1, version: 0x00, BuildDrawingInfoPayload());
                 byte[] shape = BuildOfficeArtRecord(0xf00a, instance: 0x004b, version: 0x02, BuildShapePayload(0x00000400, 0x00000a02));

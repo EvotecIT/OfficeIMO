@@ -24,7 +24,7 @@ public partial class VisioDocument {
     private readonly HashSet<string> _loadedForeignParts = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Keeps the document properties and notes the package parts a save has to report because it can't write them.</summary>
-    private void CaptureUnmodelledContent(VisioPackage package, VisioPackagePart documentPart, CancellationToken cancellationToken) {
+    private void CaptureUnmodelledContent(VisioPackage package, VisioPackagePart documentPart, long maxXmlCharacters, CancellationToken cancellationToken) {
         if (ReadProperties(OfficeOpcRelationshipTypes.ExtendedProperties, "Visio extended properties") is { } extended) {
             _loadedExtendedProperties = extended.Elements()
                 .Where(element => element.Name.LocalName is "Company" or "Manager" or "HyperlinkBase" && element.Value.Length > 0).ToArray();
@@ -33,7 +33,7 @@ public partial class VisioDocument {
         VisioPackagePart[] themeParts = documentPart.GetRelationships(OfficeOpcRelationshipTypes.Theme)
             .Where(theme => !theme.IsExternal).Select(package.GetTargetPart).Where(part => !part.GetRelationships().Any())
             .OrderBy(part => part.Name.Length).ThenBy(part => part.Name, StringComparer.Ordinal).ToArray();
-        _loadedThemes = themeParts.Select(part => LoadPackageXml(part, "Visio theme", cancellationToken, preserveWhitespace: true)).ToArray();
+        _loadedThemes = themeParts.Select(part => LoadPackageXml(part, "Visio theme", cancellationToken, maxXmlCharacters, preserveWhitespace: true)).ToArray();
         var themes = new HashSet<string>(themeParts.Select(part => part.Name), StringComparer.OrdinalIgnoreCase);
         // Pictures are either loaded with the shapes that use them or are previews of the file.
         _unmodelledParts = package.Parts
@@ -44,7 +44,7 @@ public partial class VisioDocument {
         XElement? ReadProperties(string relationshipType, string description) {
             OfficeOpcRelationship? relationship = package.GetRelationships(null, relationshipType).FirstOrDefault();
             return relationship?.TargetPartName is { } name && package.PartExists(name)
-                ? LoadPackageXml(package.GetPart(name), description, cancellationToken, preserveWhitespace: true).Root
+                ? LoadPackageXml(package.GetPart(name), description, cancellationToken, maxXmlCharacters, preserveWhitespace: true).Root
                 : null;
         }
     }

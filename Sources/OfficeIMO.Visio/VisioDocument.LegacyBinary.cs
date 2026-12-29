@@ -35,7 +35,7 @@ namespace OfficeIMO.Visio {
             using MemoryStream normalized = VisioLegacyXmlCodec.ToPackage(xml, packageType, normalizationReport, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             using VisioPackage package = VisioPackage.Open(normalized);
-            VisioDocument document = LoadCore(package, filePath: null, cancellationToken: cancellationToken);
+            VisioDocument document = LoadCore(package, filePath: null, cancellationToken, options.Limits.MaxPackageXmlCharacters);
             document._importReport = codec.CreateReport(normalizationReport);
             cancellationToken.ThrowIfCancellationRequested();
             return document;
