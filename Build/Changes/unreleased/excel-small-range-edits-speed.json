@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Formatting many small Excel ranges, such as one row at a time, is faster. Repeating a font, fill, border, alignment or number format change on another range reuses the styles it already worked out."
+  "description": "Formatting many small Excel ranges, such as one row at a time, is faster. Repeating a font, fill, border, alignment or number format change on another range reuses the styles it already worked out.",
+  "pr": 5117
 }
