@@ -1,5 +1,8 @@
 {
   "kind": "fixed",
-  "packages": ["OfficeIMO.Excel"],
-  "description": "Workbooks with new pivot tables, slicers, timelines and pivot charts open in Excel without a crash or repair, and keep the chosen pivot style, layout and date levels."
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Excel opens workbooks with new pivot slicers, timelines and date groups, and shows data bars and icon sets that use the Excel 2010 extension. New pivot tables keep their style, layout and date order.",
+  "pr": 5139
 }
