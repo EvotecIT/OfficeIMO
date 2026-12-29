@@ -659,6 +659,36 @@ public class PdfReadLimitTests {
     }
 
     [Fact]
+    public void ARevisionThatReplacesItsCompressedObjectsStaysWithinAnExactObjectLimit() {
+        // The first revision holds objects 20-27 in object stream 4; the second adds 10-17 in stream 6 and frees 20-27.
+        var pdf = new StringBuilder("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n" +
+            "2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>\nendobj\n");
+        AddObjectStream(4, 20);
+        int first = AddIndex(5, "/Index [20 8]", string.Concat(Enumerable.Range(0, 8).Select(static row => "\u0002\u0004" + (char)row)));
+        AddObjectStream(6, 10);
+        AddIndex(7, "/Index [10 8 20 8] /Prev " + first, string.Concat(Enumerable.Range(0, 8).Select(static row => "\u0002\u0006" + (char)row)) + new string('\0', 24));
+        var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxIndirectObjects = 15 } };
+
+        PdfReadDocument document = PdfReadDocument.Open(PdfEncoding.Latin1GetBytes(pdf.ToString()), options);
+
+        Assert.Single(document.Pages);
+        Assert.Equal(15, document.Objects.Count);
+
+        void AddObjectStream(int number, int firstMember) {
+            string header = string.Concat(Enumerable.Range(0, 8).Select(index => (firstMember + index) + " " + index * 2 + " "));
+            string content = header + string.Concat(Enumerable.Repeat("1 ", 8));
+            pdf.Append(number + " 0 obj\n<< /Type /ObjStm /N 8 /First " + header.Length + " /Length " + content.Length + " >>\nstream\n" + content + "\nendstream\nendobj\n");
+        }
+
+        int AddIndex(int number, string entries, string rows) {
+            int offset = pdf.Length;
+            pdf.Append(number + " 0 obj\n<< /Type /XRef /Root 1 0 R /Size 28 /W [1 1 1] " + entries + " /Length " + rows.Length + " >>\nstream\n" + rows + "\nendstream\nendobj\nstartxref\n" + offset + "\n%%EOF\n");
+            return offset;
+        }
+    }
+
+    [Fact]
     public void AReadLimitMessageNamesTheOptionToRaise() {
         byte[] pdf = BuildManyObjectPdf(100, _ => "1");
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxIndirectObjects = 10 } };

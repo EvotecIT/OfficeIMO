@@ -22,7 +22,7 @@ internal static partial class PdfSyntax {
             } else if (entry.Type == 2) {
                 if (entry.Field1 > int.MaxValue || entry.Field1 < 1 || entry.Field2 > int.MaxValue || entry.Field2 < 0) return false;
                 if (!TryParseObjectFromObjectStream(objects, offsets, (int)entry.Field1, (int)entry.Field2,
-                    item.ObjectNumber, document.ReadOptions.Limits, budget, out _, out int selectedOffset, cancellationToken: cancellationToken) ||
+                    item.ObjectNumber, pdf.Length, document.ReadOptions.Limits, budget, out _, out int selectedOffset, cancellationToken: cancellationToken) ||
                     selectedOffset != item.SourceOffset || item.Generation != 0) return false;
             } else return false;
         }
@@ -100,7 +100,7 @@ internal static partial class PdfSyntax {
     internal static IEnumerable<(int Number, PdfObject Value)> ReadRedactionObjectStreamMembers(PdfStream stream,
         Dictionary<int, PdfIndirectObject> objects, PdfReadLimits limits, PdfDecodedStreamBudget budget, CancellationToken cancellationToken) {
         byte[] data = budget.Decode(stream, objects, limits.MaxDecodedStreamBytes, cancellationToken);
-        if (!TryReadObjectStreamLayout(stream.Dictionary, stream.DataLength, data.Length, limits, out int count, out int first))
+        if (!TryReadObjectStreamLayout(stream.Dictionary, stream.DataLength, data.Length, data.Length, limits, out int count, out int first))
             throw new InvalidDataException("The object stream layout cannot be verified.");
         var pairs = ParsePairs(data, first, count, out bool complete, cancellationToken);
         if (!complete) throw new InvalidDataException("The object stream header cannot be verified.");

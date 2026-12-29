@@ -34,8 +34,14 @@ public sealed partial class PdfDocumentPreflight {
     internal Lazy<string?>? CatalogPreservingExtractionGraphFailure { get; set; }
 
     /// <summary>Whether a metadata revision can be appended with the existing XMP packet kept; evaluated once, only by a metadata edit.</summary>
-    internal Lazy<bool>? XmpMetadataAppendProof { get; set; }
-    internal bool CanPreserveXmpMetadataAppendOnly => XmpMetadataAppendProof?.Value == true;
+    internal Func<CancellationToken, bool>? XmpMetadataAppendProof { get; set; }
+    private int _xmpMetadataAppendProof;
+
+    /// <summary>Whether an appended revision can keep the XMP metadata. The proof may parse the file, so the caller can cancel it; only a finished proof is kept.</summary>
+    internal bool CanPreserveXmpMetadataAppendOnly(CancellationToken cancellationToken) {
+        if (_xmpMetadataAppendProof == 0) _xmpMetadataAppendProof = XmpMetadataAppendProof?.Invoke(cancellationToken) == true ? 1 : 2;
+        return _xmpMetadataAppendProof == 1;
+    }
 
     /// <summary>Redaction-only proof that retained navigation contains only local destinations and GoTo actions.</summary>
     internal Lazy<bool>? RedactionNavigationProof { get; set; }

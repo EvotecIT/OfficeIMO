@@ -255,7 +255,7 @@ internal static class PdfMutationPlanner {
             PdfIncrementalUpdater.HasFinalizableExternalSignatureReservation(pdf, preflight.Probe.Security);
         // A raw trailer is insufficient to prove metadata preservation after structural parsing failed.
         bool metadataPreservationValidated = !RequiresMetadataPreservationValidation(operation) ||
-            preflight.CanPreserveXmpMetadataAppendOnly;
+            preflight.CanPreserveXmpMetadataAppendOnly(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         return PlanCore(preflight, operation, fieldNames, executionPreference, finalizationReservationValidated, metadataPreservationValidated, signatureProfile);
     }

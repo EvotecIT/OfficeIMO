@@ -390,9 +390,9 @@ internal static class PdfInspector {
             // A plan keeps its preflight beyond this call, so the proofs own no caller token and never cache a failure.
             RedactionNavigationProof = new Lazy<bool>(() => readDocument is not null &&
                 PdfRedactionNavigation.CanPreserve(readDocument, CancellationToken.None), LazyThreadSafetyMode.PublicationOnly),
-            XmpMetadataAppendProof = new Lazy<bool>(() => readDocument is not null && info is not null &&
-                PdfIncrementalUpdater.CanPreserveXmpMetadataAppendOnly(rewriteMarkerSource.Parse(CancellationToken.None).Map,
-                    readDocument.Security, info.XmpMetadata), LazyThreadSafetyMode.PublicationOnly),
+            XmpMetadataAppendProof = proofCancellation => readDocument is not null && info is not null &&
+                PdfIncrementalUpdater.CanPreserveXmpMetadataAppendOnly(rewriteMarkerSource.Parse(proofCancellation).Map,
+                    readDocument.Security, info.XmpMetadata),
             RedactionObjectGraphProof = new Lazy<bool>(() => readDocument is not null &&
                 PdfSyntax.CanNormalizeRedactionObjectGraph(pdf, readDocument, CancellationToken.None), LazyThreadSafetyMode.PublicationOnly),
             CatalogPreservingExtractionGraphFailure = new Lazy<string?>(() =>

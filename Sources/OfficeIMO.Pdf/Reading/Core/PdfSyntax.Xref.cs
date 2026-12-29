@@ -517,10 +517,13 @@ internal static partial class PdfSyntax {
         foreach (XrefSection section in sections) if (section.Stream is not null) entryCapacity = Math.Max(entryCapacity, GetXrefEntryCapacity(section.Stream.Dictionary, limits, maximumRows: UndecodedXrefPresizeLimit));
         // Dictionary enumeration follows insertion and removal order, never capacity, so presizing keeps entry order.
         var activeEntries = new Dictionary<int, XrefStreamEntry>(entryCapacity);
+        // The object streams are not decoded yet, so the file size alone bounds the entries.
+        int maximumObjects = limits.GetMaxCompressedObjects(text.Length, long.MaxValue);
         foreach (XrefSection section in sections) {
             cancellationToken.ThrowIfCancellationRequested();
+            ThrowIfTooManyEntries(maximumObjects);
             if (section.Stream is not null) {
-                UpdateActiveCompressedEntries(activeEntries, section.Stream, map, text.Length, decodedStreamBudget, limits,
+                UpdateActiveCompressedEntries(activeEntries, section.Stream, map, maximumObjects, decodedStreamBudget, limits,
                     () => reportUnreadable(section.StreamObjectNumber), cancellationToken);
                 continue;
             }
@@ -529,7 +532,7 @@ internal static partial class PdfSyntax {
             if (section.HybridStreamOffset.HasValue) {
                 var xrefStream = xrefStreams.FirstOrDefault(item => item.Offset == section.HybridStreamOffset.Value);
                 if (xrefStream.Stream is not null)
-                    UpdateActiveCompressedEntries(activeEntries, xrefStream.Stream, map, text.Length, decodedStreamBudget, limits,
+                    UpdateActiveCompressedEntries(activeEntries, xrefStream.Stream, map, maximumObjects, decodedStreamBudget, limits,
                         () => reportUnreadable(xrefStream.ObjectNumber), cancellationToken);
             }
             for (int i = 0; i < section.Entries.Length; i++) {
@@ -538,6 +541,7 @@ internal static partial class PdfSyntax {
             }
         }
 
+        ThrowIfTooManyEntries(maximumObjects);
         bool applied = false;
         if (activeEntries.Count == 0) return false;
 #if NET8_0_OR_GREATER
@@ -560,7 +564,7 @@ internal static partial class PdfSyntax {
 
             int objectStreamNumber = (int)entry.Field1;
             int objectStreamIndex = (int)entry.Field2;
-            if (TryParseObjectFromObjectStream(map, parsedOffsets, objectStreamNumber, objectStreamIndex, entry.ObjectNumber, limits, decodedStreamBudget, out PdfIndirectObject parsed, out int objectStreamOffset, headerMemo, deferredScan, reportRelocated, rejectRelocation, cancellationToken)) {
+            if (TryParseObjectFromObjectStream(map, parsedOffsets, objectStreamNumber, objectStreamIndex, entry.ObjectNumber, text.Length, limits, decodedStreamBudget, out PdfIndirectObject parsed, out int objectStreamOffset, headerMemo, deferredScan, reportRelocated, rejectRelocation, cancellationToken)) {
                 // A deferred object passed the complete-syntax scan, so only eagerly parsed objects can be incomplete.
                 if (parsed.IsValueBuilt && parsed.Value.HasIncompleteSyntax) reportUnreadable(entry.ObjectNumber);
                 map[entry.ObjectNumber] = parsed;
@@ -570,13 +574,17 @@ internal static partial class PdfSyntax {
         }
 
         return applied;
+
+        void ThrowIfTooManyEntries(int maximum) {
+            if (activeEntries.Count > maximum) throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), maximum, activeEntries.Count);
+        }
     }
 
     private static void UpdateActiveCompressedEntries(
         Dictionary<int, XrefStreamEntry> activeEntries,
         PdfStream xrefStream,
         Dictionary<int, PdfIndirectObject> map,
-        int sourceLength,
+        int maximumObjects,
         PdfDecodedStreamBudget decodedStreamBudget,
         PdfReadLimits limits,
         Action reportIncompleteXref,
@@ -589,13 +597,14 @@ internal static partial class PdfSyntax {
         int capacity = GetXrefEntryCapacity(xrefStream.Dictionary, limits, rows);
         if (capacity > 0) activeEntries.EnsureCapacity(activeEntries.Count + capacity);
 #endif
-        // The object streams are not decoded yet, so the file size alone bounds the entries.
-        int maximumObjects = limits.GetMaxCompressedObjects(sourceLength, long.MaxValue);
+        // A revision can add objects before it frees older ones, so the caller checks the limit after the whole section.
+        // Here the entries stop at twice that, whatever the stream decodes to.
+        long maximumEntries = maximumObjects * 2L;
         foreach (XrefStreamEntry entry in ReadXrefStreamEntries(xrefStream.Dictionary, data, reportIncompleteXref, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (entry.Type == 2) {
                 activeEntries[entry.ObjectNumber] = entry;
-                if (activeEntries.Count > maximumObjects)
+                if (activeEntries.Count > maximumEntries)
                     throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), maximumObjects, activeEntries.Count);
             } else {
                 activeEntries.Remove(entry.ObjectNumber);
@@ -841,6 +850,7 @@ internal static partial class PdfSyntax {
         int objectStreamNumber,
         int objectStreamIndex,
         int expectedObjectNumber,
+        int sourceLength,
         PdfReadLimits limits,
         PdfDecodedStreamBudget decodedStreamBudget,
         out PdfIndirectObject parsed,
@@ -880,7 +890,7 @@ internal static partial class PdfSyntax {
 
             objectStream = stream;
             data = decodedStreamBudget.Decode(objectStream, map, int.MaxValue, cancellationToken);
-            if (!TryReadObjectStreamLayout(objectStream.Dictionary, objectStream.DataLength, data.Length, limits, out n, out first)) {
+            if (!TryReadObjectStreamLayout(objectStream.Dictionary, sourceLength, sourceLength + decodedStreamBudget.UsedBytes, data.Length, limits, out n, out first)) {
                 headerMemo?.SetUnreadable(objectStreamNumber, objectStreamIndirect);
                 return false;
             }
