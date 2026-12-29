@@ -110,16 +110,13 @@ public class CsvQuotedFieldPositionBenchmarks {
     [BenchmarkCategory("library:CsvHelper", "case:Default")]
     public CsvReadObservation CsvHelper() {
         using var text = new StringReader(_text);
-        using var reader = new global::CsvHelper.CsvReader(text,
-            new global::CsvHelper.Configuration.CsvConfiguration(CultureInfo.InvariantCulture) {
-                Delimiter = Delimiter.ToString(), HasHeaderRecord = true
-            });
-        if (!reader.Read() || !reader.ReadHeader() || reader.HeaderRecord?.Length != Columns)
+        using var reader = global::CsvHelper.CsvReader.Create(text, CsvHelperSettings.Reader with { Separator = Delimiter });
+        if (reader.Headers.Count != Columns)
             throw new InvalidDataException("Headers differ.");
         var observation = new CsvObservationAccumulator();
         int row = 0;
         while (reader.Read()) {
-            for (int column = 0; column < Columns; column++) Visit(ref observation, reader.GetField(column) ?? throw new InvalidDataException("Null field."), row, column);
+            for (int column = 0; column < Columns; column++) Visit(ref observation, reader.GetString(column), row, column);
             row++;
         }
         return Complete(observation, row);

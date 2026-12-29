@@ -649,6 +649,9 @@ for (int index = 0; index < affinityMasks.Length; index++) {
     }
     benchmarkConfig.AddJob(job);
 }
+#if NET10_0_OR_GREATER
+benchmarkConfig.AddFilter(ExcelGeneratedFormatFilter.Instance);
+#endif
 BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(benchmarkArgs, benchmarkConfig);
 
 static void WriteUsage() {

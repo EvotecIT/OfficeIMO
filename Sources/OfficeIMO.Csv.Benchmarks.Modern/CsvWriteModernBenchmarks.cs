@@ -10,15 +10,10 @@ using MeziantouWriterOptions = Meziantou.Framework.Csv.CsvWriterOptions;
 
 namespace OfficeIMO.Csv.Benchmarks;
 
-/// <summary>CsvHelper 34 source-generated record writers for the shared write records.</summary>
-[CsvRecordMap(typeof(QuotedTextRecord))] internal partial class QuotedTextRecordMap { }
-[CsvRecordMap(typeof(NumberRecord))] internal partial class NumberRecordMap { }
-[CsvRecordMap(typeof(WideRecord))] internal partial class WideRecordMap { }
-
 /// <summary>
-/// The CSV write comparison against CsvHelper 34 and Meziantou.Framework.Csv: the same shapes, sources, sinks and byte-identity validation
-/// as <c>CsvWriteComparisonBenchmarks</c>, which compares CsvHelper 33, Sep, Sylvan and ExcelReader.NET.
-/// CsvHelper 34 writes records through its object mapping and readers through typed fields.
+/// The CSV write comparison against CsvHelper and Meziantou.Framework.Csv: the same shapes, sources, sinks and byte-identity validation
+/// as <c>CsvWriteComparisonBenchmarks</c>, which compares CsvHelper, Sep, Sylvan and ExcelReader.NET.
+/// CsvHelper writes records through its object mapping and readers through typed fields.
 /// </summary>
 [MemoryDiagnoser]
 public class CsvWriteModernBenchmarks : CsvWriteBenchmarkBase {
@@ -211,18 +206,4 @@ public class CsvWriteModernBenchmarks : CsvWriteBenchmarkBase {
         }
     }
 
-}
-
-/// <summary>The date record with CsvHelper 34's format attribute, which is how its mapping takes a date format.</summary>
-[CsvRecord]
-public sealed partial class DateRecordWithFormat {
-    public int Id { get; set; }
-    [CsvFormat(CsvWriteSource.DateFormat)] public DateTime Created { get; set; }
-    [CsvFormat(CsvWriteSource.DateFormat)] public DateTime Modified { get; set; }
-    [CsvFormat(CsvWriteSource.DateFormat)] public DateTime Due { get; set; }
-    public string Label { get; set; } = string.Empty;
-
-    internal static DateRecordWithFormat From(DateRecord record) => new() {
-        Id = record.Id, Created = record.Created, Modified = record.Modified, Due = record.Due, Label = record.Label
-    };
 }

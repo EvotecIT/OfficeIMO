@@ -95,7 +95,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }, ExcelSheet.ReadDataValidationReferences(rule, isExtended));
             }
             if (ordinary.Count != 0) {
-                ordinary.Insert(0, new XlsbGeneratedRecord(BrtBeginDVals, CreateCollection(collection, ordinary.Count, context.Sheet.Name)));
+                ordinary.Insert(0, new XlsbGeneratedRecord(BrtBeginDVals, CreateCollection(collection.Exists ? collection : extendedCollection, ordinary.Count, context.Sheet.Name)));
                 ordinary.Add(new XlsbGeneratedRecord(BrtEndDVals, Array.Empty<byte>()));
             }
             if (extended.Count != 0) {
@@ -153,7 +153,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             int errStyle = IndexOf(ErrorStyles, item.Attribute("errorStyle"), 0, "error style", sheetName);
             int imeMode = IndexOf(ImeModes, item.Attribute("imeMode"), 0, "IME mode", sheetName);
             int typOperator = IgnoresOperator(valType) ? 0 : IndexOf(Operators, item.Attribute("operator"), 0, "operator", sheetName);
-            string? formula1 = XlsbWorksheetMarkup.Child(item, "formula1").InnerText;
+            string? formula1 = XlsbFutureFunctions.ExpandLongText(XlsbWorksheetMarkup.Child(item, "formula1").InnerText.Trim());
             string? formula2 = XlsbWorksheetMarkup.Child(item, "formula2").InnerText;
             bool hasFormula1 = !string.IsNullOrEmpty(formula1);
             bool hasFormula2 = !string.IsNullOrEmpty(formula2);
@@ -166,6 +166,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             bool explicitList = valType == 3 && IsStringLiteral(formula1!);
             uint flags = (uint)valType | (uint)errStyle << 4 | (uint)imeMode << 10 | (uint)typOperator << 20;
             if (explicitList) flags |= ExplicitListFlag;
+            FormulaRole role = valType != 3 ? FormulaRole.Value : explicitList ? FormulaRole.ExplicitList : FormulaRole.ListSource;
+            if (explicitList && XlsbFutureFunctions.TryReadTextConstant(formula1!, out string list) && list.Length > XlsbFutureFunctions.MaximumTextLength) {
+                // Excel writes these in ordinary records, although SpreadsheetML has them in Excel 2010 rules.
+                formula1 = XlsbFutureFunctions.JoinLongText(list);
+                role = FormulaRole.LongList;
+                extended = false;
+            }
             if (XlsbWorkbookMarkup.ReadBoolean(item, "allowBlank") == true) flags |= AllowBlankFlag;
             // showDropDown="1" hides the in-cell drop-down, which is what fSuppressCombo = 1 means.
             if (XlsbWorkbookMarkup.ReadBoolean(item, "showDropDown") == true) flags |= SuppressComboFlag;
@@ -178,7 +185,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             string firstRange = references.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)[0];
             XlsbPayloadWriter.TryParseRange(firstRange, out int anchorRow, out int anchorColumn, out _, out _);
             var anchor = (Row: anchorRow - 1, Column: anchorColumn - 1);
-            byte[]? first = hasFormula1 ? EncodeFormula(context, formula1!, valType == 3 ? (explicitList ? FormulaRole.ExplicitList : FormulaRole.ListSource) : FormulaRole.Value, anchor, ref extended) : null;
+            byte[]? first = hasFormula1 ? EncodeFormula(context, formula1!, role, anchor, ref extended) : null;
             byte[]? second = hasFormula2 ? EncodeFormula(context, formula2!, FormulaRole.Value, anchor, ref extended) : null;
 
             if (extended) {
@@ -200,16 +207,18 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return new XlsbGeneratedRecord(extended ? BrtDVal14 : BrtDVal, payload.ToArray());
         }
 
-        private enum FormulaRole { Value, ListSource, ExplicitList }
+        private enum FormulaRole { Value, ListSource, ExplicitList, LongList }
 
         private static byte[] EncodeFormula(XlsbWorksheetFeatureContext context, string formula, FormulaRole role, (int Row, int Column) anchor, ref bool extended) {
-            byte resultClass = role == FormulaRole.ListSource ? ExcelNativeFormulaOperandTypes.Reference : ExcelNativeFormulaOperandTypes.Value;
+            byte resultClass = role is FormulaRole.ListSource or FormulaRole.LongList ? ExcelNativeFormulaOperandTypes.Reference : ExcelNativeFormulaOperandTypes.Value;
             byte[] encoded = context.EncodeFormula(formula, "data-validation", resultClass);
             int cce = checked((int)BitConverter.ToUInt32(encoded, 0));
             if (cce < 1 || cce >= MaximumFormulaBytes) {
                 throw new NotSupportedException($"Native XLSB generation cannot encode the data-validation formula '{formula}' on worksheet '{context.Sheet.Name}' within the DVParsedFormula size limit.");
             }
-            string? reason = Validate(encoded, 4, cce, role, extended);
+            // Excel marks the call that joins a long list as a reference, like other list sources. PtgFuncVar is the last token.
+            if (role == FormulaRole.LongList) encoded[4 + cce - 4] = 0x02 | ExcelNativeFormulaOperandTypes.Reference;
+            string? reason = role == FormulaRole.LongList ? null : Validate(encoded, 4, cce, role, extended);
             if (reason != null && !extended && Validate(encoded, 4, cce, role, extended: true) == null) {
                 extended = true;
                 reason = null;

@@ -4,6 +4,7 @@
 $script:BenchmarkDataRoot = Join-Path $PSScriptRoot 'Benchmarks'
 $script:BenchmarkRunsRoot = Join-Path $script:BenchmarkDataRoot 'Runs'
 $script:BenchmarkListPath = Join-Path $PSScriptRoot '../Website/data/benchmark_areas.json'
+$script:BenchmarkCatalogPath = Join-Path $PSScriptRoot '../Website/static/data/benchmarks/evidence/index.json'
 
 function Read-BenchmarkDataFile {
     param([Parameter(Mandatory)] [string] $Path)
@@ -154,6 +155,10 @@ function Get-BenchmarkDataProblems {
         if ($library.restriction -eq 'acceptance-required' -and -not $library.acceptance) {
             "$(& $relative $file.FullName): it needs 'acceptance' with what the caller supplies."
         }
+        foreach ($entry in @($library.declare | Where-Object { $_ })) {
+            $listed = @($library.packages | Where-Object id -eq $entry.package | ForEach-Object version)
+            if ($listed.Count -and $entry.version -cnotin $listed) { "$(& $relative $file.FullName): '$($entry.id)' declares version $($entry.version), but its package is listed at $($listed -join ' and ')." }
+        }
         foreach ($name in @($file.BaseName; $library.name; $library.aliases; $library.declare.id) | Where-Object { $_ } | Sort-Object -Unique) {
             if ($names.ContainsKey($name)) { "$(& $relative $file.FullName): the library name '$name' is already used by '$($names[$name].File)'." }
             else { $names[$name] = [pscustomobject]@{ File = $file.BaseName; Words = @(@($library.declare) + $library | Where-Object { $_ -and ($_.id -eq $name -or $_ -eq $library) -and $_.about -and $_.link }).Count -gt 0 } }
@@ -180,6 +185,9 @@ function Get-BenchmarkDataProblems {
         foreach ($library in @($data.libraries) + @($data.dependencies) | Where-Object { $_ }) {
             if (-not $names.ContainsKey($library)) { "${path}: unknown library '$library'; add it under Libraries." }
         }
+        foreach ($id in @($data.page.replaces | Where-Object { $_ })) {
+            if (Test-Path -LiteralPath (Join-Path $Root "Comparisons/$($file.Area)/$id.json")) { "${path}: page.replaces names '$id', which still exists." }
+        }
         # While a merge withdraws lanes, a comparison that may no longer be published still has its old runs.
         $runs = @($published | Where-Object { $_.comparisonId -ceq $file.Id -and -not ($AllowUndeclaredRuns -and $data.notPublishable) })
         if ($runs.Count -eq 0) {
@@ -190,6 +198,8 @@ function Get-BenchmarkDataProblems {
         }
         if (-not $data.page.work) { "${path}: it has a published run, so 'page' needs a title, a task and work for visitors."; continue }
         if (@($lists.tasks.id) -cnotcontains $data.page.task) { "${path}: page.task must be one of $(@($lists.tasks.id) -join ', ')." }
+        # Lanes that are about to be withdrawn still use the old cases; the merge checks the words again afterwards.
+        if ($AllowUndeclaredRuns) { continue }
         # Words for a value nobody measures are a typing mistake or a leftover.
         $known = @(
             Get-BenchmarkVariantValues -Data $data
@@ -245,6 +255,8 @@ function Get-BenchmarkDataProblems {
                     elseif (& $has $words '*') { $words.'*'.Replace('{0}', $value) }
                 }
             ) -join ', '
+            # Libraries can name the same work differently, so only one library's cases can clash.
+            $name = "$($cell.library): $name"
             $variant = $parameters -join ', '
             if (-not $shown.ContainsKey($name)) { $shown[$name] = $variant }
             elseif ($shown[$name] -cne $variant) {
@@ -259,6 +271,7 @@ function Get-BenchmarkDataProblems {
         }
     }
     if (-not $AllowUndeclaredRuns) {
+        Get-BenchmarkUnrecordedResults | ForEach-Object Problem
         foreach ($id in $recorded.comparisonId | Where-Object { -not $ids.ContainsKey($_) } | Sort-Object -Unique) {
             "Runs: results of '$id' are recorded, but no comparison has that id. Keep the file name, or withdraw the runs with Merge-LibraryComparisonBenchmarks.ps1 -WithdrawIneligibleLanes."
         }
@@ -272,6 +285,37 @@ function Get-BenchmarkRunFiles {
     #>
     foreach ($file in Get-ChildItem -LiteralPath $script:BenchmarkRunsRoot -File -Filter '*.json') {
         [pscustomobject]@{ Path = $file.FullName; Data = Read-BenchmarkDataFile $file.FullName }
+    }
+}
+
+function Get-BenchmarkUnrecordedResults {
+    <#
+    .SYNOPSIS
+    Returns the published result files that no run file knows, with the way to record them.
+    .DESCRIPTION
+    A merge or a run writes the result files first and the run files last. When it stops in between, the results are
+    on disk but not recorded, and building the catalog from the run files would lose them.
+    #>
+    $folder = Split-Path -Parent $script:BenchmarkCatalogPath
+    if (-not (Test-Path -LiteralPath $folder)) { return }
+    $recorded = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($file in Get-BenchmarkRunFiles) {
+        foreach ($item in @($file.Data.entry) + @($file.Data.superseded) | Where-Object { $_ }) { [void] $recorded.Add([string] $item.resultSha256) }
+    }
+    $missing = @(Get-ChildItem -LiteralPath $folder -File -Filter '*.json' |
+            Where-Object { $_.Name -match '\.([0-9a-f]{64})\.json$' -and -not $recorded.Contains($Matches[1]) })
+    if ($missing.Count -eq 0) { return }
+    $catalog = (Test-Path -LiteralPath $script:BenchmarkCatalogPath) ? (Read-BenchmarkDataFile $script:BenchmarkCatalogPath).entries : @()
+    foreach ($file in $missing) {
+        $lane = @($catalog | Where-Object artifactFileName -eq $file.Name).laneKey
+        [pscustomobject]@{
+            Path = $file.FullName
+            Name = $file.Name
+            LaneKey = $lane
+            Problem = "Runs: the result '$($file.Name)' is not recorded, so a merge or a run stopped early. " + ($lane ?
+                'Record it with Build-BenchmarkData.ps1 -RecordResults' :
+                'Merge its bundle again with Merge-LibraryComparisonBenchmarks.ps1 -SourcePath <bundle>/index.json') + ', or delete the file to drop it.'
+        }
     }
 }
 
@@ -427,10 +471,17 @@ function Write-BenchmarkCatalog {
 function Save-BenchmarkRuns {
     <#
     .SYNOPSIS
-    Writes each lane of a merged catalog to its own file under Build/Benchmarks/Runs and removes lanes that are gone.
+    Writes each lane of a merged catalog to its own file under Build/Benchmarks/Runs and removes the dropped lanes.
+    Other recorded lanes are left as they are. With -Lane, only those lanes are written.
     #>
     [CmdletBinding()]
-    param([Parameter(Mandatory)] [string] $CatalogPath)
+    param(
+        [Parameter(Mandatory)] [string] $CatalogPath,
+        [string[]] $DroppedLane = @(),
+        [string[]] $Lane
+    )
+
+    $fileName = { param([string] $laneKey) ($laneKey -replace '[^A-Za-z0-9._=-]', '.') + '.json' }
 
     $catalog = [System.Text.Json.JsonDocument]::Parse([System.IO.File]::ReadAllText($CatalogPath)).RootElement
     # Only the whitespace between values is removed, so the file of an unchanged lane stays the same.
@@ -443,11 +494,9 @@ function Save-BenchmarkRuns {
             if ($kind -eq 'entries') { $lanes[$key].entries = $text } else { $lanes[$key].superseded.Add($text) }
         }
     }
-    $written = foreach ($key in $lanes.Keys) {
-        $name = ($key -replace '[^A-Za-z0-9._=-]', '.') + '.json'
-        [System.IO.File]::WriteAllText((Join-Path $script:BenchmarkRunsRoot $name),
+    foreach ($key in $lanes.Keys | Where-Object { -not $Lane -or $_ -cin $Lane }) {
+        [System.IO.File]::WriteAllText((Join-Path $script:BenchmarkRunsRoot (& $fileName $key)),
             '{"entry":' + $lanes[$key].entries + ',"superseded":[' + ($lanes[$key].superseded -join ',') + "]}`n")
-        $name
     }
-    Get-ChildItem -LiteralPath $script:BenchmarkRunsRoot -File -Filter '*.json' | Where-Object Name -NotIn $written | Remove-Item
+    foreach ($key in $DroppedLane) { Remove-Item -LiteralPath (Join-Path $script:BenchmarkRunsRoot (& $fileName $key)) }
 }

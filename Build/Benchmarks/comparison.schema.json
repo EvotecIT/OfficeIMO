@@ -80,6 +80,16 @@
           "minLength": 1,
           "description": "What a visitor must know to read the result fairly."
         },
+        "replaces": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Ids of removed comparisons whose work this one covers. Links to them open this one."
+        },
         "why": {
           "type": "string",
           "minLength": 1,

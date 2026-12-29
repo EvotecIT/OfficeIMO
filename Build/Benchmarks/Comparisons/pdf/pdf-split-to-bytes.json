@@ -16,13 +16,13 @@
       "Density": { "Standard": "light pages", "Dense": "full pages" }
     }
   },
-  "libraries": ["OfficeIMO", "iText", "PDFsharp", "OnePDF", "Meziantou.Framework.Pdf"],
+  "libraries": ["OfficeIMO", "iText", "PDFsharp", "miPDFlib", "OnePDF", "Meziantou.Framework.Pdf"],
   "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",
   "filter": "OfficeIMO.Pdf.Benchmarks.Comparisons.PdfSplitBenchmarks.*",
   "suite": "OfficeIMO.Pdf.SplitToBytes",
   "expectedCases": [
     {
-      "methods": ["OfficeIMO", "IText", "PdfSharp", "OnePdf", "Meziantou"],
+      "methods": ["OfficeIMO", "IText", "PdfSharp", "MiPdf", "OnePdf", "Meziantou"],
       "parameters": {
         "Density": ["Standard", "Dense"],
         "Producer": ["OfficeIMO", "IText"],

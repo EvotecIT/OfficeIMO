@@ -32,7 +32,7 @@ $FixtureRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFrom
 
 $excelProject = Join-Path $repositoryRoot 'Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj'
 $csvProject = Join-Path $repositoryRoot 'Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj'
-# CsvHelper 34 replaced the APIs of the main CSV project, so its lanes run in the Modern project.
+# FourLambda.Csv and Meziantou.Framework.Csv lanes run in the Modern project.
 $csvModernProject = Join-Path $repositoryRoot 'Sources/OfficeIMO.Csv.Benchmarks.Modern/OfficeIMO.Csv.Benchmarks.Modern.csproj'
 $lanes = [ordered]@{
     # 65K sales workbook: OfficeIMO default and single-pass reading against each library's primary reader.
@@ -42,7 +42,7 @@ $lanes = [ordered]@{
             'ExcelPrime') | ForEach-Object { "*MarkPflug65KXlsbBenchmarks.$_" } }
     ExcelGenerated = @{ Project = 'Excel'; Filters = @('*ExcelReaderGeneratedBenchmarks.*') }
     ExcelWriters = @{ Project = 'Excel'; Filters = @('*ExcelReaderGeneratedWriteBenchmarks.OfficeIMO', '*ExcelReaderGeneratedWriteBenchmarks.ExcelReaderNet',
-            '*ExcelReaderGeneratedXlsxWriteBenchmarks.*') }
+            '*ExcelReaderGeneratedWriteBenchmarks.SpreadCheetah') }
     XLBenchReadAll = @{ Project = 'XLBench'; Filters = @('XLBench.Benchmarks.Read.*.OpenAndReadAll') }
     XLBenchSheets = @{ Project = 'XLBench'; Filters = @('XLBench.Benchmarks.MultiSheet.*.OpenAndReadAllSheets') }
     CsvPackageAssets = @{ Project = 'CSV'; Filters = @('*.PackageAssetsCsvBenchmarks.*') }

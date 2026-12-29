@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text;
 using BenchmarkDotNet.Attributes;
 using nietras.SeparatedValues;
-using CsvHelperConfiguration = CsvHelper.Configuration.CsvConfiguration;
 using CsvHelperReader = CsvHelper.CsvReader;
 using CsvHelperWriter = CsvHelper.CsvWriter;
 using DataplatCsvDataReader = Dataplat.Dbatools.Csv.Reader.CsvDataReader;
@@ -25,7 +24,6 @@ public class CsvWideBenchmarks
     private static readonly string[] Headers = CreateHeaders();
     private static readonly DataplatCsvReaderOptions DataplatReaderOptions = new() { HasHeaderRow = true };
     private static readonly DataplatCsvWriterOptions DataplatWriterOptions = new() { NewLine = "\n" };
-    private static readonly CsvHelperConfiguration CsvHelperWriteConfiguration = new(CultureInfo.InvariantCulture) { NewLine = "\n" };
     private static readonly SepReaderOptions SepReadOptions = SepLib.New(',').Reader(options => options with { Unescape = true });
     private static readonly SepWriterOptions SepWriteOptions = SepLib.New(',').Writer(options => options with { WriteHeader = true, Escape = true });
     private static readonly SylvanCsvDataWriterOptions SylvanWriterOptions = new() { NewLine = "\n" };
@@ -314,13 +312,8 @@ public class CsvWideBenchmarks
     public int CsvHelper_WriteProjectedRows()
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvHelperWriter(writer, CsvHelperWriteConfiguration);
-        foreach (var header in Headers)
-        {
-            csv.WriteField(header);
-        }
-
-        csv.NextRecord();
+        using var csv = CsvHelperWriter.Create(writer, CsvHelperSettings.Writer);
+        csv.WriteHeader(Headers);
         foreach (var row in _rows)
         {
             foreach (var value in row)
@@ -328,9 +321,10 @@ public class CsvWideBenchmarks
                 csv.WriteField(value);
             }
 
-            csv.NextRecord();
+            csv.EndRecord();
         }
 
+        csv.Flush();
         return CompleteWrite(writer);
     }
 
@@ -339,13 +333,8 @@ public class CsvWideBenchmarks
     public int CsvHelper_WriteTextRows()
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvHelperWriter(writer, CsvHelperWriteConfiguration);
-        foreach (var header in Headers)
-        {
-            csv.WriteField(header);
-        }
-
-        csv.NextRecord();
+        using var csv = CsvHelperWriter.Create(writer, CsvHelperSettings.Writer);
+        csv.WriteHeader(Headers);
         foreach (string?[] row in _textRows)
         {
             foreach (string? value in row)
@@ -353,9 +342,10 @@ public class CsvWideBenchmarks
                 csv.WriteField(value);
             }
 
-            csv.NextRecord();
+            csv.EndRecord();
         }
 
+        csv.Flush();
         return CompleteWrite(writer);
     }
 
@@ -703,20 +693,14 @@ public class CsvWideBenchmarks
     public int CsvHelper_ReadFields()
     {
         using var reader = new StringReader(_csvText);
-        using var csv = new CsvHelperReader(reader, CultureInfo.InvariantCulture);
+        using var csv = CsvHelperReader.Create(reader, CsvHelperSettings.Reader);
         var fieldCount = 0;
-        if (!csv.Read())
-        {
-            return fieldCount;
-        }
-
-        csv.ReadHeader();
         while (csv.Read())
         {
             for (var i = 0; i < Headers.Length; i++)
             {
-                string? value = csv.GetField(i);
-                fieldCount += 1 + (value?.Length ?? 0);
+                string value = csv.GetString(i);
+                fieldCount += 1 + value.Length;
             }
         }
 

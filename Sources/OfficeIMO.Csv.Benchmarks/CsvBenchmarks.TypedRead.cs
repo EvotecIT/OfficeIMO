@@ -84,7 +84,7 @@ public partial class CsvBenchmarks
     public int CsvHelper_ReadTypedRecords()
     {
         using var reader = new StringReader(_csvText);
-        using var csv = CreateCsvHelperTypedReader(reader);
+        using var csv = CsvHelperReader.Create(reader, CsvHelperSettings.Reader);
         var checksum = 17;
         foreach (CsvBenchmarkRow row in csv.GetRecords<CsvBenchmarkRow>())
         {
@@ -123,10 +123,9 @@ public partial class CsvBenchmarks
         return checksum;
     }
 
-    /// <summary>Includes UTF-8 decoding before mapping records with the text-reader API.</summary>
+    /// <summary>Maps the generated UTF-8 source with CsvHelper.</summary>
     internal int CsvHelper_ReadTypedRecordsUtf8() {
-        using var input = OpenUtf8TextReader();
-        using var csv = CreateCsvHelperTypedReader(input);
+        using var csv = CsvHelperReader.Create(new MemoryStream(_csvUtf8, writable: false), CsvHelperSettings.Reader);
         var checksum = 17;
         foreach (CsvBenchmarkRow row in csv.GetRecords<CsvBenchmarkRow>())
             checksum = AddTypedRowChecksum(checksum, row);
@@ -142,15 +141,6 @@ public partial class CsvBenchmarks
         }
 
         return checksum;
-    }
-
-    // The fixture writes UTC timestamps. Keep their kind, as the other readers do, instead of
-    // CsvHelper's default conversion to local time, which fails validation outside UTC.
-    private static CsvHelperReader CreateCsvHelperTypedReader(TextReader input)
-    {
-        var csv = new CsvHelperReader(input, CultureInfo.InvariantCulture);
-        csv.Context.TypeConverterOptionsCache.GetOptions<DateTime>().DateTimeStyle = DateTimeStyles.RoundtripKind;
-        return csv;
     }
 
     private int AddTypedRowChecksum(int checksum, CsvBenchmarkRow row)
@@ -196,3 +186,7 @@ public partial class CsvBenchmarks
         _typedReadValidationIndex++;
     }
 }
+
+/// <summary>CsvHelper's generated record map for the shared generated rows.</summary>
+[CsvHelper.CsvRecordMap(typeof(CsvBenchmarkRow))]
+internal partial class CsvBenchmarkRowMap { }

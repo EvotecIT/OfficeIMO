@@ -5,7 +5,8 @@
   "page": {
     "title": "Open and read 200 small Excel files",
     "task": "read",
-    "work": "Opens 200 different workbooks with 25 rows and 6 columns one after another and reads every cell."
+    "work": "Opens 200 different workbooks with 25 rows and 6 columns one after another and reads every cell.",
+    "note": "OfficeIMO wrote the Excel files."
   },
   "libraries": ["OfficeIMO", "ClosedXML", "Open XML SDK"],
   "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",

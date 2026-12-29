@@ -299,7 +299,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            text = formula.InnerText;
+            text = Xlsb.Biff12.XlsbFutureFunctions.ExpandLongText(formula.InnerText);
             return true;
         }
 

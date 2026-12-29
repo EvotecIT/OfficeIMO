@@ -18,7 +18,8 @@
         "GeneratedUtf8": "code generated at build time, UTF-8 output"
       }
     },
-    "other": { "GeneratedUtf8Bytes": "code generated at build time, returned as a byte array" }
+    "other": { "GeneratedUtf8Bytes": "code generated at build time, returned as a byte array" },
+    "note": "VYaml always writes UTF-8 bytes. The other libraries write text, except where UTF-8 output is named."
   },
   "libraries": ["OfficeIMO", "YamlDotNet", "SharpYaml", "VYaml", "OneYaml", "Meziantou.Framework.Yaml"],
   "project": "Sources/OfficeIMO.Yaml.Benchmarks/OfficeIMO.Yaml.Benchmarks.csproj",

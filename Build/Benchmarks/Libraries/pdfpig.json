@@ -1,7 +1,7 @@
 {
   "$schema": "../library.schema.json",
   "name": "PdfPig",
-  "packages": [{ "id": "PdfPig", "version": "0.1.15" }],
+  "packages": [{ "id": "PdfPig", "version": "0.1.16" }],
   "license": {
     "expression": "Apache-2.0",
     "url": "https://licenses.nuget.org/Apache-2.0"

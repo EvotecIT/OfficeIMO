@@ -109,7 +109,7 @@ dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Archives.Benchmarks
 dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Archives.Benchmarks -- containers --format 7z-lzma2 --no-large
 ```
 
-On `net10.0` Meziantou.Framework.Compression 1.0.7 takes part in xz and bzip2, in
+On `net10.0` Meziantou.Framework.Compression 1.0.9 takes part in xz and bzip2, in
 writing stored and Deflate ZIP and LZMA2 7z archives, and in reading ZIP, 7z, RAR5,
 tar.gz and tar.zst. It has no gzip, zstd or LZ4 encoder on .NET 10 and does not
 write tar.

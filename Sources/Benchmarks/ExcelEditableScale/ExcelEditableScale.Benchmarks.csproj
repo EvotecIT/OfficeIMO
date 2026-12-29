@@ -21,10 +21,10 @@
 
   <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.105.1" />
-    <PackageReference Include="EPPlus" Version="8.7.2" />
-    <PackageReference Include="NPOI" Version="2.8.1" />
-    <PackageReference Include="RecursiveAI.OneDocument.Spreadsheets" Version="1.0.1" />
-    <PackageReference Include="XLibur.Bundle" Version="0.960.0" />
+    <PackageReference Include="EPPlus" Version="8.7.4" />
+    <PackageReference Include="NPOI" Version="2.8.2" />
+    <PackageReference Include="RecursiveAI.OneDocument.Spreadsheets" Version="1.1.0" />
+    <PackageReference Include="XLibur.Bundle" Version="0.961.0" />
   </ItemGroup>
 
   <ItemGroup>
