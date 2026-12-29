@@ -7,10 +7,31 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private sealed class WorkbookStylesState {
-            internal ExcelPartRef Part;
-            internal ExcelStylesheet? Styles;
-            internal bool Loaded;
+            private volatile AttachedStyles? _attached;
             internal bool Pending;
+
+            internal ExcelStylesheet? Styles => _attached?.Styles;
+
+            // Replaced whole, so a reader needs no lock to see a stylesheet together with the part it belongs to.
+            internal void Attach(ExcelPartRef part, ExcelStylesheet? styles) {
+                if (_attached is not { } current || current.Part != part || !ReferenceEquals(current.Styles, styles)) {
+                    _attached = new AttachedStyles(part, styles);
+                }
+            }
+
+            /// <summary>Puts another stylesheet in the place of the one the state holds.</summary>
+            internal void Replace(ExcelStylesheet styles) => Attach(_attached?.Part ?? default, styles);
+
+            internal bool TryGet(ExcelPartRef part, out ExcelStylesheet? styles) {
+                AttachedStyles? attached = _attached;
+                styles = attached?.Styles;
+                return attached != null && attached.Part == part;
+            }
+
+            private sealed class AttachedStyles(ExcelPartRef part, ExcelStylesheet? styles) {
+                internal ExcelPartRef Part { get; } = part;
+                internal ExcelStylesheet? Styles { get; } = styles;
+            }
         }
 
         // Every styled cell asks for it, so the workbook part holds it.
@@ -23,16 +44,15 @@ namespace OfficeIMO.Excel {
 
         private static void LoadWorkbookStyles(ExcelPartRef workbook, WorkbookStylesState state, CancellationToken cancellationToken = default) {
             ExcelPartRef part = workbook.WorkbookStyles;
-            if (state.Loaded && state.Part == part) return;
+            if (state.TryGet(part, out _)) return;
             byte[] bytes = ReadStylesheetBytes(part, cancellationToken);
-            state.Part = part;
-            state.Styles = bytes.Length == 0 ? null : ExcelStylesheet.Parse(bytes, StylesheetCompatibilityVersion(workbook));
-            state.Loaded = true;
+            state.Attach(part, bytes.Length == 0 ? null : ExcelStylesheet.Parse(bytes, StylesheetCompatibilityVersion(workbook)));
             state.Pending = false;
         }
 
         private static ExcelStylesheet? ReadAttachedStyles(ExcelPartRef workbook, CancellationToken cancellationToken = default) {
             WorkbookStylesState state = StylesState(workbook);
+            if (state.TryGet(workbook.WorkbookStyles, out ExcelStylesheet? attached)) return attached;
             lock (state) {
                 LoadWorkbookStyles(workbook, state, cancellationToken);
                 return state.Styles;
@@ -59,13 +79,24 @@ namespace OfficeIMO.Excel {
             ExcelPartRef workbook = ExcelPartRef.Workbook(this);
             WorkbookStylesState state = StylesState(workbook);
             lock (state) {
-                if (state.Loaded && state.Styles is { } styles && state.Part == workbook.WorkbookStyles
+                if (state.TryGet(workbook.WorkbookStyles, out ExcelStylesheet? attached) && attached is { } styles
                     && styles.TryGetAppliedCellStyle(baseStyle, operation, out uint known)) {
                     return known;
                 }
             }
 
             return DeriveCellStyle(baseStyle, operation);
+        }
+
+        /// <summary>
+        /// The stylesheet the workbook has now, without parsing one or waiting for the lock; null while there is none, or
+        /// while recorded changes are replayed. Styles it derived stay valid for as long as this returns the same one at
+        /// the same <see cref="ExcelStylesheet.DerivationVersion"/>.
+        /// </summary>
+        internal ExcelStylesheet? GetAttachedStylesheet() {
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
+            if (_replayedCellStyles != null) return null;
+            return StylesState(workbook).TryGet(workbook.WorkbookStyles, out ExcelStylesheet? styles) ? styles : null;
         }
 
         // Kept apart so the lambda's captured state is allocated only when the style is not derived yet.
@@ -90,7 +121,7 @@ namespace OfficeIMO.Excel {
 
         private static void TrackStyleEdits(WorkbookStylesState state, ExcelStylesheet styles, int version) {
             if (styles.Version == version || !styles.Changed) return;
-            state.Styles = styles;
+            state.Replace(styles);
             state.Pending = true;
         }
 
@@ -135,7 +166,7 @@ namespace OfficeIMO.Excel {
                     ExcelStylesheet styles = ExcelStylesheet.Parse(bytes, StylesheetCompatibilityVersion(workbook));
                     T result = edit(styles);
                     if (styles.Changed || seedDefaults) {
-                        state.Styles = styles;
+                        state.Replace(styles);
                         state.Pending = true;
                     }
                     if (loadForSave) CommitOwnedWorkbookStyles(workbook, state);
@@ -146,7 +177,7 @@ namespace OfficeIMO.Excel {
         private static void CommitOwnedWorkbookStyles(ExcelPartRef workbook, WorkbookStylesState state, bool forceSave = false) {
             if ((!state.Pending && !forceSave) || state.Styles == null) return;
             WriteStylesheetPart(workbook, workbook.WorkbookStyles, state.Styles.Write());
-            state.Part = workbook.WorkbookStyles;
+            state.Attach(workbook.WorkbookStyles, state.Styles);
             state.Pending = false;
         }
 
@@ -160,7 +191,7 @@ namespace OfficeIMO.Excel {
             lock (state) {
                 LoadWorkbookStyles(workbook, state);
                 if (state.Styles != null) return false;
-                state.Styles = ExcelStylesheet.Parse(Encoding.UTF8.GetBytes(CreatedStylesXml(theme)));
+                state.Replace(ExcelStylesheet.Parse(Encoding.UTF8.GetBytes(CreatedStylesXml(theme))));
                 state.Pending = true;
                 return true;
             }
@@ -196,8 +227,7 @@ namespace OfficeIMO.Excel {
                     if (current.Exists) workbook.DeletePart(current);
                     if (bytes != null) {
                         WorkbookStylesState state = StylesState(workbook);
-                        state.Styles = ExcelStylesheet.Parse(bytes, StylesheetCompatibilityVersion(workbook));
-                        state.Loaded = true;
+                        state.Attach(default, ExcelStylesheet.Parse(bytes, StylesheetCompatibilityVersion(workbook)));
                         state.Pending = true;
                     }
                 } else if (bytes != null) {
@@ -214,9 +244,7 @@ namespace OfficeIMO.Excel {
             ExcelPartRef workbook = ExcelPartRef.Workbook(this);
             WorkbookStylesState state = StylesState(workbook);
             lock (state) {
-                state.Part = workbook.WorkbookStyles;
-                state.Styles = styles;
-                state.Loaded = true;
+                state.Attach(workbook.WorkbookStyles, styles);
                 state.Pending = true;
             }
         });

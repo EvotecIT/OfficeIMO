@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 5118,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Workbooks with pivot tables on many sheets export to PDF much faster, because the pivot tables of all sheets are read together instead of opening the workbook again for each sheet. `ExcelDocument.GetPivotTables` gains the same way, and pivot tables calculated for the PDF take about half the time."
+}

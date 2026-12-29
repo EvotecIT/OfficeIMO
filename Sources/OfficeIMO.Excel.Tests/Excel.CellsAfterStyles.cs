@@ -1,3 +1,4 @@
+using OfficeIMO;
 using OfficeIMO.Excel;
 using Xunit;
 
@@ -79,6 +80,51 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(6d, sheet.Cell(204, 1).GetValue().Value);
             Assert.Equal(2d, sheet.Cell(202, 1).GetValue().Value);
+        }
+
+        [Fact]
+        public void FormattingRowByRowGivesEveryCellItsOwnCombination() {
+            OfficeColor[] fills = { OfficeColor.FromRgb(255, 0, 0), OfficeColor.FromRgb(0, 128, 0), OfficeColor.FromRgb(0, 0, 255) };
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            for (int row = 1; row <= FirstRows; row++) {
+                sheet.Cell(row, 1).Value(row);
+                sheet.Cell(row, 2).Value(new DateTime(2026, 1, 1).AddDays(row));
+                ExcelRange cells = sheet.Range(row, 1, row, 2);
+                if (row % 2 == 0) cells.Bold = true;
+                if (row % 3 == 0) cells.FillColor(fills[row % 9 / 3]);
+                if (row % 5 == 0) cells.Italic = true;
+                if (row % 10 == 0) cells.Bold = false;
+            }
+
+            using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
+            ExcelSheet read = saved.Sheets[0];
+            for (int row = 1; row <= FirstRows; row++) {
+                for (int column = 1; column <= 2; column++) {
+                    ExcelCellStyleInfo style = read.Cell(row, column).GetStyle();
+                    Assert.Equal(row % 2 == 0 && row % 10 != 0, style.Bold);
+                    Assert.Equal(row % 5 == 0, style.Italic);
+                    Assert.Equal(column == 2, style.IsDateLike);
+                    Assert.Equal(row % 3 == 0 ? fills[row % 9 / 3].ToArgbHex() : null, style.FillColorArgb);
+                }
+            }
+        }
+
+        [Fact]
+        public void ARangeFormattedAfterItsNamedStyleWasRedefinedStartsFromTheNewDefinition() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = WriteStyledRows(document);
+            document.DefineNamedStyle("Note", new ExcelStyleDefinition { Italic = true });
+            sheet.ApplyNamedStyle("Note", "A150:B151");
+            sheet.Range(150, 1, 150, 2).Bold = true;
+
+            document.DefineNamedStyle("Note", new ExcelStyleDefinition { WrapText = true });
+            sheet.Range(151, 1, 151, 2).Bold = true;
+
+            ExcelCellStyleInfo style = sheet.Cell(151, 1).GetStyle();
+            Assert.True(style.Bold);
+            Assert.True(style.WrapText);
+            Assert.False(style.Italic);
         }
 
         private static ExcelSheet WriteStyledRows(ExcelDocument document) {
