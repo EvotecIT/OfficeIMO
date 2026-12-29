@@ -249,8 +249,8 @@ namespace OfficeIMO.Excel {
                 if (ExcelDocument.UsesAnotherWorkbook(formula)) {
                     throw new NotSupportedException("A row writer has no links to other workbooks. Set the formula on a cell of an ExcelDocument.");
                 }
-                if (ExcelSheet.IsDynamicArrayFormula(formula)) {
-                    throw new NotSupportedException("A row writer cannot spill a formula over other cells. Set the formula on a cell of an ExcelDocument.");
+                if (ExcelFormulaSpills.IsDynamicArrayFormula(formula)) {
+                    throw new NotSupportedException("A row writer cannot write a formula whose result may spill over other cells, as with UNIQUE(A1:A9)*2. Set the formula on a cell of an ExcelDocument.");
                 }
 
                 // The sanitizer shortens a longer formula instead of refusing it.
