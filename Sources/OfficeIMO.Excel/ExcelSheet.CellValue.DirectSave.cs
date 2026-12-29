@@ -58,12 +58,12 @@ namespace OfficeIMO.Excel {
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
 #endif
         private bool TrySetPendingDirectCell(int row, int column, in ExcelBufferedCell cell) {
-            if (_isBatchOperation || Locking.IsNoLock) return TrySetPendingDirectCellLocked(row, column, cell);
+            if (_isBatchOperation || Locking.IsNoLock) return TryAppendPendingDirectCell(row, column, cell) || TrySetPendingDirectCellLocked(row, column, cell);
             ReaderWriterLockSlim lck = _excelDocument.EnsureLock();
-            if (lck.IsWriteLockHeld) return TrySetPendingDirectCellLocked(row, column, cell);
+            if (lck.IsWriteLockHeld) return TryAppendPendingDirectCell(row, column, cell) || TrySetPendingDirectCellLocked(row, column, cell);
             lck.EnterWriteLock();
             try {
-                return TrySetPendingDirectCellLocked(row, column, cell);
+                return TryAppendPendingDirectCell(row, column, cell) || TrySetPendingDirectCellLocked(row, column, cell);
             } finally {
                 lck.ExitWriteLock();
             }
@@ -148,6 +148,37 @@ namespace OfficeIMO.Excel {
             return TrySetPendingDirectCellCore(row, column, ExcelBufferedCell.Formula(stored));
         }
 
+        /// <summary>
+        /// Adds a plain value after the last buffered cell when nothing the full checks look at can apply: no table, dynamic
+        /// array or pending edit on the sheet, and no cell the worksheet mirrors. False leaves the cell to those checks.
+        /// </summary>
+#if NETCOREAPP3_0_OR_GREATER
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+#endif
+        private bool TryAppendPendingDirectCell(int row, int column, in ExcelBufferedCell cell) {
+            if (_pendingCellValueDirectSaveBuffer is not { } buffer
+                || cell.Kind is not (ExcelBufferedCellKind.Text or ExcelBufferedCellKind.Number or ExcelBufferedCellKind.Int32
+                    or ExcelBufferedCellKind.Int64 or ExcelBufferedCellKind.DateTime or ExcelBufferedCellKind.Boolean)
+                || !buffer.CanAdd(row, column)
+                || buffer.CellCount < PendingDirectCellValueMinimumCellCount
+                || MirrorPendingDirectCellValueBufferToWorksheet
+                || _pendingCellValueDirectSaveThreadId != Environment.CurrentManagedThreadId
+                || _materializingPendingCellValueDirectSaveBuffer
+                || _disablePendingCellValueDirectSaveBuffer
+                || _excelDocument.HasPendingEditsOrDirectSaveState
+                || !IsKnownWithoutTablesOrDynamicArrays()
+                || cell.HasLineBreak
+                || !CanBufferDirectCell(cell)) {
+                return false;
+            }
+
+            buffer.Add(row, column, cell);
+            _excelDocument.MarkFormulaInputMutation();
+            if (!_excelDocument.IsPackageDirty) _excelDocument.MarkPackageDirty();
+            return true;
+        }
+
+        // Every written cell passes this, so it is compiled optimized from the first call.
 #if NETCOREAPP3_0_OR_GREATER
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
 #endif

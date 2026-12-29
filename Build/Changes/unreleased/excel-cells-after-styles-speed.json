@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Writing many cell values to an Excel sheet stays fast after the first range is formatted. A sheet of 50,000 rows with formatted ranges is written in about 12% less time."
+}
