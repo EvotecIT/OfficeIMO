@@ -100,8 +100,12 @@ namespace OfficeIMO.Excel {
 
             if (!declined) yield break;
             // Content behind the rows returned so far needs the XML reader, which goes on after the same cells.
+            // Those all lie within the declared dimension. Single-pass reading returns a row before it reports a
+            // cell outside the dimension, so such a cell comes now.
+            int firstColumn = declaredFirstColumn + firstOrdinal, lastColumn = declaredFirstColumn + lastOrdinal;
             foreach (ExcelCellValueInfo cell in EnumerateCellsXmlFast(ct)) {
-                if (returned > 0) returned--;
+                if (returned > 0 && cell.Row >= firstRow && cell.Row <= lastRow
+                    && cell.Column >= firstColumn && cell.Column <= lastColumn) returned--;
                 else yield return cell;
             }
         }

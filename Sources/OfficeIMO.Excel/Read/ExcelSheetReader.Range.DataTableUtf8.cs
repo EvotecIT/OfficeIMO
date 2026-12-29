@@ -23,8 +23,14 @@ namespace OfficeIMO.Excel {
         }
 
         private DataTable? TryReadRangeAsDataTableUtf8(int r1, int c1, int r2, int cols, bool headersInFirstRow, int workload, CancellationToken ct) {
-            if (!CanUseXmlFastReader()
-                || !TryCreateUtf8SourceToWorksheetEnd(r1, c1, r2, cols, ct, out ExcelUtf8RangeRowSource? source)) return null;
+            if (!CanUseXmlFastReader()) return null;
+            ExcelUtf8RangeRowSource? source;
+            try {
+                if (!TryCreateUtf8SourceToWorksheetEnd(r1, c1, r2, cols, ct, out source)) return null;
+            } catch (Exception exception) when (IsDeclinedByUtf8Source(exception)) {
+                // Indexing checks the whole worksheet. The XML reader needs only the requested cells to be sound.
+                return null;
+            }
             using (source) {
                 return TryBuildDataTableUtf8(source!, r1, r2, 0, cols - 1, headersInFirstRow, requireCellsAtEveryEdge: false, workload, ct);
             }

@@ -172,4 +172,50 @@ public partial class Excel {
             File.Delete(path);
         }
     }
+
+    [Fact]
+    public void Reader_SinglePassCellsOutsideTheDimensionAreReturnedOnce() {
+        const int rows = 24_000;
+        string path = CreateCompactFastPathWorkbook();
+        var xml = new StringBuilder("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">")
+            .Append($"<dimension ref=\"A1:A{rows}\"/><sheetData>");
+        for (int row = 1; row <= rows; row++) {
+            string outside = row == 20_000 ? $"<c r=\"B{row}\"><v>7</v></c>" : "";
+            xml.Append($"<row r=\"{row}\"><c r=\"A{row}\"><v>{row}.125</v></c>{outside}</row>");
+        }
+        xml.Append("</sheetData></worksheet>");
+        try {
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml.ToString()));
+            using ExcelDocument document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
+            var cells = document.Sheets[0].EnumerateCells(new ExcelReaderOptions { EnableSinglePassReading = true }).ToList();
+
+            Assert.Equal(rows + 1, cells.Count);
+            Assert.Equal(rows + 1, cells.Select(cell => (cell.Row, cell.Column)).Distinct().Count());
+            Assert.Equal(7d, Assert.Single(cells, cell => cell.Column == 2).Value);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void Reader_DataTableRangeIgnoresDamageInOtherColumns() {
+        const int rows = 5_000;
+        string path = CreateCompactFastPathWorkbook();
+        var xml = new StringBuilder("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">")
+            .Append($"<dimension ref=\"A1:B{rows}\"/><sheetData>");
+        for (int row = 1; row <= rows; row++) {
+            string style = row == 4_500 ? " s=\"9999\"" : "";
+            xml.Append($"<row r=\"{row}\"><c r=\"A{row}\"><v>{row}</v></c><c r=\"B{row}\"{style}><v>1</v></c></row>");
+        }
+        xml.Append("</sheetData></worksheet>");
+        try {
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml.ToString()));
+            using ExcelDocument document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
+            using DataTable table = document.Sheets[0].ToDataTable($"A1:A{rows}", headersInFirstRow: false);
+
+            Assert.Equal(Enumerable.Range(1, rows).Select(row => (object)(double)row), table.Rows.Cast<DataRow>().Select(row => row[0]));
+        } finally {
+            File.Delete(path);
+        }
+    }
 }
