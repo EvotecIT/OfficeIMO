@@ -225,22 +225,40 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal static string ResizeRelativeWrap(string formula, int fromRows, int fromColumns, int toRows, int toColumns) =>
             RewriteReferences(formula, match => {
-                if (match.Reference.Kind is not (ExcelReferenceKind.Cell or ExcelReferenceKind.Range)) return match.Text;
+                ExcelReferenceKind kind = match.Reference.Kind;
                 // A place the smaller grid lacks stays as it is, so the writer reports it.
                 if (!Fits(match.Reference.Start) || !Fits(match.Reference.End)) return match.Text;
                 string qualifier = match.Reference.IsQualified ? match.Reference.Qualifier + "!" : string.Empty;
                 string start = Resize(match.Reference.Start);
-                return qualifier + start + (match.Reference.Kind == ExcelReferenceKind.Range ? ":" + Resize(match.Reference.End) : string.Empty)
+                return qualifier + start + (kind == ExcelReferenceKind.Cell ? string.Empty : ":" + Resize(match.Reference.End))
                     + (match.HasSpill ? "#" : string.Empty);
 
                 int Row(ExcelReferencePoint point) =>
                     !point.RowAbsolute && point.Row > fromRows / 2 ? point.Row - fromRows + toRows : point.Row;
                 int Column(ExcelReferencePoint point) =>
                     !point.ColumnAbsolute && point.Column > fromColumns / 2 ? point.Column - fromColumns + toColumns : point.Column;
-                bool Fits(ExcelReferencePoint point) => Row(point) > 0 && Column(point) > 0;
-                string Resize(ExcelReferencePoint point) => (point.ColumnAbsolute ? "$" : string.Empty) + ExcelA1.ColumnIndexToLetters(Column(point))
-                    + (point.RowAbsolute ? "$" : string.Empty) + Row(point).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                bool Fits(ExcelReferencePoint point) => (kind == ExcelReferenceKind.WholeColumn || Row(point) > 0) && (kind == ExcelReferenceKind.WholeRow || Column(point) > 0);
+                string Resize(ExcelReferencePoint point) =>
+                    (kind == ExcelReferenceKind.WholeRow ? string.Empty : (point.ColumnAbsolute ? "$" : string.Empty) + ExcelA1.ColumnIndexToLetters(Column(point)))
+                    + (kind == ExcelReferenceKind.WholeColumn ? string.Empty : (point.RowAbsolute ? "$" : string.Empty) + Row(point).ToString(System.Globalization.CultureInfo.InvariantCulture));
             });
+
+        /// <summary>Ends the ranges that reach past a smaller grid at its edge. A range that starts past it stays as it is.</summary>
+        internal static string ClipRanges(string formula, int rows, int columns) =>
+            RewriteReferences(formula, match => {
+                ExcelReference range = match.Reference;
+                if (range.Kind == ExcelReferenceKind.Cell || match.HasSpill || StartsOutside(range, rows, columns)) return match.Text;
+                int Row(ExcelReferencePoint point) => range.Kind == ExcelReferenceKind.WholeColumn ? point.Row : Math.Min(point.Row, rows);
+                int Column(ExcelReferencePoint point) => range.Kind == ExcelReferenceKind.WholeRow ? point.Column : Math.Min(point.Column, columns);
+                ExcelReference clipped = range.WithCoordinates(range.Kind, Row(range.Start), Column(range.Start), Row(range.End), Column(range.End));
+                return clipped.Equals(range) ? match.Text : clipped.ToString();
+            });
+
+        /// <summary>Whether a reference starts past the last row or column of a grid.</summary>
+        internal static bool StartsOutside(ExcelReference reference, int rows, int columns) {
+            reference.GetBounds(out int firstRow, out int firstColumn, out _, out _);
+            return firstRow > rows || firstColumn > columns;
+        }
 
         /// <summary>Rewrites complete syntax-validated references while preserving every other token verbatim.</summary>
         internal static string RewriteReferences(

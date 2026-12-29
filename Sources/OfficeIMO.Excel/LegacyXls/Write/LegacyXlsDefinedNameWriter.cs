@@ -224,6 +224,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             int formulaSheetIndex = localSheetIndex > 0 ? localSheetIndex - 1 : -1;
             reference = ExcelFormulaReferenceRewriter.ResizeRelativeWrap(reference, ExcelA1.MaxRows, ExcelA1.MaxColumns, 65536, 256);
+            reference = ExcelFormulaReferenceRewriter.ClipRanges(reference, 65536, 256);
             if (LegacyXlsFormulaEncoder.TryEncodeListSource(reference, formulaNameIndex, formulaSheetIndex, out byte[] encodedFormula, out reason)) {
                 formula = encodedFormula;
                 return true;

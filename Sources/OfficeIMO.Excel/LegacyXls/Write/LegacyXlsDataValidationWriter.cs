@@ -1,4 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.LegacyXls.Biff;
+using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.OpenXml.Internal;
 using System.Text;
 using System.Xml;
@@ -12,55 +14,40 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private const uint ShowErrorMessageFlag = 0x00080000;
         private const uint ExplicitListFlag = 0x00000080;
 
-        internal static bool SupportsWorksheetDataValidations(
-            ExcelSheet sheet,
-            int sheetIndex,
-            LegacyXlsFormulaNameIndex formulaNameIndex,
-            out string? reason) {
-            reason = null;
-            OfficeXmlNode validations = GetWorksheetDataValidationCollection(sheet);
-            if (validations.Exists && !SupportsDataValidationCollection(validations, out reason)) {
-                return false;
+        /// <summary>Reports the rules that a .xls file can't hold. The others still guard their cells.</summary>
+        /// <param name="sheet">The worksheet.</param>
+        /// <param name="sheetIndex">Its zero-based position.</param>
+        /// <param name="formulaNameIndex">The names its formulas may use.</param>
+        /// <param name="omit">Gets the reason and the cells of a rule, or no cells when all rules are left out.</param>
+        internal static void CheckRules(ExcelSheet sheet, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex, Action<string?, string?> omit) {
+            if (!SupportsDataValidationCollection(GetWorksheetDataValidationCollection(sheet), out string? reason)) {
+                omit(reason, null);
+                return;
             }
-
             foreach (OfficeXmlNode validation in ReadRules(sheet)) {
-                if (!TryCreateRule(validation, sheetIndex, formulaNameIndex, out _, out reason)) {
-                    return false;
-                }
+                if (!TryCreateRule(validation, sheetIndex, formulaNameIndex, out _, out reason)) omit(reason, validation.Attribute("sqref"));
             }
-
-            return true;
         }
 
-        internal static bool TryCreateCollectionPayload(ExcelSheet sheet, out byte[]? payload) {
-            payload = null;
-            int count = ReadRules(sheet).Count;
-            if (count == 0) {
-                return false;
+        /// <summary>Creates the records of the rules that a .xls file can hold: the collection first, or none without rules.</summary>
+        internal static IReadOnlyList<(ushort Type, byte[] Payload)> CreateRecords(ExcelSheet sheet, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex) {
+            var records = new List<(ushort, byte[])>();
+            if (!SupportsDataValidationCollection(GetWorksheetDataValidationCollection(sheet), out _)) return records;
+            foreach (OfficeXmlNode validation in ReadRules(sheet)) {
+                if (TryCreateRule(validation, sheetIndex, formulaNameIndex, out DataValidationRule rule, out _)) {
+                    records.Add((0x01be, BuildRulePayload(rule)));
+                }
             }
+            if (records.Count == 0) return records;
 
             using var stream = new MemoryStream();
             WriteUInt16(stream, 0);
             WriteUInt32(stream, 0);
             WriteUInt32(stream, 0);
             WriteUInt32(stream, 0xffffffff);
-            WriteUInt32(stream, checked((uint)count));
-            payload = stream.ToArray();
-            return true;
-        }
-
-        internal static IReadOnlyList<byte[]> CreateValidationPayloads(
-            ExcelSheet sheet,
-            int sheetIndex,
-            LegacyXlsFormulaNameIndex formulaNameIndex) {
-            var payloads = new List<byte[]>();
-            foreach (OfficeXmlNode validation in ReadRules(sheet)) {
-                if (TryCreateRule(validation, sheetIndex, formulaNameIndex, out DataValidationRule rule, out _)) {
-                    payloads.Add(BuildRulePayload(rule));
-                }
-            }
-
-            return payloads;
+            WriteUInt32(stream, checked((uint)records.Count));
+            records.Insert(0, (0x01b2, stream.ToArray()));
+            return records;
         }
 
         /// <summary>
@@ -80,6 +67,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool SupportsDataValidationCollection(OfficeXmlNode validations, out string? reason) {
             reason = null;
+            if (validations.IsNone) return true;
             if (HasExtensionMetadata(validations)) {
                 reason = "data validation extension metadata";
                 return false;
@@ -207,7 +195,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 typeCode,
                 operatorCode,
                 errorStyleCode,
-                IsExplicitList(type, formula1),
+                type == "list" && Xlsb.Biff12.XlsbFutureFunctions.TryReadTextConstant(formula1, out _),
                 IsTrue(allowBlank),
                 type == "list" && IsTrue(showDropDown),
                 IsTrue(showInputMessage),
@@ -263,7 +251,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 + 4L + formula1Tokens.Length
                 + 4L + formula2Tokens.Length
                 + 2L + (8L * rangeCount);
-            if (payloadLength > ushort.MaxValue) {
+            if (payloadLength > LegacyXlsWriter.BiffMaxRecordDataLength) {
                 reason = "data validation record payload lengths outside BIFF8 limits";
                 return false;
             }
@@ -324,6 +312,18 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
+            if (type == "list" && ExcelSheet.ReadRefusedListReason(formula) is { } refused) {
+                reason = "drop-down lists that Excel refuses. " + refused;
+                return false;
+            }
+
+            // The choices of a typed list are separated by NUL. A comma would be a part of one choice.
+            if (type == "list" && Xlsb.Biff12.XlsbFutureFunctions.TryReadTextConstant(formula, out string choices)) {
+                formula = "\"" + choices.Replace(',', '\0').Replace("\"", "\"\"") + "\"";
+            } else {
+                formula = ExcelFormulaReferenceRewriter.ClipRanges(formula, LegacyXlsWriter.Biff8MaxRows, LegacyXlsWriter.Biff8MaxColumns);
+            }
+
             string? formulaReason;
             bool encoded = type == "list"
                 ? LegacyXlsFormulaEncoder.TryEncodeListSourceWithRelativeReferenceAnchor(formula, formulaNameIndex, sheetIndex, anchorRow, anchorColumn, out tokens, out formulaReason)
@@ -333,12 +333,28 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
+            if (!SupportsRuleTokens(tokens)) {
+                reason = "data validation formulas with references that .xls rules can't hold, such as other workbooks, unions and intersections";
+                return false;
+            }
+
             if (tokens.Length > ushort.MaxValue) {
                 reason = "data validation formula token payload lengths outside BIFF8 limits";
                 return false;
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Whether the tokens are among those a rule may have. Anything of another sheet or workbook needs a name.
+        /// </summary>
+        private static bool SupportsRuleTokens(byte[] tokens) {
+            const int cell3d = 0x1a, area3d = 0x1b, cellError3d = 0x1c, areaError3d = 0x1d, externalName = 0x19;
+            var scanned = new List<LegacyXlsFormulaTokenRecord>();
+            BiffFormulaTokenScanner.ScanTokens(tokens, "DataValidation", null, null, 0, 0x01be, scanned);
+            return scanned.All(static token => token.Token is not (0x0f or 0x10)
+                && (token.Token < 0x20 || (token.Token & 0x1f) is not (0 or cell3d or area3d or cellError3d or areaError3d or externalName)));
         }
 
         private static bool TryParseRanges(string? sequenceOfReferences, out IReadOnlyList<CellRange> ranges, out string? reason) {
@@ -460,15 +476,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             return true;
-        }
-
-        private static bool IsExplicitList(string type, string formula) {
-            return type == "list" && IsQuotedStringLiteral(formula);
-        }
-
-        private static bool IsQuotedStringLiteral(string formula) {
-            string trimmed = formula.Trim();
-            return trimmed.Length >= 2 && trimmed[0] == '"' && trimmed[trimmed.Length - 1] == '"';
         }
 
         private static void WriteFormula(Stream stream, byte[] tokens) {

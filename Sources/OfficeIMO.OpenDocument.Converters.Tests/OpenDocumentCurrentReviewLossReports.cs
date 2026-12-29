@@ -865,7 +865,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void OversizedInlineOdsValidationIsReportedInsteadOfWritingAnInvalidExcelFormula() {
         OdsDocument source = OdsDocument.Create();
         OdsValidation validation = source.AddValidation("Oversized",
-            OdsValidationConditionSyntax.CreateList(new[] { new string('x', 256) }));
+            OdsValidationConditionSyntax.CreateList(new[] { new string('x', 4096) }));
         source.AddSheet("Data").Cell(0, 0).ValidationName = validation.Name;
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
