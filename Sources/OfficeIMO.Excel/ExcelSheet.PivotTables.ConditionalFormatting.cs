@@ -19,17 +19,17 @@ namespace OfficeIMO.Excel {
             }
 
             return target == ExcelPivotRangeTarget.DataBody
-                ? ResolvePivotDataBodyRange(pivot.Location!)
+                ? ResolvePivotDataBodyRange(pivot.Location!, _excelDocument.FindPivotTablePartRef(pivot).ReadPivotXml<PivotXml.PivotTableDefinition>()?.Location)
                 : pivot.Location!;
         }
 
-        private static string ResolvePivotDataBodyRange(string location) {
+        private static string ResolvePivotDataBodyRange(string location, PivotXml.Location? offsets) {
             if (!ExcelA1.TryParseRange(location, out int r1, out int c1, out int r2, out int c2)) {
                 return location;
             }
 
-            int firstRow = r1 < r2 ? r1 + 1 : r1;
-            int firstColumn = c1 < c2 ? c1 + 1 : c1;
+            int firstRow = (int)Math.Min(r2, r1 + (long)(offsets?.FirstDataRow ?? 1U));
+            int firstColumn = (int)Math.Min(c2, c1 + (long)(offsets?.FirstDataColumn ?? 1U));
             return ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(r2, c2);
         }
     }

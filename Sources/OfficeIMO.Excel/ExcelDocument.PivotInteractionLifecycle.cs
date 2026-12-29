@@ -92,8 +92,8 @@ namespace OfficeIMO.Excel {
             }
             string id = RequireRelationshipId(worksheetPart, part);
             OfficeXmlNode worksheet = RequireWorksheetRoot(worksheetPart);
-            RemovePartReference(worksheet, SlicerListExtensionUri, Excel2010PivotInteractionNamespace, "slicerList", "slicer", id);
-            RemovePartReference(worksheet, TableSlicerListExtensionUri, Excel2010PivotInteractionNamespace, "slicerList", "slicer", id);
+            RemovePartReference(worksheet, ExcelExtensionUris.WorksheetSlicers, Excel2010PivotInteractionNamespace, "slicerList", "slicer", id);
+            RemovePartReference(worksheet, ExcelExtensionUris.WorksheetTableSlicers, Excel2010PivotInteractionNamespace, "slicerList", "slicer", id);
             worksheetPart.DeletePart(part);
         }
 
@@ -105,7 +105,7 @@ namespace OfficeIMO.Excel {
             string id = RequireRelationshipId(worksheetPart, part);
             RemovePartReference(
                 RequireWorksheetRoot(worksheetPart),
-                TimelineListExtensionUri,
+                ExcelExtensionUris.WorksheetTimelines,
                 Excel2013PivotInteractionNamespace,
                 "timelineRefs",
                 "timelineRef",
@@ -152,9 +152,9 @@ namespace OfficeIMO.Excel {
                     .ToArray() ?? Array.Empty<string>();
                 string id = RequireRelationshipId(workbookPart, part);
                 OfficeXmlNode workbook = RequireWorkbookRoot(workbookPart);
-                RemovePartReference(workbook, SlicerCachesExtensionUri, Excel2010PivotInteractionNamespace,
+                RemovePartReference(workbook, ExcelExtensionUris.WorkbookSlicerCaches, Excel2010PivotInteractionNamespace,
                     "slicerCaches", "slicerCache", id);
-                RemovePartReference(workbook, TableSlicerCachesExtensionUri, Excel2013PivotInteractionNamespace,
+                RemovePartReference(workbook, ExcelExtensionUris.WorkbookTableSlicerCaches, Excel2013PivotInteractionNamespace,
                     "slicerCaches", "slicerCache", id, Excel2010PivotInteractionNamespace);
                 RemoveSlicerCacheName(workbook, cacheName);
                 workbookPart.DeletePart(part);
@@ -170,7 +170,7 @@ namespace OfficeIMO.Excel {
                     .ToArray() ?? Array.Empty<string>();
                 string id = RequireRelationshipId(workbookPart, part);
                 OfficeXmlNode workbook = RequireWorkbookRoot(workbookPart);
-                RemovePartReference(workbook, TimelineCachesExtensionUri, Excel2013PivotInteractionNamespace,
+                RemovePartReference(workbook, ExcelExtensionUris.WorkbookTimelineCaches, Excel2013PivotInteractionNamespace,
                     "timelineCacheRefs", "timelineCacheRef", id);
                 RemoveSlicerCacheName(workbook, cacheName);
                 workbookPart.DeletePart(part);

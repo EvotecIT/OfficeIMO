@@ -7,11 +7,6 @@ namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         internal const string SlicerGraphicDataUri = "http://schemas.microsoft.com/office/drawing/2010/slicer";
         internal const string TimelineGraphicDataUri = "http://schemas.microsoft.com/office/drawing/2012/timeslicer";
-        private const string SlicerCachesExtensionUri = "{BBE1A952-AA13-448e-AADC-164F8A28A991}";
-        private const string SlicerListExtensionUri = "{A8765BA9-456A-4DAB-B4F3-ACF838C121DE}";
-        private const string TimelineCachesExtensionUri = "{D0CA8CA8-9F24-4464-BF8E-62219DCF47F9}";
-        private const string TimelineListExtensionUri = "{7E03D99C-DC04-49D9-9315-930204A7B6E9}";
-        private const string PivotCacheIdExtensionUri = "{725AE2AE-9491-48BE-B2B4-4EB974FC3084}";
         private const string Excel2010PivotInteractionNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
         private const string Excel2013PivotInteractionNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2010/11/main";
 
@@ -578,10 +573,10 @@ namespace OfficeIMO.Excel {
         }
 
         private void EnsureWorkbookSlicerReference(ExcelPartRef part) =>
-            EnsureWorkbookPartReference(part, SlicerCachesExtensionUri, Excel2010PivotInteractionNamespace, "slicerCaches", "slicerCache", "x14");
+            EnsureWorkbookPartReference(part, ExcelExtensionUris.WorkbookSlicerCaches, Excel2010PivotInteractionNamespace, "slicerCaches", "slicerCache", "x14");
 
         private void EnsureWorkbookTimelineReference(ExcelPartRef part) =>
-            EnsureWorkbookPartReference(part, TimelineCachesExtensionUri, Excel2013PivotInteractionNamespace, "timelineCacheRefs", "timelineCacheRef", "x15");
+            EnsureWorkbookPartReference(part, ExcelExtensionUris.WorkbookTimelineCaches, Excel2013PivotInteractionNamespace, "timelineCacheRefs", "timelineCacheRef", "x15");
 
         private void EnsureWorkbookPartReference(ExcelPartRef part, string extensionUri, string namespaceUri, string listName,
             string referenceName, string prefix, string? referenceNamespaceUri = null, string? referencePrefix = null) {
@@ -595,10 +590,10 @@ namespace OfficeIMO.Excel {
         }
 
         private static void EnsureWorksheetSlicerReference(ExcelPartRef worksheetPart, ExcelPartRef part) =>
-            EnsureWorksheetPartReference(worksheetPart, part, SlicerListExtensionUri, Excel2010PivotInteractionNamespace, "slicerList", "slicer", "x14");
+            EnsureWorksheetPartReference(worksheetPart, part, ExcelExtensionUris.WorksheetSlicers, Excel2010PivotInteractionNamespace, "slicerList", "slicer", "x14");
 
         private static void EnsureWorksheetTimelineReference(ExcelPartRef worksheetPart, ExcelPartRef part) =>
-            EnsureWorksheetPartReference(worksheetPart, part, TimelineListExtensionUri, Excel2013PivotInteractionNamespace, "timelineRefs", "timelineRef", "x15");
+            EnsureWorksheetPartReference(worksheetPart, part, ExcelExtensionUris.WorksheetTimelines, Excel2013PivotInteractionNamespace, "timelineRefs", "timelineRef", "x15");
 
         private static void EnsureWorksheetPartReference(ExcelPartRef worksheetPart, ExcelPartRef part, string extensionUri,
             string namespaceUri, string listName, string referenceName, string prefix, string? referenceNamespaceUri = null,
@@ -618,15 +613,15 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode extension = FindPivotInteractionExtension(extensionList, extensionUri);
             if (extension.IsNone) {
                 extension = extensionList.Append(extensionList.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "ext"));
-                extension.SetAttribute("uri", extensionUri);
             }
+            extension.SetAttribute("uri", extensionUri);
             OfficeXmlNode list = extension.Child(namespaceUri, listName);
             return list.IsNone ? extension.Append(extension.CreateElement(namespaceUri, listName, prefix)) : list;
         }
 
         private static OfficeXmlNode FindPivotInteractionExtension(OfficeXmlNode extensionList, string extensionUri) {
             foreach (OfficeXmlNode extension in extensionList.Children(OfficeXmlNamespaces.SpreadsheetML, "ext")) {
-                if (string.Equals(extension.Attribute("uri"), extensionUri, StringComparison.Ordinal)) return extension;
+                if (string.Equals(extension.Attribute("uri"), extensionUri, StringComparison.OrdinalIgnoreCase)) return extension;
             }
             return default;
         }
@@ -672,7 +667,8 @@ namespace OfficeIMO.Excel {
             list.Elements<PivotXml.PivotCacheDefinitionExtension>().FirstOrDefault(IsMisplacedTimelineMarker)?.Remove();
             PivotXml.PivotCacheDefinitionExtension extension = list.Elements<PivotXml.PivotCacheDefinitionExtension>()
                 .FirstOrDefault(IsPivotCacheIdExtension)
-                ?? list.AppendChild(new PivotXml.PivotCacheDefinitionExtension { Uri = PivotCacheIdExtensionUri });
+                ?? list.AppendChild(new PivotXml.PivotCacheDefinitionExtension());
+            extension.Uri = ExcelExtensionUris.PivotCacheId;
             PivotXml.PivotCacheDefinition2010 marker = extension.GetFirstChild<PivotXml.PivotCacheDefinition2010>()
                 ?? extension.AppendChild(new PivotXml.PivotCacheDefinition2010());
             if (marker.PivotCacheId is not > 0U) {
@@ -689,7 +685,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool IsPivotCacheIdExtension(PivotXml.PivotCacheDefinitionExtension extension) =>
-            string.Equals(extension.Uri, PivotCacheIdExtensionUri, StringComparison.OrdinalIgnoreCase);
+            string.Equals(extension.Uri, ExcelExtensionUris.PivotCacheId, StringComparison.OrdinalIgnoreCase);
 
         // OfficeIMO 4.1 and earlier wrote a timeline marker under a uri Excel reserves for slicer caches.
         private static bool IsMisplacedTimelineMarker(PivotXml.PivotCacheDefinitionExtension extension) =>

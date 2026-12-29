@@ -310,7 +310,7 @@ namespace OfficeIMO.Excel {
             return sharedItems;
         }
 
-        private static PivotXml.FieldGroup CreatePivotFieldGroup(ExcelPivotGrouping grouping, PivotFieldValues? groupItems = null, uint? baseFieldIndex = null, uint? parentFieldIndex = null) {
+        private static PivotXml.FieldGroup CreatePivotFieldGroup(ExcelPivotGrouping grouping, PivotFieldValues? groupItems = null, uint? baseFieldIndex = null) {
             var range = new PivotXml.RangeProperties {
                 AutoStart = grouping.AutoStart,
                 AutoEnd = grouping.AutoEnd,
@@ -325,7 +325,6 @@ namespace OfficeIMO.Excel {
 
             var fieldGroup = new PivotXml.FieldGroup(range);
             if (baseFieldIndex.HasValue) fieldGroup.Base = baseFieldIndex.Value;
-            if (parentFieldIndex.HasValue) fieldGroup.ParentId = parentFieldIndex.Value;
             if (groupItems != null) {
                 fieldGroup.Append(BuildGroupItems(BuildAuthorNumericGroupLabels(grouping) ?? groupItems));
             }
@@ -426,10 +425,9 @@ namespace OfficeIMO.Excel {
         }
 
         private sealed class GeneratedPivotGroupingField {
-            public GeneratedPivotGroupingField(int sourceIndex, int fieldIndex, int? parentFieldIndex, string fieldName, ExcelPivotGroupBy groupBy, ExcelPivotGrouping grouping) {
+            public GeneratedPivotGroupingField(int sourceIndex, int fieldIndex, string fieldName, ExcelPivotGroupBy groupBy, ExcelPivotGrouping grouping) {
                 SourceIndex = sourceIndex;
                 FieldIndex = fieldIndex;
-                ParentFieldIndex = parentFieldIndex;
                 FieldName = fieldName;
                 GroupBy = groupBy;
                 Grouping = grouping;
@@ -438,8 +436,6 @@ namespace OfficeIMO.Excel {
             public int SourceIndex { get; }
 
             public int FieldIndex { get; }
-
-            public int? ParentFieldIndex { get; }
 
             public string FieldName { get; }
 

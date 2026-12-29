@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -5,7 +6,6 @@ using System.Text;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
 
-        private const string WholeDayPivotFilterExtensionUri = "{0605FD5F-26C8-4aeb-8148-2DB25E43C511}";
 
         private static void EnsurePivotFieldItems(PivotXml.PivotField field, PivotXml.CacheField cache) {
             if (field.Items != null) return;
@@ -119,7 +119,7 @@ namespace OfficeIMO.Excel {
                 if (filter.WholeDay) {
                     pivotFilter.Append(new PivotXml.PivotFilterExtensionList(
                         new PivotXml.PivotFilterExtension(new PivotXml.PivotFilter2013 { UseWholeDay = true }) {
-                            Uri = WholeDayPivotFilterExtensionUri
+                            Uri = ExcelExtensionUris.PivotFilterWholeDay
                         }));
                 }
                 pivotFilters.Append(pivotFilter);

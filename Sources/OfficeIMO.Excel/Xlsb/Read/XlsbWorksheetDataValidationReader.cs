@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
@@ -74,7 +75,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     // OfficeIMO states the derived count on save; project it the same way so unchanged content compares equal.
                     int count = _current.Children().Count;
                     if (count != 0) _current.SetUInt32Attribute("count", (uint)count);
-                    if (count != 0 && _extended) _owner.AddExtension(ExcelSheet.Validation2010Extension, _current);
+                    if (count != 0 && _extended) _owner.AddExtension(ExcelExtensionUris.DataValidation, _current);
                     else if (count != 0) _owner.Sheet.AddFeatureElement(_current);
                     _current = default;
                     _extended = false;

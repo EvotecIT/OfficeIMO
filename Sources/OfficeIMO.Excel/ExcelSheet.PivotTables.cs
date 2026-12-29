@@ -252,7 +252,7 @@ namespace OfficeIMO.Excel {
                     CreatedVersion = PivotAuthoringVersion,
                     RefreshedVersion = PivotAuthoringVersion,
                     MinRefreshableVersion = PivotMinimumRefreshableVersion,
-                    RecordCount = effectiveSavePivotCacheRecords ? (uint)sourceRecordCount : 0U,
+                    RecordCount = effectiveSavePivotCacheRecords ? (uint)sourceRecordCount : null,
                     SaveData = effectiveSavePivotCacheRecords,
                     RefreshOnLoad = options?.RefreshOnOpen ?? !effectiveSavePivotCacheRecords
                 };

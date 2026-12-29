@@ -771,10 +771,10 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode extensionList in SelectedWorksheetMetadataChildren(worksheet, "extLst")) {
                 foreach (OfficeXmlNode extension in extensionList.Children(WorksheetMarkup, "ext")) {
                     string? uri = extension.Attribute("uri");
-                    if (!string.Equals(uri, SparklineExtensionUri, StringComparison.OrdinalIgnoreCase)
-                        && !string.Equals(uri, Office2010ConditionalFormattingExtensionUri, StringComparison.OrdinalIgnoreCase)
-                        && !string.Equals(uri, Validation2010Extension, StringComparison.OrdinalIgnoreCase)
-                        && !string.Equals(uri, IgnoredErrors2010Extension, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!string.Equals(uri, ExcelExtensionUris.Sparklines, StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(uri, ExcelExtensionUris.ConditionalFormatting, StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(uri, ExcelExtensionUris.DataValidation, StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(uri, ExcelExtensionUris.IgnoredErrors, StringComparison.OrdinalIgnoreCase)) continue;
                     foreach (OfficeXmlNode reference in ReadSelectedStructuralMarkup(extension)) {
                         if (reference.Is(ExcelFormulaNamespace, "sqref")) yield return reference;
                     }

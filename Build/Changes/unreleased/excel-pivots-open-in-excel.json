@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Workbooks with new pivot tables, slicers, timelines and pivot charts open in Excel without a crash or repair, and keep the chosen pivot style, layout and date levels."
+}
