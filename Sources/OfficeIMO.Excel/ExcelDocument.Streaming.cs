@@ -194,7 +194,7 @@ public partial class ExcelDocument {
                 } else {
                     _binary ??= new BinaryStreamingWorkbook(_format, _archive, sheetOptions, BinaryStreamingStyles.Get(
                         DirectDataSetWorkbookWriter.CreateNativeStreamingStylesXml(model, _theme),
-                        DirectDataSetWorkbookWriter.CreateNativeStreamingTheme(_theme), _theme));
+                        DirectDataSetWorkbookWriter.CreateNativeStreamingTheme(_theme), _theme), _saving);
                     rowCount = await _binary.WriteTable(sheetName, names, rows, writeRow, cancellationToken).ConfigureAwait(false);
                 }
                 _sheets.Add(sheet);

@@ -46,7 +46,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return CreateDirectTabular(new[] { sheetName }, uses1904DateSystem);
         }
 
-        internal static byte[] CreateDirectTabular(IReadOnlyList<string> names, bool uses1904DateSystem) {
+        internal static byte[] CreateDirectTabular(IReadOnlyList<string> names, bool uses1904DateSystem,
+            ExcelStreamingFormulaReferences? references = null) {
             if (names.Count == 0) throw new ArgumentException("A workbook needs a worksheet.", nameof(names));
             using var output = new MemoryStream(Math.Max(256, names.Count * 64));
             XlsbRecordWriter.Write(output, BrtBeginBook);
@@ -57,6 +58,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 XlsbRecordWriter.Write(output, BrtBundleSh, CreateBundleSheetPayload(names[index], index));
             }
             XlsbRecordWriter.Write(output, BrtEndBundleShs);
+            if (references != null) XlsbDefinedNameWriter.WriteStreaming(output, names, references);
             XlsbRecordWriter.Write(output, BrtEndBook);
             return output.ToArray();
         }

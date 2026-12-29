@@ -13,6 +13,20 @@ public sealed partial class PdfDocument {
         return this;
     }
 
+    /// <summary>
+    /// Adds page content that <paramref name="build"/> composes only when the page is laid out. The content can be read more
+    /// than once, so it has to come out the same every time.
+    /// </summary>
+    internal PdfDocument DeferredCanvas(System.Action<PdfPageCanvas> build) {
+        Guard.NotNull(build, nameof(build));
+        AddBlock(new PdfCanvasBlock(() => {
+            var canvas = new PdfPageCanvas();
+            build(canvas);
+            return canvas.Items;
+        }) { AwaitsTextCheck = true });
+        return this;
+    }
+
     /// <summary>Adds a shared OfficeIMO.Drawing shape at the current flow position.</summary>
     internal PdfDocument Shape(OfficeShape shape, OfficeAlignment? alignment = null, double? spacingBefore = null, double? spacingAfter = null, PdfDrawingStyle? style = null, string? linkUri = null, string? linkContents = null) {
         AddBlock(CreateShapeBlock(shape, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents));

@@ -151,15 +151,51 @@ public sealed partial class ExcelChart {
         }
     }
 
+    /// <summary>Gives the texts of the chart the fonts and colors of the workbook's records.</summary>
+    internal void ApplyLegacyTextLooks(LegacyXlsWorkbook workbook, LegacyXls.Projection.LegacyXlsEditableChart.TextLook? all,
+        LegacyXls.Projection.LegacyXlsEditableChart.TextLook? title, LegacyXls.Projection.LegacyXlsEditableChart.TextLook? legend,
+        IReadOnlyDictionary<(OfficeChartAxisGroup Group, ushort Axis), LegacyXls.Projection.LegacyXlsEditableChart.Axis> axes) {
+        if (all != null) {
+            foreach (OfficeXmlNode properties in ChartNode().Parent.Descendants(A, "defRPr").ToList()) Apply(properties, all);
+        }
+        if (Font(title) is { } titleFont) SetTitleTextStyle(Size(titleFont), titleFont.Bold, titleFont.Italic, Color(title!), titleFont.Name);
+        legend = Font(legend) == null ? all : legend; // A legend without a font of its own has the one of the chart.
+        if (Font(legend) is { } legendFont) SetLegendTextStyle(Size(legendFont), legendFont.Bold, legendFont.Italic, Color(legend!), legendFont.Name);
+        foreach (var entry in axes) {
+            (OfficeChartAxisGroup group, ushort type) = entry.Key;
+            if (type > 1) continue;
+            if (Font(entry.Value.Labels) is { } labels) {
+                OfficeColor color = Color(entry.Value.Labels!);
+                if (type == 0) SetCategoryAxisLabelTextStyle(Size(labels), labels.Bold, labels.Italic, color, labels.Name, group);
+                else SetValueAxisLabelTextStyle(Size(labels), labels.Bold, labels.Italic, color, labels.Name, group);
+            }
+            if (Font(entry.Value.Title) is { } caption) {
+                OfficeColor color = Color(entry.Value.Title!);
+                if (type == 0) SetCategoryAxisTitleTextStyle(Size(caption), caption.Bold, caption.Italic, color, caption.Name, group);
+                else SetValueAxisTitleTextStyle(Size(caption), caption.Bold, caption.Italic, color, caption.Name, group);
+            }
+        }
+        Save();
+
+        LegacyXlsFont? Font(LegacyXls.Projection.LegacyXlsEditableChart.TextLook? look) =>
+            look != null && workbook.GetFont(look.FontIndex) is { } font && !string.IsNullOrWhiteSpace(font.Name) ? font : null;
+
+        static OfficeLength? Size(LegacyXlsFont font) => font.Size is >= 1D and <= 409D ? OfficeLength.Points(font.Size.Value) : null;
+
+        // An automatic chart text is black.
+        static OfficeColor Color(LegacyXls.Projection.LegacyXlsEditableChart.TextLook look) =>
+            OfficeColor.TryParse(look.Color, out OfficeColor color) ? color : OfficeColor.FromRgb(0, 0, 0);
+
+        void Apply(OfficeXmlNode properties, LegacyXls.Projection.LegacyXlsEditableChart.TextLook look) {
+            if (Font(look) is { } font) ApplyTextStyle(properties, Size(font), font.Bold, font.Italic, Color(look), font.Name);
+        }
+    }
+
     private void ApplyLegacyChartAnchor(LegacyXlsDrawingAnchor anchor) {
         if (anchor.StartDx == 0 && anchor.StartDy == 0) return;
         ExcelPartRef worksheet = DrawingsPartRef.ParentWorksheet;
         OfficeXmlNode styles = ExcelDocument.ReadWorkbookStyles(worksheet.PackageWorkbook);
-        double digitWidth = ExcelColumnGeometry.GetMaximumDigitWidth(styles, out bool measured);
-        // The XLS projection uses 11-point Aptos for its grid. Its maximum digit width
-        // is eight pixels at 96 DPI, including on hosts that lack the Office font.
-        if (!measured && ExcelDocument.ReadDefaultFont(styles) is { FamilyName: "Aptos", Size: 11D })
-            digitWidth = 8D;
+        double digitWidth = ExcelColumnGeometry.GetMaximumDigitWidth(styles, out _);
         var geometry = ExcelPartRef.CreateGeometryIndex(worksheet, digitWidth);
         OfficeXmlNode marker = GetFromMarker();
         double x = geometry.GetSimpleColumnWidthPixels(anchor.StartColumn + 1) * (anchor.StartDx / 1024d);

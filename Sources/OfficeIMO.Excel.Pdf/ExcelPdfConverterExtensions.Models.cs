@@ -355,6 +355,16 @@ namespace OfficeIMO.Excel.Pdf {
             public int StartColumn { get; }
             public int ColumnCount { get; }
             public IReadOnlyList<int> ColumnIndexes { get; }
+
+            /// <summary>The worksheet row of each entry in <see cref="RowIndexes"/>, read once for all the objects placed on the page.</summary>
+            public int[] GetSourceRows(string?[,] references) =>
+                _sourceRows ??= RowIndexes.Select(row => GetOriginalRowNumber(references, row)).ToArray();
+
+            /// <summary>The worksheet column of each entry in <see cref="ColumnIndexes"/>.</summary>
+            public int[] GetSourceColumns(string?[,] references, int rows) =>
+                _sourceColumns ??= ColumnIndexes.Select(column => GetOriginalColumnNumber(references, column, rows)).ToArray();
+
+            private int[]? _sourceRows, _sourceColumns;
         }
 
         private sealed class MergeLayoutData {

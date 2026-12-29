@@ -1,13 +1,23 @@
 name: Website Build (PR)
 
+# A PR builds the full site when it changes the website or what the site is generated from. Documentation on its own
+# gets the short check below, and the full site is built on master after the merge.
+
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled]
-
+  # Builds the site without deploying it. When the merge also starts the deployment, that builds it instead.
+  push:
+    branches: [master]
+    paths:
+      - "Docs/**"
+      - "README.md"
+      - "MIGRATION.md"
   workflow_dispatch:
 
+# Merges in a row share a build: a push waits for the build before it, and only the newest waiting push runs.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'push' && github.run_attempt == 1 && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -26,6 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       selected: ${{ steps.select.outputs.selected }}
+      documentation: ${{ fromJSON(steps.select.outputs.suites)['website-docs'] }}
+      deployed: ${{ steps.push.outputs.deployed }}
     steps:
       - id: checkout
         uses: actions/checkout@v7
@@ -44,6 +56,83 @@ jobs:
         uses: ./.github/actions/contract-selection
         with:
           suite: website
+      - name: Check links to files in this repository
+        run: python3 Build/validate_documentation_links.py
+      - id: push
+        name: Find out whether the deployment builds this merge
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          deployed=false
+          # select.py treats every push as a full run when it can read the event.
+          export GITHUB_EVENT_PATH=
+          if git fetch --no-tags --depth=1 origin "$BEFORE"; then
+            deployed=$(GITHUB_OUTPUT='' python3 Build/Ci/select.py --base "$BEFORE" | python3 -c 'import json, sys; print(str(json.load(sys.stdin)["website_deployed"]).lower())')
+          fi
+          echo "deployed=$deployed" >> "$GITHUB_OUTPUT"
+
+  documentation:
+    name: Documentation on the website
+    needs: changes
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.changes.outputs.documentation == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          persist-credentials: false
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
+        timeout-minutes: 5
+        with:
+          persist-credentials: false
+      # The same commit as the full build below.
+      - id: engine-checkout
+        name: Check out the website engine
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+        with: &engine
+          repository: EvotecIT/PSPublishModule
+          ref: 98aa3d16c6a5b309beec1968c17630fe72b546ed
+          path: .tools/PSPublishModule
+          persist-credentials: false
+      - name: Retry checkout of the website engine
+        if: steps.engine-checkout.outcome == 'failure'
+        uses: actions/checkout@v7
+        timeout-minutes: 5
+        with: *engine
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: ./.github/actions/nuget-cache
+      - name: Check that the package lists and format tables are current
+        run: dotnet run --project Build/CompatibilityCatalog/OfficeIMO.CompatibilityCatalog.Tool.csproj -c Release -f net10.0 -p:OfficeIMOAnalyzedSeparately=true -- --verify
+      - name: Build the website data, check it and render every page
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # Steps that build or read the API reference, publish the browser tools, or optimize the finished site.
+          SKIP: >-
+            prepare-powershell-tooling,sync-pswriteoffice-content,dotnet-build,verify-benchmark-pages,apidocs,xref-merge,
+            refresh-releases,hosting,verify-website-presentation,llms,sitemap,validate-discovery-artifacts,optimize,
+            verify-optimized-presentation,test-browser-converter,dotnet-publish,overlay-browser-converter,
+            verify-browser-converter,test-browser-converter-performance,agent-ready,seo-doctor,audit
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Social card images take most of the rendering time and need extra packages. The full build draws them.
+          $site = Get-Content -LiteralPath Website/site.json -Raw
+          $withoutCards = $site -replace '("AutoGenerateCards":\s*)true', '$1false'
+          if ($withoutCards -ceq $site) { throw 'Website/site.json no longer turns on AutoGenerateCards. Update this step.' }
+          Set-Content -LiteralPath Website/site.json -Value $withoutCards -NoNewline
+          ./Website/scripts/Sync-PSWriteOfficeApiDocs.ps1 -GuidesOnly
+          ./Website/build.ps1 -CI -PowerForgeRoot "$PWD/.tools/PSPublishModule" -Skip ($env:SKIP -split '[,\s]+')
+
   website-build:
     needs: changes
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft && needs.changes.outputs.selected == 'true'
@@ -66,9 +155,9 @@ jobs:
 
   website-build-manual:
     needs: changes
-    if: github.event_name == 'workflow_dispatch' && needs.changes.outputs.selected == 'true'
-    # The CI wrapper has its own branch-wide cancellation group. Manual runs
-    # use its canonical runner directly and retain this caller's unique group.
+    if: github.event_name == 'workflow_dispatch' && needs.changes.outputs.selected == 'true' || github.event_name == 'push' && needs.changes.outputs.deployed == 'false'
+    # The CI wrapper has its own branch-wide cancellation group. Manual runs and merges
+    # use its canonical runner directly and retain this caller's group.
     permissions:
       actions: read
       contents: read
@@ -126,7 +215,7 @@ jobs:
     name: CI validation
     if: always()
     runs-on: ubuntu-latest
-    needs: [changes, website-build, website-build-manual]
+    needs: [changes, documentation, website-build, website-build-manual]
     steps:
       - name: Require selection and every selected website job
         env:

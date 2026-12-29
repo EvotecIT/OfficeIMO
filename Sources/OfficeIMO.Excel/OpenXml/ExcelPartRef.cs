@@ -41,6 +41,9 @@ namespace OfficeIMO.Excel.OpenXml {
 
         internal object? Identity => _part;
 
+        /// <summary>The state kept with the workbook part for its cell styles.</summary>
+        internal ref object? StylesState => ref Required.StylesState;
+
         private ExcelPackagePart Required => _part ?? throw new InvalidOperationException("There is no part.");
 
         // ---- Parts of the workbook --------------------------------------------------------------------------------

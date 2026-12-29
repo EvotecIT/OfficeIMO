@@ -43,7 +43,7 @@ public static partial class WordOdtConverterExtensions {
             // A frame without a usable size shows the image at its own size.
             OfficeLength? imageWidth = ReadImageSize(image.WidthValue), imageHeight = ReadImageSize(image.HeightValue);
             if (imageWidth == null || imageHeight == null) context.UnsupportedMeasurements++;
-            WordImage picture = target.AddImage(stream, imageWidth, imageHeight, new OfficeIMO.Word.WordImageOptions {
+            WordImage picture = target.ForNextImage().AddImage(stream, imageWidth, imageHeight, new OfficeIMO.Word.WordImageOptions {
                 FileName = fileName,
                 AltTextTitle = (string?)image.Element.Element(OdfNamespaces.Svg + "title"),
                 AltText = (string?)image.Element.Element(OdfNamespaces.Svg + "desc") ?? string.Empty

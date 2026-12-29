@@ -48,7 +48,7 @@ public sealed partial class SharedStringIndexTests {
     }
 
     [Theory]
-    [InlineData("LatePhoneticRun")]
+    [InlineData("LateComment")]
     [InlineData("Items")]
     [InlineData("Cancellation")]
     public void IndexedTable_LargeInitializationExitPreservesRecoveryAndReleasesOpenedStorage(string exit) {
@@ -65,9 +65,9 @@ public sealed partial class SharedStringIndexTests {
         for (int index = 0; index < expected.Length - 1; index++) {
             items.Append("<si><t xml:space=\"preserve\">").Append(expected[index]).Append("</t></si>");
         }
-        if (exit == "LatePhoneticRun") {
-            expected[expected.Length - 1] = "late rich text";
-            items.Append("<si><r><t>late </t></r><r><t>rich text</t></r><rPh sb=\"0\" eb=\"1\"><t>reading</t></rPh></si>");
+        if (exit == "LateComment") {
+            expected[expected.Length - 1] = "late text";
+            items.Append("<si><t>late <!--note-->text</t></si>");
         } else {
             items.Append("<si><t xml:space=\"preserve\">").Append(expected[expected.Length - 1]).Append("</t></si>");
         }
@@ -83,7 +83,7 @@ public sealed partial class SharedStringIndexTests {
             if (exit == "Cancellation") cancellation.Cancel();
             return failedStream;
         }, options);
-        if (exit == "LatePhoneticRun") {
+        if (exit == "LateComment") {
             AssertExactIndexedValues(failed, expected);
         } else if (exit == "Items") {
             var error = Assert.Throws<OfficeLimitExceededException>(() => failed.EnsureLoaded());

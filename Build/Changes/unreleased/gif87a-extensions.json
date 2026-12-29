@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "GIF files with the GIF87a signature and extension blocks, such as frame delays or comments, are accepted."
+}

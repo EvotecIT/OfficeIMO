@@ -26,6 +26,9 @@ namespace OfficeIMO.Excel.Pdf {
 
         internal CancellationToken CancellationToken { get; set; }
 
+        /// <summary>Set for a conversion that writes the PDF once and drops its model, so pages need not be kept for later edits.</summary>
+        internal bool SavesModelOnce { get; set; }
+
         // A composed converter can provide layout data that has no XLSX representation.
         internal Func<string, int, int, (double Left, double Top, double Right, double Bottom)?>? WorksheetCellInsets { get; set; }
         internal IReadOnlyList<WorksheetCanvasGroup>? WorksheetCanvasGroups { get; set; }

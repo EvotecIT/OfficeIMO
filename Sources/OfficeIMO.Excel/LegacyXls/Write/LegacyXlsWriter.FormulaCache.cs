@@ -51,10 +51,11 @@ internal static partial class LegacyXlsWriter {
             byte[]? sharedFormulaPayload,
             string address) {
             OfficeXmlNode valueNode = cell.Child(ViewNamespace, "v");
-            if (valueNode.IsNone && cell.Child(ViewNamespace, "is").IsNone)
-                return LegacyXlsCell.FormulaEmpty(row, column, styleIndex, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload);
             string? dataType = ReadCellType(cell);
             string rawValue = ReadCellScalarText(valueNode);
+            // A value element without text or a type is no result either.
+            if (cell.Child(ViewNamespace, "is").IsNone && (valueNode.IsNone || dataType is null or "n" && string.IsNullOrWhiteSpace(rawValue)))
+                return LegacyXlsCell.FormulaEmpty(row, column, styleIndex, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload);
             if (dataType == "b") {
                 if (string.IsNullOrWhiteSpace(rawValue)) {
                     return OmitResult($"Native XLS saving requires a cached result for formula cell {address}. Enable formula evaluation before saving or save as .xlsx.");
@@ -103,7 +104,6 @@ internal static partial class LegacyXlsWriter {
             }
 
             if ((dataType is "n" or null)
-                && !string.IsNullOrWhiteSpace(rawValue)
                 && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)) {
                 return LegacyXlsCell.FormulaNumber(row, column, styleIndex, number, tokens, formulaExtraData, arrayFormulaPayload, sharedFormulaPayload);
             }

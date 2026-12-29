@@ -136,6 +136,34 @@ namespace OfficeIMO.Tests {
             Assert.Equal(recorded, Cells(Save(openAfterCells: true)));
         }
 
+        [Fact]
+        public void FormattingARowFormatsItsCellsAndNoOthers() {
+            const int rows = 300, shortRow = 292;
+            var date = new DateTime(2026, 1, 1);
+            OfficeColor Fill(int row) => OfficeColor.FromRgb((byte)(row / 10 % 12 * 20), 100, 200);
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            for (int row = 1; row <= rows; row++) {
+                // Even rows end at B and odd rows start at C, so the columns run on from one row into the next.
+                sheet.Cell(row, row % 2 == 0 ? 1 : 3).Value("row " + row);
+                sheet.Cell(row, row % 2 == 0 ? 2 : 4).Value(date);
+                if (row % 10 == 0) sheet.Range(row, 1, row, 4).FillColor(Fill(row));
+            }
+            sheet.Range(shortRow, 1, shortRow, 4).Bold = true;
+
+            using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
+            for (int row = 1; row <= rows; row++) {
+                for (int column = 1; column <= 4; column++) {
+                    ExcelCell cell = saved.Sheets[0].Cell(row, column);
+                    bool written = row % 2 == 0 ? column <= 2 : column >= 3;
+                    Assert.Equal(row == shortRow, cell.Bold);
+                    Assert.Equal(row % 10 == 0 ? Fill(row) : null, cell.FillColor);
+                    if (written && column % 2 == 0) Assert.Equal(sheet.Cell(2, 2).NumberFormat, cell.NumberFormat);
+                    if (written && column % 2 != 0) Assert.Equal("row " + row, cell.GetValue<string>());
+                }
+            }
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
@@ -152,7 +180,14 @@ namespace OfficeIMO.Tests {
             using var output = new PausedStream();
             Task save = Task.Run(() => document.Save(output));
             await output.Started;
+            // A second save that ends first does not end the protection of the one still running.
+            using (var second = new PausedStream()) {
+                Task overlapping = Task.Run(() => document.Save(second));
+                second.Resume();
+                await overlapping;
+            }
             document.Dispose();
+            Assert.Throws<ObjectDisposedException>(() => document.Save(new MemoryStream()));
             // Another workbook takes whatever the first one gave back.
             using (ExcelDocument other = ExcelDocument.Create()) {
                 ExcelSheet cells = other.AddSheet("Other");

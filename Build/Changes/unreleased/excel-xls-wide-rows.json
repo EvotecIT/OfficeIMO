@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Saving XLS no longer fails when the cells of one row take more than 64 KB, as with 256 columns of long formulas or, in forward-only writers, long text.",
+  "pr": 5098
+}

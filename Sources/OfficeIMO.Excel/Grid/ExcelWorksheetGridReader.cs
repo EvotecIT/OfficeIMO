@@ -11,7 +11,8 @@ namespace OfficeIMO.Excel {
         private const string MainNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         private const string DyDescentNamespaceDeclaration = "xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\"";
         private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-        private static readonly string[] CellTypes = { "s", "str", "n", "b", "e" };
+        private const string InlineStringType = "inlineStr";
+        private static readonly string[] CellTypes = { "s", "str", "n", "b", "e", InlineStringType };
         private static readonly string[] FormulaTypes = { "normal", "array", "shared", "dataTable" };
         private static readonly string?[] SmallNumbers = new string?[10000];
 
@@ -243,6 +244,10 @@ namespace OfficeIMO.Excel {
                 FormulaEnd = Bytes("</" + prefix + "f>");
                 Value = Bytes("<" + prefix + "v>");
                 ValueEnd = Bytes("</" + prefix + "v>");
+                InlineString = Bytes("<" + prefix + "is>");
+                InlineStringEnd = Bytes("</" + prefix + "is>");
+                Text = Bytes("<" + prefix + "t");
+                TextEnd = Bytes("</" + prefix + "t>");
                 ValueAndCellEnd = Bytes("</" + prefix + "v></" + prefix + "c>");
             }
 
@@ -260,6 +265,10 @@ namespace OfficeIMO.Excel {
             internal byte[] FormulaEnd { get; }
             internal byte[] Value { get; }
             internal byte[] ValueEnd { get; }
+            internal byte[] InlineString { get; }
+            internal byte[] InlineStringEnd { get; }
+            internal byte[] Text { get; }
+            internal byte[] TextEnd { get; }
             internal byte[] ValueAndCellEnd { get; }
         }
 
@@ -274,6 +283,9 @@ namespace OfficeIMO.Excel {
             private int _rowCellCount;
             private int _rowNumber;
             private int _lastStoredColumn;
+            private int _formulasWithoutValue;
+            private const int FirstMeasuredRows = 32;
+            private const int MeasuredRowsFactor = 16;
             internal int EmptyStyleCells;
             internal string? FirstEmptyStyleCell;
 
@@ -287,6 +299,7 @@ namespace OfficeIMO.Excel {
                 _rowCellCount = 0;
                 _rowNumber = 0;
                 _lastStoredColumn = 0;
+                _formulasWithoutValue = 0;
                 EmptyStyleCells = 0;
                 FirstEmptyStyleCell = null;
             }
@@ -294,8 +307,14 @@ namespace OfficeIMO.Excel {
             internal int Position => _position;
 
             internal bool TryReadRows(ExcelWorksheetGrid rows) {
+                int start = _position, rowsRead = 0, measureAt = FirstMeasuredRows;
                 while (true) {
                     if (Skip(_tags.GridEnd)) return true;
+                    if (rowsRead++ == measureAt) {
+                        // The rows so far show how much markup storage the rest needs, which then grows once.
+                        rows.Root.Tree!.EnsureCapacityForRest(_position - start, _xml.Length - start, MeasuredRowsFactor, _formulasWithoutValue * 2);
+                        measureAt *= MeasuredRowsFactor;
+                    }
                     if (!Skip(_tags.Row)) return false;
                     ExcelGridRow row = rows.AppendRow();
                     _rowCellCount = 0;
@@ -460,7 +479,8 @@ namespace OfficeIMO.Excel {
                 bool hasFormula = hasContent && Skip(_tags.Formula);
                 int column = 0;
                 uint styleIndex = 0;
-                if (!hasFormula
+                bool isInline = ReferenceEquals(cellType, InlineStringType);
+                if (!hasFormula && !isInline
                     && TryReadStoredColumn(referenceText, _rowNumber, out column)
                     && column > _lastStoredColumn
                     && (!style || TryReadCanonicalIndex(styleText, out styleIndex))) {
@@ -493,6 +513,12 @@ namespace OfficeIMO.Excel {
                     if (Skip(_tags.Value)) {
                         if (!TryReadText(_tags.ValueEnd, out string? text)) return false;
                         cell.Append(cell.CreateElement(Spreadsheet, "v")).SetInnerText(text!);
+                    } else if (hasFormula) {
+                        // Such a workbook is calculated next, which adds a value element with its text and the value type.
+                        _formulasWithoutValue++;
+                        if (!type) cell.Tree!.ReserveAttribute(cell.Node);
+                    } else if (isInline && Skip(_tags.InlineString) && !TryReadInlineText(cell)) {
+                        return false;
                     }
                     if (!Skip(_tags.CellEnd)) return false;
                 }
@@ -548,6 +574,28 @@ namespace OfficeIMO.Excel {
                     value = value * 10 + (uint)(digit - '0');
                 }
                 return true;
+            }
+
+            /// <summary>Reads the one <c>t</c> element of an inline string; rich text stays with the XML reader.</summary>
+            private bool TryReadInlineText(OfficeXmlNode cell) {
+                OfficeXmlNode inline = cell.CreateElement(Spreadsheet, "is");
+                OfficeXmlNode textElement = inline.CreateElement(Spreadsheet, "t");
+                if (!Skip(_tags.Text)) return false;
+                bool hasContent, space = false;
+                while (true) {
+                    if (!TryReadAttribute(out ReadOnlySpan<byte> name, out ReadOnlySpan<byte> value, out hasContent, out bool done)) return false;
+                    if (done) break;
+                    if (space || !Is(name, "xml:space"u8) || !Is(value, "preserve"u8)) return false;
+                    space = true;
+                    textElement.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+                }
+                if (hasContent && !Skip(_tags.TextEnd)) {
+                    if (!TryReadText(_tags.TextEnd, out string? text, keepsOuterSpace: true, keepsBlank: space)) return false;
+                    textElement.SetInnerText(text!);
+                }
+                inline.Append(textElement);
+                cell.Append(inline);
+                return Skip(_tags.InlineStringEnd);
             }
 
             private bool TryReadFormula(OfficeXmlNode cell) {
@@ -612,38 +660,65 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            private bool TryReadText(byte[] endTag, out string? text) {
+            private bool TryReadText(byte[] endTag, out string? text, bool keepsOuterSpace = false, bool keepsBlank = false) {
                 text = null;
                 int length = _xml.Slice(_position).IndexOf((byte)'<');
                 if (length <= 0) return false;
                 ReadOnlySpan<byte> raw = _xml.Slice(_position, length);
-                bool escaped = false;
+                bool escaped = false, ascii = true, blank = true;
                 foreach (byte character in raw) {
                     // A raw '>' could close "]]>", and a carriage return would need XML line-end normalization.
-                    if ((character < 0x20 && character != (byte)'\t' && character != (byte)'\n') || character >= 0x7F || character == (byte)'>') return false;
+                    if ((character < 0x20 && character != (byte)'\t' && character != (byte)'\n') || character == 0x7F || character == (byte)'>') return false;
                     if (character == (byte)'&') escaped = true;
+                    if (character > 0x7F) ascii = false;
+                    if (character > (byte)' ') blank = false;
                 }
-                if (raw[0] <= (byte)' ' || raw[raw.Length - 1] <= (byte)' ') return false;
+                if (blank && !keepsBlank || !keepsOuterSpace && (raw[0] <= (byte)' ' || raw[raw.Length - 1] <= (byte)' ')) return false;
                 _position += length;
                 if (!Skip(endTag)) return false;
-                if (!escaped) { text = Number(raw); return true; }
-                text = TryDecode(raw);
+                text = ascii ? Number(raw) : TryReadUtf8(raw);
+                if (escaped && text != null) text = TryDecode(text);
                 return text != null;
             }
 
-            private static string? TryDecode(ReadOnlySpan<byte> raw) {
-                var text = new StringBuilder(raw.Length);
-                for (int index = 0; index < raw.Length; index++) {
-                    if (raw[index] != (byte)'&') { text.Append((char)raw[index]); continue; }
-                    ReadOnlySpan<byte> rest = raw.Slice(index);
-                    if (Matches(rest, 0, "&quot;")) { text.Append('"'); index += 5; }
-                    else if (Matches(rest, 0, "&amp;")) { text.Append('&'); index += 4; }
-                    else if (Matches(rest, 0, "&lt;")) { text.Append('<'); index += 3; }
-                    else if (Matches(rest, 0, "&gt;")) { text.Append('>'); index += 3; }
-                    else if (Matches(rest, 0, "&apos;")) { text.Append('\''); index += 5; }
-                    else return null;
+            /// <summary>Text outside ASCII; null for bytes or characters XML does not allow, which the XML reader reports.</summary>
+            private static string? TryReadUtf8(ReadOnlySpan<byte> raw) {
+                string text;
+                try {
+#if NET5_0_OR_GREATER
+                    text = StrictUtf8.GetString(raw);
+#else
+                    text = StrictUtf8.GetString(raw.ToArray());
+#endif
+                } catch (DecoderFallbackException) {
+                    return null;
                 }
-                return text.ToString();
+                return text.IndexOf('\uFFFE') < 0 && text.IndexOf('\uFFFF') < 0 ? text : null;
+            }
+
+            private static string? TryDecode(string raw) {
+                var text = new StringBuilder(raw.Length);
+                int copied = 0;
+                for (int index = raw.IndexOf('&'); index >= 0; index = raw.IndexOf('&', copied)) {
+                    int end = raw.IndexOf(';', index);
+                    if (end < 0) return null;
+                    char? character = raw.Substring(index + 1, end - index - 1) switch {
+                        "quot" => '"',
+                        "amp" => '&',
+                        "lt" => '<',
+                        "gt" => '>',
+                        "apos" => '\'',
+                        // The line breaks and tabs of cell text, as writers spell them.
+                        "#10" or "#xa" or "#xA" => '\n',
+                        "#13" or "#xd" or "#xD" => '\r',
+                        "#9" or "#x9" => '\t',
+                        _ => null
+                    };
+                    if (character == null) return null;
+                    text.Append(raw, copied, index - copied).Append(character.Value);
+                    copied = end + 1;
+                }
+                return text.Append(raw, copied, raw.Length - copied).ToString();
             }
 
             private bool Skip(ReadOnlySpan<byte> token) {

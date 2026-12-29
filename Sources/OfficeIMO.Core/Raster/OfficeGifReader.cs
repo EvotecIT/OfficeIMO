@@ -132,8 +132,7 @@ internal static class OfficeGifReader {
                     if (offset >= bytes.Length) {
                         return false;
                     }
-                    if (validateAllFrames && signature != "GIF89a") return false;
-
+                    // GIF87a encoders wrote extension blocks before GIF89a defined them, and decoders read them alike.
                     byte label = bytes[offset++];
                     if (label == 0xF9) {
                         if (!TryReadGraphicControlExtension(

@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Reading an XLSX sheet with a million text cells that rarely repeat takes about a quarter less time, and the reader no longer keeps every string in memory until the workbook closes. This applies when the workbook declares how many cells use its shared strings, as Excel does.",
+  "pr": 5077
+}

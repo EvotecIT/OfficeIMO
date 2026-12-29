@@ -5,7 +5,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
     internal static partial class LegacyPptPreservingWriter {
         private static bool TryRewriteShapeContainer(
             LegacyPptRecord shapeContainer, ProjectedShapeEdit edit,
-            out byte[] bytes) {
+            bool anchorUsesEmus, out byte[] bytes) {
             LegacyPptWriter.LegacyPptWriterTextBoxContent? textContent =
                 null;
             if (edit.TextFormatting != null
@@ -57,9 +57,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             foreach (LegacyPptRecord child in shapeContainer.Children) {
                 if (!patchedGroupCoordinate
                     && child.Type == OfficeArtFspgr) {
-                    children.Add(LegacyPptWriter
-                        .BuildPreservedGroupCoordinateRecord(child,
-                            edit.GroupCoordinate!));
+                    byte[] coordinates = LegacyPptWriter.BuildPreservedGroupCoordinateRecord(child, edit.GroupCoordinate!);
+                    // The unit follows from these values, and the shapes that stay as they are keep the old one.
+                    if (LegacyPptGroupCoordinates.UsesEmus(LegacyPptRecordReader.ReadSingle(coordinates, 0,
+                            new LegacyPptImportOptions())) != LegacyPptGroupCoordinates.UsesEmus(child)) {
+                        bytes = shapeContainer.CopyRecordBytes();
+                        return false;
+                    }
+                    children.Add(coordinates);
                     patchedGroupCoordinate = true;
                 } else if (child.Type == OfficeArtFsp
                     && (!patchedFsp
@@ -93,7 +98,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     && (child.Type == OfficeArtClientAnchor
                         || child.Type == OfficeArtChildAnchor)) {
                     children.Add(BuildAnchor(child.Type, child.Instance,
-                        edit.Bounds.Value));
+                        edit.Bounds.Value, anchorUsesEmus));
                     patchedAnchor = true;
                 } else if (!patchedPrimaryFopt
                            && child.Type == OfficeArtFopt) {

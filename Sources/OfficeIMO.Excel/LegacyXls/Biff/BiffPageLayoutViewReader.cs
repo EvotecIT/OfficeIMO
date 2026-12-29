@@ -3,7 +3,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private const int FutureRecordHeaderLength = 12;
         private const int FixedPayloadLength = FutureRecordHeaderLength + 4;
 
-        internal static bool TryRead(BiffRecord record, out uint? zoomScale) {
+        internal static bool TryRead(BiffRecord record, out bool enabled, out uint? zoomScale) {
+            enabled = false;
             zoomScale = null;
             if (record.Type != (ushort)BiffRecordType.Plv || record.Payload.Length < FutureRecordHeaderLength) {
                 return false;
@@ -19,6 +20,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 if (scale >= 10 && scale <= 400) {
                     zoomScale = scale;
                 }
+
+                // Excel writes the record for every worksheet. The first flag says whether the view is on.
+                enabled = (BiffRecordReader.ReadUInt16(record.Payload, FutureRecordHeaderLength + 2) & 0x0001) != 0;
             }
 
             return true;

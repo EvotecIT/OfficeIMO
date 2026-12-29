@@ -52,7 +52,7 @@ internal sealed partial class ExcelStylesheet {
         previous.Parent.InsertBefore(font, previous);
         previous.Remove();
         _styleEntries.Remove((fonts, "font"));
-        _cellStyleOperations.Clear();
+        ForgetCellStyleOperations();
         return true;
     }
 

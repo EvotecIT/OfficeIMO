@@ -239,8 +239,7 @@ internal static class JupyterReaderAdapter {
             return new ProjectedOutput(JupyterTerminalText.ReadStream(outputs, ref index, maxCharacters, out truncated), false);
         }
         if (output.Kind == JupyterOutputKind.Error) {
-            return new ProjectedOutput(JupyterTerminalText.Render(
-                output.GetErrorText(maxCharacters, out truncated, cancellationToken, preferTraceback: true)), false);
+            return new ProjectedOutput(output.GetErrorText(maxCharacters, out truncated, cancellationToken), false);
         }
         if (output.Data.TryGetValue("text/markdown", out JsonElement markdown)) {
             string markdownText = JupyterJson.ReadText(markdown, maxCharacters, out truncated);

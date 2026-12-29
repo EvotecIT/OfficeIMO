@@ -18,7 +18,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     out LegacyPptWriterTextBoxContent? content, out string? reason)) return content!;
             OmitOrRefuse(PptFeature.RichText, "ppt-write-rich-text", reason);
             OfficeXmlNode shape = CopySimplifiedTextShape(textBox, fonts, ref pictureBullets);
-            if (!TryBuildTextBoxContent(shape, fonts, pictureBullets, out content, out reason)) {
+            if (!TryBuildTextBoxContent(shape, textBox, fonts, pictureBullets, out content, out reason)) {
                 throw new NotSupportedException(reason);
             }
             return content!;
@@ -38,7 +38,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             foreach (OfficeXmlNode child in body.Children().ToList()) child.Remove();
             body.Append(body.CreateElement(A, "bodyPr"));
             body.Append(body.CreateElement(A, "p"));
-            if (!TryBuildTextBoxContent(shape, fonts, LegacyPptWriterPictureBulletCatalog.Empty,
+            if (!TryBuildTextBoxContent(shape, textBox, fonts, LegacyPptWriterPictureBulletCatalog.Empty,
                     out LegacyPptWriterTextBoxContent? content, out string? reason)) throw new NotSupportedException(reason);
             return content!;
         }
@@ -70,6 +70,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             Func<OfficeXmlNode, OfficeColor?> resolveColor = color =>
                 PowerPointEffectiveRunStyleResolver.ResolveTextColorElementForExport(color, textBox);
+            ShareIndentPairs(paragraphs, textBox);
             var ruler = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (OfficeXmlNode paragraph in paragraphs) {
                 foreach (OfficeXmlNode child in paragraph.Children().ToList()) {
@@ -132,6 +133,32 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 TryWriteCharacterException(Stream.Null, node, fonts, out _, excludeMetadata: true)
                 && TryReadTextSpecialInfo(node, out _, out _), resolveColor);
 
+        // Gives all paragraphs of a level the margin and indent of the first one that states any, in whole master units.
+        private static void ShareIndentPairs(IReadOnlyList<OfficeXmlNode> paragraphs, PowerPointTextBox textBox) {
+            foreach (IGrouping<int, OfficeXmlNode> level in paragraphs.GroupBy(paragraph =>
+                         Math.Min(4, Math.Max(0, paragraph.Child(A, "pPr").Int("lvl") ?? 0))).ToList()) {
+                OfficeXmlNode first = level.Select(paragraph => paragraph.Child(A, "pPr")).FirstOrDefault(StatesIndent);
+                if (first.IsNone) continue;
+                (int margin, int indent) = ResolveIndentPair(first, textBox, level.Key);
+                // The margin, the indent and their sum each have to fit the field that holds them.
+                int marginUnits = ToMasterUnits(margin, short.MinValue, short.MaxValue);
+                int left = ToEmus(marginUnits);
+                int relative = ToEmus(ToMasterUnits((long)margin + indent, short.MinValue + Math.Max(0, marginUnits),
+                    short.MaxValue + Math.Min(0, marginUnits)) - marginUnits);
+                foreach (OfficeXmlNode paragraph in level) {
+                    OfficeXmlNode properties = paragraph.Child(A, "pPr");
+                    if (properties.IsNone) properties = paragraph.InsertBefore(paragraph.CreateElement(A, "pPr"), paragraph.FirstChild);
+                    properties.SetInt32Attribute("marL", left);
+                    properties.SetInt32Attribute("indent", relative);
+                }
+            }
+        }
+
+        private static int ToMasterUnits(long emus, int minimum, int maximum) =>
+            (int)Math.Min(maximum, Math.Max(minimum, Math.Round(emus / 1587.5D, MidpointRounding.AwayFromZero)));
+
+        private static int ToEmus(int masterUnits) => (int)Math.Round(masterUnits * 1587.5D, MidpointRounding.AwayFromZero);
+
         private static void SimplifyParagraph(OfficeXmlNode properties, LegacyPptWriterFontCatalog fonts,
             Func<OfficeXmlNode, OfficeColor?> resolveColor, Dictionary<string, string> ruler) {
             if (properties.IsNone) return;
@@ -139,14 +166,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (properties.Attribute("lvl") != null) properties.SetInt32Attribute("lvl", level);
             KeepWritable(properties, node =>
                 TryWriteParagraphException(Stream.Null, node, fonts, out _, allowAutoNumbering: true, excludeRuler: true)
-                && TryBuildTextRulerRecord(new[] { ParagraphOf(node) }, out _, out _), resolveColor);
+                && TryBuildTextRulerRecord(new[] { ParagraphOf(node) }, textBox: null, out _, out _), resolveColor);
             // One ruler serves the whole text, so the first paragraph that sets a value decides it.
-            foreach (string name in new[] { "marL", "indent", "defTabSz" }) {
-                string? value = properties.Attribute(name);
-                if (value != null && !KeepsRulerValue(ruler, name == "defTabSz" ? name : name + level, value)) {
-                    properties.RemoveAttribute(name);
-                }
-            }
+            string? defaultTab = properties.Attribute("defTabSz");
+            if (defaultTab != null && !KeepsRulerValue(ruler, "defTabSz", defaultTab)) properties.RemoveAttribute("defTabSz");
             OfficeXmlNode tabs = properties.Child(A, "tabLst");
             if (tabs.Exists && !KeepsRulerValue(ruler, "tabLst", string.Join(";", tabs.Children(A, "tab").ToList()
                     .Select(tab => tab.Attribute("pos") + tab.Attribute("algn"))))) tabs.Remove();

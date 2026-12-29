@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Titles and bodies of `.ppt` files saved by PowerPoint are no longer empty, and their hanging indents, lower bullet levels, subtitles, default text size and grouped shapes look as they do in PowerPoint; slides also keep their indents when saved as `.ppt`. Images of slides draw table text without a size at the inherited size, 18 points by default, instead of 10.",
+  "pr": 5074
+}

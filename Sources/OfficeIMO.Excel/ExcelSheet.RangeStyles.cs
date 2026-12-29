@@ -74,7 +74,7 @@ public partial class ExcelSheet {
     private void StyleArea(int firstRow, int firstColumn, int lastRow, int lastColumn, RangeStyle style) {
         ExcelStyleOperation? operation = style.Operation;
         for (int row = firstRow; row <= lastRow; row++) {
-            for (int column = firstColumn; column <= lastColumn; column++) {
+            for (int column = StyleBufferedCells(row, firstColumn, lastColumn, style); column <= lastColumn; column++) {
                 if (operation != null && TryDeferCellStyle(row, column, operation)) continue;
                 WriteCellStyle(row, column, ApplyRangeStyleToCell, style);
             }
@@ -82,14 +82,37 @@ public partial class ExcelSheet {
     }
 
     /// <summary>
+    /// Styles the buffered cells that start the range's part of a row, finding their place once, and returns the first
+    /// column left for <see cref="WriteCellStyle(int, int, ExcelStyleOperation)"/>.
+    /// </summary>
+#if NETCOREAPP3_0_OR_GREATER
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+#endif
+    private int StyleBufferedCells(int row, int firstColumn, int lastColumn, RangeStyle style) {
+        if (_pendingCellValueDirectSaveBuffer is not { } buffer || !CanAcceptPendingDirectCell()) return firstColumn;
+        int first = buffer.FindAdjacentCells(row, firstColumn, lastColumn, out int count);
+        // The worksheet holds the first cells of the buffer as well, and they take their style there.
+        if (count == 0 || buffer.IsMirrored(first)) return firstColumn;
+        for (int cell = first; cell < first + count; cell++) {
+            buffer.SetStyle(cell, style.Resolve(_excelDocument, GetEffectiveBufferedStyle(buffer, cell)));
+        }
+
+        return firstColumn + count;
+    }
+
+    /// <summary>
     /// The style change of one range edit and the styles it has resolved so far, keyed by the style a cell had. Cells
-    /// usually share one or a few styles, so the first pair is kept inline and the rest in a map made on demand.
+    /// usually share one or two styles, as when a row holds a date, so two pairs are kept inline and the rest in a map
+    /// made on demand.
     /// </summary>
     private sealed class RangeStyle {
         private Func<ExcelStylesheet, uint, uint>? _derive;
         private bool _hasFirst;
         private uint _firstBase;
         private uint _firstStyle;
+        private bool _hasSecond;
+        private uint _secondBase;
+        private uint _secondStyle;
         private Dictionary<uint, uint>? _others;
 
         internal ExcelStyleOperation? Operation { get; private set; }
@@ -98,11 +121,13 @@ public partial class ExcelSheet {
             Operation = operation;
             _derive = derive;
             _hasFirst = false;
+            _hasSecond = false;
             _others?.Clear();
         }
 
         internal uint Resolve(ExcelDocument document, uint baseStyle) {
             if (_hasFirst && _firstBase == baseStyle) return _firstStyle;
+            if (_hasSecond && _secondBase == baseStyle) return _secondStyle;
             if (_others != null && _others.TryGetValue(baseStyle, out uint known)) return known;
 
             uint style = Operation != null
@@ -112,6 +137,10 @@ public partial class ExcelSheet {
                 _hasFirst = true;
                 _firstBase = baseStyle;
                 _firstStyle = style;
+            } else if (!_hasSecond) {
+                _hasSecond = true;
+                _secondBase = baseStyle;
+                _secondStyle = style;
             } else {
                 (_others ??= new Dictionary<uint, uint>()).Add(baseStyle, style);
             }

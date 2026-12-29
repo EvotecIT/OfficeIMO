@@ -4,11 +4,15 @@ namespace OfficeIMO.Excel {
 
         public static IDisposable EnterNoLockScope() {
             var prev = _noLockScope.Value;
+            _noLockScopeOpened = true;
             _noLockScope.Value = true;
             return new Scope(() => _noLockScope.Value = prev);
         }
 
-        public static bool IsNoLock => _noLockScope.Value;
+        // Every cell write asks, few programs ever open a scope, and reading the flowing value costs more than the answer.
+        private static volatile bool _noLockScopeOpened;
+
+        public static bool IsNoLock => _noLockScopeOpened && _noLockScope.Value;
 
         private sealed class Scope : IDisposable {
             private readonly Action _onDispose;

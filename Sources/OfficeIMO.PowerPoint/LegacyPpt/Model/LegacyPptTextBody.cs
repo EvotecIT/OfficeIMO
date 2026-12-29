@@ -350,6 +350,23 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
         /// <summary>Gets the PPT9 extended-style grouping identifier, or null when the default group is used.</summary>
         public byte? Ppt9RunId { get; }
 
+        /// <summary>Takes the formatting this run does not set from <paramref name="parent"/>.</summary>
+        internal LegacyPptCharacterRun InheritFrom(LegacyPptCharacterRun parent) {
+            bool ownColor = Color != null || ColorSchemeIndex.HasValue;
+            return new LegacyPptCharacterRun(Start, Length, Text, Bold ?? parent.Bold, Italic ?? parent.Italic,
+                Underline ?? parent.Underline, Shadow ?? parent.Shadow, FarEastHint ?? parent.FarEastHint,
+                Kumi ?? parent.Kumi, Emboss ?? parent.Emboss,
+                FontIndex ?? parent.FontIndex, OldEastAsianFontIndex ?? parent.OldEastAsianFontIndex,
+                AnsiFontIndex ?? parent.AnsiFontIndex, SymbolFontIndex ?? parent.SymbolFontIndex,
+                FontIndex.HasValue ? Typeface : parent.Typeface,
+                OldEastAsianFontIndex.HasValue ? OldEastAsianTypeface : parent.OldEastAsianTypeface,
+                AnsiFontIndex.HasValue ? AnsiTypeface : parent.AnsiTypeface,
+                SymbolFontIndex.HasValue ? SymbolTypeface : parent.SymbolTypeface,
+                FontSizePoints ?? parent.FontSizePoints,
+                ownColor ? Color : parent.Color, ownColor ? ColorSchemeIndex : parent.ColorSchemeIndex,
+                BaselinePositionPercent ?? parent.BaselinePositionPercent, HasUnprojectedFormatting, Ppt9RunId);
+        }
+
         /// <summary>Gets whether the run carries any explicit character-formatting field.</summary>
         public bool HasExplicitFormatting => Bold.HasValue || Italic.HasValue || Underline.HasValue
             || Shadow.HasValue || FarEastHint.HasValue || Kumi.HasValue || Emboss.HasValue

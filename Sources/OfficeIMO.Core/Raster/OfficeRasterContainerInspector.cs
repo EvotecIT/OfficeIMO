@@ -205,7 +205,6 @@ internal static class OfficeRasterContainerInspector {
                 break;
             }
             if (introducer == 0x21) {
-                if (bytes[3] == (byte)'8' && bytes[4] == (byte)'7') return false;
                 if (cursor >= bytes.Length) return false;
                 byte label = bytes[cursor++];
                 if (label == 0xF9) {

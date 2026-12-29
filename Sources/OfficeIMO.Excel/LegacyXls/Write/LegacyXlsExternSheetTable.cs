@@ -172,16 +172,29 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return CreateStreaming([sheetName]);
         }
 
-        /// <summary>Creates the self-reference table for formula-free worksheets with no external links.</summary>
-        internal static LegacyXlsExternSheetTable CreateStreaming(IReadOnlyList<string> sheetNames) {
+        /// <summary>Creates the self-reference table for worksheets with no external links, or the table that their streamed formulas use.</summary>
+        internal static LegacyXlsExternSheetTable CreateStreaming(IReadOnlyList<string> sheetNames, ExcelStreamingFormulaReferences? references = null) {
+            var supportingLinks = new List<SupportingLinkRecord> { new(0x01ae, BuildSelfSupBookPayload(checked((ushort)sheetNames.Count))) };
             var entries = new List<ExternSheetEntry>(sheetNames.Count);
-            for (int i = 0; i < sheetNames.Count; i++) entries.Add(new ExternSheetEntry(0, checked((ushort)i), checked((ushort)i)));
+            if (references?.HasReferences == true) {
+                const ushort workbookScope = 0xFFFE;
+                // A deleted sheet is -1, which formulas show as #REF!.
+                foreach ((int First, int Last)? sheets in references.Resolve(sheetNames))
+                    entries.Add(sheets is (int first, int last) ? new ExternSheetEntry(0, unchecked((ushort)first), unchecked((ushort)last))
+                        : new ExternSheetEntry(1, workbookScope, workbookScope));
+                if (references.AddInFunctions.Count != 0) {
+                    supportingLinks.Add(new SupportingLinkRecord(0x01ae, [0x01, 0x00, 0x01, 0x3a]));
+                    foreach (string function in references.AddInFunctions) supportingLinks.Add(new SupportingLinkRecord(0x0023, BuildAddInNamePayload(function)));
+                }
+            } else {
+                for (int i = 0; i < sheetNames.Count; i++) entries.Add(new ExternSheetEntry(0, checked((ushort)i), checked((ushort)i)));
+            }
             return new LegacyXlsExternSheetTable(
                 sheetNames.ToArray(),
                 new Dictionary<string, ushort>(StringComparer.Ordinal),
                 new Dictionary<string, ushort>(StringComparer.OrdinalIgnoreCase),
                 new Dictionary<string, ExternalNameIndex>(StringComparer.OrdinalIgnoreCase),
-                [new SupportingLinkRecord(0x01ae, BuildSelfSupBookPayload(checked((ushort)sheetNames.Count)))],
+                supportingLinks,
                 BuildPayload(entries));
         }
 

@@ -23,7 +23,7 @@ namespace OfficeIMO.Excel {
         private readonly Lazy<bool> _initialized;
         private readonly object _lifetimeLock = new object();
         private List<string>? _loadedItems;
-        private IndexedAsciiItems? _indexedItems;
+        private IndexedItems? _indexedItems;
         private volatile bool _disposed;
         private readonly object _containsCacheLock = new object();
         private Dictionary<(string Text, StringComparison Comparison), HashSet<int>?>? _containsCache;
@@ -111,7 +111,7 @@ namespace OfficeIMO.Excel {
                 Stream? stream = _openPartStream();
                 try {
                     if (stream is OpenXmlPooledPartStream pooled
-                        && TryIndexSimpleAsciiItems(pooled, out IndexedAsciiItems? indexedItems)) {
+                        && TryIndexItems(pooled, out IndexedItems? indexedItems)) {
                         _indexedItems = indexedItems;
                         stream = null; // The validated index now owns the pooled stream.
                         return null;
@@ -406,7 +406,7 @@ namespace OfficeIMO.Excel {
             }
 
             int count = Count;
-            IndexedAsciiItems? indexedItems = _indexedItems;
+            IndexedItems? indexedItems = _indexedItems;
             List<string>? loadedItems = _loadedItems;
             HashSet<int>? indexes = null;
             for (int i = 0; i < count; i++) {

@@ -77,8 +77,36 @@ internal static class AdfConversionRuntime {
         MarkdownDocument value = MarkdownDocument.Parse(markdown, new MarkdownLoadOptions {
             MaxInputCharacters = effective.Limits.MaxOutputCharacters, MaxNestingDepth = effective.Limits.MaxDepth
         });
+        ApplyTableLayouts(value, effective, diagnostics);
         effective.Limits.CancellationToken.ThrowIfCancellationRequested();
         return value;
+    }
+
+    // Markdown text can't carry merged cells or a second header row, so they are set on the parsed tables.
+    private static void ApplyTableLayouts(MarkdownDocument document, AdfConversionOptions options, List<AdfConversionDiagnostic> diagnostics) {
+        List<AdfTableLayout> layouts = options.TableLayouts;
+        if (!layouts.Exists(static layout => layout.NeedsModel)) return;
+        var tables = new Dictionary<string, Queue<TableBlock>>(StringComparer.Ordinal);
+        foreach (TableBlock table in document.DescendantsOfType<TableBlock>().ToArray()) {
+            options.Limits.CancellationToken.ThrowIfCancellationRequested();
+            string key = AdfTableLayout.GetKey(table);
+            if (!tables.TryGetValue(key, out Queue<TableBlock>? sameText)) tables[key] = sameText = new Queue<TableBlock>();
+            sameText.Enqueue(table);
+        }
+        foreach (AdfTableLayout layout in layouts) {
+            options.Limits.CancellationToken.ThrowIfCancellationRequested();
+            bool applied = false;
+            // Tables without merged cells take their place too, because a later one may have the same text.
+            foreach (string key in layout.IsNested ? Array.Empty<string>() : layout.GetTableKeys(options.Limits)) {
+                if (tables.TryGetValue(key, out Queue<TableBlock>? sameText) && sameText.Count > 0) {
+                    TableBlock table = sameText.Dequeue();
+                    applied = layout.NeedsModel && layout.TryApply(table);
+                }
+            }
+            if (applied || !layout.NeedsModel) continue;
+            diagnostics.Add(new AdfConversionDiagnostic("ADF_TABLE_MERGED_CELLS_FLATTENED", layout.Path,
+                "The table is not a plain Markdown table where it stands, so its merged cells and header rows were flattened.", OfficeDiagnosticSeverity.Warning));
+        }
     }
 
     internal static AdfDocument ProjectAdf(MarkdownDocument markdown, AdfConversionOptions effective, List<AdfConversionDiagnostic> diagnostics) {
