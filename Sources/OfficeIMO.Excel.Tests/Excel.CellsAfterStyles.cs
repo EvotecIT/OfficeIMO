@@ -1,3 +1,4 @@
+using OfficeIMO;
 using OfficeIMO.Excel;
 using Xunit;
 
@@ -79,6 +80,83 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(6d, sheet.Cell(204, 1).GetValue().Value);
             Assert.Equal(2d, sheet.Cell(202, 1).GetValue().Value);
+        }
+
+        [Fact]
+        public void FormattingRowByRowGivesEveryCellItsOwnCombination() {
+            OfficeColor[] fills = { OfficeColor.FromRgb(255, 0, 0), OfficeColor.FromRgb(0, 128, 0), OfficeColor.FromRgb(0, 0, 255) };
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            for (int row = 1; row <= FirstRows; row++) {
+                sheet.Cell(row, 1).Value(row);
+                sheet.Cell(row, 2).Value(new DateTime(2026, 1, 1).AddDays(row));
+                ExcelRange cells = sheet.Range(row, 1, row, 2);
+                if (row % 2 == 0) cells.Bold = true;
+                if (row % 3 == 0) cells.FillColor(fills[row % 9 / 3]);
+                if (row % 5 == 0) cells.Italic = true;
+                if (row % 10 == 0) cells.Bold = false;
+            }
+
+            using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
+            ExcelSheet read = saved.Sheets[0];
+            for (int row = 1; row <= FirstRows; row++) {
+                for (int column = 1; column <= 2; column++) {
+                    ExcelCellStyleInfo style = read.Cell(row, column).GetStyle();
+                    Assert.Equal(row % 2 == 0 && row % 10 != 0, style.Bold);
+                    Assert.Equal(row % 5 == 0, style.Italic);
+                    Assert.Equal(column == 2, style.IsDateLike);
+                    Assert.Equal(row % 3 == 0 ? fills[row % 9 / 3].ToArgbHex() : null, style.FillColorArgb);
+                }
+            }
+        }
+
+        [Fact]
+        public void ARangeFormattedAfterItsNamedStyleWasRedefinedStartsFromTheNewDefinition() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = WriteStyledRows(document);
+            document.DefineNamedStyle("Note", new ExcelStyleDefinition { Italic = true });
+            sheet.ApplyNamedStyle("Note", "A150:B151");
+            sheet.Range(150, 1, 150, 2).Bold = true;
+
+            document.DefineNamedStyle("Note", new ExcelStyleDefinition { WrapText = true });
+            sheet.Range(151, 1, 151, 2).Bold = true;
+
+            ExcelCellStyleInfo style = sheet.Cell(151, 1).GetStyle();
+            Assert.True(style.Bold);
+            Assert.True(style.WrapText);
+            Assert.False(style.Italic);
+        }
+
+        [Fact]
+        public async Task ThreadsJoiningTheOneThatStartedTheSheetLoseNoCell() {
+            const int writers = 4, rows = 2_000;
+            for (int round = 0; round < 10; round++) {
+                using var document = ExcelDocument.Create();
+                ExcelSheet sheet = WriteStyledRows(document);
+                using var joining = new ManualResetEventSlim();
+                Task[] others = Enumerable.Range(1, writers - 1).Select(writer => Task.Factory.StartNew(() => {
+                    joining.Wait();
+                    WriteRows(writer);
+                }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
+                // This thread made the workbook. It is in the middle of its rows when the others start on theirs.
+                WriteRows(0);
+                await Task.WhenAll(others);
+
+                using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
+                ExcelSheet read = saved.Sheets[0];
+                for (int row = 1; row <= writers * rows; row++) {
+                    Assert.Equal((double)row, read.Cell(FirstRows + row, 1).GetValue().Value);
+                    Assert.Equal("Text " + row, read.Cell(FirstRows + row, 2).GetValue().Value);
+                }
+
+                void WriteRows(int writer) {
+                    for (int row = writer * rows + 1; row <= (writer + 1) * rows; row++) {
+                        sheet.Cell(FirstRows + row, 1).Value(row);
+                        sheet.Cell(FirstRows + row, 2).Value("Text " + row);
+                        if (row == rows / 4) joining.Set();
+                    }
+                }
+            }
         }
 
         private static ExcelSheet WriteStyledRows(ExcelDocument document) {

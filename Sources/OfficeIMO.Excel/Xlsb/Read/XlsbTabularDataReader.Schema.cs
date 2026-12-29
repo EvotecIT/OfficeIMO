@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace OfficeIMO.Excel.Xlsb.Read {
     internal sealed partial class XlsbTabularDataReader {
         private readonly Type[] _columnTypes;
@@ -22,27 +24,30 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             var rows = new List<XlsbBufferedRow>(Math.Min(_options.SchemaSampleRows, 256));
             var inferred = new Type?[FieldCount];
             var mixed = new bool[FieldCount];
+            long bufferedCells = 0;
             while (rows.Count < _options.SchemaSampleRows) {
                 _cancellationToken.ThrowIfCancellationRequested();
                 if (!ReadSourceRow()) {
                     break;
                 }
 
-                long bufferedCells = checked((long)(rows.Count + 1) * FieldCount);
+                XlsbBufferedRow? sparseRow = UsesSparseRows ? CaptureFilledCells() : null;
+                bufferedCells += sparseRow?.HeldCells ?? FieldCount;
                 if (bufferedCells > _options.MaxDataReaderBufferedCells) {
                     throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxDataReaderBufferedCells", _options.MaxDataReaderBufferedCells, message: $"Schema sampling would buffer {bufferedCells} cells, exceeding the configured limit of {_options.MaxDataReaderBufferedCells}.");
                 }
 
-                rows.Add(new XlsbBufferedRow(
+                rows.Add(sparseRow ?? new XlsbBufferedRow(
+                    null,
                     (XlsbTabularValueKind[])_kinds.Clone(),
                     (double[])_numbers.Clone(),
                     (bool[])_booleans.Clone(),
                     (string?[])_strings.Clone(),
                     (object?[])_customValues.Clone(),
-                    _storedValues == null ? null : (bool[])_storedValues.Clone()));
-                for (int ordinal = 0; ordinal < FieldCount; ordinal++) {
+                    _storedValues == null ? null : (bool[])_storedValues.Clone(),
+                    null));
+                for (int ordinal = NextFilledOrdinal(0); ordinal >= 0; ordinal = NextFilledOrdinal(ordinal + 1)) {
                     if (mixed[ordinal]
-                        || _kinds[ordinal] == XlsbTabularValueKind.Empty
                         || _kinds[ordinal] == XlsbTabularValueKind.Custom
                         && IsMissingCustomValue(_customValues[ordinal])) {
                         continue;
@@ -70,7 +75,52 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             return rows;
         }
 
+        /// <summary>Copies the current row's filled cells, and which cells the sheet stores when a converter can change that.</summary>
+        private XlsbBufferedRow CaptureFilledCells() {
+            int[] ordinals = ListFilled(MemoryMarshal.AsBytes(_kinds.AsSpan()));
+            var row = new XlsbBufferedRow(ordinals, new XlsbTabularValueKind[ordinals.Length], new double[ordinals.Length],
+                new bool[ordinals.Length], new string?[ordinals.Length], new object?[ordinals.Length], null,
+                _storedValues == null ? null : ListFilled(MemoryMarshal.AsBytes(_storedValues.AsSpan())));
+            for (int index = 0; index < ordinals.Length; index++) {
+                int ordinal = ordinals[index];
+                row.Kinds[index] = _kinds[ordinal];
+                row.Numbers[index] = _numbers[ordinal];
+                row.Booleans[index] = _booleans[ordinal];
+                row.Strings[index] = _strings[ordinal];
+                row.CustomValues[index] = _customValues[ordinal];
+            }
+            return row;
+        }
+
+        private static int[] ListFilled(ReadOnlySpan<byte> slots) {
+            var filled = new List<int>();
+            for (int slot = ExcelSparseRowSlots.NextFilled(slots, 0); slot >= 0; slot = ExcelSparseRowSlots.NextFilled(slots, slot + 1)) {
+                filled.Add(slot);
+            }
+            return filled.ToArray();
+        }
+
+        private void LoadFilledCells(XlsbBufferedRow row, int[] ordinals) {
+            ResetRowState();
+            for (int index = 0; index < ordinals.Length; index++) {
+                int ordinal = ordinals[index];
+                _kinds[ordinal] = row.Kinds[index];
+                _numbers[ordinal] = row.Numbers[index];
+                _booleans[ordinal] = row.Booleans[index];
+                _strings[ordinal] = row.Strings[index];
+                _customValues[ordinal] = row.CustomValues[index];
+            }
+            if (row.StoredOrdinals != null) {
+                _storedValues.AsSpan().Clear();
+                foreach (int ordinal in row.StoredOrdinals) _storedValues![ordinal] = true;
+            }
+        }
+
         private void LoadBufferedRow(XlsbBufferedRow row) {
+            if (row.Ordinals != null) {
+                LoadFilledCells(row, row.Ordinals);
+                return;
+            }
             ResetUtf8TextState();
             Array.Copy(row.Kinds, _kinds, FieldCount);
             Array.Copy(row.Numbers, _numbers, FieldCount);
@@ -91,12 +141,16 @@ namespace OfficeIMO.Excel.Xlsb.Read {
 
         private sealed class XlsbBufferedRow {
             internal XlsbBufferedRow(
+                int[]? ordinals,
                 XlsbTabularValueKind[] kinds,
                 double[] numbers,
                 bool[] booleans,
                 string?[] strings,
                 object?[] customValues,
-                bool[]? storedValues) {
+                bool[]? storedValues,
+                int[]? storedOrdinals) {
+                Ordinals = ordinals;
+                StoredOrdinals = storedOrdinals;
                 Kinds = kinds;
                 Numbers = numbers;
                 Booleans = booleans;
@@ -104,6 +158,13 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 CustomValues = customValues;
                 StoredValues = storedValues;
             }
+
+            /// <summary>The columns of the kept cells, or null when every column is kept.</summary>
+            internal int[]? Ordinals { get; }
+
+            internal int[]? StoredOrdinals { get; }
+
+            internal int HeldCells => Math.Max(1, Math.Max(Kinds.Length, StoredOrdinals?.Length ?? 0));
 
             internal XlsbTabularValueKind[] Kinds { get; }
 

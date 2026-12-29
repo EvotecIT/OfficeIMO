@@ -140,23 +140,23 @@ public static partial class ExcelOdsConverterExtensions {
             if (!dataStyles.TryGetValue(style.StyleIndex, out string? name)) {
                 name = "xlData" + style.StyleIndex.ToString(CultureInfo.InvariantCulture);
                 SpreadsheetNumberFormatSyntax format = SpreadsheetNumberFormatSyntax.Parse(formatCode!);
-                bool timeOnly = IsTimeOnly(format);
-                bool literalsKept = false;
+                bool kept;
                 if (style.IsDateLike) {
-                    literalsKept = WriteDateTimeParts(timeOnly ? document.AddTimeStyle(name) : document.AddDateStyle(name), format);
-                } else if (format.IsPercentage) {
-                    document.AddPercentageStyle(name, format.DecimalPlaces, format.UsesGrouping);
-                } else if (!string.IsNullOrWhiteSpace(format.CurrencySymbol)) {
-                    document.AddCurrencyStyle(name, format.CurrencySymbol!, format.DecimalPlaces, format.UsesGrouping);
+                    bool timeOnly = IsTimeOnly(format);
+                    kept = WriteDateTimeParts(timeOnly ? document.AddTimeStyle(name) : document.AddDateStyle(name), format)
+                        || !IsUnsupportedDateFormat(formatCode!, format, timeOnly);
+                } else if (CreateNumberStyles(name, format, out kept) is { } numberStyles) {
+                    document.AddDataStyles(numberStyles);
                 } else {
-                    literalsKept = AddLiterals(document.AddNumberStyle(name, format.DecimalPlaces, format.UsesGrouping), format);
+                    kept = false;
+                    AddPlainNumberStyle(document, name, format);
                 }
-                if (HasUnsupportedNumberFormatProjection(style.IsDateLike, formatCode, format, timeOnly, literalsKept)) unsupported++;
+                if (!kept) unsupported++;
                 dataStyles.Add(style.StyleIndex, name);
             }
             targetStyle.DataStyleName = name;
         }
-        if (HasUnsupportedExcelStyle(style) || HasUnsupportedBuiltInFormat(style)) unsupported++;
+        if (HasUnsupportedExcelStyle(style)) unsupported++;
     }
 
     /// <summary>Adds the text style of a format that shows words around text, or null when the format shows the text alone.</summary>
@@ -173,26 +173,11 @@ public static partial class ExcelOdsConverterExtensions {
         return name;
     }
 
-    /// <summary>Carries the words a one-section number format shows before and after the number.</summary>
-    private static bool AddLiterals(OdsDataStyle target, SpreadsheetNumberFormatSyntax format) {
-        if (!format.IsValid || format.SectionCount > 1) return false;
-        string before = string.Empty, after = string.Empty;
-        bool inNumber = false;
-        foreach (SpreadsheetNumberFormatToken token in format.Tokens) {
-            if (token.Kind == SpreadsheetNumberFormatTokenKind.Literal) {
-                string literal = token.Text[0] switch { '_' => " ", '*' => string.Empty, _ => token.Value };
-                if (inNumber) after += literal; else before += literal;
-            } else if (token.Kind is (SpreadsheetNumberFormatTokenKind.Placeholder or SpreadsheetNumberFormatTokenKind.DecimalSeparator
-                or SpreadsheetNumberFormatTokenKind.GroupSeparator) && after.Length == 0) {
-                inNumber = true;
-            } else {
-                return false;
-            }
-        }
-        if (!inNumber) return false;
-        if (before.Length > 0) target.Element.AddFirst(new XElement(OdfNamespaces.Number + "text", before));
-        if (after.Length > 0) target.Element.Add(new XElement(OdfNamespaces.Number + "text", after));
-        return true;
+    /// <summary>Adds the digits of the first part of a format that has no full counterpart.</summary>
+    private static void AddPlainNumberStyle(OdsDocument document, string name, SpreadsheetNumberFormatSyntax format) {
+        if (format.IsPercentage) document.AddPercentageStyle(name, format.DecimalPlaces, format.UsesGrouping);
+        else if (!string.IsNullOrWhiteSpace(format.CurrencySymbol)) document.AddCurrencyStyle(name, format.CurrencySymbol!, format.DecimalPlaces, format.UsesGrouping);
+        else document.AddNumberStyle(name, format.DecimalPlaces, format.UsesGrouping);
     }
 
     /// <summary>
@@ -200,11 +185,7 @@ public static partial class ExcelOdsConverterExtensions {
     /// date of the system need none, because ODS cells without a format show both that way.
     /// </summary>
     private static string? GetNumberFormatCode(ExcelCellStyleInfo style) =>
-        style.NumberFormatCode ?? (style.NumberFormatId is 14U or 49U || HasUnsupportedBuiltInFormat(style) ? null : ExcelBuiltInNumberFormats.GetCode(style.NumberFormatId));
-
-    /// <summary>Whether a style has one of the built-in fraction and exponent formats. As plain numbers they would hide small values.</summary>
-    private static bool HasUnsupportedBuiltInFormat(ExcelCellStyleInfo style) =>
-        style.NumberFormatCode == null && style.NumberFormatId is (11U or 12U or 13U or 48U);
+        style.NumberFormatCode ?? (style.NumberFormatId is 14U or 49U ? null : ExcelBuiltInNumberFormats.GetCode(style.NumberFormatId));
 
     /// <summary>Turns the date that stands for a time of day or a duration into that time, when its format shows no date.</summary>
     private static object? GetOdsValue(ExcelCellInfo cell, Dictionary<uint, (bool TimeOnly, bool Elapsed)> timeStyles) {
@@ -230,46 +211,8 @@ public static partial class ExcelOdsConverterExtensions {
                 (token.Value.IndexOf("y", StringComparison.OrdinalIgnoreCase) >= 0 ||
                  token.Value.IndexOf("d", StringComparison.OrdinalIgnoreCase) >= 0));
 
-    private static bool HasUnsupportedNumberFormatProjection(
-        bool isDateLike,
-        string? formatCode,
-        SpreadsheetNumberFormatSyntax format,
-        bool timeOnly,
-        bool literalsKept) {
-        if (isDateLike) {
-            if (literalsKept) return false;
-            string projected = timeOnly ? "hh:mm:ss" : "yyyy-mm-dd";
-            return !format.IsValid || format.SectionCount > 1 ||
-                !string.Equals(formatCode, projected, StringComparison.OrdinalIgnoreCase);
-        }
-        return !format.IsValid || format.SectionCount > 1 || HasUnsupportedPlaceholderSemantics(format) ||
-            format.Tokens.Any(token =>
-                token.LocaleCode != null ||
-                token.Kind == SpreadsheetNumberFormatTokenKind.BracketedDirective ||
-                token.Kind == SpreadsheetNumberFormatTokenKind.ScalingSeparator ||
-                token.Kind == SpreadsheetNumberFormatTokenKind.TextPlaceholder ||
-                token.Kind == SpreadsheetNumberFormatTokenKind.Literal && !literalsKept ||
-                token.Kind == SpreadsheetNumberFormatTokenKind.Other);
-    }
-
-    private static bool HasUnsupportedPlaceholderSemantics(SpreadsheetNumberFormatSyntax format) {
-        bool afterDecimal = false;
-        bool hasPlaceholder = false;
-        int mandatoryIntegerDigits = 0;
-        foreach (SpreadsheetNumberFormatToken token in format.Tokens) {
-            if (token.Kind == SpreadsheetNumberFormatTokenKind.SectionSeparator) break;
-            if (token.Kind == SpreadsheetNumberFormatTokenKind.DecimalSeparator) {
-                afterDecimal = true;
-                continue;
-            }
-            if (token.Kind != SpreadsheetNumberFormatTokenKind.Placeholder) continue;
-            hasPlaceholder = true;
-            if (token.Text.IndexOf('?') >= 0) return true;
-            if (afterDecimal && token.Text.IndexOf('#') >= 0) return true;
-            if (!afterDecimal) mandatoryIntegerDigits += token.Text.Count(character => character == '0');
-        }
-        return hasPlaceholder && mandatoryIntegerDigits != 1;
-    }
+    private static bool IsUnsupportedDateFormat(string formatCode, SpreadsheetNumberFormatSyntax format, bool timeOnly) =>
+        !format.IsValid || format.SectionCount > 1 || !string.Equals(formatCode, timeOnly ? "hh:mm:ss" : "yyyy-mm-dd", StringComparison.OrdinalIgnoreCase);
 
     private static bool HasUnsupportedExcelStyle(ExcelCellStyleInfo style) {
         bool nonSolidPattern = !string.IsNullOrWhiteSpace(style.FillPatternToken) &&

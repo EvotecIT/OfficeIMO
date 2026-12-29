@@ -40,11 +40,13 @@ namespace OfficeIMO.Excel {
             private readonly bool[] _currentBooleanValues;
             private readonly object?[] _blankRow;
             private readonly bool _hasRows;
-            private Dictionary<int, object?[]>? _bufferedRows;
-            private Dictionary<int, bool[]>? _bufferedCellPresence;
+            private Dictionary<int, List<BufferedCell>>? _bufferedRows;
+            private long _bufferedCellCount;
             private bool[]? _currentCellPresence;
             private Dictionary<string, int>? _ordinals;
             private object?[]? _currentRow;
+            // A value read without a mark in the loaded or primitive arrays; the row is then cleared as a whole.
+            private bool _hasUnmarkedValue;
             private int _nextLogicalRow;
             private int _nextWorksheetRowIndex = 1;
             private int _pendingRowIndex;
@@ -379,7 +381,6 @@ namespace OfficeIMO.Excel {
                 ReleaseBufferedValueReferences();
                 _currentRow = null;
                 _currentCellPresence = null;
-                _bufferedCellPresence?.Clear();
                 _utf8Source?.Dispose();
                 ReleaseXmlReader();
                 if (!ReferenceEquals(_stream, Stream.Null)) {
@@ -502,12 +503,9 @@ namespace OfficeIMO.Excel {
                 ReleaseCurrentValueReferences();
 
                 if (_bufferedRows != null && _bufferedRows.TryGetValue(_nextLogicalRow, out var bufferedRow)) {
-                    row = bufferedRow;
+                    row = _currentValues;
+                    LoadBufferedCells(bufferedRow);
                     _bufferedRows.Remove(_nextLogicalRow);
-                    if (_bufferedCellPresence != null) {
-                        _currentCellPresence = _bufferedCellPresence[_nextLogicalRow];
-                        _bufferedCellPresence.Remove(_nextLogicalRow);
-                    }
                     _currentRowIsBlank = false;
                 } else {
                     row = _blankRow;
@@ -581,6 +579,7 @@ namespace OfficeIMO.Excel {
                         out bool deferObjectMaterialization,
                         out _currentValues[ordinal]);
                     _currentValueLoaded[ordinal] = !deferObjectMaterialization;
+                    if (deferObjectMaterialization && _currentPrimitiveKinds[ordinal] == XmlDataReaderPrimitiveKind.None) _hasUnmarkedValue = true;
                     if (!deferObjectMaterialization && _owner._opt.NumericAsDecimal
                         && _currentPrimitiveKinds[ordinal] == XmlDataReaderPrimitiveKind.Double
                         && TryConvertExcelNumberToDecimal(_currentDoubleValues[ordinal], out _currentDecimalValues[ordinal])) {
@@ -630,8 +629,7 @@ namespace OfficeIMO.Excel {
 
             private void BufferRemainingRows() {
                 _xmlTextBudget!.Reset();
-                _bufferedRows ??= new Dictionary<int, object?[]>();
-                if (_trackCellPresence) _bufferedCellPresence ??= new Dictionary<int, bool[]>();
+                _bufferedRows ??= new Dictionary<int, List<BufferedCell>>();
                 if (_hasPendingRow) {
                     ReadBufferedRowValues(_pendingRowIndex);
                     _hasPendingRow = false;
@@ -670,18 +668,22 @@ namespace OfficeIMO.Excel {
                     return;
                 }
 
-                if (!_bufferedRows!.TryGetValue(rowIndex, out object?[]? values)) {
-                    if ((long)_bufferedRows.Count + 1L > _maximumBufferedCells / _fieldCount) {
-                        throw ExcelReadLimitFailure.Create(nameof(ExcelReaderOptions.MaxDataReaderBufferedCells), _maximumBufferedCells, $"Range data-reader buffering exceeds {nameof(ExcelReaderOptions.MaxDataReaderBufferedCells)}.");
-                    }
-                    values = new object?[_fieldCount];
-                    _bufferedRows.Add(rowIndex, values);
-                    _bufferedCellPresence?.Add(rowIndex, new bool[_fieldCount]);
-                }
+                bool isNew = !_bufferedRows!.TryGetValue(rowIndex, out List<BufferedCell>? cells);
+                cells ??= new List<BufferedCell>();
+                bool countsCells = _fieldCount >= ExcelSparseRowSlots.MinimumFields;
+                if (isNew && !countsCells) CountBufferedCells(_fieldCount);
 
                 // Apply only present cells across every fragment, sharing the
                 // aggregate text allowance for all buffered logical rows.
-                ReadBufferedXmlRowValues(values, _bufferedCellPresence?[rowIndex]);
+                ReadBufferedXmlRowCells(cells, countsCells);
+                if (isNew && (cells.Count > 0 || !countsCells)) _bufferedRows.Add(rowIndex, cells);
+            }
+
+            private void CountBufferedCells(int cells) {
+                _bufferedCellCount += cells;
+                if (_bufferedCellCount > _maximumBufferedCells) {
+                    throw ExcelReadLimitFailure.Create(nameof(ExcelReaderOptions.MaxDataReaderBufferedCells), _maximumBufferedCells, $"Range data-reader buffering exceeds {nameof(ExcelReaderOptions.MaxDataReaderBufferedCells)}.");
+                }
             }
 
             private bool IsCurrentStreamingRow => ReferenceEquals(_currentRow, _currentValues);

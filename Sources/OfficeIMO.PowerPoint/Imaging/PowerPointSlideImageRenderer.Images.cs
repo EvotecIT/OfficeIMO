@@ -67,12 +67,13 @@ internal static partial class PowerPointSlideImageRenderer {
 
     /// <summary>Draws a picture, already recolored, inside its outline, with its line and effects.</summary>
     internal static OfficeDrawing? CreatePictureDrawing(PowerPointImage picture, byte[] bytes, string? contentType, OfficeImagePlacement placement,
-        double width, double height, PowerPointShapePaintContext context, string? altText, out string? reason, PowerPointShape? frame = null) {
+        double width, double height, PowerPointShapePaintContext context, string? altText, out string? reason, PowerPointShape? frame = null,
+        PowerPointDrawnPart drawn = PowerPointDrawnPart.All) {
         var image = new OfficeDrawing(placement.Width, placement.Height);
         image.AddImage(bytes, contentType, new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, placement.Width, placement.Height), picture.GetCrop()),
             new OfficeDrawingImageOptions { AltText = altText, Opacity = ResolvePictureOpacity(PictureBlip(picture)) });
         var content = new OfficeDrawing(width, height).AddDrawingForClippedRendering(image, placement.X, placement.Y, null);
-        return CreateShapeDrawing(picture, width, height, context, out reason, picture: content, placed: frame);
+        return CreateShapeDrawing(picture, width, height, context, out reason, picture: content, placed: frame, drawn: drawn);
     }
 
     /// <summary>Reads the raster copy of an SVG picture, or returns null when there is none or the limits do not allow it.</summary>

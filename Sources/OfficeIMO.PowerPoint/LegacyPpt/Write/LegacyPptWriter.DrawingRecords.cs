@@ -45,6 +45,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 pictureCatalog);
             uint nextShapeId = checked(baseShapeId + 2U);
             foreach (PowerPointShape shape in shapes) {
+                AddEffectPictureRecord(spgrChildren, shape, ref nextShapeId, pictureCatalog);
                 spgrChildren.Add(shape is PowerPointGroupShape group
                     ? BuildGroupRecord(group, ref nextShapeId,
                         interactionCatalog, animationCatalog, shapeContext,
@@ -204,7 +205,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         "The media shape has no external-object catalog entry.");
                 shapeType = 75;
                 children.Add(BuildFsp(shapeType, shapeId, shape));
-                byte[]? formatting = BuildShapeFoptRecord(shape);
+                byte[]? formatting = BuildShapeFoptRecord(shape, pictureCatalog: pictureCatalog);
                 if (formatting != null) children.Add(formatting);
                 children.Add(BuildAnchor(shape));
                 byte[]? clientData = BuildClientData(shape,
@@ -232,7 +233,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 shapeType = 75;
                 children.Add(BuildFsp(shapeType, shapeId, shape));
                 children.Add(BuildPictureFoptRecord(picture,
-                    catalogPicture.OneBasedStoreIndex));
+                    catalogPicture.OneBasedStoreIndex, pictureCatalog));
                 byte[]? tertiaryPictureProperties =
                     BuildPictureTertiaryFoptRecord(picture);
                 if (tertiaryPictureProperties != null) {
@@ -250,7 +251,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 shapeType = 75;
                 children.Add(BuildFsp(shapeType, shapeId, shape));
                 children.Add(BuildStaticVisualFoptRecord(
-                    shape, catalogPicture.OneBasedStoreIndex));
+                    shape, catalogPicture.OneBasedStoreIndex, pictureCatalog));
                 children.Add(BuildAnchor(shape));
                 byte[]? clientData = BuildClientData(shape,
                     interactions.ShapeInteractions, animation, shapeContext);
@@ -263,7 +264,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 shapeType = 75;
                 children.Add(BuildFsp(shapeType, shapeId, shape));
                 children.Add(BuildStaticVisualFoptRecord(
-                    shape, catalogPicture.OneBasedStoreIndex));
+                    shape, catalogPicture.OneBasedStoreIndex, pictureCatalog));
                 children.Add(BuildAnchor(shape));
                 byte[]? clientData = BuildClientData(shape,
                     interactions.ShapeInteractions, animation, shapeContext);
@@ -275,7 +276,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 shapeType = 75;
                 children.Add(BuildFsp(shapeType, shapeId, shape));
                 children.Add(BuildStaticVisualFoptRecord(shape,
-                    catalogPicture.OneBasedStoreIndex));
+                    catalogPicture.OneBasedStoreIndex, pictureCatalog));
                 children.Add(BuildAnchor(shape));
                 byte[]? clientData = BuildClientData(shape,
                     interactions.ShapeInteractions, animation, shapeContext);
@@ -296,7 +297,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         (PowerPointEmbeddedObject)shape, ole.Preview,
                         previewPicture.OneBasedStoreIndex);
                 } else {
-                    formatting = BuildShapeFoptRecord(shape);
+                    formatting = BuildShapeFoptRecord(shape, pictureCatalog: pictureCatalog);
                 }
                 if (formatting != null) children.Add(formatting);
                 if (ole.Preview != null) {
@@ -332,13 +333,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return BuildRecord(version: 2, shapeType, OfficeArtFsp, payload);
         }
 
-        private static byte[] BuildAnchor(PowerPointShape shape) {
-            OfficeRect bounds = shape.GetInheritedBounds();
+        private static byte[] BuildAnchor(PowerPointShape shape) => BuildAnchor(shape.GetInheritedBounds(), IsGroupChild(shape));
+
+        private static byte[] BuildAnchor(OfficeRect bounds, bool isGroupChild) {
             int left = ToMasterUnits(bounds.Left.ToEmus());
             int top = ToMasterUnits(bounds.Top.ToEmus());
             int right = checked(left + ToMasterUnits(bounds.Width.ToEmus()));
             int bottom = checked(top + ToMasterUnits(bounds.Height.ToEmus()));
-            if (IsGroupChild(shape)) {
+            if (isGroupChild) {
                 var childPayload = new byte[16];
                 WriteInt32(childPayload, 0, left);
                 WriteInt32(childPayload, 4, top);

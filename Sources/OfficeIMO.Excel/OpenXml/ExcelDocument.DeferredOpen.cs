@@ -37,7 +37,7 @@ namespace OfficeIMO.Excel {
         /// waits on a writer, or on a reader, that is itself waiting on the gate.
         /// </summary>
         private T WithDeferredOpenGate<T>(Func<T> action) {
-            ReaderWriterLockSlim lck = EnsureLock();
+            ExcelDocumentLock lck = EnsureLock();
             if (!Locking.IsNoLock && !lck.IsReadLockHeld && !lck.IsWriteLockHeld && !Monitor.IsEntered(_deferredOpenGate)) {
                 return Locking.ExecuteWrite(lck, () => {
                     lock (_deferredOpenGate) return action();
@@ -95,7 +95,7 @@ namespace OfficeIMO.Excel {
             // A read can open the package (the first package read of a workbook with recorded changes). Binding and
             // replay write to the model, which a read lock cannot be upgraded to; no writer can hold the lock meanwhile,
             // and other threads wait on the open gate, so they run without taking it.
-            ReaderWriterLockSlim lck = EnsureLock();
+            ExcelDocumentLock lck = EnsureLock();
             using (lck.IsReadLockHeld && !lck.IsWriteLockHeld && !lck.IsUpgradeableReadLockHeld ? Locking.EnterNoLockScope() : null) {
                 BindDeferredSheets(deferred);
                 // A new workbook keeps the save preparation the model gives one it creates, before replay buffers any value.

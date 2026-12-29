@@ -794,14 +794,8 @@ namespace OfficeIMO.PowerPoint {
                     ApplyLegacyShapeShadow(properties, source);
                     return;
                 }
-            } else if (style.FillEnabled == false) {
-                SetLegacyShapeFill(properties, properties.CreateElement(LegacyPptXml.A, "noFill"));
-            } else if (CreateLegacyShapeGradientFill(properties, source) is { IsNone: false } gradient) {
-                SetLegacyShapeFill(properties, gradient);
-            } else if (CreateLegacyShapePictureFill(ownerPart, properties, source) is { IsNone: false } picture) {
-                SetLegacyShapeFill(properties, picture);
-            } else if (source.FillColor != null && style.FillType.GetValueOrDefault() == 0) {
-                SetLegacyShapeFill(properties, CreateLegacySolidFill(properties, source.FillColor, style.FillOpacity));
+            } else {
+                ApplyLegacyShapeFill(ownerPart, properties, source);
             }
             bool hasLineStyle = style.LineEnabled.HasValue || source.LineColor != null
                 || style.LineOpacity.HasValue || style.LineWidthEmus.HasValue || style.LineDashing.HasValue
@@ -832,6 +826,19 @@ namespace OfficeIMO.PowerPoint {
             ApplyLegacyLineEnd(outline, isHead: false, style.LineEndArrowhead,
                 style.LineEndArrowWidth, style.LineEndArrowLength);
             ApplyLegacyShapeShadow(properties, source);
+        }
+
+        private static void ApplyLegacyShapeFill(PowerPointPartRef ownerPart, OfficeXmlNode properties, LegacyPptShape source) {
+            OfficeIMO.Drawing.Binary.OfficeArtShapeStyle style = source.Style;
+            if (style.FillEnabled == false) {
+                SetLegacyShapeFill(properties, properties.CreateElement(LegacyPptXml.A, "noFill"));
+            } else if (CreateLegacyShapeGradientFill(properties, source) is { IsNone: false } gradient) {
+                SetLegacyShapeFill(properties, gradient);
+            } else if (CreateLegacyShapePictureFill(ownerPart, properties, source) is { IsNone: false } picture) {
+                SetLegacyShapeFill(properties, picture);
+            } else if (source.FillColor != null && style.FillType.GetValueOrDefault() == 0) {
+                SetLegacyShapeFill(properties, CreateLegacySolidFill(properties, source.FillColor, style.FillOpacity));
+            }
         }
 
         private static readonly HashSet<string> LegacyShadowPredecessors = new(StringComparer.Ordinal) {

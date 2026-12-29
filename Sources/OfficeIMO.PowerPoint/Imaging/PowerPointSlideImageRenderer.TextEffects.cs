@@ -73,7 +73,8 @@ internal static partial class PowerPointSlideImageRenderer {
             } else {
                 body = new OfficeDrawing(width, height).AddDrawingForClippedRendering(letters, 0D, 0D, frame);
             }
-            AddDrawingEffects(letters == null ? below : above, body, null, paint.Effects, paint.Placeholder, textBox, width, height, frame.RotationDegrees, context, onlyBelow: letters == null);
+            AddDrawingEffects(letters == null ? below : above, body, null, paint.Effects, paint.Placeholder, textBox, width, height, frame.RotationDegrees, context,
+                letters == null ? PowerPointDrawnPart.EffectsBelow : PowerPointDrawnPart.All);
         }
 
         OfficeDrawing text = outlined.Count == 0 ? layOut(null, frame, false)

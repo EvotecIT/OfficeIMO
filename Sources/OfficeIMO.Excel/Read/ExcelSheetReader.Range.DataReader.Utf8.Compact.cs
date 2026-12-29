@@ -276,6 +276,7 @@ namespace OfficeIMO.Excel {
                     bool isEmpty = false;
                     byte encodedKind = 0;
                     bool repeatedTag = false;
+                    bool restyledTag = false;
 #if NET8_0_OR_GREATER
                     if (tagCache != null && (uint)(nextColumn - _firstColumn) < (uint)_fieldCount) {
                         ref Utf8ExplicitCellTagCacheEntry cached = ref tagCache[nextColumn - _firstColumn];
@@ -286,10 +287,16 @@ namespace OfficeIMO.Excel {
                             styleIndex = cached.StyleIndex;
                             isEmpty = cached.IsEmpty;
                             encodedKind = cached.EncodedKind;
+                        } else if (TryReadRestyledCellStartTag(ref position, in cached, out int restyled)) {
+                            restyledTag = true;
+                            columnIndex = nextColumn++;
+                            kind = cached.Kind;
+                            styleIndex = restyled;
+                            isEmpty = cached.IsEmpty;
                         }
                     }
 #endif
-                    if (!repeatedTag) {
+                    if (!repeatedTag && !restyledTag) {
                         if (!TryReadCompactCellStartTag(
                                 ref position,
                                 ref nextColumn,
@@ -317,6 +324,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     int cellIndex = rowOffset + ordinal;
+                    if (UsesSparseRows) ResetSparseCell(cellIndex);
                     bool sharedFormulaFollower = false;
                     bool hasCachedValue = false;
                     int valueStart = -1;
@@ -373,7 +381,7 @@ namespace OfficeIMO.Excel {
                     if (!repeatedTag) {
                         encodedKind = EncodeCellKind(kind, styleIndex);
 #if NET8_0_OR_GREATER
-                        if (tagCache != null) {
+                        if (tagCache != null && !restyledTag) {
                             CacheExplicitCellTag(ref tagCache[ordinal], tagStart, tagEnd, kind, styleIndex,
                                 isEmpty, encodedKind, dateStylesEnabled);
                         }

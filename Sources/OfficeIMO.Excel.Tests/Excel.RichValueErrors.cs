@@ -1,4 +1,5 @@
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using Xunit;
 using DocumentFormat.OpenXml.Spreadsheet;
 using Rich = DocumentFormat.OpenXml.Office2019.Excel.RichData;
@@ -174,6 +175,32 @@ namespace OfficeIMO.Tests {
             Assert.Contains("rich values", refused.Message, StringComparison.Ordinal);
             using var saved = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report })));
             Assert.Equal("#VALUE!", saved["Data"].Cell(1, 9).GetValue().Value);
+        }
+
+        [Fact]
+        public void RichValueErrors_CalculationReusesEqualErrorsAndReadsNewOnesAtOnce() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            for (int column = 1; column <= 6; column++) {
+                // The number of rows is part of the error, so the last three columns repeat the first three.
+                sheet.SetDynamicArrayFormula(ExcelA1.CellReference(1, column), $"SEQUENCE({(column - 1) % 3 + 2})");
+                sheet.Cell(2, column).SetValue("x");
+            }
+            document.Calculate();
+            string?[] Shown(ExcelSheet shown) => Enumerable.Range(1, 7).Select(column => shown.Cell(1, column).GetValue().Value as string).ToArray();
+            var spills = Enumerable.Repeat("#SPILL!", 6);
+            Assert.Equal(spills.Append(null), Shown(sheet));
+
+            sheet.SetArrayFormula("G1:G1", "SEQUENCE(0)");
+            document.Calculate();
+            Assert.Equal(spills.Append("#CALC!"), Shown(sheet));
+
+            using var loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
+            Assert.Equal(spills.Append("#CALC!"), Shown(loaded["Data"]));
+            loaded.Calculate();
+            var values = ExcelPartRef.Workbook(loaded).FirstPartOfKind(ExcelPartKind.RichValues).Root;
+            Assert.Equal(4, values.Children().Count);
+            Assert.Equal(4U, values.UInt32Attribute("count"));
         }
 
         [Fact]
@@ -396,6 +423,24 @@ namespace OfficeIMO.Tests {
                 SdkMarkupEdits.WorkbookPart(document, OfficeIMO.Excel.OpenXml.ExcelPartKind.RichValues),
                 part => part.RichValueData!.Elements<Rich.RichValue>().First().Elements<Rich.Value>().First().Text = "8");
             Assert.Equal("#SPILL!", sheet.Cell(1, 7).GetValue().Value);
+        }
+
+        [Fact]
+        public void RichValueErrors_ReplacedPartsAreCheckedBeforeTheirContentIsLoaded() {
+            using var document = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(Path.Combine(_directoryDocuments, "ExcelFormulaCorpus", "dynamic-spills.xlsx"))));
+            var sheet = document["EmptyUnique"];
+            Assert.Equal("#CALC!", sheet.Cell(1, 7).GetValue().Value);
+            ExcelPartRef workbook = ExcelPartRef.Workbook(document);
+            ExcelPartRef metadata = workbook.FirstPartOfKind(ExcelPartKind.CellMetadata);
+
+            metadata.Feed(new byte[16 * 1024 * 1024 + 1]);
+            Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => sheet.Cell(1, 7).GetValue());
+            Assert.False(metadata.IsRootLoaded);
+
+            // Without the errors themselves, the damaged list of their names doesn't matter.
+            metadata.FeedMetadata("<damaged");
+            workbook.DeletePart(workbook.FirstPartOfKind(ExcelPartKind.RichValues));
+            Assert.Equal("#VALUE!", sheet.Cell(1, 7).GetValue().Value);
         }
 
         [Fact]

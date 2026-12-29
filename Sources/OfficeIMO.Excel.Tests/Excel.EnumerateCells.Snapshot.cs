@@ -282,8 +282,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ChunkOverTheBufferedCellLimitFailsTheSameOnBothRoutes() {
             byte[] package = CreatePackage(
-                "<row r=\"1\"><c r=\"A1\"><v>1</v></c></row><row r=\"1048576\"><c r=\"XFD1048576\"><v>2</v></c></row>");
-            var options = new ExcelReaderOptions { HasHeaderRow = false };
+                "<row r=\"1\"><c r=\"A1\"><v>1</v></c></row><row r=\"1048576\"><c r=\"CV1048576\"><v>2</v></c></row>");
+            var options = new ExcelReaderOptions { HasHeaderRow = false, MaxDataReaderBufferedCells = 50_000 };
             static void ReadFirstRow(ExcelSheet sheet, ExcelReaderOptions readerOptions) {
                 using var reader = sheet.CreateDataReader(readerOptions);
                 reader.Read();
@@ -295,6 +295,28 @@ namespace OfficeIMO.Tests {
 
             Assert.Throws<OfficeLimitExceededException>(() => ReadFirstRow(exposed.Sheets[0], options));
             Assert.Throws<OfficeLimitExceededException>(() => ReadFirstRow(loaded.Sheets[0], options));
+        }
+
+        [Fact]
+        public void BlankCellsOfAWideSheetDoNotCountAgainstTheBufferedCellLimitOnEitherRoute() {
+            byte[] package = CreatePackage(
+                "<row r=\"1\"><c r=\"A1\"><v>1</v></c></row><row r=\"5000\"><c r=\"XFD5000\"><v>2</v></c></row>");
+            var options = new ExcelReaderOptions { HasHeaderRow = false };
+            using var loaded = ExcelDocument.Load(new MemoryStream(package));
+            using var exposed = ExcelDocument.Load(new MemoryStream(package));
+            _ = exposed.WorkbookPartRoot;
+
+            foreach (ExcelSheet sheet in new[] { exposed.Sheets[0], loaded.Sheets[0] }) {
+                using var reader = sheet.CreateDataReader(options);
+                Assert.True(reader.Read());
+                Assert.Equal(1, reader.GetInt32(0));
+                int rows = 1;
+                while (reader.Read()) {
+                    rows++;
+                    Assert.Equal(rows != 5000, reader.IsDBNull(16383));
+                }
+                Assert.Equal(5000, rows);
+            }
         }
 
         [Theory]

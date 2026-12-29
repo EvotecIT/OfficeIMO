@@ -3,8 +3,34 @@ using System.Runtime.InteropServices;
 
 namespace OfficeIMO.Excel.Xlsb.Read {
     internal sealed partial class XlsbTabularDataReader {
+        /// <summary>A row that can span far more columns than it fills is cleared, sampled and copied by its filled cells.</summary>
+        private bool UsesSparseRows => _kinds.Length >= ExcelSparseRowSlots.MinimumFields;
+
+        private int NextFilledOrdinal(int start) {
+            XlsbTabularValueKind[] kinds = _kinds;
+            if ((uint)start < (uint)kinds.Length && kinds[start] != XlsbTabularValueKind.Empty) return start;
+            return ExcelSparseRowSlots.NextFilled(MemoryMarshal.AsBytes(kinds.AsSpan()), start);
+        }
+
+        /// <summary>Clears the filled cells one by one. A fuller row is left to the block clears, which are faster for it.</summary>
+        private bool TryResetFilledCells() {
+            int remaining = _kinds.Length / 16;
+            for (int ordinal = NextFilledOrdinal(0); ordinal >= 0; ordinal = NextFilledOrdinal(ordinal + 1)) {
+                if (remaining-- == 0) {
+                    _customValues.AsSpan().Clear();
+                    return false;
+                }
+                _kinds[ordinal] = XlsbTabularValueKind.Empty;
+                _strings[ordinal] = null;
+                _customValues[ordinal] = null;
+                ResetUtf8TextCell(ordinal);
+            }
+            return true;
+        }
+
 #if !NET8_0_OR_GREATER
         private void ResetRowState() {
+            if (UsesSparseRows && TryResetFilledCells()) return;
             ResetUtf8TextState();
             _kinds.AsSpan().Clear();
             _strings.AsSpan().Clear();

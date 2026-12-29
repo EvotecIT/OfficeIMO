@@ -115,14 +115,16 @@ Columns:
 
 ## What a PPT file cannot carry
 
-A `.ppt` file loads into the same model as a `.pptx` file and is drawn by the same code, so its slides, text, bullets, tables, groups and pictures give the same images and PDF pages. The PowerPoint 97-2003 format has no place for the features below, so saving a deck that uses them as `.ppt` stops by default and names what would be lost. With `LossPolicy = OfficeLossPolicy.Report` the file is saved with the reductions below, and the report lists them.
+A `.ppt` file loads into the same model as a `.pptx` file and is drawn by the same code, so its slides, text, bullets, tables, groups and pictures give the same images and PDF pages. Tables, merged cells and the fills, borders and text of their table styles are saved as editable tables. The PowerPoint 97-2003 format has no place for the features below, so saving a deck that uses them as `.ppt` stops by default and names what would be lost. With `LossPolicy = OfficeLossPolicy.Report` the file is saved with the reductions below, and the report lists them.
 
 | Feature | In a `.ppt` file saved with accepted loss |
 | --- | --- |
 | Charts and SmartArt | A picture, or an embedded object with a preview picture. |
-| Shrink text on overflow | The text keeps its full size. |
-| Glows, reflections, soft edges and more than one shadow | Not stored. One outer shadow is. |
-| Custom geometry, warped text and shapes newer than PowerPoint 2003 | Only the shapes of PowerPoint 97-2003 are stored. |
+| Different borders on the two sides of one cell edge, dashed and double cell borders | The table stays editable with the closest border, and the wider of two different ones is kept. A table with diagonal borders is a picture. |
+| Shrink text on overflow | The text gets the reduced size it shows, in whole points, and does not shrink further when it is edited. Text is not made smaller than a quarter of its size, and text that no smaller size makes fit keeps its full size. |
+| Glows, soft edges, inner shadows and scaled or slanted shadows | Pictures below the shape or in its fill. An outline covers the inner shadow that falls on it. Glows and scaled or slanted shadows of animated shapes, soft edges and inner shadows of groups, and reflections are not stored. |
+| Custom geometry and shapes newer than PowerPoint 2003 | Stored as freeform shapes. |
+| Warped text | Stored as ordinary text. |
 | Tiled, cropped or recolored background pictures and pattern backgrounds | Only solid, gradient and stretched picture backgrounds are stored. |
 | Embedded video | Only links to video files are stored. |
 | Sections, threaded comments and custom XML | Not stored. |

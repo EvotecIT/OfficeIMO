@@ -673,7 +673,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     out string? reason)) {
                 OmitOrRefuse(PptFeature.ShapeStyles, "ppt-write-shape-style", reason);
                 formatting = ReadShapeFormattingOmittingLoss(shape, pictureCatalog);
-            } else if (OmitsLoss && (shape.HasPlaceholderShape || IsGroupChild(shape) || pictureCatalog?.FindFill(shape) != null)) {
+            } else if (OmitsLoss && (shape.HasPlaceholderShape || IsGroupChild(shape) || pictureCatalog?.FindFill(shape) != null || pictureCatalog?.FindEffect(shape) != null)) {
                 // What the layout and master placeholders, the group or a picture fill add is resolved the same way.
                 formatting = ReadShapeFormattingOmittingLoss(shape, pictureCatalog);
             }
@@ -694,7 +694,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 out IReadOnlyList<LegacyPptWriterFoptProperty> visual, out _);
             properties.AddRange(visual);
             ApplyResolvedPaint(properties, shape, pictureCatalog);
-            if (TryReadShapeMetadataForWrite(shape, out IReadOnlyList<LegacyPptWriterFoptProperty> metadata, out _)) {
+            // A title or the decorative flag has no field, but the name and the alternative text do.
+            if (TryReadShapeMetadataForWrite(title: null, decorative: false, shape.Name, shape.AltText,
+                    out IReadOnlyList<LegacyPptWriterFoptProperty> metadata, out _)) {
                 properties.AddRange(metadata);
             }
             if (TryReadShapeVisibilityForWrite(shape, out IReadOnlyList<LegacyPptWriterFoptProperty> visibility, out _)) {

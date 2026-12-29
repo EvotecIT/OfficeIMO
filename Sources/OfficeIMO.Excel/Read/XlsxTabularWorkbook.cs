@@ -141,7 +141,7 @@ namespace OfficeIMO.Excel {
                 ? new StylesCacheProvider(StylesCache.Empty())
                 : new StylesCacheProvider(
                     () => _parts.OpenPart(stylesPart, maximumPartBytes, options.CancellationToken,
-                        limitName: partLimitName));
+                        limitName: partLimitName), _parts, stylesPart, maximumPartBytes);
         }
 
         internal IReadOnlyList<string> TableNames => _tableNames;

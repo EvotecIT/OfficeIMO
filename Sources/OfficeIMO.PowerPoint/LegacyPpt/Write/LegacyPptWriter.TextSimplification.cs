@@ -16,14 +16,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             LegacyPptWriterFontCatalog fonts, LegacyPptWriterPictureBulletCatalog pictureBullets) {
             if (IsLayoutPrompt(textBox)) return BuildEmptyTextBoxContent(textBox, fonts);
             OfficeColor? styleColor = OmitsLoss ? textBox.ResolveStyleTextColorForExport() : null;
-            string? reason = "The text takes its color from the style of its shape.";
+            bool shrinks = OmitsLoss && ShrinksLikeItsLayout(textBox);
+            string? reason = shrinks ? "The text shrinks as its layout says." : "The text takes its color from the style of its shape.";
             LegacyPptWriterTextBoxContent? content;
             OfficeXmlNode inherited = CopyWithPlaceholderText(textBox, ref pictureBullets);
-            if (!styleColor.HasValue && inherited.Exists
+            if (!styleColor.HasValue && !shrinks && inherited.Exists
                 && TryBuildTextBoxContent(inherited, textBox, fonts, pictureBullets, out content, out _)) return content!;
             if (TryBuildTextBoxContent(textBox, fonts, pictureBullets, out content, out string? refusal)) {
                 if (inherited.Exists && OmitsLoss) return BuildSimplified(ref pictureBullets);
-                if (!styleColor.HasValue) return content!;
+                if (!styleColor.HasValue && !shrinks) return content!;
             } else {
                 reason = refusal;
             }
@@ -39,6 +40,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return simplified!;
             }
         }
+
+        // A layout or master can store the reduced size that the text of its placeholders shows.
+        private static bool ShrinksLikeItsLayout(PowerPointTextBox textBox) =>
+            PowerPointEffectiveRunStyleResolver.ResolveAutoFit(textBox, out bool inherited) is var autofit && inherited && autofit.Is(A, "normAutofit")
+            && (autofit.Attribute("fontScale") ?? autofit.Attribute("lnSpcReduction")) != null;
 
         // The layout and master placeholders a slide's placeholder follows. A binary slide takes text values only from its
         // master's text styles, so the values of these shapes go to the slide's own text.
@@ -138,12 +144,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (!child.Is(A, "bodyPr") && !child.Is(A, "lstStyle") && !child.Is(A, "p")) child.Remove();
             }
             List<OfficeXmlNode> paragraphs = body.Children(A, "p").ToList();
-            // The paragraph mark sets the height of an empty line, so it needs the defaults as much as a run does.
-            foreach (OfficeXmlNode paragraph in paragraphs) {
-                if (paragraph.Child(A, "endParaRPr").IsNone) paragraph.Append(paragraph.CreateElement(A, "endParaRPr"));
-            }
-            OfficeXmlNode autofit = bodyProperties.Child(A, "normAutofit");
-            if (autofit.Exists) WriteShrunkTextSizes(textBox, paragraphs, autofit);
+            AddParagraphMarks(paragraphs);
+            OfficeXmlNode autofit = PowerPointEffectiveRunStyleResolver.ResolveAutoFit(textBox, out bool inheritedAutofit);
+            if (autofit.Is(A, "normAutofit")) WriteShrunkTextSizes(textBox, paragraphs, autofit, inheritedAutofit);
             foreach (OfficeXmlNode paragraph in paragraphs) {
                 MoveListDefaultsToParagraph(paragraph, body.Child(A, "lstStyle"), ref pictureBullets);
             }
@@ -152,12 +155,26 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             foreach (OfficeXmlNode level in listStyle.Children().ToList()) level.Remove();
             SimplifyBodyProperties(bodyProperties);
 
-            Func<OfficeXmlNode, OfficeColor?> resolveColor = color =>
-                PowerPointEffectiveRunStyleResolver.ResolveTextColorElementForExport(color, textBox);
+            SimplifyParagraphs(paragraphs, textBox, fonts, color =>
+                PowerPointEffectiveRunStyleResolver.ResolveTextColorElementForExport(color, textBox));
+            return shape;
+        }
+
+        // The paragraph mark sets the height of an empty line, so it needs the defaults as much as a run does.
+        private static void AddParagraphMarks(IEnumerable<OfficeXmlNode> paragraphs) {
+            foreach (OfficeXmlNode paragraph in paragraphs) {
+                if (paragraph.Child(A, "endParaRPr").IsNone) paragraph.Append(paragraph.CreateElement(A, "endParaRPr"));
+            }
+        }
+
+        private static void SimplifyParagraphs(IReadOnlyList<OfficeXmlNode> paragraphs, PowerPointTextBox? textBox,
+            LegacyPptWriterFontCatalog fonts, Func<OfficeXmlNode, OfficeColor?> resolveColor) {
             ShareIndentPairs(paragraphs, textBox);
             var ruler = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (OfficeXmlNode paragraph in paragraphs) {
-                foreach (OfficeXmlNode child in paragraph.Children().ToList()) {
+                foreach (OfficeXmlNode item in paragraph.Children().ToList()) {
+                    OfficeXmlNode child = item;
+                    if (child.Is(A, "fld") && !IsWritableField(child)) child = ReplaceFieldWithItsText(child);
                     if (child.Is(A, "r") || child.Is(A, "br") || child.Is(A, "fld")) {
                         SimplifyRunProperties(child.Child(A, "rPr"), fonts, resolveColor);
                         OfficeXmlNode fieldParagraph = child.Child(A, "pPr");
@@ -170,7 +187,20 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 }
                 SimplifyParagraph(paragraph.Child(A, "pPr"), fonts, resolveColor, ruler);
             }
-            return shape;
+        }
+
+        private static bool IsWritableField(OfficeXmlNode field) =>
+            TryBuildTextFieldRecord(field.Attribute("type") ?? string.Empty, 0, out _, out _);
+
+        // A field of a kind the format does not know keeps the text it shows.
+        private static OfficeXmlNode ReplaceFieldWithItsText(OfficeXmlNode field) {
+            OfficeXmlNode run = field.Parent.InsertBefore(field.CreateElement(A, "r"), field);
+            foreach (string name in new[] { "rPr", "t" }) {
+                if (field.Child(A, name) is { IsNone: false } part) run.Append(Copy(part));
+            }
+            if (run.Child(A, "t").IsNone) run.AppendNew(A, "t");
+            field.Remove();
+            return run;
         }
 
         /// <summary>A copy of the text frame properties the format can hold, or none when the shape has no text.</summary>
@@ -219,7 +249,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 && TryReadTextSpecialInfo(node, out _, out _), resolveColor);
 
         // Gives all paragraphs of a level the margin and indent of the first one that states any, in whole master units.
-        private static void ShareIndentPairs(IReadOnlyList<OfficeXmlNode> paragraphs, PowerPointTextBox textBox) {
+        private static void ShareIndentPairs(IReadOnlyList<OfficeXmlNode> paragraphs, PowerPointTextBox? textBox) {
             foreach (IGrouping<int, OfficeXmlNode> level in paragraphs.GroupBy(paragraph =>
                          Math.Min(4, Math.Max(0, paragraph.Child(A, "pPr").Int("lvl") ?? 0))).ToList()) {
                 OfficeXmlNode first = level.Select(paragraph => paragraph.Child(A, "pPr")).FirstOrDefault(StatesIndent);
@@ -306,11 +336,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// spacing, as the format has no setting that keeps shrinking.
         /// </summary>
         private static void WriteShrunkTextSizes(PowerPointTextBox textBox, IReadOnlyList<OfficeXmlNode> copies,
-            OfficeXmlNode autofit) {
+            OfficeXmlNode autofit, bool inherited) {
             PowerPointTextAutoFitOptions options = PowerPointTextAutoFitOptions.FromOpenXmlValues(
                 autofit.Int("fontScale"), autofit.Int("lnSpcReduction"));
-            double scale = (options.FontScalePercent ?? 100D) / 100D;
+            // Text whose own setting has no stored size yet shows at the size that fits.
             double reduction = options.LineSpaceReductionPercent ?? 0D;
+            double scale = !inherited && options.FontScalePercent == null ? PowerPointSlideImageRenderer.MeasureShrinkScale(textBox, reduction / 100D) : (options.FontScalePercent ?? 100D) / 100D;
             if (scale >= 1D && reduction <= 0D) return;
             OfficeXmlNode listStyle = PowerPointEffectiveRunStyleResolver.TextBoxListStyle(textBox);
             OfficeXmlNode masterStyle = PowerPointEffectiveRunStyleResolver.TextBoxMasterStyle(textBox);

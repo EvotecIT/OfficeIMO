@@ -9,14 +9,17 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Adds bounded schema inference and sampled-row replay to a forward-only Excel reader.
     /// </summary>
-    internal sealed partial class ExcelSchemaInferenceDataReader : DbDataReader, IExcelStoredTextSource {
+    internal sealed partial class ExcelSchemaInferenceDataReader : DbDataReader, IExcelStoredTextSource, IExcelStoredCellValues {
         private readonly DbDataReader _inner;
-        private readonly List<object[]> _sampledRows;
+        private readonly List<ExcelSampledRow> _sampledRows;
         private readonly Type[] _columnTypes;
         private readonly CultureInfo _culture;
         private readonly ExcelDateSystem _dateSystem;
+        private readonly CancellationToken _cancellationToken;
         private int _sampleIndex;
-        private object[]? _sampledCurrentRow;
+        // Sampling leaves the inner reader on its last sampled row, which nobody has asked for yet.
+        private bool _innerHoldsSample;
+        private ExcelSampledRow _sampledCurrentRow;
         private bool _closed;
         private bool _disposed;
         partial void SetUtf8TextCursor(bool hasCurrentRow);
@@ -28,10 +31,12 @@ namespace OfficeIMO.Excel {
             long maximumBufferedCells,
             CultureInfo culture,
             ExcelDateSystem dateSystem,
-            CancellationToken cancellationToken) {
+            CancellationToken cancellationToken,
+            bool tracksStoredCells) {
             _inner = inner;
             _culture = culture;
             _dateSystem = dateSystem;
+            _cancellationToken = cancellationToken;
 
             int fieldCount = inner.FieldCount;
             if (maximumSchemaSampleRows < 0 || maximumBufferedCells <= 0L) {
@@ -43,26 +48,46 @@ namespace OfficeIMO.Excel {
                     $"Schema sample row count exceeds {maximumSchemaSampleRows}.");
             }
 
-            _sampledRows = new List<object[]>(Math.Min(schemaSampleRows, 1024));
+            _sampledRows = new List<ExcelSampledRow>(Math.Min(schemaSampleRows, 1024));
+            long bufferedCells = 0;
+            object[]? values = null;
+            var storedCells = tracksStoredCells && inner is IExcelStoredCellValues ? new List<int>() : null;
             while (_sampledRows.Count < schemaSampleRows && inner.Read()) {
                 cancellationToken.ThrowIfCancellationRequested();
-                long bufferedCells = checked((long)(_sampledRows.Count + 1) * fieldCount);
-                if (bufferedCells > maximumBufferedCells) {
-                    throw ExcelReadLimitFailure.Create(nameof(ExcelReaderOptions.MaxDataReaderBufferedCells), maximumBufferedCells,
-                        $"Range data-reader buffering exceeds {nameof(ExcelReaderOptions.MaxDataReaderBufferedCells)}.");
-                }
+                // A wide row counts what it keeps, once that is known; a narrow one is refused before its values are read.
+                if (fieldCount < ExcelSparseRowSlots.MinimumFields) CountBufferedCells(ref bufferedCells, fieldCount, maximumBufferedCells);
 
-                var values = new object[fieldCount];
+                values ??= new object[fieldCount];
                 inner.GetValues(values);
                 for (int ordinal = 0; ordinal < fieldCount; ordinal++) {
                     if (values[ordinal] is DateTime) {
                         values[ordinal] = DataReaderMappingValue.Read(inner, ordinal, typeof(double))!;
                     }
                 }
-                _sampledRows.Add(values);
+                if (storedCells != null) {
+                    storedCells.Clear();
+                    for (int ordinal = 0; ordinal < fieldCount; ordinal++) {
+                        if (((IExcelStoredCellValues)inner).HasStoredValue(ordinal)) storedCells.Add(ordinal);
+                    }
+                }
+                ExcelSampledRow row = ExcelSampledRow.Create(values, storedCells?.ToArray(), out bool copied);
+                if (fieldCount >= ExcelSparseRowSlots.MinimumFields) {
+                    CountBufferedCells(ref bufferedCells, Math.Max(1, Math.Max(row.StoredCount, storedCells?.Count ?? 0)), maximumBufferedCells);
+                }
+                _sampledRows.Add(row);
+                if (!copied) values = null;
             }
 
+            _innerHoldsSample = _sampledRows.Count > 0;
             _columnTypes = InferColumnTypes(_sampledRows, fieldCount);
+        }
+
+        private static void CountBufferedCells(ref long buffered, int cells, long maximum) {
+            buffered = checked(buffered + cells);
+            if (buffered > maximum) {
+                throw ExcelReadLimitFailure.Create(nameof(ExcelReaderOptions.MaxDataReaderBufferedCells), maximum,
+                    $"Range data-reader buffering exceeds {nameof(ExcelReaderOptions.MaxDataReaderBufferedCells)}.");
+            }
         }
 
         internal static DbDataReader Create(
@@ -72,7 +97,8 @@ namespace OfficeIMO.Excel {
             long maximumBufferedCells,
             CultureInfo culture,
             ExcelDateSystem dateSystem,
-            CancellationToken cancellationToken) {
+            CancellationToken cancellationToken,
+            bool tracksStoredCells = false) {
             try {
                 return new ExcelSchemaInferenceDataReader(
                     inner,
@@ -81,7 +107,8 @@ namespace OfficeIMO.Excel {
                     maximumBufferedCells,
                     culture,
                     dateSystem,
-                    cancellationToken);
+                    cancellationToken,
+                    tracksStoredCells);
             } catch {
                 inner.Dispose();
                 throw;
@@ -203,14 +230,14 @@ namespace OfficeIMO.Excel {
                     : throw new NotSupportedException("The worksheet reader does not expose stored text.");
             }
 
-            object value = _sampledCurrentRow![ordinal];
+            object value = _sampledCurrentRow[ordinal];
             return value is DataReaderMappingValue serial
                 ? ExcelStoredText.FromValue(serial.Numeric, _dateSystem)
                 : ExcelStoredText.FromValue(value, _dateSystem);
         }
 
         public override object GetValue(int ordinal) => IsSampledRow
-            ? MaterializeSampleValue(_sampledCurrentRow![ordinal])
+            ? MaterializeSampleValue(_sampledCurrentRow[ordinal])
             : _inner.GetValue(ordinal);
 
         public override int GetValues(object[] values) {
@@ -219,7 +246,12 @@ namespace OfficeIMO.Excel {
             }
 
             int count = Math.Min(values.Length, FieldCount);
-            for (int ordinal = 0; ordinal < count; ordinal++) values[ordinal] = MaterializeSampleValue(_sampledCurrentRow![ordinal]);
+            if (_sampledCurrentRow.StoredCount < FieldCount) values.AsSpan(0, count).Fill(DBNull.Value);
+            for (int index = 0; index < _sampledCurrentRow.StoredCount; index++) {
+                int ordinal = _sampledCurrentRow.StoredOrdinal(index);
+                if (ordinal >= count) break;
+                values[ordinal] = MaterializeSampleValue(_sampledCurrentRow.StoredValue(index));
+            }
             return count;
         }
 
@@ -239,12 +271,14 @@ namespace OfficeIMO.Excel {
                 return false;
             }
             if (_sampleIndex < _sampledRows.Count) {
+                _cancellationToken.ThrowIfCancellationRequested();
                 _sampledCurrentRow = _sampledRows[_sampleIndex++];
                 SetUtf8TextCursor(true);
                 return true;
             }
 
-            _sampledCurrentRow = null;
+            _sampledCurrentRow = default;
+            _innerHoldsSample = false;
             bool hasCurrentRow = !_mappingReplayOnly && _inner.Read();
             SetUtf8TextCursor(hasCurrentRow);
             return hasCurrentRow;
@@ -258,12 +292,14 @@ namespace OfficeIMO.Excel {
 
             cancellationToken.ThrowIfCancellationRequested();
             if (_sampleIndex < _sampledRows.Count) {
+                _cancellationToken.ThrowIfCancellationRequested();
                 _sampledCurrentRow = _sampledRows[_sampleIndex++];
                 SetUtf8TextCursor(true);
                 return true;
             }
 
-            _sampledCurrentRow = null;
+            _sampledCurrentRow = default;
+            _innerHoldsSample = false;
             bool hasCurrentRow = !_mappingReplayOnly && await _inner.ReadAsync(cancellationToken).ConfigureAwait(false);
             SetUtf8TextCursor(hasCurrentRow);
             return hasCurrentRow;
@@ -276,7 +312,7 @@ namespace OfficeIMO.Excel {
 
             _closed = true;
             SetUtf8TextCursor(false);
-            _sampledCurrentRow = null;
+            _sampledCurrentRow = default;
             _inner.Close();
         }
 
@@ -300,10 +336,21 @@ namespace OfficeIMO.Excel {
             base.Dispose(disposing);
         }
 
-        private bool IsSampledRow => _sampledCurrentRow != null;
+        private bool IsSampledRow {
+            get {
+                if (!_sampledCurrentRow.IsEmpty) return true;
+                if (_innerHoldsSample && !_closed) throw new InvalidOperationException("The reader is not positioned on a row.");
+                return false;
+            }
+        }
+
+        bool IExcelStoredCellValues.HasStoredValue(int ordinal) {
+            if (IsSampledRow) return _sampledCurrentRow.HasStoredCell(ordinal);
+            return _inner is IExcelStoredCellValues stored ? stored.HasStoredValue(ordinal) : !IsDBNull(ordinal);
+        }
 
         private object GetNonDbNullValue(int ordinal, bool preserveSerial = false) {
-            object value = IsSampledRow ? _sampledCurrentRow![ordinal] : _inner.GetValue(ordinal);
+            object value = IsSampledRow ? _sampledCurrentRow[ordinal] : _inner.GetValue(ordinal);
             if (value is DataReaderMappingValue serial) value = preserveSerial ? serial.Numeric : serial.Original;
             if (value == null || ReferenceEquals(value, DBNull.Value)) {
                 throw new InvalidCastException($"Column '{GetName(ordinal)}' contains DBNull.");
@@ -312,21 +359,17 @@ namespace OfficeIMO.Excel {
             return value;
         }
 
-        private static Type[] InferColumnTypes(IReadOnlyList<object[]> rows, int fieldCount) {
-            var types = new Type[fieldCount];
-            for (int column = 0; column < fieldCount; column++) {
-                Type? inferred = null;
-                for (int row = 0; row < rows.Count; row++) {
-                    inferred = ExcelSheetReader.MergeDataTableColumnType(inferred, MaterializeSampleValue(rows[row][column]));
-                    if (inferred == typeof(object)) {
-                        break;
-                    }
+        private static Type[] InferColumnTypes(List<ExcelSampledRow> rows, int fieldCount) {
+            var types = new Type?[fieldCount];
+            foreach (ExcelSampledRow row in rows) {
+                for (int index = 0; index < row.StoredCount; index++) {
+                    ref Type? type = ref types[row.StoredOrdinal(index)];
+                    if (type != typeof(object)) type = ExcelSheetReader.MergeDataTableColumnType(type, MaterializeSampleValue(row.StoredValue(index)));
                 }
-
-                types[column] = inferred ?? typeof(object);
             }
 
-            return types;
+            for (int column = 0; column < fieldCount; column++) types[column] ??= typeof(object);
+            return types!;
         }
 
         private static object MaterializeSampleValue(object value) => value is DataReaderMappingValue serial ? serial.Original : value;

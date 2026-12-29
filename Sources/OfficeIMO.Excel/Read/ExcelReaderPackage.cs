@@ -6,7 +6,7 @@ using System.Xml;
 
 namespace OfficeIMO.Excel {
     /// <summary>Workbook metadata and part access shared by read-only opens and editable workbook snapshots.</summary>
-    internal sealed class ExcelReaderPackage : IDisposable {
+    internal sealed partial class ExcelReaderPackage : IDisposable {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private readonly OfficeOpcPackage _package;
         private readonly string _workbookName;
@@ -116,7 +116,7 @@ namespace OfficeIMO.Excel {
         internal StylesCacheProvider CreateStylesProvider() {
             string? name = FindWorkbookPart(ExcelReadWorkbookParts.Styles);
             return name == null ? new StylesCacheProvider(StylesCache.Empty())
-                : new StylesCacheProvider(() => Parts.OpenPart(name!, int.MaxValue));
+                : new StylesCacheProvider(() => Parts.OpenPart(name!, int.MaxValue), Parts, name);
         }
 
         internal OfficeXmlNode ReadStyles(CancellationToken cancellationToken) {
@@ -274,6 +274,7 @@ namespace OfficeIMO.Excel {
         internal bool PartExists(string name) => _package.PartExists(name);
 
         public void Dispose() {
+            CloseReadAhead();
             try {
                 _package.Dispose();
             } finally {
