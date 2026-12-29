@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing.Binary;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
@@ -81,7 +82,7 @@ namespace OfficeIMO.PowerPoint {
                 source.FocusPercent.GetValueOrDefault());
             if (source.Kind is LegacyPptBackgroundKind.LinearGradient
                     or LegacyPptBackgroundKind.ScaleGradient) {
-                double angle = ToOpenXmlGradientAngle(source.AngleDegrees.GetValueOrDefault());
+                double angle = OfficeArtPaintWriter.ToDrawingAngle(source.AngleDegrees.GetValueOrDefault());
                 gradient.AddA("lin")
                     .Set("ang", checked((int)Math.Round(angle * 60000D, MidpointRounding.AwayFromZero)))
                     .Set("scaled", source.Kind == LegacyPptBackgroundKind.ScaleGradient);
@@ -166,7 +167,7 @@ namespace OfficeIMO.PowerPoint {
                 : new[] { (foreground!, source.Style.FillOpacity, 0D), (background!, source.Style.FillBackOpacity, 1D) },
                 source.Style.FillFocusPercent.GetValueOrDefault());
             if (fillType is 4 or 7) {
-                double angle = ToOpenXmlGradientAngle(source.Style.FillAngleDegrees.GetValueOrDefault());
+                double angle = OfficeArtPaintWriter.ToDrawingAngle(source.Style.FillAngleDegrees.GetValueOrDefault());
                 gradient.AddA("lin")
                     .Set("ang", checked((int)Math.Round(angle * 60000D, MidpointRounding.AwayFromZero)))
                     .Set("scaled", fillType == 7);
@@ -222,15 +223,6 @@ namespace OfficeIMO.PowerPoint {
                     checked((int)Math.Round(Math.Max(0D, Math.Min(1D, opacity.Value))
                         * 100000D, MidpointRounding.AwayFromZero)));
             }
-        }
-
-        /// <summary>
-        /// MS-ODRAW runs the colors from the bottom to the top at 0 degrees. PowerPoint turns a negative angle by another half
-        /// circle, which the specification does not say; other applications write such angles.
-        /// </summary>
-        private static double ToOpenXmlGradientAngle(double angle) {
-            double result = ((angle < 0D ? 90D : 270D) - angle) % 360D;
-            return result < 0D ? result + 360D : result;
         }
     }
 }

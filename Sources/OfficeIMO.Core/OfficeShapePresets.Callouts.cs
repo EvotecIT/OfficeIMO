@@ -5,7 +5,9 @@ internal static partial class OfficeShapePresets {
     private static bool DrawConnector(string name, OfficePresetPen p) {
         double w = p.W, h = p.H;
         if (!name.StartsWith("bentconnector", StringComparison.Ordinal) && !name.StartsWith("curvedconnector", StringComparison.Ordinal)) return false;
-        double x1 = w * p.Share("adj1", 0.5D, minimum: double.MinValue), y = h * p.Share("adj2", 0.5D, minimum: double.MinValue), x3 = w * p.Share("adj3", 0.5D, minimum: double.MinValue);
+        // The number of a connector is two more than that of its adjustments.
+        double Bend(int index) => index < name[name.Length - 1] - '1' ? p.Share("adj" + index, 0.5D, minimum: double.MinValue) : 0.5D;
+        double x1 = w * Bend(1), y = h * Bend(2), x3 = w * Bend(3);
         p.Part(OfficePresetPartFill.None).Move(0D, 0D);
         switch (name) {
             case "bentconnector2": p.Line(w, 0D).Line(w, h); return true;
@@ -31,7 +33,8 @@ internal static partial class OfficeShapePresets {
 
     private static bool DrawCallout(string name, OfficePresetPen p) {
         double w = p.W, h = p.H, s = p.Side;
-        double tipX = w * (0.5D + p.Share("adj1", -0.20833D, minimum: double.MinValue)), tipY = h * (0.5D + p.Share("adj2", 0.625D, minimum: double.MinValue));
+        bool isPointed = name.StartsWith("wedge", StringComparison.Ordinal) || name == "cloudcallout";
+        double tipX = !isPointed ? 0D : w * (0.5D + p.Share("adj1", -0.20833D, minimum: double.MinValue)), tipY = !isPointed ? 0D : h * (0.5D + p.Share("adj2", 0.625D, minimum: double.MinValue));
         switch (name) {
             case "wedgerectcallout" or "wedgerectanglecallout":
                 WedgeBox(p, 0D, tipX, tipY);

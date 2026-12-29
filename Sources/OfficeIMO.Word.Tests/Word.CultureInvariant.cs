@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
                 var header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
                 var watermark = header.AddWatermark(new WordWatermarkOptions { Text = "Watermark" });
 
-                Assert.Equal(90, watermark.Rotation);
+                Assert.Equal(315, watermark.Rotation);
 
                 watermark.Width = global::OfficeIMO.OfficeLength.Points(633.42);
                 watermark.Height = global::OfficeIMO.OfficeLength.Points(158.34);

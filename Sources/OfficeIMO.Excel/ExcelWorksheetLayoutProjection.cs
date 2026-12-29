@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -60,7 +61,7 @@ namespace OfficeIMO.Excel {
                 if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != depth + 1) continue;
                 if (!reader.IsElement(Spreadsheet, "ext") || reader.IsEmptyElement
                     || !reader.TryGetAttribute(OfficeXmlNamespaces.None, "uri", out string uri)
-                    || !string.Equals(uri, ExcelSheet.Validation2010Extension, StringComparison.OrdinalIgnoreCase)) {
+                    || !string.Equals(uri, ExcelExtensionUris.DataValidation, StringComparison.OrdinalIgnoreCase)) {
                     if (!reader.IsEmptyElement) reader.SkipElement();
                     continue;
                 }

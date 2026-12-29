@@ -157,7 +157,9 @@ namespace OfficeIMO.Tests {
                     Assert.Single(snapshot.Nodes));
 
                 OfficeImageExportResult svg = imported.Slides[0].ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
-                string svgText = Encoding.UTF8.GetString(svg.Bytes);
+                // The font decides where lines wrap, so the words are read across the lines.
+                string svgText = string.Join(" ", string.Join(" ", XDocument.Parse(Encoding.UTF8.GetString(svg.Bytes))
+                    .DescendantNodes().OfType<XText>().Select(text => text.Value)).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
                 Assert.Contains("First paragraph", svgText,
                     StringComparison.Ordinal);
                 Assert.Contains("After break", svgText,

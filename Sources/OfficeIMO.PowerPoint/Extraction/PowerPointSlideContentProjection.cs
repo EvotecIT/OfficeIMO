@@ -22,7 +22,7 @@ internal static class PowerPointSlideContentProjection {
                 yield return new PowerPointShapeContent(PowerPointShapeContentType.Table, null, null, null, false,
                     isVisible: true, depth: 0, null, Array.Empty<PowerPointParagraphContent>(), ProjectTable(table, slide.PartRef), null);
             } else if (shape is PowerPointChart or PowerPointSmartArt) {
-                yield return new PowerPointShapeContent(shape.ShapeContentType, null, null, null, false,
+                yield return new PowerPointShapeContent(shape.ShapeContentType, null, shape.Name, null, false,
                     isVisible: true, depth: 0, null, Array.Empty<PowerPointParagraphContent>(), null, null, () => PowerPointGraphicText.Read(shape));
             }
         }

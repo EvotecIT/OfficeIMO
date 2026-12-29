@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 5128,
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Charts with a white background stay white when a workbook is saved as XLS. Excel showed that background in black."
+}

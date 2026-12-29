@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Page borders, margins, columns and the different-first-page setting are saved at the place the file format asks for, whatever order they are set in. Coloring a watermark no longer writes attributes that the format does not allow. Page borders made of pictures, such as `Apples`, take their size in points, so a 20 point border is no longer drawn eight times as large. The diagonal text watermark runs from the bottom left to the top right instead of straight down.",
+  "pr": 5133
+}

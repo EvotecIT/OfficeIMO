@@ -180,7 +180,7 @@ namespace OfficeIMO.Excel {
             structurePart.SaveRoot();
 
             uint futureIndex = (uint)future.Children(WorksheetMarkup, "bk").Count;
-            AppendMetadataFutureExtension(future, RichValueMetadataExtensionUri)
+            AppendMetadataFutureExtension(future, ExcelExtensionUris.RichValue)
                 .Append(future.CreateElement(RichValueErrorLookup.RichData, "rvb", "xlrd")).SetUInt32Attribute("i", valueIndex);
             future.SetUInt32Attribute("count", futureIndex + 1U);
 

@@ -248,7 +248,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return false;
             }
 
-            var stops = new List<LegacyPptWriterGradientStop>(sourceStops.Length);
+            var stops = new List<OfficeGradientStop>(sourceStops.Length);
             foreach (OfficeXmlNode sourceStop in sourceStops) {
                 int position = sourceStop.Int("pos") ?? 0;
                 OfficeColor? color = OfficeXmlThemeColors.ResolveColor(
@@ -258,11 +258,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     reason = $"The {ownerName} gradient background contains an invalid position or unresolved color.";
                     return false;
                 }
-                stops.Add(new LegacyPptWriterGradientStop(color.Value,
-                    position / 100000D));
+                stops.Add(new OfficeGradientStop(position / 100000D, color.Value));
             }
 
-            if (!TryGetGradientOpacityRamp(stops, out byte foregroundAlpha,
+            if (!OfficeArtPaintWriter.TryGetOpacityRamp(stops, out byte foregroundAlpha,
                     out byte backgroundAlpha)) {
                 background = null;
                 reason = $"The {ownerName} gradient uses non-linear stop opacity; binary PowerPoint can store only one linear opacity ramp across the gradient.";
@@ -274,7 +273,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             string? pathKind = path.Attribute("path");
             if (!linear.IsNone) {
                 double openXmlAngle = (linear.Int("ang") ?? 0) / 60000D;
-                legacyAngle = NormalizeBackgroundAngle(270D - openXmlAngle);
+                legacyAngle = OfficeArtPaintWriter.ToOfficeArtAngle(openXmlAngle);
                 fillType = linear.Bool("scaled") == true ? 7U : 4U;
             } else if (pathKind == "circle") {
                 fillType = 5U;
@@ -288,47 +287,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             background = LegacyPptWriterBackground.Gradient(fillType,
                 legacyAngle, foregroundAlpha, backgroundAlpha, stops);
             reason = null;
-            return true;
-        }
-
-        private static bool TryGetGradientOpacityRamp(
-            IReadOnlyList<LegacyPptWriterGradientStop> stops,
-            out byte foregroundAlpha, out byte backgroundAlpha) {
-            foregroundAlpha = byte.MaxValue;
-            backgroundAlpha = byte.MaxValue;
-            if (stops.Count == 0) return false;
-
-            LegacyPptWriterGradientStop first = stops[0];
-            LegacyPptWriterGradientStop last = stops[stops.Count - 1];
-            if (stops.All(stop => stop.Color.A == first.Color.A)) {
-                foregroundAlpha = first.Color.A;
-                backgroundAlpha = first.Color.A;
-                return true;
-            }
-
-            double positionRange = last.Position - first.Position;
-            if (positionRange <= 0D) return false;
-            double slope = (last.Color.A - first.Color.A) / positionRange;
-            double foreground = first.Color.A - slope * first.Position;
-            double background = foreground + slope;
-            if (foreground < -0.5D || foreground > 255.5D
-                || background < -0.5D || background > 255.5D) {
-                return false;
-            }
-
-            byte rampForegroundAlpha = checked((byte)Math.Max(0D, Math.Min(255D,
-                Math.Round(foreground, MidpointRounding.ToEven))));
-            byte rampBackgroundAlpha = checked((byte)Math.Max(0D, Math.Min(255D,
-                Math.Round(background, MidpointRounding.ToEven))));
-            bool representable = stops.All(stop => {
-                double expected = rampForegroundAlpha
-                    + (rampBackgroundAlpha - rampForegroundAlpha) * stop.Position;
-                return Math.Abs(stop.Color.A
-                    - Math.Round(expected, MidpointRounding.ToEven)) <= 1D;
-            });
-            if (!representable) return false;
-            foregroundAlpha = rampForegroundAlpha;
-            backgroundAlpha = rampBackgroundAlpha;
             return true;
         }
 
@@ -509,16 +467,16 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 properties.Add(new LegacyPptWriterFoptProperty(0x4186,
                     picture.OneBasedStoreIndex));
             } else if (background.Filled) {
-                LegacyPptWriterGradientStop first = background.Stops[0];
-                LegacyPptWriterGradientStop last = background.Stops[background.Stops.Count - 1];
+                OfficeGradientStop first = background.Stops[0];
+                OfficeGradientStop last = background.Stops[background.Stops.Count - 1];
                 properties.Add(new LegacyPptWriterFoptProperty(0x0181,
-                    PackOfficeArtColor(first.Color)));
+                    OfficeArtPaintWriter.PackColor(first.Color)));
                 properties.Add(new LegacyPptWriterFoptProperty(0x0182,
-                    PackOfficeArtOpacity(background.ForegroundAlpha)));
+                    OfficeArtPaintWriter.PackOpacity(background.ForegroundAlpha)));
                 properties.Add(new LegacyPptWriterFoptProperty(0x0183,
-                    PackOfficeArtColor(last.Color)));
+                    OfficeArtPaintWriter.PackColor(last.Color)));
                 properties.Add(new LegacyPptWriterFoptProperty(0x0184,
-                    PackOfficeArtOpacity(background.BackgroundAlpha)));
+                    OfficeArtPaintWriter.PackOpacity(background.BackgroundAlpha)));
                 if (background.FillType is >= 4U and <= 8U) {
                     if (background.FillType is 4U or 7U) {
                         properties.Add(new LegacyPptWriterFoptProperty(0x018B,
@@ -527,7 +485,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                                 MidpointRounding.AwayFromZero)))));
                     }
                     properties.Add(new LegacyPptWriterFoptProperty(0x018C, 0));
-                    byte[] shadeColors = BuildGradientStopArray(background.Stops);
+                    byte[] shadeColors = OfficeArtPaintWriter.CreateStops(background.Stops);
                     properties.Add(new LegacyPptWriterFoptProperty(0x8197,
                         checked((uint)shadeColors.Length), shadeColors));
                 }
@@ -571,61 +529,16 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private static byte[] BuildFoptRecord(
             IReadOnlyList<LegacyPptWriterFoptProperty> source,
             ushort recordType = OfficeArtFopt) {
-            LegacyPptWriterFoptProperty[] properties = source
-                .OrderBy(property => property.PropertyId)
-                .ToArray();
-            int fixedLength = checked(properties.Length * 6);
-            int complexLength = properties.Sum(property =>
-                property.ComplexData?.Length ?? 0);
-            var payload = new byte[checked(fixedLength + complexLength)];
-            int complexOffset = fixedLength;
-            for (int index = 0; index < properties.Length; index++) {
-                LegacyPptWriterFoptProperty property = properties[index];
-                WriteUInt16(payload, index * 6, property.OperationId);
-                WriteUInt32(payload, index * 6 + 2, property.ComplexData == null
-                    ? property.Value
-                    : checked((uint)property.ComplexData.Length));
-                if (property.ComplexData != null) {
-                    Buffer.BlockCopy(property.ComplexData, 0, payload, complexOffset,
-                        property.ComplexData.Length);
-                    complexOffset += property.ComplexData.Length;
-                }
-            }
-            return BuildRecord(version: 3, checked((ushort)properties.Length),
-                recordType, payload);
-        }
-
-        private static byte[] BuildGradientStopArray(
-            IReadOnlyList<LegacyPptWriterGradientStop> stops) {
-            var data = new byte[checked(6 + stops.Count * 8)];
-            WriteUInt16(data, 0, checked((ushort)stops.Count));
-            WriteUInt16(data, 2, checked((ushort)stops.Count));
-            WriteUInt16(data, 4, 8);
-            for (int index = 0; index < stops.Count; index++) {
-                WriteUInt32(data, 6 + index * 8,
-                    PackOfficeArtColor(stops[index].Color));
-                WriteUInt32(data, 10 + index * 8, checked((uint)Math.Round(
-                    stops[index].Position * 65536D,
-                    MidpointRounding.AwayFromZero)));
-            }
-            return data;
-        }
-
-        private static uint PackOfficeArtColor(OfficeColor color) =>
-            unchecked((uint)(color.R | color.G << 8 | color.B << 16));
-
-        private static uint PackOfficeArtOpacity(byte alpha) => checked((uint)Math.Round(
-            alpha / 255D * 65536D, MidpointRounding.AwayFromZero));
-
-        private static double NormalizeBackgroundAngle(double angle) {
-            double normalized = angle % 360D;
-            return normalized < 0D ? normalized + 360D : normalized;
+            var table = new OfficeArtPropertyTableWriter();
+            foreach (LegacyPptWriterFoptProperty property in source) table.Add(property.OperationId, property.Value, property.ComplexData);
+            return BuildRecord(version: 3, checked((ushort)table.Count),
+                recordType, table.ToPayload());
         }
 
         internal sealed partial class LegacyPptWriterBackground {
             private LegacyPptWriterBackground(bool filled, uint fillType,
                 double angleDegrees, byte foregroundAlpha, byte backgroundAlpha,
-                IReadOnlyList<LegacyPptWriterGradientStop> stops,
+                IReadOnlyList<OfficeGradientStop> stops,
                 OfficeXmlNode pictureFill = default, byte[]? pictureBytes = null,
                 string? pictureContentType = null,
                 PowerPointDocument? pictureDocument = null,
@@ -635,7 +548,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 AngleDegrees = angleDegrees;
                 ForegroundAlpha = foregroundAlpha;
                 BackgroundAlpha = backgroundAlpha;
-                Stops = new ReadOnlyCollection<LegacyPptWriterGradientStop>(
+                Stops = new ReadOnlyCollection<OfficeGradientStop>(
                     stops.ToArray());
                 PictureFillNode = pictureFill;
                 PictureDocument = pictureDocument;
@@ -651,7 +564,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             internal double AngleDegrees { get; }
             internal byte ForegroundAlpha { get; }
             internal byte BackgroundAlpha { get; }
-            internal IReadOnlyList<LegacyPptWriterGradientStop> Stops { get; }
+            internal IReadOnlyList<OfficeGradientStop> Stops { get; }
             /// <summary>The picture fill (<c>a:blipFill</c>) in the captured view, or none.</summary>
             internal OfficeXmlNode PictureFillNode { get; }
             /// <summary>The live document and part the picture fill was read from.</summary>
@@ -663,15 +576,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             internal static LegacyPptWriterBackground NoFill() =>
                 new(false, 0U, 0D, byte.MaxValue, byte.MaxValue,
-                    Array.Empty<LegacyPptWriterGradientStop>());
+                    Array.Empty<OfficeGradientStop>());
 
             internal static LegacyPptWriterBackground Solid(OfficeColor color) =>
                 new(true, 0U, 0D, color.A, color.A,
-                    new[] { new LegacyPptWriterGradientStop(color, 0D) });
+                    new[] { new OfficeGradientStop(0D, color) });
 
             internal static LegacyPptWriterBackground Gradient(uint fillType,
                 double angleDegrees, byte foregroundAlpha, byte backgroundAlpha,
-                IReadOnlyList<LegacyPptWriterGradientStop> stops) =>
+                IReadOnlyList<OfficeGradientStop> stops) =>
                 new(true, fillType, angleDegrees, foregroundAlpha,
                     backgroundAlpha, stops);
 
@@ -679,19 +592,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 PowerPointDocument presentation, string partName, OfficeXmlNode fill,
                 byte[] imageBytes, string contentType) =>
                 new(true, 3U, 0D, byte.MaxValue, byte.MaxValue,
-                    Array.Empty<LegacyPptWriterGradientStop>(), fill,
+                    Array.Empty<OfficeGradientStop>(), fill,
                     imageBytes, contentType, presentation, partName);
-        }
-
-        internal readonly struct LegacyPptWriterGradientStop {
-            internal LegacyPptWriterGradientStop(OfficeColor color,
-                double position) {
-                Color = color;
-                Position = position;
-            }
-
-            internal OfficeColor Color { get; }
-            internal double Position { get; }
         }
 
         internal sealed class LegacyPptWriterFoptProperty {

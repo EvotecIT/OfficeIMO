@@ -30,6 +30,7 @@ public static partial class DbDataReaderArrowExtensions {
             schema,
             effectiveOptions.BatchSize,
             (reader as IDataReaderFastValueSource)?.FastValueSource,
+            GetCheckedTypes(reader, columnTypes),
             default);
     }
 
@@ -64,6 +65,7 @@ public static partial class DbDataReaderArrowExtensions {
             schema,
             effectiveOptions.BatchSize,
             (reader as IDataReaderFastValueSource)?.FastValueSource,
+            GetCheckedTypes(reader, columnTypes),
             cancellationToken));
     }
 
@@ -72,6 +74,7 @@ public static partial class DbDataReaderArrowExtensions {
         private readonly ArrowColumnFactory[] _columns;
         private readonly int _batchSize;
         private readonly IDataReaderFastValueSource? _fastValueSource;
+        private readonly Type[]? _checkedTypes;
         private readonly CancellationToken _ownerCancellationToken;
         private int _readInProgress;
         private bool _completed;
@@ -84,12 +87,14 @@ public static partial class DbDataReaderArrowExtensions {
             Schema schema,
             int batchSize,
             IDataReaderFastValueSource? fastValueSource,
+            Type[]? checkedTypes,
             CancellationToken ownerCancellationToken) {
             _reader = reader;
             _columns = columns;
             Schema = schema;
             _batchSize = batchSize;
             _fastValueSource = fastValueSource;
+            _checkedTypes = checkedTypes;
             _ownerCancellationToken = ownerCancellationToken;
         }
 
@@ -127,7 +132,7 @@ public static partial class DbDataReaderArrowExtensions {
                     int rowCount = 0;
                     do {
                         ThrowIfCancellationRequested(cancellationToken);
-                        AppendRow(_reader, builders);
+                        AppendRow(_reader, builders, _checkedTypes);
                         ThrowIfCancellationRequested(cancellationToken);
                         rowCount++;
                         if (rowCount >= _batchSize) break;

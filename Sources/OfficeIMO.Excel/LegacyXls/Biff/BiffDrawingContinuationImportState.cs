@@ -157,6 +157,10 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 && requiredPayloadLength > record.Payload.Length;
         }
 
+        /// <summary>Whether a Continue record that ends nothing before it holds the next group, shape or text box of the drawing.</summary>
+        internal static bool StartsShape(byte[] payload) =>
+            payload.Length >= 8 && BiffRecordReader.ReadUInt16(payload, 2) is (0xF003 or 0xF004 or 0xF00D) && BiffRecordReader.ReadUInt32(payload, 4) <= int.MaxValue - 8;
+
         private static bool TryGetRequiredPayloadLength(byte[] payload, out int requiredPayloadLength) {
             requiredPayloadLength = 0;
             if (payload.Length < 8) {

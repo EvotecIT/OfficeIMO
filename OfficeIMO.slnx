@@ -16,6 +16,7 @@
     <File Path="Build/approve-all.ps1" />
     <Project Path="Build/CompatibilityCatalog/OfficeIMO.CompatibilityCatalog.Tool.csproj" />
     <Project Path="Build/OfficeInteroperabilityArtifacts/OfficeIMO.OfficeInteroperabilityArtifacts.Tool.csproj" />
+    <Project Path="Build/OfficeLook/OfficeIMO.OfficeLook.Tool.csproj" />
     <Project Path="Build/RealWorldCorpus/OfficeIMO.RealWorldCorpus.Tool.csproj" />
     <Project Path="Build/WordFidelityBenchmark/OfficeIMO.WordFidelityBenchmark.Tool.csproj" />
   </Folder>

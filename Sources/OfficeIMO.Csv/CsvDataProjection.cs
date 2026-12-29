@@ -162,6 +162,19 @@ internal static partial class CsvDataProjectionConverter
             return value!;
         }
 
+        // The writers write binary values as Base64 text.
+        if (column.DataType == typeof(byte[]) && value is string base64)
+        {
+            try
+            {
+                return Convert.FromBase64String(base64);
+            }
+            catch (FormatException)
+            {
+                throw CreateConversionException(column, rowIndex, base64, errorValuePolicy);
+            }
+        }
+
         if (!DataValueConverter.TryConvert(value, column.DataType, culture, dateTimeFormats, typeConverter: null, errorValuePolicy, out var converted, out var error))
         {
             throw new CsvException($"Column '{column.Name}' value on row {rowIndex + 1} cannot be converted to {column.DataType.Name}: {error}");

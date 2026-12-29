@@ -41,7 +41,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 int charactersToRead = Math.Min(_remainingCharacters, availableCharacters);
                 int bytesToRead = checked(charactersToRead * bytesPerCharacter);
                 if (isUtf16) {
-                    _builder.Append(Encoding.Unicode.GetString(payload, offset, bytesToRead));
+                    // The two halves of a character can be in different records.
+                    for (int i = 0; i < bytesToRead; i += 2) _builder.Append((char)(payload[offset + i] | payload[offset + i + 1] << 8));
                 } else {
                     for (int i = 0; i < bytesToRead; i++) {
                         _builder.Append((char)payload[offset + i]);

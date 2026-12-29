@@ -49,3 +49,9 @@ Excel opens it without repair and saves `excel-cryptoapi-summary-readback.xls`;
 the native readback retains the title, subject, charts and VBA hosts. Its property
 streams are plaintext, so this proves native consumption of encrypted metadata,
 not native production of that metadata profile. Both use `test-password`.
+
+`excel-shape-transforms.xls` was saved by Excel from an `.xlsx` file with arrows
+that are turned by 0, 30 and 90 degrees and flipped both ways, one of them in a
+group, and three shapes with pattern fills. Excel shows the same turns, flips and
+patterns in both files. Its shapes need more than one record's worth of drawing
+data, so most of them are in `Continue` records.

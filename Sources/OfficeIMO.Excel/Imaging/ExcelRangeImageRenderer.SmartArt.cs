@@ -129,6 +129,16 @@ namespace OfficeIMO.Excel {
             // The text area turns over with its shape; the text itself does not.
             if (info.HorizontalFlip) area.X = width - area.X - area.Width;
             if (info.VerticalFlip) area.Y = height - area.Y - area.Height;
+            double rotation = info.RotationDegrees;
+            if (rotation != 0D && info.Source.Child(OfficeXmlNamespaces.SpreadsheetDrawing, "txBody").Child(OfficeXmlNamespaces.DrawingML, "bodyPr").BooleanAttribute("upright") == true) {
+                // The area turns with its shape, but upright text only follows it to the nearest side.
+                var center = new OfficeImageFrameTransform(rotation, width / 2D, height / 2D).CreateDestinationTransform()
+                    .TransformRectangleBounds(area.X + area.Width / 2D, area.Y + area.Height / 2D, 0D, 0D);
+                bool sideways = Math.Abs(Math.Sin(rotation * Math.PI / 180D)) > Math.Sqrt(0.5D);
+                (double w, double h) = sideways ? (area.Height, area.Width) : (area.Width, area.Height);
+                area = (center.Left - w / 2D, center.Top - h / 2D, w, h);
+                rotation = 0D;
+            }
             double left = area.X + ClampTextInset(info.TextInsetLeft * scale, area.Width / 2D), right = area.X + area.Width - ClampTextInset(info.TextInsetRight * scale, area.Width / 2D);
             double top = area.Y + ClampTextInset(info.TextInsetTop * scale, area.Height / 2D), bottom = area.Y + area.Height - ClampTextInset(info.TextInsetBottom * scale, area.Height / 2D);
             double centerX = (left + right) / 2D, centerY = (top + bottom) / 2D;
@@ -157,7 +167,7 @@ namespace OfficeIMO.Excel {
             double boxX = turn == 0D ? left : centerX - textWidth / 2D, boxY = (turn == 0D ? top : centerY - textHeight / 2D) + offset;
             var box = new OfficeImageFrameTransform(turn, centerX, centerY).CreateDestinationTransform()
                 .TransformRectangleBounds(boxX - overhang, boxY, textWidth + overhang * 2D, shownHeight);
-            var frame = new OfficeImageFrameTransform(info.RotationDegrees, width / 2D, height / 2D);
+            var frame = new OfficeImageFrameTransform(rotation, width / 2D, height / 2D);
             var bounds = frame.CreateDestinationTransform().TransformRectangleBounds(box.Left, box.Top, box.Right - box.Left, box.Bottom - box.Top);
             if (turn != 0D) {
                 var turned = new OfficeDrawing(Math.Max(width, 0.01D), Math.Max(height, 0.01D));

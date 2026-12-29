@@ -16,7 +16,7 @@ public partial class WordSection {
     /// </summary>
     public IReadOnlyList<WordSectionColumn> ColumnDefinitions {
         get {
-            OfficeXmlNode columns = SectionNode.Child(SectionNamespace, "cols");
+            OfficeXmlNode columns = FindSectionChild(SectionNode, "cols");
             if (!HasExplicitColumnWidths(columns)) return Array.Empty<WordSectionColumn>();
             var definitions = new List<WordSectionColumn>();
             foreach (OfficeXmlNode column in columns.Children(SectionNamespace, "col")) {
@@ -38,7 +38,7 @@ public partial class WordSection {
             WordSectionColumn[] snapshot = value.ToArray();
             if (snapshot.Length > short.MaxValue || snapshot.Any(column => column == null))
                 throw new ArgumentException("Column definitions must contain non-null columns within the section count range.", nameof(value));
-            OfficeXmlNode columns = SectionNode.Child(SectionNamespace, "cols");
+            OfficeXmlNode columns = FindSectionChild(SectionNode, "cols");
             if (snapshot.Length == 0 && columns.IsNone) return;
             int? currentCount = ColumnCount;
             columns = EditSectionColumns();
@@ -56,11 +56,7 @@ public partial class WordSection {
         }
     }
 
-    private OfficeXmlNode EditSectionColumns() {
-        OfficeXmlNode section = EditSectionNode();
-        OfficeXmlNode columns = section.Child(SectionNamespace, "cols");
-        return columns.Exists ? columns : section.Append(section.CreateElement(SectionNamespace, "cols"));
-    }
+    private OfficeXmlNode EditSectionColumns() => EnsureSectionChild("cols");
 
     private static bool HasExplicitColumnWidths(OfficeXmlNode columns) =>
         columns.Attribute(SectionNamespace, "equalWidth") is "false" or "0" or "off";

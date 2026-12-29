@@ -187,6 +187,9 @@ Edit the source, then regenerate. Never hand-edit the output.
 - Many `Build/Test-*.ps1` gates need external tools (LibreOffice, Microsoft
   Office, veraPDF, ffmpeg, Tesseract) or Windows. Run them only when the task
   needs that evidence.
+- `Build/OfficeLook` writes captioned files for features whose look Office decides (charts, pivots, shapes,
+  watermarks, transitions and so on). Run it after changing how such a feature is written, add a page for a new
+  one, and compare the pages in real Office (`Build/OfficeLook/README.md`). Don't commit the files.
 - Keep bulky corpus output, clips and frames outside the repository.
 
 ## Agent plugin and MCP Registry

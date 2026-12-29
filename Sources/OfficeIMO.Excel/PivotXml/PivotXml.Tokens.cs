@@ -67,6 +67,7 @@ internal static class ItemValues {
 }
 
 internal static class PivotFilterValues {
+    internal const string Unknown = "unknown";
     internal const string Count = "count";
     internal const string Percent = "percent";
     internal const string Sum = "sum";

@@ -14,7 +14,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <exception cref="OverflowException">The rounded gap exceeds the signed 32-bit twip range.</exception>
         public OfficeLength? ColumnsSpace {
-            get => int.TryParse(SectionNode.Child(SectionNamespace, "cols").Attribute(SectionNamespace, "space"), out int spacing)
+            get => int.TryParse(FindSectionChild(SectionNode, "cols").Attribute(SectionNamespace, "space"), out int spacing)
                 ? OfficeLength.Points(spacing / 20D) : (OfficeLength?)null;
             set {
                 int? spacing = checked((int?)(value?.ToTwips()));
@@ -25,14 +25,14 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the number of columns in the section.</summary>
         public int? ColumnCount {
             get {
-                OfficeXmlNode columns = SectionNode.Child(SectionNamespace, "cols");
+                OfficeXmlNode columns = FindSectionChild(SectionNode, "cols");
                 if (columns.Attribute(SectionNamespace, "num") is { } token)
                     return short.Parse(token, CultureInfo.InvariantCulture);
                 int count = HasExplicitColumnWidths(columns) ? CountDeclaredColumns(columns) : 0;
                 return count > 0 ? count : (int?)null;
             }
             set {
-                OfficeXmlNode columns = SectionNode.Child(SectionNamespace, "cols");
+                OfficeXmlNode columns = FindSectionChild(SectionNode, "cols");
                 if (value.HasValue && HasExplicitColumnWidths(columns)) {
                     int count = CountDeclaredColumns(columns);
                     if (count != 0 && count != value.Value)
@@ -44,7 +44,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets or sets whether a separator line is shown between section columns.</summary>
         public bool HasColumnSeparator {
-            get => SectionNode.Child(SectionNamespace, "cols").Attribute(SectionNamespace, "sep") is "true" or "1" or "on";
+            get => FindSectionChild(SectionNode, "cols").Attribute(SectionNamespace, "sep") is "true" or "1" or "on";
             set => EditSectionColumns().SetAttribute(SectionNamespace, "sep", value ? "true" : "false");
         }
     }

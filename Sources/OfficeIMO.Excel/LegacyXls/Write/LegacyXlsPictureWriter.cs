@@ -8,7 +8,7 @@ using static OfficeIMO.Excel.LegacyXls.Write.LegacyXlsOfficeArt;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
-    /// <summary>Writes the pictures and charts of worksheets as BIFF8 objects, and reports the drawing content that has no such form.</summary>
+    /// <summary>Writes the pictures, charts and shapes of worksheets as BIFF8 objects, and reports the drawing content that has no such form.</summary>
     internal static class LegacyXlsPictureWriter {
         // One drawing identifier covers 1024 shapes, and the first is the drawing itself.
         private const int MaximumShapesPerDrawing = 1023;
@@ -23,47 +23,79 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ExcelPartRef drawings = ExcelPartRef.WorksheetForMetadata(sheet).Drawings;
             if (drawings.IsNone) return records;
 
-            IReadOnlyList<ExcelImage> pictures = sheet.Images;
-            ExcelChart[] charts = sheet.ClassicCharts.Where(chart => ExcelDrawingAnchorGeometry.IsAnchor(chart.DrawingLocation.Frame.Parent)).ToArray();
-            if (drawings.Root.Children().ToList().Count(ExcelDrawingAnchorGeometry.IsAnchor) != pictures.Count + charts.Length) {
-                Omit(sheet, "drawings other than single pictures and charts");
-            }
-
+            ExcelChart[] charts = sheet.ClassicCharts.ToArray();
+            var shapes = new LegacyXlsShapeWriter(sheet, images, resources.Fonts, shapeIdBase, records);
             int commentCount = LegacyXlsWriter.Omits(sheet, LegacyXlsWritePreflight.Codes.Comment) ? 0 : ExcelPartRef.WorksheetForMetadata(sheet).FirstPartOfKind(ExcelPartKind.WorksheetComments).Root
                 .Child(OfficeXmlNamespaces.SpreadsheetML, "commentList").Children(OfficeXmlNamespaces.SpreadsheetML, "comment").Count;
             ExcelWorksheetGeometryIndex? geometry = null;
-            foreach ((ExcelImage? picture, ExcelChart? chart) in pictures.Select(picture => ((ExcelImage?)picture, (ExcelChart?)null, picture.DrawingOrder))
-                         .Concat(charts.Select(chart => ((ExcelImage?)null, (ExcelChart?)chart, chart.DrawingOrder)))
-                         .OrderBy(item => item.DrawingOrder).Select(item => (item.Item1, item.Item2))) {
-                if (records.Count + commentCount >= MaximumShapesPerDrawing) {
-                    Omit(sheet, "more than 1,023 pictures, charts and comments on a worksheet");
+            foreach (OfficeXmlNode element in ExcelDrawingMarkup.Children(drawings.Root).Where(ExcelDrawingAnchorGeometry.IsAnchor)
+                         .SelectMany(ExcelDrawingMarkup.Children).Where(static child => child.LocalName is not ("from" or "to" or "pos" or "ext" or "clientData"))) {
+                geometry ??= ExcelPartRef.Worksheet(sheet).CreateWorksheetGeometry();
+                if (!LegacyXlsShapeAnchor.TryCreate(element, drawings, geometry, out LegacyXlsShapeAnchor anchor)) {
+                    Omit(sheet, $"drawings that start beyond row 65,536 or column IV, such as '{NameOf(element)}'");
+                    continue;
+                }
+                OfficeXmlNode clientData = ExcelDrawingAnchorGeometry.FindAnchor(element).Child(Xdr, "clientData");
+                ExcelImage? picture = element.Is(Xdr, "pic") ? new ExcelImage(element, element.Parent, drawings, sheet) : null;
+                ExcelChart? chart = element.Is(Xdr, "graphicFrame") ? Array.Find(charts, item => item.DrawingLocation.Frame == element) : null;
+                OfficeXmlNode shape = default;
+                ExcelPartRef shapePart = drawings;
+                (long X, long Y, long Width, long Height) bounds = default;
+                if (picture == null && chart == null) {
+                    bounds = LegacyXlsShapeAnchor.GetBounds(element, drawings, geometry);
+                    if (LegacyXlsShapeWriter.IsShape(element)) {
+                        shape = element;
+                    } else if (element.Is(Xdr, "graphicFrame")
+                        && ExcelSmartArtDiagram.TryReadShapes(element, ExcelPartRef.WorksheetForMetadata(sheet).ParentParts().FirstOrDefault(static parent => parent.Kind == ExcelPartKind.Workbook),
+                            drawings, bounds.Width, bounds.Height, out shape, out shapePart)) {
+                        LegacyXlsWriter.ApproximateOrRefuse(LegacyXlsWritePreflight.Codes.Drawing, sheet, "The .xls format doesn't hold SmartArt diagrams, which are saved as groups of shapes.");
+                    } else {
+                        Omit(sheet, "drawings other than pictures, charts, shapes and SmartArt diagrams with a stored drawing");
+                        continue;
+                    }
+                }
+                if (records.Count + commentCount + (shape.Exists ? LegacyXlsShapeWriter.CountObjects(shape) : 1) > MaximumShapesPerDrawing) {
+                    Omit(sheet, "more than 1,023 drawings and comments on a worksheet");
                     break;
                 }
-                geometry ??= ExcelPartRef.Worksheet(sheet).CreateWorksheetGeometry();
-                OfficeXmlNode element = picture?.DrawingHandle.Element ?? chart!.DrawingLocation.Frame;
-                if (!LegacyXlsShapeAnchor.TryCreate(element, drawings, geometry, out LegacyXlsShapeAnchor anchor)) {
-                    Omit(sheet, $"pictures and charts that start beyond row 65,536 or column IV, such as '{picture?.Name ?? chart!.Name}'");
+                if (shape.Exists) {
+                    if (anchor.IsCut) ReportCut(sheet);
+                    shapes.Write(shape, shapePart, anchor, bounds.Width, bounds.Height, clientData);
                     continue;
                 }
                 ushort objectId = checked((ushort)(records.Count + 1));
                 if (picture == null) {
                     if (WriteChart(sheet, sheetIndex, chart!, resources, geometry) is { Length: > 0 } chartRecords) {
-                        ReportLostObjectDetails(sheet, chart!.DrawingLocation.Frame.Child(Xdr, "nvGraphicFramePr").Child(Xdr, "cNvPr"), anchor);
-                        records.Add(new ShapeRecordSet(BuildChartShape(chart!, anchor, shapeIdBase + objectId), BuildObjectPayload(element, objectId, isChart: true), chartRecords));
+                        ReportLostObjectDetails(sheet, chart!.DrawingLocation.Frame.Child(Xdr, "nvGraphicFramePr").Child(Xdr, "cNvPr"));
+                        if (anchor.IsCut) ReportCut(sheet);
+                        records.Add(new ShapeRecordSet(BuildChartShape(chart!, anchor, shapeIdBase + objectId), BuildObjectPayload(clientData, objectId, isChart: true), chartRecords));
                     }
                     continue;
                 }
-                int image = StoreImage(sheet, picture, images);
-                if (image == 0) {
-                    Omit(sheet, images.IsFull ? $"more than {LegacyXlsImageStore.MaximumImages:N0} different images in a workbook"
-                        : $"the image format of the picture '{picture.Name}'");
-                    continue;
+                if (TryBuildPicture(sheet, picture, images, BuildOfficeArtRecord(0xf010, instance: 0, version: 0x00, anchor.ToBytes()), flags: 0U, shapeIdBase + objectId, out byte[] drawing)) {
+                    if (anchor.IsCut) ReportCut(sheet);
+                    records.Add(new ShapeRecordSet(drawing, BuildObjectPayload(clientData, objectId, isChart: false)));
                 }
-                ReportLostFormatting(sheet, picture);
-                ReportLostObjectDetails(sheet, element.Child(Xdr, "nvPicPr").Child(Xdr, "cNvPr"), anchor);
-                records.Add(new ShapeRecordSet(BuildShape(picture, anchor, image, shapeIdBase + objectId), BuildObjectPayload(element, objectId, isChart: false)));
             }
             return records;
+        }
+
+        private static string NameOf(OfficeXmlNode element) =>
+            element.Children().ToList().Select(static child => child.Child(Xdr, "cNvPr")).FirstOrDefault(static names => names.Exists).Attribute("name") ?? string.Empty;
+
+        /// <summary>Builds a picture with the anchor record it is given, or reports that its image can't be stored and returns false.</summary>
+        internal static bool TryBuildPicture(ExcelSheet sheet, ExcelImage picture, LegacyXlsImageStore images, byte[] anchorRecord, uint flags, uint shapeId, out byte[] drawing) {
+            drawing = Array.Empty<byte>();
+            int image = StoreImage(sheet, picture, images);
+            if (image == 0) {
+                Omit(sheet, images.IsFull ? $"more than {LegacyXlsImageStore.MaximumImages:N0} different images in a workbook"
+                    : $"the image format of the picture '{picture.Name}'");
+                return false;
+            }
+            ReportLostFormatting(sheet, picture);
+            ReportLostObjectDetails(sheet, picture.DrawingHandle.Element.Child(Xdr, "nvPicPr").Child(Xdr, "cNvPr"));
+            drawing = BuildShape(picture, anchorRecord, image, shapeId, flags);
+            return true;
         }
 
         private static byte[]? WriteChart(ExcelSheet sheet, int sheetIndex, ExcelChart chart, LegacyXlsChartWriter.Resources resources, ExcelWorksheetGeometryIndex geometry) {
@@ -114,7 +146,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 BuildOfficeArtRecord(0xf011, instance: 0, version: 0x00, Array.Empty<byte>())));
         }
 
-        private static void Omit(ExcelSheet sheet, string content) => LegacyXlsWriter.OmitOrRefuse(LegacyXlsWritePreflight.Codes.Drawing, sheet,
+        internal static void Omit(ExcelSheet sheet, string content) => LegacyXlsWriter.OmitOrRefuse(LegacyXlsWritePreflight.Codes.Drawing, sheet,
             $"Native XLS saving does not yet support {content}. Save as .xlsx or remove this feature before saving as .xls.");
 
         private static int StoreImage(ExcelSheet sheet, ExcelImage picture, LegacyXlsImageStore images) {
@@ -160,25 +192,26 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         // What pictures and charts have in common.
-        private static void ReportLostObjectDetails(ExcelSheet sheet, OfficeXmlNode properties, LegacyXlsShapeAnchor anchor) {
+        private static void ReportLostObjectDetails(ExcelSheet sheet, OfficeXmlNode properties) {
             if (!string.IsNullOrEmpty(properties.Attribute("title"))) Approximate(sheet, "titles of pictures and charts, which only stand in for a missing alternative text");
             if (ExcelDrawingAccessibility.IsDecorative(properties)) Approximate(sheet, "the mark that a picture or chart is decorative");
-            if (anchor.IsCut) Approximate(sheet, "places before the first cell or beyond row 65,536 and column IV, so pictures and charts that reach further end there");
             if (properties.Children().ToList().Any(child => child.LocalName.StartsWith("hlink", StringComparison.Ordinal))) {
                 Omit(sheet, "hyperlinks on pictures and charts");
             }
         }
 
+        private static void ReportCut(ExcelSheet sheet) => Approximate(sheet, "places before the first cell or beyond row 65,536 and column IV, so drawings that reach further end there");
+
         private static void Approximate(ExcelSheet sheet, string content) => LegacyXlsWriter.ApproximateOrRefuse(LegacyXlsWritePreflight.Codes.Picture, sheet,
             $"The .xls format doesn't hold {content}.");
 
-        private static byte[] BuildShape(ExcelImage picture, LegacyXlsShapeAnchor anchor, int image, uint shapeId) {
-            uint flags = 0x00000a00U | (picture.HorizontalFlip ? 0x40U : 0U) | (picture.VerticalFlip ? 0x80U : 0U);
+        private static byte[] BuildShape(ExcelImage picture, byte[] anchorRecord, int image, uint shapeId, uint flags) {
+            flags |= 0x00000a00U | (picture.HorizontalFlip ? 0x40U : 0U) | (picture.VerticalFlip ? 0x80U : 0U);
             (byte[] properties, ushort propertyCount) = BuildProperties(picture, image);
             return BuildOfficeArtRecord(0xf004, instance: 0, version: 0x0f, Combine(
                 BuildOfficeArtRecord(0xf00a, instance: 0x004b, version: 0x02, BuildShapePayload(shapeId, flags)),
                 BuildOfficeArtRecord(0xf00b, propertyCount, version: 0x03, properties),
-                BuildOfficeArtRecord(0xf010, instance: 0, version: 0x00, anchor.ToBytes()),
+                anchorRecord,
                 BuildOfficeArtRecord(0xf011, instance: 0, version: 0x00, Array.Empty<byte>())));
         }
 
@@ -202,7 +235,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             // The table is ordered by property number.
-            AddFraction(0x0004, picture.Rotation);
+            AddFraction(0x0004, OfficeIMO.Drawing.Binary.OfficeArtShapeTransform.ConvertRotation(picture.Rotation, picture.HorizontalFlip, picture.VerticalFlip));
             Add(0x007f, picture.LockAspectRatio ? 0x00800080U : 0x00800000U);
             OfficeImageSourceCrop crop = picture.Crop;
             AddFraction(0x0100, crop.Top);
@@ -218,18 +251,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return (Combine(table.ToArray(), texts.ToArray()), count);
         }
 
-        private static byte[] BuildObjectPayload(OfficeXmlNode element, ushort objectId, bool isChart) {
-            OfficeXmlNode clientData = ExcelDrawingAnchorGeometry.FindAnchor(element).Child(Xdr, "clientData");
-            ushort flags = (ushort)(isChart ? 0x4000 : 0x6000);
+        internal static void WriteCommonObjectData(Stream stream, ushort objectType, ushort objectId, ushort flags, OfficeXmlNode clientData) {
             if (clientData.BooleanAttribute("fLocksWithSheet") ?? true) flags |= 0x0001;
             if (clientData.BooleanAttribute("fPrintsWithSheet") ?? true) flags |= 0x0010;
-            using var stream = new MemoryStream();
-            WriteUInt16(stream, 0x0015); // Common object data: a picture or a chart.
+            WriteUInt16(stream, 0x0015);
             WriteUInt16(stream, 0x0012);
-            WriteUInt16(stream, (ushort)(isChart ? 5 : 8));
+            WriteUInt16(stream, objectType);
             WriteUInt16(stream, objectId);
             WriteUInt16(stream, flags);
             stream.Write(new byte[12], 0, 12);
+        }
+
+        internal static byte[] BuildObjectPayload(OfficeXmlNode clientData, ushort objectId, bool isChart) {
+            using var stream = new MemoryStream();
+            WriteCommonObjectData(stream, (ushort)(isChart ? 5 : 8), objectId, (ushort)(isChart ? 0x4000 : 0x6000), clientData);
             if (isChart) {
                 WriteUInt32(stream, 0);
                 return stream.ToArray();
@@ -245,10 +280,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         internal readonly struct ShapeRecordSet {
-            internal ShapeRecordSet(byte[] drawingPayload, byte[] objectPayload, byte[]? chartRecords = null) {
+            internal ShapeRecordSet(byte[] drawingPayload, byte[] objectPayload, byte[]? chartRecords = null, LegacyXlsShapeWriter.TextRecords? text = null) {
                 DrawingPayload = drawingPayload;
                 ObjectPayload = objectPayload;
                 ChartRecords = chartRecords ?? Array.Empty<byte>();
+                Text = text;
             }
 
             internal byte[] DrawingPayload { get; }
@@ -256,6 +292,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             /// <summary>The records of a chart, which follow its object.</summary>
             internal byte[] ChartRecords { get; }
+
+            /// <summary>The text of a shape, which follows its object.</summary>
+            internal LegacyXlsShapeWriter.TextRecords? Text { get; }
+
+            /// <summary>What the shape adds to the drawing, with the text box record that follows its object.</summary>
+            internal int DrawingLength => DrawingPayload.Length + (Text == null ? 0 : LegacyXlsShapeWriter.TextRecords.TextBoxLength);
         }
     }
 }

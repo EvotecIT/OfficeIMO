@@ -270,7 +270,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode extension = list.FirstChild;
             OfficeXmlNode setting = extension.FirstChild;
             if (!extension.Is(WorksheetMarkup, "ext") || extension.NextSibling.Exists
-                || extension.Attribute("uri") != WholeDayPivotFilterExtensionUri
+                || !string.Equals(extension.Attribute("uri"), ExcelExtensionUris.PivotFilterWholeDay, StringComparison.OrdinalIgnoreCase)
                 || !setting.Is(x15, "pivotFilter") || setting.NextSibling.Exists
                 || setting.BooleanAttribute("useWholeDay") is not bool useWholeDay) {
                 throw new NotSupportedException("The fixed-date filter has an unsupported whole-day extension.");
