@@ -146,6 +146,58 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void WritingItemTextKeepsNestedControlsAndTables() {
+            const string W = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\"";
+            static string Item(string label, string control, string cell) => "<w:sdt><w:sdtPr><w15:repeatingSectionItem/></w:sdtPr><w:sdtContent>" +
+                $"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>{label}</w:t></w:r><w:r><w:t xml:space=\"preserve\"> now</w:t></w:r><w:sdt><w:sdtPr><w:tag w:val=\"Note\"/><w:text/></w:sdtPr><w:sdtContent><w:r><w:t>{control}</w:t></w:r></w:sdtContent></w:sdt></w:p>" +
+                $"<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>{cell}</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/></w:sdtContent></w:sdt>";
+            using WordDocument created = WordDocument.Create();
+            WordRepeatingSection seed = created.AddParagraph().AddRepeatingSection("Tasks", "Tasks", "Tasks");
+            WordNodeXml.Edit<SdtBlock>(created, seed.Node, block => block.GetFirstChild<SdtContentBlock>()!.InnerXml =
+                (Item("Rope", "new", "3 m") + Item("Paint", "old", "2 l")).Replace("<w:sdt><w:sdtPr><w15", $"<w:sdt {W}><w:sdtPr><w15"));
+            using WordDocument document = WordDocument.Load(new MemoryStream(created.ToBytes()));
+            WordRepeatingSection section = Assert.Single(document.RepeatingSections);
+
+            string before = WordNodeXml.Read<SdtBlock>(section.Node).OuterXml;
+            Assert.Equal(new[] { "Rope now", "Paint now" }, section.TextItems);
+            section.TextItems(section.TextItems);
+            Assert.Equal(before, WordNodeXml.Read<SdtBlock>(section.Node).OuterXml);
+
+            section.TextItems(new[] { "Sail", "Paint now", "Oil" });
+            Assert.Equal(new[] { "Sail", "Paint now", "Oil" }, section.TextItems);
+            Assert.Equal(new[] { "Sailnew3 m", "Paint nowold2 l", "Oilnew3 m" }, WordRepeatingSection.ReadVisibleItemTexts(section.Node));
+            section.TextItems(new[] { "Sail" });
+            Assert.Equal("Sailnew3 m", Assert.Single(WordRepeatingSection.ReadVisibleItemTexts(section.Node)));
+            WordNodeXml.Edit<SdtBlock>(document, section.Node, block => block.GetFirstChild<SdtContentBlock>()!.RemoveAllChildren());
+            section.TextItems(Array.Empty<string>());
+            Assert.Single(WordNodeXml.Read<SdtBlock>(section.Node).Descendants<Paragraph>());
+            Assert.Empty(document.ValidateDocument());
+        }
+
+        [Fact]
+        public void WritingItemTextKeepsTheCellsOfRepeatedRows() {
+            using WordDocument created = WordDocument.Create();
+            WordTable table = created.AddTable(1, 2);
+            table.Rows[0].Cells[0].Paragraphs[0].Text = "Rope";
+            table.Rows[0].Cells[1].Paragraphs[0].Text = "3 m";
+            using var stream = new MemoryStream();
+            created.Save(stream);
+            using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+                TableRow row = package.MainDocumentPart!.Document!.Body!.Descendants<TableRow>().Single();
+                var item = new SdtRow(new SdtProperties(new DocumentFormat.OpenXml.Office2013.Word.SdtRepeatedSectionItem()), new SdtContentRow(row.CloneNode(true)));
+                row.Parent!.ReplaceChild(new SdtRow(new SdtProperties(new Tag { Val = "Rows" }, new DocumentFormat.OpenXml.Office2013.Word.SdtRepeatedSection()), new SdtContentRow(item)), row);
+            }
+            using WordDocument document = WordDocument.Load(new MemoryStream(stream.ToArray()));
+            OfficeIMO.OpenXml.Internal.OfficeXmlNode node = OfficeIMO.Word.OpenXml.WordXmlNodes.Descendants(WordConverterNodes.BodyNode(document)).First(element => element.LocalName == "sdt");
+            var section = new WordRepeatingSection(document, node);
+
+            section.SetTextItems(new[] { "Rope", "Paint" });
+            Assert.Equal(new[] { "Rope", "Paint" }, section.TextItems);
+            Assert.Equal(new[] { "Rope3 m", "Paint3 m" }, WordRepeatingSection.ReadVisibleItemTexts(section.Node));
+            Assert.Empty(document.ValidateDocument());
+        }
+
+        [Fact]
         public void ARepeatingSectionInTheLastParagraphOfASectionStaysInThatSection() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("One");

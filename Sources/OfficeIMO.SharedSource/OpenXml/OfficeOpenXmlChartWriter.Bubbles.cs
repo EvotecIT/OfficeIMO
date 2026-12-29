@@ -44,7 +44,7 @@ namespace OfficeIMO.OpenXml.Internal {
 
         /// <summary>Searches the stored chart piece by piece, so that an oversized one is never held in memory.</summary>
         private static bool MayHaveBubbleChart(OfficeOpcEditablePackage package, string name) {
-            ReadOnlySpan<byte> sought = "bubbleChart>"u8;
+            ReadOnlySpan<byte> sought = "bubbleChart"u8;
             byte[] buffer = new byte[16 * 1024];
             using Stream content = package.OpenPartContentStream(name, CancellationToken.None);
             int kept = 0, read;

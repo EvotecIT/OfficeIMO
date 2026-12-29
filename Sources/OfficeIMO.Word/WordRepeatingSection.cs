@@ -37,13 +37,27 @@ public sealed class WordRepeatingSection : WordElement {
         }
     }
 
-    /// <summary>Gets the text values in the repeating-section items.</summary>
-    public IReadOnlyList<string> TextItems => ReadItemTexts(Node);
+    /// <summary>
+    /// Gets the text values in the repeating-section items. Text in controls and tables inside an item counts only when the
+    /// item has no text of its own.
+    /// </summary>
+    public IReadOnlyList<string> TextItems => Items(Node.WChild("sdtContent")).Select(ReadItemText).ToList();
 
-    internal static IReadOnlyList<string> ReadItemTexts(OfficeXmlNode section) =>
-        Items(section.WChild("sdtContent")).Select(item => string.Concat(TextElements(item).Select(WordParagraph.ReadVisibleText))).ToList();
+    /// <summary>The visible text of every item, including the text of controls and tables inside it, for converters.</summary>
+    internal static IReadOnlyList<string> ReadVisibleItemTexts(OfficeXmlNode section) =>
+        Items(section.WChild("sdtContent")).Select(item => JoinText(AllTextElements(item))).ToList();
 
-    /// <summary>Replaces the repeating-section items with text values.</summary>
+    private static string ReadItemText(OfficeXmlNode item) {
+        List<OfficeXmlNode> own = OwnTextElements(item);
+        return JoinText(own.Count > 0 ? own : AllTextElements(item));
+    }
+
+    private static string JoinText(IEnumerable<OfficeXmlNode> texts) => string.Concat(texts.Select(WordParagraph.ReadVisibleText));
+
+    /// <summary>
+    /// Writes text values to the items in order. Items that are there keep their controls, tables and pictures, missing ones
+    /// are added as copies, and surplus ones are removed.
+    /// </summary>
     /// <param name="values">Item text values. An empty sequence leaves one blank item so the control stays editable in Word.</param>
     [PowerForge.Fluent.FluentMutator]
     internal void SetTextItems(IEnumerable<string?> values) {
@@ -51,24 +65,23 @@ public sealed class WordRepeatingSection : WordElement {
         string[] texts = values.Select(value => value ?? string.Empty).DefaultIfEmpty(string.Empty).ToArray();
         OfficeXmlNode content = WordStructuredDocumentTag.Child(Node, "sdtContent", create: true);
         List<OfficeXmlNode> oldItems = Items(content).ToList();
-        OfficeXmlNode template = oldItems.FirstOrDefault(item => item.IsW("sdt") && TextElements(item).Any());
+        List<OfficeXmlNode> items = oldItems.Where(item => item.IsW("sdt")).ToList();
         // Documents from earlier versions hold the section inside a paragraph, so its items have no paragraphs of their own.
         bool inline = !WordStructuredDocumentTag.IsBlockNode(Node);
-        if (template.IsNone) template = oldItems.FirstOrDefault(item => item.IsW("sdt"));
-        if (template.IsNone) {
-            template = CreateItem(_document, content, default);
-            template = oldItems.Count == 0 ? WordParagraph.InsertBeforeTerminalExtension(content, template) : content.InsertBefore(template, oldItems[0]);
+        if (items.Count == 0) {
+            OfficeXmlNode created = CreateItem(_document, content, inline ? default : content);
+            items.Add(oldItems.Count == 0 ? WordParagraph.InsertBeforeTerminalExtension(content, created) : content.InsertBefore(created, oldItems[0]));
         }
-        // The template stays as the first item, so handles to its paragraph keep working.
-        OfficeXmlNode last = template;
-        for (int index = 1; index < texts.Length; index++) {
+        OfficeXmlNode template = items.FirstOrDefault(item => OwnTextElements(item).Count > 0);
+        if (template.IsNone) template = items[0];
+        while (items.Count < texts.Length) {
             OfficeXmlNode item = template.Clone();
             RemoveIdentities(item);
-            WriteItemText(item, texts[index], inline);
-            last = content.InsertBefore(item, last.NextSibling);
+            items.Add(content.InsertBefore(item, items[items.Count - 1].NextSibling));
         }
-        WriteItemText(template, texts[0], inline);
-        foreach (OfficeXmlNode item in oldItems) if (item != template) item.Remove();
+        for (int index = 0; index < texts.Length; index++) WriteItemText(items[index], texts[index], inline);
+        var kept = new HashSet<OfficeXmlNode>(items.Take(texts.Length));
+        foreach (OfficeXmlNode item in oldItems) if (!kept.Contains(item)) item.Remove();
         WordStructuredDocumentTag.MarkChanged(_document, Node);
     }
 
@@ -117,14 +130,35 @@ public sealed class WordRepeatingSection : WordElement {
         content.SelectedChildren().Where(child => child.Is(WordXml.W15, "repeatingSectionItem") ||
             (child.IsW("sdt") && child.WChild("sdtPr").Elements(WordXml.W15, "repeatingSectionItem").Any()));
 
-    private static IEnumerable<OfficeXmlNode> TextElements(OfficeXmlNode item) =>
+    private static IEnumerable<OfficeXmlNode> AllTextElements(OfficeXmlNode item) =>
         WordFieldInventory.EnumerateFieldContent(item).Where(node => node.IsW("t"));
 
+    /// <summary>
+    /// The text that belongs to the item itself, without controls, tables and text boxes inside it. An item that repeats
+    /// table rows or cells has its text in the first cell.
+    /// </summary>
+    private static List<OfficeXmlNode> OwnTextElements(OfficeXmlNode item) {
+        OfficeXmlNode cell = FirstOwnCell(item);
+        return AllTextElements(item).Where(text => IsOwnContent(text, item) &&
+            (cell.IsNone || text.Ancestors().TakeWhile(ancestor => ancestor != item).Contains(cell))).ToList();
+    }
+
+    private static OfficeXmlNode FirstOwnCell(OfficeXmlNode item) =>
+        WordFieldInventory.EnumerateFieldContent(item).FirstOrDefault(node => node.IsW("tc") && IsOwnContent(node, item));
+
+    private static bool IsOwnContent(OfficeXmlNode node, OfficeXmlNode item) =>
+        !node.Ancestors().TakeWhile(ancestor => ancestor != item)
+            .Any(ancestor => ancestor.NamespaceId == WordXml.W && ancestor.LocalName is "sdt" or "tbl" or "txbxContent");
+
     private static void WriteItemText(OfficeXmlNode item, string value, bool inline) {
-        List<OfficeXmlNode> texts = TextElements(item).ToList();
+        // Text that is already there keeps its runs, fields and formatting.
+        if (value == ReadItemText(item)) return;
+        List<OfficeXmlNode> texts = OwnTextElements(item);
+        if (texts.Count == 0 && value.Length == 0) return;
         OfficeXmlNode destination;
         if (texts.Count == 0) {
-            OfficeXmlNode content = WordStructuredDocumentTag.Child(item, "sdtContent", create: true);
+            OfficeXmlNode content = FirstOwnCell(item);
+            if (content.IsNone) content = WordStructuredDocumentTag.Child(item, "sdtContent", create: true);
             if (!inline) content = WordStructuredDocumentTag.Child(content, "p", create: true);
             OfficeXmlNode run = WordStructuredDocumentTag.Child(content, "r", create: true);
             destination = WordStructuredDocumentTag.Child(run, "t", create: true);
