@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel.LegacyXls.Write;
 using OfficeIMO.Excel.Xlsb.Write;
 
@@ -12,11 +13,16 @@ public partial class ExcelDocument {
         private readonly ExcelWriterOptions _options;
         private readonly BinaryStreamingStyles _styles;
         private readonly LegacyXlsWriter.StreamingWorkbook? _legacy;
+        private readonly ExcelStreamingFormulas _formulas;
         private int _sheetCount;
 
-        internal BinaryStreamingWorkbook(ExcelFileFormat format, ExcelPackageArchive? archive, ExcelWriterOptions options, BinaryStreamingStyles styles) {
+        internal BinaryStreamingWorkbook(ExcelFileFormat format, ExcelPackageArchive? archive, ExcelWriterOptions options, BinaryStreamingStyles styles,
+            OfficeSaveReport report) {
+            // The writer's own policy counts once it is set; until then its save settings decide, which refuse loss by default.
+            _formulas = new ExcelStreamingFormulas(format == ExcelFileFormat.Xlsb,
+                options.HasLossPolicy ? options.LossPolicy : options.SaveOptions.LossPolicy, report);
             _format = format; _archive = archive; _options = options; _styles = styles;
-            if (format == ExcelFileFormat.Xls) _legacy = new LegacyXlsWriter.StreamingWorkbook(options.DateSystem, styles.Xls, options.SharedStrings);
+            if (format == ExcelFileFormat.Xls) _legacy = new LegacyXlsWriter.StreamingWorkbook(options.DateSystem, styles.Xls, options.SharedStrings, _formulas);
         }
 
         internal async Task<int> WriteTable<T>(string name, string[] headers, IAsyncEnumerable<T> rows,
@@ -25,11 +31,12 @@ public partial class ExcelDocument {
             ExcelTabularRowSink? sink = null;
             bool completed = false;
             try {
+                _formulas.BeginSheet(name);
                 if (_legacy != null) sink = _legacy.AddSheet(name, headers.Length);
                 else {
                     output = _archive!.OpenEntry("xl/worksheets/sheet" + (++_sheetCount).ToString(System.Globalization.CultureInfo.InvariantCulture) + ".bin",
                         CompressionLevel.Fastest, background: true);
-                    sink = new XlsbWorksheetPartWriter.StreamingRowSink(output, headers.Length);
+                    sink = new XlsbWorksheetPartWriter.StreamingRowSink(output, headers.Length, _formulas);
                 }
                 if (_options.IncludeHeaderRow) {
                     sink.BeginRow(1);
@@ -59,13 +66,14 @@ public partial class ExcelDocument {
         }
 
         internal void Complete(Stream output, IReadOnlyList<string> names) {
+            _formulas.Complete(names);
             if (_legacy != null) _legacy.Complete(output, length => {
                 // The whole XLS workbook is buffered in memory until this point.
                 if (_options.SaveOptions.MaxInMemoryPackageBytes is long limit && length > limit)
                     throw CreatePackageMaterializationLimitException(StreamingMemoryLimitMessage);
                 EnsureWithinWriterLimit(length, _options);
             });
-            else XlsbNewPackageWriter.CompleteStreamingWorkbook(_archive!, names, _options.DateSystem, _styles.XlsbStylesPart, _styles.ThemeXml);
+            else XlsbNewPackageWriter.CompleteStreamingWorkbook(_archive!, names, _options.DateSystem, _styles.XlsbStylesPart, _styles.ThemeXml, _formulas.References);
         }
         public void Dispose() => _legacy?.Dispose();
     }

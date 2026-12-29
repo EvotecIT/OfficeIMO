@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 5100,
+  "packages": [
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Worksheets with many pictures save as PDF much faster: 50,000 rows with 1,000 pictures take about 10 seconds instead of 45, and need about a quarter less memory at the peak. Large sheets with a logo or a chart need about a fifth less memory, and the PDF files stay the same."
+}

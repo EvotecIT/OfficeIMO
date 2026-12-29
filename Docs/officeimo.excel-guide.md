@@ -150,7 +150,7 @@ using (var writer = ExcelDocument.CreateWriter("Events.xlsb", new ExcelWriterOpt
 }
 ```
 
-Use `ExcelFileFormat.Xls` for BIFF8 output, within its limit of 65,536 rows (including headers) and 256 columns. XLS stages native records in memory, so `RequireStreaming=true` rejects that format. With `SharedStrings=false` (the binary default) text up to 255 characters is written as inline BIFF8 labels; longer text, or `SharedStrings=true`, uses the shared-string table. Binary row writers create plain worksheets and reject tables, AutoFit, freeze panes and declared styles. Existing `CreateWriter(path)` and `CreateWriter(stream)` calls select XLSX. `WriteData` retains its selector and buffering behavior.
+Use `ExcelFileFormat.Xls` for BIFF8 output, within its limit of 65,536 rows (including headers) and 256 columns. XLS stages native records in memory, so `RequireStreaming=true` rejects that format. With `SharedStrings=false` (the binary default) text up to 255 characters is written as inline BIFF8 labels; longer text, or `SharedStrings=true`, uses the shared-string table. Binary row writers create plain worksheets and reject tables, AutoFit, freeze panes and declared styles. `row.WriteFormula("=B2*C2")` works in all three formats, and Excel calculates the formulas when the workbook opens. In rows of `BeginTable`, pass `new ExcelCellData(ExcelCellDataKind.Formula, null, "=B2*C2")` as the value. A formula that XLSB or XLS can't store throws `OfficeConversionException`; with `LossPolicy = OfficeLossPolicy.Report` its cell stays blank and the report lists it. Existing `CreateWriter(path)` and `CreateWriter(stream)` calls select XLSX. `WriteData` retains its selector and buffering behavior.
 
 In an editable workbook, `WriteData` with typed columns writes the same plain cells as `(header, selector)` columns, but keeps `int`, `long`, `double`, `DateTime` and `bool` values (and their nullable forms) unboxed until the workbook is saved. `decimal`, `float`, `ulong`, `char` and other values go through the same object path as a selector:
 
@@ -2196,7 +2196,7 @@ document.Calculate();
 document.Save();
 ```
 
-A direct call such as `sheet.Cell(2, 7).Formula("SEQUENCE(A1,2)")` creates a dynamic anchor. This also applies to `UNIQUE`, `SORT`, `SORTBY`, `FILTER`, `RANDARRAY` and other array-producing functions. So does a calculation with their result, such as `UNIQUE(A1:A5)*2` or `IF(E1,SORT(A1:A5),0)`. A function that takes the whole array and returns one value, as in `SUM(UNIQUE(A1:A5))`, stays an ordinary formula, as in Excel.
+A direct call such as `sheet.Cell(2, 7).Formula("SEQUENCE(A1,2)")` creates a dynamic anchor. This also applies to `UNIQUE`, `SORT`, `SORTBY`, `FILTER`, `RANDARRAY` and other array-producing functions. So does a calculation with their result, such as `UNIQUE(A1:A5)*2` or `IF(E1,SORT(A1:A5),0)`, and a call of a `LAMBDA` saved as a name, such as `AddTax(A2)`, when the name is defined before the formula is set. A function that takes the whole array and returns one value, as in `SUM(UNIQUE(A1:A5))`, stays an ordinary formula, as in Excel.
 
 Array formulas calculate every element of a range inside functions that return one value,
 for example `SUM(IF(A1:A5>2,A1:A5))`, `SUM(LEN(C1:C5))` and `SUM(COUNTIF(C1:C5,E1:E2))`.

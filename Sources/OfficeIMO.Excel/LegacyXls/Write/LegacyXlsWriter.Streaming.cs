@@ -38,6 +38,7 @@ internal static partial class LegacyXlsWriter {
         private readonly ExcelDateSystem _dateSystem;
         private readonly StreamingStyles _styles;
         private readonly bool _inlineText;
+        private readonly ExcelStreamingFormulas _formulas;
         private static LegacyXlsDirectSharedStringBuilder? _cachedStrings;
         private LegacyXlsDirectSharedStringBuilder? _leasedStrings;
         private readonly LegacyXlsDirectSharedStringBuilder _strings;
@@ -45,8 +46,8 @@ internal static partial class LegacyXlsWriter {
         private readonly List<string> _names = new();
 
         /// <summary>Exclusively leases a cleared shared-string workspace.</summary>
-        internal StreamingWorkbook(ExcelDateSystem dateSystem, StreamingStyles styles, bool useSharedStrings) {
-            _dateSystem = dateSystem; _styles = styles; _inlineText = !useSharedStrings;
+        internal StreamingWorkbook(ExcelDateSystem dateSystem, StreamingStyles styles, bool useSharedStrings, ExcelStreamingFormulas formulas) {
+            _formulas = formulas; _dateSystem = dateSystem; _styles = styles; _inlineText = !useSharedStrings;
             _leasedStrings = Interlocked.Exchange(ref _cachedStrings, null) ?? new LegacyXlsDirectSharedStringBuilder();
             _strings = _leasedStrings;
         }
@@ -55,7 +56,7 @@ internal static partial class LegacyXlsWriter {
             // The facade has already resolved and registered this exact name.
             if (name.Length > 31) throw new NotSupportedException("Native XLS saving supports worksheet names up to 31 characters.");
             _names.Add(name);
-            var sheet = new StreamingSheet(columns, _styles.CellStyles, _strings, _inlineText);
+            var sheet = new StreamingSheet(columns, _styles.CellStyles, _strings, _inlineText, _formulas);
             _sheets.Add(sheet);
             return sheet;
         }
@@ -76,8 +77,8 @@ internal static partial class LegacyXlsWriter {
             for (int index = 0; index < _names.Count; index++) WriteUInt16(tabIds, index * 2, checked((ushort)(index + 1)));
             WriteWorkbookGlobals(globals, tabIds, _names.Select(name => BuildBoundSheetPayload(0, name, 0)).ToList(),
                 _styles.Fonts, _styles.Formats, _styles.CellFormats, _styles.Styles,
-                LegacyXlsExternSheetTable.CreateStreaming(_names), _strings.Build(reuseEntries: true), _dateSystem,
-                CancellationToken.None, boundSheets);
+                LegacyXlsExternSheetTable.CreateStreaming(_names, _formulas.References), _strings.Build(reuseEntries: true), _dateSystem,
+                CancellationToken.None, boundSheets, _formulas.References.FutureFunctions);
             byte[] globalsBuffer = globals.Buffer;
             var segments = new List<ArraySegment<byte>> { new(globalsBuffer, 0, checked((int)globals.Length)) };
             long position = globals.Length;

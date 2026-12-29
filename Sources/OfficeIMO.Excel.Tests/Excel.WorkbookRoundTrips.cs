@@ -179,9 +179,22 @@ public sealed class ExcelWorkbookRoundTrips {
     [InlineData("LET(data,SEQUENCE(3),rows,2,ROWS(data)+Data!A1)", false)]
     [InlineData("sumproduct(A1:A3,B1:B3,sequence(3))", false)]
     [InlineData("\"SORT(\"&A1&'SORT('!A1", false)]
+    [InlineData("REDUCE(0,{1,2,3},LAMBDA(total,amount,total+amount))", true)]
+    [InlineData("SUM(REDUCE(0,{1,2,3},SUM))", false)]
+    [InlineData("LET(fn,LAMBDA(item,item+1),'SORT('!fn(2))", true)]
+    [InlineData("AddOne(2)", true)]
+    [InlineData("SUM(AddOne(2))", false)]
+    [InlineData("SUM(Data!AddOne(2))", false)]
+    [InlineData("SUM(AddOne(SEQUENCE(3)))", true)]
+    [InlineData("SUM(Data!AddOne(SEQUENCE(3)))", true)]
+    [InlineData("'Q1.xlabel'!AddOne(2)", true)]
+    [InlineData("Tools.xlam!Rate(2)", false)]
+    [InlineData("'Old rates.xlsm'!Rate(2)", false)]
+    [InlineData("[Book.xlsx]Data!Rate(2)", false)]
     public void FormulaWithAnArrayInsideIsStoredAsExcelStoresIt(string formula, bool dynamic) {
         using var doc = ExcelDocument.Create();
         doc.AddSheet("SORT(");
+        doc.SetNamedFormula("AddOne", "LAMBDA(item,item+1)");
         doc.AddSheet("Data").Cell(1, 5).Formula(formula);
         var cell = Cell(Read(doc.ToBytes(), "xl/worksheets/sheet2.xml"), "E1");
         Assert.Equal(dynamic, cell.Attribute("cm") != null);

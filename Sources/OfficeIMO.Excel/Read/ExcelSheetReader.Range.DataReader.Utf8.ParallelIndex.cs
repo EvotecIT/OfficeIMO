@@ -268,7 +268,7 @@ namespace OfficeIMO.Excel {
                             // The implicit indexer initializes every slot of a committed row itself.
                             indexed = implicitRows
                                 ? TryIndexCanonicalImplicitDenseRow(ref position, rowIndex, rowOffset, ct)
-                                : TryIndexCanonicalDenseRow(ref position, rowIndex, rowOffset, ct);
+                                : TryIndexNumberedDenseRow(ref position, rowIndex, rowOffset, ct);
                         } catch (Exception) {
                             // The sequential indexer reparses this row and reports its own failure.
                             indexed = false;
