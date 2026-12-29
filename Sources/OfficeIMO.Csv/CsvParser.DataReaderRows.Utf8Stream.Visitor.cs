@@ -61,12 +61,15 @@ internal static partial class CsvParser
         private readonly bool _decodesBackslash;
         // The null marker is not escaped text, so it keeps its characters.
         private readonly byte[]? _rawNullMarker;
+        // A caller's own encoding can report the UTF-8 code page and still decode differently.
+        private readonly bool _builtInUtf8;
         private char[]? _spanScratch;
 
         internal CsvUtf8DataReaderRowVisitor(byte[] buffer, Encoding encoding, bool quotesAreData, bool decodesBackslash, string? nullMarker)
         {
             _buffer = buffer;
             _encoding = encoding;
+            _builtInUtf8 = CsvFile.IsExactly<UTF8Encoding>(encoding, Encoding.UTF8);
             _quotesAreData = quotesAreData;
             _decodesBackslash = decodesBackslash;
             // Encoding.UTF8 replaces what it cannot encode, so a marker never stops a strict read.
@@ -542,7 +545,7 @@ internal static partial class CsvParser
         {
 #if NET8_0_OR_GREATER
             const int MaximumLength = 256;
-            if (bytes.Length <= MaximumLength)
+            if (_builtInUtf8 && bytes.Length <= MaximumLength)
             {
                 Span<char> characters = _decodedText ??= new char[MaximumLength];
                 if (System.Text.Unicode.Utf8.ToUtf16(bytes, characters, out _, out int written, replaceInvalidSequences: false) == OperationStatus.Done)

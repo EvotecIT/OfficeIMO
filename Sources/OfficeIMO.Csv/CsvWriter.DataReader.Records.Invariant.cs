@@ -693,26 +693,32 @@ internal static partial class CsvWriter
 
         output.Write((byte)'"');
         char[]? rented = null;
-        while (rest.Length > 0)
+        try
         {
-            int length = Math.Min(rest.Length, QuotedChunkLength);
-            // A surrogate pair is encoded together.
-            if (length < rest.Length && char.IsHighSurrogate(rest[length - 1])) length--;
-            ReadOnlySpan<char> chunk = rest[..length];
-            if (Ascii.IsValid(chunk))
+            while (rest.Length > 0)
             {
-                output.Length += DoubleQuotes(chunk, output.GetSpan(length * 2));
-            }
-            else
-            {
-                rented ??= ArrayPool<char>.Shared.Rent(QuotedChunkLength * 2);
-                AppendEncoded(output, rented.AsSpan(0, DoubleQuotes(chunk, rented.AsSpan())), encoding);
-            }
+                int length = Math.Min(rest.Length, QuotedChunkLength);
+                // A surrogate pair is encoded together.
+                if (length < rest.Length && char.IsHighSurrogate(rest[length - 1])) length--;
+                ReadOnlySpan<char> chunk = rest[..length];
+                if (Ascii.IsValid(chunk))
+                {
+                    output.Length += DoubleQuotes(chunk, output.GetSpan(length * 2));
+                }
+                else
+                {
+                    rented ??= ArrayPool<char>.Shared.Rent(QuotedChunkLength * 2);
+                    AppendEncoded(output, rented.AsSpan(0, DoubleQuotes(chunk, rented.AsSpan())), encoding);
+                }
 
-            rest = rest[length..];
+                rest = rest[length..];
+            }
+        }
+        finally
+        {
+            if (rented != null) ArrayPool<char>.Shared.Return(rented);
         }
 
-        if (rented != null) ArrayPool<char>.Shared.Return(rented);
         output.Write((byte)'"');
     }
 
