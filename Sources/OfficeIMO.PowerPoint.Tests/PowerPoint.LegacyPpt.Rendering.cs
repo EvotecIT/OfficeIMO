@@ -684,6 +684,18 @@ public sealed class PowerPointLegacyPptRenderingTests {
         Assert.InRange(before.GetPixel(x, y).B, 90, 160);
         Assert.InRange(after.GetPixel(x, y).B - before.GetPixel(x, y).B, -12, 12);
 
+        // The shadow of a filled shape starts at the outer side of its line as well.
+        shadow.SetAttribute("blurRad", "0");
+        shadow.SetAttribute("dist", "254000");
+        color.Child(a, "alpha").Remove();
+        soft.OwnerPartRef.MarkEdited();
+        using (PowerPointDocument sharp = SaveAsPpt(deck)) {
+            (before, after) = (Draw(deck), Draw(sharp));
+            int inside = (int)((soft.Left.ToPoints() + 17D) * scale);
+            Assert.InRange(before.GetPixel(inside, y).B, 250, 255);
+            Assert.InRange(after.GetPixel(inside, y).B, 240, 255);
+        }
+
         // Without a fill only the line throws the shadow, which is still kept.
         OfficeXmlNode fill = properties.Child(a, "solidFill");
         properties.InsertBefore(properties.CreateElement(a, "noFill"), fill);

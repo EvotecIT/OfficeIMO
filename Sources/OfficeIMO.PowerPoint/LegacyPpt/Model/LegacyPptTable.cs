@@ -83,6 +83,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
                 })
                 .Distinct().OrderBy(value => value).ToArray();
             if (horizontal.Length < 2 || vertical.Length < 2) return null;
+            LegacyPptShape[] lines = children.Where(IsGridLineCandidate).ToArray();
+            horizontal = AddLineEnds(horizontal, lines.Where(line => line.Bounds.Height == 0).Select(line => (line.Bounds.Left, line.Bounds.Width)));
+            vertical = AddLineEnds(vertical, lines.Where(line => line.Bounds.Width == 0).Select(line => (line.Bounds.Top, line.Bounds.Height)));
             long columns = horizontal.Length - 1L;
             long rows = vertical.Length - 1L;
             if (columns > MaximumTableDimension || rows > MaximumTableDimension ||
@@ -90,7 +93,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
                 return null;
             }
 
-            LegacyPptShape[] lines = children.Where(IsGridLineCandidate).ToArray();
             ILookup<int, LegacyPptShape> horizontalLines = lines.Where(line => line.Bounds.Height == 0)
                 .ToLookup(line => line.Bounds.Top);
             ILookup<int, LegacyPptShape> verticalLines = lines.Where(line => line.Bounds.Width == 0)
@@ -135,6 +137,19 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
         private static bool IsGridLineCandidate(LegacyPptShape shape) =>
             shape.Kind == LegacyPptShapeKind.Line
             && (shape.Bounds.Width == 0 || shape.Bounds.Height == 0);
+
+        // A column or row that every cell merges away shows only in where the lines along it end.
+        private static int[] AddLineEnds(int[] positions, IEnumerable<(int Start, int Length)> lines) {
+            const int minimumDistance = 8;
+            var result = new List<int>(positions);
+            foreach (int end in lines.SelectMany(line => new[] { line.Start, checked(line.Start + line.Length) }).Distinct().OrderBy(value => value)) {
+                int index = result.BinarySearch(end);
+                if (index >= 0) continue;
+                index = ~index;
+                if (index > 0 && index < result.Count && end - result[index - 1] >= minimumDistance && result[index] - end >= minimumDistance) result.Insert(index, end);
+            }
+            return result.ToArray();
+        }
 
         // One line often serves a whole row or column, and a merged cell can have one for each column or row it spans, so the
         // border is the last line that covers the start of the side.

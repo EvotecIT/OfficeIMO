@@ -145,6 +145,16 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(new OfficeBorderSide(OfficeColor.Parse("2563EB"), OfficeLength.Points(1.25D)), side));
             }
             Assert.Empty(saved.ValidateWithSchema());
+
+            // A column that every row merges away is still there.
+            using PowerPointDocument hidden = PowerPointDocument.Create();
+            PowerPointTable wide = hidden.AddSlide().AddTable(2, 2);
+            wide.MergeCells(0, 0, 0, 1);
+            wide.MergeCells(1, 0, 1, 1);
+            using PowerPointDocument reopened = Reopen(hidden, OfficeLossPolicy.Fail);
+            PowerPointTable wideCopy = Assert.Single(reopened.Slides[0].Tables);
+            Assert.Equal((2, 2), (wideCopy.RowCount, wideCopy.ColumnCount));
+            Assert.Equal((1, 2), wideCopy.GetCell(1, 0).Merge);
         }
 
         [Fact]
@@ -262,8 +272,19 @@ namespace OfficeIMO.Tests {
             IReadOnlyList<PowerPointTextSpanInfo> spans = source.Slides[0].CreateVisualSnapshot().TextSpans;
             Assert.Equal(OfficeColor.Parse("008000"), Assert.Single(spans, span => span.Text == "Heading").Color);
             Assert.Equal(OfficeColor.Parse("0000FF"), Assert.Single(spans, span => span.Text == "Body").Color);
-            using PowerPointDocument saved = Reopen(source, OfficeLossPolicy.Report);
-            Assert.Equal(OfficeColor.Parse("008000"), Assert.Single(saved.Slides[0].Tables).GetCell(0, 0).Color);
+            using (PowerPointDocument saved = Reopen(source, OfficeLossPolicy.Fail)) {
+                Assert.Equal(OfficeColor.Parse("008000"), Assert.Single(saved.Slides[0].Tables).GetCell(0, 0).Color);
+            }
+
+            // The format has no see-through letters, so that color is reported and saved without its transparency.
+            styles.Root.Children().ToList().Last().Child(OfficeXmlNamespaces.DrawingML, "firstRow").Child(OfficeXmlNamespaces.DrawingML, "tcTxStyle")
+                .Child(OfficeXmlNamespaces.DrawingML, "fontRef").Child(OfficeXmlNamespaces.DrawingML, "srgbClr")
+                .AppendNew(OfficeXmlNamespaces.DrawingML, "alpha").SetAttribute("val", "50000");
+            styles.MarkEdited();
+            Assert.Contains(source.AnalyzeLegacyPptWrite().Findings, finding => finding.Code == "ppt-write-table");
+            Assert.Throws<OfficeConversionException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
+            using PowerPointDocument reduced = Reopen(source, OfficeLossPolicy.Report);
+            Assert.Equal(OfficeColor.Parse("008000"), Assert.Single(reduced.Slides[0].Tables).GetCell(0, 0).Color);
         }
 
         private static PowerPointDocument Reopen(PowerPointDocument source, OfficeLossPolicy policy) =>

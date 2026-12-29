@@ -27,9 +27,9 @@ namespace OfficeIMO.PowerPoint {
             var body = new OfficeDrawing(frameWidth, frameHeight);
             bool translucentPicture = picture != null && ResolvePictureOpacity(PictureBlip((PowerPointImage)shape)) < 1D;
             // A picture of the body holds the line only when soft edges fade it. Otherwise the shape draws its own line over the picture,
-            // and the line of an empty shape only throws its inner shadow into it.
+            // and the line only throws its inner shadow into it.
             bool ownLine = drawn == PowerPointDrawnPart.Body && (shape.EffectsForExport(out _).Child(D, "softEdge").Int64Attribute("rad") ?? 0L) <= 0L;
-            bool onlyInnerShadow = ownLine && picture == null && fill.IsEmpty, lined = !ownLine || onlyInnerShadow;
+            OfficeDrawing lines = ownLine ? new OfficeDrawing(frameWidth, frameHeight) : body;
             foreach (OfficePresetPart part in geometry.Parts) {
                 OfficeClipPath? clip = null;
                 bool filled = part.Fill != OfficePresetPartFill.None && part.Shape.Kind != OfficeShapeKind.Line;
@@ -54,10 +54,12 @@ namespace OfficeIMO.PowerPoint {
                         body.AddClippedDrawingForRendering(mixed ?? painted, 0D, 0D, clip, 0D, 0D);
                     }
                 }
-                if (lined && part.Stroked && picture == null) ApplyShapeLine(vector, shape, frameWidth, frameHeight, context);
-                if (HasPaint(vector)) body.AddShapeForRendering(vector);
+                if (ownLine && HasPaint(vector)) body.AddShapeForRendering(vector);
+                if (ownLine) (vector = part.Shape.Clone()).StrokeWidth = 0D;
+                if (part.Stroked && picture == null) ApplyShapeLine(vector, shape, frameWidth, frameHeight, context);
+                if (ownLine ? HasLine(vector) : HasPaint(vector)) lines.AddShapeForRendering(vector);
             }
-            if (lined && picture != null) AddPictureLine(body, shape, frameWidth, frameHeight, context);
+            if (picture != null) AddPictureLine(lines, shape, frameWidth, frameHeight, context);
 
             if (shape.HasBevelForExport())
                 AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, "Rendered a PowerPoint shape flat, without its bevel or depth.", OfficeConversionLossKind.Approximation);
@@ -80,8 +82,8 @@ namespace OfficeIMO.PowerPoint {
             }
 
             bool textCastsEffects = text != null && picture == null && fill.IsTranslucent;
-            if (body.Elements.Count > 0 || textCastsEffects)
-                AddDrawingEffects(result, body, textCastsEffects ? text : null, effects, placeholder, shape, width, height, frame.RotationDegrees, context, drawn, onlyInnerShadow);
+            if (body.Elements.Count > 0 || lines.Elements.Count > 0 || textCastsEffects)
+                AddDrawingEffects(result, body, textCastsEffects ? text : null, effects, placeholder, shape, width, height, frame.RotationDegrees, context, drawn, ownLine ? lines : null);
             return result;
 
             static bool HasPaint(OfficeShape candidate) => candidate.FillColor.HasValue || candidate.FillGradient != null || candidate.FillRadialGradient != null || HasLine(candidate);

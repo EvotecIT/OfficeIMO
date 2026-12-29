@@ -74,7 +74,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     }
                 }
                 if (defaults.Child(A, "solidFill").IsNone && PowerPointSlideImageRenderer.ResolveTableStyleTextColorForBinary(table, style) is { } color) {
-                    AppendRgbFill(defaults, OfficeColor.FromRgb(color.R, color.G, color.B));
+                    AppendRgbFill(defaults, color);
                 }
             }
             return defaults.FirstChild.Exists || defaults.Attribute("b") != null || defaults.Attribute("i") != null ? defaults : default;
