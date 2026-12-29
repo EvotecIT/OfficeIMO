@@ -332,28 +332,20 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private void SetStyleValue(string name, string value) {
-            var style = GetStyle() ?? string.Empty;
-            var parts = style.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).ToList();
-            bool updated = false;
-            for (int i = 0; i < parts.Count; i++) {
-                var kv = parts[i].Split(':');
-                if (kv.Length == 2 && IsStyleName(kv[0], name)) {
-                    parts[i] = $"{name}:{value}";
-                    updated = true;
-                    break;
-                }
-            }
-            if (!updated) parts.Add($"{name}:{value}");
-            SetStyle(string.Join(";", parts));
-        }
+        private void SetStyleValue(string name, string value) => SetStyle(WithStyleValue(GetStyle(), name, value));
 
         private void RemoveStyleValue(string name) {
-            var style = GetStyle();
-            if (style is not { Length: > 0 } s) return;
-            var parts = s.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).ToList();
-            parts.RemoveAll(p => IsStyleName(p.Split(':')[0], name));
-            SetStyle(string.Join(";", parts));
+            if (GetStyle() is { Length: > 0 } style) SetStyle(WithStyleValue(style, name, null));
+        }
+
+        /// <summary>The style with one value replaced, added, or removed when <paramref name="value"/> is null.</summary>
+        private static string WithStyleValue(string? style, string name, string? value) {
+            var parts = (style ?? string.Empty).Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+            int index = value == null ? -1 : parts.FindIndex(part => part.Split(':') is { Length: 2 } pair && IsStyleName(pair[0], name));
+            if (index >= 0) parts[index] = $"{name}:{value}";
+            else if (value != null) parts.Add($"{name}:{value}");
+            else parts.RemoveAll(part => IsStyleName(part.Split(':')[0], name));
+            return string.Join(";", parts);
         }
 
         /// <summary>
@@ -402,11 +394,15 @@ namespace OfficeIMO.Word {
             }
         }
 
+        private const double DrawingAngleUnitsPerDegree = 60000D;
+
         /// <summary>
         /// Rotation of the shape in degrees. Returns null when not set.
         /// </summary>
         public double? Rotation {
             get {
+                if (!ShapeDrawingNode.IsNone)
+                    return DrawingShapeProperties.Child(WordXml.A, "xfrm").Int32Attribute("rot") is int rot ? rot / DrawingAngleUnitsPerDegree : null;
                 var v = GetStyleValue("rotation");
                 if (v is not { Length: > 0 } text) return null;
                 // "fd" counts 65536ths of a degree.
@@ -416,6 +412,22 @@ namespace OfficeIMO.Word {
                     ? fraction ? degrees / 65536D : degrees : null;
             }
             set {
+                OfficeXmlNode properties = DrawingShapeProperties;
+                if (!properties.IsNone) {
+                    int? angle = value.HasValue
+                        ? checked((int)Math.Round(value.Value * DrawingAngleUnitsPerDegree, MidpointRounding.AwayFromZero)) : null;
+                    OfficeXmlNode transform = angle.HasValue ? properties.GetOrPrependChild(WordXml.A, "xfrm") : properties.Child(WordXml.A, "xfrm");
+                    if (!transform.IsNone) transform.SetInt32Attribute("rot", angle);
+                    // Readers without DrawingML shapes take the older copy of the same shape.
+                    OfficeXmlNode picture = !_selectedShape.IsNone ? default : ShapeDrawingNode.Ancestor(WordXml.Mc, "AlternateContent")
+                        .Child(WordXml.Mc, "Fallback").DescendantElements().FirstOrDefault(node => node.IsW("pict"));
+                    OfficeXmlNode[] copies = picture.IsNone ? [] : picture.Elements()
+                        .Where(node => node.NamespaceId == WordXml.V && node.Attribute("style") != null).ToArray();
+                    if (copies.Length == 1)
+                        copies[0].SetAttribute("style", WithStyleValue(copies[0].Attribute("style"), "rotation",
+                            value.HasValue ? OfficeIMO.Core.Internal.OfficeRoundTripText.FormatPositional(value.Value) : null));
+                    MarkShapeChanged();
+                }
                 if (value == null) {
                     RemoveStyleValue("rotation");
                 } else {

@@ -149,9 +149,10 @@ namespace OfficeIMO.Word {
                 string color = "#" + normalized;
                 SetAttribute(shape, "fillcolor", color);
                 SetAttribute(Fill, "color", color);
+                // Earlier versions also wrote the color to the text path, where the format doesn't allow it.
                 OfficeXmlNode text = TextPath;
-                SetAttribute(text, "fillcolor", color);
-                SetAttribute(text, "strokecolor", color);
+                SetAttribute(text, "fillcolor", null);
+                SetAttribute(text, "strokecolor", null);
             }
         }
 

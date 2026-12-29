@@ -104,7 +104,7 @@ namespace OfficeIMO.Word {
         }
 
         private OfficeLength GetLength(string name, int normal, bool signed = false) {
-            string? token = _section.SectionNode.Child(W, "pgMar").Attribute(W, name);
+            string? token = WordSection.FindSectionChild(_section.SectionNode, "pgMar").Attribute(W, name);
             long? twips = signed ? (long?)OfficeXmlViewValues.ParseInt32(token) : OfficeXmlViewValues.ParseUInt32(token);
             return OfficeLength.Points((twips ?? normal) / 20D);
         }
@@ -117,7 +117,7 @@ namespace OfficeIMO.Word {
                 ? OfficeXmlViewValues.Format(checked((int?)twips))
                 : OfficeXmlViewValues.Format(checked((uint?)twips));
             OfficeXmlNode section = _section.EditSectionNode();
-            OfficeXmlNode margin = section.Child(W, "pgMar");
+            OfficeXmlNode margin = WordSection.FindSectionChild(section, "pgMar");
             if (margin.IsNone) margin = AppendMargins(section, NormalTwips);
             margin.SetAttribute(W, name, token);
         }
@@ -125,7 +125,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets a predefined margin set that matches the current settings.</summary>
         public WordMargin? Type {
             get {
-                OfficeXmlNode margins = _section.SectionNode.Child(W, "pgMar");
+                OfficeXmlNode margins = WordSection.FindSectionChild(_section.SectionNode, "pgMar");
                 if (margins.IsNone) return WordMargin.Normal;
                 var twips = (Read(0), Read(1), Read(2), Read(3), Read(4), Read(5), Read(6));
                 foreach (var preset in Presets) {
@@ -149,18 +149,18 @@ namespace OfficeIMO.Word {
                     if (preset == null) throw new ArgumentOutOfRangeException(nameof(value));
                 }
                 OfficeXmlNode section = _section.EditSectionNode();
-                OfficeXmlNode previous = section.Child(W, "pgMar");
+                OfficeXmlNode previous = WordSection.FindSectionChild(section, "pgMar");
                 if (previous.Exists) previous.Remove();
                 if (preset != null) AppendMargins(section, preset);
             }
         }
 
         private static OfficeXmlNode AppendMargins(OfficeXmlNode section, int[] twips) {
-            OfficeXmlNode margin = section.CreateElement(W, "pgMar");
+            OfficeXmlNode margin = WordSection.AddSectionChild(section, "pgMar");
             for (int index = 0; index < Attributes.Length; index++) {
                 margin.SetAttribute(W, Attributes[index], OfficeXmlViewValues.Format(twips[index]));
             }
-            return section.Append(margin);
+            return margin;
         }
     }
 }

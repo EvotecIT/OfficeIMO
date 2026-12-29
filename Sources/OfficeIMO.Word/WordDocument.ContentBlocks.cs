@@ -13,12 +13,22 @@ public partial class WordDocument {
             OfficeCalloutKind.Danger => OfficeColor.Danger,
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
-        color = color.Resolve(theme ?? OfficeTheme.Default);
+        theme ??= OfficeTheme.Default;
+        color = color.Resolve(theme);
+        // The fill can be light or dark, so the text takes whichever theme color stands out more.
+        OfficeColor textColor = OfficeColorContrast.ContrastRatio(theme.Palette.Text, color) >= OfficeColorContrast.ContrastRatio(theme.Palette.Background, color)
+            ? theme.Palette.Text : theme.Palette.Background;
         var heading = AddParagraph();
         heading.ParagraphFillColor = color;
-        heading.AddFormattedText(title, bold: true);
+        heading.AddText(title);
         var paragraph = AddParagraph(body);
         paragraph.ParagraphFillColor = color;
+        // Text with line breaks is stored as several runs.
+        foreach (WordParagraph run in heading.GetRuns()) {
+            run.Bold = true;
+            run.Color = textColor;
+        }
+        foreach (WordParagraph run in paragraph.GetRuns()) run.Color = textColor;
         return heading;
     }
 

@@ -60,8 +60,8 @@ namespace OfficeIMO.Word {
         /// Sets the background image for the document.
         /// </summary>
         /// <param name="path">Path to the image file.</param>
-        /// <param name="width">Optional physical width of the image.</param>
-        /// <param name="height">Optional physical height of the image.</param>
+        /// <param name="width">Optional physical width of the image. Word repeats the picture at its own size whatever is stored here.</param>
+        /// <param name="height">Optional physical height of the image. Word repeats the picture at its own size whatever is stored here.</param>
         /// <returns>The current instance.</returns>
         [PowerForge.Fluent.FluentMutator]
         internal WordBackground SetImage(string path, OfficeLength? width = null, OfficeLength? height = null) {
@@ -73,8 +73,8 @@ namespace OfficeIMO.Word {
         /// Sets the background image for the document from image bytes; the format is read from the content.
         /// </summary>
         /// <param name="imageBytes">Image data.</param>
-        /// <param name="width">Optional physical width of the image.</param>
-        /// <param name="height">Optional physical height of the image.</param>
+        /// <param name="width">Optional physical width of the image. Word repeats the picture at its own size whatever is stored here.</param>
+        /// <param name="height">Optional physical height of the image. Word repeats the picture at its own size whatever is stored here.</param>
         /// <returns>The current instance.</returns>
         [PowerForge.Fluent.FluentMutator]
         internal WordBackground SetImage(byte[] imageBytes, OfficeLength? width = null, OfficeLength? height = null) {
@@ -87,8 +87,8 @@ namespace OfficeIMO.Word {
         /// Sets the background image for the document from a stream without disposing it; the format is read from the content.
         /// </summary>
         /// <param name="imageStream">Stream containing image data.</param>
-        /// <param name="width">Optional physical width of the image.</param>
-        /// <param name="height">Optional physical height of the image.</param>
+        /// <param name="width">Optional physical width of the image. Word repeats the picture at its own size whatever is stored here.</param>
+        /// <param name="height">Optional physical height of the image. Word repeats the picture at its own size whatever is stored here.</param>
         /// <returns>The current instance.</returns>
         [PowerForge.Fluent.FluentMutator]
         internal WordBackground SetImage(Stream imageStream, OfficeLength? width = null, OfficeLength? height = null) {
@@ -107,20 +107,34 @@ namespace OfficeIMO.Word {
             OfficeXmlNode body = document.WChild("body");
             if (settings.IsNone || body.IsNone) throw new InvalidOperationException("Document settings or body are unavailable.");
 
-            // The image builder only needs a paragraph for its XML context and relationship owner.
+            // The image only needs a paragraph for its relationship owner.
             // A detached paragraph belongs to the main part without ever appearing in the body.
             WordParagraph paragraph = WordParagraph.Wrap(_document, body.CreateElement(WordXml.W, "p"));
-            var image = new WordImage(_document, paragraph, imageStream, fileName, width?.ToPixels(), height?.ToPixels(),
-                WordTextWrapping.BehindText);
+            WordImageLocation image = WordImage.AddImageToLocation(_document, paragraph, imageStream, fileName, width?.ToPixels(), height?.ToPixels());
 
             WordSettingsXml.SetChild(settings, settings.CreateElement(WordXml.W, "displayBackgroundShape"), WordSettingsXml.SettingsOrder);
             OfficeXmlNode background = WordSettingsXml.EnsureChild(document, "background", WDocumentView.Order);
             background.RemoveChildren(WordXml.W, "drawing");
-            background.SetAttribute(WordXml.W, "color", null);
-            background.Append(image.ImageDrawingNode);
+            background.RemoveChildren(WordXml.V, "background");
+            // Word leaves the page white when the background has a picture but no color.
+            if (background.WAttr("color") is null or "auto") background.SetAttribute(WordXml.W, "color", "FFFFFF");
+            // The page background is the one place where Word still reads only a VML fill.
+            OfficeXmlNode shape = background.InsertBefore(background.CreateElement(WordXml.V, "background"), background.FirstChild);
+            shape.SetAttribute("id", "_x0000_s1025");
+            shape.SetAttribute(WordXml.O, "bwmode", "white");
+            OfficeXmlNode fill = shape.Append(shape.CreateElement(WordXml.V, "fill"));
+            fill.SetAttribute(WordXml.R, "id", image.RelationshipId);
+            fill.SetAttribute(WordXml.O, "title", Path.GetFileNameWithoutExtension(fileName));
+            fill.SetAttribute("recolor", "t");
+            fill.SetAttribute("type", "frame");
+            if (width.HasValue || height.HasValue)
+                fill.SetAttribute("size", FormatPoints(width ?? OfficeLength.Pixels(image.Width)) + "," + FormatPoints(height ?? OfficeLength.Pixels(image.Height)));
             _document._ownedModel?.MarkChanged();
 
             return this;
         }
+
+        private static string FormatPoints(OfficeLength length) =>
+            Core.Internal.OfficeRoundTripText.FormatPositional(length.ToPoints()) + "pt";
     }
 }
