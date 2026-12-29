@@ -330,7 +330,8 @@ public partial class Word {
             "\"/><m:vertJc m:val=\"" + alignment + "\"/></m:groupChrPr><m:e><m:r><m:t>xyz</m:t></m:r></m:e></m:groupChr></m:oMath></m:oMathPara></w:p>";
         List<(double Left, double Baseline, string Text)>? lines = EquationLines(body);
         if (lines == null) return;
-        double line = lines.Single(item => item.Text.Contains('a')).Baseline, text = lines.Single(item => item.Text.Contains("xyz")).Baseline;
+        // The arrow can stand among the letters under it, depending on the font.
+        double line = lines.Single(item => item.Text.Contains('a')).Baseline, text = lines.Single(item => item.Text.Contains('x')).Baseline;
         // The label hangs below an arrow above it, and stands above an arrow below it.
         if (!label) Assert.Equal(line, text, 1);
         else if (position == "top") Assert.True(text < line - 3D);
