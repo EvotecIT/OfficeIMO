@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
@@ -204,6 +205,32 @@ namespace OfficeIMO.Tests {
             Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Office2019).Validate(redline.MainDocumentPart!).Select(error => error.Description));
         }
 
+        // Word's compare records nothing either when a cell only repeats the shading its table style gives it.
+        [Theory]
+        [InlineData("FF0000", 0)]
+        [InlineData("00FF00", 1)]
+        public void CompareRedlineRecordsCellFormattingOnlyWhenTheCellLooksDifferent(string fill, int expected) {
+            const string styles = "<w:style w:type=\"table\" w:styleId=\"Red\"><w:name w:val=\"Red\"/><w:tcPr><w:shd w:val=\"clear\" w:fill=\"FF0000\"/></w:tcPr></w:style>";
+            static string Table(string cell) => "<w:tbl><w:tblPr><w:tblStyle w:val=\"Red\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc>" +
+                $"<w:tcPr><w:tcW w:w=\"3000\" w:type=\"dxa\"/>{cell}</w:tcPr><w:p><w:r><w:t>Paper</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
+            string source = WriteRedlineBody("same_look_source_" + fill, Table($"<w:shd w:val=\"clear\" w:fill=\"{fill}\"/>"), styles), output = source + ".out.docx";
+            WordDocumentComparer.Compare(source, WriteRedlineBody("same_look_target_" + fill, Table(""), styles), output, new WordComparisonOptions());
+            using WordprocessingDocument redline = WordprocessingDocument.Open(output, false);
+            Assert.Equal(expected, redline.MainDocumentPart!.Document!.Descendants<TableCellPropertiesChange>().Count());
+        }
+
+        // The same words in another number of cells replace the row, while the table stays.
+        [Fact]
+        public void CompareRedlineGivesATableItsWidthBackWhenAllItsRowsAreReplaced() {
+            static string Table(int width, string grid, params string[] cells) => $"<w:tbl><w:tblPr><w:tblW w:w=\"{width}\" w:type=\"dxa\"/></w:tblPr><w:tblGrid>{grid}</w:tblGrid><w:tr>" +
+                string.Concat(cells.Select(text => $"<w:tc><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:tc>")) + "</w:tr></w:tbl><w:p/>";
+            string source = WriteRedlineBody("replaced_rows_source", Table(3000, "<w:gridCol w:w=\"3000\"/>", "A | B")), output = source + ".out.docx";
+            WordDocumentComparer.Compare(source, WriteRedlineBody("replaced_rows_target", Table(6000, "<w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"4000\"/>", "A", "B")), output, new WordComparisonOptions());
+            using WordprocessingDocument rejected = WordprocessingDocument.Open(ResolveRedline(output, output, accept: false), false);
+            Table table = Assert.Single(rejected.MainDocumentPart!.Document!.Body!.Elements<Table>());
+            Assert.Equal(("A | B", "3000", "3000"), (Assert.Single(table.Elements<TableRow>()).InnerText, table.GetFirstChild<TableProperties>()!.TableWidth!.Width!.Value, Assert.Single(table.Descendants<GridColumn>()).Width!.Value));
+        }
+
         [Fact]
         public void CompareRedlineGivesCellsBesideAnAddedCellTheirFormattingBack() {
             static string Row(string fill, params string[] cells) => "<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr>" + string.Concat(cells.Select(text =>
@@ -244,6 +271,33 @@ namespace OfficeIMO.Tests {
             Assert.Equal(("FF0000", "0000FF"), (FillOf("First item name"), FillOf("Second total amount")));
         }
 
+        // The original's list only names a numbering style; the levels are in that style's own definition.
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CompareRedlineKeepsTheLevelsOfAListThatNamesANumberingStyle(bool sharesItsNumber) {
+            const string styles = "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>";
+            static string Item(string text, int list) => $"<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"{list}\"/></w:numPr></w:pPr><w:r><w:t>{text}</w:t></w:r></w:p>";
+            static Level Letters(string text) => new(new StartNumberingValue { Val = 1 }, new NumberingFormat { Val = NumberFormatValues.LowerLetter }, new LevelText { Val = text }) { LevelIndex = 0 };
+            string Write(string name, string body, string extraStyles, params OpenXmlElement[] lists) {
+                string path = WriteRedlineBody($"style_list_{name}_{sharesItsNumber}", body, styles + extraStyles);
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                MainDocumentPart main = package.MainDocumentPart!;
+                (main.NumberingDefinitionsPart ?? main.AddNewPart<NumberingDefinitionsPart>()).Numbering = new Numbering(lists);
+                return path;
+            }
+            string source = Write("source", Item("Shared entry", 1) + Item("Dropped entry", 1),
+                "<w:style w:type=\"numbering\" w:styleId=\"Outline\"><w:name w:val=\"Outline\"/><w:pPr><w:numPr><w:numId w:val=\"2\"/></w:numPr></w:pPr></w:style>",
+                new AbstractNum(new NumberingStyleLink { Val = "Outline" }) { AbstractNumberId = 0 }, new AbstractNum(new StyleLink { Val = "Outline" }, Letters("%1)")) { AbstractNumberId = 1 },
+                new NumberingInstance(new AbstractNumId { Val = 0 }) { NumberID = 1 }, new NumberingInstance(new AbstractNumId { Val = 1 }) { NumberID = 2 });
+            int number = sharesItsNumber ? 1 : 3;
+            string target = Write("target", Item("Shared entry", number), "", new AbstractNum(Letters("%1.")) { AbstractNumberId = 0 }, new NumberingInstance(new AbstractNumId { Val = 0 }) { NumberID = number });
+            string output = source + ".out.docx";
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions());
+            using WordDocument rejected = WordDocument.Load(ResolveRedline(output, output, accept: false));
+            Assert.Equal(new[] { (0, "a)"), (0, "b)") }, WordDocumentTraversal.BuildListMarkers(rejected).Values);
+        }
+
         // The second level belongs to the style, and neither the paragraph nor the style says so.
         [Theory]
         [InlineData(false, 2)]
@@ -268,7 +322,7 @@ namespace OfficeIMO.Tests {
             string source = Write($"linked_level_source_{fromBaseStyle}_{unrelatedList}", NumberFormatValues.LowerLetter, "Shared entry", "Dropped entry"), output = source + ".out.docx";
             WordDocumentComparer.Compare(source, Write($"linked_level_target_{fromBaseStyle}_{unrelatedList}", NumberFormatValues.Decimal, "Shared entry"), output, new WordComparisonOptions());
             using WordDocument rejected = WordDocument.Load(ResolveRedline(output, output, accept: false));
-            Assert.Equal(new[] { (1, "a"), (1, "b") }, OfficeIMO.Word.WordDocumentTraversal.BuildListMarkers(rejected).Values);
+            Assert.Equal(new[] { (1, "a"), (1, "b") }, WordDocumentTraversal.BuildListMarkers(rejected).Values);
         }
 
         // Both documents number their first list 1, one with bullets and one with numbers.
@@ -327,6 +381,22 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("reviewed words", string.Concat(control.Descendants<Text>().Where(text =>
                     text.Ancestors<Run>().First() is var run && run.IsAfter(control.Descendants<CommentRangeStart>().Single()) && run.IsBefore(control.Descendants<CommentRangeEnd>().Single())).Select(text => text.Text)));
             }
+        }
+
+        [Fact]
+        public void CompareRedlineKeepsACommentThatStartsAfterTheTextOfAnInlineControl() {
+            static string Line(string content, string end) => $"<w:p><w:sdt><w:sdtPr><w:tag w:val=\"Field\"/></w:sdtPr><w:sdtContent>{content}</w:sdtContent></w:sdt><w:r><w:t xml:space=\"preserve\"> tail words</w:t></w:r>{end}</w:p>";
+            string source = WriteRedlineBody("control_end_comment_source", Line("<w:r><w:t>Field</w:t></w:r><w:commentRangeStart w:id=\"0\"/>", "<w:commentRangeEnd w:id=\"0\"/><w:r><w:commentReference w:id=\"0\"/></w:r>"));
+            using (WordprocessingDocument package = WordprocessingDocument.Open(source, true)) {
+                package.MainDocumentPart!.AddNewPart<WordprocessingCommentsPart>().Comments = new Comments(
+                    new Comment(new Paragraph(new Run(new Text("Check this.")))) { Id = "0", Author = "Reviewer" });
+            }
+            string output = source + ".out.docx";
+            WordDocumentComparer.Compare(source, WriteRedlineBody("control_end_comment_target", Line("<w:r><w:t>Other</w:t></w:r>", "")), output, new WordComparisonOptions());
+            using WordprocessingDocument redline = WordprocessingDocument.Open(output, false);
+            Body body = redline.MainDocumentPart!.Document!.Body!;
+            Assert.Equal(" tail words", string.Concat(body.Descendants<Run>().Where(run =>
+                run.IsAfter(body.Descendants<CommentRangeStart>().Single()) && run.IsBefore(body.Descendants<CommentRangeEnd>().Single())).Select(run => run.InnerText)));
         }
 
         // Word leaves an empty bracket behind when it rejects one that has no formatting to hold the revision.

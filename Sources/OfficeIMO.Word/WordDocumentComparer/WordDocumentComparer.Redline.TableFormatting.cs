@@ -21,7 +21,6 @@ namespace OfficeIMO.Word {
                     sourceTables[pair.SourceIndex].PartKey != targetTables[pair.TargetIndex].PartKey || IsNestedTable(source) != IsNestedTable(target)) continue;
 
                 List<OfficeXmlNode> sourceRows = TableRows(source), targetRows = TableRows(target);
-                if (!targetRows.Any(row => !IsAddedOrRemovedRow(row))) continue;
                 bool tableChanged = tables && TablePropertyNames.Any(name => ChangesTableProperties(source, target, name));
                 if (tables) {
                     foreach (string name in TablePropertyNames) {
@@ -99,7 +98,7 @@ namespace OfficeIMO.Word {
             }
             OfficeXmlNode previousRow = rows ? sourceRow : targetRow;
             if (!tableChanged && !RowPropertyNames.Any(name => ChangesTableProperties(previousRow, targetRow, name)) &&
-                !targetCells.Any(cell => ChangesTableProperties(previousCells[cell], cell, "tcPr"))) return;
+                !targetCells.Any(cell => ChangesCell(previousCells[cell], cell))) return;
 
             foreach (string name in RowPropertyNames) TrackTableProperties(previousRow, targetRow, name, options);
             foreach (OfficeXmlNode cell in targetCells) {
@@ -114,6 +113,21 @@ namespace OfficeIMO.Word {
 
         private static bool ChangesTableProperties(OfficeXmlNode source, OfficeXmlNode target, string name) =>
             GetPropertySetSignature(name, TableFormattingOf(source.Child(W, name))) != GetPropertySetSignature(name, TableFormattingOf(target.Child(W, name)));
+
+        /// <summary>
+        /// Whether a cell's shape or look changed. Properties that only repeat what the table style gives the cell, in both
+        /// documents, are no change, as in Word's compare.
+        /// </summary>
+        private static bool ChangesCell(OfficeXmlNode source, OfficeXmlNode target) {
+            if (!ChangesTableProperties(source, target, "tcPr")) return false;
+            OfficeXmlNode before = source.Child(W, "tcPr"), after = target.Child(W, "tcPr");
+            if (Shape(before) != Shape(after)) return true;
+            return new[] { source, target }.Any(cell => WordPackageView.OwnedPartContaining(cell) is var part &&
+                GetEffectiveCellFormatSignature(cell, before, part) != GetEffectiveCellFormatSignature(cell, after, part));
+
+            static string Shape(OfficeXmlNode properties) =>
+                GetPropertySetSignature("tcPr", TableFormattingOf(properties).Where(child => !IncludeEffectiveCellProperty(child)).ToList());
+        }
 
         /// <summary>Records the source's properties of that name as the target's previous ones, unless neither has any.</summary>
         private static void TrackTableProperties(OfficeXmlNode source, OfficeXmlNode target, string name, WordComparisonOptions options) {

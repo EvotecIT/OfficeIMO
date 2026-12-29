@@ -64,11 +64,11 @@ namespace OfficeIMO.Word {
         /// A cell's effective formatting (shading, borders, margins, alignment): the table style's whole-table and
         /// conditional cell properties, then the cell's own.
         /// </summary>
-        private static string GetEffectiveCellFormatSignature(OfficeXmlNode cell, WordPartView? part, WordComparisonOptions options) {
-            if (!options.CompareEffectiveFormatting) {
-                return string.Empty;
-            }
+        private static string GetEffectiveCellFormatSignature(OfficeXmlNode cell, WordPartView? part, WordComparisonOptions options) =>
+            options.CompareEffectiveFormatting ? GetEffectiveCellFormatSignature(cell, cell.Child(W, "tcPr"), part) : string.Empty;
 
+        /// <summary>The effective formatting <paramref name="cell"/> would have with <paramref name="properties"/> as its own.</summary>
+        private static string GetEffectiveCellFormatSignature(OfficeXmlNode cell, OfficeXmlNode properties, WordPartView? part) {
             EffectiveFormattingContext context = GetEffectiveFormattingContext(GetMainDocumentPart(part));
             var effectiveProperties = new List<OfficeXmlNode>();
             // The first paragraph places the cell in its table, also when it sits in a content control.
@@ -78,7 +78,7 @@ namespace OfficeIMO.Word {
                     MergePropertyChildren(effectiveProperties, tableProperties, IncludeEffectiveCellProperty);
                 }
             }
-            MergePropertyChildren(effectiveProperties, cell.Child(W, "tcPr"), IncludeEffectiveCellProperty);
+            MergePropertyChildren(effectiveProperties, properties, IncludeEffectiveCellProperty);
             return GetPropertySetSignature("tcPr", context.ResolveThemeReferences(effectiveProperties));
         }
 

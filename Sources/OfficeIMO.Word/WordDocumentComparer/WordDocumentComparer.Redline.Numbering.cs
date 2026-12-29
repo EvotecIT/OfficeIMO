@@ -87,9 +87,13 @@ namespace OfficeIMO.Word {
             /// <summary>The number the source uses for a list of the redline.</summary>
             internal string SourceNumber(string numId) => _renumbered.TryGetValue(numId, out string? original) ? original : numId;
 
-            private static OfficeXmlNode Definition(OfficeXmlNode root, OfficeXmlNode num) =>
-                num.Child(W, "abstractNumId").Attribute(W, "val") is { } id
-                    ? root.Children(W, "abstractNum").ToList().FirstOrDefault(node => node.Attribute(W, "abstractNumId") == id) : default;
+            /// <summary>The definition with the list's levels, which can be the one of a numbering style that the list's own only names.</summary>
+            private static OfficeXmlNode Definition(OfficeXmlNode root, OfficeXmlNode num) {
+                List<OfficeXmlNode> definitions = root.Children(W, "abstractNum").ToList();
+                OfficeXmlNode definition = num.Child(W, "abstractNumId").Attribute(W, "val") is { } id
+                    ? definitions.FirstOrDefault(node => node.Attribute(W, "abstractNumId") == id) : default;
+                return definition.Exists ? WordDocumentTraversal.FollowNumberingStyleLink(definition, definitions) : default;
+            }
 
             /// <summary>
             /// Whether two definitions are the same list: they share the list id Word gave it, or the levels both have look the
@@ -154,6 +158,8 @@ namespace OfficeIMO.Word {
                 if (nsid != null && children.Any(child => child.Is(W, "abstractNum") && child.Child(W, "nsid").Attribute(W, "val") == nsid)) {
                     abstractCopy.Child(W, "nsid").Remove();
                 }
+                // The copy is a list of its own: a numbering style of the redline has its own definition.
+                abstractCopy.Child(W, "styleLink").Remove();
                 OfficeXmlNode firstList = children.FirstOrDefault(child => child.Is(W, "num") || child.Is(W, "numIdMacAtCleanup"));
                 root.InsertBefore(abstractCopy, firstList);
                 Definitions.Add(abstractCopy);
