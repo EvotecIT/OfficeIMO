@@ -81,7 +81,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsSharedStringTable sharedStrings,
             ExcelDateSystem dateSystem,
             CancellationToken cancellationToken,
-            List<long> boundSheetPositions) {
+            List<long> boundSheetPositions,
+            IReadOnlyList<string>? futureFunctions = null) {
             WriteRecord(stream, 0x0809, WorkbookGlobalsBof);
             WriteRecord(stream, 0x00e1, BuildUInt16Payload(1200));
             WriteRecord(stream, 0x00c1, BuildUInt16Payload(0));
@@ -128,6 +129,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 WriteRecord(stream, supportingLinkRecord.RecordType, supportingLinkRecord.Payload);
             }
             WriteRecord(stream, 0x0017, externSheetTable.Payload);
+            foreach (string futureFunction in futureFunctions ?? Array.Empty<string>()) {
+                WriteRecord(stream, 0x0018, LegacyXlsDefinedNameWriter.BuildFutureFunctionNamePayload(futureFunction));
+            }
             sharedStrings.WriteRecords(stream, cancellationToken);
             WriteRecord(stream, 0x000a, Array.Empty<byte>());
         }

@@ -11,6 +11,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return true;
             }
 
+            // Without a list of the sheets, only the spelling tells a sheet name from the start of a longer expression.
+            if (nameIndex.IsStreaming && !StartsWithSheetQualifier(text.Trim())) return false;
+
             if (!SheetNameLookup.TryParseSheetQualifiedReference(text, out string sheetName, out string localReference, allowExternalWorkbookReferences: true)
                 || !TryResolveExternSheetIndex(sheetName, nameIndex, out ushort externSheetIndex)) {
                 return false;
@@ -27,6 +30,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             return false;
+        }
+
+        /// <summary>Whether the text up to its only separating exclamation mark is one quoted sheet qualifier, or plain names such as Sheet1 or Jan:Mar.</summary>
+        private static bool StartsWithSheetQualifier(string text) {
+            int index = 0;
+            if (TrySkipQuotedSheetName(text, ref index)) index++;
+            else while (index < text.Length && (char.IsLetterOrDigit(text[index]) || text[index] is '_' or '.' or ':')) index++;
+            return index > 0 && index < text.Length && text[index] == '!' && text.IndexOf('!', index + 1) < 0;
         }
 
         /// <summary>

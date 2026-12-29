@@ -215,8 +215,9 @@ namespace OfficeIMO.Excel {
             /// <summary>Writes an unsigned 64-bit integer cell.</summary>
             public ExcelTabularRowWriter Write(ulong value) { BeginCell(); if (_native != null) WriteNativeNumber(value); else DirectDataSetWorkbookWriter.WriteRawValueCell(_writer, value); return this; }
 
-            /// <summary>Writes a cell using the runtime value type.</summary>
+            /// <summary>Writes a cell using the runtime value type. An <see cref="ExcelCellData"/> writes its formula, or else its value.</summary>
             public ExcelTabularRowWriter Write(object? value) {
+                if (value is ExcelCellData cell) return cell.HasFormula && cell.Formula != null ? WriteFormula(cell.Formula) : Write(cell.Value);
                 if (_native != null) return WriteNativeValue(value);
                 if (value is string text) return Write(text);
                 if (value is byte[] bytes) return Write(System.Convert.ToBase64String(bytes));
@@ -238,14 +239,17 @@ namespace OfficeIMO.Excel {
 
             /// <summary>Writes a formula cell, such as <c>=B2*C2</c>. Excel calculates it when the workbook opens.</summary>
             /// <remarks>
-            /// The cell has no result until then, as with a formula set on <see cref="ExcelCell"/> and not calculated, and XLSX is
-            /// the only format. Formulas that spill over other cells or read another workbook need an <see cref="ExcelDocument"/>.
+            /// The cell has no result until then, as with a formula set on <see cref="ExcelCell"/> and not calculated. Formulas that
+            /// spill over other cells or read another workbook need an <see cref="ExcelDocument"/>. In XLSB and XLS a formula can refer
+            /// to a worksheet written later, and disposing the writer fails if that worksheet never comes. When one of those formats
+            /// can't store a formula, <see cref="OfficeLossPolicy.Report"/> in <see cref="ExcelWriterOptions"/> or its save options
+            /// writes a blank cell and lists it in the report.
             /// </remarks>
             /// <exception cref="ArgumentException">The formula is empty or longer than Excel allows; the row keeps its position.</exception>
-            /// <exception cref="NotSupportedException">The writer or the formula is not of a supported kind; the row keeps its position.</exception>
+            /// <exception cref="NotSupportedException">The formula spills or reads another workbook; the row keeps its position.</exception>
+            /// <exception cref="OfficeConversionException">XLSB or XLS can't store the formula; the row keeps its position.</exception>
             public ExcelTabularRowWriter WriteFormula(string formula) {
                 ArgumentException.ThrowIfNullOrWhiteSpace(formula);
-                if (_native != null) throw new NotSupportedException("Row writers write formulas to XLSX only.");
                 if (ExcelDocument.UsesAnotherWorkbook(formula)) {
                     throw new NotSupportedException("A row writer has no links to other workbooks. Set the formula on a cell of an ExcelDocument.");
                 }
@@ -261,6 +265,14 @@ namespace OfficeIMO.Excel {
                 }
                 string stored = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true);
                 if (string.IsNullOrWhiteSpace(stored)) throw new ArgumentException("The formula is empty.", nameof(formula));
+                if (_native != null) {
+                    EnsureActiveRow();
+                    byte[]? encoded = _native.EncodeFormula(stored, _rowIndex, _columnIndex + 1);
+                    if (encoded == null) return WriteBlank();
+                    BeginCell();
+                    _native.WriteFormula(encoded);
+                    return this;
+                }
                 BeginCell();
                 DirectDataSetWorkbookWriter.WriteFormulaCellValue(_writer, stored);
                 return this;

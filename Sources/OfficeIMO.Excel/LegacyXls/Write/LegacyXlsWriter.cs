@@ -1026,6 +1026,13 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             EnsureSupportedFormulaPayloadLength(formulaTokens, formulaExtraData.Length, 22, "formula", address);
         }
 
+        /// <summary>Whether a FORMULA record can hold these tokens, which it can't continue in another record.</summary>
+        internal static bool FitsFormulaRecord(byte[] formulaTokens, byte[] formulaExtraData, out string? reason) {
+            bool fits = formulaTokens.Length <= ushort.MaxValue && 22L + formulaTokens.Length + formulaExtraData.Length <= BiffMaxRecordDataLength;
+            reason = fits ? null : "The formula is longer than one BIFF8 record.";
+            return fits;
+        }
+
         private static void EnsureSupportedArrayFormulaPayloadLength(byte[] formulaTokens, byte[] formulaExtraData, string address) {
             EnsureSupportedFormulaPayloadLength(formulaTokens, formulaExtraData.Length, fixedPayloadLength: 14, "array formula", address);
         }
