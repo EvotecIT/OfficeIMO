@@ -74,7 +74,7 @@ public static partial class ExcelOdsConverterExtensions {
         string? stated = (string?)condition.Attribute(OdfNamespaces.CalcExt + "base-cell-address");
         (int Row, int Column)? baseCell = stated == null ? ruleOrigin : null;
         if (SpreadsheetRangeReference.TryParse(stated ?? string.Empty, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? cell)
-            && cell is { Start.IsCell: true } && cell.Start.Row <= ExcelA1.MaxRows && cell.Start.Column <= ExcelA1.MaxColumns) {
+            && cell is { End: null, Start.IsCell: true } && cell.Start.Row <= ExcelA1.MaxRows && cell.Start.Column <= ExcelA1.MaxColumns) {
             baseCell = ((int)cell.Start.Row!.Value, cell.Start.Column!.Value);
         }
 

@@ -178,9 +178,11 @@ namespace OfficeIMO.Excel {
                 bool ownerIsEdited = string.Equals(sheetElement.Attribute("name"), editedSheet.Name, StringComparison.OrdinalIgnoreCase);
                 ExcelSheet owner = ownerIsEdited ? editedSheet : GetWorksheetForPart(worksheetPart);
                 ExcelWorksheetGrid grid = owner.GetOrCreateSheetData();
+                if (!ownerIsEdited) owner.StateRuleFormulasForFirstCell(otherSheet: true);
                 RewriteMutationFormulaLeaves(owner.WorksheetMetadataRoot, editedSheet.Name, ownerIsEdited, transform, plainFormulaShift, grid);
                 RewriteMutationHyperlinks(worksheetPart.Root, editedSheet.Name, ownerIsEdited, transform);
                 owner.RewriteFormulaThresholds(text => RewriteMutationFormula(text, editedSheet.Name, ownerIsEdited, transform));
+                if (!ownerIsEdited) owner.StateRuleFormulasForOrigin(otherSheet: true);
                 OfficeXmlNode worksheetMetadata = owner.WorksheetMetadataRoot;
                 RewriteMutationDataConsolidationReferences(
                     worksheetMetadata,

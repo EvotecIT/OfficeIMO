@@ -40,9 +40,11 @@ namespace OfficeIMO.Excel {
 
                 OfficeXmlNode worksheet = owner.WorksheetMetadataRoot;
                 if (!ownSheet) {
+                    owner.StateRuleFormulasForFirstCell(otherSheet: true);
                     foreach (OfficeXmlNode formula in ReadOtherWorksheetStructuralFormulas(worksheet)) {
                         changed |= RewriteTemplateReferenceText(formula, text => ExtendFormula(text, rows, ownSheet: false));
                     }
+                    owner.StateRuleFormulasForOrigin(otherSheet: true);
                 }
                 changed |= ExtendSparklineData(worksheet, rows, ownSheet);
                 if (changed && !ownSheet) owner.SaveWorksheetMetadata();

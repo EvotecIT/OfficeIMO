@@ -21,35 +21,50 @@ namespace OfficeIMO.Excel {
         /// States the formulas of every rule for the first cell of its first area that an edit leaves, so the edit can move
         /// this cell and the references alike. <see cref="StateRuleFormulasForOrigin"/> has to follow it.
         /// </summary>
-        internal void StateRuleFormulasForFirstCell(ExcelReference? deleted = null) {
+        /// <param name="deleted">The cells that the edit removes from this sheet.</param>
+        /// <param name="otherSheet">Whether another sheet is edited. Only formulas that name a sheet can change then.</param>
+        internal void StateRuleFormulasForFirstCell(ExcelReference? deleted = null, bool otherSheet = false) {
             foreach ((OfficeXmlNode owner, string references) in ReadRuleRanges()) {
-                if (TryGetRuleOrigin(references, out var origin) && TryGetFirstRuleCell(references, ReadBounds(deleted), out var first)) RebaseRuleFormulas(owner, origin, first);
+                if (TryGetRuleOrigin(references, out var origin) && FirstRuleCell(references, deleted) is { } first) RebaseRuleFormulas(owner, origin, first, otherSheet);
             }
         }
 
         /// <summary>Reads what <see cref="StateRuleFormulasForFirstCell"/> would write, to check it before the edit.</summary>
-        internal List<string> ReadRuleFormulasForFirstCell(ExcelReference? deleted) {
+        /// <param name="firstCell">Gives the first cell of a rule that stays, or none when the edit removes the rule.</param>
+        internal List<string> ReadRuleFormulasForFirstCell(Func<string, (int Row, int Column)?> firstCell) {
             var formulas = new List<string>();
             foreach ((OfficeXmlNode owner, string references) in ReadRuleRanges()) {
-                bool stays = TryGetRuleOrigin(references, out var origin) & TryGetFirstRuleCell(references, ReadBounds(deleted), out var first);
+                if (!TryGetRuleOrigin(references, out var origin) || firstCell(references) is not { } first) continue;
                 RewriteRuleFormulas(owner, formula => {
-                    formulas.Add(stays ? RebaseRuleFormula(formula, origin, first) : formula);
+                    formulas.Add(RebaseRuleFormula(formula, origin, first));
                     return formula;
                 });
             }
             return formulas;
         }
 
-        private static (int, int, int, int)? ReadBounds(ExcelReference? cells) {
-            if (cells == null) return null;
-            cells.GetBounds(out int r1, out int c1, out int r2, out int c2);
-            return (r1, c1, r2, c2);
+        /// <summary>Finds the first cell of the first area of a rule that stays when cells are deleted.</summary>
+        internal static (int Row, int Column)? FirstRuleCell(string references, ExcelReference? deleted = null) {
+            (int, int, int, int)? cells = null;
+            if (deleted != null) {
+                deleted.GetBounds(out int r1, out int c1, out int r2, out int c2);
+                cells = (r1, c1, r2, c2);
+            }
+            return TryGetFirstRuleCell(references, cells, out var cell) ? cell : null;
+        }
+
+        /// <summary>Finds the first cell of a rule after a move, which takes the cells it overwrites out of the rule.</summary>
+        private static (int Row, int Column)? FirstRuleCellAfterOverwrite(string references, IReadOnlyList<string> overwritten) {
+            foreach (string range in overwritten) {
+                if (TryRemoveReferenceOverlap(references, ParseReferenceArgument(range), out List<string> remaining)) references = string.Join(" ", remaining);
+            }
+            return FirstRuleCell(references);
         }
 
         /// <summary>States the formulas of every rule for its origin again after an edit.</summary>
-        internal void StateRuleFormulasForOrigin() {
+        internal void StateRuleFormulasForOrigin(bool otherSheet = false) {
             foreach ((OfficeXmlNode owner, string references) in ReadRuleRanges()) {
-                if (TryGetRuleOrigin(references, out var origin) && TryGetFirstRuleCell(references, null, out var first)) RebaseRuleFormulas(owner, first, origin);
+                if (TryGetRuleOrigin(references, out var origin) && FirstRuleCell(references) is { } first) RebaseRuleFormulas(owner, first, origin, otherSheet);
             }
         }
 
@@ -63,8 +78,8 @@ namespace OfficeIMO.Excel {
             if (TryGetRuleOrigin(oldReferences, out var from) && TryGetRuleOrigin(newReferences, out var to)) RebaseRuleFormulas(owner, from, to);
         }
 
-        private void RebaseRuleFormulas(OfficeXmlNode owner, (int Row, int Column) from, (int Row, int Column) to) {
-            if (from != to) RewriteRuleFormulas(owner, formula => RebaseRuleFormula(formula, from, to));
+        private void RebaseRuleFormulas(OfficeXmlNode owner, (int Row, int Column) from, (int Row, int Column) to, bool onlyWithSheet = false) {
+            if (from != to) RewriteRuleFormulas(owner, formula => onlyWithSheet && formula.IndexOf('!') < 0 ? formula : RebaseRuleFormula(formula, from, to));
         }
 
         /// <summary>

@@ -117,6 +117,39 @@ public sealed class ExcelRuleOriginTests {
         Assert.Equal("G10 E12|A10=1", other.GetDataValidations().Select(static rule => rule.Range + "|" + rule.Formula1).Single());
     }
 
+    [Fact]
+    public void A_move_over_the_first_cell_of_a_rule_is_checked_with_the_cell_that_stays() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        // K10 stays and reads B10:C10, of which only B10 is moved.
+        sheet.CreateDataValidationCustomFormula("J1 K10", "SUM(A1:B1)>0");
+        Assert.Throws<InvalidOperationException>(() => sheet.PlanMoveRange("B10:B11", "J1").Apply());
+        Assert.Equal("J1 K10|SUM(A1:B1)>0", sheet.GetDataValidations().Select(static rule => rule.Range + "|" + rule.Formula1).Single());
+    }
+
+    [Theory]
+    [InlineData("delete column D", "Data!C2>0")]
+    [InlineData("insert column E", "Data!E2>0")]
+    [InlineData("delete row 3", "Data!D1>0")]
+    [InlineData("insert row 4", "Data!D3>0")]
+    [InlineData("delete D4", "Data!C2>0")]
+    public void Edits_keep_the_references_of_rules_on_other_sheets(string edit, string expected) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet data = document.AddSheet("Data");
+        ExcelSheet rules = document.AddSheet("Rules");
+        // The formula counts from B2, so C4 reads Data!E4.
+        rules.CreateDataValidationCustomFormula("C4 B6 D2", "Data!D2>0");
+        switch (edit) {
+            case "delete column D": data.DeleteColumns(4); break;
+            case "insert column E": data.InsertColumns(5); break;
+            case "delete row 3": data.DeleteRows(3); break;
+            case "insert row 4": data.InsertRows(4); break;
+            case "delete D4": data.DeleteCells("D4", ExcelCellShiftDirection.Left); break;
+        }
+
+        Assert.Equal("C4 B6 D2|" + expected, rules.GetDataValidations().Select(static rule => rule.Range + "|" + rule.Formula1!.Replace("'", "")).Single());
+    }
+
     private static string[] FilledCells(ExcelSheet sheet, string areas) {
         (int Row, int Column)[] cells = areas.Split(' ').Select(static area => ExcelA1.ParseCellRef(area)).Select(static cell => (cell.Row, cell.Col)).ToArray();
         return cells.Where(cell => {

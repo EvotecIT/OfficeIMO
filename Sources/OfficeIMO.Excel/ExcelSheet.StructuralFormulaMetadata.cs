@@ -83,6 +83,7 @@ namespace OfficeIMO.Excel {
 
                 OfficeXmlNode worksheet = owner.WorksheetMetadataRoot;
                 if (!isMutatedSheet) {
+                    owner.StateRuleFormulasForFirstCell(otherSheet: true);
                     foreach (OfficeXmlNode formula in ReadOtherWorksheetStructuralFormulas(worksheet)) {
                         changed |= RewriteStructuralFormulaText(formula, firstAffectedRow, rowDelta, lastDeletedRow, rewriteUnqualifiedReferences: false);
                     }
@@ -95,6 +96,7 @@ namespace OfficeIMO.Excel {
                             changed = true;
                         }
                     }
+                    owner.StateRuleFormulasForOrigin(otherSheet: true);
                 }
 
                 foreach (OfficeXmlNode hyperlink in SelectedWorksheetMetadataChildren(worksheet, "hyperlinks")

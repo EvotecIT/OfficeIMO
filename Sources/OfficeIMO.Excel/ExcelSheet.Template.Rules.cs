@@ -105,7 +105,10 @@ namespace OfficeIMO.Excel {
             }
             foreach (TemplateRuleCopy copy in copies) {
                 if (!TryGetRuleOrigin(copy.Range, out var target)) continue;
-                for (int index = 0; index < copy.Formulas.Length; index++) copy.Formulas[index] = RebaseRuleFormula(copy.Formulas[index], copy.FirstCell, target);
+                for (int index = 0; index < copy.Formulas.Length; index++) {
+                    copy.Formulas[index] = RebaseRuleFormula(copy.Formulas[index], copy.FirstCell, target);
+                    if (!rows.Inserted) ValidateTemplateFormulaLength(formulas[index], copy.Formulas[index], maximumLength);
+                }
             }
             if (!rows.Inserted || copies.Count == 1 && copies[0].Formulas.SequenceEqual(formulas)) copies.Clear();
             return copies;
@@ -119,7 +122,6 @@ namespace OfficeIMO.Excel {
                 if (!found.TryGetValue(key, out TemplateRuleCopy? copy)) {
                     // The first area of a copy states its formulas until all its areas are known.
                     own = own.Select(formula => RebaseRuleFormula(formula, (firstRow, origin.Column), (firstRow, firstColumn))).ToArray();
-                    if (!rows.Inserted) for (int index = 0; index < own.Length; index++) ValidateTemplateFormulaLength(formulas[index], own[index], maximumLength);
                     copy = new TemplateRuleCopy(own);
                     found.Add(key, copy);
                     copies.Add(copy);

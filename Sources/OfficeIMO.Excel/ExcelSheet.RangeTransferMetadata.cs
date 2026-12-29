@@ -9,12 +9,7 @@ namespace OfficeIMO.Excel {
             int destinationFirstColumn,
             int destinationLastRow,
             int destinationLastColumn) {
-            source.GetBounds(out int sourceFirstRow, out int sourceFirstColumn, out int sourceLastRow, out int sourceLastColumn);
-            var destinationOnly = new List<string>(4);
-            AppendRangeDifference(
-                destinationOnly,
-                (destinationFirstRow, destinationFirstColumn, destinationLastRow, destinationLastColumn),
-                (sourceFirstRow, sourceFirstColumn, sourceLastRow, sourceLastColumn));
+            List<string> destinationOnly = ReadOverwrittenRanges(source, destinationFirstRow, destinationFirstColumn, destinationLastRow, destinationLastColumn);
             Dictionary<OfficeXmlNode, string> before = ReadRuleRanges().ToDictionary(static rule => rule.Owner, static rule => rule.References);
             foreach (string range in destinationOnly) {
                 RemoveDataValidationsCore(range, rebaseFormulas: false);
@@ -28,6 +23,14 @@ namespace OfficeIMO.Excel {
                 if (before.TryGetValue(owner, out string? old) && old != references) RebaseRuleFormulas(owner, old, references);
             }
             CleanupEmptyMetadataExtensions();
+        }
+
+        /// <summary>The cells of the destination that are not part of the source.</summary>
+        private static List<string> ReadOverwrittenRanges(ExcelReference source, int firstRow, int firstColumn, int lastRow, int lastColumn) {
+            source.GetBounds(out int sourceFirstRow, out int sourceFirstColumn, out int sourceLastRow, out int sourceLastColumn);
+            var ranges = new List<string>(4);
+            AppendRangeDifference(ranges, (firstRow, firstColumn, lastRow, lastColumn), (sourceFirstRow, sourceFirstColumn, sourceLastRow, sourceLastColumn));
+            return ranges;
         }
 
         private void RemoveProtectedRangeOverlap((int r1, int c1, int r2, int c2) bounds) =>

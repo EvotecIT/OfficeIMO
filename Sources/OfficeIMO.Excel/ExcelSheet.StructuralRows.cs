@@ -487,18 +487,17 @@ namespace OfficeIMO.Excel {
                 }
 
                 OfficeXmlNode worksheet = formulaSheet.WorksheetMetadataRoot;
+                foreach (string formula in formulaSheet.ReadRuleFormulasForFirstCell(static references => FirstRuleCell(references))) {
+                    ThrowIfFormulaReferenceOverflows(formula, firstRow, count, rewriteUnqualified);
+                }
                 foreach (OfficeXmlNode formula in ReadOtherWorksheetStructuralFormulas(worksheet)) {
-                    ThrowIfFormulaReferenceOverflows(formula.InnerText, firstRow, count, rewriteUnqualified);
+                    if (!ExcelDocument.IsInRule(formula)) ThrowIfFormulaReferenceOverflows(formula.InnerText, firstRow, count, rewriteUnqualified);
                 }
                 foreach (OfficeXmlNode group in FindSparklineGroups(worksheet)) {
                     ThrowIfFormulaReferenceOverflows(group.Child(ExcelFormulaNamespace, "f").InnerText, firstRow, count, rewriteUnqualified);
                     foreach (OfficeXmlNode sparkline in FindSparklines(group)) {
                         ThrowIfFormulaReferenceOverflows(sparkline.Child(ExcelFormulaNamespace, "f").InnerText, firstRow, count, rewriteUnqualified);
                     }
-                }
-                foreach (OfficeXmlNode threshold in SelectedWorksheetMetadataChildren(worksheet, "conditionalFormatting")
-                    .SelectMany(ReadConditionalFormattingFormulaThresholds)) {
-                    ThrowIfFormulaReferenceOverflows(threshold.Attribute("val"), firstRow, count, rewriteUnqualified);
                 }
                 foreach (OfficeXmlNode hyperlink in SelectedWorksheetMetadataChildren(worksheet, "hyperlinks")
                     .SelectMany(group => SelectedWorksheetMetadataChildren(group, "hyperlink"))) {
