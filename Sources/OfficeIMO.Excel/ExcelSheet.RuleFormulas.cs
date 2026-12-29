@@ -22,10 +22,9 @@ namespace OfficeIMO.Excel {
         /// this cell and the references alike. <see cref="StateRuleFormulasForOrigin"/> has to follow it.
         /// </summary>
         /// <param name="deleted">The cells that the edit removes from this sheet.</param>
-        /// <param name="otherSheet">Whether another sheet is edited. Only formulas that name a sheet can change then.</param>
-        internal void StateRuleFormulasForFirstCell(ExcelReference? deleted = null, bool otherSheet = false) {
+        internal void StateRuleFormulasForFirstCell(ExcelReference? deleted = null) {
             foreach ((OfficeXmlNode owner, string references) in ReadRuleRanges()) {
-                if (TryGetRuleOrigin(references, out var origin) && FirstRuleCell(references, deleted) is { } first) RebaseRuleFormulas(owner, origin, first, otherSheet);
+                if (TryGetRuleOrigin(references, out var origin) && FirstRuleCell(references, deleted) is { } first) RebaseRuleFormulas(owner, origin, first);
             }
         }
 
@@ -62,9 +61,37 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>States the formulas of every rule for its origin again after an edit.</summary>
-        internal void StateRuleFormulasForOrigin(bool otherSheet = false) {
+        internal void StateRuleFormulasForOrigin() {
             foreach ((OfficeXmlNode owner, string references) in ReadRuleRanges()) {
-                if (TryGetRuleOrigin(references, out var origin) && FirstRuleCell(references) is { } first) RebaseRuleFormulas(owner, first, origin, otherSheet);
+                if (TryGetRuleOrigin(references, out var origin) && FirstRuleCell(references) is { } first) RebaseRuleFormulas(owner, first, origin);
+            }
+        }
+
+        /// <summary>
+        /// States the formulas that name a sheet for the first cell of their rule, for an edit of another sheet. Returns every
+        /// formula as it was and as it is stated, for <see cref="RestoreRuleFormulas"/>, which has to follow it.
+        /// </summary>
+        internal Queue<(string Original, string Stated)> StateRuleFormulasForOtherSheet() {
+            var formulas = new Queue<(string Original, string Stated)>();
+            foreach ((OfficeXmlNode owner, string references) in ReadRuleRanges()) {
+                if (!TryGetRuleOrigin(references, out var origin) || FirstRuleCell(references) is not { } first || first == origin) continue;
+                RewriteRuleFormulas(owner, formula => {
+                    string stated = formula.IndexOf('!') < 0 ? formula : RebaseRuleFormula(formula, origin, first);
+                    formulas.Enqueue((formula, stated));
+                    return stated;
+                });
+            }
+            return formulas;
+        }
+
+        /// <summary>States the formulas for the origin of their rule again. One that the edit left alone gets its own text back.</summary>
+        internal void RestoreRuleFormulas(Queue<(string Original, string Stated)> formulas) {
+            foreach ((OfficeXmlNode owner, string references) in ReadRuleRanges()) {
+                if (!TryGetRuleOrigin(references, out var origin) || FirstRuleCell(references) is not { } first || first == origin) continue;
+                RewriteRuleFormulas(owner, formula => {
+                    (string original, string stated) = formulas.Dequeue();
+                    return formula == stated ? original : RebaseRuleFormula(formula, first, origin);
+                });
             }
         }
 
@@ -78,8 +105,8 @@ namespace OfficeIMO.Excel {
             if (TryGetRuleOrigin(oldReferences, out var from) && TryGetRuleOrigin(newReferences, out var to)) RebaseRuleFormulas(owner, from, to);
         }
 
-        private void RebaseRuleFormulas(OfficeXmlNode owner, (int Row, int Column) from, (int Row, int Column) to, bool onlyWithSheet = false) {
-            if (from != to) RewriteRuleFormulas(owner, formula => onlyWithSheet && formula.IndexOf('!') < 0 ? formula : RebaseRuleFormula(formula, from, to));
+        private void RebaseRuleFormulas(OfficeXmlNode owner, (int Row, int Column) from, (int Row, int Column) to) {
+            if (from != to) RewriteRuleFormulas(owner, formula => RebaseRuleFormula(formula, from, to));
         }
 
         /// <summary>

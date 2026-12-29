@@ -190,6 +190,21 @@ public sealed class ExcelRuleOriginTests {
     }
 
     [Fact]
+    public void A_rule_that_an_edit_on_another_sheet_leaves_alone_keeps_its_text() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet data = document.AddSheet("Data");
+        ExcelSheet rules = document.AddSheet("Rules");
+        // One row further down, the cell LOG9 has the name of a function.
+        const string formula = "AND(LOG9 (LOG9)>0,Data!A1>0)";
+        rules.CreateDataValidationCustomFormula("B3 C2", formula);
+        data.DeleteColumns(5);
+        data.DeleteRows(20);
+        data.Cell(10, 1).Value("{{Value}}");
+        data.ApplyTemplateRows(10, new[] { 1, 2 }.Select(static value => new Dictionary<string, object?> { ["Value"] = value }));
+        Assert.Equal(formula, rules.GetDataValidations().Single().Formula1);
+    }
+
+    [Fact]
     public void A_long_rule_formula_survives_edits_on_another_sheet() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet data = document.AddSheet("Data");
