@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                         || fill.GradientPath == OfficeGradientPathShape.Shape && (properties.Child(A, "prstGeom").Attribute("prst") ?? "rect") == "rect");
                     return;
                 case OfficeShapeFillKind.Pattern:
-                    AddImage(table, CreatePatternTile(fill), "image/png", OfficeArtPaintWriter.TextureFill, 1D, rotates);
+                    AddImage(table, CreatePatternTile(fill), "image/png", OfficeArtPaintWriter.PatternFill, 1D, rotates, fill);
                     return;
                 default:
                     ReportLostPictureFill(direct);
@@ -56,14 +56,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return default;
         }
 
-        private void AddImage(OfficeArtPropertyTableWriter table, byte[] bytes, string contentType, uint fillType, double opacity, bool rotates) {
+        private void AddImage(OfficeArtPropertyTableWriter table, byte[] bytes, string contentType, uint fillType, double opacity, bool rotates, OfficeShapeFill? pattern = null) {
             int image = LegacyXlsPictureWriter.StoreRasterImage(_sheet, bytes, contentType, _images);
             if (image == 0) {
                 LegacyXlsPictureWriter.Omit(_sheet, _images.IsFull ? $"more than {LegacyXlsImageStore.MaximumImages:N0} different images in a workbook" : "the image format of a picture that fills a shape");
                 OfficeArtPaintWriter.AddNoFill(table);
                 return;
             }
-            OfficeArtPaintWriter.AddPictureFill(table, fillType, checked((uint)image), opacity, rotates);
+            if (pattern != null) OfficeArtPaintWriter.AddPatternFill(table, checked((uint)image), pattern.Color, pattern.BackgroundColor, rotates);
+            else OfficeArtPaintWriter.AddPictureFill(table, fillType, checked((uint)image), opacity, rotates);
         }
 
         // A gradient the format can't describe is stored as it looks.
@@ -96,7 +97,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static byte[] CreatePatternTile(OfficeShapeFill fill) {
             var tile = new OfficeRasterImage(PatternPixels, PatternPixels);
             for (int y = 0; y < PatternPixels; y++) {
-                for (int x = 0; x < PatternPixels; x++) tile.SetPixel(x, y, OfficePresetPatterns.IsForeground(fill.Pattern, x, y) ? fill.Color : fill.BackgroundColor);
+                for (int x = 0; x < PatternPixels; x++) tile.SetPixel(x, y, OfficePresetPatterns.IsForeground(fill.Pattern, x, y) ? OfficeColor.White : OfficeColor.Black);
             }
             return OfficePngWriter.Encode(tile, new OfficePngEncodeOptions { DpiX = 96D, DpiY = 96D });
         }

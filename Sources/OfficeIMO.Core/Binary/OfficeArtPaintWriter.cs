@@ -2,7 +2,7 @@ namespace OfficeIMO.Drawing.Binary;
 
 /// <summary>Writes the fill, line and shadow of a shape as OfficeArt properties.</summary>
 internal static class OfficeArtPaintWriter {
-    internal const uint TextureFill = 2U, PictureFill = 3U;
+    internal const uint PatternFill = 1U, TextureFill = 2U, PictureFill = 3U;
     private const uint LinearFill = 4U, ScaledLinearFill = 7U;
     private const uint FillVisible = 0x00100010U, FillHidden = 0x00100000U, FillTurnsWithShape = 0x00200020U, FillKeepsDirection = 0x00200000U;
     private const uint LineVisible = 0x00080008U, LineHidden = 0x00080000U;
@@ -28,6 +28,17 @@ internal static class OfficeArtPaintWriter {
     internal static void AddPictureFill(OfficeArtPropertyTableWriter properties, uint fillType, uint storeIndex, double opacity, bool rotatesWithShape) {
         properties.Add(0x0180, fillType);
         if (opacity < 1D) properties.AddFixedPoint(0x0182, Math.Max(0D, opacity));
+        properties.AddImage(0x0186, storeIndex);
+        properties.Add(0x01BF, FillFlags(rotatesWithShape));
+    }
+
+    /// <summary>Adds a pattern fill. White dots of the tile get the first color, and black ones the second.</summary>
+    internal static void AddPatternFill(OfficeArtPropertyTableWriter properties, uint storeIndex, OfficeColor foreground, OfficeColor background, bool rotatesWithShape) {
+        properties.Add(0x0180, PatternFill);
+        properties.Add(0x0181, PackColor(foreground));
+        if (foreground.A != byte.MaxValue) properties.Add(0x0182, PackOpacity(foreground.A));
+        properties.Add(0x0183, PackColor(background));
+        if (background.A != byte.MaxValue) properties.Add(0x0184, PackOpacity(background.A));
         properties.AddImage(0x0186, storeIndex);
         properties.Add(0x01BF, FillFlags(rotatesWithShape));
     }

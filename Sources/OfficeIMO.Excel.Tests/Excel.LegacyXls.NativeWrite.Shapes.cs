@@ -183,6 +183,28 @@ namespace OfficeIMO.Tests {
             Assert.Equal((40900, "dbl"), ((int)format.Attribute("sz")!, (string)format.Attribute("u")!));
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void TurnsAndPatternsMatchAFileFromExcel(bool saveAgain) {
+            using ExcelDocument original = ExcelDocument.Load(Path.Combine(AppContext.BaseDirectory, "Documents", "ExcelPreservationCorpus", "excel-shape-transforms.xls"));
+            using ExcelDocument? converted = saveAgain ? ExcelDocument.Load(new MemoryStream(original.ToBytes())) : null;
+            using ExcelDocument? saved = converted == null ? null : SaveAsXls(converted, new List<string>());
+            ExcelDocument document = saved ?? original;
+
+            // Excel shows the same turns and flips as in the .xlsx file it was made from, which the names repeat.
+            XElement[] shapes = Drawing(document).Descendants(Xdr + "sp").ToArray();
+            string[] turns = shapes.Select(shape => (Name: (string)shape.Descendants(Xdr + "cNvPr").Single().Attribute("name")!, Transform: shape.Descendants(A + "xfrm").Single()))
+                .Select(shape => $"{shape.Name} {((int?)shape.Transform.Attribute("rot") ?? 0) / 60000} {(string?)shape.Transform.Attribute("flipH") ?? "0"}{(string?)shape.Transform.Attribute("flipV") ?? "0"}").ToArray();
+            Assert.Equal(new[] {
+                "Plain 0 00", "Rotate90 90 00", "Rotate30 30 00", "FlipH90 90 10", "FlipH30 30 10", "FlipV30 30 01", "FlipHV30 30 11", "GroupedFlipH30 30 10", "GroupMarker 0 00",
+                "Trellis 0 00", "WideUpwardDiagonal 0 00", "50Percent 0 00"
+            }, turns);
+            XElement[] patterns = shapes.SelectMany(shape => shape.Descendants(A + "pattFill")).ToArray();
+            Assert.Equal(new[] { "trellis", "wdUpDiag", "pct50" }, patterns.Select(pattern => (string)pattern.Attribute("prst")!));
+            Assert.All(patterns, pattern => Assert.Equal(new[] { "FF0000", "FFFF00" }, pattern.Descendants(A + "srgbClr").Select(color => (string)color.Attribute("val")!)));
+        }
+
         // Excel turns a shape with one flip the other way, so an arrow that points up has a stored rotation of -90 degrees.
         [Theory]
         [InlineData(true, false, -90)]

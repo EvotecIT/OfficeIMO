@@ -324,7 +324,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             }
         }
 
-        // The preset pattern a picture tile of eight by eight dots shows. A black and white tile takes the colors of the shape, black for the
+        // The preset pattern a picture tile of eight by eight dots shows. A black and white tile takes the colors of the shape, white for the
         // first one; a tile that has its own two colors is a pattern as well.
         private static OfficeShapeFill? FindPattern(byte[] bytes, (OfficeColor Front, OfficeColor Back)? colors) {
             if (!OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? tile) || tile!.Width != 8 || tile.Height != 8) return null;
@@ -332,7 +332,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             if (colors == null && own.Length != 2) return null;
             foreach (OfficePresetPatternType pattern in global::OfficeIMO.Internal.EnumCompat.GetValues<OfficePresetPatternType>()) {
                 if (colors is { } named) {
-                    if (Shows(pattern, static color => color.R < 128)) return OfficeShapeFill.Patterned(pattern, named.Front, named.Back);
+                    if (Shows(pattern, static color => color.R >= 128)) return OfficeShapeFill.Patterned(pattern, named.Front, named.Back);
                 } else if (Shows(pattern, color => color == own[0])) {
                     return OfficeShapeFill.Patterned(pattern, own[0], own[1]);
                 } else if (Shows(pattern, color => color == own[1])) {

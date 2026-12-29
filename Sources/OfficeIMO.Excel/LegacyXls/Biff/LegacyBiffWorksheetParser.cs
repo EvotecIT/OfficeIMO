@@ -305,9 +305,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                                 preservedFeatureRecords,
                                 diagnostics,
                                 options.ReportUnsupportedContent,
-                                out BiffRecord? assembledDrawingRecord)
-                                && assembledDrawingRecord.HasValue) {
-                                commentState.TryReadDrawingAnchors(assembledDrawingRecord.Value, out _);
+                                out BiffRecord? assembledDrawingRecord)) {
+                                if (assembledDrawingRecord.HasValue) commentState.TryReadDrawingAnchors(assembledDrawingRecord.Value, out _);
+                            } else if (BiffDrawingContinuationImportState.StartsShape(payload)) {
+                                // Excel writes the drawing of a sheet like this once its records hold more than one record can.
+                                type = (ushort)BiffRecordType.Drawing;
+                                goto default;
                             }
                         }
 
