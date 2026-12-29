@@ -565,10 +565,7 @@ namespace OfficeIMO.Tests {
                 .GetFirstChild<A.Outline>()!;
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(0.5D).ToEmus(),
                 gridlineOutline.Width!.Value);
-            Assert.Equal(OfficeChartStyle.Default.GridlineColor,
-                OfficeOpenXmlThemeColorResolver.ResolveColor(
-                    PowerPointPackageFixture.ReadNode(gridlineOutline.GetFirstChild<A.SolidFill>()),
-                    colorScheme: default));
+            Assert.Equal("tx1", gridlineOutline.GetFirstChild<A.SolidFill>()!.GetFirstChild<A.SchemeColor>()!.Val!.InnerText);
 
             Assert.True(chart.TryGetOfficeSnapshot(
                 out OfficeChartSnapshot snapshot));

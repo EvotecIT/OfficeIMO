@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
             XElement[] titles = part.Descendants().Where(element => element.Name.LocalName == "title").ToArray();
             Assert.Equal(2, titles.Length);
             Assert.All(titles, title => Assert.NotNull(title.Descendants(A + "p").Single().Element(A + "pPr")?.Element(A + "defRPr")));
-            Assert.Equal(OfficeTheme.Dark.Palette.Text.ToRgbHex(), (string?)titles[0].Descendants(A + "srgbClr").Single().Attribute("val"));
+            Assert.Equal("tx1", (string?)titles[0].Descendants(A + "schemeClr").Single().Attribute("val"));
             Assert.Empty(deck.ValidateWithSchema());
         }
 
