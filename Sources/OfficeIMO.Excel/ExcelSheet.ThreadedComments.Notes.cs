@@ -7,7 +7,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     // Excel shows a thread only when its cell also has a note whose author is tc={thread id}, with a note shape. Versions
-    // without threads show that note instead. A note someone wrote on the cell stays as it is.
+    // without threads show that note instead. A cell with a note that someone wrote cannot show a thread as well.
     public partial class ExcelSheet {
         private const string ThreadNoteAuthorPrefix = "tc=";
         private const string ThreadNoteLink = "https://go.microsoft.com/fwlink/?linkid=870924";
@@ -15,6 +15,33 @@ namespace OfficeIMO.Excel {
         private const string CommentsRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "comments";
         private const string CommentsContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml";
         private const string VmlDrawingRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "vmlDrawing";
+
+        /// <summary>Refuses messages on a cell with a note that someone wrote: Excel would hide the thread and drop it on its next save.</summary>
+        private static void RequireRoomForThreads(IEnumerable<string> cells, OfficeXmlNode comments, string sheetName) {
+            if (comments.IsNone) return;
+            var pending = new HashSet<string>(cells, StringComparer.OrdinalIgnoreCase);
+            List<string> authors = ReadCommentAuthors(comments.Child(WorksheetMarkup, "authors"));
+            foreach (OfficeXmlNode comment in comments.Child(WorksheetMarkup, "commentList").Children(WorksheetMarkup, "comment")) {
+                if (comment.Attribute("ref") is not string reference || !pending.Contains(reference)
+                    || CreateCommentInfo(comment, authors) is not { } note || GivesWayToThread(note)) continue;
+                throw new InvalidOperationException($"Cell {reference} on worksheet '{sheetName}' has a note, and Excel shows either a note or a thread on a cell. "
+                    + "To discuss the note, remove it with ClearComment and add its text as the first message of the thread.");
+            }
+        }
+
+        // The note of a thread that is gone names an id; Excel does not show it.
+        private static bool GivesWayToThread(ExcelCommentInfo note) => IsThreadPlaceholder(note) && (string.IsNullOrWhiteSpace(note.Text)
+            || note.Author?.StartsWith(ThreadNoteAuthorPrefix, StringComparison.OrdinalIgnoreCase) != true
+            || Guid.TryParse(note.Author.Substring(ThreadNoteAuthorPrefix.Length), out _));
+
+        /// <summary>Refuses a note on a cell with a thread, which Excel would hide.</summary>
+        private void RequireNoThreadAt(string cell) {
+            if (HasThreadAt(cell)) throw new InvalidOperationException($"Cell {cell} on worksheet '{Name}' has a threaded comment, and Excel shows either a note or a thread on a cell. "
+                + "Add to the thread with ReplyToThreadedComment, or remove it with RemoveThreadedCommentsAt first.");
+        }
+
+        private bool HasThreadAt(string cell) => ThreadedPartRoots(ExcelPartRef.WorksheetForMetadata(this), ThreadedRelationship)
+            .Any(root => ThreadedChildren(root, "threadedComment").Any(message => string.Equals(message.Attribute("ref"), cell, StringComparison.OrdinalIgnoreCase)));
 
         /// <summary>Fails before threads are added to cells without a note, when the drawing could not take the shapes of their notes.</summary>
         private void RequireDrawingForThreadNotes(IEnumerable<string> cells) {
@@ -51,7 +78,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Brings the notes behind the threads of these cells up to date, and removes them with the last message. A note that did
-        /// not belong to a thread before the edit stays, also when it was left behind by a thread that is gone.
+        /// not belong to a thread before the edit stays.
         /// </summary>
         private void WriteBoundThreadNotes(IEnumerable<string> cells, HashSet<string> noteCells) {
             var pending = new HashSet<string>(cells, StringComparer.OrdinalIgnoreCase);
@@ -67,26 +94,26 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Does the work of <see cref="WriteBoundThreadNotes"/> in a package whose sheets are not loaded.</summary>
-        private void WriteOwnedThreadNotes(OfficeOpcEditablePackage package, ExcelDeferredSheet sheet, IEnumerable<string> cells, HashSet<string> noteCells) {
+        private static void WriteOwnedThreadNotes(OfficeOpcEditablePackage package, string sheetPart, string sheetName, IEnumerable<string> cells, HashSet<string> noteCells) {
             var pending = new HashSet<string>(cells, StringComparer.OrdinalIgnoreCase);
-            var threads = ThreadsAt(pending, OwnedThreadedParts(package, sheet.PartName, ThreadedRelationship)
+            var threads = ThreadsAt(pending, OwnedThreadedParts(package, sheetPart, ThreadedRelationship)
                 .Select(part => OwnedThreadedRoot(package, part.Target)));
-            string? commentsPart = package.GetRelatedPartName(sheet.PartName, CommentsRelationship);
+            string? commentsPart = package.GetRelatedPartName(sheetPart, CommentsRelationship);
             if (commentsPart != null && !package.PartExists(commentsPart)) commentsPart = null;
             if (commentsPart == null) {
                 if (threads.Count == 0) return;
                 commentsPart = package.FreePartName("/xl/comments", ".xml", firstNumber: 1);
                 package.CreateXmlPart(commentsPart, CommentsContentType, WorksheetMarkup, "comments");
-                package.AddRelationship(sheet.PartName, CommentsRelationship, OfficeOpcPartNames.GetRelativeTarget(sheet.PartName, commentsPart));
+                package.AddRelationship(sheetPart, CommentsRelationship, OfficeOpcPartNames.GetRelativeTarget(sheetPart, commentsPart));
             }
 
-            var drawing = new OwnedNoteDrawing(package, sheet.PartName, Name);
+            var drawing = new OwnedNoteDrawing(package, sheetPart, sheetName);
             OfficeXmlNode comments = OwnedThreadedRoot(package, commentsPart);
             bool removed = WriteThreadNotes(comments, pending, noteCells, threads, drawing.SetShape, (row, column) => drawing.Shapes.RemoveCell(row, column));
             drawing.Save();
             if (!removed || comments.Child(WorksheetMarkup, "commentList").FirstChild.Exists) return;
 
-            if (CanRemoveEmptyCommentsPart(comments)) RemoveOwnedRelatedPart(package, sheet.PartName, commentsPart);
+            if (CanRemoveEmptyCommentsPart(comments)) RemoveOwnedRelatedPart(package, sheetPart, commentsPart);
             drawing.RemoveIfEmpty();
         }
 
@@ -178,7 +205,7 @@ namespace OfficeIMO.Excel {
                 .GroupBy(message => message.CellReference, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.ToList(), StringComparer.OrdinalIgnoreCase);
 
-        private bool WriteThreadNotes(OfficeXmlNode comments, HashSet<string> pending, HashSet<string> noteCells,
+        private static bool WriteThreadNotes(OfficeXmlNode comments, HashSet<string> pending, HashSet<string> noteCells,
             Dictionary<string, List<ExcelThreadedCommentInfo>> threads, Action<int, int> ensureShape, Action<int, int> removeShape) {
             OfficeXmlNode authors = GetOrCreateCommentAuthors(comments);
             OfficeXmlNode list = GetOrCreateCommentList(comments);

@@ -93,7 +93,7 @@ namespace OfficeIMO.Excel {
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) => {
                     result = UpdateOwnedThreadedComment(package, worksheet, id, options);
                     string[] cells = { result.CellReference };
-                    WriteOwnedThreadNotes(package, worksheet, cells, OwnedThreadNoteCells(package, worksheet, cells));
+                    WriteOwnedThreadNotes(package, worksheet.PartName, Name, cells, OwnedThreadNoteCells(package, worksheet, cells));
                     return true;
                 })) return;
                 var worksheet = ExcelPartRef.WorksheetForMetadata(this);
@@ -146,7 +146,7 @@ namespace OfficeIMO.Excel {
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) => {
                     HashSet<string> owned = OwnedThreadNoteCells(package, worksheet, cells);
                     removed = RemoveOwnedThreadedComments(package, worksheet, normalizedId, null, removeReplies) != 0;
-                    if (removed) WriteOwnedThreadNotes(package, worksheet, cells, owned);
+                    if (removed) WriteOwnedThreadNotes(package, worksheet.PartName, Name, cells, owned);
                     return removed;
                 })) return;
                 HashSet<string> noteCells = BoundThreadNoteCells(cells);
@@ -171,7 +171,7 @@ namespace OfficeIMO.Excel {
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) => {
                     HashSet<string> owned = OwnedThreadNoteCells(package, worksheet, cells);
                     removed = RemoveOwnedThreadedComments(package, worksheet, null, cellReference, removeReplies: false);
-                    if (removed != 0) WriteOwnedThreadNotes(package, worksheet, cells, owned);
+                    if (removed != 0) WriteOwnedThreadNotes(package, worksheet.PartName, Name, cells, owned);
                     return removed != 0;
                 })) return;
                 HashSet<string> noteCells = BoundThreadNoteCells(cells);

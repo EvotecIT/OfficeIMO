@@ -20,19 +20,19 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Repairs the pivots with slicers and timelines that earlier versions wrote and corrects the ids they misspelled,
-        /// also in worksheets nothing else touched. Adds the note shapes they left out, without which Excel removes every
-        /// note and thread of the sheet.
+        /// also in worksheets nothing else touched. Adds the note shapes and the notes behind threads they left out, without
+        /// which Excel removes every note and thread of the sheet or hides the thread.
         /// </summary>
         private void CorrectExtensionIds() {
             if (!_extensionIdsUnchecked) return;
             RepairEarlierPivots();
             if (IsPackageDeferred) {
-                TryEditOwnedPackage((package, _) => CorrectExtensionIds(package) | ExcelSheet.AddMissingNoteShapesToUnloadedSheets(package), preserveCalculationChain: true);
+                TryEditOwnedPackage((package, _) => CorrectExtensionIds(package) | ExcelSheet.AddMissingNotesAndShapesToUnloadedSheets(package), preserveCalculationChain: true);
             } else {
                 Locking.ExecuteWrite(EnsureLock(), () => {
                     if (_packageValue is not { } package) return;
                     if (CorrectExtensionIds(package.Opc)) MarkPackageDirty();
-                    foreach (ExcelSheet sheet in Sheets) sheet.AddMissingNoteShapes(package.Opc);
+                    foreach (ExcelSheet sheet in Sheets) sheet.AddMissingNotesAndShapes(package.Opc);
                 });
             }
             _extensionIdsUnchecked = false;

@@ -250,18 +250,39 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             && mapping.Count == 2);
     }
 
+    // Files from other applications and earlier versions can hold both, which the API refuses to write.
+    private static ExcelDocument MoveThreadFromH9ToA1(ExcelDocument source) {
+        using var workbook = new MemoryStream();
+        source.Save(workbook);
+        using (var package = new System.IO.Compression.ZipArchive(workbook, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            foreach (System.IO.Compression.ZipArchiveEntry entry in package.Entries.Where(item => item.FullName.EndsWith(".xml", StringComparison.Ordinal)
+                && item.FullName.IndexOf("comments", StringComparison.OrdinalIgnoreCase) >= 0).ToArray()) {
+                using Stream part = entry.Open();
+                System.Xml.Linq.XDocument xml = System.Xml.Linq.XDocument.Load(part);
+                foreach (System.Xml.Linq.XElement comment in xml.Descendants().Where(item => (string?)item.Attribute("ref") == "H9").ToArray()) {
+                    if (comment.Name.LocalName == "threadedComment") comment.SetAttributeValue("ref", "A1");
+                    else comment.Remove();
+                }
+                part.SetLength(0);
+                xml.Save(part);
+            }
+        }
+        return ExcelDocument.Load(new MemoryStream(workbook.ToArray()));
+    }
+
     [Fact]
     public void ThreadedRootMergedWithLegacyCommentRetainsItsMetadataTranscript() {
-        using ExcelDocument source = ExcelDocument.Create();
-        ExcelSheet sheet = source.AddSheet("Data");
+        using ExcelDocument created = ExcelDocument.Create();
+        ExcelSheet sheet = created.AddSheet("Data");
         sheet.AddComment("A1", "Legacy note", "Legacy Author");
         DateTime timestamp = new DateTime(2026, 8, 9, 9, 15, 0, DateTimeKind.Utc);
         ExcelThreadedCommentResult root = sheet.AddThreadedComment(new ExcelThreadedCommentOptions {
-            Address = "A1",
+            Address = "H9",
             Text = "Modern discussion",
             Author = "Thread Author",
             Created = timestamp
         });
+        using ExcelDocument source = MoveThreadFromH9ToA1(created);
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         OdsAnnotation annotation = Assert.Single(conversion.Value.GetSheet("Data")!.Cell(0, 0).Annotations);

@@ -219,6 +219,39 @@ public sealed class ExcelLargeWorkbookLimitTests {
         Assert.Contains("10100000 cells", error.Message);
     }
 
+    /// <summary>Counting reads only some rows of a wide sparse table, which must not make the others look empty.</summary>
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(1, false)]
+    public void PivotCountsTheValuesOfRowsItDoesNotRead(int valuesInEachRow, bool isEnough) {
+        var source = new SparseSource(valuesInEachRow);
+        Assert.Equal(isEnough, ExcelSheet.CountValues(source, 0, source.RowCount - 1, 0, source.ColumnCount - 1, enough: 1_500) >= 1_500);
+        Assert.InRange(source.Lookups, 1, 1_500 * 64);
+    }
+
+    private sealed class SparseSource : IExcelSheetTabularRowSource {
+        private readonly int _values;
+        internal SparseSource(int values) => _values = values;
+        internal int Lookups { get; private set; }
+        public int ColumnCount => 100;
+        public int RowCount => 1_000;
+        public string GetColumnName(int index) => "Field" + index;
+        public Type GetColumnType(int index) => typeof(object);
+        public object? GetValue(int rowIndex, int columnIndex) {
+            Lookups++;
+            return columnIndex < _values ? 1d : null;
+        }
+        public bool TryGetBufferedRow(int rowIndex, out object?[]? values) {
+            values = null;
+            return false;
+        }
+        public bool TryGetFlatValues(out object?[] values, out int columnCount) {
+            values = Array.Empty<object?>();
+            columnCount = 0;
+            return false;
+        }
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("A1:A10050")]
