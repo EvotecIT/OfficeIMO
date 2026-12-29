@@ -649,7 +649,7 @@ internal static partial class WordConverterNodes {
 
     /// <summary>The item texts of a repeating-section content control.</summary>
     internal static IReadOnlyList<string> ReadRepeatingSectionItemTexts(OfficeXmlNode repeatingSection) =>
-        WordRepeatingSection.ReadItemTexts(repeatingSection);
+        WordRepeatingSection.ReadVisibleItemTexts(repeatingSection);
 
     /// <summary>The elements a block content control shows, as <see cref="WordDocumentTraversal.GetBlockContentElements"/> projects them.</summary>
     internal static IReadOnlyList<WordElement> GetBlockContentElements(WordDocument document, OfficeXmlNode block,

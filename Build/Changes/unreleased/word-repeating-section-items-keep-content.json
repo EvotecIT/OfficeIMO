@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Writing `TextItems` or filling a form keeps controls, tables and pictures inside the items of a repeating section. `TextItems` returns the text an item has of its own and reads nested controls and tables only when there is none.",
+  "pr": 5141
+}
