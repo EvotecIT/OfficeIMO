@@ -412,23 +412,26 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         // Objects that were not edited stay in the file as they were, which needs no confirmation.
-        private static bool HasEditedEmbeddedOleContent(LegacyPptPackageView view, PowerPointDocument presentation) {
+        private static string? FindEditedEmbeddedObject(LegacyPptPackageView view, PowerPointDocument presentation) {
             LegacyPptProjectionMap? projectionMap = presentation.LegacyPptProjectionMap;
-            if (projectionMap == null || !presentation.LegacyPptHasEmbeddedOleContent) return false;
+            if (projectionMap == null || !presentation.LegacyPptHasEmbeddedOleContent) return null;
+            int slideNumber = 0;
             foreach (PowerPointSlide slide in presentation.Slides) {
+                slideNumber++;
                 if (!projectionMap.TryGetSlide(slide, out LegacyPptSlideProjection? slideProjection)
                     || slideProjection == null
                     || slideProjection.Shapes.All(shape => shape.OleObject == null)) continue;
                 LegacyPptPartView slidePart = view.Part(slide.PartRef.Name);
                 foreach (OfficeXmlNode frame in slidePart.Root.Descendants(LegacyPptXml.P, "graphicFrame")) {
-                    uint? id = frame.Child(LegacyPptXml.P, "nvGraphicFramePr").Child(LegacyPptXml.P, "cNvPr").UInt("id");
+                    OfficeXmlNode properties = frame.Child(LegacyPptXml.P, "nvGraphicFramePr").Child(LegacyPptXml.P, "cNvPr");
+                    uint? id = properties.UInt("id");
                     if (id == null || !slideProjection.TryGetShape(id.Value, out LegacyPptShapeProjection? shape)
                         || shape?.OleObject == null) continue;
                     if (!shape.OleObject.TryGetChange(slidePart, frame, out LegacyPptOleObjectEdit? edit)
-                        || edit != null) return true;
+                        || edit != null) return $"\"{properties.Attribute("name")}\" on slide {slideNumber}";
                 }
             }
-            return false;
+            return null;
         }
 
         private static void AddPreservedActiveContentFindings(
@@ -440,11 +443,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     "ppt-write-preserved-vba",
                     "The edited binary presentation will preserve an imported VBA project. Set LossPolicy to Report only when retaining that active content is intentional."));
             }
-            if (HasEditedEmbeddedOleContent(view, presentation)) {
+            if (FindEditedEmbeddedObject(view, presentation) is { } editedObject) {
                 findings.Add(new PptWriteFinding(
                     PptFeature.EmbeddedOle,
                     "ppt-write-preserved-ole",
-                    "The data or display settings of an imported embedded OLE object were changed. Set LossPolicy to Report only when writing that active content is intentional."));
+                    $"The data or display settings of the embedded object {editedObject} were changed. Set LossPolicy to Report only when writing that active content is intentional."));
             }
             if (presentation.LegacyPptHasLinkedOleContent) {
                 findings.Add(new PptWriteFinding(

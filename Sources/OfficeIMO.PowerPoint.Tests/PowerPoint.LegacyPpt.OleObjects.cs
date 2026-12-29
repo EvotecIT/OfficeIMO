@@ -336,7 +336,8 @@ namespace OfficeIMO.Tests {
                 PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.Contains(preflight.Findings, finding =>
-                    finding.Code == "ppt-write-preserved-ole");
+                    finding.Code == "ppt-write-preserved-ole"
+                    && finding.Description.Contains("\"" + ole.Name + "\" on slide 1"));
                 Assert.False(preflight.CanWrite);
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
                         LossPolicy = OfficeLossPolicy.Report
