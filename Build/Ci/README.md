@@ -24,8 +24,10 @@ the PR; if it cannot confirm or fetch the base, every check runs.
 
 The `documentation_only` list records reviewed prose paths and patterns whose mentions in
 source or evidence do not establish a build or test dependency. Linked inputs
-and fixture rules still take precedence. Website routing is independent, so a
-roadmap edit still checks the roadmap page and the site's links to it.
+and fixture rules still take precedence. Website routing is independent:
+`website_docs_inputs` selects the short documentation check, `website_inputs` the
+full site build. A merge with documentation builds the full site on `master`, unless
+its other files start the deployment (`website_deployed`).
 
 Ordinary PRs run affected Windows .NET Framework contracts and the newest Linux
 TFM. The smaller platform matrices retain Windows, Linux and macOS on the newest
