@@ -72,6 +72,15 @@ internal static class OfficeArtPaintWriter {
         return angle < 0D ? angle + 360D : angle;
     }
 
+    /// <summary>
+    /// The DrawingML angle of an OfficeArt gradient. Office turns a negative angle by another half circle, which the
+    /// specification does not say; other applications write such angles.
+    /// </summary>
+    internal static double ToDrawingAngle(double angleDegrees) {
+        double angle = ((angleDegrees < 0D ? 90D : 270D) - angleDegrees) % 360D;
+        return angle < 0D ? angle + 360D : angle;
+    }
+
     internal static void AddNoLine(OfficeArtPropertyTableWriter properties) => properties.Add(0x01FF, LineHidden);
 
     /// <summary>Adds a line. The compound type, dash, cap, join and ends are DrawingML names, and null for the default.</summary>

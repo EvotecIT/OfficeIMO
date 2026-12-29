@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Saving as XLS keeps text boxes, shapes, connectors, groups and SmartArt, and loading XLS brings them back with their text, fill, line and place. Shapes with custom outlines now appear in images and PDF files made from any workbook."
+}

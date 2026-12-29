@@ -70,7 +70,7 @@ internal static class OfficeArtLinearGradientProjector {
     private static bool InvalidOpacity(OfficeArtShapeStyle style, ushort id) =>
         OfficeArtProperty.GetScalarProperty(style.Properties, id)?.Value > 65536;
 
-    private static List<OfficeGradientStop> ApplyFocus(List<OfficeGradientStop> stops, int focus) {
+    internal static List<OfficeGradientStop> ApplyFocus(List<OfficeGradientStop> stops, int focus) {
         if (focus == 0) return stops;
         if (focus is 100 or -100) return stops.AsEnumerable().Reverse()
             .Select(stop => new OfficeGradientStop(1 - stop.Offset, stop.Color)).ToList();

@@ -127,7 +127,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     if (nestedSubstreamDepth > 0) {
                         nestedSubstreamDepth--;
                         if (nestedSubstreamDepth == 0 && embeddedChartStart >= 0) {
-                            sheet.EmbeddedCharts.Add(new LegacyXlsEmbeddedChart(embeddedChartOffset,
+                            sheet.EmbeddedCharts.Add(new LegacyXlsEmbeddedChart(embeddedChartOffset, offset,
                                 chartRecords.GetRange(embeddedChartStart, chartRecords.Count - embeddedChartStart)));
                             embeddedChartStart = -1;
                         }

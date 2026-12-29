@@ -18,42 +18,6 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             internal string Name => (Position == ExcelHeaderFooterPosition.Left ? "L" : Position == ExcelHeaderFooterPosition.Center ? "C" : "R") + (IsHeader ? "H" : "F");
         }
 
-        private static void ProjectWorksheetImages(LegacyXlsWorkbook workbook, LegacyXlsWorksheet legacySheet, ExcelSheet sheet, CancellationToken cancellationToken) {
-            // Header and footer pictures have an image store of their own.
-            IReadOnlyList<LegacyXlsDrawingBlipStoreEntry> imageStore = GetImageStore(workbook, headerFooter: false);
-            if (imageStore.Count == 0) {
-                return;
-            }
-
-            LegacyXlsDrawingRecord[] drawings = workbook.DrawingRecords
-                .Where(record => string.Equals(record.SheetName, legacySheet.Name, StringComparison.Ordinal)).ToArray();
-            ExcelWorksheetGeometryIndex? geometry = null;
-            var imageBytes = new Dictionary<LegacyXlsDrawingBlipStoreEntry, byte[]>();
-            var imageParts = new Dictionary<byte[], OpenXml.ExcelPartRef>();
-            for (int index = 0; index < drawings.Length; index++) {
-                cancellationToken.ThrowIfCancellationRequested();
-                LegacyXlsDrawingRecord drawing = drawings[index];
-                if (drawing.Kind != LegacyXlsDrawingRecordKind.Drawing || !IsPictureDrawing(drawing)) continue;
-                LegacyXlsDrawingAnchor? anchor = drawing.AnchorEntries.FirstOrDefault();
-                if (anchor == null) {
-                    continue;
-                }
-
-                LegacyXlsDrawingBlipStoreEntry? image = TryResolveImage(drawing, imageStore);
-                if (image == null || !image.HasImportableImagePayload) {
-                    continue;
-                }
-
-                // Many pictures can show one stored image, which is copied out of the store once.
-                if (!imageBytes.TryGetValue(image, out byte[]? bytes)) imageBytes.Add(image, bytes = image.EmbeddedBlipPayloadBytes);
-                geometry ??= OpenXml.ExcelPartRef.Worksheet(sheet).CreateWorksheetGeometry();
-
-                // The object record that follows a shape holds its lock and print settings.
-                ushort? objectFlags = index + 1 < drawings.Length && drawings[index + 1].Kind == LegacyXlsDrawingRecordKind.Object ? drawings[index + 1].ObjectFlags : null;
-                ProjectWorksheetImage(sheet, geometry, drawing, anchor, image, bytes, imageParts, objectFlags);
-            }
-        }
-
         private static void ProjectHeaderFooterImages(LegacyXlsWorkbook workbook, LegacyXlsWorksheet legacySheet, ExcelSheet sheet) {
             LegacyXlsPageSetup? pageSetup = legacySheet.PageSetup;
             if (pageSetup == null) {
@@ -145,15 +109,13 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             placements.Add(new HeaderFooterImagePlacement(isHeader, position));
         }
 
-        private static bool IsPictureDrawing(LegacyXlsDrawingRecord drawing) {
-            return drawing.ShapeEntries.Any(shape => shape.ShapeType == 0x004B)
-                || drawing.ShapeProperties.Any(property => property.IsBlipId && property.PropertyId == 0x0104);
-        }
+        private static bool IsPicture(ShapeContainer source) => source.Shape!.ShapeType == 0x004B
+            || source.Properties.Any(property => property.IsBlipId && property.PropertyId == 0x0104);
 
         private static LegacyXlsDrawingBlipStoreEntry? TryResolveImage(
-            LegacyXlsDrawingRecord drawing,
+            ShapeContainer source,
             IReadOnlyList<LegacyXlsDrawingBlipStoreEntry> imageStore) {
-            LegacyXlsDrawingShapeProperty? blipProperty = drawing.ShapeProperties
+            LegacyXlsDrawingShapeProperty? blipProperty = source.Properties
                 .FirstOrDefault(property => property.IsBlipId && property.PropertyId == 0x0104 && property.Value > 0);
             return TryResolveImage(blipProperty?.Value ?? 0U, imageStore);
         }
@@ -161,10 +123,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
         private static LegacyXlsDrawingBlipStoreEntry? TryResolveImage(uint number, IReadOnlyList<LegacyXlsDrawingBlipStoreEntry> imageStore) =>
             number > 0U && number <= (uint)imageStore.Count ? imageStore[(int)number - 1] : imageStore.Count == 1 ? imageStore[0] : null;
 
-        private static void ProjectWorksheetImage(
+        private static bool ProjectWorksheetImage(
             ExcelSheet sheet,
             ExcelWorksheetGeometryIndex geometry,
-            LegacyXlsDrawingRecord drawing,
+            int recordOffset,
+            ShapeContainer source,
             LegacyXlsDrawingAnchor anchor,
             LegacyXlsDrawingBlipStoreEntry image,
             byte[] imageBytes,
@@ -174,10 +137,10 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             int startColumn = anchor.StartColumn + 1;
             // The two-cell end marker needs the boundary after the last cell, so an anchor must stay before the final
             // row and column; one that starts past them cannot be placed.
-            if (startRow >= ExcelA1.MaxRows || startColumn >= ExcelA1.MaxColumns) return;
+            if (startRow >= ExcelA1.MaxRows || startColumn >= ExcelA1.MaxColumns) return false;
             int endRow = Math.Min(Math.Max(startRow, anchor.EndRow + 1), ExcelA1.MaxRows - 1);
             int endColumn = Math.Min(Math.Max(startColumn, anchor.EndColumn + 1), ExcelA1.MaxColumns - 1);
-            string name = PictureText(drawing, 0x0380) is { Length: > 0 } storedName ? storedName : $"Legacy XLS Picture {drawing.RecordOffset}";
+            string name = PictureName(source, recordOffset);
             OfficeLength Column(int column, ushort offset) => Fraction(geometry.GetColumnLength(column), offset, 1024);
             OfficeLength Row(int row, ushort offset) => Fraction(geometry.GetRowLength(row), offset, 256);
 
@@ -185,7 +148,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 StoredImageParts = imageParts,
                 ContentType = image.EmbeddedBlipContentType!,
                 Name = name,
-                AltText = PictureText(drawing, 0x0381),
+                AltText = PictureText(source, 0x0381),
                 OffsetX = Column(startColumn, anchor.StartDx),
                 OffsetY = Row(startRow, anchor.StartDy),
                 Placement = (anchor.Flags & 0x0003) switch {
@@ -193,41 +156,60 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     2 => ExcelDrawingPlacement.MoveOnly,
                     _ => ExcelDrawingPlacement.FreeFloating
                 },
-                LockAspectRatio = PictureValue(drawing, 0x007f) is not uint protection || (protection & 0x00800080U) != 0x00800000U
+                LockAspectRatio = LocksAspectRatio(source)
             });
-            // Adding a picture trims its name, and the file may hold spaces around it.
-            picture.Name = name;
-            if ((PictureValue(drawing, 0x03bf) & 0x00020002U) == 0x00020002U) {
-                picture.DrawingHandle.Element.Child(OpenXml.ExcelChartXml.Xdr, "nvPicPr").Child(OpenXml.ExcelChartXml.Xdr, "cNvPr").SetBooleanAttribute("hidden", true);
-            }
-            if (objectFlags is ushort flags) {
-                OfficeXmlNode clientData = ExcelDrawingAnchorGeometry.FindAnchor(picture.DrawingHandle.Element).Child(OpenXml.ExcelChartXml.Xdr, "clientData");
-                if ((flags & 0x0001) == 0) clientData.SetBooleanAttribute("fLocksWithSheet", false);
-                if ((flags & 0x0010) == 0) clientData.SetBooleanAttribute("fPrintsWithSheet", false);
-            }
+            ApplyObjectFlags(picture.DrawingHandle.Element, objectFlags);
             // The anchor names the cell the picture ends in and how far it reaches into that cell.
             picture.SetNativeTwoCellEndingMarker(endRow, endColumn, Column(endColumn, anchor.EndDx), Row(endRow, anchor.EndDy));
             long width = Column(endColumn, anchor.EndDx).ToEmus() - Column(startColumn, anchor.StartDx).ToEmus();
             long height = Row(endRow, anchor.EndDy).ToEmus() - Row(startRow, anchor.StartDy).ToEmus();
             for (int column = startColumn; column < endColumn; column++) width += geometry.GetColumnLength(column).ToEmus();
             for (int row = startRow; row < endRow; row++) height += geometry.GetRowLength(row).ToEmus();
-            picture.SetImportedFrame(Math.Max(1L, width), Math.Max(1L, height), unchecked((int)(PictureValue(drawing, 0x0004) ?? 0U)) / 65536d);
-            if (TryReadCrop(drawing, out double left, out double top, out double right, out double bottom)) picture.SetCropRatio(left, top, right, bottom);
-            LegacyXlsDrawingShape? shape = drawing.ShapeEntries.FirstOrDefault(entry => entry.ShapeType == 0x004B);
-            if (shape != null && (shape.Flags & 0xc0U) != 0) picture.SetFlip((shape.Flags & 0x40U) != 0, (shape.Flags & 0x80U) != 0);
+            ApplyPictureFormat(picture, source, name, 0L, 0L, width, height);
+            return true;
+        }
+
+        /// <summary>Adds a picture to an imported group.</summary>
+        private static void ProjectGroupedImage(ExcelSheet sheet, OfficeXmlNode group, int recordOffset, ShapeContainer source, LegacyXlsDrawingBlipStoreEntry image,
+            byte[] imageBytes, Dictionary<byte[], OpenXml.ExcelPartRef> imageParts) {
+            LegacyXlsDrawingChildAnchor bounds = source.ChildAnchor!;
+            long left = Math.Min(bounds.Left, bounds.Right), top = Math.Min(bounds.Top, bounds.Bottom);
+            long width = Math.Max(bounds.Left, bounds.Right) - left, height = Math.Max(bounds.Top, bounds.Bottom) - top;
+            string name = PictureName(source, recordOffset);
+            ExcelImage picture = sheet.AppendImportedPicture(sheet.GetImportedDrawingPart(), group, imageBytes, image.EmbeddedBlipContentType!, name,
+                PictureText(source, 0x0381), LocksAspectRatio(source), Math.Max(1L, width), Math.Max(1L, height), 0D, imageParts);
+            ApplyPictureFormat(picture, source, name, left, top, width, height);
+        }
+
+        private static string PictureName(ShapeContainer source, int recordOffset) =>
+            PictureText(source, 0x0380) is { Length: > 0 } name ? name : $"Legacy XLS Picture {recordOffset}";
+
+        private static bool LocksAspectRatio(ShapeContainer source) =>
+            PictureValue(source, 0x007f) is not uint protection || (protection & 0x00800080U) != 0x00800000U;
+
+        private static void ApplyPictureFormat(ExcelImage picture, ShapeContainer source, string name, long x, long y, long width, long height) {
+            // Adding a picture trims its name, and the file may hold spaces around it.
+            picture.Name = name;
+            if ((PictureValue(source, 0x03bf) & 0x00020002U) == 0x00020002U) {
+                picture.DrawingHandle.Element.Child(OpenXml.ExcelChartXml.Xdr, "nvPicPr").Child(OpenXml.ExcelChartXml.Xdr, "cNvPr").SetBooleanAttribute("hidden", true);
+            }
+            picture.SetImportedFrame(Math.Max(1L, width), Math.Max(1L, height), unchecked((int)(PictureValue(source, 0x0004) ?? 0U)) / 65536d, x, y);
+            if (TryReadCrop(source, out double left, out double top, out double right, out double bottom)) picture.SetCropRatio(left, top, right, bottom);
+            LegacyXlsDrawingShape shape = source.Shape!;
+            if (shape.ShapeType == 0x004B && (shape.Flags & 0xc0U) != 0) picture.SetFlip((shape.Flags & 0x40U) != 0, (shape.Flags & 0x80U) != 0);
         }
 
         private static OfficeLength Fraction(OfficeLength length, ushort offset, int units) =>
             OfficeLength.Emus((long)Math.Round((double)length.ToEmus() * Math.Min((int)offset, units) / units));
 
-        private static uint? PictureValue(LegacyXlsDrawingRecord drawing, ushort id) =>
-            drawing.ShapeProperties.FirstOrDefault(property => property.PropertyId == id)?.Value;
+        private static uint? PictureValue(ShapeContainer source, ushort id) =>
+            source.Properties.FirstOrDefault(property => property.PropertyId == id)?.Value;
 
-        private static string? PictureText(LegacyXlsDrawingRecord drawing, ushort id) =>
-            drawing.ShapeProperties.FirstOrDefault(property => property.PropertyId == id)?.ComplexText;
+        private static string? PictureText(ShapeContainer source, ushort id) =>
+            source.Properties.FirstOrDefault(property => property.PropertyId == id)?.ComplexText;
 
-        private static bool TryReadCrop(LegacyXlsDrawingRecord drawing, out double left, out double top, out double right, out double bottom) {
-            double Edge(ushort id) => PictureValue(drawing, id) is uint value ? unchecked((int)value) / 65536d : 0d;
+        private static bool TryReadCrop(ShapeContainer source, out double left, out double top, out double right, out double bottom) {
+            double Edge(ushort id) => PictureValue(source, id) is uint value ? unchecked((int)value) / 65536d : 0d;
             (left, top, right, bottom) = (Edge(0x0102), Edge(0x0100), Edge(0x0103), Edge(0x0101));
             bool cropped = left != 0d || top != 0d || right != 0d || bottom != 0d;
             // A negative edge adds space around the image, which a crop can't express.

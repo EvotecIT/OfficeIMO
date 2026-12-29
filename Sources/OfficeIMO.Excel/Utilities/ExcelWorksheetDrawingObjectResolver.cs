@@ -195,6 +195,7 @@ namespace OfficeIMO.Excel.Utilities {
             bool picture = shape.Is(Xdr, "pic");
             if (picture && shapeProperties.Child(A, "custGeom").Exists)
                 return CreateUnsupportedInfo(shape, position, order, "custom picture geometry cannot be clipped safely");
+            if (!smartArt && !picture && shapeProperties.Child(A, "custGeom").Exists) return CreateFreeformInfo();
             string shapePresetName = "rect";
             OfficeShapeKind shapeKind = OfficeShapeKind.Rectangle;
             string? unsupportedReason;
@@ -320,6 +321,24 @@ namespace OfficeIMO.Excel.Utilities {
                 StartArrow = outline.StartArrow,
                 EndArrow = outline.EndArrow
             };
+
+            // A shape with an outline of its own is drawn as a diagram that holds nothing else.
+            ExcelWorksheetDrawingObjectInfo CreateFreeformInfo() {
+                ExcelWorksheetDrawingObjectInfo Create() =>
+                    CreateShapeInfo(shape, position, order, workbookPart, drawingPart, composedRotation, parentH, parentV, smartArt: true);
+                ExcelWorksheetDrawingObjectInfo content = Create();
+                if (content.UnsupportedReason != null) return content;
+                IReadOnlyList<ExcelSmartArtParagraph> paragraphs = ExcelSmartArtParagraph.Read(shape, workbookPart);
+                if (ExcelSmartArtDiagram.CreateGeometry(shapeProperties, position.WidthPixels, position.HeightPixels, 96D / 72D) == null)
+                    return CreateUnsupportedInfo(shape, position, order, "shape geometry is not supported");
+                if (!ExcelSmartArtParagraph.CanDraw(paragraphs))
+                    return CreateUnsupportedInfo(shape, position, order, "its text exceeds the limits of drawn text");
+                ExcelWorksheetDrawingObjectInfo frame = Create();
+                frame.ShowSmartArt(new ExcelSmartArtDiagram(position.WidthPixels, position.HeightPixels,
+                    new[] { new ExcelSmartArtDiagram.Shape(content, 0D, 0D, position.WidthPixels, position.HeightPixels, paragraphs) },
+                    paragraphs.Any(static paragraph => paragraph.LosesLabel) ? new[] { content.Name + ": automatic numbers and picture bullets are not supported" } : Array.Empty<string>()));
+                return frame;
+            }
         }
 
         /// <summary>Gives a shape that cannot be drawn the form, fill and outline that can be read.</summary>
@@ -487,11 +506,15 @@ namespace OfficeIMO.Excel.Utilities {
 
         private static DrawingTextStyle ResolveTextStyle(OfficeXmlNode textBody, ExcelPartRef workbookPart) {
             OfficeXmlNode runProperties = textBody.IsNone ? default : FirstContentDescendant(textBody, A, "rPr");
-            if (runProperties.IsNone) {
+            OfficeXmlNode reference = textBody.IsNone ? default : textBody.Parent.Child(Xdr, "style").Child(A, "fontRef");
+            if (runProperties.IsNone && reference.IsNone) {
                 return DrawingTextStyle.Default;
             }
 
             ExcelRichTextRun run = ExcelDrawingShapeReader.ReadRun(runProperties, string.Empty, workbookPart);
+            // The style of the shape gives the color and theme font that the text leaves out.
+            run.Color ??= ExcelDrawingShapeReader.ResolveColor(reference.Child(A, "schemeClr"), workbookPart);
+            run.FontFamily ??= ExcelDrawingShapeReader.ResolveThemeFontFamily(reference.Attribute("idx") switch { "major" => "+mj-lt", "minor" => "+mn-lt", _ => null }, workbookPart);
             OfficeFontStyle fontStyle = OfficeFontStyle.Regular;
             if (run.Bold) fontStyle |= OfficeFontStyle.Bold;
             if (run.Italic) fontStyle |= OfficeFontStyle.Italic;
@@ -690,11 +713,7 @@ namespace OfficeIMO.Excel.Utilities {
                 return false;
             }
 
-            if (outline.FromStyle) {
-                return true;
-            }
-
-            if (outline.WidthEmu is long width) {
+            if ((outline.WidthEmu ?? ExcelDrawingShapeReader.ReadStyleLineWidth(properties, workbookPart)) is long width) {
                 strokeWidth = ExcelImageExportLimits.ClampStrokeWidth(Math.Max(1D, width / EmusPerPixel));
             }
 
