@@ -15,10 +15,10 @@ internal static class XlsbFutureFunctions {
     internal const string NameFormulaText = "#NAME?";
 
     /// <summary>
-    /// The BrtName flags of a LET or LAMBDA name and of a function handed over by name. Excel keeps them as hidden macro
-    /// names with a #NAME? formula, like a future function but without its flag.
+    /// The BrtName flags of a LET or LAMBDA name, of a function handed over by name and of a function that the workbook
+    /// doesn't define: hidden macro names with a #NAME? formula, like a future function but without its flag.
     /// </summary>
-    internal const uint LambdaNameFlags = 0x0000000BU;
+    internal const uint DeclaredNameFlags = 0x0000000BU;
 
     internal const string ParameterPrefix = "_xlpm.", OptionalParameterPrefix = "_xlop.", FunctionArgumentPrefix = "_xleta.";
 
@@ -89,9 +89,24 @@ internal static class XlsbFutureFunctions {
             && !(ExcelA1.TryParseCellReferenceFast(parameter, out int row, out int column) && row <= ExcelA1.MaxRows && column <= ExcelA1.MaxColumns);
     }
 
-    /// <summary>True for a BrtName that only declares a name of LET or LAMBDA formulas.</summary>
-    internal static bool IsLambdaNameRecord(Model.XlsbDefinedName name) =>
-        (name.Flags & (LambdaNameFlags | 0x00000004U | FutureFunctionFlag)) == LambdaNameFlags && name.LocalSheetIndex == uint.MaxValue && IsNameError(name.FormulaTokens) && IsLambdaName(name.Name);
+    /// <summary>
+    /// True for the name of a function that a formula can call although the workbook doesn't define it, such as one of an
+    /// add-in (user-defined-params, 2.5.98.10). Names with a prefix of newer Excel functions stand for something else.
+    /// </summary>
+    internal static bool IsUndefinedFunctionName(string name) =>
+        name.Length is > 0 and <= 255 && (char.IsLetter(name[0]) || name[0] is '_' or '\\') && name.All(ExcelFormulaSyntaxTree.IsNamePart)
+            && !name.StartsWith("_xlfn.", StringComparison.OrdinalIgnoreCase) && !name.StartsWith("_xlnm.", StringComparison.OrdinalIgnoreCase)
+            && !name.StartsWith(ParameterPrefix, StringComparison.OrdinalIgnoreCase) && !name.StartsWith(OptionalParameterPrefix, StringComparison.OrdinalIgnoreCase)
+            && !name.StartsWith(FunctionArgumentPrefix, StringComparison.OrdinalIgnoreCase)
+            && !name.Equals("TRUE", StringComparison.OrdinalIgnoreCase) && !name.Equals("FALSE", StringComparison.OrdinalIgnoreCase)
+            && !(ExcelA1.TryParseCellReferenceFast(name, out int row, out int column) && row <= ExcelA1.MaxRows && column <= ExcelA1.MaxColumns);
+
+    /// <summary>True for a name that a formula declares by using it, and that the workbook lists only for the formula's tokens.</summary>
+    internal static bool IsDeclaredName(string name) => IsLambdaName(name) || IsUndefinedFunctionName(name);
+
+    /// <summary>True for a BrtName that only stands for a name of LET or LAMBDA formulas or for a function the workbook doesn't define.</summary>
+    internal static bool IsDeclaredNameRecord(Model.XlsbDefinedName name) =>
+        (name.Flags & (DeclaredNameFlags | 0x00000004U | FutureFunctionFlag)) == DeclaredNameFlags && name.LocalSheetIndex == uint.MaxValue && IsNameError(name.FormulaTokens) && IsDeclaredName(name.Name);
 
     /// <summary>True for a BrtName that is a future-function name with its fixed #NAME? formula.</summary>
     internal static bool IsFutureFunctionName(uint flags, byte[] formulaTokens) =>

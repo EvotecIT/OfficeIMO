@@ -96,10 +96,11 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     private uint? ResolveFutureFunction(string name) {
         for (int index = 0; index < _source.DefinedNames.Count; index++) {
             XlsbDefinedName definedName = _source.DefinedNames[index];
-            if ((XlsbFutureFunctions.IsFutureFunctionName(definedName.Flags, definedName.FormulaTokens) || XlsbFutureFunctions.IsLambdaNameRecord(definedName))
+            if ((XlsbFutureFunctions.IsFutureFunctionName(definedName.Flags, definedName.FormulaTokens) || XlsbFutureFunctions.IsDeclaredNameRecord(definedName))
                 && string.Equals(definedName.Name, name, StringComparison.OrdinalIgnoreCase)
                 && _structure.References.Names.TryGetValue(checked((uint)index + 1), out uint? mapped)) return mapped;
         }
+        if (!XlsbNewWorkbookFormulaContext.CanDeclare(name, _document, _structure.Names.LeftOut.Select(static item => item.Source))) return null;
         if (!_futureFunctionIndices.TryGetValue(name, out int added)) {
             added = _addedFutureFunctions.Count;
             _addedFutureFunctions.Add(name);

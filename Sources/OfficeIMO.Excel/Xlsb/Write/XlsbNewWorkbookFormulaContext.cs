@@ -1,5 +1,6 @@
 using OfficeIMO.Excel.Xlsb.Projection;
 using OfficeIMO.Excel.LegacyXls.Write;
+using OfficeIMO.Excel.Xlsb.Biff12;
 
 namespace OfficeIMO.Excel.Xlsb.Write;
 
@@ -85,6 +86,7 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         for (int index = 0; index < Names.Count; index++) {
             if (Names[index].Scope == uint.MaxValue && string.Equals(Names[index].Name, name, StringComparison.OrdinalIgnoreCase)) return (uint)(index + 1);
         }
+        if (!CanDeclare(name, _document, _leftOutNames)) return null;
         if (!_futureFunctionIndices.TryGetValue(name, out int added)) {
             added = _addedFutureFunctions.Count;
             _addedFutureFunctions.Add(name);
@@ -92,6 +94,14 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         }
         return checked((uint)(XlsbDefinedNameWriter.CountPlannedRecords(Names, _sheets) + added + 1));
     }
+
+    /// <summary>
+    /// Whether a formula can add a name for what it calls. A function the workbook doesn't define may be one of its VBA project,
+    /// whose names have another form, or a defined name that the save leaves out.
+    /// </summary>
+    internal static bool CanDeclare(string name, ExcelDocument document, IEnumerable<XlsbDefinedNameSource> leftOutNames) =>
+        !XlsbFutureFunctions.IsUndefinedFunctionName(name)
+            || !document.HasVbaProject && !leftOutNames.Any(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
 
     public bool MatchesSource(string? source, string? current) => string.Equals(source, current, StringComparison.Ordinal);
 

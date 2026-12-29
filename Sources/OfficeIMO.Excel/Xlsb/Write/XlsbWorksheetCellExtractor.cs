@@ -409,7 +409,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             internal string? Reference => Node.Attribute("r");
             internal string? DataType => XlsbCellTextRuns.ReadCellType(Node);
             internal uint? StyleIndex => XlsbWorkbookMarkup.ReadUInt32(Node, "s");
-            internal OfficeXmlNode Formula => XlsbWorksheetMarkup.Child(Node, "f");
+            /// <summary>The formula of the cell. The empty element that Excel writes for the other cells of a volatile spilled result is none.</summary>
+            internal OfficeXmlNode Formula {
+                get {
+                    OfficeXmlNode formula = XlsbWorksheetMarkup.Child(Node, "f");
+                    return formula.Exists && formula.Attribute("t") is null or "normal" && string.IsNullOrWhiteSpace(formula.InnerText) ? OfficeXmlNode.None : formula;
+                }
+            }
             internal OfficeXmlNode Value => XlsbWorksheetMarkup.Child(Node, "v");
             internal OfficeXmlNode InlineString => XlsbWorksheetMarkup.Child(Node, "is");
         }

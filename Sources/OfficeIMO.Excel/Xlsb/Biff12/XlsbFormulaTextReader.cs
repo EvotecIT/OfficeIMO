@@ -152,13 +152,17 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
                     case 0x63:
                         if (!TryReadUInt32(tokens, ref offset, out uint nameId) || workbook == null || nameId == 0 || nameId > workbook.DefinedNames.Count) return false;
                         var name = workbook.DefinedNames[(int)nameId - 1];
-                        // A bare name resolves against the formula's sheet. Preserve native tokens
-                        // when that spelling would select a different scoped binding.
-                        if (name.LocalSheetIndex != uint.MaxValue && name.LocalSheetIndex != sheetIndex) return false;
+                        // A bare name resolves against the formula's sheet, so a name of another sheet states its own. Preserve
+                        // native tokens when a workbook name would select a different scoped binding.
+                        string nameText = name.Name;
+                        if (name.LocalSheetIndex != uint.MaxValue && name.LocalSheetIndex != sheetIndex) {
+                            if (name.BuiltIn || name.LocalSheetIndex >= workbook.Sheets.Count) return false;
+                            nameText = "'" + workbook.Sheets[(int)name.LocalSheetIndex].Name.Replace("'", "''") + "'!" + nameText;
+                        }
                         if (name.LocalSheetIndex == uint.MaxValue && workbook.HasLocalNameShadow(name.Name, sheetIndex)) return false;
-                        stack.Push(new FormulaExpression(name.Name, AtomPrecedence,
+                        stack.Push(new FormulaExpression(nameText, AtomPrecedence,
                             futureFunction: XlsbFutureFunctions.IsFutureFunctionName(name.Flags, name.FormulaTokens),
-                            callable: name.IsSimpleName || XlsbFutureFunctions.IsLambdaNameRecord(name)));
+                            callable: name.IsSimpleName || XlsbFutureFunctions.IsDeclaredNameRecord(name)));
                         break;
                     case 0x3A:
                     case 0x5A:
@@ -341,7 +345,7 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         }
 
         // user-defined-or-future-function (2.5.98.10, iftab 0x00FF): the first parameter is the PtgName of a future-function
-        // BrtName, or of a name that holds a lambda.
+        // BrtName, of a name that holds a lambda, or of a function the workbook doesn't define.
         private static bool ApplyFutureFunction(Stack<FormulaExpression> stack, int count) {
             if (count < 1 || stack.Count < count) return false;
             FormulaExpression[] arguments = new FormulaExpression[count];
