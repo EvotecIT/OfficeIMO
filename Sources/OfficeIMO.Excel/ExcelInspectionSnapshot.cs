@@ -456,6 +456,9 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public ExcelHyperlinkInfo? Hyperlink { get; internal set; }
 
+        /// <summary>The link of a HYPERLINK formula, when the cell has one and its target is known without recalculating.</summary>
+        internal ExcelHyperlinkInfo? FormulaHyperlink { get; set; }
+
         /// <summary>
         /// Comment metadata attached to the cell, when present.
         /// </summary>

@@ -28,6 +28,38 @@ public sealed partial class OdsSheet {
     }
 
     /// <summary>
+    /// Reads the text a cell shows. A formula saved without a result is told apart from one with an empty result, and gives
+    /// the formula with A1 references.
+    /// </summary>
+    internal string ReadText(long rowIndex, long columnIndex, out bool formulaWithoutResult) {
+        formulaWithoutResult = false;
+        XElement? cell = FindPrototypeCell(rowIndex, columnIndex);
+        if (cell == null) return string.Empty;
+        string text = OdsCell.ReadText(cell, out formulaWithoutResult);
+        return formulaWithoutResult ? OdsCell.ReadFormulaText(cell) : text;
+    }
+
+    /// <summary>
+    /// Reads the links in the text of the cells with the zero-based position of each. A repeated cell gives its links once,
+    /// at its first position.
+    /// </summary>
+    internal IEnumerable<(long Row, long Column, string Href, string Text)> ReadHyperlinks() {
+        long rowStart = 0;
+        foreach (XElement row in RowElements()) {
+            long columnStart = 0;
+            foreach (XElement cell in CellElements(row)) {
+                foreach (XElement link in cell.Elements().Where(static child => child.Name == OdfNamespaces.Text + "p" || child.Name == OdfNamespaces.Text + "list")
+                    .SelectMany(static paragraph => paragraph.Descendants(OdfNamespaces.Text + "a"))) {
+                    string? href = (string?)link.Attribute(OdfNamespaces.XLink + "href");
+                    if (!string.IsNullOrWhiteSpace(href)) yield return (rowStart, columnStart, href!, OdfTextCodec.Read(link));
+                }
+                columnStart = checked(columnStart + OdsRepeatModel.Read(cell, OdfNamespaces.Table + "number-columns-repeated"));
+            }
+            rowStart = checked(rowStart + OdsRepeatModel.Read(row, OdfNamespaces.Table + "number-rows-repeated"));
+        }
+    }
+
+    /// <summary>
     /// Counts the rows from <paramref name="rowIndex"/> that are blank, or the repeats of its row when it has a value.
     /// Rows after the last stored one are blank without end.
     /// </summary>
@@ -37,7 +69,7 @@ public sealed partial class OdsSheet {
         ReadRun[] runs = _readRows!;
         long end = rowIndex;
         for (int index = FindRunIndex(runs, rowIndex); index < runs.Length; index++) {
-            if (CellElements(runs[index].Element).Any(cell => OdsCell.ReadValue(cell).ToString().Length > 0)) {
+            if (CellElements(runs[index].Element).Any(cell => OdsCell.ReadText(cell, out bool withoutResult).Length > 0 || withoutResult)) {
                 if (end > rowIndex) return end - rowIndex;
                 blank = false;
                 return runs[index].End - rowIndex;

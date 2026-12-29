@@ -25,12 +25,15 @@ internal static partial class ExcelReaderAdapter {
             if (sheetNumber.Value < 1) throw new ArgumentOutOfRangeException(nameof(ReaderExcelOptions.SheetNumber), "Worksheet positions start at one.");
             if (!string.IsNullOrWhiteSpace(sheetName)) throw new ArgumentException("Choose SheetName or SheetNumber, not both.", nameof(source));
         }
+        if (source?.MaxProjectedCells < 1)
+            throw new ArgumentOutOfRangeException(nameof(ReaderExcelOptions.MaxProjectedCells), "The cell limit must be positive.");
         return new ReaderExcelOptions {
             SheetName = sheetName,
             SheetNumber = sheetNumber,
             A1Range = source?.A1Range ?? read?.A1Range,
             HasHeaderRow = source?.HasHeaderRow ?? true,
             ChunkRows = Math.Max(1, source?.ChunkRows ?? 200),
+            MaxProjectedCells = source?.MaxProjectedCells ?? new ReaderExcelOptions().MaxProjectedCells,
             ReadOptions = read,
             CellText = source?.CellText ?? ReaderExcelCellText.Formatted,
             CellTextCulture = source?.CellTextCulture ?? System.Globalization.CultureInfo.InvariantCulture,
@@ -237,12 +240,15 @@ internal static partial class ExcelReaderAdapter {
         bool firstChunk = true;
         var chunking = new ExcelExtractChunkingOptions {
             MaxChars = readerOptions.MaxChars,
-            MaxTableRows = readerOptions.MaxTableRows
+            MaxTableRows = readerOptions.MaxTableRows,
+            MaxProjectedCells = options.MaxProjectedCells
         };
+        OfficeLimitExceededException? unread = null;
+        bool anyRead = false;
         foreach (string sheet in sheets) {
             ExcelSheet? worksheet = document.Sheets.FirstOrDefault(candidate => string.Equals(candidate.Name, sheet, StringComparison.OrdinalIgnoreCase));
             IReadOnlyList<string>? sheetWarnings = worksheet == null ? null : BuildSheetWarnings(worksheet);
-            foreach (ExcelExtractChunk source in reader.ExtractChunks(
+            using IEnumerator<ExcelExtractChunk> rows = reader.ExtractChunks(
                          sheet,
                          options.A1Range,
                          new ExcelExtractionExtensions.ExcelExtractOptions {
@@ -253,7 +259,21 @@ internal static partial class ExcelReaderAdapter {
                          },
                          chunking,
                          sourceName,
-                         cancellationToken)) {
+                         cancellationToken).GetEnumerator();
+            // The limit is checked before the first row, so a worksheet is read whole or not at all.
+            bool hasRows = false;
+            try {
+                hasRows = rows.MoveNext();
+                anyRead = true;
+            } catch (OfficeLimitExceededException exception) when (exception.LimitName == nameof(ExcelExtractChunkingOptions.MaxProjectedCells)) {
+                unread ??= exception;
+                sheetWarnings = Combine(sheetWarnings, new[] {
+                    "The cells of worksheet '" + sheet + "' were not read. They need more cell positions than excel.MaxProjectedCells (" +
+                    options.MaxProjectedCells.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) +
+                    ") leaves for this workbook. Raise it in the reader options, or select a smaller range." });
+            }
+            for (; hasRows; hasRows = rows.MoveNext()) {
+                ExcelExtractChunk source = rows.Current;
                 ReaderTable[] tables = source.Tables.Select(table => new ReaderTable {
                     Title = table.Title,
                     Columns = table.Columns,
@@ -296,6 +316,7 @@ internal static partial class ExcelReaderAdapter {
                 firstChunk = false;
             }
         }
+        if (unread != null && !anyRead) throw unread;
     }
 
     internal static IReadOnlyList<string>? BuildLegacyWarnings(ExcelDocument document) {

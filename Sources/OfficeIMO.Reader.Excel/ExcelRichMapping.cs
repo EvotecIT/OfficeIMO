@@ -59,6 +59,14 @@ internal static class ExcelRichMapping {
                 new ReaderLocation { Path = result.Source.Path })).ToArray();
         }
 
+        int unknownTargets = worksheets.Sum(sheet => sheet.Cells.Count(cell => cell.Hyperlink == null && cell.FormulaHyperlink == null
+            && cell.Formula?.IndexOf("HYPERLINK(", StringComparison.OrdinalIgnoreCase) >= 0 && IsCellSelected(cell, selectedRange)));
+        if (unknownTargets > 0) {
+            result.Diagnostics = result.Diagnostics.Append(DocumentReaderEngine.BuildWarningDiagnostic(
+                unknownTargets.ToString(CultureInfo.InvariantCulture) + " HYPERLINK formula(s) have a target that is only known after a calculation, so their links are not listed.",
+                new ReaderLocation { Path = result.Source.Path })).ToArray();
+        }
+
         return DocumentReaderEngine.EnrichDocumentResult(
             result,
             new[] { "officeimo.excel.inspection-snapshot", "officeimo.reader.excel.rich-v5" },
@@ -90,6 +98,8 @@ internal static class ExcelRichMapping {
             if (ownerRange is not ExcelRangeSelection range) continue;
             ReaderChunk? first = null;
             int nextRow = range.StartRow;
+            // Rows missing between two grids, or after the last one, are blank unless a row limit cut the grid before them.
+            bool cut = false;
             foreach (ReaderChunk chunk in chunks) {
                 if (chunk.Tables == null || string.IsNullOrEmpty(chunk.Text)) continue;
                 foreach (ReaderTable grid in chunk.Tables) {
@@ -97,14 +107,20 @@ internal static class ExcelRichMapping {
                         !string.Equals(grid.Location?.Sheet, owner.Location?.Sheet, StringComparison.Ordinal)
                         || ParseExcelRangeSelection(grid.Location?.A1Range) is not ExcelRangeSelection coverage
                         || coverage.StartColumn > range.StartColumn || coverage.EndColumn < range.EndColumn
-                        || coverage.StartRow > nextRow || coverage.EndRow < nextRow) continue;
+                        || coverage.StartRow > range.EndRow) continue;
+                    if (coverage.EndRow < nextRow) {
+                        cut = grid.Truncated;
+                        continue;
+                    }
+                    if (cut && coverage.StartRow > nextRow) break;
                     first ??= chunk;
                     nextRow = coverage.EndRow + 1;
+                    cut = grid.Truncated;
                     break;
                 }
                 if (nextRow > range.EndRow) break;
             }
-            if (first == null || nextRow <= range.EndRow) continue;
+            if (first == null || cut && nextRow <= range.EndRow) continue;
             first.Tables = first.Tables!.Concat(new[] { owner }).ToArray();
         }
     }
@@ -134,7 +150,7 @@ internal static class ExcelRichMapping {
         foreach (ExcelWorksheetInfo sheet in worksheets) {
             foreach (ExcelCellInfo cell in sheet.Cells) {
                 if (!IsCellSelected(cell, selectedRange)) continue;
-                ExcelHyperlinkInfo? hyperlink = cell.Hyperlink;
+                ExcelHyperlinkInfo? hyperlink = cell.Hyperlink ?? cell.FormulaHyperlink;
                 if (hyperlink == null || string.IsNullOrWhiteSpace(hyperlink.Target)) continue;
                 string a1 = ExcelA1.CellReference(cell.Row, cell.Column);
                 yield return new OfficeDocumentLink {
