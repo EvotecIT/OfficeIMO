@@ -36,7 +36,7 @@ def broken_links(root):
             text = re.sub(r"(`+)(?:(?!\n\s*\n).)*?(?<!`)\1(?!`)", "", text, flags=re.S)
         targets = [unquote(m) for m in re.findall(REPOSITORY + r"([^\s\"'<>()#?\\]+)", text)]
         if path in documents:
-            inline = re.findall(r"\]\(\s*<?([^)\s>]+)", text) + re.findall(r"^\[[^\]]+\]:\s*(\S+)", text, flags=re.M)
+            inline = re.findall(r"\]\(\s*<?([^)\s>]+)", text) + re.findall(r"^ {0,3}\[[^\]]+\]:\s*(\S+)", text, flags=re.M)
             local = [link for link in inline if not re.match(r"[a-z][a-z0-9+.-]*:|[#/]", link, flags=re.I)]
             targets += [os.path.join(os.path.dirname(path), unquote(re.split("[#?]", link)[0])) for link in local]
         for target in targets:
