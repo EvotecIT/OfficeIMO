@@ -15,6 +15,10 @@ internal static partial class LegacyXlsWorkbookProjector {
                 var shape = FindChartAnchor(drawings, source.Offset);
                 if (sheet != null && shape != null && LegacyXlsEditableChart.TryCreate(source, sheet, shape) is { } chart) {
                     chart.Write(sheet, workbook);
+                    // Pictures and shapes are there already, and the ones that come later in the file lie over the chart.
+                    int place = legacy.ProjectedDrawings.Count(offset => offset < source.Offset);
+                    if (place < legacy.ProjectedDrawings.Count) sheet.MoveLastDrawing(place);
+                    legacy.ProjectedDrawings.Insert(place, source.Offset);
                     continue;
                 }
 

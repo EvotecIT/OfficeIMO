@@ -81,27 +81,35 @@ namespace OfficeIMO.PowerPoint {
             get => OfficeDrawingGeometryReader.ReadAdjustmentValues(AdjustmentList(create: false));
         }
 
-        /// <summary>Sets one adjustment value of a preset shape, or removes it when <paramref name="value"/> is null.</summary>
+        /// <summary>
+        /// Sets one adjustment value of a preset shape, or puts it back to its default when <paramref name="value"/> is null. The other
+        /// adjustments of the shape are stored with it, and none is when all have their defaults again.
+        /// </summary>
         /// <exception cref="InvalidOperationException">The shape isn't a preset shape.</exception>
         public void SetAdjustmentValue(string name, long? value) {
             if (string.IsNullOrWhiteSpace(name) || name.Any(char.IsWhiteSpace)) throw new ArgumentException("An adjustment name such as 'adj' is required.", nameof(name));
             OfficeXmlNode list = AdjustmentList(create: true);
-            OfficeXmlNode guide = default;
-            foreach (OfficeXmlNode candidate in list.Children(GeometryDrawing, "gd")) {
-                if (candidate.Attribute("name") != name) continue;
-                guide = candidate;
-                break;
+            var guides = new List<(string Name, string Formula)>();
+            foreach (OfficeXmlNode guide in list.Children(GeometryDrawing, "gd")) {
+                if (guide.Attribute("name") is { } existing && existing != name) guides.Add((existing, guide.Attribute("fmla") ?? string.Empty));
             }
-            if (value is not long number) {
-                if (guide.Exists) guide.Remove();
-            } else {
-                if (guide.IsNone) {
-                    guide = list.Append(list.CreateElement(GeometryDrawing, "gd"));
-                    guide.SetAttribute("name", name);
-                }
-                guide.SetAttribute("fmla", "val " + number.ToString(CultureInfo.InvariantCulture));
+            if (value is long number) guides.Add((name, Formula(number)));
+            // Office expects a list with one adjustment to have all of them, so the others get the values they have without a list.
+            IReadOnlyDictionary<string, long> defaults = OfficeShapePresets.GetDefaultAdjustments(list.Parent.Attribute("prst"));
+            if (value == null && guides.All(guide => defaults.TryGetValue(guide.Name, out long usual) && guide.Formula == Formula(usual))) guides.Clear();
+            if (guides.Count != 0) {
+                guides = defaults.Select(item => guides.FirstOrDefault(guide => guide.Name == item.Key) is { Name: not null } own ? own : (item.Key, Formula(item.Value)))
+                    .Concat(guides.Where(guide => !defaults.ContainsKey(guide.Name))).ToList();
+            }
+            list.RemoveChildren(GeometryDrawing, "gd");
+            foreach ((string guideName, string formula) in guides) {
+                OfficeXmlNode guide = list.Append(list.CreateElement(GeometryDrawing, "gd"));
+                guide.SetAttribute("name", guideName);
+                guide.SetAttribute("fmla", formula);
             }
             OwnerPartRef.MarkEdited();
+
+            static string Formula(long number) => "val " + number.ToString(CultureInfo.InvariantCulture);
         }
 
         private OfficeXmlNode AdjustmentList(bool create) {

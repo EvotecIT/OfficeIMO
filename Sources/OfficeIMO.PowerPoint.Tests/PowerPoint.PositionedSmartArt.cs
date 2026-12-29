@@ -21,8 +21,52 @@ public class PowerPointPositionedSmartArt {
         Assert.All(PackageEntries.ReadXml(bytes, layout).Descendants().Where(node => node.Name.LocalName == "adj"),
             node => Assert.Equal(0.7, (double)node.Attribute("val")!));
         var guides = PackageEntries.ReadXml(bytes, drawing).Descendants().Where(node => node.Name.LocalName == "gd").ToList();
-        Assert.Equal(5, guides.Count);
-        Assert.All(guides, guide => Assert.Equal(("adj1", "val 70000"), ((string)guide.Attribute("name")!, (string)guide.Attribute("fmla")!)));
+        Assert.Equal(Enumerable.Repeat(new[] { ("adj1", "val 70000"), ("adj2", "val 50000") }, 5).SelectMany(pair => pair),
+            guides.Select(guide => ((string)guide.Attribute("name")!, (string)guide.Attribute("fmla")!)));
+    }
+
+    [Fact]
+    public void EditingOrResizingFitsAllLabelsOfTheStoredDrawingAtOneSize() {
+        using var deck = PowerPointDocument.Create();
+        var art = deck.AddSlide().AddSmartArt(OfficeDiagramKind.ChevronProcess, new[] { "Plan", "Build", "Ship" },
+            new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(480), OfficeLength.Points(200)));
+        int created = LabelSize(deck);
+
+        art.NodeTexts[1] = "Build and test the new release candidate";
+        int edited = LabelSize(deck);
+        art.Width = OfficeLength.Points(640);
+
+        Assert.True(edited < created);
+        Assert.True(LabelSize(deck) > edited);
+    }
+
+    [Fact]
+    public void ResizingFitsEveryLineOfALabel() {
+        using var deck = PowerPointDocument.Create();
+        var art = deck.AddSlide().AddSmartArt(OfficeDiagramKind.HorizontalList, new[] { "A\nB\nC\nD\nE" },
+            new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(200), OfficeLength.Points(200)));
+        art.NodeTexts[0] = "A\nB\nC\nD\nE";
+
+        art.Height = OfficeLength.Points(100);
+
+        Assert.InRange(LabelSize(deck), 500, 2000);
+    }
+
+    [Fact]
+    public void ALabelTooLongToWrapGetsTheSmallestSize() {
+        using var deck = PowerPointDocument.Create();
+        deck.AddSlide().AddSmartArt(OfficeDiagramKind.HorizontalList, new[] { string.Concat(Enumerable.Repeat("x ", 4000)) },
+            new OfficeRect(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(100000), OfficeLength.Points(100)));
+
+        Assert.Equal(500, LabelSize(deck));
+    }
+
+    private static int LabelSize(PowerPointDocument deck) {
+        var bytes = deck.ToBytes();
+        using var package = PresentationDocument.Open(new MemoryStream(bytes), false);
+        var drawing = Assert.Single(Assert.Single(package.PresentationPart!.SlideParts).DiagramPersistLayoutParts).Uri.OriginalString.TrimStart('/');
+        return Assert.Single(PackageEntries.ReadXml(bytes, drawing).Descendants()
+            .Where(node => node.Name.LocalName == "rPr").Select(node => (int)node.Attribute("sz")!).Distinct());
     }
 
     [Fact]

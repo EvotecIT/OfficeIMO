@@ -1,6 +1,7 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
+using OfficeIMO.Drawing.Binary;
 using OfficeIMO.PowerPoint.Legacy;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using System.Globalization;
@@ -287,7 +288,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     properties.Add(new LegacyPptWriterFoptProperty(0x0180,
                         0U));
                     properties.Add(new LegacyPptWriterFoptProperty(0x0181,
-                        PackOfficeArtColor(fillColor)));
+                        OfficeArtPaintWriter.PackColor(fillColor)));
                     if (fillAlpha.HasValue) {
                         properties.Add(new LegacyPptWriterFoptProperty(0x0182,
                             ToOfficeArtOpacity(fillAlpha.Value)));
@@ -322,7 +323,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     }
                 } else if (TryReadRgbFill(fills[0], out OfficeColor fillColor, out int? fillAlpha, out _)) {
                     properties.Add(new LegacyPptWriterFoptProperty(0x0180, 0U));
-                    properties.Add(new LegacyPptWriterFoptProperty(0x0181, PackOfficeArtColor(fillColor)));
+                    properties.Add(new LegacyPptWriterFoptProperty(0x0181, OfficeArtPaintWriter.PackColor(fillColor)));
                     if (fillAlpha.HasValue) {
                         properties.Add(new LegacyPptWriterFoptProperty(0x0182, ToOfficeArtOpacity(fillAlpha.Value)));
                     }
@@ -386,7 +387,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     return false;
                 }
                 properties.Add(new LegacyPptWriterFoptProperty(0x01C0,
-                    PackOfficeArtColor(lineColor)));
+                    OfficeArtPaintWriter.PackColor(lineColor)));
                 if (lineAlpha.HasValue) {
                     properties.Add(new LegacyPptWriterFoptProperty(0x01C1,
                         ToOfficeArtOpacity(lineAlpha.Value)));
@@ -427,8 +428,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     case "prstDash":
                         if (HasChildren(child)
                             || HasAttributeOtherThan(child, "val")
-                            || !TryMapLineDash(child.Attribute("val"),
-                                out uint dashValue)) {
+                            || OfficeArtPaintWriter.DashNumber(child.Attribute("val")) is not uint dashValue) {
                             reason = "The outline dash pattern has no classic OfficeArt mapping.";
                             return false;
                         }
@@ -524,7 +524,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             int offsetY = (int)roundedOffsetY;
             properties.Add(new LegacyPptWriterFoptProperty(0x0200, 0U));
             properties.Add(new LegacyPptWriterFoptProperty(0x0201,
-                PackOfficeArtColor(color)));
+                OfficeArtPaintWriter.PackColor(color)));
             if (alpha.HasValue) {
                 properties.Add(new LegacyPptWriterFoptProperty(0x0204,
                     ToOfficeArtOpacity(alpha.Value)));
@@ -598,15 +598,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             ushort widthId = isHead ? (ushort)0x01D2 : (ushort)0x01D4;
             ushort lengthId = isHead ? (ushort)0x01D3 : (ushort)0x01D5;
             if (type != null) {
-                uint value = type switch {
-                    "none" => 0U,
-                    "triangle" => 1U,
-                    "stealth" => 2U,
-                    "diamond" => 3U,
-                    "oval" => 4U,
-                    "arrow" => 5U,
-                    _ => uint.MaxValue
-                };
+                uint value = OfficeArtPaintWriter.LineEndNumber(type) ?? uint.MaxValue;
                 if (value == uint.MaxValue) {
                     reason = "The line-end type has no classic OfficeArt mapping.";
                     return false;
@@ -614,7 +606,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 properties.Add(new LegacyPptWriterFoptProperty(typeId, value));
             }
             if (width != null) {
-                uint value = MapLineEndSize(width);
+                uint value = OfficeArtPaintWriter.LineEndSizeNumber(width) ?? uint.MaxValue;
                 if (value == uint.MaxValue) {
                     reason = "The line-end width has no classic OfficeArt mapping.";
                     return false;
@@ -623,7 +615,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     value));
             }
             if (length != null) {
-                uint value = MapLineEndSize(length);
+                uint value = OfficeArtPaintWriter.LineEndSizeNumber(length) ?? uint.MaxValue;
                 if (value == uint.MaxValue) {
                     reason = "The line-end length has no classic OfficeArt mapping.";
                     return false;
@@ -633,32 +625,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             reason = null;
             return true;
-        }
-
-        private static uint MapLineEndSize(string value) => value switch {
-            "sm" => 0U,
-            "med" => 1U,
-            "lg" => 2U,
-            _ => uint.MaxValue
-        };
-
-        private static bool TryMapLineDash(string? value,
-            out uint mapped) {
-            mapped = value switch {
-                "solid" => 0U,
-                "sysDash" => 1U,
-                "sysDot" => 2U,
-                "sysDashDot" => 3U,
-                "sysDashDotDot" => 4U,
-                "dot" => 5U,
-                "dash" => 6U,
-                "lgDash" => 7U,
-                "dashDot" => 8U,
-                "lgDashDot" => 9U,
-                "lgDashDotDot" => 10U,
-                _ => uint.MaxValue
-            };
-            return mapped != uint.MaxValue;
         }
 
         private static uint ToOfficeArtOpacity(int openXmlAlpha) =>
@@ -1025,10 +991,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             // PowerPoint stores a plain straight connector as a line; the binary format has a connector type for it.
             if (requireConnector && preset == OfficePresetShapeType.Line) preset = OfficePresetShapeType.StraightConnector1;
             if (!preset.HasValue
-                || !LegacyPptShapeGeometryMapper.TryGetShapeType(
+                || !OfficeArtPresetShapes.TryGetShapeType(
                     preset.Value, out shapeType)
                 || requireConnector
-                    != LegacyPptShapeGeometryMapper.IsConnector(shapeType)) {
+                    != OfficeArtPresetShapes.IsConnector(shapeType)) {
                 reason = requireConnector
                     ? "The connector geometry has no classic OfficeArt connector type."
                     : "The DrawingML preset geometry has no classic OfficeArt shape type.";

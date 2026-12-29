@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Drawing;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
 
@@ -50,6 +51,11 @@ public partial class PowerPointSmartArt {
             updated++;
         }
         if (updated == 0) return false;
+        if (TryGetOfficeDiagramSnapshot(out OfficeDiagramSnapshot snapshot)
+            && PowerPointSlide.ToSmartArtType(snapshot.Kind) is var type && PowerPointSlide.HasPositionedNodes(type)
+            && candidate.Root?.Element(dsp + "spTree") is XElement shapes) {
+            PowerPointSlide.SetPositionedTextSize(type, shapes, snapshot.Style!.FontFamily, Width.ToEmus(), Height.ToEmus());
+        }
         drawing = candidate;
         return true;
     }

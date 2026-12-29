@@ -6,7 +6,8 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>
         /// Creates preserve-only metadata for a nested OfficeArt record.
         /// </summary>
-        public LegacyXlsDrawingOfficeArtRecord(ushort recordType, ushort recordInstance, byte recordVersion, uint payloadLength, int depth) {
+        public LegacyXlsDrawingOfficeArtRecord(ushort recordType, ushort recordInstance, byte recordVersion, uint payloadLength, int depth,
+            LegacyXlsDrawingChildAnchor? groupBounds = null) {
             ArgumentOutOfRangeException.ThrowIfNegative(depth);
 
             RecordType = recordType;
@@ -16,6 +17,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             RecordVersion = recordVersion;
             PayloadLength = payloadLength;
             Depth = depth;
+            GroupBounds = groupBounds;
         }
 
         /// <summary>Gets the OfficeArt record type identifier.</summary>
@@ -38,6 +40,12 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
 
         /// <summary>Gets the traversal depth within nested OfficeArt containers.</summary>
         public int Depth { get; }
+
+        /// <summary>Gets the coordinates that the shapes of a group use, when this record holds them.</summary>
+        public LegacyXlsDrawingChildAnchor? GroupBounds { get; }
+
+        /// <summary>The properties of a shape that newer versions of Excel keep in a table of their own, when this record holds them.</summary>
+        internal List<LegacyXlsDrawingShapeProperty> MoreProperties { get; } = new();
 
         /// <summary>Gets whether this record is an OfficeArt container.</summary>
         public bool IsContainer => RecordVersion == 0x0f;

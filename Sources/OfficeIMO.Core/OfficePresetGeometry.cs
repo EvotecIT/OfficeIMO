@@ -50,10 +50,13 @@ internal sealed class OfficePresetPen {
     private readonly IReadOnlyDictionary<string, long> _adjustments;
     private readonly List<(List<OfficePathCommand> Commands, OfficePresetPartFill Fill, bool Stroked)> _parts = new();
     private List<OfficePathCommand>? _current;
+    private readonly SortedDictionary<string, long>? _defaults;
     private OfficeShape? _simple;
     private double _x, _y, _left, _top, _right, _bottom;
 
-    internal OfficePresetPen(double width, double height, double scaleX, double scaleY, bool flipX, bool flipY, IReadOnlyDictionary<string, long> adjustments) {
+    internal OfficePresetPen(double width, double height, double scaleX, double scaleY, bool flipX, bool flipY, IReadOnlyDictionary<string, long> adjustments,
+        SortedDictionary<string, long>? defaults = null) {
+        _defaults = defaults;
         FrameWidth = width; FrameHeight = height;
         _scaleX = scaleX; _scaleY = scaleY; _flipX = flipX; _flipY = flipY; _adjustments = adjustments;
         W = width / scaleX; H = height / scaleY; Side = Math.Min(W, H);
@@ -69,10 +72,15 @@ internal sealed class OfficePresetPen {
 
     /// <summary>An adjustment as a share, or its default, kept in range.</summary>
     internal double Share(string name, double fallback, double maximum = double.MaxValue, double minimum = 0D) =>
-        Math.Max(minimum, Math.Min(maximum, _adjustments.TryGetValue(name, out long value) ? value / 100000D : fallback));
+        Math.Max(minimum, Math.Min(maximum, Read(name, fallback, 100000D)));
 
     /// <summary>An angle adjustment in degrees, clockwise from the right.</summary>
-    internal double Angle(string name, double fallback) => _adjustments.TryGetValue(name, out long value) ? value / 60000D : fallback;
+    internal double Angle(string name, double fallback) => Read(name, fallback, 60000D);
+
+    private double Read(string name, double fallback, double units) {
+        if (_defaults != null) _defaults[name] = (long)Math.Round(fallback * units);
+        return _adjustments.TryGetValue(name, out long value) ? value / units : fallback;
+    }
 
     internal OfficePresetPen Part(OfficePresetPartFill fill = OfficePresetPartFill.Normal, bool stroked = true) {
         _parts.Add((_current = new List<OfficePathCommand>(), fill, stroked));
