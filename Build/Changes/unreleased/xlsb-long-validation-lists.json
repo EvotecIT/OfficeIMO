@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Drop-down lists with more than 255 characters of typed choices are kept when saving as XLSB, and lists that Excel saved this way are read as one plain list."
+  "description": "Drop-down lists with more than 255 characters of typed choices are kept when saving as XLSB, and lists that Excel saved in pieces, as XLSX or XLSB, are read as one plain list."
 }

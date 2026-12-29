@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace OfficeIMO.Excel.Xlsb.Biff12;
 
 /// <summary>
@@ -51,6 +53,34 @@ internal static class XlsbFutureFunctions {
         }
         return LongText + "(" + string.Join(",", parts) + ")";
     }
+
+    /// <summary>
+    /// Gives the text constant that a call of the long text function stands for, and any other formula unchanged. Excel
+    /// stores such calls in .xlsx files too.
+    /// </summary>
+    internal static string ExpandLongText(string formula) {
+        string call = formula.Trim();
+        if (call.StartsWith("=", StringComparison.Ordinal)) call = call.Substring(1).TrimStart();
+        int start = call.IndexOf('(') + 1;
+        if (start == 0 || call[call.Length - 1] != ')'
+            || call.Substring(0, start - 1) is not (LongText or "_xlfn.LONGTEXT")) return formula;
+        var text = new StringBuilder("\"");
+        for (int index = start; ; index++) {
+            while (index < call.Length && char.IsWhiteSpace(call[index])) index++;
+            if (index >= call.Length || call[index] != '"') return formula;
+            int end = ++index;
+            while (end < call.Length && (call[end] != '"' || end + 1 < call.Length && call[end + 1] == '"')) end += call[end] == '"' ? 2 : 1;
+            if (end >= call.Length) return formula;
+            text.Append(call, index, end - index);
+            for (index = end + 1; index < call.Length && char.IsWhiteSpace(call[index]);) index++;
+            if (index == call.Length - 1) return text.Append('"').ToString();
+            if (index >= call.Length || call[index] != ',') return formula;
+        }
+    }
+
+    /// <summary>Whether a formula is one text constant that is too long for an ordinary data validation of SpreadsheetML.</summary>
+    internal static bool IsLongTextConstant(string? formula) =>
+        formula != null && TryReadTextConstant(formula, out string text) && text.Length > MaximumTextLength;
 
     internal const string ParameterPrefix = "_xlpm.", OptionalParameterPrefix = "_xlop.", FunctionArgumentPrefix = "_xleta.";
 

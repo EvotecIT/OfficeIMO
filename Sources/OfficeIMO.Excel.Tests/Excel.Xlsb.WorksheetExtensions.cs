@@ -113,6 +113,51 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
     }
 
     [Fact]
+    public void A_long_list_that_Excel_saved_as_xlsx_is_a_plain_list() {
+        // Excel turns the Excel 2010 rule into an ordinary one with the call that .xlsb files have.
+        string[] items = Enumerable.Range(1, 50).Select(static index => "\"\"Color\"\"" + index).ToArray();
+        string first = string.Join(",", items.Take(18)) + ",", second = string.Join(",", items.Skip(18)), list = "\"" + first + second + "\"";
+        using ExcelDocument created = ExcelDocument.Create();
+        created.AddSheet("Data").Range("B2:B5").Validation().List("Red", "Green");
+        byte[] workbook = created.ToBytes(ExcelFileFormat.Xlsx);
+        const string part = "xl/worksheets/sheet1.xml";
+        string markup = System.Text.Encoding.UTF8.GetString(PackageEntries.ReadBytes(workbook, part));
+        Assert.Contains("\"Red,Green\"", markup);
+        workbook = PackageEntries.Replace(workbook, part, System.Text.Encoding.UTF8.GetBytes(
+            markup.Replace("\"Red,Green\"", "_xlfn._LONGTEXT(\"" + first + "\",\"" + second + "\")")));
+
+        using ExcelDocument document = Load(workbook);
+        ExcelSheet data = document["Data"];
+        Assert.Equal(list, Assert.Single(data.GetDataValidations()).Formula1);
+        byte[] xlsb = document.ToBytes(ExcelFileFormat.Xlsb);
+        using ExcelDocument binary = Load(xlsb);
+        Assert.Equal(list, Assert.Single(binary["Data"].GetDataValidations()).Formula1);
+
+        // For choices with quotation marks, Excel puts a second copy of the list before the rule, with every choice quoted.
+        const string quoted = "\"\"\"Color\"\"1\",\"\"\"Color\"\"2\"";
+        using var sheet = new MemoryStream();
+        foreach (XlsbRecord record in ReadRecords(xlsb)) {
+            if (record.Type == 64) {
+                XlsbRecordWriter.Write(sheet, 37, new byte[] { 1, 0, 0, 0, 0, 0 });
+                XlsbRecordWriter.Write(sheet, 681, BitConverter.GetBytes(quoted.Length).Concat(System.Text.Encoding.Unicode.GetBytes(quoted)).ToArray());
+                XlsbRecordWriter.Write(sheet, 38, Array.Empty<byte>());
+            }
+            XlsbRecordWriter.Write(sheet, record.Type, record.Data);
+        }
+        using ExcelDocument copied = Load(PackageEntries.Replace(xlsb, "xl/worksheets/sheet1.bin", sheet.ToArray()));
+        Assert.Equal(list, Assert.Single(copied["Data"].GetDataValidations()).Formula1);
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xls));
+
+        // SpreadsheetML allows such a list in an Excel 2010 rule only.
+        data.UpdateDataValidations("B2", static rule => rule.Formula1 = rule.Formula1!.Replace("50", "51"));
+        byte[] edited = document.ToBytes(ExcelFileFormat.Xlsx);
+        Assert.Contains(Describe(edited), static line => line.Contains("extLst/ext/dataValidations/dataValidation/formula1/f \"\"\"Color"));
+        Assert.DoesNotContain("LONGTEXT", System.Text.Encoding.UTF8.GetString(PackageEntries.ReadBytes(edited, part)));
+        using ExcelDocument reloaded = Load(edited);
+        Assert.Equal(list.Replace("50", "51"), Assert.Single(reloaded["Data"].GetDataValidations()).Formula1);
+    }
+
+    [Fact]
     public void Long_lists_of_a_loaded_xlsb_can_be_edited_next_to_other_rules() {
         // The first cut would fall into the surrogate pair, the second one between two escaped quotes.
         string list = "\"" + new string('a', 254) + "\U0001F600," + new string('b', 251) + "\"\"\"\",c\"";

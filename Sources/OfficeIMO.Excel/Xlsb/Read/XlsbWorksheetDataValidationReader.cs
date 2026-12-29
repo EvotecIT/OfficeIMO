@@ -174,7 +174,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             int errStyle = (int)((flags >> 4) & 0x07);
             int imeMode = (int)((flags >> 10) & 0xFF);
             int typOperator = (int)((flags >> 20) & 0x0F);
-            if (listFormula != null && valType == 3) formula1 = listFormula;
+            // Excel also writes this text as one quoted item after another, which is no formula; the rule has the list itself.
+            if (listFormula != null && valType == 3 && XlsbFutureFunctions.TryReadTextConstant(listFormula, out _)) formula1 = listFormula;
 
             if (valType >= W.Types.Length || errStyle >= W.ErrorStyles.Length || imeMode >= W.ImeModes.Length
                 || !W.IgnoresOperator(valType) && typOperator >= W.Operators.Length
@@ -182,7 +183,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 return default;
             }
 
-            bool extended = _extended || valType == 3 && XlsbFutureFunctions.TryReadTextConstant(formula1, out string list) && list.Length > XlsbFutureFunctions.MaximumTextLength;
+            bool extended = _extended || valType == 3 && XlsbFutureFunctions.IsLongTextConstant(formula1);
             OfficeXmlNode validation = extended ? _owner.CreateExtension("dataValidation") : XlsbWorksheetMarkup.Create(_current, "dataValidation");
             if (valType != 0) validation.SetAttribute("type", W.Types[valType]);
             if (errStyle != 0) validation.SetAttribute("errorStyle", W.ErrorStyles[errStyle]);

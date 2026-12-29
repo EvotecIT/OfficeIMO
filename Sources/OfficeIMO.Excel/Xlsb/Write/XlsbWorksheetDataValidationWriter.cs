@@ -153,7 +153,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             int errStyle = IndexOf(ErrorStyles, item.Attribute("errorStyle"), 0, "error style", sheetName);
             int imeMode = IndexOf(ImeModes, item.Attribute("imeMode"), 0, "IME mode", sheetName);
             int typOperator = IgnoresOperator(valType) ? 0 : IndexOf(Operators, item.Attribute("operator"), 0, "operator", sheetName);
-            string? formula1 = XlsbWorksheetMarkup.Child(item, "formula1").InnerText;
+            string? formula1 = XlsbFutureFunctions.ExpandLongText(XlsbWorksheetMarkup.Child(item, "formula1").InnerText);
             string? formula2 = XlsbWorksheetMarkup.Child(item, "formula2").InnerText;
             bool hasFormula1 = !string.IsNullOrEmpty(formula1);
             bool hasFormula2 = !string.IsNullOrEmpty(formula2);
