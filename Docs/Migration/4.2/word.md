@@ -6,7 +6,7 @@ Changes from OfficeIMO 4.1.0 for `OfficeIMO.Word`. [All 4.2 changes](README.md)
 
 ## Section watermarks go into the page headers
 
-`WordSection.AddWatermark` adds the watermark to the section's default header, and to its first-page and even-page headers when these are in use. Turn on `DifferentFirstPage` and `DifferentOddAndEvenPages` before adding it. A section that showed the previous section's header gets its own copy, and so does the section after it, so later changes to one header no longer reach the other. Sections added afterwards show the same header and watermark until they have their own header. The watermark no longer stands in the body, so look for it in the headers when you read the markup. Documents made with older versions are not changed: their watermark stays in the section's text and shows on one page. To show it on every page, remove it and add it again. For a watermark on the first page of the section only, as before, add it to the first-page header.
+`WordSection.AddWatermark` adds the watermark to the section's default header, and to its first-page and even-page headers when these are in use. Turn on `DifferentFirstPage` and `DifferentOddAndEvenPages` before adding it. A section that showed the previous section's header gets its own copy, and so does the section after it, so later changes to one header no longer reach the other. Sections added afterwards show the same header and watermark until they have their own header. The watermark no longer stands in the body, so look for it in the headers when you read the markup. Documents made with older versions are not changed: their watermark stays in the section's text and shows on one page. To show it on every page, remove it and add it again. For a watermark on the first page of the section only, as before, give the section its own first-page header and add it there. If the next section has a different first page but no header for it, unlink that one the same way first, or it shows the watermark too.
 
 ```csharp
 // Before
@@ -15,12 +15,13 @@ section.AddWatermark(new WordWatermarkOptions { Text = "DRAFT" });
 // After
 // On the first page only, as in 4.1
 section.PageSetup.DifferentFirstPage = true;
+section.PageSetup.LinkHeaderToPrevious(OfficeHeaderFooterKind.First, linked: false);
 section.PageSetup.FirstPageHeader.AddWatermark(new WordWatermarkOptions { Text = "DRAFT" });
 ```
 
 ## Bookmarks go around the text they are added to
 
-`WordParagraph.AddBookmark` and `WordBookmark.AddBookmark` put the bookmark around the run they are called on, or around everything in the paragraph so far. It used to be an empty bookmark after that content, so cross-references to it showed nothing, and setting `WordBookmark.Text` inserted text there. Setting it now replaces the bookmarked text. Documents made with older versions are not changed: their bookmarks stay empty until you remove them and add them again. For an empty bookmark after the text, add it to an empty range.
+`WordParagraph.AddBookmark` and `WordBookmark.AddBookmark` put the bookmark around the run they are called on, such as the one `AddText` returns. On the paragraph that `AddParagraph` returned, it goes around everything in the paragraph so far. It used to be an empty bookmark after that content, so cross-references to it showed nothing, and setting `WordBookmark.Text` inserted text there. Setting it now replaces the bookmarked text. Documents made with older versions are not changed: their bookmarks stay empty until you remove them and add them again. For an empty bookmark after the text, add it to an empty range.
 
 ```csharp
 // Before

@@ -60,6 +60,29 @@ namespace OfficeIMO.Tests {
             Assert.Empty(saved.ValidateDocument());
         }
 
+        [Theory]
+        [InlineData("Two ")]
+        [InlineData("")]
+        [InlineData("One\ttwo ")]
+        public void ABookmarkOnANewParagraphCoversTheRunsAddedSince(string start) {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph[] paragraphs = { document.AddParagraph(start), document.Sections[0].AddParagraph(start), document.PageSetup.Header.AddParagraph(start),
+                document.AddTable(1, 1).Rows[0].Cells[0].AddParagraph(start), document.AddParagraph("Before").AddParagraph(start) };
+            foreach (WordParagraph paragraph in paragraphs) {
+                WordParagraph added = paragraph.AddText("runs");
+                Assert.Equal("runs", added.AddBookmark("Run").Text);
+                Assert.Equal(start + "runs", paragraph.AddBookmark("Whole").Text);
+            }
+        }
+
+        [Fact]
+        public void ABookmarkGoesAroundAnEquation() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph();
+            paragraph.AddEquation("<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x</m:t></m:r></m:oMath>");
+            Assert.Equal("x", paragraph.AddBookmark("Equation").Text);
+        }
+
         [Fact]
         public void Test_CreatingWordDocumentWithBookmarks() {
             string filePath = Path.Combine(_directoryWithFiles, "CreatedDocumentWithBookmarks.docx");

@@ -34,6 +34,30 @@ public partial class WordSection {
             TryAddOwnedStory(header, token);
             return;
         }
+        AddStoryCopy(model, header, token, source);
+    }
+
+    /// <summary>
+    /// Gives the section its own copy of a header or footer part that another section, or another type of page, refers to as
+    /// well. Returns whether the part was shared.
+    /// </summary>
+    internal bool SeparateSharedStory(bool header, OfficeHeaderFooterKind type) {
+        if (_document._ownedModel is not { } model) return false;
+        string token = RunningStoryTypeToken(type), referenceName = header ? "headerReference" : "footerReference";
+        string? source = PartOf(FindChild(SectionNode, WStory, referenceName, node => (node.Attribute(WStory, "type") ?? "default") == token));
+        if (source == null || !model.Package.PartExists(source)) return false;
+        int references = _document.Sections.Sum(section => section.SectionNode.Elements(WStory, referenceName)
+            .Count(node => string.Equals(PartOf(node), source, StringComparison.OrdinalIgnoreCase)));
+        if (references < 2) return false;
+        Unreference(model, header, token);
+        AddStoryCopy(model, header, token, source);
+        return true;
+
+        string? PartOf(OfficeXmlNode reference) => reference.Attribute(OfficeXmlNamespaces.Relationships, "id") is { } id
+            ? model.Package.GetRelationshipTarget(model.MainPartName, id) : null;
+    }
+
+    private void AddStoryCopy(WordPackageModel model, bool header, string token, string source) {
         // Identifiers in use are read before the copy exists, so its bookmarks and paragraphs get their own.
         var identifiers = new WordDocumentMerge.DestinationIdentifiers(WordPackageView.For(_document).Main!);
         string name = header ? "header" : "footer";

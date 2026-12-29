@@ -231,7 +231,7 @@ namespace OfficeIMO.Word {
             MarkInlineEdit(source);
             OfficeXmlNode attached = source.Parent.InsertBefore(paragraph, after ? source.NextSibling : source);
             WordRevisionRecorder.RecordInsertedParagraph(_document, attached);
-            WordParagraph result = Wrap(_document, attached, WordRevisionRecorder.LiveRuns(attached).LastOrDefault());
+            WordParagraph result = Wrap(_document, attached, WordRevisionRecorder.LiveRuns(attached).LastOrDefault()).AsWholeParagraph();
             result.RefreshParent();
             return result;
         }

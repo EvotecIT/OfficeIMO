@@ -60,13 +60,20 @@ namespace OfficeIMO.Word {
         public WordWatermark AddWatermark(WordWatermarkOptions options) {
             WordWatermark.Validate(options);
             var copies = new List<WordWatermark>();
-            if (PageSetup.DifferentFirstPage) copies.Add(new WordWatermark(_document, HeaderForWatermark(OfficeHeaderFooterKind.First), options));
-            if (DocumentOddEvenSettingEnabled) copies.Add(new WordWatermark(_document, HeaderForWatermark(OfficeHeaderFooterKind.Even), options));
-            return new WordWatermark(_document, HeaderForWatermark(OfficeHeaderFooterKind.Default), options, copies);
+            var inherited = new List<WordWatermark>();
+            if (PageSetup.DifferentFirstPage) copies.Add(new WordWatermark(_document, HeaderForWatermark(OfficeHeaderFooterKind.First, inherited), options));
+            if (DocumentOddEvenSettingEnabled) copies.Add(new WordWatermark(_document, HeaderForWatermark(OfficeHeaderFooterKind.Even, inherited), options));
+            var watermark = new WordWatermark(_document, HeaderForWatermark(OfficeHeaderFooterKind.Default, inherited), options, copies);
+            // Only now, so that a picture that can't be read leaves the section with the watermark it showed.
+            foreach (WordWatermark replaced in inherited) replaced.Remove();
+            return watermark;
         }
 
-        /// <summary>The section's own header of a type, which no other section shows.</summary>
-        private WordHeader HeaderForWatermark(OfficeHeaderFooterKind type) {
+        /// <summary>
+        /// The section's own header of a type, which no other section shows. Watermarks in a header that was copied from
+        /// another section are added to <paramref name="inheritedWatermarks"/>.
+        /// </summary>
+        private WordHeader HeaderForWatermark(OfficeHeaderFooterKind type, List<WordWatermark> inheritedWatermarks) {
             IReadOnlyList<WordSection> sections = _document.Sections;
             for (int index = GetSectionOrdinal() + 1; index < sections.Count && sections[index].IsLinkedToPrevious(header: true, type); index++) {
                 // A section without a first page of its own doesn't show that header, but passes it on to the next one.
@@ -76,11 +83,15 @@ namespace OfficeIMO.Word {
             }
             bool inherited = IsLinkedToPrevious(header: true, type);
             if (inherited) SetLinkedToPrevious(header: true, type, linked: false);
+            else if (SeparateSharedStory(header: true, type)) inherited = true;
             else TryAddOwnedStory(header: true, RunningStoryTypeToken(type));
             WordHeader header = PageSetup.GetHeader(type) ?? throw new InvalidOperationException("The section's header is missing.");
             if (inherited) {
-                foreach (WordWatermark watermark in header.Watermarks.ToList()) watermark.Remove();
-                foreach (WordWatermark watermark in WordWatermark.FromPictures(_document, header.StoryRoot).ToList()) watermark.Remove();
+                // The list also has controls that start with another picture, such as a logo, which belong to the header.
+                List<WordWatermark> blocks = header.Watermarks.Where(item => WordWatermark.IsBuildingBlock(item.BlockNode)).ToList();
+                inheritedWatermarks.AddRange(blocks);
+                var inBlocks = new HashSet<OfficeXmlNode>(blocks.SelectMany(block => WordXmlNodes.Descendants(block.BlockNode)));
+                inheritedWatermarks.AddRange(WordWatermark.FromPictures(_document, header.StoryRoot).Where(picture => !inBlocks.Contains(picture.BlockNode)));
             }
             return header;
         }

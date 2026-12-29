@@ -8,7 +8,7 @@ namespace OfficeIMO.Word {
     /// <summary>Allocates document-scoped non-visual DrawingML identifiers and the numbers in watermark shape names.</summary>
     internal static class WordDrawingIdAllocator {
         // Larger numbers in a file are left out of the count, so that it can always go on.
-        private const int HighestWatermarkNumber = 2_000_000_000;
+        private const long HighestWatermarkNumber = 1_000_000_000_000_000_000;
         private static readonly ConditionalWeakTable<WordPackageModel, ReservationState> OwnedReservations = new();
 
         internal static void ReassignOwned(WordPackageModel model, OfficeXmlNode detachedRoot, bool reassignTypedCompatibilityDrawings = false) {
@@ -36,7 +36,7 @@ namespace OfficeIMO.Word {
             lock (reservation.SyncRoot) {
                 Refresh(model, reservation);
                 foreach (OfficeXmlNode shape in shapes) {
-                    int number = reservation.HighestWatermark > 0 ? reservation.HighestWatermark + 1 : Math.Max(1, WatermarkNumber(shape));
+                    long number = reservation.HighestWatermark > 0 ? reservation.HighestWatermark + 1 : Math.Max(1, WatermarkNumber(shape));
                     reservation.HighestWatermark = number;
                     shape.SetAttribute("id", shape.Attribute("id")!.Substring(0, WatermarkNumberStart(shape)) + number.ToString(CultureInfo.InvariantCulture));
                 }
@@ -51,9 +51,9 @@ namespace OfficeIMO.Word {
             return start < name.Length && name.IndexOf("WaterMark", 0, start, StringComparison.OrdinalIgnoreCase) >= 0 ? start : 0;
         }
 
-        private static int WatermarkNumber(OfficeXmlNode node) =>
-            WatermarkNumberStart(node) is > 0 and int start && int.TryParse(node.Attribute("id")!.Substring(start), NumberStyles.None,
-                CultureInfo.InvariantCulture, out int number) && number < HighestWatermarkNumber ? number : 0;
+        private static long WatermarkNumber(OfficeXmlNode node) =>
+            WatermarkNumberStart(node) is > 0 and int start && long.TryParse(node.Attribute("id")!.Substring(start), NumberStyles.None,
+                CultureInfo.InvariantCulture, out long number) && number < HighestWatermarkNumber ? number : 0;
 
         private static void Refresh(WordPackageModel model, ReservationState reservation) {
             // A rescan picks up ids written outside the allocator and keeps the ones handed out to content the
@@ -89,7 +89,7 @@ namespace OfficeIMO.Word {
 
         private static ReservationState Seed(WordPackageModel model) {
             uint largest = 0U;
-            int watermark = 0;
+            long watermark = 0;
             Accumulate(new OfficeXmlNode(model.Document, model.Document.Root));
             string[] stories = { "header", "footer", "footnotes", "endnotes", "comments" };
             foreach (string name in WordOwnedSave.RelatedParts(model, stories.Select(story =>
@@ -135,7 +135,7 @@ namespace OfficeIMO.Word {
         private sealed class ReservationState {
             internal object SyncRoot { get; } = new();
             internal uint HighestReserved { get; set; }
-            internal int HighestWatermark { get; set; }
+            internal long HighestWatermark { get; set; }
             internal bool Seeded { get; set; }
         }
     }

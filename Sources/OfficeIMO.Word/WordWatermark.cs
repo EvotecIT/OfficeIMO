@@ -296,7 +296,13 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode paragraph = BlockNode.WChild("sdtContent").WChild("p");
                 if (paragraph.IsNone) throw new InvalidOperationException("Missing content block in watermark.");
                 string fileName = options.ImagePath != null ? Path.GetFileName(options.ImagePath) : WordParagraph.ResolveImageFileName(imageStream!, null);
-                SetImage(WordImage.AddImageToLocation(document, WordParagraph.Wrap(document, paragraph), imageStream!, fileName));
+                try {
+                    SetImage(WordImage.AddImageToLocation(document, WordParagraph.Wrap(document, paragraph), imageStream!, fileName));
+                } catch {
+                    // Without its picture the block would show the template's text.
+                    document.RemoveContentWithOwnedParts(BlockNode);
+                    throw;
+                }
             }
 
             if (options.Width.HasValue) Width = options.Width;

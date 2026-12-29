@@ -307,6 +307,64 @@ namespace OfficeIMO.Tests {
             Assert.NotEmpty(middle.Watermarks);
         }
 
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        public void AWatermarkLeavesASharedHeaderAndItsLogoAlone(int target) {
+            const string logo = "<w:sdt xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:v=\"urn:schemas-microsoft-com:vml\"><w:sdtPr/><w:sdtContent><w:p><w:r><w:pict>" +
+                "<v:rect id=\"Logo\" style=\"width:50pt;height:20pt\"/></w:pict></w:r><w:r><w:t>Harbour</w:t></w:r></w:p></w:sdtContent></w:sdt>";
+            using WordDocument created = WordDocument.Create();
+            created.AddParagraph("One");
+            WordSection second = created.AddSection();
+            created.AddParagraph("Two");
+            created.PageSetup.Header.Edit(created, root => root.PrependChild(new SdtBlock(logo)));
+            created.PageSetup.Header.AddWatermark(new WordWatermarkOptions { Text = "OLD" });
+            HeaderReference reference = WordPartXml.SectionProperties(created.Sections[0]).Elements<HeaderReference>().Single();
+            WordPartXml.EditSectionProperties(second, properties => {
+                properties.RemoveAllChildren<HeaderReference>();
+                properties.PrependChild(reference.CloneNode(true));
+            });
+            using WordDocument document = WordDocument.Load(new MemoryStream(created.ToBytes()));
+
+            document.Sections[target].AddWatermark(new WordWatermarkOptions { Text = "NEW" });
+
+            using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            for (int index = 0; index < 2; index++) {
+                WordHeader header = saved.Sections[index].ResolveDefaultHeader()!;
+                Assert.Equal(index == target ? "NEW" : "OLD", Assert.Single(WordWatermark.FromPictures(saved, header.StoryRoot)).Text);
+                Assert.Single(OfficeIMO.Word.OpenXml.WordXmlNodes.Descendants(header.StoryRoot), node => node.Attribute("id") == "Logo");
+            }
+            Assert.Empty(saved.ValidateDocument());
+        }
+
+        [Fact]
+        public void APictureThatCannotBeReadLeavesTheInheritedWatermark() {
+            using WordDocument document = WordDocument.Create();
+            document.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "DRAFT" });
+            WordSection second = document.AddSection();
+            string missing = Path.Combine(_directoryWithFiles, "missing-watermark.png");
+
+            Assert.Throws<FileNotFoundException>(() => second.AddWatermark(new WordWatermarkOptions { ImagePath = missing }));
+            Assert.ThrowsAny<Exception>(() => second.AddWatermark(new WordWatermarkOptions { ImageBytes = new byte[] { 1, 2, 3 } }));
+
+            WordHeader header = second.ResolveDefaultHeader()!;
+            Assert.Equal("DRAFT", Assert.Single(WordWatermark.FromPictures(document, header.StoryRoot)).Text);
+            Assert.Empty(document.ValidateDocument());
+        }
+
+        [Fact]
+        public void ANewWatermarkNameSkipsVeryHighNumbers() {
+            using WordDocument document = WordDocument.Create();
+            WordHeader header = (WordHeader)document.PageSetup.Header;
+            foreach (string number in new[] { "1999999999", "2000000000" })
+                header.Edit(document, root => root.PrependChild(new Paragraph("<w:p xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:v=\"urn:schemas-microsoft-com:vml\"><w:r><w:pict>" +
+                    "<v:shape id=\"PowerPlusWaterMarkObject" + number + "\" style=\"width:50pt;height:20pt\"><v:textpath string=\"OLD\"/></v:shape></w:pict></w:r></w:p>")));
+            using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            loaded.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "NEW" });
+            Assert.Contains(OfficeIMO.Word.OpenXml.WordXmlNodes.Descendants(loaded.Sections[0].ResolveDefaultHeader()!.StoryRoot),
+                node => node.Attribute("id") == "PowerPlusWaterMarkObject2000000001");
+        }
+
         [Fact]
         public void EveryWatermarkShapeInADocumentHasItsOwnName() {
             using WordDocument other = WordDocument.Create();

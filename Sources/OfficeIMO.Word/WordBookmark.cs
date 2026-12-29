@@ -109,7 +109,7 @@ namespace OfficeIMO.Word {
             end.SetAttribute(W, "id", id);
 
             paragraph.MarkInlineEdit(container);
-            if (run.Exists) {
+            if (run.Exists && !(aroundContent && !paragraph.StandsForRun)) {
                 if (aroundContent && HasContent(run)) {
                     start = run.Parent.InsertBefore(start, run);
                     run.InsertAfterSelf(end);
@@ -117,8 +117,8 @@ namespace OfficeIMO.Word {
                     run.InsertAfterSelf(start).InsertAfterSelf(end);
                 }
             } else {
-                // Without a run of its own the handle stands for the whole paragraph.
-                OfficeXmlNode first = aroundContent && container.DescendantElements(excludeUnknownContent: true).Any(node => node.IsW("r") && HasContent(node))
+                // The handle stands for the whole paragraph.
+                OfficeXmlNode first = aroundContent && container.DescendantElements(excludeUnknownContent: true).Any(node => node.IsW("r") ? HasContent(node) : node.Is(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Math, "oMath"))
                     ? container.Elements().First(child => !child.IsW("pPr")) : default;
                 if (first.Exists) start = container.InsertBefore(start, first);
                 else WordParagraph.InsertBeforeTerminalExtension(container, start);
