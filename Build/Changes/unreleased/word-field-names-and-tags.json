@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Fields are recognized when their argument is also part of the field name, such as a citation of the source `A`. Before, `UpdateFields` left such a field unchanged."
+}
