@@ -83,7 +83,7 @@ public sealed class PowerPointChartThemeDefaultsTests {
         C.ChartSpace space = saved.PresentationPart!.SlideParts.Single().ChartParts.Single().ChartSpace!;
         Assert.Equal(theme.ChartStyle.BarGapPercent, space.Descendants<C.GapWidth>().Single().Val!.Value);
         Assert.Equal(theme.ChartStyle.TitleFont.Family,
-            space.Descendants<C.Title>().Single().GetFirstChild<C.TextProperties>()!.Descendants<A.LatinFont>().Single().Typeface!.Value);
+            space.Descendants<C.Title>().Single().GetFirstChild<C.ChartText>()!.Descendants<A.LatinFont>().Single().Typeface!.Value);
         C.ChartShapeProperties grid = space.Descendants<C.MajorGridlines>().Single().GetFirstChild<C.ChartShapeProperties>()!;
         Assert.Equal(theme.ChartStyle.GridlineColor.Resolve(theme).ToRgbHex(), grid.Descendants<A.RgbColorModelHex>().Single().Val!.Value);
         Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Office2019).Validate(saved));

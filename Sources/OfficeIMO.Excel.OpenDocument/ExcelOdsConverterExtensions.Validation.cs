@@ -18,12 +18,12 @@ public static partial class ExcelOdsConverterExtensions {
                 condition = OdsValidationConditionSyntax.CreateList(values!);
                 return true;
             }
-            if (TranslateExcelValidationFormula(validation, validation.Formula1, finishFormula) is not { } source) return false;
+            if (TranslateExcelValidationFormula(validation.Formula1, finishFormula) is not { } source) return false;
             condition = OdsValidationConditionSyntax.CreateListFrom(source);
             return true;
         }
         if (type == ExcelDataValidationType.Custom) {
-            if (TranslateExcelValidationFormula(validation, validation.Formula1, finishFormula) is not { } expression) return false;
+            if (TranslateExcelValidationFormula(validation.Formula1, finishFormula) is not { } expression) return false;
             condition = OdsValidationConditionSyntax.CreateFormula(expression);
             return true;
         }
@@ -56,7 +56,7 @@ public static partial class ExcelOdsConverterExtensions {
             // A plain number that the kind of rule cannot hold is no formula.
             string? Read(string? formula) {
                 formula = formula?.Trim().TrimStart('=').TrimStart();
-                return readConstant(formula) ?? (IsInvariantValidationNumber(formula, OdsValidationValueKind.DecimalNumber) || IsTemporalConstant(formula, ',') ? null : TranslateExcelValidationFormula(validation, formula, finishFormula));
+                return readConstant(formula) ?? (IsInvariantValidationNumber(formula, OdsValidationValueKind.DecimalNumber) || IsTemporalConstant(formula, ',') ? null : TranslateExcelValidationFormula(formula, finishFormula));
             }
         }
     }

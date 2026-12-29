@@ -12,8 +12,8 @@ public static partial class PowerPointIWorkConverter {
 
         void Apply(OfficeBorderSide? side, PowerPointTableCellBorders edge) {
             if (side is not { } value) return;
-            if (value.IsVisible) target.Borders(edge, value.Color, value.Width);
-            else target.HideBorders(edge);
+            if (value.IsVisible) target.SetBorders(edge, value.Color, value.Width, dash: null, shared: false);
+            else target.HideBorders(edge, shared: false);
         }
     }
 

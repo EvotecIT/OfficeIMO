@@ -57,7 +57,7 @@ Columns:
 | Text boxes and runs | Yes | Yes | Yes | Yes | `AddTextBox`, paragraphs and runs with bold, italic, underline, strikethrough, colour, highlight, baseline, spacing and capitalization; Markdown input through `AddMarkdown`. |
 | Paragraph formatting | Yes | Yes | Yes | Yes | Alignment, indents, levels, line spacing, space before and after, tab stops, right-to-left. |
 | Bullets and numbering | Yes | Yes | Yes | Yes | Bullets, numbering schemes, start values, bullet size and font. Picture bullets aren't authored. |
-| Autofit, insets and anchoring | Yes | Yes | Yes | Yes | `TextAutoFit`, `TextMargins`, `TextVerticalAlignment`. The engine doesn't compute the shrink-on-overflow scale; PowerPoint recalculates it. |
+| Autofit, insets and anchoring | Yes | Yes | Yes | Yes | `TextAutoFit`, `TextMargins`, `TextVerticalAlignment`. Saving stores the shrink-on-overflow scale and the height of rectangular boxes that grow with their text for boxes whose `TextAutoFit` was set; text in columns is left to PowerPoint. |
 | Vertical text | Yes | Yes | Yes | Yes | `TextDirection` reads, writes and clears all seven DrawingML modes on text boxes. This covers PPTX editing and preservation. Export fidelity depends on the text renderer. |
 | Text columns | Yes | Yes | Yes | Yes | `TextColumnCount` and `TextColumnSpacing` on text boxes. |
 | Find and replace | n/a | Yes | Yes | Yes | `ReplaceText` and `ReplaceAll` across text boxes, tables and runs, with match-case options. |
@@ -84,7 +84,7 @@ Columns:
 | Video and audio | Yes | Yes | Yes | Yes | Embedded and linked media with playback options; `ToBytes`, `OpenRead`, `ReplaceData`, `UpdateLink`. `ReplacePosterImage` replaces a video's poster frame. |
 | Hyperlinks | Yes | Yes | Yes | Yes | External URLs and jumps to slides on shapes and text runs, with tooltips; links follow slide moves. |
 | Other click actions | Yes | Yes | Yes | Yes | `ClickAction` and `HoverAction` take `PowerPointAction`: next, previous, first, last and last viewed slide, end show, run program, run macro, a slide or a URL. Custom-show jumps and click sounds can be set. |
-| OLE objects | Yes | Yes | Yes | Yes | `AddEmbeddedObject`, `AddLinkedObject`, `EmbeddedObjects`, `GetData`, `UpdateData`, `UpdateLink`, `PreviewImage` and `PreviewImage(image, format)`. Embedded and linked objects are covered by a PPTX round trip. PDF, images and HTML with the `VisualReview` profile draw the picture stored with an object. |
+| OLE objects | Yes | Yes | Yes | Yes | `AddEmbeddedObject`, `AddLinkedObject`, `EmbeddedObjects`, `GetData`, `UpdateData`, `UpdateLink`, `PreviewImage` and `PreviewImage(image, format)`. A new object gets a picture that names its content until a preview is set. Embedded and linked objects are covered by a PPTX round trip. PDF, images and HTML with the `VisualReview` profile draw the picture stored with an object. |
 | Embedded fonts | Yes | Yes | Yes | Yes | `EmbedFont`, `EmbeddedFonts` and `RemoveEmbeddedFont`. Faces are written uncompressed; faces PowerPoint stored compressed or obfuscated are listed and kept, but `GetFontData` returns null for them. Fonts whose licence forbids embedding are refused. |
 
 ## Notes, review and playback
@@ -95,7 +95,7 @@ Columns:
 | Classic comments | Yes | Yes | Yes | Yes | `slide.AddClassicComment`, `ClassicComments`, author, text, position and removal. |
 | Modern comments | Yes | Yes | Yes | Yes | `slide.AddComment`, `Comments`, replies, status and removal. Comments are anchored to the slide, not to a shape or text range. |
 | Transitions | Yes | Yes | Yes | Yes | About 60 transitions including Morph, with speed, duration, advance on click or after a time, and sounds. Newer transitions outside the enumeration are preserved. |
-| Animations | Yes | Yes | Yes | Yes | Classic entrance effects (fade, wipe, zoom, blinds, dissolve and others) with build order and after-effects, emphasis effects (spin, grow and shrink, transparency, pulse), exit effects (disappear, fade, wipe, dissolve, zoom), motion paths, rotation and commands can be added, timed and removed. Emphasis and exit effects join the main sequence, or a trigger shape's sequence through `PowerPointTimelineOptions.Trigger`, and PowerPoint's animation pane lists them. Classic entrance effects and motion, rotation and command actions without a trigger stay under the timeline root: they play, but the animation pane doesn't list them. `InspectAnimations` reads the full timeline. |
+| Animations | Yes | Yes | Yes | Yes | Classic entrance effects (fade, wipe, zoom, blinds, dissolve and others) with build order and after-effects, emphasis effects (spin, grow and shrink, transparency, pulse), exit effects (disappear, fade, wipe, dissolve, zoom), motion paths, rotation and commands can be added, timed and removed. Emphasis and exit effects join the main sequence, or a trigger shape's sequence through `PowerPointTimelineOptions.Trigger`, and PowerPoint's animation pane lists them. Entrance, motion and rotation effects are in the main sequence as well. Command actions without a trigger stay under the timeline root and are not in the animation pane. `InspectAnimations` reads the full timeline. |
 
 ## Protection, macros and properties
 

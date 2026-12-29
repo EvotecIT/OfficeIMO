@@ -352,6 +352,7 @@ public sealed class ReaderPowerPointExtractionTests {
             childTwo.Numbered(
                 PowerPointNumberingScheme.ArabicPeriod);
             childTwo.Level = 1;
+            presentation.Slides[0].AddTextBox(string.Empty).SetNumberedList(new[] { "Starts later", "Goes on" }, 3);
             bytes = presentation.ToBytes();
         }
 
@@ -367,6 +368,8 @@ public sealed class ReaderPowerPointExtractionTests {
         Assert.Equal("1.", MarkerFor("Child one"));
         Assert.Equal("3.", MarkerFor("Parent two"));
         Assert.Equal("1.", MarkerFor("Child restart"));
+        Assert.Equal("3.", MarkerFor("Starts later"));
+        Assert.Equal("4.", MarkerFor("Goes on"));
 
         OfficeDocumentBlock BlockFor(string text) => Assert.Single(
             result.Blocks, block => block.Text == text);

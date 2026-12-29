@@ -105,6 +105,41 @@ public sealed class SpreadsheetConditionalFormatRoundTripTests {
         Assert.Equal(new[] { "0", "2", "5", "9" }, icons.IconSetThresholds.Select(threshold => threshold.Value));
     }
 
+    [Theory]
+    [InlineData("C4 B2")]
+    [InlineData("B4 C2")]
+    public void RulesOnSeveralAreasKeepTheirReferences(string areas) {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet sheet = source.AddSheet("Data");
+        sheet.Range(areas).ConditionalFormat().Formula("F10=1", Fill);
+        sheet.Range(areas).Validation().CustomFormula("F10=1");
+
+        OdsDocument ods = OdsDocument.Load(new MemoryStream(source.ConvertToOdsWithEvidence().Value.ToBytes()));
+        // The first area is not where the formulas count from.
+        XAttribute stated = ods.Package.GetXml("content.xml").Descendants(CalcExt + "condition").Attributes(CalcExt + "base-cell-address").Single();
+        Assert.Equal("Data.B2", stated.Value);
+        OdsValidation validation = Assert.Single(ods.Validations);
+        Assert.Equal("$'Data'.$B$2", validation.BaseCellAddress);
+
+        // ODF can state the formulas for any other cell, here for one three rows and two columns away.
+        AssertRules("F10=1");
+        stated.Value = "Data.D5";
+        validation.BaseCellAddress = "$'Data'.$D$5";
+        ods.Package.MarkXmlDirty("content.xml");
+        AssertRules("D7=1");
+
+        void AssertRules(string formula) {
+            using ExcelDocument excel = OdsDocument.Load(new MemoryStream(ods.ToBytes())).ToExcel();
+            ExcelSheet restored = excel["Data"];
+            string[] cells = areas.Split(' ').OrderBy(static cell => cell, StringComparer.Ordinal).ToArray();
+            ExcelConditionalFormat format = Assert.Single(restored.GetConditionalFormattingRules());
+            ExcelDataValidation rule = Assert.Single(restored.GetDataValidations());
+            Assert.Equal(cells, format.Range.Split(' ').OrderBy(static cell => cell, StringComparer.Ordinal));
+            Assert.Equal(cells, rule.Ranges.OrderBy(static cell => cell, StringComparer.Ordinal));
+            Assert.Equal(new[] { formula, formula }, new[] { format.Formulas.Single(), rule.Formula1 });
+        }
+    }
+
     [Fact]
     public void ListedVisualFormatsAndDatesOfASheetBecomeExcelRules() {
         OdsDocument source = OdsDocument.Create();

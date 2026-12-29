@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5147,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Workbooks with more than 100,000 rows now save to and load from XLSB files. The save failed with the `MaxRowDefinitions` limit, whose default is now 8,000,000 rows per workbook."
+}

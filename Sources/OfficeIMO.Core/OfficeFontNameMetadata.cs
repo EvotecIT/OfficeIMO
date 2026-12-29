@@ -4,9 +4,9 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>Reads bounded family-name metadata without loading outline or glyph tables.</summary>
 internal static class OfficeFontNameMetadata {
-    internal static bool MatchesFamily(byte[] data, string familyKey, CancellationToken cancellationToken) {
+    internal static bool MatchesFamily(byte[] data, string familyKey, CancellationToken cancellationToken, bool ownNameOnly = false) {
         using var stream = new MemoryStream(data, writable: false);
-        return ReadFamilyKeys(stream, cancellationToken).Contains(familyKey);
+        return ReadFamilyKeys(stream, cancellationToken, ownNameOnly).Contains(familyKey);
     }
 
     internal static string FamilyKey(string value) {
@@ -15,19 +15,20 @@ internal static class OfficeFontNameMetadata {
         return key.ToString();
     }
 
-    internal static HashSet<string> ReadFamilyKeys(string path, CancellationToken cancellationToken = default) {
+    /// <summary>Reads the family names, with or without the typographic family that a relative such as Aptos Display shares.</summary>
+    internal static HashSet<string> ReadFamilyKeys(string path, CancellationToken cancellationToken = default, bool ownNameOnly = false) {
         cancellationToken.ThrowIfCancellationRequested();
         try {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
                 FileShare.ReadWrite | FileShare.Delete);
-            return ReadFamilyKeys(stream, cancellationToken);
+            return ReadFamilyKeys(stream, cancellationToken, ownNameOnly);
         } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException
             || exception is ArgumentException || exception is NotSupportedException) {
             return new HashSet<string>(StringComparer.Ordinal);
         }
     }
 
-    internal static HashSet<string> ReadFamilyKeys(Stream stream, CancellationToken cancellationToken = default) {
+    internal static HashSet<string> ReadFamilyKeys(Stream stream, CancellationToken cancellationToken = default, bool ownNameOnly = false) {
         cancellationToken.ThrowIfCancellationRequested();
         var names = new HashSet<string>(StringComparer.Ordinal);
         try {
@@ -54,7 +55,7 @@ internal static class OfficeFontNameMetadata {
                     uint offset = UInt32(directory, record + 8), length = UInt32(directory, record + 12);
                     if (length < 6 || length > 256 * 1024 || totalNameBytes > 4 * 1024 * 1024 - length) break;
                     totalNameBytes += (int)length;
-                    AddNames(Read(stream, offset, (int)length, cancellationToken), names, cancellationToken);
+                    AddNames(Read(stream, offset, (int)length, cancellationToken), names, ownNameOnly, cancellationToken);
                     break;
                 }
             }
@@ -64,14 +65,14 @@ internal static class OfficeFontNameMetadata {
         return names;
     }
 
-    private static void AddNames(byte[] table, HashSet<string> names, CancellationToken cancellationToken) {
+    private static void AddNames(byte[] table, HashSet<string> names, bool ownNameOnly, CancellationToken cancellationToken) {
         int count = UInt16(table, 2), storage = UInt16(table, 4);
         if (count > 4096 || 6 + count * 12 > table.Length || storage < 6 + count * 12 || storage > table.Length) return;
         int decodedBytes = 0;
         for (int index = 0; index < count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             int record = 6 + index * 12, id = UInt16(table, record + 6);
-            if (id != 1 && id != 16) continue;
+            if (id != 1 && (ownNameOnly || id != 16)) continue;
             int platform = UInt16(table, record), length = UInt16(table, record + 8), offset = UInt16(table, record + 10);
             if (length == 0 || length > 512 || storage + offset > table.Length - length) continue;
             if (decodedBytes > 64 * 1024 - length) return;

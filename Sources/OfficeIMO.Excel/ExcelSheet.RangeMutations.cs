@@ -79,7 +79,8 @@ namespace OfficeIMO.Excel {
                         reference,
                         affected,
                         direction,
-                        inserting));
+                        inserting),
+                    firstRuleCell: references => FirstRuleCell(references, inserting ? null : affected));
                 PreflightCellShift(affected, direction, inserting, budget);
                 int count = InspectMutationPlanElements(EnumerateCellsWithEffectiveCoordinates(), budget).Count(item => {
                     int row = item.Row;
@@ -128,10 +129,13 @@ namespace OfficeIMO.Excel {
                 EnsureMutationPlanCanInspectWithoutMaterializing();
                 MutationPlanScanBudget budget = CreateMutationPlanScanBudget(effective);
                 if (move) {
+                    List<string> overwritten = ReadOverwrittenRanges(source, destination.Start.Row, destination.Start.Column,
+                        destination.Start.Row + destinationRows - 1, destination.Start.Column + destinationColumns - 1);
                     ValidatePackageMutationReferenceSafety(
                         "Range moves",
                         budget.Consume,
-                        source);
+                        source,
+                        firstRuleCell: references => FirstRuleCellAfterOverwrite(references, overwritten));
                 } else {
                     ValidateA1MutationReferenceMode("Range transfers");
                 }

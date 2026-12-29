@@ -182,9 +182,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             string references = item.Attribute("sqref") ?? string.Empty;
             using var ranges = new MemoryStream();
             XlsbPayloadWriter.WriteSqRfX(ranges, references, sheetName, "data-validation", MaximumRanges);
-            string firstRange = references.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)[0];
-            XlsbPayloadWriter.TryParseRange(firstRange, out int anchorRow, out int anchorColumn, out _, out _);
-            var anchor = (Row: anchorRow - 1, Column: anchorColumn - 1);
+            ExcelSheet.TryGetRuleOrigin(references, out var origin);
+            var anchor = (Row: origin.Row - 1, Column: origin.Column - 1);
             byte[]? first = hasFormula1 ? EncodeFormula(context, formula1!, role, anchor, ref extended) : null;
             byte[]? second = hasFormula2 ? EncodeFormula(context, formula2!, FormulaRole.Value, anchor, ref extended) : null;
 
@@ -226,7 +225,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (reason != null) {
                 throw new NotSupportedException($"Native XLSB generation cannot encode the data-validation formula '{formula}' on worksheet '{context.Sheet.Name}': {reason}");
             }
-            // Excel keeps relative references in data validation formulas as offsets from the first cell of the first range.
+            // Excel keeps relative references in data validation formulas as offsets from the origin of the rule.
             var tokens = new byte[cce];
             Buffer.BlockCopy(encoded, 4, tokens, 0, cce);
             XlsbRelativeReferenceTokens.ToOffsets(tokens, anchor.Row, anchor.Column);

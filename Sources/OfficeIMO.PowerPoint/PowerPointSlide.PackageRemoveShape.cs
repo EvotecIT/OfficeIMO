@@ -12,6 +12,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode element = shape.XmlElement;
             _ = RequireShapeParent(element);
             HashSet<string> relationships = GetRemovedShapeRelationships(element);
+            HashSet<string> drawings = DiagramDrawings(part, element);
             IReadOnlyList<PowerPointClassicAnimation> previous = ReadClassicAnimations();
             if (previous.Count > 0) {
                 var removedIds = new HashSet<uint>();
@@ -26,8 +27,29 @@ namespace OfficeIMO.PowerPoint {
             if (element.Tree is { } tree) RetainDetachedPackageShape(tree, element.Node);
             element.Remove();
             ShapeList.RemoveAt(index);
+            // The slide itself does not name the stored drawing of a diagram, so another diagram can still use it.
+            if (drawings.Count > 0) {
+                drawings.ExceptWith(DiagramDrawings(part, part.Root));
+                relationships.UnionWith(drawings);
+            }
             foreach (string id in relationships) part.RemoveRelationshipIfUnused(id, part, deleteDetachedGraph: true);
             part.MarkEdited();
+        }
+
+        // The relationships to the stored drawings that the data of the diagrams in an element names.
+        private static HashSet<string> DiagramDrawings(PowerPointPartRef part, OfficeXmlNode element) {
+            var drawings = new HashSet<string>(StringComparer.Ordinal);
+            foreach (OfficeXmlNode ids in element.ContentDescendants(OfficeXmlNamespaces.Diagram, "relIds")) {
+                if (ids.Attribute(OfficeXmlNamespaces.Relationships, "dm") is not { } id || !part.TryGetRelationship(id, out PowerPointRelationship data) || data.IsExternal) continue;
+                foreach (OfficeXmlNode list in data.TargetPart.Root.Children()) {
+                    if (list.LocalName != "extLst") continue;
+                    foreach (OfficeXmlNode item in list.Children()) {
+                        foreach (OfficeXmlNode extension in item.Children())
+                            if (extension.LocalName == "dataModelExt" && extension.Attribute("relId") is { Length: > 0 } drawing) drawings.Add(drawing);
+                    }
+                }
+            }
+            return drawings;
         }
 
         internal bool RetainsClearedPackageContent { get; private set; }

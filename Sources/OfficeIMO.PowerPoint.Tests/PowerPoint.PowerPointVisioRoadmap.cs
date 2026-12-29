@@ -319,7 +319,7 @@ namespace OfficeIMO.Tests {
             XDocument savedSlide = XDocument.Parse(Encoding.UTF8.GetString(result.ReadPartBytes(slidePart)));
             XElement newTiming = savedSlide.Root!.Element(p + "timing")!;
             Assert.Equal("producer timing comment", Assert.Single(newTiming.DescendantNodes().OfType<XComment>()).Value);
-            Assert.Single(newTiming.Descendants(p + "childTnLst"), children => children.Elements(p + "par").Any());
+            Assert.Empty(newTiming.Descendants(p + "animRot"));
             Assert.DoesNotContain(newTiming.Descendants(p + "childTnLst"), children => !children.Elements().Any());
             Assert.Equal("150", (string?)newTiming.Descendants(p + "animMotion").Single()
                 .Element(p + "cBhvr")!.Element(p + "cTn")!.Attribute("dur"));
@@ -370,7 +370,7 @@ namespace OfficeIMO.Tests {
             original.AddCommandAnimation(shape, "play");
             Timing timing = PowerPointPackageFixture.ReadSlideMarkup(original).Timing!;
             AnimateMotion moved = timing.Descendants<AnimateMotion>().Single();
-            ParallelTimeNode motionOwner = moved.Ancestors<ParallelTimeNode>().First();
+            SequenceTimeNode motionOwner = moved.Ancestors<SequenceTimeNode>().First();
             moved.Remove();
             motionOwner.InsertAfterSelf(new SequenceTimeNode(new CommonTimeNode(new ChildTimeNodeList(moved)) {
                 Id = 100U, Duration = "indefinite"

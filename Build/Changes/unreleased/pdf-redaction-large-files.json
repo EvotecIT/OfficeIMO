@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Redaction works on large PDFs, such as scans of tens of megabytes, and on pages with several areas over one image. The leftover check now reads streams up to `MaxDecodedStreamBytes`, and a file that can't be checked completely is still refused.",
+  "pr": 5152
+}

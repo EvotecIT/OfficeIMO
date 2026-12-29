@@ -133,7 +133,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     }
                 }
 
-                if (BiffFormulaAnchor.TryGetFirstRangeAnchor(ranges, out int formulaRow, out int formulaColumn)) {
+                if (BiffFormulaAnchor.TryGetRuleAnchor(ranges, out int formulaRow, out int formulaColumn)) {
                     if (!TryDecodeFormulaLayout(payload, formula1Layout, formulaRow, formulaColumn, externSheets, externalReferences, sheetNames, definedNames, out formula1, out formulaFailure)
                         || (modelValidationType != LegacyXlsDataValidationType.None && string.IsNullOrWhiteSpace(formula1))
                         || !TryDecodeFormulaLayout(payload, formula2Layout, formulaRow, formulaColumn, externSheets, externalReferences, sheetNames, definedNames, out formula2, out formulaFailure)) {

@@ -238,7 +238,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            CellRange anchorRange = ranges[0];
+            CellRange anchorRange = GetEnclosingRange(ranges);
             if (!TryEncodeFormula(formulas[0], sheetIndex, formulaNameIndex, anchorRange, out byte[] formula1Tokens, out reason)) {
                 return false;
             }

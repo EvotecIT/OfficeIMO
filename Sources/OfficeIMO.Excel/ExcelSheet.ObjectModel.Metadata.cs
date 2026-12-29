@@ -47,9 +47,11 @@ namespace OfficeIMO.Excel {
             cancellationToken.ThrowIfCancellationRequested();
             RemapShiftedHyperlinks(firstAffectedRow, rowDelta, lastDeletedRow: null);
             cancellationToken.ThrowIfCancellationRequested();
+            StateRuleFormulasForFirstCell();
             RemapShiftedDataValidations(firstAffectedRow, rowDelta, lastDeletedRow: null);
             cancellationToken.ThrowIfCancellationRequested();
             RemapShiftedConditionalFormatting(firstAffectedRow, rowDelta, lastDeletedRow: null);
+            StateRuleFormulasForOrigin();
             cancellationToken.ThrowIfCancellationRequested();
             RemapShiftedSparklines(firstAffectedRow, rowDelta, lastDeletedRow: null);
             cancellationToken.ThrowIfCancellationRequested();
@@ -84,9 +86,12 @@ namespace OfficeIMO.Excel {
             cancellationToken.ThrowIfCancellationRequested();
             RemapShiftedHyperlinks(firstDeletedRow, rowDelta, lastDeletedRow);
             cancellationToken.ThrowIfCancellationRequested();
+            StateRuleFormulasForFirstCell(ExcelReference.Parse(
+                ExcelA1.CellReference(firstDeletedRow, 1) + ":" + ExcelA1.CellReference(lastDeletedRow, ExcelA1.MaxColumns)));
             RemapShiftedDataValidations(firstDeletedRow, rowDelta, lastDeletedRow);
             cancellationToken.ThrowIfCancellationRequested();
             RemapShiftedConditionalFormatting(firstDeletedRow, rowDelta, lastDeletedRow);
+            StateRuleFormulasForOrigin();
             cancellationToken.ThrowIfCancellationRequested();
             RemapShiftedSparklines(firstDeletedRow, rowDelta, lastDeletedRow);
             cancellationToken.ThrowIfCancellationRequested();

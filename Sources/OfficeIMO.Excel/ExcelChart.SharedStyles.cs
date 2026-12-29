@@ -10,6 +10,7 @@ namespace OfficeIMO.Excel {
             for (int seriesIndex = 0; seriesIndex < seriesStyles.Count; seriesIndex++) {
                 ExcelChartSeries style = seriesStyles[seriesIndex];
                 OfficeSeries? authored = authoredSeries?[seriesIndex];
+                bool isStock = FindSeriesByChartIndex(seriesIndex).Parent.Is(C, "stockChart");
                 changed |= ApplySeriesByChartIndex(seriesIndex,
                     (OfficeXmlNode series) => ApplyAuthoredSeriesStyle(series, style, authored?.Color));
 
@@ -25,6 +26,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
+                if (isStock && authored is { HasExplicitMarkerVisibility: false, MarkerShape: null, MarkerSize: null, MarkerOutlineColor: null, MarkerOutlineWidth: null }) continue;
                 changed |= ApplySeriesMarkerByChartIndex(seriesIndex, (OfficeXmlNode marker) => ApplyMarker(
                     marker,
                     style.ShowMarkers ? MapMarkerStyle(style.MarkerShape) : OfficeChartMarkerShape.None,
@@ -89,7 +91,11 @@ namespace OfficeIMO.Excel {
 
         private static void ApplyAuthoredSeriesStyle(OfficeXmlNode series,
             ExcelChartSeries style, OfficeColor? authoredColor = null) {
-            bool reenableLine = style.ConnectLine && IsLineScatterOrRadarSeries(series) &&
+            // High-low lines and up/down bars draw a stock chart, so its series have a line only when the caller styles one.
+            bool wantsLine = !series.Parent.Is(C, "stockChart") || !string.IsNullOrWhiteSpace(style.SeriesColorArgb) ||
+                style.SeriesLineWidth.HasValue || style.SeriesLineDashStyle.HasValue ||
+                style.SeriesStyle is { ShowOutline: not false } outlined && (outlined.OutlineColor.HasValue || outlined.OutlineWidth.HasValue);
+            bool reenableLine = style.ConnectLine && wantsLine && IsLineScatterOrRadarSeries(series) &&
                 series.Child(C, "spPr").Child(A, "ln").Child(A, "noFill").Exists;
             bool hasShapeStyle = !string.IsNullOrWhiteSpace(style.SeriesColorArgb) ||
                                  style.SeriesLineWidth.HasValue || style.SeriesLineDashStyle.HasValue ||

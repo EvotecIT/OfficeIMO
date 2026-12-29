@@ -35,13 +35,13 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Reads a master's current colours and fonts without restyling its native layouts.</summary>
-        internal PowerPointLayoutTheme ReadLayoutTheme(int masterIndex = 0) => ReadLayoutTheme(MasterPartRef(masterIndex), default, default);
+        internal PowerPointLayoutTheme ReadLayoutTheme(int masterIndex = 0) => ReadLayoutTheme(MasterPartRef(masterIndex), default, default, default);
 
         /// <summary>
         /// Reads a master's current colours and fonts, with the colour and font schemes a theme override puts in their
-        /// place when given.
+        /// place when given, through the color map of the slide or layout, else the one of the master.
         /// </summary>
-        internal PowerPointLayoutTheme ReadLayoutTheme(PowerPointPartRef master, OfficeXmlNode colorsOverride, OfficeXmlNode fontsOverride) {
+        internal PowerPointLayoutTheme ReadLayoutTheme(PowerPointPartRef master, OfficeXmlNode colorsOverride, OfficeXmlNode fontsOverride, OfficeXmlNode map) {
             OfficeTheme theme = _layoutTheme?.Theme ?? _baseTheme ?? OfficeTheme.Default;
             OfficeXmlNode nativeTheme = master.IsNone ? default : master.RelatedPart(PowerPointPartRef.ThemeRelationshipType).Root;
             OfficeXmlNode elements = nativeTheme.Child(OfficeXmlNamespaces.DrawingML, "themeElements");
@@ -60,10 +60,11 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
+            if (map.IsNone && !master.IsNone) map = PowerPointColorMap.Of(master.Root);
             OfficeThemePalette palette = theme.Palette.With(
-                background: Read("lt1"),
-                text: Read("dk1"),
-                textMuted: Read("dk2"),
+                background: Read(PowerPointColorMap.Slot(map, "bg1")),
+                text: Read(PowerPointColorMap.Slot(map, "tx1")),
+                textMuted: Read(PowerPointColorMap.Slot(map, "tx2")),
                 accent1: Read("accent1"),
                 accent2: Read("accent2"),
                 accent3: Read("accent3"),
@@ -79,7 +80,7 @@ namespace OfficeIMO.PowerPoint {
             string? name = nativeTheme.Attribute("name");
             return PowerPointLayoutTheme.From(theme.WithName(string.IsNullOrWhiteSpace(name) ? theme.Name : name!)
                 .WithPalette(palette).WithFonts(fonts)
-                .WithSurfaces(theme.Surfaces.With(surface: Read("lt2"))));
+                .WithSurfaces(theme.Surfaces.With(surface: Read(PowerPointColorMap.Slot(map, "bg2")))));
         }
 
         private static string? LatinTypeface(OfficeXmlNode fontScheme, string font) =>
