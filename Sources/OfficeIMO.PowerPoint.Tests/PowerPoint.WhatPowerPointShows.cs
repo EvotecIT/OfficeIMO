@@ -181,6 +181,29 @@ namespace OfficeIMO.Tests {
             Assert.Empty(deck.ValidateWithSchema());
         }
 
+        // The fit is measured for level lines, which says nothing about turned ones.
+        [Fact]
+        public void SavingLeavesTheFitOfVerticalTextAlone() {
+            using var deck = PowerPointDocument.Create();
+            PowerPointSlide slide = deck.AddSlide();
+            string text = string.Join(" ", Enumerable.Repeat("Every boat that arrives before noon is written down.", 8));
+            PowerPointTextBox stored = slide.AddTextBox(text, Points(20), Points(20), Points(300), Points(100));
+            stored.FontSize = Points(20);
+            stored.TextAutoFit = PowerPointTextAutoFit.Normal;
+            PowerPointTextBox turned = (PowerPointTextBox)slide.DuplicateShape(stored);
+            turned.TextDirection = OfficeDrawingTextDirection.Vertical;
+            deck.ToBytes();
+            double? scale = stored.TextAutoFitOptions!.Value.FontScalePercent;
+            Assert.NotNull(scale);
+            Assert.Null(turned.TextAutoFitOptions!.Value.FontScalePercent);
+
+            stored.TextDirection = OfficeDrawingTextDirection.Vertical270;
+            stored.Text = "Short";
+            deck.ToBytes();
+
+            Assert.Equal(scale, stored.TextAutoFitOptions!.Value.FontScalePercent);
+        }
+
         // Versions 4.0 and 4.1 kept the light color of a dark deck in the dark slot, and named the slots in the slides.
         [Theory]
         [InlineData(true)]
@@ -233,6 +256,12 @@ namespace OfficeIMO.Tests {
             original.Remove();
             Assert.Equal("Arrive", copy.NodeTexts[0]);
             Assert.Empty(deck.ValidateWithSchema());
+
+            // The parts of a diagram go with it, its stored drawing too.
+            string[] kept = PackageEntries.Names(deck.ToBytes()).Where(name => name.Contains("diagrams/")).ToArray();
+            Assert.Equal(kept.Length, kept.Select(name => new string(name.Where(letter => !char.IsDigit(letter)).ToArray())).Distinct().Count());
+            copy.Remove();
+            Assert.DoesNotContain(PackageEntries.Names(deck.ToBytes()), name => name.Contains("diagrams/"));
         }
 
         private static string[] Lines(PowerPointDocument deck) => Slide(deck).Descendants(A + "tr").SelectMany((row, r) => row.Elements(A + "tc").SelectMany((cell, c) =>

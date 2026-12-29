@@ -28,8 +28,8 @@ namespace OfficeIMO.PowerPoint {
         private void StoreTextFitting(bool storeScale) {
             if (_fittedTextBoxes == null) return;
             foreach (PowerPointTextBox textBox in _fittedTextBoxes.Values.ToList()) {
-                // A box can be gone, alone or with its slide.
-                if (!textBox.TryGetPackageElement(out _, out _) || !textBox.XmlElement.Parent.Exists || textBox.FlowsInColumns) continue;
+                // A box can be gone, alone or with its slide. Only text in one column of level lines is measured.
+                if (!textBox.TryGetPackageElement(out _, out _) || !textBox.XmlElement.Parent.Exists || textBox.FlowsInColumns || textBox.IsTextTurned) continue;
                 if (textBox.TextAutoFit == PowerPointTextAutoFit.Normal && storeScale) textBox.StoreShrinkScale();
                 else if (textBox.TextAutoFit == PowerPointTextAutoFit.Shape) textBox.StoreFittingHeight();
             }
@@ -41,6 +41,8 @@ namespace OfficeIMO.PowerPoint {
 
         internal bool FlowsInColumns => int.TryParse(PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(this, "numCol"),
             System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int columns) && columns > 1;
+
+        internal bool IsTextTurned => PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(this, "vert") is not (null or "horz");
 
         internal void StoreShrinkScale() {
             double scale = PowerPointSlideImageRenderer.MeasureShrinkScale(this, 0D, inSteps: true);
@@ -54,7 +56,7 @@ namespace OfficeIMO.PowerPoint {
 
         internal void StoreFittingHeight() {
             // The text area of other shapes is only a part of their height, and a group can stretch what it holds.
-            if (!XmlElement.Parent.Is(OfficeXmlNamespaces.PresentationML, "spTree") || PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(this, "vert") is not (null or "horz")
+            if (!XmlElement.Parent.Is(OfficeXmlNamespaces.PresentationML, "spTree")
                 || XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(OfficeXmlNamespaces.DrawingML, "prstGeom").Attribute("prst") is not (null or "rect")
                 || PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(this, "wrap") == "none"
                 || !TryGetExportBoundsPoints(out double left, out double top, out double width, out double current)
