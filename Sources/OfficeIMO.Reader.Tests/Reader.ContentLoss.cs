@@ -57,6 +57,7 @@ public sealed class ReaderContentLossTests {
     [InlineData("[1] Smith, J. (2024). A reference.\n[2] Kowalska, A. (2025).", "Kowalska")]
     [InlineData("<not really xml, just a note about a < b", "just a note")]
     [InlineData("<see the note> about the budget", "about the budget")]
+    [InlineData("<see note = \"draft\", then the budget", "then the budget")]
     public void ProseThatOpensWithABracketStaysText(string text, string expected) {
         OfficeDocumentReadResult result = ReaderTestReaders.All.ReadDocument(Encoding.UTF8.GetBytes(text));
         Assert.Equal(ReaderInputKind.Text, result.Kind);
@@ -149,6 +150,16 @@ public sealed class ReaderContentLossTests {
         ReaderTable table = Assert.Single(result.Tables, item => item.Kind == "excel-table");
         Assert.Equal("First", table.Rows[0][0]);
         Assert.InRange(table.Rows.Count, 1, 101);
+    }
+
+    [Theory]
+    [InlineData("<root note=\"")]
+    [InlineData("<ns:root xmlns:ns='urn:example'\n  id = \"1\" note=\"")]
+    public void UnnamedXmlIsRecognizedWhenItsOpeningTagIsLongerThanTheInspectedPart(string start) {
+        string close = start.StartsWith("<ns:", StringComparison.Ordinal) ? "</ns:root>" : "</root>";
+        OfficeDocumentReadResult result = ReaderTestReaders.All.ReadDocument(Encoding.UTF8.GetBytes(start + new string('x', 100_000) + "\"><item>kept</item>" + close));
+        Assert.Equal(ReaderInputKind.Xml, result.Kind);
+        Assert.Contains(result.Tables.SelectMany(table => table.Rows), row => row.Contains("kept"));
     }
 
     [Fact]

@@ -211,8 +211,43 @@ internal static partial class DocumentReaderEngine {
     /// <summary>Tells a root element from prose in angle brackets: anything after its name has to be an attribute.</summary>
     private static bool LooksLikeXmlRoot(string text, string rootName, string rootTag) {
         if (text.StartsWith("<!", StringComparison.Ordinal) || text.StartsWith("<?", StringComparison.Ordinal)) return true;
-        if (rootName.Length == 0 || !char.IsLetter(rootName[0]) && rootName[0] != '_') return false;
+        if (rootName.Length == 0) return IsUnfinishedOpeningTag(text);
+        if (!char.IsLetter(rootName[0]) && rootName[0] != '_') return false;
         string attributes = rootTag.Substring(1 + rootName.Length).TrimEnd('>').TrimEnd('/').Trim();
         return attributes.Length == 0 || attributes.IndexOf('=') > 0;
+    }
+
+    /// <summary>Whether an element name and quoted attributes run to the end of the text, as when a long value fills the inspected part.</summary>
+    private static bool IsUnfinishedOpeningTag(string text) {
+        int position = 1;
+        if (!SkipName()) return false;
+        for (int attributes = 0; ; attributes++) {
+            int nameEnd = position;
+            SkipWhitespace();
+            if (position == text.Length) return attributes > 0;
+            if (position == nameEnd || !SkipName()) return false;
+            SkipWhitespace();
+            if (position == text.Length) return attributes > 0;
+            if (text[position++] != '=') return false;
+            SkipWhitespace();
+            if (position == text.Length) return attributes > 0;
+            char quote = text[position++];
+            if (quote is not ('"' or '\'')) return false;
+            int end = text.IndexOf(quote, position);
+            int length = (end < 0 ? text.Length : end) - position;
+            if (text.IndexOf('<', position, length) >= 0) return false;
+            if (end < 0) return true;
+            position = end + 1;
+        }
+
+        void SkipWhitespace() {
+            while (position < text.Length && char.IsWhiteSpace(text[position])) position++;
+        }
+
+        bool SkipName() {
+            if (position == text.Length || !char.IsLetter(text[position]) && text[position] != '_') return false;
+            while (position < text.Length && (char.IsLetterOrDigit(text[position]) || text[position] is '_' or '-' or '.' or ':')) position++;
+            return true;
+        }
     }
 }
