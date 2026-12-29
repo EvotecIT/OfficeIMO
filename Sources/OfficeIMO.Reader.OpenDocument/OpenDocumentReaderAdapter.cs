@@ -167,7 +167,10 @@ internal static partial class OpenDocumentReaderAdapter {
         var result = new OdfLoadOptions { Password = options.OpenPassword,
             DeferBinaryPayloads = options.Projection == ReaderProjection.TextAndMetadata };
         if (options.MaxInputBytes.HasValue) result.MaxInputBytes = options.MaxInputBytes.Value;
-        if (formatOptions.MaxXmlCharacters.HasValue) result.MaxXmlCharacters = formatOptions.MaxXmlCharacters.Value;
+        if (formatOptions.MaxXmlCharacters is long characters) {
+            result.MaxXmlCharacters = options.StrictFormatLimits && characters == ReaderOptions.DefaultOpenXmlMaxCharactersInPart
+                ? ReaderOptions.SafeXmlCharacters : characters;
+        }
         return result;
     }
 

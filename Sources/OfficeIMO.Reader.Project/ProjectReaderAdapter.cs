@@ -15,8 +15,21 @@ internal static class ProjectReaderAdapter {
     }
 
     private static ProjectLoadOptions Limits(ReaderOptions options) {
-        var limits = ProjectLoadOptions.UntrustedDefaults;
-        if (options.MaxInputBytes.HasValue) limits.MaxInputBytes = Math.Min(limits.MaxInputBytes, options.MaxInputBytes.Value);
+        if (options.StrictFormatLimits) {
+            var strict = ProjectLoadOptions.UntrustedDefaults;
+            strict.MaxInputBytes = Math.Min(strict.MaxInputBytes, options.MaxInputBytes ?? long.MaxValue);
+            return strict;
+        }
+        var limits = new ProjectLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly };
+        if (options.MaxInputBytes is not long maximum) return limits;
+        // A schedule larger than the default size also holds more records, so those budgets grow with it.
+        maximum = Math.Min(maximum, int.MaxValue);
+        double growth = Math.Max(1D, maximum / (double)limits.MaxInputBytes);
+        limits.MaxInputBytes = maximum;
+        limits.MaxTasks = (int)(limits.MaxTasks * growth);
+        limits.MaxEntities = (int)(limits.MaxEntities * growth);
+        limits.MaxNativeValues = (int)(limits.MaxNativeValues * growth);
+        limits.MaxTimephasedValues = (int)(limits.MaxTimephasedValues * growth);
         return limits;
     }
 

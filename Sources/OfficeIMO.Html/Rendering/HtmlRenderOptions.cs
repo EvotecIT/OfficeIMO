@@ -214,10 +214,16 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     public int MaxSurfaceHeight { get; set; } = 32768;
 
     /// <summary>Maximum pages laid out by one paged render operation.</summary>
-    public int MaxPages { get; set; } = 1000;
+    public int MaxPages { get; set; } = 10_000;
 
-    /// <summary>Maximum visual nodes materialized while slicing or composing retained surfaces.</summary>
-    public int MaxProjectedVisuals { get; set; } = 1_000_000;
+    /// <summary>Maximum visual nodes materialized while slicing or composing retained surfaces. Unless set, the limit is
+    /// 1,000,000 and grows with the size of the document being rendered.</summary>
+    public int MaxProjectedVisuals {
+        get => _maxProjectedVisuals ?? ScaleToDocument(1_000_000, 20);
+        set => _maxProjectedVisuals = value;
+    }
+
+    private int? _maxProjectedVisuals;
 
     /// <summary>Maximum element nesting depth processed by the layout engine.</summary>
     public int MaxLayoutDepth { get; set; } = 256;
@@ -230,12 +236,19 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
 
     /// <summary>Maximum DOM nodes accepted after parsing and before style or layout work begins.</summary>
     public int MaxHtmlNodes {
-        get => _maxHtmlNodes ?? 100_000;
+        get => _maxHtmlNodes ?? HtmlConversionLimits.DefaultMaxHtmlNodes;
         set => _maxHtmlNodes = value;
     }
 
     private int? _maxHtmlNodes;
     internal bool HasExplicitHtmlNodeLimit => _maxHtmlNodes.HasValue;
+
+    // Counted when a render starts, so that work limits the caller did not set allow for a long document
+    // while a small one still cannot ask for more than its size explains.
+    internal int DocumentNodeCount { get; set; }
+
+    private int ScaleToDocument(int minimum, int perNode) =>
+        (int)Math.Min(int.MaxValue, Math.Max(minimum, (long)DocumentNodeCount * perNode));
 
     /// <summary>Maximum total repeated background-image tiles accepted in one render operation.</summary>
     public int MaxBackgroundImageTiles { get; set; } = 16384;
@@ -282,16 +295,28 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     public int MaxColumns { get; set; } = 64;
 
     /// <summary>Maximum rows accepted in one rendered HTML table.</summary>
-    public int MaxTableRows { get; set; } = 4_096;
+    public int MaxTableRows { get; set; } = 1_000_000;
 
     /// <summary>Maximum columns accepted in one rendered HTML table.</summary>
     public int MaxTableColumns { get; set; } = 1_024;
 
-    /// <summary>Maximum candidate edge segments resolved for one collapsed-border table.</summary>
-    public int MaxCollapsedTableBorderSegments { get; set; } = 100_000;
+    /// <summary>Maximum candidate edge segments resolved for one collapsed-border table. Unless set, the limit is 100,000
+    /// and grows with the size of the document being rendered.</summary>
+    public int MaxCollapsedTableBorderSegments {
+        get => _maxCollapsedTableBorderSegments ?? ScaleToDocument(100_000, 10);
+        set => _maxCollapsedTableBorderSegments = value;
+    }
 
-    /// <summary>Maximum element layout operations allowed in one render.</summary>
-    public int MaxLayoutOperations { get; set; } = 1_000_000;
+    private int? _maxCollapsedTableBorderSegments;
+
+    /// <summary>Maximum element layout operations allowed in one render. Unless set, the limit is 1,000,000 and grows
+    /// with the size of the document being rendered.</summary>
+    public int MaxLayoutOperations {
+        get => _maxLayoutOperations ?? ScaleToDocument(1_000_000, 100);
+        set => _maxLayoutOperations = value;
+    }
+
+    private int? _maxLayoutOperations;
 
     /// <summary>Maximum normalized UTF-16 characters retained in one CSS running-string value.</summary>
     public int MaxRunningStringCharacters { get; set; } = 4_096;
@@ -364,7 +389,8 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         target.MaxSurfaceWidth = MaxSurfaceWidth;
         target.MaxSurfaceHeight = MaxSurfaceHeight;
         target.MaxPages = MaxPages;
-        target.MaxProjectedVisuals = MaxProjectedVisuals;
+        target._maxProjectedVisuals = _maxProjectedVisuals;
+        target.DocumentNodeCount = DocumentNodeCount;
         target.MaxLayoutDepth = MaxLayoutDepth;
         target.MaxInputCharacters = MaxInputCharacters;
         target._maxHtmlNodes = _maxHtmlNodes;
@@ -384,8 +410,8 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         target.MaxColumns = MaxColumns;
         target.MaxTableRows = MaxTableRows;
         target.MaxTableColumns = MaxTableColumns;
-        target.MaxCollapsedTableBorderSegments = MaxCollapsedTableBorderSegments;
-        target.MaxLayoutOperations = MaxLayoutOperations;
+        target._maxCollapsedTableBorderSegments = _maxCollapsedTableBorderSegments;
+        target._maxLayoutOperations = _maxLayoutOperations;
         target.MaxRunningStringCharacters = MaxRunningStringCharacters;
         target.ResponsiveImageCandidateLimit = ResponsiveImageCandidateLimit;
         target.ResponsiveImageSizesCharacterLimit = ResponsiveImageSizesCharacterLimit;

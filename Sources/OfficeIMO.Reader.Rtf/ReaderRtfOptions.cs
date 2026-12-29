@@ -21,7 +21,17 @@ public sealed class ReaderRtfOptions {
     /// <summary>
     /// Options passed to the shared RTF parser and semantic binder.
     /// </summary>
-    public RtfLoadOptions? LoadOptions { get; set; } = OfficeIMO.Rtf.RtfLoadOptions.UntrustedDefaults;
+    public RtfLoadOptions? LoadOptions {
+        get => _loadOptions ??= new RtfLoadOptions();
+        set => _loadOptions = value;
+    }
+
+    private RtfLoadOptions? _loadOptions;
+
+    /// <summary>The options to read with: a copy of the caller's, or the defaults for ordinary or safe ingestion.</summary>
+    internal RtfLoadOptions ResolveLoadOptions(bool strict) =>
+        _loadOptions != null ? CloneReadOptions(_loadOptions)! : strict ? RtfLoadOptions.UntrustedDefaults : new RtfLoadOptions();
+
 
     /// <summary>
     /// When true, emits one or more chunks per top-level RTF block. Default: true.
@@ -60,7 +70,7 @@ public sealed class ReaderRtfOptions {
     /// Creates a defensive copy for handler registration reuse.
     /// </summary>
     public ReaderRtfOptions Clone() => new ReaderRtfOptions {
-        LoadOptions = CloneReadOptions(LoadOptions),
+        LoadOptions = CloneReadOptions(_loadOptions),
         ChunkByBlock = ChunkByBlock,
         IncludeHeadersAndFooters = IncludeHeadersAndFooters,
         IncludeNotes = IncludeNotes,
@@ -70,7 +80,7 @@ public sealed class ReaderRtfOptions {
     };
 
     internal static RtfLoadOptions? CloneReadOptions(RtfLoadOptions? options) {
-        if (options is null) return OfficeIMO.Rtf.RtfLoadOptions.UntrustedDefaults;
+        if (options is null) return null;
 
         return new RtfLoadOptions {
             DeferBinaryPayloads = options.DeferBinaryPayloads,

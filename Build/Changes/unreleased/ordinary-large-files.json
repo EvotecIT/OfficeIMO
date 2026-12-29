@@ -1,0 +1,22 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO",
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Html.Rtf",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Reader.Core",
+    "OfficeIMO.Reader.Html",
+    "OfficeIMO.Reader.OpenDocument",
+    "OfficeIMO.Reader.Project",
+    "OfficeIMO.Reader.Rtf",
+    "OfficeIMO.Rtf",
+    "OfficeIMO.Tool",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Workflows",
+    "PSWriteOffice",
+    "OfficeIMO Studio"
+  ],
+  "description": "Large scans in PDFs, HTML reports of more than 4,096 table rows or 1,000 pages, RTF files with photographs, Office, Project and command-line inputs above the old size limits, long Word charts and PDF comparisons beyond 100 pages now work without raising a limit. `UntrustedDefaults` and `ReaderOptions.CreateSafeIngestion` keep the tight limits for uploaded files."
+}

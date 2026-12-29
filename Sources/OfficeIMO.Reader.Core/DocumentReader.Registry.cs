@@ -105,8 +105,8 @@ internal static partial class DocumentReaderEngine {
     internal static ReaderInputLimitProbe? ResolveStreamInputLimitProbe(string? sourceName, ReaderOptions options) {
         if (options.DetectionInspectContainers && string.IsNullOrEmpty(TryGetExtension(sourceName)) &&
             TryResolveCustomHandlerByKind(ReaderInputKind.Project, false, out var project) &&
-            project.MaxInputBytesCeiling is long ceiling) {
-            // A nameless stream has no extension policy. Apply the registered ceiling as soon as
+            (project.MaxInputBytesCeiling ?? (options.MaxInputBytes.HasValue ? null : project.DefaultMaxInputBytes)) is long ceiling) {
+            // A nameless stream has no extension policy. Apply the registered limit as soon as
             // the bounded prefix contains enough of the compound directory to identify Project.
             int length = Math.Max(1, Math.Min(options.DetectionMaxProbeBytes, ReaderOptions.MaxDetectionProbeBytes));
             return new ReaderInputLimitProbe(length, prefix => {
@@ -176,6 +176,7 @@ internal static partial class DocumentReaderEngine {
             FolderOptions = source?.FolderOptions == null ? null : NormalizeFolderOptions(source.FolderOptions),
             MaxInputBytes = source?.MaxInputBytes,
             InputByteBudget = source?.InputByteBudget,
+            StrictFormatLimits = source?.StrictFormatLimits ?? false,
             ResourceLimits = source?.ResourceLimits?.CloneValidated(),
             Inspection = source?.Inspection?.CloneValidated(),
             TextEncoding = source?.TextEncoding == null ? null : (Encoding)source.TextEncoding.Clone(),

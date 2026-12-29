@@ -20,13 +20,14 @@ public sealed class HtmlLoadOptions {
     private HtmlInputTrust _trust = HtmlInputTrust.Untrusted;
     private HtmlUrlPolicy _urlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile();
     private HtmlUrlPolicy _resourceUrlPolicy = CreateResourcePolicy(HtmlUrlPolicy.CreateWebOnlyProfile());
-    private HtmlConversionLimits _limits = HtmlConversionLimits.UntrustedDefaults;
+    private HtmlConversionLimits _limits = HtmlConversionLimits.Default;
     private bool _urlPolicyExplicit;
     private bool _resourceUrlPolicyExplicit;
     private bool _limitsExplicit;
 
-    /// <summary>Creates bounded, web-only options for untrusted HTML. They match the defaults.</summary>
-    public static HtmlLoadOptions UntrustedDefaults => new HtmlLoadOptions();
+    /// <summary>Creates bounded, web-only options for untrusted HTML. They match the defaults, except that
+    /// <see cref="HtmlConversionLimits.UntrustedDefaults"/> replaces the larger default limits.</summary>
+    public static HtmlLoadOptions UntrustedDefaults => new HtmlLoadOptions { Limits = HtmlConversionLimits.UntrustedDefaults };
 
     /// <summary>Creates compatibility-oriented defaults for caller-trusted HTML.</summary>
     public static HtmlLoadOptions CreateTrustedProfile() => new HtmlLoadOptions {
@@ -106,8 +107,8 @@ public sealed class HtmlLoadOptions {
             BaseUri = BaseUri,
             UrlPolicy = (UrlPolicy ?? ResolveDefaultUrlPolicy(Trust)).Clone(),
             ResourceUrlPolicy = (ResourceUrlPolicy ?? ResolveDefaultResourceUrlPolicy(Trust)).Clone(),
-            Limits = (Limits ?? HtmlConversionLimits.UntrustedDefaults).Clone(),
-            MaxResponsiveImageCandidates = (Limits ?? HtmlConversionLimits.UntrustedDefaults).MaxResponsiveImageCandidates,
+            Limits = (Limits ?? HtmlConversionLimits.Default).Clone(),
+            MaxResponsiveImageCandidates = (Limits ?? HtmlConversionLimits.Default).MaxResponsiveImageCandidates,
             MediaContext = Profile == HtmlConversionProfile.HighFidelityPrint
                 ? HtmlCssMediaContext.Print
                 : HtmlCssMediaContext.Screen
@@ -167,7 +168,7 @@ public sealed class HtmlLoadOptions {
     private static HtmlConversionLimits ResolveDefaultLimits(HtmlInputTrust trust) =>
         trust == HtmlInputTrust.Trusted
             ? new HtmlConversionLimits()
-            : HtmlConversionLimits.UntrustedDefaults;
+            : HtmlConversionLimits.Default;
 
     private static HtmlUrlPolicy ResolveDefaultUrlPolicy(HtmlInputTrust trust) =>
         trust == HtmlInputTrust.Trusted

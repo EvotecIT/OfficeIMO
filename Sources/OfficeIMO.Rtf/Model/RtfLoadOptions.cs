@@ -11,10 +11,14 @@ public sealed class RtfLoadOptions {
     /// requires eager semantic binary serialization; the ordinary profile remains available.</remarks>
     public bool DeferBinaryPayloads { get; set; }
     /// <summary>
-    /// Creates the bounded profile for RTF received from an untrusted source. It matches the defaults:
-    /// embedded OLE objects and file-table references are omitted from the semantic model.
+    /// Creates the tightly bounded profile for RTF received from an untrusted source: 16 MiB of input and smaller
+    /// budgets than the defaults. As with the defaults, embedded OLE objects and file-table references are
+    /// omitted from the semantic model.
     /// </summary>
-    public static RtfLoadOptions UntrustedDefaults => new RtfLoadOptions();
+    public static RtfLoadOptions UntrustedDefaults => new RtfLoadOptions {
+        MaxInputBytes = 16L * 1024 * 1024,
+        Limits = RtfReadLimits.CreateUntrusted()
+    };
 
     /// <summary>
     /// Creates the former permissive compatibility profile. This profile has no size or count limits,
@@ -29,14 +33,14 @@ public sealed class RtfLoadOptions {
         HyperlinkPolicy = RtfHyperlinkReadPolicy.AllowAll
     };
 
-    /// <summary>Maximum source bytes accepted by byte, file and stream loading. Defaults to 16 MiB.</summary>
+    /// <summary>Maximum source bytes accepted by byte, file and stream loading. Defaults to 256 MiB.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is zero or negative.</exception>
     public long MaxInputBytes {
         get => _maxInputBytes;
         set => _maxInputBytes = value > 0 ? value : throw new ArgumentOutOfRangeException(nameof(MaxInputBytes), value, "The limit must be positive.");
     }
 
-    private long _maxInputBytes = 16L * 1024 * 1024;
+    private long _maxInputBytes = 256L * 1024 * 1024;
 
     /// <summary>Resource budgets applied by the tokenizer, syntax parser and semantic binder.</summary>
     public RtfReadLimits Limits { get; set; } = new RtfReadLimits();
@@ -77,6 +81,22 @@ public sealed class RtfReadLimits {
     /// <summary>Maximum depth used by the explicit legacy compatibility profile.</summary>
     public static int CompatibilityMaxDepth => 512;
 
+    internal static RtfReadLimits CreateUntrusted() => new RtfReadLimits {
+        MaxInputCharacters = 16 * 1024 * 1024,
+        MaxTokens = 1_000_000,
+        MaxGroups = 250_000,
+        MaxTextCharacters = 8_000_000,
+        MaxBinaryPayloadBytes = 4 * 1024 * 1024,
+        MaxTotalBinaryBytes = 8L * 1024 * 1024,
+        MaxImages = 256,
+        MaxImageBytes = 4 * 1024 * 1024,
+        MaxTotalImageBytes = 8L * 1024 * 1024,
+        MaxObjects = 32,
+        MaxObjectBytes = 4 * 1024 * 1024,
+        MaxTotalObjectBytes = 8L * 1024 * 1024,
+        MaxSemanticBlocks = 100_000
+    };
+
     internal static RtfReadLimits CreateUnbounded() => new RtfReadLimits {
         MaxDepth = CompatibilityMaxDepth,
         MaxInputCharacters = null,
@@ -98,43 +118,43 @@ public sealed class RtfReadLimits {
     public int MaxDepth { get; set; } = DefaultMaxDepth;
 
     /// <summary>Maximum source characters accepted before tokenization.</summary>
-    public int? MaxInputCharacters { get; set; } = 16 * 1024 * 1024;
+    public int? MaxInputCharacters { get; set; } = 256 * 1024 * 1024;
 
     /// <summary>Maximum number of tokenizer output tokens, including the end-of-file token.</summary>
-    public int? MaxTokens { get; set; } = 1_000_000;
+    public int? MaxTokens { get; set; } = 32_000_000;
 
     /// <summary>Maximum number of source groups.</summary>
-    public int? MaxGroups { get; set; } = 250_000;
+    public int? MaxGroups { get; set; } = 8_000_000;
 
     /// <summary>Maximum total number of source text characters represented by text tokens.</summary>
-    public long? MaxTextCharacters { get; set; } = 8_000_000;
+    public long? MaxTextCharacters { get; set; } = 256L * 1024 * 1024;
 
     /// <summary>Maximum bytes in one <c>\bin</c> payload.</summary>
-    public int? MaxBinaryPayloadBytes { get; set; } = 4 * 1024 * 1024;
+    public int? MaxBinaryPayloadBytes { get; set; } = 64 * 1024 * 1024;
 
     /// <summary>Maximum total bytes across <c>\bin</c> payloads.</summary>
-    public long? MaxTotalBinaryBytes { get; set; } = 8L * 1024 * 1024;
+    public long? MaxTotalBinaryBytes { get; set; } = 256L * 1024 * 1024;
 
     /// <summary>Maximum number of semantic images.</summary>
-    public int? MaxImages { get; set; } = 256;
+    public int? MaxImages { get; set; } = 10_000;
 
     /// <summary>Maximum decoded bytes in one semantic image.</summary>
-    public int? MaxImageBytes { get; set; } = 4 * 1024 * 1024;
+    public int? MaxImageBytes { get; set; } = 64 * 1024 * 1024;
 
     /// <summary>Maximum decoded bytes across semantic images.</summary>
-    public long? MaxTotalImageBytes { get; set; } = 8L * 1024 * 1024;
+    public long? MaxTotalImageBytes { get; set; } = 256L * 1024 * 1024;
 
     /// <summary>Maximum number of semantic embedded or linked objects.</summary>
-    public int? MaxObjects { get; set; } = 32;
+    public int? MaxObjects { get; set; } = 1_000;
 
     /// <summary>Maximum decoded bytes in one semantic object.</summary>
-    public int? MaxObjectBytes { get; set; } = 4 * 1024 * 1024;
+    public int? MaxObjectBytes { get; set; } = 64 * 1024 * 1024;
 
     /// <summary>Maximum decoded bytes across semantic objects.</summary>
-    public long? MaxTotalObjectBytes { get; set; } = 8L * 1024 * 1024;
+    public long? MaxTotalObjectBytes { get; set; } = 256L * 1024 * 1024;
 
     /// <summary>Maximum number of semantic document blocks produced by binding.</summary>
-    public int? MaxSemanticBlocks { get; set; } = 100_000;
+    public int? MaxSemanticBlocks { get; set; } = 5_000_000;
 
     /// <summary>Returns an independent copy of these limits.</summary>
     public RtfReadLimits Clone() => (RtfReadLimits)MemberwiseClone();

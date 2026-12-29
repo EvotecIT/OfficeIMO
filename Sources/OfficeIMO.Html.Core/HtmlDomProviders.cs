@@ -29,7 +29,7 @@ public sealed class HtmlParseOptions {
     /// <summary>Maximum UTF-16 input characters, or null for no source-length limit.</summary>
     public int? MaxInputCharacters { get; set; } = 72 * 1024 * 1024;
     /// <summary>Maximum tree nodes, excluding the document itself, or null for no node limit.</summary>
-    public int? MaxNodes { get; set; } = 100_000;
+    public int? MaxNodes { get; set; } = 2_000_000;
     /// <summary>Maximum element nesting depth, with the root element at depth one, or null for no depth limit.</summary>
     public int? MaxDepth { get; set; } = 256;
 

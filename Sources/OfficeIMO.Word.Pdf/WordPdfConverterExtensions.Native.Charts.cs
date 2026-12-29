@@ -7,7 +7,9 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private const double NativeEmusPerPoint = 12700D;
         private const int MaxNativeWordChartSeries = 256;
-        private const int MaxNativeWordChartPoints = 4096;
+        private const int MaxNativeWordChartPoints = 1_000_000;
+        // Points across all series, with the gaps of a sparse cache filled in.
+        private const long MaxNativeWordChartTotalPoints = 4_000_000L;
         // The chart fills its wp:extent frame. The bounds only reject degenerate or runaway
         // frames; page-width fitting happens when the drawing is placed (NativeChartDrawingStyle).
         private const double MinNativeWordChartWidthPoints = 72D;
@@ -345,6 +347,7 @@ namespace OfficeIMO.Word.Pdf {
             var automaticColors = new OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartAutomaticColors.SeriesResolutionContext();
 
             int seriesIndex = 0;
+            long totalPoints = 0L;
             foreach ((OfficeXmlNode seriesElement, int originalSeriesIndex) in GetNativeWordOrderedSeriesElements(chartElement)) {
                 if (seriesIndex >= MaxNativeWordChartSeries) {
                     throw new NativeWordChartLimitException("Word chart cache exceeds the maximum supported series count.");
@@ -372,6 +375,11 @@ namespace OfficeIMO.Word.Pdf {
 
                 if (values.Count == 0) {
                     continue;
+                }
+
+                totalPoints += values.Count;
+                if (totalPoints > MaxNativeWordChartTotalPoints) {
+                    throw new NativeWordChartLimitException("Word chart cache exceeds the maximum supported point count.");
                 }
 
                 if (categoryList.Count == 0) {

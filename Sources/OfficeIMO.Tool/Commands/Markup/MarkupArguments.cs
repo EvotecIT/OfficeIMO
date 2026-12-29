@@ -3,7 +3,7 @@ using OfficeIMO.Markup;
 namespace OfficeIMO.Tool.Commands.Markup;
 
 internal sealed class MarkupArguments {
-    internal const long DefaultMaxInputBytes = 64L * 1024L * 1024L;
+    internal const long DefaultMaxInputBytes = 512L * 1024L * 1024L;
 
     internal string Command { get; private set; } = string.Empty;
     internal string? InputPath { get; private set; }

@@ -82,7 +82,7 @@ public sealed partial class HtmlConversionDocument {
     /// parser entry point as converters. The returned DOM may be safely mutated by the caller.
     /// </summary>
     internal static IHtmlDocument ParseSourceDocumentForAnalysis(string html) =>
-        ParseSourceDocumentForAnalysis(html, HtmlConversionLimits.UntrustedDefaults);
+        ParseSourceDocumentForAnalysis(html, HtmlConversionLimits.Default);
 
     /// <summary>Parses a low-level analysis clone using the caller's resolved shared limits.</summary>
     internal static IHtmlDocument ParseSourceDocumentForAnalysis(string html, HtmlConversionLimits limits) =>
@@ -90,7 +90,7 @@ public sealed partial class HtmlConversionDocument {
             html,
             new HtmlLoadOptions {
                 IncludeNormalizedHtml = false,
-                Limits = (limits ?? HtmlConversionLimits.UntrustedDefaults).Clone()
+                Limits = (limits ?? HtmlConversionLimits.Default).Clone()
             })
         .CreateSourceDocumentForConversion();
 

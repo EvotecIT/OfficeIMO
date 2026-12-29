@@ -30,7 +30,7 @@ internal sealed record PdfComparisonResult(IReadOnlyList<PdfDifference> Differen
 /// Text that only moved to another line or page because of an edit before it is not a difference in wording.
 /// </summary>
 internal static class PdfDocumentComparison {
-    internal const int MaximumPages = 300;
+    internal const int MaximumPages = 10_000;
     private const int MaximumTextLength = 2000;
     // Unrelated pages still share some common words and headers.
     private const double SharedPageShare = 0.3;
@@ -47,10 +47,10 @@ internal static class PdfDocumentComparison {
     }
 
     private static PdfReviewComparisonOptions Options() {
-        const long totalPixels = 400_000_000;
+        const long totalPixels = 30_000_000_000L;
         return new PdfReviewComparisonOptions {
             PageAlignment = new PdfPageChangeOptions { MaxPagesPerDocument = MaximumPages, MaxTotalPixels = totalPixels },
-            Visual = new PdfVisualComparisonOptions { MaxPages = MaximumPages, MaxTotalPixels = totalPixels * 3, MaxTotalOutputBytes = 192L * 1024 * 1024 },
+            Visual = new PdfVisualComparisonOptions { MaxPages = MaximumPages, MaxTotalPixels = totalPixels * 3, MaxTotalOutputBytes = 1024L * 1024 * 1024 },
             MaxAlignedPagePairs = MaximumPages, MaxChangedPagePairs = MaximumPages, MaxTextBlocksPerPage = 5000, MaxImagePlacementsPerPage = 2000
         };
     }

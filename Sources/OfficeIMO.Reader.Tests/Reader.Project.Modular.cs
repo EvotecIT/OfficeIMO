@@ -28,13 +28,13 @@ public sealed class ReaderProjectTests {
 
     [Fact]
     public void IdentifiedNamelessProjectStopsBufferingAtTheRegisteredCeiling() {
-        var input = new byte[17 * 1024 * 1024];
+        var input = new byte[65 * 1024 * 1024];
         File.ReadAllBytes(Fixture("delivery.mpp")).CopyTo(input, 0);
         using var stream = new ForwardOnly(input);
         Assert.ThrowsAny<IOException>(() => Reader().ReadDocument(stream, null, new ReaderOptions {
             DetectionMode = ReaderDetectionMode.PreferContent, DetectionMaxProbeBytes = 256 * 1024
         }));
-        Assert.InRange(stream.Consumed, 16L * 1024 * 1024, 16L * 1024 * 1024 + 1);
+        Assert.InRange(stream.Consumed, 64L * 1024 * 1024, 64L * 1024 * 1024 + 1);
     }
 
     private static string Fixture(string file) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Project", file);

@@ -393,7 +393,8 @@ extension lookup that does not open a file.
 
 
 `ReaderOptions.CreateSafeIngestion()` sets a 64 MiB input limit and finite aggregate budgets for chunks,
-characters, blocks, assets and nested content. Its values are a starting policy that applications can tighten:
+characters, blocks, assets and nested content. It also keeps the tight limits for uploaded files in the RTF, HTML,
+Project, OpenDocument and Open XML readers, unless the handler's own options set them. Its values are a starting policy that applications can tighten:
 
 ```csharp
 using OfficeIMO.Reader;

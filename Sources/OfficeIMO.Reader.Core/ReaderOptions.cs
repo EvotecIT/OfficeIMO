@@ -29,6 +29,8 @@ public sealed class ReaderOptions {
     /// </summary>
     public static ReaderOptions CreateSafeIngestion() => new ReaderOptions {
         MaxInputBytes = 64L * 1024 * 1024,
+        StrictFormatLimits = true,
+        OpenXmlMaxCharactersInPart = SafeXmlCharacters,
         OpenXmlMaxPartUncompressedBytes = 32L * 1024 * 1024,
         OpenXmlMaxTotalUncompressedBytes = 128L * 1024 * 1024,
         ResourceLimits = new ReaderResourceLimits {
@@ -37,7 +39,8 @@ public sealed class ReaderOptions {
             MaxNestedInputBytes = 256L * 1024 * 1024, MaxNestedDocuments = 2_000, MaxNestedDepth = 8
         }
     };
-    internal const long DefaultOpenXmlMaxCharactersInPart = 10_000_000L;
+    internal const long DefaultOpenXmlMaxCharactersInPart = 256L * 1024 * 1024;
+    internal const long SafeXmlCharacters = 10_000_000L;
     internal const int DefaultDetectionMaxProbeBytes = 64 * 1024;
     internal const int DefaultDetectionMaxContainerEntries = 512;
     internal const int MaxDetectionProbeBytes = 4 * 1024 * 1024;
@@ -55,6 +58,9 @@ public sealed class ReaderOptions {
 
     // Aggregate ingestion limits must not override the actual handler's default input limit.
     internal long? InputByteBudget { get; set; }
+
+    // Set by CreateSafeIngestion: format handlers then apply their untrusted limits where the caller set none.
+    internal bool StrictFormatLimits { get; set; }
 
     /// <summary>
     /// Default encoding for plain-text input without a Unicode byte-order mark.

@@ -28,12 +28,15 @@ internal static class HtmlRenderInputGuard {
         var limits = new HtmlDomLimitTracker(options.MaxHtmlNodes, null);
         var pending = new Stack<INode>();
         PushChildren(document, pending);
+        int nodes = 0;
         while (pending.Count > 0) {
             cancellationToken.ThrowIfCancellationRequested();
             INode node = pending.Pop();
             limits.RecordNode();
+            nodes++;
             PushChildren(node, pending);
         }
+        options.DocumentNodeCount = nodes;
     }
 
     private static void PushChildren(INode node, Stack<INode> pending) {

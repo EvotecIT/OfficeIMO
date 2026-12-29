@@ -11,6 +11,21 @@ using OfficeIMO.TestSupport.OpenXml;
 namespace OfficeIMO.Tests;
 
 public sealed class WordSharedChartPdfTests {
+    [Theory]
+    [InlineData(OfficeChartType.Line)]
+    [InlineData(OfficeChartType.ColumnClustered)]
+    public void ChartWithThousandsOfPointsIsDrawnInPdf(OfficeChartType kind) {
+        const int points = 6_000;
+        using var document = WordDocument.Create();
+        document.AddChart(kind, new OfficeChartData(Enumerable.Range(1, points).Select(day => "Day " + day).ToArray(),
+            new[] { new OfficeSeries("Readings", Enumerable.Range(1, points).Select(day => (double)(day % 97)).ToArray()) }));
+
+        var conversion = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
+
+        Assert.NotEmpty(conversion.Value.ToBytes());
+        Assert.DoesNotContain(conversion.Report.Warnings, warning => warning.Code == "unsupported-chart");
+    }
+
     [Fact]
     public void NativeThreeDimensionalPointStyleIsFlattenedForPdf() {
         using var document = WordDocument.Create();

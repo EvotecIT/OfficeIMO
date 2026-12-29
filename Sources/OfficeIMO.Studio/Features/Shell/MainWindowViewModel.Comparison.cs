@@ -12,7 +12,7 @@ public sealed record ComparisonDifference(int PageNumber, string Label, PdfVisua
 }
 
 public sealed partial class MainWindowViewModel {
-    private const int MaximumComparisonPages = 100;
+    private const int MaximumComparisonPages = 1_000;
     private const long MaximumComparisonRasterPixels = 4_000_000;
     private CancellationTokenSource? _comparisonReportCancellation;
     private PdfVisualComparisonReport? _comparisonReport;
@@ -83,8 +83,8 @@ public sealed partial class MainWindowViewModel {
                 new PdfVisualComparisonOptions {
                     ExpectedPages = expectedPages, ActualPages = actualPages,
                     Scale = 1, MaxPages = MaximumComparisonPages, MaxPixelsPerImage = MaximumComparisonRasterPixels,
-                    MaxTotalPixels = 200_000_000,
-                    MaxTotalOutputBytes = 64 * 1024 * 1024
+                    MaxTotalPixels = 3_000_000_000L,
+                    MaxTotalOutputBytes = 512L * 1024 * 1024
                 }, operation.Token), operation.Token).ConfigureAwait(true);
             operation.Token.ThrowIfCancellationRequested();
             if (_disposed || !ReferenceEquals(_session, primary) || !ReferenceEquals(_comparisonSession, actual) ||

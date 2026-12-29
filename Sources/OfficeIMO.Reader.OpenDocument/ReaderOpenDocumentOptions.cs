@@ -18,8 +18,9 @@ public sealed class ReaderOpenDocumentOptions {
     /// <summary>Maximum Draw pages accepted before reading any page text, including blank pages. Defaults to no additional limit.</summary>
     public int MaxDrawingPages { get; set; } = int.MaxValue;
 
-    /// <summary>Maximum decoded XML characters accepted by the OpenDocument parser.</summary>
-    public long? MaxXmlCharacters { get; set; } = 10_000_000L;
+    /// <summary>Maximum decoded XML characters accepted by the OpenDocument parser. Default: 256 Mi, or 10,000,000 with
+    /// <see cref="ReaderOptions.CreateSafeIngestion"/>.</summary>
+    public long? MaxXmlCharacters { get; set; } = ReaderOptions.DefaultOpenXmlMaxCharactersInPart;
 
     /// <summary>Maximum text characters extracted across the document before building joined text or Markdown. Repeated cells consume this budget for each logical occurrence.</summary>
     public long MaxExtractedCharacters { get; set; } = 16_000_000L;
