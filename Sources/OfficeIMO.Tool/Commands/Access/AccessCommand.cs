@@ -34,7 +34,7 @@ Table export supports scalar columns. Use export-attachments for attachment fiel
 CSV escapes formula-like text. XLSX writes text as literal cells.
 """;
 
-    private const long DefaultMaxRows = 1_000_000;
+    private const long DefaultMaxRows = 100_000_000;
     private const long DefaultMaxAttachmentBytes = 256L * 1024 * 1024;
     private const int MinimumAccessPageBytes = 2048;
 

@@ -151,17 +151,15 @@ internal static class FlateDecoder {
         return false;
     }
 
-    /// <summary>Hands zlib data to <paramref name="consume"/> piece by piece. Returns false for damaged data or when it returns false.</summary>
+    /// <summary>
+    /// Hands zlib data to <paramref name="consume"/> piece by piece. Returns false for damaged data or when it returns false.
+    /// The checksum at the end is not checked, as in the other readers here, so the caller has to count the bytes.
+    /// </summary>
     internal static bool TryRead(byte[] data, Func<byte[], int, bool> consume, CancellationToken cancellationToken) {
         if (data.Length <= 2 || !IsLikelyZlib(data)) return false;
         try {
-#if NET6_0_OR_GREATER
-            using var input = new MemoryStream(data, writable: false);
-            using var decoder = new ZLibStream(input, CompressionMode.Decompress);
-#else
             using var input = new MemoryStream(data, 2, data.Length - 2, writable: false);
             using var decoder = new DeflateStream(input, CompressionMode.Decompress);
-#endif
             var buffer = new byte[CopyBufferSize];
             while (true) {
                 cancellationToken.ThrowIfCancellationRequested();

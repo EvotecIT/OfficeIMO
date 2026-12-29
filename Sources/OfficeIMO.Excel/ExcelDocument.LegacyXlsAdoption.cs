@@ -12,7 +12,8 @@ public partial class ExcelDocument {
         if (SourceFormat != ExcelFileFormat.Xls) return null;
         var workbook = LegacyXlsWorkbook.Load(bytes, new LegacyXlsImportOptions {
             MaxInputBytes = Math.Max(LegacyXlsImportOptions.DefaultMaxInputBytes, bytes.Length),
-            MaxDecodedImageBytes = Math.Max(LegacyXlsImportOptions.DefaultMaxInputBytes, bytes.Length),
+            // Images left out when the workbook was loaded are still in these bytes, so the limit of that load applies again.
+            MaxDecodedImageBytes = Math.Max(_legacyXlsMaxDecodedImageBytes ?? LegacyXlsImportOptions.DefaultMaxInputBytes, bytes.Length),
             CancellationToken = token, Password = password
         });
         var errors = workbook.Diagnostics.Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error).ToArray();

@@ -14,6 +14,12 @@ internal static partial class PdfWriter {
 
         long rowLength = rowBytes + 1L;
         long expectedLength = rowLength * height;
+        // A small file can state a huge size, and all its rows would be unpacked to check them.
+        if (expectedLength > MaxPngStoredRowBytes) {
+            unsupportedReason = "PNG image rows exceed the supported size of 2 GiB.";
+            return false;
+        }
+
         long position = 0;
         long nextFilter = 0;
         int badFilter = -1;
