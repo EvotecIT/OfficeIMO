@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 5128,
+  "packages": ["OfficeIMO.Excel", "OfficeIMO.PowerPoint"],
+  "description": "Mirrored shapes and pictures turned by exactly 45, 135, 225 or 315 degrees keep their width and height in Excel. Setting one adjustment of a PowerPoint shape also stores its other adjustments."
+}

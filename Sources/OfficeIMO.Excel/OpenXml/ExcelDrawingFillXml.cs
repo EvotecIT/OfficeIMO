@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel.OpenXml {
     /// <c>a:pattFill</c>, <c>a:blipFill</c>) of worksheet shapes as the shared <see cref="OfficeShapeFill"/>.
     /// </summary>
     internal static class ExcelDrawingFillXml {
-        private const int MaximumGradientStops = 64;
+        internal const int MaximumGradientStops = 64;
 
         /// <summary>Builds the fill element for <paramref name="fill"/>, or <c>a:noFill</c> when it is null.</summary>
         /// <param name="context">Any element of the drawing part, used to create the new elements.</param>

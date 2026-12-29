@@ -143,7 +143,14 @@ namespace OfficeIMO.Excel {
 
         private bool IsPrivateCopyOnWritePackage() => _packageCopyOnWriteStream != null && _packageValue != null;
 
-        private void StampMaterializedModificationTime() => WriteMaterializedCoreDate("modified", DateTime.UtcNow);
+        // The time the last save set, and the one it replaced.
+        private (DateTime? Saved, DateTime? Before) _modificationStamp;
+
+        private void StampMaterializedModificationTime() {
+            DateTime? current = ReadMaterializedCoreDate("modified");
+            WriteMaterializedCoreDate("modified", DateTime.UtcNow);
+            _modificationStamp = (ReadMaterializedCoreDate("modified"), current == null || current != _modificationStamp.Saved ? current : _modificationStamp.Before);
+        }
 
         /// <summary>Writes the package as it stands, edits included, to <paramref name="destination"/>.</summary>
         private void CopyMaterializedPackage(Stream destination, bool? isEditable = null) {
@@ -157,6 +164,10 @@ namespace OfficeIMO.Excel {
             _workBookPartValue = GetWorkbookPartOrThrow(_packageValue);
             _sharedStringPart = default;
             _coreProperties = null;
+            // The package stores whole seconds, so the time of the save comes back without its fraction.
+            if (_modificationStamp.Saved is { } saved && ReadMaterializedCoreDate("modified") is { } reloaded && reloaded == saved.AddTicks(-(saved.Ticks % TimeSpan.TicksPerSecond))) {
+                _modificationStamp.Saved = reloaded;
+            }
         }
 
         private void CloseMaterializedPackageBeforeReload() {
@@ -593,10 +604,12 @@ namespace OfficeIMO.Excel {
 
         private string CreateMaterializedCorePropertiesXml() => CoreProperties.CreateXml();
 
-        /// <summary>The core properties XML of the package and its timestamps at full precision.</summary>
+        /// <summary>The core properties without the modification time as XML, and the times at full precision. A time that a save set doesn't count as a change.</summary>
         private (string Xml, DateTime? Created, DateTime? Modified, DateTime? LastPrinted) ReadMaterializedCorePropertiesSnapshot() {
             ExcelCorePropertyValues values = CoreProperties;
-            return (values.CreateXml(), values.GetDate("created"), values.GetDate("modified"), values.GetDate("lastPrinted"));
+            DateTime? modified = values.GetDate("modified");
+            if (modified != null && modified == _modificationStamp.Saved) modified = _modificationStamp.Before;
+            return (values.CreateXml(includeModified: false), values.GetDate("created"), modified, values.GetDate("lastPrinted"));
         }
 
         /// <summary>The package's title, creator, subject and keywords, as its core properties hold them.</summary>
@@ -688,7 +701,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>The core properties part as the package writes it.</summary>
-        internal string CreateXml() {
+        internal string CreateXml(bool includeModified = true) {
             var builder = new StringBuilder(512);
             builder.Append("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
             builder.Append("<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" ");
@@ -710,7 +723,7 @@ namespace OfficeIMO.Excel {
             AppendText(builder, "dc:language", GetText("language"));
             AppendDate(builder, "cp:lastPrinted", GetDate("lastPrinted"), includeW3CType: false);
             AppendDate(builder, "dcterms:created", GetDate("created"), includeW3CType: true);
-            AppendDate(builder, "dcterms:modified", GetDate("modified"), includeW3CType: true);
+            if (includeModified) AppendDate(builder, "dcterms:modified", GetDate("modified"), includeW3CType: true);
             builder.Append("</cp:coreProperties>");
             return builder.ToString();
         }

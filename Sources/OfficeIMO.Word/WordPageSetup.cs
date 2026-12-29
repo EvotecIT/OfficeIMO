@@ -45,18 +45,18 @@ namespace OfficeIMO.Word {
         /// </summary>
         public bool DifferentFirstPage {
             get {
-                OfficeXmlNode titlePage = _section.SectionNode.Child(W, "titlePg");
+                OfficeXmlNode titlePage = WordSection.FindSectionChild(_section.SectionNode, "titlePg");
                 return titlePage.Exists && (titlePage.Attribute(W, "val") is null or "true" or "1" or "on");
             }
             set {
                 OfficeXmlNode section = _section.EditSectionNode();
-                OfficeXmlNode titlePage = section.Child(W, "titlePg");
+                OfficeXmlNode titlePage = WordSection.FindSectionChild(section, "titlePg");
                 if (!value) {
                     if (titlePage.Exists) titlePage.Remove();
                     return;
                 }
 
-                if (titlePage.IsNone) section.Append(section.CreateElement(W, "titlePg"));
+                if (titlePage.IsNone) WordSection.AddSectionChild(section, "titlePg");
                 else titlePage.SetAttribute(W, "val", "true");
                 WordHeadersAndFooters.AddReferences(_section, OfficeHeaderFooterKind.First);
             }

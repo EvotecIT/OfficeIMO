@@ -41,12 +41,7 @@ namespace OfficeIMO.Word {
 
         private OfficeXmlNode ReadEdge(string side) => ReadBorders().WChild(side);
 
-        private OfficeXmlNode EditBorders() {
-            OfficeXmlNode section = _section.EditSectionNode();
-            OfficeXmlNode existing = WordSection.FindSectionChild(section, "pgBorders");
-            // Page borders added by the public API are appended after the existing section properties.
-            return existing.Exists ? existing : section.Append(section.CreateElement(W, "pgBorders"));
-        }
+        private OfficeXmlNode EditBorders() => _section.EnsureSectionChild("pgBorders");
 
         private void SetEdgeAttribute(string side, string name, string? value) =>
             EditBorders().GetOrAddChild(W, side, EdgeOrder).SetAttribute(W, name, value);
@@ -62,15 +57,34 @@ namespace OfficeIMO.Word {
             return WordXmlEdits.Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordBorderStyle style), style, token);
         }
 
+        // The file format measures lines in eighths of a point and the picture styles, which follow them, in whole points.
+        private bool IsMadeOfPictures(string side) => ReadStyle(side) > WordBorderStyle.Inset;
+
+        private OfficeLength? ReadSize(string side) {
+            uint? size = ReadEdge(side).WUInt32("sz");
+            return IsMadeOfPictures(side) ? WordBorderLengths.FromSpace(size) : WordBorderLengths.FromSize(size);
+        }
+
+        private void SetSize(string side, OfficeLength? value) => SetEdgeAttribute(side, "sz",
+            OfficeXmlViewValues.Format(IsMadeOfPictures(side) ? WordBorderLengths.ToSpace(value) : WordBorderLengths.ToSize(value)));
+
+        private void SetStyle(string side, WordBorderStyle? value) {
+            OfficeLength? size = ReadSize(side);
+            bool pictures = IsMadeOfPictures(side);
+            SetEdgeAttribute(side, "val", value?.ToOpenXmlToken());
+            // The size stays the same when the unit it is stored in changes.
+            if (size.HasValue && IsMadeOfPictures(side) != pictures) SetSize(side, size);
+        }
+
         private static string? OnOffToken(bool? value) => value.HasValue ? value.Value ? "true" : "false" : null;
 
         /// <summary>
         /// Gets or sets the width of the left border.
         /// </summary>
-        /// <remarks>Nonnegative lengths round to the nearest an eighth of a point; midpoint ties round away from zero. Null clears the attribute.</remarks>
+        /// <remarks>Nonnegative lengths round to the nearest eighth of a point, or to a whole point for styles made of pictures; midpoint ties round away from zero. Null clears the attribute.</remarks>
         public OfficeLength? LeftSize {
-            get => WordBorderLengths.FromSize(ReadEdge("left").WUInt32("sz"));
-            set => SetEdgeAttribute("left", "sz", OfficeXmlViewValues.Format(WordBorderLengths.ToSize(value)));
+            get => ReadSize("left");
+            set => SetSize("left", value);
         }
 
         /// <summary>Native border colour value (hexadecimal or <c>auto</c>).</summary>
@@ -92,7 +106,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordBorderStyle? LeftStyle {
             get => ReadStyle("left");
-            set => SetEdgeAttribute("left", "val", value?.ToOpenXmlToken());
+            set => SetStyle("left", value);
         }
 
         /// <summary>
@@ -123,10 +137,10 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the width of the right border.
         /// </summary>
-        /// <remarks>Nonnegative lengths round to the nearest an eighth of a point; midpoint ties round away from zero. Null clears the attribute.</remarks>
+        /// <remarks>Nonnegative lengths round to the nearest eighth of a point, or to a whole point for styles made of pictures; midpoint ties round away from zero. Null clears the attribute.</remarks>
         public OfficeLength? RightSize {
-            get => WordBorderLengths.FromSize(ReadEdge("right").WUInt32("sz"));
-            set => SetEdgeAttribute("right", "sz", OfficeXmlViewValues.Format(WordBorderLengths.ToSize(value)));
+            get => ReadSize("right");
+            set => SetSize("right", value);
         }
 
         /// <summary>Native border colour value (hexadecimal or <c>auto</c>).</summary>
@@ -148,7 +162,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordBorderStyle? RightStyle {
             get => ReadStyle("right");
-            set => SetEdgeAttribute("right", "val", value?.ToOpenXmlToken());
+            set => SetStyle("right", value);
         }
 
         /// <summary>
@@ -179,10 +193,10 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the width of the top border.
         /// </summary>
-        /// <remarks>Nonnegative lengths round to the nearest an eighth of a point; midpoint ties round away from zero. Null clears the attribute.</remarks>
+        /// <remarks>Nonnegative lengths round to the nearest eighth of a point, or to a whole point for styles made of pictures; midpoint ties round away from zero. Null clears the attribute.</remarks>
         public OfficeLength? TopSize {
-            get => WordBorderLengths.FromSize(ReadEdge("top").WUInt32("sz"));
-            set => SetEdgeAttribute("top", "sz", OfficeXmlViewValues.Format(WordBorderLengths.ToSize(value)));
+            get => ReadSize("top");
+            set => SetSize("top", value);
         }
 
         /// <summary>Native border colour value (hexadecimal or <c>auto</c>).</summary>
@@ -204,7 +218,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordBorderStyle? TopStyle {
             get => ReadStyle("top");
-            set => SetEdgeAttribute("top", "val", value?.ToOpenXmlToken());
+            set => SetStyle("top", value);
         }
 
         /// <summary>
@@ -235,10 +249,10 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the width of the bottom border.
         /// </summary>
-        /// <remarks>Nonnegative lengths round to the nearest an eighth of a point; midpoint ties round away from zero. Null clears the attribute.</remarks>
+        /// <remarks>Nonnegative lengths round to the nearest eighth of a point, or to a whole point for styles made of pictures; midpoint ties round away from zero. Null clears the attribute.</remarks>
         public OfficeLength? BottomSize {
-            get => WordBorderLengths.FromSize(ReadEdge("bottom").WUInt32("sz"));
-            set => SetEdgeAttribute("bottom", "sz", OfficeXmlViewValues.Format(WordBorderLengths.ToSize(value)));
+            get => ReadSize("bottom");
+            set => SetSize("bottom", value);
         }
 
         /// <summary>Native border colour value (hexadecimal or <c>auto</c>).</summary>
@@ -260,7 +274,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordBorderStyle? BottomStyle {
             get => ReadStyle("bottom");
-            set => SetEdgeAttribute("bottom", "val", value?.ToOpenXmlToken());
+            set => SetStyle("bottom", value);
         }
 
         /// <summary>

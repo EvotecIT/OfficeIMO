@@ -88,7 +88,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool IsQuarterTurned(ExcelShapeOptions options) =>
-            ExcelDrawingAnchorGeometry.IsQuarterTurn(ExcelDrawingAnchorGeometry.RotationUnits(options.Rotation));
+            ExcelDrawingAnchorGeometry.IsQuarterTurn(ExcelDrawingAnchorGeometry.RotationUnits(options.Rotation), options.HorizontalFlip != options.VerticalFlip);
 
         private static (long Width, long Height) ResolveShapeSize(ExcelShapeOptions options) {
             long cx = (options.Width ?? OfficeLength.Points(144)).ToEmus();

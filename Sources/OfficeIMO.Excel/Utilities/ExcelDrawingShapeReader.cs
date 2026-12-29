@@ -100,15 +100,16 @@ namespace OfficeIMO.Excel.Utilities {
                 }
             }
 
+            // A reference to style 0 has no fill, whatever color it names.
+            if (GetStyleReference(shapeProperties, "fillRef").Attribute("idx") == "0") return null;
             OfficeXmlNode styleColor = GetStyleColor(shapeProperties, "fillRef");
             if (styleColor.Exists) {
                 OfficeColor? color = ResolveColor(styleColor, workbookPart);
                 unresolved = !color.HasValue;
                 return color.HasValue ? OfficeShapeFill.Solid(color.Value) : null;
             }
-            // A style fill reference without a color (other than index 0, no fill) cannot be painted from the shape alone.
-            OfficeXmlNode reference = GetStyleReference(shapeProperties, "fillRef");
-            unresolved = reference.Exists && reference.Attribute("idx") != "0";
+            // A style fill reference without a color cannot be painted from the shape alone.
+            unresolved = GetStyleReference(shapeProperties, "fillRef").Exists;
             return null;
         }
 
@@ -116,7 +117,7 @@ namespace OfficeIMO.Excel.Utilities {
             OfficeXmlNode outline = shapeProperties.Child(A, "ln");
             if (outline.IsNone) {
                 OfficeXmlNode styleLineFill = GetStyleColor(shapeProperties, "lnRef");
-                if (styleLineFill.IsNone) {
+                if (styleLineFill.IsNone || GetStyleReference(shapeProperties, "lnRef").Attribute("idx") == "0") {
                     return new ExcelDrawingOutline(ExcelDrawingPaintKind.None, null, null, OfficeStrokeDashStyle.Solid, null, null, fromStyle: false);
                 }
 
@@ -144,6 +145,13 @@ namespace OfficeIMO.Excel.Utilities {
             OfficeColor? color = solidFill.IsNone ? null : ResolveColor(solidFill, workbookPart);
             return new ExcelDrawingOutline(color.HasValue ? ExcelDrawingPaintKind.Solid : ExcelDrawingPaintKind.Unsupported,
                 color, width, dash, cap, join, fromStyle: false, startArrow, endArrow);
+        }
+
+        /// <summary>The line of the workbook theme that the shape style refers to, or none.</summary>
+        internal static OfficeXmlNode GetStyleLine(OfficeXmlNode shapeProperties, ExcelPartRef workbookPart) {
+            int index = GetStyleReference(shapeProperties, "lnRef").Int32Attribute("idx") ?? 0;
+            return index < 1 ? default : workbookPart.Theme.Root.Child(A, "themeElements").Child(A, "fmtScheme").Child(A, "lnStyleLst").Children(A, "ln").ToList()
+                .ElementAtOrDefault(index - 1);
         }
 
         private static OfficeLineMarkerKind ReadArrow(OfficeXmlNode end) =>

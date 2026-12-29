@@ -633,7 +633,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     ? LegacyPptShapeKind.Picture
                     : LegacyPptShapeKind.Unsupported;
             }
-            LegacyPptFreeform? freeform = shapeType == 0 ? LegacyPptFreeform.TryRead(style.Properties, bounds) : null;
+            // A straight horizontal or vertical path has no extent on one axis.
+            OfficeArtFreeform? freeform = shapeType == 0
+                ? OfficeArtFreeform.TryRead(style.Properties, Math.Max(1, bounds.Width) * 72D / 576D, Math.Max(1, bounds.Height) * 72D / 576D)
+                : null;
             if (freeform != null && kind == LegacyPptShapeKind.Unsupported) kind = LegacyPptShapeKind.AutoShape;
             var shape = new LegacyPptShape(kind, shapeType, shapeId, shapeContainer.Offset,
                 bounds, text, placeholder, style,
@@ -729,7 +732,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             } else if (kind == LegacyPptShapeKind.Unsupported && options.ReportUnsupportedContent) {
                 AddDiagnostic("ppt-shape-unsupported", OfficeDiagnosticSeverity.Warning,
                     $"OfficeArt shape type {shapeType} on a {ownerDescription} is not projected to the editable PowerPoint model.", shapeContainer.Offset);
-            } else if (LegacyPptShapeGeometryMapper.IsApproximation(shapeType)
+            } else if (OfficeArtPresetShapes.IsApproximation(shapeType)
                 && options.ReportUnsupportedContent) {
                 AddDiagnostic("ppt-shape-geometry-approximated", OfficeDiagnosticSeverity.Warning,
                     $"OfficeArt shape type {shapeType} uses the closest DrawingML preset geometry.",
@@ -983,8 +986,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (shapeType == 1) return LegacyPptShapeKind.Rectangle;
             if (shapeType == 3) return LegacyPptShapeKind.Ellipse;
             if (shapeType == 20) return LegacyPptShapeKind.Line;
-            if (LegacyPptShapeGeometryMapper.IsConnector(shapeType)) return LegacyPptShapeKind.Connector;
-            if (LegacyPptShapeGeometryMapper.TryGetPreset(shapeType, out _)) return LegacyPptShapeKind.AutoShape;
+            if (OfficeArtPresetShapes.IsConnector(shapeType)) return LegacyPptShapeKind.Connector;
+            if (OfficeArtPresetShapes.TryGetPreset(shapeType, out _)) return LegacyPptShapeKind.AutoShape;
             return LegacyPptShapeKind.Unsupported;
         }
 

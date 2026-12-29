@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Drawing.Binary;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using static OfficeIMO.PowerPoint.LegacyPpt.Write.LegacyPptWriterXml;
 
@@ -150,7 +151,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             if (effects.TransparentColor.HasValue) {
                 properties.Add(new LegacyPptWriterFoptProperty(0x0107,
-                    PackOfficeArtColor(effects.TransparentColor.Value)));
+                    OfficeArtPaintWriter.PackColor(effects.TransparentColor.Value)));
             }
             uint booleanProperties = preservedBooleanProperties;
             // PowerPoint sets the grayscale bit together with bi-level. The
