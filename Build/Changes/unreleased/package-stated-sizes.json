@@ -4,8 +4,9 @@
     "OfficeIMO.Core",
     "OfficeIMO.Excel",
     "OfficeIMO.PowerPoint",
+    "OfficeIMO.Visio",
     "OfficeIMO.Word"
   ],
-  "description": "Loading DOCX, XLSX and PPTX checks sizes stated in the file before using them. Without `PackageSecurity`, a package that unpacks to more than 1 GiB and more than 200 times its size is refused; set `PackageSecurity` with a higher `MaxTotalUncompressedBytes` to load it. File-backed workbooks and streaming readers have no such limit.",
+  "description": "Loading DOCX, XLSX, PPTX and VSDX checks sizes stated in the file before using them. Without `PackageSecurity`, a package that unpacks to more than 1 GiB and more than 200 times its size is refused; to load it, set `PackageSecurity` with a higher `MaxTotalUncompressedBytes`, and raise its limits for single parts and compression where the package exceeds them. File-backed workbooks and streaming readers have no such limit.",
   "pr": 5153
 }

@@ -10,7 +10,8 @@ internal static partial class PowerPointSlideImageRenderer {
         internal sealed class PowerPointEmbeddedImageReadBudget {
             private readonly int _maximumImageBytes;
             private readonly long _maximumTotalBytes;
-            private readonly HashSet<PowerPointPartRef> _counted = new();
+            // The bytes of each counted picture, which the drawings of the slides share as long as one of them is in use.
+            private readonly Dictionary<PowerPointPartRef, WeakReference<byte[]>> _counted = new();
             private long _remainingBytes;
             private Dictionary<PowerPointPartRef, byte[]>? _kept;
             private readonly Dictionary<string, byte[]> _recolored = new(StringComparer.Ordinal);
@@ -32,8 +33,13 @@ internal static partial class PowerPointSlideImageRenderer {
             internal byte[] Read(PowerPointPartRef part) {
                 if (_kept != null && _kept.TryGetValue(part, out byte[]? known)) return known;
                 byte[] bytes;
-                if (_counted.Contains(part)) {
-                    bytes = part.ReadBytes(_maximumImageBytes);
+                if (_counted.TryGetValue(part, out WeakReference<byte[]>? used)) {
+                    if (used.TryGetTarget(out byte[]? shared)) {
+                        bytes = shared;
+                    } else {
+                        bytes = part.ReadBytes(_maximumImageBytes);
+                        used.SetTarget(bytes);
+                    }
                 } else {
                     if (_remainingBytes <= 0) throw TotalExceeded();
                     try {
@@ -42,7 +48,7 @@ internal static partial class PowerPointSlideImageRenderer {
                         throw TotalExceeded(exception);
                     }
                     _remainingBytes -= bytes.Length;
-                    _counted.Add(part);
+                    _counted.Add(part, new WeakReference<byte[]>(bytes));
                 }
                 if (_kept != null) _kept[part] = bytes;
                 return bytes;

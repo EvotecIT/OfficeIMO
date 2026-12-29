@@ -39,6 +39,12 @@ public sealed class PackageExpandedSizeTests {
         });
     }
 
+    [Theory]
+    [InlineData("xlsx")]
+    [InlineData("pptx")]
+    public void DataBeforeThePackageDoesNotHideItsSize(string format) =>
+        Assert.Throws<OfficeLimitExceededException>(() => Load(format, MoveBehindOtherData(Oversized(format)), readOnly: false, null));
+
     [Fact]
     public void AFileBackedWorkbookHasNoDefaultLimit() {
         string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".xlsx");
@@ -97,6 +103,23 @@ public sealed class PackageExpandedSizeTests {
     private static void Write(ZipArchive archive, string name, byte[] content) {
         using Stream entry = archive.CreateEntry(name, CompressionLevel.Fastest).Open();
         entry.Write(content, 0, content.Length);
+    }
+
+    /// <summary>Puts four bytes before the package and corrects the positions its directory states.</summary>
+    private static byte[] MoveBehindOtherData(byte[] package) {
+        byte[] moved = new byte[4].Concat(package).ToArray();
+        int end = moved.Length - 22, header = Move(end + 16);
+        for (int left = BitConverter.ToUInt16(moved, end + 10); left > 0; left--) {
+            Move(header + 42);
+            header += 46 + BitConverter.ToUInt16(moved, header + 28) + BitConverter.ToUInt16(moved, header + 30) + BitConverter.ToUInt16(moved, header + 32);
+        }
+        return moved;
+
+        int Move(int field) {
+            int position = BitConverter.ToInt32(moved, field) + 4;
+            BitConverter.GetBytes(position).CopyTo(moved, field);
+            return position;
+        }
     }
 
     /// <summary>Changes the uncompressed length of a member in its local and its central header.</summary>

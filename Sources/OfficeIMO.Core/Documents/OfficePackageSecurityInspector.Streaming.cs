@@ -18,7 +18,7 @@ namespace OfficeIMO {
         private const long DefaultExpandedBytes = 1024L * 1024L * 1024L;
 
         /// <summary>
-        /// Refuses a ZIP package that unpacks to far more than its size suggests, for loads whose caller set no limits.
+        /// Refuses a ZIP package, also one with other data before it, that unpacks to far more than its size suggests, for loads whose caller set no limits.
         /// Other content passes, and so does a directory the scan does not accept, which the loader reports.
         /// </summary>
         internal static void ValidateDefaultExpandedSize(Stream source) {
@@ -33,7 +33,6 @@ namespace OfficeIMO {
         }
 
         internal static void ValidateDefaultExpandedSize(byte[] package) {
-            if (!OfficePackageLoadSource.HasZipSignature(package)) return;
             using var source = new MemoryStream(package, writable: false);
             ValidateDefaultExpandedSize(source);
         }

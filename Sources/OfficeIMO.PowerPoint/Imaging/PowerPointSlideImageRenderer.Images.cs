@@ -71,8 +71,8 @@ internal static partial class PowerPointSlideImageRenderer {
         double width, double height, PowerPointShapePaintContext context, string? altText, out string? reason, PowerPointShape? frame = null,
         PowerPointDrawnPart drawn = PowerPointDrawnPart.All) {
         var image = new OfficeDrawing(placement.Width, placement.Height);
-        image.AddImage(bytes, contentType, new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, placement.Width, placement.Height), picture.GetCrop()),
-            new OfficeDrawingImageOptions { AltText = altText, Opacity = ResolvePictureOpacity(PictureBlip(picture)) });
+        image.AddImageShared(bytes, contentType, new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, placement.Width, placement.Height), picture.GetCrop()),
+            altText, ResolvePictureOpacity(PictureBlip(picture)));
         var content = new OfficeDrawing(width, height).AddDrawingForClippedRendering(image, placement.X, placement.Y, null);
         return CreateShapeDrawing(picture, width, height, context, out reason, picture: content, placed: frame, drawn: drawn);
     }
@@ -117,7 +117,7 @@ internal static partial class PowerPointSlideImageRenderer {
         List<OfficeDiagnostic> diagnostics,
         PowerPointShape? shape) {
         try {
-            drawing.AddImage(bytes, contentType, projection, new OfficeDrawingImageOptions { AltText = source });
+            drawing.AddImageShared(bytes, contentType, projection, source);
         } catch (ArgumentOutOfRangeException) {
             if (shape == null) {
                 AddDiagnostic(
