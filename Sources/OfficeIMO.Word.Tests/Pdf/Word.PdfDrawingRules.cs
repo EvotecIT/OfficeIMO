@@ -14,10 +14,10 @@ public partial class Word {
     private const string DrawingRuleSpacing = "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/>";
 
     /// <summary>Loads a document whose body holds a red picture of 60 by 40 points wherever the body asks for its drawing.</summary>
-    private static WordDocument LoadPictureRuleDocument(Func<string, string> body, WordCompatibilityMode? mode = null, OfficeRasterImage? image = null, Stream? vector = null) {
+    private static WordDocument LoadPictureRuleDocument(Func<string, string> body, WordCompatibilityMode? mode = null, OfficeRasterImage? image = null, Stream? vector = null, byte[]? png = null) {
         var package = new MemoryStream();
         using (WordDocument source = WordDocument.Create()) {
-            using var picture = new MemoryStream(OfficeRasterImageEncoder.Encode(image ?? new OfficeRasterImage(6, 4, OfficeColor.Red), OfficeImageExportFormat.Png));
+            using var picture = new MemoryStream(png ?? OfficeRasterImageEncoder.Encode(image ?? new OfficeRasterImage(6, 4, OfficeColor.Red), OfficeImageExportFormat.Png));
             source.AddParagraph().AddImage(vector ?? picture, OfficeLength.Points(60D), OfficeLength.Points(40D),
                 new WordImageOptions { FileName = vector == null ? "red.png" : "red.svg" });
             if (mode is { } value) source.CompatibilitySettings.CompatibilityMode = value;
@@ -332,6 +332,19 @@ public partial class Word {
         var picture = FindColor(page, IsRed);
 
         // Two points outside the corner of the picture, where only its shadow can be.
+        Assert.Equal(shadowed, IsYellow(page.GetPixel(picture.Right + 8, picture.Bottom + 8)));
+    }
+
+    // An alpha channel alone does not make a picture transparent.
+    [Theory]
+    [InlineData(255, true)]
+    [InlineData(250, false)]
+    public void SaveAsPdf_PaintsTheShadowOfAPictureWithAnAlphaChannel(byte alpha, bool shadowed) {
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" + drawing.Replace("</a:prstGeom>",
+            "</a:prstGeom><a:effectLst><a:outerShdw dist=\"63500\" dir=\"2700000\"><a:srgbClr val=\"FFFF00\"/></a:outerShdw></a:effectLst>") + "</w:r></w:p>", png: OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbaPng(255, 0, 0, alpha));
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        var picture = FindColor(page, IsRed);
+
         Assert.Equal(shadowed, IsYellow(page.GetPixel(picture.Right + 8, picture.Bottom + 8)));
     }
 
