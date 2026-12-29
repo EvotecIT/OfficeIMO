@@ -165,7 +165,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             long height = Row(endRow, anchor.EndDy).ToEmus() - Row(startRow, anchor.StartDy).ToEmus();
             for (int column = startColumn; column < endColumn; column++) width += geometry.GetColumnLength(column).ToEmus();
             for (int row = startRow; row < endRow; row++) height += geometry.GetRowLength(row).ToEmus();
-            ApplyPictureFormat(picture, source, name, 0L, 0L, width, height);
+            ApplyPictureFormat(picture, source, name, null, width, height);
             return true;
         }
 
@@ -178,7 +178,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             string name = PictureName(source, recordOffset);
             ExcelImage picture = sheet.AppendImportedPicture(sheet.GetImportedDrawingPart(), group, imageBytes, image.EmbeddedBlipContentType!, name,
                 PictureText(source, 0x0381), LocksAspectRatio(source), Math.Max(1L, width), Math.Max(1L, height), 0D, imageParts);
-            ApplyPictureFormat(picture, source, name, left, top, width, height);
+            ApplyPictureFormat(picture, source, name, (left, top), width, height);
         }
 
         private static string PictureName(ShapeContainer source, int recordOffset) =>
@@ -187,13 +187,13 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
         private static bool LocksAspectRatio(ShapeContainer source) =>
             PictureValue(source, 0x007f) is not uint protection || (protection & 0x00800080U) != 0x00800000U;
 
-        private static void ApplyPictureFormat(ExcelImage picture, ShapeContainer source, string name, long x, long y, long width, long height) {
+        private static void ApplyPictureFormat(ExcelImage picture, ShapeContainer source, string name, (long X, long Y)? groupPlace, long width, long height) {
             // Adding a picture trims its name, and the file may hold spaces around it.
             picture.Name = name;
             if ((PictureValue(source, 0x03bf) & 0x00020002U) == 0x00020002U) {
                 picture.DrawingHandle.Element.Child(OpenXml.ExcelChartXml.Xdr, "nvPicPr").Child(OpenXml.ExcelChartXml.Xdr, "cNvPr").SetBooleanAttribute("hidden", true);
             }
-            picture.SetImportedFrame(Math.Max(1L, width), Math.Max(1L, height), unchecked((int)(PictureValue(source, 0x0004) ?? 0U)) / 65536d, x, y);
+            picture.SetImportedFrame(Math.Max(1L, width), Math.Max(1L, height), unchecked((int)(PictureValue(source, 0x0004) ?? 0U)) / 65536d, groupPlace);
             if (TryReadCrop(source, out double left, out double top, out double right, out double bottom)) picture.SetCropRatio(left, top, right, bottom);
             LegacyXlsDrawingShape shape = source.Shape!;
             if (shape.ShapeType == 0x004B && (shape.Flags & 0xc0U) != 0) picture.SetFlip((shape.Flags & 0x40U) != 0, (shape.Flags & 0x80U) != 0);
