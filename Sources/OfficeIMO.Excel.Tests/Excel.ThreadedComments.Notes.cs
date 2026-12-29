@@ -9,16 +9,19 @@ namespace OfficeIMO.Tests {
         /// <summary>Excel shows a thread only when its cell also has a note named after the thread, with a note shape.</summary>
         [Fact]
         public void ThreadedComments_KeepTheNoteExcelNeedsThroughEditsAndRemoval() {
+            const string ownNote = "[Threaded comment] is how the old note began";
             using var created = new MemoryStream();
             string kept, removed;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Review");
-                sheet.AddComment("A1", "Own note", "Robin Vale");
+                sheet.AddComment("A1", ownNote, "Robin Vale");
+                Assert.True(sheet.RemoveThreadedComment(sheet.AddThreadedComment("A1", "On the same cell", "Kim Lund").Id));
                 kept = sheet.AddThreadedComment("B2", "Is this final?", "Robin Vale").Id;
                 sheet.ReplyToThreadedComment(kept, "Yes.", "Kim Lund");
+                Assert.Equal("A1", Assert.Single(document.InspectComments().Comments).CellReference);
                 document.Save(created);
             }
-            AssertNotes(created, ("A1", null, "Own note"), ("B2", kept, "Comment:\n    Is this final?\nReply:\n    Yes."));
+            AssertNotes(created, ("A1", null, ownNote), ("B2", kept, "Comment:\n    Is this final?\nReply:\n    Yes."));
 
             using var edited = new MemoryStream();
             created.Position = 0;
@@ -28,7 +31,7 @@ namespace OfficeIMO.Tests {
                 sheet.UpdateThreadedComment(new ExcelThreadedCommentUpdateOptions { Id = kept, Text = "Is it signed?" });
                 document.Save(edited);
             }
-            AssertNotes(edited, ("A1", null, "Own note"), ("B2", kept, "Comment:\n    Is it signed?\nReply:\n    Yes."),
+            AssertNotes(edited, ("A1", null, ownNote), ("B2", kept, "Comment:\n    Is it signed?\nReply:\n    Yes."),
                 ("C3", removed, "Comment:\n    Drop this"));
 
             using var cleaned = new MemoryStream();

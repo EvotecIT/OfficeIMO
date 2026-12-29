@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Loading and saving an .xlsx workbook written by OfficeIMO 4.0 or 4.1 corrects the extension ids Excel did not recognize, so its data bars, icon sets, slicers and timelines work again.",
+  "description": "Loading and saving an .xlsx workbook written by OfficeIMO 4.0 or 4.1 repairs what Excel refused or ignored: the pivot tables behind its slicers and timelines, including grouped dates, and its data bars and icon sets.",
   "pr": 5142
 }

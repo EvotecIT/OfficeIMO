@@ -9,6 +9,7 @@ namespace OfficeIMO.Excel {
     // without threads show that note instead. A note someone wrote on the cell stays as it is.
     public partial class ExcelSheet {
         private const string ThreadNoteAuthorPrefix = "tc=";
+        private const string ThreadNoteLink = "https://go.microsoft.com/fwlink/?linkid=870924";
         private const string RevisionNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2014/revision";
         private const string CommentsRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "comments";
         private const string CommentsContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml";
@@ -47,21 +48,22 @@ namespace OfficeIMO.Excel {
             string? relationship = legacy.Attribute(OfficeXmlNamespaces.Relationships, "id");
             string? drawing = string.IsNullOrWhiteSpace(relationship) ? null : package.GetRelationshipTarget(sheet.PartName, relationship!);
             if (drawing != null && !package.PartExists(drawing)) drawing = null;
-            XDocument vml = drawing == null ? CreateCommentVmlDocument() : LoadVmlXDocument(new MemoryStream(package.ReadPartBytes(drawing), writable: false));
-            XElement shapesRoot = vml.Root ?? throw new InvalidDataException("Comment drawing has no root element.");
-            var shapes = new CommentVmlShapeIndex(vml, shapesRoot);
-            bool shapesChanged = false;
+            // Read only when a note comes or goes; a changed text leaves the shapes alone.
+            CommentVmlShapeIndex? loadedShapes = null;
+            CommentVmlShapeIndex Shapes() {
+                if (loadedShapes != null) return loadedShapes;
+                XDocument vml = drawing == null ? CreateCommentVmlDocument()
+                    : LoadVmlXDocument(new MemoryStream(package.ReadPartBytes(drawing), writable: false));
+                return loadedShapes = new CommentVmlShapeIndex(vml, vml.Root ?? throw new InvalidDataException("Comment drawing has no root element."));
+            }
             OfficeXmlNode comments = OwnedThreadedRoot(package, commentsPart);
             bool removed = WriteThreadNotes(comments, pending, threads, (row, column) => {
+                CommentVmlShapeIndex shapes = Shapes();
                 shapes.RemoveCell(row, column);
-                shapes.Add(AppendCommentVmlShape(shapesRoot, row, column, visible: false, commentAnchor: null, shapes.NextShapeId));
-                shapesChanged = true;
-            }, (row, column) => {
-                shapes.RemoveCell(row, column);
-                shapesChanged = true;
-            });
+                shapes.Add(AppendCommentVmlShape(shapes.Document.Root!, row, column, visible: false, commentAnchor: null, shapes.NextShapeId));
+            }, (row, column) => Shapes().RemoveCell(row, column));
 
-            if (shapesChanged) {
+            if (loadedShapes != null) {
                 if (drawing == null) {
                     drawing = package.FreePartName("/xl/drawings/vmldrawing", ".vml", firstNumber: 1);
                     package.CreateBinaryPart(drawing, HeaderFooterVmlContentType, Array.Empty<byte>());
@@ -73,14 +75,14 @@ namespace OfficeIMO.Excel {
                     legacy.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationship);
                 }
                 using var output = new MemoryStream();
-                vml.Save(output);
+                loadedShapes.Document.Save(output);
                 byte[] payload = output.ToArray();
                 package.ReplacePart(drawing, payload, payload.Length);
             }
             if (!removed || comments.Child(WorksheetMarkup, "commentList").FirstChild.Exists) return;
 
             if (CanRemoveEmptyCommentsPart(comments)) RemoveOwnedRelatedPart(package, sheet.PartName, commentsPart);
-            if (drawing != null && !HasOtherVmlContent(shapesRoot)) {
+            if (drawing != null && loadedShapes != null && !HasOtherVmlContent(loadedShapes.Document.Root!)) {
                 legacy.Remove();
                 RemoveOwnedRelatedPart(package, sheet.PartName, drawing);
             }
@@ -201,7 +203,7 @@ namespace OfficeIMO.Excel {
         private static string FormatThreadNote(ExcelThreadedCommentInfo first, List<ExcelThreadedCommentInfo> messages) {
             var text = new StringBuilder("[Threaded comment]\n\nYour version of Excel allows you to read this threaded comment; ")
                 .Append("however, any edits to it will get removed if the file is opened in a newer version of Excel. ")
-                .Append("Learn more: https://go.microsoft.com/fwlink/?linkid=870924\n\nComment:\n    ").Append(first.Text);
+                .Append("Learn more: ").Append(ThreadNoteLink).Append("\n\nComment:\n    ").Append(first.Text);
             foreach (ExcelThreadedCommentInfo message in messages) {
                 if (!ReferenceEquals(message, first)) text.Append("\nReply:\n    ").Append(message.Text);
             }

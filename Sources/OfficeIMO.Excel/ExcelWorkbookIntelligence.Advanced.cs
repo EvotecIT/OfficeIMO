@@ -369,7 +369,7 @@ namespace OfficeIMO.Excel {
             var comments = new List<ExcelCommentRecord>();
             var issues = new List<ExcelWorkbookDiagnosticIssue>();
             foreach (ExcelSheet sheet in Sheets) {
-                foreach (ExcelCommentInfo comment in sheet.GetComments()) {
+                foreach (ExcelCommentInfo comment in sheet.GetNotesOutsideThreads()) {
                     comments.Add(new ExcelCommentRecord(sheet.Name, comment.CellReference, comment.Author, comment.Text));
                     if (string.IsNullOrWhiteSpace(comment.Author)) {
                         issues.Add(new ExcelWorkbookDiagnosticIssue("Comment", OfficeDiagnosticSeverity.Warning, "Legacy comment has no author.", sheet.Name, comment.CellReference));

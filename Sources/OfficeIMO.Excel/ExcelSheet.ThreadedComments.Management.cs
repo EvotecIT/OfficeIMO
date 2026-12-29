@@ -137,8 +137,8 @@ namespace OfficeIMO.Excel {
         public bool RemoveThreadedComment(string id, bool removeReplies = true) {
             string normalizedId = NormalizeThreadedId(id, nameof(id), generateIfMissing: false);
             bool removed = false;
-            string? cell = GetThreadedComment(normalizedId)?.CellReference;
             WriteLock(() => {
+                string? cell = GetThreadedComment(normalizedId)?.CellReference;
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) => {
                     removed = RemoveOwnedThreadedComments(package, worksheet, normalizedId, null, removeReplies) != 0;
                     if (removed && cell != null) WriteOwnedThreadNotes(package, worksheet, new[] { cell });

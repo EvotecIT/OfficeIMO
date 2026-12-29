@@ -37,6 +37,7 @@ namespace OfficeIMO.Excel {
                 return AddTableSlicer(table, sourceField.Trim(), worksheetName, options);
             }
 
+            RepairEarlierPivots();
             string pivotTableName = source;
             ExcelPivotTableInfo pivot = ValidatePivotInteractionBinding(pivotTableName, sourceField);
             ExcelSheet targetSheet = ResolvePivotInteractionWorksheet(worksheetName);
@@ -105,6 +106,7 @@ namespace OfficeIMO.Excel {
             string worksheetName,
             ExcelTimelineViewOptions? options = null) {
             options ??= new ExcelTimelineViewOptions();
+            RepairEarlierPivots();
             ExcelSheet targetSheet = ResolvePivotInteractionWorksheet(worksheetName);
             ValidatePivotInteractionPlacement(options.Row, options.Column, options.Width, options.Height);
             if (!Enum.IsDefined(typeof(ExcelTimelineLevel), options.Level)) {
@@ -404,10 +406,7 @@ namespace OfficeIMO.Excel {
             var items = new PivotXml.TabularSlicerCacheItems();
             int itemCount = ExcelSheet.PivotFieldItemCount(cacheField);
             if (itemCount == 0) throw new InvalidOperationException("Slicer source field contains no values.");
-            for (int index = 0; index < itemCount; index++) {
-                items.Append(new PivotXml.TabularSlicerCacheItem { Atom = (uint)index, IsSelected = true });
-            }
-            items.Count = (uint)itemCount;
+            SelectSlicerItems(items, itemCount);
 
             ExcelPartRef part = ExcelPartRef.Workbook(this).AddNewPart(ExcelPartKind.SlicerCache);
             part.WritePivotXml(new PivotXml.SlicerCacheDefinition(
@@ -427,6 +426,13 @@ namespace OfficeIMO.Excel {
             InvalidateDefinedNameInputs();
             EnsureWorkbookSlicerReference(part);
             return part;
+        }
+
+        private static void SelectSlicerItems(PivotXml.TabularSlicerCacheItems items, int count) {
+            for (int index = 0; index < count; index++) {
+                items.Append(new PivotXml.TabularSlicerCacheItem { Atom = (uint)index, IsSelected = true });
+            }
+            items.Count = (uint)count;
         }
 
         private ExcelPartRef ResolveOrCreateTimelineCache(
@@ -464,25 +470,15 @@ namespace OfficeIMO.Excel {
             (DateTime minimum, DateTime maximum) = sourceBounds.Value;
             uint pivotCacheId = PreparePivotInteractionField(pivot, pivotPart, sourceField);
             PivotXml.PivotTableDefinition table = pivotPart.ReadPivotXml<PivotXml.PivotTableDefinition>()!;
-            if (table.MinRefreshableVersion is not >= 5U) {
-                table.MinRefreshableVersion = 5U;
+            if (table.MinRefreshableVersion is not >= PivotTimelineMinimumVersion) {
+                table.MinRefreshableVersion = PivotTimelineMinimumVersion;
                 table.Save();
             }
             ExcelPartRef part = ExcelPartRef.Workbook(this).AddNewPart(ExcelPartKind.TimelineCache);
             part.WritePivotXml(new PivotXml.TimelineCacheDefinition(
                 new PivotXml.TimelineCachePivotTables(
                     new PivotXml.TimelineCachePivotTable { TabId = ResolvePivotInteractionSheetId(pivot), Name = pivot.Name }),
-                // Whole years around the data and no selection: a timeline that filters nothing yet.
-                new PivotXml.TimelineState(
-                    new PivotXml.BoundsTimelineRange {
-                        StartDate = new DateTime(minimum.Year, 1, 1),
-                        EndDate = maximum.Year == 9999 ? new DateTime(9999, 12, 31) : new DateTime(maximum.Year + 1, 1, 1)
-                    }) {
-                    MinimalRefreshVersion = 6U,
-                    LastRefreshVersion = 6U,
-                    PivotCacheId = pivotCacheId,
-                    FilterType = PivotXml.PivotFilterValues.Unknown
-                }) {
+                CreateUnfilteredTimelineState(minimum, maximum, pivotCacheId)) {
                 Name = name,
                 SourceName = sourceField
             });
@@ -491,6 +487,19 @@ namespace OfficeIMO.Excel {
             EnsureWorkbookTimelineReference(part);
             return part;
         }
+
+        // Whole years around the data and no selection: a timeline that filters nothing yet.
+        private static PivotXml.TimelineState CreateUnfilteredTimelineState(DateTime minimum, DateTime maximum, uint pivotCacheId) =>
+            new PivotXml.TimelineState(
+                new PivotXml.BoundsTimelineRange {
+                    StartDate = new DateTime(minimum.Year, 1, 1),
+                    EndDate = maximum.Year == 9999 ? new DateTime(9999, 12, 31) : new DateTime(maximum.Year + 1, 1, 1)
+                }) {
+                MinimalRefreshVersion = 6U,
+                LastRefreshVersion = 6U,
+                PivotCacheId = pivotCacheId,
+                FilterType = PivotXml.PivotFilterValues.Unknown
+            };
 
         private ExcelPartRef FindCompatibleSlicerCache(ExcelPivotTableInfo pivot, string sourceField, string? requestedName) {
             return ExcelPartRef.Workbook(this).PartsOfKind(ExcelPartKind.SlicerCache).FirstOrDefault(part => {
@@ -687,9 +696,14 @@ namespace OfficeIMO.Excel {
         private static bool IsPivotCacheIdExtension(PivotXml.PivotCacheDefinitionExtension extension) =>
             string.Equals(extension.Uri, ExcelExtensionUris.PivotCacheId, StringComparison.OrdinalIgnoreCase);
 
+        // Timelines came with Excel 2013.
+        private const uint PivotTimelineMinimumVersion = 5U;
+
         // OfficeIMO 4.1 and earlier wrote a timeline marker under a uri Excel reserves for slicer caches.
+        private const string MisplacedTimelineMarkerUri = "{03082B11-2C62-411C-B77F-237D8FCFBE4C}";
+
         private static bool IsMisplacedTimelineMarker(PivotXml.PivotCacheDefinitionExtension extension) =>
-            string.Equals(extension.Uri, "{03082B11-2C62-411C-B77F-237D8FCFBE4C}", StringComparison.OrdinalIgnoreCase);
+            string.Equals(extension.Uri, MisplacedTimelineMarkerUri, StringComparison.OrdinalIgnoreCase);
 
     }
 }

@@ -241,10 +241,11 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode extension in chart.Descendants(OfficeXmlNamespaces.Chart, "ext")) {
                 _cancellationToken.ThrowIfCancellationRequested();
                 OfficeXmlNode payload = extension.FirstChild;
-                if (string.Equals(extension.Attribute("uri"), ExcelExtensionUris.ChartUniqueId, StringComparison.OrdinalIgnoreCase)
+                bool hasText = !string.IsNullOrWhiteSpace(extension.InnerText);
+                if (!hasText && string.Equals(extension.Attribute("uri"), ExcelExtensionUris.ChartUniqueId, StringComparison.OrdinalIgnoreCase)
                     && payload.Is(chart2014, "uniqueId") && payload.NextSibling.IsNone
                     && payload.FirstChild.IsNone && Guid.TryParseExact(payload.Attribute("val"), "B", out _)) continue;
-                if (string.Equals(extension.Attribute("uri"), ExcelExtensionUris.PivotChartOptions, StringComparison.OrdinalIgnoreCase)
+                if (!hasText && string.Equals(extension.Attribute("uri"), ExcelExtensionUris.PivotChartOptions, StringComparison.OrdinalIgnoreCase)
                     && payload.Is(chart2010, "pivotOptions") && payload.NextSibling.IsNone && IsKnownPivotChartOptions(payload)) continue;
                 ReportIncompleteCoverage(partName, "chart extensions");
                 return;

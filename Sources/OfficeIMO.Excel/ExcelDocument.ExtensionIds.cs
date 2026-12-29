@@ -6,10 +6,10 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         // OfficeIMO 4.0 and 4.1 wrote these ids in capitals. Excel compares ids by case, so it ignores the data bars and
-        // icon sets of such a file and refuses its slicers and timelines.
+        // icon sets of such a file and refuses its slicers and timelines. RepairEarlierPivots corrects the one in pivot caches.
         private static readonly string[] CorrectedExtensionIds = {
             ExcelExtensionUris.ConditionalFormatting, ExcelExtensionUris.WorksheetSlicers,
-            ExcelExtensionUris.WorksheetTimelines, ExcelExtensionUris.PivotCacheId
+            ExcelExtensionUris.WorksheetTimelines
         };
 
         private static readonly byte[][] CapitalizedExtensionIds =
@@ -18,9 +18,13 @@ namespace OfficeIMO.Excel {
         // Set when content comes from a file, and cleared by the first save that looked at it.
         private bool _extensionIdsUnchecked;
 
-        /// <summary>Corrects the ids earlier versions misspelled, also in worksheets nothing else touched.</summary>
+        /// <summary>
+        /// Repairs the pivots with slicers and timelines that earlier versions wrote and corrects the ids they misspelled,
+        /// also in worksheets nothing else touched.
+        /// </summary>
         private void CorrectExtensionIds() {
             if (!_extensionIdsUnchecked) return;
+            RepairEarlierPivots();
             if (IsPackageDeferred) {
                 TryEditOwnedPackage((package, _) => CorrectExtensionIds(package), preserveCalculationChain: true);
             } else {
@@ -33,12 +37,9 @@ namespace OfficeIMO.Excel {
 
         private static bool CorrectExtensionIds(OfficeOpcEditablePackage package) {
             string worksheets = ExcelPackagePartTypes.Get(ExcelPartKind.Worksheet).ContentType!;
-            string pivotCaches = ExcelPackagePartTypes.Get(ExcelPartKind.PivotCacheDefinition).ContentType!;
             bool corrected = false;
             foreach (string name in package.PartNames.ToList()) {
-                string? contentType = package.GetContentType(name);
-                if (!string.Equals(contentType, worksheets, StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals(contentType, pivotCaches, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!string.Equals(package.GetContentType(name), worksheets, StringComparison.OrdinalIgnoreCase)) continue;
                 try {
                     OfficeXmlTree? tree = package.GetParsedXml(name);
                     // Parsing every worksheet for this would slow each save down, so its bytes are searched first.

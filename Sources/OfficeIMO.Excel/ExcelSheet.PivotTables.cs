@@ -523,8 +523,8 @@ namespace OfficeIMO.Excel {
         }
 
         // Excel 2016. Slicers and timelines need a pivot table and cache of at least the version that introduced them.
-        private const uint PivotAuthoringVersion = 6U;
-        private const uint PivotMinimumRefreshableVersion = 3U;
+        internal const uint PivotAuthoringVersion = 6U;
+        internal const uint PivotMinimumRefreshableVersion = 3U;
 
         private static int OutermostDateField(IReadOnlyList<GeneratedPivotGroupingField> fields, int sourceIndex) =>
             fields.Where(field => field.SourceIndex == sourceIndex).OrderByDescending(field => field.GroupBy).First().FieldIndex;
@@ -550,6 +550,22 @@ namespace OfficeIMO.Excel {
                 location.ColumnPageCount = 1U;
             }
             return location;
+        }
+
+        /// <summary>Gives a pivot table written by OfficeIMO 4.0 or 4.1 its versions and offsets that lie inside its range.</summary>
+        internal static void RepairEarlierPivotTable(PivotXml.PivotTableDefinition table) {
+            table.CreatedVersion ??= PivotAuthoringVersion;
+            table.UpdatedVersion ??= PivotAuthoringVersion;
+            table.MinRefreshableVersion ??= PivotMinimumRefreshableVersion;
+
+            // Those versions wrote two rows with the data in a third. Results stored later have a range and offsets of their own.
+            if (table.Location is not { FirstHeaderRow: 1U, FirstDataRow: 2U, FirstDataColumn: 1U } location
+                || !ExcelA1.TryParseRange(location.Reference ?? string.Empty, out int row, out int column, out int lastRow, out _)
+                || lastRow != row + 1) return;
+            // They set no layout on the fields, so Excel shows each of these pivots in the compact form.
+            table.Location = BuildPivotLocation(row, column, ExcelPivotLayout.Compact, table.RowFields, table.ColumnFields,
+                table.ColumnFields?.Elements<PivotXml.Field>().Count(field => field.Index != -2) ?? 0,
+                table.PageFields?.ChildElements.Count ?? 0, table.DataFields?.ChildElements.Count ?? 0);
         }
 
         private static uint NextPivotCacheId(OfficeXmlNode workbook) {
