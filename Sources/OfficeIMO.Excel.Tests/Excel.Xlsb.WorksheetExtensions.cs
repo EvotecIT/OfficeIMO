@@ -147,7 +147,11 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
         using ExcelDocument copied = Load(PackageEntries.Replace(xlsb, "xl/worksheets/sheet1.bin", sheet.ToArray()));
         Assert.Equal(list, Assert.Single(copied["Data"].GetDataValidations()).Formula1);
         Assert.Contains(Describe(copied.ToBytes(ExcelFileFormat.Xlsx)), static line => line.Contains("extLst/ext/dataValidations") && line.Contains(" disablePrompts=1"));
-        Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xls));
+        // XLS cannot hold the prompt setting either, so the list is checked without it.
+        using ExcelDocument plain = Load(PackageEntries.Replace(workbook, part, System.Text.Encoding.UTF8.GetBytes(
+            System.Text.Encoding.UTF8.GetString(PackageEntries.ReadBytes(workbook, part)).Replace(" disablePrompts=\"1\"", string.Empty))));
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => plain.ToBytes(ExcelFileFormat.Xls));
+        Assert.Contains(refusal.Report.Diagnostics, static finding => finding.Message.Contains("data validation formulas outside the native XLS formula subset"));
 
         // SpreadsheetML allows such a list in an Excel 2010 rule only.
         data.UpdateDataValidations("B2", static rule => rule.Prompt = "Pick");
