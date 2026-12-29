@@ -1,7 +1,42 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
+    /// <summary>
+    /// Body pictures whose wrapped text pushes their own paragraph to the next page. Without the picture the text above
+    /// leaves room for the paragraph again, so the passes would take turns. Word settles on the next page: the paragraph
+    /// starts it and takes the picture along, and the text before it keeps its full width.
+    /// </summary>
+    private sealed class PushedPictureAnchors {
+        private readonly Dictionary<PictureAnchorKey, (int Earlier, int Last)> pages = new();
+        private readonly Dictionary<PictureAnchorKey, int> pushed = new();
+
+        internal bool IsEmpty => pushed.Count == 0;
+
+        internal void Observe(IReadOnlyDictionary<PictureAnchorKey, PictureAnchorPlacement> observed) {
+            foreach (PictureAnchorPlacement picture in observed.Values) {
+                if (picture.Key.StoryPage != 0 || picture.Exclusion == null) continue;
+                pages.TryGetValue(picture.Key, out var known);
+                // It went to a later page once its text wrapped there, and came back when the text did not.
+                if (known.Earlier == picture.Page && known.Last > picture.Page && !pushed.ContainsKey(picture.Key)) pushed.Add(picture.Key, known.Last);
+                pages[picture.Key] = (known.Last, picture.Page);
+            }
+        }
+
+        internal bool StartsLaterPage(PictureAnchorKey key, int page) => pushed.TryGetValue(key, out int later) && page < later;
+    }
+
     private sealed partial class LayoutContext {
+        internal PushedPictureAnchors? PushedPictures { get; init; }
+
+        /// <summary>Starts the next page for a paragraph that its own picture pushes there.</summary>
+        private void AdvanceForPushedPictures(IPdfBlock block) {
+            if (PushedPictures is not { IsEmpty: false } pushedPictures || isRunningContent || activeColumnFlow != null ||
+                block is not RichParagraphBlock paragraph || EffectiveParagraphStyle(paragraph)?.AnchoredCanvas is not { } canvas ||
+                !HasCurrentPageBodyContent() ||
+                !canvas.Items.OfType<PdfCanvasAnchoredImageItem>().Any(item => pushedPictures.StartsLaterPage(GetPictureAnchorKey(item), PicturePage))) return;
+            NewPage();
+        }
+
         /// <summary>Pictures that a measurement leaves out, or an empty set while it compares the two.</summary>
         private HashSet<PictureAnchorKey>? ignoredPictures;
 

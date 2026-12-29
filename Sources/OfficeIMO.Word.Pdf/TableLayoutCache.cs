@@ -31,7 +31,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            if (HasTrackedTableWidth(table)) {
+            if (HasTrackedTableWidth(table) && !StaysAutomatic(table)) {
                 // The grid of a changed table holds the column edges from before and after the change together.
                 // Word uses it while it is wider than the table, and otherwise fits the current cell widths again.
                 float[]? finalWidths = AbsoluteTableWidth(table) is double width && gridWidths.Sum() > width + 1D
@@ -157,6 +157,16 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool HasTrackedGrid(WordTable table) =>
             table.Node().WChild("tblGrid").WChild("tblGridChange").Exists;
+
+        /// <summary>
+        /// Whether a table sizes its columns automatically, as it did before a tracked change of its properties. Word lays out
+        /// such a table as one without the change.
+        /// </summary>
+        private static bool StaysAutomatic(WordTable table) {
+            OfficeXmlNode properties = table.PropertiesNode();
+            return WordTableWidthNative.ResolveType(properties.WChild("tblW")) == "auto" && properties.WChild("tblLayout").WAttr("type") != "fixed" &&
+                properties.WChild("tblPrChange").WChild("tblPr").WChild("tblLayout").WAttr("type") != "fixed";
+        }
 
         private static bool HasTrackedTableWidth(WordTable table) {
             OfficeXmlNode properties = table.PropertiesNode();

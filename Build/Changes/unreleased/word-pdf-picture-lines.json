@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Core"],
+  "description": "Word to PDF export aligns horizontal lines that are pictures, and shows GIF pictures whose background color is missing from their palette.",
+  "pr": 5120
+}

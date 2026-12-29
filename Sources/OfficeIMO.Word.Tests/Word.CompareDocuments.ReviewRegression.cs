@@ -797,7 +797,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void CompareStructureInPlaceParagraphRewriteKeepsTargetHyperlink() {
+        public void CompareStructureInPlaceParagraphRewriteTracksAddedLinkAsAField() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_paragraph_hyperlink_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 WordPartXml.EditBody(document, body => body.Append(new Paragraph(new Run(new Text("Original link text") { Space = SpaceProcessingModeValues.Preserve }))));
@@ -827,10 +827,9 @@ namespace OfficeIMO.Tests {
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Paragraph paragraph = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>());
-            Hyperlink hyperlink = Assert.Single(paragraph.Descendants<Hyperlink>());
-            Assert.Equal("ChangedBookmark", hyperlink.Anchor?.Value);
-            Assert.Equal("Changed link text", Assert.Single(hyperlink.Elements<InsertedRun>()).InnerText);
-            Assert.Equal("Original link text", Assert.Single(paragraph.Elements<DeletedRun>()).InnerText);
+            Assert.Empty(paragraph.Descendants<Hyperlink>());
+            Assert.Equal("[HYPERLINK \\l \"ChangedBookmark\" \\h]Changed link text", string.Concat(paragraph.Elements<InsertedRun>().Select(LinkRevisionText)));
+            Assert.Equal("Original link text", string.Concat(paragraph.Elements<DeletedRun>().Select(LinkRevisionText)));
         }
 
         [Fact]

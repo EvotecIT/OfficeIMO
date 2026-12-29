@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word to PDF export draws floating shapes without text at the share of the page that they take.",
+  "pr": 5120
+}
