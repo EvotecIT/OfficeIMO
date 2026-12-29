@@ -86,11 +86,9 @@ internal sealed class RecordBatchColumn {
             StringType => new(field, typeof(string), static (array, index) => ((StringArray)array).GetString(index)),
             LargeStringType => new(field, typeof(string), static (array, index) => ((LargeStringArray)array).GetString(index)),
             StringViewType => new(field, typeof(string), static (array, index) => ((StringViewArray)array).GetString(index)),
-            BinaryType => new(field, typeof(byte[]), static (array, index) => ((BinaryArray)array).GetBytes(index).ToArray()),
-            LargeBinaryType => new(field, typeof(byte[]), static (array, index) => ((LargeBinaryArray)array).GetBytes(index).ToArray()),
-            BinaryViewType => new(field, typeof(byte[]), static (array, index) => ((BinaryViewArray)array).GetBytes(index).ToArray()),
             GuidType => new(field, typeof(Guid), static (array, index) => ((GuidArray)array).GetGuid(index)!.Value),
-            FixedSizeBinaryType => new(field, typeof(byte[]), static (array, index) => FixedBytes(array, index).ToArray()),
+            BinaryType or LargeBinaryType or BinaryViewType or FixedSizeBinaryType =>
+                new(field, typeof(byte[]), static (array, index) => Bytes(array, index).ToArray()),
             _ => null
         };
     }
@@ -100,21 +98,27 @@ internal sealed class RecordBatchColumn {
         where T : struct, IEquatable<T> => new(field, typeof(T), static (array, index) => Value<T>(array, index));
 
     private static RecordBatchColumn Decimal(Field field, int scale) =>
-        new(field, typeof(decimal), (array, index) => ArrowDecimalValue.ToDecimalExact(FixedBytes(array, index), scale));
+        new(field, typeof(decimal), (array, index) => ArrowDecimalValue.ToDecimalExact(Bytes(array, index), scale));
 
     private static T Value<T>(IArrowArray array, int index) where T : struct, IEquatable<T> =>
         ((PrimitiveArray<T>)array).Values[index];
 
-    // A fixed-size field may be backed by an extension array, as the Guid columns of ReadArrowBatches are.
-    private static ReadOnlySpan<byte> FixedBytes(IArrowArray array, int index) =>
-        ((FixedSizeBinaryArray)(array is ExtensionArray extension ? extension.Storage : array)).GetBytes(index);
+    /// <summary>Returns the stored bytes of a binary or decimal cell without copying them.</summary>
+    internal static ReadOnlySpan<byte> Bytes(IArrowArray array, int index) => array switch {
+        BinaryArray binary => binary.GetBytes(index),
+        LargeBinaryArray binary => binary.GetBytes(index),
+        BinaryViewArray binary => binary.GetBytes(index),
+        // A fixed-size field may be backed by an extension array, as the Guid columns of ReadArrowBatches are.
+        ExtensionArray extension => Bytes(extension.Storage, index),
+        _ => ((FixedSizeBinaryArray)array).GetBytes(index)
+    };
 
     /// <summary>Converts to CLR ticks. Nanoseconds below one tick are dropped towards the earlier value.</summary>
     private static long Ticks(long value, TimeUnit unit) => unit switch {
         TimeUnit.Second => checked(value * TimeSpan.TicksPerSecond),
         TimeUnit.Millisecond => checked(value * TimeSpan.TicksPerMillisecond),
         TimeUnit.Microsecond => checked(value * TimeSpan.TicksPerMicrosecond),
-        _ => value >= 0 ? value / TimeSpan.NanosecondsPerTick : (value - (TimeSpan.NanosecondsPerTick - 1)) / TimeSpan.NanosecondsPerTick
+        _ => value / TimeSpan.NanosecondsPerTick - (value % TimeSpan.NanosecondsPerTick < 0 ? 1 : 0)
     };
 
     internal static int ReadDictionaryIndex(IArrowArray indices, int row) => indices switch {

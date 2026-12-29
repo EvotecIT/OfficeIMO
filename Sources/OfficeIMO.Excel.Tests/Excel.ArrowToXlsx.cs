@@ -203,6 +203,51 @@ public partial class Excel {
         else Assert.Contains("'Amount'", Assert.Throws<InvalidDataException>(() => rows.GetDecimal(0)).Message);
     }
 
+    [Theory]
+    [InlineData(long.MinValue, -92_233_720_368_547_759)]
+    [InlineData(-100, -1)]
+    [InlineData(-1, -1)]
+    [InlineData(199, 1)]
+    public void ArrowNanoseconds_RoundToTheEarlierTick(long nanoseconds, long ticks) {
+        DurationArray durations = Durations(DurationType.Nanosecond, nanoseconds);
+        Schema schema = new Schema.Builder().Field(new Field("Elapsed", durations.Data.DataType, true)).Build();
+        using var batch = new RecordBatch(schema, [durations], 1);
+        using DbDataReader rows = new[] { batch }.OpenDataReader(schema);
+        Assert.True(rows.Read());
+        Assert.Equal(new TimeSpan(ticks), rows.GetValue(0));
+    }
+
+    [Fact]
+    public void ArrowBatches_ReadTextAndBinaryCellsInChunks() {
+        Schema schema = new Schema.Builder().Field(new Field("Text", StringType.Default, true))
+            .Field(new Field("Other", StringType.Default, true)).Field(new Field("Data", BinaryType.Default, true)).Build();
+        using var batch = new RecordBatch(schema, [
+            new StringArray.Builder().Append("Łódź").Append("next").Build(),
+            new StringArray.Builder().Append("other").AppendNull().Build(),
+            new BinaryArray.Builder().Append(new byte[] { 1, 2, 3 }.AsSpan()).AppendNull().Build()
+        ], 2);
+        using DbDataReader rows = new[] { batch }.OpenDataReader(schema);
+        var text = new char[2];
+        var data = new byte[2];
+
+        Assert.True(rows.Read());
+        Assert.Equal(4, rows.GetChars(0, 0, null, 0, 0));
+        Assert.Equal(2, rows.GetChars(0, 2, text, 0, 2));
+        Assert.Equal("dź", new string(text));
+        Assert.Equal(2, rows.GetChars(1, 0, text, 0, 2));
+        Assert.Equal("ot", new string(text));
+        Assert.Equal(3, rows.GetBytes(2, 0, null, 0, 0));
+        Assert.Equal(1, rows.GetBytes(2, 2, data, 1, 1));
+        Assert.Equal([0, 3], data);
+        Assert.Throws<InvalidCastException>(() => rows.GetBytes(0, 0, data, 0, 2));
+
+        Assert.True(rows.Read());
+        Assert.Equal(2, rows.GetChars(0, 0, text, 0, 2));
+        Assert.Equal("ne", new string(text));
+        Assert.Throws<InvalidCastException>(() => rows.GetChars(1, 0, text, 0, 2));
+        Assert.Throws<InvalidCastException>(() => rows.GetBytes(2, 0, data, 0, 2));
+    }
+
     private static RecordBatch IntBatch(Schema schema, params int[] values) =>
         new(schema, [new Int32Array.Builder().AppendRange(values).Build()], values.Length);
 

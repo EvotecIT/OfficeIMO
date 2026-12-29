@@ -19,6 +19,9 @@ internal sealed class RecordBatchDataReader : DbDataReader {
     private long _batchNumber;
     private int _row = -1;
     private int _rowCount;
+    // The decoded text of one cell in the current row, kept while GetChars reads it in chunks.
+    private string? _chunkedText;
+    private int _chunkedOrdinal;
     private bool _hasRows;
     private bool _closed;
 
@@ -33,6 +36,7 @@ internal sealed class RecordBatchDataReader : DbDataReader {
     public override bool Read() {
         if (_closed) throw new InvalidOperationException("The Arrow batch reader is closed.");
         if (_row + 1 >= _rowCount && !LoadBatch()) return false;
+        _chunkedText = null;
         _row++;
         return true;
     }
@@ -105,6 +109,7 @@ internal sealed class RecordBatchDataReader : DbDataReader {
     private void ReleaseBatch() {
         System.Array.Clear(_values);
         System.Array.Clear(_indices);
+        _chunkedText = null;
         _row = -1;
         _rowCount = 0;
     }
@@ -167,11 +172,20 @@ internal sealed class RecordBatchDataReader : DbDataReader {
     public override Guid GetGuid(int ordinal) => (Guid)GetValue(ordinal);
     public override DateTime GetDateTime(int ordinal) => (DateTime)GetValue(ordinal);
 
-    public override long GetBytes(int ordinal, long dataOffset, byte[]? buffer, int bufferOffset, int length) =>
-        CopyTo((byte[])GetValue(ordinal), dataOffset, buffer, bufferOffset, length);
+    public override long GetBytes(int ordinal, long dataOffset, byte[]? buffer, int bufferOffset, int length) {
+        if (!TryLocate(ordinal, out IArrowArray array, out int index) || _columns[ordinal].ClrType != typeof(byte[])) {
+            throw new InvalidCastException($"Column '{GetName(ordinal)}' has no binary value in this row.");
+        }
+        return CopyTo(RecordBatchColumn.Bytes(array, index), dataOffset, buffer, bufferOffset, length);
+    }
 
-    public override long GetChars(int ordinal, long dataOffset, char[]? buffer, int bufferOffset, int length) =>
-        CopyTo<char>(GetString(ordinal), dataOffset, buffer, bufferOffset, length);
+    public override long GetChars(int ordinal, long dataOffset, char[]? buffer, int bufferOffset, int length) {
+        if (_chunkedText == null || _chunkedOrdinal != ordinal) {
+            _chunkedText = GetString(ordinal);
+            _chunkedOrdinal = ordinal;
+        }
+        return CopyTo<char>(_chunkedText, dataOffset, buffer, bufferOffset, length);
+    }
 
     private static long CopyTo<T>(ReadOnlySpan<T> value, long offset, T[]? buffer, int bufferOffset, int length) {
         if (buffer == null) return value.Length;
