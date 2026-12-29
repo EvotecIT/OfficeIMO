@@ -196,7 +196,8 @@ public static partial class WordPdfConverterExtensions {
         long remaining = pixels;
         OfficeDrawing drawing = PdfCore.PdfSvgImageReader.Read(svg, cancellationToken: cancellationToken);
         if (effects.Steps.Count > 0) {
-            if (effects.BendsMixtures && MixesNativeColors(drawing, effects.SplitsColors)) return false;
+            bool mixes = MixesNativeColors(drawing, effects.SplitsColors);
+            if (effects.BendsMixtures && mixes) return false;
             long colors = 0L;
             drawing.MapColors(color => { colors++; return color; }, _ => null);
             pixels = remaining -= colors * effects.Steps.Count;
@@ -208,6 +209,8 @@ public static partial class WordPdfConverterExtensions {
             }, image => RecolorNativePixels(image, effects, 1D, ref remaining, cancellationToken, keepPhoto: false));
             pixels = remaining;
             if (pixels < 0L) return true;
+            // Clipped levels show only while the colors are mapped.
+            if (effects.BendsMixtures && mixes) return false;
         }
         if (effects.Opacity < 1D) {
             // The picture fades as a whole: shapes that cover others still hide them.
