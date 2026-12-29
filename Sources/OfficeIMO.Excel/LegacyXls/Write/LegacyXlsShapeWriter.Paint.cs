@@ -153,13 +153,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 if (paint.Exists) Approximate("gradients and patterns of lines, which become one color");
                 else if (line.Child(A, "solidFill").Exists || outline.FromStyle) Approximate("lines with colors that can't be found in the workbook theme");
             }
-            if (color is not OfficeColor visible || outline.Kind == ExcelDrawingPaintKind.None) {
+            // What the line doesn't set itself comes from the line style of the theme.
+            OfficeXmlNode style = ExcelDrawingShapeReader.GetStyleLine(properties, _workbookPart);
+            bool hasPaint = line.Child(A, "solidFill").Exists || line.Child(A, "gradFill").Exists || line.Child(A, "pattFill").Exists;
+            if (color is not OfficeColor visible || outline.Kind == ExcelDrawingPaintKind.None || !hasPaint && style.Child(A, "noFill").Exists) {
                 OfficeArtPaintWriter.AddNoLine(table);
                 return;
             }
             if (line.Child(A, "custDash").Exists) Approximate("custom dashes of lines");
-            // What the line doesn't set itself comes from the line style of the theme.
-            OfficeXmlNode style = ExcelDrawingShapeReader.GetStyleLine(properties, _workbookPart);
             string? Join(OfficeXmlNode source) => source.Children().ToList().Select(static child => child.LocalName).FirstOrDefault(static name => name is "round" or "bevel" or "miter");
             bool hasDash = line.Child(A, "prstDash").Exists || line.Child(A, "custDash").Exists;
             if (!hasDash && style.Child(A, "custDash").Exists) Approximate("custom dashes of lines");

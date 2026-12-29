@@ -398,12 +398,13 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.AddShape("B2:D6", new ExcelShapeOptions());
             sheet.AddShape("F2:H6", new ExcelShapeOptions());
+            sheet.AddShape("J2:L6", new ExcelShapeOptions());
             using ExcelDocument styled = EditDrawing(document, drawing => {
                 XElement[] shapes = drawing.Descendants(Xdr + "sp").ToArray();
                 foreach (XElement shape in shapes) {
                     shape.Descendants(A + "ln").Remove();
                     XElement Reference(string name, string index) => new(A + name, new XAttribute("idx", index), new XElement(A + "schemeClr", new XAttribute("val", "accent1")));
-                    shape.Element(Xdr + "spPr")!.AddAfterSelf(new XElement(Xdr + "style", Reference("lnRef", "1"), Reference("fillRef", "0"), Reference("effectRef", "0"),
+                    shape.Element(Xdr + "spPr")!.AddAfterSelf(new XElement(Xdr + "style", Reference("lnRef", shape == shapes[2] ? "2" : "1"), Reference("fillRef", "0"), Reference("effectRef", "0"),
                         new XElement(A + "fontRef", new XAttribute("idx", "minor"))));
                 }
                 shapes[1].Element(Xdr + "spPr")!.Add(new XElement(A + "ln", new XAttribute("w", "0"), new XElement(A + "prstDash", new XAttribute("val", "solid"))));
@@ -412,10 +413,31 @@ namespace OfficeIMO.Tests {
                 XElement line = theme.Descendants(A + "lnStyleLst").Single().Elements().First();
                 line.SetAttributeValue("w", "38100");
                 line.Element(A + "prstDash")!.SetAttributeValue("val", "dash");
+                ((XElement)line.NextNode!).Element(A + "solidFill")!.ReplaceWith(new XElement(A + "noFill"));
             });
             using ExcelDocument saved = SaveAsXls(themed, new List<string>());
-            Assert.Equal(new[] { ("38100", "dash"), ("0", null) }, Drawing(saved).Descendants(A + "ln")
+            XElement[] lines = Drawing(saved).Descendants(A + "ln").ToArray();
+            Assert.NotNull(lines[2].Element(A + "noFill"));
+            Assert.Equal(new[] { ("38100", "dash"), ("0", null) }, lines.Take(2)
                 .Select(line => ((string)line.Attribute("w")!, (string?)line.Element(A + "prstDash")?.Attribute("val"))));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void UprightTextOfATurnedFreeformIsDrawnUpright(bool isUpright) {
+            using ExcelDocument document = ExcelDocument.Create();
+            document.AddSheet("Data").AddShape("C4:F12", new ExcelShapeOptions { Rotation = 30, Text = "Level" });
+            using ExcelDocument freeform = EditDrawing(document, drawing => {
+                XElement shape = drawing.Descendants(Xdr + "sp").Single();
+                XElement Point(string name, int x, int y) => new(A + name, new XElement(A + "pt", new XAttribute("x", x), new XAttribute("y", y)));
+                shape.Descendants(A + "prstGeom").Single().ReplaceWith(new XElement(A + "custGeom", new XElement(A + "avLst"), new XElement(A + "pathLst",
+                    new XElement(A + "path", new XAttribute("w", 100), new XAttribute("h", 100), Point("moveTo", 0, 0), Point("lnTo", 100, 0), Point("lnTo", 100, 100), new XElement(A + "close")))));
+                if (isUpright) shape.Descendants(A + "bodyPr").Single().SetAttributeValue("upright", "1");
+            });
+            OfficeImageExportResult image = freeform.Sheets[0].Range("A1:H16").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
+            XElement text = XDocument.Load(new MemoryStream(image.Bytes)).Descendants().First(element => element.Name.LocalName == "text" && element.Value.Contains("Level", StringComparison.Ordinal));
+            Assert.Equal(isUpright, text.AncestorsAndSelf().All(element => element.Attribute("transform") is not { } transform || !transform.Value.Contains("rotate", StringComparison.Ordinal) && !transform.Value.Contains("0.5", StringComparison.Ordinal)));
         }
 
         // The old format has these shapes too, but its trapezoid is wide at the top and its arc fills the frame.

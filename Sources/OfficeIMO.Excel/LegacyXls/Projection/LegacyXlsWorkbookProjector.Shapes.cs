@@ -135,7 +135,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     case 0xF009 when current != null:
                         current.GroupBounds = record.GroupBounds;
                         break;
-                    case 0xF00A when current != null && shape < drawing.ShapeEntries.Count:
+                    case 0xF00A when current != null && record.PayloadLength >= 8U && shape < drawing.ShapeEntries.Count:
                         current.Shape = drawing.ShapeEntries[shape++];
                         break;
                     case 0xF122 when current != null:
@@ -144,10 +144,10 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     case 0xF00B when current != null:
                         for (int count = record.RecordInstance; count > 0 && property < drawing.ShapeProperties.Count; count--) current.Properties.Add(drawing.ShapeProperties[property++]);
                         break;
-                    case 0xF00F when current != null && childAnchor < drawing.ChildAnchorEntries.Count:
+                    case 0xF00F when current != null && record.PayloadLength >= 16U && childAnchor < drawing.ChildAnchorEntries.Count:
                         current.ChildAnchor = drawing.ChildAnchorEntries[childAnchor++];
                         break;
-                    case 0xF010 when current != null && anchor < drawing.AnchorEntries.Count:
+                    case 0xF010 when current != null && record.PayloadLength >= 18U && anchor < drawing.AnchorEntries.Count:
                         current.Anchor = drawing.AnchorEntries[anchor++];
                         break;
                 }
