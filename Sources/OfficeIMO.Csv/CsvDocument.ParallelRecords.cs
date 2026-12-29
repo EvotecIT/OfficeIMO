@@ -113,9 +113,29 @@ public readonly ref struct CsvRecord
         _reader = null;
     }
 
-    private CultureInfo RecordCulture => _batch?.Culture ?? _detachedBatch?.Culture ?? _source!.Options.Culture;
+    private CultureInfo RecordCulture => _batch?.Culture ?? _detachedBatch?.Culture ?? _source?.Options.Culture ?? ReaderCulture;
     private IReadOnlyList<string>? RecordDateTimeFormats => _batch is not null ? _batch.DateTimeFormats
-        : _detachedBatch is not null ? _detachedBatch.DateTimeFormats : _source!.Options.DateTimeFormats;
+        : _detachedBatch is not null ? _detachedBatch.DateTimeFormats
+        : _source is not null ? _source.Options.DateTimeFormats : ReaderDateTimeFormats;
+
+    private CultureInfo ReaderCulture
+    {
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        get => ((IDataReaderMappingMetadata)_reader!).MappingCulture;
+    }
+
+    private IReadOnlyList<string>? ReaderDateTimeFormats
+    {
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        get => ((IDataReaderMappingMetadata)_reader!).MappingDateTimeFormats;
+    }
+
+    // The reader converts columns with a type of their own; text columns are parsed here like every other record.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private bool UsesReaderConversion(int ordinal) => _reader is not null && ReaderConverts(ordinal);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private bool ReaderConverts(int ordinal) => _reader!.GetFieldType(ordinal) != typeof(string);
 
     /// <summary>Gets the number of resolved fields, including configured static columns.</summary>
     public int FieldCount => _batch?.SourceColumnCount ?? _detachedBatch?.FieldCount ?? _source?.SourceColumnCount ?? _reader!.FieldCount;
@@ -165,9 +185,9 @@ public readonly ref struct CsvRecord
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool GetBoolean(int ordinal)
     {
-        if (_reader is not null)
+        if (UsesReaderConversion(ordinal))
         {
-            return _reader.GetBoolean(ordinal);
+            return _reader!.GetBoolean(ordinal);
         }
         ReadOnlySpan<char> value = GetNonNullSpan(ordinal);
         if (bool.TryParse(value, out bool result))
@@ -185,9 +205,9 @@ public readonly ref struct CsvRecord
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int GetInt32(int ordinal)
     {
-        if (_reader is not null)
+        if (UsesReaderConversion(ordinal))
         {
-            return _reader.GetInt32(ordinal);
+            return _reader!.GetInt32(ordinal);
         }
         ReadOnlySpan<char> value = GetNonNullSpan(ordinal);
         CultureInfo culture = RecordCulture;
@@ -202,9 +222,9 @@ public readonly ref struct CsvRecord
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public long GetInt64(int ordinal)
     {
-        if (_reader is not null)
+        if (UsesReaderConversion(ordinal))
         {
-            return _reader.GetInt64(ordinal);
+            return _reader!.GetInt64(ordinal);
         }
         CultureInfo culture = RecordCulture;
         if (CsvDataProjectionConverter.TryParseInt64(GetNonNullSpan(ordinal), culture, out long result))
@@ -218,9 +238,9 @@ public readonly ref struct CsvRecord
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public decimal GetDecimal(int ordinal)
     {
-        if (_reader is not null)
+        if (UsesReaderConversion(ordinal))
         {
-            return _reader.GetDecimal(ordinal);
+            return _reader!.GetDecimal(ordinal);
         }
         ReadOnlySpan<char> value = GetNonNullSpan(ordinal);
         CultureInfo culture = RecordCulture;
@@ -235,9 +255,9 @@ public readonly ref struct CsvRecord
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public double GetDouble(int ordinal)
     {
-        if (_reader is not null)
+        if (UsesReaderConversion(ordinal))
         {
-            return _reader.GetDouble(ordinal);
+            return _reader!.GetDouble(ordinal);
         }
         CultureInfo culture = RecordCulture;
         if (CsvDataProjectionConverter.TryParseDouble(GetNonNullSpan(ordinal), culture, out double result))
@@ -251,9 +271,9 @@ public readonly ref struct CsvRecord
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public DateTime GetDateTime(int ordinal)
     {
-        if (_reader is not null)
+        if (UsesReaderConversion(ordinal))
         {
-            return _reader.GetDateTime(ordinal);
+            return _reader!.GetDateTime(ordinal);
         }
         CultureInfo culture = RecordCulture;
         IReadOnlyList<string>? dateTimeFormats = RecordDateTimeFormats;
@@ -272,9 +292,9 @@ public readonly ref struct CsvRecord
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Guid GetGuid(int ordinal)
     {
-        if (_reader is not null)
+        if (UsesReaderConversion(ordinal))
         {
-            return _reader.GetGuid(ordinal);
+            return _reader!.GetGuid(ordinal);
         }
         if (Guid.TryParse(GetNonNullSpan(ordinal), out Guid result))
         {
@@ -349,33 +369,6 @@ public sealed partial class CsvDocument
         ParallelRowMappingOptions parallel = parallelOptions ?? new ParallelRowMappingOptions();
         int degreeOfParallelism = parallel.GetDegreeOfParallelism();
         int batchSize = parallel.GetBatchSize(CsvParser.GetPreferredTextParallelBatchSize());
-        if (degreeOfParallelism > 1 &&
-            reader.TryPrepareTextPartitioning(
-                cancellationToken,
-                out CsvParser.CsvTextDataReaderRowSource? textSource,
-                out int dataStart) &&
-            TryCreateTextPartitions(
-                text,
-                dataStart,
-                degreeOfParallelism,
-                batchSize,
-                textSource!.Options,
-                cancellationToken,
-                out CsvTextPartition[]? partitions))
-        {
-            foreach (T row in EnumeratePartitionedTextRows(
-                         text,
-                         textSource,
-                         partitions!,
-                         degreeOfParallelism,
-                         batchSize,
-                         factory,
-                         cancellationToken))
-            {
-                yield return row;
-            }
-            yield break;
-        }
         if (degreeOfParallelism == 1)
         {
             bool sequentialRemainderNeeded = false;
@@ -413,8 +406,24 @@ public sealed partial class CsvDocument
             yield break;
         }
 
+        CsvTextPartitionPlanner? planner = null;
+        CsvTextPartition partition = default;
+        if (reader.TryPrepareTextPartitioning(cancellationToken, out CsvParser.CsvTextDataReaderRowSource? textSource, out int dataStart) &&
+            CanPartitionText(text, dataStart, degreeOfParallelism, batchSize, textSource!.Options))
+        {
+            planner = new CsvTextPartitionPlanner(text, dataStart, textSource.Options);
+            // Text that fits the first partition has nothing to share between workers.
+            if (!planner.TryTakeNext(Math.Min(batchSize, SmallestPlannedPartition), cancellationToken, out partition) || planner.IsAtEnd)
+                planner = null;
+        }
+        CancellationToken loadCancellationToken = textSource?.Options.CancellationToken ?? default;
+
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var pending = new Queue<Task<CsvMappedRecordBatch<T>>>(degreeOfParallelism);
+        // Partitions of half a batch keep the workers busy while finished ones wait to be returned, and hold no more
+        // rows in memory. No more than the requested number run at once.
+        bool splitsBatches = planner is not null && batchSize >= SmallestPlannedPartition * 2;
+        int pendingLimit = splitsBatches ? (int)Math.Min(degreeOfParallelism * 2L, int.MaxValue) : degreeOfParallelism;
+        var pending = new Queue<Task<CsvMappedRecordBatch<T>>>();
         bool useSequentialRemainder = false;
         ExceptionDispatchInfo? sourceError = null;
         try
@@ -422,6 +431,33 @@ public sealed partial class CsvDocument
             while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (planner is not null)
+                {
+                    if (partition.RowCount == 0) break;
+                    CsvTextPartition next = partition;
+                    pending.Enqueue(Task.Factory.StartNew(
+                        () => MapTextPartition(text, textSource!.Options, textSource.SourceColumnCount, next, factory, stop.Token),
+                        CancellationToken.None,
+                        TaskCreationOptions.DenyChildAttach,
+                        TaskScheduler.Default));
+                    while (pending.Count >= pendingLimit || CountRunning(pending) >= degreeOfParallelism)
+                    {
+                        foreach (T row in AwaitRecordBatch(pending, stop, cancellationToken, loadCancellationToken)) yield return row;
+                    }
+
+                    int rowCount = splitsBatches
+                        ? planner.GetBalancedRowCount(degreeOfParallelism, SmallestPlannedPartition, batchSize / 2)
+                        : Math.Min(batchSize, SmallestPlannedPartition);
+                    if (!planner.TryTakeNext(rowCount, cancellationToken, out partition))
+                    {
+                        // The ordinary parser reads the rest, with the row numbers it would have reached itself.
+                        textSource!.SkipPlannedRecords(planner.Position, planner.PlannedRows);
+                        planner = null;
+                        pendingLimit = degreeOfParallelism;
+                    }
+                    continue;
+                }
+
                 CsvParser.CsvTextDataReaderBatch? batch;
                 try
                 {
@@ -444,13 +480,15 @@ public sealed partial class CsvDocument
                     TaskCreationOptions.DenyChildAttach,
                     TaskScheduler.Default));
 
-                if (pending.Count < degreeOfParallelism) continue;
-                foreach (T row in AwaitRecordBatch(pending, stop, cancellationToken)) yield return row;
+                while (pending.Count >= pendingLimit || CountRunning(pending) >= degreeOfParallelism)
+                {
+                    foreach (T row in AwaitRecordBatch(pending, stop, cancellationToken, loadCancellationToken)) yield return row;
+                }
             }
 
             while (pending.Count > 0)
             {
-                foreach (T row in AwaitRecordBatch(pending, stop, cancellationToken)) yield return row;
+                foreach (T row in AwaitRecordBatch(pending, stop, cancellationToken, loadCancellationToken)) yield return row;
             }
 
             if (useSequentialRemainder)
@@ -483,10 +521,21 @@ public sealed partial class CsvDocument
         }
     }
 
+    private static int CountRunning<T>(Queue<Task<CsvMappedRecordBatch<T>>> pending)
+    {
+        int running = 0;
+        foreach (Task<CsvMappedRecordBatch<T>> task in pending)
+        {
+            if (!task.IsCompleted) running++;
+        }
+        return running;
+    }
+
     private static IEnumerable<T> AwaitRecordBatch<T>(
         Queue<Task<CsvMappedRecordBatch<T>>> pending,
         CancellationTokenSource stop,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        CancellationToken loadCancellationToken)
     {
         Task<CsvMappedRecordBatch<T>> task = pending.Dequeue();
         CsvMappedRecordBatch<T> batch;
@@ -494,20 +543,21 @@ public sealed partial class CsvDocument
         {
             batch = task.GetAwaiter().GetResult();
         }
-        catch
+        catch (Exception exception)
         {
             stop.Cancel();
+            // Report the caller's own token instead of the linked one that stops the workers.
+            if (exception is OperationCanceledException)
+                ThrowIfParallelReadCancellationRequested(cancellationToken, loadCancellationToken);
             throw;
         }
 
+        bool canCancel = cancellationToken.CanBeCanceled || loadCancellationToken.CanBeCanceled;
         try
         {
             for (int index = 0; index < batch.Count; index++)
             {
-                if (cancellationToken.CanBeCanceled)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                }
+                if (canCancel) ThrowIfParallelReadCancellationRequested(cancellationToken, loadCancellationToken);
                 yield return batch.Rows[index];
             }
         }

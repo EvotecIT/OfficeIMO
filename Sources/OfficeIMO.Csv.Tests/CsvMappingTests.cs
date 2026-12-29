@@ -103,7 +103,7 @@ public class CsvMappingTests
     }
 
     [Fact]
-    public void Transient_Record_Projection_Partition_Waves_Remain_Bounded_When_Enumeration_Stops()
+    public void Transient_Record_Projection_Partitions_Remain_Bounded_When_Enumeration_Stops()
     {
         string text = "Id\n" + string.Join("\n", Enumerable.Range(1, 20)) + "\n";
         int calls = 0;
@@ -120,7 +120,55 @@ public class CsvMappingTests
 
         Assert.True(rows.MoveNext());
         Assert.Equal(1, rows.Current);
-        Assert.Equal(4, Volatile.Read(ref calls));
+        rows.Dispose();
+        // Two workers with two rows each may run before the first row is taken.
+        Assert.InRange(calls, 1, 4);
+    }
+
+    [Theory]
+    [InlineData("a\"b\"c", false)]
+    [InlineData("\"a\"b", true)]
+    [InlineData("\"unfinished", true)]
+    public void ParallelProjectionContinuesInTheOrdinaryParserLikeOneThread(string unusualValue, bool strict)
+    {
+        const int unusualRow = 5_000;
+        string text = "Id,Value\r\n" + string.Concat(Enumerable.Range(1, 6_000).Select(id =>
+            id == unusualRow ? $"{id},{unusualValue}\r\n" : id % 7 == 0 ? $"{id},\"two\r\nlines\"\r\n\r\n" : $"{id},plain\r\n"));
+
+        (List<string> sequentialRows, string? sequentialError) = Read(1);
+        (List<string> parallelRows, string? parallelError) = Read(4);
+
+        Assert.Equal(sequentialError, parallelError);
+        if (sequentialError is null) Assert.Equal(sequentialRows, parallelRows);
+        // Workers return whole partitions, so the rows right before the failure may be missing.
+        else Assert.Equal(sequentialRows.Take(parallelRows.Count), parallelRows);
+        Assert.True(parallelRows.Count > unusualRow / 2);
+
+        (List<string>, string?) Read(int degreeOfParallelism)
+        {
+            var rows = new List<string>();
+            int active = 0, maximumActive = 0;
+            try
+            {
+                foreach (string row in CsvDocument.ReadTextRowsAsParallel<string>(text,
+                             _ => record => {
+                                 UpdateMaximum(ref maximumActive, Interlocked.Increment(ref active));
+                                 try { return record.GetInt32(0) + ":" + record.GetString(1); }
+                                 finally { Interlocked.Decrement(ref active); }
+                             },
+                             new CsvLoadOptions { QuoteParsingMode = strict ? CsvQuoteParsingMode.Strict : CsvQuoteParsingMode.Lenient },
+                             new ParallelRowMappingOptions { MaxDegreeOfParallelism = degreeOfParallelism })) rows.Add(row);
+                return (rows, null);
+            }
+            catch (CsvParseException exception)
+            {
+                return (rows, exception.Message);
+            }
+            finally
+            {
+                Assert.InRange(maximumActive, 1, degreeOfParallelism);
+            }
+        }
     }
 
     [Fact]
