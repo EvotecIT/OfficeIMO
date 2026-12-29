@@ -25,6 +25,27 @@ namespace OfficeIMO.Word.Pdf {
             runs.LastOrDefault(run => run.InlineElement != null || !run.IsLineBoxStrut && !string.IsNullOrWhiteSpace(run.Text))?
                 .InlineElement is PdfCore.PdfInlineImage { EquationText: null, EquationSource: null };
 
+        /// <summary>
+        /// Adds the metrics of the paragraph mark to every line of pictures that a line break ends. Word spaces such a line
+        /// like the last one of a paragraph: the break's own font does not count.
+        /// </summary>
+        private static List<PdfCore.PdfTextRun> AddNativePictureLineMarks(List<PdfCore.PdfTextRun> runs, WordParagraph paragraph,
+            NativeTableStyleDefaults table, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
+            if (!runs.Any(run => run.InlineElement is PdfCore.PdfInlineImage) || PictureLineLeavesOutNativeMark(paragraph, table, nativeDefaults)) return runs;
+            var marked = new List<PdfCore.PdfTextRun>(runs.Count + 1);
+            bool endsWithPicture = false;
+            foreach (PdfCore.PdfTextRun run in runs) {
+                if (endsWithPicture && run.InlineElement == null && run.Text.StartsWith("\n", StringComparison.Ordinal)) {
+                    PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph, table, nativeDefaults, nativeFontMap);
+                    mark.ContributesLineBoxDescent = false;
+                    marked.Add(mark);
+                }
+                endsWithPicture = run.InlineElement is PdfCore.PdfInlineImage { EquationText: null, EquationSource: null };
+                marked.Add(run);
+            }
+            return marked;
+        }
+
         /// <summary>A line of pictures on a line grid takes the rows the pictures need, whatever the size of the paragraph mark.</summary>
         private static bool PictureLineLeavesOutNativeMark(WordParagraph paragraph, NativeTableStyleDefaults table, NativeDocumentDefaults nativeDefaults) =>
             ResolveNativeParagraphLineSpacing(paragraph, GetNativeParagraphStyleDefaults(paragraph), nativeDefaults, table).GridPitch is > NativeUnspacedLineGridPitch;

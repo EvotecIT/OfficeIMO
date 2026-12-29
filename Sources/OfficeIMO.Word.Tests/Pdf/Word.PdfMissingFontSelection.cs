@@ -28,6 +28,15 @@ public sealed class WordPdfMissingFontSelectionTests {
     [InlineData("020B0503030403020204", "swiss", "Segoe UI", "00", null, "Myriad Pro")]
     [InlineData(null, null, "Arial", "00", null, "Helvetica Neue")]
     [InlineData("00000000000000000000", "auto", "Book Antiqua", "4D", null, "Palatino")]
+    // Others it knows by the beginning of the name, and the PostScript name of a face stands for its family.
+    [InlineData("020B0503030403020204", "swiss", "Arial", "00", null, "Helvetica Neue Medium")]
+    [InlineData(null, null, "Times New Roman", "00", null, "Times Ten")]
+    [InlineData(null, null, "Arial", "00", null, "Arial-BoldMT")]
+    [InlineData(null, null, "Times New Roman", "00", null, "TimesNewRomanPS-BoldMT")]
+    [InlineData(null, null, "Cambria", "00", null, "Times New Roman Negreta")]
+    // Each name of a list can be such a name, and is also a name as it stands.
+    [InlineData(null, null, "Arial", "00", null, "Missing,Arial-BoldMT")]
+    [InlineData(null, null, "Marker-Bold", "00", null, "Missing,Marker-Bold")]
     public void MissingFontTakesTheAvailableFaceItsDescriptionMatches(string? panose, string? family, string expected, string charset = "00", string? alternate = null, string name = Missing) {
         using WordDocument document = WordDocument.Create();
         if (panose != null) WordPartXml.EditFonts(document, fonts => fonts.Append(new W.Font(
@@ -38,7 +47,7 @@ public sealed class WordPdfMissingFontSelectionTests {
         document.AddParagraph("Sample").EditRun(run => run.RunProperties =
             new W.RunProperties(new W.RunFonts { Ascii = name, HighAnsi = name }));
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-        foreach (string available in new[] { "Arial", "Book Antiqua", "Calibri", "Cambria", "Segoe UI", "Times New Roman" })
+        foreach (string available in new[] { "Arial", "Book Antiqua", "Calibri", "Cambria", "Marker-Bold", "Segoe UI", "Times New Roman" })
             options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(available, ManagedTextShapingTestAssets.CreateFont('S', 'a', 'm', 'p', 'l', 'e')));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
@@ -46,5 +55,22 @@ public sealed class WordPdfMissingFontSelectionTests {
         Assert.Equal(6, letters.Count);
         Assert.All(letters, letter =>
             Assert.Contains(expected.Replace(" ", ""), letter.FontName!.Replace(" ", ""), StringComparison.Ordinal));
+    }
+
+    // Word draws only the ANSI characters of Times New Roman CYR with Times New Roman, once the font table lists the font.
+    [Theory]
+    [InlineData("Times New Roman CYR", "Times Times Calib")]
+    [InlineData("Arial", "Arial Times Calib")]
+    public void CyrillicTextInTimesNewRomanCyrIsDrawnWithCalibri(string ascii, string expected) {
+        if (!PdfEmbeddedFontFamily.TryFromSystem("Calibri", out _) || !PdfEmbeddedFontFamily.TryFromSystem("Times New Roman", out _)) return;
+        const string name = "Times New Roman CYR";
+        using WordDocument document = WordDocument.Create();
+        WordPartXml.EditFonts(document, fonts => fonts.Append(new W.Font(new W.Panose1Number { Val = "02020603050405020304" },
+            new W.FontCharSet { Val = "CC" }, new W.FontFamily { Val = W.FontFamilyValues.Roman }) { Name = name }));
+        document.AddParagraph("A\u00E9\u0416").EditRun(run => run.RunProperties = new W.RunProperties(new W.RunFonts { Ascii = ascii, HighAnsi = name }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        Assert.Equal(expected, string.Join(" ", pdf.GetPage(1).Letters.Select(letter =>
+            letter.FontName!.Substring(letter.FontName.IndexOf('+') + 1).Substring(0, 5))));
     }
 }

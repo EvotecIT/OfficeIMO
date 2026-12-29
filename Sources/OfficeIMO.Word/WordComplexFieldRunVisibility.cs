@@ -371,7 +371,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private void Observe(OfficeXmlNode marker) {
+        internal void Observe(OfficeXmlNode marker) {
             switch (marker.WAttr("fldCharType")) {
                 case "begin": _state = new FieldState(_state, false, marker); break;
                 case "separate" when _state != null: _state = new FieldState(_state.Parent, true, _state.BeginMarker); break;

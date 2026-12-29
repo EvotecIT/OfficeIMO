@@ -362,10 +362,10 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     /// <summary>Whether paint can let what is under it show through.</summary>
-    private static bool ContainsTranslucentFilterPaint(OfficeDrawing drawing) => drawing.Elements.Any(element => element switch {
-        OfficeDrawingShape { Shape: OfficeShape shape } => IsTranslucent(shape.FillColor) && shape.FillGradient == null && shape.FillRadialGradient == null
-            || IsTranslucent(shape.StrokeColor) || shape.FillOpacity is > 0D and < 1D || shape.StrokeOpacity is > 0D and < 1D
-            || shape.FillGradient?.Stops.Any(stop => stop.Color.A < 255) == true || shape.FillRadialGradient?.Stops.Any(stop => stop.Color.A < 255) == true,
+    internal static bool ContainsTranslucentFilterPaint(OfficeDrawing drawing) => drawing.Elements.Any(element => element switch {
+        OfficeDrawingShape { Shape: OfficeShape shape } => shape.FillOpacity is > 0D and < 1D || shape.StrokeOpacity is > 0D and < 1D
+            || IsTranslucentPaint(shape.FillColor, shape.FillGradient, shape.FillRadialGradient)
+            || IsTranslucentPaint(shape.StrokeColor, shape.StrokeGradient, shape.StrokeRadialGradient),
         OfficeDrawingText text => IsTranslucent(text.Color),
         OfficeDrawingRichText text => text.Runs.Any(run => IsTranslucent(run.Color)),
         OfficeDrawingImage image => image.Opacity is > 0D and < 1D || image.IsSoftMasked || !IsOpaqueFormat(image.EncodedBytes),
@@ -392,6 +392,10 @@ public static partial class OfficeSvgDrawingReader {
         }
         return false;
     }
+
+    /// <summary>Whether a fill or a stroke is translucent. A gradient paints in place of the color.</summary>
+    private static bool IsTranslucentPaint(OfficeColor? color, OfficeLinearGradient? linear, OfficeRadialGradient? radial) =>
+        (linear?.Stops ?? radial?.Stops) is { } stops ? stops.Any(stop => stop.Color.A < 255) : IsTranslucent(color);
 
     private static bool IsTranslucent(OfficeColor? color) => color is { A: > 0 and < 255 };
 

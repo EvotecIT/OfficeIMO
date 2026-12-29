@@ -36,10 +36,20 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         /// <summary>Marks a body run with its comment highlight and the anchors the markup pane and change bars need.</summary>
-        private static PdfCore.PdfTextRun ApplyNativeReviewMarkup(PdfCore.PdfTextRun run, WordParagraph source) {
+        private static PdfCore.PdfTextRun ApplyNativeReviewMarkup(PdfCore.PdfTextRun run, WordParagraph source, NativeResolvedTextStyle style) {
             NativeReviewMarkup? markup = CurrentNativeReviewMarkup;
-            if (markup == null || run.InlineElement != null) return run;
-            return markup.Apply(run, source.RunNode());
+            OfficeXmlNode node = source.RunNode();
+            // Tracked changes are shown as copies of their runs. The markup and the references know the runs of the document.
+            bool marked = markup?.GetRevisionSource(node) is { Exists: true };
+            NativeNodeSource origin = GetNativeNodeSource(marked ? markup!.GetRevisionSource(node) : node);
+            if (markup != null && run.InlineElement == null) run = markup.Apply(run, origin.Node, marked);
+            if (CurrentNativeStyleReferences is { } references) run = references.ShowPageNumber(run, origin.Node, style.AllCaps || style.SmallCaps)
+                .WithLayoutAnchor(references.AddMarks(run.LayoutAnchor, origin.Node));
+            if (!origin.HoldsStart) run = WithoutAnchors(run, NativeReviewMarkup.BalloonStartSuffix);
+            return origin.HoldsEnd ? run : WithoutAnchors(run, NativeReviewMarkup.BalloonEndSuffix);
+
+            static PdfCore.PdfTextRun WithoutAnchors(PdfCore.PdfTextRun run, string suffix) => NativeReviewMarkup.HoldsBalloonAnchor(run.LayoutAnchor, suffix)
+                ? run.WithLayoutAnchor(NativeReviewMarkup.WithoutBalloonAnchors(run.LayoutAnchor!, suffix, _ => true)) : run;
         }
 
         /// <summary>
@@ -74,7 +84,7 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>Puts the anchors of the comments that hang from an empty paragraph on its mark.</summary>
         private static PdfCore.PdfTextRun ApplyNativeReviewMarkup(PdfCore.PdfTextRun mark, OfficeXmlNode paragraph) =>
-            CurrentNativeReviewMarkup?.GetMarkAnchor(paragraph) is { } anchor ? mark.WithLayoutAnchor(anchor) : mark;
+            GetNativeMarkAnchor(paragraph) is { } anchor ? mark.WithLayoutAnchor(anchor) : mark;
 
         /// <summary>The revision colour Word gives <paramref name="revision"/>'s author.</summary>
         private static string GetNativeRevisionColor(OfficeXmlNode revision) =>
@@ -87,10 +97,17 @@ namespace OfficeIMO.Word.Pdf {
         private static void MapNativeRevisionMarkupRun(OfficeXmlNode source, OfficeXmlNode markupRun, bool reuse) =>
             CurrentNativeReviewMarkup?.MapRevisionRun(source, markupRun, reuse);
 
+        /// <summary>Whether a run drawn as markup was deleted or moved away.</summary>
+        private static bool IsNativeDeletedRevisionRun(OfficeXmlNode markupRun) =>
+            CurrentNativeReviewMarkup?.GetRevisionSource(markupRun) is { Exists: true } source &&
+            source.Ancestors().TakeWhile(ancestor => !ancestor.IsW("p")).Any(ancestor => ancestor.IsW("del") || ancestor.IsW("moveFrom"));
+
         /// <summary>Installs the page overlay when the view draws change bars or the markup pane.</summary>
         private static void ConfigureNativeReviewMarkupOverlay(PdfCore.PdfCreateOptions options) {
             NativeReviewMarkup? markup = CurrentNativeReviewMarkup;
-            if (markup != null && markup.HasMarkup) options.PageOverlay = markup.CreatePageOverlay;
+            if (markup == null || !markup.HasMarkup) return;
+            options.PageOverlay = markup.CreatePageOverlay;
+            options.PageOverlayScale = page => markup.GetPagePlacement(page.PageWidth.ToPoints(), page.PageHeight.ToPoints(), page.MarginRight.ToPoints());
         }
 
         /// <summary>Lays out the comment balloon text with the document's resolved defaults.</summary>
@@ -110,7 +127,7 @@ namespace OfficeIMO.Word.Pdf {
             private const string RevisionAnchor = "r";
             // In a run's anchor list: the line of its first or last word has a change bar.
             private const string RevisedLine = "line";
-            private const string CommentAnchorPrefix = "c=";
+            internal const string CommentAnchorPrefix = "c=";
             // Mark the one run whose end, or start, a comment's balloon hangs from.
             internal const string BalloonEndSuffix = "!";
             internal const string BalloonStartSuffix = "^";
@@ -126,7 +143,6 @@ namespace OfficeIMO.Word.Pdf {
             // Balloon and connector details both Words draw alike; NativeMarkupPaneLayout has the rest.
             private const double BalloonCornerRadius = 4D;
             private const double BalloonBorderWidth = 0.48D;
-            private const double ConnectorWidth = 0.24D;
             private const double ConnectorReach = 4.4D;
             private const double ConnectorBalloonDrop = 6D;
             private const double ChangeBarWidth = 0.72D;
@@ -135,6 +151,7 @@ namespace OfficeIMO.Word.Pdf {
             private static readonly OfficeColor PaneColor = OfficeColor.FromRgb(0xF2, 0xF2, 0xF2);
             private static readonly OfficeColor ResolvedTextColor = OfficeColor.FromRgb(0xBF, 0xBF, 0xBF);
 
+            private readonly WordDocument _document;
             private readonly WordPdfMarkupView _view;
             private readonly NativeMarkupPaneLayout _layout;
             private readonly string _labelFont;
@@ -163,6 +180,7 @@ namespace OfficeIMO.Word.Pdf {
             private bool _hasRevisions;
 
             internal NativeReviewMarkup(WordDocument document, WordPdfMarkupView view, WordPdfWordEdition layout) {
+                _document = document;
                 _view = view;
                 _layout = NativeMarkupPaneLayout.For(layout);
                 (_labelFont, _balloonFontSize) = GetNativeBalloonTextStyle(document, _layout.BalloonFont);
@@ -344,9 +362,10 @@ namespace OfficeIMO.Word.Pdf {
             private void MarkRevisedLine(OfficeXmlNode run, string suffix) =>
                 _revisedLines[run] = (_revisedLines.TryGetValue(run, out string? existing) ? existing + "," : string.Empty) + RevisedLine + GetColumn(run) + suffix;
 
-            // The table cell or text box whose lines a node belongs to; the lines of a story itself are column 0.
+            // The table cell, text box or framed paragraph whose lines a node belongs to; the lines of a story itself are column 0.
             private string GetColumn(OfficeXmlNode node) {
-                OfficeXmlNode holder = node.Ancestors().FirstOrDefault(ancestor => ancestor.IsW("tc") || ancestor.IsW("txbxContent"));
+                OfficeXmlNode holder = node.Ancestors().Prepend(node).FirstOrDefault(ancestor => ancestor.IsW("tc") || ancestor.IsW("txbxContent") ||
+                    ancestor.IsW("p") && ResolveNativeParagraphFrame(_document.ParagraphView(ancestor)).Exists);
                 if (holder.IsNone) return "0";
                 if (!_columns.TryGetValue(holder, out int column)) _columns[holder] = column = _columns.Count + 1;
                 return column.ToString(CultureInfo.InvariantCulture);
@@ -630,7 +649,7 @@ namespace OfficeIMO.Word.Pdf {
 
             // A legacy check box or drop-down field without a result is drawn from the run that begins it.
             private static bool DrawsFormField(WordDocument document, OfficeXmlNode run) =>
-                run.WElements("fldChar").Any(field => GetNativeLegacyFormFieldText(document, field) != null);
+                run.WElements("fldChar").Any(field => GetNativeLegacyFormFieldText(field) != null);
 
             private void Register(string id, Dictionary<string, WordComment> commentsById) {
                 if (_comments.ContainsKey(id)) return;
@@ -678,9 +697,9 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            internal PdfCore.PdfTextRun Apply(PdfCore.PdfTextRun run, OfficeXmlNode runNode) {
-                OfficeXmlNode source = _revisionRuns.TryGetValue(runNode, out OfficeXmlNode original) ? original : runNode;
-                bool revision = _revisionRuns.ContainsKey(runNode) || IsInRevision(runNode) || source.WChild("rPr").WChild("rPrChange").Exists;
+            /// <summary>Anchors the text of a run of the document, which can be drawn as a marked copy of it.</summary>
+            internal PdfCore.PdfTextRun Apply(PdfCore.PdfTextRun run, OfficeXmlNode source, bool marked) {
+                bool revision = marked || IsInRevision(source) || source.WChild("rPr").WChild("rPrChange").Exists;
                 string? comments = ShowsPane && _runAnchors.TryGetValue(source, out string? anchor) ? anchor : null;
                 if (!revision && _revisedLines.TryGetValue(source, out string? line)) comments = comments == null ? CommentAnchorPrefix + line : comments + "," + line;
                 if (CreateAnchor(revision ? source.Ancestor(WordXml.W, "p") : default, comments) is not { } key) return run;
@@ -797,28 +816,28 @@ namespace OfficeIMO.Word.Pdf {
                 return new PdfCore.PdfTextRun(text, bold: true, fontSize: fontSize, standardFont: font);
             }
 
+            // How much Word shrinks a page to make room for the pane, and where the shrunk page starts below the top of the paper.
+            internal (double Scale, double Top) GetPagePlacement(double pageWidth, double pageHeight, double marginRight) =>
+                ShowsPane ? _layout.GetPagePlacement(pageWidth, pageHeight, marginRight) : (1D, 0D);
+
             internal PdfCore.PdfPageOverlay? CreatePageOverlay(PdfCore.PdfPageOverlayContext page) {
                 double pageWidth = page.PageWidth;
                 double pageHeight = page.PageHeight;
-                double scale = 1D;
-                double left = 0D;
-                double top = 0D;
-                if (ShowsPane) {
-                    (scale, top) = _layout.GetPagePlacement(pageWidth, pageHeight, page.MarginRight);
-                    left = _layout.ContentLeft;
-                }
+                (double scale, double top) = GetPagePlacement(pageWidth, pageHeight, page.MarginRight);
+                double left = ShowsPane ? _layout.ContentLeft : 0D;
 
+                // The pane, bars and balloons are drawn on the page at full size and shrink with it.
                 var content = new PdfCore.PdfPageCanvas();
                 if (ShowsPane) {
-                    double paneLeft = left + scale * (pageWidth - page.MarginRight + _layout.PaneGap);
+                    double paneLeft = pageWidth - page.MarginRight + _layout.PaneGap;
                     // Word for Windows' pane can end a fraction of a point past the paper.
-                    double paneWidth = Math.Min(scale * _layout.PaneWidth, pageWidth - paneLeft);
+                    double paneWidth = Math.Min(_layout.PaneWidth, (pageWidth - left) / scale - paneLeft);
                     if (paneWidth > 0D)
-                        content.Shape(Filled(OfficeShape.Rectangle(paneWidth, scale * pageHeight), PaneColor),
-                            OfficeLength.Points(paneLeft), OfficeLength.Points(top));
+                        content.Shape(Filled(OfficeShape.Rectangle(paneWidth, pageHeight), PaneColor),
+                            OfficeLength.Points(paneLeft), OfficeLength.Zero);
                 }
-                DrawChangeBars(content, page, scale, left, top);
-                if (ShowsPane) DrawBalloons(content, page, scale, left, top);
+                DrawChangeBars(content, page, scale);
+                if (ShowsPane) DrawBalloons(content, page, scale);
                 if (content.Items.Count == 0) return null;
                 // Review markup is not document content: tagged output marks it as an artifact.
                 var canvas = new PdfCore.PdfPageCanvas();
@@ -826,7 +845,7 @@ namespace OfficeIMO.Word.Pdf {
                 return new PdfCore.PdfPageOverlay(scale, left, top, canvas.Items);
             }
 
-            private void DrawChangeBars(PdfCore.PdfPageCanvas canvas, PdfCore.PdfPageOverlayContext page, double scale, double left, double top) {
+            private void DrawChangeBars(PdfCore.PdfPageCanvas canvas, PdfCore.PdfPageOverlayContext page, double scale) {
                 var lines = new List<(double Top, double Bottom, string Column)>();
                 foreach (PdfCore.PdfLayoutAnchorRectangle anchor in page.Anchors)
                     if (TryGetRevisedLineColumn(anchor.Anchor, out string column)) lines.Add((anchor.LineTop, anchor.LineBottom, column));
@@ -858,10 +877,10 @@ namespace OfficeIMO.Word.Pdf {
                         textBottom = Math.Max(textBottom, line.Bottom);
                         barBottom = Math.Max(barBottom, textBottom);
                     }
-                    double height = scale * (Math.Min(barBottom, page.PageHeight) - barTop);
+                    double height = Math.Min(barBottom, page.PageHeight) - barTop;
                     if (height > 0D)
-                        canvas.Shape(Filled(OfficeShape.Rectangle(scale * ChangeBarWidth, height), OfficeColor.Black),
-                            OfficeLength.Points(left + scale * x), OfficeLength.Points(top + scale * barTop));
+                        canvas.Shape(Filled(OfficeShape.Rectangle(ChangeBarWidth, height), OfficeColor.Black),
+                            OfficeLength.Points(x), OfficeLength.Points(barTop));
                 }
             }
 
@@ -879,7 +898,7 @@ namespace OfficeIMO.Word.Pdf {
                 return true;
             }
 
-            private bool DrawBalloons(PdfCore.PdfPageCanvas canvas, PdfCore.PdfPageOverlayContext page, double scale, double left, double top) {
+            private bool DrawBalloons(PdfCore.PdfPageCanvas canvas, PdfCore.PdfPageOverlayContext page, double scale) {
                 // Each comment's balloon starts level with the line its connector leaves, on the page that line is on.
                 var places = new Dictionary<string, CommentPlace>(StringComparer.Ordinal);
                 foreach (PdfCore.PdfLayoutAnchorRectangle line in page.Anchors) {
@@ -899,42 +918,41 @@ namespace OfficeIMO.Word.Pdf {
                 balloons = balloons.OrderBy(item => item.Place.Bottom).ThenBy(item => item.Comment.Sequence).ToList();
                 if (balloons.Count == 0) return false;
 
-                double paneLeft = left + scale * (page.PageWidth - page.MarginRight + _layout.PaneGap);
-                double paneTop = top;
-                double paneBottom = top + scale * page.PageHeight;
-                double balloonLeft = paneLeft + scale * _layout.BalloonInset;
-                double balloonWidth = scale * _layout.BalloonWidth;
+                double paneLeft = page.PageWidth - page.MarginRight + _layout.PaneGap;
+                double paneBottom = page.PageHeight;
+                double balloonLeft = paneLeft + _layout.BalloonInset;
+                double balloonWidth = _layout.BalloonWidth;
                 // Balloons that together are taller than the pane are drawn with smaller text until they fit, so they never overlap.
-                double paneHeight = paneBottom - paneTop;
                 double fit = 1D;
                 List<(NativeComment Comment, CommentPlace Place, double Top, double Height, PdfCore.PdfCanvasTextBoxStyle Style, List<PdfCore.PdfTextRun> Runs)> placed;
                 for (int attempt = 0; ; attempt++) {
-                    placed = PlaceBalloons(balloons, page, scale, fit, top, paneTop, balloonWidth);
-                    double total = placed.Sum(balloon => balloon.Height) + scale * _layout.BalloonGap * (placed.Count - 1);
-                    if (total <= paneHeight || attempt == 8) break;
-                    fit *= Math.Max(0.5D, paneHeight / total * 0.98D);
+                    placed = PlaceBalloons(balloons, page, fit, balloonWidth);
+                    double total = placed.Sum(balloon => balloon.Height) + _layout.BalloonGap * (placed.Count - 1);
+                    if (total <= paneBottom || attempt == 8) break;
+                    fit *= Math.Max(0.5D, paneBottom / total * 0.98D);
                 }
                 // Balloons that run past the pane move up, never above it.
                 double limit = paneBottom;
                 for (int index = placed.Count - 1; index >= 0; index--) {
                     var balloon = placed[index];
-                    double balloonTop = Math.Max(paneTop, Math.Min(balloon.Top, limit - balloon.Height));
+                    double balloonTop = Math.Max(0D, Math.Min(balloon.Top, limit - balloon.Height));
                     placed[index] = (balloon.Comment, balloon.Place, balloonTop, balloon.Height, balloon.Style, balloon.Runs);
-                    limit = balloonTop - scale * _layout.BalloonGap;
+                    limit = balloonTop - _layout.BalloonGap;
                 }
 
-                double reach = left + scale * (page.PageWidth - page.MarginRight + ConnectorReach);
+                double reach = page.PageWidth - page.MarginRight + ConnectorReach;
+                double lineWidth = _layout.GetConnectorWidth(scale);
                 for (int index = 0; index < placed.Count; index++) {
                     var balloon = placed[index];
                     OfficeColor color = balloon.Comment.Resolved ? Tint(AuthorColorOf(balloon.Comment)) : AuthorColorOf(balloon.Comment);
                     if (!_borrowedAnchors.ContainsKey(balloon.Comment.Id)) {
-                        double leaveX = left + scale * balloon.Place.Right, leaveY = top + scale * balloon.Place.Bottom;
+                        double leaveX = balloon.Place.Right, leaveY = balloon.Place.Bottom;
                         if (!_points.Contains(balloon.Comment.Id) && places.TryGetValue(balloon.Comment.Id, out CommentPlace text)) {
-                            Bracket(canvas, left + scale * text.Left, top + scale * text.Top, top + scale * text.FirstBottom, color, scale);
-                            Bracket(canvas, left + scale * text.Right, top + scale * text.LastTop, top + scale * text.Bottom, color, scale);
-                        } else Bracket(canvas, leaveX, top + scale * balloon.Place.LastTop, leaveY, color, scale);
-                        Connector(canvas, leaveX, leaveY, reach, leaveY, color, scale);
-                        Connector(canvas, reach, leaveY, balloonLeft, balloon.Top + scale * ConnectorBalloonDrop, color, scale);
+                            Bracket(canvas, text.Left, text.Top, text.FirstBottom, color, lineWidth);
+                            Bracket(canvas, text.Right, text.LastTop, text.Bottom, color, lineWidth);
+                        } else Bracket(canvas, leaveX, balloon.Place.LastTop, leaveY, color, lineWidth);
+                        Connector(canvas, leaveX, leaveY, reach, leaveY, color, lineWidth);
+                        Connector(canvas, reach, leaveY, balloonLeft, balloon.Top + ConnectorBalloonDrop, color, lineWidth);
                     }
                     canvas.TextBox(balloon.Runs, OfficeLength.Points(balloonLeft), OfficeLength.Points(balloon.Top),
                         OfficeLength.Points(balloonWidth), OfficeLength.Points(balloon.Height), balloon.Style);
@@ -944,12 +962,12 @@ namespace OfficeIMO.Word.Pdf {
 
             private List<(NativeComment Comment, CommentPlace Place, double Top, double Height, PdfCore.PdfCanvasTextBoxStyle Style, List<PdfCore.PdfTextRun> Runs)> PlaceBalloons(
                 List<(NativeComment Comment, CommentPlace Place)> balloons,
-                PdfCore.PdfPageOverlayContext page, double scale, double fit, double top, double paneTop, double balloonWidth) {
+                PdfCore.PdfPageOverlayContext page, double fit, double balloonWidth) {
                 var placed = new List<(NativeComment Comment, CommentPlace Place, double Top, double Height, PdfCore.PdfCanvasTextBoxStyle Style, List<PdfCore.PdfTextRun> Runs)>();
                 foreach (var (comment, place) in balloons) {
                     OfficeColor author = AuthorColorOf(comment);
                     List<PdfCore.PdfTextRun> runs = comment.Runs!.Select(run => {
-                        PdfCore.PdfTextRun scaled = run.WithLayoutAnchor(null).WithScaledFontSize(scale * fit, OfficeLength.Points(_balloonFontSize));
+                        PdfCore.PdfTextRun scaled = run.WithLayoutAnchor(null).WithScaledFontSize(fit, OfficeLength.Points(_balloonFontSize));
                         if (comment.Resolved) scaled.SetColor(ResolvedTextColor);
                         return scaled;
                     }).ToList();
@@ -957,38 +975,39 @@ namespace OfficeIMO.Word.Pdf {
                         // A deleted-cell balloon is white; comment balloons take the reviewer's tint.
                         Background = comment.IsDeletedCell ? OfficeColor.White : comment.Resolved ? ResolvedFill(author) : Tint(author),
                         BorderColor = comment.Resolved ? Tint(author) : author,
-                        BorderWidth = OfficeLength.Points(scale * BalloonBorderWidth),
-                        CornerRadius = OfficeLength.Points(scale * BalloonCornerRadius),
-                        PaddingLeft = OfficeLength.Points(scale * _layout.BalloonPaddingX),
-                        PaddingRight = OfficeLength.Points(scale * _layout.BalloonPaddingX),
-                        PaddingTop = OfficeLength.Points(scale * fit * _layout.BalloonPaddingTop),
-                        PaddingBottom = OfficeLength.Points(scale * fit * _layout.BalloonPaddingBottom),
-                        FontSize = OfficeLength.Points(_balloonFontSize * scale * fit),
+                        BorderWidth = OfficeLength.Points(BalloonBorderWidth),
+                        CornerRadius = OfficeLength.Points(BalloonCornerRadius),
+                        PaddingLeft = OfficeLength.Points(_layout.BalloonPaddingX),
+                        PaddingRight = OfficeLength.Points(_layout.BalloonPaddingX),
+                        PaddingTop = OfficeLength.Points(fit * _layout.BalloonPaddingTop),
+                        PaddingBottom = OfficeLength.Points(fit * _layout.BalloonPaddingBottom),
+                        FontSize = OfficeLength.Points(_balloonFontSize * fit),
                         // Balloon text is single spaced whatever the comment's paragraphs ask for.
                         LineSpacing = new NativeLineSpacing().ToPdfLineSpacing(comment.LineHeight)
                     };
-                    double height = Math.Max(scale * fit * 8D, page.MeasureTextBoxHeight(runs, balloonWidth, style));
-                    double desired = top + scale * place.LastTop;
-                    double previousBottom = placed.Count == 0 ? paneTop : placed[placed.Count - 1].Top + placed[placed.Count - 1].Height + scale * _layout.BalloonGap;
+                    double height = Math.Max(fit * 8D, page.MeasureTextBoxHeight(runs, balloonWidth, style));
+                    double desired = place.LastTop;
+                    double previousBottom = placed.Count == 0 ? 0D : placed[placed.Count - 1].Top + placed[placed.Count - 1].Height + _layout.BalloonGap;
                     placed.Add((comment, place, Math.Max(desired, previousBottom), height, style, runs));
                 }
                 return placed;
             }
 
-            private static void Bracket(PdfCore.PdfPageCanvas canvas, double x, double top, double bottom, OfficeColor color, double scale) {
+            private static void Bracket(PdfCore.PdfPageCanvas canvas, double x, double top, double bottom, OfficeColor color, double width) {
                 if (bottom - top <= 0.01D) return;
                 OfficeShape line = OfficeShape.Line(0D, 0D, 0D, bottom - top);
                 line.StrokeColor = color;
-                line.StrokeWidth = scale * ConnectorWidth;
+                line.StrokeWidth = width;
                 canvas.Shape(line, OfficeLength.Points(x), OfficeLength.Points(top));
             }
 
-            private static void Connector(PdfCore.PdfPageCanvas canvas, double x1, double y1, double x2, double y2, OfficeColor color, double scale) {
+            private void Connector(PdfCore.PdfPageCanvas canvas, double x1, double y1, double x2, double y2, OfficeColor color, double width) {
                 if (Math.Abs(x2 - x1) < 0.01D && Math.Abs(y2 - y1) < 0.01D) return;
                 OfficeShape line = OfficeShape.Line(x1, y1, x2, y2);
                 line.StrokeColor = color;
-                line.StrokeWidth = scale * ConnectorWidth;
-                line.StrokeDashStyle = OfficeStrokeDashStyle.Dot;
+                line.StrokeWidth = width;
+                double dash = width * _layout.ConnectorDash;
+                line.SetStrokeDashArray(new[] { dash, dash });
                 canvas.Shape(line, OfficeLength.Points(Math.Min(x1, x2)), OfficeLength.Points(Math.Min(y1, y2)));
             }
 

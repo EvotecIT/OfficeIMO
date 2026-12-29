@@ -28,7 +28,7 @@ namespace OfficeIMO.Word.Pdf {
 
             private readonly PdfCore.PdfPunctuationFit _punctuation, _spaces;
             private readonly bool _balancesSpaces;
-            private readonly Dictionary<(PdfCore.PdfTextLineBreakRules Rules, PdfCore.PdfPunctuationFit Punctuation, bool BreaksAroundMarks), PdfCore.PdfTextLineBreakRules> _withPunctuation = new();
+            private readonly Dictionary<(PdfCore.PdfTextLineBreakRules Rules, PdfCore.PdfPunctuationFit Punctuation, bool BreaksAroundMarks, PdfCore.PdfMarkPairs Pairs), PdfCore.PdfTextLineBreakRules> _withPunctuation = new();
 
             private NativeLineBreaks(WordDocument document) {
                 bool modern = UsesModernNativeWordLayout(document);
@@ -65,8 +65,16 @@ namespace OfficeIMO.Word.Pdf {
                 PdfCore.PdfPunctuationFit punctuation = ContainsEastAsianText(text) ? _punctuation : 0;
                 // Only Chinese, Japanese and Korean keep marks off the start and the end of a line, and Korean marks don't hang.
                 bool keepsMarks = true;
+                PdfCore.PdfMarkPairs pairs = PdfCore.PdfMarkPairs.None;
                 if (punctuation != 0) {
                     string? script = GetNativeThemeEastAsianScript(eastAsianLanguage);
+                    pairs = script switch {
+                        "Hans" => PdfCore.PdfMarkPairs.SimplifiedChinese,
+                        "Hant" => PdfCore.PdfMarkPairs.TraditionalChinese,
+                        "Jpan" => PdfCore.PdfMarkPairs.Japanese,
+                        "Hang" => PdfCore.PdfMarkPairs.None,
+                        _ => PdfCore.PdfMarkPairs.Brackets
+                    };
                     NativeParagraphSpacing spacing = paragraphSpacing();
                     // Up to Word 2010 a paragraph that turns the rules off keeps them for its marks.
                     keepsMarks = script != null && (spacing.Kinsoku != false || _simplifiedChinese == null);
@@ -78,12 +86,12 @@ namespace OfficeIMO.Word.Pdf {
                     punctuation |= PdfCore.PdfPunctuationFit.BalancedSpaces;
                     if (hint && ContainsHintedCharacter(text)) punctuation |= PdfCore.PdfPunctuationFit.EastAsianSymbols;
                 }
-                return punctuation == 0 ? rules : WithPunctuation(rules, punctuation, breaksAroundMarks: !keepsMarks);
+                return punctuation == 0 ? rules : WithPunctuation(rules, punctuation, pairs, breaksAroundMarks: !keepsMarks);
             }
 
             /// <summary>The rules of a space that is as wide as half of an East Asian character.</summary>
             internal PdfCore.PdfTextLineBreakRules WithWideSpaces(PdfCore.PdfTextLineBreakRules rules) =>
-                WithPunctuation(rules, rules.Punctuation | PdfCore.PdfPunctuationFit.WideSpaces);
+                WithPunctuation(rules, rules.Punctuation | PdfCore.PdfPunctuationFit.WideSpaces, rules.MarkPairs, rules.BreaksAroundMarks);
 
             private static bool ContainsHintedCharacter(string text) {
                 for (int index = 0; index < text.Length; index += NativeCharacterLength(text, index)) {
@@ -93,12 +101,16 @@ namespace OfficeIMO.Word.Pdf {
                 return false;
             }
 
+            /// <summary>The rules of a mark that closes up with the one after it.</summary>
+            internal PdfCore.PdfTextLineBreakRules WithNarrowedMark(PdfCore.PdfTextLineBreakRules rules) =>
+                WithPunctuation(rules, rules.Punctuation | PdfCore.PdfPunctuationFit.Narrowed, rules.MarkPairs, rules.BreaksAroundMarks);
+
             private PdfCore.PdfTextLineBreakRules WithPunctuation(PdfCore.PdfTextLineBreakRules? rules, PdfCore.PdfPunctuationFit punctuation,
-                bool breaksAroundMarks = false) {
-                var key = (rules ?? PdfCore.PdfTextLineBreakRules.Default, punctuation, breaksAroundMarks);
+                PdfCore.PdfMarkPairs pairs, bool breaksAroundMarks) {
+                var key = (rules ?? PdfCore.PdfTextLineBreakRules.Default, punctuation, breaksAroundMarks, pairs);
                 if (!_withPunctuation.TryGetValue(key, out PdfCore.PdfTextLineBreakRules? fitted)) {
                     fitted = key.Item1.WithPunctuation(punctuation);
-                    _withPunctuation[key] = fitted = breaksAroundMarks ? fitted.WithBreaksAroundMarks() : fitted;
+                    _withPunctuation[key] = fitted = fitted.WithMarks(pairs, breaksAroundMarks);
                 }
                 return fitted;
             }

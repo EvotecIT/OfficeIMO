@@ -17,9 +17,10 @@ namespace OfficeIMO.Word.Pdf {
         // Set this runtime switch to true to place text and lines exactly where the layout puts them, without Word's rounding.
         internal const string ExactPlacementSwitch = "OfficeIMO.Word.Pdf.UseExactPlacement";
 
-        private static PdfCore.PdfTextPlacement? ResolveNativeTextPlacement(WordPdfExportOptions? options) =>
+        private static PdfCore.PdfTextPlacement? ResolveNativeTextPlacement(WordPdfExportOptions? options, WordDocument document) =>
             options?.UseExactPlacement ?? (AppContext.TryGetSwitch(ExactPlacementSwitch, out bool exact) && exact) ? null
-                : UsesNativeWindowsEdition(options) ? NativeWindowsTextPlacement : NativeMacTextPlacement;
+                : !UsesNativeWindowsEdition(options) ? NativeMacTextPlacement
+                : UsesModernNativeWordLayout(document) ? NativeWindowsTextPlacement with { RunBlocks = true } : NativeWindowsTextPlacement;
 
         private static bool UsesNativeWindowsEdition(WordPdfExportOptions? options) =>
             NativeMarkupPaneLayout.For(options?.WordEdition ?? WordPdfWordEdition.Automatic).IsWindows;
@@ -33,13 +34,13 @@ namespace OfficeIMO.Word.Pdf {
             private static readonly NativeMarkupPaneLayout Mac = new() {
                 ScaleSteps = 300D, ScaleRounding = 0.35D, SheetAllowance = 278.1D, ContentLeft = 0.96D, PaneGap = 9.12D, PaneWidth = 257.28D,
                 BalloonInset = 22.3D, BalloonWidth = 230.5D, BalloonFont = NativeMacBalloonLabelFont, BalloonPaddingX = 4.55D, BalloonPaddingTop = 2.1D, BalloonPaddingBottom = 2.1D,
-                BalloonGap = 1D
+                BalloonGap = 1D, ConnectorDash = 3D
             };
 
             private static readonly NativeMarkupPaneLayout Windows = new() {
                 ScaleSteps = 600D, ScaleRounding = 0.45D, SheetAllowance = 266.225D, ContentLeft = 0D, PaneGap = 9.03D, PaneWidth = 257.4D,
                 BalloonInset = 22.55D, BalloonWidth = 230.25D, BalloonFont = "Segoe UI", BalloonPaddingX = 4.45D, BalloonPaddingTop = 2.25D, BalloonPaddingBottom = 2.1D,
-                BalloonGap = 1.1D, IsWindows = true
+                BalloonGap = 1.15D, ConnectorDash = 1D, IsWindows = true
             };
 
             internal static NativeMarkupPaneLayout For(WordPdfWordEdition layout) => layout switch {
@@ -49,6 +50,13 @@ namespace OfficeIMO.Word.Pdf {
             };
 
             internal bool IsWindows { get; private init; }
+            /// <summary>The length of the dashes and gaps between a comment and its balloon, in line widths.</summary>
+            internal double ConnectorDash { get; private init; }
+            /// <summary>
+            /// The width of the lines from a comment to its balloon, before the page is shrunk to the given scale: Word for Windows
+            /// keeps its thinnest line at every scale, and Word for Mac shrinks the line with the page.
+            /// </summary>
+            internal double GetConnectorWidth(double scale) => IsWindows ? 0.14D / scale : 0.24D;
             internal double ScaleSteps { get; private init; }
             /// <summary>The part of a step from which Word rounds the scale up.</summary>
             internal double ScaleRounding { get; private init; }

@@ -37,13 +37,62 @@ public sealed class PdfCellBorderSide {
     // How far above the edge between two rows a horizontal side is painted, where a thicker one shares that edge.
     internal double PaintRise { get; set; }
 
+    /// <summary>
+    /// The widths of a compound line's strokes and of the gaps between them, from the top down or from the left. Their number is
+    /// odd. The line style is then <see cref="PdfCellBorderLineStyle.TwoLine"/>, and the width is that of the strokes a plain renderer shows.
+    /// </summary>
+    internal double[]? Strokes { get; set; }
+
+    // Whether the side lies between two cells instead of on the edge of the table. Known only in a prepared snapshot of a table with compound lines.
+    internal bool Interior { get; set; }
+
+    // The number of the source line style among the styles that can meet on a shared edge, see Outranks.
+    internal int? StyleRank { get; set; }
+
+    internal const int SingleRank = 1, DoubleRank = 3, DottedRank = 6, DashedRank = 7;
+
+    private int EffectiveStyleRank => StyleRank ?? (LineStyle == PdfCellBorderLineStyle.TwoLine ? DoubleRank : DashStyle switch {
+        OfficeIMO.Drawing.OfficeStrokeDashStyle.Dot => DottedRank,
+        OfficeIMO.Drawing.OfficeStrokeDashStyle.Dash => DashedRank,
+        _ => SingleRank
+    });
+
+    /// <summary>
+    /// Whether this side is the one shown where two cells ask for different lines on their shared edge. As in Word, any
+    /// line wins over a dashed one and a dashed one over a dotted one. Otherwise the number of the style times the width
+    /// decides, then the later style, then the darker color.
+    /// </summary>
+    internal bool Outranks(PdfCellBorderSide other) {
+        static int Order(int style) => style == DottedRank ? 0 : style == DashedRank ? 1 : 2;
+        int rank = EffectiveStyleRank, otherRank = other.EffectiveStyleRank;
+        if (Order(rank) != Order(otherRank)) return Order(rank) > Order(otherRank);
+        double difference = rank * Width.ToPoints() - otherRank * other.Width.ToPoints();
+        if (Math.Abs(difference) > .001D) return difference > 0D;
+        if (rank != otherRank) return rank > otherRank;
+        return Color is { } color && other.Color is { } otherColor && IsDarker(color, otherColor);
+    }
+
+    /// <summary>Whether the first color is the one shown where two lines differ in nothing else.</summary>
+    internal static bool IsDarker(OfficeColor color, OfficeColor otherColor) {
+        int brightness = color.R + color.B + 2 * color.G, otherBrightness = otherColor.R + otherColor.B + 2 * otherColor.G;
+        if (brightness != otherBrightness) return brightness < otherBrightness;
+        return color.B + 2 * color.G < otherColor.B + 2 * otherColor.G;
+    }
+
     internal double PaintThickness => Color.HasValue && Width.ToPoints() > 0D
         ? Width.ToPoints() + (LineStyle == PdfCellBorderLineStyle.TwoLine ? PairGap : 0D) : 0D;
 
     // The least distance between the centers of two lines. Word keeps thin lines closer together than the default.
     internal double MinimumPairGap { get; set; } = 1D;
 
-    internal double PairGap => Math.Max(Width.ToPoints() * 2D, MinimumPairGap);
+    internal double PairGap => Strokes != null ? Strokes.Sum() - Width.ToPoints() : Math.Max(Width.ToPoints() * 2D, MinimumPairGap);
+
+    /// <summary>The strokes and gaps of the side, also for a single line and for the default double line.</summary>
+    internal double[] GetStrokes() {
+        if (Strokes != null) return Strokes;
+        double width = Width.ToPoints();
+        return LineStyle == PdfCellBorderLineStyle.TwoLine ? new[] { width, PairGap - width, width } : new[] { width };
+    }
 
     internal static double DoubleTrackGap(double width) => Math.Max(width * 2D, 1D);
 
@@ -56,6 +105,9 @@ public sealed class PdfCellBorderSide {
         CenteredPair = CenteredPair,
         MinimumPairGap = MinimumPairGap,
         DashPattern = DashPattern,
-        PaintRise = PaintRise
+        PaintRise = PaintRise,
+        Strokes = Strokes,
+        Interior = Interior,
+        StyleRank = StyleRank
     };
 }

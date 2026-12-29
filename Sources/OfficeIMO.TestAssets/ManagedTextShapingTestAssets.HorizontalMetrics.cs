@@ -40,7 +40,7 @@ internal static partial class ManagedTextShapingTestAssets {
 
     /// <summary>A font with the given em size, line metrics and per-character advances, for layout that must match a named font's metrics.</summary>
     internal static byte[] CreateFontWithLayoutMetrics(ushort unitsPerEm, short ascender, short descender,
-        ushort windowsAscent, ushort windowsDescent, IReadOnlyDictionary<int, ushort> advances) {
+        ushort windowsAscent, ushort windowsDescent, IReadOnlyDictionary<int, ushort> advances, short lineGap = 0, (short Position, short Thickness)? underline = null) {
         if (advances == null || advances.Count == 0) throw new ArgumentException("At least one advance is required.", nameof(advances));
         int[] scalars = advances.Keys.OrderBy(static scalar => scalar).ToArray();
         var glyphAdvances = new Dictionary<int, ushort>();
@@ -51,14 +51,23 @@ internal static partial class ManagedTextShapingTestAssets {
         WriteUInt16(os2, 62, 0xC0); // REGULAR | USE_TYPO_METRICS
         WriteUInt16(os2, 68, unchecked((ushort)ascender));
         WriteUInt16(os2, 70, unchecked((ushort)descender));
+        WriteUInt16(os2, 72, unchecked((ushort)lineGap));
         WriteUInt16(os2, 74, windowsAscent);
         WriteUInt16(os2, 76, windowsDescent);
+        byte[]? post = null;
+        if (underline is { } line) {
+            post = new byte[32];
+            WriteUInt32(post, 0, 0x00030000);
+            WriteUInt16(post, 8, unchecked((ushort)line.Position));
+            WriteUInt16(post, 10, unchecked((ushort)line.Thickness));
+        }
         byte[] font = CreateFontFromCmap(CreateDistinctFormat12Cmap(scalars), glyphCount: scalars.Length + 1,
-            ascender: ascender, descender: descender, os2: os2, glyphAdvances: glyphAdvances);
+            ascender: ascender, descender: descender, os2: os2, glyphAdvances: glyphAdvances, additionalTables: post == null ? null : new[] { ("post", post) });
         int count = ReadUInt16(font, 4);
         for (int index = 0; index < count; index++) {
             int record = 12 + index * 16;
             if (ReadUInt32(font, record) == 0x68656164) WriteUInt16(font, checked((int)ReadUInt32(font, record + 8)) + 18, unitsPerEm);
+            if (ReadUInt32(font, record) == 0x68686561) WriteUInt16(font, checked((int)ReadUInt32(font, record + 8)) + 8, unchecked((ushort)lineGap));
         }
         return font;
     }

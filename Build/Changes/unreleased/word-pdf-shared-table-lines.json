@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF export draws the line between two table cells once, with the stronger of their two borders. A table that continues on the next page closes with its bottom border and opens again with its top border.",
+  "pr": 5028
+}

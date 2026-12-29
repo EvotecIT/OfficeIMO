@@ -277,11 +277,8 @@ internal static class OfficeRasterContainerInspector {
             if (frames.Count >= 65535 ||
                 !IsInspectionWorkingSetWithinLimit(
                     bytes.LongLength, options.RetainedManagedBytes, frames.Count + 1)) return false;
-            if (frames.Count == 0 && globalColorTable != null &&
-                backgroundColorIndex >= 0 && backgroundColorIndex < globalColorTable.Length &&
-                backgroundColorIndex != transparentIndex) {
-                background = globalColorTable[backgroundColorIndex];
-            }
+            if (frames.Count == 0)
+                background = OfficeGifReader.ResolveCanvasBackground(globalColorTable, backgroundColorIndex, transparentIndex);
             frames.Add(new OfficeRasterFrameInfo(
                 frames.Count,
                 OfficeRasterFrameKind.AnimationFrame,

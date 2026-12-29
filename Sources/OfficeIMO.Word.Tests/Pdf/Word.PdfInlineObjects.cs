@@ -276,14 +276,15 @@ public partial class Word {
         Assert.True(text > title, "The run's text is drawn before its chart in an equation paragraph.");
     }
 
+    // Word keeps the size of a chart of 1050 points and lets it run past the margin, so its centered title stays at 525.
     [Fact]
-    public void SaveAsPdf_InlineChartWiderThanTheTextColumnIsScaledToFit() {
+    public void SaveAsPdf_InlineChartWiderThanTheTextColumnKeepsItsSize() {
         using WordDocument document = CreateTextThenChartDocument(fillerParagraphs: 0, keepWithNext: false, chartWidthPixels: 1400);
         using PdfPigDocument pdf = OpenAuditPdf(document);
         var page = pdf.GetPage(1);
         var title = Assert.Single(page.GetWords(), word => word.Text == "ChartAfterText").BoundingBox;
-        double text = Assert.Single(page.GetWords(), word => word.Text == "TextBeforeChart").BoundingBox.Bottom;
-        Assert.True(title.Bottom < text, "The chart follows its text.");
-        Assert.True(title.Right <= page.Width, "The chart is scaled down to the text column instead of failing the export.");
+        var text = Assert.Single(page.GetWords(), word => word.Text == "TextBeforeChart").BoundingBox;
+        Assert.True(title.Bottom < text.Bottom, "The chart follows its text.");
+        Assert.Equal(525D, title.Centroid.X - text.Left, 5D);
     }
 }

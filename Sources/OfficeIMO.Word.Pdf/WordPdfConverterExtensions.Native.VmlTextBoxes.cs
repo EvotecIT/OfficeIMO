@@ -51,16 +51,9 @@ public static partial class WordPdfConverterExtensions {
                 verticalAlignment, pageHeight, marginTop, marginBottom, height, true, out double y)) return false;
         if (!TryReadNativeVmlTextBoxExclusion(shape, style, out PdfCore.PdfImageTextExclusion? exclusion)) return false;
 
-        double[] insets = { 7.2D, 3.6D, 7.2D, 3.6D };
-        string[] parts = (textBox.Attr("inset") ?? string.Empty).Split(',');
-        for (int index = 0; index < Math.Min(parts.Length, insets.Length); index++)
-            if (ResolveNativeVmlLength(parts[index], 0D, 0D) is { } inset && inset >= 0D) insets[index] = inset;
-        double corner = shape.LocalName == "roundrect" ? GetNativeVmlRoundRectCornerRadius(shape, width, height) : 0D;
-        double insetX = shape.LocalName == "oval" ? width * 0.146447D : corner * 0.29289D;
-        double insetY = shape.LocalName == "oval" ? height * 0.146447D : corner * 0.29289D;
+        (double left, double top, double right, double bottom) = GetNativeVmlTextBoxInsets(textBox, width, height, out double corner);
         long zOrder = long.TryParse(Value("z-index"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long z) ? z : 0L;
-        var placed = new NativePlacedTextBoxFrame(x, y, width, height,
-            insets[0] + insetX, insets[1] + insetY, insets[2] + insetX, insets[3] + insetY,
+        var placed = new NativePlacedTextBoxFrame(x, y, width, height, left, top, right, bottom,
             ParagraphRelative: paragraphRelative, MarginOrigin: horizontal == "page" ? null : marginLeft,
             BehindDocument: zOrder < 0L && exclusion == null, ZOrder: zOrder, Exclusion: exclusion, CornerRadius: corner,
             Rotation: GetNativeVmlRotationDegrees(shape) ?? 0D, FirstLineRelative: vertical == "line",
@@ -70,6 +63,19 @@ public static partial class WordPdfConverterExtensions {
         if (!CanLayOutNativePlacedTextBoxContent(box.ContentNode(), GetNativeTextBoxParagraphs(box), width - placed.LeftInset - placed.RightInset - 2D * outline)) return false;
         frame = placed;
         return true;
+    }
+
+    /// <summary>The insets of a legacy box's text at a size, inside its round corners or its ellipse.</summary>
+    private static (double Left, double Top, double Right, double Bottom) GetNativeVmlTextBoxInsets(OfficeXmlNode textBox, double width, double height, out double corner) {
+        OfficeXmlNode shape = textBox.Parent;
+        double[] insets = { 7.2D, 3.6D, 7.2D, 3.6D };
+        string[] parts = (textBox.Attr("inset") ?? string.Empty).Split(',');
+        for (int index = 0; index < Math.Min(parts.Length, insets.Length); index++)
+            if (ResolveNativeVmlLength(parts[index], 0D, 0D) is { } inset && inset >= 0D) insets[index] = inset;
+        corner = shape.LocalName == "roundrect" ? GetNativeVmlRoundRectCornerRadius(shape, width, height) : 0D;
+        double insetX = shape.LocalName == "oval" ? width * 0.146447D : corner * 0.29289D;
+        double insetY = shape.LocalName == "oval" ? height * 0.146447D : corner * 0.29289D;
+        return (insets[0] + insetX, insets[1] + insetY, insets[2] + insetX, insets[3] + insetY);
     }
 
     /// <summary>Reads a legacy shape's <c>w10:wrap</c>. Without one the shape leaves the text alone.</summary>

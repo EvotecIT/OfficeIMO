@@ -42,7 +42,9 @@ public static partial class WordPdfConverterExtensions {
                 new PdfCore.PdfParagraphStyle(), anchored, paragraph, options, "body image", section,
                 runningStory: defaults.RunningContentContext != null);
         }
-        AddNativePlacedTextBoxes(pdf, section, boxes, anchored, getMarker, notes, options, defaults, fontMap);
+        // The pictures that fill the boxes and the shapes beside them count together with these.
+        int preparedPictures = pictures.Count;
+        AddNativePlacedTextBoxes(pdf, section, boxes, anchored, getMarker, notes, options, defaults, fontMap, ref preparedPictures);
 
         if (paragraph.Node().WChild("pPr").WChild("framePr").Exists) {
             // The paragraph's empty line stands in its own frame, outside the story's flow.
@@ -71,14 +73,14 @@ public static partial class WordPdfConverterExtensions {
             (startSpacing, style.SpacingBefore) = (style.SpacingBefore.GetValueOrDefault().ToPoints(), global::OfficeIMO.OfficeLength.Points(0D));
         if (anchored.Items.Count > 0) style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(anchored.Items);
         // Shapes beside the boxes, such as the arrows of a flow chart, join the same stacking order.
-        int groupImages = pictures.Count;
         foreach (WordShape shape in shapes)
-            if (!TryAddNativeAnchoredShape(pdf, shape, style, section, options, ref groupImages) && options != null)
+            if (!TryAddNativeAnchoredShape(pdf, shape, style, section, options, ref preparedPictures) && options != null)
                 AddNativeExportWarning(options, "native-mixed-drawable-unsupported", "body paragraph shape",
                     "A Word shape beside a text box could not be placed at its anchor and was left out.");
-        ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, groups, options, style, null, ref groupImages, runningStory: true, anchorSection: section,
+        ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, groups, options, style, null, ref preparedPictures, runningStory: true, anchorSection: section,
             layOutText: CreateNativeGroupTextLayout(pdf, section, getMarker, notes, options, defaults, fontMap));
         KeepNativeAnchorsAboveLeadingSpace(style, startSpacing);
+        KeepNativeAnchorsAbovePreservedSpacing(pdf, style);
         WordParagraph[] selected = own.ToArray();
         bool visible = selected.Any(run => IsNativeRenderableTextRun(run, paragraph));
         if (!visible && defaults.RunningContentContext != null) ClearNativeUnusableRunningIndents(style, section, options);
@@ -107,13 +109,12 @@ public static partial class WordPdfConverterExtensions {
                 borderWidth: OfficeLength.Zero) { LeadingBelow = line.Leading });
             build = builder => builder.AddRuns(new[] { boxLine, mark });
         } else {
-            // The anchor paragraph still owns an empty line in its own font.
-            double fontSize = ResolveNativeParagraphFontSize(paragraph, defaults, GetNativeParagraphStyleDefaults(paragraph));
-            build = builder => builder.AddLineBreak().FontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
+            // The anchor paragraph still owns an empty line in the font of its mark.
+            build = builder => builder.AddRuns(new[] { CreateNativeParagraphMarkStrut(paragraph, NativeTableStyleDefaults.Empty, defaults, fontMap) });
         }
         // The anchor paragraph keeps its own shading, borders and bottom rule, as on the ordinary route.
         if (CreateNativeParagraphPanelStyle(paragraph, style) is { } panelStyle) {
-            style = JoinNativeAdjacentParagraphShading(nextParagraph, style, panelStyle, defaults).Clone();
+            style = style.Clone();
             style.IndentStart -= panelStyle.LeftInset;
             style.IndentEnd -= panelStyle.RightInset;
             pdf.PanelParagraph(builder => {
@@ -138,7 +139,7 @@ public static partial class WordPdfConverterExtensions {
     private static bool TryPrepareNativeBodyTextBoxCanvas(INativePdfFlow pdf, WordParagraph paragraph,
         IReadOnlyList<WordParagraph> runs, Func<WordParagraph, (int Level, string Marker)?> getMarker,
         NativeNoteNumbering notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap,
-        out PdfCore.PdfCanvasBlock? canvas, out List<WordParagraph> own) {
+        ref int preparedPictures, out PdfCore.PdfCanvasBlock? canvas, out List<WordParagraph> own) {
         canvas = null;
         own = new List<WordParagraph>();
         if (defaults.RunningContentContext != null || !IsNativePlainBodyParagraph(paragraph) ||
@@ -146,7 +147,7 @@ public static partial class WordPdfConverterExtensions {
             !TryCollectNativeBodyTextBoxes(pdf.PageSize, paragraph, runs, section, options,
                 out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out own)) return false;
         var anchored = new PdfCore.PdfPageCanvas();
-        AddNativePlacedTextBoxes(pdf, section, boxes, anchored, getMarker, notes, options, defaults, fontMap);
+        AddNativePlacedTextBoxes(pdf, section, boxes, anchored, getMarker, notes, options, defaults, fontMap, ref preparedPictures);
         if (anchored.Items.Count > 0) canvas = new PdfCore.PdfCanvasBlock(anchored.Items);
         return true;
     }
@@ -217,22 +218,44 @@ public static partial class WordPdfConverterExtensions {
         return needed <= frame.Height + 0.05D;
     }
 
+    /// <summary>
+    /// The frame at another size. Word sizes a box to its text with the insets of the stored size, and then takes the corners
+    /// and the insets that follow from its shape from the size it has.
+    /// </summary>
+    private static NativePlacedTextBoxFrame ResizeNativePlacedTextBox(WordTextBox box, NativePlacedTextBoxFrame frame, double width, double height) {
+        OfficeXmlNode properties = box.ShapePropertiesNode();
+        double left, top, right, bottom, corner;
+        if (box.DrawingNode().IsNone) {
+            OfficeXmlNode textBox = GetNativeVmlTextBoxNode(box);
+            (left, top, right, bottom) = GetNativeVmlTextBoxInsets(textBox, width, height, out corner);
+        } else {
+            if (!TryGetNativeTextBoxInsets(properties, box.TextBodyPropertiesNode(), width, height, out left, out top, out right, out bottom)) return frame;
+            corner = GetNativePlacedTextBoxCornerRadius(properties, width, height);
+        }
+        return frame with { Width = width, Height = height, CornerRadius = corner, LeftInset = left, TopInset = top, RightInset = right, BottomInset = bottom };
+    }
+
     private static bool GrowsNativeTextBoxWithText(WordTextBox box) =>
         box.TextBodyPropertiesNode().Child(WordXml.A, "spAutoFit").Exists ||
         ParseNativeVmlStyle(GetNativeVmlTextBoxNode(box).Attr("style")).TryGetValue("mso-fit-shape-to-text", out string? fits) &&
             ParseNativeVmlBoolean(fits) == true;
 
-    /// <summary>Lays out qualified boxes, back to front, on the canvas of the paragraph that anchors them.</summary>
+    /// <summary>
+    /// Lays out qualified boxes, back to front, on the canvas of the paragraph that anchors them. The pictures that fill them
+    /// count against the limit of that paragraph.
+    /// </summary>
     private static void AddNativePlacedTextBoxes(INativePdfFlow pdf, WordSection section,
         List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, PdfCore.PdfPageCanvas anchored,
         Func<WordParagraph, (int Level, string Marker)?> getMarker, NativeNoteNumbering notes, WordPdfExportOptions? options,
-        NativeDocumentDefaults defaults, NativeFontMap fontMap) {
+        NativeDocumentDefaults defaults, NativeFontMap fontMap, ref int preparedPictures) {
         foreach (var (box, frame) in boxes.OrderBy(entry => entry.Frame.ZOrder)) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             // The box paints in its own coordinates, from its top-left corner.
             var content = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
             OfficeShape? decoration = CreateNativePlacedTextBoxDecoration(box, frame);
             double outline = GetNativePlacedTextBoxOutlineInset(decoration);
+            Func<OfficeShape, OfficeDrawing>? pictureFill = PrepareNativeTextBoxPicture(box, frame, options, ref preparedPictures, out OfficeShape? pictureOutline);
+            if (pictureFill != null) decoration = pictureOutline;
             double contentWidth = frame.Width - frame.LeftInset - frame.RightInset - 2D * outline;
             double contentHeight = frame.Height - frame.TopInset - frame.BottomInset - 2D * outline;
             // A box that resizes to fit its text keeps the side its position aligns, or its top, and takes its fill and outline along.
@@ -252,11 +275,21 @@ public static partial class WordPdfConverterExtensions {
                 // Without a fill or outline there is nothing to grow, so the clip only has to clear the page.
                 double clipHeight = decoration == null ? Math.Max(frame.Height, pdf.PageSize.Height.ToPoints()) : frame.Height;
                 content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
-                    0D, 0D, frame.Width, clipHeight, decoration, frame.BottomInset + outline,
+                    0D, 0D, frame.Width, clipHeight, Fit, frame.BottomInset + outline,
                     unwrappedAnchor: GetNativeUnwrappedTextBoxAnchor(box), growingFrameTurn: frame.Rotation, storedFrameHeight: frame.Height,
                     heightAnchor: frame.VerticalAlignment switch { "center" => .5D, "bottom" => 1D, _ => 0D });
+
+                PdfCore.PdfFittedFrame Fit(double width, double height) {
+                    NativePlacedTextBoxFrame fitted = ResizeNativePlacedTextBox(box, frame, width, height);
+                    OfficeShape? background = pictureFill == null ? CreateNativePlacedTextBoxDecoration(box, fitted)
+                        : CreateNativeTextBoxShape(box, width, height, fitted.CornerRadius, out _);
+                    return new PdfCore.PdfFittedFrame(background, background == null ? null : pictureFill?.Invoke(background),
+                        fitted.LeftInset + outline, fitted.TopInset + outline, fitted.RightInset + outline);
+                }
             } else {
-                if (decoration != null)
+                if (pictureFill != null)
+                    content.Drawing(pictureFill(decoration!), OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(decoration!.Width), OfficeLength.Points(decoration.Height));
+                else if (decoration != null)
                     content.Shape(decoration, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D));
                 if (blocks.Count > 0)
                     content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
@@ -293,6 +326,8 @@ public static partial class WordPdfConverterExtensions {
             items = frame.BehindDocument
                 ? new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasBehindTextItem(items, frame.ZOrder) }
                 : new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasInFrontOfTextItem(items, frame.ZOrder) };
+            if (defaults.RunningContentContext == null && box.DrawingNode() is { Exists: true } boxDrawing)
+                SetNativeAnchorCharacter(items, GetNativeAnchorLineCharacter(box.Document, boxDrawing));
             anchored.AddItems(items);
         }
     }
@@ -486,7 +521,7 @@ public static partial class WordPdfConverterExtensions {
             return false;
         OfficeXmlNode inline = drawing.Child(WordXml.Wp, "inline");
         if (!TryReadNativeDrawingLayout(box.Document, drawing, out WordDrawingLayoutInfo layout) || layout.UsesSimplePosition ||
-            layout.Placement != WordDrawingPlacementKind.Anchored && (inline.IsNone || !bodyBox)) return false;
+            layout.Placement != WordDrawingPlacementKind.Anchored && inline.IsNone) return false;
         OfficeXmlNode body = box.TextBodyPropertiesNode();
         double rotation = GetNativeDrawingRotation(properties);
         if (body.Exists && (body.Int32Attr("rot") is > 0 or < 0 ||
@@ -572,7 +607,7 @@ public static partial class WordPdfConverterExtensions {
     private static bool CanLayOutNativePlacedTextBoxContent(OfficeXmlNode content, IReadOnlyList<WordParagraph> paragraphs, double contentWidth) {
         if (content.DescendantElements(WordXml.W, "br").Any(IsNativeFlowBreak) ||
             content.HasDescendant(WordXml.W, "framePr") || content.HasDescendant(WordXml.W, "sectPr") ||
-            content.HasDescendant(WordXml.Wp, "anchor") || content.HasDescendant(WordXml.V, "shape") ||
+            content.HasDescendant(WordXml.Wp, "anchor") || content.DescendantElements(WordXml.V, "shape").Any(shape => !IsNativeInlineVmlPicture(shape)) ||
             content.HasDescendant(WordXml.V, "group")) return false;
         foreach (WordParagraph inner in paragraphs) {
             if (HasNativePageBreakBefore(inner)) return false;
@@ -612,7 +647,8 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static bool CanPaintNativePlacedTextBox(WordTextBox box, NativePlacedTextBoxFrame frame) {
         OfficeXmlNode properties = box.ShapePropertiesNode();
-        if (properties.Exists && (properties.Child(WordXml.A, "gradFill").Exists || properties.Child(WordXml.A, "blipFill").Exists ||
+        if (properties.Exists && (properties.Child(WordXml.A, "gradFill").Exists ||
+            properties.Child(WordXml.A, "blipFill") is { Exists: true } picture && picture.Child(WordXml.A, "stretch").IsNone ||
             properties.Child(WordXml.A, "pattFill").Exists || properties.Child(WordXml.A, "grpFill").Exists) ||
             HasNativeUnsupportedRunningTextBoxPaint(properties)) return false;
         if (CreateNativePlacedTextBoxDecoration(box, frame) is { StrokeOpacity: { } opacity } && opacity != 1D) return false;
@@ -738,12 +774,26 @@ public static partial class WordPdfConverterExtensions {
     private static OfficeShape? CreateNativePlacedTextBoxDecoration(WordTextBox box, NativePlacedTextBoxFrame frame) =>
         box.DrawingNode().IsNone ? CreateNativeVmlTextBoxDecoration(box, frame) : CreateNativeTextBoxDecoration(box, frame.Width, frame.Height, frame.CornerRadius);
 
-    private static OfficeShape? CreateNativeTextBoxDecoration(WordTextBox box, double width, double height, double cornerRadius) {
+    private static OfficeShape? CreateNativeTextBoxDecoration(WordTextBox box, double width, double height, double cornerRadius) =>
+        CreateNativeTextBoxShape(box, width, height, cornerRadius, out _) is { } shape &&
+        (shape.FillColor != null || shape.FillGradient != null || shape.StrokeColor != null && shape.StrokeWidth > 0D) ? shape : null;
+
+    /// <summary>What draws the picture that fills a box inside an outline of any size, with the box's own outline, or null for a box with any other fill.</summary>
+    private static Func<OfficeShape, OfficeDrawing>? PrepareNativeTextBoxPicture(WordTextBox box, NativePlacedTextBoxFrame frame,
+        WordPdfExportOptions? options, ref int imageCount, out OfficeShape? outline) {
+        outline = null;
+        if (box.ShapePropertiesNode() is not { Exists: true } properties || properties.Child(WordXml.A, "blipFill").IsNone) return null;
+        outline = CreateNativeTextBoxShape(box, frame.Width, frame.Height, frame.CornerRadius, out WordShape? source);
+        return outline == null ? null : PrepareNativePictureFilledShape(source!, outline, options, ref imageCount);
+    }
+
+    private static OfficeShape? CreateNativeTextBoxShape(WordTextBox box, double width, double height, double cornerRadius, out WordShape? wordShape) {
+        wordShape = null;
         OfficeXmlNode drawing = box.DrawingNode();
         OfficeXmlNode sourceRun = drawing.Ancestor(WordXml.W, "r");
         OfficeXmlNode sourceParagraph = sourceRun.Ancestor(WordXml.W, "p");
         if (sourceRun.IsNone || sourceParagraph.IsNone || drawing.IsNone) return null;
-        var wordShape = WordConverterNodes.CreateShape(box.Document, sourceParagraph, sourceRun, drawing);
+        wordShape = WordConverterNodes.CreateShape(box.Document, sourceParagraph, sourceRun, drawing);
         string? preset = box.ShapePropertiesNode().Child(WordXml.A, "prstGeom").Attr("prst");
         OfficeShape shape = cornerRadius > 0D
             ? OfficeShape.RoundedRectangle(width, height, cornerRadius)
@@ -756,6 +806,6 @@ public static partial class WordPdfConverterExtensions {
             shape.StrokeColor = OfficeColor.Black;
             shape.StrokeWidth = wordShape.StrokeWidthPoints ?? NativeTextBoxFallbackBorderPoints;
         }
-        return shape.FillColor != null || shape.FillGradient != null || shape.StrokeColor != null && shape.StrokeWidth > 0D ? shape : null;
+        return shape;
     }
 }

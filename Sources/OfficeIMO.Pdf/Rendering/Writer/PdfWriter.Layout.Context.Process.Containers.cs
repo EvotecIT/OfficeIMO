@@ -189,11 +189,12 @@ internal static partial class PdfWriter {
             try {
                 ProcessBlocks(contentBlocks, container);
                 // Word marks all of the space after a changed paragraph, also where the page ends before it does.
-                AddLineSpace(y, y - style.BottomPadding - style.SpacingAfter.ToPoints(), aboveLine: false);
-                if (!style.RepeatFragmentDecoration && !style.AllowTrailingPaddingOverflow &&
+                AddLineSpace(scope.TextBottom ?? y, (scope.TextBottom ?? y) - style.BottomPadding - style.SpacingAfter.ToPoints(), aboveLine: false);
+                bool paddingMayOverflow = style.AllowTrailingPaddingOverflow || scope.TextBottom.HasValue;
+                if (!style.RepeatFragmentDecoration && !paddingMayOverflow &&
                     style.BottomPadding > y - scope.ParentOptions.MarginBottom.ToPoints() + .001D)
                     throw new ArgumentException("Element closing padding cannot fit within the available page height.");
-                double bottomPadding = style.AllowTrailingPaddingOverflow ? style.BottomPadding :
+                double bottomPadding = paddingMayOverflow ? style.BottomPadding :
                     Math.Min(style.BottomPadding, Math.Max(0D, y - scope.ParentOptions.MarginBottom.ToPoints()));
                 y -= bottomPadding;
                 scope.ConsumedClosingPadding = bottomPadding;
@@ -288,14 +289,18 @@ internal static partial class PdfWriter {
             }
         }
 
+        // The panel that ended last, where its painting still closes the page content.
+        private (LayoutResult.Page Page, ContainerRenderScope Scope, double Bottom, int End)? finishedPanel;
+
         private void BeginContainerFragment(ContainerRenderScope scope) {
             y = BeginContainerFragment(scope, y);
         }
 
         private double BeginContainerFragment(ContainerRenderScope scope, double top) {
+            scope.FragmentTop = scope.Style.JoinsPrevious && !scope.IsContinuation ? JoinPreviousPanel(scope, top) : top;
             scope.InsertionIndex = sb.Length;
-            scope.FragmentTop = top;
             scope.TableContentBottom = null;
+            scope.TextBottom = null;
             if (scope.Container?.FrameTable is { } table) tableFrameScopes[table] = scope;
             return top - Math.Min(scope.Style.GetFragmentTopPadding(scope.IsContinuation), Math.Max(0D, top - currentOpts.MarginBottom.ToPoints()));
         }
@@ -306,6 +311,8 @@ internal static partial class PdfWriter {
 
         private void FinalizeContainerFragment(ContainerRenderScope scope, double bottom, bool continues = false) {
             if (scope.Container?.FrameTable is { } table) tableFrameScopes.Remove(table);
+            if (scope.TextBottom is { } textBottom)
+                bottom = textBottom - (continues ? scope.Style.GetFragmentBottomPadding(continues: true) : scope.ConsumedClosingPadding);
             bottom = ResolveContainerTableFrameBottom(scope, bottom, continues);
             if (!continues && scope.MoveTrailingSeparatorToNextFrame) bottom += scope.ConsumedClosingPadding;
             double fragmentHeight = scope.FragmentTop - bottom;
@@ -313,6 +320,31 @@ internal static partial class PdfWriter {
                 return;
             }
 
+            PaintContainerFragment(scope, bottom, fragmentHeight, continues);
+            finishedPanel = continues || scope.Container?.FrameTable != null ? null : (currentPage!, scope, bottom, sb.Length);
+        }
+
+        /// <summary>
+        /// Closes the space between the last panel and one that continues it, as between Word paragraphs with the same
+        /// borders and indents: the panel above covers its own spacing after, and the panel below the rest.
+        /// </summary>
+        /// <returns>The top of the panel below.</returns>
+        private double JoinPreviousPanel(ContainerRenderScope next, double top) {
+            if (finishedPanel is not { } panel) return top;
+            finishedPanel = null;
+            // Anything painted in between, or another page or column, leaves the panels apart.
+            if (!ReferenceEquals(panel.Page, currentPage) || panel.End != sb.Length || panel.Bottom - top <= .001D ||
+                Math.Abs(panel.Scope.OuterX - next.OuterX) > .001D || Math.Abs(panel.Scope.OuterWidth - next.OuterWidth) > .001D) return top;
+            double edge = Math.Max(top, panel.Bottom - panel.Scope.Style.SpacingAfter.ToPoints());
+            if (panel.Bottom - edge <= .001D) return panel.Bottom;
+            sb.Length = panel.Scope.BorderIndex;
+            sb.Remove(panel.Scope.InsertionIndex, panel.Scope.BackgroundLength);
+            PaintContainerFragment(panel.Scope, edge, panel.Scope.FragmentTop - edge, continues: false);
+            return edge;
+        }
+
+        private void PaintContainerFragment(ContainerRenderScope scope, double bottom, double fragmentHeight, bool continues) {
+            scope.BackgroundLength = 0;
             bool top = scope.Style.RepeatFragmentDecoration || !scope.IsContinuation;
             bool end = scope.Style.RepeatFragmentDecoration || !continues;
             if (scope.Style.Background.HasValue || scope.Style.Shadow != null) {
@@ -322,12 +354,14 @@ internal static partial class PdfWriter {
                 if (scope.Style.Background.HasValue)
                     DrawRoundedRowFill(background, scope.Style.Background.Value, fillX, bottom, fillWidth, fragmentHeight, scope.Style.CornerRadius.ToPoints(), top, top, end, end, emitGeneratedStructure);
                 sb.Insert(scope.InsertionIndex, background.ToString());
+                scope.BackgroundLength = background.Length;
                 pageDirty = true;
             }
 
             // Child fills can reach the perimeter when padding is zero, so the
             // background stays behind them and the border paints after the content.
             int borderStart = sb.Length;
+            scope.BorderIndex = borderStart;
             DrawPanelBorder(sb, scope.Style, scope.OuterX, bottom, scope.OuterWidth, fragmentHeight, emitGeneratedStructure,
                 top, end && !scope.MoveTrailingSeparatorToNextFrame);
             DrawContainerTableFrame(sb, scope, bottom, fragmentHeight, top, end);
@@ -339,6 +373,8 @@ internal static partial class PdfWriter {
         private sealed class ContainerRenderScope {
             private readonly List<(PdfCreateOptions Options, double Left, double Width, double FontSize, double X, double OuterWidth)>? tableFrames;
             public double? TableContentBottom;
+            /// <summary>Where the last line ends when the rest of the page stays empty below it.</summary>
+            public double? TextBottom { get; set; }
             public double ConsumedClosingPadding { get; set; }
             public bool MoveTrailingSeparatorToNextFrame { get; set; }
             public ContainerRenderScope(PdfPanelStyle style, double outerX, double outerWidth, PdfCreateOptions pageOptions,
@@ -388,6 +424,8 @@ internal static partial class PdfWriter {
             public PdfCreateOptions ParentOptions { get; set; }
             public PdfCreateOptions NestedOptions { get; set; }
             public int InsertionIndex { get; set; }
+            public int BackgroundLength { get; set; }
+            public int BorderIndex { get; set; }
             public double FragmentTop { get; set; }
             public bool IsContinuation { get; set; }
         }

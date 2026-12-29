@@ -51,16 +51,33 @@ public abstract class PdfInlineElement {
     }
 }
 
+/// <summary>How the strike of a run crosses a picture in it.</summary>
+[Flags]
+internal enum PdfInlineImageStrike {
+    /// <summary>The picture is not struck.</summary>
+    None = 0,
+    /// <summary>Where the strike crosses the text beside the picture.</summary>
+    Text = 1,
+    /// <summary>Through the middle of the picture.</summary>
+    Middle = 2,
+    /// <summary>A bar through the middle of the picture, in front of it.</summary>
+    Bar = 4,
+    /// <summary>The strike lies behind the picture.</summary>
+    Behind = 8
+}
+
 /// <summary>
 /// Raster image that flows between text runs as one indivisible inline element.
 /// </summary>
 public sealed class PdfInlineImage : PdfInlineElement {
     internal ImageBlock Block { get; }
     internal int TableTextRotation { get; }
-    /// <summary>Imported flow pictures retain their authored frame beyond paragraph bounds.</summary>
+    /// <summary>Imported flow pictures and drawings retain their authored frame beyond paragraph bounds.</summary>
     internal bool AllowFrameOverflow { get; init; }
     /// <summary>Clips imported exact-height picture paint to its paragraph fragment without changing frame admission.</summary>
     internal bool ClipToParagraphFragment { get; init; }
+    /// <summary>Whether the picture may reach out of the top of an exact line that is lower, over the text above it.</summary>
+    internal bool PaintsAboveExactLine { get; init; }
     /// <summary>The readable text of an equation this drawing sets: it is what extraction returns, and tags the drawing as a formula.</summary>
     internal string? EquationText { get; init; }
     /// <summary>The character a drawing stands for in the text. It is written with the drawing as invisible, searchable text.</summary>
@@ -69,6 +86,13 @@ public sealed class PdfInlineImage : PdfInlineElement {
     internal PdfInlineEquation? EquationSource { get; init; }
     /// <summary>White space at the end of the frame, in points, that may hang past the end of the line.</summary>
     internal double HangingSpace { get; init; }
+    /// <summary>How the strike of the run crosses the picture.</summary>
+    internal PdfInlineImageStrike StrikePlacement { get; private init; } = PdfInlineImageStrike.Text;
+
+    /// <summary>Returns the picture with another way to take the strike of its run.</summary>
+    internal PdfInlineImage WithStrike(PdfInlineImageStrike placement) =>
+        placement == StrikePlacement ? this : new(this, Width, Height) { FrameMargin = FrameMargin, StrikePlacement = placement };
+
     /// <summary>Space the frame keeps around the picture, in points, as part of its advance and height.</summary>
     internal (double Left, double Top, double Right, double Bottom) FrameMargin { get; private init; }
 
@@ -88,12 +112,14 @@ public sealed class PdfInlineImage : PdfInlineElement {
         _drawing = source._drawing;
         AllowFrameOverflow = source.AllowFrameOverflow;
         ClipToParagraphFragment = source.ClipToParagraphFragment;
+        PaintsAboveExactLine = source.PaintsAboveExactLine;
         EquationText = source.EquationText;
         SearchableText = source.SearchableText;
         EquationSource = source.EquationSource;
         HangingSpace = source.HangingSpace;
         SpaceAbove = source.SpaceAbove;
         LeadingBelow = source.LeadingBelow;
+        StrikePlacement = source.StrikePlacement;
     }
 
     /// <summary>Projects the inline frame onto turned text axes without decoding or changing the image payload.</summary>
@@ -106,6 +132,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
         Block = source.Block;
         Fit = source.Fit;
         TableTextRotation = rotation;
+        PaintsAboveExactLine = source.PaintsAboveExactLine;
         AllowFrameOverflow = source.AllowFrameOverflow;
         ClipToParagraphFragment = source.ClipToParagraphFragment;
         EquationText = source.EquationText;
@@ -114,6 +141,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
         HangingSpace = source.HangingSpace;
         SpaceAbove = source.SpaceAbove;
         LeadingBelow = source.LeadingBelow;
+        StrikePlacement = source.StrikePlacement;
     }
 
     /// <summary>Image fitting mode inside the requested inline frame.</summary>
@@ -192,17 +220,16 @@ public sealed class PdfInlineImage : PdfInlineElement {
 
     /// <summary>
     /// A drawing frame wider than <paramref name="maxWidth"/>, scaled down proportionally to it; other images, and
-    /// drawings that fit, are returned unchanged.
+    /// drawings that fit or may pass the end of the line, are returned unchanged.
     /// </summary>
     internal PdfInlineImage FitDrawingToWidth(double maxWidth) {
         double width = Width.ToPoints();
-        if (_drawing == null || !(maxWidth > 0D) || width <= maxWidth + 0.001D) return this;
+        if (_drawing == null || AllowFrameOverflow || !(maxWidth > 0D) || width <= maxWidth + 0.001D) return this;
         double scale = maxWidth / width;
         var margin = FrameMargin;
         return new PdfInlineImage(_drawing, global::OfficeIMO.OfficeLength.Points(maxWidth - (margin.Left + margin.Right) * scale),
             global::OfficeIMO.OfficeLength.Points((Height.ToPoints() - margin.Top - margin.Bottom) * scale), AltText,
             global::OfficeIMO.OfficeLength.Points(BaselineOffset.ToPoints() * scale)) {
-            AllowFrameOverflow = AllowFrameOverflow,
             ClipToParagraphFragment = ClipToParagraphFragment,
             EquationText = EquationText,
             SearchableText = SearchableText,

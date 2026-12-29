@@ -86,6 +86,17 @@ internal static partial class PdfWriter {
                 return !(activeColumnFlow is { Options.BalanceKeptParagraphLines: true } && IsBalancedColumnFrame() &&
                     lineHeights.Sum() > GetCurrentFramePageStartY() - FootnoteBodyBottom + .001D);
             }
+            bool picturePastTextArea = HasPicturePastTextArea(paragraphStyle?.AnchoredCanvas);
+            if (picturePastTextArea && y < frameStart - .001D) {
+                NewParagraphStartFrame(forcePhysicalPage: !FitsPictureColumn(paragraphStyle?.AnchoredCanvas), preserveEmptyPage: true);
+                picturePastTextArea = HasPicturePastTextArea(paragraphStyle?.AnchoredCanvas);
+            }
+            if (picturePastTextArea && lines.Count > 0 && ((RichLine)lines[0]).FragmentTopGap > 0D) {
+                // No line has room below the picture, so the line that holds its anchor is laid over it.
+                (lines, lineHeights) = WithoutPictures(paragraphStyle!.AnchoredCanvas!, () =>
+                    WrapPictureParagraph(rpb, currentOpts.MarginLeft.ToPoints(), width, size,
+                        y - ResolveTopLevelSpacingBefore(spacingBefore), TrackExclusionPageStarts()));
+            }
             if (paragraphStyle?.KeepWithNext == true && nextBlock != null && lines.Count > 0 &&
                 (ReservesWholeKeepGroup() || IsKeptInCurrentFrame())) {
                 double paragraphHeight = ResolveTopLevelSpacingBefore(spacingBefore) + lineHeights.Sum() + spacingAfter;
@@ -190,6 +201,7 @@ internal static partial class PdfWriter {
             }
             bool firstSegment = true;
             bool firstLogicalLine = true;
+            int paintedCanvasCharacters = 0;
             RichFontUse? fontUse = null;
             textFrame = GetParagraphTextFrame(paragraphStyle, currentOpts.MarginLeft.ToPoints(), width);
             void NewParagraphPage(bool preserveEmptyPage = false) {
@@ -364,6 +376,14 @@ internal static partial class PdfWriter {
                     continue;
                 }
 
+                // Only that line stays on the page of a picture that runs past its text area.
+                bool endsPage = picturePastTextArea && firstLogicalLine;
+                if (endsPage) {
+                    take = 1;
+                    heightSum = lineHeights[lineIndex];
+                    SkipColumnsBesidePicture(paragraphStyle?.AnchoredCanvas);
+                }
+
                 if (activeColumnFlow is { } column && (CanOverflowImportedExactLine(paragraphStyle) ||
                     lines.Skip(lineIndex).Take(take).Any(HasImportedOverflowPicture))) {
                     double physicalHeight = column.Top - column.ParentOptions.MarginBottom.ToPoints();
@@ -395,8 +415,14 @@ internal static partial class PdfWriter {
                 List<double>? paintedGaps = floatingLineGaps == null ? null : sliceLines.Select(line => ((RichLine)line).FragmentTopGap).ToList();
                 double firstLineTop = y - (paintedGaps?[0] ?? 0D);
                 RecordFlowPlacement(firstLineTop);
-                if (sliceStartsAtFirstLine && paragraphStyle?.AnchoredCanvas is { } paragraphCanvas)
-                    RenderParagraphCanvasBesideLines(sliceLines, sliceHeights, () => RenderParagraphCanvas(paragraphCanvas, firstLineTop, segmentSpacingBefore, y));
+                if (paragraphStyle?.AnchoredCanvas is { } paragraphCanvas) {
+                    int before = paintedCanvasCharacters;
+                    // Balanced columns lay out the rest of a paragraph as a paragraph of its own.
+                    PdfCanvasBlock? sliceCanvas = activeColumnFlow?.Options.BalanceLastPage == true ? sliceStartsAtFirstLine ? paragraphCanvas : null
+                        : SelectParagraphCanvas(paragraphCanvas, sliceLines, sliceStartsAtFirstLine, last: lineIndex + take == lines.Count, ref paintedCanvasCharacters);
+                    if (sliceCanvas != null)
+                        RenderParagraphCanvasBesideLines(sliceLines, sliceHeights, () => RenderParagraphCanvas(sliceCanvas, firstLineTop, segmentSpacingBefore, y), before);
+                }
                 pageDirty = true;
                 var paragraphFont = ChooseNormal(currentOpts.DefaultFont);
                 int? markedContentId = RegisterTextStructureElement(rpb.StructureType);
@@ -424,9 +450,10 @@ internal static partial class PdfWriter {
                 firstSegment = false;
                 firstLogicalLine = false;
                 if (lineIndex < lines.Count) {
-                    if (!admittedNewFootnote || y - GetRichLineFrameFitHeight(lines[lineIndex], lineHeights[lineIndex]) < FootnoteBodyBottom - .001D) NewParagraphPage();
+                    if (endsPage || !admittedNewFootnote || y - GetRichLineFrameFitHeight(lines[lineIndex], lineHeights[lineIndex]) < FootnoteBodyBottom - .001D) NewParagraphPage();
                 } else {
                     y -= spacingAfter;
+                    if (endsPage) EndPageBelowPictureLine();
                 }
             }
 

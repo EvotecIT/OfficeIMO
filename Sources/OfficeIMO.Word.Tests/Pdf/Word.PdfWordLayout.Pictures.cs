@@ -152,4 +152,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Throws<OfficeLimitExceededException>(() => two.ToPdf(new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
         Assert.Null(Record.Exception(() => two.ToPdf(new WordPdfExportOptions { MaxImagesPerParagraph = 2 })));
     }
+
+    // The picture that fills a text box counts together with the other pictures of the paragraph.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void SaveAsPdf_PictureOfATextBoxSharesTheImageLimitOfItsParagraph(bool inline, bool cell) {
+        string box = PictureFill(AnchoredShape(1, 0, 60D, "FFFFFF", Paragraph("BOX", 240), "t"), "FFFFFF");
+        string story = Paragraph("STORY", 240, box + (inline ? InlinePicture(0D) : cell ? box : AnchoredPicture(40D, 40D, 0D, 0D, "<wp:wrapNone/>", 0, "column")));
+        using WordDocument document = Load(cell ? Table(300D, Row(Cell(300D, story))) + Paragraph("END", 240) : story);
+
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToPdf(new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { MaxImagesPerParagraph = 2 })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Equal(2, pdf.GetPage(1).GetImages().Count());
+    }
 }

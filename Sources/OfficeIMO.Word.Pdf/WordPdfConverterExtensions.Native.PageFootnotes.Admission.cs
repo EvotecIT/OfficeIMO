@@ -16,7 +16,7 @@ public static partial class WordPdfConverterExtensions {
             options?.CancellationToken.ThrowIfCancellationRequested();
             if (element is WordStructuredDocumentTag structured) {
                 EnsureNativeStructuredDocumentTagDepth(structuredDepth);
-                if (TryGetNativeStructuredBlockPropertyValue(structured.Document, structured.SdtBlockNode(), out _)) continue;
+                if (TryGetNativeReplacingPropertyValue(structured.Document, structured.SdtBlockNode(), out _)) continue;
                 string? gap = GetNativePageFootnoteElementProfileGap(GetNativeStructuredBlockElements(
                     structured.Document, structured.SdtBlockNode()), options, structuredDepth + 1, tableDepth);
                 if (gap != null) return gap;

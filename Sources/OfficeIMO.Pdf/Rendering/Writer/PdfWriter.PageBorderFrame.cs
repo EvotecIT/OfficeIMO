@@ -18,12 +18,24 @@ internal static partial class PdfWriter {
         if (right <= left || top <= bottom) return;
 
         // Each line reaches the outside of the lines it meets, so wide borders have full corners.
-        double x1 = left - HalfWidth(frame.Left), x2 = right + HalfWidth(frame.Right);
-        double y1 = bottom - HalfWidth(frame.Bottom), y2 = top + HalfWidth(frame.Top);
-        DrawCellHBorder(sb, frame.Top, x1, x2, top, -1D, leftSide: frame.Left, rightSide: frame.Right, grid: PaintGrid.For(options));
-        DrawCellVBorder(sb, frame.Right, right, y2, y1, -1D, topSide: frame.Top, bottomSide: frame.Bottom, grid: PaintGrid.For(options));
-        DrawCellHBorder(sb, frame.Bottom, x1, x2, bottom, 1D, leftSide: frame.Left, rightSide: frame.Right, grid: PaintGrid.For(options));
-        DrawCellVBorder(sb, frame.Left, left, y2, y1, 1D, topSide: frame.Top, bottomSide: frame.Bottom, grid: PaintGrid.For(options));
+        PaintGrid? grid = PaintGrid.For(options);
+        DrawHorizontal(frame.Top, top, -1D);
+        DrawVertical(frame.Right, right, -1D);
+        DrawHorizontal(frame.Bottom, bottom, 1D);
+        DrawVertical(frame.Left, left, 1D);
+
+        void DrawHorizontal(PdfCellBorderSide? side, double y, double inward) {
+            // Lines that paint their own corners start from the middle of the lines they meet.
+            bool corners = side != null && (PaintsCorners(side, grid) || PaintsStrokes(side, frame.Left, frame.Right, grid));
+            DrawCellHBorder(sb, side, corners ? left : left - HalfWidth(frame.Left), corners ? right : right + HalfWidth(frame.Right), y, inward,
+                leftSide: frame.Left, rightSide: frame.Right, grid: grid);
+        }
+
+        void DrawVertical(PdfCellBorderSide? side, double x, double inward) {
+            bool corners = side != null && PaintsStrokes(side, frame.Top, frame.Bottom, grid);
+            DrawCellVBorder(sb, side, x, corners ? top : top + HalfWidth(frame.Top), corners ? bottom : bottom - HalfWidth(frame.Bottom), inward,
+                topSide: frame.Top, bottomSide: frame.Bottom, grid: grid);
+        }
 
         static double HalfWidth(PdfCellBorderSide? side) => side == null ? 0D : side.Width.ToPoints() / 2D;
     }

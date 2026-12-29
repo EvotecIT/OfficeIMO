@@ -58,4 +58,10 @@ public sealed partial class PdfDocument {
         AddBlock(new BookmarkBlock(name));
         return this;
     }
+
+    /// <summary>Records <paramref name="anchor"/>, such as a page mark, at the current flow position. See <see cref="PdfTextRun.LayoutAnchor"/>.</summary>
+    internal PdfDocument LayoutAnchor(string anchor) {
+        AddBlock(new BookmarkBlock(anchor) { IsLayoutAnchor = true });
+        return this;
+    }
 }

@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "In Word to PDF export, tab stops past the right margin follow the Word layout version of the document, and text from a center or decimal tab stays on the line.",
+  "pr": 5028
+}

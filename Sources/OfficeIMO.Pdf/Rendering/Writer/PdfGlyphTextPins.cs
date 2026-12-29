@@ -12,6 +12,9 @@ internal interface IPdfGlyphTextPinner {
 
     /// <summary>The grid this font's painted glyphs snap to, if any.</summary>
     PdfTextPlacement? TextPlacement { get; }
+
+    /// <summary>The glyph's own advance in thousandths of the font size, before the rounding of <paramref name="encodedWidth"/>.</summary>
+    double GetDesignWidth1000(int glyphId, int encodedWidth);
 }
 
 /// <summary>
@@ -42,6 +45,10 @@ internal sealed class PdfGlyphTextPins : IPdfGlyphTextPinner {
     }
 
     public PdfTextPlacement? TextPlacement { get; set; }
+
+    internal PdfFontUnitLayoutMetrics? LayoutMetrics { get; set; }
+
+    public double GetDesignWidth1000(int glyphId, int encodedWidth) => LayoutMetrics?.GetNominalWidth1000(glyphId) ?? encodedWidth;
 
     public bool TryResolveCode(int glyphId, string unicodeText, out int code) {
         code = glyphId;
@@ -83,6 +90,8 @@ internal sealed class PdfGlyphTextPins : IPdfGlyphTextPinner {
         internal DirectionalLetters(PdfGlyphTextPins font) => _font = font;
 
         public PdfTextPlacement? TextPlacement => _font.TextPlacement;
+
+        public double GetDesignWidth1000(int glyphId, int encodedWidth) => _font.GetDesignWidth1000(glyphId, encodedWidth);
 
         public bool TryResolveCode(int glyphId, string unicodeText, out int code) {
             code = glyphId;

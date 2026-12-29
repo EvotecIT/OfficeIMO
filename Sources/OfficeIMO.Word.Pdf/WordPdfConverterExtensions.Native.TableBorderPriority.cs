@@ -11,7 +11,7 @@ namespace OfficeIMO.Word.Pdf {
             (table.ConditionalFormattingNoHorizontalBand != true && (defaults.Band1HorizontalStyle.CellBorders.HasChildren() || defaults.Band2HorizontalStyle.CellBorders.HasChildren())) ||
             (table.ConditionalFormattingNoVerticalBand != true && (defaults.Band1VerticalStyle.CellBorders.HasChildren() || defaults.Band2VerticalStyle.CellBorders.HasChildren()));
 
-        /// <summary>Visible Word cell borders take precedence over adjacent borders inherited from the table, but not over one another.</summary>
+        /// <summary>Visible Word cell borders take precedence over adjacent borders inherited from the table, and between two equal claims the heavier line shows.</summary>
         private static void ReconcileNativeCellTableBorders(WordTable table, TableLayout layout,
             NativeTableStyleDefaults defaults, int headerRows, int columns,
             Dictionary<(int Row, int Column), (int Rows, int Columns)> spans,
@@ -28,8 +28,8 @@ namespace OfficeIMO.Word.Pdf {
                 Reconcile(NativeBorderEdge.Left, border.Left, border.LeftBorder);
 
                 void Reconcile(NativeBorderEdge edge, bool enabled, PdfCore.PdfCellBorderSide? side) {
-                    if (!enabled || side?.Color == null || side.Width <= OfficeLength.Zero ||
-                        !HasCellOverride(entry.Key, entry.Value, edge)) return;
+                    if (!enabled || side?.Color == null || side.Width <= OfficeLength.Zero) return;
+                    bool overrides = HasCellOverride(entry.Key, entry.Value, edge);
                     bool horizontal = edge == NativeBorderEdge.Top || edge == NativeBorderEdge.Bottom;
                     int segments = horizontal ? entry.Value.Columns : entry.Value.Rows;
                     NativeBorderEdge opposing = edge switch {
@@ -46,7 +46,12 @@ namespace OfficeIMO.Word.Pdf {
                             _ => (entry.Key.Row + segment, entry.Key.Column - 1)
                         };
                         if (!occupied.TryGetValue(position, out var neighbor) || neighbor == entry.Key ||
-                            !spans.TryGetValue(neighbor, out var neighborSpan) || HasCellOverride(neighbor, neighborSpan, opposing)) continue;
+                            !spans.TryGetValue(neighbor, out var neighborSpan)) continue;
+                        bool neighborOverrides = HasCellOverride(neighbor, neighborSpan, opposing);
+                        if (neighborOverrides && !overrides ||
+                            neighborOverrides == overrides && !(borders.TryGetValue(neighbor, out PdfCore.PdfCellBorder? other) &&
+                                (opposing == NativeBorderEdge.Left ? other.Left : other.Right) &&
+                                (opposing == NativeBorderEdge.Left ? other.LeftBorder : other.RightBorder) is { } otherSide && side.Outranks(otherSide))) continue;
                         HideNativeNeighborBorder(occupied, spans, borders, entry.Key, position, opposing);
                     }
                 }

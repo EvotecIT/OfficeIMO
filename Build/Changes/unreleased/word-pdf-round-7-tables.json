@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf", "OfficeIMO.Word"],
+  "description": "Word to PDF export places more tables, lists and framed paragraphs where Word does. Paragraphs with text boxes, lowered text or a picture before a line break have the height Word gives them, and text columns beside a picture that is taller than the page stay empty.",
+  "pr": 5028
+}

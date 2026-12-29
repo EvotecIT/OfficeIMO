@@ -88,8 +88,8 @@ internal static partial class PdfWriter {
             double inset = container.FrameTableBorderInset;
             double topInset = border.Top ? border.TopBorderSnapshot?.Width.ToPoints() / 2D ?? 0D : 0D;
             double bottomInset = border.Bottom ? border.BottomBorderSnapshot?.Width.ToPoints() / 2D ?? 0D : 0D;
-            DrawCellBorder(output, border, outerX + inset, bottom + bottomInset,
-                outerWidth - 2D * inset, height - topInset - bottomInset, emitGeneratedStructure);
+            PdfWriter.DrawCellBorder(output, border, outerX + inset, bottom + bottomInset,
+                outerWidth - 2D * inset, height - topInset - bottomInset, emitGeneratedStructure, grid: Grid);
         }
     }
 }

@@ -15,10 +15,10 @@ internal static partial class PdfWriter {
             bool canSplit = !fixedHeight.HasValue && (geometry.Rows.Heights[row] > fullHeight + .001D ||
                 row >= geometry.Style.HeaderRowCount && GetTableRowAllowBreakAcrossPages(geometry.Style, row));
             foreach (PreparedCellFlow cell in geometry.CellFlows[row]) {
-                if (positions == null) height = Math.Max(height, Math.Min(cell.WholeHeight, fullHeight));
                 CellFlowCursor cursor = positions != null && positions.TryGetValue(cell.Cell.Column, out var value) ? value : default;
                 double pad = GetTableCellPaddingTop(geometry.Style, row, cell.Cell.Column) +
                     GetTableCellPaddingBottom(geometry.Style, row, cell.Cell.Column);
+                if (positions == null && cell.WholeContentHeight is { } whole) height = Math.Max(height, Math.Min(whole + pad, fullHeight));
                 if (cursor.Unit >= cell.Units.Count) {
                     fragments[cell.Cell.Column] = null;
                     next[cell.Cell.Column] = cursor;

@@ -449,7 +449,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     }
 
     [Fact]
-    public void NumberingLevelLinkedStyleNeedsNoStyleNumberingProperties() {
+    public void NumberingLevelAloneDoesNotNumberItsLinkedStyle() {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditStyles(document, styles => styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510OnlyLevelLinked" }));
         WordList list = document.AddCustomList();
@@ -457,15 +457,9 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node, level => level.Append(new ParagraphStyleIdInLevel { Val = "Issue2510OnlyLevelLinked" }));
         WordParagraph linked = document.AddParagraph("Level linked");
         linked.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510OnlyLevelLinked" }));
-        WordParagraph cancelled = document.AddParagraph("Cancelled");
-        cancelled.Edit(p => p.ParagraphProperties = new ParagraphProperties(
-            new ParagraphStyleId { Val = "Issue2510OnlyLevelLinked" },
-            new NumberingProperties(new NumberingId { Val = 0 })));
 
-        Assert.True(linked.IsListItem);
-        Assert.Equal(list.NumberId, linked._listNumberId);
-        Assert.Equal("1.", WordDocumentTraversal.BuildListMarkers(document)[linked].Marker);
-        Assert.False(cancelled.IsListItem);
+        Assert.False(linked.IsListItem);
+        Assert.DoesNotContain(linked, WordDocumentTraversal.BuildListMarkers(document).Keys);
     }
 
 #if NET
@@ -498,19 +492,19 @@ public sealed partial class WordListMarkerSemanticsTests {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-        WordPartXml.EditStyles(document, styles => styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510RawLink" }));
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.BulletSquareSymbol));
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(new NumberingId { Val = list.NumberId }))) { Type = StyleValues.Paragraph, StyleId = "Issue2510RawLink" }));
         WordParagraph item = document.AddParagraph("Raw linked item");
         item.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510RawLink" }));
-        Assert.False(item.IsListItem);
+        Assert.Equal("1.", WordDocumentTraversal.BuildListMarkers(document)[item].Marker);
 
         WordPartXml.EditNumbering(document, numbering => {
             Level level = numbering
                 .Elements<AbstractNum>().Single(abstractNum => abstractNum.AbstractNumberId?.Value == list.Numbering.AbstractNumberId)
-                .Elements<Level>().Single();
+                .Elements<Level>().Last();
             level.Append(new ParagraphStyleIdInLevel { Val = "Issue2510RawLink" });
         });
-        Assert.True(item.IsListItem);
-        Assert.Equal("1.", WordDocumentTraversal.BuildListMarkers(document)[item].Marker);
+        Assert.Equal("■", WordDocumentTraversal.BuildListMarkers(document)[item].Marker);
     }
 
     [Fact]

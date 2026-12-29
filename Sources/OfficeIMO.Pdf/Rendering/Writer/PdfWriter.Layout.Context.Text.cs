@@ -19,6 +19,7 @@ internal static partial class PdfWriter {
             pageDirty = true;
             AppendMarkedContentBegin(sb, structureType, markedContentId);
             var content = new ContentStreamBuilder(sb)
+                .GridOrigin(currentOpts.MarginLeft.ToPoints())
                 .BeginText()
                 .Font(fontRes, fontSize, currentOpts.NeedsSyntheticOblique(ResolveFontFromResourceName(fontRes, ChooseNormal(currentOpts.DefaultFont)), namedFont), syntheticBold: currentOpts.NeedsSyntheticBold(ResolveFontFromResourceName(fontRes, ChooseNormal(currentOpts.DefaultFont)), namedFont))
                 .TextLeading(lineHeight);
@@ -126,6 +127,11 @@ internal static partial class PdfWriter {
         }
 
         private void AddNamedDestination(BookmarkBlock bookmark, double topY) {
+            if (bookmark.IsLayoutAnchor) {
+                EnsurePage();
+                currentPage!.Annotations.Add(new LinkAnnotation { X1 = currentOpts.MarginLeft.ToPoints(), X2 = currentOpts.MarginLeft.ToPoints(), Y1 = topY, Y2 = topY, LayoutAnchor = bookmark.Name });
+                return;
+            }
             AddNamedDestinationName(bookmark.Name, topY);
         }
 

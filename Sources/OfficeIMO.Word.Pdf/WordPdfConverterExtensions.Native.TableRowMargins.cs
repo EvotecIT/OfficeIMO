@@ -4,8 +4,18 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
+        // The mark of a paragraph that has any border property, "nil" borders included, keeps its line. "none" without a size
+        // and distance is the same as no border.
         private static bool HasNativeHiddenCellMark(WordTableCell cell) =>
-            cell.Node().WChild("tcPr").WChild("hideMark") is { Exists: true } mark && mark.IsOn();
+            cell.Node().WChild("tcPr").WChild("hideMark") is { Exists: true } mark && mark.IsOn() &&
+            (EnumerateNativeTableCellElements(cell).OfType<WordParagraph>().LastOrDefault() is not { } paragraph || !HasNativeParagraphBorderProperty(GetNativeEffectiveParagraphBorders(paragraph)));
+
+        private static bool HasNativeParagraphBorderProperty(NativeParagraphBorders borders) {
+            return IsSet(borders.Top) || IsSet(borders.Right) || IsSet(borders.Bottom) || IsSet(borders.Left) || IsSet(borders.Between);
+
+            static bool IsSet(NativeParagraphBorderSide side) =>
+                side.Style != null && side.Style != "none" || side.Size > 0U || side.Space > 0U;
+        }
 
         private static PdfCore.PdfCellPadding? ReadNativeTableRowVerticalMarginExceptions(WordTableRow row) {
             OfficeXmlNode margins = row.Node().WChild("tblPrEx").WChild("tblCellMar");
@@ -22,9 +32,15 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>Resolves authored row heights into physical Word cell boxes, including effective vertical cell margins.</summary>
         private static void ApplyNativeUnspacedTableRowMargins(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style,
-            NativeTableStyleDefaults defaults) {
+            NativeTableStyleDefaults defaults, bool cellsSetBorders) {
+            // Without a common grid of borders, no cell knows which of its sides are its own.
+            if (cellsSetBorders && !style.CollapseHorizontalCellBorders || !style.CellPaddingFromBorderInterior || style.BorderFrame?.StaysOnPage == true)
+                style.BreakBorders = null;
             // Spaced cells use their independent border-frame geometry instead.
-            if (style.CellSpacing.ToPoints() > 0D || style.BorderFrame?.Border != null) return;
+            if (style.CellSpacing.ToPoints() > 0D || style.BorderFrame?.Border != null) {
+                style.BreakBorders = null;
+                return;
+            }
             IReadOnlyList<WordTableRow> sourceRows = GetNativeVisibleTableRows(table);
             var minimums = style.RowMinHeights?.Select(static length => length?.ToPoints()).ToList() ?? new List<double?>();
             var fixedHeights = style.FixedRowHeights?.Select(static length => length?.ToPoints()).ToList() ?? new List<double?>();
@@ -32,11 +48,12 @@ namespace OfficeIMO.Word.Pdf {
             while (fixedHeights.Count < sourceRows.Count) fixedHeights.Add(null);
             bool hasMinimum = false, hasFixed = false;
             var rules = new NativeTableRowRules(table, layout, style, defaults);
+            var topMargins = new double[sourceRows.Count];
             for (int row = 0; row < sourceRows.Count; row++) {
                 double top = GetNativeTableRowMargin(layout, style, row, top: true);
                 double bottom = GetNativeTableRowMargin(layout, style, row, top: false);
-                // A row's own top rule adds to its top margin. A rule that only the row above declares lies within that margin.
-                double textTop = Math.Max(rules.DeclaredTop(row) + top, InWholeTwips(rules.Thickness(row)));
+                double textTop = rules.TextTop(row, top);
+                topMargins[row] = top;
                 ApplyNativeRowTextInsets(layout, style, rules, row, textTop, bottom);
                 OfficeXmlNode height = sourceRows[row].Node().WChild("trPr").WChild("trHeight");
                 uint? heightValue = height.WUInt32("val");
@@ -53,6 +70,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
             AlignNativeRowRules(layout, style, rules);
+            PrepareNativeTableBreakBorders(layout, style, rules, topMargins);
             if (hasFixed) style.FixedRowHeights = (fixedHeights) is { } lengths2322 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths2322, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
             if (hasMinimum) style.RowMinHeights = (minimums) is { } lengths2386 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths2386, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
         }
@@ -220,6 +238,12 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>The thickest rule that the row below this position declares itself.</summary>
             internal double DeclaredTop(int rule) =>
                 InWholeTwips(_tops[rule].Thickest);
+
+            /// <summary>
+            /// Where the text of a row starts below the top of its rule. A row's own top rule adds to its top margin. A rule
+            /// that only the row above declares lies within that margin.
+            /// </summary>
+            internal double TextTop(int row, double margin) => Math.Max(DeclaredTop(row) + margin, InWholeTwips(Thickness(row)));
 
             internal double Thickness(int rule) => Math.Max(_tops[rule].Thickest, _bottoms[rule].Thickest);
 

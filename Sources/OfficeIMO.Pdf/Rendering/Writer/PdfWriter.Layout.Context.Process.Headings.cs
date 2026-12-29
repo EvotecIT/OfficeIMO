@@ -33,12 +33,12 @@ internal static partial class PdfWriter {
             double appliedSpacingBefore = 0D;
             RunningFrameAdmissionAttempt? runningAdmission = null;
             double textHeight = MeasureRichLinesHeight(lineHeights, lines.Count, leading);
-            void NewHeadingFrame(bool preserveEmptyPage = false) {
-                if (firstLogicalLine) QueueColumnBalanceRemainder(hb, blockList, blockIndex);
+            void NewHeadingFrame(bool preserveEmptyPage = false, bool forcePhysicalPage = false) {
+                if (firstLogicalLine) QueueColumnBalanceRemainder(hb, blockList, blockIndex, forcePhysicalPage);
                 else QueueColumnBalanceRemainder(new List<ColumnBalanceUnit> {
                     new(lineHeights.Skip(lineIndex).Sum() + spacingAfter)
                 }, hb, blockList, blockIndex);
-                NewPage(preserveEmptyPage: preserveEmptyPage);
+                NewPage(forcePhysicalPage: forcePhysicalPage, preserveEmptyPage: preserveEmptyPage);
                 appliedSpacingBefore = 0D;
                 WrapForCurrentFrame();
             }
@@ -66,6 +66,12 @@ internal static partial class PdfWriter {
                     textHeight = MeasureRichLinesHeight(lineHeights, lines.Count, leading);
                 }
             }
+            bool picturePastTextArea = HasPicturePastTextArea(headingStyle?.AnchoredCanvas);
+            if (picturePastTextArea && y < frameStart - 0.001) {
+                NewHeadingFrame(preserveEmptyPage: true, forcePhysicalPage: !FitsPictureColumn(headingStyle?.AnchoredCanvas));
+                spacingBefore = headingStyle?.ApplySpacingBeforeAtTop == true ? headingStyle.SpacingBefore.GetValueOrDefault().ToPoints() : 0D;
+                picturePastTextArea = HasPicturePastTextArea(headingStyle?.AnchoredCanvas);
+            }
             double needed = spacingBefore + textHeight + spacingAfter;
             bool keepWithNext = headingStyle?.KeepWithNext ?? true;
             if (keepWithNext && nextBlock != null) {
@@ -90,7 +96,8 @@ internal static partial class PdfWriter {
                 NewHeadingFrame();
                 spacingBefore = headingStyle?.ApplySpacingBeforeAtTop == true ? headingStyle.SpacingBefore.GetValueOrDefault().ToPoints() : 0D;
             }
-            while (lineHeights.Count > 0 && spacingBefore + GetRichLineFrameFitHeight(lines[0], lineHeights[0], lineGaps[0]) > frameStart - FootnoteBodyBottom + 0.001) {
+            while (lineHeights.Count > 0 && !CanOverflowImportedPictureLine(lines[0]) &&
+                spacingBefore + GetRichLineFrameFitHeight(lines[0], lineHeights[0], lineGaps[0]) > frameStart - FootnoteBodyBottom + 0.001) {
                 if (!TryAdvanceForRunningContent(ref runningAdmission,
                     spacingBefore + GetRichLineFrameFitHeight(lines[0], lineHeights[0], lineGaps[0]),
                     preserve => NewHeadingFrame(preserve)))
@@ -103,6 +110,7 @@ internal static partial class PdfWriter {
             }
 
             PageStructElement? logicalHeading = null;
+            bool endsPage = false;
             while (lineIndex < lines.Count) {
                 double available = y - FootnoteBodyBottom;
                 int take = 0;
@@ -113,6 +121,11 @@ internal static partial class PdfWriter {
                     if (heightSum + GetTextLineFitHeight(lines[index], lineHeight, index == lines.Count - 1, lineGaps[index]) + closingPadding > available + 0.001) break;
                     heightSum += lineHeight;
                     take++;
+                }
+                // A picture in a line of its own is painted past the end of a page that is too short for it.
+                if (take == 0 && y >= frameStart - spacingBefore - .001D && CanOverflowImportedPictureLine(lines[lineIndex])) {
+                    take = 1;
+                    heightSum = lineHeights[lineIndex];
                 }
                 bool noteSliceFits = ConstrainFootnoteSlice(lines, lineHeights, lineIndex,
                     headingStyle?.LinePagination is { } split ? ResolveMinimumOrphanLines(split) : 1,
@@ -135,6 +148,13 @@ internal static partial class PdfWriter {
                 if (TryApplyWidowControl(headingStyle?.LinePagination, lines.Count, lineIndex, ref take, ref heightSum, lineHeights, y < frameStart - 0.001)) {
                     NewHeadingFrame();
                     continue;
+                }
+                // Only that line stays on the page of a picture that runs past its text area.
+                endsPage = picturePastTextArea && firstLogicalLine;
+                if (endsPage) {
+                    take = 1;
+                    heightSum = lineHeights[lineIndex];
+                    SkipColumnsBesidePicture(headingStyle?.AnchoredCanvas);
                 }
                 var sliceLines = lines.GetRange(lineIndex, take);
                 var sliceHeights = lineHeights.GetRange(lineIndex, take);
@@ -191,9 +211,10 @@ internal static partial class PdfWriter {
                 lineIndex += take;
                 runningAdmission = null;
                 firstLogicalLine = false;
-                if (lineIndex < lines.Count && (!admittedNewFootnote || y - GetRichLineFrameFitHeight(lines[lineIndex], lineHeights[lineIndex], lineGaps[lineIndex]) < FootnoteBodyBottom - .001D)) NewHeadingFrame();
+                if (lineIndex < lines.Count && (endsPage || !admittedNewFootnote || y - GetRichLineFrameFitHeight(lines[lineIndex], lineHeights[lineIndex], lineGaps[lineIndex]) < FootnoteBodyBottom - .001D)) NewHeadingFrame();
             }
             y -= spacingAfter;
+            if (endsPage) EndPageBelowPictureLine();
         }
 
     }

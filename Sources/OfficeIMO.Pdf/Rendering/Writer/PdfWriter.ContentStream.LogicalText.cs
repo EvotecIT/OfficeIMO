@@ -14,6 +14,8 @@ internal sealed partial class ContentStreamBuilder {
 
 
     private void ResetTrackedTextMatrix() {
+        // Text of the same line can go on in the next text object, for example after a link.
+        if (T._positionKnown) T._gridEnd = T._onGrid ? (T._textE, T._textF) : null;
         T._textA = T._textD = 1; T._textB = T._textC = T._textE = T._textF = T._lineE = T._lineF = 0;
         T._isolatedText = false;
         T._showsRightToLeft = false;
@@ -22,11 +24,16 @@ internal sealed partial class ContentStreamBuilder {
     }
 
     private void TrackTextMatrix(double a, double b, double c, double d, double e, double f) {
+        if (!T._positionKnown && T._gridEnd is { } end && f == end.Y) {
+            T._textE = end.X; T._textF = end.Y;
+            T._positionKnown = true;
+        }
+        bool onGrid = T._positionKnown && a == T._textA && b == T._textB && c == T._textC && d == T._textD && f == T._textF && TryContinueGrid(e);
         T._hasTextMatrix = true;
         T._positionKnown = true;
         T._textA = a; T._textB = b; T._textC = c; T._textD = d;
         T._textE = T._lineE = e; T._textF = T._lineF = f;
-        T._penOffset = 0D; T._onGrid = false;
+        T._penOffset = 0D; T._onGrid = onGrid;
     }
 
     private void AdvanceTrackedText(double advance) {
