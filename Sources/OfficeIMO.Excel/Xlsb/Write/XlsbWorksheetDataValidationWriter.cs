@@ -163,6 +163,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 throw new NotSupportedException($"Native XLSB generation found a data validation on worksheet '{sheetName}' whose formulas do not match its type and operator.");
             }
 
+            // A workbook read from .xlsb keeps what its file has.
+            if (valType == 3 && context.Document.SourceFormat != ExcelFileFormat.Xlsb && ExcelSheet.ReadRefusedListReason(formula1) is { } refused) {
+                throw new NotSupportedException($"Worksheet '{sheetName}' has a drop-down list that Excel refuses. {refused}");
+            }
+
             using var payload = new MemoryStream();
             bool explicitList = valType == 3 && IsStringLiteral(formula1!);
             uint flags = (uint)valType | (uint)errStyle << 4 | (uint)imeMode << 10 | (uint)typOperator << 20;

@@ -293,6 +293,9 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Applies prompt/error-message metadata to existing validations that overlap the range.
         /// </summary>
+        /// <remarks>An error alert that is on stays on. To let Excel accept any value, set
+        /// <see cref="ExcelDataValidationMessageOptions.PreserveShowMessageFlags"/>, or set
+        /// <see cref="ExcelDataValidation.ShowErrorMessage"/> to false in <see cref="UpdateDataValidations"/>.</remarks>
         public void SetDataValidationMessages(string a1Range, ExcelDataValidationMessageOptions options) {
             ArgumentNullException.ThrowIfNull(options);
             UpdateDataValidationsCore(a1Range, rule => {
@@ -303,7 +306,7 @@ namespace OfficeIMO.Excel {
                 rule.ShowInputMessage = options.ShowInputMessage || !options.PreserveShowMessageFlags
                     && (!string.IsNullOrEmpty(options.Prompt) || !string.IsNullOrEmpty(options.PromptTitle));
                 rule.ShowErrorMessage = options.ShowErrorMessage || !options.PreserveShowMessageFlags
-                    && (!string.IsNullOrEmpty(options.Error) || !string.IsNullOrEmpty(options.ErrorTitle));
+                    && (rule.ShowErrorMessage || !string.IsNullOrEmpty(options.Error) || !string.IsNullOrEmpty(options.ErrorTitle));
                 if (options.ErrorStyle.HasValue) rule.ErrorStyle = options.ErrorStyle.Value;
                 if (options.SuppressDropDown.HasValue) rule.SuppressDropDown = options.SuppressDropDown.Value;
             });
@@ -318,11 +321,13 @@ namespace OfficeIMO.Excel {
         /// <remarks>
         /// Formulas may start with <c>=</c>. A rule whose
         /// formulas refer to another worksheet is stored in the Office 2010 worksheet extension, as Excel stores it.
-        /// A typed list that already has more than 255 characters can be replaced by another long one.
+        /// A typed list may have 4,095 characters with its commas. A range between the results of functions, such as
+        /// <c>INDEX(...):INDEX(...)</c>, becomes a defined name, because Excel only accepts it there as a list source.
+        /// Set <see cref="ExcelDataValidation.ShowErrorMessage"/> to false to let Excel accept values outside the rule.
         /// </remarks>
         /// <param name="a1Range">A1 range overlapping the rules to update.</param>
         /// <param name="update">Synchronous mutation of each rule's current settings.</param>
-        /// <exception cref="ArgumentException">An updated rule has an unknown token, a missing formula or a formula over 255 characters.</exception>
+        /// <exception cref="ArgumentException">An updated rule has an unknown token, a missing formula, a formula over 255 characters or a typed list over 4,095.</exception>
         public void UpdateDataValidations(string a1Range, Action<ExcelDataValidation> update) {
             ArgumentNullException.ThrowIfNull(update);
             UpdateDataValidationsCore(a1Range, update);

@@ -4,23 +4,22 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        /// <summary>Maximum character count supported by an Excel data-validation formula.</summary>
+        /// <summary>Maximum character count supported by an Excel data-validation formula. A typed list may have 4,095.</summary>
         public const int MaxDataValidationFormulaLength = 255;
 
-        /// <summary>The most characters of a typed list kept from another format: Excel's 8,192 for a formula, less the call that joins the parts in XLSB.</summary>
-        internal const int MaxLongValidationListLength = 8064;
+        /// <summary>The most characters of a typed list, with its commas. Excel refuses an .xlsx file with a longer one and ignores it in .xlsb.</summary>
+        internal const int MaxValidationListLength = 4095;
 
         private const int ValidationNamespace = OfficeXmlNamespaces.SpreadsheetML;
 
         /// <summary>
         /// Applies a list validation to the specified A1 range using explicit items.
         /// </summary>
-        internal void CreateDataValidationList(string a1Range, IEnumerable<string> items, bool allowBlank = true,
-            int maximumLength = MaxDataValidationFormulaLength) {
+        internal void CreateDataValidationList(string a1Range, IEnumerable<string> items, bool allowBlank = true) {
             if (string.IsNullOrWhiteSpace(a1Range)) throw new ArgumentNullException(nameof(a1Range));
             ArgumentNullException.ThrowIfNull(items);
 
-            string formula = BuildInlineValidationListFormula(items, maximumLength);
+            string formula = BuildInlineValidationListFormula(items);
 
             AppendStandardDataValidation(a1Range, ExcelDataValidationType.List, null, formula, null, allowBlank, null, null);
         }
@@ -67,7 +66,10 @@ namespace OfficeIMO.Excel {
                 formulaRange = normalizedSourceRange;
             } else {
                 var effectiveSheetName = sourceSheetName!.Trim();
-                formulaRange = ExcelChartUtils.EnsureSheetQualifiedRange(effectiveSheetName, normalizedSourceRange);
+                FindTopLevel(normalizedSourceRange, ',', out bool hasCall);
+                formulaRange = hasCall
+                    ? QualifyReferences(normalizedSourceRange, effectiveSheetName)
+                    : ExcelChartUtils.EnsureSheetQualifiedRange(effectiveSheetName, normalizedSourceRange);
             }
             var formula = "=" + formulaRange;
             if (formula.Length > MaxDataValidationFormulaLength) {
@@ -158,15 +160,13 @@ namespace OfficeIMO.Excel {
 
         private void AppendStandardDataValidation(string range, ExcelDataValidationType type, ExcelDataValidationOperator? @operator,
             string formula1, string? formula2, bool allowBlank, string? errorTitle, string? errorMessage) {
-            bool showError = !string.IsNullOrEmpty(errorTitle) || !string.IsNullOrEmpty(errorMessage);
             AppendDataValidationRule(new ExcelDataValidation {
                 Range = range,
                 Type = type,
                 Operator = @operator,
                 AllowBlank = allowBlank,
-                ShowErrorMessage = showError,
-                ErrorTitle = showError ? errorTitle : null,
-                Error = showError ? errorMessage : null,
+                ErrorTitle = string.IsNullOrEmpty(errorTitle) ? null : errorTitle,
+                Error = string.IsNullOrEmpty(errorMessage) ? null : errorMessage,
                 Formula1 = formula1,
                 Formula2 = formula2
             });
@@ -198,13 +198,17 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Excel accepts one range only as the source of a list.</summary>
         private static void EnsureOneListRange(string? source, string parameterName) {
-            if (source != null && HasTopLevelComma(source)) {
+            if (source != null && FindTopLevel(source, ',', out _)) {
                 throw new ArgumentException("A validation list reads one range. Put the items next to each other, or pass them as a list.", parameterName);
             }
         }
 
-        /// <summary>True for a comma that joins references, which can be names too. One in quotes, a call, an array or a table reference does not.</summary>
-        private static bool HasTopLevelComma(string formula) {
+        /// <summary>
+        /// Finds an operator that joins references, which can be names too. One in quotes, a call, an array or a table reference
+        /// does not. <paramref name="hasCall"/> tells whether the formula has parentheses, such as those of a function.
+        /// </summary>
+        private static bool FindTopLevel(string formula, char joiner, out bool hasCall) {
+            bool found = hasCall = false;
             char quote = '\0';
             int depth = 0, brackets = 0;
             for (int index = 0; index < formula.Length; index++) {
@@ -219,14 +223,17 @@ namespace OfficeIMO.Excel {
                     else if (current == ']') brackets--;
                 } else if (current is '\'' or '"') quote = current;
                 else if (current == '[') brackets++;
-                else if (current is '(' or '{') depth++;
+                else if (current is '(' or '{') {
+                    depth++;
+                    hasCall |= current == '(';
+                }
                 else if (current is ')' or '}') depth--;
-                else if (current == ',' && depth == 0) return true;
+                else if (current == joiner && depth == 0) found = true;
             }
-            return false;
+            return found;
         }
 
-        private static string BuildInlineValidationListFormula(IEnumerable<string> items, int maximumLength) {
+        private static string BuildInlineValidationListFormula(IEnumerable<string> items) {
             var builder = new StringBuilder(MaxDataValidationFormulaLength);
             builder.Append('"');
             bool first = true;
@@ -242,16 +249,16 @@ namespace OfficeIMO.Excel {
                 foreach (char character in value) {
                     builder.Append(character);
                     if (character == '"') builder.Append('"');
-                    if (builder.Length - 1 > maximumLength) ThrowInlineListTooLong(maximumLength);
+                    if (builder.Length - 1 > MaxValidationListLength) ThrowInlineListTooLong();
                 }
-                if (builder.Length - 1 > maximumLength) ThrowInlineListTooLong(maximumLength);
+                if (builder.Length - 1 > MaxValidationListLength) ThrowInlineListTooLong();
             }
             builder.Append('"');
             return builder.ToString();
         }
 
-        private static void ThrowInlineListTooLong(int maximumLength) => throw new ArgumentException(
-            $"The inline validation list exceeds Excel's {maximumLength}-character formula limit.",
+        private static void ThrowInlineListTooLong() => throw new ArgumentException(
+            $"The inline validation list exceeds Excel's limit of {MaxValidationListLength} characters, commas included. Put the choices in cells and use that range.",
             "items");
 
         private static void InsertDataValidations(OfficeXmlNode worksheet, OfficeXmlNode validations) {

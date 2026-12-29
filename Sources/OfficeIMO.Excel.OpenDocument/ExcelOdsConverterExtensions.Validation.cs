@@ -119,7 +119,7 @@ public static partial class ExcelOdsConverterExtensions {
     private static bool TryApplyOdsValidation(ExcelSheet sheet, string sourceSheetName,
         string references, OdsValidation validation, Func<string, string> finishFormula) {
         // Leave room for the longest list that Excel keeps without parsing arbitrarily large authored conditions.
-        if (validation.Condition.Length > 4 * ExcelSheet.MaxLongValidationListLength) return false;
+        if (validation.Condition.Length > 4 * ExcelSheet.MaxValidationListLength) return false;
         OdsValidationConditionSyntax? condition = validation.ParsedCondition;
         if (condition == null) return false;
         if (TryApplyOdsFormulaValidation(sheet, sourceSheetName, references, validation, condition, finishFormula) is { } applied) return applied;
@@ -128,11 +128,10 @@ public static partial class ExcelOdsConverterExtensions {
             // Excel counts the separators and doubled quotes, excluding the enclosing quotes.
             long formulaLength = Math.Max(0, condition.ListValues.Count - 1);
             foreach (string item in condition.ListValues) {
-                int length = item.Length + item.Count(static character => character == '"');
-                formulaLength += length;
-                if (length > ExcelSheet.MaxDataValidationFormulaLength || formulaLength > ExcelSheet.MaxLongValidationListLength) return false;
+                formulaLength += item.Length + item.Count(static character => character == '"');
+                if (formulaLength > ExcelSheet.MaxValidationListLength) return false;
             }
-            sheet.CreateDataValidationList(references, condition.ListValues, validation.AllowEmptyCell, ExcelSheet.MaxLongValidationListLength);
+            sheet.CreateDataValidationList(references, condition.ListValues, validation.AllowEmptyCell);
             return true;
         }
         if (!TryMapValidationComparison(condition.Comparison, out ExcelDataValidationOperator comparison)) return false;
@@ -170,8 +169,6 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     private static void ApplyOdsValidationMessages(ExcelSheet sheet, string address, OdsValidation validation) {
-        if (!validation.HasHelpMessage && !validation.HasErrorMessage
-            && validation.DisplayList == OdsValidationDisplayList.Unsorted) return;
         sheet.SetDataValidationMessages(address, new ExcelDataValidationMessageOptions {
             PromptTitle = validation.HelpTitle,
             Prompt = validation.HelpText,

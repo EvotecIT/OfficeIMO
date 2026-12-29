@@ -12,55 +12,40 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private const uint ShowErrorMessageFlag = 0x00080000;
         private const uint ExplicitListFlag = 0x00000080;
 
-        internal static bool SupportsWorksheetDataValidations(
-            ExcelSheet sheet,
-            int sheetIndex,
-            LegacyXlsFormulaNameIndex formulaNameIndex,
-            out string? reason) {
-            reason = null;
-            OfficeXmlNode validations = GetWorksheetDataValidationCollection(sheet);
-            if (validations.Exists && !SupportsDataValidationCollection(validations, out reason)) {
-                return false;
+        /// <summary>Reports the rules that a .xls file can't hold. The others still guard their cells.</summary>
+        /// <param name="sheet">The worksheet.</param>
+        /// <param name="sheetIndex">Its zero-based position.</param>
+        /// <param name="formulaNameIndex">The names its formulas may use.</param>
+        /// <param name="omit">Gets the reason and the cells of a rule, or no cells when all rules are left out.</param>
+        internal static void CheckRules(ExcelSheet sheet, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex, Action<string?, string?> omit) {
+            if (!SupportsDataValidationCollection(GetWorksheetDataValidationCollection(sheet), out string? reason)) {
+                omit(reason, null);
+                return;
             }
-
             foreach (OfficeXmlNode validation in ReadRules(sheet)) {
-                if (!TryCreateRule(validation, sheetIndex, formulaNameIndex, out _, out reason)) {
-                    return false;
-                }
+                if (!TryCreateRule(validation, sheetIndex, formulaNameIndex, out _, out reason)) omit(reason, validation.Attribute("sqref"));
             }
-
-            return true;
         }
 
-        internal static bool TryCreateCollectionPayload(ExcelSheet sheet, out byte[]? payload) {
-            payload = null;
-            int count = ReadRules(sheet).Count;
-            if (count == 0) {
-                return false;
+        /// <summary>Creates the records of the rules that a .xls file can hold: the collection first, or none without rules.</summary>
+        internal static IReadOnlyList<(ushort Type, byte[] Payload)> CreateRecords(ExcelSheet sheet, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex) {
+            var records = new List<(ushort, byte[])>();
+            if (!SupportsDataValidationCollection(GetWorksheetDataValidationCollection(sheet), out _)) return records;
+            foreach (OfficeXmlNode validation in ReadRules(sheet)) {
+                if (TryCreateRule(validation, sheetIndex, formulaNameIndex, out DataValidationRule rule, out _)) {
+                    records.Add((0x01be, BuildRulePayload(rule)));
+                }
             }
+            if (records.Count == 0) return records;
 
             using var stream = new MemoryStream();
             WriteUInt16(stream, 0);
             WriteUInt32(stream, 0);
             WriteUInt32(stream, 0);
             WriteUInt32(stream, 0xffffffff);
-            WriteUInt32(stream, checked((uint)count));
-            payload = stream.ToArray();
-            return true;
-        }
-
-        internal static IReadOnlyList<byte[]> CreateValidationPayloads(
-            ExcelSheet sheet,
-            int sheetIndex,
-            LegacyXlsFormulaNameIndex formulaNameIndex) {
-            var payloads = new List<byte[]>();
-            foreach (OfficeXmlNode validation in ReadRules(sheet)) {
-                if (TryCreateRule(validation, sheetIndex, formulaNameIndex, out DataValidationRule rule, out _)) {
-                    payloads.Add(BuildRulePayload(rule));
-                }
-            }
-
-            return payloads;
+            WriteUInt32(stream, checked((uint)records.Count));
+            records.Insert(0, (0x01b2, stream.ToArray()));
+            return records;
         }
 
         /// <summary>
@@ -80,6 +65,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static bool SupportsDataValidationCollection(OfficeXmlNode validations, out string? reason) {
             reason = null;
+            if (validations.IsNone) return true;
             if (HasExtensionMetadata(validations)) {
                 reason = "data validation extension metadata";
                 return false;
@@ -322,6 +308,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 }
 
                 return true;
+            }
+
+            if (type == "list" && ExcelSheet.ReadRefusedListReason(formula) is { } refused) {
+                reason = "drop-down lists that Excel refuses. " + refused;
+                return false;
             }
 
             string? formulaReason;

@@ -40,7 +40,7 @@ Add-OfficeExcelValidation [-Type] <ExcelValidationType> [-Formula] <string> -Hea
 ```
 
 ## DESCRIPTION
-Adds a data validation rule to a range or a header column.
+Excel rejects values outside the rule. Set-OfficeExcelValidation -ShowErrorMessage:$false lets it accept them.
 
 ## EXAMPLES
 

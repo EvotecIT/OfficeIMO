@@ -5,5 +5,5 @@
     "OfficeIMO.Excel",
     "OfficeIMO.Excel.OpenDocument"
   ],
-  "description": "Drop-down lists whose choices come from a formula such as OFFSET on another sheet are kept when saving as XLSB, and lists with more than 255 characters of typed choices are kept when converting ODS to Excel."
+  "description": "Drop-down lists whose choices come from a formula such as OFFSET on another sheet are kept in XLSB, and typed lists may now have 4,095 characters, also when they come from ODS. Lists that Excel refuses are no longer written: INDEX ranges become defined names, longer typed lists raise an error, and a conversion that meets one leaves out that rule and reports it."
 }

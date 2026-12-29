@@ -68,6 +68,17 @@ Open-OfficeExcel -Path .\Forms\Budget.xlsx {
 
 Accepts amounts from 0 to 25,000 and no longer allows empty cells.
 
+### EXAMPLE 5
+```powershell
+Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
+    ExcelSheet 'Tickets' {
+        Set-OfficeExcelValidation -Range C2:C500 -ShowErrorMessage:$false
+    }
+}
+```
+
+Keeps the drop-down as a suggestion. Excel no longer rejects other values.
+
 ## PARAMETERS
 
 ### -AllowBlank
@@ -311,7 +322,7 @@ Accept wildcard characters: False
 ```
 
 ### -ShowErrorMessage
-Forces Excel to show the validation error.
+Makes Excel reject values outside the rule; -ShowErrorMessage:$false lets it accept any value. Omit it to keep the rule's setting, unless a first error text switches it on.
 
 ```yaml
 Type: SwitchParameter

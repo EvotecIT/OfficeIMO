@@ -70,6 +70,8 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         using ExcelDocument target = conversion.Value;
 
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "validations" && mapping.Status == OdfConversionMappingStatus.Unsupported);
+        // The ODS rule has no error message, so it accepts other values.
+        Assert.False(Assert.Single(target["Data"].GetDataValidations()).ShowErrorMessage);
         foreach (ExcelFileFormat format in new[] { ExcelFileFormat.Xlsx, ExcelFileFormat.Xlsb }) {
             using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(target.ToBytes(format)));
             Assert.Equal(items, saved.ConvertToOdsWithEvidence().Value.Validations.Single().ParsedCondition!.ListValues);

@@ -446,12 +446,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 WriteRecord(stream, hyperlinkRecord.RecordType, hyperlinkRecord.Payload);
             }
 
-            if (!Omits(sheet, LegacyXlsWritePreflight.Codes.DataValidation)
-                && LegacyXlsDataValidationWriter.TryCreateCollectionPayload(sheet, out byte[]? dataValidationCollectionPayload)) {
-                WriteRecord(stream, 0x01b2, dataValidationCollectionPayload!);
-                foreach (byte[] dataValidationPayload in LegacyXlsDataValidationWriter.CreateValidationPayloads(sheet, sheetIndex, formulaNameIndex)) {
-                    WriteRecord(stream, 0x01be, dataValidationPayload);
-                }
+            foreach ((ushort type, byte[] payload) in LegacyXlsDataValidationWriter.CreateRecords(sheet, sheetIndex, formulaNameIndex)) {
+                WriteRecord(stream, type, payload);
             }
 
             string? worksheetCodeName = ExcelPartRef.Worksheet(sheet).Root.Child(ViewNamespace, "sheetPr").Attribute("codeName");

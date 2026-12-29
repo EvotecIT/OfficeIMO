@@ -194,8 +194,17 @@ namespace OfficeIMO.Excel {
                 }
             }
 
+            private Action? _atEnd;
+
+            /// <summary>Runs an action when the whole save is over, also when it failed.</summary>
+            internal void RunAtEnd(Action action) {
+                if (_outer != null) _outer.RunAtEnd(action);
+                else _atEnd += action;
+            }
+
             public void Dispose() {
                 _document._saveReport = _outer;
+                _atEnd?.Invoke();
                 _document.EndPooledCellsSave();
             }
         }

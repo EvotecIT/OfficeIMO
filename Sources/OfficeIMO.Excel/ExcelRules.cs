@@ -253,8 +253,11 @@ namespace OfficeIMO.Excel {
         public ExcelDataValidationErrorStyle? ErrorStyle { get; set; }
         /// <summary>Gets or sets whether Excel should show the input prompt.</summary>
         public bool ShowInputMessage { get; set; }
-        /// <summary>Gets or sets whether Excel should show the validation error.</summary>
-        public bool ShowErrorMessage { get; set; }
+        /// <summary>
+        /// Gets or sets whether Excel rejects a value outside the rule, or warns about it when <see cref="ErrorStyle"/> says so.
+        /// New rules have this on. When it is off, Excel accepts any value. A rule read from a file has the setting of the file.
+        /// </summary>
+        public bool ShowErrorMessage { get; set; } = true;
         /// <summary>Gets or sets the first validation formula.</summary>
         public string? Formula1 { get; set; }
         /// <summary>Gets or sets the second validation formula.</summary>
@@ -284,11 +287,15 @@ namespace OfficeIMO.Excel {
         public string? Error { get; set; }
         /// <summary>Gets or sets whether Excel should show the input prompt.</summary>
         public bool ShowInputMessage { get; set; }
-        /// <summary>Gets or sets whether Excel should show the validation error.</summary>
+        /// <summary>
+        /// Gets or sets whether to switch on the error alert, which makes Excel reject values outside the rule. Error text switches it
+        /// on as well. False leaves the setting of the rule alone, unless <see cref="PreserveShowMessageFlags"/> is on.
+        /// </summary>
         public bool ShowErrorMessage { get; set; }
         /// <summary>
         /// Gets or sets whether <see cref="ShowInputMessage"/> and <see cref="ShowErrorMessage"/> are applied exactly,
-        /// even when message text is present. The default derives visibility from either the flags or non-empty text.
+        /// even when message text is present. With it, a false <see cref="ShowErrorMessage"/> switches the error alert off. By
+        /// default, a flag or non-empty text shows a message, and an error alert that is already on stays on.
         /// </summary>
         public bool PreserveShowMessageFlags { get; set; }
         /// <summary>Gets or sets the validation error alert style.</summary>
