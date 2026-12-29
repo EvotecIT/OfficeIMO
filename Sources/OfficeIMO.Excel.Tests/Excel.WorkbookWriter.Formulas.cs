@@ -64,6 +64,8 @@ public class ExcelWorkbookWriterFormulaTests {
         string[] formulas = { "=A2*2", "IF(A2>1,\"<a & b>\",\"ż\")", "=IFERROR(1/0,7)", "=EDATE(A2,1)", "=TEXTJOIN(\"-\",TRUE,A2:A3)",
             "='Year totals'!A2+Data!A3", "=SUM('Data:Year totals'!A2)", "=SUM({1,2;3,4})", "=#REF!+1", "=IF('Year totals'!A2>'Year totals'!A3,Data!A2,-Data!A3)",
             "=Cafe\u0301!A2", "='#REF'!A2" };
+        // Only XLSB can store a function handed over by name.
+        if (format == ExcelFileFormat.Xlsb) formulas = formulas.Append("=SUM(MAP({1,4},SQRT))").ToArray();
         string[] headers = new[] { "Value" }.Concat(formulas.Select((_, index) => "F" + index)).ToArray();
         var options = new ExcelWriterOptions { Format = format, LeaveOpen = true };
         using var streamed = new MemoryStream();
@@ -101,6 +103,7 @@ public class ExcelWorkbookWriterFormulaTests {
         Assert.Equal("1-2", data.Cell("F2").GetValue<string>());
         Assert.Equal(42d, data.Cell("G2").GetValue<double>());
         Assert.Equal(41d, data.Cell("H2").GetValue<double>());
+        if (format == ExcelFileFormat.Xlsb) Assert.Equal(3d, data.Cell(2, headers.Length).GetValue<double>());
     }
 
     [Theory]

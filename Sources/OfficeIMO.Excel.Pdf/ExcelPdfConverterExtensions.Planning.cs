@@ -371,6 +371,7 @@ namespace OfficeIMO.Excel.Pdf {
             var imageBudget = new ExcelSourceImageBudget(ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes);
             long materializedCells = 0;
             var sharedStringsMayHaveRuns = new Lazy<bool>(document.SharedStringsMayHaveRuns);
+            var tables = new WorkbookTableSource(document);
             if (!hasExplicitSheetSelection) {
                 foreach (ExcelChartSheet chartSheet in document.ChartSheets) {
                     if (chartSheet.Hidden && options.Uses(ExcelPdfWorksheetFeatures.SheetVisibility)) continue;
@@ -411,7 +412,7 @@ namespace OfficeIMO.Excel.Pdf {
                     if (rangeCells > options.MaxMaterializedWorksheetCells - materializedCells)
                         throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxMaterializedWorksheetCells", options.MaxMaterializedWorksheetCells, message: "Worksheet PDF export exceeds MaxMaterializedWorksheetCells.");
                     materializedCells += rangeCells;
-                    SheetExportData exportData = ReadSheetExportData(document, sheet, workbookSheet, materializedRange, options, defaultFontFamily);
+                    SheetExportData exportData = ReadSheetExportData(tables, sheet, workbookSheet, materializedRange, options, defaultFontFamily);
                     exportData.RichText = ReadRichTextData(metadataSheet, exportData.Values, exportData.Styles, exportData.CellReferences, sharedStringsMayHaveRuns, options);
                     IReadOnlyList<int> manualRowBreaks = options.Uses(ExcelPdfWorksheetFeatures.PageBreaks) && metadataSheet != null
                         ? metadataSheet.GetManualRowPageBreaks()

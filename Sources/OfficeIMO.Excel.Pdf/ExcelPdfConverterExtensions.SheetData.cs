@@ -85,12 +85,12 @@ namespace OfficeIMO.Excel.Pdf {
         private static string? GetWorksheetPrintArea(ExcelSheet? workbookSheet, ExcelPdfExportOptions options) =>
             options.Uses(ExcelPdfWorksheetFeatures.PrintAreas) && workbookSheet != null ? workbookSheet.PageSetup.PrintArea : null;
 
-        private static SheetExportData ReadSheetExportData(ExcelDocument document, ExcelSheetReader sheet, ExcelSheet? workbookSheet, string exportRange, ExcelPdfExportOptions options, PdfCore.PdfStandardFont defaultFontFamily) {
+        private static SheetExportData ReadSheetExportData(WorkbookTableSource tables, ExcelSheetReader sheet, ExcelSheet? workbookSheet, string exportRange, ExcelPdfExportOptions options, PdfCore.PdfStandardFont defaultFontFamily) {
             string normalizedRange = NormalizeA1Range(exportRange);
             ExcelA1.TryParseRange(normalizedRange, out int rangeFirstRow, out int rangeFirstColumn, out _, out int rangeLastColumn);
             bool boundedRead = IsBoundedWorksheetRead(options);
             ExcelSheet? metadataSheet = boundedRead ? null : workbookSheet;
-            IReadOnlyList<ExcelTableVisual> structuredTables = ReadStructuredTableVisuals(document, sheet.Name, options);
+            IReadOnlyList<ExcelTableVisual> structuredTables = ReadStructuredTableVisuals(tables, sheet.Name, options);
             RangeExportData bodyRange = ReadRangeWithPrintTitleColumns(sheet, metadataSheet, workbookSheet, normalizedRange, options, defaultFontFamily, boundedRead);
             object?[,] values = bodyRange.Values;
             ExcelCellStyleInfo?[,]? styles = bodyRange.Styles;
