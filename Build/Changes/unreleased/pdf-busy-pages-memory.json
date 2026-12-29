@@ -1,9 +1,9 @@
 {
   "kind": "performance",
-  "pr": 0,
+  "pr": 5104,
   "packages": [
     "OfficeIMO.Pdf",
     "OfficeIMO.Excel.Pdf"
   ],
-  "description": "Large PDF files with a header or footer, or with a lot on each page, need much less memory while they are saved, because the page buffers are reused. A 50,000-row sheet with a header and footer peaks at 630 MB instead of 1.2 GB, and one with conditional icons at 670 MB instead of 1 GB; the PDF files stay the same."
+  "description": "Large PDF files with a header or footer, or with a lot on each page, need much less memory while they are saved, because the page buffers are reused. A 50,000-row sheet with a header and footer peaks at about 680 MB instead of 1.2 GB, and one with conditional icons at about 670 MB instead of 1 GB; the PDF files stay the same."
 }
