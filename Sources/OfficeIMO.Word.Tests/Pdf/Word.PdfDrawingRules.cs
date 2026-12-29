@@ -165,6 +165,9 @@ public partial class Word {
     [InlineData("<a:biLevel thresh=\"50000\"/>", "<rect x=\"30\" width=\"30\" height=\"40\" fill=\"#FFFFFF\" fill-opacity=\"0.75\"/><rect width=\"30\" height=\"40\" fill=\"#FFFFFF\" fill-opacity=\"0.25\"/>", 0, 255)]
     [InlineData("<a:biLevel thresh=\"50000\"/>", "<defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"#000000\"/><stop offset=\"1\" stop-color=\"#FFFFFF\"/></linearGradient></defs><rect width=\"60\" height=\"40\" fill=\"url(#g)\"/>", 0, 255)]
     [InlineData("<a:lum contrast=\"50000\"/>", "<rect width=\"60\" height=\"40\" fill=\"#C0C0C0\" fill-opacity=\"0.5\"/>", 63, 67)]
+    [InlineData("<a:lum contrast=\"50000\"/>", "<defs><linearGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" x2=\"60\"><stop stop-color=\"#C0C0C0\" stop-opacity=\"0.5\"/><stop offset=\"1\" stop-color=\"#C0C0C0\" stop-opacity=\"0.5\"/></linearGradient></defs><path d=\"M0 20H60\" stroke=\"url(#g)\" stroke-width=\"40\"/>", 63, 67)]
+    [InlineData("<a:lum contrast=\"50000\"/>", "<defs><radialGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" cx=\"30\" cy=\"20\" r=\"40\"><stop stop-color=\"#C0C0C0\" stop-opacity=\"0.5\"/><stop offset=\"1\" stop-color=\"#C0C0C0\" stop-opacity=\"0.5\"/></radialGradient></defs><path d=\"M0 20H60\" stroke=\"url(#g)\" stroke-width=\"40\"/>", 63, 67)]
+    [InlineData("<a:lum bright=\"70000\" contrast=\"-70000\"/>", "<rect width=\"60\" height=\"40\" fill=\"#FFFFFF\" fill-opacity=\"0.75\"/>", 252, 255)]
     public void SaveAsPdf_AppliesTheEffectOfAPictureToItsFinishedColors(string effect, string shapes, int left, int right) {
         using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40\" viewBox=\"0 0 60 40\">" +
             "<rect width=\"60\" height=\"40\" fill=\"#000000\"/>" + shapes + "</svg>"));
