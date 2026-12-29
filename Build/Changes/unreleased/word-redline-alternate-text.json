@@ -2,5 +2,5 @@
   "kind": "fixed",
   "packages": ["OfficeIMO.Word"],
   "description": "Comparison redlines of documents that store the same text in two versions for newer and older Word keep the one Word shows, so accepting and rejecting give the right text.",
-  "pr": 0
+  "pr": 5138
 }
