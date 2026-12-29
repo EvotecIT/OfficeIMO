@@ -180,7 +180,7 @@ internal static class PowerPointTreeSections {
         if (extensions == OfficeXmlTree.NoNode) return OfficeXmlTree.NoNode;
         for (int extension = presentation.FindChild(extensions, OfficeXmlNamespaces.PresentationML, "ext"); extension != OfficeXmlTree.NoNode;
              extension = presentation.FindNextSibling(extension, OfficeXmlNamespaces.PresentationML, "ext")) {
-            if (string.Equals(presentation.GetAttribute(extension, OfficeXmlNamespaces.None, "uri"), SectionListUri, StringComparison.Ordinal)) {
+            if (string.Equals(presentation.GetAttribute(extension, OfficeXmlNamespaces.None, "uri"), SectionListUri, StringComparison.OrdinalIgnoreCase)) {
                 return presentation.FindChild(extension, p14, "sectionLst");
             }
         }

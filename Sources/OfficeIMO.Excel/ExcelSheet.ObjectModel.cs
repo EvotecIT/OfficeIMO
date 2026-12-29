@@ -284,6 +284,7 @@ namespace OfficeIMO.Excel {
 
                 if (options.HasFlag(ExcelClearOptions.Values) || options.HasFlag(ExcelClearOptions.Formulas))
                     EnsureDynamicArrayRangeWritable(r1, c1, r2, c2);
+                if (options.HasFlag(ExcelClearOptions.Comments) && HasNotesIn(r1, c1, r2, c2)) RequireReadableCommentDrawing();
 
                 if (clearCellFields) {
                     worksheetChanged |= ClearExistingCellFieldsInRange((r1, c1, r2, c2), options);

@@ -21,5 +21,9 @@ internal sealed class ExcelNodeTable<T> where T : class {
         _trees.GetOrCreateValue(tree)[node.Node] = value;
     }
 
+    internal void Remove(OfficeXmlNode node) {
+        if (node.Tree is { } tree && _trees.TryGetValue(tree, out Dictionary<int, T>? values)) values.Remove(node.Node);
+    }
+
     internal bool Contains(OfficeXmlNode node) => TryGetValue(node, out _);
 }

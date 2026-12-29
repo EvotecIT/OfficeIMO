@@ -519,7 +519,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private sealed class DirectDataSetSheetModel {
+        private sealed partial class DirectDataSetSheetModel {
             internal StreamingWorksheetLayout? StreamingLayout { get; set; }
 
             internal DirectDataSetSheetModel(

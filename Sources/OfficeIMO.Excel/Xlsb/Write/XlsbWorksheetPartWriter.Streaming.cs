@@ -9,6 +9,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             writer.WriteRecord(129); // BrtBeginSheet
             writer.WriteHeader(BrtWsDim, 16);
             WriteDirectDimension(writer, plan.RowCount, plan.ColumnCount);
+            WriteDirectColumnWidths(writer, plan.DateColumnWidths);
             writer.WriteRecord(BrtBeginSheetData);
 
             for (int row = 0; row < plan.RowCount; row++) {

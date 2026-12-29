@@ -61,7 +61,8 @@ internal sealed partial class ExcelStylesheet {
             if (_cellFormatCount > MaximumCellFormats) {
                 throw new ArgumentException("Declared styles and their temporal variants exceed the 64,000 cell-format export limit.", "options");
             }
-            return new ExcelTabularStylePlan.DeclaredStyle(baseAttribute, temporal);
+            return new ExcelTabularStylePlan.DeclaredStyle(baseAttribute, temporal, definition.NumberFormat == null ? null
+                : ExcelSheet.GetDateColumnWidth(typeof(object), definition.NumberFormat, cellValueFormats: false, 8.43D));
         }
 
         private uint AddCellFormat(OfficeXmlNode source, uint styleId, uint? numberFormat = null) {
