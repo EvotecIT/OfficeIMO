@@ -111,7 +111,8 @@ function Get-BenchmarkOutputValidation {
     Reads the output validations a benchmark run recorded, each with the parameter values of the variant it covers.
     .DESCRIPTION
     A record names the benchmark whose process wrote it. The BenchmarkDotNet report beside it has the parameter values
-    of that benchmark. A record without a benchmark name covers every variant of its library and case.
+    of that benchmark. A record without a benchmark name covers every variant of its library and case. A passed check of a
+    benchmark that no report has is left out with a warning, so it cannot vouch for other variants; a failed one is kept.
     #>
     [CmdletBinding()]
     param(
@@ -137,9 +138,14 @@ function Get-BenchmarkOutputValidation {
         $record = $line | ConvertFrom-Json
         $validation = [ordered]@{ library = $record.library; case = $record.case; status = $record.status; detail = $record.detail }
         $parameters = $null
-        if ($record.PSObject.Properties['benchmark'] -and
-            $parametersByName.TryGetValue([string] $record.benchmark, [ref] $parameters) -and $parameters.Count -gt 0) {
-            $validation.parameters = $parameters
+        if ($record.PSObject.Properties['benchmark'] -and $record.benchmark) {
+            if ($parametersByName.TryGetValue([string] $record.benchmark, [ref] $parameters)) {
+                if ($parameters.Count -gt 0) { $validation.parameters = $parameters }
+            }
+            elseif ($record.status -eq 'passed') {
+                Write-Warning "No benchmark report has '$($record.benchmark)', so its output check is left out."
+                continue
+            }
         }
         [pscustomobject] $validation
     }

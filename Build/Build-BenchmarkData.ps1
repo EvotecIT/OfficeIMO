@@ -9,7 +9,7 @@ checks them and writes three files that Git ignores:
 - Website/data/benchmark_wording.json, the words of the benchmark pages.
 The website build, the runner, the merge and the README update run it themselves.
 .PARAMETER Check
-Only checks the data files; writes nothing.
+Only checks the data files; writes nothing. It cannot be combined with -RecordResults.
 .PARAMETER AllowUndeclaredRuns
 Accepts recorded runs of comparisons that were removed. The merge uses it to withdraw them.
 .PARAMETER RecordResults
@@ -23,6 +23,7 @@ Records the results a stopped run left in the evidence catalog, then builds the 
 param([switch] $Check, [switch] $AllowUndeclaredRuns, [switch] $RecordResults)
 
 $ErrorActionPreference = 'Stop'
+if ($Check -and $RecordResults) { throw '-Check writes nothing, so it cannot be combined with -RecordResults.' }
 # The data files leave optional properties out, and a caller's strict mode would refuse to read them.
 Set-StrictMode -Off
 . (Join-Path $PSScriptRoot 'BenchmarkDeclarations.ps1')

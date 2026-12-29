@@ -3,7 +3,7 @@
 `OfficeIMO.Markdown.Benchmarks` contains benchmark and comparison workloads for the Markdown builder, reader, renderer, and related conversion paths. It is not a NuGet-facing runtime package.
 
 This opt-in project is intentionally outside `OfficeIMO.slnx`. Markdig 1.8.0,
-ReverseMarkdown, Meziantou.Framework.Markdown 2.1.3 and
+ReverseMarkdown, Meziantou.Framework.Markdown 2.1.5 and
 Meziantou.Framework.HtmlToMarkdown 2.0.43 are comparison-only dependencies and do
 not enter normal solution restore, build, or runtime packages.
 

@@ -136,7 +136,9 @@ them. Current examples:
   from decoding and not published while OfficeIMO's output is many times larger than the other encoders'.
 - **Timed checks.** Post-save checks run once in setup with an independent reader, never inside the timed
   operation with each library's own reader, since those readers do different amounts of work. When a
-  comparison's timed work changes, it gets a new id so earlier runs are not read as the same measurement.
+  comparison measures something else, it gets a new id. When only some of its cases do other work, those cases get
+  a new name and the comparison keeps its id and links. The merge then withdraws or replaces the earlier runs, and the
+  history keeps their date, libraries and hash without their times, so they are not read as the same measurement.
 
 ## First run
 

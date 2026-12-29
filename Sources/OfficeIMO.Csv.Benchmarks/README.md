@@ -202,7 +202,7 @@ records the long-note improvement and the limits of short-row timing on a busy P
 
 ## Write sources, shapes and sinks
 
-`CsvWriteComparisonBenchmarks` writes the same data from typed objects, a `DataTable` and an `IDataReader`, to a UTF-8 stream and to a `TextWriter`, for quoting-heavy text, numbers, dates and a 31-column shape. It compares OfficeIMO with CsvHelper, Sep, Sylvan's `CsvDataWriter` and, for streams, ExcelReader.NET. Each library is driven as its users drive it: object mapping where it has one, typed field writes otherwise, the DataTable through its data reader. All lanes use the same newline (`Environment.NewLine`, which Sep always writes), the same explicit date format and invariant numbers; setup fails unless every lane writes output byte-identical to OfficeIMO's data-reader lane, which is also checked value by value against the source. CsvHelper 33 gets a `ShouldQuote` that keeps its default quoting of any CR or LF, which it drops once `NewLine` is set. Sep's object lanes need .NET 9 or later and ExcelReader.NET's lanes need .NET 10. The Meziantou.Framework.Csv lanes are in `OfficeIMO.Csv.Benchmarks.Modern`. Run them with `./Build/Benchmarks/Run-ExcelCsvComparison.ps1 -Lane CsvWrite,CsvWriteModern`.
+`CsvWriteComparisonBenchmarks` writes the same data from typed objects, a `DataTable` and an `IDataReader`, to a UTF-8 stream and to a `TextWriter`, for quoting-heavy text, numbers, dates and a 31-column shape. It compares OfficeIMO with CsvHelper, Sep, Sylvan's `CsvDataWriter` and, for streams, ExcelReader.NET. Each library is driven as its users drive it: object mapping where it has one, typed field writes otherwise, the DataTable through its data reader. All lanes use the same newline (`Environment.NewLine`, which Sep always writes), the same explicit date format and invariant numbers; setup fails unless every lane writes output byte-identical to OfficeIMO's data-reader lane, which is also checked value by value against the source. Sep's object lanes need .NET 9 or later and ExcelReader.NET's lanes need .NET 10. The Meziantou.Framework.Csv lanes are in `OfficeIMO.Csv.Benchmarks.Modern`. Run them with `./Build/Benchmarks/Run-ExcelCsvComparison.ps1 -Lane CsvWrite,CsvWriteModern`.
 
 ## Document saves and compression
 
@@ -241,8 +241,8 @@ dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Csv.Benchmarks --
 `CsvFileWriteBenchmarks` writes and closes complete files. Most fixtures contain
 1,000 rows and cover short ASCII text, Unicode, dense JSON, quote runs, long
 notes, and typed integers, decimals, UTC dates, booleans, and nullable strings.
-`MixedJson25K` adds 25,000 rows with short JSON and Unicode text in a nullable
-field alongside typed values and a `||` delimiter. Both quote modes are measured.
+`MixedNotes25K` adds 25,000 rows with short JSON and Unicode text in a nullable
+field alongside typed values and a semicolon delimiter. Both quote modes are measured.
 
 Both libraries use matching 64 KiB file and text-writer buffers and UTF-8 without
 a byte-order mark. Timing includes file creation, serialization, encoding, and
@@ -256,7 +256,7 @@ dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Csv.Benchmarks --
 ```
 
 To run only the larger mixed-field file workload, use
-`--filter "*CsvFileWriteBenchmarks.*MixedJson25K*"` with the same command.
+`--filter "*CsvFileWriteBenchmarks.*MixedNotes25K*"` with the same command.
 
 The 2026-09-08 measurement
 records the file workloads, repeated comparisons, and reader allocation analysis.

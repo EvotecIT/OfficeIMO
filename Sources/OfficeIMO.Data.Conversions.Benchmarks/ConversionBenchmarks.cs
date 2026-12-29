@@ -103,7 +103,7 @@ public class ConversionBenchmarks {
     [Benchmark(Description = "CSV->JSON CsvHelper dynamic + System.Text.Json (strings only)")]
     public long CsvToJsonCsvHelper() {
         using var reader = CsvReader.Create(new StringReader(_csvText), new CsvReaderOptions { Separator = ',' });
-        var rows = new List<Dictionary<string, string>>();
+        var rows = new List<Dictionary<string, string?>>();
         foreach (CsvDynamicRecord record in reader.GetRecords<CsvDynamicRecord>()) rows.Add(record.ToDictionary());
         return System.Text.Json.JsonSerializer.Serialize(rows, new JsonSerializerOptions { WriteIndented = true }).Length;
     }
@@ -122,7 +122,7 @@ public class ConversionBenchmarks {
     [Benchmark(Description = "TSV->JSON CsvHelper dynamic (tab) + System.Text.Json (strings only)")]
     public long TsvToJsonCsvHelper() {
         using var reader = CsvReader.Create(new StringReader(_tsvText), new CsvReaderOptions { Separator = '\t', Mode = CsvMode.NoEscape });
-        var rows = new List<Dictionary<string, string>>();
+        var rows = new List<Dictionary<string, string?>>();
         foreach (CsvDynamicRecord record in reader.GetRecords<CsvDynamicRecord>()) rows.Add(record.ToDictionary());
         return System.Text.Json.JsonSerializer.Serialize(rows, new JsonSerializerOptions { WriteIndented = true }).Length;
     }

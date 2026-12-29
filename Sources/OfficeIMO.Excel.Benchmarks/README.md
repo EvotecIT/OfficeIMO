@@ -82,7 +82,7 @@ profiler. `--profile-xlbench-shape <scenario> <iterations> --cpu-only` leaves
 allocation observation disabled during CPU profiling.
 
 `MarkPflug65KXlsxBenchmarks` consumes the same fourteen typed sales columns for
-each library, including the XLibur 0.960.0 loaded-workbook lane. Separate methods
+each library, including the XLibur 0.961.0 loaded-workbook lane. Separate methods
 measure loaded OfficeIMO documents, memory inputs, prefetch and string interning;
 their names identify the options used. Every method validates the row count and
 the checksum over all typed values.

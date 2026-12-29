@@ -3,7 +3,7 @@
 This opt-in project measures common Word document work with BenchmarkDotNet. It
 compares the current `OfficeIMO.Word` source with:
 
-- [DocX 5.2.0](https://www.nuget.org/packages/DocX/5.2.0), a high-level Word
+- [DocX 6.1.0](https://www.nuget.org/packages/DocX/6.1.0), a high-level Word
   library available for open-source and non-commercial use under the
   [Xceed Community License](https://github.com/xceedsoftware/DocX/blob/master/CommunityLicense.txt).
 - [NPOI 2.8.2](https://www.nuget.org/packages/NPOI/2.8.2), a high-level Word API
