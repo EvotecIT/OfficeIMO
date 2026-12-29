@@ -46,18 +46,21 @@ namespace OfficeIMO.Excel {
 
         internal static IEnumerable<CellValueView> ReadCells(ExcelGridRow row, int rowIndex) {
             int compact = 0;
+            CellValueView previous = default;
             // Stored formulas stay compact: reads share the read lock, so they must not turn them into markup.
             foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas) {
                 int preceding = row.CompactsBefore(cell);
-                while (compact < preceding) yield return new CellValueView(row, rowIndex, null, row.CompactCellAt(compact++));
-                yield return new CellValueView(row, rowIndex, cell, default);
+                while (compact < preceding) yield return previous = new CellValueView(row, rowIndex, null, row.CompactCellAt(compact++));
+                // A cell without a reference follows the one before it.
+                yield return previous = new CellValueView(row, rowIndex, cell, default,
+                    string.IsNullOrEmpty(cell.Reference) ? (previous.Row == null ? 0 : previous.Column) + 1 : 0);
             }
             while (compact < row.CompactCount) yield return new CellValueView(row, rowIndex, null, row.CompactCellAt(compact++));
         }
 
-        internal readonly record struct CellValueView(ExcelGridRow Row, int RowIndex, ExcelGridCell? Cell, ExcelStoredCell Compact) {
+        internal readonly record struct CellValueView(ExcelGridRow Row, int RowIndex, ExcelGridCell? Cell, ExcelStoredCell Compact, int ImpliedColumn = 0) {
             internal string? Reference => Cell != null ? Cell.Reference : ExcelA1.CellReference(RowIndex, Compact.Column);
-            internal int Column => Cell != null ? ExcelA1.ParseColumnIndexFromCellReferenceFast(Cell.Reference) : Compact.Column;
+            internal int Column => ImpliedColumn > 0 ? ImpliedColumn : Cell != null ? ExcelA1.ParseColumnIndexFromCellReferenceFast(Cell.Reference) : Compact.Column;
             internal ExcelCellValueType? ValueType => Cell != null ? Cell.ValueType : Compact.ValueType;
             internal uint? StyleIndex => Cell != null ? Cell.StyleIndex : Compact.HasStyle ? Compact.Style : null;
             internal string? ValueText => Cell != null ? Cell.ValueText : Compact.Value;

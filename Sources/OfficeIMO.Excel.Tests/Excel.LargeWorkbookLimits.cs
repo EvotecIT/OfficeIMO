@@ -153,6 +153,31 @@ public sealed class ExcelLargeWorkbookLimitTests {
     }
 
     [Fact]
+    public void PdfExportCountsCellsWithoutAReference() {
+        using ExcelDocument created = ExcelDocument.Create();
+        ExcelSheet sheet = created.AddSheet("Data");
+        for (int row = 1; row <= 4; row++) sheet.Cell(row, 1).Value(row);
+        sheet.PageSetup.PrintArea = "A1:A4";
+        var workbook = new MemoryStream();
+        created.Save(workbook);
+        using (var package = new ZipArchive(workbook, ZipArchiveMode.Update, leaveOpen: true)) {
+            using Stream part = Assert.Single(package.Entries, entry => entry.FullName.Contains("worksheets/sheet")).Open();
+            string xml = new StreamReader(part).ReadToEnd();
+            string bare = System.Text.RegularExpressions.Regex.Replace(xml, "(<(?:x:)?c) r=\"A[1-4]\"", "$1");
+            Assert.NotEqual(xml, bare);
+            part.SetLength(0);
+            using var writer = new StreamWriter(part);
+            writer.Write(bare);
+        }
+
+        workbook.Position = 0;
+        using ExcelDocument document = ExcelDocument.Load(workbook);
+        Assert.Throws<OfficeLimitExceededException>(() =>
+            document.ToPdf(new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 3 }).ToBytes());
+        Assert.NotEmpty(document.ToPdf(new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 4 }).ToBytes());
+    }
+
+    [Fact]
     public void PdfExportCountsRepeatedTitlesBesideHiddenRows() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");

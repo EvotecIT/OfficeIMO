@@ -97,13 +97,16 @@ namespace OfficeIMO.Excel {
             }
             if (prepared.Count == 0) return Array.Empty<ExcelThreadedCommentResult>();
             var results = new List<ExcelThreadedCommentResult>(prepared.Count);
+            string[] cells = prepared.Select(item => item.Address).ToArray();
             WriteLock(() => {
                 if (DeferredEntry is { } entry && _excelDocument.TryEditWorksheetPackage(entry, (package, worksheet) => {
+                    HashSet<string> owned = OwnedThreadNoteCells(package, worksheet, cells);
                     AddOwnedThreadedComments(package, worksheet, prepared, results, nameof(options));
-                    WriteOwnedThreadNotes(package, worksheet, prepared.Select(item => item.Address));
+                    WriteOwnedThreadNotes(package, worksheet, cells, owned);
                     return true;
                 })) return;
-                RequireDrawingForThreadNotes(prepared.Select(item => item.Address));
+                RequireDrawingForThreadNotes(cells);
+                HashSet<string> noteCells = BoundThreadNoteCells(cells);
                 var worksheet = ExcelPartRef.WorksheetForMetadata(this);
                 var workbook = ExcelPartRef.Workbook(_excelDocument);
                 var roots = ExcelPartRef.WorksheetParts(_excelDocument).SelectMany(part =>
@@ -117,7 +120,7 @@ namespace OfficeIMO.Excel {
                     prepared, results, nameof(options));
                 commentsPart.SaveRoot();
                 foreach (ExcelPartRef part in workbook.PartsOfKind(ExcelPartKind.WorkbookPeople)) part.SaveRoot();
-                WriteBoundThreadNotes(prepared.Select(item => item.Address));
+                WriteBoundThreadNotes(cells, noteCells);
                 _excelDocument.MarkPackageDirty();
             });
             return results.AsReadOnly();

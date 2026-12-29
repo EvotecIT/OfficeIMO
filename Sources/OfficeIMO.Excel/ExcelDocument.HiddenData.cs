@@ -42,8 +42,11 @@ namespace OfficeIMO.Excel {
 
         private void CollectExcelComments(OfficeHiddenDataCollector collector) {
             foreach (ExcelSheet sheet in Sheets) {
-                foreach (ExcelThreadedCommentInfo comment in sheet.GetThreadedComments()) {
-                    if (comment.ParentId != null || comment.Id == null) continue;
+                IReadOnlyList<ExcelThreadedCommentInfo> messages = sheet.GetThreadedComments();
+                var ids = new HashSet<string>(messages.Select(message => message.Id ?? string.Empty), StringComparer.OrdinalIgnoreCase);
+                foreach (ExcelThreadedCommentInfo comment in messages) {
+                    // A reply goes with the message it answers, unless that one is missing.
+                    if (comment.Id == null || comment.ParentId != null && ids.Contains(comment.ParentId)) continue;
                     string id = comment.Id;
                     collector.Add(OfficeHiddenDataKinds.Comments, sheet.Name + "!" + comment.CellReference,
                         "Threaded comment by " + (comment.Author ?? "unknown author"), comment.Text,
