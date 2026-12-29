@@ -69,15 +69,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
 
         private static bool NeedsBackgroundDiagnostic(LegacyPptBackground background) =>
             !background.HasProjectableFill || background.IsGradientStopTableTruncated
-            || background.FocusPercent.GetValueOrDefault() != 0
             || background.Kind == LegacyPptBackgroundKind.Pattern;
 
         private static string GetBackgroundDiagnostic(LegacyPptBackground background) {
             if (background.IsGradientStopTableTruncated) {
                 return "The background contains a malformed, truncated, or unresolved OfficeArt gradient-stop table; its endpoint colors are projected and the exact table remains preserve-only.";
-            }
-            if (background.FocusPercent.GetValueOrDefault() != 0) {
-                return "The background uses a focused OfficeArt gradient; its colors and direction are projected while the exact focus remains preserve-only.";
             }
             if ((background.Kind is LegacyPptBackgroundKind.Texture
                     or LegacyPptBackgroundKind.Picture)

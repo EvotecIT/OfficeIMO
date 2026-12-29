@@ -487,7 +487,7 @@ namespace OfficeIMO.PowerPoint {
                 LegacyPptShapeKind.Line => true,
                 LegacyPptShapeKind.AutoShape or
                 LegacyPptShapeKind.Connector =>
-                    LegacyPptShapeGeometryMapper.TryGetPreset(
+                    source.Freeform != null || LegacyPptShapeGeometryMapper.TryGetPreset(
                         source.OfficeArtShapeType, out _),
                 LegacyPptShapeKind.Picture =>
                     source.Picture?.HasImportableImage == true
@@ -517,7 +517,7 @@ namespace OfficeIMO.PowerPoint {
             if (source.Kind == LegacyPptShapeKind.Connector
                 && LegacyPptShapeGeometryMapper.TryGetPreset(source.OfficeArtShapeType,
                     out OfficeIMO.Drawing.OfficePresetShapeType connectorGeometry)) {
-                return CreateLegacyConnectionShape(parent, source, shapeId, connectorGeometry.ToOpenXmlToken());
+                return CreateLegacyConnectionShape(ownerPart, parent, source, shapeId, connectorGeometry.ToOpenXmlToken());
             }
             string geometry;
             switch (source.Kind) {
@@ -536,6 +536,9 @@ namespace OfficeIMO.PowerPoint {
                     break;
                 case LegacyPptShapeKind.Line:
                     geometry = "line";
+                    break;
+                case LegacyPptShapeKind.AutoShape when source.Freeform != null:
+                    geometry = "rect";
                     break;
                 case LegacyPptShapeKind.AutoShape:
                     if (!LegacyPptShapeGeometryMapper.TryGetPreset(source.OfficeArtShapeType,
@@ -564,8 +567,9 @@ namespace OfficeIMO.PowerPoint {
             if (geometry == "line") shapeProperties.AddA("noFill");
             LegacyPptShapeGeometryMapper.ApplyExactPresetAdjustments(source.OfficeArtShapeType,
                 source.Geometry, preset);
-            ApplyLegacyShapeStyle(shapeProperties, source);
+            ApplyLegacyShapeStyle(ownerPart, shapeProperties, source);
             ApplyLegacyShapeTransform(transform, source);
+            source.Freeform?.ApplyTo(shapeProperties);
 
             if (source.Kind == LegacyPptShapeKind.TextBox) {
                 bool hasRichText = LegacyPptTextProjection.HasRichText(source.TextBody);
@@ -616,7 +620,7 @@ namespace OfficeIMO.PowerPoint {
             AppendLegacyOffsetAndExtents(transform, ToEmus(source.Bounds.Left), ToEmus(source.Bounds.Top),
                 Math.Max(1L, ToEmus(source.Bounds.Width)), Math.Max(1L, ToEmus(source.Bounds.Height)));
 
-        private static OfficeXmlNode CreateLegacyConnectionShape(OfficeXmlNode parent, LegacyPptShape source, uint shapeId,
+        private static OfficeXmlNode CreateLegacyConnectionShape(PowerPointPartRef ownerPart, OfficeXmlNode parent, LegacyPptShape source, uint shapeId,
             string geometry) {
             OfficeXmlNode connector = parent.AddP("cxnSp");
             OfficeXmlNode nonVisual = connector.AddP("nvCxnSpPr");
@@ -630,7 +634,7 @@ namespace OfficeIMO.PowerPoint {
             preset.AddA("avLst");
             LegacyPptShapeGeometryMapper.ApplyExactPresetAdjustments(source.OfficeArtShapeType,
                 source.Geometry, preset);
-            ApplyLegacyShapeStyle(properties, source);
+            ApplyLegacyShapeStyle(ownerPart, properties, source);
             ApplyLegacyShapeTransform(transform, source);
             return connector;
         }
@@ -682,6 +686,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode transform = properties.AddA("xfrm");
             AppendLegacyBoundsTransform(transform, source);
             properties.AddA("prstGeom").Set("prst", "rect").AddA("avLst");
+            ApplyLegacyShapeStyle(ownerPart, properties, source);
             ApplyLegacyShapeTransform(transform, source);
             return picture;
         }
@@ -781,12 +786,20 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Writes the binary fill, line and shadow into shape properties (<c>p:spPr</c>).</summary>
-        internal static void ApplyLegacyShapeStyle(OfficeXmlNode properties, LegacyPptShape source) {
+        internal static void ApplyLegacyShapeStyle(PowerPointPartRef ownerPart, OfficeXmlNode properties, LegacyPptShape source) {
             OfficeIMO.Drawing.Binary.OfficeArtShapeStyle style = source.Style;
-            if (style.FillEnabled == false) {
+            if (source.Kind == LegacyPptShapeKind.Picture) {
+                // The picture is the fill, and a picture frame only has a line when it says so.
+                if (style.LineEnabled != true) {
+                    ApplyLegacyShapeShadow(properties, source);
+                    return;
+                }
+            } else if (style.FillEnabled == false) {
                 SetLegacyShapeFill(properties, properties.CreateElement(LegacyPptXml.A, "noFill"));
             } else if (CreateLegacyShapeGradientFill(properties, source) is { IsNone: false } gradient) {
                 SetLegacyShapeFill(properties, gradient);
+            } else if (CreateLegacyShapePictureFill(ownerPart, properties, source) is { IsNone: false } picture) {
+                SetLegacyShapeFill(properties, picture);
             } else if (source.FillColor != null && style.FillType.GetValueOrDefault() == 0) {
                 SetLegacyShapeFill(properties, CreateLegacySolidFill(properties, source.FillColor, style.FillOpacity));
             }

@@ -633,6 +633,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     ? LegacyPptShapeKind.Picture
                     : LegacyPptShapeKind.Unsupported;
             }
+            LegacyPptFreeform? freeform = shapeType == 0 ? LegacyPptFreeform.TryRead(style.Properties, bounds) : null;
+            if (freeform != null && kind == LegacyPptShapeKind.Unsupported) kind = LegacyPptShapeKind.AutoShape;
             var shape = new LegacyPptShape(kind, shapeType, shapeId, shapeContainer.Offset,
                 bounds, text, placeholder, style,
                 ResolveShapeColor(style.FillColor, colorScheme),
@@ -647,7 +649,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 pictureRecolorColor: ResolveShapeColor(
                     pictureProperties.RecolorColor, colorScheme),
                 fillBackColor: ResolveShapeColor(style.FillBackColor, colorScheme),
-                fillGradientStops: ResolveShapeGradientStops(style, colorScheme));
+                fillGradientStops: ResolveShapeGradientStops(style, colorScheme),
+                fillPicture: style.FillType is 2U or 3U ? ResolvePicture(style.FillBlipStoreIndex) : null,
+                freeform: freeform);
 
             if (textBody.IsStyleTruncated) {
                 AddDiagnostic("ppt-text-style-truncated", OfficeDiagnosticSeverity.Warning,

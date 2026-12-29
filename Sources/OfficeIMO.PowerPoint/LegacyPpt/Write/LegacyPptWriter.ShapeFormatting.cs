@@ -667,15 +667,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         private static void AddShapeFormattingProperties(
             ICollection<LegacyPptWriterFoptProperty> properties,
-            PowerPointShape shape) {
+            PowerPointShape shape, LegacyPptWriterPictureCatalog? pictureCatalog = null) {
             if (!TryReadShapeFormatting(shape,
                     out LegacyPptWriterShapeFormatting formatting,
                     out string? reason)) {
                 OmitOrRefuse(PptFeature.ShapeStyles, "ppt-write-shape-style", reason);
-                formatting = ReadShapeFormattingOmittingLoss(shape);
-            } else if (OmitsLoss && shape.HasPlaceholderShape) {
-                // What the layout and master placeholders add is resolved the same way.
-                formatting = ReadShapeFormattingOmittingLoss(shape);
+                formatting = ReadShapeFormattingOmittingLoss(shape, pictureCatalog);
+            } else if (OmitsLoss && (shape.HasPlaceholderShape || IsGroupChild(shape) || pictureCatalog?.FindFill(shape) != null)) {
+                // What the layout and master placeholders, the group or a picture fill add is resolved the same way.
+                formatting = ReadShapeFormattingOmittingLoss(shape, pictureCatalog);
             }
             foreach (LegacyPptWriterFoptProperty property in
                      formatting.Properties) {
@@ -684,7 +684,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         // Every formatting family that maps, for a save that accepted losing the rest.
-        private static LegacyPptWriterShapeFormatting ReadShapeFormattingOmittingLoss(PowerPointShape shape) {
+        private static LegacyPptWriterShapeFormatting ReadShapeFormattingOmittingLoss(PowerPointShape shape,
+            LegacyPptWriterPictureCatalog? pictureCatalog) {
             if (!TryReadShapeTransform(shape, out LegacyPptWriterShapeFormatting transform, out _)) {
                 transform = LegacyPptWriterShapeFormatting.Empty;
             }
@@ -692,6 +693,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             TryReadShapeVisualStyle(CopyWithResolvedPaint(shape), omitUnsupported: true,
                 out IReadOnlyList<LegacyPptWriterFoptProperty> visual, out _);
             properties.AddRange(visual);
+            ApplyResolvedPaint(properties, shape, pictureCatalog);
             if (TryReadShapeMetadataForWrite(shape, out IReadOnlyList<LegacyPptWriterFoptProperty> metadata, out _)) {
                 properties.AddRange(metadata);
             }
@@ -703,7 +705,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         // A copy of the shape with the fill and outline it shows, those of its placeholder or theme style included, in RGB.
-        // A gradient keeps its first color.
+        // A gradient keeps its first color here; ApplyResolvedPaint adds the rest of it.
         private static OfficeXmlNode CopyWithResolvedPaint(PowerPointShape shape) {
             OfficeXmlNode source = ShapeXml(shape);
             if (!source.Is(LegacyPptXml.P, "sp") && !source.Is(LegacyPptXml.P, "cxnSp") && !source.Is(LegacyPptXml.P, "pic")) return source;
@@ -775,10 +777,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static byte[]? BuildShapeFoptRecord(PowerPointShape shape,
-            ushort? officeArtShapeType = null) {
+            ushort? officeArtShapeType = null, LegacyPptWriterPictureCatalog? pictureCatalog = null) {
             var properties = new List<LegacyPptWriterFoptProperty>();
-            AddShapeFormattingProperties(properties, shape);
-            if (officeArtShapeType.HasValue) {
+            AddShapeFormattingProperties(properties, shape, pictureCatalog);
+            if (officeArtShapeType == FreeformShapeType) {
+                if (TryReadFreeform(shape, out IReadOnlyList<LegacyPptWriterFoptProperty> paths)) properties.AddRange(paths);
+            } else if (officeArtShapeType.HasValue) {
                 if (!TryReadShapeGeometry(shape, officeArtShapeType.Value,
                         out IReadOnlyList<LegacyPptWriterFoptProperty> geometry,
                         out string? reason)) {
@@ -1002,7 +1006,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         internal static bool TryReadOfficeArtShapeType(PowerPointShape shape,
             bool requireConnector, out ushort shapeType,
             out string? reason) {
-            shapeType = 0;
+            shapeType = FreeformShapeType;
+            if (IsWrittenAsFreeform(shape)) {
+                reason = null;
+                return true;
+            }
             OfficePresetShapeType? preset = shape switch {
                 PowerPointConnector connector => connector.ShapeType,
                 PowerPointAutoShape autoShape => autoShape.ShapeType,
@@ -1024,7 +1032,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     out reason)) {
                 return false;
             }
-            if (requireConnector
+            if (requireConnector && !OmitsLoss
                 && (!FirstDescendant(ShapeXml(shape), LegacyPptXml.A,
                         "stCxn").IsNone
                     || !FirstDescendant(ShapeXml(shape), LegacyPptXml.A,

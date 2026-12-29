@@ -798,7 +798,7 @@ namespace OfficeIMO.Tests {
                 new A.PresetGeometry(new A.AdjustValueList()) { Preset = A.ShapeTypeValues.Rectangle });
 
             var node = PowerPointPackageFixture.ReadNode(properties);
-            PowerPointDocument.ApplyLegacyShapeStyle(node, source);
+            PowerPointDocument.ApplyLegacyShapeStyle(default, node, source);
             properties = new P.ShapeProperties(Encoding.UTF8.GetString(node.OuterXml()));
 
             A.RgbColorModelHex fill = properties.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!;

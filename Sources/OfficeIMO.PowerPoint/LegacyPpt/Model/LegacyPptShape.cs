@@ -120,7 +120,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
             string? pictureTransparentColor = null,
             string? pictureRecolorColor = null,
             string? fillBackColor = null,
-            IReadOnlyList<LegacyPptGradientStop>? fillGradientStops = null) {
+            IReadOnlyList<LegacyPptGradientStop>? fillGradientStops = null,
+            OfficeArtBlipStoreEntry? fillPicture = null,
+            LegacyPptFreeform? freeform = null) {
             Kind = kind;
             OfficeArtShapeType = officeArtShapeType;
             ShapeId = shapeId;
@@ -134,6 +136,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
             FillBackColor = fillBackColor;
             FillGradientStops = new ReadOnlyCollection<LegacyPptGradientStop>(
                 fillGradientStops?.ToArray() ?? Array.Empty<LegacyPptGradientStop>());
+            FillPicture = fillPicture;
+            Freeform = freeform;
             LineColor = lineColor;
             PictureStoreIndex = pictureStoreIndex;
             Picture = picture;
@@ -200,6 +204,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
 
         /// <summary>Gets resolved custom OfficeArt gradient stops.</summary>
         public IReadOnlyList<LegacyPptGradientStop> FillGradientStops { get; }
+
+        /// <summary>Gets the image of a picture or texture fill, when available.</summary>
+        public OfficeArtBlipStoreEntry? FillPicture { get; }
+
+        /// <summary>Gets the drawn paths of a shape that has no preset type.</summary>
+        public LegacyPptFreeform? Freeform { get; }
 
         /// <summary>Gets the resolved line color as RRGGBB, when available.</summary>
         public string? LineColor { get; }

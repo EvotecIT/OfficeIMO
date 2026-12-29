@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using Xunit;
@@ -16,6 +18,11 @@ namespace OfficeIMO.Tests {
         public void ShapeImport_MatchesLibreOfficeVisualReferenceWithinDocumentedTolerance() {
             using PowerPointDocument presentation = PowerPointDocument.Load(
                 ShapeFixturePath);
+            // The reference draws gradients from the top to the bottom at 0 degrees, and MS-ODRAW 2.3.7.14 the other way around.
+            foreach (OfficeXmlNode gradient in presentation.Slides[0].PartRef.Root.Descendants(OfficeXmlNamespaces.DrawingML, "lin")) {
+                gradient.SetInt32Attribute("ang", 270 * 60000);
+            }
+            presentation.Slides[0].PartRef.MarkEdited();
             var options = new PowerPointImageExportOptions {
                 BackgroundColor = OfficeColor.White,
                 Content = PowerPointSlideImageContent.Shapes,

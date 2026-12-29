@@ -72,21 +72,13 @@ namespace OfficeIMO.PowerPoint {
             LegacyPptBackground source) {
             if (source.ForegroundColor == null || source.BackgroundColor == null) return false;
             OfficeXmlNode gradient = parent.AddA("gradFill").Set("rotWithShape", true);
-            OfficeXmlNode stops = gradient.AddA("gsLst");
             LegacyPptGradientStop[] customStops = source.GradientStops
                 .Where(stop => stop.Color != null)
                 .ToArray();
-            if (customStops.Length >= 2
-                && customStops.Length == source.GradientStops.Count) {
-                foreach (LegacyPptGradientStop stop in customStops) {
-                    AppendLegacyGradientStop(stops, stop.Color!,
-                        InterpolateLegacyGradientOpacity(source, stop.Position),
-                        checked((int)Math.Round(stop.Position * 100000D, MidpointRounding.AwayFromZero)));
-                }
-            } else {
-                AppendLegacyGradientStop(stops, source.ForegroundColor, source.ForegroundOpacity, 0);
-                AppendLegacyGradientStop(stops, source.BackgroundColor, source.BackgroundOpacity, 100000);
-            }
+            AppendLegacyGradientStops(gradient, customStops.Length >= 2 && customStops.Length == source.GradientStops.Count
+                ? customStops.Select(stop => (stop.Color!, InterpolateLegacyGradientOpacity(source, stop.Position), stop.Position))
+                : new[] { (source.ForegroundColor, source.ForegroundOpacity, 0D), (source.BackgroundColor, source.BackgroundOpacity, 1D) },
+                source.FocusPercent.GetValueOrDefault());
             if (source.Kind is LegacyPptBackgroundKind.LinearGradient
                     or LegacyPptBackgroundKind.ScaleGradient) {
                 double angle = NormalizeLegacyGradientAngle(
@@ -99,6 +91,31 @@ namespace OfficeIMO.PowerPoint {
                     .Set("path", source.Kind == LegacyPptBackgroundKind.CenterGradient ? "circle" : "shape");
             }
             return true;
+        }
+
+        /// <summary>
+        /// Writes the stops as they run over the shape. The focus says where the last color lies: at 0 at the end, at 100 at the
+        /// start, and in between inside the shape, with the first color at both ends. Below 0 the colors change places.
+        /// </summary>
+        private static void AppendLegacyGradientStops(OfficeXmlNode gradient,
+            IEnumerable<(string Color, double? Opacity, double Position)> source, int focus) {
+            (string Color, double? Opacity, double Position)[] stops = source.ToArray();
+            (string Color, double? Opacity, double Position)[] reversed = Enumerable.Reverse(stops)
+                .Select(stop => (stop.Color, stop.Opacity, 1D - stop.Position)).ToArray();
+            focus = Math.Max(-100, Math.Min(100, focus));
+            if (focus is 100 or -100) {
+                stops = reversed;
+            } else if (focus != 0) {
+                double turn = focus > 0 ? (100 - focus) / 100D : -focus / 100D;
+                (string Color, double? Opacity, double Position)[] before = focus > 0 ? stops : reversed, after = focus > 0 ? reversed : stops;
+                stops = before.Select(stop => (stop.Color, stop.Opacity, stop.Position * turn))
+                    .Concat(after.Skip(after[0].Position == 0D ? 1 : 0).Select(stop => (stop.Color, stop.Opacity, turn + stop.Position * (1D - turn)))).ToArray();
+            }
+            OfficeXmlNode list = gradient.AddA("gsLst");
+            foreach ((string color, double? opacity, double position) in stops) {
+                AppendLegacyGradientStop(list, color, opacity,
+                    checked((int)Math.Round(position * 100000D, MidpointRounding.AwayFromZero)));
+            }
         }
 
         private static void AppendLegacyGradientStop(OfficeXmlNode stops, string color, double? opacity, int position) {
@@ -143,21 +160,15 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
-            OfficeXmlNode gradient = context.CreateElement(LegacyA, "gradFill").Set("rotWithShape", false);
-            OfficeXmlNode stops = gradient.AddA("gsLst");
-            if (useCustomStops) {
-                foreach (LegacyPptGradientStop stop in customStops) {
-                    AppendLegacyGradientStop(stops, stop.Color!,
-                        InterpolateLegacyShapeGradientOpacity(source, stop.Position),
-                        checked((int)Math.Round(stop.Position * 100000D, MidpointRounding.AwayFromZero)));
-                }
-            } else {
-                AppendLegacyGradientStop(stops, foreground!, source.Style.FillOpacity, 0);
-                AppendLegacyGradientStop(stops, background!, source.Style.FillBackOpacity, 100000);
-            }
+            OfficeXmlNode gradient = context.CreateElement(LegacyA, "gradFill")
+                .Set("rotWithShape", source.Style.FillRotatesWithShape == true);
+            AppendLegacyGradientStops(gradient, useCustomStops
+                ? customStops.Select(stop => (stop.Color!, InterpolateLegacyShapeGradientOpacity(source, stop.Position), stop.Position))
+                : new[] { (foreground!, source.Style.FillOpacity, 0D), (background!, source.Style.FillBackOpacity, 1D) },
+                source.Style.FillFocusPercent.GetValueOrDefault());
             if (fillType is 4 or 7) {
                 double angle = NormalizeLegacyGradientAngle(
-                    90D - source.Style.FillAngleDegrees.GetValueOrDefault());
+                    270D - source.Style.FillAngleDegrees.GetValueOrDefault());
                 gradient.AddA("lin")
                     .Set("ang", checked((int)Math.Round(angle * 60000D, MidpointRounding.AwayFromZero)))
                     .Set("scaled", fillType == 7);
@@ -175,6 +186,19 @@ namespace OfficeIMO.PowerPoint {
             double first = source.Style.FillOpacity ?? 1D;
             double last = source.Style.FillBackOpacity ?? first;
             return first + (last - first) * position;
+        }
+
+        /// <summary>A detached <c>a:blipFill</c> for a stretched picture or repeated texture that fills a shape, or none.</summary>
+        private static OfficeXmlNode CreateLegacyShapePictureFill(PowerPointPartRef ownerPart, OfficeXmlNode context, LegacyPptShape source) {
+            if (source.FillPicture is not { HasImportableImage: true, ContentType: not null } picture) return default;
+            OfficeXmlNode fill = context.CreateElement(LegacyA, "blipFill").Set("rotWithShape", source.Style.FillRotatesWithShape == true);
+            OfficeXmlNode blip = fill.AddA("blip").SetRelationship("embed", AddLegacyImagePart(ownerPart, picture));
+            if (source.Style.FillOpacity is < 1D and double opacity) {
+                blip.AddA("alphaModFix").Set("amt", (int)Math.Round(opacity * 100000D, MidpointRounding.AwayFromZero));
+            }
+            if (source.Style.FillType == 2U) fill.AddA("tile");
+            else fill.AddA("stretch").AddA("fillRect");
+            return fill;
         }
 
         private static bool AppendLegacyBackgroundBlipFill(PowerPointPartRef ownerPart, OfficeXmlNode parent,

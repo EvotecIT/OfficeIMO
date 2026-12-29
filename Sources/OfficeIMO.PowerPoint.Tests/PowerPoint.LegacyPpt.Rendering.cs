@@ -95,6 +95,56 @@ public sealed class PowerPointLegacyPptRenderingTests {
     }
 
     [Fact]
+    public void GradientsPicturesFreeformsAndShadowsKeepTheirLookWhenSavedAsPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Load(Asset("SlideAppearance", "slide-appearance.pptx"));
+        using PowerPointDocument binary = SaveAsPpt(deck);
+        IReadOnlyList<OfficeImageExportResult> before = deck.ToImages(new PowerPointImageExportOptions());
+        IReadOnlyList<OfficeImageExportResult> after = binary.ToImages(new PowerPointImageExportOptions());
+        // Gradients, picture fills, theme shadows, recolored pictures, groups, placeholders, connectors, freeforms and preset shapes.
+        foreach (int slide in new[] { 8, 10, 14, 18, 22, 23, 25, 27, 29, 30, 31, 32, 33 }) {
+            Assert.True(ShareOfChangedBlocks(before[slide - 1].Bytes, after[slide - 1].Bytes) < 0.01D, $"Slide {slide} looks different.");
+        }
+    }
+
+    [Fact]
+    public void TextOfAnAdjustedShapeStaysInItsTextAreaWhenSavedAsPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointTextBox box = slide.AddTextBox("Inside", OfficeLength.Points(50D), OfficeLength.Points(50D), OfficeLength.Points(400D), OfficeLength.Points(100D));
+        OfficeXmlNode geometry = box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(OfficeXmlNamespaces.DrawingML, "prstGeom");
+        geometry.SetAttribute("prst", "plaque");
+        geometry.RemoveChildren(OfficeXmlNamespaces.DrawingML, "avLst");
+        OfficeXmlNode adjustment = geometry.AppendNew(OfficeXmlNamespaces.DrawingML, "avLst").AppendNew(OfficeXmlNamespaces.DrawingML, "gd");
+        adjustment.SetAttribute("name", "adj");
+        adjustment.SetAttribute("fmla", "val 40000");
+        box.OwnerPartRef.MarkEdited();
+        Assert.True(Find(slide.CreateVisualSnapshot(), "Inside").X > 75D);
+        using PowerPointDocument binary = SaveAsPpt(deck);
+        AssertSameSpan(slide, binary.Slides[0], "Inside");
+    }
+
+    // The share of blocks of 4 by 4 pixels whose average color differs clearly, so that moved edges count little.
+    private static double ShareOfChangedBlocks(byte[] expected, byte[] actual) {
+        OfficeRasterImage first = OfficeRasterImage.Load(expected)!, second = OfficeRasterImage.Load(actual)!;
+        Assert.Equal((first.Width, first.Height), (second.Width, second.Height));
+        int changed = 0, total = 0;
+        for (int top = 0; top + 4 <= first.Height; top += 4) {
+            for (int left = 0; left + 4 <= first.Width; left += 4) {
+                int red = 0, green = 0, blue = 0;
+                for (int index = 0; index < 16; index++) {
+                    OfficeColor a = first.GetPixel(left + index % 4, top + index / 4), b = second.GetPixel(left + index % 4, top + index / 4);
+                    red += a.R - b.R;
+                    green += a.G - b.G;
+                    blue += a.B - b.B;
+                }
+                total++;
+                if (Math.Max(Math.Abs(red), Math.Max(Math.Abs(green), Math.Abs(blue))) > 16 * 24) changed++;
+            }
+        }
+        return changed / (double)total;
+    }
+
+    [Fact]
     public void TranslucentStyleTextColorIsWrittenOpaqueWhenLossIsAccepted() {
         using PowerPointDocument deck = PowerPointDocument.Load(Asset("SlideAppearance", "slide-appearance.pptx"));
         PowerPointShape shape = deck.Slides[17].Shapes[1];

@@ -102,6 +102,48 @@ namespace OfficeIMO.PowerPoint {
         private static bool HasLine(OfficeShape shape) =>
             shape.StrokeWidth > 0D && (shape.StrokeColor.HasValue || shape.StrokeGradient != null || shape.StrokeRadialGradient != null);
 
+        /// <summary>The outline a shape shows in a frame of the given size in points, or false when it can't be drawn.</summary>
+        internal static bool TryCreateShapeGeometry(PowerPointShape shape, double width, double height, out OfficePresetGeometry? geometry) =>
+            TryCreateShapeGeometry(shape, width, height, new PowerPointShapePaintContext(new List<OfficeDiagnostic>(), _ => null), out geometry, out _);
+
+        /// <summary>Draws the fill of a shape, or a picture, over its whole frame, without its outline, or returns null when it shows none.</summary>
+        internal static OfficeDrawing? CreateFillDrawing(PowerPointShape shape, double width, double height, Func<PowerPointPartRef, byte[]?> readImage) {
+            if (!(width > 0D && height > 0D) || !OfficeShapePresets.TryCreateGeometry("rect", width, height, null, out OfficePresetGeometry? frame)) return null;
+            var context = new PowerPointShapePaintContext(new List<OfficeDiagnostic>(), readImage);
+            if (shape is PowerPointImage) return CreatePictureFill(shape.XmlElement.Child(Pml, "blipFill"), shape.OwnerPartRef, shape, (0D, 0D, width, height), context);
+            ShapeFill fill = ResolveShapeFill(shape, frame!, width, height, context);
+            if (fill.Painted != null || fill.IsEmpty) return fill.Painted;
+            OfficeShape area = OfficeShape.Rectangle(width, height);
+            area.StrokeWidth = 0D;
+            ApplyVectorFill(area, frame!.Parts[0], fill);
+            return new OfficeDrawing(width, height).AddShape(area, 0D, 0D);
+        }
+
+        /// <summary>A square PNG of a pattern fill at one pixel for each point, which continues the pattern of the slide when it is repeated from the corner of the shape.</summary>
+        internal static byte[] CreatePatternTile(PowerPointShape shape, OfficeXmlNode fill, OfficeXmlNode placeholder, int size) {
+            OfficePresetPatternType pattern = ResolvePattern(fill, placeholder, shape, out OfficeColor foreground, out OfficeColor background);
+            int startX = 0, startY = 0;
+            if (!shape.XmlElement.Parent.Is(Pml, "grpSp") && shape.TryGetExportBoundsPoints(out double left, out double top, out _, out _)) {
+                startX = Phase(left);
+                startY = Phase(top);
+            }
+            var image = new OfficeRasterImage(size, size);
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                    image.SetPixel(x, y, OfficePresetPatterns.IsForeground(pattern, startX + x, startY + y) ? foreground : background);
+            return OfficePngWriter.Encode(image, new OfficePngEncodeOptions { DpiX = 72D, DpiY = 72D });
+
+            static int Phase(double position) => (int)(((long)Math.Round(position) % 8 + 8) % 8);
+        }
+
+        private static OfficePresetPatternType ResolvePattern(OfficeXmlNode fill, OfficeXmlNode placeholder, PowerPointShape shape, out OfficeColor foreground, out OfficeColor background) {
+            OfficeXmlNode colors = shape.OwnerSlide == null ? default : GetSlideColorScheme(shape.OwnerSlide), map = GetSlideColorMap(shape.OwnerSlide);
+            foreground = OfficeXmlThemeColors.ResolveColor(fill.Child(D, "fgClr"), colors, placeholder, map) ?? OfficeColor.Black;
+            background = OfficeXmlThemeColors.ResolveColor(fill.Child(D, "bgClr"), colors, placeholder, map) ?? OfficeColor.White;
+            return PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(fill.Attribute("prst") ?? "pct5", out OfficePresetPatternType pattern)
+                ? pattern : OfficePresetPatternType.Percent5;
+        }
+
         /// <summary>The preset or custom outline of a shape, with the parts it is made of and the area of its text.</summary>
         private static bool TryCreateShapeGeometry(PowerPointShape shape, double width, double height, PowerPointShapePaintContext context,
             out OfficePresetGeometry? geometry, out string? reason) {
@@ -263,11 +305,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Draws the 8 by 8 pixel tiles of a pattern at one pixel for each point, aligned to the slide as PowerPoint does.</summary>
         private static OfficeDrawing? CreatePatternFill(OfficeXmlNode fill, OfficeXmlNode placeholder, PowerPointShape shape,
             (double Left, double Top, double Right, double Bottom) reach, double width, double height, PowerPointShapePaintContext context, out bool translucent) {
-            OfficeXmlNode colors = shape.OwnerSlide == null ? default : GetSlideColorScheme(shape.OwnerSlide), map = GetSlideColorMap(shape.OwnerSlide);
-            OfficeColor foreground = OfficeXmlThemeColors.ResolveColor(fill.Child(D, "fgClr"), colors, placeholder, map) ?? OfficeColor.Black;
-            OfficeColor background = OfficeXmlThemeColors.ResolveColor(fill.Child(D, "bgClr"), colors, placeholder, map) ?? OfficeColor.White;
+            OfficePresetPatternType pattern = ResolvePattern(fill, placeholder, shape, out OfficeColor foreground, out OfficeColor background);
             translucent = foreground.A < 255 || background.A < 255;
-            if (!PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(fill.Attribute("prst") ?? "pct5", out OfficePresetPatternType pattern)) pattern = OfficePresetPatternType.Percent5;
             double left = Math.Floor(context.X + reach.Left), top = Math.Floor(context.Y + reach.Top);
             double columns = Math.Ceiling(context.X - left + reach.Right), rows = Math.Ceiling(context.Y - top + reach.Bottom);
             if (columns * rows > OfficeBlurredShapeEffect.MaxRasterPixels) {

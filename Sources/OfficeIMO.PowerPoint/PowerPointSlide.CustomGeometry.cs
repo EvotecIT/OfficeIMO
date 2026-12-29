@@ -239,10 +239,27 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Replaces the preset outline of a shape with paths in points from the corner of its frame.</summary>
         internal static void SetCustomGeometry(PowerPointShape target, double width, double height,
             IReadOnlyList<(IReadOnlyList<OfficePathCommand> Commands, bool Filled, bool Stroked)> paths) {
-            OfficeXmlNode properties = target.ShapePropertiesElement(create: true);
+            SetCustomGeometry(target.ShapePropertiesElement(create: true), width, height, paths);
+            target.OwnerPartRef.MarkEdited();
+        }
+
+        /// <summary>
+        /// Replaces the outline in shape properties with paths in points from the corner of the frame. <paramref name="textArea"/> is
+        /// where the text goes, as shares of the frame, or null for the whole frame.
+        /// </summary>
+        internal static void SetCustomGeometry(OfficeXmlNode properties, double width, double height,
+            IReadOnlyList<(IReadOnlyList<OfficePathCommand> Commands, bool Filled, bool Stroked)> paths,
+            (double Left, double Top, double Right, double Bottom)? textArea = null) {
             var frame = OfficeShape.Rectangle(width, height);
             OfficeXmlNode custom = properties.CreateElement(CustomGeometryDrawing, "custGeom");
             AppendGeometryChild(custom, "avLst");
+            if (textArea is { } area) {
+                OfficeXmlNode rectangle = AppendGeometryChild(custom, "rect");
+                rectangle.SetAttribute("l", InEmus(area.Left, width));
+                rectangle.SetAttribute("t", InEmus(area.Top, height));
+                rectangle.SetAttribute("r", InEmus(area.Right, width));
+                rectangle.SetAttribute("b", InEmus(area.Bottom, height));
+            }
             OfficeXmlNode list = AppendGeometryChild(custom, "pathLst");
             foreach ((IReadOnlyList<OfficePathCommand> commands, bool filled, bool stroked) in paths) {
                 OfficeXmlNode path = AppendGeometryPath(list, frame, commands);
@@ -252,7 +269,9 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode transform = properties.Child(CustomGeometryDrawing, "xfrm");
             properties.RemoveChildren(CustomGeometryDrawing, "prstGeom");
             properties.InsertBefore(custom, transform.NextNode());
-            target.OwnerPartRef.MarkEdited();
+
+            static string InEmus(double share, double size) =>
+                OfficeLength.Points(share * size).ToEmus().ToString(CultureInfo.InvariantCulture);
         }
 
         private static OfficeXmlNode AppendGeometryPath(OfficeXmlNode list, OfficeShape geometry, IReadOnlyList<OfficePathCommand> commands) {

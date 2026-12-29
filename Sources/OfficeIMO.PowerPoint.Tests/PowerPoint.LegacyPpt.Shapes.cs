@@ -179,15 +179,21 @@ namespace OfficeIMO.Tests {
                 stop => Assert.Equal("A4C1FF", stop.RgbColorModelHex!.Val!.Value));
             A.LinearGradientFill linear = Assert.IsType<A.LinearGradientFill>(
                 gradient.GetFirstChild<A.LinearGradientFill>());
-            Assert.Equal(270 * 60000, linear.Angle!.Value);
+            // Stored as -180 degrees, where 0 runs from the bottom to the top.
+            Assert.Equal(90 * 60000, linear.Angle!.Value);
             Assert.True(linear.Scaled!.Value);
             Assert.False(gradient.RotateWithShape!.Value);
         }
 
-        [Fact]
-        public void ShapeGradientProjection_UsesCompleteCustomStopsWithoutEndpointProperties() {
+        [Theory]
+        [InlineData(0, "112233@0 445566@100000")]
+        [InlineData(100, "445566@0 112233@100000")]
+        [InlineData(25, "112233@0 445566@75000 112233@100000")]
+        [InlineData(-25, "445566@0 112233@25000 445566@100000")]
+        public void ShapeGradientProjection_UsesCompleteCustomStopsWithoutEndpointProperties(int focus, string expected) {
             OfficeArtShapeStyle style = OfficeArtShapeStyle.Decode(new[] {
-                new OfficeArtProperty(0, 0x0180, 4U)
+                new OfficeArtProperty(0, 0x0180, 4U),
+                new OfficeArtProperty(1, 0x018C, unchecked((uint)focus))
             });
             var source = new LegacyPptShape(LegacyPptShapeKind.Rectangle, 1, 1, 0,
                 new LegacyPptBounds(0, 0, 100, 100), string.Empty,
@@ -203,16 +209,14 @@ namespace OfficeIMO.Tests {
                 });
 
             var node = PowerPointPackageFixture.ReadNode(properties);
-            PowerPointDocument.ApplyLegacyShapeStyle(node, source);
+            PowerPointDocument.ApplyLegacyShapeStyle(default, node, source);
             properties = new P.ShapeProperties(Encoding.UTF8.GetString(node.OuterXml()));
 
             A.GradientStop[] stops = properties.GetFirstChild<A.GradientFill>()!
                 .GetFirstChild<A.GradientStopList>()!
                 .Elements<A.GradientStop>()
                 .ToArray();
-            Assert.Collection(stops,
-                stop => Assert.Equal("112233", stop.RgbColorModelHex!.Val!.Value),
-                stop => Assert.Equal("445566", stop.RgbColorModelHex!.Val!.Value));
+            Assert.Equal(expected, string.Join(" ", stops.Select(stop => $"{stop.RgbColorModelHex!.Val!.Value}@{stop.Position!.Value}")));
         }
 
         [Fact]
@@ -230,7 +234,7 @@ namespace OfficeIMO.Tests {
                 });
 
             var node = PowerPointPackageFixture.ReadNode(properties);
-            PowerPointDocument.ApplyLegacyShapeStyle(node, source);
+            PowerPointDocument.ApplyLegacyShapeStyle(default, node, source);
             properties = new P.ShapeProperties(Encoding.UTF8.GetString(node.OuterXml()));
 
             A.GradientStop[] stops = properties.GetFirstChild<A.GradientFill>()!
@@ -356,7 +360,7 @@ namespace OfficeIMO.Tests {
                 PowerPointPackageFixture.ReadShapeMarkup(rotated).ShapeProperties!
                     .GetFirstChild<A.GradientFill>());
             Assert.False(gradient.RotateWithShape!.Value);
-            Assert.Equal(300 * 60000, gradient.GetFirstChild<A.LinearGradientFill>()!
+            Assert.Equal(120 * 60000, gradient.GetFirstChild<A.LinearGradientFill>()!
                 .Angle!.Value);
             Assert.Empty(presentation.ValidateWithSchema());
 

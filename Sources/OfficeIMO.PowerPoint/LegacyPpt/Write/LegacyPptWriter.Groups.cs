@@ -18,8 +18,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 "grpSpPr");
             OfficeXmlNode transform = properties.Child(LegacyPptXml.A, "xfrm");
             if (properties.IsNone || transform.IsNone
-                || HasAttributes(properties)
-                || AnyChildOtherThan(properties, LegacyPptXml.A, "xfrm")
+                || !OmitsLoss && (HasAttributes(properties)
+                    || AnyChildOtherThan(properties, LegacyPptXml.A, "xfrm"))
                 || HasAttributeOtherThan(transform, "rot", "flipH", "flipV")
                 || HasGroupTransformChildOtherThanPoints(transform)
                 || transform.Child(LegacyPptXml.A, "off").Long("x") is not long left
@@ -52,7 +52,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             OfficeXmlNode drawing = groupElement
                 .Child(LegacyPptXml.P, "nvGrpSpPr")
                 .Child(LegacyPptXml.P, "cNvGrpSpPr");
-            if (!drawing.IsNone
+            if (!OmitsLoss && !drawing.IsNone
                 && (HasAttributes(drawing) || HasChildren(drawing))) {
                 reason = "Group-shape locks and non-visual extensions are not yet encoded by the binary PowerPoint writer.";
                 return false;
