@@ -183,6 +183,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(PptFeature.Tables, finding.Feature);
             Assert.Contains("shared vertical edge", finding.Description, StringComparison.Ordinal);
 
+            // The format has no field of this kind and no title of a shape.
+            table.GetCell(0, 1).AddParagraph().AddField("custom", "shown");
+            table.AltTextTitle = "Sales";
+            table.AltText = "Sales by region";
             // Keynote states the text size and color of a cell in the list style of its text.
             OfficeXmlNode defaults = table.GetCell(0, 0).Element.Child(OfficeXmlNamespaces.DrawingML, "txBody")
                 .Child(OfficeXmlNamespaces.DrawingML, "lstStyle").AppendNew(OfficeXmlNamespaces.DrawingML, "lvl1pPr")
@@ -196,6 +200,8 @@ namespace OfficeIMO.Tests {
             PowerPointTable copy = Assert.Single(saved.Slides[0].Tables);
             Assert.Empty(saved.Slides[0].Images);
             Assert.Equal("Left", copy.GetCell(0, 0).Text);
+            Assert.Contains("shown", copy.GetCell(0, 1).Text, StringComparison.Ordinal);
+            Assert.Equal("Sales by region", copy.AltText);
             Assert.Equal(32D, copy.GetCell(0, 0).FontSize!.Value.ToPoints(), 3);
             Assert.Equal(OfficeColor.Parse("00FF00"), copy.GetCell(0, 0).Color);
             Assert.Equal(new OfficeBorderSide(OfficeColor.Parse("2563EB"), OfficeLength.Points(2D)),
@@ -212,6 +218,52 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(3D, PowerPointSlideImageRenderer.ResolveTableCellBordersForBinary(table, 0, column).Bottom!.Value.Width.ToPoints(), 3);
                 Assert.True(PowerPointSlideImageRenderer.ResolveTableCellBordersForBinary(table, 1, column).Right!.Value.IsVisible);
             }
+        }
+
+        [Fact]
+        public void NativeReader_KeepsTheColorOfAPatternAndTheAutofitOfACell() {
+            using PowerPointDocument source = PowerPointDocument.Create();
+            PowerPointTable table = source.AddSlide().AddTable(1, 1);
+            table.GetCell(0, 0).Text = "Cell";
+            table.GetCell(0, 0).FillColor = OfficeColor.Parse("C1121F");
+            byte[] bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            // The text flags and the kind of fill of the cell: no autofit, and a pattern without its picture.
+            Replace(bytes, new byte[] { 0xBF, 0x00, 0x04, 0x00, 0x04, 0x00, 0x80, 0x01, 0x00 }, new byte[] { 0xBF, 0x00, 0x00, 0x40, 0x00, 0x00, 0x80, 0x01, 0x01 });
+
+            using PowerPointDocument opened = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
+            PowerPointTableCell cell = Assert.Single(opened.Slides[0].Tables).GetCell(0, 0);
+            Assert.Equal(OfficeColor.Parse("C1121F"), cell.FillColor);
+            Assert.Equal(PowerPointTextAutoFit.None, cell.TextAutoFit);
+
+            static void Replace(byte[] file, byte[] pattern, byte[] replacement) {
+                int offset = file.AsSpan().IndexOf(pattern);
+                Assert.True(offset >= 0);
+                replacement.CopyTo(file, offset);
+            }
+        }
+
+        [Fact]
+        public void TableText_TakesTheColorOfTheNearestPartOfItsStyle() {
+            using PowerPointDocument source = PowerPointDocument.Create();
+            const string styleId = "{9A53DA13-207B-4877-931D-000000000240}";
+            var styles = source.EnsureTableStylesPart();
+            byte[] style = System.Text.Encoding.UTF8.GetBytes($@"<a:tblStyle xmlns:a=""http://schemas.openxmlformats.org/drawingml/2006/main"" styleId=""{styleId}"" styleName=""Font reference"">
+  <a:wholeTbl><a:tcTxStyle><a:srgbClr val=""0000FF"" /></a:tcTxStyle></a:wholeTbl>
+  <a:firstRow><a:tcTxStyle><a:fontRef idx=""minor""><a:srgbClr val=""008000"" /></a:fontRef></a:tcTxStyle></a:firstRow>
+</a:tblStyle>");
+            OfficeXmlTree markup = OfficeXmlTree.Parse(style, style.Length, styles.Root.Tree!.Namespaces);
+            styles.Root.Append(new OfficeXmlNode(markup, markup.Root));
+            styles.MarkEdited();
+            PowerPointTable table = source.AddSlide().AddTable(2, 1);
+            table.StyleId = styleId;
+            table.GetCell(0, 0).Text = "Heading";
+            table.GetCell(1, 0).Text = "Body";
+
+            IReadOnlyList<PowerPointTextSpanInfo> spans = source.Slides[0].CreateVisualSnapshot().TextSpans;
+            Assert.Equal(OfficeColor.Parse("008000"), Assert.Single(spans, span => span.Text == "Heading").Color);
+            Assert.Equal(OfficeColor.Parse("0000FF"), Assert.Single(spans, span => span.Text == "Body").Color);
+            using PowerPointDocument saved = Reopen(source, OfficeLossPolicy.Report);
+            Assert.Equal(OfficeColor.Parse("008000"), Assert.Single(saved.Slides[0].Tables).GetCell(0, 0).Color);
         }
 
         private static PowerPointDocument Reopen(PowerPointDocument source, OfficeLossPolicy policy) =>

@@ -297,7 +297,7 @@ internal static partial class PowerPointSlideImageRenderer {
             if (OfficeXmlThemeColors.ResolveColor(source.Child(D, "defRPr").Child(D, "solidFill"), colorScheme, colorMap: colorMap) is { } color) return color;
         }
         foreach (OfficeXmlNode style in textStyles) {
-            if (OfficeXmlThemeColors.ResolveColor(style, colorScheme, colorMap: colorMap) is { } color) return color;
+            if (ResolveTableStyleTextColor(style, colorScheme, colorMap) is { } color) return color;
         }
         return OfficeXmlThemeColors.ResolveColor(RunSolidFill(FirstShownRun(cell)), colorScheme, colorMap: colorMap) ?? OfficeColor.Black;
     }

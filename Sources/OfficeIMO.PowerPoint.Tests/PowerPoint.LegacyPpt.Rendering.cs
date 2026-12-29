@@ -684,6 +684,16 @@ public sealed class PowerPointLegacyPptRenderingTests {
         Assert.InRange(before.GetPixel(x, y).B, 90, 160);
         Assert.InRange(after.GetPixel(x, y).B - before.GetPixel(x, y).B, -12, 12);
 
+        // Without a fill only the line throws the shadow, which is still kept.
+        OfficeXmlNode fill = properties.Child(a, "solidFill");
+        properties.InsertBefore(properties.CreateElement(a, "noFill"), fill);
+        fill.Remove();
+        soft.OwnerPartRef.MarkEdited();
+        using PowerPointDocument empty = SaveAsPpt(deck);
+        Assert.False(Assert.Single(empty.Slides[0].Shapes).XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(a, "blipFill").IsNone);
+        (before, after) = (Draw(deck), Draw(empty));
+        Assert.InRange(after.GetPixel(x, y).G - before.GetPixel(x, y).G, -12, 12);
+
         static OfficeRasterImage Draw(PowerPointDocument document) => OfficeRasterImage.Load(document.Slides[0].ToImage().Bytes)!;
     }
 

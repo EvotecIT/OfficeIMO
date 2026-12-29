@@ -58,13 +58,20 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         /// <summary>
         /// Whether a full rewrite writes the table natively. A save that accepted loss keeps the table editable and gives its
-        /// text and borders the closest form the format has; only a table without a regular grid, or with lines across its
-        /// cells, is left for a picture.
+        /// text and borders the closest form the format has; only a table without a regular grid, with lines across its cells
+        /// or with text that has no simpler form is left for a picture.
         /// </summary>
         internal static bool WritesNativeTable(PowerPointTable table, LegacyPptWriterFontCatalog fonts,
             LegacyPptWriterPictureBulletCatalog pictureBullets) =>
-            OmitsLoss ? TryReadTableGrid(table, out TableGrid? grid, out _) && !grid!.Cells.Any(HasVisibleDiagonal)
-                : TryReadTableForWrite(table, fonts, pictureBullets, out _);
+            TryReadTableForWrite(table, fonts, pictureBullets, out _)
+            || OmitsLoss && TryReadTableGrid(table, out TableGrid? grid, out _) && !grid!.Cells.Any(HasVisibleDiagonal)
+                && HasWritableText(table, grid, fonts, pictureBullets);
+
+        private static bool HasWritableText(PowerPointTable table, TableGrid grid, LegacyPptWriterFontCatalog fonts,
+            LegacyPptWriterPictureBulletCatalog pictureBullets) {
+            OfficeXmlNode tableElement = TableElementForWrite(ResolveShapeForWrite(pictureBullets.View, table));
+            return grid.Cells.All(cell => TryBuildTableCellContentOmittingLoss(tableElement, table, cell, fonts, pictureBullets, out _, out _));
+        }
 
         private static bool HasVisibleDiagonal(TableGridCell cell) =>
             cell.Borders.DiagonalDown?.IsVisible == true || cell.Borders.DiagonalUp?.IsVisible == true;
@@ -190,12 +197,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         private static byte[] BuildTablePrimaryPropertiesRecord(
             PowerPointTable table) {
-            if (!TryReadShapeFormatting(table,
-                    out LegacyPptWriterShapeFormatting formatting,
-                    out string? reason)) {
-                throw new NotSupportedException(reason);
-            }
-            var properties = formatting.Properties.ToList();
+            var properties = new List<LegacyPptWriterFoptProperty>();
+            AddShapeFormattingProperties(properties, table);
             properties.Add(new LegacyPptWriterFoptProperty(0x007F,
                 0x01000100U));
             return BuildFoptRecord(properties);

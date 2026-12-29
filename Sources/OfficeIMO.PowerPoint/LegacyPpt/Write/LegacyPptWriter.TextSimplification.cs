@@ -172,7 +172,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             ShareIndentPairs(paragraphs, textBox);
             var ruler = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (OfficeXmlNode paragraph in paragraphs) {
-                foreach (OfficeXmlNode child in paragraph.Children().ToList()) {
+                foreach (OfficeXmlNode item in paragraph.Children().ToList()) {
+                    OfficeXmlNode child = item;
+                    if (child.Is(A, "fld") && !TryBuildTextFieldRecord(child.Attribute("type") ?? string.Empty, 0, out _, out _)) child = ReplaceFieldWithItsText(child);
                     if (child.Is(A, "r") || child.Is(A, "br") || child.Is(A, "fld")) {
                         SimplifyRunProperties(child.Child(A, "rPr"), fonts, resolveColor);
                         OfficeXmlNode fieldParagraph = child.Child(A, "pPr");
@@ -185,6 +187,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 }
                 SimplifyParagraph(paragraph.Child(A, "pPr"), fonts, resolveColor, ruler);
             }
+        }
+
+        // A field of a kind the format does not know keeps the text it shows.
+        private static OfficeXmlNode ReplaceFieldWithItsText(OfficeXmlNode field) {
+            OfficeXmlNode run = field.Parent.InsertBefore(field.CreateElement(A, "r"), field);
+            foreach (string name in new[] { "rPr", "t" }) {
+                if (field.Child(A, name) is { IsNone: false } part) run.Append(Copy(part));
+            }
+            if (run.Child(A, "t").IsNone) run.AppendNew(A, "t");
+            field.Remove();
+            return run;
         }
 
         /// <summary>A copy of the text frame properties the format can hold, or none when the shape has no text.</summary>

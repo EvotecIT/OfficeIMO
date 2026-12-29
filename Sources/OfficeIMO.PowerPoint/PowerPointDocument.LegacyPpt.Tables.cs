@@ -109,6 +109,11 @@ namespace OfficeIMO.PowerPoint {
                 }
                 OfficeXmlNode cellProperties = targetCell.Element.GetOrAddChild(LegacyPptXml.A, "tcPr", ATableCellView.Order);
                 ApplyLegacyShapeFill(ownerPart, cellProperties, sourceCell.SourceShape);
+                // A pattern shows as its first color.
+                if (sourceCell.SourceShape is { FillColor: { } color, Style: { FillEnabled: not false } style } && !targetCell.NoFill
+                    && !cellProperties.Children().ToList().Any(child => child.LocalName is "solidFill" or "gradFill" or "blipFill")) {
+                    SetLegacyShapeFill(cellProperties, CreateLegacySolidFill(cellProperties, color, style.FillOpacity));
+                }
                 ApplyLegacyTableTextFrame(cellProperties, sourceCell.SourceShape.TextFrame);
             }
             foreach (LegacyPptTableCell sourceCell in tableSource.Cells.Where(
@@ -184,6 +189,10 @@ namespace OfficeIMO.PowerPoint {
                     slidePartsByLegacyId: slidePartsByLegacyId, soundContext: soundContext);
             LegacyPptTextProjection.WriteTextBody(body, source.TextBody, frame: null, project,
                 bullet => ProjectLegacyPictureBullet(ownerPart, bullet));
+            OfficeXmlNode bodyProperties = body.Child(a, "bodyPr");
+            LegacyPptTextProjection.ApplyTextFrame(bodyProperties, source.TextFrame);
+            // The cell states these itself.
+            foreach (string name in new[] { "lIns", "tIns", "rIns", "bIns", "vert", "anchor", "anchorCtr" }) bodyProperties.RemoveAttribute(name);
             PowerPointLayoutNativeText.Replace(cell, a, "txBody", body, ATableCellView.Order);
         }
 

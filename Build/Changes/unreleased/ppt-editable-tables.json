@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.PowerPoint"
   ],
-  "description": "Tables saved as `.ppt` stay editable tables where most became pictures before: merged cells, table styles, cell margins and alignment, gradient fills and text sizes and colors from a cell's list style are kept. A see-through outline of a shape with an inner shadow is no longer drawn twice. Tables in `.ppt` files made by PowerPoint show all their borders, and slide images draw table headings in the color and weight of the table style, with the default cell margins of PowerPoint.",
+  "description": "Tables saved as `.ppt` stay editable tables with their merged cells, table styles, margins, alignment and gradient fills, where most became pictures before, and a see-through outline of a shape with an inner shadow is no longer drawn twice. Tables in `.ppt` files made by PowerPoint show all their borders, and slide images draw table headings in the color and weight of the table style, with the default cell margins of PowerPoint.",
   "pr": 5116
 }

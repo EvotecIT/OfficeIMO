@@ -26,8 +26,10 @@ namespace OfficeIMO.PowerPoint {
             ShapeFill fill = geometry!.Parts.Any(part => part.Fill != OfficePresetPartFill.None) ? ResolveShapeFill(shape, geometry, frameWidth, frameHeight, context) : default;
             var body = new OfficeDrawing(frameWidth, frameHeight);
             bool translucentPicture = picture != null && ResolvePictureOpacity(PictureBlip((PowerPointImage)shape)) < 1D;
-            // A picture of the body holds the line only when soft edges fade it. Otherwise the shape draws its own line over the picture.
-            bool lined = drawn != PowerPointDrawnPart.Body || (shape.EffectsForExport(out _).Child(D, "softEdge").Int64Attribute("rad") ?? 0L) > 0L;
+            // A picture of the body holds the line only when soft edges fade it. Otherwise the shape draws its own line over the picture,
+            // and the line of an empty shape only throws its inner shadow into it.
+            bool ownLine = drawn == PowerPointDrawnPart.Body && (shape.EffectsForExport(out _).Child(D, "softEdge").Int64Attribute("rad") ?? 0L) <= 0L;
+            bool onlyInnerShadow = ownLine && picture == null && fill.IsEmpty, lined = !ownLine || onlyInnerShadow;
             foreach (OfficePresetPart part in geometry.Parts) {
                 OfficeClipPath? clip = null;
                 bool filled = part.Fill != OfficePresetPartFill.None && part.Shape.Kind != OfficeShapeKind.Line;
@@ -79,7 +81,7 @@ namespace OfficeIMO.PowerPoint {
 
             bool textCastsEffects = text != null && picture == null && fill.IsTranslucent;
             if (body.Elements.Count > 0 || textCastsEffects)
-                AddDrawingEffects(result, body, textCastsEffects ? text : null, effects, placeholder, shape, width, height, frame.RotationDegrees, context, drawn);
+                AddDrawingEffects(result, body, textCastsEffects ? text : null, effects, placeholder, shape, width, height, frame.RotationDegrees, context, drawn, onlyInnerShadow);
             return result;
 
             static bool HasPaint(OfficeShape candidate) => candidate.FillColor.HasValue || candidate.FillGradient != null || candidate.FillRadialGradient != null || HasLine(candidate);

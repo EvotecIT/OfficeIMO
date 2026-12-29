@@ -33,7 +33,7 @@ namespace OfficeIMO.PowerPoint {
         /// text of a shape without an opaque fill, which the caller adds afterwards.
         /// </summary>
         private static void AddDrawingEffects(OfficeDrawing target, OfficeDrawing body, OfficeDrawing? text, OfficeXmlNode effects, OfficeXmlNode placeholder,
-            PowerPointShape source, double width, double height, double rotation, PowerPointShapePaintContext context, PowerPointDrawnPart drawn = PowerPointDrawnPart.All) {
+            PowerPointShape source, double width, double height, double rotation, PowerPointShapePaintContext context, PowerPointDrawnPart drawn = PowerPointDrawnPart.All, bool onlyInnerShadow = false) {
             bool onlyBelow = drawn == PowerPointDrawnPart.EffectsBelow;
             if (effects.IsNone || effects.FirstChild.IsNone) {
                 target.AddDrawingForClippedRendering(body, 0D, 0D, null);
@@ -58,7 +58,7 @@ namespace OfficeIMO.PowerPoint {
             if (drawn != PowerPointDrawnPart.Body && ResolveGlow(effects.Child(D, "glow"), placeholder, source, context) is { } glow)
                 OfficeDrawingEffects.AddHalo(target, silhouette, OfficeTransform.Identity, glow.Radius / 2D, glow.Radius / 6D,
                     OfficeColor.FromRgb(glow.Color.R, glow.Color.G, glow.Color.B), glow.Color.A / 255D, context.CancellationToken);
-            if (!onlyBelow) target.AddDrawingForClippedRendering(body, 0D, 0D, null);
+            if (!onlyBelow && !onlyInnerShadow) target.AddDrawingForClippedRendering(body, 0D, 0D, null);
             if (!onlyBelow && body.Elements.Count > 0 && ResolveShadow(effects.Child(D, "innerShdw"), placeholder, source, context) is { } inner) {
                 // An inner shadow names the side it lies on, so the silhouette that lets the light in moves the other way.
                 inner.Distance = -inner.Distance;
