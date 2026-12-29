@@ -499,6 +499,28 @@ public sealed partial class WordPdfWordLayoutTests {
         else Assert.InRange(rule - end, -1D, 1D);
     }
 
+    // In a right-to-left paragraph the spaces at the end of a line are left of its text, up to the margin.
+    [Theory]
+    [InlineData("", 5, true)]
+    [InlineData("", 5, false)]
+    [InlineData("<w:jc w:val=\"center\"/>", 5, true)]
+    [InlineData("", 100, true)]
+    public void SaveAsPdf_UnderlineCoversTheEndingSpacesOfRightToLeftText(string alignment, int spaces, bool option) {
+        const double advance = 10D;
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Hebrew Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, blankSpace: true, ' ', '\u05D0', '\u05D1')));
+        using WordDocument document = Load("<w:p><w:pPr><w:bidi/>" + alignment + "</w:pPr><w:r><w:rPr><w:rFonts w:ascii=\"Hebrew Face\" w:hAnsi=\"Hebrew Face\" w:cs=\"Hebrew Face\"/><w:szCs w:val=\"40\"/><w:u w:val=\"single\"/><w:rtl/></w:rPr><w:t xml:space=\"preserve\">\u05D0\u05D1 \u05D0\u05D1" +
+            new string(' ', spaces) + "</w:t></w:r></w:p>");
+        if (option) WordPartXml.EditSettings(document, settings => (settings.GetFirstChild<W.Compatibility>() ?? settings.AppendChild(new W.Compatibility())).PrependChild(new W.UnderlineTrailingSpaces()));
+        using PdfPigDocument pdf = Export(document, options);
+        var page = pdf.GetPage(1);
+        var letters = page.Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToList();
+        double left = letters.Min(letter => Math.Min(letter.StartBaseLine.X, letter.EndBaseLine.X)), right = letters.Max(letter => Math.Max(letter.StartBaseLine.X, letter.EndBaseLine.X));
+        var rules = page.Paths.Select(path => path.GetBoundingRectangle()).Where(box => box != null).Select(box => box!.Value).ToList();
+        Assert.Equal(right, rules.Max(rule => rule.Right), 0.5D);
+        Assert.Equal(option ? Math.Max(Margin, left - spaces * advance) : left, rules.Min(rule => rule.Left), 0.5D);
+    }
+
     // Only some of the spaces a line leaves behind are underlined. The rule stays under those.
     [Fact]
     public void SaveAsPdf_UnderlinedSpacesAtTheEndOfALineKeepTheirDistanceToTheText() {

@@ -737,13 +737,17 @@ internal static partial class PdfWriter {
                 xCursor += wSeg;
             }
 
-            if (bidi == null && segs.Count > 0 && segs[segs.Count - 1].EndingSpaces is { } endingSpaces) {
-                double endX = xCursor;
+            if (segs.Count > 0 && segs[segs.Count - 1].EndingSpaces is { } endingSpaces) {
+                // A line of a right-to-left paragraph ends on the left.
+                bool leftwards = bidiParagraphLevels[li] is { } paragraphLine && (paragraphLine.Level & 1) == 1;
+                double endX = leftwards ? dx + (bidi?.VisualX.Min() ?? 0D) : bidi != null ? dx + bidi.VisualX.Zip(bidi.Widths, (start, width) => start + width).Max() : xCursor;
                 foreach (RichSeg space in endingSpaces) {
-                    double width = Math.Min(space.LeadingAdvance, lineWidthUsed - endX);
+                    // Spaces of a run that reads the other way do not stand at the end of the line.
+                    if (space.Embedding is { } embedding && embedding.RightToLeft != leftwards) break;
+                    double width = Math.Min(space.LeadingAdvance, leftwards ? endX : lineWidthUsed - endX);
                     if (width <= 0D) break;
-                    AddLeadingTextRules(ref textRules, space, opts, lineXOrigin + endX, width, lineY, defaultRuleColor, baselineFont ?? ChooseNormal(opts.DefaultFont));
-                    endX += width;
+                    AddLeadingTextRules(ref textRules, space, opts, lineXOrigin + (leftwards ? endX - width : endX), width, lineY, defaultRuleColor, baselineFont ?? ChooseNormal(opts.DefaultFont));
+                    endX += leftwards ? -width : width;
                 }
             }
 
