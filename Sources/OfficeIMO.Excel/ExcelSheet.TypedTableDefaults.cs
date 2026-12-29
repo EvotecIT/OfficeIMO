@@ -15,7 +15,8 @@ public partial class ExcelSheet {
                 var explicitlySized = new bool[lastColumn - firstColumn + 1];
                 foreach (OfficeXmlNode definition in definitions.Children(spreadsheet, "col")) {
                     if (ReadLayoutUInt32(definition, "min") is not uint min || ReadLayoutUInt32(definition, "max") is not uint max
-                        || ReadLayoutDouble(definition, "width") == null || ReadLayoutBoolean(definition, "bestFit")) continue;
+                        || ReadLayoutDouble(definition, "width") == null || ReadLayoutBoolean(definition, "bestFit")
+                        || IsDateWidthColumn(definition)) continue;
                     uint start = Math.Max(min, (uint)firstColumn);
                     uint end = Math.Min(max, (uint)lastColumn);
                     for (uint column = start; column <= end; column++) {

@@ -125,7 +125,8 @@ namespace OfficeIMO.Tests {
 
             sheet.ResizeTable("Sales", "A1:B6");
 
-            Assert.Equal("A6", Assert.Single(sheet.GetComments()).CellReference);
+            // B6 has the note behind the thread.
+            Assert.Equal(new[] { "A6", "B6" }, sheet.GetComments().Select(note => note.CellReference).OrderBy(cell => cell, StringComparer.Ordinal));
             Assert.Equal("B6", Assert.Single(sheet.GetThreadedComments()).CellReference);
             Assert.Equal("A6", Assert.Single(sheet.GetHyperlinks()).Key);
             Assert.False(sheet.HasComment(4, 1));

@@ -209,7 +209,7 @@ internal static class OfficeOpenXmlChartPointStyles {
     private static bool HasOnlyUniqueIdMetadata(OfficeXmlNode extensions) {
         OfficeXmlNode extension = extensions.FirstChild;
         if (extensions.Children().Count != 1 || !extension.Is(NsC, "ext") ||
-            extension.Attribute("uri") != "{C3380CC4-5D6E-409C-BE32-E72D297353CC}" ||
+            !string.Equals(extension.Attribute("uri"), "{C3380CC4-5D6E-409C-BE32-E72D297353CC}", StringComparison.OrdinalIgnoreCase) ||
             extension.Children().Count != 1) return false;
         OfficeXmlNode uniqueId = extension.FirstChild;
         if (uniqueId.LocalName != "uniqueId" ||

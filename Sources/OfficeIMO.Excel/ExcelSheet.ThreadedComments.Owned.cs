@@ -78,7 +78,7 @@ namespace OfficeIMO.Excel {
             return comments.Values.SelectMany(bucket => bucket).ToArray();
         }
 
-        private static bool AddOwnedThreadedComments(OfficeOpcEditablePackage package, ExcelDeferredSheet sheet,
+        private static void AddOwnedThreadedComments(OfficeOpcEditablePackage package, ExcelDeferredSheet sheet,
             List<(string Address, string Text, string Author, string Id, string? ParentId, DateTimeOffset Created, bool Done)> prepared,
             List<ExcelThreadedCommentResult> results, string parameterName) {
             string workbook = GetOwnedThreadedWorkbook(package);
@@ -91,7 +91,6 @@ namespace OfficeIMO.Excel {
                     "/xl/threadedcomments/threadedcomment", "ThreadedComments"),
                 () => EnsureOwnedThreadedRoot(package, workbook, PersonRelationship, PersonContentType, "/xl/persons/person", "personList"),
                 prepared, results, parameterName);
-            return true;
         }
 
         private static void AddThreadedCommentsToRoots(string sheetName, string worksheetPartName,
