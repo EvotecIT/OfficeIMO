@@ -2,6 +2,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -110,15 +111,7 @@ public sealed class PowerPointLegacyPptRenderingTests {
         Assert.False(created.AnalyzeLegacyPptWrite().CanWrite);
 
         // The inherited margin lies between two binary units.
-        OfficeXmlNode body = box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "txBody");
-        OfficeXmlNode listStyle = body.Child(OfficeXmlNamespaces.DrawingML, "lstStyle");
-        if (listStyle.IsNone) {
-            listStyle = body.InsertBefore(body.CreateElement(OfficeXmlNamespaces.DrawingML, "lstStyle"),
-                body.Child(OfficeXmlNamespaces.DrawingML, "p"));
-        }
-        OfficeXmlNode level = listStyle.Append(body.CreateElement(OfficeXmlNamespaces.DrawingML, "lvl1pPr"));
-        level.SetInt32Attribute("marL", 412345);
-        level.SetInt32Attribute("indent", -228600);
+        AddListLevel(box.XmlElement, 412345, -228600);
         byte[] saved = created.ToBytes(new PowerPointSaveOptions {
             Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report
         });
@@ -132,6 +125,7 @@ public sealed class PowerPointLegacyPptRenderingTests {
     [Theory]
     [InlineData(1588, 1587, 3175)]
     [InlineData(800, 800, 1588)]
+    [InlineData(800, -6, 1588)]
     public void AcceptedLossRoundsMarginAndIndentTogether(int margin, int indent, int firstLine) {
         using PowerPointDocument created = PowerPointDocument.Create();
         PowerPointTextBox box = created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("First", OfficeLength.Points(50D),
@@ -186,6 +180,80 @@ public sealed class PowerPointLegacyPptRenderingTests {
             uint index = slide.GetPlaceholder(PowerPointPlaceholderType.Title)!.PlaceholderIndex!.Value;
             Assert.NotNull(slide.GetLayoutPlaceholder(PowerPointPlaceholderType.Title, index));
         });
+    }
+
+    [Fact]
+    public void MasterLevelsKeepTheirOwnFormattingWhenSavedAsPpt() {
+        const int a = OfficeXmlNamespaces.DrawingML;
+        using PowerPointDocument created = PowerPointDocument.Create();
+        PowerPointTextBox body = AddBody(created.AddSlide(PowerPointSlideLayoutType.Text), "Level1");
+        body.AddParagraph("Level2").Level = 1;
+        body.AddParagraph("Level3").Level = 2;
+        // Level two does not exist and level three leaves out what level one sets.
+        PowerPointPartRef master = created.PresentationPartRef.RelatedPart(PowerPointPartRef.SlideMasterRelationshipType);
+        OfficeXmlNode style = master.Root.Child(OfficeXmlNamespaces.PresentationML, "txStyles")
+            .Child(OfficeXmlNamespaces.PresentationML, "bodyStyle");
+        foreach (OfficeXmlNode level in style.Children().ToList()) level.Remove();
+        OfficeXmlNode first = style.Append(style.CreateElement(a, "lvl1pPr"));
+        first.SetInt32Attribute("marL", 342900);
+        first.SetInt32Attribute("indent", -342900);
+        first.Append(first.CreateElement(a, "buChar")).SetAttribute("char", "*");
+        OfficeXmlNode run = first.Append(first.CreateElement(a, "defRPr"));
+        run.SetInt32Attribute("sz", 3200);
+        run.SetInt32Attribute("b", 1);
+        run.Append(run.CreateElement(a, "solidFill")).Append(run.CreateElement(a, "srgbClr")).SetAttribute("val", "C00000");
+        run = style.Append(style.CreateElement(a, "lvl3pPr")).Append(style.CreateElement(a, "defRPr"));
+        run.SetInt32Attribute("i", 1);
+        master.MarkEdited();
+
+        (string, double, double, bool, bool, OfficeColor?)[] before = Describe(created);
+        Assert.Equal(new[] { true, false, false }, before.Where(span => span.Item1.StartsWith("Level", StringComparison.Ordinal))
+            .Select(span => span.Item4));
+        using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(
+            created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt })));
+        Assert.Equal(before, Describe(reopened));
+
+        static (string, double, double, bool, bool, OfficeColor?)[] Describe(PowerPointDocument deck) =>
+            deck.Slides[0].CreateVisualSnapshot().TextSpans.Select(span => (span.Text, Math.Round(span.X, 1),
+                Math.Round(span.FontSize, 1), span.Bold, span.Italic, span.Color)).ToArray();
+    }
+
+    [Fact]
+    public void MarginOfTheLayoutSurvivesWhenOnlyTheFirstLineIsSet() {
+        using PowerPointDocument created = PowerPointDocument.Create();
+        PowerPointSlide slide = created.AddSlide(PowerPointSlideLayoutType.Text);
+        PowerPointTextBox body = AddBody(slide, "Text");
+        body.Paragraphs[0].FirstLineIndent = OfficeLength.Points(0D);
+        PowerPointPartRef layout = slide.PartRef.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType);
+        const int p = OfficeXmlNamespaces.PresentationML;
+        OfficeXmlNode placeholder = layout.Root.Child(p, "cSld").Child(p, "spTree").Children(p, "sp").ToList()
+            .Single(shape => shape.Child(p, "nvSpPr").Child(p, "nvPr").Child(p, "ph").Attribute("idx") == "1");
+        AddListLevel(placeholder, 45 * 12700, 0);
+        layout.MarkEdited();
+
+        using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(
+            created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt })));
+        PowerPointParagraph paragraph = Assert.Single(reopened.Slides[0].TextBoxes.Single(box => box.Text == "Text").Paragraphs);
+        Assert.Equal((45D, 0D), (paragraph.IndentStart!.Value.ToPoints(), paragraph.FirstLineIndent!.Value.ToPoints()));
+    }
+
+    private static PowerPointTextBox AddBody(PowerPointSlide slide, string text) {
+        PowerPointTextBox body = slide.AddTextBox(text, OfficeLength.Points(50D), OfficeLength.Points(100D),
+            OfficeLength.Points(500D), OfficeLength.Points(300D));
+        body.PlaceholderType = PowerPointPlaceholderType.Body;
+        body.PlaceholderIndex = 1;
+        return body;
+    }
+
+    private static void AddListLevel(OfficeXmlNode shape, int margin, int indent) {
+        const int a = OfficeXmlNamespaces.DrawingML;
+        OfficeXmlNode body = shape.Child(OfficeXmlNamespaces.PresentationML, "txBody");
+        OfficeXmlNode listStyle = body.Child(a, "lstStyle");
+        if (listStyle.IsNone) listStyle = body.InsertBefore(body.CreateElement(a, "lstStyle"), body.Child(a, "p"));
+        OfficeXmlNode level = listStyle.Child(a, "lvl1pPr");
+        if (level.IsNone) level = listStyle.Append(body.CreateElement(a, "lvl1pPr"));
+        level.SetInt32Attribute("marL", margin);
+        level.SetInt32Attribute("indent", indent);
     }
 
     private static byte[] CreateGroupedBoxes(bool emus) {

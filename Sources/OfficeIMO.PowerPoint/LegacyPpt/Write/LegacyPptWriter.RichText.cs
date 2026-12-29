@@ -519,6 +519,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         return false;
                     }
                     indentPairs[level] = pair;
+                    // The reader takes a margin that is left out from the master, but the layout may set another one.
+                    if (textBox != null && !properties.Int("marL").HasValue
+                        && TryToFirstLinePosition(pair.Margin, 0, exact: false, out short inheritedMargin)) {
+                        leftMargins[level] = inheritedMargin;
+                    }
                 }
                 if (properties.IsNone) continue;
                 if (properties.Int("defTabSz") is int defaultTabSize) {

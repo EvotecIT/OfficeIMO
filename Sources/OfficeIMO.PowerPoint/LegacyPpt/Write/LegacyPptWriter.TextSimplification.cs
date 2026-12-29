@@ -143,8 +143,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 // The margin, the indent and their sum each have to fit the field that holds them.
                 int marginUnits = ToMasterUnits(margin, short.MinValue, short.MaxValue);
                 int left = ToEmus(marginUnits);
-                int relative = ToEmus(ToMasterUnits((long)margin + indent - left,
-                    short.MinValue - Math.Min(0, marginUnits), short.MaxValue - Math.Max(0, marginUnits)));
+                int relative = ToEmus(ToMasterUnits((long)margin + indent, short.MinValue + Math.Max(0, marginUnits),
+                    short.MaxValue + Math.Min(0, marginUnits)) - marginUnits);
                 foreach (OfficeXmlNode paragraph in level) {
                     OfficeXmlNode properties = paragraph.Child(A, "pPr");
                     if (properties.IsNone) properties = paragraph.InsertBefore(paragraph.CreateElement(A, "pPr"), paragraph.FirstChild);
