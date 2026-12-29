@@ -117,7 +117,8 @@ namespace OfficeIMO.Excel {
                     IReadOnlyDictionary<string, string> resolvedFormulaTexts = sourceSheet.BuildResolvedFormulaTextMap();
                     var readerSheet = reader.GetSheet(sheetName, worksheetPart);
                     string usedRangeA1 = readerSheet.GetUsedRangeA1(cancellationToken, sheetData);
-                    var hyperlinkMap = ExcelWorksheetHyperlinkResolver.BuildMap(worksheetPart, usedRangeA1);
+                    var links = ExcelWorksheetHyperlinkResolver.ReadLinks(worksheetPart);
+                    var hyperlinkMap = ExcelWorksheetHyperlinkResolver.BuildMap(links, usedRangeA1);
                     var commentMap = ExcelWorksheetCommentResolver.BuildLegacyCommentMap(worksheetPart);
                     var threadedCommentMap = ExcelSheet.ReadThreadedComments(worksheetPart, threadedCommentPeople, sheetName)
                         .GroupBy(comment => comment.CellReference, StringComparer.OrdinalIgnoreCase)
@@ -255,6 +256,11 @@ namespace OfficeIMO.Excel {
                         }
                     }
 
+                    foreach (ExcelCellInfo cell in worksheetSnapshot.Cells) {
+                        if (cell.Hyperlink == null) cell.FormulaHyperlink = sourceSheet.ReadHyperlinkFormula(cell.Row, cell.Column, cell.Formula);
+                    }
+
+                    AddHyperlinkOnlyCells(worksheetSnapshot, links, commentMap);
                     AddCommentOnlyCells(worksheetSnapshot, commentMap);
 
                     foreach (var threadedComments in threadedCommentMap.Values) {
@@ -515,6 +521,28 @@ namespace OfficeIMO.Excel {
 
         private static bool IsProtectionActionAllowed(OfficeXmlNode protection, string lockFlag, bool lockedWhenOmitted) {
             return !(protection.BooleanAttribute(lockFlag) ?? lockedWhenOmitted);
+        }
+
+        /// <summary>Adds a cell for each link that covers no stored cell. A link over a range is listed once, at its first cell.</summary>
+        private static void AddHyperlinkOnlyCells(ExcelWorksheetInfo worksheetSnapshot, List<ExcelWorksheetHyperlinkResolver.LinkedRange> links,
+            IReadOnlyDictionary<string, ExcelCommentInfo> commentMap) {
+            if (links.Count == 0) return;
+
+            var shown = new HashSet<ExcelHyperlinkInfo>();
+            var positions = new HashSet<(int Row, int Column)>();
+            foreach (ExcelCellInfo cell in worksheetSnapshot.Cells) {
+                positions.Add((cell.Row, cell.Column));
+                if (cell.Hyperlink != null) shown.Add(cell.Hyperlink);
+            }
+            foreach (ExcelWorksheetHyperlinkResolver.LinkedRange link in links) {
+                if (shown.Contains(link.Hyperlink) || !positions.Add((link.FirstRow, link.FirstColumn))) continue;
+                worksheetSnapshot.AddCell(new ExcelCellInfo {
+                    Row = link.FirstRow,
+                    Column = link.FirstColumn,
+                    Hyperlink = link.Hyperlink,
+                    Comment = commentMap.TryGetValue(ExcelA1.CellReference(link.FirstRow, link.FirstColumn), out ExcelCommentInfo? comment) ? comment : null,
+                });
+            }
         }
 
         private static void AddCommentOnlyCells(ExcelWorksheetInfo worksheetSnapshot, IReadOnlyDictionary<string, ExcelCommentInfo> commentMap) {

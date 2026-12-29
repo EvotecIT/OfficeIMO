@@ -1,3 +1,5 @@
+using OfficeIMO.Spreadsheet;
+
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed ODS cell produced without expanding surrounding repeat runs.</summary>
@@ -324,6 +326,20 @@ public sealed class OdsCell {
                 (string?)element.Attribute(OdfNamespaces.Office + "currency"));
             default: return display.Length > 0 ? new OdsCellValue(OdsCellValueKind.String, display, display) : OdsCellValue.Empty;
         }
+    }
+
+    internal static string ReadText(XElement element, out bool formulaWithoutResult) {
+        string text = ReadValue(element).ToString();
+        // An empty text is a result. An empty value of any other type is none.
+        formulaWithoutResult = text.Length == 0 && element.Attribute(OdfNamespaces.Table + "formula") != null
+            && (string?)element.Attribute(OdfNamespaces.Office + "value-type") != "string";
+        return text;
+    }
+
+    internal static string ReadFormulaText(XElement element) {
+        string formula = (string?)element.Attribute(OdfNamespaces.Table + "formula") ?? string.Empty;
+        SpreadsheetFormulaSyntaxTree syntax = SpreadsheetFormulaSyntaxTree.Parse(formula, SpreadsheetFormulaDialect.OpenFormula);
+        return syntax.IsValid ? syntax.TranslateTo(SpreadsheetFormulaDialect.ExcelA1).Formula : formula;
     }
 
     internal static bool IsEmpty(XElement element) => element.Name == OdfNamespaces.Table + "covered-table-cell" ||

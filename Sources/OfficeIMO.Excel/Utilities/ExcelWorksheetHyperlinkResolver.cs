@@ -4,21 +4,41 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.Utilities {
     internal static partial class ExcelWorksheetHyperlinkResolver {
-        internal static Dictionary<string, ExcelHyperlinkInfo> BuildMap(ExcelPartRef worksheetPart, string? boundsRangeA1) {
-            if (!string.IsNullOrWhiteSpace(boundsRangeA1) &&
-                ExcelA1.TryParseRange(boundsRangeA1!, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
-                return BuildMap(worksheetPart, firstRow, firstColumn, lastRow, lastColumn);
-            }
-            return BuildMap(worksheetPart, 1, 1, ExcelA1.MaxRows, ExcelA1.MaxColumns);
-        }
+        internal static Dictionary<string, ExcelHyperlinkInfo> BuildMap(ExcelPartRef worksheetPart, string? boundsRangeA1) =>
+            BuildMap(ReadLinks(worksheetPart), boundsRangeA1);
+
+        internal static Dictionary<string, ExcelHyperlinkInfo> BuildMap(List<LinkedRange> links, string? boundsRangeA1) =>
+            !string.IsNullOrWhiteSpace(boundsRangeA1) &&
+                ExcelA1.TryParseRange(boundsRangeA1!, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)
+                ? BuildMap(links, firstRow, firstColumn, lastRow, lastColumn)
+                : BuildMap(links, 1, 1, ExcelA1.MaxRows, ExcelA1.MaxColumns);
 
         internal static Dictionary<string, ExcelHyperlinkInfo> BuildMap(ExcelPartRef part,
+            int firstBoundRow, int firstBoundColumn, int lastBoundRow, int lastBoundColumn) =>
+            BuildMap(ReadLinks(part), firstBoundRow, firstBoundColumn, lastBoundRow, lastBoundColumn);
+
+        private static Dictionary<string, ExcelHyperlinkInfo> BuildMap(List<LinkedRange> links,
             int firstBoundRow, int firstBoundColumn, int lastBoundRow, int lastBoundColumn) {
+            var map = new Dictionary<string, ExcelHyperlinkInfo>(StringComparer.OrdinalIgnoreCase);
+            foreach (LinkedRange link in links) {
+                int lastRow = Math.Min(link.LastRow, Math.Min(ExcelA1.MaxRows, lastBoundRow));
+                int lastColumn = Math.Min(link.LastColumn, Math.Min(ExcelA1.MaxColumns, lastBoundColumn));
+                for (int row = Math.Max(link.FirstRow, firstBoundRow); row <= lastRow; row++) {
+                    for (int column = Math.Max(link.FirstColumn, firstBoundColumn); column <= lastColumn; column++) {
+                        map[ExcelA1.CellReference(row, column)] = link.Hyperlink;
+                    }
+                }
+            }
+            return map;
+        }
+
+        /// <summary>Reads the links of a worksheet with the cells each one covers.</summary>
+        internal static List<LinkedRange> ReadLinks(ExcelPartRef part) {
             OfficeXmlNode worksheet = part.Root;
             if (worksheet.IsNone) throw new InvalidOperationException("Worksheet is missing.");
             OfficeXmlNode hyperlinks = ExcelSheet.SelectedWorksheetMetadataChildren(worksheet, "hyperlinks").FirstOrDefault();
-            var map = new Dictionary<string, ExcelHyperlinkInfo>(StringComparer.OrdinalIgnoreCase);
-            if (hyperlinks.IsNone) return map;
+            var links = new List<LinkedRange>();
+            if (hyperlinks.IsNone) return links;
 
             var targets = part.Hyperlinks().Where(relationship => !string.IsNullOrWhiteSpace(relationship.Id))
                 .ToDictionary(relationship => relationship.Id, relationship => relationship.Target, StringComparer.OrdinalIgnoreCase);
@@ -27,9 +47,31 @@ namespace OfficeIMO.Excel.Utilities {
                 string? reference = hyperlink.Attribute("ref");
                 if (string.IsNullOrWhiteSpace(reference)) continue;
                 ExcelHyperlinkInfo? snapshot = CreateSnapshot(hyperlink, ResolveTarget);
-                if (snapshot != null) AddReference(map, reference!, snapshot, firstBoundRow, firstBoundColumn, lastBoundRow, lastBoundColumn);
+                if (snapshot == null) continue;
+                string normalized = reference!.Trim().Replace("$", string.Empty);
+                if (!ExcelA1.TryParseRange(normalized, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
+                    (firstRow, firstColumn) = ExcelA1.ParseCellRef(normalized);
+                    (lastRow, lastColumn) = (firstRow, firstColumn);
+                }
+                if (firstRow > 0 && firstColumn > 0) links.Add(new LinkedRange(firstRow, firstColumn, lastRow, lastColumn, snapshot));
             }
-            return map;
+            return links;
+        }
+
+        internal readonly struct LinkedRange {
+            internal LinkedRange(int firstRow, int firstColumn, int lastRow, int lastColumn, ExcelHyperlinkInfo hyperlink) {
+                FirstRow = firstRow;
+                FirstColumn = firstColumn;
+                LastRow = lastRow;
+                LastColumn = lastColumn;
+                Hyperlink = hyperlink;
+            }
+
+            internal int FirstRow { get; }
+            internal int FirstColumn { get; }
+            internal int LastRow { get; }
+            internal int LastColumn { get; }
+            internal ExcelHyperlinkInfo Hyperlink { get; }
         }
 
         /// <summary>Resolves both the external source and its optional document bookmark for public metadata.</summary>
@@ -60,41 +102,5 @@ namespace OfficeIMO.Excel.Utilities {
         /// </summary>
         private static string? ExternalTargetText(Uri? uri) =>
             uri == null ? null : uri.GetType() == typeof(Uri) ? uri.OriginalString : uri.ToString();
-
-        private static void AddReference(
-            Dictionary<string, ExcelHyperlinkInfo> map,
-            string reference,
-            ExcelHyperlinkInfo hyperlink,
-            int firstBoundRow,
-            int firstBoundColumn,
-            int lastBoundRow,
-            int lastBoundColumn) {
-            string normalized = reference.Trim().Replace("$", string.Empty);
-            if (ExcelA1.TryParseRange(normalized, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
-                firstRow = Math.Max(firstRow, Math.Max(1, firstBoundRow));
-                firstColumn = Math.Max(firstColumn, Math.Max(1, firstBoundColumn));
-                lastRow = Math.Min(lastRow, Math.Min(ExcelA1.MaxRows, lastBoundRow));
-                lastColumn = Math.Min(lastColumn, Math.Min(ExcelA1.MaxColumns, lastBoundColumn));
-                if (firstRow > lastRow || firstColumn > lastColumn) {
-                    return;
-                }
-
-                for (int row = firstRow; row <= lastRow; row++) {
-                    for (int column = firstColumn; column <= lastColumn; column++) {
-                        map[ExcelA1.CellReference(row, column)] = hyperlink;
-                    }
-                }
-
-                return;
-            }
-
-            (int singleRow, int singleColumn) = ExcelA1.ParseCellRef(normalized);
-            if (singleRow >= firstBoundRow &&
-                singleRow <= lastBoundRow &&
-                singleColumn >= firstBoundColumn &&
-                singleColumn <= lastBoundColumn) {
-                map[ExcelA1.CellReference(singleRow, singleColumn)] = hyperlink;
-            }
-        }
     }
 }

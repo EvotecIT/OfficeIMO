@@ -1,0 +1,189 @@
+using OfficeIMO.Excel;
+using OfficeIMO.OpenDocument;
+using OfficeIMO.Reader.Excel;
+using OfficeIMO.Reader.OpenDocument;
+using System.IO.Compression;
+using System.Text;
+using Xunit;
+
+namespace OfficeIMO.Reader.Tests;
+
+/// <summary>Worksheet content that has to survive distant cells, limits, missing results and links outside the cell values.</summary>
+public sealed class ReaderSheetContentLossTests {
+    private const string Data = "<row r=\"1\"><c r=\"A1\" t=\"str\"><v>Name</v></c></row><row r=\"2\"><c r=\"A2\" t=\"str\"><v>First</v></c></row>";
+
+    [Theory]
+    [InlineData("<row r=\"1048576\"><c r=\"Z1048576\" s=\"0\"/></row>")]
+    [InlineData("<row r=\"1048576\"><c r=\"Z1048576\" s=\"0\"><v></v></c></row>")]
+    [InlineData("<row><c r=\"XFD900\" s=\"0\"/></row>")]
+    public void StyledCellWithoutAValueDoesNotExtendTheSheet(string styled) {
+        OfficeDocumentReadResult result = ReaderTestReaders.Excel()
+            .ReadDocument(Workbook(Data + styled, styled.Replace("<row>", "<row r=\"900\">") + Data), "styled.xlsx");
+
+        Assert.Equal(2, result.Tables.Count);
+        Assert.All(result.Tables, table => {
+            Assert.Equal(new[] { "Name" }, table.Columns);
+            Assert.Equal(new[] { "First" }, table.Rows.Select(row => Assert.Single(row)));
+        });
+        Assert.DoesNotContain(result.Chunks, chunk => chunk.Warnings is { Count: > 0 });
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 2)]
+    [InlineData(false, 90)]
+    public void DistantValuesAreReadWithoutTheBlankRowsBetweenThem(bool outOfOrder, int stretches) {
+        int[] rows = Enumerable.Range(1, stretches).Select(index => index * 10_000).ToArray();
+        string distant = string.Concat((outOfOrder ? Enumerable.Reverse(rows) : rows)
+            .Select(row => $"<row r=\"{row}\"><c r=\"Z{row}\"><v>{row}</v></c></row>"));
+
+        OfficeDocumentReadResult result = ReaderTestReaders.Excel()
+            .ReadDocument(Workbook(outOfOrder ? distant + Data : Data + distant), "sparse.xlsx");
+
+        Assert.Equal(new[] { "First" }.Concat(rows.Select(row => row.ToString())),
+            result.Tables.SelectMany(table => table.Rows).Select(row => string.Concat(row)).Where(text => text.Length > 0));
+        Assert.True(result.Tables.Sum(table => table.Rows.Count) <= rows.Length + 1);
+        Assert.Contains(rows[0].ToString(), result.Tables.Single(table => table.Rows.Any(row => row.Contains(rows[0].ToString()))).Location!.A1Range!);
+        Assert.Contains(result.Chunks[0].Warnings!, warning => warning.EndsWith("rows in long blank stretches of the sheet were left out.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void OpenWorkbookWithDistantValuesIsReadWithoutTheBlankRows() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Name");
+        sheet.Cell(2, 1).Value("First");
+        sheet.Cell(900_000, 26).Value("Last");
+
+        OfficeDocumentReadResult result = document.ReadDocument("open.xlsx");
+
+        Assert.Equal(new[] { "First", "Last" }, result.Tables.SelectMany(table => table.Rows).Select(row => string.Concat(row)));
+    }
+
+    [Fact]
+    public void RangeOverWholeColumnsReadsItsValues() {
+        OfficeDocumentReadResult result = ReaderTestReaders.Excel(a1Range: "A1:Z1048576").ReadDocument(Workbook(Data), "range.xlsx");
+
+        ReaderTable table = Assert.Single(result.Tables);
+        Assert.Equal(new[] { "Name" }, table.Columns);
+        Assert.Equal("First", Assert.Single(Assert.Single(table.Rows)));
+    }
+
+    [Fact]
+    public void SheetOverTheCellLimitDoesNotCostTheOtherSheets() {
+        string big = string.Concat(Enumerable.Range(1, 6).Select(row => $"<row r=\"{row}\"><c r=\"A{row}\"><v>{row}</v></c></row>"));
+        byte[] workbook = Workbook(big, Data);
+        OfficeDocumentReader Reader(long limit, string? sheet = null) => new OfficeDocumentReaderBuilder()
+            .AddExcelHandler(new ReaderExcelOptions { MaxProjectedCells = limit, SheetName = sheet }).Build();
+
+        OfficeDocumentReadResult limited = Reader(5).ReadDocument(workbook, "limited.xlsx");
+        Assert.Equal("Sheet2", Assert.Single(limited.Tables).Location!.Sheet);
+        Assert.Contains(limited.Diagnostics, item => item.Message.Contains("'Sheet1'") && item.Message.Contains("excel.MaxProjectedCells"));
+
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => Reader(5, "Sheet1").ReadDocument(workbook, "limited.xlsx"));
+        Assert.Equal("excel.MaxProjectedCells", error.LimitName);
+        Assert.Equal(new[] { "Sheet1", "Sheet2" }, Reader(8).ReadDocument(workbook, "limited.xlsx").Tables.Select(table => table.Location!.Sheet));
+    }
+
+    [Fact]
+    public void WorkbookTableWithBlankRowsAtItsEndAppearsOnceInTheText() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Region");
+        sheet.Cell(1, 2).Value("Amount");
+        sheet.Cell(2, 1).Value("North");
+        sheet.Cell(2, 2).Value(5);
+        sheet.AddTable("A1:B40", name: "Sales");
+
+        string text = ReaderTestReaders.Excel().ReadDocument(document.ToBytes(), "table.xlsx").GetText();
+
+        Assert.Equal(text.IndexOf("North", StringComparison.Ordinal), text.LastIndexOf("North", StringComparison.Ordinal));
+        Assert.Contains("North", text);
+    }
+
+    [Fact]
+    public void FormulaLinksAndLinksOnCellsWithoutARecordAreListed() {
+        const string cells = "<row r=\"1\"><c r=\"A1\" t=\"str\"><v>item-7</v></c>" +
+            "<c r=\"B1\" t=\"str\"><f>HYPERLINK(\"https://example.test/a\",\"Literal\")</f><v>Literal</v></c>" +
+            "<c r=\"C1\" t=\"str\"><f>HYPERLINK(\"https://example.test/\"&amp;A1,\"Built\")</f><v>Built</v></c>" +
+            "<c r=\"D1\" t=\"str\"><f>HYPERLINK(\"#Sheet2!A1\",\"Jump\")</f><v>Jump</v></c>" +
+            "<c r=\"E1\" t=\"str\"><f>IF(A1=\"\",\"\",HYPERLINK(\"https://example.test/hidden\"))</f><v>x</v></c></row>";
+        const string links = "<hyperlinks><hyperlink ref=\"G9\" location=\"Sheet2!A2\" tooltip=\"Blank cell\"/>" +
+            "<hyperlink ref=\"H9:J20\" location=\"Sheet2!A1\"/></hyperlinks>";
+
+        OfficeDocumentReadResult result = ReaderTestReaders.Excel().ReadDocument(Workbook(new[] { cells, Data }, links), "links.xlsx");
+
+        Assert.Equal(new[] {
+            "uri|https://example.test/a|Literal|B1", "uri|https://example.test/item-7|Built|C1", "internal|Sheet2!A1|Jump|D1",
+            "internal|Sheet2!A2|Blank cell|G9", "internal|Sheet2!A1||H9"
+        }, result.Links.Select(link => $"{link.Kind}|{link.Uri ?? link.DestinationName}|{link.Text}|{link.Location!.A1Range}"));
+        Assert.Contains(result.Diagnostics, item => item.Message.StartsWith("1 HYPERLINK formula(s)", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void OpenDocumentSheetKeepsHeaderFormulaAndLinks() {
+        using var spreadsheet = OdsDocument.Create();
+        OdsSheet sheet = spreadsheet.AddSheet("Data");
+        sheet.Cell(0, 0).SetString("Region");
+        sheet.Cell(0, 1).SetString("Total");
+        sheet.Cell(1, 0).SetHyperlink("North", "https://example.test/north");
+        sheet.Cell(1, 1).Formula = "of:=SUM([.C1:.C2])";
+        sheet.Cell(2, 0).SetHyperlink("South", "#Data.A1");
+        sheet.Cell(2, 1).Formula = "of:=\"\"";
+        sheet.Cell(2, 1).SetString(string.Empty);
+
+        OfficeDocumentReadResult result = ReaderTestReaders.All.ReadDocument(spreadsheet.ToBytes(), "report.ods");
+
+        ReaderChunk chunk = Assert.Single(result.Chunks);
+        Assert.Equal(new[] { "Region\tTotal", "North\t=SUM(C1:C2)", "South\t" }, chunk.Text.Split(new[] { Environment.NewLine }, StringSplitOptions.None));
+        Assert.Contains("Region", result.GetText());
+        Assert.StartsWith("1 formula(s)", Assert.Single(chunk.Warnings!), StringComparison.Ordinal);
+        Assert.Equal(new[] { "https://example.test/north|North|A2", "Data.A1|South|A3" },
+            result.Links.Select(link => $"{link.Uri ?? link.DestinationName}|{link.Text}|{link.Location!.A1Range}"));
+    }
+
+    [Fact]
+    public void OpenDocumentSheetWithMoreLinksThanTheLimitIsStillRead() {
+        using var spreadsheet = OdsDocument.Create();
+        OdsSheet sheet = spreadsheet.AddSheet("Data");
+        for (int row = 0; row < 3; row++) sheet.Cell(row, 0).SetHyperlink("Link " + row, "https://example.test/" + row);
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler(new ReaderOpenDocumentOptions { MaxLinks = 2 }).Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(spreadsheet.ToBytes(), "links.ods");
+
+        Assert.Equal(2, result.Links.Count);
+        Assert.Contains("Link 2", result.GetText());
+        Assert.Contains(result.Diagnostics, item => item.Code == "ODF_LINKS_TRUNCATED");
+    }
+
+    private static byte[] Workbook(params string[] sheetRows) => Workbook(sheetRows, string.Empty);
+
+    /// <summary>Writes the sheets as given; the library itself would tidy up what these tests are about.</summary>
+    private static byte[] Workbook(string[] sheetRows, string afterFirstSheetData) {
+        const string main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        const string relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        using var output = new MemoryStream();
+        using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
+            void Add(string name, string xml) {
+                using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
+                writer.Write(xml);
+            }
+            string Each(Func<int, string> text) => string.Concat(Enumerable.Range(1, sheetRows.Length).Select(text));
+            Add("[Content_Types].xml", "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">" +
+                "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
+                "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>" +
+                Each(n => $"<Override PartName=\"/xl/worksheets/sheet{n}.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>") + "</Types>");
+            Add("_rels/.rels", "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+                $"<Relationship Id=\"rId1\" Type=\"{relationships}/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
+            Add("xl/workbook.xml", $"<workbook xmlns=\"{main}\" xmlns:r=\"{relationships}\"><sheets>" +
+                Each(n => $"<sheet name=\"Sheet{n}\" sheetId=\"{n}\" r:id=\"rId{n}\"/>") + "</sheets></workbook>");
+            Add("xl/_rels/workbook.xml.rels", "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+                Each(n => $"<Relationship Id=\"rId{n}\" Type=\"{relationships}/worksheet\" Target=\"worksheets/sheet{n}.xml\"/>") + "</Relationships>");
+            for (int index = 0; index < sheetRows.Length; index++) {
+                Add($"xl/worksheets/sheet{index + 1}.xml", $"<worksheet xmlns=\"{main}\"><sheetData>{sheetRows[index]}</sheetData>" +
+                    (index == 0 ? afterFirstSheetData : string.Empty) + "</worksheet>");
+            }
+        }
+        return output.ToArray();
+    }
+}

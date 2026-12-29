@@ -15,6 +15,15 @@ namespace OfficeIMO.Excel {
             private int _rowMaxColumn;
             private int _nextColumnIndex;
 
+            /// <summary>The column of the cell added last.</summary>
+            internal int CellColumn { get; private set; }
+
+            /// <summary>The rows the cells of the ended row belong to; one row unless a row without a number holds cells of several.</summary>
+            internal int FirstRowOfCells => _rowMinRow;
+
+            /// <inheritdoc cref="FirstRowOfCells"/>
+            internal int LastRowOfCells => _rowMaxRow;
+
             internal int BeginRow(ReadOnlySpan<char> reference) {
                 _rowIndex = ParsePositiveIntAttribute(reference);
                 _hasExplicitRowIndex = _rowIndex > 0;
@@ -44,6 +53,7 @@ namespace OfficeIMO.Excel {
                     column = _nextColumnIndex;
                     _nextColumnIndex = column + 1;
                 }
+                CellColumn = column;
                 if (column > 0) {
                     if (column < _rowMinColumn) _rowMinColumn = column;
                     if (column > _rowMaxColumn) _rowMaxColumn = column;

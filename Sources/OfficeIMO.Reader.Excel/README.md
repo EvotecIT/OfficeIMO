@@ -143,11 +143,20 @@ Each chunk and its row table cite the emitted worksheet interval. The first chun
 includes the selected range's first row when `HasHeaderRow` is enabled.
 Repeated header text in later chunks comes from that first row.
 
-Reader table extraction admits at most 1,000,000 projected cell positions across
-the selected sheets and ranges. Sparse sources still occupy their full rectangular
-range when projected, so a wider range can fail with
-`OfficeLimitExceededException` (`excel.MaxProjectedCells`) before table rows are
-allocated. Select a smaller `ReaderExcelOptions.A1Range` for a targeted read.
+Without an `A1Range`, Reader reads the cells that hold a value or a formula. Cells that
+only carry a style do not extend a sheet, and more than 100 blank rows in a row are left
+out with a warning, so a value far down a sheet is read without the rows before it.
+
+Table extraction admits at most `ReaderExcelOptions.MaxProjectedCells` cell positions
+across the selected sheets and ranges, 1,000,000 by default. Each block of rows takes the
+sheet's full width. A sheet that needs more than is left is not read and named in a
+warning, and the other sheets are still read. When no sheet can be read, the read fails
+with `OfficeLimitExceededException` (`excel.MaxProjectedCells`). Raise the option for
+larger workbooks you trust, or select a smaller `ReaderExcelOptions.A1Range`.
+
+Links come from cell hyperlinks, also on cells without content, and from `HYPERLINK`
+formulas. A formula target that is put together from other cells uses their saved values.
+When a target is only known after a calculation, a warning says so.
 
 ## Incremental path reads
 

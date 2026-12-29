@@ -3,7 +3,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        internal static string ComputeSheetDimensionReference(ExcelWorksheetGrid sheetData) {
+        internal static string ComputeSheetDimensionReference(ExcelWorksheetGrid sheetData, ExcelContentRows? content = null) {
             int minRow = int.MaxValue;
             int maxRow = 0;
             int minCol = int.MaxValue;
@@ -14,6 +14,7 @@ namespace OfficeIMO.Excel {
                 int rowIndex = declaredRowIndex is < 1U or > ExcelA1.MaxRows
                     ? 0
                     : row.ResolveRowIndex(ref previousRowIndex);
+                if (rowIndex > 0) content?.NoteStoredRow(rowIndex, rowIndex);
                 if (row.CompactCount > 0 && rowIndex > 0) {
                     int firstColumn = row.CompactCellAt(0).Column;
                     int lastColumn = row.CompactCellAt(row.CompactCount - 1).Column;
@@ -21,6 +22,7 @@ namespace OfficeIMO.Excel {
                     maxRow = Math.Max(maxRow, rowIndex);
                     minCol = Math.Min(minCol, firstColumn);
                     maxCol = Math.Max(maxCol, lastColumn);
+                    if (content != null) AddCompactContent(row, rowIndex, content);
                 }
 
                 int cellOrdinal = 0;
@@ -55,6 +57,7 @@ namespace OfficeIMO.Excel {
 
                     if (resolvedRow <= 0 || resolvedRow > ExcelA1.MaxRows || resolvedCol <= 0 || resolvedCol > ExcelA1.MaxColumns) continue;
 
+                    if (content != null && ExcelSheetReader.HoldsContent(cell.Markup)) content.Add(resolvedRow, resolvedRow, resolvedCol, resolvedCol);
                     if (resolvedRow < minRow) minRow = resolvedRow;
                     if (resolvedRow > maxRow) maxRow = resolvedRow;
                     if (resolvedCol < minCol) minCol = resolvedCol;
@@ -69,6 +72,16 @@ namespace OfficeIMO.Excel {
             string start = ExcelA1.CellReference(minRow, minCol);
             string end = ExcelA1.CellReference(maxRow, maxCol);
             return start == end ? start : start + ":" + end;
+        }
+
+        private static void AddCompactContent(ExcelGridRow row, int rowIndex, ExcelContentRows content) {
+            int first = 0, last = row.CompactCount - 1;
+            while (first <= last && !HoldsContent(row.CompactCellAt(first))) first++;
+            while (last > first && !HoldsContent(row.CompactCellAt(last))) last--;
+            if (first <= last) content.Add(rowIndex, rowIndex, row.CompactCellAt(first).Column, row.CompactCellAt(last).Column);
+
+            static bool HoldsContent(in ExcelStoredCell cell) => cell.HasFormula || cell.Type == ExcelStoredCellType.Error
+                || cell.TryGetNumber(out _) || cell.Value is { Length: > 0 };
         }
 
         private string ComputeCurrentWorksheetDimension() => ComputeSheetDimensionReference(GetOrCreateSheetData());

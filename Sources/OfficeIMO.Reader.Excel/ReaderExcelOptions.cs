@@ -26,6 +26,13 @@ public sealed class ReaderExcelOptions {
     /// <summary>Number of source rows requested per extraction chunk.</summary>
     public int ChunkRows { get; set; } = 200;
 
+    /// <summary>
+    /// Maximum cell positions projected into table rows across the workbook. Defaults to 1,000,000. Long stretches of blank
+    /// rows are left out and do not count. A worksheet that needs more than is left is not read and reported with a warning,
+    /// or with an <see cref="OfficeLimitExceededException"/> when no worksheet could be read.
+    /// </summary>
+    public long MaxProjectedCells { get; set; } = 1_000_000;
+
     /// <summary>Optional low-level Excel read policy.</summary>
     public ExcelReaderOptions? ReadOptions { get; set; }
 
