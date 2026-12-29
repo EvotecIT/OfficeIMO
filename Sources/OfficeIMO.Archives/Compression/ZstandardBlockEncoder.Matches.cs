@@ -23,8 +23,9 @@ internal sealed partial class ZstandardBlockEncoder {
     // The hash tables of the levels without chains hold a position above some more bits of its hash. When these differ, the
     // candidate is ruled out without a look at its bytes, which are often not in the processor's cache.
     private const int TagBits = 8;
-    // Stream positions are rebased before they can overflow: with a tag they have 24 bits, of which two windows and a block
-    // take less than half. A chain's positions move by a multiple of every chain table's size.
+    // Stream positions are rebased before they can overflow: with a tag they have 24 bits, and two of these windows and a
+    // block after the threshold still fit. A chain's positions move by a multiple of every chain table's size.
+    private const int TaggedWindow = 1 << 21;
     private const int TaggedRebaseThreshold = 1 << 23;
     private const int RebaseThreshold = 1 << 30;
     private const int RebaseUnit = 1 << 24;

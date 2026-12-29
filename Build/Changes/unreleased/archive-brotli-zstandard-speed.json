@@ -5,5 +5,6 @@
     "OfficeIMO.Core",
     "OfficeIMO.Csv"
   ],
-  "description": "Brotli data is read about twice as fast, and written in less than half the time at the default level with smaller files. Zstandard writes about 15% faster at the default level. Compressed Brotli bytes differ from earlier versions."
+  "description": "Brotli data is read about twice as fast and written in less than half the time at the default level, with smaller files, and Zstandard writes about 15% faster at the default level. Compressed Brotli bytes differ from earlier versions.",
+  "pr": 5123
 }

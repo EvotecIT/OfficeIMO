@@ -447,7 +447,7 @@ output, declared history and decompression work. The RFC's windows range from 1 
 16 bytes to 16 MiB minus 16 bytes. The large-window extension is unsupported.
 
 Use `ArchiveCodec.Compress` or `CreateCompressionStream` with `ArchiveCompression.Brotli` for deterministic
-output. Disposing the compression stream finishes it. `Fastest`, `Fast`, `Default`, `Best` and `Smallest` declare 17, 18, 20,
+output. Disposing the compression stream finishes it. `Fastest`, `Fast`, `Default`, `Best` and `Smallest` declare 18, 19, 20,
 20 and 21 window bits respectively. `ArchiveFormat.TarBrotli`
 writes a `.tar.br` with that encoder.
 

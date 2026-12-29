@@ -27,14 +27,13 @@ internal sealed partial class ZstandardBlockEncoder {
     private SequenceStates? _lastOffsets;
     private SequenceStates? _lastMatches;
 
-    /// <param name="window">The frame's window size, a power of two.</param>
+    /// <param name="window">The frame's window size, a power of two. A level without chains looks back 2 MiB at most.</param>
     /// <param name="blockSize">The largest block the caller passes, which also bounds the tables when the whole input is one block.</param>
     /// <param name="level">The compression level.</param>
     /// <param name="dictionary">Content, repeat offsets and tables the frame starts from, or null.</param>
     /// <param name="pooled">Whether the buffers come from the shared pools, which <see cref="Release"/> gives them back to.</param>
     internal ZstandardBlockEncoder(int window, int blockSize, ArchiveCompressionLevel level,
         ZstandardDictionaryData? dictionary = null, bool pooled = false) {
-        _window = window;
         _pooled = pooled;
         (_search, _levelLongBits, _levelShortBits, _levelChainBits, _skipShift, _depth, _nice) = level switch {
             ArchiveCompressionLevel.Fastest => (Search.Single, 0, 16, 0, 5, 0, 0),
@@ -44,7 +43,8 @@ internal sealed partial class ZstandardBlockEncoder {
             _ => (Search.Double, 18, 14, 0, 5, 0, 0)
         };
         _defaultSearch = level == ArchiveCompressionLevel.Default;
-        int prefix = dictionary == null ? 0 : Math.Min(dictionary.Content.Length, window);
+        _window = _search == Search.Chain ? window : Math.Min(window, TaggedWindow);
+        int prefix = dictionary == null ? 0 : Math.Min(dictionary.Content.Length, _window);
         Restart(blockSize, prefix);
         if (dictionary != null) StartFromDictionary(dictionary, prefix);
     }
