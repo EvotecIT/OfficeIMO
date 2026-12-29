@@ -1288,7 +1288,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, layout.FirstVisibleColumn);
             Assert.Equal(18.5d, layout.DefaultRowHeight);
             Assert.False(layout.DefaultRowsHidden);
-            Assert.Equal(11d, layout.DefaultColumnWidth);
+            Assert.Equal((ushort)11, layout.BaseColumnWidth);
+            Assert.Null(layout.ExactDefaultColumnWidth);
             Assert.Equal(XlsSheetVisibility.Visible, layout.VisibilityKind);
             Assert.Equal("Visible", layout.VisibilityName);
             Assert.Equal(1, legacy.Worksheets[1].Visibility);
@@ -1334,7 +1335,8 @@ namespace OfficeIMO.Tests {
             Assert.False(projected.View.ShowZeros);
             Assert.Equal(OfficeIMO.OfficeLength.Points(18.5d), projected.DefaultRowHeight);
             Assert.False(projected.DefaultRowsHidden);
-            Assert.Equal(ExcelColumnWidth.Characters(11d), projected.DefaultColumnWidth);
+            Assert.Null(projected.DefaultColumnWidth);
+            Assert.Equal(11d, projected.BaseColumnWidth);
             ExcelWorksheetViewInfo projectedView = projected.View.Inspect();
             Assert.Equal(120U, projectedView.ZoomScale);
             Assert.Equal(90U, projectedView.ZoomScaleNormal);
@@ -1381,7 +1383,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal(90U, sheetView.ZoomScaleNormal!.Value);
             Assert.Equal("C5", sheetView.TopLeftCell!.Value);
             Assert.Equal(18.5d, sheetFormat.DefaultRowHeight!.Value);
-            Assert.Equal(11d, sheetFormat.DefaultColumnWidth!.Value);
+            // The stored count of characters has no cell padding, so it isn't a width.
+            Assert.Equal(11U, sheetFormat.BaseColumnWidth!.Value);
+            Assert.Null(sheetFormat.DefaultColumnWidth);
             Assert.True(sheetFormat.CustomHeight!.Value);
             Assert.Equal(2, openXmlColumn.OutlineLevel!.Value);
             Assert.True(openXmlColumn.Collapsed!.Value);

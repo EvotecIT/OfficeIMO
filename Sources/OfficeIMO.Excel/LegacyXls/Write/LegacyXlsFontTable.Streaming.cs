@@ -27,6 +27,7 @@ internal sealed partial class LegacyXlsFontTable {
         fontIndex = table.GetOrAddFont(new FontKey(name.Trim(), ToTwips(size), colorIndex, bold: false, italic: false,
             underlineStyle: 0, strikeout: false, outline: false, shadow: false, condense: false, extend: false,
             escapement: LegacyXlsFontEscapement.None, family: family, characterSet: 1));
+        table.AddRequiredDefaultFonts();
         return table;
     }
 }

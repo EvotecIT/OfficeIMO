@@ -572,8 +572,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                             sheet.AddFutureMetadataRecord(pageLayoutViewMetadataRecord!);
                         }
 
-                        if (BiffPageLayoutViewReader.TryRead(pageLayoutViewRecord, out uint? pageLayoutZoomScale)) {
-                            sheet.SetPageLayoutView(true, pageLayoutZoomScale);
+                        if (BiffPageLayoutViewReader.TryRead(pageLayoutViewRecord, out bool pageLayoutView, out uint? pageLayoutZoomScale)) {
+                            sheet.SetPageLayoutView(pageLayoutView, pageLayoutZoomScale);
                         }
 
                         break;
@@ -1238,6 +1238,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             LegacyXlsWorksheet.RequireColumn(column);
             ushort styleIndex = BiffRecordReader.ReadUInt16(payload, 4);
             BiffFormulaValue formulaValue = BiffFormulaValueReader.Read(payload, 6);
+            bool awaitsCalculation = (BiffRecordReader.ReadUInt16(payload, 14) & 0x0001) != 0 && formulaValue.Value is "";
             payload = sharedFormulaState.ToBiff8(payload, 20, row - 1, column - 1);
             BiffSharedFormulaReference? sharedFormulaReference = null;
             bool isSharedFormulaReference = BiffSharedFormulaImportState.TryReadFormulaReference(payload, 20, out BiffSharedFormulaReference formulaReference);
@@ -1289,7 +1290,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 formulaValue.Value,
                 styleIndex,
                 isFormula: true,
-                formulaText: formulaText));
+                formulaText: formulaText,
+                awaitsCalculation: awaitsCalculation));
             sharedFormulaState.RegisterFormulaCell(row, column, sharedFormulaReference, recordOffset);
         }
 
@@ -1763,7 +1765,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return;
             }
 
-            sheet.SetDefaultColumnWidth(width);
+            sheet.SetBaseColumnWidth(width);
         }
 
         private static void ParseDefaultRowHeight(LegacyXlsWorksheet sheet, byte[] payload) {

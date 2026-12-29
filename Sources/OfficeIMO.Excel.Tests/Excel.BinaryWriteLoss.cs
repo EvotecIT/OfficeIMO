@@ -107,7 +107,7 @@ public class ExcelBinaryWriteLossTests {
             source = created.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
-        loaded["Data"].Cell(3, 1).Formula("LAMBDA(x,x+1)(1)");
+        loaded["Data"].Cell(3, 1).Formula("SUM(LAMBDA(x,x+1)(1))");
         var reports = new List<OfficeConversionReport>();
 
         OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() =>

@@ -56,6 +56,9 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>What the package last found this part to relate to first, by kind.</summary>
         internal ExcelFirstRelatedPart?[]? FirstRelated { get; set; }
 
+        /// <summary>The workbook part's cell styles as the document edits them; none until something reads them.</summary>
+        internal object? StylesState;
+
         public override string ToString() => Name;
     }
 

@@ -26,6 +26,38 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Ranges_styled_from_several_threads_keep_every_change() {
+            const int rows = 400;
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            for (int row = 1; row <= rows; row++) {
+                sheet.Cell(row, 1).Value("Item " + row);
+                sheet.Cell(row, 2).Value(row * 1.5);
+                sheet.Cell(row, 3).Value(new DateTime(2025, 1, 1).AddDays(row));
+            }
+
+            OfficeColor[] fills = { OfficeColor.Parse("#C00000"), OfficeColor.Parse("#00B050"), OfficeColor.Parse("#0070C0") };
+            Parallel.For(0, rows * 2, new ParallelOptions { MaxDegreeOfParallelism = 8 }, index => {
+                int row = index / 2 + 1;
+                if (index % 2 == 0) sheet.Range(row, 1, row, 3).Bold = true;
+                else sheet.Range(row, 1, row, 3).FillColor(fills[row % 3]);
+            });
+
+            using var output = new MemoryStream();
+            document.Save(output);
+            output.Position = 0;
+            using ExcelDocument reopened = ExcelDocument.Load(output);
+            for (int row = 1; row <= rows; row++) {
+                for (int column = 1; column <= 3; column++) {
+                    ExcelCell cell = reopened.Sheets[0].Cell(row, column);
+                    Assert.True(cell.GetStyle().Bold);
+                    Assert.Equal(fills[row % 3], cell.GetStyle().FillColor);
+                    Assert.Equal(column == 3, cell.GetStyle().IsDateLike);
+                }
+            }
+        }
+
+        [Fact]
         public void Wrap_text_batch_can_run_in_another_sheets_workbook_batch() {
             string path = Path.Combine(_directoryWithFiles, "WrapTextBatch.CrossSheet.xlsx");
             using (var document = ExcelDocument.Create(path)) {

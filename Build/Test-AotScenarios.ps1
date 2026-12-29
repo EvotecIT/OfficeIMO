@@ -8,7 +8,7 @@ param(
     [string[]] $Scenario = @(),
     [ValidateSet('', 'net10.0')]
     [string] $TargetFramework = '',
-    [ValidateSet('all', 'libraries', 'iwork', 'surfaces', 'tool', 'studio')]
+    [ValidateSet('all', 'all-libraries', 'libraries', 'iwork', 'surfaces', 'tool', 'studio')]
     [string] $ScenarioGroup = 'all',
     # Skips the managed analyzers for the shared libraries. Use it only when another check analyzes OfficeIMO.slnx.
     # The smoke applications keep their analyzers, and the native compiler still reports its own warnings.
@@ -33,7 +33,7 @@ if ([string]::IsNullOrWhiteSpace($RuntimeIdentifier)) {
 }
 
 $scenarios = @(
-    [ordered]@{ id = 'production-libraries'; group = 'libraries'; title = 'Ordinary production library coverage: fully rooted libraries plus bounded Google adapter'; project = 'Sources/OfficeIMO.All.AotSmoke/OfficeIMO.All.AotSmoke.csproj'; targetFramework = 'net10.0' },
+    [ordered]@{ id = 'production-libraries'; group = 'all-libraries'; title = 'Ordinary production library coverage: fully rooted libraries plus bounded Google adapter'; project = 'Sources/OfficeIMO.All.AotSmoke/OfficeIMO.All.AotSmoke.csproj'; targetFramework = 'net10.0' },
     [ordered]@{ id = 'word'; group = 'libraries'; title = 'Word dictionary template binding, save, and reload'; project = 'Sources/OfficeIMO.Word.AotSmoke/OfficeIMO.Word.AotSmoke.csproj'; targetFramework = 'net10.0' },
     [ordered]@{ id = 'excel'; group = 'libraries'; title = 'Excel DataReader, typed, and generic-only dictionary table create, save, and reload'; project = 'Sources/OfficeIMO.Excel.AotSmoke/OfficeIMO.Excel.AotSmoke.csproj'; targetFramework = 'net10.0' },
     [ordered]@{ id = 'powerpoint'; group = 'libraries'; title = 'PowerPoint chart and generic-only dictionary table create, duplicate, save, and reload'; project = 'Sources/OfficeIMO.PowerPoint.AotSmoke/OfficeIMO.PowerPoint.AotSmoke.csproj'; targetFramework = 'net10.0' },
@@ -57,7 +57,7 @@ $scenarios = @(
     ); blockedBlankPageFixtures = @('Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf') }
 )
 
-if (@($scenarios | Where-Object { $_.group -notin @('libraries', 'iwork', 'surfaces', 'tool', 'studio') }).Count -gt 0) {
+if (@($scenarios | Where-Object { $_.group -notin @('all-libraries', 'libraries', 'iwork', 'surfaces', 'tool', 'studio') }).Count -gt 0) {
     throw 'Every NativeAOT scenario must belong to a supported CI group.'
 }
 if ($Scenario.Count -gt 0) {

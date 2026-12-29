@@ -76,6 +76,8 @@ namespace OfficeIMO.Excel {
             private readonly string _cell;
             private readonly string _formula;
             private readonly string _value;
+            private readonly string _inlineString;
+            private readonly string _inlineText;
             private readonly int _descentNamespace;
             private readonly string? _descentAttributeName;
             private char[] _chars = Array.Empty<char>();
@@ -91,6 +93,8 @@ namespace OfficeIMO.Excel {
                 _cell = qualified + "c";
                 _formula = qualified + "f";
                 _value = qualified + "v";
+                _inlineString = qualified + "is";
+                _inlineText = qualified + "t";
             }
 
             internal void Write(ExcelWorksheetGrid grid) {
@@ -178,6 +182,7 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode child = cell.FirstChild;
                 OfficeXmlNode formula = default;
                 OfficeXmlNode value = default;
+                OfficeXmlNode inlineText = default;
                 if (child.Is(Spreadsheet, "f")) {
                     formula = child;
                     if (HasOtherAttributes(formula, FormulaAttributes) || formula.FirstChild.Exists) return false;
@@ -188,11 +193,18 @@ namespace OfficeIMO.Excel {
                     if (value.HasAttributes || value.FirstChild.Exists) return false;
                     child = child.NextSibling;
                 }
+                bool preservesSpace = false;
+                if (child.Is(Spreadsheet, "is")) {
+                    inlineText = child.FirstChild;
+                    if (child.HasAttributes || !inlineText.Is(Spreadsheet, "t") || inlineText.FirstChild.Exists
+                        || inlineText.NextSibling.Exists || !IsPlainText(inlineText, out preservesSpace)) return false;
+                    child = child.NextSibling;
+                }
                 if (child.Exists) return false;
 
                 _text.Append('<').Append(_cell);
                 foreach (string attribute in CellAttributes) AppendAttribute(attribute, cell.Attribute(attribute));
-                if (formula.IsNone && value.IsNone) {
+                if (formula.IsNone && value.IsNone && inlineText.IsNone) {
                     _text.Append(" />");
                     return true;
                 }
@@ -207,8 +219,20 @@ namespace OfficeIMO.Excel {
                     _text.Append('<').Append(_value);
                     AppendLeafContent(_value, value.InnerText);
                 }
+                if (inlineText.Exists) {
+                    _text.Append('<').Append(_inlineString).Append("><").Append(_inlineText);
+                    if (preservesSpace) AppendAttribute("xml:space", "preserve");
+                    AppendLeafContent(_inlineText, inlineText.InnerText);
+                    AppendEnd(_inlineString);
+                }
                 AppendEnd(_cell);
                 return true;
+            }
+
+            /// <summary>Whether a text element has no attribute, or only the one that preserves its outer spaces.</summary>
+            private static bool IsPlainText(OfficeXmlNode text, out bool preservesSpace) {
+                preservesSpace = text.Attribute(OfficeXmlNamespaces.Xml, "space") == "preserve";
+                return text.Tree!.AttributeCountOf(text.Node) == (preservesSpace ? 1 : 0);
             }
 
             private void AppendLeafContent(string name, string text) {

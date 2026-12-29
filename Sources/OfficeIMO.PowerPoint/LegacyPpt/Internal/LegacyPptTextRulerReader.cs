@@ -20,10 +20,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 }
                 short? defaultTabSize = (mask & 1U) != 0 ? cursor.ReadInt16() : null;
                 bool hasUnprojectedFormatting = defaultTabSize < 0;
-                IReadOnlyList<LegacyPptTabStop> tabStops = (mask & (1U << 2)) != 0
+                IReadOnlyList<LegacyPptTabStop>? tabStops = (mask & (1U << 2)) != 0
                     ? LegacyPptTextPropertyReader.ReadTabStops(cursor)
-                    : Array.Empty<LegacyPptTabStop>();
-                hasUnprojectedFormatting |= tabStops.Count > PowerPointParagraph.MaximumTabStops;
+                    : null;
+                hasUnprojectedFormatting |= tabStops?.Count > PowerPointParagraph.MaximumTabStops;
                 var levels = new List<LegacyPptTextRulerLevel>();
                 for (ushort level = 0; level < 5; level++) {
                     short? leftMargin = (mask & (1U << (3 + level))) != 0

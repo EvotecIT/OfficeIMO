@@ -68,7 +68,12 @@ internal static partial class XlsbWorksheetCellExtractor {
             if (members.Any(member => occupied.Contains((member.Row, member.Column)))) throw new NotSupportedException("Native XLSB array formula ranges cannot overlap.");
             foreach (var member in members) {
                 occupied.Add((member.Row, member.Column));
-                var converted = XlsbWorksheetPartWriter.WithFormula(member, reference);
+                byte[] memberReference = reference;
+                if (member.Kind == XlsbWriteCellKind.FormulaText && member.Value is "" && member.FormulaPayload is { Length: > 0 } own && (own[0] & 2) != 0) {
+                    // The array has no result yet, which its reference to the group has to say too.
+                    memberReference = (byte[])reference.Clone(); memberReference[0] |= 2;
+                }
+                var converted = XlsbWorksheetPartWriter.WithFormula(member, memberReference);
                 if (member.Row == top && member.Column == left) {
                     converted.FormulaGroup = new XlsbGeneratedRecord(426, definition);
                     if (dynamic) converted.CellMetadataIndex = dynamicArrayIndex;
