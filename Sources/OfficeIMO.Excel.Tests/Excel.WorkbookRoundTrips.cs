@@ -189,6 +189,8 @@ public sealed class ExcelWorkbookRoundTrips {
     [InlineData("SUM(Data!AddOne(SEQUENCE(3)))", true)]
     [InlineData("'Q1.xlabel'!AddOne(2)", true)]
     [InlineData("Tools.xlam!Rate(2)", false)]
+    [InlineData("Tools.xlt!Rate(2)", false)]
+    [InlineData("Tools.xltm!Rate(2)", false)]
     [InlineData("'Old rates.xlsm'!Rate(2)", false)]
     [InlineData("[Book.xlsx]Data!Rate(2)", false)]
     public void FormulaWithAnArrayInsideIsStoredAsExcelStoresIt(string formula, bool dynamic) {
