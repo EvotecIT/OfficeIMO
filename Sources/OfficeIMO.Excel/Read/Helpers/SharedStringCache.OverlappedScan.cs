@@ -1,5 +1,12 @@
 namespace OfficeIMO.Excel {
     internal sealed partial class SharedStringCache {
+        private const int MaximumScanHelpers = 3;
+
+        /// <summary>The threads a table may use beside the reader's own, which counts towards the caller's limit.</summary>
+        internal static int GetScanHelperLimit(ExcelExecutionPolicy execution) =>
+            !execution.AllowsBackgroundProcessing ? 0
+            : execution.MaxDegreeOfParallelism is int maximumDegree ? Math.Min(MaximumScanHelpers, maximumDegree - 1) : MaximumScanHelpers;
+
         /// <summary>
         /// Indexes a large table while its part is still being inflated: finished ranges of items go to pool threads,
         /// and the inflating thread takes the rest. Every range gets the checks a single scan makes, and a range that
@@ -9,13 +16,13 @@ namespace OfficeIMO.Excel {
             // Smaller tables are read about as fast on one thread and need no other one to start.
             private const int MinimumPartBytes = 1024 * 1024;
             private const int RangeBytes = 512 * 1024;
-            private const int MaximumHelpers = 3;
             private readonly SharedStringCache _owner;
             private readonly List<(TableScan Scan, ExcelBackgroundWork<bool> Work)> _ranges = new();
             private TableHeader _header;
             private byte[]? _bytes;
             private bool _declined;
             private int _next;
+            private int _searched;
             private int _helpers;
             private int _running;
 
@@ -27,7 +34,7 @@ namespace OfficeIMO.Excel {
                 if (_declined) return;
                 if (_bytes == null) {
                     if (total < MinimumPartBytes || !TryReadTableHeader(buffer, written, out _header)
-                        || (_helpers = ExcelParallelReadBudget.Reserve(MaximumHelpers)) == 0) {
+                        || (_helpers = ExcelParallelReadBudget.Reserve(_owner._scanHelpers)) == 0) {
                         _declined = true;
                         return;
                     }
@@ -35,7 +42,9 @@ namespace OfficeIMO.Excel {
                     _next = _header.Position;
                 }
                 while (written - _next >= RangeBytes && Volatile.Read(ref _running) < _helpers) {
-                    int end = FindLastItemEnd(buffer, _next, written);
+                    // A long item may span many calls, so bytes already searched are skipped, except for a closing tag they cut.
+                    int end = FindLastItemEnd(buffer, Math.Max(_next, _searched - _header.PrefixLength - 4), written);
+                    _searched = written;
                     if (end < 0) return;
                     var scan = new TableScan(_next, end, isLast: false);
                     Interlocked.Increment(ref _running);

@@ -75,9 +75,10 @@ namespace OfficeIMO.Excel {
             List<TextEntry> parsed = IndexEntryPool.Rent((int)count);
             var composed = default(ComposedText);
             foreach (TableScan scan in scans) {
-                if (scan.Composed.Length != 0) {
+                // Empty rich text refers to the composed text without adding to it, so a buffer counts even when nothing was written.
+                if (scan.Composed.Bytes != null) {
                     int offset = composed.Length;
-                    if (offset == 0) {
+                    if (composed.Bytes == null) {
                         composed = scan.Composed;
                         scan.Composed = default;
                     } else {

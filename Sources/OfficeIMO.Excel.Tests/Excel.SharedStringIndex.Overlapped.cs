@@ -49,6 +49,28 @@ public sealed partial class SharedStringIndexTests {
         Assert.Throws<OfficeLimitExceededException>(() => tooLong.Get(0));
     }
 
+    [Fact]
+    public void OverlappedTable_ReadsAnItemLongerThanARange() {
+        string text = new string('x', 1200 * 1024);
+        string items = "<si><t>first</t></si><si><t>" + text + "</t></si>" + CreateLargeTable("").Items;
+        using SharedStringCache cache = BuildWhileInflating(items, "", 1001, new ExcelReaderOptions { MaxSharedStringItemCharacters = text.Length });
+        Assert.Equal("first", cache.Get(0));
+        Assert.Equal(text, cache.Get(1));
+        Assert.Equal("run0", cache.Get(2));
+        Assert.Equal(50002, cache.Count);
+    }
+
+    [Theory]
+    [InlineData(null, 3)]
+    [InlineData(8, 3)]
+    [InlineData(3, 2)]
+    [InlineData(2, 1)]
+    [InlineData(1, 0)]
+    public void OverlappedTable_CountsTheReaderTowardsTheParallelLimit(int? maximumDegree, int expected) {
+        var execution = new ExcelExecutionPolicy { MaxDegreeOfParallelism = maximumDegree };
+        Assert.Equal(expected, SharedStringCache.GetScanHelperLimit(execution));
+    }
+
     // About two megabytes, with text that has to be decoded or joined in every range.
     private static (string Items, List<string> Expected) CreateLargeTable(string prefix) {
         var items = new StringBuilder();

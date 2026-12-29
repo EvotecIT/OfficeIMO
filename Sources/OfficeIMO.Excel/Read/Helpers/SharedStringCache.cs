@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel {
 
         private readonly ExcelPartRef _workbook;
         private readonly Func<OpenXmlPartProgress?, Stream>? _openPartStream;
-        private readonly bool _allowOverlap;
+        private readonly int _scanHelpers;
         private readonly bool _preferDom;
         private readonly bool _reportMalformedXml;
         private readonly bool _keepUnmarkedWhitespace;
@@ -45,7 +45,7 @@ namespace OfficeIMO.Excel {
             _keepUnmarkedWhitespace = keepUnmarkedWhitespace;
             _reportMalformedXml = reportMalformedXml;
             _preferDom = false;
-            _allowOverlap = options.Execution.AllowsBackgroundProcessing;
+            _scanHelpers = GetScanHelperLimit(options.Execution);
             _maxSharedStringItems = options.MaxSharedStringItems;
             _maxSharedStringItemCharacters = options.MaxSharedStringItemCharacters;
             _maxSharedStringCharacters = options.MaxSharedStringCharacters;
@@ -114,7 +114,7 @@ namespace OfficeIMO.Excel {
         private List<string>? LoadItems() {
             _cancellationToken.ThrowIfCancellationRequested();
             if (_openPartStream != null) {
-                OverlappedScan? overlapped = _allowOverlap ? new OverlappedScan(this) : null;
+                OverlappedScan? overlapped = _scanHelpers > 0 ? new OverlappedScan(this) : null;
                 Stream? stream = _openPartStream(overlapped);
                 try {
                     if (stream is OpenXmlPooledPartStream pooled
