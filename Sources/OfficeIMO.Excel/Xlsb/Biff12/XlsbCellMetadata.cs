@@ -118,13 +118,15 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             var futureCounts = new Dictionary<string, uint>(StringComparer.Ordinal);
             var kinds = new HashSet<uint>();
             string store = string.Empty;
-            bool inCellBlocks = false;
+            bool hasTypes = false, inCellBlocks = false;
             int end = 0;
             uint declared = 0, count = 0;
             foreach (XlsbRecord record in records) {
                 var cursor = new XlsbBinaryCursor(record.Data);
                 switch (record.Type) {
                     case BrtBeginEsmdtinfo:
+                        if (hasTypes) throw Damaged("repeats a collection");
+                        hasTypes = true;
                         Begin(BrtEndEsmdtinfo, cursor.ReadUInt32());
                         break;
                     case BrtMdtinfo:
@@ -200,6 +202,9 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
             if (name != null) XlsbPayloadWriter.WriteWideString(payload, name);
             return payload.ToArray();
         }
+
+        /// <summary>The one-based block that a BrtCellMeta or BrtValueMeta payload names, or 0, which is no block, when it is cut off.</summary>
+        internal static uint ReadBlock(byte[] data) => data.Length < sizeof(uint) ? 0U : BitConverter.ToUInt32(data, 0);
 
         /// <summary>The BrtCellMeta or BrtValueMeta payload that names <paramref name="oneBasedIndex"/>.</summary>
         internal static byte[] CellMetadata(uint oneBasedIndex) => UInt32s(oneBasedIndex);

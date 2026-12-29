@@ -51,20 +51,18 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Adds a rich value for each error without looking for one that is there already, and returns their zero-based indexes.</summary>
         internal static IReadOnlyList<uint> AppendRichValues(OfficeXmlNode values, OfficeXmlNode structures, IReadOnlyList<RichValueError> errors) {
-            static string Layout(IEnumerable<(string? Name, string? Type)> keys) => string.Join("\u0001", keys.Select(static key => key.Name + "\u0002" + key.Type));
             var layouts = new Dictionary<string, uint>(StringComparer.Ordinal);
             List<OfficeXmlNode> existing = RichElements(structures, "s");
             for (int index = 0; index < existing.Count; index++) {
                 if (existing[index].Attribute("t") != "_error") continue;
-                string layout = Layout(RichElements(existing[index], "k").Select(static key => (key.Attribute("n"), key.Attribute("t"))));
+                string layout = RichValueError.CreateLayoutKey(RichValueErrorLookup.ReadLayout(RichElements(existing[index], "k")));
                 if (!layouts.ContainsKey(layout)) layouts.Add(layout, (uint)index);
             }
             uint structureCount = (uint)existing.Count, valueCount = (uint)RichElements(values, "rv").Count;
             var added = new List<uint>(errors.Count);
             foreach (RichValueError error in errors) {
-                string layout = Layout(error.Fields.Select(static field => ((string?)field.Name, (string?)field.Type)));
-                if (!layouts.TryGetValue(layout, out uint structure)) {
-                    layouts.Add(layout, structure = structureCount++);
+                if (!layouts.TryGetValue(error.LayoutKey, out uint structure)) {
+                    layouts.Add(error.LayoutKey, structure = structureCount++);
                     AppendRichStructure(structures, error.Fields);
                 }
                 AppendRichValue(values, structure, error.Fields);

@@ -136,6 +136,9 @@ namespace OfficeIMO.Tests {
         [InlineData("wrong count")]
         [InlineData("broken values")]
         [InlineData("no values")]
+        [InlineData("missing field")]
+        [InlineData("repeated types")]
+        [InlineData("cut-off cell record")]
         [InlineData("cell names a missing block")]
         public void RichValueErrors_ADamagedXlsbOpensAndDoesNotTakeNewErrors(string damage) {
             byte[] xlsb = CreateEmptyArrayError().ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
@@ -146,6 +149,16 @@ namespace OfficeIMO.Tests {
                 "wrong count" => EditRecord(xlsb, "metadata.bin", 339, static data => new byte[4].Concat(data.Skip(4)).ToArray()),
                 "broken values" => EditPart(xlsb, "rdrichvalue.xml", static _ => System.Text.Encoding.UTF8.GetBytes("<broken")),
                 "no values" => EditPart(xlsb, "rdrichvalue.xml", static _ => System.Text.Encoding.UTF8.GetBytes("<rvData xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata\" count=\"0\"/>")),
+                "missing field" => EditPart(xlsb, "rdrichvalue.xml", static (string xml) => System.Text.RegularExpressions.Regex.Replace(xml, @"<(\w+:)?v>13</(\w+:)?v>", string.Empty)),
+                "repeated types" => EditPart(xlsb, "metadata.bin", static (byte[] content) => {
+                    var records = OfficeIMO.Excel.Xlsb.Biff12.XlsbRecordReader.ReadAll(new MemoryStream(content)).ToList();
+                    int types = records.FindIndex(static record => record.Type == 334), end = records.FindIndex(static record => record.Type == 336);
+                    records.InsertRange(end + 1, records.GetRange(types, end - types + 1));
+                    using var output = new MemoryStream();
+                    foreach (var record in records) OfficeIMO.Excel.Xlsb.Biff12.XlsbRecordWriter.Write(output, record.Type, record.Data);
+                    return output.ToArray();
+                }),
+                "cut-off cell record" => EditRecord(xlsb, "sheet1.bin", 50, static _ => new byte[] { 1, 0 }),
                 _ => EditRecord(xlsb, "sheet1.bin", 50, static _ => new byte[] { 2, 0, 0, 0 })
             };
             using var loaded = ExcelDocument.Load(new MemoryStream(xlsb));
@@ -161,6 +174,24 @@ namespace OfficeIMO.Tests {
             Assert.Contains("rich values", refused.Message, StringComparison.Ordinal);
             using var saved = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report })));
             Assert.Equal("#VALUE!", saved["Data"].Cell(1, 9).GetValue().Value);
+        }
+
+        [Fact]
+        public void RichValueErrors_ManyValuesOfALongStructureShareItsText() {
+            const string ns = "xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2017/richdata\"";
+            const int count = 20_000;
+            static OfficeIMO.OpenXml.Internal.OfficeXmlNode Parse(string xml) => OfficeIMO.Excel.Xlsb.XlsbWorkbookReader.ParseRichData(System.Text.Encoding.UTF8.GetBytes(xml));
+            // The names alone would take 8 GB if each value held a copy.
+            string keys = "<k n=\"errorType\" t=\"i\"/><k n=\"" + new string('n', 200_000) + "\" t=\"i\"/>";
+            var structures = Parse($"<rvStructures {ns}><s t=\"_error\">{keys}</s><s t=\"_error\">{keys}</s><s t=\"_error\"><k n=\"errorType\" t=\"i\"/><k n=\"n\" t=\"i\"/></s></rvStructures>");
+            var values = Parse($"<rvData {ns}>" + string.Concat(Enumerable.Range(0, count).Select(index => $"<rv s=\"0\"><v>8</v><v>{index}</v></rv>"))
+                + "<rv s=\"1\"><v>8</v><v>5</v></rv><rv s=\"2\"><v>8</v><v>5</v></rv></rvData>");
+
+            Func<uint, RichValueError?> decode = RichValueErrorLookup.CreateDecoder(values, structures);
+            string[] identities = Enumerable.Range(0, count + 2).Select(index => decode((uint)index)!.Key).ToArray();
+
+            Assert.Equal(count + 1, identities.Distinct().Count());
+            Assert.Equal(identities[5], identities[count]);
         }
 
         private static ExcelDocument CreateEmptyArrayError() {

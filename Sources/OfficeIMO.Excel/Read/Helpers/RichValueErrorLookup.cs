@@ -117,16 +117,18 @@ namespace OfficeIMO.Excel {
             return new RichValueErrorLookup(errors);
         }
 
-        /// <summary>Throws when the rich values are damaged: another root, a wrong count, or a reference to an entry that isn't there.</summary>
+        /// <summary>Throws when the rich values are damaged: another root, a wrong count, a reference to an entry that isn't there, or fields that don't fit the structure.</summary>
         internal static void CheckReferences(OfficeXmlNode values, OfficeXmlNode structures, IEnumerable<uint?> usedValues) {
             OfficeXmlNode[] richValues = Bounded(values, "rv", rich: true);
-            uint structureCount = (uint)Bounded(structures, "s", rich: true).Length;
+            int[] fieldCounts = Bounded(structures, "s", rich: true).Select(static structure => Bounded(structure, "k", rich: true).Length).ToArray();
+            uint structureCount = (uint)fieldCounts.Length;
             if (!values.Is(RichData, "rvData") || !structures.Is(RichData, "rvStructures")
                 || (values.UInt32Attribute("count") ?? (uint)richValues.Length) != (uint)richValues.Length
                 || (structures.UInt32Attribute("count") ?? structureCount) != structureCount
                 || usedValues.Any(value => value >= (uint)richValues.Length)
-                || richValues.Any(value => !TryIndex(value, "s", out uint structure) || structure >= structureCount)) {
-                throw new InvalidDataException("The rich values have a wrong count or name an entry that isn't there.");
+                || richValues.Any(value => !TryIndex(value, "s", out uint structure) || structure >= structureCount
+                    || Bounded(value, "v", rich: true).Length != fieldCounts[structure])) {
+                throw new InvalidDataException("The rich values have a wrong count, name an entry that isn't there or don't fit their structure.");
             }
         }
 
@@ -135,7 +137,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode[] richValues = Bounded(values, "rv", rich: true);
             OfficeXmlNode[] richStructures = Bounded(structures, "s", rich: true);
             var valueErrors = new Dictionary<uint, RichValueError?>();
-            var keyLayouts = new Dictionary<uint, (string Name, string Type)[]?>();
+            var keyLayouts = new Dictionary<uint, ((string Name, string Type)[] Fields, string Key)?>();
             return DecodeValue;
 
             RichValueError? DecodeValue(uint valueIndex) {
@@ -148,18 +150,25 @@ namespace OfficeIMO.Excel {
                     if (structure.Attribute("t") == "_error") {
                         if (!keyLayouts.TryGetValue(structureIndex, out var layout)) {
                             OfficeXmlNode[] keys = Bounded(structure, "k", rich: true);
-                            layout = HasErrorLayout(keys) ? keys.Select(static key => (key.Attribute("n") ?? string.Empty, key.Attribute("t") ?? string.Empty)).ToArray() : null;
+                            layout = null;
+                            if (HasErrorLayout(keys)) {
+                                (string Name, string Type)[] fields = ReadLayout(keys);
+                                layout = (fields, RichValueError.CreateLayoutKey(fields));
+                            }
                             keyLayouts.Add(structureIndex, layout);
                         }
                         OfficeXmlNode[] entries = Bounded(value, "v", rich: true);
-                        if (layout?.Length == entries.Length)
-                            error = new RichValueError(layout.Select((key, index) => (key.Name, key.Type, entries[index].InnerText)).ToArray());
+                        if (layout is { } known && known.Fields.Length == entries.Length)
+                            error = new RichValueError(known.Fields.Select((key, index) => (key.Name, key.Type, entries[index].InnerText)).ToArray(), known.Key);
                     }
                 }
                 valueErrors.Add(valueIndex, error);
                 return error;
             }
         }
+
+        internal static (string Name, string Type)[] ReadLayout(IEnumerable<OfficeXmlNode> keys) =>
+            keys.Select(static key => (key.Attribute("n") ?? string.Empty, key.Attribute("t") ?? string.Empty)).ToArray();
 
         internal static OfficeXmlNode FindValueBlock(OfficeXmlNode futureBlock) {
             foreach (OfficeXmlNode extension in futureBlock.Child(Spreadsheet, "extLst").Children(Spreadsheet, "ext")) {

@@ -893,14 +893,14 @@ namespace OfficeIMO.Excel.Xlsb {
                         break;
                     case XlsbCellMetadata.BrtCellMeta when inSheetData:
                         // BrtCellMeta describes the cell record that follows it.
-                        cellMetadata = new XlsbBinaryCursor(record.Data).ReadUInt32();
+                        cellMetadata = XlsbCellMetadata.ReadBlock(record.Data);
                         if (!workbook.DynamicArrayBlocks.Contains(cellMetadata)) PreserveRecord(options, workbook, partName, record);
                         break;
                     case XlsbCellMetadata.BrtValueMeta when inSheetData:
-                        uint valueBlock = new XlsbBinaryCursor(record.Data).ReadUInt32();
+                        uint valueBlock = XlsbCellMetadata.ReadBlock(record.Data);
                         valueMetadata = workbook.FindRichError(valueBlock);
                         // A block added later must not become the one this cell names.
-                        if (valueBlock > (uint)workbook.ValueMetadataBlocks.Count) workbook.HasUnreadableRichValues = true;
+                        if (valueBlock == 0U || valueBlock > (uint)workbook.ValueMetadataBlocks.Count) workbook.HasUnreadableRichValues = true;
                         if (valueMetadata == 0U) PreserveRecord(options, workbook, partName, record);
                         break;
                     case BrtCellBlank:
