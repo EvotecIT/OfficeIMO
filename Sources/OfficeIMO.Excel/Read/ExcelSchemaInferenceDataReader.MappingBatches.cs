@@ -12,7 +12,7 @@ internal sealed partial class ExcelSchemaInferenceDataReader {
         ExcelSheetReader.CanCaptureMappingBatch(_inner);
 
     private ExcelSchemaInferenceDataReader(ExcelSchemaInferenceDataReader source,
-        DbDataReader inner, List<object[]> samples, bool replayOnly) {
+        DbDataReader inner, List<ExcelSampledRow> samples, bool replayOnly) {
         _inner = inner;
         _culture = source._culture;
         _dateSystem = source._dateSystem;
@@ -37,17 +37,17 @@ internal sealed partial class ExcelSchemaInferenceDataReader {
                     _sampledRows.GetRange(_sampleIndex, count), replayOnly: true);
             } catch { metadata!.Dispose(); throw; }
             _sampleIndex += count;
-            _sampledCurrentRow = null;
+            _sampledCurrentRow = default;
             SetUtf8TextCursor(false);
             return true;
         }
         if (!ExcelSheetReader.TryCaptureMappingBatch(_inner, preferredBatchSize, ct, out var rows, out count))
             return false;
         if (rows is not null) {
-            try { batch = new ExcelSchemaInferenceDataReader(this, rows, new List<object[]>(), replayOnly: false); }
+            try { batch = new ExcelSchemaInferenceDataReader(this, rows, new List<ExcelSampledRow>(), replayOnly: false); }
             catch { rows.Dispose(); throw; }
         }
-        _sampledCurrentRow = null;
+        _sampledCurrentRow = default;
         SetUtf8TextCursor(false);
         return true;
     }

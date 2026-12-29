@@ -317,6 +317,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     int cellIndex = rowOffset + ordinal;
+                    if (UsesSparseRows) ResetSparseCell(cellIndex);
                     bool sharedFormulaFollower = false;
                     bool hasCachedValue = false;
                     int valueStart = -1;

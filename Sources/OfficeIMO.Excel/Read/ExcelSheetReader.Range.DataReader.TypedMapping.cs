@@ -144,9 +144,10 @@ namespace OfficeIMO.Excel {
             internal int QualifyUnloadedNonNullTypedMapping(int ordinal, byte target) {
                 EnsureNotDisposed();
                 int cellIndex = _currentRowOffset + ordinal;
-                if (_formulaLengths != null && _formulaLengths[cellIndex] >= 0) return TypedMappingRejected;
                 byte encodedKind = _cellKinds![cellIndex];
                 Utf8CellKind kind = (Utf8CellKind)(encodedKind & CellKindMask);
+                if (kind == Utf8CellKind.Missing) return TypedMappingRejected;
+                if (_formulaLengths != null && _formulaLengths[cellIndex] >= 0) return TypedMappingRejected;
                 int valueLength = _valueLengths![cellIndex];
                 if (valueLength < 0 && !(kind == Utf8CellKind.SharedString && valueLength == SharedStringIndexValueLength)) {
                     return TypedMappingRejected;
@@ -174,9 +175,10 @@ namespace OfficeIMO.Excel {
             internal bool CanUseTypedMappingGetter(int ordinal, Type targetType, bool requireNonNull) {
                 EnsureNotDisposed();
                 int cellIndex = _currentRowOffset + ordinal;
-                if (_formulaLengths != null && _formulaLengths[cellIndex] >= 0) return false;
                 byte encodedKind = _cellKinds![cellIndex];
                 Utf8CellKind kind = (Utf8CellKind)(encodedKind & CellKindMask);
+                if (kind == Utf8CellKind.Missing) return false;
+                if (_formulaLengths != null && _formulaLengths[cellIndex] >= 0) return false;
                 if (requireNonNull && _valueLengths![cellIndex] < 0
                     && !(kind == Utf8CellKind.SharedString
                         && _valueLengths[cellIndex] == SharedStringIndexValueLength)) {
