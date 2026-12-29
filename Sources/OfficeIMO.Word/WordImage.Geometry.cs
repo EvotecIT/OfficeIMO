@@ -43,7 +43,9 @@ public partial class WordImage {
         OfficeXmlNode pictureExtent = ImagePicture.Child(WordXml.Pic, "spPr").Child(WordXml.A, "xfrm").Child(WordXml.A, "ext");
         string axis = horizontal ? "cx" : "cy";
         string emus = value.ToEmus().ToString(CultureInfo.InvariantCulture);
+        (long, long) room = WordRotatedFrame.Room(ImageFrame, Rotation);
         extent.SetAttribute(axis, emus);
+        WordRotatedFrame.Update(ImageFrame, room, WordRotatedFrame.Room(ImageFrame, Rotation));
         if (!pictureExtent.IsNone) pictureExtent.SetAttribute(axis, emus);
         MarkImageChanged();
     }

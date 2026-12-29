@@ -255,6 +255,8 @@ namespace OfficeIMO.Word {
         internal Dictionary<string, WordBibliographySource> BibliographySourceValues =>
             (_bibliography ??= WordBibliography.Read(this)).Sources;
 
+        internal WordBibliography? Bibliography => _bibliography;
+
         private WordBibliography? _bibliography;
 
         /// <summary>

@@ -54,7 +54,8 @@ internal static partial class WordThemeDefaults {
             }
 
             OfficeXmlNode appearance = default;
-            if (id == "Normal" || type == "paragraph" && WordXml.ParseOnOff(existing.WAttr("default")) == true) {
+            bool bodyStyle = id == "Normal" || type == "paragraph" && WordXml.ParseOnOff(existing.WAttr("default")) == true;
+            if (bodyStyle) {
                 appearance = CreateBody(styles, theme);
             } else if (id == "Title") {
                 appearance = CreateTitle(styles, theme);
@@ -68,6 +69,11 @@ internal static partial class WordThemeDefaults {
             if (appearance.IsNone) continue;
 
             OfficeXmlNode run = existing.GetOrAddChild(W, "rPr", WordXml.StyleOrder);
+            if (bodyStyle) {
+                // The document defaults have the text color. On the default style it would win over the header text of table styles.
+                appearance.WChild("rPr").RemoveChildren(W, "color");
+                run.RemoveChildren(W, "color");
+            }
             foreach (OfficeXmlNode child in appearance.WChild("rPr").Children()) SetVisualChild(run, child, WRPrView.Order);
             OfficeXmlNode spacing = appearance.WChild("pPr").WChild("spacing");
             if (spacing.Exists) SetVisualChild(existing.GetOrAddChild(W, "pPr", WordXml.StyleOrder), spacing, WPPrView.Order);

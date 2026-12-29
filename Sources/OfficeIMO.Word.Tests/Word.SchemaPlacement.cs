@@ -132,8 +132,101 @@ public sealed class WordSchemaPlacementTests {
         Assert.Null(reopened.Rotation);
     }
 
+    [Theory]
+    [InlineData(30, 137176, 257948)]
+    [InlineData(90, 0, 0)]
+    public void ATurnedPictureGetsRoomForItsCorners(double angle, long horizontal, long vertical) {
+        using WordDocument document = WordDocument.Create();
+        document.AddImage(new MemoryStream(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")),
+            OfficeLength.Points(100), OfficeLength.Points(70));
+        WordImage image = Assert.Single(document.Images);
+        image.Rotation = angle;
+        image.Width = OfficeLength.Points(100);
+
+        WithSaved(document, main => {
+            DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent room = main.Document!.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent>().Single();
+            Assert.Equal((horizontal, vertical, horizontal, vertical), (room.LeftEdge!.Value, room.TopEdge!.Value, room.RightEdge!.Value, room.BottomEdge!.Value));
+        });
+        image.Rotation = null;
+        WithSaved(document, main => Assert.Equal(0L, main.Document!.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent>().Single().TopEdge!.Value));
+    }
+
     [Fact]
-    public void RotatingALoadedShapeAlsoTurnsItsOlderCopy() {
+    public void ResizingATurnedShapeKeepsRoomForItsCorners() {
+        using WordDocument document = WordDocument.Create();
+        document.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(200), OfficeLength.Points(140));
+        WordShape shape = Assert.Single(document.Paragraphs, paragraph => paragraph.IsShape).Shape!;
+        (long, long) before = Room();
+        shape.Rotation = 30;
+        shape.Width = OfficeLength.Points(100);
+        shape.Height = OfficeLength.Points(70);
+        Assert.Equal((before.Item1 + 137176L, before.Item2 + 257948L), Room());
+        shape.Rotation = null;
+        Assert.Equal(before, Room());
+
+        (long, long) Room() {
+            (long, long) room = default;
+            WithSaved(document, main => {
+                var extent = main.Document!.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent>().SingleOrDefault();
+                room = (extent?.LeftEdge?.Value ?? 0L, extent?.TopEdge?.Value ?? 0L);
+            });
+            return room;
+        }
+    }
+
+    [Fact]
+    public void AShadowMarginStaysWhenTheFileHasNoRoomForTheAngle() {
+        using WordDocument document = WordDocument.Create();
+        document.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(70));
+        document.Paragraphs[0].Edit(paragraph => {
+            paragraph.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent>().ToList().ForEach(extent => extent.Remove());
+            paragraph.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Extent>().Single().InsertAfterSelf(
+                new DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent { LeftEdge = 20000L, TopEdge = 20000L, RightEdge = 20000L, BottomEdge = 20000L });
+            paragraph.Descendants<DocumentFormat.OpenXml.Drawing.Transform2D>().Single().Rotation = 30 * 60000;
+        });
+        using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        WordShape shape = loaded.Paragraphs.First(paragraph => paragraph.IsShape).Shape!;
+
+        shape.Rotation = null;
+        Assert.Equal(20000L, Top());
+        shape.Rotation = 30;
+        Assert.Equal(20000L + 257948L, Top());
+        shape.Rotation = null;
+        Assert.Equal(20000L, Top());
+
+        long Top() {
+            using var saved = WordprocessingDocument.Open(new MemoryStream(loaded.ToBytes()), false);
+            return saved.MainDocumentPart!.Document!.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.EffectExtent>().Single().TopEdge!.Value;
+        }
+    }
+
+    [Fact]
+    public void TurningOneShapeOfACanvasLeavesItsFrameAlone() {
+        using WordDocument document = WordDocument.Create();
+        document.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(40));
+        document.Paragraphs[0].Edit(paragraph => {
+            string xml = paragraph.InnerXml;
+            int start = xml.IndexOf("<wps:wsp", StringComparison.Ordinal), end = xml.IndexOf("</wps:wsp>", StringComparison.Ordinal) + "</wps:wsp>".Length;
+            string shapes = xml.Substring(start, end - start);
+            const string canvas = "http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas";
+            paragraph.InnerXml = (xml.Substring(0, start) + "<wpc:wpc xmlns:wpc=\"" + canvas + "\"><wpc:bg/><wpc:whole/>" + shapes + shapes + "</wpc:wpc>" + xml.Substring(end))
+                .Replace("uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"", "uri=\"" + canvas + "\"");
+        });
+        using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        WordShape shape = loaded.Paragraphs.First(paragraph => paragraph.IsShape).Shape!;
+
+        shape.Rotation = 30;
+
+        using var saved = WordprocessingDocument.Open(new MemoryStream(loaded.ToBytes()), false);
+        var frame = saved.MainDocumentPart!.Document!.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Inline>().Single();
+        Assert.Equal(new[] { 30 * 60000, 0 }, frame.Descendants<DocumentFormat.OpenXml.Drawing.Transform2D>().Select(transform => transform.Rotation?.Value ?? 0));
+        Assert.Equal(0L, frame.EffectExtent?.TopEdge?.Value ?? 0L);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RotatingALoadedShapeAlsoTurnsItsOlderCopy(bool twoShapes) {
         using WordDocument created = WordDocument.Create();
         created.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(40));
         created.Paragraphs[0].Edit(paragraph => {
@@ -141,13 +234,18 @@ public sealed class WordSchemaPlacementTests {
             string drawing = run.Substring(run.IndexOf("<w:drawing", StringComparison.Ordinal));
             drawing = drawing.Substring(0, drawing.IndexOf("</w:drawing>", StringComparison.Ordinal) + "</w:drawing>".Length);
             paragraph.InnerXml = run.Replace(drawing, "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\">" +
-                "<mc:Choice Requires=\"wps\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">" + drawing +
-                "</mc:Choice><mc:Fallback><w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:100pt;height:40pt;rotation:15\"/></w:pict></mc:Fallback></mc:AlternateContent>");
+                "<mc:Choice Requires=\"wps\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">" + drawing + (twoShapes ? drawing : "") +
+                "</mc:Choice><mc:Fallback><w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:100pt;height:40pt;rotation:15\"/></w:pict>" + (twoShapes ? "<w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"rotation:15\"/></w:pict>" : "") + "</mc:Fallback></mc:AlternateContent>");
         });
         using WordDocument loaded = WordDocument.Load(new MemoryStream(created.ToBytes()));
-        WordShape shape = Assert.Single(loaded.Paragraphs, paragraph => paragraph.IsShape).Shape!;
+        WordShape shape = loaded.Paragraphs.First(paragraph => paragraph.IsShape).Shape!;
 
         shape.Rotation = 30;
+        if (twoShapes) {
+            // Which copy belongs to the shape is unknown, so both stay as they are.
+            Assert.Contains("style=\"width:100pt;height:40pt;rotation:15\"", SavedXml());
+            return;
+        }
         Assert.Contains("style=\"width:100pt;height:40pt;rotation:30\"", SavedXml());
         shape.Rotation = null;
         Assert.Contains("style=\"width:100pt;height:40pt\"", SavedXml());

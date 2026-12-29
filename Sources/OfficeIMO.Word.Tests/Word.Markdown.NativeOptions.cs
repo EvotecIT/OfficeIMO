@@ -153,7 +153,9 @@ public sealed class MarkdownNativeOptionsTests {
             Assert.All(following.Descendants<W.Run>(), run => Assert.Null(run.RunProperties?.Color));
             var followingNormal = WordPartXml.Styles(artifact).Elements<DocumentFormat.OpenXml.Wordprocessing.Style>()
                 .Single(style => style.StyleId?.Value == "Normal");
-            Assert.Equal(sample.Body, followingNormal.StyleRunProperties!.Color!.Val!.Value);
+            // A color on the default style would win over the header text of table styles, so the document defaults have it.
+            Assert.Null(followingNormal.StyleRunProperties!.Color);
+            Assert.Equal(sample.Body, WordPartXml.Styles(artifact).DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.Color!.Val!.Value);
         }
 
         using WordDocument explicitFont = source.ToWord(new MarkdownWordExportOptions { Theme = mapped, FontFamily = "Verdana" });
