@@ -100,7 +100,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             AppendLongLists(collection);
             ExcelSheet.CopyDataValidationSettings(_ordinary, collection);
             collection.SetUInt32Attribute("count", (uint)collection.Children().Count);
-            _owner.AddExtension(ExcelSheet.Validation2010Extension, collection);
+            _owner.AddExtension(ExcelExtensionUris.DataValidation, collection);
         }
 
         private void AppendLongLists(OfficeXmlNode collection) {
