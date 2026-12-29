@@ -55,6 +55,7 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox[] parts = new[] { PowerPointPlaceholderType.DateAndTime, PowerPointPlaceholderType.Footer, PowerPointPlaceholderType.SlideNumber }
                 .Select(type => slide.TextBoxes.Single(box => box.ShapePlaceholderType == type)).ToArray();
             Assert.Single(parts.Select(part => (part.Top, part.Height)).Distinct());
+            Assert.All(parts, part => Assert.Equal(12D, part.Paragraphs[0].Runs.FirstOrDefault()?.FontSize?.ToPoints() ?? 12D));
             Assert.Equal(new[] { "l", "ctr", "r" }, Slide(deck).Descendants(P + "sp").Select(shape => (string?)shape.Descendants(A + "pPr").FirstOrDefault()?.Attribute("algn") ?? "l"));
             Assert.Empty(deck.ValidateWithSchema());
         }

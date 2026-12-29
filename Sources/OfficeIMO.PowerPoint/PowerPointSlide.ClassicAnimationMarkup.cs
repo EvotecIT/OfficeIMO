@@ -10,8 +10,8 @@ namespace OfficeIMO.PowerPoint {
         private static void AppendClassicDimColor(OfficeXmlNode to, uint rawColor) {
             const int a = OfficeXmlNamespaces.DrawingML;
             string? scheme = (rawColor >> 24) switch {
-                0 => "lt1", 1 => "dk1", 2 => "accent4", 3 => "dk2",
-                4 => "lt2", 5 => "accent1", 6 => "accent2", 7 => "accent3",
+                0 => "bg1", 1 => "tx1", 2 => "accent4", 3 => "tx2",
+                4 => "bg2", 5 => "accent1", 6 => "accent2", 7 => "accent3",
                 _ => null
             };
             if (scheme != null) {

@@ -202,7 +202,8 @@ internal static class OfficeOpenXmlChartDataLabels {
     private static OfficeXmlNode SolidFill(OfficeXmlNode context, OfficeColor color, OfficeTheme? theme) {
         OfficeXmlNode fill = context.CreateElement(NsA, "solidFill");
         if (color.ThemeSlot is string slot) {
-            fill.AppendVal(NsA, "schemeClr", slot);
+            // Text and background go through the color map of the document, which a dark design turns around.
+            fill.AppendVal(NsA, "schemeClr", slot switch { "dk1" => "tx1", "lt1" => "bg1", "dk2" => "tx2", "lt2" => "bg2", _ => slot });
             return fill;
         }
         color = color.Resolve(theme ?? OfficeTheme.Default);

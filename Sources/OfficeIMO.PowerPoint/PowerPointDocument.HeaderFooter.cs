@@ -400,10 +400,14 @@ namespace OfficeIMO.PowerPoint {
             foreach (string name in new[] { "lIns", "tIns", "rIns", "bIns", "anchor" }) body.SetAttribute(name, footer.IsNone ? name == "anchor" ? "ctr" : "0" : footer.Attribute(name));
         }
 
-        // The date stands left, the footer in the middle and the number right, where neither layout nor master says how.
+        // The date stands left, the footer in the middle and the number right, in 12 points, where neither layout nor master says how.
         private static void UseFooterAlignment(OfficeXmlNode shape, string type, OfficeXmlNode layoutRoot, OfficeXmlNode masterRoot) {
-            if (type == "dt" || HasLevel(layoutRoot) || HasLevel(masterRoot)) return;
-            shape.Child(P, "txBody").Child(D, "p").GetOrPrependChild(D, "pPr").SetAttribute("algn", type == "ftr" ? "ctr" : "r");
+            if (HasLevel(layoutRoot) || HasLevel(masterRoot)) return;
+            OfficeXmlNode paragraph = shape.Child(P, "txBody").Child(D, "p");
+            if (type != "dt") paragraph.GetOrPrependChild(D, "pPr").SetAttribute("algn", type == "ftr" ? "ctr" : "r");
+            OfficeXmlNode end = paragraph.Child(D, "endParaRPr");
+            if (end.IsNone) end = paragraph.Append(shape.CreateElement(D, "endParaRPr"));
+            end.SetAttribute("sz", "1200");
 
             bool HasLevel(OfficeXmlNode root) => FindPlaceholder(root, type).Child(P, "txBody").Child(D, "lstStyle").Child(D, "lvl1pPr").Exists;
         }
@@ -472,23 +476,31 @@ namespace OfficeIMO.PowerPoint {
 
         private static void SetText(OfficeXmlNode shape, string text) {
             if (shape.IsNone) return;
+            string? size = shape.Child(P, "txBody").Child(D, "p").Child(D, "endParaRPr").Attribute("sz");
             OfficeXmlNode paragraph = ResetParagraph(shape);
             if (text.Length != 0) {
                 OfficeXmlNode run = paragraph.Append(shape.CreateElement(D, "r"));
-                run.Append(shape.CreateElement(D, "rPr")).SetAttribute("lang", "en-US");
+                AddProperties(run, "rPr", size);
                 run.Append(shape.CreateElement(D, "t")).SetInnerText(text);
             }
-            paragraph.Append(shape.CreateElement(D, "endParaRPr")).SetAttribute("lang", "en-US");
+            AddProperties(paragraph, "endParaRPr", size);
         }
 
         private static void SetField(OfficeXmlNode shape, string type, string cached) {
+            string? size = shape.Child(P, "txBody").Child(D, "p").Child(D, "endParaRPr").Attribute("sz");
             OfficeXmlNode paragraph = ResetParagraph(shape);
             OfficeXmlNode field = paragraph.Append(shape.CreateElement(D, "fld"));
             field.SetAttribute("id", "{" + Guid.NewGuid().ToString().ToUpperInvariant() + "}");
             field.SetAttribute("type", type);
-            field.Append(shape.CreateElement(D, "rPr")).SetAttribute("lang", "en-US");
+            AddProperties(field, "rPr", size);
             field.Append(shape.CreateElement(D, "t")).SetInnerText(cached);
-            paragraph.Append(shape.CreateElement(D, "endParaRPr")).SetAttribute("lang", "en-US");
+            AddProperties(paragraph, "endParaRPr", size);
+        }
+
+        private static void AddProperties(OfficeXmlNode parent, string name, string? size) {
+            OfficeXmlNode properties = parent.Append(parent.CreateElement(D, name));
+            properties.SetAttribute("lang", "en-US");
+            if (size != null) properties.SetAttribute("sz", size);
         }
     }
 }
