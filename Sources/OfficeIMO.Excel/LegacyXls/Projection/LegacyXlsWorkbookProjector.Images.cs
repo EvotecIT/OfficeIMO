@@ -81,12 +81,14 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             // A picture names its section. The ones without a name follow the order of the picture codes in the text.
             var open = placements.ToList();
             foreach (LegacyXlsHeaderFooterPicture.Shape picture in pictures.OrderBy(picture => string.IsNullOrEmpty(picture.Name) ? 1 : 0)) {
-                int index = string.IsNullOrEmpty(picture.Name) ? 0 : open.FindIndex(placement => string.Equals(placement.Name, picture.Name, StringComparison.OrdinalIgnoreCase));
+                int index = string.IsNullOrEmpty(picture.Name) ? 0 : open.FindIndex(item => string.Equals(item.Name, picture.Name, StringComparison.OrdinalIgnoreCase));
                 if (index < 0 || index >= open.Count) continue;
+                // A picture whose image is missing still takes its section.
+                HeaderFooterImagePlacement placement = open[index];
+                open.RemoveAt(index);
                 LegacyXlsDrawingBlipStoreEntry? image = TryResolveImage(picture.ImageIndex, imageStore);
                 if (image?.EmbeddedBlipContentType == null || image.EmbeddedBlipPayloadBytes.Length == 0) continue;
-                ProjectHeaderFooterImage(sheet, open[index], image, picture);
-                open.RemoveAt(index);
+                ProjectHeaderFooterImage(sheet, placement, image, picture);
             }
         }
 
