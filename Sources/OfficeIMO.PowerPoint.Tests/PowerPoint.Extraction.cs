@@ -115,20 +115,22 @@ namespace OfficeIMO.Tests {
             Assert.All(parts, part => Assert.False(char.IsHighSurrogate(part[part.Length - 1]) || char.IsLowSurrogate(part[0])));
         }
 
-        [Fact]
-        public void ExtractMarkdownChunks_RepeatsTheHeaderWhereALongTableContinues() {
+        [Theory]
+        [InlineData("Row")]
+        [InlineData("---Row")]
+        public void ExtractMarkdownChunks_RepeatsTheHeaderWhereALongTableContinues(string prefix) {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointTable table = presentation.AddSlide().AddTable(60, 1);
             table.GetRow(0).GetCell(0).Text = "Header";
-            for (int row = 1; row < 60; row++) table.GetRow(row).GetCell(0).Text = "Row" + row;
+            for (int row = 1; row < 60; row++) table.GetRow(row).GetCell(0).Text = prefix + row;
 
             string[] parts = presentation.ExtractMarkdownChunks(chunking: new PowerPointExtractChunkingOptions { MaxChars = 300 })
                 .Select(chunk => chunk.Markdown!).ToArray();
 
             Assert.True(parts.Length > 1);
-            Assert.All(parts.Skip(1), part => Assert.StartsWith("| Header |\n| --- |\n| Row", part));
-            Assert.Equal(Enumerable.Range(1, 59).Select(row => "| Row" + row + " |"),
-                parts.SelectMany(part => part.Split('\n')).Where(line => line.StartsWith("| Row", StringComparison.Ordinal)));
+            Assert.All(parts.Skip(1), part => Assert.StartsWith("| Header |\n| --- |\n| " + prefix, part));
+            Assert.Equal(Enumerable.Range(1, 59).Select(row => "| " + prefix + row + " |"),
+                parts.SelectMany(part => part.Split('\n')).Where(line => line.StartsWith("| " + prefix, StringComparison.Ordinal)));
         }
 
         [Fact]

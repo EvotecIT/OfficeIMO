@@ -38,6 +38,43 @@ public sealed class ReaderEmailAttachmentOutcomeTests {
         Assert.Equal("1", result.Metadata.Single(value => value.Name == "AttachmentExtractionFailed").Value);
     }
 
+    [Theory]
+    [InlineData(null, "EMAIL_ATTACHMENT_READER_SUCCEEDED")]
+    [InlineData(8L, "EMAIL_ATTACHMENT_READER_FAILED")]
+    public void UnnamedForwardOnlyAttachmentIsRecognizedWithinTheReadLimits(long? limit, string outcome) {
+        // Outlook data files stream their attachments this way. The projection runs inside a handler, where the others are available.
+        var reader = new OfficeDocumentReaderBuilder().AddJsonHandler().AddHandler(new ReaderHandlerRegistration {
+            Id = "forward-only-test", Kind = ReaderInputKind.Unknown, Extensions = new[] { ".store" },
+            ReadDocumentStream = (stream, name, options, token) => {
+                var document = EmailDocument.Create();
+                document.Body.Text = "Readable body";
+                document.AddAttachment(new EmailAttachment { FileName = "export", ContentSource = new ForwardOnlyContentSource("{\"region\":\"North\"}") });
+                return EmailReaderProjection.ProjectEmailDocumentsToStreamResult(new[] { document }, new string?[] { "item" },
+                    Array.Empty<EmailDiagnostic>(), EmailFileFormat.OutlookMsg, name!, stream, options, token);
+            }
+        }).Build();
+        var result = reader.ReadDocument(new byte[] { 1 }, "mail.store", new ReaderOptions { MaxInputBytes = limit });
+        Assert.Contains(result.Chunks, chunk => chunk.Text.Contains("Readable body"));
+        Assert.Contains(result.Diagnostics, value => value.Code == outcome);
+        Assert.Equal(limit == null, result.Chunks.Any(chunk => chunk.Text.Contains("North")));
+    }
+
+    private sealed class ForwardOnlyContentSource : IEmailContentSource {
+        private readonly byte[] _content;
+        internal ForwardOnlyContentSource(string text) => _content = Encoding.UTF8.GetBytes(text);
+        public long? Length => _content.Length;
+        public Stream OpenRead() => new ForwardOnlyStream(_content);
+        public Task<Stream> OpenReadAsync(CancellationToken cancellationToken = default) => Task.FromResult(OpenRead());
+
+        private sealed class ForwardOnlyStream : MemoryStream {
+            internal ForwardOnlyStream(byte[] content) : base(content, writable: false) { }
+            public override bool CanSeek => false;
+            public override long Length => throw new NotSupportedException();
+            public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+            public override long Seek(long offset, SeekOrigin loc) => throw new NotSupportedException();
+        }
+    }
+
     private sealed class FailingContentSource : IEmailContentSource {
         public long? Length => 4;
         public Stream OpenRead() => new FailingStream();

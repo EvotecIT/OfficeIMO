@@ -62,13 +62,18 @@ internal static partial class EmailReaderProjection {
         bool plainText = IsPlainTextAttachment(sourceName, attachment.ContentType);
         ReaderInputKind kind = DocumentReaderEngine.DetectKind(sourceName);
         if (!hasHandler && !plainText && !NamesFormat(sourceName) && HasPayload(attachment)) {
-            using Stream? content = TryOpenSeekable(attachment);
+            Stream? content = null;
             try {
-                hasHandler = content != null && ReaderNestedContent.CanReadContent(content, sourceName, options, cancellationToken, out kind);
-            } catch (Exception exception) when (exception is not OperationCanceledException && !ReaderLimit.IsTerminal(exception, includeAdmission: false)) {
+                content = OpenSeekable(attachment, sourceName, options, cancellationToken);
+                hasHandler = ReaderNestedContent.CanReadContent(content, sourceName, options, cancellationToken, out kind);
+            } catch (Exception exception) when (exception is not OperationCanceledException &&
+                (content == null || !ReaderLimit.IsTerminal(exception, includeAdmission: false))) {
+                // A payload too large to look into only costs this attachment, as nothing asked for it by its format yet.
                 projection.AttachmentAttempted++;
                 AttachmentFailure(projection, attachmentChunk, attachmentPath, exception);
                 return;
+            } finally {
+                content?.Dispose();
             }
             if (hasHandler && kind == ReaderInputKind.Email && !projection.IncludeEmbeddedMessageContent) {
                 projection.AttachmentSkipped++;
@@ -200,15 +205,11 @@ internal static partial class EmailReaderProjection {
     private static bool NamesFormat(string sourceName) =>
         TryExtension(sourceName)?.ToLowerInvariant() is not (null or ".bin" or ".dat");
 
-    private static Stream? TryOpenSeekable(EmailAttachment attachment) {
-        try {
-            Stream stream = attachment.OpenContentStream();
-            if (stream.CanSeek) return stream;
-            stream.Dispose();
-        } catch (Exception exception) when (exception is IOException or InvalidOperationException or NotSupportedException) {
-            // The attachment is reported as unsupported, as it is when its content is not recognized.
-        }
-        return null;
+    /// <summary>Opens the payload for recognition. Mailbox stores stream theirs forward only, so it is buffered within the read limits.</summary>
+    private static Stream OpenSeekable(EmailAttachment attachment, string sourceName, ReaderOptions options, CancellationToken cancellationToken) {
+        Stream stream = attachment.OpenContentStream();
+        if (stream.CanSeek) return stream;
+        using (stream) return ReaderNestedContent.Buffer(stream, sourceName, options, cancellationToken);
     }
 
     private static void AttachmentOutcome(Projection projection, ReaderChunk chunk, string path,

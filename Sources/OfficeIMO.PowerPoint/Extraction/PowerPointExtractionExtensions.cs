@@ -188,6 +188,7 @@ public static class PowerPointExtractionExtensions {
         }
         var part = new StringBuilder();
         string? tableHeader = null;
+        int separator = -1;
         bool hasContent = false;
         string[] lines = markdown.Split('\n');
         for (int index = 0; index < lines.Length; index++) {
@@ -199,6 +200,7 @@ public static class PowerPointExtractionExtensions {
                 // The header and its separator stay together.
                 tableHeader = line + "\n" + lines[index + 1] + "\n";
                 unit = tableHeader.Length - 1;
+                separator = index + 1;
             }
 
             if (hasContent && part.Length + unit > maxChars) {
@@ -206,7 +208,7 @@ public static class PowerPointExtractionExtensions {
                 part.Clear();
                 hasContent = false;
                 // The header is repeated only when a row still fits beside it.
-                if (tableHeader != null && unit == line.Length && !lines[index].StartsWith("| ---", StringComparison.Ordinal) && tableHeader.Length + line.Length <= maxChars) part.Append(tableHeader);
+                if (tableHeader != null && index > separator && tableHeader.Length + line.Length <= maxChars) part.Append(tableHeader);
             }
             // A part does not open with blank lines, however many there are.
             if (!hasContent && string.IsNullOrWhiteSpace(line)) continue;
