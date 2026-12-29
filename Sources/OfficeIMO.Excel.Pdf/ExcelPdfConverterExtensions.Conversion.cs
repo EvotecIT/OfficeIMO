@@ -38,6 +38,7 @@ public static partial class ExcelPdfConverterExtensions {
         ExcelPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfConversionEvidence.ValidateDestination(path);
         ExcelPdfExportOptions effective = ExcelPdfExportOptions.CreateEffective(options);
+        effective.SavesModelOnce = true;
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = ConvertEffective(document, effective, cancellationToken);
         using PdfDocument model = converted.Value;
@@ -50,6 +51,7 @@ public static partial class ExcelPdfConverterExtensions {
         ExcelPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfConversionEvidence.ValidateDestination(stream);
         ExcelPdfExportOptions effective = ExcelPdfExportOptions.CreateEffective(options);
+        effective.SavesModelOnce = true;
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = ConvertEffective(document, effective, cancellationToken);
         using PdfDocument model = converted.Value;
@@ -63,6 +65,7 @@ public static partial class ExcelPdfConverterExtensions {
         ExcelPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfConversionEvidence.ValidateDestination(path);
         ExcelPdfExportOptions effective = ExcelPdfExportOptions.CreateEffective(options);
+        effective.SavesModelOnce = true;
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
             () => ConvertEffective(document, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
@@ -77,6 +80,7 @@ public static partial class ExcelPdfConverterExtensions {
         ExcelPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfConversionEvidence.ValidateDestination(stream);
         ExcelPdfExportOptions effective = ExcelPdfExportOptions.CreateEffective(options);
+        effective.SavesModelOnce = true;
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
             () => ConvertEffective(document, effective, cancellationToken), cancellationToken).ConfigureAwait(false);

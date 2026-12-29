@@ -209,7 +209,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - uses: ./.github/actions/nuget-cache
+      # The shared package cache is over 4 GB on Windows, and this job needs about 440 MB of it.
+      - uses: ./.github/actions/windows-nuget-folders
       - name: Test compiled archives, conversions, and rich Reader projection
         run: dotnet test Sources/OfficeIMO.Chm.Tests/OfficeIMO.Chm.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} -m:1 --filter 'Category!=Performance' --logger 'trx;LogFileName=chm.trx' --results-directory TestResults/Chm
       - name: Upload test results
@@ -411,7 +412,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - uses: ./.github/actions/nuget-cache
+      # The shared package cache is over 4 GB on Windows, and this job needs about 290 MB of it.
+      - uses: ./.github/actions/windows-nuget-folders
       - name: Test document AI
         shell: pwsh
         run: |
@@ -707,7 +709,8 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - uses: ./.github/actions/nuget-cache
+      # The shared package cache is over 4 GB on Windows, and this job needs less than 600 MB of it.
+      - uses: ./.github/actions/windows-nuget-folders
 
 
       - name: Build, test, and package-smoke typography providers
@@ -737,7 +740,8 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - uses: ./.github/actions/nuget-cache
+      # The shared package cache is over 4 GB on Windows, and this job needs about 140 MB of it.
+      - uses: ./.github/actions/windows-nuget-folders
 
       - name: Test and package-smoke PDF snapshot testing
         shell: pwsh
@@ -761,7 +765,8 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - uses: ./.github/actions/nuget-cache
+      # This job restores into its own package folder, so it can't use the shared package cache.
+      - uses: ./.github/actions/windows-nuget-folders
 
       - name: Pack and test clean package consumers
         shell: pwsh
@@ -926,7 +931,8 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - uses: ./.github/actions/nuget-cache
+      # The shared package cache is over 4 GB on Windows, and this job needs only a few packages of it.
+      - uses: ./.github/actions/windows-nuget-folders
 
       - name: Pack and test clean package consumers
         shell: pwsh
@@ -946,7 +952,8 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - uses: ./.github/actions/nuget-cache
+      # The shared package cache is over 4 GB on Windows, and this job needs only a few packages of it.
+      - uses: ./.github/actions/windows-nuget-folders
 
       - name: Pack and test clean package consumers
         shell: pwsh
@@ -1269,7 +1276,7 @@ jobs:
     needs: changes
     name: 'Ubuntu ${{ matrix.framework }} / ${{ matrix.partition }}'
     runs-on: ubuntu-24.04
-    # The largest partition takes 22 to 30 minutes, depending on the runner.
+    # The largest partition takes about 15 minutes; a slow runner needs more.
     timeout-minutes: 45
     env:
       OFFICEIMO_CI_PROJECTS: ${{ needs.changes.outputs.projects }}
@@ -1422,30 +1429,19 @@ jobs:
             add_project Sources/OfficeIMO.DocBook.Tests/OfficeIMO.DocBook.Tests.csproj
             add_project Sources/OfficeIMO.Confluence.Tests/OfficeIMO.Confluence.Tests.csproj
             add_project Sources/OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj
-            add_project Sources/OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj
             add_project Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj
             add_project Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj
             add_project Sources/OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj
-            add_project Sources/OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj
             add_project Sources/OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj
-            add_project Sources/OfficeIMO.Xps.Tests/OfficeIMO.Xps.Tests.csproj
             add_project Sources/OfficeIMO.Epub.Tests/OfficeIMO.Epub.Tests.csproj
             add_project Sources/OfficeIMO.Mhtml.Tests/OfficeIMO.Mhtml.Tests.csproj
-            add_project Sources/OfficeIMO.DjVu.Tests/OfficeIMO.DjVu.Tests.csproj
-            add_project Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj
-            add_project Sources/OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj
-            add_project Sources/OfficeIMO.Access.Tests/OfficeIMO.Access.Tests.csproj
-            add_project Sources/OfficeIMO.Publisher.Tests/OfficeIMO.Publisher.Tests.csproj
             add_project Sources/OfficeIMO.Security.Tests/OfficeIMO.Security.Tests.csproj
-            add_project Sources/OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj
-            add_project Sources/OfficeIMO.Reader.DocumentExtraction.Tests/OfficeIMO.Reader.DocumentExtraction.Tests.csproj
             add_project Sources/OfficeIMO.Json.Tests/OfficeIMO.Json.Tests.csproj
             add_project Sources/OfficeIMO.Toml.Tests/OfficeIMO.Toml.Tests.csproj
             add_project Sources/OfficeIMO.Toml.Configuration.Tests/OfficeIMO.Toml.Configuration.Tests.csproj
             add_project Sources/OfficeIMO.Yaml.Tests/OfficeIMO.Yaml.Tests.csproj
             add_project Sources/OfficeIMO.Yaml.Configuration.Tests/OfficeIMO.Yaml.Configuration.Tests.csproj
             add_project Sources/OfficeIMO.Jupyter.Tests/OfficeIMO.Jupyter.Tests.csproj
-            add_project Sources/OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj
             add_project Sources/OfficeIMO.Opml.Tests/OfficeIMO.Opml.Tests.csproj
             add_project Sources/OfficeIMO.Data.Conversions.Tests/OfficeIMO.Data.Conversions.Tests.csproj
             add_project Sources/OfficeIMO.Data.Parquet.Tests/OfficeIMO.Data.Parquet.Tests.csproj
@@ -1453,12 +1449,25 @@ jobs:
             add_project Sources/OfficeIMO.Csv.Tests/OfficeIMO.Csv.Tests.csproj
             add_project Sources/OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj
             add_project Sources/OfficeIMO.MarkdownRenderer.Wpf.Tests/OfficeIMO.MarkdownRenderer.Wpf.Tests.csproj
-            add_project Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj
-            add_project Sources/OfficeIMO.OpenDocument.Converters.Tests/OfficeIMO.OpenDocument.Converters.Tests.csproj
             add_project Sources/OfficeIMO.AsciiDoc.Tests/OfficeIMO.AsciiDoc.Tests.csproj
             add_project Sources/OfficeIMO.AsciiDoc.Markdown.Tests/OfficeIMO.AsciiDoc.Markdown.Tests.csproj
             add_project Sources/OfficeIMO.Latex.Tests/OfficeIMO.Latex.Tests.csproj
             add_project Sources/OfficeIMO.Latex.Markdown.Tests/OfficeIMO.Latex.Markdown.Tests.csproj
+          fi
+          if [ "${{ matrix.partition }}" = "office-formats" ]; then
+            add_project Sources/OfficeIMO.PowerPoint.Tests/OfficeIMO.PowerPoint.Tests.csproj
+            add_project Sources/OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj
+            add_project Sources/OfficeIMO.Reader.DocumentExtraction.Tests/OfficeIMO.Reader.DocumentExtraction.Tests.csproj
+            add_project Sources/OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj
+            add_project Sources/OfficeIMO.Access.Tests/OfficeIMO.Access.Tests.csproj
+            add_project Sources/OfficeIMO.Publisher.Tests/OfficeIMO.Publisher.Tests.csproj
+            add_project Sources/OfficeIMO.OpenDocument.Tests/OfficeIMO.OpenDocument.Tests.csproj
+            add_project Sources/OfficeIMO.OpenDocument.Converters.Tests/OfficeIMO.OpenDocument.Converters.Tests.csproj
+            add_project Sources/OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj
+            add_project Sources/OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj
+            add_project Sources/OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj
+            add_project Sources/OfficeIMO.Xps.Tests/OfficeIMO.Xps.Tests.csproj
+            add_project Sources/OfficeIMO.DjVu.Tests/OfficeIMO.DjVu.Tests.csproj
           fi
           if [ "${#projects[@]}" -eq 0 ]; then
             echo "No affected test projects in ${{ matrix.partition }}."
@@ -1698,23 +1707,10 @@ jobs:
             email)
               run_email_tests
               ;;
-            other-projects)
-              if ci_project_selected "Sources/OfficeIMO.Adf.Tests/OfficeIMO.Adf.Tests.csproj"; then dotnet test Sources/OfficeIMO.Adf.Tests/OfficeIMO.Adf.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "Sources/OfficeIMO.DocBook.Tests/OfficeIMO.DocBook.Tests.csproj"; then dotnet test Sources/OfficeIMO.DocBook.Tests/OfficeIMO.DocBook.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "Sources/OfficeIMO.Confluence.Tests/OfficeIMO.Confluence.Tests.csproj"; then dotnet test Sources/OfficeIMO.Confluence.Tests/OfficeIMO.Confluence.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "Sources/OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj"; then dotnet test Sources/OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "Category!=Performance" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+            office-formats)
               if ci_project_selected "Sources/OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj"; then dotnet test Sources/OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "Category!=Performance" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if [ "${OFFICEIMO_TEST_FRAMEWORK}" = "net10.0" ] && ci_project_selected "Sources/OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj"; then dotnet test Sources/OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if [ "${OFFICEIMO_TEST_FRAMEWORK}" = "net10.0" ] && ci_project_selected "Sources/OfficeIMO.OptionsContract.Tests/OfficeIMO.OptionsContract.Tests.csproj"; then dotnet test Sources/OfficeIMO.OptionsContract.Tests/OfficeIMO.OptionsContract.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if [ "${OFFICEIMO_TEST_FRAMEWORK}" = "net10.0" ] && ci_project_selected "Sources/OfficeIMO.Tests/OfficeIMO.Tests.csproj"; then dotnet test Sources/OfficeIMO.Tests/OfficeIMO.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              run_drawing_tests
-              if ci_project_selected "Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj"; then dotnet test Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              run_googleworkspace_tests
               if ci_project_selected "Sources/OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj"; then dotnet test Sources/OfficeIMO.IWork.Tests/OfficeIMO.IWork.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              run_markup_tests
               if ci_project_selected "Sources/OfficeIMO.Xps.Tests/OfficeIMO.Xps.Tests.csproj"; then dotnet test Sources/OfficeIMO.Xps.Tests/OfficeIMO.Xps.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "Sources/OfficeIMO.Epub.Tests/OfficeIMO.Epub.Tests.csproj"; then dotnet test Sources/OfficeIMO.Epub.Tests/OfficeIMO.Epub.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "Sources/OfficeIMO.Mhtml.Tests/OfficeIMO.Mhtml.Tests.csproj"; then dotnet test Sources/OfficeIMO.Mhtml.Tests/OfficeIMO.Mhtml.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               if ci_project_selected "Sources/OfficeIMO.DjVu.Tests/OfficeIMO.DjVu.Tests.csproj"; then dotnet test Sources/OfficeIMO.DjVu.Tests/OfficeIMO.DjVu.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               run_opendocument_tests
               if ci_project_selected "Sources/OfficeIMO.OpenDocument.Converters.Tests/OfficeIMO.OpenDocument.Converters.Tests.csproj"; then dotnet test Sources/OfficeIMO.OpenDocument.Converters.Tests/OfficeIMO.OpenDocument.Converters.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
@@ -1722,16 +1718,31 @@ jobs:
               run_visio_tests
               run_access_tests
               run_publisher_tests
-              if ci_project_selected "Sources/OfficeIMO.Security.Tests/OfficeIMO.Security.Tests.csproj"; then dotnet test Sources/OfficeIMO.Security.Tests/OfficeIMO.Security.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               run_reader_tests
               if ci_project_selected "Sources/OfficeIMO.Reader.DocumentExtraction.Tests/OfficeIMO.Reader.DocumentExtraction.Tests.csproj"; then dotnet test Sources/OfficeIMO.Reader.DocumentExtraction.Tests/OfficeIMO.Reader.DocumentExtraction.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj"; then dotnet test Sources/OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              ;;
+            other-projects)
+              if ci_project_selected "Sources/OfficeIMO.Adf.Tests/OfficeIMO.Adf.Tests.csproj"; then dotnet test Sources/OfficeIMO.Adf.Tests/OfficeIMO.Adf.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.DocBook.Tests/OfficeIMO.DocBook.Tests.csproj"; then dotnet test Sources/OfficeIMO.DocBook.Tests/OfficeIMO.DocBook.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Confluence.Tests/OfficeIMO.Confluence.Tests.csproj"; then dotnet test Sources/OfficeIMO.Confluence.Tests/OfficeIMO.Confluence.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj"; then dotnet test Sources/OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "Category!=Performance" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if [ "${OFFICEIMO_TEST_FRAMEWORK}" = "net10.0" ] && ci_project_selected "Sources/OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj"; then dotnet test Sources/OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if [ "${OFFICEIMO_TEST_FRAMEWORK}" = "net10.0" ] && ci_project_selected "Sources/OfficeIMO.OptionsContract.Tests/OfficeIMO.OptionsContract.Tests.csproj"; then dotnet test Sources/OfficeIMO.OptionsContract.Tests/OfficeIMO.OptionsContract.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if [ "${OFFICEIMO_TEST_FRAMEWORK}" = "net10.0" ] && ci_project_selected "Sources/OfficeIMO.Tests/OfficeIMO.Tests.csproj"; then dotnet test Sources/OfficeIMO.Tests/OfficeIMO.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              run_drawing_tests
+              if ci_project_selected "Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj"; then dotnet test Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              run_googleworkspace_tests
+              run_markup_tests
+              if ci_project_selected "Sources/OfficeIMO.Epub.Tests/OfficeIMO.Epub.Tests.csproj"; then dotnet test Sources/OfficeIMO.Epub.Tests/OfficeIMO.Epub.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Mhtml.Tests/OfficeIMO.Mhtml.Tests.csproj"; then dotnet test Sources/OfficeIMO.Mhtml.Tests/OfficeIMO.Mhtml.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Security.Tests/OfficeIMO.Security.Tests.csproj"; then dotnet test Sources/OfficeIMO.Security.Tests/OfficeIMO.Security.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               if ci_project_selected "Sources/OfficeIMO.Json.Tests/OfficeIMO.Json.Tests.csproj"; then dotnet test Sources/OfficeIMO.Json.Tests/OfficeIMO.Json.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               if ci_project_selected "Sources/OfficeIMO.Toml.Tests/OfficeIMO.Toml.Tests.csproj"; then dotnet test Sources/OfficeIMO.Toml.Tests/OfficeIMO.Toml.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               if ci_project_selected "Sources/OfficeIMO.Toml.Configuration.Tests/OfficeIMO.Toml.Configuration.Tests.csproj"; then dotnet test Sources/OfficeIMO.Toml.Configuration.Tests/OfficeIMO.Toml.Configuration.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               if ci_project_selected "Sources/OfficeIMO.Yaml.Tests/OfficeIMO.Yaml.Tests.csproj"; then dotnet test Sources/OfficeIMO.Yaml.Tests/OfficeIMO.Yaml.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               if ci_project_selected "Sources/OfficeIMO.Yaml.Configuration.Tests/OfficeIMO.Yaml.Configuration.Tests.csproj"; then dotnet test Sources/OfficeIMO.Yaml.Configuration.Tests/OfficeIMO.Yaml.Configuration.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               if ci_project_selected "Sources/OfficeIMO.Jupyter.Tests/OfficeIMO.Jupyter.Tests.csproj"; then dotnet test Sources/OfficeIMO.Jupyter.Tests/OfficeIMO.Jupyter.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
-              if ci_project_selected "Sources/OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj"; then dotnet test Sources/OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               if ci_project_selected "Sources/OfficeIMO.Opml.Tests/OfficeIMO.Opml.Tests.csproj"; then dotnet test Sources/OfficeIMO.Opml.Tests/OfficeIMO.Opml.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               run_shared_tests "shared-contracts"
               if ci_project_selected "Sources/OfficeIMO.ChartForgeX.Tests/OfficeIMO.ChartForgeX.Tests.csproj"; then dotnet test Sources/OfficeIMO.ChartForgeX.Tests/OfficeIMO.ChartForgeX.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
@@ -2173,6 +2184,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - group: all-libraries
+            label: all libraries
+            framework: ''
           - group: libraries
             label: libraries
             framework: ''
@@ -2307,6 +2321,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - group: all-libraries
+            label: all libraries
+            framework: ''
           - group: libraries
             label: libraries
             framework: ''
@@ -2381,7 +2398,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - uses: ./.github/actions/nuget-cache
+      # The shared package cache is over 4 GB on Windows, and this job needs about 430 MB of it.
+      - uses: ./.github/actions/windows-nuget-folders
       - name: Read independent DBF fixtures and reopen CSV/XLSX output
         shell: pwsh
         run: |

@@ -37,6 +37,7 @@ public class ExcelWorkbookWriterFormulaTests {
 
     [Theory]
     [InlineData(ExcelFileFormat.Xlsx, "=SEQUENCE(3)")]
+    [InlineData(ExcelFileFormat.Xlsx, "=UNIQUE(A2:A4)*2")]
     [InlineData(ExcelFileFormat.Xlsx, "=[Other.xlsx]Sheet1!A1")]
     [InlineData(ExcelFileFormat.Xlsb, "=A2*2")]
     [InlineData(ExcelFileFormat.Xls, "=A2*2")]

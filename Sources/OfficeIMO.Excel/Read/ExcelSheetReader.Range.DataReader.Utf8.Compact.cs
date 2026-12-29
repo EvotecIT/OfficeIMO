@@ -521,13 +521,14 @@ namespace OfficeIMO.Excel {
                 out bool hasCachedValue,
                 out int valueStart,
                 out int valueLength) {
-                if (_worksheetPrefixLength != 0) {
+                if (_prefixedCellTags != null) {
                     return TryIndexPrefixedCompactValueCell(
-                        ref position, cellIndex, kind, out hasCachedValue, out valueStart, out valueLength);
+                        _prefixedCellTags, ref position, cellIndex, kind, out hasCachedValue, out valueStart, out valueLength);
                 }
                 hasCachedValue = false;
                 valueStart = -1;
                 valueLength = -1;
+                if (_worksheetPrefixLength != 0) return false;
                 int cursor = position;
                 if (kind == Utf8CellKind.InlineString || !MatchesUtf8(cursor, "<v>"u8)) {
                     if (MatchesUtf8(cursor, "</c>"u8)) {

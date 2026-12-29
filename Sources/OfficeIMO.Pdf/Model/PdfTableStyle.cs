@@ -338,14 +338,14 @@ public sealed partial class PdfTableStyle {
                 return;
             }
 
-            var logical = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>(value.Count);
+            System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>? logical = null;
             var resolved = new System.Collections.Generic.Dictionary<(int Row, int Column), OfficeAlignment>(value.Count);
             foreach (var cellAlignment in value) {
                 if (cellAlignment.Key.Row < 0 || cellAlignment.Key.Column < 0) {
                     throw new System.ArgumentException("Table cell alignment coordinates cannot be negative.", nameof(CellAlignments));
                 }
 
-                StoreCellAlignment(logical, resolved, cellAlignment.Key, cellAlignment.Value, nameof(CellAlignments));
+                StoreCellAlignment(ref logical, resolved, cellAlignment.Key, cellAlignment.Value, nameof(CellAlignments));
             }
 
             _logicalCellAlignments = logical;
@@ -853,7 +853,7 @@ public sealed partial class PdfTableStyle {
         clone.CellBorders = CellBorders;
         clone.CellPaddings = CellPaddings;
         clone.CellHeaderScopes = CellHeaderScopes;
-        clone.CellAlignments = _logicalCellAlignments;
+        clone.CellAlignments = LogicalCellAlignments;
         clone.CellVerticalAlignments = CellVerticalAlignments;
         clone.Alignments = _logicalAlignments;
         clone.VerticalAlignments = VerticalAlignments;

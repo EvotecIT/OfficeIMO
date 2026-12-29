@@ -24,6 +24,10 @@ public sealed partial class PdfDocument {
     }
 
     private static void AddTextShapingDiagnostics(PdfCreateOptions options, IReadOnlyList<PdfTextShapingDiagnostic> diagnostics, string text, bool deferProviderCoverable) {
+        if (t_deferredTextCheck is { } check) {
+            check.HasFindings |= diagnostics.Count > 0;
+            return;
+        }
         if (diagnostics.Count > 0) t_shapingFindings?.Add(new RecordedShapingFindings(diagnostics, text, deferProviderCoverable));
         options.AddTextShapingDiagnostics(diagnostics, text, deferProviderCoverable);
     }
@@ -243,6 +247,8 @@ public sealed partial class PdfDocument {
                 break;
             case DrawingBlock drawing:
                 AnalyzeDrawing(drawing, options, defaultFont, diagnostics, location, cancellationToken);
+                break;
+            case PdfCanvasBlock { AwaitsTextCheck: true }:
                 break;
             case PdfCanvasBlock canvas:
                 AnalyzeCanvasItems(canvas.Items, options, defaultFont, diagnostics, location, cancellationToken);

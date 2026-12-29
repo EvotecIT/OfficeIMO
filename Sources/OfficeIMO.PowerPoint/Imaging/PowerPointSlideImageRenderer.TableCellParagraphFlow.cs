@@ -198,7 +198,7 @@ namespace OfficeIMO.PowerPoint {
                 PowerPointEffectiveRunStyle effective = ResolveParagraphStyle(paragraph, cell);
                 return new OfficeFontInfo(effective.FontName ?? ResolveThemeFontReference(
                         cell.FontFamily, null, null, cell) ?? "Calibri",
-                    mapping.MapFontSize(effective.FontSizePoints ?? cell.FontSize?.ToPoints() ?? 10),
+                    mapping.MapFontSize(effective.FontSizePoints ?? PowerPointTextDefaults.DefaultFontSizePoints),
                     ResolveEffectiveFontStyle(effective, cell.Bold, cell.Italic));
             }
             PowerPointTextRun? firstRun = paragraph.ShownInlineNodes.FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run
@@ -221,8 +221,9 @@ namespace OfficeIMO.PowerPoint {
             }
 
             return new OfficeFontInfo(ResolveThemeFontReference(
-                firstRun?.FontFamily ?? cell.FontFamily, firstRun, null, cell) ?? "Calibri",
-                mapping.MapFontSize(firstRun?.FontSize?.ToPoints() ?? cell.FontSize?.ToPoints() ?? 10), style);
+                firstRun?.FontFamily ?? cell.FontFamily, firstRun, null, cell)
+                    ?? ResolveInheritedStyle(firstRun, paragraph, cell).FontName ?? "Calibri",
+                mapping.MapFontSize(ResolveTableCellFontSize(firstRun, paragraph, cell)), style);
         }
 
         private static OfficeColor ResolveTableCellParagraphTextColor(PowerPointTableCell cell, PowerPointParagraph paragraph, OfficeXmlNode colorScheme) {

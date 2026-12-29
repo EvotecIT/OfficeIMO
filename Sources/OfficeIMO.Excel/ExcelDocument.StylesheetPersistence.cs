@@ -1,5 +1,4 @@
 using System.Text;
-using System.Runtime.CompilerServices;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
@@ -8,16 +7,19 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private sealed class WorkbookStylesState {
-            // Keyed by the workbook part's identity.
-            internal static readonly ConditionalWeakTable<object, WorkbookStylesState> ByWorkbook = new();
             internal ExcelPartRef Part;
             internal ExcelStylesheet? Styles;
             internal bool Loaded;
             internal bool Pending;
         }
 
-        private static WorkbookStylesState StylesState(ExcelPartRef workbook) =>
-            WorkbookStylesState.ByWorkbook.GetValue(workbook.Identity!, static _ => new WorkbookStylesState());
+        // Every styled cell asks for it, so the workbook part holds it.
+        private static WorkbookStylesState StylesState(ExcelPartRef workbook) {
+            ref object? held = ref workbook.StylesState;
+            if (Volatile.Read(ref held) is WorkbookStylesState state) return state;
+            var created = new WorkbookStylesState();
+            return (WorkbookStylesState?)Interlocked.CompareExchange(ref held, created, null) ?? created;
+        }
 
         private static void LoadWorkbookStyles(ExcelPartRef workbook, WorkbookStylesState state, CancellationToken cancellationToken = default) {
             ExcelPartRef part = workbook.WorkbookStyles;
@@ -149,8 +151,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal static void CommitOwnedWorkbookStyles(ExcelPartRef workbook, bool forceSave = false) {
-            if (workbook.Identity is not { } identity
-                || !WorkbookStylesState.ByWorkbook.TryGetValue(identity, out WorkbookStylesState? state)) return;
+            if (!workbook.Exists || Volatile.Read(ref workbook.StylesState) is not WorkbookStylesState state) return;
             lock (state) CommitOwnedWorkbookStyles(workbook, state, forceSave);
         }
 
@@ -189,7 +190,7 @@ namespace OfficeIMO.Excel {
             }
 
             return () => {
-                WorkbookStylesState.ByWorkbook.Remove(workbook.Identity!);
+                Volatile.Write(ref workbook.StylesState, null);
                 ExcelPartRef current = workbook.WorkbookStyles;
                 if (relationshipId == null) {
                     if (current.Exists) workbook.DeletePart(current);

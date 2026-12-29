@@ -104,6 +104,19 @@ internal static partial class PowerPointSlideImageRenderer {
             padding: padding);
     }
 
+    /// <summary>The size of a run, or the size it inherits from its cell's list style and the master.</summary>
+    private static double ResolveTableCellFontSize(PowerPointTextRun? run, PowerPointParagraph? paragraph, PowerPointTableCell cell) =>
+        run?.FontSize?.ToPoints() ?? ResolveInheritedStyle(run, paragraph, cell).FontSizePoints ?? PowerPointTextDefaults.DefaultFontSizePoints;
+
+    private static PowerPointEffectiveRunStyle ResolveInheritedStyle(PowerPointTextRun? run, PowerPointParagraph? paragraph,
+        PowerPointTableCell cell) {
+        paragraph ??= cell.Paragraphs.FirstOrDefault();
+        if (paragraph == null) return default;
+        return run == null
+            ? ResolveParagraphStyle(paragraph, cell)
+            : PowerPointEffectiveRunStyleResolver.Resolve(run, paragraph, TableCellListStyle(cell), TableCellMasterStyle(cell));
+    }
+
     private static OfficeFontInfo CreateFont(PowerPointTableCell cell, PowerPointShapeBoundsMapping mapping) {
         PowerPointTextRun? firstRun = cell.Paragraphs
             .SelectMany(paragraph => paragraph.ShownInlineNodes)
@@ -119,8 +132,8 @@ internal static partial class PowerPointSlideImageRenderer {
 
         return new OfficeFontInfo(
             ResolveThemeFontReference(firstRun?.FontFamily ?? cell.FontFamily,
-                firstRun, null, cell) ?? "Calibri",
-            mapping.MapFontSize(firstRun?.FontSize?.ToPoints() ?? cell.FontSize?.ToPoints() ?? 10),
+                firstRun, null, cell) ?? ResolveInheritedStyle(firstRun, null, cell).FontName ?? "Calibri",
+            mapping.MapFontSize(ResolveTableCellFontSize(firstRun, null, cell)),
             style);
     }
 
@@ -162,12 +175,14 @@ internal static partial class PowerPointSlideImageRenderer {
         OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping) {
         if (!inline.IsEquation) return CreateRichTextRun(inline.Text, inline.Run, cell, paragraph, colorScheme, mapping);
         PowerPointEffectiveRunStyle style = PowerPointEffectiveRunStyleResolver.ResolveEquation(paragraph, cell.TextListStyleElement, default);
+        PowerPointEffectiveRunStyle inherited = PowerPointEffectiveRunStyleResolver.ResolveEquation(paragraph,
+            cell.TextListStyleElement, TableCellMasterStyle(cell));
         return new OfficeRichTextRun(inline.Text,
-            OfficeLength.Points(mapping.MapFontSize(style.FontSizePoints ?? 10)),
+            OfficeLength.Points(mapping.MapFontSize(inherited.FontSizePoints ?? PowerPointTextDefaults.DefaultFontSizePoints)),
             style.Color is { } color ? OfficeColor.Parse(color) : OfficeColor.Black,
             style.Bold == true, style.Italic == true,
             style.UnderlineStyle is { } line && line != PowerPointUnderlineStyle.None,
-            style.FontName ?? "Calibri",
+            inherited.FontName ?? "Calibri",
             style.StrikeStyle is { } strike && strike != OfficeTextDecorationStyle.None,
             ResolveTableCellTextRunBackgroundColor(null, cell, paragraph, colorScheme), MapUnderlineStyle(style.UnderlineStyle?.ToOfficeStyle()), MapStrikeStyle(style.StrikeStyle),
             MapBaseline(style.BaselinePercent));
@@ -185,14 +200,14 @@ internal static partial class PowerPointSlideImageRenderer {
         Uri? hyperlink = markerRun ? null : run?.Hyperlink;
         return new OfficeRichTextRun(
             ResolvePowerPointDisplayText(text, run, paragraph, markerRun),
-            OfficeLength.Points(mapping.MapFontSize(markerRun ? paragraph?.BulletSize?.ToPoints() ?? run?.FontSize?.ToPoints() ?? cell.FontSize?.ToPoints() ?? 10 : run?.FontSize?.ToPoints() ?? cell.FontSize?.ToPoints() ?? 10)),
+            OfficeLength.Points(mapping.MapFontSize((markerRun ? paragraph?.BulletSize?.ToPoints() : null) ?? ResolveTableCellFontSize(run, paragraph, cell))),
             color,
             run?.Bold == true,
             run?.Italic == true,
             run?.Underline == true,
             ResolveThemeFontReference(
                 (markerRun ? paragraph?.BulletFontFamily : null) ?? run?.FontFamily ?? cell.FontFamily,
-                run, paragraph, cell) ?? "Calibri",
+                run, paragraph, cell) ?? ResolveInheritedStyle(run, paragraph, cell).FontName ?? "Calibri",
             run?.Strikethrough == true,
             backgroundColor,
             MapUnderlineStyle(run?.UnderlineStyle),

@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 5087,
+  "packages": [
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Saving large worksheets as PDF needs 33 percent less memory at its peak at 50,000 rows and 19 percent less at 10,000, because each page of cells is composed when it is written and then dropped. Cells and wrapped notes also allocate 16 percent less, and the export takes about 10 percent less time. The PDF files stay the same."
+}

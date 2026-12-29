@@ -44,14 +44,18 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
     /// <summary>Represents the identity, kind, and preferred size from a PlaceholderAtom.</summary>
     internal sealed class LegacyPptPlaceholder {
         internal LegacyPptPlaceholder(int position, LegacyPptPlaceholderKind kind,
-            LegacyPptPlaceholderSize size) {
+            LegacyPptPlaceholderSize size, bool isPositionAssigned = false) {
             Position = position;
+            IsPositionAssigned = isPositionAssigned;
             Kind = kind;
             Size = size;
         }
 
         /// <summary>Gets the placeholder identifier, unique within its slide when the source is valid.</summary>
         public int Position { get; }
+
+        /// <summary>Gets whether the file has no position and the import assigned one.</summary>
+        public bool IsPositionAssigned { get; }
 
         /// <summary>Gets the placeholder kind.</summary>
         public LegacyPptPlaceholderKind Kind { get; }

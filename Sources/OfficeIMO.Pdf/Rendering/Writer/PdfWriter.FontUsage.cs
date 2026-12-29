@@ -10,7 +10,7 @@ internal static partial class PdfWriter {
         Guard.NotNull(options, nameof(options));
 
         using System.IDisposable? generatedSectionLayout = document?.BeginGeneratedSectionLayout();
-        using LayoutResult layout = LayoutBlocks(blocks, options);
+        using LayoutResult layout = document == null ? LayoutBlocks(blocks, options) : LayoutCheckedBlocks(document, blocks, options, default);
         return CollectGeneratedComplianceEvidence(layout, options);
     }
 

@@ -55,7 +55,10 @@ public sealed partial class PdfTextRun {
     }
 
     /// <summary>The line box of imported superscript or subscript text that is set at its reduced size.</summary>
-    internal PdfScriptLineBox ScriptLineBox { get; set; }
+    internal PdfScriptLineBox ScriptLineBox {
+        get => _rare?.ScriptLineBox ?? default;
+        set { if (_rare != null || value != default) EditRare().ScriptLineBox = value; }
+    }
 
     /// <summary>Copies this run as baseline text at an explicit size, raised or lowered by <paramref name="baselineShift"/>.</summary>
     internal PdfTextRun WithScriptGeometry(double fontSize, double baselineShift) {

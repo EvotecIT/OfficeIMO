@@ -256,7 +256,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             string originalText, string? replacementText,
             IReadOnlyList<LegacyPptWriter.LegacyPptWriterTextInteraction> interactions,
             out byte[] bytes) {
-            if (textbox.Version != 0x0F) {
+            // Actions of outline text are stored in the slide list, so a rewrite here would add them twice.
+            if (textbox.Version != 0x0F
+                || textbox.Children.Any(record => record.Type == RecordOutlineTextRef)) {
                 bytes = textbox.CopyRecordBytes();
                 return false;
             }
