@@ -141,7 +141,7 @@ public sealed partial class ExcelChart {
             if (line == null || line.Automatic || !OfficeColor.TryParse(line.RgbHex, out OfficeColor color)) return;
             OfficeXmlNode properties = owner.New(C, name);
             if (line.Style == 5) ApplyNoLine(properties);
-            else ApplyOptionalLine(properties, color, OfficeLength.Points(line.Weight switch { < 0 => 0.25D, 0 => 1D, 1 => 2D, _ => 3D }));
+            else ApplyOptionalLine(properties, color, line.Width);
             if (line.Style is > 0 and < 5) {
                 OfficeXmlNode outline = properties.Child(A, "ln");
                 outline.Append(outline.NewVal(A, "prstDash", line.Style switch { 1 => "dash", 2 => "sysDot", 3 => "dashDot", _ => "lgDashDotDot" }));

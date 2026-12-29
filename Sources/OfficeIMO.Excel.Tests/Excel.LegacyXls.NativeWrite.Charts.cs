@@ -139,19 +139,23 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
     [InlineData(2.25D, 1)]
     [InlineData(3D, 2)]
     public void LinesHaveTheWidthsExcelSaves(double points, int weight) {
-        using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.Line, out ExcelChart chart);
         chart.SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.FromRgb(0x12, 0x34, 0x56), lineWidth: OfficeLength.Points(points));
+        chart.SetSeriesLineColor(0, OfficeColor.FromRgb(0x65, 0x43, 0x21), OfficeLength.Points(points));
         byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+        AssertWeights(workbook);
 
-        int line = workbook.AsSpan().IndexOf(new byte[] { 0x07, 0x10, 0x0c, 0x00, 0x12, 0x34, 0x56, 0x00 });
-        Assert.True(line >= 0);
-        Assert.Equal(weight, workbook[line + 10] | workbook[line + 11] << 8);
-
-        // Loading and saving again leaves the width alone.
+        // Loading and saving again leaves the widths alone.
         using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(workbook));
-        workbook = reopened.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
-        line = workbook.AsSpan().IndexOf(new byte[] { 0x07, 0x10, 0x0c, 0x00, 0x12, 0x34, 0x56, 0x00 });
-        Assert.Equal(weight, workbook[line + 10] | workbook[line + 11] << 8);
+        AssertWeights(reopened.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+
+        void AssertWeights(byte[] bytes) {
+            foreach (byte[] color in new[] { new byte[] { 0x12, 0x34, 0x56 }, new byte[] { 0x65, 0x43, 0x21 } }) {
+                int line = bytes.AsSpan().IndexOf(new byte[] { 0x07, 0x10, 0x0c, 0x00, color[0], color[1], color[2], 0x00 });
+                Assert.True(line >= 0);
+                Assert.Equal(weight, bytes[line + 10] | bytes[line + 11] << 8);
+            }
+        }
     }
 
     [Fact]

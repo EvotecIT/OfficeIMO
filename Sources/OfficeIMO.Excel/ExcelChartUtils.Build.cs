@@ -678,12 +678,15 @@ namespace OfficeIMO.Excel {
             line.SetAttribute("w", "28575");
             line.Append(line.New(A, "noFill"));
             element.SetOrdered(properties, CLineSerView.Order);
-            OfficeXmlNode marker = element.New(C, "marker");
-            bool isClose = seriesCount == 3 && seriesIndex == 2;
+            element.SetOrdered(CreateStockMarker(element, isClose: seriesCount == 3 && seriesIndex == 2), CLineSerView.Order);
+            return element;
+        }
+
+        private static OfficeXmlNode CreateStockMarker(OfficeXmlNode series, bool isClose) {
+            OfficeXmlNode marker = series.New(C, "marker");
             marker.Append(marker.NewVal(C, "symbol", isClose ? "dash" : "none"));
             if (isClose) marker.Append(marker.NewVal(C, "size", 5));
-            element.SetOrdered(marker, CLineSerView.Order);
-            return element;
+            return marker;
         }
 
         private static OfficeXmlNode CreateUpDownBars(OfficeXmlNode stockChart, uint gapWidth) {

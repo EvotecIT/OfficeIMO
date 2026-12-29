@@ -404,7 +404,8 @@ namespace OfficeIMO.Excel {
         private ExcelChart UpdateData(ExcelChartData data, ExcelChartDataRange? dataRange, bool writeToSheet) {
 
             ExcelPartRef chartPart = ChartPartRef();
-            ExcelChartDataRange? resolved = dataRange ?? _dataRange ?? ExcelChartUtils.TryExtractDataRange(chartPart);
+            ExcelChartDataRange? resolved = dataRange ?? _dataRange
+                ?? ExcelChartUtils.TryExtractDataRange(chartPart, chartDataSheet: _document.GetOwnedChartDataSheetName());
             if (resolved == null) {
                 throw new InvalidOperationException("Chart data range could not be resolved. Provide a data range explicitly.");
             }

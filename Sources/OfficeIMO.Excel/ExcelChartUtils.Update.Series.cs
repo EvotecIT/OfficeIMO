@@ -45,8 +45,10 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentException("Stock charts require three series (high-low-close) or four series (open-high-low-close).", nameof(descriptors));
             }
 
+            int previousCount = stockChart.Children(C, "ser").ToList().Count;
             UpdateCategoryChartSeries(stockChart, data, range, descriptors);
             EnsureStockChartLines(stockChart, descriptors.Count);
+            if (previousCount != descriptors.Count) UpdateStockCloseMarker(stockChart, descriptors.Count);
         }
 
         private static void UpdateScatterChartSeries(OfficeXmlNode chart, ExcelChartData data, ExcelChartDataRange range, IReadOnlyList<SeriesDescriptor> descriptors) {

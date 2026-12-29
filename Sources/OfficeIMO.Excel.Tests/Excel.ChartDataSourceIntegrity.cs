@@ -50,6 +50,51 @@ public sealed class ExcelChartDataSourceIntegrityTests {
         using var snapshot = SdkPackageSnapshot.Open(document);
         C.XValues x = ChartPart(snapshot.WorkbookPart).ChartSpace.Descendants<C.XValues>().Single();
         Assert.Equal("0", Assert.Single(x.NumberLiteral!.Elements<C.NumericPoint>()).NumericValue!.Text);
+
+        // The chart finds its cells again after a reload, although the X values don't refer to them.
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
+        reopened.Sheets[0].Charts.Single().UpdateData(new OfficeChartData(new[] { "5" }, new[] { new OfficeSeries("Trial", new[] { 6D }) { XValues = new[] { 5D } } }));
+        using var updated = SdkPackageSnapshot.Open(reopened);
+        Assert.EndsWith("!$A$2:$A$2", ChartPart(updated.WorkbookPart).ChartSpace.Descendants<C.XValues>().Single().NumberReference!.Formula!.Text);
+    }
+
+    [Fact]
+    public void StockSeriesKeepTheLineAndMarkerTheyAreGiven() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelChart chart = document.AddSheet("Summary").AddChart(OfficeChartType.Stock, new OfficeChartData(new[] { "Mon" }, new[] {
+            new OfficeSeries("Open", new[] { 1D }) { Color = OfficeColor.FromRgb(0x12, 0x34, 0x56) },
+            new OfficeSeries("High", new[] { 4D }) { StrokeWidth = OfficeLength.Points(3) },
+            new OfficeSeries("Low", new[] { 0D }) { MarkerShape = OfficeChartMarkerShape.Diamond },
+            new OfficeSeries("Close", new[] { 2D }) { SeriesStyle = new OfficeChartPointStyle(outlineColor: OfficeColor.FromRgb(0x65, 0x43, 0x21)) } }));
+
+        Assert.Equal(new[] { "123456/none", "38100/none", "noFill/diamond", "654321/none" }, Look(document));
+
+        // The marker of the closing value moves only where nobody chose one.
+        chart.UpdateData(Prices("High", "Low", "Close"));
+        Assert.Equal(new[] { "123456/none", "38100/none", "noFill/diamond" }, Look(document));
+    }
+
+    [Fact]
+    public void TheCloseMarkerFollowsTheNumberOfStockSeries() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelChart chart = document.AddSheet("Summary").AddChart(OfficeChartType.Stock, Prices("Open", "High", "Low", "Close"));
+
+        chart.UpdateData(Prices("High", "Low", "Close"));
+        Assert.Equal(new[] { "noFill/none", "noFill/none", "noFill/dash" }, Look(document));
+        chart.UpdateData(Prices("Open", "High", "Low", "Close"));
+        Assert.Equal(Enumerable.Repeat("noFill/none", 4), Look(document));
+        Assert.Empty(document.ValidateDocument());
+    }
+
+    private static OfficeChartData Prices(params string[] names) => new(new[] { "Mon" }, names.Select((name, index) => new OfficeSeries(name, new[] { 5D + index })));
+
+    private static string[] Look(ExcelDocument document) {
+        using var snapshot = SdkPackageSnapshot.Open(document);
+        return ChartPart(snapshot.WorkbookPart).ChartSpace.Descendants<C.LineChartSeries>().Select(series => {
+            A.Outline line = series.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!;
+            string look = line.GetFirstChild<A.NoFill>() != null ? "noFill" : line.Descendants<A.RgbColorModelHex>().FirstOrDefault()?.Val?.Value ?? line.Width!.InnerText!;
+            return look + "/" + series.GetFirstChild<C.Marker>()!.Symbol!.Val!.InnerText;
+        }).ToArray();
     }
 
     [Theory]
