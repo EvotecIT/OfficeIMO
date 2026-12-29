@@ -4,7 +4,7 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private bool TryApplyPlainCellsByAppendingRows(IReadOnlyList<(int Row, int Column, object Value)> source, CancellationToken ct) {
             bool applied = false;
-            System.Threading.ReaderWriterLockSlim? lck = _excelDocument._lock;
+            ExcelDocumentLock? lck = _excelDocument._lock;
             if (lck == null) {
                 try { lck = _excelDocument.EnsureLock(); } catch { lck = null; }
             }

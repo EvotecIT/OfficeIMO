@@ -145,13 +145,17 @@ public partial class Excel {
     [InlineData(7, true, false)]
     [InlineData(7, true, true)]
     [InlineData(4101, false, false)]
-    public void TypedObjects_SkipEmptyMappedRowsUsesStoredValuesBeforeCellConversion(int lastRow, bool inferSchema, bool unordered) {
+    [InlineData(7, false, false, "IV")]
+    [InlineData(7, true, false, "IV")]
+    [InlineData(7, true, true, "IV")]
+    [InlineData(4101, true, false, "IV")]
+    public void TypedObjects_SkipEmptyMappedRowsUsesStoredValuesBeforeCellConversion(int lastRow, bool inferSchema, bool unordered, string lastColumn = "A") {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string cleared = "<row r=\"4\"><c r=\"A4\"><v>42</v></c></row>";
             const string formatted = "<row r=\"5\"><c r=\"A5\" s=\"0\"> </c></row>";
             string xml = "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
-                + $"<dimension ref=\"A3:A{lastRow}\"/><sheetData>"
+                + $"<dimension ref=\"A3:{lastColumn}{lastRow}\"/><sheetData>"
                 + "<row r=\"3\"><c r=\"A3\" t=\"inlineStr\"><is><t>Id</t></is></c></row>"
                 + (unordered ? formatted + cleared : cleared + formatted)
                 + $"<row r=\"{lastRow}\"><c r=\"A{lastRow}\"><v>7</v></c></row>"
@@ -159,7 +163,7 @@ public partial class Excel {
             PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             var options = new ExcelReaderOptions {
-                A1Range = $"A3:A{lastRow}",
+                A1Range = $"A3:{lastColumn}{lastRow}",
                 InferSchema = inferSchema,
                 CellValueConverter = context => context.RawText == "42" ? new ExcelCellValue(null)
                     : context.RawText == null && context.StyleIndex.HasValue ? new ExcelCellValue(99d)

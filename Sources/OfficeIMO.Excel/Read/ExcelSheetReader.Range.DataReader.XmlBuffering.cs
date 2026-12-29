@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Xml;
 
 namespace OfficeIMO.Excel {
@@ -91,12 +92,28 @@ namespace OfficeIMO.Excel {
                 // A blank row never holds values and the slots were cleared when it became current. One stray cell in the
                 // last column would otherwise clear 16,384 slots for each of a million blank rows.
                 if (ReferenceEquals(_currentRow, _blankRow)) return;
+                if (_utf8Source != null && _fieldCount >= ExcelSparseRowSlots.MinimumFields
+                    && (_currentRow == null || ReferenceEquals(_currentRow, _currentValues)) && !_hasUnmarkedValue) {
+                    ReleaseLoadedValues(MemoryMarshal.AsBytes(_currentValueLoaded.AsSpan()));
+                    ReleaseLoadedValues(MemoryMarshal.AsBytes(_currentPrimitiveKinds.AsSpan()));
+                    return;
+                }
+                _hasUnmarkedValue = false;
                 if (_currentRow != null && !ReferenceEquals(_currentRow, _currentValues)) {
                     _currentRow.AsSpan().Clear();
                 }
                 _currentValues.AsSpan().Clear();
                 _currentValueLoaded.AsSpan().Clear();
                 _currentPrimitiveKinds.AsSpan().Clear();
+            }
+
+            // Reading a value marks its slot as loaded or gives it a primitive kind.
+            private void ReleaseLoadedValues(ReadOnlySpan<byte> marks) {
+                for (int ordinal = ExcelSparseRowSlots.NextFilled(marks, 0); ordinal >= 0; ordinal = ExcelSparseRowSlots.NextFilled(marks, ordinal + 1)) {
+                    _currentValues[ordinal] = null;
+                    _currentValueLoaded[ordinal] = false;
+                    _currentPrimitiveKinds[ordinal] = XmlDataReaderPrimitiveKind.None;
+                }
             }
 
             private void ReleaseBufferedValueReferences() {

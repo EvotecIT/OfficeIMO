@@ -31,6 +31,7 @@ internal sealed partial class ExcelSheetReader {
                     for (int ordinal = 0; ordinal < fieldCount; ordinal++) {
                         int cell = offset + ordinal;
                         var kind = (Utf8CellKind)(_cellKinds![cell] & CellKindMask);
+                        if (kind == Utf8CellKind.Missing) continue;
                         if (kind is Utf8CellKind.SharedString or Utf8CellKind.Error ||
                             (_formulaLengths is not null && _formulaLengths[cell] >= 0)) return false;
                         int length = _valueLengths![cell];
@@ -75,10 +76,11 @@ internal sealed partial class ExcelSheetReader {
                     if (physical >= _rowCount || _rowIndexes![physical] != firstRow + row) continue;
                     int from = physical * _fieldCount + firstOrdinal;
                     for (int ordinal = 0; ordinal < fieldCount; ordinal++) {
+                        if (_cellKinds![from + ordinal] == (byte)Utf8CellKind.Missing) continue;
                         int originalLength = _valueLengths![from + ordinal];
                         target._valueLengths[to + ordinal] = originalLength;
                         target._valueStarts[to + ordinal] = originalLength < 0 ? 0 : _valueStarts![from + ordinal] - minimum;
-                        target._cellKinds[to + ordinal] = _cellKinds![from + ordinal];
+                        target._cellKinds[to + ordinal] = _cellKinds[from + ordinal];
                     }
                     physical++;
                 }

@@ -45,7 +45,7 @@ namespace OfficeIMO.Excel {
         internal int VirtualRowCount => Volatile.Read(ref _virtualRows);
 
         /// <summary>The workbook lock that cell writes take; lazy markup changes take it too.</summary>
-        internal ReaderWriterLockSlim? DocumentLock { get; set; }
+        internal ExcelDocumentLock? DocumentLock { get; set; }
 
         /// <summary>Enters the workbook read lock for a read of the whole grid, such as writing it out for a reader.</summary>
         internal Locking.ReadScope EnterRead() => DocumentLock is { } documentLock ? Locking.EnterRead(documentLock) : default;
@@ -57,8 +57,8 @@ namespace OfficeIMO.Excel {
         /// one holding the write lock (or opted out of locking) takes only the gate. Callers check again inside the scope.
         /// </summary>
         internal LazyMarkupScope EnterLazyMarkupChange() {
-            ReaderWriterLockSlim? taken = null;
-            ReaderWriterLockSlim? documentLock = DocumentLock;
+            ExcelDocumentLock? taken = null;
+            ExcelDocumentLock? documentLock = DocumentLock;
             if (documentLock != null && !Locking.IsNoLock && !documentLock.IsWriteLockHeld && !documentLock.IsReadLockHeld) {
                 documentLock.EnterWriteLock();
                 taken = documentLock;
@@ -68,10 +68,10 @@ namespace OfficeIMO.Excel {
         }
 
         internal readonly struct LazyMarkupScope : IDisposable {
-            private readonly ReaderWriterLockSlim? _writeLock;
+            private readonly ExcelDocumentLock? _writeLock;
             private readonly object? _gate;
 
-            internal LazyMarkupScope(ReaderWriterLockSlim? writeLock, object gate) {
+            internal LazyMarkupScope(ExcelDocumentLock? writeLock, object gate) {
                 _writeLock = writeLock;
                 _gate = gate;
             }

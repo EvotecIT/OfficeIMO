@@ -4,23 +4,25 @@ using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 
 namespace OfficeIMO.Excel {
-    // One immutable lookup serves object-model and forward-only cached reads.
+    // One lookup serves object-model and forward-only cached reads. Only calculation adds to the one of its workbook.
     // Unknown rich values retain their ordinary cell fallback and package data.
     internal sealed class RichValueErrorLookup {
-        internal static readonly RichValueErrorLookup Empty = new RichValueErrorLookup(new Dictionary<uint, RichValueError>());
+        internal static RichValueErrorLookup Empty => new RichValueErrorLookup(new Dictionary<uint, RichValueError>());
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         internal const string RichData = "http://schemas.microsoft.com/office/spreadsheetml/2017/richdata";
         private const string RichValueExtension = "{3e2802c4-a4d2-4d8b-9148-e3be6c30e623}";
         private const int MaxEntries = 100_000;
         internal const int MaximumPartBytes = 16 * 1024 * 1024;
-        private readonly IReadOnlyDictionary<uint, RichValueError> _errors;
+        private readonly Dictionary<uint, RichValueError> _errors;
 
-        private RichValueErrorLookup(IReadOnlyDictionary<uint, RichValueError> errors) { _errors = errors; }
+        private RichValueErrorLookup(Dictionary<uint, RichValueError> errors) { _errors = errors; }
         internal string? Resolve(string? index, string? fallback) =>
             uint.TryParse(index, NumberStyles.None, CultureInfo.InvariantCulture, out uint parsed)
                 ? Resolve(parsed, fallback) : fallback;
         internal string? Resolve(uint index, string? fallback) =>
             fallback != null && _errors.TryGetValue(index, out RichValueError? error) ? error.Text ?? fallback : fallback;
+
+        internal void Add(uint index, RichValueError error) => _errors[index] = error;
 
         /// <summary>The error a one-based value-metadata index names, or null when it names something else.</summary>
         internal RichValueError? Find(uint? index) => index is uint value && _errors.TryGetValue(value, out RichValueError? error) ? error : null;

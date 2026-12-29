@@ -392,7 +392,7 @@ namespace OfficeIMO.Excel {
             bool applied = false;
             int capturedDataRows = 0;
             List<object?[]>? capturedDirectRows = directRows;
-            System.Threading.ReaderWriterLockSlim? lck = _excelDocument._lock;
+            ExcelDocumentLock? lck = _excelDocument._lock;
             if (lck == null) {
                 try { lck = _excelDocument.EnsureLock(); } catch { lck = null; }
             }

@@ -412,9 +412,16 @@ public sealed class SpreadsheetNumberFormatConversionTests {
     }
 
     [Theory]
-    [InlineData("00000")]
     [InlineData("???.??")]
-    [InlineData("[$€-407]0.00")]
+    [InlineData("0.0,")]
+    [InlineData("$# ?/?")]
+    [InlineData("0.00E+00%")]
+    [InlineData("0.00e+00")]
+    [InlineData("# 00/00")]
+    [InlineData("0/2")]
+    [InlineData("0 ?/0")]
+    [InlineData("[>5]0.0;[<2]0.00;[>3]0")]
+    [InlineData("0.00;[Color 12]-0.00")]
     [InlineData("[$-409]0.00")]
     public void ExcelFormatsFlattenedByOdfProjectionAreReportedUnsupported(string numberFormat) {
         using ExcelDocument source = ExcelDocument.Create();
@@ -431,6 +438,51 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             new ExcelOdsExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
+    }
+
+    [Theory]
+    [InlineData("#,##0.00 \"zł\";[Red]\\-#,##0.00 \"zł\"")]
+    [InlineData("#,##0.00_);[Red]\\(#,##0.00\\)")]
+    [InlineData("0.0;\\-0.0;\"none\"")]
+    [InlineData("0;-0;;@")]
+    [InlineData("_(* #,##0.00_);_(* \\(#,##0.00\\);_(* \"-\"??_);_(@_)")]
+    [InlineData("[Red][<0]\"low\";[<=1000]0.0;#,##0")]
+    [InlineData("[<>0]0.00;\"zero\"")]
+    [InlineData("\"Done\";\" \";\" \"")]
+    [InlineData("0.00%;[Red]-0.00%")]
+    [InlineData("#,##0.00 [$zł-415];-#,##0.00 [$zł-415]")]
+    [InlineData("$#,##0.00")]
+    [InlineData("General;[Red]-General")]
+    [InlineData("00000")]
+    [InlineData("0.0#")]
+    [InlineData("0.00E+00")]
+    [InlineData("##0.0E+0")]
+    [InlineData("# ??/??")]
+    [InlineData("# ??/16")]
+    [InlineData("#/#")]
+    [InlineData("# #/##")]
+    [InlineData("###\\-0")]
+    [InlineData("#\\-#,##0")]
+    [InlineData("000\\-00")]
+    [InlineData("[<=9999999]###\\-####;\\(###\\)\\ ###\\-####")]
+    public void ExcelNumberFormatsShowTheSameNumbersAfterOds(string numberFormat) {
+        double[] values = { 1234.5, -1234.5, 0, 0.25, -7, 5551234, 2125551234 };
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet sheet = source.AddSheet("Data");
+        for (int row = 1; row <= values.Length; row++) sheet.Cell(row, 1).Value(values[row - 1]).NumberFormat(numberFormat);
+
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
+        Assert.DoesNotContain(conversion.Report.Mappings, static mapping => mapping.Feature == "cell-format-details");
+        using var saved = new MemoryStream();
+        conversion.Value.Save(saved);
+        saved.Position = 0;
+        OdfConversionResult<ExcelDocument> back = OdsDocument.Load(saved).ConvertToExcelWithEvidence();
+        using ExcelDocument target = back.Value;
+
+        Assert.DoesNotContain(back.Report.Mappings, static mapping => mapping.Feature == "cell-format-details");
+        // Spaces that align numbers with the width of a character become ordinary spaces.
+        string[] Shown(ExcelSheet shown) => values.Select((_, index) => shown.Cell(index + 1, 1).GetFormattedText(CultureInfo.InvariantCulture).Trim()).ToArray();
+        Assert.Equal(Shown(sheet), Shown(target.Sheets[0]));
     }
 
     [Fact]

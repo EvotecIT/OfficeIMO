@@ -553,6 +553,41 @@ namespace OfficeIMO.Excel {
                     Buffer.BlockCopy(producer._buffer!, start, batch.Bytes, batch.ByteLength, length);
                     int delta = batch.ByteLength - start;
                     int target = batch.Count * fields;
+                    if (producer.UsesSparseRows) CopySparseCells(producer, batch, rowOffset, target, delta);
+                    else CopyCells(producer, batch, rowOffset, target, delta);
+#if NET8_0_OR_GREATER
+                    if (producer._canonicalTextHasNonSimpleBytes) batch.HasNonSimpleText = true;
+#endif
+                    batch.RowIndexes[batch.Count++] = rowIndex;
+                    batch.ByteLength += length;
+                    if (batch.Count == FillingRowLimit
+                        || batch.ByteLength >= MaximumBatchBytes) Flush();
+                }
+
+                // The other slots of a wide row hold nothing a reader looks at.
+                private void CopySparseCells(ExcelUtf8RangeRowSource producer, RowBatch batch, int rowOffset, int target, int delta) {
+                    ReadOnlySpan<byte> kinds = producer._cellKinds.AsSpan(rowOffset, _fieldCount);
+                    kinds.CopyTo(batch.CellKinds.AsSpan(target, _fieldCount));
+                    bool formulas = producer._formulaStarts != null;
+                    if (formulas) batch.EnsureFormulas(_fieldCount, FillingRowLimit);
+                    for (int ordinal = ExcelSparseRowSlots.NextFilled(kinds, 0); ordinal >= 0; ordinal = ExcelSparseRowSlots.NextFilled(kinds, ordinal + 1)) {
+                        int source = rowOffset + ordinal;
+                        int valueLength = producer._valueLengths![source];
+                        batch.ValueLengths[target + ordinal] = valueLength;
+                        batch.ValueStarts[target + ordinal] = producer._valueStarts![source] + (delta & ~(valueLength >> 31));
+                        if (formulas) CopyFormula(producer, batch, source, target + ordinal, delta);
+                    }
+                }
+
+                private static void CopyFormula(ExcelUtf8RangeRowSource producer, RowBatch batch, int source, int target, int delta) {
+                    int formulaLength = producer._formulaLengths![source];
+                    batch.FormulaLengths[target] = formulaLength;
+                    batch.FormulaStarts[target] = formulaLength >= 0
+                        ? producer._formulaStarts![source] + delta : producer._formulaStarts![source];
+                }
+
+                private void CopyCells(ExcelUtf8RangeRowSource producer, RowBatch batch, int rowOffset, int target, int delta) {
+                    int fields = _fieldCount;
                     ReadOnlySpan<int> starts = producer._valueStarts.AsSpan(rowOffset, fields);
                     ReadOnlySpan<int> lengths = producer._valueLengths.AsSpan(rowOffset, fields);
                     lengths.CopyTo(batch.ValueLengths.AsSpan(target, fields));
@@ -576,20 +611,9 @@ namespace OfficeIMO.Excel {
                     if (producer._formulaStarts != null) {
                         batch.EnsureFormulas(fields, FillingRowLimit);
                         for (ordinal = 0; ordinal < fields; ordinal++) {
-                            int source = rowOffset + ordinal;
-                            int formulaLength = producer._formulaLengths![source];
-                            batch.FormulaLengths[target + ordinal] = formulaLength;
-                            batch.FormulaStarts[target + ordinal] = formulaLength >= 0
-                                ? producer._formulaStarts[source] + delta : producer._formulaStarts[source];
+                            CopyFormula(producer, batch, rowOffset + ordinal, target + ordinal, delta);
                         }
                     }
-#if NET8_0_OR_GREATER
-                    if (producer._canonicalTextHasNonSimpleBytes) batch.HasNonSimpleText = true;
-#endif
-                    batch.RowIndexes[batch.Count++] = rowIndex;
-                    batch.ByteLength += length;
-                    if (batch.Count == FillingRowLimit
-                        || batch.ByteLength >= MaximumBatchBytes) Flush();
                 }
 
                 internal void Flush() {

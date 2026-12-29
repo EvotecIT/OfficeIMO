@@ -660,7 +660,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 out IReadOnlyList<LegacyPptWriterFoptProperty> visual, out _);
             properties.AddRange(visual);
             ApplyResolvedPaint(properties, shape, pictureCatalog);
-            if (TryReadShapeMetadataForWrite(shape, out IReadOnlyList<LegacyPptWriterFoptProperty> metadata, out _)) {
+            // A title or the decorative flag has no field, but the name and the alternative text do.
+            if (TryReadShapeMetadataForWrite(title: null, decorative: false, shape.Name, shape.AltText,
+                    out IReadOnlyList<LegacyPptWriterFoptProperty> metadata, out _)) {
                 properties.AddRange(metadata);
             }
             if (TryReadShapeVisibilityForWrite(shape, out IReadOnlyList<LegacyPptWriterFoptProperty> visibility, out _)) {

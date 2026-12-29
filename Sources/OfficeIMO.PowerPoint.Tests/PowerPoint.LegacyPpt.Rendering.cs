@@ -648,7 +648,7 @@ public sealed class PowerPointLegacyPptRenderingTests {
     }
 
     [Fact]
-    public void SoftEdgesFillTheShapeInASavedPpt() {
+    public void SoftEdgesAndInnerShadowsFillTheShapeInASavedPpt() {
         using PowerPointDocument deck = PowerPointDocument.Create();
         PowerPointShape soft = AddBox(deck.AddSlide(PowerPointSlideLayoutType.Blank), 100D, 80D);
         soft.FillColor = OfficeColor.Blue;
@@ -659,6 +659,52 @@ public sealed class PowerPointLegacyPptRenderingTests {
         OfficeXmlNode properties = shape.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr");
         Assert.False(properties.Child(OfficeXmlNamespaces.DrawingML, "blipFill").IsNone);
         Assert.False(properties.Child(OfficeXmlNamespaces.DrawingML, "ln").Child(OfficeXmlNamespaces.DrawingML, "noFill").IsNone);
+
+        // With an inner shadow alone the shape draws its own line, so a see-through line is not in the picture as well.
+        soft.ClearSoftEdges();
+        const int a = OfficeXmlNamespaces.DrawingML;
+        properties = soft.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr");
+        if (properties.Child(a, "ln") is { IsNone: false } old) old.Remove();
+        if (properties.Child(a, "effectLst") is { IsNone: false } effects) effects.Remove();
+        OfficeXmlNode line = properties.AppendNew(a, "ln");
+        line.SetAttribute("w", "152400");
+        OfficeXmlNode color = line.AppendNew(a, "solidFill").AppendNew(a, "srgbClr");
+        color.SetAttribute("val", "FF0000");
+        color.AppendNew(a, "alpha").SetAttribute("val", "50000");
+        OfficeXmlNode shadow = properties.AppendNew(a, "effectLst").AppendNew(a, "innerShdw");
+        shadow.SetAttribute("blurRad", "12700");
+        shadow.AppendNew(a, "srgbClr").SetAttribute("val", "000000");
+        soft.OwnerPartRef.MarkEdited();
+        using PowerPointDocument lined = SaveAsPpt(deck);
+        Assert.False(Assert.Single(lined.Slides[0].Shapes).XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(a, "blipFill").IsNone);
+        // The inner half of the line, three points inside the left edge of the shape, a third of the way down.
+        OfficeRasterImage before = Draw(deck), after = Draw(lined);
+        double scale = before.Width / deck.SlideSize.Width.ToPoints();
+        int x = (int)((soft.Left.ToPoints() + 3D) * scale), y = (int)((soft.Top.ToPoints() + soft.Height.ToPoints() / 3D) * scale);
+        Assert.InRange(before.GetPixel(x, y).B, 90, 160);
+        Assert.InRange(after.GetPixel(x, y).B - before.GetPixel(x, y).B, -12, 12);
+
+        // The shadow of a filled shape starts at the outer side of its line as well.
+        shadow.SetAttribute("blurRad", "0");
+        shadow.SetAttribute("dist", "254000");
+        color.Child(a, "alpha").Remove();
+        soft.OwnerPartRef.MarkEdited();
+        using (PowerPointDocument sharp = SaveAsPpt(deck)) {
+            (before, after) = (Draw(deck), Draw(sharp));
+            int inside = (int)((soft.Left.ToPoints() + 43D) * scale);
+            Assert.InRange(before.GetPixel(inside, y).B, 250, 255);
+            Assert.InRange(after.GetPixel(inside, y).B, 240, 255);
+        }
+
+        // Without a fill only the line throws the shadow. It is kept below the line the shape draws itself.
+        OfficeXmlNode fill = properties.Child(a, "solidFill");
+        properties.InsertBefore(properties.CreateElement(a, "noFill"), fill);
+        fill.Remove();
+        soft.OwnerPartRef.MarkEdited();
+        using PowerPointDocument empty = SaveAsPpt(deck);
+        Assert.False(Assert.Single(empty.Slides[0].Shapes).XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(a, "blipFill").IsNone);
+
+        static OfficeRasterImage Draw(PowerPointDocument document) => OfficeRasterImage.Load(document.Slides[0].ToImage().Bytes)!;
     }
 
     private static PowerPointTextBox AddBody(PowerPointSlide slide, string text) {

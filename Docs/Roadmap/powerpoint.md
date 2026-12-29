@@ -8,8 +8,9 @@ Open work for exporting and converting presentations. The [PowerPoint support ma
 - **Reflections and bevels**: Draw the reflections, bevels and compound lines of shapes, which are reported today, checked against PowerPoint-produced pages.
 - **Text effects**: Draw the gradients and reflections of letters, and curved text, which are reported today, and check the outlines, shadows and glows of letters against PowerPoint-produced pages.
 - **Two-color gradients**: Ease gradients between two colors as PowerPoint does, instead of changing the color evenly.
+- **Long words in table cells**: Break a word that is wider than its table cell in slide images, as PowerPoint does, instead of shortening it with dots.
 - **PPT and PPTX side by side**: Save the same decks from PowerPoint as PPT and PPTX and compare page count, text and pages, because the test decks have no such pairs yet.
-- **Drawings in saved PPT files**: Write letters with outlines or gradients, gradient lines, soft edges of groups, and the lighter and darker parts of adjusted shapes. Saving 86 test decks as PPT visibly changes 53 of 1002 slides, mostly charts and tables kept as pictures.
+- **Drawings in saved PPT files**: Write letters with outlines or gradients, gradient lines, soft edges of groups, and the lighter and darker parts of adjusted shapes. Saving 86 test decks as PPT visibly changes 43 of 1002 slides, mostly charts kept as pictures.
 - **Editing PPT files from PowerPoint**: Save a moved shape or changed title in a PPT file that PowerPoint wrote. Several such files are refused today to avoid losing content.
 
 ## OpenDocument conversion

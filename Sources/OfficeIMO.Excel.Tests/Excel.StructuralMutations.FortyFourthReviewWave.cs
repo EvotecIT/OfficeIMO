@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
             ExcelDocument document,
             Func<IReadOnlyList<T>> readAction,
             string description) {
-            ReaderWriterLockSlim workbookLock = document.EnsureLock();
+            ExcelDocumentLock workbookLock = document.EnsureLock();
             workbookLock.EnterWriteLock();
             Task<IReadOnlyList<T>>? read = null;
             using var started = new ManualResetEventSlim(false);

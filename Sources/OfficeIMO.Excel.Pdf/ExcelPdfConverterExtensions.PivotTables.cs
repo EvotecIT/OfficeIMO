@@ -8,9 +8,7 @@ namespace OfficeIMO.Excel.Pdf {
         private static ExcelDocument? CreatePivotRenderedCopy(ExcelDocument document, ExcelPdfExportOptions options) {
             if (options.WorksheetRead == ExcelPdfWorksheetRead.Bounded) return null;
             var pending = new List<(string Sheet, string Pivot)>();
-            foreach (ExcelSheet sheet in document.Sheets) {
-                foreach (string pivot in sheet.GetPivotTablesWithoutRenderedCells()) pending.Add((sheet.Name, pivot));
-            }
+            foreach ((ExcelSheet sheet, string pivot) in ExcelSheet.GetPivotTablesWithoutRenderedCells(document, document.Sheets)) pending.Add((sheet.Name, pivot));
 
             if (pending.Count == 0) return null;
             options.CancellationToken.ThrowIfCancellationRequested();
@@ -32,7 +30,7 @@ namespace OfficeIMO.Excel.Pdf {
                 ExcelSheet? sheet = GetWorkbookSheet(copy, sheetName);
                 try {
                     if (sheet == null) throw new InvalidOperationException("The worksheet was not found in the rendering copy.");
-                    sheet.MaterializePivotTable(pivot, cancellationToken: options.CancellationToken);
+                    sheet.MaterializePivotTable(pivot, options: null, referenceDate: null, collectDiagnostics: false, options.CancellationToken);
                     rendered++;
                 } catch (Exception ex) when (ex is OfficeLimitExceededException or NotSupportedException or InvalidOperationException or ArgumentException) {
                     ReportPivotNotRendered(options, sheetName, pivot, ex.Message);

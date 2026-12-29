@@ -149,9 +149,17 @@ namespace OfficeIMO.Excel {
 
             int cols = c2 - c1 + 1;
             int rows = r2 - r1 + 1;
+            // Rows of a wide sheet are read one at a time and sampled by what they hold, not buffered as whole rows.
+            bool readsWideRows = cols >= ExcelSparseRowSlots.MinimumFields && CanUseRangeStreamXmlReader();
+            if (readsWideRows && schemaSampleRows > 0 && !trackCellPresence) {
+                var rowReader = (DbDataReader)ReadRangeAsDataReaderCore(a1Range, headersInFirstRow, chunkRows, schemaSampleRows: 0,
+                    mode, ct, trackCellPresence, rowsAlreadyQualified);
+                return ExcelSchemaInferenceDataReader.Create(rowReader, schemaSampleRows, _opt.MaxDataReaderSchemaSampleRows,
+                    _opt.MaxDataReaderBufferedCells, _opt.Culture, _dateSystem, ct, NeedsStoredValuePresence(_opt));
+            }
             ValidateDataReaderRangeShape(_opt, rows, cols, headersInFirstRow, schemaSampleRows);
             if (schemaSampleRows == 0
-                && (!_allowGeneralProjection || rows > BufferedRangeStreamRowLimit)
+                && (!_allowGeneralProjection || readsWideRows || rows > BufferedRangeStreamRowLimit)
                 && CanUseRangeStreamXmlReader()) {
                 ValidateDataReaderBufferedRows(_opt, 1, cols);
 

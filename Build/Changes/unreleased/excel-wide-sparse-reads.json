@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 5119,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "XLSX sheets that span up to 16,384 columns but fill only a few read much faster, because rows cost what they hold instead of what the sheet spans. Typed objects, data readers with inferred column types and `DataTable.Load` now work on such sheets instead of failing with the `MaxDataReaderBufferedCells` limit, which counts the values kept from rows of 256 or more columns."
+}
