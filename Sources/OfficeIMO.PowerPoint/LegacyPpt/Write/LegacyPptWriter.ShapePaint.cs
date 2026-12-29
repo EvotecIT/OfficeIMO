@@ -145,7 +145,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     new LegacyPptWriterFoptProperty(0x0180, picture.FillType),
                     new LegacyPptWriterFoptProperty(0x0182, (uint)Math.Round(picture.Opacity * 65536D, MidpointRounding.AwayFromZero)),
                     new LegacyPptWriterFoptProperty(0x4186, picture.StoreIndex),
-                    new LegacyPptWriterFoptProperty(0x01BF, FillFlags(shape.FillForExport(out _, out _, out _)))
+                    // A picture turns with its frame, whatever the fill behind it does.
+                    new LegacyPptWriterFoptProperty(0x01BF, FillFlags(shape is PowerPointImage ? default : shape.FillForExport(out _, out _, out _)))
                 });
             } else if (shape is PowerPointTextBox or PowerPointAutoShape && TryReadGradientFill(shape, out IReadOnlyList<LegacyPptWriterFoptProperty> gradient)) {
                 Replace(0x0180, 0x01BF, gradient);
