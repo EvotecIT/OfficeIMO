@@ -3,8 +3,8 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
         private readonly struct WorksheetSceneTile {
-            internal WorksheetSceneTile(double x, double y, double width, double height, double sceneX = 0D, double sceneY = 0D) {
-                OffsetX = x; OffsetY = y; Width = width; Height = height; SceneX = sceneX; SceneY = sceneY;
+            internal WorksheetSceneTile(double x, double y, double width, double height, double sceneX = 0D, double sceneY = 0D, bool hasChartsOrDrawings = false) {
+                OffsetX = x; OffsetY = y; Width = width; Height = height; SceneX = sceneX; SceneY = sceneY; HasChartsOrDrawings = hasChartsOrDrawings;
             }
             internal double OffsetX { get; }
             internal double OffsetY { get; }
@@ -12,6 +12,8 @@ namespace OfficeIMO.Excel.Pdf {
             internal double Height { get; }
             internal double SceneX { get; }
             internal double SceneY { get; }
+            /// <summary>Whether a chart or drawing can show on the page.</summary>
+            internal bool HasChartsOrDrawings { get; }
         }
 
         /// <summary>Returns nonempty page windows in native worksheet print order.</summary>
@@ -42,6 +44,7 @@ namespace OfficeIMO.Excel.Pdf {
                 }
             }
 
+            int cellAndImageRects = rects.Count;
             foreach (WorksheetChartExportData chart in plan.Charts) {
                 ExcelChartInfo snapshot = chart.Snapshot;
                 if (TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, snapshot.RowIndex, snapshot.ColumnIndex, out double x, out double y,
@@ -97,14 +100,14 @@ namespace OfficeIMO.Excel.Pdf {
                     rect.Y < y.Start + y.Length && rect.Y + rect.Height > y.Start);
                 if (hasContent) tiles.Add(new WorksheetSceneTile((x.Start - bounds.Left) * scale,
                     (y.Start - bounds.Top) * scale, x.Length * scale, y.Length * scale,
-                    plan.RightToLeft ? tableWidth - x.Start - x.Length : x.Start, y.Start));
+                    plan.RightToLeft ? tableWidth - x.Start - x.Length : x.Start, y.Start, rects.Count > cellAndImageRects));
             }
             if (plan.PageSetup?.PageOrder == ExcelPageOrder.OverThenDown) {
                 foreach (var y in vertical) foreach (var x in horizontal) Add(x, y);
             } else {
                 foreach (var x in horizontal) foreach (var y in vertical) Add(x, y);
             }
-            if (tiles.Count == 0) tiles.Add(new WorksheetSceneTile(0D, 0D, availableWidth, availableHeight));
+            if (tiles.Count == 0) tiles.Add(new WorksheetSceneTile(0D, 0D, availableWidth, availableHeight, hasChartsOrDrawings: rects.Count > cellAndImageRects));
             return tiles;
         }
 

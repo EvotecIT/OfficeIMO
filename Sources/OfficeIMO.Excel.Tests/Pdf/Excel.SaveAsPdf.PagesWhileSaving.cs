@@ -23,6 +23,14 @@ public partial class Excel {
         }
         // On a page after the first, so pages with nothing to report are laid out before it.
         sheet.Cell(150, 1).Value(lateText);
+        // Pictures that repeat, one that runs over a page break, and a chart that has pages without one around it.
+        byte[] picture = File.ReadAllBytes(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+        for (int row = 5; row <= 155; row += 30) {
+            sheet.AddImage(row, 1, picture, new ExcelImageOptions { Width = OfficeIMO.OfficeLength.Pixels(60), Height = OfficeIMO.OfficeLength.Pixels(row == 65 ? 1500 : 30), LockAspectRatio = false });
+        }
+        sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" }, new[] {
+            new OfficeSeries("Visits", new[] { 3D, 5D })
+        }), new ExcelChartOptions { Row = 90, Column = 1, Width = OfficeIMO.OfficeLength.Pixels(200), Height = OfficeIMO.OfficeLength.Pixels(120) });
         // A font no machine has, so there is always a finding from the conversion as well.
         sheet.Cell(3, 1).FontFamily("OfficeIMO Missing Sans");
         sheet.PageSetup.Footer.Center.Text = "Page &P of &N";
