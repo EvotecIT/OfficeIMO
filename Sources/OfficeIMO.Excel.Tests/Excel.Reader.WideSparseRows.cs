@@ -2,6 +2,7 @@ using System.Data;
 using System.Data.Common;
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Data;
 using Xunit;
 
 namespace OfficeIMO.Excel.Tests;
@@ -12,8 +13,8 @@ public partial class Excel {
     [Theory]
     [InlineData(150, false, true)]
     [InlineData(150, false, false)]
-    [InlineData(40, true, true)] // Rows out of order are buffered whole, within the cell limit.
-    [InlineData(40, true, false)]
+    [InlineData(150, true, true)]
+    [InlineData(150, true, false)]
     public void WideSparseSheet_ReadsTheSameValuesAsAdjacentColumns(int rows, bool rowsOutOfOrder, bool useCachedFormulaResult) {
         string[] adjacent = { "A", "B", "C", "D", "E", "F" };
         string[] spread = { "A", "B", "C", "ZZ", "XFC", "XFD" };
@@ -47,6 +48,57 @@ public partial class Excel {
         }
 
         ExcelReaderOptions RangeOptions(string range) => new() { A1Range = range, UseCachedFormulaResult = useCachedFormulaResult, InferSchema = true };
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WideSparseXlsbSheet_ReadsTheSameValuesAsAdjacentColumns(bool inferSchema) {
+        const int rows = 150;
+        byte[] narrow = CreateXlsb(new[] { "A", "B", "C", "D", "E", "F" });
+        byte[] wide = CreateXlsb(new[] { "A", "B", "C", "ZZ", "XFC", "XFD" });
+        var options = new ExcelReaderOptions { InferSchema = inferSchema };
+        int[] ordinals = { 0, 1, 2, 701, 16382, 16383 };
+        using (var expected = ExcelDocument.OpenReader(new MemoryStream(narrow), options))
+        using (var actual = ExcelDocument.OpenReader(new MemoryStream(wide), options)) AssertWideRows(expected, actual, ordinals, rows);
+
+        using (var expected = ExcelDocument.OpenReader(new MemoryStream(narrow), options))
+        using (var actual = ExcelDocument.OpenReader(new MemoryStream(wide), options)) {
+            Assert.Equal(
+                expected.RowsAs<WideSparseRow>().Select(row => (row.H0, row.H3, row.H5)),
+                actual.RowsAs<WideSparseRow>().Select(row => (row.H0, row.H3, row.H5)));
+        }
+
+#if NET
+        // Borrowed text belongs to one row, and later rows of the same column hold other kinds of cells.
+        using (var expected = ExcelDocument.OpenReader(new MemoryStream(narrow), options))
+        using (var actual = ExcelDocument.OpenReader(new MemoryStream(wide), options)) {
+            while (expected.Read()) {
+                Assert.True(actual.Read());
+                for (int column = 0; column < ordinals.Length; column++) {
+                    Assert.Equal(expected.TryGetUtf8Text(column, out ReadOnlySpan<byte> text), actual.TryGetUtf8Text(ordinals[column], out ReadOnlySpan<byte> wideText));
+                    Assert.Equal(text.ToArray(), wideText.ToArray());
+                }
+            }
+        }
+#endif
+
+        static byte[] CreateXlsb(string[] columns) {
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
+            try {
+                using (ExcelDocument created = ExcelDocument.Create(path)) {
+                    created.AddSheet("Wide").Cell(2, 1).Value(new DateTime(2026, 1, 1)); // Style 1 is the date style of the cells below.
+                    created.Save();
+                }
+                PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(WideSparseWorksheet(columns, rows, rowsOutOfOrder: false)));
+                using ExcelDocument document = ExcelDocument.Load(path);
+                using var stream = new MemoryStream();
+                document.Save(stream, ExcelFileFormat.Xlsb);
+                return stream.ToArray();
+            } finally {
+                File.Delete(path);
+            }
+        }
     }
 
     // Sheets read in order are inflated ahead on a pool thread; one thread reads each part when it is asked for.
@@ -103,7 +155,7 @@ public partial class Excel {
     }
 
     [Fact]
-    public void WideRows_SampledValuesCountAgainstTheBufferLimit() {
+    public void WideRows_KeptValuesCountAgainstTheBufferLimit() {
         string[] columns = Enumerable.Range(1, 256).Select(column => ExcelA1.CellReference(1, column).TrimEnd('1')).ToArray();
         string path = CreateWindowedIndexWorkbook(WideSparseWorksheet(columns, 3, rowsOutOfOrder: false));
         try {
@@ -113,13 +165,21 @@ public partial class Excel {
                 for (int row = 0; row < 3; row++) Assert.True(reader.Read());
                 Assert.False(reader.Read());
             }
+            // Rows out of order are all kept until they can be returned in order.
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(WideSparseWorksheet(columns, 3, rowsOutOfOrder: true)));
+            AssertLimit(inferSchema: false);
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(WideSparseWorksheet(columns, 3, rowsOutOfOrder: false)));
+            AssertLimit(inferSchema: true);
+        } finally {
+            File.Delete(path);
+        }
+
+        void AssertLimit(bool inferSchema) {
             var exception = Assert.Throws<OfficeLimitExceededException>(() => {
-                using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { InferSchema = true, MaxDataReaderBufferedCells = 256 });
+                using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { InferSchema = inferSchema, MaxDataReaderBufferedCells = 256 });
                 _ = reader.FieldCount;
             });
             Assert.Equal(nameof(ExcelReaderOptions.MaxDataReaderBufferedCells), exception.LimitName);
-        } finally {
-            File.Delete(path);
         }
     }
 

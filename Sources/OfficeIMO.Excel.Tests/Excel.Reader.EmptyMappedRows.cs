@@ -190,14 +190,17 @@ public partial class Excel {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void XlsbTypedObjects_SkipEmptyMappedRowsUsesStoredRecordsBeforeCellConversion(bool inferSchema) {
+    [InlineData(false, 1)]
+    [InlineData(true, 1)]
+    [InlineData(false, 256)]
+    [InlineData(true, 256)]
+    public void XlsbTypedObjects_SkipEmptyMappedRowsUsesStoredRecordsBeforeCellConversion(bool inferSchema, int columns) {
         using var workbook = new MemoryStream();
         using (var writer = ExcelDocument.CreateWriter(workbook, new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb, LeaveOpen = true })) {
-            writer.WriteTable("Data", new int?[] { 42, null, 7 }, new[] { "Id" }, (row, item) => {
+            writer.WriteTable("Data", new int?[] { 42, null, 7 }, new[] { "Id" }.Concat(Enumerable.Range(2, columns - 1).Select(column => "Other" + column)).ToArray(), (row, item) => {
                 if (item.HasValue) row.Write(item.Value);
                 else row.WriteBlank();
+                for (int column = 2; column <= columns; column++) row.WriteBlank();
             });
         }
 

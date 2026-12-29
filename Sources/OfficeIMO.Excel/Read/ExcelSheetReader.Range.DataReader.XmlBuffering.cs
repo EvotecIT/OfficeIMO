@@ -37,7 +37,32 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            private void ReadBufferedXmlRowValues(object?[] values, bool[]? presence) {
+            /// <summary>A cell of a row that was stored out of order. A later one for the same column replaces it.</summary>
+            private readonly struct BufferedCell {
+                internal BufferedCell(int ordinal, object? value, bool isPresent) {
+                    Ordinal = ordinal;
+                    Value = value;
+                    IsPresent = isPresent;
+                }
+
+                internal int Ordinal { get; }
+
+                internal object? Value { get; }
+
+                internal bool IsPresent { get; }
+            }
+
+            private void LoadBufferedCells(List<BufferedCell> cells) {
+                if (_currentCellPresence != null) Array.Clear(_currentCellPresence, 0, _currentCellPresence.Length);
+                foreach (BufferedCell cell in cells) {
+                    _currentValues[cell.Ordinal] = cell.Value;
+                    _currentPrimitiveKinds[cell.Ordinal] = XmlDataReaderPrimitiveKind.None;
+                    _currentValueLoaded[cell.Ordinal] = true;
+                    if (_currentCellPresence != null) _currentCellPresence[cell.Ordinal] = cell.IsPresent;
+                }
+            }
+
+            private void ReadBufferedXmlRowCells(List<BufferedCell> cells, bool countsCells) {
                 if (_reader.IsEmptyElement) return;
                 int depth = _reader.Depth;
                 int nextColumn = 1;
@@ -57,8 +82,10 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
-                    if (presence != null) presence[ordinal] = true;
-                    values[ordinal] = ReadBoundedXmlCellValue(presence, ordinal);
+                    if (countsCells) CountBufferedCells(1);
+                    if (_currentCellPresence != null) _currentCellPresence[ordinal] = true;
+                    object? value = ReadBoundedXmlCellValue(_currentCellPresence, ordinal);
+                    cells.Add(new BufferedCell(ordinal, value, _currentCellPresence == null || _currentCellPresence[ordinal]));
                 }
             }
 
@@ -92,7 +119,7 @@ namespace OfficeIMO.Excel {
                 // A blank row never holds values and the slots were cleared when it became current. One stray cell in the
                 // last column would otherwise clear 16,384 slots for each of a million blank rows.
                 if (ReferenceEquals(_currentRow, _blankRow)) return;
-                if (_utf8Source != null && _fieldCount >= ExcelSparseRowSlots.MinimumFields
+                if (_fieldCount >= ExcelSparseRowSlots.MinimumFields
                     && (_currentRow == null || ReferenceEquals(_currentRow, _currentValues)) && !_hasUnmarkedValue) {
                     ReleaseLoadedValues(MemoryMarshal.AsBytes(_currentValueLoaded.AsSpan()));
                     ReleaseLoadedValues(MemoryMarshal.AsBytes(_currentPrimitiveKinds.AsSpan()));
@@ -117,11 +144,7 @@ namespace OfficeIMO.Excel {
             }
 
             private void ReleaseBufferedValueReferences() {
-                if (_bufferedRows != null) {
-                    foreach (object?[] values in _bufferedRows.Values) Array.Clear(values, 0, values.Length);
-                    _bufferedRows.Clear();
-                }
-                _bufferedCellPresence?.Clear();
+                _bufferedRows?.Clear();
             }
 
             private void ReleaseXmlReader() {
