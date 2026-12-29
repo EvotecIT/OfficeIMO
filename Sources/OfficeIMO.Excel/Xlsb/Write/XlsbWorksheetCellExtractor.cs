@@ -335,6 +335,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             string rawValue = cell.Value.InnerText;
+            if (sourceCell.AwaitsCalculation && currentFormula != null && cell.DataType is null or "n") {
+                return rawValue.Length == 0 && cell.InlineString.IsNone;
+            }
             // The same stored value means something else in another type, such as 5 and the fifth shared string.
             bool sameType = sourceCell.Kind switch {
                 XlsbCellValueKind.Number => cell.DataType is null or "n",

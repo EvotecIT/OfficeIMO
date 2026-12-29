@@ -27,6 +27,16 @@ namespace OfficeIMO.Excel {
             return (values, unsupported);
         }
 
+        /// <summary>
+        /// Marks an imported formula as having no result. XLS and XLSB have no way to leave a result out: such a formula has an
+        /// empty text and a flag that asks for the calculation. The cell gets an empty value without a type, which moves with it.
+        /// </summary>
+        internal void ClearImportedFormulaResult(int row, int column) {
+            if (TryGetExistingCell(row, column) is not { CellFormula: not null } cell) return;
+            cell.ValueType = null;
+            cell.ValueText = string.Empty;
+        }
+
         /// <summary>Calculates uncached formulas in a range and stores their results as cached values.</summary>
         private void CacheUncachedFormulaResults(int firstRow, int firstColumn, int lastRow, int lastColumn) =>
             EvaluateUncachedFormulaCells(firstRow, firstColumn, lastRow, lastColumn, writeCache: true, (_, _, _, _, _) => { });
@@ -41,18 +51,16 @@ namespace OfficeIMO.Excel {
             MaterializePendingDirectCellValues();
             Locking.ExecuteWrite(_excelDocument.EnsureLock(), () => {
                 var candidates = new List<(ExcelFormulaCell Cell, int Row, int Column, string Reference)>();
-                ISet<(int Row, int Column)>? withoutResult = writeCache ? null : _excelDocument.FindFormulasWithoutResult(Name);
                 foreach (ExcelFormulaCell cell in EnumerateFormulaCells()) {
                     if (cell.HasInlineString) continue;
-                    // An empty text is a result, unless the file marks it as missing. An empty number is none.
-                    bool emptyText = cell.HasValue && cell.ValueType is ExcelCellValueType.String or ExcelCellValueType.SharedString;
-                    if (cell.HasValue && (writeCache || emptyText && withoutResult == null || !string.IsNullOrEmpty(cell.ValueText))) continue;
+                    // An empty text is a result. An empty value of any other type is none.
+                    if (cell.HasValue && (writeCache || !string.IsNullOrEmpty(cell.ValueText)
+                        || cell.ValueType is ExcelCellValueType.String or ExcelCellValueType.SharedString)) continue;
                     string? reference = cell.Reference;
                     if (reference == null || !TryParseCellReference(reference, out int row, out int column) ||
                         row < firstRow || row > lastRow || column < firstColumn || column > lastColumn) {
                         continue;
                     }
-                    if (emptyText && !withoutResult!.Contains((row, column))) continue;
 
                     candidates.Add((cell, row, column, reference));
                 }

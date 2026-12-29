@@ -894,6 +894,23 @@ namespace OfficeIMO.Tests {
         [Theory]
         [InlineData(ExcelFileFormat.Xls)]
         [InlineData(ExcelFileFormat.Xlsb)]
+        public void FormulaWithoutAResultIsStillCalculatedForPagesAfterARowIsInsertedAboveIt(ExcelFileFormat format) {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Formulas");
+            sheet.CellFormula(1, 1, "1200+34");
+            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = format })));
+
+            loaded.Sheets.Single().InsertRows(1);
+
+            Assert.Contains("1234", OfficeIMO.Pdf.PdfReadDocument.Open(OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdf(loaded).ToBytes()).ExtractText(), StringComparison.Ordinal);
+            // The next save keeps the missing result too.
+            using ExcelDocument again = ExcelDocument.Load(new MemoryStream(loaded.ToBytes(new ExcelSaveOptions { Format = format })));
+            Assert.Equal(1234d, again.Sheets.Single().EvaluateUncachedFormulaDisplayValues(1, 1, 5, 5).Values[(2, 1)]);
+        }
+
+        [Theory]
+        [InlineData(ExcelFileFormat.Xls)]
+        [InlineData(ExcelFileFormat.Xlsb)]
         public void FormulasSavedWithoutAResultAreCalculatedForDrawingAndEmptyResultsAreKept(ExcelFileFormat format) {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Formulas");
@@ -904,8 +921,8 @@ namespace OfficeIMO.Tests {
             sheet.SetArrayFormula("A5:A5", "SUM(A1:A1)");
             sheet.CellFormula(6, 1, "CELL(\"filename\",A1)");
 
-            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = format })));
-            loaded.Sheets.Single().Name = "Renamed";
+            byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = format });
+            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(saved));
             var (values, unsupported) = loaded.Sheets.Single().EvaluateUncachedFormulaDisplayValues(1, 1, 10, 10);
 
             Assert.Equal("A6", Assert.Single(unsupported));
@@ -913,6 +930,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(42d, values[(3, 1)]);
             Assert.Equal("#N/A", values[(4, 1)]);
             Assert.Equal(20d, values[(5, 1)]);
+            Assert.Equal(saved, loaded.ToBytes(new ExcelSaveOptions { Format = format }));
 
             using ExcelDocument empty = ExcelDocument.Create();
             ExcelSheet calculated = empty.AddSheet("Empty");
