@@ -65,6 +65,9 @@ internal sealed class OfficeOpcPackage : IDisposable {
         Func<string, OfficePooledBytes> readMember, Func<string, long?> getMemberLength, bool validateMetadata) =>
         new(names, count, zip: null, readMember, getMemberLength, validateMetadata);
 
+    /// <summary>The archive reader, whose directory another package over the same bytes can reuse.</summary>
+    internal OfficeZipPackageReader? Archive => _zip;
+
     private bool TryReadMember(string member, out OfficePooledBytes content) {
         if (_zip != null) return _zip.TryRead(member, out content);
         content = _readMember!(member);

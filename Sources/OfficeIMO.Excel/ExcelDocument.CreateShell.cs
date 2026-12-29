@@ -99,8 +99,8 @@ namespace OfficeIMO.Excel {
         /// Points the workbook's sheet entries at the parts of a package another writer produced, matching them by name;
         /// false when the package's sheets differ.
         /// </summary>
-        private bool TryRebindDeferredSheets(byte[] bytes) {
-            ExcelDeferredWorkbook? fresh = TryReadDeferredWorkbook(bytes);
+        private bool TryRebindDeferredSheets(ExcelFinishedPackage package) {
+            ExcelDeferredWorkbook? fresh = package.ReadHeld(TryReadDeferredWorkbook);
             ExcelDeferredWorkbook current = _deferredWorkbook!;
             if (fresh == null || fresh.Sheets.Count != current.Sheets.Count
                 || !string.Equals(fresh.WorkbookPartName, current.WorkbookPartName, StringComparison.Ordinal)) {

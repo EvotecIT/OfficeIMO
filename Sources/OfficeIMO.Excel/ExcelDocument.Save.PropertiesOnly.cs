@@ -16,7 +16,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Copies a loaded package and replaces only its core properties when nothing else changed.</summary>
         private bool TryWritePropertiesOnlyPackage(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken) {
-            byte[]? source = _propertiesOnlySourceBytes;
+            byte[]? source = ReadPackage(ref _propertiesOnlySource);
             if (source == null
                 || options?.FastPackageWriter == false
                 || options?.SafePreflight == true

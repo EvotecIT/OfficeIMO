@@ -26,19 +26,22 @@ namespace OfficeIMO.Excel {
             lock (pending) {
                 if (!ReferenceEquals(_deferredContentTypes, pending)) return;
                 // Saves and edits replace these fields; once none holds the loaded package, nothing is left to correct.
-                if (!ReferenceEquals(Volatile.Read(ref _ownedWorkbookSnapshot), pending.Package)
-                    && !ReferenceEquals(_unchangedPackageBytesValue, pending.Package)
-                    && !ReferenceEquals(_packageBaselineBytesValue, pending.Package)) {
+                if (Volatile.Read(ref _ownedWorkbookSnapshot)?.IsHeldIn(pending.Package) != true
+                    && _unchangedPackageValue?.IsHeldIn(pending.Package) != true
+                    && _packageBaselineValue?.IsHeldIn(pending.Package) != true) {
                     Volatile.Write(ref _deferredContentTypes, null);
                     return;
                 }
                 // The load already opened this package with the same splicer, so the rebuild cannot meet a new shape.
                 byte[] corrected = Utilities.ExcelPackageUtilities.TryBuildWithContentTypes(pending.Package, pending.ContentTypes)
                     ?? throw new InvalidDataException("The loaded workbook package could not be rebuilt with its corrected content types.");
-                if (ReferenceEquals(Volatile.Read(ref _ownedWorkbookSnapshot), pending.Package)) Volatile.Write(ref _ownedWorkbookSnapshot, corrected);
-                if (ReferenceEquals(_unchangedPackageBytesValue, pending.Package)) _unchangedPackageBytesValue = corrected;
-                if (ReferenceEquals(_packageBaselineBytesValue, pending.Package)) _packageBaselineBytesValue = corrected;
+                var package = new ExcelFinishedPackage(corrected);
+                if (Volatile.Read(ref _ownedWorkbookSnapshot)?.IsHeldIn(pending.Package) == true) Volatile.Write(ref _ownedWorkbookSnapshot, package);
+                if (_unchangedPackageValue?.IsHeldIn(pending.Package) == true) _unchangedPackageValue = package;
+                if (_packageBaselineValue?.IsHeldIn(pending.Package) == true) _packageBaselineValue = package;
                 Volatile.Write(ref _deferredContentTypes, null);
+                // The directory read at load belongs to the replaced package.
+                if (_deferredWorkbook is { } workbook) workbook.Archive = null;
             }
         }
     }

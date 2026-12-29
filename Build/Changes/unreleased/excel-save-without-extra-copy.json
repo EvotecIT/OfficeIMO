@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Saving an opened XLSX workbook no longer copies the whole finished file in memory before writing it. Changing the title of a small workbook and saving it takes about a quarter less memory and 14% less time."
+}

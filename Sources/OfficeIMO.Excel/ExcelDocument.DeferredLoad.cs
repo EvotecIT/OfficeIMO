@@ -47,6 +47,9 @@ namespace OfficeIMO.Excel {
 
         internal bool HasCustomProperties { get; set; }
 
+        /// <summary>The closed reader of the loaded package, whose directory the first edit reuses instead of scanning it again.</summary>
+        internal OfficeZipPackageReader? Archive { get; set; }
+
         internal string WorkbookPartName { get; }
         internal List<ExcelDeferredSheet> Sheets { get; }
     }
@@ -169,8 +172,13 @@ namespace OfficeIMO.Excel {
         /// returns null for the load to open the package as before.
         /// </summary>
         internal static ExcelDeferredWorkbook? TryReadDeferredWorkbook(byte[] bytes) {
+            using var source = new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true);
+            return TryReadDeferredWorkbook(source);
+        }
+
+        /// <summary>Reads the sheets of the package <paramref name="source"/> holds from its position, and leaves the stream open.</summary>
+        private static ExcelDeferredWorkbook? TryReadDeferredWorkbook(Stream source) {
             try {
-                using var source = new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true);
                 using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
                 foreach (OfficeOpcRelationship relationship in package.GetRelationships(null)) {
                     if (string.Equals(relationship.Type, DigitalSignatureOriginRelationshipType, StringComparison.Ordinal)) {
@@ -188,6 +196,7 @@ namespace OfficeIMO.Excel {
                 ExcelDeferredWorkbook? workbook = ReadDeferredSheets(package, main);
                 if (workbook != null) {
                     string? customProperties = package.GetRelatedPartName(null, CustomPropertiesRelationshipType);
+                    workbook.Archive = package.Archive;
                     workbook.HasCustomProperties = customProperties != null && package.PartExists(customProperties);
                 }
                 return workbook;

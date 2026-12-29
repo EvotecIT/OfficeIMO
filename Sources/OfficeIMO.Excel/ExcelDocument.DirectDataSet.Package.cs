@@ -800,8 +800,8 @@ namespace OfficeIMO.Excel {
         /// the tabular writer a new workbook's cell buffer saves through. Returns false, having written nothing, for any
         /// other workbook: more sheets, styles, fewer cells than the buffer's direct save takes, or a sheet already saved.
         /// </summary>
-        private bool TryCreateTabularPackageBytes((ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, long? limit, out byte[] bytes) {
-            bytes = Array.Empty<byte>();
+        private bool TryCreateTabularPackageBytes((ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, long? limit, out ExcelFinishedPackage? package) {
+            package = null;
             ExcelDeferredWorkbook workbook = _deferredWorkbook!;
             if (!_deferredCreated || _ownedWorkbookNeedsPartPreservation || edits.Length != 1 || workbook.Sheets.Count != 1 || !workbook.Sheets[0].IsWorksheet) return false;
             // The tabular writer declares an XLSX workbook; templates, macro-enabled workbooks and add-ins keep their own
@@ -820,12 +820,17 @@ namespace OfficeIMO.Excel {
                 includeHeaderRow: false, includeAutoFilter: false, autoFit: false, EffectiveDateTimeOffsetWriteStrategy, CancellationToken.None,
                 useCellValueNumberFormats: true, DateSystem, omitBlankCells: true);
             bool disableSharedStrings = !model.Sheets[0].IncludeCellReferences;
-            using var output = new LimitedMemoryStream(64 * 1024, limit);
             // The theme the workbook holds now, which ApplyTheme or SetWorkbookThemeXml may have replaced since it was created.
             if (!TryReadDeferredThemeXml(out string? themeXml) || themeXml == null) return false;
-            DirectDataSetWorkbookWriter.Write(output, model, CancellationToken.None, themeXml,
-                disableSharedStrings, theme: _defaultFontTheme, allowBackgroundCompression: Execution.AllowsBackgroundProcessing);
-            bytes = output.ToArray();
+            var output = new LimitedMemoryStream(64 * 1024, limit);
+            try {
+                DirectDataSetWorkbookWriter.Write(output, model, CancellationToken.None, themeXml,
+                    disableSharedStrings, theme: _defaultFontTheme, allowBackgroundCompression: Execution.AllowsBackgroundProcessing);
+            } catch {
+                output.Dispose();
+                throw;
+            }
+            package = new ExcelFinishedPackage(output);
             return true;
         }
     }

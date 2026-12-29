@@ -43,7 +43,8 @@ namespace OfficeIMO.Excel {
                         });
                     byte[] projection;
                     try {
-                        if (!TryCreateDeferredPackageBytesCore(taken, maximumBytes, out projection)) return false;
+                        if (!TryCreateDeferredPackageBytesCore(taken, maximumBytes, out ExcelFinishedPackage? package)) return false;
+                        projection = TakeBytes(package!);
                     } catch (OfficeLimitExceededException exception) when (IsPackageMaterializationLimitException(exception)) {
                         // The limit applies to the native output. The standard writer can use the editable model
                         // if its internal XLSX projection needs a larger buffer.
@@ -53,7 +54,7 @@ namespace OfficeIMO.Excel {
 
                     // Like an owned XLSX save, publish the edited document state before writing to a destination.
                     // A failing or re-entrant destination cannot drop the taken edits, which now live in the packages.
-                    CompleteDeferredSave(projection);
+                    CompleteDeferredSave(new ExcelFinishedPackage(projection));
                     _xlsbDeferredBaseline = projection;
                     _xlsbOriginalPackageBytes = nativeBytes;
                     if (!ReferenceEquals(native, _xlsbAdvancedWorkbook)) {

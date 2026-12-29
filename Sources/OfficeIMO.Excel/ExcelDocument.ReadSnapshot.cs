@@ -117,8 +117,9 @@ namespace OfficeIMO.Excel {
             }
             try {
                 var edits = CopyTabularEdits(records);
-                if (!TryCreateDeferredPackageBytesCore(edits, maximumBytes ?? int.MaxValue, out byte[] bytes,
+                if (!TryCreateDeferredPackageBytesCore(edits, maximumBytes ?? int.MaxValue, out ExcelFinishedPackage? package,
                     forReading: true, includePendingCustomProperties: customProperties)) return null;
+                byte[] bytes = TakeBytes(package!);
                 if (!customProperties) _recordedCellsSnapshot = (version, bytes);
                 return bytes;
             } finally {
@@ -142,7 +143,7 @@ namespace OfficeIMO.Excel {
             // deferred content-types correction that the edit may never need.
             bool release = _readSnapshot is { } snapshot
                 ? !ReferenceEquals(snapshot.Identity, EditedPackageBaseline)
-                : _readSnapshotAllowed && _packageBaselineBytesValue != null;
+                : _readSnapshotAllowed && _packageBaselineValue != null;
             if (release) ReleaseReadSnapshot();
         }
 
