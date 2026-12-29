@@ -7,7 +7,7 @@
     "BouncyCastle.Cryptography/2.7.0",
     "CommunityToolkit.Mvvm/8.4.2",
     "DBAClientX.Dbf/1.0.12",
-    "Microsoft.NETCore.App.Runtime.NativeAOT.ios-arm64/10.0.15",
+    "Microsoft.NETCore.App.Runtime.NativeAOT.ios-arm64/10.0.16",
     "System.Security.Cryptography.Pkcs/10.0.16",
     "System.Security.Cryptography.Xml/10.0.16"
   ]
