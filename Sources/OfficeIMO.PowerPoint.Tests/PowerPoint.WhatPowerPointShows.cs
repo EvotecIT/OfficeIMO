@@ -24,7 +24,14 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox nested = deck.Slides[0].AddTextBox("");
             nested.SetNumberedList(new[] { "Third" }, 3);
             nested.AddNumberedList(new[] { "One", "Two" }, start: 1, level: 1);
-            Assert.Equal(new int?[] { 3, 1, null }, nested.Paragraphs.Select(paragraph => paragraph.NumberingStartAt));
+            PowerPointParagraph lowered = nested.AddParagraph("Three");
+            lowered.Level = 0;
+            lowered.Numbered(PowerPointNumberingScheme.ArabicPeriod);
+            lowered.Level = 1;
+            PowerPointParagraph raised = nested.AddParagraph("Fourth");
+            raised.Numbered(PowerPointNumberingScheme.ArabicPeriod);
+            raised.Level = 0;
+            Assert.Equal(new int?[] { 3, 1, null, null, 3 }, nested.Paragraphs.Select(paragraph => paragraph.NumberingStartAt));
         }
 
         [Fact]
@@ -166,6 +173,11 @@ namespace OfficeIMO.Tests {
 
             Assert.Null(shrinks.TextAutoFitOptions!.Value.FontScalePercent);
             Assert.InRange(grows.Height.ToPoints(), 20D, 50D);
+
+            // Boxes that went with their slide no longer count.
+            deck.DuplicateSlide(0);
+            deck.RemoveSlide(1);
+            deck.ToBytes();
             Assert.Empty(deck.ValidateWithSchema());
         }
 

@@ -397,12 +397,12 @@ namespace OfficeIMO.PowerPoint {
 
         private OfficeRect GetDefaultHeaderFooterBounds(OfficeXmlNode master, PowerPointPlaceholderType placeholderType, PowerPointPartRef layout) {
             if (MasterHeaderFooterBounds(master, placeholderType) is { } place) {
-                // Above the parts of the layout that reach into this place, as a wide footer can.
+                // Above the parts of the layout that reach into this place, as a wide footer can, or below them at the top of the slide.
                 foreach (string type in new[] { "dt", "ftr", "sldNum" }) {
                     OfficeXmlNode shape = PowerPointHeaderFooterXml.FindPlaceholder(layout.Root, type);
                     if (shape.IsNone || (LocalBounds(shape) ?? PowerPointSlide.GetExportPlaceholderBounds(layout, LayoutPlaceholderOf(shape))) is not { } other) continue;
                     if (place.Left < other.Left + other.Width && other.Left < place.Left + place.Width && place.Top < other.Top + other.Height && other.Top < place.Top + place.Height)
-                        place = new OfficeRect(place.Left, other.Top - place.Height, place.Width, place.Height);
+                        place = new OfficeRect(place.Left, other.Top < place.Height ? other.Top + other.Height : other.Top - place.Height, place.Width, place.Height);
                 }
                 return place;
             }

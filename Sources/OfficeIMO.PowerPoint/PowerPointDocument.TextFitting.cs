@@ -28,7 +28,8 @@ namespace OfficeIMO.PowerPoint {
         private void StoreTextFitting(bool storeScale) {
             if (_fittedTextBoxes == null) return;
             foreach (PowerPointTextBox textBox in _fittedTextBoxes.Values.ToList()) {
-                if (!textBox.XmlElement.Parent.Exists || textBox.FlowsInColumns) continue;
+                // A box can be gone, alone or with its slide.
+                if (!textBox.TryGetPackageElement(out _, out _) || !textBox.XmlElement.Parent.Exists || textBox.FlowsInColumns) continue;
                 if (textBox.TextAutoFit == PowerPointTextAutoFit.Normal && storeScale) textBox.StoreShrinkScale();
                 else if (textBox.TextAutoFit == PowerPointTextAutoFit.Shape) textBox.StoreFittingHeight();
             }
@@ -53,7 +54,7 @@ namespace OfficeIMO.PowerPoint {
 
         internal void StoreFittingHeight() {
             // The text area of other shapes is only a part of their height, and a group can stretch what it holds.
-            if (!XmlElement.Parent.Is(OfficeXmlNamespaces.PresentationML, "spTree") || TextDirection is not (null or OfficeDrawingTextDirection.Horizontal)
+            if (!XmlElement.Parent.Is(OfficeXmlNamespaces.PresentationML, "spTree") || PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(this, "vert") is not (null or "horz")
                 || XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(OfficeXmlNamespaces.DrawingML, "prstGeom").Attribute("prst") is not (null or "rect")
                 || PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(this, "wrap") == "none"
                 || !TryGetExportBoundsPoints(out double left, out double top, out double width, out double current)

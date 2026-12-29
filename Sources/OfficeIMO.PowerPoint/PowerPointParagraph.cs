@@ -245,7 +245,10 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public int? Level {
             get => Properties.Int32Attribute("lvl");
-            set => SetProperty("lvl", OfficeXmlViewValues.Format(value));
+            set {
+                SetProperty("lvl", OfficeXmlViewValues.Format(value));
+                ContinueList();
+            }
         }
 
         /// <summary>
@@ -619,8 +622,16 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode numbered = properties.AddOrdered(OfficeXmlNamespaces.DrawingML, "buAutoNum", ATextParagraphPropertiesView.Order);
             numbered.SetAttribute("type", style.ToOpenXmlToken());
             // PowerPoint goes on with a list only when each item repeats its start value.
-            if (start == null && PreviousListStart(style) is > 1 and var continued) start = continued;
+            _continues = start == null ? style : null;
             if (start.HasValue) numbered.SetInt32Attribute("startAt", start.Value);
+            else ContinueList();
+        }
+
+        // The scheme of a numbered item without a start value of its own, which goes on with the list of its level.
+        private PowerPointNumberingScheme? _continues;
+
+        private void ContinueList() {
+            if (_continues is { } style && AutoNumber.Exists) AutoNumber.SetInt32Attribute("startAt", PreviousListStart(style) is > 1 and var start ? start : null);
         }
 
         // The start value of the list that the paragraph before this one, on the same level, belongs to.
