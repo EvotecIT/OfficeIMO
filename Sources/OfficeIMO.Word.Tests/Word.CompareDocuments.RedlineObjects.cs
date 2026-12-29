@@ -220,9 +220,9 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void CompareKeepsAPageNumberBesideChangedBlanks() {
-            static string Line(string number, string after) => "<w:p><w:r><w:t>Page </w:t></w:r><w:fldSimple w:instr=\"PAGE\"><w:r><w:t xml:space=\"preserve\">" + number +
+            static string Line(string before, string number, string after) => "<w:p><w:r><w:t xml:space=\"preserve\">" + before + "</w:t></w:r><w:fldSimple w:instr=\"PAGE\"><w:r><w:t xml:space=\"preserve\">" + number +
                 "</w:t></w:r></w:fldSimple><w:r><w:t xml:space=\"preserve\">" + after + "</w:t></w:r></w:p>";
-            string output = CompareObjectBodies(Line("1", " of ten"), Line("1   ", "of ten"), "number", out string sourcePath, out string targetPath);
+            string output = CompareObjectBodies(Line("Page ", "1", " of ten"), Line("Page       ", "1       ", "of       ten"), "number", out string sourcePath, out string targetPath);
 
             Assert.Equal(FieldResult(targetPath), FieldResult(ResolveRedline(output, output, accept: true)));
             Assert.Equal(FieldResult(sourcePath), FieldResult(ResolveRedline(output, output, accept: false)));
