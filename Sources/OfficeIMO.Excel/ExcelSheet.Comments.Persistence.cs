@@ -39,6 +39,11 @@ namespace OfficeIMO.Excel {
             if (part.Exists) LoadCommentVmlDocument(part);
         }
 
+        private bool HasNotesIn(ExcelReference range) {
+            range.GetBounds(out int firstRow, out int firstColumn, out int lastRow, out int lastColumn);
+            return HasNotesIn(firstRow, firstColumn, lastRow, lastColumn);
+        }
+
         private bool HasNotesIn(int firstRow = 1, int firstColumn = 1, int lastRow = ExcelA1.MaxRows, int lastColumn = ExcelA1.MaxColumns) {
             foreach (OfficeXmlNode note in GetCommentsPart().Root.Child(WorksheetMarkup, "commentList").Children(WorksheetMarkup, "comment")) {
                 if (note.Attribute("ref") is not string reference) continue;

@@ -18,18 +18,18 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Fails before threads are added to cells without a note, when the drawing could not take the shapes of their notes.</summary>
         private void RequireDrawingForThreadNotes(IEnumerable<string> cells) {
-            foreach (string cell in cells) {
-                (int row, int column) = ExcelA1.ParseCellRef(cell);
-                if (HasNotesIn(row, column, row, column)) continue;
-                RequireReadableCommentDrawing();
-                return;
+            var noted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (OfficeXmlNode note in GetCommentsPart().Root.Child(WorksheetMarkup, "commentList").Children(WorksheetMarkup, "comment")) {
+                if (note.Attribute("ref") is string reference) noted.Add(reference);
             }
+            if (cells.Any(cell => !noted.Contains(cell))) RequireReadableCommentDrawing();
         }
 
         /// <summary>Fails before a thread is removed when the shape of its note could not go with it.</summary>
         private void RequireDrawingWithoutThreadNote(string cell) {
-            (int row, int column) = ExcelA1.ParseCellRef(cell);
-            if (HasNotesIn(row, column, row, column)) RequireReadableCommentDrawing();
+            Func<ExcelCommentInfo, bool> isBehindThread = NotesBehindThreads();
+            if (GetComments().Any(note => string.Equals(note.CellReference, cell, StringComparison.OrdinalIgnoreCase) && isBehindThread(note)))
+                RequireReadableCommentDrawing();
         }
 
         /// <summary>Brings the notes behind the threads of these cells up to date, and removes them with the last message.</summary>

@@ -86,7 +86,7 @@ namespace OfficeIMO.Excel {
             ExcelReference source,
             ExcelReference destination,
             MutationPlanScanBudget? budget) {
-            if (HasNotesIn()) RequireReadableCommentDrawing();
+            if (HasNotesIn(source) || HasNotesIn(destination)) RequireReadableCommentDrawing();
             XElement? root = ReadCommentVmlForRangeMutation()?.Root;
             if (root == null) return;
             XNamespace v = XNamespace.Get("urn:schemas-microsoft-com:vml");

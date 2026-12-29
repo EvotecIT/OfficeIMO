@@ -112,15 +112,7 @@ namespace OfficeIMO.Tests {
                 sheet.AddThreadedComment("A3", "Is this final?", "Robin Vale");
                 document.Save(workbook);
             }
-            string drawing;
-            using (var package = new ZipArchive(workbook, ZipArchiveMode.Update, leaveOpen: true)) {
-                ZipArchiveEntry entry = Assert.Single(package.Entries, item => item.FullName.EndsWith(".vml", StringComparison.OrdinalIgnoreCase));
-                drawing = entry.FullName;
-                using Stream part = entry.Open();
-                part.SetLength(0);
-                using var writer = new StreamWriter(part);
-                writer.Write(unreadable);
-            }
+            string drawing = ReplaceNoteDrawing(workbook, unreadable);
 
             using var saved = new MemoryStream();
             workbook.Position = 0;
@@ -151,6 +143,51 @@ namespace OfficeIMO.Tests {
             using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(saved.ToArray()));
             Assert.Equal(new[] { "A2", "A3" }, reopened["Review"].GetComments().Select(note => note.CellReference).OrderBy(cell => cell));
             Assert.Equal("A3", Assert.Single(reopened["Review"].GetThreadedComments()).CellReference);
+        }
+
+        [Fact]
+        public void EditsThatLeaveNoteShapesAloneDoNotNeedTheDrawing() {
+            const string unreadable = "<xml><button></xml>";
+            using var workbook = new MemoryStream();
+            string thread, beside;
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Review");
+                sheet.AddComment("A5", "Own note", "Robin Vale");
+                beside = sheet.AddThreadedComment("A5", "Beside the note", "Robin Vale").Id;
+                sheet.AddComment("A6", "Another note", "Robin Vale");
+                thread = sheet.AddThreadedComment("A7", "Is this final?", "Robin Vale").Id;
+                document.Save(workbook);
+            }
+            string drawing = ReplaceNoteDrawing(workbook, unreadable);
+
+            using var saved = new MemoryStream();
+            workbook.Position = 0;
+            using (ExcelDocument document = ExcelDocument.Load(workbook)) {
+                ExcelSheet sheet = document["Review"];
+                sheet.Batch(_ => { });
+                sheet.ReplyToThreadedComment(thread, "Yes.", "Kim Lund");
+                Assert.Equal(0, sheet.RemoveThreadedCommentsAt("A6"));
+                Assert.True(sheet.RemoveThreadedComment(beside));
+                document.Save(saved);
+            }
+
+            using (var package = new ZipArchive(saved, ZipArchiveMode.Read, leaveOpen: true)) {
+                using var reader = new StreamReader(package.GetEntry(drawing)!.Open());
+                Assert.Equal(unreadable, reader.ReadToEnd());
+            }
+            using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(saved.ToArray()));
+            Assert.Equal(new[] { "A5", "A6", "A7" }, reopened["Review"].GetComments().Select(note => note.CellReference).OrderBy(cell => cell));
+            Assert.Equal(2, reopened["Review"].GetThreadedComments().Count);
+        }
+
+        private static string ReplaceNoteDrawing(MemoryStream workbook, string markup) {
+            using var package = new ZipArchive(workbook, ZipArchiveMode.Update, leaveOpen: true);
+            ZipArchiveEntry entry = Assert.Single(package.Entries, item => item.FullName.EndsWith(".vml", StringComparison.OrdinalIgnoreCase));
+            using Stream part = entry.Open();
+            part.SetLength(0);
+            using var writer = new StreamWriter(part);
+            writer.Write(markup);
+            return entry.FullName;
         }
 
         private static void AssertNotes(MemoryStream workbook, params (string Cell, string? Thread, string Ending)[] expected) {
