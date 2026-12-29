@@ -101,7 +101,10 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode end = ChildrenW(target, "p").Last();
                 if (removed.Count > 0) {
                     OfficeXmlNode kept = Without(previousNew.Child(W, "pPr"), "pPrChange");
-                    if (kept.Exists) kept.Child(W, "rPr").RemoveChildren(W, "del");
+                    if (kept.Exists) {
+                        // The mark's record describes the paragraph it was copied from.
+                        foreach (string name in new[] { "del", "rPrChange" }) kept.Child(W, "rPr").RemoveChildren(W, name);
+                    }
                     end.RemoveChildren(W, "pPr");
                     if (kept.Exists) end.InsertBefore(kept, end.FirstChild);
                     KeepPreviousProperties(removed[removed.Count - 1], end);

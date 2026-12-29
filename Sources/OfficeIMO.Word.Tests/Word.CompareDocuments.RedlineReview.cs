@@ -133,6 +133,17 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void CompareRedlineKeepsTheMarkFormattingOfARemovedLastCellParagraph() {
+            static string Line(string text, string size) => $"<w:p><w:pPr><w:rPr><w:sz w:val=\"{size}\"/></w:rPr></w:pPr><w:r><w:t>{text}</w:t></w:r></w:p>";
+            static string Cell(string lines) => $"<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc>{lines}</w:tc></w:tr></w:tbl><w:p/>";
+            string source = WriteRedlineBody("cell_mark_source", Cell(Line("First line", "20") + Line("Second entry", "40"))), output = source + ".out.docx";
+            WordDocumentComparer.Compare(source, WriteRedlineBody("cell_mark_target", Cell(Line("First line", "40"))), output, new WordComparisonOptions());
+            using WordprocessingDocument rejected = WordprocessingDocument.Open(ResolveRedline(output, output, accept: false), false);
+            Assert.Equal(new[] { "20", "40" }, rejected.MainDocumentPart!.Document!.Body!.Descendants<ParagraphMarkRunProperties>()
+                .Select(mark => mark.GetFirstChild<FontSize>()!.Val!.Value!));
+        }
+
         // The text of a comment can end in the paragraph before its reference; both are removed or added together.
         [Theory]
         [InlineData(true)]
