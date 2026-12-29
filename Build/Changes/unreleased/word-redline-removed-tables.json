@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Rejecting a comparison redline brings back removed tables without text, and puts removed text back on its own side of a table both documents have. New text before a removed table, section break or the end of the document leaves fewer extra blank paragraphs behind.",
+  "pr": 0
+}

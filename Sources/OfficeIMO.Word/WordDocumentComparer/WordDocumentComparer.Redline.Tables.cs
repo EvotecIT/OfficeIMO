@@ -20,9 +20,8 @@ namespace OfficeIMO.Word {
                 // Even an untracked deletion is absent from the target and cannot anchor a paragraph.
                 if (!inserted) allDeletedTables.Add(table);
                 if (!ShouldTrackFinding(finding, options)) continue;
-                // An inserted table needs row revisions even when no cell contains text.
-                // The outer table's text also excludes its nested tables.
-                if (!HasTrackedText(finding) && (!options.TrackTextFindings || (!inserted && !HasDescendant(table, W, "tbl")))) continue;
+                // A table needs row revisions even when no cell contains text.
+                if (!HasTrackedText(finding) && !options.TrackTextFindings) continue;
                 if ((inserted ? insertedTables : deletedSourceTables).Add(table)) changes.Add((finding.ChangeKind, index));
             }
             var paragraphAnchors = new DeletedTableParagraphAnchors(targetForSourceParagraph, allDeletedTables);

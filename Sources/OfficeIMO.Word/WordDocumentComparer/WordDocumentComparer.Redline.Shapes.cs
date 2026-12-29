@@ -60,6 +60,11 @@ namespace OfficeIMO.Word {
                     paragraph = boxCopies[0];
                     ClearBoxCopy(paragraph);
                     boxCopies.RemoveAt(0);
+                    // It stands for the paragraph the box was in, not for the one inside the box.
+                    foreach (OfficeXmlNode property in paragraph.Child(W, "pPr").Children().ToList()) {
+                        if (!property.Is(W, "rPr")) property.Remove();
+                    }
+                    CopyDeletedParagraphProperties(target, paragraph, AncestorW(shape, "p"));
                 }
                 foreach (OfficeXmlNode copy in boxCopies) RemoveBoxCopy(copy);
                 foreach (OfficeXmlNode marker in run.DescendantElements(excludeUnknownContent: false).Where(IsBoxMarker).ToList()) marker.Remove();
