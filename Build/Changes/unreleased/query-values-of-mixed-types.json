@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Csv", "OfficeIMO.Data.Parquet", "OfficeIMO.Data.Arrow"],
+  "description": "Query results from SQLite, where one column can hold values of several types, keep every value. CSV files get each value as it is stored; before, 5.25 in a column that started with a whole number was written as 5, and text as 0. Parquet files and Arrow batches hold one type per column, so they now refuse such a column with a message that names it."
+}

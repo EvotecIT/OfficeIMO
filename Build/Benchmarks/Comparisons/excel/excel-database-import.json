@@ -1,0 +1,44 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "exceldatabaseimport",
+  "title": "XLSX to SQLite table",
+  "page": {
+    "title": "Import an Excel sheet into a database",
+    "task": "read",
+    "work": "Reads an XLSX sheet with 7 columns of text, numbers, dates, decimals, binary values and nulls and inserts every row into a SQLite table. The time includes the inserts, which are the same for every library.",
+    "values": {
+      "RowCount": {
+        "*": "{0} rows"
+      },
+      "Case": {
+        "Default": ""
+      }
+    }
+  },
+  "libraries": [
+    "OfficeIMO",
+    "Sylvan.Data.Excel",
+    "ExcelDataReader"
+  ],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelDatabaseImportBenchmarks.*",
+  "suite": "OfficeIMO.Excel.DatabaseImport",
+  "frameworks": [
+    "net10.0"
+  ],
+  "expectedCases": [
+    {
+      "methods": [
+        "OfficeIMO",
+        "Sylvan",
+        "ExcelDataReader"
+      ],
+      "parameters": {
+        "RowCount": [
+          "1000",
+          "100000"
+        ]
+      }
+    }
+  ]
+}
