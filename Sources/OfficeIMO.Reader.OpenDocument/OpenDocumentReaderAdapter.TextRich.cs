@@ -34,7 +34,7 @@ internal static partial class OpenDocumentReaderAdapter {
                     BlockAnchor = anchor == null ? null : "styles.xml#" + anchor + "/" + story };
                 if (block.Paragraph != null) ProjectParagraph(block.Paragraph, location, retainText);
                 else if (block.Table != null) {
-                    int maxRows = options.MaxTableRows > 0 ? options.MaxTableRows : 200;
+                    int maxRows = options.MaxTableRows;
                     if (retainText) {
                         budget.LimitRemainingCharacters(blocks.RemainingCharacters);
                         ReaderChunk table = BuildTableChunk(block.Table, path, location.SourceBlockIndex!.Value, options,

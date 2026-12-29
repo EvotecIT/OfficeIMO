@@ -43,7 +43,6 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
 
 foreach (ReaderChunk chunk in reader.Enumerate("Policy.docx", new ReaderOptions {
     MaxChars = 8_000,
-    MaxTableRows = 200,
     ComputeHashes = true
 })) {
     Console.WriteLine(chunk.Location.HeadingPath ?? chunk.Location.Path);
