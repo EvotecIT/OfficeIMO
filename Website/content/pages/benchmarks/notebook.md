@@ -1,6 +1,6 @@
 ---
 title: "Notebook benchmarks"
-description: "The tests we run for reading and editing Jupyter notebooks with OfficeIMO, and why we don't publish their times as a comparison yet."
+description: "How fast OfficeIMO reads and edits Jupyter notebooks in .NET next to Microsoft.DotNet.Interactive.Documents and Verso, measured on Windows."
 meta.seo_title: "Jupyter notebook benchmarks for .NET"
 layout: benchmarks
 meta.raw_html: true

@@ -7,6 +7,8 @@ PowerForge verifies every normalized result against its recorded hash, re-evalua
 the comparisons in Build/Benchmarks and the standard publish policy, and keeps earlier runs of a lane in the
 superseded history. Merging into the website's catalog also updates the committed file of each lane in
 Build/Benchmarks/Runs. The destination is also an input, so merging one platform's bundle keeps the other lanes.
+Results already in the website's catalog stay published when a compared library's declared version has changed since
+they ran; new results must have run the declared versions.
 With no sources and no destination it writes a catalog of declarations only, so every comparison is listed as
 not measured yet. Catalogs from earlier schemas are rejected; record fresh runs instead.
 .PARAMETER SourcePath
@@ -74,6 +76,7 @@ if ($DryRun) {
 & (Join-Path $PSScriptRoot 'Initialize-BenchmarkPowerForge.ps1') -PowerForgeRoot $PowerForgeRoot | Out-Null
 . (Join-Path $PSScriptRoot 'BenchmarkEvidence.ps1')
 . (Join-Path $PSScriptRoot 'BenchmarkData.ps1')
+$withdrawnSource = $null
 $temporaryDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ('officeimo-benchmark-merge-' + [guid]::NewGuid().ToString('N'))
 try {
     if (@($sources).Count -eq 0) {
@@ -91,10 +94,20 @@ try {
         }
         $sources = @($sources | Where-Object { $_ -ne $Path }) + @(Join-Path $withdrawnSource 'index.json')
     }
+    $held = @{}
+    if ($updatesWebsite) {
+        # The website's catalog keeps results measured with an earlier version of a compared library.
+        $websiteSource = if ($withdrawnSource) { Join-Path $withdrawnSource 'index.json' } else { $Path }
+        $recordedSource = Join-Path $temporaryDirectory 'recorded'
+        $held = Save-BenchmarkCatalogForMerge -Path $websiteSource -DeclarationPath $declarationPath -Destination $recordedSource
+        $sources = @($sources | Where-Object { $_ -ne $websiteSource }) + @(Join-Path $recordedSource 'index.json')
+    }
     New-Item -ItemType Directory -Path (Split-Path -Parent $Path) -Force | Out-Null
     $merged = Merge-BenchmarkEvidenceCatalog -SourcePath @($sources) -Path $Path -DeclarationPath $declarationPath `
         -ResultPathPrefix $resultPathPrefix -Policy ([PowerForge.BenchmarkPublishPolicy]::CreateDefault())
     if ($updatesWebsite) {
+        Restore-BenchmarkRecordedLanes -Catalog $merged -Held $held
+        Write-BenchmarkEvidenceResult -Path $Path -InputObject $merged
         Save-BenchmarkRuns -CatalogPath $Path
         $null = & (Join-Path $PSScriptRoot 'Build-BenchmarkData.ps1')
     }

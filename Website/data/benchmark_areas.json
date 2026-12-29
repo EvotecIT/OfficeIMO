@@ -48,7 +48,7 @@
     {
       "id": "email",
       "title": "Email",
-      "summary": "MIME message reading and writing."
+      "summary": "Reading and writing MIME messages, Outlook MSG files and PST mailboxes."
     },
     {
       "id": "mhtml",
