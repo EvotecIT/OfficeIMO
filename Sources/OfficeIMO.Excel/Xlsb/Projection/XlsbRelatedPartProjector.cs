@@ -65,6 +65,10 @@ internal sealed class XlsbRelatedPartProjector {
             workbook.ProjectionPartUris[workbook.ExternalLinks[index].PartName] = links[index].Name;
         }
         MapPivotCaches(document, workbook);
+        foreach ((_, string type, string partName) in workbook.RichValueParts) {
+            ExcelPartRef part = ExcelPartRef.Workbook(document).Parts.Select(static pair => pair.Part).FirstOrDefault(part => part.NormalizedRelationshipType == type);
+            if (workbook.CarriedRichValues != null && part.Exists) MapGraph(workbook, partName, part, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        }
         foreach (XlsbSheet source in workbook.Worksheets) {
             ExcelSheet? sheet = document.Sheets.FirstOrDefault(item => item.Name == source.Name);
             if (sheet == null) continue;
@@ -195,6 +199,17 @@ internal sealed class XlsbRelatedPartProjector {
         foreach ((_, string partName) in _workbook.PersonParts) Copy(workbook, partName, Write.XlsbThreadedCommentParts.PersonRelationshipType, null);
     }
 
+    /// <summary>Copies the parts with pictures in cells and linked data types, and the cell metadata that names them.</summary>
+    internal void ProjectRichValues() {
+        if (_workbook.CarriedRichValues is not { } values) return;
+        ExcelPartRef workbook = ExcelPartRef.Workbook(_document);
+        foreach ((_, string type, string partName) in _workbook.RichValueParts) Copy(workbook, partName, type, null);
+        if (values.Count == 0) return;
+        ExcelPartRef metadata = _document.GetOrCreateCellMetadataPart();
+        ExcelSheet.AddImportedValueBlocks(metadata.Root, values);
+        metadata.SaveRoot();
+    }
+
     /// <summary>Copies a worksheet-related native part and its own part graph under <paramref name="id"/>.</summary>
     internal void ProjectWorksheetPart(ExcelPartRef owner, string sourceName, string relationshipType, string id) =>
         Copy(owner, sourceName, relationshipType, id);
@@ -235,6 +250,8 @@ internal sealed class XlsbRelatedPartProjector {
         if (type == OfficeRelationships + "themeOverride" && contentType == "application/vnd.openxmlformats-officedocument.themeOverride+xml") return owner.AddNewPart(ExcelPartKind.ThemeOverride, id);
         if (type == Write.XlsbThreadedCommentParts.CommentRelationshipType && contentType == Write.XlsbThreadedCommentParts.CommentContentType) return owner.AddNewPart(ExcelPartKind.ThreadedComments, id);
         if (type == Write.XlsbThreadedCommentParts.PersonRelationshipType && contentType == Write.XlsbThreadedCommentParts.PersonContentType) return owner.AddNewPart(ExcelPartKind.WorkbookPeople, id);
+        if (type == RichValueParts.Values) return owner.AddNewPart(ExcelPartKind.RichValues, id);
+        if (type == RichValueParts.Structures) return owner.AddNewPart(ExcelPartKind.RichValueStructures, id);
         if (type == OfficeRelationships + "image") return owner.AddBinaryPart(ExcelPartKind.Image, contentType, id!);
         if (type == OfficeRelationships + "package") return owner.AddBinaryPart(ExcelPartKind.EmbeddedPackage, contentType, id!);
         return owner.AddExtendedPart(type, contentType, string.IsNullOrEmpty(extension) ? ".bin" : extension, id);

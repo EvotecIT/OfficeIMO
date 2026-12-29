@@ -26,8 +26,8 @@ namespace OfficeIMO.Excel.Xlsb.Model {
         /// <summary>Whether BrtCellMeta marks this cell as the anchor of a dynamic array.</summary>
         internal bool IsDynamicArray { get; set; }
 
-        /// <summary>The one-based position in <see cref="XlsbWorkbook.RichErrors"/> of the error the cell shows instead of the stored one; 0 for none.</summary>
-        internal uint RichErrorIndex { get; set; }
+        /// <summary>The one-based position in <see cref="XlsbWorkbook.CarriedRichValues"/> or else <see cref="XlsbWorkbook.RichErrors"/> of what the cell shows instead of the stored value; 0 for none.</summary>
+        internal uint RichValueIndex { get; set; }
 
         internal byte[]? FormulaBytes { get; set; }
 
