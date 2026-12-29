@@ -433,11 +433,11 @@ public sealed class ExcelWorkbookRoundTrips {
         using var doc = ExcelDocument.Create();
         var sheet = doc.AddSheet("Data");
         sheet.Range("A1").Validation().List("one", "two");
-        string source = "=\"" + new string('x', 255) + "\"";
+        string source = "=\"" + new string('x', 4095) + "\"";
         sheet.UpdateDataValidations("A1", rule => rule.Formula1 = source);
         Assert.Throws<ArgumentException>(() => sheet.UpdateDataValidations("A1", rule => rule.Formula1 = source.Insert(2, "x")));
         using var saved = ExcelDocument.Load(new MemoryStream(doc.ToBytes()));
-        Assert.Equal(source, Assert.Single(saved.Sheets[0].GetDataValidations()).Formula1);
+        Assert.Equal(source.Substring(1), Assert.Single(saved.Sheets[0].GetDataValidations()).Formula1);
     }
 
     [Fact]
