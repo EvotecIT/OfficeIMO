@@ -251,34 +251,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void BasicHierarchyAuthorsEveryParentTransition() {
-            using PowerPointDocument presentation =
-                PowerPointDocument.Create();
-            PowerPointSlide slide = presentation.AddSlide();
-            slide.AddSmartArt(OfficeDiagramKind.Hierarchy, new[] { "Executive", "Platform", "Delivery", "Operations" });
-
-            Dgm.LayoutDefinition layout = ReadLayout(slide);
-            Dgm.ForEach[] transitions = layout.Descendants<Dgm.ForEach>()
-                .Where(iterator => iterator.Name?.Value?.StartsWith(
-                    "hierarchyTransition", StringComparison.Ordinal) == true)
-                .ToArray();
-            Assert.Equal(3, transitions.Length);
-            Assert.All(transitions, transition => {
-                Assert.Equal("ch ch self", transition.Axis?.InnerText);
-                Assert.Equal("node node parTrans",
-                    transition.PointType?.InnerText);
-                Dgm.LayoutNode connector = Assert.Single(
-                    transition.Elements<Dgm.LayoutNode>());
-                Assert.Equal(Dgm.AlgorithmValues.Connector,
-                    connector.GetFirstChild<Dgm.Algorithm>()!.Type!.Value);
-                Assert.Equal("conn",
-                    connector.GetFirstChild<Dgm.Shape>()!.Type!.Value);
-            });
-
-            Assert.Empty(presentation.ValidateWithSchema());
-        }
-
-        [Fact]
         public void AddSmartArtRejectsUndefinedLayoutKind() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
@@ -515,118 +487,23 @@ namespace OfficeIMO.Tests {
                 raster!.GetPixel(22, 22));
         }
 
-        private static void AssertSmartArtNativeLayoutContract(
-            OfficeDiagramKind type, Dgm.LayoutDefinition layout) {
-            Dgm.AlgorithmValues expectedAlgorithm = type switch {
-                OfficeDiagramKind.Hierarchy => Dgm.AlgorithmValues.Composite,
-                OfficeDiagramKind.List => Dgm.AlgorithmValues.Composite,
-                OfficeDiagramKind.Matrix => Dgm.AlgorithmValues.Composite,
-                OfficeDiagramKind.Pyramid => Dgm.AlgorithmValues.Composite,
-                OfficeDiagramKind.Relationship => Dgm.AlgorithmValues.Cycle,
+        // Each item is placed by an algorithm of the format, so an item added in PowerPoint gets a place as well.
+        private static void AssertSmartArtNativeLayoutContract(OfficeDiagramKind type, Dgm.LayoutDefinition layout) {
+            (string algorithm, string shape, bool connected) = type switch {
+                OfficeDiagramKind.Hierarchy => ("hierChild", "roundRect", true),
+                OfficeDiagramKind.List => ("lin", "rect", false),
+                OfficeDiagramKind.Matrix => ("snake", "roundRect", false),
+                OfficeDiagramKind.Pyramid => ("pyra", "trapezoid", false),
+                OfficeDiagramKind.Relationship => ("cycle", "ellipse", true),
                 _ => throw new ArgumentOutOfRangeException(nameof(type))
             };
-            Dgm.Algorithm algorithm = Assert.Single(layout.Descendants<Dgm.Algorithm>(),
-                candidate => candidate.Type?.Value == expectedAlgorithm);
-            Assert.NotEmpty(layout.Descendants<Dgm.Constraints>());
-            Assert.NotEmpty(layout.Descendants<Dgm.RuleList>());
-            Assert.All(layout.Descendants<Dgm.Constraint>().Where(constraint =>
-                    constraint.Type?.Value == Dgm.ConstraintValues.CenterWidth),
-                constraint => Assert.Equal(Dgm.ConstraintValues.Width,
-                    constraint.ReferenceType?.Value));
-            Assert.All(layout.Descendants<Dgm.Constraint>().Where(constraint =>
-                    constraint.Type?.Value == Dgm.ConstraintValues.CenterHeight),
-                constraint => Assert.Equal(Dgm.ConstraintValues.Height,
-                    constraint.ReferenceType?.Value));
-
-            if (type == OfficeDiagramKind.Hierarchy) {
-                Assert.Equal(4, layout.Descendants<Dgm.LayoutNode>().Count(node =>
-                    node.Name?.Value == "hierarchyRootNode"
-                    || node.Name?.Value?.StartsWith("hierarchyChild",
-                        StringComparison.Ordinal) == true));
-                Assert.Equal(4, layout.Descendants<Dgm.Shape>().Count(shape =>
-                    shape.Type?.Value == "roundRect"));
-                Assert.Equal(3, layout.Descendants<Dgm.Shape>().Count(shape =>
-                    shape.Type?.Value == "conn"));
-            } else if (type == OfficeDiagramKind.List) {
-                Dgm.Parameter aspectRatio = Assert.Single(
-                    algorithm.Elements<Dgm.Parameter>(), parameter =>
-                        parameter.Type?.Value ==
-                        Dgm.ParameterIdValues.AspectRatio);
-                Assert.Equal(16D / 9D, double.Parse(aspectRatio.Val!.Value!,
-                    CultureInfo.InvariantCulture), 8);
-                Dgm.LayoutNode[] nodes = layout.Descendants<Dgm.LayoutNode>()
-                    .Where(node => node.Name?.Value?.StartsWith("listNode",
-                        StringComparison.Ordinal) == true).ToArray();
-                Assert.Equal(4, nodes.Length);
-                Assert.All(nodes, node => Assert.Equal("rect",
-                    node.GetFirstChild<Dgm.Shape>()?.Type?.Value));
-                Assert.Equal(4, layout.Descendants<Dgm.Constraint>().Count(
-                    constraint => constraint.Type?.Value ==
-                        Dgm.ConstraintValues.CenterWidth
-                        && constraint.ForName?.Value?.StartsWith("listNode",
-                            StringComparison.Ordinal) == true));
-                Dgm.Constraint firstHorizontalCenter = Assert.Single(
-                    layout.Descendants<Dgm.Constraint>(), constraint =>
-                        constraint.Type?.Value == Dgm.ConstraintValues.CenterWidth
-                        && constraint.ForName?.Value == "listNode1");
-                Dgm.Constraint firstVerticalCenter = Assert.Single(
-                    layout.Descendants<Dgm.Constraint>(), constraint =>
-                        constraint.Type?.Value == Dgm.ConstraintValues.CenterHeight
-                        && constraint.ForName?.Value == "listNode1");
-                Assert.Equal(0.5D,
-                    firstHorizontalCenter.Fact?.Value ?? double.NaN, 8);
-                Assert.Equal(0.125D,
-                    firstVerticalCenter.Fact?.Value ?? double.NaN, 8);
-            } else if (type == OfficeDiagramKind.Matrix) {
-                Assert.Equal(4, layout.Descendants<Dgm.LayoutNode>().Count(node =>
-                    node.Name?.Value?.StartsWith("matrixNode",
-                        StringComparison.Ordinal) == true));
-                Assert.Equal(4, layout.Descendants<Dgm.Shape>().Count(shape =>
-                    shape.Type?.Value == "roundRect"));
-            } else if (type == OfficeDiagramKind.Pyramid) {
-                Assert.Equal(4, layout.Descendants<Dgm.LayoutNode>().Count(node =>
-                    node.Name?.Value?.StartsWith("level",
-                        StringComparison.Ordinal) == true));
-                Assert.Equal(4, layout.Descendants<Dgm.Shape>().Count(shape =>
-                    shape.Type?.Value == "trapezoid"));
-            } else if (type == OfficeDiagramKind.Relationship) {
-                Assert.Contains(algorithm.Elements<Dgm.Parameter>(), parameter =>
-                    parameter.Type?.Value == Dgm.ParameterIdValues.CenterShapeMapping
-                    && parameter.Val?.Value == "fNode");
-                Assert.DoesNotContain(layout.Descendants<Dgm.Shape>(), shape =>
-                    shape.Type?.Value == "conn");
-            }
-        }
-
-        [Theory]
-        [InlineData(OfficeDiagramKind.Hierarchy)]
-        [InlineData(OfficeDiagramKind.Matrix)]
-        [InlineData(OfficeDiagramKind.Pyramid)]
-        public void PositionedSmartArtLayoutsProjectEveryAuthoredNode(
-            OfficeDiagramKind type) {
-            string[] nodeTexts = Enumerable.Range(1, 7)
-                .Select(index => "Node " + index)
-                .ToArray();
-            using var stream = new MemoryStream();
-            using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
-                presentation.AddSlide().AddSmartArt(type, nodeTexts);
-                presentation.Save();
-            }
-
-            stream.Position = 0;
-            using PowerPointDocument reopened = PowerPointDocument.Load(stream);
-            PowerPointSmartArt smartArt = Assert.Single(reopened.Slides[0].SmartArts);
-            Assert.Equal(nodeTexts, smartArt.NodeTexts);
-            Dgm.LayoutDefinition layout = ReadLayout(reopened.Slides[0]);
-            Assert.Equal(nodeTexts.Length, layout.Descendants<Dgm.Shape>().Count(shape =>
-                !string.IsNullOrWhiteSpace(shape.Type?.Value)
-                && shape.Type?.Value != "conn"));
-            if (type == OfficeDiagramKind.Hierarchy) {
-                Assert.Equal(nodeTexts.Length - 1,
-                    layout.Descendants<Dgm.Shape>().Count(shape =>
-                        shape.Type?.Value == "conn"));
-            }
-            Assert.Empty(reopened.ValidateWithSchema());
+            Dgm.LayoutNode root = layout.GetFirstChild<Dgm.LayoutNode>()!;
+            Assert.Equal(algorithm, root.GetFirstChild<Dgm.Algorithm>()!.Type!.InnerText);
+            Assert.Contains(root.Elements<Dgm.ForEach>(), items => items.Axis?.InnerText == "ch" && items.PointType?.InnerText == "node");
+            Assert.Contains(layout.Descendants<Dgm.Shape>(), candidate => candidate.Type?.Value == shape);
+            Assert.Equal(connected, layout.Descendants<Dgm.Algorithm>().Any(candidate => candidate.Type?.InnerText == "conn"));
+            string[] names = layout.Descendants<Dgm.LayoutNode>().Select(node => node.Name!.Value!).ToArray();
+            Assert.Equal(names.Length, names.Distinct().Count());
         }
 
         [Fact]

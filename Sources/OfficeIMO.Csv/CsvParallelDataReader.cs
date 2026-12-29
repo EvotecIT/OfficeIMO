@@ -472,7 +472,7 @@ internal sealed class CsvParallelDataReader : CsvDataReader,
     public override byte GetByte(int ordinal) => (byte)GetValue(ordinal);
 
     public override long GetBytes(int ordinal, long dataOffset, byte[]? buffer, int bufferOffset, int length) =>
-        throw new NotSupportedException("CSV fields are exposed as scalar values.");
+        CsvDataReader.CopyBytes(GetValue(ordinal), dataOffset, buffer, bufferOffset, length);
 
     public override char GetChar(int ordinal)
     {

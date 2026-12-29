@@ -26,6 +26,50 @@ public class PowerPointPositionedSmartArt {
     }
 
     [Fact]
+    public void EditingOrResizingFitsAllLabelsOfTheStoredDrawingAtOneSize() {
+        using var deck = PowerPointDocument.Create();
+        var art = deck.AddSlide().AddSmartArt(OfficeDiagramKind.ChevronProcess, new[] { "Plan", "Build", "Ship" },
+            new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(480), OfficeLength.Points(200)));
+        int created = LabelSize(deck);
+
+        art.NodeTexts[1] = "Build and test the new release candidate";
+        int edited = LabelSize(deck);
+        art.Width = OfficeLength.Points(640);
+
+        Assert.True(edited < created);
+        Assert.True(LabelSize(deck) > edited);
+    }
+
+    [Fact]
+    public void ResizingFitsEveryLineOfALabel() {
+        using var deck = PowerPointDocument.Create();
+        var art = deck.AddSlide().AddSmartArt(OfficeDiagramKind.HorizontalList, new[] { "A\nB\nC\nD\nE" },
+            new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(200), OfficeLength.Points(200)));
+        art.NodeTexts[0] = "A\nB\nC\nD\nE";
+
+        art.Height = OfficeLength.Points(100);
+
+        Assert.InRange(LabelSize(deck), 500, 2000);
+    }
+
+    [Fact]
+    public void ALabelTooLongToWrapGetsTheSmallestSize() {
+        using var deck = PowerPointDocument.Create();
+        deck.AddSlide().AddSmartArt(OfficeDiagramKind.HorizontalList, new[] { string.Concat(Enumerable.Repeat("x ", 4000)) },
+            new OfficeRect(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(100000), OfficeLength.Points(100)));
+
+        Assert.Equal(500, LabelSize(deck));
+    }
+
+    private static int LabelSize(PowerPointDocument deck) {
+        var bytes = deck.ToBytes();
+        using var package = PresentationDocument.Open(new MemoryStream(bytes), false);
+        var drawing = Assert.Single(Assert.Single(package.PresentationPart!.SlideParts).DiagramPersistLayoutParts).Uri.OriginalString.TrimStart('/');
+        return Assert.Single(PackageEntries.ReadXml(bytes, drawing).Descendants()
+            .Where(node => node.Name.LocalName == "rPr").Select(node => (int)node.Attribute("sz")!).Distinct());
+    }
+
+    [Fact]
     public void StoredDrawingPaintsNodesInTheThemeColorsItsColorSchemeNames() {
         using var deck = PowerPointDocument.Create();
         deck.AddSlide().AddSmartArt(OfficeDiagramKind.VerticalProcess, new[] { "Plan", "Build", "Test" });

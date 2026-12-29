@@ -44,6 +44,12 @@ public sealed class ParquetReaderOptions {
     public long MaxBufferedBytes { get; set; } = 1024L * 1024 * 1024;
     /// <summary>Returns dates and times as their stored integer counts, preserving values outside the .NET temporal range.</summary>
     public bool TemporalAsInteger { get; set; }
+    /// <summary>
+    /// Returns top-level decimals declared with more than 28 digits as <see cref="decimal"/> instead of <see cref="ParquetDecimal"/>,
+    /// for bulk copy and other consumers that only know .NET types. Applies to <see cref="ParquetReader"/>; a value that doesn't
+    /// fit throws <see cref="OverflowException"/> when it is read.
+    /// </summary>
+    public bool WideDecimalAsDecimal { get; set; }
     /// <summary>Keeps the source stream open when the reader is disposed. Applies to the stream overloads of
     /// <see cref="ParquetFile.Open(Stream, ParquetReaderOptions?, CancellationToken)"/> and
     /// <see cref="ParquetFile.OpenColumns(Stream, ParquetReaderOptions?, CancellationToken)"/>. Defaults to true; set it to false to hand the stream to the reader.</summary>
