@@ -1206,7 +1206,7 @@ namespace OfficeIMO.Pdf.Word {
         }
 
         private static string GetFormFieldText(PdfCore.PdfFormField field) {
-            string? value = field.IsRichText && !string.IsNullOrEmpty(field.RichValuePlainText) ? field.RichValuePlainText : field.Value;
+            string? value = field.IsPassword ? null : field.IsRichText && !string.IsNullOrEmpty(field.RichValuePlainText) ? field.RichValuePlainText : field.Value;
             // An empty control would be invisible; keep a short blank the reader can click into.
             return string.IsNullOrEmpty(value) ? new string('\u2002', 8) : value!;
         }
