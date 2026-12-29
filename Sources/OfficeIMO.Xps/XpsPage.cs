@@ -189,7 +189,7 @@ public sealed partial class XpsPage {
     internal static OfficeDrawing ImportDrawing(string svg, CancellationToken cancellationToken, bool retainSourceElementIds = false) {
         // The converter already bounded this SVG. It repeats the outline of a path with a picture or visual brush, and of its stroke.
         byte[] bytes = Encoding.UTF8.GetBytes(svg);
-        if (!OfficeSvgDrawingReader.TryRead(bytes, new OfficeSvgDrawingReaderOptions { CancellationToken = cancellationToken, RetainSourceElementIds = retainSourceElementIds, UseFirstRadialIntersection = true, MaxGeometryCommands = OfficeSvgDrawingReaderOptions.MaxAllowedGeometryCommands, MaxGeneratedInputBytes = bytes.Length, MaxElements = 100000 }, out var drawing, out int unsupported) || drawing == null || unsupported != 0)
+        if (!OfficeSvgDrawingReader.TryRead(bytes, new OfficeSvgDrawingReaderOptions { CancellationToken = cancellationToken, RetainSourceElementIds = retainSourceElementIds, UseFirstRadialIntersection = true, MaxGeometryCommands = OfficeSvgDrawingReaderOptions.MaxGeneratedGeometryCommands, MaxGeneratedInputBytes = bytes.Length, MaxElements = 100000 }, out var drawing, out int unsupported) || drawing == null || unsupported != 0)
             throw new NotSupportedException("The shared drawing importer cannot represent this XPS page without loss. Use ToSvg for the native vector projection.");
         return drawing;
     }

@@ -48,7 +48,7 @@ public static partial class OfficeSvgDrawingReader {
         unsupportedFeatureCount = 0;
         options?.CancellationToken.ThrowIfCancellationRequested();
         int maximumGeometryCommands = options?.MaxGeometryCommands ?? MaximumSvgPathCommands;
-        if (maximumGeometryCommands < 1 || maximumGeometryCommands > OfficeSvgDrawingReaderOptions.MaxAllowedGeometryCommands) return false;
+        if (maximumGeometryCommands < 1 || maximumGeometryCommands > (options?.MaxGeneratedInputBytes is null ? 1000000 : OfficeSvgDrawingReaderOptions.MaxGeneratedGeometryCommands)) return false;
         if (!TryResolveDefaultFontFamily(options, out string defaultFontFamily)) return false;
         if (!TryReadBoundedDocument(
                 bytes,
