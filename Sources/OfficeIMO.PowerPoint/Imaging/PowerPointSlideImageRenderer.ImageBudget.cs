@@ -22,6 +22,9 @@ internal static partial class PowerPointSlideImageRenderer {
                 _maximumTotalBytes = _remainingBytes = maximumTotalBytes;
             }
 
+            /// <summary>The decoder of the caller for formats that the renderer does not read.</summary>
+            internal IOfficeRasterImageCodec? ImageCodec { get; set; }
+
             private OfficeLimitExceededException TotalExceeded(Exception? inner = null) =>
                 new(OfficeLimitOwners.PowerPoint, "MaxTotalEmbeddedImageBytes", _maximumTotalBytes,
                     message: $"The pictures of the presentation exceed MaxTotalEmbeddedImageBytes ({_maximumTotalBytes} bytes).", innerException: inner);

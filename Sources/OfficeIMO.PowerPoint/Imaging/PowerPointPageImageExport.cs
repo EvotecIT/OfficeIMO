@@ -33,7 +33,7 @@ internal static class PowerPointPageImageExport {
             return slides.Count;
         }, (accept, token) => {
             var imageBudget = new PowerPointSlideImageRenderer.PowerPointEmbeddedImageReadBudget(
-                options.MaxEmbeddedImageBytes, options.MaxTotalEmbeddedImageBytes);
+                options.MaxEmbeddedImageBytes, options.MaxTotalEmbeddedImageBytes) { ImageCodec = options.ImageCodec };
             var snapshots = new List<(int Number, PowerPointSlide Slide, PowerPointSlideVisualInfo Snapshot)>(slides.Count);
             foreach (var slide in slides) {
                 token.ThrowIfCancellationRequested();

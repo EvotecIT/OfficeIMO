@@ -29,7 +29,7 @@ namespace OfficeIMO.PowerPoint {
                     fill.Linear = OfficeLinearGradient.FromTransformedAngle(stops, angle, width, height, frame.CreateDestinationTransform());
                 } else {
                     if (keepsDirection) ReportTurnedGradient();
-                    fill.Linear = OfficeLinearGradient.FromAngle(stops, angle);
+                    fill.Linear = OfficeLinearGradient.FromOfficeAngle(stops, angle, gradient.Child(D, "lin").BooleanAttribute("scaled") == true, area.Width, area.Height);
                 }
             } else {
                 if (keepsDirection && (context.HasTransformedAncestor || Math.Abs((shape.Rotation ?? 0D) % 180D) > 0.001D)) ReportTurnedGradient();
@@ -38,9 +38,10 @@ namespace OfficeIMO.PowerPoint {
                 double centerX = Math.Max(0D, Math.Min(1D, (left + 1D - right) / 2D)), centerY = Math.Max(0D, Math.Min(1D, (top + 1D - bottom) / 2D));
                 bool ellipse = path.Attribute("path") == "shape" && shape.GeometryPropertiesForExport().Child(D, "prstGeom").Attribute("prst") == "ellipse";
                 if (ellipse || path.Attribute("path") == "circle" || !rasterPaths) {
-                    // Circles grow until they reach the farthest corner, or the edge of an ellipse.
-                    double reachX = Math.Max(centerX, 1D - centerX), reachY = Math.Max(centerY, 1D - centerY);
-                    fill.Radial = new OfficeRadialGradient(centerX, centerY, 0D, centerX, centerY, ellipse ? Math.Max(reachX, reachY) : Math.Sqrt(reachX * reachX + reachY * reachY), stops);
+                    // Circles grow from their focus to the circle through all corners, or to the edge of an ellipse.
+                    fill.Radial = ellipse
+                        ? new OfficeRadialGradient(centerX, centerY, 0D, centerX, centerY, Math.Max(Math.Max(centerX, 1D - centerX), Math.Max(centerY, 1D - centerY)), stops)
+                        : new OfficeRadialGradient(centerX, centerY, 0D, 0.5D, 0.5D, Math.Sqrt(0.5D), stops);
                 } else {
                     fill = default;
                     fill.Stops = stops;
@@ -93,7 +94,8 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static bool TryResolveGradientStops(OfficeXmlNode gradient,
+        /// <summary>Reads the stops of a gradient and adds those that show its colors change as PowerPoint does.</summary>
+        internal static bool TryResolveGradientStops(OfficeXmlNode gradient,
             OfficeXmlNode colorScheme,
             OfficeXmlNode placeholderColor,
             OfficeXmlNode colorMap,
@@ -120,7 +122,10 @@ namespace OfficeIMO.PowerPoint {
             if (stops[stops.Count - 1].Offset < 1D) {
                 stops.Add(new OfficeGradientStop(1D, stops[stops.Count - 1].Color));
             }
-            result = stops;
+            // PDF viewers take a limited number of colors, and more of them cannot be told apart.
+            const int most = 1024;
+            if (stops.Count > most) stops = Enumerable.Range(0, most).Select(i => stops[(int)((long)i * (stops.Count - 1) / (most - 1))]).ToList();
+            result = OfficeGradientEasing.Apply(stops);
             return true;
         }
     }
