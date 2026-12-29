@@ -220,6 +220,10 @@ namespace OfficeIMO.Excel {
                     // Reject non-UTF-8 input before renting a worksheet-sized buffer.
                     // Accepted input continues on the same ZIP stream and still receives
                     // complete length, XML, and value validation before publication.
+                    if (owner._package != null) {
+                        return owner._package.TryReadWorksheet(owner._partBufferReader, owner._worksheetPartName,
+                            MaximumBufferSize, owner._opt, ct, out buffer, out length, out validatedIndexedXml);
+                    }
                     return owner._partBufferReader.TryRead(owner._worksheetPartName,
                         MaximumBufferSize, ct, out buffer, out length, out validatedIndexedXml, CanBufferUtf8WorksheetPrefix);
                 }
@@ -353,6 +357,22 @@ namespace OfficeIMO.Excel {
             internal bool IsCellPresent(int ordinal) {
                 EnsureNotDisposed();
                 return (Utf8CellKind)(_cellKinds![_currentRowOffset + ordinal] & CellKindMask) != Utf8CellKind.Missing;
+            }
+
+            /// <summary>Reads one cell of the current row as an object. Returns false for a missing cell or one without a value.</summary>
+            internal bool TryReadCellValue(int ordinal, out object? value) {
+                int cellIndex = _currentRowOffset + ordinal;
+                byte kind = _cellKinds![cellIndex];
+                // The indexer stores shared text as an index into the table when no formula can replace it.
+                if (kind == (byte)Utf8CellKind.SharedString && _formulaLengths == null
+                    && _valueLengths![cellIndex] == SharedStringIndexValueLength) {
+                    value = _owner.GetSharedString(_valueStarts![cellIndex]);
+                } else if ((kind & CellKindMask) == (byte)Utf8CellKind.Missing) {
+                    value = null;
+                } else {
+                    ReadValue(ordinal, XmlDataReaderTargetKind.None, out _, out _, out _, out _, out _, out _, out value);
+                }
+                return value != null;
             }
 
             internal void ReadValue(
@@ -1499,6 +1519,19 @@ namespace OfficeIMO.Excel {
             }
 
             private static bool TryParseInt32(ReadOnlySpan<byte> value, out int result) {
+                if (value.Length is > 0 and < 10) {
+                    int number = 0;
+                    int index = 0;
+                    for (; index < value.Length; index++) {
+                        uint digit = (uint)(value[index] - '0');
+                        if (digit > 9) break;
+                        number = number * 10 + (int)digit;
+                    }
+                    if (index == value.Length) {
+                        result = number;
+                        return true;
+                    }
+                }
                 ReadOnlySpan<byte> trimmed = TrimAsciiWhitespace(value);
                 return Utf8Parser.TryParse(trimmed, out result, out int consumed) && consumed == trimmed.Length;
             }

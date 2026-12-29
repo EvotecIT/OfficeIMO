@@ -34,8 +34,8 @@ namespace OfficeIMO.Excel {
             byte[]? buffer = null;
             try {
                 const int maximumBufferedBytes = 256 * 1024 * 1024;
-                if (PartBufferReader.TryRead(worksheet, maximumBufferedBytes, options.CancellationToken,
-                        out buffer, out int bytesRead, ExcelSheetReader.CanBufferUtf8WorksheetPrefix)) {
+                if (Package.TryReadWorksheet(PartBufferReader, worksheet, maximumBufferedBytes, options, options.CancellationToken,
+                        out buffer, out int bytesRead, out _)) {
                     WorksheetExtent? extent;
                     bool validatedIndexedXml = false;
                     if (ExcelSheetReader.TryMeasureCanonicalWorksheet(buffer!, bytesRead, options.Execution, options.CancellationToken,
