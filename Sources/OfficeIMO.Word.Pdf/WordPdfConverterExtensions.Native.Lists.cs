@@ -634,7 +634,7 @@ namespace OfficeIMO.Word.Pdf {
                             visibleRun == element ? default : visibleRun, visibleSourceChildren));
                 } else if (element.IsW("br")) {
                     // Some producers write a break beside the runs instead of inside one. Word still breaks there.
-                    if (!fieldVisibility.IsVisible) continue;
+                    if (!fieldVisibility.IsVisible || formFieldDepth > 0) continue;
                     OfficeXmlNode breakRun = paragraphNode.CreateElement(WordXml.W, "r");
                     breakRun.Append(element.Clone());
                     AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, breakRun, frame.Hyperlink));
@@ -646,6 +646,9 @@ namespace OfficeIMO.Word.Pdf {
                         nested = element;
                     else
                         fieldVisibility.ObserveDescendantRuns(element);
+                } else if (element.IsW("sdt") && formFieldDepth > 0) {
+                    // The stored result is not drawn, but it can hold the end of the field.
+                    nested = element.WChild("sdtContent");
                 } else if (element.IsW("sdt")) {
                     OfficeXmlNode sdtRun = element;
                     if (includeInlineContentControls && CanProjectNativeInlineContentControl(element)) {

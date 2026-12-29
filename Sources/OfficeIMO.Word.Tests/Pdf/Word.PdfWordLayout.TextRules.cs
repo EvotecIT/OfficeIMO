@@ -154,6 +154,22 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(20D, bar.Height, 0.05D);
     }
 
+    [Fact]
+    public void SaveAsPdf_FormFieldLeavesOutThePropertyInItsStoredResult() {
+        string field = FormField("FORMDROPDOWN", "<w:ddList><w:result w:val=\"1\"/><w:listEntry w:val=\"FIRST\"/><w:listEntry w:val=\"SECOND\"/></w:ddList>", "<w:t>STORED</w:t>");
+        field = field.Replace("<w:r><w:t>STORED</w:t></w:r>", BoundTitle("<w:r><w:t>STORED</w:t></w:r>") + "<w:br/>");
+        Assert.Contains("<w:sdt>", field);
+        using WordDocument document = Load("<w:p>" + field + "<w:r><w:t xml:space=\"preserve\"> END</w:t></w:r></w:p>");
+        document.Properties.Title = "TITLE";
+        using PdfPigDocument pdf = Export(document);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        Assert.Equal(new[] { "SECOND", "END" }, words.Select(word => word.Text));
+        Assert.Equal(words[0].Letters[0].StartBaseLine.Y, words[1].Letters[0].StartBaseLine.Y, 1D);
+    }
+
+    private static string BoundTitle(string content, string format = "") => "<w:sdt><w:sdtPr>" + format + "<w:alias w:val=\"Title\"/><w:dataBinding w:xpath=\"/ns1:coreProperties[1]/ns0:title[1]\" w:storeItemID=\"{6C3C8BC8-F283-45AE-878A-BAB7291924A1}\"/><w:text/></w:sdtPr><w:sdtContent>" +
+        content + "</w:sdtContent></w:sdt>";
+
     // The result of a header field can end in the next paragraph. The text it stores there goes with the rest of it.
     [Fact]
     public void SaveAsPdf_HeaderFieldReplacesAStoredResultOfTwoParagraphs() {
