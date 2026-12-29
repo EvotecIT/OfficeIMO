@@ -5,5 +5,5 @@
     "OfficeIMO.Excel",
     "OfficeIMO.Excel.OpenDocument"
   ],
-  "description": "Data validations and conditional formats over several separate ranges now act on the same cells as in Excel, in images, PDF and HTML and when converting to and from XLSB, XLS and ODS. Excel 2010 rules in XLSB keep references to other sheets on the right cell, also for a single range, and rule formulas stay correct when the first cells of their range are deleted, cleared or overwritten by a move, and when rows are sorted."
+  "description": "Data validations and conditional formats over several separate ranges now act on the same cells as in Excel, in images, PDF and HTML and when converting to and from XLSB, XLS and ODS. XLSB files keep the Excel 2010 conditional formats that Excel saved and the references of such rules to other sheets, and rule formulas stay correct when the first cells of their range are deleted, cleared or overwritten by a move, and when rows are sorted."
 }

@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel.Xlsb.Styles {
     /// (2.5.164) carry one XFProp (2.5.159) per font, number format, fill, alignment, protection and border property.
     /// </summary>
     internal static class XlsbDifferentialFormatCodec {
-        internal const int BrtDXF = 507;
+        internal const int BrtBeginDXFs = 505, BrtEndDXFs = 506, BrtDXF = 507;
         private const int MaximumFontNameLength = 32;
         private const ushort NewBorder = 0x8000;
 

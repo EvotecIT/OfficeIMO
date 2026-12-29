@@ -25,13 +25,12 @@ internal static class XlsbRelativeReferenceTokens {
                     ToOffset(tokens, operand, operand + 8, anchorRow, anchorColumn);
                     ToOffset(tokens, operand + 4, operand + 10, anchorRow, anchorColumn);
                     break;
-                // An offset upwards stays a valid row here, counted from the other end of the sheet.
                 case 0x1A:
-                    ToCoordinate(tokens, operand + 2, operand + 6, -anchorRow, -anchorColumn);
+                    ToOffset(tokens, operand + 2, operand + 6, anchorRow, anchorColumn);
                     break;
                 case 0x1B:
-                    ToCoordinate(tokens, operand + 2, operand + 10, -anchorRow, -anchorColumn);
-                    ToCoordinate(tokens, operand + 6, operand + 12, -anchorRow, -anchorColumn);
+                    ToOffset(tokens, operand + 2, operand + 10, anchorRow, anchorColumn);
+                    ToOffset(tokens, operand + 6, operand + 12, anchorRow, anchorColumn);
                     break;
             }
         });
@@ -98,18 +97,9 @@ internal static class XlsbRelativeReferenceTokens {
 
     private static bool IsRelative(byte[] tokens, int columnOffset) => (ReadUInt16(tokens, columnOffset) & (ColumnRelative | RowRelative)) != 0;
 
-    private static void ToOffset(byte[] tokens, int rowOffset, int columnOffset, int anchorRow, int anchorColumn) {
-        ushort column = ReadUInt16(tokens, columnOffset);
-        if ((column & RowRelative) != 0) {
-            int row = (int)XlsbFormulaTokenScanner.ReadUInt32(tokens, rowOffset);
-            XlsbFormulaTokenScanner.WriteUInt32(tokens, rowOffset, unchecked((uint)(row - anchorRow)));
-        }
-        if ((column & ColumnRelative) != 0) {
-            int delta = (column & 0x3FFF) - anchorColumn;
-            column = (ushort)((column & (ColumnRelative | RowRelative)) | (delta & 0x3FFF));
-            WriteUInt16(tokens, columnOffset, column);
-        }
-    }
+    /// <summary>An offset upwards is counted from the other end of the sheet, as Excel writes it.</summary>
+    private static void ToOffset(byte[] tokens, int rowOffset, int columnOffset, int anchorRow, int anchorColumn) =>
+        ToCoordinate(tokens, rowOffset, columnOffset, -anchorRow, -anchorColumn);
 
     private static void ToCoordinate(byte[] tokens, int rowOffset, int columnOffset, int anchorRow, int anchorColumn) {
         ushort column = ReadUInt16(tokens, columnOffset);

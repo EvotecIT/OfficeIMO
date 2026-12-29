@@ -59,6 +59,31 @@ public sealed class ExcelRuleOriginTests {
         Assert.Equal(areas + "|F10=1", xls["Data"].GetConditionalFormattingRules().Select(static rule => rule.Range + "|" + rule.Formulas.Single()).Single());
     }
 
+    [Fact]
+    public void Rules_that_Excel_saved_as_XLSB_are_read_and_written_with_the_same_offsets() {
+        string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelRuleCorpus", "rule-origin-native.xlsb");
+        byte[] saved = File.ReadAllBytes(path);
+        using ExcelDocument native = Load(saved);
+        foreach (ExcelSheet sheet in native.Sheets) {
+            string source = sheet.Name.Replace(" 2010", string.Empty);
+            string formula = (source == sheet.Name ? string.Empty : "'" + source + "'!") + (source == "E6 to F8" ? "A2=1" : "F10=1");
+            Assert.Equal(formula, sheet.GetDataValidations().Single().Formula1);
+            Assert.Equal(formula, sheet.GetConditionalFormattingRules().Single().Formulas.Single());
+        }
+        // Excel keeps the orange fill of a 2010 rule beside it.
+        Assert.Matches("<dxf>.*FFFFC000.*</dxf>", PackageEntries.ReadText(native.ToBytes(ExcelFileFormat.Xlsx), "xl/worksheets/sheet2.xml"));
+
+        // Written from XLSX, so no native record is kept. The last two sheets refer to cells above and to the left.
+        using ExcelDocument converted = Load(native.ToBytes(ExcelFileFormat.Xlsx));
+        byte[] written = converted.ToBytes(ExcelFileFormat.Xlsb);
+        byte[] up = { 0xFC, 0xFF, 0x0F, 0x00, 0xFC, 0xFF };
+        foreach (string part in new[] { "xl/worksheets/sheet11.bin", "xl/worksheets/sheet12.bin" }) {
+            Assert.Equal(2, CountRecords(saved));
+            Assert.Equal(2, CountRecords(written));
+            int CountRecords(byte[] workbook) => XlsbRecordReader.ReadAll(new MemoryStream(PackageEntries.ReadBytes(workbook, part))).Count(record => Contains(record.Data, up));
+        }
+    }
+
     [Theory]
     [InlineData("none", "B4 C2|F8=1", "B4")]
     [InlineData("delete row 2", "B3|F9=1", "B3")]
