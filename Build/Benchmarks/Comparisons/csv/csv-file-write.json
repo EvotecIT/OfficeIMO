@@ -9,12 +9,12 @@
     "values": {
       "Shape": {
         "ShortAscii": "1,000 rows of short plain text",
-        "ShortUnicode": "1,000 rows of short international text",
+        "UnicodeText": "1,000 rows of short international text",
         "DenseJson": "1,000 rows of long JSON text",
-        "QuoteRuns": "1,000 rows of nothing but quote characters",
+        "QuotesOnly": "1,000 rows of nothing but quote characters",
         "LongNotes": "1,000 rows of long notes",
         "TypedValues": "1,000 rows of numbers, dates and text",
-        "MixedJson25K": "25,000 rows with short JSON"
+        "MixedNotes25K": "25,000 rows with short JSON"
       },
       "QuoteMode": { "AsNeeded": "quotes only where needed", "Always": "every field quoted" }
     }
@@ -28,7 +28,7 @@
     {
       "methods": ["CsvHelper", "OfficeIMO"],
       "parameters": {
-        "Shape": ["ShortAscii", "ShortUnicode", "DenseJson", "QuoteRuns", "LongNotes", "TypedValues", "MixedJson25K"],
+        "Shape": ["ShortAscii", "UnicodeText", "DenseJson", "QuotesOnly", "LongNotes", "TypedValues", "MixedNotes25K"],
         "QuoteMode": ["AsNeeded", "Always"]
       }
     }

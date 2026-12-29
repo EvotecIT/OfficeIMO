@@ -1,7 +1,7 @@
 {
   "$schema": "../library.schema.json",
   "name": "EPPlus",
-  "packages": [{ "id": "EPPlus", "version": "8.7.2" }],
+  "packages": [{ "id": "EPPlus", "version": "8.7.4" }],
   "license": {
     "name": "PolyForm Noncommercial 1.0.0, or an EPPlus commercial licence",
     "url": "https://www.epplussoftware.com/en/LicenseOverview"

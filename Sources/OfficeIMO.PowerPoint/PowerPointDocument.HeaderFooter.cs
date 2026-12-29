@@ -198,7 +198,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointSlideLayout? layout = Layout;
             if (layout != null) OwnerDocument.EnsureHeaderFooterPlaceholders(layout, value);
             int slideNumber = number ?? (value.ShowSlideNumber ? SlideNumber() : 1);
-            PowerPointHeaderFooterXml.ApplyToPage(PartRef.Root, value, layout?.PartRef.Root ?? default, Math.Max(1, slideNumber), header: false);
+            PowerPointHeaderFooterXml.ApplyToPage(PartRef.Root, value, layout?.PartRef.Root ?? default, Math.Max(1, slideNumber), header: false, layout?.Master.PartRef.Root ?? default);
             PartRef.MarkEdited();
             ShapeTreeEdited();
         }
@@ -316,21 +316,22 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Adds or removes the placeholders of one slide or notes page, inheriting their place from <paramref name="parentRoot"/>.</summary>
-        internal static void ApplyToPage(OfficeXmlNode root, PowerPointHeaderFooter settings, OfficeXmlNode parentRoot, int number, bool header) {
+        internal static void ApplyToPage(OfficeXmlNode root, PowerPointHeaderFooter settings, OfficeXmlNode parentRoot, int number, bool header, OfficeXmlNode masterRoot = default) {
             string numberText = number.ToString(CultureInfo.InvariantCulture);
-            if (header) Apply(root, parentRoot, "hdr", "Header Placeholder", settings.ShowHeader, settings.HeaderText, null);
-            Apply(root, parentRoot, "dt", "Date Placeholder", settings.ShowDate, settings.DateText, settings.DateText == null ? "datetime1" : null);
-            Apply(root, parentRoot, "ftr", "Footer Placeholder", settings.ShowFooter, settings.FooterText, null);
-            Apply(root, parentRoot, "sldNum", "Slide Number Placeholder", settings.ShowSlideNumber, numberText, "slidenum");
+            if (header) Apply(root, parentRoot, "hdr", "Header Placeholder", settings.ShowHeader, settings.HeaderText, null, header, masterRoot);
+            Apply(root, parentRoot, "dt", "Date Placeholder", settings.ShowDate, settings.DateText, settings.DateText == null ? "datetime1" : null, header, masterRoot);
+            Apply(root, parentRoot, "ftr", "Footer Placeholder", settings.ShowFooter, settings.FooterText, null, header, masterRoot);
+            Apply(root, parentRoot, "sldNum", "Slide Number Placeholder", settings.ShowSlideNumber, numberText, "slidenum", header, masterRoot);
         }
 
-        private static void Apply(OfficeXmlNode root, OfficeXmlNode parentRoot, string type, string name, bool show, string? text, string? field) {
+        private static void Apply(OfficeXmlNode root, OfficeXmlNode parentRoot, string type, string name, bool show, string? text, string? field, bool header, OfficeXmlNode masterRoot) {
             OfficeXmlNode existing = FindPlaceholder(root, type);
             if (!show) {
                 if (!existing.IsNone) existing.Remove();
                 return;
             }
             OfficeXmlNode shape = existing.IsNone ? AddPlaceholder(root, type, name, PlaceholderOf(FindPlaceholder(parentRoot, type)).UInt32Attribute("idx"), default) : existing;
+            if (existing.IsNone && !header) UseFooterAlignment(shape, type, parentRoot, masterRoot);
             if (field != null) SetField(shape, field, field == "datetime1" ? CurrentDate() : text ?? string.Empty);
             else if (text != null || existing.IsNone) SetText(shape, text ?? string.Empty);
         }
@@ -389,6 +390,26 @@ namespace OfficeIMO.PowerPoint {
             body.Append(shape.CreateElement(D, "p")).Append(shape.CreateElement(D, "endParaRPr")).SetAttribute("lang", "en-US");
             tree.InsertBefore(shape, tree.Child(P, "extLst"));
             return shape;
+        }
+
+        /// <summary>Gives a new layout placeholder the text margins and anchor of the master's footer, so all parts stand on one line.</summary>
+        internal static void UseFooterTextBox(OfficeXmlNode shape, OfficeXmlNode masterRoot) {
+            OfficeXmlNode body = shape.Child(P, "txBody").Child(D, "bodyPr");
+            if (!FindPlaceholder(masterRoot, PlaceholderOf(shape).Attribute("type") ?? "").IsNone || body.IsNone) return;
+            OfficeXmlNode footer = FindPlaceholder(masterRoot, "ftr").Child(P, "txBody").Child(D, "bodyPr");
+            foreach (string name in new[] { "lIns", "tIns", "rIns", "bIns", "anchor" }) body.SetAttribute(name, footer.IsNone ? name == "anchor" ? "ctr" : "0" : footer.Attribute(name));
+        }
+
+        // The date stands left, the footer in the middle and the number right, in 12 points, where neither layout nor master says how.
+        private static void UseFooterAlignment(OfficeXmlNode shape, string type, OfficeXmlNode layoutRoot, OfficeXmlNode masterRoot) {
+            if (HasLevel(layoutRoot) || HasLevel(masterRoot)) return;
+            OfficeXmlNode paragraph = shape.Child(P, "txBody").Child(D, "p");
+            if (type != "dt") paragraph.GetOrPrependChild(D, "pPr").SetAttribute("algn", type == "ftr" ? "ctr" : "r");
+            OfficeXmlNode end = paragraph.Child(D, "endParaRPr");
+            if (end.IsNone) end = paragraph.Append(shape.CreateElement(D, "endParaRPr"));
+            end.SetAttribute("sz", "1200");
+
+            bool HasLevel(OfficeXmlNode root) => FindPlaceholder(root, type).Child(P, "txBody").Child(D, "lstStyle").Child(D, "lvl1pPr").Exists;
         }
 
         internal static void SetFlags(OfficeXmlNode root, PowerPointHeaderFooter settings, bool header) {
@@ -455,23 +476,31 @@ namespace OfficeIMO.PowerPoint {
 
         private static void SetText(OfficeXmlNode shape, string text) {
             if (shape.IsNone) return;
+            string? size = shape.Child(P, "txBody").Child(D, "p").Child(D, "endParaRPr").Attribute("sz");
             OfficeXmlNode paragraph = ResetParagraph(shape);
             if (text.Length != 0) {
                 OfficeXmlNode run = paragraph.Append(shape.CreateElement(D, "r"));
-                run.Append(shape.CreateElement(D, "rPr")).SetAttribute("lang", "en-US");
+                AddProperties(run, "rPr", size);
                 run.Append(shape.CreateElement(D, "t")).SetInnerText(text);
             }
-            paragraph.Append(shape.CreateElement(D, "endParaRPr")).SetAttribute("lang", "en-US");
+            AddProperties(paragraph, "endParaRPr", size);
         }
 
         private static void SetField(OfficeXmlNode shape, string type, string cached) {
+            string? size = shape.Child(P, "txBody").Child(D, "p").Child(D, "endParaRPr").Attribute("sz");
             OfficeXmlNode paragraph = ResetParagraph(shape);
             OfficeXmlNode field = paragraph.Append(shape.CreateElement(D, "fld"));
             field.SetAttribute("id", "{" + Guid.NewGuid().ToString().ToUpperInvariant() + "}");
             field.SetAttribute("type", type);
-            field.Append(shape.CreateElement(D, "rPr")).SetAttribute("lang", "en-US");
+            AddProperties(field, "rPr", size);
             field.Append(shape.CreateElement(D, "t")).SetInnerText(cached);
-            paragraph.Append(shape.CreateElement(D, "endParaRPr")).SetAttribute("lang", "en-US");
+            AddProperties(paragraph, "endParaRPr", size);
+        }
+
+        private static void AddProperties(OfficeXmlNode parent, string name, string? size) {
+            OfficeXmlNode properties = parent.Append(parent.CreateElement(D, name));
+            properties.SetAttribute("lang", "en-US");
+            if (size != null) properties.SetAttribute("sz", size);
         }
     }
 }

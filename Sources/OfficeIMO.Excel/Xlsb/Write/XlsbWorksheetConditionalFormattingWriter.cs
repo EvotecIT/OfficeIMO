@@ -405,7 +405,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return new XlsbGeneratedRecord(extended ? XlsbExtendedConditionalFormattingWriter.BrtCFVO14 : BrtCFVO, payload.ToArray());
         }
 
-        // CFParsedFormula keeps relative references as PtgRefN/PtgAreaN offsets from the top-left cell of the first range.
+        // CFParsedFormula keeps relative references as PtgRefN/PtgAreaN offsets from the origin of the rule.
         internal static byte[] EncodeRuleFormula(XlsbWorksheetFeatureContext context, string formula, (int Row, int Column) anchor, bool otherSheets = false) {
             byte[] encoded = context.EncodeFormula(formula, "conditional formatting");
             byte[] tokens = Tokens(encoded);
@@ -450,11 +450,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         internal static (int Row, int Column) FindAnchor(string sheetName, string? references) {
-            string first = (references ?? string.Empty).Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
-            if (!XlsbPayloadWriter.TryParseRange(first, out int row, out int column, out _, out _)) {
-                throw Refuse(sheetName, $"the range '{references}'");
-            }
-            return (row - 1, column - 1);
+            if (!ExcelSheet.TryGetRuleOrigin(references, out var origin)) throw Refuse(sheetName, $"the range '{references}'");
+            return (origin.Row - 1, origin.Column - 1);
         }
 
         internal static XlsbGeneratedRecord CreateColor(OfficeXmlNode color, string sheetName) {

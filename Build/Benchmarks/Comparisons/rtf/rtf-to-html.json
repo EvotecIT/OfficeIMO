@@ -13,7 +13,8 @@
         "Large": "2,000 paragraphs",
         "Producer": "small file from another program"
       }
-    }
+    },
+    "note": "OfficeIMO wrote the generated RTF files."
   },
   "libraries": ["OfficeIMO", "RtfPipe"],
   "project": "Sources/OfficeIMO.Rtf.Benchmarks.Comparisons/OfficeIMO.Rtf.Benchmarks.Comparisons.csproj",

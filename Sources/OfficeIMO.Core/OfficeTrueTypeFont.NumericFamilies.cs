@@ -49,17 +49,25 @@ public sealed partial class OfficeTrueTypeFont {
 
     private static List<FontFamilyResolution> OrderedNumericFamily(string family, OfficeFontFaceDescriptor descriptor,
         CancellationToken cancellationToken = default) {
-        var candidates = new List<FontFamilyResolution>(GetNumericFamily(family, cancellationToken));
-        candidates.Sort((left, right) => OfficeFontFaceMatcher.Compare(left.Font!.FaceDescriptor, right.Font!.FaceDescriptor, descriptor));
-        return candidates;
+        return OrderFaces(GetNumericFamily(family, cancellationToken), descriptor);
     }
+
+    // The sort is stable, so faces with the same attributes keep the order of LoadFamilyFaces.
+    private static List<FontFamilyResolution> OrderFaces(IReadOnlyList<FontFamilyResolution> faces, OfficeFontFaceDescriptor descriptor) =>
+        faces.OrderBy(face => face.Font!.FaceDescriptor, Comparer<OfficeFontFaceDescriptor>.Create(
+            (left, right) => OfficeFontFaceMatcher.Compare(left, right, descriptor))).ToList();
+
+    /// <summary>The faces of a family among the given files, best match for the requested attributes first.</summary>
+    internal static IReadOnlyList<OfficeTrueTypeFont> OrderFamilyFaces(string family, IEnumerable<string> paths,
+        OfficeFontFaceDescriptor descriptor) =>
+        OrderFaces(LoadFamilyFaces(NormalizeFontFamilyKey(family), paths, CancellationToken.None), descriptor)
+            .Select(face => face.Font!).ToList();
 
     private static IReadOnlyList<FontFamilyResolution> GetNumericFamily(string family, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         string key = NormalizeFontFamilyKey(family);
         lock (FontCacheLock) { if (NumericFamilyCache.TryGetValue(key, out var cached)) return cached; }
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var result = new List<FontFamilyResolution>();
         // The directory scan does not depend on the style, so list the font folders once rather
         // than once per style; paths are still added in the same order.
         List<string>? directoryPaths = null;
@@ -82,21 +90,32 @@ public sealed partial class OfficeTrueTypeFont {
         } else if ((key is "leelawadeeui" or "nirmalaui") && windows.Length > 0) {
             paths.Add(Path.Combine(windows, "Fonts", key == "nirmalaui" ? "NirmalaS.ttf" : "LeelUIsl.ttf"));
         }
+        IReadOnlyList<FontFamilyResolution> result = LoadFamilyFaces(key, paths, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (FontCacheLock) {
+            if (NumericFamilyCache.Count >= 32) NumericFamilyCache.Clear();
+            NumericFamilyCache[key] = result;
+        }
+        return result;
+    }
+
+    // A relative can carry the family as its typographic name with the weight and width of the regular face:
+    // Aptos Display is a face of "Aptos". Faces whose own family name is the requested one come first.
+    private static IReadOnlyList<FontFamilyResolution> LoadFamilyFaces(string key, IEnumerable<string> paths, CancellationToken cancellationToken) {
+        var own = new List<FontFamilyResolution>();
+        var relatives = new List<FontFamilyResolution>();
         foreach (string path in paths) {
             // Directory matching is by file name, so "Arial" also finds Arial Black and the 23 MB
             // Arial Unicode. Their name tables already show they belong to another family.
             if (!MayHaveFamilyKey(path, key)) continue;
             foreach (OfficeTrueTypeFont font in LoadFaces(path)) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (font.HasFamilyKey(key)) result.Add(new FontFamilyResolution(font, path));
+                if (font.HasFamilyKey(key, ownNameOnly: true)) own.Add(new FontFamilyResolution(font, path));
+                else if (font.HasFamilyKey(key)) relatives.Add(new FontFamilyResolution(font, path));
             }
         }
-        cancellationToken.ThrowIfCancellationRequested();
-        lock (FontCacheLock) {
-            if (NumericFamilyCache.Count >= 32) NumericFamilyCache.Clear();
-            NumericFamilyCache[key] = result.AsReadOnly();
-        }
-        return result;
+        own.AddRange(relatives);
+        return own.AsReadOnly();
     }
 
     private static OfficeFontFaceDescriptor ReadFaceDescriptor(byte[] data, Dictionary<string, int> tables, IReadOnlyDictionary<string, int> lengths, OfficeFontStyle style) {

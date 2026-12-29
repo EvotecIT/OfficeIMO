@@ -1,7 +1,7 @@
 {
   "$schema": "../library.schema.json",
   "name": "Tomlyn",
-  "packages": [{ "id": "Tomlyn", "version": "2.11.1" }],
+  "packages": [{ "id": "Tomlyn", "version": "2.11.6" }],
   "license": {
     "expression": "BSD-2-Clause",
     "url": "https://licenses.nuget.org/BSD-2-Clause"

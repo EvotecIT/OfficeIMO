@@ -62,8 +62,7 @@ namespace OfficeIMO.PowerPoint {
 
             OfficeXmlNode existing = chart.Child(CNs, "title");
             OfficeXmlNode chartTitle = existing.Exists ? existing : chart.CreateElement(CNs, "title");
-            chartTitle.RemoveChildren(CNs, "tx");
-            OfficeChartXml.SetOrdered(chartTitle, CreateChartText(chartTitle, title), CTitleView.Order);
+            OfficeOpenXmlChartThemeWriter.ReplaceTitleText(chartTitle, CreateChartText(chartTitle, title));
             if (chartTitle.Child(CNs, "layout").IsNone) {
                 chartTitle.AddOrdered(CNs, "layout", CTitleView.Order);
             }
@@ -115,6 +114,9 @@ namespace OfficeIMO.PowerPoint {
             foreach (OfficeXmlNode runProps in chartText.ContentDescendants(ANs, "rPr")) {
                 ClearTextStyle(runProps);
             }
+            // A replaced title keeps the format of the old one in its paragraph.
+            foreach (OfficeXmlNode defaults in chartText.ContentDescendants(ANs, "defRPr")) ClearTextStyle(defaults);
+            OfficeOpenXmlChartThemeWriter.ApplyTitle(chartText.Parent, ColorTheme);
 
             MarkChartEdited();
             return this;

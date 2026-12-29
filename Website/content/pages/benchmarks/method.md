@@ -11,7 +11,7 @@ meta.raw_html: true
 <h2>The same work</h2>
 <p>All libraries in a comparison get the same input and must do the same job. Their output is checked. A library that returns a wrong or incomplete result gets no time.</p>
 <h2>One machine at a time</h2>
-<p>Windows and macOS runs come from two different computers, so compare libraries within one system and never a Windows time with a macOS time. Each library runs alone, first a few warm-ups, then at least ten timed runs. We show the median, the time in the middle.</p>
+<p>All libraries in one result ran on the same computer, and the result names its processor. Different results can come from different computers, so never compare a time in one result with a time in another. Each library runs alone, first a few warm-ups, then at least ten timed runs. We show the median, the time in the middle.</p>
 <h2>Faster, about even or slower</h2>
 <p>No two runs take exactly the same time, so every time has a range that most likely holds the true value (a 95% confidence interval). When the ranges of two libraries overlap, we call them about even.</p>
 <p>Many jobs are timed in several variants, such as short and long text. OfficeIMO counts as faster in a job when it beats the fastest other library in more than half of the variants, and as slower when it loses to it in more than half. Which library is the fastest can change from one variant to the next. Anything between is even or mixed. The chart shows the variant in the middle of OfficeIMO's results; all the others are one click away.</p>

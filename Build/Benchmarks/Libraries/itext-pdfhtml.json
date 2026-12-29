@@ -1,7 +1,7 @@
 {
   "$schema": "../library.schema.json",
   "name": "iText pdfHTML",
-  "packages": [{ "id": "itext.pdfhtml", "version": "6.3.3" }],
+  "packages": [{ "id": "itext.pdfhtml", "version": "6.3.4" }],
   "license": {
     "expression": "AGPL-3.0-only",
     "url": "https://www.gnu.org/licenses/agpl.html"

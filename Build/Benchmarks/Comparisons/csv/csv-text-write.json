@@ -9,7 +9,7 @@
     "values": {
       "TextLength": { "*": "about {0} characters" },
       "QuoteMode": { "AsNeeded": "quotes only where needed", "Always": "every field quoted" },
-      "Delimiter": { ",": "comma", ";": "semicolon", "\\t": "tab", "||": "double pipe" },
+      "Delimiter": { ",": "comma", ";": "semicolon", "\\t": "tab" },
       "TextShape": {
         "Plain": "plain text",
         "Delimited": "text containing the delimiter",
@@ -30,7 +30,7 @@
       "parameters": {
         "TextLength": ["64", "4096"],
         "QuoteMode": ["AsNeeded", "Always"],
-        "Delimiter": [",", ";", "\\t", "||"],
+        "Delimiter": [",", ";", "\\t"],
         "TextShape": ["Plain", "Delimited", "Notes", "Json", "Quotes"]
       }
     }

@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
@@ -69,9 +70,9 @@ namespace OfficeIMO.Excel {
             extended ? rule.Child(ExcelFormulaNamespace, "sqref").InnerText : rule.Attribute("sqref") ?? string.Empty;
 
         internal static string? ReadDataValidationFormula(OfficeXmlNode rule, bool extended, string name) {
-            if (!extended) return rule.ChildText(OfficeXmlNamespaces.SpreadsheetML, name);
-            OfficeXmlNode formula = rule.Child(Spreadsheet2010Namespace, name);
-            return formula.IsNone ? null : formula.Child(ExcelFormulaNamespace, "f").InnerText;
+            OfficeXmlNode formula = extended ? rule.Child(Spreadsheet2010Namespace, name) : rule.Child(OfficeXmlNamespaces.SpreadsheetML, name);
+            if (formula.IsNone) return null;
+            return XlsbFutureFunctions.ExpandLongText(extended ? formula.Child(ExcelFormulaNamespace, "f").InnerText : formula.InnerText);
         }
 
         internal static ExcelDataValidation ReadDataValidationInfo(OfficeXmlNode rule, bool extended) => new ExcelDataValidation {
@@ -152,7 +153,8 @@ namespace OfficeIMO.Excel {
             char.IsLetterOrDigit(character) || character is '_' or '.' or ':' or '[' or ']';
 
         private bool RequiresExtendedDataValidation(ExcelDataValidation rule) =>
-            RequiresExtendedDataValidation(rule.Formula1, Name) || RequiresExtendedDataValidation(rule.Formula2, Name);
+            rule.Type == ExcelDataValidationType.List && XlsbFutureFunctions.IsLongTextConstant(rule.Formula1)
+            || RequiresExtendedDataValidation(rule.Formula1, Name) || RequiresExtendedDataValidation(rule.Formula2, Name);
 
         private static void ValidateDataValidationRule(ExcelDataValidation rule, ExcelDataValidation current) {
             if (!Enum.IsDefined(typeof(ExcelDataValidationType), rule.Type)) {
@@ -166,9 +168,9 @@ namespace OfficeIMO.Excel {
             }
             string? source = rule.Formula1;
             int start = source?.StartsWith("=", StringComparison.Ordinal) == true ? 1 : 0;
-            bool quoted = rule.Type == ExcelDataValidationType.List && source != null && source.Length >= start + 2
-                && source[start] == '"' && source[source.Length - 1] == '"';
-            if ((rule.Type != current.Type || source != current.Formula1) && source != null
+            bool quoted = rule.Type == ExcelDataValidationType.List && source != null && XlsbFutureFunctions.TryReadTextConstant(source, out _);
+            bool stillLong = quoted && current.Type == ExcelDataValidationType.List && XlsbFutureFunctions.IsLongTextConstant(current.Formula1);
+            if (!stillLong && (rule.Type != current.Type || source != current.Formula1) && source != null
                     && source.Length > MaxDataValidationFormulaLength + (quoted ? start + 2 : 0)
                 || rule.Formula2 != current.Formula2 && rule.Formula2?.Length > MaxDataValidationFormulaLength) {
                 throw new ArgumentException($"A validation formula exceeds Excel's {MaxDataValidationFormulaLength}-character limit.", nameof(rule));
@@ -349,6 +351,11 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>Gives a new collection the prompt settings of the one its rules come from.</summary>
+        internal static void CopyDataValidationSettings(OfficeXmlNode from, OfficeXmlNode to) {
+            foreach (string setting in new[] { "disablePrompts", "xWindow", "yWindow" }) to.SetAttribute(setting, from.Attribute(setting));
+        }
+
         /// <summary>
         /// Rewrites one rule from <paramref name="rule"/>, keeping its cell references. The rule moves between the
         /// standard and the Office 2010 extension form when its formulas start or stop referring to other worksheets.
@@ -365,6 +372,7 @@ namespace OfficeIMO.Excel {
 
             OfficeXmlNode validations = targetExtended ? GetOrCreateExtendedDataValidations() : GetOrCreateStandardDataValidations();
             OfficeXmlNode last = validations.LastChild;
+            if (last.IsNone) CopyDataValidationSettings(existing.Parent, validations);
             OfficeXmlNode before = !targetExtended && last.Is(ValidationNamespace, "extLst") ? last : default;
             validations.InsertBefore(CreateDataValidationRule(validations, rule, references, targetExtended), before);
             existing.Remove();

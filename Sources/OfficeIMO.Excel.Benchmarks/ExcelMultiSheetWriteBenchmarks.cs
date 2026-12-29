@@ -9,14 +9,14 @@ using GeneratedRecord = OfficeIMO.Excel.Benchmarks.ExcelReaderGeneratedBenchmark
 namespace OfficeIMO.Excel.Benchmarks;
 
 /// <summary>
-/// Complete in-memory XLSX workbooks of many equally sized sheets (name, id, date, amount), each library on
-/// its default options. Setup reopens every output with ExcelDataReader and checks the sheet and row counts, the
+/// Complete in-memory XLSX workbooks of many equally sized sheets (name, id, date, amount), written without
+/// tables and, where the library lets a caller choose, without the optional cell references. Setup reopens every output with ExcelDataReader and checks the sheet and row counts, the
 /// headers and every row's name, id, date and amount.
 /// </summary>
 [MemoryDiagnoser]
 public class ExcelMultiSheetWriteBenchmarks {
     private static readonly string[] Headers = ["Name", "Id", "CreatedOn", "Amount"];
-    private static readonly ExcelWriterOptions NoTable = new() { CreateTable = false, LeaveOpen = true };
+    private static readonly ExcelWriterOptions CompactOptions = new() { CreateTable = false, IncludeCellReferences = false, LeaveOpen = true };
     private static readonly XlsxStyle LargeXlsxDateStyle = XlsxStyle.Default.With(new XlsxNumberFormat("yyyy-mm-dd"));
 
     [Params(10, 50)]
@@ -33,7 +33,7 @@ public class ExcelMultiSheetWriteBenchmarks {
         for (int index = 0; index < _rows.Length; index++) _rows[index] = ExcelReaderGeneratedBenchmarks.CreateRecord(index);
         string detail = $"SheetCount={SheetCount}; RowsPerSheet={RowsPerSheet}; ExcelDataReader reread every sheet's headers and every row's name, id, date and amount";
         ExcelOutputValidation.Check("OfficeIMO", "Typed", detail, () => Validate(nameof(OfficeIMO_Typed), OfficeIMO_Typed()));
-        ExcelOutputValidation.Check("OfficeIMO", "TypedNoTable", detail, () => Validate(nameof(OfficeIMO_TypedNoTable), OfficeIMO_TypedNoTable()));
+        ExcelOutputValidation.Check("OfficeIMO", "Compact", detail, () => Validate(nameof(OfficeIMO_Compact), OfficeIMO_Compact()));
         ExcelOutputValidation.Check("OfficeIMO", "Editable", detail, () => Validate(nameof(OfficeIMO_Editable), OfficeIMO_Editable()));
         ExcelOutputValidation.Check("SpreadCheetah", "Default", detail, () => Validate(nameof(SpreadCheetah), SpreadCheetah()));
         ExcelOutputValidation.Check("ExcelReader.NET", "Default", detail, () => Validate(nameof(ExcelReaderNet), ExcelReaderNet()));
@@ -54,12 +54,12 @@ public class ExcelMultiSheetWriteBenchmarks {
         return output.ToArray();
     }
 
-    /// <summary>The row writer without its default native table, the same parts the other writers produce.</summary>
+    /// <summary>The row writer with the same output as the other writers: no table and no cell references.</summary>
     [Benchmark]
-    [BenchmarkCategory("case:TypedNoTable")]
-    public byte[] OfficeIMO_TypedNoTable() {
+    [BenchmarkCategory("case:Compact")]
+    public byte[] OfficeIMO_Compact() {
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(output, NoTable)) {
+        using (var writer = ExcelDocument.CreateWriter(output, CompactOptions)) {
             for (int sheet = 0; sheet < SheetCount; sheet++) {
                 writer.WriteTable(SheetName(sheet), _rows, Headers,
                     static (row, value) => row.Write(value.Name).Write(value.Id).Write(value.CreatedOn).Write(value.Amount));
@@ -142,7 +142,7 @@ public class ExcelMultiSheetWriteBenchmarks {
     [BenchmarkCategory("case:Default")]
     public byte[] LargeXlsx() {
         using var output = new MemoryStream();
-        using (var writer = new XlsxWriter(output)) {
+        using (var writer = new XlsxWriter(output, requireCellReferences: false)) {
             for (int sheet = 0; sheet < SheetCount; sheet++) {
                 writer.BeginWorksheet(SheetName(sheet));
                 writer.BeginRow();

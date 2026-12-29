@@ -55,7 +55,12 @@ namespace OfficeIMO.Excel {
         private static string? ReferenceFormula(OfficeXmlNode source, string referenceName) =>
             source.Child(C, referenceName).ChildText(C, "f");
 
-        internal static ExcelChartDataRange? TryExtractDataRange(ExcelPartRef chartPart, int maximumSeries = int.MaxValue, long maximumPoints = MaxChartDataPoints) {
+        /// <param name="chartPart">The chart.</param>
+        /// <param name="maximumSeries">The most series to read.</param>
+        /// <param name="maximumPoints">The most points to read.</param>
+        /// <param name="chartDataSheet">The workbook's own chart data sheet, where the categories stand beside the first series even when a scatter chart keeps its X values itself.</param>
+        internal static ExcelChartDataRange? TryExtractDataRange(ExcelPartRef chartPart, int maximumSeries = int.MaxValue, long maximumPoints = MaxChartDataPoints,
+            string? chartDataSheet = null) {
             OfficeXmlNode plotArea = GetPlotArea(chartPart);
             if (plotArea.IsNone) return null;
 
@@ -69,6 +74,13 @@ namespace OfficeIMO.Excel {
             if (IsScatterSeries(series)) {
                 catFormula = ReferenceFormula(series.Child(C, "xVal"), "numRef");
                 valFormula = ReferenceFormula(series.Child(C, "yVal"), "numRef");
+                if (catFormula == null && chartDataSheet != null && TryParseSheetQualifiedRange(valFormula, out string dataSheet, out string dataRange)
+                    && string.Equals(dataSheet, chartDataSheet, StringComparison.OrdinalIgnoreCase)
+                    && TryParseRange(dataRange, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)
+                    && firstColumn == lastColumn && firstColumn > 1) {
+                    string column = ExcelA1.ColumnIndexToLetters(firstColumn - 1);
+                    catFormula = BuildSheetQualifiedRange(dataSheet, $"{column}{firstRow}:{column}{lastRow}");
+                }
             } else {
                 OfficeXmlNode categoryAxisData = series.Child(C, "cat");
                 catFormula = ReferenceFormula(categoryAxisData, "strRef")

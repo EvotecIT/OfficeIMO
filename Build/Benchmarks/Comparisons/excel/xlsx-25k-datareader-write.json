@@ -5,7 +5,8 @@
   "page": {
     "title": "Write 25,000 database rows to Excel",
     "task": "write",
-    "work": "Writes a data reader with 25,000 rows and 8 columns to an XLSX file in memory."
+    "work": "Writes a data reader with 25,000 rows and 8 columns to an XLSX file in memory.",
+    "note": "OneDocument and Sylvan store repeated texts once; the others write each text in its cell. OneDocument also writes the optional address of every cell."
   },
   "libraries": ["OfficeIMO", "SpreadCheetah", "Sylvan.Data.Excel", "LargeXlsx", "OneDocument.Spreadsheets"],
   "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",

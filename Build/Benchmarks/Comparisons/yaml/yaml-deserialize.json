@@ -15,7 +15,7 @@
       "Case": { "Reflection": "types inspected at run time", "Generated": "code generated at build time" }
     },
     "other": { "GeneratedUtf8": "code generated at build time, UTF-8 bytes" },
-    "note": "VYaml reads UTF-8 bytes; the other libraries read text."
+    "note": "VYaml reads UTF-8 bytes; the other libraries read text. OfficeIMO wrote the YAML."
   },
   "libraries": ["OfficeIMO", "YamlDotNet", "SharpYaml", "VYaml", "OneYaml", "Meziantou.Framework.Yaml"],
   "project": "Sources/OfficeIMO.Yaml.Benchmarks/OfficeIMO.Yaml.Benchmarks.csproj",

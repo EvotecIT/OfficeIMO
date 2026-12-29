@@ -1,0 +1,8 @@
+{
+  "producer": "Microsoft Excel for Windows desktop",
+  "version": "16.0",
+  "generatedUtc": "2026-12-29T13:14:44Z",
+  "file": "rule-origin-native.xlsb",
+  "sha256": "511af7cd64c776f80eee64e4c8022f65b69066a4e470c7e1cbecddf58701cfb4",
+  "method": "Excel opened an XLSX workbook made by OfficeIMO and saved it as XLSB. Each sheet has a custom data validation and a conditional format with the same formula; the sheets ending in 2010 use Excel 2010 rules that refer to another sheet. The name of the last author was then removed from the document properties."
+}

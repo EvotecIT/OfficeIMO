@@ -197,8 +197,8 @@ public sealed partial class OfficeTrueTypeFont {
     }
 
     // Compares the face's family and typographic family names with a normalized family key, so Arial Narrow
-    // or Arial Black is not taken for Arial.
-    private bool HasFamilyKey(string key) {
+    // or Arial Black is not taken for Arial. The family name alone also tells Aptos Display from Aptos.
+    private bool HasFamilyKey(string key, bool ownNameOnly = false) {
         if (_name < 0 || _name + 6 > _data.Length) return false;
         var count = ReadUInt16(_data, _name + 2);
         var stringOffset = _name + ReadUInt16(_data, _name + 4);
@@ -206,7 +206,7 @@ public sealed partial class OfficeTrueTypeFont {
             var record = _name + 6 + i * 12;
             if (record + 12 > _data.Length) return false;
             var nameId = ReadUInt16(_data, record + 6);
-            if (nameId != 1 && nameId != 16) continue;
+            if (nameId != 1 && (ownNameOnly || nameId != 16)) continue;
             var platform = ReadUInt16(_data, record);
             var length = ReadUInt16(_data, record + 8);
             var offset = stringOffset + ReadUInt16(_data, record + 10);

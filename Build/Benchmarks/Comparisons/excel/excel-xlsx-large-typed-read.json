@@ -8,7 +8,8 @@
     "work": "Reads every value of an XLSX file with 4 columns as numbers, dates and true or false values.",
     "values": {
       "RowCount": { "*": "{0} rows" }
-    }
+    },
+    "note": "OfficeIMO wrote the Excel files."
   },
   "libraries": ["OfficeIMO", "Sylvan.Data.Excel", "ExcelReader.NET"],
   "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",

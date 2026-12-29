@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Sockets;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 using Xunit;
@@ -11,11 +10,7 @@ namespace OfficeIMO.Tests {
             var filePath = Path.Combine(_directoryWithFiles, "ImageFromUrl.docx");
             string imagePath = Path.Combine(_directoryWithImages, "Kulek.jpg");
 
-            int port = GetAvailablePort();
-
-            using var listener = new HttpListener();
-            listener.Prefixes.Add($"http://localhost:{port}/");
-            listener.Start();
+            using HttpListener listener = LocalHttpListener.Start("localhost", out int port);
             var serverTask = Task.Run(async () => {
                 var context = await listener.GetContextAsync();
                 var bytes = File.ReadAllBytes(imagePath);
@@ -39,14 +34,6 @@ namespace OfficeIMO.Tests {
             using (var document = WordDocument.Load(filePath)) {
                 Assert.Single(document.Images);
             }
-        }
-
-        private static int GetAvailablePort() {
-            var tcpListener = new TcpListener(IPAddress.Loopback, 0);
-            tcpListener.Start();
-            int port = ((IPEndPoint)tcpListener.LocalEndpoint).Port;
-            tcpListener.Stop();
-            return port;
         }
     }
 }

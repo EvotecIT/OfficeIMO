@@ -78,15 +78,19 @@ internal static class IndependentReaders {
             byte[] input = Encoding.UTF8.GetBytes(text);
             string ours = Convert(input, DataFormat.Json, DataFormat.Csv);
             using JsonDocument source = JsonDocument.Parse(input);
-            using var reader = new CsvReader(new StringReader(ours), CultureInfo.InvariantCulture);
-            reader.Read();
-            reader.ReadHeader();
+            using var reader = CsvReader.Create(new StringReader(ours), new CsvReaderOptions { Separator = ',', MalformedData = CsvMalformedDataHandling.Throw });
             int row = 0;
             foreach (JsonElement record in source.RootElement.EnumerateArray()) {
                 reader.Read();
                 foreach (JsonProperty property in record.EnumerateObject()) {
                     string expectedText = property.Value.ValueKind == JsonValueKind.String ? property.Value.GetString()! : property.Value.GetRawText();
-                    string? actual = reader.GetField(property.Name);
+                    // A lookup by name also accepts a header that differs in case.
+                    if (!reader.Headers.Contains(property.Name, StringComparer.Ordinal)) {
+                        failures.Add("CSV row " + row + ": no header '" + property.Name + "'");
+                        continue;
+                    }
+
+                    string actual = reader.GetString(property.Name);
                     if (actual != expectedText) failures.Add("CSV row " + row + " field " + property.Name + ": expected '" + expectedText + "' but CsvHelper read '" + actual + "'");
                 }
 

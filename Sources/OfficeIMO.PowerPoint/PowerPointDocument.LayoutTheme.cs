@@ -63,7 +63,7 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="masterIndex">Zero-based master position.</param>
         public OfficeTheme GetTheme(int masterIndex = 0) {
             ThrowIfDisposed();
-            return ReadLayoutTheme(RequireMaster(MasterPartRefs(), masterIndex), default, default).Theme;
+            return ReadLayoutTheme(RequireMaster(MasterPartRefs(), masterIndex), default, default, default).Theme;
         }
 
         private static PowerPointPartRef RequireMaster(List<PowerPointPartRef> masters, int masterIndex) {

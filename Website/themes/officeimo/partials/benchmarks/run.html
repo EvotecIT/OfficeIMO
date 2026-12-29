@@ -16,6 +16,9 @@
       <span>{{ bench_pair_sentence pair | html.escape }}</span>
     </span>
     {{~ end ~}}
+    {{~ if r.environment.processor != "" ~}}
+    <span class="imo-bm-run__processor">Measured on {{ r.environment.processor | html.escape }}</span>
+    {{~ end ~}}
   </summary>
   {{~ if s.variants.size > 1 ~}}
   <p class="imo-bm-run__variant">{{ if s.total > 1 }}The middle result{{ else }}One example{{ end }}: {{ s.shown.name | html.escape }}</p>

@@ -5,7 +5,8 @@
   "page": {
     "title": "Read 750,000 cells of an Excel sheet as text",
     "task": "read",
-    "work": "Opens a sheet with 50,000 rows and 15 columns of text, numbers, dates and formulas and turns every value into text."
+    "work": "Opens a sheet with 50,000 rows and 15 columns of text, numbers, dates and formulas and turns every value into text.",
+    "note": "ClosedXML wrote the Excel file."
   },
   "libraries": ["OfficeIMO", "Open XML SDK"],
   "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",

@@ -219,7 +219,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 hasInlineFormatting = true;
             }
 
-            BiffFormulaAnchor.TryGetFirstRangeAnchor(ranges, out int formulaRow, out int formulaColumn);
+            BiffFormulaAnchor.TryGetRuleAnchor(ranges, out int formulaRow, out int formulaColumn);
             if (!TryReadFormula(payload, formulaStart, formula1Length, formulaRow, formulaColumn, externSheets, externalReferences, sheetNames, definedNames, out string? formula1, out formulaFailure)) {
                 return false;
             }

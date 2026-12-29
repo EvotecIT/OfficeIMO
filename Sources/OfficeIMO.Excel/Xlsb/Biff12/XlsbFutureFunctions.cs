@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace OfficeIMO.Excel.Xlsb.Biff12;
 
 /// <summary>
@@ -19,6 +21,66 @@ internal static class XlsbFutureFunctions {
     /// doesn't define: hidden macro names with a #NAME? formula, like a future function but without its flag.
     /// </summary>
     internal const uint DeclaredNameFlags = 0x0000000BU;
+
+    /// <summary>
+    /// The function Excel joins text constants with that are longer than the 255 characters of a PtgStr, such as the list of
+    /// a data validation. The published table names it _xlfn.LONGTEXT.
+    /// </summary>
+    internal const string LongText = "_xlfn._LONGTEXT";
+
+    /// <summary>The most characters of a PtgStr (MS-XLSB 2.5.98.74).</summary>
+    internal const int MaximumTextLength = 255;
+
+    /// <summary>Reads a formula that is one text constant and nothing else.</summary>
+    internal static bool TryReadTextConstant(string formula, out string text) {
+        text = formula.Trim();
+        if (text.StartsWith("=", StringComparison.Ordinal)) text = text.Substring(1).TrimStart();
+        if (text.Length < 2 || text[0] != '"' || text[text.Length - 1] != '"') return false;
+        text = text.Substring(1, text.Length - 2);
+        string unquoted = text.Replace("\"\"", string.Empty);
+        text = text.Replace("\"\"", "\"");
+        return unquoted.IndexOf('"') < 0;
+    }
+
+    /// <summary>The call that stands for a text constant of more than 255 characters.</summary>
+    internal static string JoinLongText(string text) {
+        var parts = new List<string>();
+        for (int start = 0, length; start < text.Length; start += length) {
+            length = Math.Min(MaximumTextLength, text.Length - start);
+            // Each part is decoded alone, so a surrogate pair stays in one.
+            if (start + length < text.Length && char.IsHighSurrogate(text[start + length - 1])) length--;
+            parts.Add("\"" + text.Substring(start, length).Replace("\"", "\"\"") + "\"");
+        }
+        return LongText + "(" + string.Join(",", parts) + ")";
+    }
+
+    /// <summary>
+    /// Gives the text constant that a call of the long text function stands for, and any other formula unchanged. Excel
+    /// stores such calls in .xlsx files too.
+    /// </summary>
+    internal static string ExpandLongText(string formula) {
+        string call = formula.Trim();
+        if (call.StartsWith("=", StringComparison.Ordinal)) call = call.Substring(1).TrimStart();
+        int start = call.IndexOf('(') + 1;
+        if (start == 0 || call[call.Length - 1] != ')'
+            || call.Substring(0, start - 1).TrimEnd().ToUpperInvariant() is not ("_XLFN._LONGTEXT" or "_XLFN.LONGTEXT")) return formula;
+        var text = new StringBuilder("\"");
+        for (int index = start; ; index++) {
+            while (index < call.Length && char.IsWhiteSpace(call[index])) index++;
+            if (index >= call.Length || call[index] != '"') return formula;
+            int end = ++index;
+            while (end < call.Length && (call[end] != '"' || end + 1 < call.Length && call[end + 1] == '"')) end += call[end] == '"' ? 2 : 1;
+            if (end >= call.Length) return formula;
+            text.Append(call, index, end - index);
+            for (index = end + 1; index < call.Length && char.IsWhiteSpace(call[index]);) index++;
+            if (index == call.Length - 1) return text.Append('"').ToString();
+            if (index >= call.Length || call[index] != ',') return formula;
+        }
+    }
+
+    /// <summary>Whether a formula is one text constant that is too long for an ordinary data validation of SpreadsheetML.</summary>
+    internal static bool IsLongTextConstant(string? formula) =>
+        formula != null && TryReadTextConstant(formula, out string text) && text.Length > MaximumTextLength;
 
     internal const string ParameterPrefix = "_xlpm.", OptionalParameterPrefix = "_xlop.", FunctionArgumentPrefix = "_xleta.";
 
@@ -58,7 +120,7 @@ internal static class XlsbFutureFunctions {
         "_xlfn.WRAPROWS", "_xlfn.XLOOKUP", "_xlfn.XOR", "_xlfn.Z.TEST", "_xlfn._xlws.FILTER", "_xlfn._xlws.PY",
         "_xlfn._xlws.SORT",
         // The published table leaves these out, although Excel stores them in the same way.
-        "_xlfn.ANCHORARRAY", "_xlfn.ARRAYTOTEXT", "_xlfn.ENCODEURL", "_xlfn.F.TEST", "_xlfn.GROUPBY", "_xlfn.PERCENTOF",
+        LongText, "_xlfn.ANCHORARRAY", "_xlfn.ARRAYTOTEXT", "_xlfn.ENCODEURL", "_xlfn.F.TEST", "_xlfn.GROUPBY", "_xlfn.PERCENTOF",
         "_xlfn.PIVOTBY", "_xlfn.REDUCE", "_xlfn.REGEXEXTRACT", "_xlfn.REGEXREPLACE", "_xlfn.REGEXTEST", "_xlfn.SCAN", "_xlfn.SINGLE", "_xlfn.TRIMRANGE", "_xlfn.VALUETOTEXT", "_xlfn.XMATCH"
     }.ToDictionary(name => name, name => name, StringComparer.OrdinalIgnoreCase);
 

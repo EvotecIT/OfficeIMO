@@ -2,7 +2,6 @@ using System.Data;
 using System.Globalization;
 using BenchmarkDotNet.Attributes;
 using nietras.SeparatedValues;
-using CsvHelperConfiguration = CsvHelper.Configuration.CsvConfiguration;
 using CsvHelperWriter = CsvHelper.CsvWriter;
 using SepLib = nietras.SeparatedValues.Sep;
 using SylvanCsvDataWriter = Sylvan.Data.Csv.CsvDataWriter;
@@ -12,22 +11,23 @@ namespace OfficeIMO.Csv.Benchmarks;
 
 /// <summary>
 /// CSV writing from typed objects, a <see cref="DataTable"/> and an <see cref="IDataReader"/>, to a UTF-8 stream
-/// and a <see cref="TextWriter"/>, against CsvHelper 33, Sep, Sylvan and ExcelReader.NET. The OfficeIMO lanes,
-/// shapes and byte-identity validation come from <see cref="CsvWriteBenchmarkBase"/>; CsvHelper 34 runs in the
-/// Modern project. Each library is driven as its users drive it: object mapping where it has one, typed field
+/// and a <see cref="TextWriter"/>, against CsvHelper, Sep, Sylvan and ExcelReader.NET. The OfficeIMO lanes,
+/// shapes and byte-identity validation come from <see cref="CsvWriteBenchmarkBase"/>. Each library
+/// is driven as its users drive it: object mapping where it has one, typed field
 /// writes otherwise.
 /// </summary>
 [MemoryDiagnoser]
 public class CsvWriteComparisonBenchmarks : CsvWriteBenchmarkBase {
-    // With NewLine set, CsvHelper 33 quotes only fields containing that exact newline; keep its default rule of
-    // quoting any CR or LF so a bare line feed inside a field cannot split the record.
-    private static readonly CsvHelperConfiguration CsvHelperOptions = new(CultureInfo.InvariantCulture) {
-        NewLine = NewLine,
-        ShouldQuote = args => args.Field is { Length: > 0 } field
-            && (field.AsSpan().IndexOfAny("\",\r\n") >= 0 || field[0] == ' ' || field[^1] == ' ')
-    };
+    private static readonly CsvHelper.CsvWriterOptions CsvHelperOptions = CsvHelperSettings.Writer with { NewLine = NewLine };
     private static readonly SylvanCsvDataWriterOptions SylvanOptions = new() { NewLine = NewLine, DateTimeFormat = DateFormat };
     private static readonly SepWriterOptions SepOptions = SepLib.New(',').Writer(options => options with { Escape = true });
+
+    private DateRecordWithFormat[] _dateRecords = [];
+
+    protected override void PrepareCompetitors() =>
+        _dateRecords = Shape == CsvWriteShape.Dates
+            ? Source.Records.Cast<DateRecord>().Select(DateRecordWithFormat.From).ToArray()
+            : [];
 
     protected override IEnumerable<(string Name, Func<int> Write)> CompetitorLanes() => [
         (nameof(CsvHelper_ObjectsUtf8), CsvHelper_ObjectsUtf8), (nameof(CsvHelper_ObjectsText), CsvHelper_ObjectsText),
@@ -47,12 +47,12 @@ public class CsvWriteComparisonBenchmarks : CsvWriteBenchmarkBase {
 #endif
     ];
 
-    // CsvHelper 33: object mapping for records, typed fields for readers.
+    // CsvHelper: object mapping for records, typed fields for readers.
 
     [Benchmark]
     [BenchmarkCategory("library:CsvHelper", "case:ObjectsUtf8")]
     public int CsvHelper_ObjectsUtf8() {
-        using (var text = new StreamWriter(ResetStream(), Utf8NoBom, 64 * 1024, leaveOpen: true)) WriteCsvHelperObjects(text);
+        using (CsvHelperWriter csv = CsvHelperWriter.Create(ResetStream(), CsvHelperOptions, leaveOpen: true)) WriteCsvHelperObjects(csv);
         return CompleteUtf8();
     }
 
@@ -60,7 +60,7 @@ public class CsvWriteComparisonBenchmarks : CsvWriteBenchmarkBase {
     [BenchmarkCategory("library:CsvHelper", "case:ObjectsText")]
     public int CsvHelper_ObjectsText() {
         StringWriter writer = NewTextWriter();
-        WriteCsvHelperObjects(writer);
+        using (CsvHelperWriter csv = CsvHelperWriter.Create(writer, CsvHelperOptions, leaveOpen: true)) WriteCsvHelperObjects(csv);
         return CompleteText(writer);
     }
 
@@ -68,7 +68,7 @@ public class CsvWriteComparisonBenchmarks : CsvWriteBenchmarkBase {
     [BenchmarkCategory("library:CsvHelper", "case:DataTableUtf8")]
     public int CsvHelper_DataTableUtf8() {
         using DataTableReader reader = Source.Table.CreateDataReader();
-        using (var text = new StreamWriter(ResetStream(), Utf8NoBom, 64 * 1024, leaveOpen: true)) WriteCsvHelperReader(text, reader);
+        using (CsvHelperWriter csv = CsvHelperWriter.Create(ResetStream(), CsvHelperOptions, leaveOpen: true)) WriteCsvHelperReader(csv, reader);
         return CompleteUtf8();
     }
 
@@ -77,7 +77,7 @@ public class CsvWriteComparisonBenchmarks : CsvWriteBenchmarkBase {
     public int CsvHelper_DataTableText() {
         StringWriter writer = NewTextWriter();
         using DataTableReader reader = Source.Table.CreateDataReader();
-        WriteCsvHelperReader(writer, reader);
+        using (CsvHelperWriter csv = CsvHelperWriter.Create(writer, CsvHelperOptions, leaveOpen: true)) WriteCsvHelperReader(csv, reader);
         return CompleteText(writer);
     }
 
@@ -85,7 +85,7 @@ public class CsvWriteComparisonBenchmarks : CsvWriteBenchmarkBase {
     [BenchmarkCategory("library:CsvHelper", "case:DataReaderUtf8")]
     public int CsvHelper_DataReaderUtf8() {
         using BenchmarkArrayDataReader reader = NewDataReader();
-        using (var text = new StreamWriter(ResetStream(), Utf8NoBom, 64 * 1024, leaveOpen: true)) WriteCsvHelperReader(text, reader);
+        using (CsvHelperWriter csv = CsvHelperWriter.Create(ResetStream(), CsvHelperOptions, leaveOpen: true)) WriteCsvHelperReader(csv, reader);
         return CompleteUtf8();
     }
 
@@ -94,43 +94,34 @@ public class CsvWriteComparisonBenchmarks : CsvWriteBenchmarkBase {
     public int CsvHelper_DataReaderText() {
         StringWriter writer = NewTextWriter();
         using BenchmarkArrayDataReader reader = NewDataReader();
-        WriteCsvHelperReader(writer, reader);
+        using (CsvHelperWriter csv = CsvHelperWriter.Create(writer, CsvHelperOptions, leaveOpen: true)) WriteCsvHelperReader(csv, reader);
         return CompleteText(writer);
     }
 
-    private static CsvHelperWriter CreateCsvHelper(TextWriter writer) {
-        var csv = new CsvHelperWriter(writer, CsvHelperOptions, leaveOpen: true);
-        csv.Context.TypeConverterOptionsCache.GetOptions<DateTime>().Formats = [DateFormat];
-        return csv;
-    }
-
-    private void WriteCsvHelperObjects(TextWriter writer) {
-        using CsvHelperWriter csv = CreateCsvHelper(writer);
+    private void WriteCsvHelperObjects(CsvHelperWriter csv) {
         switch (Shape) {
             case CsvWriteShape.QuotedText: csv.WriteRecords(Source.Records.Cast<QuotedTextRecord>()); break;
             case CsvWriteShape.Numbers: csv.WriteRecords(Source.Records.Cast<NumberRecord>()); break;
-            case CsvWriteShape.Dates: csv.WriteRecords(Source.Records.Cast<DateRecord>()); break;
+            case CsvWriteShape.Dates: csv.WriteRecords(_dateRecords); break;
             default: csv.WriteRecords(Source.Records.Cast<WideRecord>()); break;
         }
     }
 
-    private void WriteCsvHelperReader(TextWriter writer, IDataReader reader) {
-        using CsvHelperWriter csv = CreateCsvHelper(writer);
+    private void WriteCsvHelperReader(CsvHelperWriter csv, IDataReader reader) {
         CsvWriteFieldKind[] kinds = Source.Kinds;
-        for (int column = 0; column < kinds.Length; column++) csv.WriteField(reader.GetName(column));
-        csv.NextRecord();
+        csv.WriteHeader(Source.Headers);
         while (reader.Read()) {
             for (int column = 0; column < kinds.Length; column++) {
                 switch (kinds[column]) {
-                    case CsvWriteFieldKind.Int: csv.WriteField(reader.GetInt32(column)); break;
-                    case CsvWriteFieldKind.Long: csv.WriteField(reader.GetInt64(column)); break;
-                    case CsvWriteFieldKind.Double: csv.WriteField(reader.GetDouble(column)); break;
-                    case CsvWriteFieldKind.Decimal: csv.WriteField(reader.GetDecimal(column)); break;
-                    case CsvWriteFieldKind.Date: csv.WriteField(reader.GetDateTime(column)); break;
+                    case CsvWriteFieldKind.Int: csv.WriteField(reader.GetInt32(column), default); break;
+                    case CsvWriteFieldKind.Long: csv.WriteField(reader.GetInt64(column), default); break;
+                    case CsvWriteFieldKind.Double: csv.WriteField(reader.GetDouble(column), default); break;
+                    case CsvWriteFieldKind.Decimal: csv.WriteField(reader.GetDecimal(column), default); break;
+                    case CsvWriteFieldKind.Date: csv.WriteField(reader.GetDateTime(column), DateFormat); break;
                     default: csv.WriteField(reader.GetString(column)); break;
                 }
             }
-            csv.NextRecord();
+            csv.EndRecord();
         }
     }
 

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using BenchmarkDotNet.Attributes;
 using OfficeIMO.Benchmarks;
@@ -61,12 +60,10 @@ public class CsvDatabaseExportBenchmarks
     {
         using var output = new MemoryStream();
         using (var reader = _database.OpenOrders())
-        using (var text = new StreamWriter(output, new UTF8Encoding(false), leaveOpen: true))
-        using (var writer = new global::CsvHelper.CsvWriter(text,
-            new global::CsvHelper.Configuration.CsvConfiguration(CultureInfo.InvariantCulture) { NewLine = "\n" }))
+        using (var writer = global::CsvHelper.CsvWriter.Create(output, CsvHelperSettings.Writer, leaveOpen: true))
         {
             for (int column = 0; column < reader.FieldCount; column++) writer.WriteField(reader.GetName(column));
-            writer.NextRecord();
+            writer.EndRecord();
             while (reader.Read())
             {
                 writer.WriteField(reader.GetInt64(0));
@@ -76,7 +73,7 @@ public class CsvDatabaseExportBenchmarks
                 writer.WriteField(reader.IsDBNull(4) ? null : reader.GetString(4));
                 writer.WriteField(reader.GetInt64(5));
                 writer.WriteField(reader.IsDBNull(6) ? null : Convert.ToBase64String(reader.GetFieldValue<byte[]>(6)));
-                writer.NextRecord();
+                writer.EndRecord();
             }
         }
         return output.ToArray();
@@ -146,7 +143,7 @@ public class CsvDatabaseImportBenchmarks
     [BenchmarkCategory("library:CsvHelper", "case:Default")]
     public int CsvHelper()
     {
-        using var csv = new global::CsvHelper.CsvReader(new StreamReader(new MemoryStream(_csv, writable: false)), CultureInfo.InvariantCulture);
+        using var csv = global::CsvHelper.CsvReader.Create(new MemoryStream(_csv, writable: false), CsvHelperSettings.Reader);
         using var reader = new global::CsvHelper.CsvDataReader(csv);
         return _database.Import(reader);
     }

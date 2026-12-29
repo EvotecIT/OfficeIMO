@@ -616,8 +616,11 @@ namespace OfficeIMO.Excel.Xlsb {
             int actualMergeCount = 0;
             int futureDepth = 0;
             var features = new XlsbWorksheetFeatureReader(worksheet, workbook, sheetIndex, partName, options);
+            int previousType = BrtBeginSheet;
             foreach (XlsbRecord record in records) {
                 options.CancellationToken.ThrowIfCancellationRequested();
+                if (Write.XlsbWorksheetPartWriter.NeedsSeparator(previousType, record.Type)) workbook.NeedsExtensionSeparators = true;
+                previousType = record.Type;
                 if (currentAutoFilter != null && !IsSupportedAutoFilterRecord(record.Type)) {
                     currentAutoFilter.HasUnsupportedContent = true;
                     if (currentFilterColumn != null) currentFilterColumn.HasUnsupportedContent = true;

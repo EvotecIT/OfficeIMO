@@ -31,30 +31,23 @@ public partial class CsvBenchmarks {
     public int CsvHelper_ReadFields()
     {
         using var reader = new StringReader(_csvText);
-        using var csv = new CsvHelperReader(reader, CultureInfo.InvariantCulture);
+        using var csv = CsvHelperReader.Create(reader, CsvHelperSettings.Reader);
         return ReadCsvHelperFields(csv);
     }
 
     internal int CsvHelper_ReadUtf8Fields() {
-        using var reader = OpenUtf8TextReader();
-        using var csv = new CsvHelperReader(reader, CultureInfo.InvariantCulture);
+        using var csv = CsvHelperReader.Create(new MemoryStream(_csvUtf8, writable: false), CsvHelperSettings.Reader);
         return ReadCsvHelperFields(csv);
     }
 
     private int ReadCsvHelperFields(CsvHelperReader csv) {
         var fieldCount = 0;
-        if (!csv.Read())
-        {
-            return fieldCount;
-        }
-
-        csv.ReadHeader();
         while (csv.Read())
         {
             for (var i = 0; i < Headers.Length; i++)
             {
-                string? value = csv.GetField(i);
-                fieldCount += 1 + (value?.Length ?? 0);
+                string value = csv.GetString(i);
+                fieldCount += 1 + value.Length;
                 if (_validateRawRead) ValidateRawField(i, value.AsSpan());
             }
             if (_validateRawRead) CompleteRawRow();

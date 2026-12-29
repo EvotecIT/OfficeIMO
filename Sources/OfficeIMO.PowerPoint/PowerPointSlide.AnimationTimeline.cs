@@ -59,7 +59,7 @@ namespace OfficeIMO.PowerPoint {
             string path, PowerPointTimelineOptions? options = null) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             uint shapeId = ValidateTimelineTarget(shape);
-            (OfficeXmlNode action, uint id) = AppendTimelineAction(shapeId, "animMotion", options);
+            (OfficeXmlNode action, uint id) = AppendTimelineAction(shapeId, "animMotion", options, ("path", 0, 0), "ppt_x", "ppt_y");
             action.SetAttribute("origin", "layout");
             action.SetAttribute("path", path);
             action.SetAttribute("pathEditMode", "relative");
@@ -72,7 +72,7 @@ namespace OfficeIMO.PowerPoint {
             if (double.IsNaN(degrees) || double.IsInfinity(degrees)) throw new ArgumentOutOfRangeException(nameof(degrees));
             uint shapeId = ValidateTimelineTarget(shape);
             int angle = checked((int)Math.Round(degrees * 60000D));
-            (OfficeXmlNode action, uint id) = AppendTimelineAction(shapeId, "animRot", options);
+            (OfficeXmlNode action, uint id) = AppendTimelineAction(shapeId, "animRot", options, ("emph", 8, 0), "r");
             action.SetInt32Attribute("by", angle);
             return new PowerPointTimelineAction(id, PowerPointAnimationKind.AnimateRotation, shapeId);
         }
@@ -89,7 +89,12 @@ namespace OfficeIMO.PowerPoint {
             ArgumentException.ThrowIfNullOrWhiteSpace(command);
             uint shapeId = ValidateTimelineTarget(shape);
             string commandType = type.ToOpenXmlToken();
-            (OfficeXmlNode action, uint id) = AppendTimelineAction(shapeId, "cmd", options);
+            // Playing, pausing and stopping media are effects of their own in PowerPoint.
+            (string Class, int Id, int Subtype)? effect = type != PowerPointAnimationCommand.Call ? null : ("mediacall",
+                command.StartsWith("playFrom", StringComparison.OrdinalIgnoreCase) ? 1
+                    : command.StartsWith("togglePause", StringComparison.OrdinalIgnoreCase) ? 2
+                    : command.StartsWith("stop", StringComparison.OrdinalIgnoreCase) ? 3 : 0, 0);
+            (OfficeXmlNode action, uint id) = AppendTimelineAction(shapeId, "cmd", options, effect);
             action.SetAttribute("type", commandType);
             action.SetAttribute("cmd", command);
             return new PowerPointTimelineAction(id, PowerPointAnimationKind.Command, shapeId);
@@ -240,6 +245,10 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode owner = action.Parent.Parent;
             if (!owner.Is(TimingNamespace, "cTn") || owner.Attribute("presetClass") is not ("exit" or "emph")
                 || !owner.Parent.Is(TimingNamespace, "par")) return false;
+            // Actions of another producer inside the effect stay, so only the requested action goes.
+            foreach (OfficeXmlNode sibling in action.Parent.Children()) {
+                if (sibling.NamespaceId != TimingNamespace) return false;
+            }
             RemoveWithEmptyGroups(owner.Parent);
             return true;
         }
@@ -293,7 +302,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private (OfficeXmlNode Action, uint Id) AppendTimelineAction(uint shapeId, string actionName,
-            PowerPointTimelineOptions? options) {
+            PowerPointTimelineOptions? options, (string Class, int Id, int Subtype)? effect, params string[] attributes) {
             PowerPointTimelineOptions resolved = options ?? new PowerPointTimelineOptions();
             ValidateTimelineOptions(resolved);
             uint? triggerId = ValidateTimelineTrigger(resolved);
@@ -302,7 +311,7 @@ namespace OfficeIMO.PowerPoint {
             (OfficeXmlNode Action, uint Id) result = EditTimeline(part.Root, () => {
                 uint actionId = GetNextTimingId(part.Root);
                 uint nextId = actionId;
-                OfficeXmlNode actions = AppendTimelineOwner(part.Root, resolved, triggerId, ref nextId, effect: null);
+                OfficeXmlNode actions = AppendTimelineOwner(part.Root, resolved, triggerId, ref nextId, effect);
                 OfficeXmlNode action = AppendTimingChild(actions, actionName);
                 OfficeXmlNode behavior = AppendTimingChild(action, "cBhvr");
                 OfficeXmlNode actionTiming = AppendTimingChild(behavior, "cTn");
@@ -311,6 +320,10 @@ namespace OfficeIMO.PowerPoint {
                 actionTiming.SetAttribute("fill", "hold");
                 OfficeXmlNode target = AppendTimingChild(AppendTimingChild(behavior, "tgtEl"), "spTgt");
                 target.SetUInt32Attribute("spid", shapeId);
+                if (attributes.Length > 0) {
+                    OfficeXmlNode names = AppendTimingChild(behavior, "attrNameLst");
+                    foreach (string attribute in attributes) AppendTimingChild(names, "attrName").SetInnerText(attribute);
+                }
                 return (action, actionId);
             });
             part.MarkEdited();
@@ -540,10 +553,9 @@ namespace OfficeIMO.PowerPoint {
             return maxId + 1;
         }
 
-        private static uint MaximumTimingId(OfficeXmlNode slide, OfficeXmlNode omittedTiming = default) {
+        private static uint MaximumTimingId(OfficeXmlNode slide) {
             uint maxId = 0;
             foreach (OfficeXmlNode node in TimingNodesNamed(slide, "cTn", allBranches: true)) {
-                if (omittedTiming.Exists && node.AncestorOrSelf(TimingNamespace, "timing") == omittedTiming) continue;
                 if (ReadTimingId(node) is uint id && id > maxId) maxId = id;
             }
             return maxId;

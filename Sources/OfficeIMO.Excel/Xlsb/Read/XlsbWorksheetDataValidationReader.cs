@@ -22,6 +22,9 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         // In the order of DValStrings (MS-XLSB 2.5.37).
         private static readonly string[] TextAttributes = { "errorTitle", "error", "promptTitle", "prompt" };
         private string? _pendingList;
+        // Lists of more than 255 characters. The native record is an ordinary one, but SpreadsheetML only allows them in an Excel 2010 rule.
+        private readonly List<OfficeXmlNode> _longLists = new();
+        private OfficeXmlNode _ordinary;
 
         internal XlsbWorksheetDataValidationReader(XlsbWorksheetFeatureReader owner) => _owner = owner;
 
@@ -50,6 +53,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     OfficeXmlNode validation = _extended ? ReadExtendedValidation(record.Data, _pendingList) : ReadValidation(record.Data, _pendingList);
                     _pendingList = null;
                     if (validation.IsNone) ReportUndecoded(record);
+                    else if (!_extended && !validation.Is(OfficeXmlNamespaces.SpreadsheetML, "dataValidation")) _longLists.Add(validation);
                     else _current.Append(validation);
                     return true;
                 case W.BrtACBegin when _current.Exists:
@@ -72,6 +76,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     if (_current.IsNone || _alternateContentDepth != 0) {
                         throw new InvalidDataException($"The XLSB worksheet part '{_owner.PartName}' contains an unmatched data-validation end record.");
                     }
+                    if (_extended) AppendLongLists(_current);
+                    else _ordinary = _current;
                     // OfficeIMO states the derived count on save; project it the same way so unchanged content compares equal.
                     int count = _current.Children().Count;
                     if (count != 0) _current.SetUInt32Attribute("count", (uint)count);
@@ -89,6 +95,17 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             if (_current.Exists) {
                 throw new InvalidDataException($"The XLSB worksheet part '{_owner.PartName}' contains an unterminated data-validation collection.");
             }
+            if (_longLists.Count == 0) return;
+            OfficeXmlNode collection = _owner.CreateExtension(W.ElementName);
+            AppendLongLists(collection);
+            ExcelSheet.CopyDataValidationSettings(_ordinary, collection);
+            collection.SetUInt32Attribute("count", (uint)collection.Children().Count);
+            _owner.AddExtension(ExcelExtensionUris.DataValidation, collection);
+        }
+
+        private void AppendLongLists(OfficeXmlNode collection) {
+            foreach (OfficeXmlNode rule in _longLists) collection.Append(rule);
+            _longLists.Clear();
         }
 
         // The rules that can be read are shown; the flag keeps a save from replacing the native records of the others.
@@ -119,9 +136,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             string references = XlsbWorksheetFeatureReader.ReadSqRfX(data, ref offset, _owner.PartName);
             string?[] texts = ReadTexts(data, ref offset);
             if (references.Length == 0) return default;
-            int anchorOffset = 8;
-            XlsbCellRange first = XlsbWorksheetFeatureReader.ReadRfX(data, ref anchorOffset, _owner.PartName);
-            var anchor = (Row: first.FirstRow - 1, Column: first.FirstColumn - 1);
+            ExcelSheet.TryGetRuleOrigin(references, out var origin);
+            var anchor = (Row: origin.Row - 1, Column: origin.Column - 1);
             string? formula1 = _owner.ReadFormula(data, ref offset, anchor);
             string? formula2 = _owner.ReadFormula(data, ref offset, anchor);
             return Project(flags, references, texts, formula1, formula2, listFormula);
@@ -138,12 +154,12 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 string?[] texts = ReadTexts(data, ref offset);
                 bool first = (flags & W.FirstFormulaFlag) != 0, second = (flags & W.SecondFormulaFlag) != 0;
                 if (formulas.Count != (first ? 1 : 0) + (second ? 1 : 0)
-                    || !XlsbPayloadWriter.TryParseRange(references!.Split(' ')[0], out int row, out int column, out _, out _)) return default;
+                    || !ExcelSheet.TryGetRuleOrigin(references, out var origin)) return default;
                 string? Read(bool exists, int index) {
                     int start = 0;
-                    return exists ? _owner.ReadFormula(formulas[index], ref start, (row - 1, column - 1)) : string.Empty;
+                    return exists ? _owner.ReadFormula(formulas[index], ref start, (origin.Row - 1, origin.Column - 1)) : string.Empty;
                 }
-                return Project(flags, references, texts, Read(first, 0), Read(second, first ? 1 : 0), listFormula);
+                return Project(flags, references!, texts, Read(first, 0), Read(second, first ? 1 : 0), listFormula);
             } catch (InvalidDataException) {
                 return default;
             }
@@ -161,7 +177,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             int errStyle = (int)((flags >> 4) & 0x07);
             int imeMode = (int)((flags >> 10) & 0xFF);
             int typOperator = (int)((flags >> 20) & 0x0F);
-            if (listFormula != null && valType == 3) formula1 = listFormula;
+            // Excel also writes this text as one quoted item after another, which is no formula; the rule has the list itself.
+            if (listFormula != null && valType == 3 && XlsbFutureFunctions.TryReadTextConstant(listFormula, out _)) formula1 = listFormula;
 
             if (valType >= W.Types.Length || errStyle >= W.ErrorStyles.Length || imeMode >= W.ImeModes.Length
                 || !W.IgnoresOperator(valType) && typOperator >= W.Operators.Length
@@ -169,7 +186,9 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 return default;
             }
 
-            OfficeXmlNode validation = _extended ? _owner.CreateExtension("dataValidation") : XlsbWorksheetMarkup.Create(_current, "dataValidation");
+            if (valType == 3) formula1 = XlsbFutureFunctions.ExpandLongText(formula1);
+            bool extended = _extended || valType == 3 && XlsbFutureFunctions.IsLongTextConstant(formula1);
+            OfficeXmlNode validation = extended ? _owner.CreateExtension("dataValidation") : XlsbWorksheetMarkup.Create(_current, "dataValidation");
             if (valType != 0) validation.SetAttribute("type", W.Types[valType]);
             if (errStyle != 0) validation.SetAttribute("errorStyle", W.ErrorStyles[errStyle]);
             if (imeMode != 0) validation.SetAttribute("imeMode", W.ImeModes[imeMode]);
@@ -181,16 +200,16 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             for (int index = 0; index < TextAttributes.Length; index++) {
                 if (texts[index] is { } text) validation.SetAttribute(TextAttributes[index], Utilities.ExcelSanitizer.EncodeAttributeXString(text));
             }
-            if (!_extended) validation.SetAttribute("sqref", references);
+            if (!extended) validation.SetAttribute("sqref", references);
             // formula1 is ignored for "any value" and formula2 is ignored unless the operator takes two bounds.
-            if (valType != 0 && formula1.Length != 0) AppendFormula(validation, "formula1", formula1);
-            if (!W.IgnoresOperator(valType) && typOperator <= 1 && formula2.Length != 0) AppendFormula(validation, "formula2", formula2);
-            if (_extended) XlsbFutureRecord.AppendText(validation, "sqref", references);
+            if (valType != 0 && formula1.Length != 0) AppendFormula(validation, "formula1", formula1, extended);
+            if (!W.IgnoresOperator(valType) && typOperator <= 1 && formula2.Length != 0) AppendFormula(validation, "formula2", formula2, extended);
+            if (extended) XlsbFutureRecord.AppendText(validation, "sqref", references);
             return validation;
         }
 
-        private void AppendFormula(OfficeXmlNode validation, string name, string formula) {
-            if (_extended) XlsbFutureRecord.AppendText(XlsbFutureRecord.Append2010(validation, name), "f", formula);
+        private static void AppendFormula(OfficeXmlNode validation, string name, string formula, bool extended) {
+            if (extended) XlsbFutureRecord.AppendText(XlsbFutureRecord.Append2010(validation, name), "f", formula);
             else XlsbWorksheetMarkup.Append(validation, name).SetInnerText(formula);
         }
 
