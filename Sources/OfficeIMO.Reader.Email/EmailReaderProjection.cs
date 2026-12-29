@@ -126,12 +126,15 @@ internal static partial class EmailReaderProjection {
         projection.Chunks.Add(new ReaderChunk {
             Id = $"email:message:{messageIndex.ToString("D6", CultureInfo.InvariantCulture)}",
             Kind = ReaderInputKind.Email,
-            Location = new ReaderLocation { Path = logicalPath, BlockIndex = summaryIndex, SourceBlockIndex = messageIndex, HeadingPath = subject, SourceBlockKind = "email-message", BlockAnchor = $"email-message-m{messageIndex}-d{depth}" },
+            Location = new ReaderLocation { Path = logicalPath, BlockIndex = summaryIndex, LogicalOrder = summaryIndex, SourceBlockIndex = messageIndex, HeadingPath = subject, SourceBlockKind = "email-message", BlockAnchor = $"email-message-m{messageIndex}-d{depth}" },
             Text = summary, Markdown = summary, Warnings = warnings.Count == 0 ? null : warnings
         });
 
         int firstMessageChunk = projection.Chunks.Count - 1;
-        EmailBodyProjectionResult bodyProjection = document.ProjectBody(
+        // The body and attachments of an opaque signed message are inside its signature.
+        EmailDocument? signedContent = document.Body is { Text: null or "", Html: null or "", Rtf: null or "" }
+            ? ReadSignedContent(document, logicalPath, projection) : null;
+        EmailBodyProjectionResult bodyProjection = (signedContent ?? document).ProjectBody(
             new EmailBodyProjectionOptions {
                 IncludeResources = false,
                 SelectionPolicy = EmailBodySelectionPolicy.Richest,
@@ -161,14 +164,17 @@ internal static partial class EmailReaderProjection {
             }
         }
 
-        for (int attachmentIndex = 0; attachmentIndex < document.Attachments.Count; attachmentIndex++) {
+        IReadOnlyList<EmailAttachment> attachments = signedContent == null
+            ? document.Attachments
+            : document.Attachments.Concat(signedContent.Attachments).ToArray();
+        for (int attachmentIndex = 0; attachmentIndex < attachments.Count; attachmentIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
-            EmailAttachment attachment = document.Attachments[attachmentIndex];
+            EmailAttachment attachment = attachments[attachmentIndex];
             string name = string.IsNullOrWhiteSpace(attachment.FileName) ? "attachment-" + (attachmentIndex + 1).ToString(CultureInfo.InvariantCulture) : attachment.FileName!.Trim();
             string attachmentPath = logicalPath + "!/" + name;
             int blockIndex = cursor.NextBlockIndex++;
             string attachmentSummary = Limit(BuildAttachmentSummary(attachment, name), options.MaxChars, warnings = new List<string>(), "Attachment summary");
-            var location = new ReaderLocation { Path = attachmentPath, BlockIndex = blockIndex, SourceBlockIndex = attachmentIndex, HeadingPath = subject + " > Attachment: " + name, SourceBlockKind = "email-attachment", BlockAnchor = $"email-attachment-m{messageIndex}-d{depth}-{attachmentIndex}" };
+            var location = new ReaderLocation { Path = attachmentPath, BlockIndex = blockIndex, LogicalOrder = blockIndex, SourceBlockIndex = attachmentIndex, HeadingPath = subject + " > Attachment: " + name, SourceBlockKind = "email-attachment", BlockAnchor = $"email-attachment-m{messageIndex}-d{depth}-{attachmentIndex}" };
             var attachmentChunk = new ReaderChunk { Id = $"email:attachment:{messageIndex.ToString("D6", CultureInfo.InvariantCulture)}:{attachmentIndex.ToString("D4", CultureInfo.InvariantCulture)}", Kind = ReaderInputKind.Email, Location = location, Text = attachmentSummary, Markdown = attachmentSummary, Warnings = warnings.Count == 0 ? null : warnings };
             projection.Chunks.Add(attachmentChunk);
             byte[]? payload = attachment.Content;
@@ -185,6 +191,7 @@ internal static partial class EmailReaderProjection {
                 SourceObjectId = attachmentPath,
                 Location = location
             });
+            if (signedContent != null && ReferenceEquals(attachment, document.Protection.PayloadAttachment)) continue;
             if (!projection.IncludeEmbeddedMessageContent && (attachment.EmbeddedDocument != null || IsMailAttachment(attachment, name))) {
                 projection.AttachmentSkipped++;
                 AttachmentOutcome(projection, attachmentChunk, attachmentPath, "EMAIL_ATTACHMENT_READER_EMBEDDED_CONTENT_OMITTED",
@@ -200,6 +207,24 @@ internal static partial class EmailReaderProjection {
                 projection, options, cursor, cancellationToken);
         }
     }
+
+    private static EmailDocument? ReadSignedContent(EmailDocument document, string logicalPath, Projection projection) {
+        EmailDocument? content = null;
+        // Signed content can be signed again, for example by a mail gateway.
+        for (int layer = 0; layer < MaximumSignatureLayers; layer++) {
+            EmailDocument? inner = MimeSmimeExtractor.TryReadUnverifiedSignedContent(content ?? document, projection.Diagnostics);
+            if (inner == null) break;
+            content = inner;
+        }
+        if (content != null) {
+            projection.Diagnostics.Add(new EmailDiagnostic("EMAIL_SIGNED_CONTENT_UNVERIFIED",
+                "The message was read from inside its S/MIME signature. The signature was not verified.",
+                OfficeDiagnosticSeverity.Information, logicalPath));
+        }
+        return content;
+    }
+
+    private const int MaximumSignatureLayers = 4;
 
     private static bool TryAddSemanticBody(
         string body,
@@ -281,6 +306,8 @@ internal static partial class EmailReaderProjection {
         new ReaderLocation {
             Path = path,
             BlockIndex = blockIndex,
+            // The source indexes restart in every part, so only this keeps a part after its own heading.
+            LogicalOrder = blockIndex,
             SourceBlockIndex = source.SourceBlockIndex,
             StartLine = source.StartLine,
             EndLine = source.EndLine,
@@ -324,7 +351,7 @@ internal static partial class EmailReaderProjection {
             projection.Chunks.Add(new ReaderChunk {
                 Id = $"email:body:{messageIndex.ToString("D6", CultureInfo.InvariantCulture)}:{partIndex.ToString("D4", CultureInfo.InvariantCulture)}",
                 Kind = ReaderInputKind.Email,
-                Location = new ReaderLocation { Path = logicalPath, BlockIndex = blockIndex, SourceBlockIndex = partIndex, HeadingPath = subject + " > Body", SourceBlockKind = bodyKind == "plain" ? "email-body" : "email-body-" + bodyKind, BlockAnchor = $"email-body-m{messageIndex}-{partIndex}" },
+                Location = new ReaderLocation { Path = logicalPath, BlockIndex = blockIndex, LogicalOrder = blockIndex, SourceBlockIndex = partIndex, HeadingPath = subject + " > Body", SourceBlockKind = bodyKind == "plain" ? "email-body" : "email-body-" + bodyKind, BlockAnchor = $"email-body-m{messageIndex}-{partIndex}" },
                 Text = part,
                 Markdown = bodyKind == "plain" ? part : "```" + bodyKind + "\n" + part + "\n```",
                 Warnings = bodyKind == "plain" ? null : new[] { "EMAIL_" + bodyKind.ToUpperInvariant() + "_BODY_PRESERVED: The source body is retained without executing active content." }

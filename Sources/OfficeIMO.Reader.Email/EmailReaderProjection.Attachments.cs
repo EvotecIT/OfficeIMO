@@ -178,7 +178,9 @@ internal static partial class EmailReaderProjection {
     private static void AttachmentFailure(Projection projection, ReaderChunk attachmentChunk, string attachmentPath, Exception exception) {
         projection.AttachmentFailed++;
         AttachmentOutcome(projection, attachmentChunk, attachmentPath, "EMAIL_ATTACHMENT_READER_FAILED",
-            exception.GetType().Name + " while extracting the attachment.", OfficeDiagnosticSeverity.Warning);
+            exception.InnerException is OfficeLimitExceededException limit
+                ? "The attachment exceeds a read limit: " + limit.Message
+                : exception.GetType().Name + " while extracting the attachment.", OfficeDiagnosticSeverity.Warning);
     }
 
     private static readonly Regex HtmlMarkup = new("<(?:!|/?[A-Za-z][A-Za-z0-9:-]*(?:[\\s/>]|$))", RegexOptions.CultureInvariant | RegexOptions.Compiled);

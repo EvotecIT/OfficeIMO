@@ -1,6 +1,6 @@
 namespace OfficeIMO.Email;
 
-/// <summary>Reads the message inside a verified or decrypted S/MIME or OpenPGP message.</summary>
+/// <summary>Reads the message inside a signed or decrypted S/MIME or OpenPGP message.</summary>
 internal static class ProtectedMimeContent {
     internal static EmailDocument? TryParse(byte[]? content, EmailLoadOptions? options, List<EmailDiagnostic> diagnostics,
         string failureCode, string location) {

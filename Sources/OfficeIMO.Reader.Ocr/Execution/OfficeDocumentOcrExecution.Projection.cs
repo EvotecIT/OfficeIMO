@@ -17,7 +17,8 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                 Recognition = block.Recognition, Region = block.Region, Location = ProjectLocation(block.Location, before.Source?.Path, originalVirtualPath, documentPath, ProjectId(documentId, block.Location.BlockAnchor ?? block.Id))
             });
         }
-        foreach (ReaderChunk chunk in after.Chunks.Skip(before.Chunks?.Count ?? 0)) {
+        var originalChunks = new HashSet<ReaderChunk>(before.Chunks ?? Array.Empty<ReaderChunk>());
+        foreach (ReaderChunk chunk in after.Chunks.Where(chunk => !originalChunks.Contains(chunk))) {
             cancellationToken.ThrowIfCancellationRequested();
             string id = ProjectId(documentId, chunk.Id);
             ReaderChunk projected = chunk.CopyForContainer();
@@ -28,11 +29,11 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             chunks.Add(projected);
         }
         if (blocks.Count > 0) parent.Blocks = OfficeDocumentOcrEnrichmentExtensions.PreserveFallbackBlocks(parent).Concat(blocks).ToArray();
-        parent.Chunks = parent.Chunks.Concat(chunks).ToArray();
         if (appendMarkdown && blocks.Count > 0) {
-            string text = string.Join("\n\n", blocks.Select(block => block.Text));
-            parent.Markdown = string.IsNullOrWhiteSpace(parent.Markdown) ? text : parent.Markdown!.TrimEnd() + "\n\n" + text;
+            parent.Markdown = OfficeDocumentOcrEnrichmentExtensions.PlaceMarkdown(parent.Markdown, parent.Chunks,
+                blocks.Select(static block => (block.Location, block.Text ?? string.Empty)).ToArray());
         }
+        parent.Chunks = OfficeDocumentOcrEnrichmentExtensions.PlaceChunks(parent.Chunks, chunks);
     }
 
     private static string ProjectId(string documentId, string id) =>
