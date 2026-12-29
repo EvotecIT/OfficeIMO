@@ -205,10 +205,17 @@ public sealed class PowerPointLegacyPptRenderingTests {
         run = style.Append(style.CreateElement(a, "lvl3pPr")).Append(style.CreateElement(a, "defRPr"));
         run.SetInt32Attribute("i", 1);
         master.MarkEdited();
+        // The color of level three comes from the defaults that the presentation gives to all levels.
+        OfficeXmlNode defaults = created.PresentationPartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "defaultTextStyle");
+        foreach (OfficeXmlNode level in defaults.Children().ToList()) level.Remove();
+        defaults.Append(defaults.CreateElement(a, "defPPr")).Append(defaults.CreateElement(a, "defRPr"))
+            .Append(defaults.CreateElement(a, "solidFill")).Append(defaults.CreateElement(a, "srgbClr")).SetAttribute("val", "0000C0");
+        created.PresentationPartRef.MarkEdited();
 
         (string, double, double, bool, bool, OfficeColor?)[] before = Describe(created);
         Assert.Equal(new[] { true, false, false }, before.Where(span => span.Item1.StartsWith("Level", StringComparison.Ordinal))
             .Select(span => span.Item4));
+        Assert.Equal(OfficeColor.Parse("#0000C0"), before.Single(span => span.Item1 == "Level3").Item6);
         using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(
             created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt })));
         Assert.Equal(before, Describe(reopened));

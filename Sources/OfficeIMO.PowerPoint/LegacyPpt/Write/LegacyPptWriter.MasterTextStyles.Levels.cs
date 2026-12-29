@@ -47,12 +47,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 bool completesParagraph = paragraphNames.Count != 0, completesRun = runNames.Count != 0;
                 if ((completesParagraph || completesRun) && level.IsNone) level = copy.AppendNew(A, name);
                 if (completesRun && run.IsNone) run = level.AppendNew(A, "defRPr");
-                OfficeXmlNode levelDefaults = defaults.Child(A, name);
+                // The same order in which the text of a slide finds its values.
+                OfficeXmlNode[] sources = { copy.Child(A, "defPPr"), defaults.Child(A, name), defaults.Child(A, "defPPr") };
                 if (completesParagraph) {
-                    CompleteLevel(level, levelDefaults, paragraphNames, DefaultParagraphAttributes, ParagraphChoices);
+                    CompleteLevel(level, sources, paragraphNames, DefaultParagraphAttributes, ParagraphChoices);
                 }
                 if (completesRun) {
-                    CompleteLevel(run, levelDefaults.Child(A, "defRPr"), runNames, DefaultRunAttributes, RunChoices);
+                    CompleteLevel(run, sources.Select(item => item.Child(A, "defRPr")).ToArray(), runNames,
+                        DefaultRunAttributes, RunChoices);
                 }
                 CollectStated(level, paragraphNames, DefaultParagraphAttributes, ParagraphChoices);
                 // The first line of a level is stored as margin plus indent, so the two belong together.
@@ -73,16 +75,17 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 .Select(choice => choice[0]));
         }
 
-        private static void CompleteLevel(OfficeXmlNode properties, OfficeXmlNode defaults, HashSet<string> names,
+        private static void CompleteLevel(OfficeXmlNode properties, OfficeXmlNode[] sources, HashSet<string> names,
             Dictionary<string, string> attributes, string[][] choices) {
             foreach (KeyValuePair<string, string> attribute in attributes) {
                 if (!names.Contains(attribute.Key) || properties.Attribute(attribute.Key) != null) continue;
-                string? value = defaults.IsNone ? null : defaults.Attribute(attribute.Key);
+                string? value = sources.Select(source => source.Attribute(attribute.Key)).FirstOrDefault(item => item != null);
                 properties.SetAttribute(attribute.Key, value ?? attribute.Value);
             }
             foreach (string[] choice in choices) {
                 if (!names.Contains(choice[0]) || choice.Any(name => properties.Child(A, name).Exists)) continue;
-                OfficeXmlNode value = choice.Select(name => defaults.Child(A, name)).FirstOrDefault(child => child.Exists);
+                OfficeXmlNode value = sources.SelectMany(source => choice.Select(name => source.Child(A, name)))
+                    .FirstOrDefault(child => child.Exists);
                 if (value.Exists && value.LocalName is not "buBlip") properties.Append(Copy(value));
                 else AppendDefaultChild(properties, choice[0]);
             }
