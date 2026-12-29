@@ -1,6 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf", "OfficeIMO.Word", "OfficeIMO.Core"],
-  "description": "Word to PDF export shows the effects, outlines and outer shadows that Word stores for pictures, also for SVG and metafile pictures and watermarks.",
+  "description": "Word to PDF export shows the effects, outlines and outer shadows that Word stores for pictures, also for SVG and metafile pictures and watermarks. Straight lines with a gradient stay visible when a drawing is written as SVG, and PNG pictures without transparent pixels no longer carry a transparency mask in PDF files.",
   "pr": 5028
 }
