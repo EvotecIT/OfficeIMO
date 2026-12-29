@@ -72,16 +72,23 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
             AssertSeparated(edited.ToBytes(ExcelFileFormat.Xlsb), brtPrintOptions);
         }
 
-        // A file saved without a separator gets one, whether a cell or an extension changes.
+        // A file saved without a separator gets one, with and without an edit.
         IReadOnlyList<XlsbRecord> records = ReadRecords(created);
         using var part = new MemoryStream();
         foreach (XlsbRecord record in records.Where(static record => record.Type != brtPrintOptions)) XlsbRecordWriter.Write(part, record.Type, record.Data);
         byte[] adjacent = PackageEntries.Replace(created, "xl/worksheets/sheet1.bin", part.ToArray());
-        foreach (bool changesExtension in new[] { false, true }) {
-            using ExcelDocument edited = Load(adjacent);
-            if (changesExtension) edited["Data"].AddSparklines("A2:C2", "H1");
-            else edited["Data"].Cell(1, 1).Value(7);
-            AssertSeparated(edited.ToBytes(ExcelFileFormat.Xlsb), brtPrintOptions);
+        foreach (Action<ExcelDocument> edit in new Action<ExcelDocument>[] {
+            static _ => { },
+            static workbook => workbook["Limits"].Cell(1, 1).Value(7),
+            static workbook => workbook["Data"].Cell(1, 1).Value(7),
+            static workbook => workbook["Data"].AddSparklines("A2:C2", "H1")
+        }) {
+            using ExcelDocument repaired = Load(adjacent);
+            edit(repaired);
+            byte[] saved = repaired.ToBytes(ExcelFileFormat.Xlsb);
+            AssertSeparated(saved, brtPrintOptions);
+            using ExcelDocument unchanged = Load(saved);
+            Assert.Equal(saved, unchanged.ToBytes(ExcelFileFormat.Xlsb));
         }
 
         static void AssertSeparated(byte[] xlsb, int separator) {

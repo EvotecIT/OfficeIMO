@@ -1,7 +1,8 @@
 {
   "kind": "fixed",
+  "pr": 5144,
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Excel opens XLSB workbooks in which Excel 2010 data bars, icon sets, sparklines or validations follow ordinary conditional formats. A worksheet without page settings between them was refused. Saving an affected XLSB file again repairs it."
+  "description": "Excel opens XLSB workbooks in which Excel 2010 data bars, icon sets, sparklines or validations follow ordinary conditional formats; it refused them before. Loading an affected file and saving it as XLSB repairs it."
 }

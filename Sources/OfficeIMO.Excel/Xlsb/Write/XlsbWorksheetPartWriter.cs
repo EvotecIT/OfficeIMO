@@ -142,10 +142,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         /// follow an ordinary conditional formatting directly, so print options without any setting go between them, as Excel writes there itself.
         /// </summary>
         internal static void WriteNext(Stream output, ref int previousType, int type, byte[] payload) {
-            if (type == XlsbFutureRecord.BrtFRTBegin && previousType == XlsbWorksheetConditionalFormattingWriter.BrtEndConditionalFormatting) WriteDefaultPrintOptions(output);
+            if (NeedsSeparator(previousType, type)) WriteDefaultPrintOptions(output);
             XlsbRecordWriter.Write(output, type, payload);
             previousType = type;
         }
+
+        internal static bool NeedsSeparator(int previousType, int type) =>
+            type == XlsbFutureRecord.BrtFRTBegin && previousType == XlsbWorksheetConditionalFormattingWriter.BrtEndConditionalFormatting;
 
         private static void WriteDefaultPrintOptions(Stream output) => XlsbRecordWriter.Write(output, BrtPrintOptions, new byte[] { 0x10, 0x00 });
 
