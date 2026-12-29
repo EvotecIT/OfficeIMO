@@ -367,7 +367,7 @@ public class OpenXmlPackageModelTests {
                 bool same = leftContent.Array.AsSpan(0, leftContent.Length).SequenceEqual(rightContent.Array.AsSpan(0, rightContent.Length));
 #if NET8_0_OR_GREATER
                 same = same && a.Crc == b.Crc && a.Method == b.Method
-                    && a.Compressed.Array.AsSpan(0, a.Compressed.Length).SequenceEqual(b.Compressed.Array.AsSpan(0, b.Compressed.Length));
+                    && a.Compressed.AsSpan().SequenceEqual(b.Compressed.AsSpan());
 #endif
                 if (!same) changed.Add(name);
             }

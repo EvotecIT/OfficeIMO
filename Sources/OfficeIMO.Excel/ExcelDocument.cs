@@ -428,28 +428,41 @@ namespace OfficeIMO.Excel {
         private bool _preserveDirectDataSetSaveCandidateForNextDirtyMark;
         private int _directDataSetSaveCandidatePreservationDepth;
         private int _materializedDirectDataSetFastSaveModelPreservationDepth;
-        private byte[]? _unchangedPackageBytesValue;
-        private byte[]? _propertiesOnlySourceBytes;
-        private byte[]? _packageBaselineBytesValue;
+        private ExcelFinishedPackage? _unchangedPackageValue;
+        private ExcelFinishedPackage? _propertiesOnlySource;
+        private ExcelFinishedPackage? _packageBaselineValue;
 
         /// <summary>The package as last loaded or saved, while nothing has changed since.</summary>
+        private ExcelFinishedPackage? _unchangedPackage {
+            get {
+                ApplyDeferredContentTypes();
+                return Volatile.Read(ref _unchangedPackageValue);
+            }
+            set {
+                Volatile.Write(ref _unchangedPackageValue, value);
+                _propertiesOnlySource = null;
+                if (value == null) return;
+                ExcelFinishedPackage? previous = _packageBaselineValue;
+                Volatile.Write(ref _packageBaselineValue, value);
+                if (previous != null && !ReferenceEquals(previous, value)
+                    && !ReferenceEquals(previous, Volatile.Read(ref _ownedWorkbookSnapshot))) previous.Release();
+            }
+        }
+
+        /// <summary>The bytes of <see cref="_unchangedPackage"/>.</summary>
         private byte[]? _unchangedPackageBytes {
             get {
                 ApplyDeferredContentTypes();
-                return _unchangedPackageBytesValue;
+                return ReadPackage(ref _unchangedPackageValue);
             }
-            set {
-                _unchangedPackageBytesValue = value;
-                _propertiesOnlySourceBytes = null;
-                if (value != null) _packageBaselineBytesValue = value;
-            }
+            set => _unchangedPackage = value == null ? null : new ExcelFinishedPackage(value);
         }
 
         /// <summary>The package an edited document last matched.</summary>
         private byte[]? _packageBaselineBytes {
             get {
                 ApplyDeferredContentTypes();
-                return _packageBaselineBytesValue;
+                return ReadPackage(ref _packageBaselineValue);
             }
         }
         private bool _simplePackageContentKnown;
@@ -491,7 +504,7 @@ namespace OfficeIMO.Excel {
 
         internal void MarkPackageDirty() {
             InvalidateWorksheetMetadataSnapshots();
-            _propertiesOnlySourceBytes = null;
+            _propertiesOnlySource = null;
             bool preserveMaterializedDirectModel = _preserveMaterializedDirectDataSetFastSaveModelForNextDirtyMark
                 || _materializedDirectDataSetFastSaveModelPreservationDepth > 0;
             if (!preserveMaterializedDirectModel && !_materializingDeferredDataSetImport) {
@@ -533,10 +546,10 @@ namespace OfficeIMO.Excel {
         }
 
         internal void MarkPackagePropertiesDirty() {
-            byte[]? source = _unchangedPackageBytes ?? _propertiesOnlySourceBytes;
+            ExcelFinishedPackage? source = _unchangedPackage ?? _propertiesOnlySource;
             _packagePropertiesDirty = true;
             MarkPackageDirty();
-            _propertiesOnlySourceBytes = source;
+            _propertiesOnlySource = source;
         }
 
         internal bool IsPackageDirty => _packageDirty;
@@ -544,7 +557,7 @@ namespace OfficeIMO.Excel {
         internal bool IsPackageDirtyWithoutPendingSaveCandidate
             => _packageDirty
                 // The field, not the property: a deferred content-types correction does not change whether it is set.
-                && _unchangedPackageBytesValue == null
+                && _unchangedPackageValue == null
                 && _directDataSetSaveCandidate == null
                 && !_preserveDirectDataSetSaveCandidateForNextDirtyMark
                 && _directDataSetSaveCandidatePreservationDepth == 0;

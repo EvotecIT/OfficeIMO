@@ -266,11 +266,12 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Builds the saved package under the workbook gate. A regular save adopts the result before writing to the
-        /// destination. A copy keeps the original package and restores any changes taken to build the copy.
+        /// destination. A copy keeps the original package and restores any changes taken to build the copy. The caller
+        /// holds the package it gets and ends the hold after writing it.
         /// </summary>
         private bool TryPrepareDeferredSave(ExcelSaveOptions? options, string? path, CancellationToken cancellationToken,
-            out byte[] bytes, out int save, bool copy = false) {
-            byte[] built = Array.Empty<byte>();
+            out ExcelFinishedPackage package, out int save, bool copy = false) {
+            ExcelFinishedPackage? built = null;
             int completedSave = 0;
             string? declined = null;
             bool prepared = WithDeferredOpenGate(() => {
@@ -294,9 +295,9 @@ namespace OfficeIMO.Excel {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (copy && updatedContentType == null && !HasPendingOwnedCustomProperties && CanUseUnchangedPackageFastPath(options)
                     && !HasRecordedDeferredCellEdits()) {
-                    built = _unchangedPackageBytes!;
-                    ThrowIfPackageMaterializationExceedsLimit(built.LongLength, options);
-                    return true;
+                    ThrowIfPackageMaterializationExceedsLimit(_unchangedPackage!.Length, options);
+                    built = HoldPackage(ref _unchangedPackageValue);
+                    return built != null;
                 }
 
                 var taken = TakeDeferredEdits();
@@ -307,17 +308,22 @@ namespace OfficeIMO.Excel {
                     // A new workbook's single sheet of plain values saves through the tabular writer its cell buffer uses.
                     bool tabular = updatedContentType == null && !_customDocumentPropertiesDirty
                         && TryCreateTabularPackageBytes(taken, limit, out built)
-                        && (copy || TryRebindDeferredSheets(built));
+                        && (copy || TryRebindDeferredSheets(built!));
                     if (!tabular) {
+                        DiscardFinishedPackage(ref built);
                         var edits = copy ? CopyTabularEdits(taken) : taken;
                         if (!TryCreateDeferredPackageBytes(edits, limit, updatedContentType, out built, out string? reason, commitToOwner: !copy, options)) {
                             declined = reason ?? "the owned save declined";
                             return false;
                         }
                     }
-                    if (copy) return true;
+                    if (copy) {
+                        // Only the caller's hold keeps a copy.
+                        built!.Release();
+                        return true;
+                    }
                     if (_customDocumentPropertiesDirty) CompleteCustomPropertiesSave();
-                    completedSave = CompleteDeferredSave(built, keepEditablePackage: !tabular);
+                    completedSave = CompleteDeferredSave(built!, keepEditablePackage: !tabular);
                     _deferredSaveDiagnostics = tabular ? ExcelSaveDiagnostics.DirectDataSetPackage() : ExcelSaveDiagnostics.OwnedPackage();
                     completed = true;
                     return true;
@@ -325,7 +331,7 @@ namespace OfficeIMO.Excel {
                     if (!completed) RestoreDeferredEdits(taken);
                 }
             });
-            bytes = built;
+            package = built!;
             save = completedSave;
             // The package opens outside the gate, taking the document lock first as every opener does.
             if (declined != null) OpenDeferredPackage("Save: " + declined);
@@ -365,13 +371,15 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Saves through the owned path into a stream, or returns false having written nothing.</summary>
         private bool TryWriteDeferredPackageToStream(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken) {
-            if (!TryPrepareDeferredSave(options, null, cancellationToken, out byte[] bytes, out int save)) return false;
+            if (!TryPrepareDeferredSave(options, null, cancellationToken, out ExcelFinishedPackage package, out int save)) return false;
             try {
-                WriteFinishedPackage(destination, new ArraySegment<byte>(bytes), options, cancellationToken);
+                WriteFinishedPackage(destination, package, options, cancellationToken);
             } catch {
                 // The document holds the saved state; the destination does not, so the next save writes it again.
                 MarkPackageDirty();
                 throw;
+            } finally {
+                package.EndHold();
             }
             PublishDeferredSaveDiagnostics(save);
             return true;
@@ -379,12 +387,14 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Saves through the owned path into a stream with asynchronous writes, or returns false having written nothing.</summary>
         private async Task<bool> TryWriteDeferredPackageToStreamAsync(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken) {
-            if (!TryPrepareDeferredSave(options, null, cancellationToken, out byte[] bytes, out int save)) return false;
+            if (!TryPrepareDeferredSave(options, null, cancellationToken, out ExcelFinishedPackage package, out int save)) return false;
             try {
-                await WriteFinishedPackageAsync(destination, bytes, 0, bytes.Length, options, cancellationToken).ConfigureAwait(false);
+                await WriteFinishedPackageAsync(destination, package, options, cancellationToken).ConfigureAwait(false);
             } catch {
                 MarkPackageDirty();
                 throw;
+            } finally {
+                package.EndHold();
             }
             PublishDeferredSaveDiagnostics(save);
             return true;
@@ -392,12 +402,14 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Saves through the owned path using the package type selected by the file extension.</summary>
         private bool TryWriteDeferredPackageToFile(string path, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {
-            if (!TryPrepareDeferredSave(options, path, cancellationToken, out byte[] bytes, out int save)) return false;
+            if (!TryPrepareDeferredSave(options, path, cancellationToken, out ExcelFinishedPackage package, out int save)) return false;
             try {
-                CommitPreparedPackageToFile(path, bytes, options, cancellationToken);
+                CommitPreparedPackageToFile(path, package, options, cancellationToken);
             } catch {
                 MarkPackageDirty();
                 throw;
+            } finally {
+                package.EndHold();
             }
             FilePath = path;
             PublishDeferredSaveDiagnostics(save);
@@ -405,11 +417,8 @@ namespace OfficeIMO.Excel {
         }
 
         private string? ReadDeferredMainContentType() {
-            TryReadOwnedPackage((package, workbook) => {
-                string? contentType = package.GetContentType(workbook.WorkbookPartName);
-                return WorkbookMainContentTypes.FirstOrDefault(type => string.Equals(type, contentType, StringComparison.OrdinalIgnoreCase));
-            }, out string? type);
-            return type;
+            TryReadWorkbookTypeInfo(out string? contentType, out _);
+            return WorkbookMainContentTypes.FirstOrDefault(type => string.Equals(type, contentType, StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>Reports the owned save once its destination holds the package, unless another save reported meanwhile.</summary>
@@ -421,13 +430,15 @@ namespace OfficeIMO.Excel {
         private ExcelSaveDiagnostics _deferredSaveDiagnostics = ExcelSaveDiagnostics.OwnedPackage();
 
         /// <summary>
-        /// The document now holds what it saved: later reads and saves start from these bytes. Returns the diagnostics version to report against
+        /// The document now holds what it saved: later reads and saves start from this package. Returns the diagnostics version to report against
         /// for <see cref="PublishDeferredSaveDiagnostics"/>.
         /// </summary>
-        private int CompleteDeferredSave(byte[] bytes, bool keepEditablePackage = false) {
+        private int CompleteDeferredSave(ExcelFinishedPackage package, bool keepEditablePackage = false) {
+            TrackPooledCells(package);
             // A native edit has already committed to the editable owner. The tabular writer supplies a new package.
-            if (keepEditablePackage) Volatile.Write(ref _ownedWorkbookSnapshot, bytes);
-            else _deferredPackageBytes = bytes;
+            if (!keepEditablePackage) _deferredPackageBytes = null;
+            Volatile.Write(ref _ownedWorkbookSnapshot, package);
+            if (_deferredWorkbook != null) _deferredWorkbook.Archive = null;
             _deferredPackageWrittenHere = true;
             _ownedWorkbookRequiresCalculationChainRemoval = false;
             _recordedCellsSnapshot = null;
@@ -440,7 +451,7 @@ namespace OfficeIMO.Excel {
             _xmlFormulaWorkbook = null;
             ForgetDeferredTables();
             _deferredHasCellMetadata = null;
-            MarkPackageClean(bytes);
+            AdoptPackage(package);
             bool pending;
             lock (_deferredEditsGate) pending = _deferredEditedSheets.Count > 0;
             // Changes recorded while the save ran are still to be saved.
@@ -449,11 +460,29 @@ namespace OfficeIMO.Excel {
             return Interlocked.CompareExchange(ref _saveDiagnosticsVersion, 0, 0);
         }
 
+        /// <summary>Gives back a package that was built and is not used.</summary>
+        private static void DiscardFinishedPackage(ref ExcelFinishedPackage? package) {
+            if (package == null) return;
+            package.Release();
+            package.EndHold();
+            package = null;
+        }
+
+        /// <summary>The array of a package built only to be read, whose chunks are not needed afterwards.</summary>
+        private static byte[] TakeBytes(ExcelFinishedPackage package) {
+            try {
+                return package.GetHeldBytes();
+            } finally {
+                package.Release();
+                package.EndHold();
+            }
+        }
+
         /// <summary>Builds the saved package, or returns false when something needs the model.</summary>
         private bool TryCreateDeferredPackageBytes((ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, long? limit,
-            string? updatedContentType, out byte[] bytes, out string? reason, bool commitToOwner, ExcelSaveOptions? options) {
+            string? updatedContentType, out ExcelFinishedPackage? package, out string? reason, bool commitToOwner, ExcelSaveOptions? options) {
             _deferredSaveDeclineReason = null;
-            bool created = TryCreateDeferredPackageBytesCore(edits, limit, out bytes, updatedContentType, commitToOwner, options: options);
+            bool created = TryCreateDeferredPackageBytesCore(edits, limit, out package, updatedContentType, commitToOwner, options: options);
             reason = _deferredSaveDeclineReason;
             return created;
         }
@@ -466,9 +495,9 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryCreateDeferredPackageBytesCore((ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, long? limit,
-            out byte[] bytes, string? updatedContentType = null, bool commitToOwner = false, bool forReading = false,
+            out ExcelFinishedPackage? package, string? updatedContentType = null, bool commitToOwner = false, bool forReading = false,
             bool includePendingCustomProperties = false, ExcelSaveOptions? options = null) {
-            bytes = Array.Empty<byte>();
+            package = null;
             ExcelDeferredWorkbook workbook = _deferredWorkbook!;
 
             try {
@@ -497,15 +526,21 @@ namespace OfficeIMO.Excel {
                 }
 
                 // Deflated XML is a fraction of its size; the package rarely outgrows its source by more than its new parts.
-                long capacity = Math.Min(int.MaxValue / 2, (_ownedWorkbookSnapshot?.Length ?? 0) + changedBytes / 3 + 16 * 1024);
-                using var output = new LimitedMemoryStream((int)Math.Min(capacity, limit ?? capacity), limit);
-                editable.Save(output);
-                bytes = output.ToArray();
-                // A refused save leaves the workbook as it was, including the package type a path extension selects.
-                if (commitToOwner) {
-                    EnsureWithinOutputLimit(bytes.LongLength, options);
-                    transaction.Commit();
+                // An edit drops the snapshot, and the package the document last matched is about as large.
+                long capacity = Math.Min(int.MaxValue / 2, ((_ownedWorkbookSnapshot ?? _packageBaselineValue)?.Length ?? 0) + changedBytes / 3 + 16 * 1024);
+                var output = new LimitedMemoryStream((int)Math.Min(capacity, limit ?? capacity), limit);
+                try {
+                    editable.Save(output);
+                    // A refused save leaves the workbook as it was, including the package type a path extension selects.
+                    if (commitToOwner) {
+                        EnsureWithinOutputLimit(output.Length, options);
+                        transaction.Commit();
+                    }
+                } catch {
+                    output.Dispose();
+                    throw;
                 }
+                package = new ExcelFinishedPackage(output);
                 return true;
             } catch (Exception exception) when (exception is InvalidDataException or XmlException or FormatException or OverflowException) {
                 return Decline(exception.Message);
@@ -515,6 +550,8 @@ namespace OfficeIMO.Excel {
         private bool TryApplyOwnedCellEdits(OfficeOpcEditablePackage editable, ExcelDeferredWorkbook workbook,
             (ExcelSheet Sheet, ExcelDeferredCellStore Store)[] edits, out long changedBytes) {
             changedBytes = 0;
+            // Without cell edits every worksheet, the shared strings and the styles are copied as stored.
+            if (edits.Length == 0) return true;
             string? sharedStringsPart = editable.GetRelatedPartName(workbook.WorkbookPartName, SharedStringsRelationshipType);
             string? stylesPart = editable.GetRelatedPartName(workbook.WorkbookPartName, StylesRelationshipType);
             if (sharedStringsPart != null && !editable.PartExists(sharedStringsPart)) return Decline("the shared strings relationship has no part");
@@ -598,9 +635,10 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// A seekable in-memory stream that refuses to grow past the in-memory save limit. It grows by adding chunks
         /// rather than copying into ever larger arrays, so building a package keeps no doubling series alive and leaves
-        /// nothing large in a shared pool. Only <see cref="ToArray"/> allocates at the package's size.
+        /// nothing large in a shared pool. Only <see cref="ToArray"/> and <see cref="PublishTo"/> allocate at the
+        /// package's size.
         /// </summary>
-        private sealed class LimitedMemoryStream : Stream {
+        internal sealed class LimitedMemoryStream : Stream {
             private const int ChunkSize = 1024 * 1024;
             private readonly long? _limit;
             private readonly int _firstChunk;
@@ -743,6 +781,12 @@ namespace OfficeIMO.Excel {
                 _position = 0;
                 CopyTo(destination);
                 destination.Position = 0;
+            }
+
+            /// <summary>The content from <paramref name="position"/> to the end of the chunk that holds it.</summary>
+            internal ArraySegment<byte> PartAt(int position) {
+                byte[] chunk = ChunkAt(position, out int offset, out int available);
+                return new ArraySegment<byte>(chunk, offset, Math.Min(_length - position, available));
             }
 
             internal byte[] ToArray() {

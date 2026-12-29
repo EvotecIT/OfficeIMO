@@ -15,7 +15,13 @@ namespace OfficeIMO.Excel {
         internal byte[] EncodeForPath(string path, ExcelSaveOptions? options = null) {
             using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             using SaveReportScope saving = BeginSaveReport(CancellationToken.None);
-            byte[] bytes = PrepareSaveCopyBytes(path, ResolvePathFormat(path), CopyForSave(options), CancellationToken.None);
+            ExcelFinishedPackage package = PrepareSaveCopy(path, ResolvePathFormat(path), CopyForSave(options), CancellationToken.None);
+            byte[] bytes;
+            try {
+                bytes = package.GetHeldBytes();
+            } finally {
+                package.EndHold();
+            }
             signatures.Complete();
             options?.OnReport?.Invoke(saving.Report.ToPath(path, Sheets.Count));
             return bytes;
@@ -35,19 +41,20 @@ namespace OfficeIMO.Excel {
             throw new NotSupportedException("SaveCopy supports .xlsx, .xlsm, .xltx, .xltm, .xlam, .xls, .xlsb and .xml destinations.");
         }
 
-        private byte[] PrepareSaveCopyBytes(string filePath, ExcelFileFormat format, ExcelSaveOptions? options, CancellationToken cancellationToken) {
+        /// <summary>Builds the file a copy holds. The caller ends the hold on it after writing it.</summary>
+        private ExcelFinishedPackage PrepareSaveCopy(string filePath, ExcelFileFormat format, ExcelSaveOptions? options, CancellationToken cancellationToken) {
             if (SavesStrict(options, filePath, format)) {
                 BeginSave();
                 ExcelDocumentType strictOriginalType = ReadOpenDocumentType();
                 try {
                     AlignSpreadsheetDocumentTypeWithFilePath(filePath);
-                    return CreateStrictPackage(options ?? new ExcelSaveOptions(), filePath, out _, cancellationToken);
+                    return ExcelFinishedPackage.Hold(CreateStrictPackage(options ?? new ExcelSaveOptions(), filePath, out _, cancellationToken));
                 } finally {
                     RestoreOpenDocumentType(strictOriginalType);
                 }
             }
             if (format != ExcelFileFormat.Xlsx) {
-                return ToBytes(format, options, cancellationToken);
+                return ExcelFinishedPackage.Hold(ToBytes(format, options, cancellationToken));
             }
 
             BeginSave();
@@ -58,9 +65,14 @@ namespace OfficeIMO.Excel {
                 copyOptions.ValidatePackage = false;
             }
             if (SourceFormat == ExcelFileFormat.Xlsx && ResolveSavePassword(copyOptions) == null
-                && TryPrepareDeferredSave(copyOptions, filePath, cancellationToken, out byte[] bytes, out _, copy: true)) {
-                ThrowIfOpenXmlValidationFails(bytes, options);
-                return bytes;
+                && TryPrepareDeferredSave(copyOptions, filePath, cancellationToken, out ExcelFinishedPackage package, out _, copy: true)) {
+                try {
+                    if (options?.ValidatePackage == true) ThrowIfOpenXmlValidationFails(package.GetHeldBytes(), options);
+                } catch {
+                    package.EndHold();
+                    throw;
+                }
+                return package;
             }
 
             ExcelDocumentType originalType = ReadOpenDocumentType();
@@ -70,7 +82,7 @@ namespace OfficeIMO.Excel {
             EnsureMacroCompatibleCopy(containsMacroContent, filePath);
             try {
                 AlignSpreadsheetDocumentTypeWithFilePath(filePath);
-                return ToBytes(format, options, cancellationToken);
+                return ExcelFinishedPackage.Hold(ToBytes(format, options, cancellationToken));
             } finally {
                 RestoreOpenDocumentType(originalType);
             }

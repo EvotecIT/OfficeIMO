@@ -84,8 +84,17 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     /// <summary>Opens an editable package with a character limit on stored XML parts.</summary>
     internal static OfficeOpcEditablePackage Open(Stream source, long maximumPartXmlCharacters, bool leaveOpen = false,
-        bool poolTrees = false) {
-        OfficeZipPackageReader zip = OfficeZipPackageReader.Open(source, leaveOpen);
+        bool poolTrees = false) =>
+        Open(OfficeZipPackageReader.Open(source, leaveOpen), maximumPartXmlCharacters, poolTrees);
+
+    /// <summary>
+    /// Opens the package <paramref name="source"/> holds. <paramref name="directory"/>, when it was read from the same
+    /// buffer, spares reading the archive's directory again.
+    /// </summary>
+    internal static OfficeOpcEditablePackage Open(MemoryStream source, OfficeZipPackageReader? directory) =>
+        Open(directory?.TryReopen(source) ?? OfficeZipPackageReader.Open(source), maximumPartXmlCharacters: 0, poolTrees: false);
+
+    private static OfficeOpcEditablePackage Open(OfficeZipPackageReader zip, long maximumPartXmlCharacters, bool poolTrees) {
         try {
             var package = new OfficeOpcEditablePackage(zip, DateTime.Now) {
                 _poolTrees = poolTrees,
@@ -1062,7 +1071,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
                     if (unchanged && _zip!.TryReadStored(part.Member, out OfficeZipStoredMember stored)) {
                         using (stored) {
                             zip.WriteStored(member, stored.Method, stored.Flags, stored.DosTime, stored.DosDate, stored.Crc, stored.Size,
-                                stored.Compressed.Array, 0, stored.Compressed.Length);
+                                stored.Compressed.Array!, stored.Compressed.Offset, stored.Compressed.Count);
                         }
                         continue;
                     }

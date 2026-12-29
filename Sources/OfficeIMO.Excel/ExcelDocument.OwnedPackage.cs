@@ -5,7 +5,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private OfficeOpcEditablePackage? _editableWorkbookPackage;
-        private byte[]? _ownedWorkbookSnapshot;
+        private ExcelFinishedPackage? _ownedWorkbookSnapshot;
         private bool _ownedWorkbookNeedsPartPreservation;
 
         private bool _ownedWorkbookRequiresCalculationChainRemoval;
@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel {
                     _editableWorkbookPackage = null;
                     _worksheetWithoutCells = null;
                     _recordedCellsSnapshot = null;
-                    Volatile.Write(ref _ownedWorkbookSnapshot, value);
+                    Volatile.Write(ref _ownedWorkbookSnapshot, value == null ? null : new ExcelFinishedPackage(value));
                 }
             }
         }
@@ -30,24 +30,31 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private byte[]? GetOwnedWorkbookSnapshot(long? limit = null, bool forReading = false) {
             if (!forReading) ApplyDeferredContentTypes();
-            byte[]? snapshot = Volatile.Read(ref _ownedWorkbookSnapshot);
-            if (snapshot != null) return CheckOwnedSnapshotLength(snapshot, limit);
+            byte[]? snapshot = ReadOwnedSnapshot(limit);
+            if (snapshot != null) return snapshot;
             lock (_deferredOpenGate) {
-                if (_ownedWorkbookSnapshot != null) return CheckOwnedSnapshotLength(_ownedWorkbookSnapshot, limit);
+                if (ReadOwnedSnapshot(limit) is { } current) return current;
                 if (_editableWorkbookPackage == null) return null;
                 int capacity = (int)Math.Min(64 * 1024, limit ?? 64 * 1024);
                 using var output = new LimitedMemoryStream(capacity, limit);
                 _editableWorkbookPackage.Save(output);
                 snapshot = output.ToArray();
-                Volatile.Write(ref _ownedWorkbookSnapshot, snapshot);
+                Volatile.Write(ref _ownedWorkbookSnapshot, new ExcelFinishedPackage(snapshot));
                 return snapshot;
             }
         }
 
-        private static byte[] CheckOwnedSnapshotLength(byte[] snapshot, long? limit) {
-            if (limit is { } maximum && snapshot.LongLength > maximum)
-                throw CreatePackageMaterializationLimitException($"The Excel package exceeds the {maximum}-byte in-memory limit.");
+        // A package still in its save's chunks is refused by its length, before its array is made.
+        private byte[]? ReadOwnedSnapshot(long? limit) {
+            if (Volatile.Read(ref _ownedWorkbookSnapshot) is { } package) CheckOwnedSnapshotLength(package.Length, limit);
+            byte[]? snapshot = ReadPackage(ref _ownedWorkbookSnapshot);
+            if (snapshot != null) CheckOwnedSnapshotLength(snapshot.LongLength, limit);
             return snapshot;
+        }
+
+        private static void CheckOwnedSnapshotLength(long length, long? limit) {
+            if (limit is { } maximum && length > maximum)
+                throw CreatePackageMaterializationLimitException($"The Excel package exceeds the {maximum}-byte in-memory limit.");
         }
 
         // The package reader decodes straight from an exposed buffer instead of copying each packed part first.
@@ -58,12 +65,14 @@ namespace OfficeIMO.Excel {
             // A deferred content-types correction goes into the editable package as its one replaced part, so the
             // unchanged parts are still copied from the loaded bytes when it saves.
             DeferredContentTypes? pending = Volatile.Read(ref _deferredContentTypes);
-            byte[] snapshot = _ownedWorkbookSnapshot!;
+            byte[] snapshot = ReadPackage(ref _ownedWorkbookSnapshot)!;
+            OfficeZipPackageReader? archive = _deferredWorkbook?.Archive;
+            if (_deferredWorkbook != null) _deferredWorkbook.Archive = null;
             if (pending == null || !ReferenceEquals(snapshot, pending.Package)) {
                 ApplyDeferredContentTypes();
-                return _editableWorkbookPackage = OfficeOpcEditablePackage.Open(OpenSnapshot(_ownedWorkbookSnapshot!));
+                return _editableWorkbookPackage = OfficeOpcEditablePackage.Open(OpenSnapshot(ReadPackage(ref _ownedWorkbookSnapshot)!), archive);
             }
-            OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(OpenSnapshot(snapshot));
+            OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(OpenSnapshot(snapshot), archive);
             try {
                 package.ReplacePart(OfficeOpcEditablePackage.ContentTypesPartName, pending.ContentTypes, pending.ContentTypes.Length);
             } catch {
