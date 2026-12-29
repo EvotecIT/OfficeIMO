@@ -37,20 +37,22 @@ internal static class PdfBookmarkEditor {
 
     /// <summary>Applies a transactional bookmark edit and validates exact title, hierarchy, and target readback.</summary>
     public static PdfBookmarkEditResult Edit(byte[] pdf, Action<PdfBookmarkEditSession> edit, PdfLoadOptions? readOptions = null, CancellationToken cancellationToken = default) {
-        return EditCore(pdf, edit, readOptions, allowBrokenSourceDestinations: false, cancellationToken);
+        return EditCore(pdf, edit, readOptions, keepsSource: true, cancellationToken);
     }
 
-    internal static PdfBookmarkEditResult EditAllowingBrokenSourceDestinations(byte[] pdf, Action<PdfBookmarkEditSession> edit, PdfLoadOptions? readOptions = null, CancellationToken cancellationToken = default) {
-        return EditCore(pdf, edit, readOptions, allowBrokenSourceDestinations: true, cancellationToken);
+    /// <summary>Writes a new outline whatever the current one holds.</summary>
+    internal static PdfBookmarkEditResult Replace(byte[] pdf, Action<PdfBookmarkEditSession> edit, PdfLoadOptions? readOptions = null, CancellationToken cancellationToken = default) {
+        return EditCore(pdf, session => { session.Clear(); edit(session); }, readOptions, keepsSource: false, cancellationToken);
     }
 
-    private static PdfBookmarkEditResult EditCore(byte[] pdf, Action<PdfBookmarkEditSession> edit, PdfLoadOptions? readOptions, bool allowBrokenSourceDestinations, CancellationToken cancellationToken) {
+    private static PdfBookmarkEditResult EditCore(byte[] pdf, Action<PdfBookmarkEditSession> edit, PdfLoadOptions? readOptions, bool keepsSource, CancellationToken cancellationToken) {
         Guard.NotNull(pdf, nameof(pdf)); Guard.NotNull(edit, nameof(edit));
         cancellationToken.ThrowIfCancellationRequested();
         PdfMutationPlan plan = PdfMutationPlanner.RequireFullRewrite(pdf, PdfMutationOperation.ModifyCatalog, readOptions, cancellationToken: cancellationToken);
         PdfReadDocument read = PdfReadDocument.Open(pdf, readOptions, cancellationToken); PdfDocumentReadResult logical = PdfDocumentReadResult.From(read, null, cancellationToken);
         IReadOnlyList<PdfBookmarkValidationIssue> sourceIssues = Validate(pdf, readOptions, cancellationToken);
-        if (!allowBrokenSourceDestinations && sourceIssues.Count > 0) throw new InvalidOperationException("PDF bookmark editing requires broken destinations to be repaired or removed first: " + string.Join(" ", sourceIssues.Select(static issue => issue.Message)));
+        if (keepsSource && read.GetIncompleteOutlinesError() is { } incomplete) throw incomplete;
+        if (keepsSource && sourceIssues.Count > 0) throw new InvalidOperationException("PDF bookmark editing requires broken destinations to be repaired or removed first: " + string.Join(" ", sourceIssues.Select(static issue => issue.Message)));
         var session = new PdfBookmarkEditSession(logical); edit(session); cancellationToken.ThrowIfCancellationRequested(); IReadOnlyList<PdfBookmarkNode> target = session.Snapshot();
         byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(pdf, readOptions, null, (objects, security) => { RewriteOutlines(objects, security, read, target, cancellationToken); return security.InfoObjectNumber.HasValue && objects.ContainsKey(security.InfoObjectNumber.Value) ? security.InfoObjectNumber : null; }, cancellationToken: cancellationToken);
         PdfLoadOptions outputReadOptions = PdfLoadOptions.WithMinimumInputBytes(

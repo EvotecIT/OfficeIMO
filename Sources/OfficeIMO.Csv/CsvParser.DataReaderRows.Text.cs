@@ -87,6 +87,15 @@ internal static partial class CsvParser
             return _state.Position;
         }
 
+        /// <summary>Continues after records that workers read from the same text, counting them as read.</summary>
+        internal void SkipPlannedRecords(int position, int recordCount)
+        {
+            _state.Position = position;
+            _state.RecordIndex += recordCount;
+            _state.EmittedRecordCount += recordCount;
+            _state.LineNumber += recordCount;
+        }
+
         public bool Read() => Read(_options.CancellationToken);
 
         public bool Read(CancellationToken cancellationToken)

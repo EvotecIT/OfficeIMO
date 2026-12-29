@@ -1,0 +1,12 @@
+{
+  "kind": "changed",
+  "pr": 5151,
+  "packages": [
+    "OfficeIMO.Word",
+    "PSWriteOffice"
+  ],
+  "description": "`WordSection.AddWatermark` and `Add-OfficeWordWatermark` put the watermark into the section's page headers, as Word does, so it shows on every page of the section instead of only one. Documents made with older versions keep their watermark in the section's text, where it can still be listed, edited and removed.",
+  "breaking": [
+    "word/word-section-watermark-headers"
+  ]
+}

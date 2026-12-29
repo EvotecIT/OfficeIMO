@@ -25,7 +25,8 @@ internal static partial class PdfPageEditor {
         if (overrides.Count == 0) return (byte[])pdf.Clone();
         // ReadDocument resolves inherited values and may repair semantic links in memory.
         // Append from the original parsed dictionaries so unrelated repairs are not persisted.
-        var (originalObjects, trailerRaw) = PdfSyntax.ParseObjects(pdf, readOptions, out _, out _, cancellationToken);
+        var (parsedObjects, trailerRaw) = new PdfRewriteMarkerSource(pdf, readOptions, document).Parse(cancellationToken);
+        var originalObjects = new Dictionary<int, PdfIndirectObject>(parsedObjects);
         foreach (KeyValuePair<int, Dictionary<string, PdfObject>> item in overrides) {
             cancellationToken.ThrowIfCancellationRequested();
             PdfIndirectObject original = originalObjects[item.Key];
@@ -58,7 +59,8 @@ internal static partial class PdfPageEditor {
             readOptions, pdf, output, new PdfGeneratedOutputGrowth(additionalRevisions: 1));
         PdfSignatureMutationReport proof = PdfSignatureMutationAnalyzer.Analyze(
             pdf, output, plan.Operation,
-            readOptions: readOptions, afterReadOptions: outputOptions, cancellationToken: cancellationToken);
+            readOptions: readOptions, afterReadOptions: outputOptions,
+            plan: plan, beforeDocument: document, cancellationToken: cancellationToken);
         if (!proof.IsPreservedAppendOnlyMutation) {
             throw new InvalidOperationException("The page-attribute update did not preserve the input prefix, revision chain, and existing signature byte ranges.");
         }

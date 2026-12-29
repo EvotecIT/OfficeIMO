@@ -161,7 +161,7 @@ internal static partial class PdfWriter {
     private static bool TryShowPlainText(ContentStreamBuilder content, RichSeg segment, string text, OfficeIMO.Drawing.OfficeTextDirection direction,
         PdfCreateOptions options, double fontSize) =>
         direction is OfficeIMO.Drawing.OfficeTextDirection.Auto or OfficeIMO.Drawing.OfficeTextDirection.LeftToRight && UsesPlainText(options, segment.FeatureSettings) &&
-        GetSegmentTrueTypeFont(segment, options) is { } font && content.TryShowPlainText(text, font, fontSize);
+        GetSegmentTrueTypeFont(segment, options) is { } font && content.TryShowPlainText(text, font, options.TextShapingModeSnapshot, fontSize);
 
     private static PdfTrueTypeFontProgram? GetSegmentTrueTypeFont(RichSeg segment, PdfCreateOptions options) {
         PdfTrueTypeFontProgram? font;

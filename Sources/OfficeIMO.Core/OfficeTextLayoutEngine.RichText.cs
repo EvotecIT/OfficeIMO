@@ -493,6 +493,7 @@ internal static partial class OfficeTextLayoutEngine {
             clipped = true;
         }
 
+        if (TryFitRoundedRichTextLines(lines, height, lineFactor, maxFontSize)) lineHeight = lines.Max(line => line.LineHeight);
         if (ClipRichTextLinesToHeight(lines, height, width, measure, overflowBehavior)) {
             clipped = true;
             clippedByOtherCauses = true;
@@ -591,6 +592,30 @@ internal static partial class OfficeTextLayoutEngine {
             lines[i] = line.WithPlacement(line.Segments,
                 ResolveRichTextLineHeight(line, lineHeightFactor, fallbackFontSize), line.OffsetX);
         }
+    }
+
+    /// <summary>
+    /// Takes back as much of the rounding of the line heights as it needs for all lines to end inside the frame.
+    /// Lines that do not fit without the rounding either are left as they are.
+    /// </summary>
+    private static bool TryFitRoundedRichTextLines(List<OfficeRichTextLine> lines, double height, double lineHeightFactor, double fallbackFontSize) {
+        double rounded = lines.Sum(line => line.LineHeight);
+        // Rounding adds less than one unit to a line.
+        if (rounded <= height + 0.01D || rounded - lines.Count >= height) return false;
+        double exact = lines.Sum(line => ExactRichTextLineHeight(line, lineHeightFactor, fallbackFontSize));
+        if (exact > height + 0.01D) return false;
+        double kept = Math.Max(0D, (height - exact) / (rounded - exact));
+        for (int i = 0; i < lines.Count; i++) {
+            double lineHeight = ExactRichTextLineHeight(lines[i], lineHeightFactor, fallbackFontSize);
+            lines[i] = lines[i].WithPlacement(lines[i].Segments, lineHeight + (lines[i].LineHeight - lineHeight) * kept, lines[i].OffsetX);
+        }
+        return true;
+    }
+
+    private static double ExactRichTextLineHeight(OfficeRichTextLine line, double lineHeightFactor, double fallbackFontSize) {
+        ResolveRichTextVerticalExtents(line.Segments, out double top, out double bottom);
+        double exact = Math.Max(1D, (bottom > top ? bottom - top : Math.Max(1D, fallbackFontSize)) * lineHeightFactor);
+        return line.LineHeight > 0D && (line.LineHeight < exact || line.LineHeight >= exact + 1D) ? line.LineHeight : exact;
     }
 
     private static double ResolveRichTextLineHeight(OfficeRichTextLine line, double lineHeightFactor, double fallbackFontSize) {

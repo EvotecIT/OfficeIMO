@@ -1,62 +1,35 @@
 using System.Globalization;
 using System.Xml.Linq;
-using OfficeIMO.Drawing;
 
-namespace OfficeIMO.PowerPoint {
-    public partial class PowerPointSlide {
-        private static readonly XNamespace SmartArtDiagram = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
-        private static readonly XNamespace DiagramRelationships =
+namespace OfficeIMO.Drawing {
+    /// <summary>
+    /// The layout definitions that PowerPoint and Word diagrams are written with. Office lays a diagram out from its
+    /// definition; one without an algorithm is drawn as a plain list of blocks.
+    /// </summary>
+    internal static class OfficeDiagramLayoutDefinitions {
+        internal static readonly XNamespace SmartArtDiagram = "http://schemas.openxmlformats.org/drawingml/2006/diagram";
+        internal static readonly XNamespace DiagramRelationships =
             "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
         private const int HierarchyLevels = 5;
 
-        private static XElement DiagramElement(string name, params object[] content) => new(SmartArtDiagram + name, content);
+        internal static XElement DiagramElement(string name, params object[] content) => new(SmartArtDiagram + name, content);
 
-        internal static string CanonicalSmartArtLayoutMarkup(PowerPointSmartArtType type, int nodeCount) =>
-            CreateSmartArtLayoutDefinition(type, nodeCount).ToString(SaveOptions.DisableFormatting);
-
-        private static XElement CreateSmartArtLayoutDefinition(
-            PowerPointSmartArtType type, int nodeCount) {
-            XElement layout = DiagramElement("layoutDef",
+        internal static XElement Create(string uniqueId, string category, XElement rootLayoutNode) =>
+            DiagramElement("layoutDef",
                 new XAttribute(XNamespace.Xmlns + "r", DiagramRelationships),
                 new XAttribute(XNamespace.Xmlns + "dgm", SmartArtDiagram),
                 new XAttribute(XNamespace.Xmlns + "a", "http://schemas.openxmlformats.org/drawingml/2006/main"),
-                new XAttribute("uniqueId", GetSmartArtLayoutId(type)));
-            layout.Add(DiagramElement("title", new XAttribute("val", string.Empty)));
-            layout.Add(DiagramElement("desc", new XAttribute("val", string.Empty)));
-            layout.Add(DiagramElement("catLst", DiagramElement("cat",
-                new XAttribute("type", GetSmartArtCategory(type)),
-                new XAttribute("pri", 400U))));
-            layout.Add(CreateSmartArtRootLayoutNode(type, nodeCount));
-            return layout;
-        }
-
-        private static XElement CreateSmartArtRootLayoutNode(
-            PowerPointSmartArtType type, int nodeCount) {
-            if (HasPositionedNodes(type)) return PositionedLayout(type, nodeCount);
-            switch (type) {
-                case PowerPointSmartArtType.BasicProcess:
-                    return CreateLinearSmartArtLayout();
-                case PowerPointSmartArtType.BasicHierarchy:
-                    return CreateHierarchySmartArtLayout();
-                case PowerPointSmartArtType.BasicCycle:
-                    return CreateCycleSmartArtLayout();
-                case PowerPointSmartArtType.BasicList:
-                    return CreateListSmartArtLayout();
-                case PowerPointSmartArtType.BasicMatrix:
-                    return CreateMatrixSmartArtLayout(nodeCount);
-                case PowerPointSmartArtType.BasicPyramid:
-                    return CreatePyramidSmartArtLayout();
-                case PowerPointSmartArtType.BasicRelationship:
-                    return CreateRelationshipSmartArtLayout();
-                default:
-                    throw new System.ArgumentOutOfRangeException(nameof(type), type,
-                        "Unsupported SmartArt type.");
-            }
-        }
+                new XAttribute("uniqueId", uniqueId),
+                DiagramElement("title", new XAttribute("val", string.Empty)),
+                DiagramElement("desc", new XAttribute("val", string.Empty)),
+                DiagramElement("catLst", DiagramElement("cat",
+                    new XAttribute("type", category),
+                    new XAttribute("pri", 400U))),
+                rootLayoutNode);
 
         // Every item is placed by one of the format's own algorithms, so an item added in PowerPoint gets a place as well.
-        private static XElement CreateLinearSmartArtLayout() {
+        internal static XElement CreateLinearSmartArtLayout() {
             XElement root = CreateSmartArtCanvas("process", CreateAlgorithm("lin", ("linDir", "fromL")));
             root.Add(DiagramElement("constrLst",
                     CreateNodeConstraint("w", "node", "w"),
@@ -70,7 +43,7 @@ namespace OfficeIMO.PowerPoint {
             return root;
         }
 
-        private static XElement CreateListSmartArtLayout() {
+        internal static XElement CreateListSmartArtLayout() {
             XElement root = CreateSmartArtCanvas("list", CreateAlgorithm("lin", ("linDir", "fromT")));
             root.Add(DiagramElement("constrLst",
                     CreateNodeConstraint("w", "listNode", "w"),
@@ -84,7 +57,7 @@ namespace OfficeIMO.PowerPoint {
             return root;
         }
 
-        private static XElement CreateMatrixSmartArtLayout(int nodeCount) {
+        internal static XElement CreateMatrixSmartArtLayout(int nodeCount) {
             int columns = OfficeDiagramDrawingRenderer.MatrixColumns(nodeCount);
             XElement root = CreateSmartArtCanvas("matrix", CreateAlgorithm("snake",
                 ("grDir", "tL"), ("flowDir", "row"), ("contDir", "sameDir"), ("off", "off"),
@@ -101,7 +74,7 @@ namespace OfficeIMO.PowerPoint {
             return root;
         }
 
-        private static XElement CreateCycleSmartArtLayout() {
+        internal static XElement CreateCycleSmartArtLayout() {
             XElement root = CreateSmartArtCanvas("cycle", CreateAlgorithm("cycle", ("stAng", "0"), ("spanAng", "360")));
             root.Add(DiagramElement("constrLst",
                     CreateNodeConstraint("w", "node", "w"),
@@ -121,7 +94,7 @@ namespace OfficeIMO.PowerPoint {
             return root;
         }
 
-        private static XElement CreateHierarchySmartArtLayout() {
+        internal static XElement CreateHierarchySmartArtLayout() {
             XElement root = CreateSmartArtCanvas("hierarchy", CreateAlgorithm("hierChild", ("linDir", "fromL")));
             XElement constraints = DiagramElement("constrLst");
             constraints.Add(CreateConstraint("sibSp", ("refType", "w"), ("refFor", "des"), ("refForName", "text1"), ("fact", OfficeDiagramDrawingRenderer.HierarchyGap)));
@@ -140,7 +113,7 @@ namespace OfficeIMO.PowerPoint {
             return root;
         }
 
-        private static XElement CreateHierarchyBranch(int level) {
+        internal static XElement CreateHierarchyBranch(int level) {
             XElement branch = CreateSmartArtCanvas("branch" + level, CreateAlgorithm("hierRoot"));
             // The last level shows the text of everything below it.
             branch.Add(DiagramElement("constrLst"), DiagramElement("ruleLst"),
@@ -157,7 +130,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Draws the line from an item's parent to the item.</summary>
-        private static XElement CreateParentConnector(string name, string parentName, string childName,
+        internal static XElement CreateParentConnector(string name, string parentName, string childName,
             params (string Type, string Value)[] route) =>
             DiagramElement("forEach", new XAttribute("name", name + "Transition"),
                 new XAttribute("axis", "precedSib"), new XAttribute("ptType", "parTrans"),
@@ -169,7 +142,7 @@ namespace OfficeIMO.PowerPoint {
                     DiagramElement("constrLst", CreateConstraint("begPad"), CreateConstraint("endPad")),
                     DiagramElement("ruleLst")));
 
-        private static XElement CreatePyramidSmartArtLayout() {
+        internal static XElement CreatePyramidSmartArtLayout() {
             XElement root = CreateSmartArtCanvas("pyramid", CreateAlgorithm("pyra",
                 ("linDir", "fromB"), ("txDir", "fromT"), ("pyraLvlNode", "level")));
             root.Add(DiagramElement("constrLst",
@@ -200,7 +173,7 @@ namespace OfficeIMO.PowerPoint {
             return root;
         }
 
-        private static XElement CreateRelationshipSmartArtLayout() {
+        internal static XElement CreateRelationshipSmartArtLayout() {
             XElement root = CreateSmartArtCanvas("relationship",
                 CreateAlgorithm("cycle", ("stAng", "0"), ("spanAng", "360"), ("ctrShpMap", "fNode")));
             root.Add(DiagramElement("constrLst",
@@ -220,7 +193,7 @@ namespace OfficeIMO.PowerPoint {
             return root;
         }
 
-        private static XElement CreateSmartArtCanvas(string name,
+        internal static XElement CreateSmartArtCanvas(string name,
             XElement algorithm) {
             XElement root = DiagramElement("layoutNode", new XAttribute("name", name));
             root.Add(algorithm);
@@ -229,7 +202,7 @@ namespace OfficeIMO.PowerPoint {
             return root;
         }
 
-        private static XElement CreateAlgorithm(string type,
+        internal static XElement CreateAlgorithm(string type,
             params (string Type, string Value)[] parameters) {
             XElement algorithm = DiagramElement("alg", new XAttribute("type", type));
             foreach ((string parameterType, string value) in parameters) {
@@ -240,7 +213,7 @@ namespace OfficeIMO.PowerPoint {
             return algorithm;
         }
 
-        private static XElement CreateLayoutShape(string? shapeType = null) {
+        internal static XElement CreateLayoutShape(string? shapeType = null) {
             XElement shape = DiagramElement("shape", new XAttribute(XNamespace.Xmlns + "r", DiagramRelationships));
             if (!string.IsNullOrWhiteSpace(shapeType)) {
                 shape.SetAttributeValue("type", shapeType);
@@ -250,7 +223,7 @@ namespace OfficeIMO.PowerPoint {
             return shape;
         }
 
-        private static XElement CreateTextLayoutNode(string name,
+        internal static XElement CreateTextLayoutNode(string name,
             string shapeType, double? heightToWidth = null, bool selfOnly = false) {
             XElement node = DiagramElement("layoutNode", new XAttribute("name", name), new XAttribute("styleLbl", "node"));
             node.Add(DiagramElement("alg", new XAttribute("type", "tx")));
@@ -277,13 +250,13 @@ namespace OfficeIMO.PowerPoint {
             return node;
         }
 
-        private static XElement CreateIndexedTextLayoutNode(string name,
+        internal static XElement CreateIndexedTextLayoutNode(string name,
             string shapeType, uint index) =>
             CreateMappedTextLayoutNode(name, shapeType,
                 axis: "ch desOrSelf", pointType: "node node",
                 start: new[] { (int)index, 1 }, count: new[] { 1U, 0U });
 
-        private static XElement CreateMappedTextLayoutNode(string name,
+        internal static XElement CreateMappedTextLayoutNode(string name,
             string shapeType, string axis, string pointType,
             int[] start, uint[] count) {
             XElement node = CreateTextLayoutNode(name, shapeType, selfOnly: true);
@@ -295,26 +268,26 @@ namespace OfficeIMO.PowerPoint {
             return node;
         }
 
-        private static XElement CreateConstraint(string type, params (string Name, object Value)[] attributes) =>
+        internal static XElement CreateConstraint(string type, params (string Name, object Value)[] attributes) =>
             DiagramElement("constr", new XAttribute("type", type),
                 attributes.Select(attribute => new XAttribute(attribute.Name, attribute.Value)));
 
-        private static XElement CreateNodeConstraint(string type, string name, string reference, double fact = 1D) =>
+        internal static XElement CreateNodeConstraint(string type, string name, string reference, double fact = 1D) =>
             CreateConstraint(type, ("for", "ch"), ("forName", name), ("refType", reference), ("fact", fact));
 
-        private static XElement CreateTransitionConstraint(string nodeName, double fact) =>
+        internal static XElement CreateTransitionConstraint(string nodeName, double fact) =>
             CreateConstraint("w", ("for", "ch"), ("ptType", "sibTrans"), ("refType", "w"),
                 ("refFor", "ch"), ("refForName", nodeName), ("fact", fact));
 
         // A spacer presents no transition, so it is found by its name.
-        private static XElement CreateSpacerConstraint(string type, string nodeName, double fact) =>
+        internal static XElement CreateSpacerConstraint(string type, string nodeName, double fact) =>
             CreateConstraint(type, ("for", "ch"), ("forName", "sibTrans"), ("refType", type),
                 ("refFor", "ch"), ("refForName", nodeName), ("fact", fact));
 
-        private static XElement CreateFontConstraint(string name, double size) =>
+        internal static XElement CreateFontConstraint(string name, double size) =>
             CreateConstraint("primFontSz", ("for", "ch"), ("forName", name), ("op", "equ"), ("val", size));
 
-        private static XElement CreateArrowIterator(string name, string points, bool hideLast, double thickness, double padding) =>
+        internal static XElement CreateArrowIterator(string name, string points, bool hideLast, double thickness, double padding) =>
             DiagramElement("forEach", new XAttribute("name", name), new XAttribute("axis", "followSib"),
                 new XAttribute("ptType", "sibTrans"), new XAttribute("hideLastTrans", hideLast ? "1" : "0"),
                 new XAttribute("cnt", "1"),
@@ -329,7 +302,7 @@ namespace OfficeIMO.PowerPoint {
                         CreateConstraint("endPad", ("refType", "connDist"), ("fact", padding))),
                     DiagramElement("ruleLst")));
 
-        private static XElement CreateNamedConstraint(
+        internal static XElement CreateNamedConstraint(
             string type, string name,
             string referenceType, double fact) => DiagramElement("constr",
                 new XAttribute("type", type),
@@ -338,7 +311,7 @@ namespace OfficeIMO.PowerPoint {
                 new XAttribute("refType", referenceType),
                 new XAttribute("fact", fact));
 
-        private static XElement CreateSiblingSpacerIterator(string name) {
+        internal static XElement CreateSiblingSpacerIterator(string name) {
             XElement iterator = DiagramElement("forEach",
                 new XAttribute("name", name),
                 new XAttribute("axis", "followSib"),
@@ -352,13 +325,13 @@ namespace OfficeIMO.PowerPoint {
             return iterator;
         }
 
-        private static XElement CreateMarginConstraint(
+        internal static XElement CreateMarginConstraint(
             string type) => DiagramElement("constr",
                 new XAttribute("type", type),
                 new XAttribute("refType", "primFontSz"),
                 new XAttribute("fact", OfficeDiagramDrawingRenderer.TextMargin));
 
-        private static XElement CreateNodeIterator(string name,
+        internal static XElement CreateNodeIterator(string name,
             XElement? child = null, uint? count = null) {
             XElement iterator = DiagramElement("forEach",
                 new XAttribute("name", name),

@@ -31,6 +31,26 @@ public class DrawingRichTextParagraphIndentTests {
         Assert.Equal(36D, layout.Lines[2].OffsetX);
     }
 
+    [Theory]
+    [InlineData(500D, 30, 450D)] // room for the rounded lines
+    [InlineData(432D, 30, 432D)] // only the rounding is too much
+    [InlineData(431D, 28, 420D)] // too small for all lines
+    public void LinesOfAFixedFrameEndInsideIt(double frame, int shown, double height) {
+        string text = string.Join("\n", Enumerable.Repeat("x", 30));
+        OfficeRichTextBlockLayout rich = OfficeTextLayoutEngine.LayoutRichTextBlock(
+            new[] { new OfficeRichTextRun(text, OfficeLength.Points(12D), OfficeColor.Black) },
+            90D, frame, 1.2D, (value, size, _) => (value?.Length ?? 0) * size * 0.5D, wrap: true);
+        OfficeTextBlockLayout plain = OfficeTextLayoutEngine.LayoutTextBlock(text, 12D, 90D, frame, 1.2D, 12D,
+            (value, size) => (value?.Length ?? 0) * size * 0.5D, wrap: true, forceSingleLine: false, shrinkToFit: false, OfficeTextOverflowBehavior.Clip);
+
+        Assert.Equal((shown, shown < 30), (rich.Lines.Count, rich.Clipped));
+        Assert.Equal((shown, shown < 30), (plain.Lines.Count, plain.Clipped));
+        Assert.Equal(height, rich.Height, 6);
+        Assert.Equal(height, plain.Height, 6);
+        Assert.Equal(height, rich.Lines.Sum(line => line.LineHeight), 6);
+        Assert.Equal(height, plain.Lines.Count * plain.LineHeight, 6);
+    }
+
     [Fact]
     public void UnwrappedShrinkToFitIncludesAndScalesParagraphIndentation() {
         var runs = new[] {

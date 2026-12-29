@@ -166,7 +166,7 @@ namespace OfficeIMO.Word.Html {
                                 var secId = element.GetAttribute("id");
                                 if (!string.IsNullOrEmpty(secId)) {
                                     var paragraph = GetFirstGeneratedParagraph(newSection, null, headerFooter, scopeMark) ?? newSection.AddParagraph("");
-                                    WordBookmark.AddBookmark(paragraph, $"section:{secId}");
+                                    WordBookmark.AddPosition(paragraph, $"section:{secId}");
                                 }
                             } else {
                                 ScopeMark scopeMark = MarkScope(section, cell, headerFooter);
@@ -197,7 +197,7 @@ namespace OfficeIMO.Word.Html {
                                 var secId = element.GetAttribute("id");
                                 if (!string.IsNullOrEmpty(secId)) {
                                     var paragraph = GetFirstGeneratedParagraph(section, cell, headerFooter, scopeMark) ?? AddParagraphInScope(section, cell, headerFooter);
-                                    WordBookmark.AddBookmark(paragraph, $"section:{secId}");
+                                    WordBookmark.AddPosition(paragraph, $"section:{secId}");
                                 }
                             }
                             break;
@@ -232,7 +232,7 @@ namespace OfficeIMO.Word.Html {
                             var id = element.GetAttribute("id");
                             if (!string.IsNullOrEmpty(id)) {
                                 var paragraph = GetFirstGeneratedParagraph(section, cell, headerFooter, scopeMark) ?? AddParagraphInScope(section, cell, headerFooter);
-                                WordBookmark.AddBookmark(paragraph, $"{element.TagName.ToLowerInvariant()}:{id}");
+                                WordBookmark.AddPosition(paragraph, $"{element.TagName.ToLowerInvariant()}:{id}");
                             }
                             var generatedParagraphs = GetMaterializedContainerParagraphs(
                                 element,

@@ -1413,6 +1413,11 @@ internal static partial class PdfTextDiagnostics {
         }
     }
 
+    /// <summary>Whether the font has a default Latin substitution that the managed shaper declines, which any of its text may report.</summary>
+    internal static bool DeclinesLatinDefaults(PdfTrueTypeFontProgram font) =>
+        GetLayoutInfo(font.SharedIdentity, font.FontDataForInspection, font.FontName)?.LatinSubstitution is { } substitution
+        && !substitution.CanApplyLatinDefaults(OfficeTextFeatureSettings.Default, default);
+
     // Some fonts expose fi and friends only through GSUB, without U+FB01
     // and its neighbors in the cmap. Keep the presentation route when covered.
     internal static bool NeedsLatinSubstitution(string text, object identity, byte[] fontData, string fontName,

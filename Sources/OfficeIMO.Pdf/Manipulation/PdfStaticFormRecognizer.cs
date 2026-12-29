@@ -23,7 +23,7 @@ internal static partial class PdfStaticFormRecognizer {
             ?? Enumerable.Range(1, document.Pages.Count).ToArray();
         pageNumbers = pageNumbers.Distinct().ToArray();
         if (pageNumbers.Length > effective.MaxPages) {
-            throw PdfReadLimit.Exceeded(nameof(effective.MaxPages), effective.MaxPages, pageNumbers.Length);
+            throw PdfReadLimit.ExceededOption(nameof(PdfStaticFormRecognitionOptions), nameof(effective.MaxPages), effective.MaxPages, pageNumbers.Length);
         }
         IReadOnlyList<PdfStaticFormTextEvidence> suppliedText = ocrText ?? Array.Empty<PdfStaticFormTextEvidence>();
         if (suppliedText.Count > effective.MaxOcrTextItems) {

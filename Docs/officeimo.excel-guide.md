@@ -1347,7 +1347,14 @@ in memory, so the option saves nothing there.
 
 ### Validation lists and typed reads
 
-Inline lists allow up to 255 characters between the enclosing quotes, including commas. Editing a prompt preserves a longer imported source. Use a worksheet range or named range for longer lists or items containing commas. Rules whose formulas refer to another worksheet are stored in the Office 2010 validation extension, as Excel does; `GetDataValidations()` reads both forms. `UpdateDataValidations` changes a rule's criteria and messages in place and keeps its range:
+Excel rejects values outside a new rule, with or without an error text. Set `ShowErrorMessage` to `false` in `UpdateDataValidations` to let it accept any value and keep the rule as a hint. `SetDataValidationMessages` keeps that setting unless it gets an error text. Rules read from a file keep the setting of the file.
+
+```csharp
+sheet.Range("B2:B100").Validation().List("Office", "Remote");
+sheet.UpdateDataValidations("B2:B100", rule => rule.ShowErrorMessage = false); // other values are accepted
+```
+
+Inline lists allow up to 4,095 characters, including commas, in XLSX and XLSB, and 255 in XLS. Use a worksheet range or named range for longer lists or items containing commas. A range between the results of functions, such as `INDEX(...):INDEX(...)`, is stored as a defined name of that worksheet, because Excel accepts it only there. An XLS file stores every rule formula that refers to another worksheet this way. A file that already has a list Excel refuses keeps it when it is saved in the same format; other formats leave it out and report it under `LossPolicy`. Rules whose formulas refer to another worksheet are stored in the Office 2010 validation extension, as Excel does; `GetDataValidations()` reads both forms. `UpdateDataValidations` changes a rule's criteria and messages in place and keeps its range:
 
 ```csharp
 sheet.UpdateDataValidations("E2:E500", rule => {

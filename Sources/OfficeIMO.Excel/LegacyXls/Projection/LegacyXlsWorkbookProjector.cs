@@ -1327,6 +1327,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     AppendRawDefinedName(document, definedName);
                 }
             }
+            if (workbook.DefinedNames.Any(static name => name.LocalSheetIndex.HasValue)) document.QualifyImportedSheetNames();
         }
 
         private static bool TrySetNamedRange(ExcelDocument document, LegacyXlsDefinedName definedName, ExcelSheet? scope) {

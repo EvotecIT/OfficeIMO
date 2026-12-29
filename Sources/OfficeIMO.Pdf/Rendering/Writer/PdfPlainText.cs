@@ -11,6 +11,8 @@ namespace OfficeIMO.Pdf;
 /// It accepts only text that default Latin shaping leaves on its nominal glyphs, with kerning that each pair decides alone;
 /// the shaped run is then the one the general shaper returns. Such text also has nothing to report: the font covers every
 /// character, no ligature applies to it, and it has no marks or directional letters.
+/// The nominal tables serve the shaping modes without OpenType features: they never kern, and leave text with a standard
+/// ligature sequence to the general encoder.
 /// </remarks>
 internal sealed class PdfPlainText {
     internal const int CharacterCount = '~' - FirstCharacter + 1;
@@ -21,20 +23,21 @@ internal sealed class PdfPlainText {
     private const int MaximumAdjustment = 1 << 27;
     private static readonly string[] CharacterText = CreateCharacterText();
 
-    private readonly OfficePlainLatinShaping _shaping;
+    private readonly OfficePlainLatinShaping? _shaping;
     private readonly int _unitsPerEm;
     private readonly int[] _glyphs = new int[CharacterCount];
     private readonly int[] _widths = new int[CharacterCount];
     private readonly bool[] _keptAtEnd = new bool[CharacterCount];
     private readonly int[] _pairs = new int[CharacterCount * CharacterCount];
 
-    private PdfPlainText(PdfTrueTypeFontProgram font, OfficePlainLatinShaping shaping) {
+    private PdfPlainText(PdfTrueTypeFontProgram font, OfficePlainLatinShaping? shaping) {
         _shaping = shaping;
         _unitsPerEm = font.UnitsPerEm;
         for (int index = 0; index < CharacterCount; index++) {
             char character = (char)(FirstCharacter + index);
-            if (!shaping.TryGetGlyph(character, out int glyph, out bool kept) || glyph >= font.GlyphCount ||
-                !font.TryGetGlyphId(character, out int mapped) || mapped != glyph) continue;
+            if (!font.TryGetGlyphId(character, out int glyph) || glyph <= 0 || glyph >= font.GlyphCount) continue;
+            bool kept = true;
+            if (shaping != null && (!shaping.TryGetGlyph(character, out int shaped, out kept) || shaped != glyph)) continue;
             _glyphs[index] = glyph;
             _widths[index] = font.GetGlyphWidth1000(glyph);
             _keptAtEnd[index] = kept;
@@ -46,6 +49,10 @@ internal sealed class PdfPlainText {
         OfficePlainLatinShaping? shaping = OfficeManagedTextShapingProvider.TryCreatePlainLatinShaping(font.FontName, font.FontDataForInspection, font.UnitsPerEm);
         return shaping == null ? null : new PdfPlainText(font, shaping);
     }
+
+    /// <summary>Creates the tables for text written one glyph per character, or null when such text can have something to report.</summary>
+    internal static PdfPlainText? TryCreateNominal(PdfTrueTypeFontProgram font) =>
+        font.HasTracking || font.HasBitmapColorGlyphs || PdfTextDiagnostics.DeclinesLatinDefaults(font) ? null : new PdfPlainText(font, null);
 
     /// <summary>Whether these options shape text with the font's default Latin features and record what it uses.</summary>
     internal static bool Accepts(in PdfTextShapingOptions options) =>
@@ -129,7 +136,9 @@ internal sealed class PdfPlainText {
     private int ReadPair(int left, int right, ref int known) {
         char first = (char)(FirstCharacter + left), second = (char)(FirstCharacter + right);
         int pair = PairRead;
-        if (_shaping.TryGetPair(first, _glyphs[left], second, _glyphs[right], out int adjustment, out bool kept) &&
+        if (_shaping == null) {
+            if (!(first == 'f' && second is 'f' or 'i' or 'l')) pair |= PairIndependent | PairKept;
+        } else if (_shaping.TryGetPair(first, _glyphs[left], second, _glyphs[right], out int adjustment, out bool kept) &&
             adjustment is > -MaximumAdjustment and < MaximumAdjustment) {
             pair |= PairIndependent | adjustment << PairAdjustmentShift;
             // These sequences are reported when the font offers ligatures, whether or not a lookup covers them.

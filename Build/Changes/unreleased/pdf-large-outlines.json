@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Reading, editing and merging a PDF keeps all of its bookmarks; before, only the first 2,048 and 64 levels were kept. An outline nested more than 256 levels deep is refused instead of written back shorter.",
+  "pr": 5154
+}

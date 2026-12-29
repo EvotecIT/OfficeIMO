@@ -186,7 +186,10 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 return default;
             }
 
-            if (valType == 3) formula1 = XlsbFutureFunctions.ExpandLongText(formula1);
+            if (valType == 3) {
+                formula1 = XlsbFutureFunctions.ExpandLongText(formula1);
+                if (ExcelSheet.ReadRefusedListReason(formula1) != null) _owner.Sheet.HasRefusedLists = true;
+            }
             bool extended = _extended || valType == 3 && XlsbFutureFunctions.IsLongTextConstant(formula1);
             OfficeXmlNode validation = extended ? _owner.CreateExtension("dataValidation") : XlsbWorksheetMarkup.Create(_current, "dataValidation");
             if (valType != 0) validation.SetAttribute("type", W.Types[valType]);

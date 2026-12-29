@@ -3243,6 +3243,23 @@ Describe 'Excel DSL surface' {
         $worksheetXml | Should -Not -Match 'showErrorMessage="(?:1|true)"'
     }
 
+    It 'makes Excel reject values outside a new rule until the alert is switched off' {
+        $path = Join-Path $TestDrive 'DslExcelDataValidationAlert.xlsx'
+        New-OfficeExcel -Path $path {
+            Add-OfficeExcelSheet -Name 'Data' -Content {
+                Add-OfficeExcelValidation -Type List -Range 'A1' -Values 'New', 'Done'
+                Add-OfficeExcelValidation -Type List -Range 'B1' -Values 'New', 'Done' -Prompt 'Pick one'
+                Add-OfficeExcelValidation -Type List -Range 'C1' -Values 'New', 'Done'
+                Set-OfficeExcelValidation -Range 'C1' -ShowErrorMessage:$false
+                Set-OfficeExcelValidation -Range 'A1' -Prompt 'Pick one'
+                Set-OfficeExcelValidation -Range 'C1' -Prompt 'Pick one'
+            }
+        } | Out-Null
+
+        $alerts = foreach ($cell in 'A1', 'B1', 'C1') { (Get-OfficeExcelValidation -Path $path -Sheet Data -Range $cell).ShowErrorMessage }
+        $alerts | Should -Be @($true, $true, $false)
+    }
+
     It 'preserves omitted prompt and error fields per matched data validation rule' {
         $path = Join-Path $TestDrive 'DslExcelDataValidationMessages.PerRule.xlsx'
         $rows = @(

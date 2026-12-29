@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5157,
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Turned pictures and shapes get the room their corners need, so Word no longer cuts them off, and the header text of table styles keeps its light color after `ApplyTheme`."
+}

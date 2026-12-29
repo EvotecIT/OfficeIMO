@@ -11,6 +11,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Single(document.DatePickers);
                 Assert.Equal(DateTime.Today.Date, dp.Date?.Date);
+                Assert.Equal(DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), dp.Text);
                 Assert.Equal("DPTag", dp.Tag);
                 Assert.Equal("DP", dp.Alias);
 

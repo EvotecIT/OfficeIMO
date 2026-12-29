@@ -41,32 +41,15 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
         }
 
         private static void ProjectList(ExcelSheet sheet, LegacyXlsDataValidation validation) {
-            if (validation.ListItems.Count == 0
-                && string.IsNullOrWhiteSpace(validation.ListSourceRange)
-                && string.IsNullOrWhiteSpace(validation.ListSourceName)) {
+            if (validation.ListItems.Count == 0 && string.IsNullOrWhiteSpace(validation.Formula1)) {
                 return;
             }
 
             string range = ToRange(validation);
-            string formula;
-            if (validation.ListItems.Count > 0) {
-                formula = "\"" + string.Join(",", validation.ListItems.Select(item => item.Replace("\"", "\"\""))) + "\"";
-            } else if (!string.IsNullOrWhiteSpace(validation.ListSourceRange)) {
-                string sourceRange = validation.ListSourceRange!.Trim();
-                if (sourceRange.StartsWith("=", StringComparison.Ordinal)) {
-                    sourceRange = sourceRange.Substring(1).Trim();
-                }
-
-                if (!string.IsNullOrWhiteSpace(validation.ListSourceSheetName)) {
-                    sourceRange = ExcelChartUtils.EnsureSheetQualifiedRange(validation.ListSourceSheetName!.Trim(), sourceRange);
-                }
-
-                formula = "=" + sourceRange;
-            } else {
-                string sourceName = validation.ListSourceName!.Trim();
-                formula = sourceName.StartsWith("=", StringComparison.Ordinal) ? sourceName : "=" + sourceName;
-            }
-
+            // The formula keeps the $ signs, without which every row would read its choices one row lower.
+            string formula = validation.ListItems.Count > 0
+                ? "\"" + string.Join(",", validation.ListItems.Select(item => item.Replace("\"", "\"\""))) + "\""
+                : "=" + validation.Formula1.Trim().TrimStart('=');
             AppendValidation(sheet, validation, range, "list", null, formula);
         }
 

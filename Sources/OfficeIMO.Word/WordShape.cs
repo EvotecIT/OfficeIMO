@@ -24,6 +24,8 @@ namespace OfficeIMO.Word {
                 return ShapesIn(drawing).Skip(_shapeIndex).FirstOrDefault();
             }
         }
+        /// <summary>The frame when it holds only this shape. In a group or canvas, it belongs to all shapes together.</summary>
+        private OfficeXmlNode OwnFrame => DrawingShapeNode.Parent.Is(WordXml.A, "graphicData") ? WordDrawingOccurrence.FrameOf(ShapeDrawingNode) : default;
         internal OfficeXmlNode ShapeRunNode => _wordParagraph.InlineRunNode;
 
         internal WordShape(WordParagraph paragraph, OfficeXmlNode occurrence, OfficeXmlNode selectedShape = default) {
@@ -417,12 +419,16 @@ namespace OfficeIMO.Word {
                     int? angle = value.HasValue
                         ? checked((int)Math.Round(value.Value * DrawingAngleUnitsPerDegree, MidpointRounding.AwayFromZero)) : null;
                     OfficeXmlNode transform = angle.HasValue ? properties.GetOrPrependChild(WordXml.A, "xfrm") : properties.Child(WordXml.A, "xfrm");
+                    OfficeXmlNode frame = OwnFrame;
+                    (long, long) room = WordRotatedFrame.Room(frame, Rotation);
                     if (!transform.IsNone) transform.SetInt32Attribute("rot", angle);
-                    // Readers without DrawingML shapes take the older copy of the same shape.
-                    OfficeXmlNode picture = !_selectedShape.IsNone ? default : ShapeDrawingNode.Ancestor(WordXml.Mc, "AlternateContent")
-                        .Child(WordXml.Mc, "Fallback").DescendantElements().FirstOrDefault(node => node.IsW("pict"));
-                    OfficeXmlNode[] copies = picture.IsNone ? [] : picture.Elements()
-                        .Where(node => node.NamespaceId == WordXml.V && node.Attribute("style") != null).ToArray();
+                    if (!frame.IsNone) WordRotatedFrame.Update(frame, room, WordRotatedFrame.Room(frame, Rotation));
+                    // Readers without DrawingML shapes take the older copy of the same shape. With several shapes in the block,
+                    // nothing says which copy belongs to this one.
+                    OfficeXmlNode alternate = frame.IsNone ? default : ShapeDrawingNode.Ancestor(WordXml.Mc, "AlternateContent");
+                    OfficeXmlNode[] copies = alternate.IsNone || alternate.Child(WordXml.Mc, "Choice").DescendantElements().Count(node => node.IsW("drawing")) != 1 ? [] :
+                        alternate.Child(WordXml.Mc, "Fallback").DescendantElements().Where(node => node.IsW("pict")).SelectMany(picture => picture.Elements())
+                            .Where(node => node.NamespaceId == WordXml.V && node.Attribute("style") != null).ToArray();
                     if (copies.Length == 1)
                         copies[0].SetAttribute("style", WithStyleValue(copies[0].Attribute("style"), "rotation",
                             value.HasValue ? OfficeIMO.Core.Internal.OfficeRoundTripText.FormatPositional(value.Value) : null));

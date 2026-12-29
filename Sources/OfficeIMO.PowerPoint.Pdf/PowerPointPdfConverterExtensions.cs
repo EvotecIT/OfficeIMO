@@ -220,8 +220,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 return;
             }
         } else if (background.Kind == PptCore.PowerPointSlideBackgroundKind.LinearGradient) {
-            OfficeLinearGradient? gradient = CreateLinearGradient(background.GradientStartColor, background.GradientEndColor, background.GradientAngleDegrees ?? 0D);
-            if (gradient != null) {
+            if (background.CreateGradient(pageWidth, pageHeight) is { } gradient) {
                 OfficeColor fallbackColor = gradient.Stops[0].Color;
                 RenderBackgroundShape(canvas, pageWidth, pageHeight, fallbackColor, gradient);
                 return;
@@ -550,13 +549,4 @@ public static partial class PowerPointPdfConverterExtensions {
             ? null
             : PdfCore.PdfStandardFont.Helvetica;
     }
-
-    private static OfficeLinearGradient? CreateLinearGradient(OfficeColor? start, OfficeColor? end, double angleDegrees) {
-        if (!start.HasValue || !end.HasValue) {
-            return null;
-        }
-
-        return OfficeLinearGradient.FromAngle(start.Value, end.Value, angleDegrees);
-    }
-
 }

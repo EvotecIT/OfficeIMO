@@ -4,9 +4,24 @@
   "id": "excel",
   "title": "OfficeIMO.Excel",
   "packages": [
-    "OfficeIMO.Excel"
+    "OfficeIMO.Excel",
+    "PSWriteOffice"
   ],
   "entries": [
+    {
+      "id": "excel-validation-error-alert",
+      "title": "New validation rules reject other values",
+      "action": "behavior",
+      "new": [
+        "ExcelDataValidation.ShowErrorMessage"
+      ],
+      "replacement": "A rule added without an error text used to let any value through. Excel now rejects values outside every new rule, and `new ExcelDataValidation()` has `ShowErrorMessage` on. Setting only a prompt with `SetDataValidationMessages` no longer switches the alert off. Where a rule is only a hint, set `ShowErrorMessage` to `false` in `UpdateDataValidations`; in PowerShell, use `Set-OfficeExcelValidation -ShowErrorMessage:$false`. Rules read from a file keep the setting of the file.",
+      "example": {
+        "language": "csharp",
+        "before": "sheet.Range(\"B2:B100\").Validation().List(\"Office\", \"Remote\"); // other values were accepted",
+        "after": "sheet.Range(\"B2:B100\").Validation().List(\"Office\", \"Remote\");\nsheet.UpdateDataValidations(\"B2:B100\", rule => rule.ShowErrorMessage = false);"
+      }
+    },
     {
       "id": "excel-note-or-thread",
       "title": "A cell takes either a note or one thread",

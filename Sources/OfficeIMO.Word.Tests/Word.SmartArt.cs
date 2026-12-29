@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Drawing.Diagrams;
 using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenXml;
 using Xunit;
@@ -7,7 +8,7 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Word {
         public static IEnumerable<object[]> SmartArtTypesWithLayouts() {
-            yield return new object[] { WordSmartArtType.BasicProcess, "urn:microsoft.com/office/officeart/2005/8/layout/default" };
+            yield return new object[] { WordSmartArtType.BasicProcess, "urn:microsoft.com/office/officeart/2005/8/layout/process1" };
             yield return new object[] { WordSmartArtType.Hierarchy, "urn:microsoft.com/office/officeart/2005/8/layout/hierarchy1" };
             yield return new object[] { WordSmartArtType.Cycle, "urn:microsoft.com/office/officeart/2005/8/layout/cycle2" };
             yield return new object[] { WordSmartArtType.PictureOrgChart, "urn:microsoft.com/office/officeart/2005/8/layout/pictureorgchart" };
@@ -94,6 +95,26 @@ namespace OfficeIMO.Tests {
                 var sa = document.SmartArts.Single();
                 Assert.Equal("Hello", sa.GetNodeText(0));
             }
+        }
+
+        [Theory]
+        [InlineData(OfficeDiagramKind.Process, "lin")]
+        [InlineData(OfficeDiagramKind.ContinuousBlockProcess, "lin")]
+        [InlineData(OfficeDiagramKind.Cycle, "cycle")]
+        [InlineData(OfficeDiagramKind.Hierarchy, "hierChild")]
+        [InlineData(OfficeDiagramKind.PictureOrgChart, "hierChild")]
+        public void SmartArtLabelsReplaceTheirPlaceholdersAndTheLayoutHasAnAlgorithm(OfficeDiagramKind kind, string algorithm) {
+            using WordDocument document = WordDocument.Create();
+            WordSmartArt art = document.AddSmartArt(kind);
+            art.ReplaceTexts(Enumerable.Range(1, art.NodeCount).Select(index => "Step " + index));
+            if (art.CanModifyNodes) art.AddNode("Last");
+
+            using WordprocessingDocument saved = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+            MainDocumentPart main = saved.MainDocumentPart!;
+            Assert.DoesNotContain(main.DiagramDataParts.Single().DataModelRoot!.Descendants<PropertySet>(), set => set.Placeholder?.Value == true);
+            LayoutDefinition layout = main.DiagramLayoutDefinitionParts.Single().LayoutDefinition!;
+            Assert.Equal(algorithm, layout.Descendants<Algorithm>().First().Type!.InnerText);
+            Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(saved));
         }
 
         [Theory]

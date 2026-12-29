@@ -665,15 +665,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private static int ReadRowSpan(string? value, IReadOnlyList<TableFormattingRow> rows, int rowIndex) {
         if (!HtmlIntegerSemantics.TryParseNonNegativeInteger(value, out int requested) || requested == 1) return 1;
-        int maximum = CountRowsRemainingInGroup(rows, rowIndex);
-        if (requested == 0) return maximum;
-        return Math.Max(1, Math.Min(requested, maximum));
+        // Zero spans the rest of the group.
+        return CountRowsRemainingInGroup(rows, rowIndex, requested == 0 ? int.MaxValue : requested);
     }
 
-    private static int CountRowsRemainingInGroup(IReadOnlyList<TableFormattingRow> rows, int rowIndex) {
+    private static int CountRowsRemainingInGroup(IReadOnlyList<TableFormattingRow> rows, int rowIndex, int limit) {
         IElement? group = rows[rowIndex].GroupElement;
         int count = 0;
-        for (int index = rowIndex; index < rows.Count && ReferenceEquals(rows[index].GroupElement, group); index++) count++;
+        for (int index = rowIndex; count < limit && index < rows.Count && ReferenceEquals(rows[index].GroupElement, group); index++) count++;
         return Math.Max(1, count);
     }
 
