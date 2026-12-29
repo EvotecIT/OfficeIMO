@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Documents and presentations with a bubble chart open in Word and PowerPoint. Since 4.0 both refused the whole file or offered to repair it."
+}
