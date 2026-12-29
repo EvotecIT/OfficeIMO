@@ -90,6 +90,20 @@ namespace OfficeIMO.Excel {
                 return read(source);
             }
 
+            /// <summary>Reads from the chunks the package is still kept in; false when it is an array or was released.</summary>
+            internal bool TryReadChunks<T>(Func<Stream, T> read, out T value) {
+                // The chunks have one read position, so only one reader uses it at a time.
+                lock (_gate) {
+                    if (_bytes == null && _chunks is { } chunks) {
+                        chunks.Position = 0;
+                        value = read(chunks);
+                        return true;
+                    }
+                }
+                value = default!;
+                return false;
+            }
+
             /// <summary>Writes a held package at the destination's position.</summary>
             internal void CopyTo(Stream destination, CancellationToken cancellationToken) {
                 if (!TryGetHeldChunks(destination, out LimitedMemoryStream chunks, out byte[] bytes)) {

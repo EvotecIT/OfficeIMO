@@ -84,20 +84,51 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void ANewWorkbookSavedToAStreamCanBeSavedAgainToFilesOfEitherType() {
+            string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "officeimo-" + Guid.NewGuid().ToString("N"))).FullName;
+            try {
+                using var document = ExcelDocument.Create();
+                FillLargeSheet(document);
+                using var stream = new MemoryStream();
+                document.Save(stream);
+                byte[] first = stream.ToArray();
+
+                string copy = Path.Combine(folder, "copy.xlsx"), file = Path.Combine(folder, "file.xlsx"), template = Path.Combine(folder, "file.xltx");
+                document.SaveCopy(copy);
+                document.Save(file);
+                document.Save(template);
+
+                Assert.Equal(first, File.ReadAllBytes(copy));
+                using (var resaved = ExcelDocument.Load(file)) {
+                    Assert.Equal((double)Rows, resaved.Sheets[0].Cell(Rows, 1).GetValue().Value);
+                }
+                Assert.Contains("spreadsheetml.template.main+xml", PackageEntries.ReadText(File.ReadAllBytes(template), "[Content_Types].xml"));
+                using var saved = ExcelDocument.Load(template);
+                Assert.Equal((double)Rows, saved.Sheets[0].Cell(Rows, 1).GetValue().Value);
+            } finally {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+
         // Random text barely compresses, so the package spans more than one of the megabyte chunks it is built in.
         private static byte[] CreateLargeWorkbook() {
+            using var document = ExcelDocument.Create();
+            FillLargeSheet(document);
+            byte[] package = document.ToBytes();
+            Assert.True(package.Length > 2 * 1024 * 1024);
+            return package;
+        }
+
+        private static void FillLargeSheet(ExcelDocument document) {
             var random = new Random(11);
             var bytes = new byte[48];
-            using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             for (int row = 1; row <= Rows; row++) {
                 random.NextBytes(bytes);
                 sheet.Cell(row, 1).Value(row);
                 sheet.Cell(row, 2).Value(Convert.ToBase64String(bytes));
             }
-            byte[] package = document.ToBytes();
-            Assert.True(package.Length > 2 * 1024 * 1024);
-            return package;
         }
 
         private static void AssertWorkbook(byte[] package, string title, double firstCell) {

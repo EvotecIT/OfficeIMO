@@ -84,22 +84,44 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The workbook's owned content type and whether its relationships name a VBA project.</summary>
         private bool TryReadDeferredDocumentType(out ExcelDocumentType type, out bool hasMacros) {
-            bool available = TryReadOwnedPackage((package, workbook) => {
-                string? contentType = package.GetContentType(workbook.WorkbookPartName);
-                ExcelDocumentType? known = contentType?.ToLowerInvariant() switch {
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml" => ExcelDocumentType.Workbook,
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.template.main+xml" => ExcelDocumentType.Template,
-                    "application/vnd.ms-excel.sheet.macroenabled.main+xml" => ExcelDocumentType.MacroEnabledWorkbook,
-                    "application/vnd.ms-excel.template.macroenabled.main+xml" => ExcelDocumentType.MacroEnabledTemplate,
-                    "application/vnd.ms-excel.addin.macroenabled.main+xml" => ExcelDocumentType.AddIn,
-                    _ => null
-                };
-                bool macros = package.GetRelatedPartName(workbook.WorkbookPartName, VbaProjectRelationshipType) != null;
-                return (known, macros);
-            }, out var result);
-            type = result.known ?? ExcelDocumentType.Workbook;
-            hasMacros = result.macros;
-            return available && result.known.HasValue;
+            bool available = TryReadWorkbookTypeInfo(out string? contentType, out hasMacros);
+            ExcelDocumentType? known = contentType?.ToLowerInvariant() switch {
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml" => ExcelDocumentType.Workbook,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.template.main+xml" => ExcelDocumentType.Template,
+                "application/vnd.ms-excel.sheet.macroenabled.main+xml" => ExcelDocumentType.MacroEnabledWorkbook,
+                "application/vnd.ms-excel.template.macroenabled.main+xml" => ExcelDocumentType.MacroEnabledTemplate,
+                "application/vnd.ms-excel.addin.macroenabled.main+xml" => ExcelDocumentType.AddIn,
+                _ => null
+            };
+            type = known ?? ExcelDocumentType.Workbook;
+            return available && known.HasValue;
+        }
+
+        /// <summary>
+        /// The workbook part's content type and whether it names a VBA project. A package just saved is read in the chunks
+        /// it was built in, so saving it again to a path does not join them into one array first.
+        /// </summary>
+        private bool TryReadWorkbookTypeInfo(out string? contentType, out bool hasMacros) {
+            var (available, info) = Locking.ExecuteRead(EnsureLock(), () => {
+                lock (_deferredOpenGate) {
+                    ThrowIfDisposed();
+                    if (_deferredWorkbook is not { } workbook) return (false, default((string?, bool)));
+                    if (_editableWorkbookPackage == null
+                        && Volatile.Read(ref _ownedWorkbookSnapshot) is { } saved
+                        && saved.TryReadChunks(source => {
+                            using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
+                            return (package.GetContentType(workbook.WorkbookPartName),
+                                package.GetRelatedPartName(workbook.WorkbookPartName, VbaProjectRelationshipType) != null);
+                        }, out (string?, bool) read)) {
+                        return (true, read);
+                    }
+                    OfficeOpcEditablePackage editable = GetEditableWorkbookPackage();
+                    return (true, (editable.GetContentType(workbook.WorkbookPartName),
+                        editable.GetRelatedPartName(workbook.WorkbookPartName, VbaProjectRelationshipType) != null));
+                }
+            });
+            (contentType, hasMacros) = info;
+            return available;
         }
     }
 }

@@ -417,11 +417,8 @@ namespace OfficeIMO.Excel {
         }
 
         private string? ReadDeferredMainContentType() {
-            TryReadOwnedPackage((package, workbook) => {
-                string? contentType = package.GetContentType(workbook.WorkbookPartName);
-                return WorkbookMainContentTypes.FirstOrDefault(type => string.Equals(type, contentType, StringComparison.OrdinalIgnoreCase));
-            }, out string? type);
-            return type;
+            TryReadWorkbookTypeInfo(out string? contentType, out _);
+            return WorkbookMainContentTypes.FirstOrDefault(type => string.Equals(type, contentType, StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>Reports the owned save once its destination holds the package, unless another save reported meanwhile.</summary>
