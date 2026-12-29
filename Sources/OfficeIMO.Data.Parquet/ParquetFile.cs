@@ -68,7 +68,7 @@ public static class ParquetFile {
             Columns = options.Columns?.ToArray(), RowGroups = options.RowGroups?.ToArray(), MaxInputBytes = options.MaxInputBytes,
             MaxRowGroups = options.MaxRowGroups, MaxFooterBytes = options.MaxFooterBytes, MaxMetadataItems = options.MaxMetadataItems,
             MaxPageBytes = options.MaxPageBytes, MaxRowsPerGroup = options.MaxRowsPerGroup, MaxDecompressedBytes = options.MaxDecompressedBytes,
-            MaxBufferedBytes = options.MaxBufferedBytes, TemporalAsInteger = options.TemporalAsInteger
+            MaxBufferedBytes = options.MaxBufferedBytes, TemporalAsInteger = options.TemporalAsInteger, WideDecimalAsDecimal = options.WideDecimalAsDecimal
         };
         if (settings.MaxInputBytes <= 0 || settings.MaxPageBytes <= 0 || settings.MaxFooterBytes <= 0 || settings.MaxMetadataItems <= 0
             || settings.MaxRowGroups <= 0 || settings.MaxRowsPerGroup <= 0 || settings.MaxDecompressedBytes <= 0 || settings.MaxBufferedBytes <= 0)
@@ -114,7 +114,7 @@ public static class ParquetFile {
     private static long WriteRows(Stream stream, DbDataReader source, IReadOnlyList<ParquetField>? schema,
         ParquetWriterOptions? options, CancellationToken cancellationToken) {
         var fields = schema?.ToArray() ?? (source is ParquetReader parquet ? parquet.Schema.ToArray()
-            : Enumerable.Range(0, source.FieldCount).Select(i => Values.Infer(source.GetName(i), source.GetFieldType(i))).ToArray());
+            : Values.Infer(source));
         if (fields.Length != source.FieldCount) throw new ArgumentException("Schema must match the source column count.", nameof(schema));
         return ParquetWriter.Write(stream, fields, source, options, cancellationToken);
     }

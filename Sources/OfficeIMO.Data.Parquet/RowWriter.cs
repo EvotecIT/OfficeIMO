@@ -59,19 +59,26 @@ internal sealed class RowWriter {
     internal void AppendAll(DbDataReader source) {
         var parquet = source as ParquetReader;
         var getters = new Getter[_flat.Length];
-        for (int i = 0; i < getters.Length; i++) getters[i] = _flat[i] == null ? Getter.Object : ForField(_flat[i]!.Leaf.Field, source.GetFieldType(i));
+        // A source that types each value, as SQLite does, is read as the field's type once the value is known to keep it.
+        Type?[]? checkedTypes = parquet == null && DataReaderValueTypes.VaryByRow(source) ? new Type?[_flat.Length] : null;
+        for (int i = 0; i < getters.Length; i++) {
+            if (_flat[i] == null) continue;
+            ParquetField field = _flat[i]!.Leaf.Field;
+            if (checkedTypes != null) checkedTypes[i] = CheckedType(field.Type);
+            getters[i] = ForField(field, checkedTypes?[i] ?? source.GetFieldType(i));
+        }
         while (true) {
             _file.Token.ThrowIfCancellationRequested();
             if (!(parquet != null ? parquet.Read(_file.Token) : source.Read())) break;
             if (source.FieldCount != _flat.Length) throw new InvalidDataException("A row does not match the source column count.");
             Mark();
-            AddValues(source, getters);
+            AddValues(source, getters, checkedTypes);
             MoveIfOverflowing();
             EndRow();
         }
     }
 
-    private void AddValues(DbDataReader source, Getter[] getters) {
+    private void AddValues(DbDataReader source, Getter[] getters, Type?[]? checkedTypes) {
         _rowBudget.Reset(_file.Options.MaxBufferedBytes);
         for (int i = 0; i < _flat.Length; i++) {
             ColumnBuffer? chunk = _flat[i];
@@ -83,6 +90,7 @@ internal sealed class RowWriter {
                 AddNull(chunk);
                 continue;
             }
+            if (checkedTypes?[i] is Type type) DataReaderValueTypes.ThrowIfReadChangesValue(source, i, type);
             switch (getters[i]) {
                 case Getter.Boolean: chunk.AddBoolean(source.GetBoolean(i)); break;
                 case Getter.Int32: chunk.AddInt32(source.GetInt32(i)); break;
@@ -90,10 +98,27 @@ internal sealed class RowWriter {
                 case Getter.Single: chunk.AddSingle(source.GetFloat(i)); break;
                 case Getter.Double: chunk.AddDouble(source.GetDouble(i)); break;
                 case Getter.String: chunk.AddBytes(Wire.Utf8.GetBytes(source.GetString(i))); break;
-                default: chunk.AddValue(source.GetValue(i)); break;
+                default: chunk.AddValue(checkedTypes == null ? source.GetValue(i) : Convert(source, i, chunk.Leaf.Field.Type)); break;
             }
         }
     }
+
+    private static Type? CheckedType(ParquetType type) => type switch {
+        ParquetType.Boolean => typeof(bool),
+        ParquetType.Int32 => typeof(int),
+        ParquetType.Int64 => typeof(long),
+        ParquetType.Double => typeof(double),
+        ParquetType.String => typeof(string),
+        ParquetType.Binary => typeof(byte[]),
+        _ => null
+    };
+
+    /// <summary>Reads a decimal or date, which SQLite stores as a number or text, through the source's own conversion.</summary>
+    private static object Convert(DbDataReader source, int ordinal, ParquetType type) => type switch {
+        ParquetType.Decimal => source.GetDecimal(ordinal),
+        ParquetType.Date or ParquetType.TimestampMillis or ParquetType.TimestampMicros => source.GetDateTime(ordinal),
+        _ => source.GetValue(ordinal)
+    };
 
     internal void Finish() {
         Flush();

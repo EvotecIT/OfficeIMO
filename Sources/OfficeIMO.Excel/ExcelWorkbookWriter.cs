@@ -97,12 +97,8 @@ public sealed class ExcelWorkbookWriter : IDisposable {
             string[] headers = ExcelSheet.BuildReaderHeaders(reader);
             EnsureNoActiveTable();
             var rows = new ExcelDocument.SynchronousRows<IDataRecord>(ReadRows(reader));
-            return _workbook.WriteTable(name, rows, headers, (writer, row) => {
-                for (int column = 0; column < headers.Length; column++) {
-                    if (row.IsDBNull(column)) writer.WriteBlank();
-                    else writer.Write(row.GetValue(column));
-                }
-            }, cancellationToken, includeHeaderRow).GetAwaiter().GetResult();
+            return _workbook.WriteTable(name, rows, headers, new ExcelReaderRowValues(reader, headers.Length).WriteRow,
+                cancellationToken, includeHeaderRow).GetAwaiter().GetResult();
         } catch { _workbook.Abort(); throw; }
     }
 
