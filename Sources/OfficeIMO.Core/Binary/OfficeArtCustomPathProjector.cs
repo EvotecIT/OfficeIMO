@@ -19,6 +19,15 @@ internal static class OfficeArtCustomPathProjector {
 
     internal static bool TryProject(IReadOnlyList<OfficeArtProperty> properties,
         double width, double height, Action<int> accountItems, CancellationToken token,
+        out OfficeArtCustomPathProjection? projection, out OfficeArtCustomPathFailure failure) =>
+        TryProject(properties, width, height, accountItems, token, allowPaintGroups: false, out projection, out failure);
+
+    /// <summary>
+    /// Projects the path. With <paramref name="allowPaintGroups"/> a shape can have several paths, each with its own say about fill
+    /// and line, which <see cref="OfficeArtCustomPathProjection.Groups"/> lists; otherwise such a shape is refused.
+    /// </summary>
+    internal static bool TryProject(IReadOnlyList<OfficeArtProperty> properties,
+        double width, double height, Action<int> accountItems, CancellationToken token, bool allowPaintGroups,
         out OfficeArtCustomPathProjection? projection, out OfficeArtCustomPathFailure failure) {
         projection = null; failure = OfficeArtCustomPathFailure.InvalidData;
         token.ThrowIfCancellationRequested();
@@ -62,6 +71,12 @@ internal static class OfficeArtCustomPathProjector {
             token.ThrowIfCancellationRequested(); accountItems(1); commands.Add(command);
         }
         bool noFill = IsFillDisabled(properties), noLine = IsLineDisabled(properties);
+        bool shapeNoFill = noFill, shapeNoLine = noLine; int groupStart = 0;
+        var groups = new List<OfficeArtCustomPathGroup>();
+        void EndGroup() {
+            if (commands.Count > groupStart) groups.Add(new OfficeArtCustomPathGroup(commands.GetRange(groupStart, commands.Count - groupStart), noFill, noLine));
+            groupStart = commands.Count;
+        }
         if (segmentCount == 0) {
             int kind = Scalar(properties, 0x0144, 1);
             if (kind < 0 || kind > 3 || (kind >= 2 && (pointCount - 1) % 3 != 0)) return false;
@@ -114,7 +129,11 @@ internal static class OfficeArtCustomPathProjector {
                     case 4:
                         // Move-only paths are valid empty geometry, including picture masks.
                         if (count != 0 || !started) return false;
-                        if (index != segmentCount - 1) { failure = OfficeArtCustomPathFailure.PaintGroups; return false; }
+                        EndGroup();
+                        if (index != segmentCount - 1) {
+                            if (!allowPaintGroups) { failure = OfficeArtCustomPathFailure.PaintGroups; return false; }
+                            noFill = shapeNoFill; noLine = shapeNoLine; started = false; break;
+                        }
                         ended = true; break;
                     case 5:
                         int escape = (word >> 8) & 31;
@@ -131,7 +150,8 @@ internal static class OfficeArtCustomPathProjector {
         token.ThrowIfCancellationRequested();
         OfficeShape shape = OfficeShape.Path(Math.Max(.01D, width), Math.Max(.01D, height), commands);
         shape.FillRule = OfficeFillRule.NonZero;
-        projection = new OfficeArtCustomPathProjection(shape, noFill, noLine, guides != null);
+        EndGroup();
+        projection = new OfficeArtCustomPathProjection(shape, noFill, noLine, guides != null, groups);
         failure = OfficeArtCustomPathFailure.None; return true;
     }
 
@@ -165,13 +185,25 @@ internal static class OfficeArtCustomPathProjector {
 }
 
 internal sealed class OfficeArtCustomPathProjection {
-    internal OfficeArtCustomPathProjection(OfficeShape shape, bool noFill, bool noLine, bool usesGuides) {
-        Shape = shape; NoFill = noFill; NoLine = noLine; UsesGuides = usesGuides;
+    internal OfficeArtCustomPathProjection(OfficeShape shape, bool noFill, bool noLine, bool usesGuides, IReadOnlyList<OfficeArtCustomPathGroup> groups) {
+        Shape = shape; NoFill = noFill; NoLine = noLine; UsesGuides = usesGuides; Groups = groups;
     }
     internal OfficeShape Shape { get; }
     internal bool NoFill { get; }
     internal bool NoLine { get; }
     internal bool UsesGuides { get; }
+    /// <summary>The paths of the shape in drawing order.</summary>
+    internal IReadOnlyList<OfficeArtCustomPathGroup> Groups { get; }
+}
+
+/// <summary>One path of a freeform with its own say about fill and line.</summary>
+internal sealed class OfficeArtCustomPathGroup {
+    internal OfficeArtCustomPathGroup(IReadOnlyList<OfficePathCommand> commands, bool noFill, bool noLine) {
+        Commands = commands; NoFill = noFill; NoLine = noLine;
+    }
+    internal IReadOnlyList<OfficePathCommand> Commands { get; }
+    internal bool NoFill { get; }
+    internal bool NoLine { get; }
 }
 
 internal enum OfficeArtCustomPathFailure {

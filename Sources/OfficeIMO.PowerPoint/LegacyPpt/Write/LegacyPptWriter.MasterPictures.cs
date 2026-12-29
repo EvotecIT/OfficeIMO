@@ -50,6 +50,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 byte[] imageBytes;
                 string contentType;
                 if (shape is PowerPointImage picture) {
+                    if (OmitsLoss && TryAddPictureAsFill(catalog, picture)) continue;
                     if (!TryReadPicture(picture, out imageBytes,
                             out string? pictureContentType, out reason)) {
                         failureFeature = PptFeature.RasterPictures;
@@ -67,6 +68,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     }
                     contentType = "image/png";
                 } else {
+                    if (OmitsLoss) AddFillPicture(catalog, shape);
                     continue;
                 }
                 if (!catalog.TryAdd(shape, imageBytes, contentType,

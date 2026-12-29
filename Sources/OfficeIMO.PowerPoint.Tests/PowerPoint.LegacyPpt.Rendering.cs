@@ -1,7 +1,10 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
+using OfficeIMO.Drawing.Binary;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.LegacyPpt;
+using OfficeIMO.PowerPoint.LegacyPpt.Model;
 using OfficeIMO.PowerPoint.OpenXml;
 using Xunit;
 
@@ -92,6 +95,135 @@ public sealed class PowerPointLegacyPptRenderingTests {
         Assert.Equal(source.GeometryPropertiesForExport().Child(OfficeXmlNamespaces.DrawingML, "prstGeom").Attribute("prst"),
             saved.GeometryPropertiesForExport().Child(OfficeXmlNamespaces.DrawingML, "prstGeom").Attribute("prst"));
         Assert.Equal("#FFFFFF", AssertSameSpan(deck.Slides[17], binary.Slides[17], "Style").Color?.ToString());
+    }
+
+    [Fact]
+    public void GradientsPicturesFreeformsAndShadowsKeepTheirLookWhenSavedAsPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Load(Asset("SlideAppearance", "slide-appearance.pptx"));
+        using PowerPointDocument binary = SaveAsPpt(deck);
+        IReadOnlyList<OfficeImageExportResult> before = deck.ToImages(new PowerPointImageExportOptions());
+        IReadOnlyList<OfficeImageExportResult> after = binary.ToImages(new PowerPointImageExportOptions());
+        // Gradients, picture fills, theme shadows, recolored pictures, groups, placeholders, connectors, freeforms and preset shapes.
+        foreach (int slide in new[] { 8, 10, 14, 18, 22, 23, 25, 27, 29, 30, 31, 32, 33 }) {
+            Assert.True(ShareOfChangedBlocks(before[slide - 1].Bytes, after[slide - 1].Bytes) < 0.01D, $"Slide {slide} looks different.");
+        }
+    }
+
+    [Fact]
+    public void TextOfAnAdjustedShapeStaysInItsTextAreaWhenSavedAsPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointTextBox box = slide.AddTextBox("Inside", OfficeLength.Points(50D), OfficeLength.Points(50D), OfficeLength.Points(400D), OfficeLength.Points(100D));
+        OfficeXmlNode geometry = box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(OfficeXmlNamespaces.DrawingML, "prstGeom");
+        geometry.SetAttribute("prst", "plaque");
+        geometry.RemoveChildren(OfficeXmlNamespaces.DrawingML, "avLst");
+        OfficeXmlNode adjustment = geometry.AppendNew(OfficeXmlNamespaces.DrawingML, "avLst").AppendNew(OfficeXmlNamespaces.DrawingML, "gd");
+        adjustment.SetAttribute("name", "adj");
+        adjustment.SetAttribute("fmla", "val 40000");
+        box.OwnerPartRef.MarkEdited();
+        Assert.True(Find(slide.CreateVisualSnapshot(), "Inside").X > 75D);
+        using PowerPointDocument binary = SaveAsPpt(deck);
+        AssertSameSpan(slide, binary.Slides[0], "Inside");
+
+        // The text area keeps its proportion when the opened freeform is resized.
+        PowerPointShape opened = Assert.Single(binary.Slides[0].Shapes);
+        Assert.True(opened.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(OfficeXmlNamespaces.DrawingML, "custGeom").Exists);
+        double before = Find(binary.Slides[0].CreateVisualSnapshot(), "Inside").X - 50D;
+        opened.Width = OfficeLength.Points(800D);
+        Assert.True(Find(binary.Slides[0].CreateVisualSnapshot(), "Inside").X - 50D > before * 1.5D);
+    }
+
+    [Fact]
+    public void PictureOfAGroupThatCannotBeReadIsLeftOutWhenSavedAsPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointSlide slide = deck.AddSlide(PowerPointSlideLayoutType.Blank);
+        PowerPointShape box = AddBox(slide, 100D, 80D);
+        PowerPointImage picture = slide.AddImage(new OfficeRasterImage(4, 4, OfficeColor.Red).ToBytes(OfficeImageExportFormat.Png),
+            OfficeLength.Points(200D), OfficeLength.Points(80D), OfficeLength.Points(50D), OfficeLength.Points(50D));
+        picture.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "blipFill").Child(OfficeXmlNamespaces.DrawingML, "blip")
+            .SetAttribute(OfficeXmlNamespaces.Relationships, "embed", "missing");
+        slide.GroupShapes(new[] { box, picture });
+        using PowerPointDocument binary = SaveAsPpt(deck);
+        Assert.IsNotType<PowerPointImage>(Assert.Single(GroupOf(binary).Shapes));
+    }
+
+    [Theory]
+    [InlineData("100000", 0D, 10D)]
+    [InlineData("90%", -5D, 10D)]
+    [InlineData("50%", 0D, 0D)]
+    public void PictureStoredAsAFillKeepsItsLocksAndTurnedShadowWhenSavedAsPpt(string scale, double x, double y) {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointImage picture = deck.AddSlide(PowerPointSlideLayoutType.Blank).AddImage(new OfficeRasterImage(4, 4, OfficeColor.Red).ToBytes(OfficeImageExportFormat.Png),
+            OfficeLength.Points(200D), OfficeLength.Points(80D), OfficeLength.Points(100D), OfficeLength.Points(100D));
+        picture.Rotation = 90D;
+        OfficeXmlNode properties = picture.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr");
+        properties.Child(OfficeXmlNamespaces.DrawingML, "prstGeom").SetAttribute("prst", "roundRect");
+        // Ten points to the right before the picture is turned.
+        OfficeXmlNode shadow = properties.AppendNew(OfficeXmlNamespaces.DrawingML, "effectLst").AppendNew(OfficeXmlNamespaces.DrawingML, "outerShdw");
+        shadow.SetAttribute("dist", "127000");
+        shadow.SetAttribute("sy", scale);
+        shadow.SetAttribute("algn", "b");
+        shadow.AppendNew(OfficeXmlNamespaces.DrawingML, "srgbClr").SetAttribute("val", "000000");
+        OfficeXmlNode details = picture.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "nvPicPr").Child(OfficeXmlNamespaces.PresentationML, "cNvPicPr");
+        details.RemoveChildren(OfficeXmlNamespaces.DrawingML, "picLocks");
+        details.AppendNew(OfficeXmlNamespaces.DrawingML, "picLocks").SetAttribute("noMove", "1");
+        picture.OwnerPartRef.MarkEdited();
+
+        LegacyPptShape saved = Assert.Single(Assert.Single(LegacyPptDocument.Load(
+            deck.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report })).Slides).Shapes);
+        Assert.NotNull(saved.FillPicture);
+        Assert.True(OfficeArtShapeProtection.Decode(saved.Style.Properties).LockPosition);
+        Assert.Equal(x, Points(0x0205), 0.1D);
+        Assert.Equal(y, Points(0x0206), 0.1D);
+
+        double Points(ushort id) => saved.Style.Properties.Where(property => property.PropertyId == id).Select(property => unchecked((int)property.Value) / 12700D).FirstOrDefault();
+    }
+
+    [Fact]
+    public void GradientStopsWrittenAsPercentagesKeepTheirPlaceWhenSavedAsPpt() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointShape box = AddBox(deck.AddSlide(PowerPointSlideLayoutType.Blank), 0D, 0D);
+        // Over the whole slide, so that the images compare the gradient.
+        box.Width = OfficeLength.Points(960D);
+        box.Height = OfficeLength.Points(540D);
+        OfficeXmlNode properties = box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr");
+        properties.RemoveChildren(OfficeXmlNamespaces.DrawingML, "solidFill");
+        OfficeXmlNode gradient = properties.CreateElement(OfficeXmlNamespaces.DrawingML, "gradFill");
+        properties.Child(OfficeXmlNamespaces.DrawingML, "prstGeom").InsertAfterSelf(gradient);
+        OfficeXmlNode stops = gradient.AppendNew(OfficeXmlNamespaces.DrawingML, "gsLst");
+        foreach ((string position, string color) in new[] { ("0%", "FF0000"), ("75%", "00FF00"), ("100%", "0000FF") }) {
+            OfficeXmlNode stop = stops.AppendNew(OfficeXmlNamespaces.DrawingML, "gs");
+            stop.SetAttribute("pos", position);
+            stop.AppendNew(OfficeXmlNamespaces.DrawingML, "srgbClr").SetAttribute("val", color);
+        }
+        gradient.AppendNew(OfficeXmlNamespaces.DrawingML, "lin").SetAttribute("ang", "0");
+        box.OwnerPartRef.MarkEdited();
+        using PowerPointDocument binary = SaveAsPpt(deck);
+        Assert.Equal(new[] { "0", "75000", "100000" }, Assert.Single(binary.Slides[0].Shapes).XmlElement
+            .Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(OfficeXmlNamespaces.DrawingML, "gradFill")
+            .Child(OfficeXmlNamespaces.DrawingML, "gsLst").Children().ToList().Select(stop => stop.Attribute("pos")));
+        Assert.True(ShareOfChangedBlocks(deck.ToImages(new PowerPointImageExportOptions())[0].Bytes, binary.ToImages(new PowerPointImageExportOptions())[0].Bytes) < 0.01D);
+    }
+
+    // The share of blocks of 4 by 4 pixels whose average color differs clearly, so that moved edges count little.
+    private static double ShareOfChangedBlocks(byte[] expected, byte[] actual) {
+        OfficeRasterImage first = OfficeRasterImage.Load(expected)!, second = OfficeRasterImage.Load(actual)!;
+        Assert.Equal((first.Width, first.Height), (second.Width, second.Height));
+        int changed = 0, total = 0;
+        for (int top = 0; top + 4 <= first.Height; top += 4) {
+            for (int left = 0; left + 4 <= first.Width; left += 4) {
+                int red = 0, green = 0, blue = 0;
+                for (int index = 0; index < 16; index++) {
+                    OfficeColor a = first.GetPixel(left + index % 4, top + index / 4), b = second.GetPixel(left + index % 4, top + index / 4);
+                    red += a.R - b.R;
+                    green += a.G - b.G;
+                    blue += a.B - b.B;
+                }
+                total++;
+                if (Math.Max(Math.Abs(red), Math.Max(Math.Abs(green), Math.Abs(blue))) > 16 * 24) changed++;
+            }
+        }
+        return changed / (double)total;
     }
 
     [Fact]

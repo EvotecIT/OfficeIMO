@@ -40,7 +40,7 @@ namespace OfficeIMO.PowerPoint {
         private OfficeColor? ResolveFirstStop(OfficeXmlNode owner, OfficeXmlNode placeholder = default) =>
             ResolveExportColor(owner.Child(D, "gradFill").Child(D, "gsLst").Child(D, "gs"), placeholder);
 
-        private OfficeColor? ResolveExportColor(OfficeXmlNode color, OfficeXmlNode placeholder = default) {
+        internal OfficeColor? ResolveExportColor(OfficeXmlNode color, OfficeXmlNode placeholder = default) {
             if (color.IsNone) return null;
             PowerPointThemeScope scope = PowerPointThemeScope.For(OwnerSlide?.PartRef ?? OwnerPartRef);
             return OfficeXmlThemeColors.ResolveColor(color, scope.ColorScheme, placeholder, scope.ColorMap);
