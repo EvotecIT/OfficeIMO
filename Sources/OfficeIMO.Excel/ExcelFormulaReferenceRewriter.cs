@@ -242,6 +242,23 @@ namespace OfficeIMO.Excel {
                     + (point.RowAbsolute ? "$" : string.Empty) + Row(point).ToString(System.Globalization.CultureInfo.InvariantCulture);
             });
 
+        /// <summary>Ends the ranges that reach past a smaller grid at its edge. A range that starts past it stays as it is.</summary>
+        internal static string ClipRanges(string formula, int rows, int columns) =>
+            RewriteReferences(formula, match => {
+                ExcelReference range = match.Reference;
+                if (range.Kind == ExcelReferenceKind.Cell || match.HasSpill || StartsOutside(range, rows, columns)) return match.Text;
+                int Row(ExcelReferencePoint point) => range.Kind == ExcelReferenceKind.WholeColumn ? point.Row : Math.Min(point.Row, rows);
+                int Column(ExcelReferencePoint point) => range.Kind == ExcelReferenceKind.WholeRow ? point.Column : Math.Min(point.Column, columns);
+                ExcelReference clipped = range.WithCoordinates(range.Kind, Row(range.Start), Column(range.Start), Row(range.End), Column(range.End));
+                return clipped.Equals(range) ? match.Text : clipped.ToString();
+            });
+
+        /// <summary>Whether a reference starts past the last row or column of a grid.</summary>
+        internal static bool StartsOutside(ExcelReference reference, int rows, int columns) {
+            reference.GetBounds(out int firstRow, out int firstColumn, out _, out _);
+            return firstRow > rows || firstColumn > columns;
+        }
+
         /// <summary>Rewrites complete syntax-validated references while preserving every other token verbatim.</summary>
         internal static string RewriteReferences(
             string formula,

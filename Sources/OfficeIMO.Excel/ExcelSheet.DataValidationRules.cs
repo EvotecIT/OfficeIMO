@@ -211,6 +211,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Moves the rule formulas that .xls records can't hold to names of this sheet.</summary>
         internal void NameRuleFormulasForXls() {
+            const int rows = LegacyXls.Write.LegacyXlsWriter.Biff8MaxRows, columns = LegacyXls.Write.LegacyXlsWriter.Biff8MaxColumns;
             var names = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach ((OfficeXmlNode rule, bool extended) in EnumerateDataValidationRules(WorksheetMetadataRoot).ToList()) {
                 bool isList = rule.Attribute("type") == "list";
@@ -218,7 +219,10 @@ namespace OfficeIMO.Excel {
                     string? formula = ReadDataValidationFormula(rule, extended, part);
                     if (!NeedsNameInXls(formula) || ReadRefusedListReason(isList ? formula : null) != null
                         || !TryGetRuleOrigin(ReadDataValidationReferences(rule, extended), out var origin)) continue;
-                    WriteDataValidationFormula(rule, extended, part, NameRuleFormula(formula!, origin, isList ? "ValidationList" : "ValidationFormula", names));
+                    // A name couldn't hold a reference that starts past the .xls sheet either. The rule keeps it and is left out with its reason.
+                    if (ExcelFormulaReferenceRewriter.FindReferences(formula!).Any(static match => ExcelFormulaReferenceRewriter.StartsOutside(match.Reference, rows, columns))) continue;
+                    formula = ExcelFormulaReferenceRewriter.ClipRanges(formula!, rows, columns);
+                    WriteDataValidationFormula(rule, extended, part, NameRuleFormula(formula, origin, isList ? "ValidationList" : "ValidationFormula", names));
                 }
             }
             if (names.Count != 0) ExcelPartRef.WorksheetForMetadata(this).SaveRoot();
@@ -476,7 +480,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private void ReplaceDataValidationRule(OfficeXmlNode existing, bool extended, ExcelDataValidation rule) {
             string references = ReadDataValidationReferences(existing, extended);
-            if (rule.Formula1 != ReadDataValidationFormula(existing, extended, "formula1")) {
+            if (existing.Attribute("type") != "list" || rule.Formula1 != ReadDataValidationFormula(existing, extended, "formula1")) {
                 rule.Range = references;
                 NameCalculatedRange(rule);
             }

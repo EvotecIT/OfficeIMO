@@ -74,6 +74,15 @@ public sealed class ExcelDataValidationAlertTests {
     }
 
     [Fact]
+    public void A_rule_that_becomes_a_list_gets_a_name_for_its_calculated_range() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Range("C3").Validation().CustomFormula("INDEX($A$1:$A$5,2):$A$4");
+        sheet.UpdateDataValidations("C3", static rule => rule.Type = ExcelDataValidationType.List);
+        Assert.Equal("ValidationList1", Assert.Single(sheet.GetDataValidations()).Formula1);
+    }
+
+    [Fact]
     public void A_calculated_list_can_use_a_name_of_its_own_sheet() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
@@ -139,6 +148,47 @@ public sealed class ExcelDataValidationAlertTests {
         Assert.Equal(new[] { "\"Red,Green\"", "=ValidationList1", "=Choices", "=ValidationList2", "ValidationFormula1", "=$H$2:$H$6", "=ValidationList1" },
             "ABCDEFG".Select(column => Assert.Single(loaded["Data"].GetDataValidations(column + "2")).Formula1));
         Assert.Null(document.GetNamedRangeText("ValidationList1", document["Data"]));
+    }
+
+    [Theory]
+    [InlineData("INDIRECT(\"$H$2:$H$6\")", false, "=INDIRECT(\"$H$2:$H$6\")")]
+    [InlineData("\"Red,Green\"", true, "\"Red,Green\"")]
+    public void Only_typed_choices_are_marked_as_typed_in_xls(string source, bool typed, string expected) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Range("B2").Validation().List("Yes", "No");
+        sheet.UpdateDataValidations("B2", rule => rule.Formula1 = source);
+
+        byte[] saved = document.ToBytes(ExcelFileFormat.Xls);
+        Assert.True(OfficeCompoundFileReader.TryRead(saved, out OfficeCompoundFile? compound, out _));
+        byte[] stream = compound!.Streams["Workbook"].ToArray();
+        int at = 0;
+        while (BitConverter.ToUInt16(stream, at) != 0x1be) at += 4 + BitConverter.ToUInt16(stream, at + 2);
+        Assert.Equal(typed, (BitConverter.ToUInt32(stream, at + 4) & 0x80) != 0);
+        using ExcelDocument loaded = Load(saved);
+        Assert.Equal(expected, Assert.Single(loaded["Data"].GetDataValidations()).Formula1);
+    }
+
+    [Fact]
+    public void Xls_lists_from_long_columns_end_at_the_last_row_of_the_format() {
+        using ExcelDocument document = ExcelDocument.Create();
+        document.AddSheet("Lists");
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Range("A2").Validation().ListRange("$A:$A", "Lists");
+        sheet.Range("B2").Validation().ListRange("$B$1:$B$1048576", "Lists");
+        sheet.Range("C2").Validation().ListRange("$H$2:$H$1048576");
+        sheet.Range("D2").Validation().ListRange("$A$65537:$A$65540", "Lists");
+
+        OfficeConversionReport? report = null;
+        using ExcelDocument saved = Load(document.ToBytes(new ExcelSaveOptions {
+            Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report, OnReport = value => report = value
+        }));
+        Assert.Equal(new[] { "A2", "B2", "C2" }, saved["Data"].GetDataValidations().Select(static rule => rule.Range).OrderBy(static range => range, StringComparer.Ordinal));
+        Assert.Equal("=$H$2:$H$65536", Assert.Single(saved["Data"].GetDataValidations("C2")).Formula1);
+        Assert.EndsWith("$A:$A", saved.GetNamedRangeText("ValidationList1", saved["Data"]));
+        // The format has no difference between a whole column and all of its rows.
+        Assert.EndsWith("$B:$B", saved.GetNamedRangeText("ValidationList2", saved["Data"]));
+        Assert.Contains("D2", Assert.Single(report!.Diagnostics).Message);
     }
 
     [Fact]

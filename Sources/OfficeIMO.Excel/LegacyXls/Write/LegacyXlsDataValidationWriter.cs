@@ -195,7 +195,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 typeCode,
                 operatorCode,
                 errorStyleCode,
-                type == "list" && formula1Tokens[0] == 0x17,
+                type == "list" && Xlsb.Biff12.XlsbFutureFunctions.TryReadTextConstant(formula1, out _),
                 IsTrue(allowBlank),
                 type == "list" && IsTrue(showDropDown),
                 IsTrue(showInputMessage),
@@ -320,6 +320,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             // The choices of a typed list are separated by NUL. A comma would be a part of one choice.
             if (type == "list" && Xlsb.Biff12.XlsbFutureFunctions.TryReadTextConstant(formula, out string choices)) {
                 formula = "\"" + choices.Replace(',', '\0').Replace("\"", "\"\"") + "\"";
+            } else {
+                formula = ExcelFormulaReferenceRewriter.ClipRanges(formula, LegacyXlsWriter.Biff8MaxRows, LegacyXlsWriter.Biff8MaxColumns);
             }
 
             string? formulaReason;
