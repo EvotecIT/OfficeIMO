@@ -149,13 +149,14 @@ namespace OfficeIMO.Tests {
         public void EditsThatLeaveNoteShapesAloneDoNotNeedTheDrawing() {
             const string unreadable = "<xml><button></xml>";
             using var workbook = new MemoryStream();
-            string thread, beside;
+            string thread, beside, second;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Review");
                 sheet.AddComment("A5", "Own note", "Robin Vale");
                 beside = sheet.AddThreadedComment("A5", "Beside the note", "Robin Vale").Id;
                 sheet.AddComment("A6", "Another note", "Robin Vale");
                 thread = sheet.AddThreadedComment("A7", "Is this final?", "Robin Vale").Id;
+                second = sheet.AddThreadedComment("A7", "Another thread", "Kim Lund").Id;
                 document.Save(workbook);
             }
             string drawing = ReplaceNoteDrawing(workbook, unreadable);
@@ -168,6 +169,7 @@ namespace OfficeIMO.Tests {
                 sheet.ReplyToThreadedComment(thread, "Yes.", "Kim Lund");
                 Assert.Equal(0, sheet.RemoveThreadedCommentsAt("A6"));
                 Assert.True(sheet.RemoveThreadedComment(beside));
+                Assert.True(sheet.RemoveThreadedComment(second));
                 document.Save(saved);
             }
 
@@ -178,6 +180,172 @@ namespace OfficeIMO.Tests {
             using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(saved.ToArray()));
             Assert.Equal(new[] { "A5", "A6", "A7" }, reopened["Review"].GetComments().Select(note => note.CellReference).OrderBy(cell => cell));
             Assert.Equal(2, reopened["Review"].GetThreadedComments().Count);
+        }
+
+        [Fact]
+        public void AReplyThatStaysWithoutItsThreadIsShownOnce() {
+            using var workbook = new MemoryStream();
+            string thread, reply;
+            using (ExcelDocument created = ExcelDocument.Create()) {
+                ExcelSheet review = created.AddSheet("Review");
+                thread = review.AddThreadedComment("A1", "Question", "Robin Vale").Id;
+                reply = review.ReplyToThreadedComment(thread, "Answer", "Kim Lund").Id;
+                created.Save(workbook);
+            }
+            using (var package = new ZipArchive(workbook, ZipArchiveMode.Update, leaveOpen: true)) {
+                foreach (ZipArchiveEntry entry in package.Entries.Where(item => item.FullName.IndexOf("comments", StringComparison.OrdinalIgnoreCase) >= 0
+                    && item.FullName.EndsWith(".xml", StringComparison.Ordinal)).ToArray()) {
+                    using Stream part = entry.Open();
+                    XDocument xml = XDocument.Load(part);
+                    if (entry.FullName.IndexOf("threaded", StringComparison.OrdinalIgnoreCase) >= 0) xml.Root!.Elements().Single(message => message.Value == "Question").Remove();
+                    else xml = XDocument.Parse(xml.ToString(SaveOptions.DisableFormatting).Replace(thread, reply));
+                    part.SetLength(0);
+                    xml.Save(part);
+                }
+            }
+            workbook.Position = 0;
+            using ExcelDocument document = ExcelDocument.Load(workbook);
+            ExcelSheet sheet = document["Review"];
+
+            Assert.Contains(sheet.GetComments(), note => note.Author == "tc=" + reply);
+            Assert.Empty(sheet.GetNotesOutsideThreads());
+            Assert.Equal("Kim Lund: Answer", Assert.Single(sheet.Range("A1:F20").CreateVisualSnapshot(
+                new ExcelImageExportOptions { Content = ExcelImageExportContent.Default | ExcelImageExportContent.CommentBodies }).CommentBodies).Text);
+        }
+
+        /// <summary>A note whose thread is gone holds the only copy of its text.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ANoteLeftBehindByAMissingThreadIsAnOrdinaryNote(bool loaded) {
+            using var workbook = new MemoryStream();
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Review");
+                sheet.ReplyToThreadedComment(sheet.AddThreadedComment("A1", "Lost question", "Robin Vale").Id, "Orphaned answer", "Kim Lund");
+                sheet.AddComment("A2", "Editorial note", "tc=Editorial");
+                sheet.AddThreadedComment("A2", "Beside the note", "Kim Lund");
+                document.Save(workbook);
+            }
+            using (var package = new ZipArchive(workbook, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry entry = Assert.Single(package.Entries, item => item.FullName.StartsWith("xl/threadedcomments/threadedcomment", StringComparison.OrdinalIgnoreCase));
+                using Stream part = entry.Open();
+                XDocument threads = XDocument.Load(part);
+                threads.Root!.Elements().Single(message => message.Value == "Lost question").Remove();
+                part.SetLength(0);
+                threads.Save(part);
+            }
+
+            using var saved = new MemoryStream();
+            workbook.Position = 0;
+            using (ExcelDocument document = ExcelDocument.Load(workbook)) {
+                ExcelSheet sheet = document["Review"];
+                if (loaded) sheet.Batch(_ => { });
+                Assert.Equal(new[] { "A1", "A2" }, sheet.GetNotesOutsideThreads().Select(note => note.CellReference));
+                Assert.True(sheet.RemoveThreadedComment(sheet.AddThreadedComment("A1", "New thread", "Robin Vale").Id));
+                sheet.AddThreadedComment("A1", "Newer thread", "Robin Vale");
+                Assert.Contains("Lost question", sheet.GetComments().Single(note => note.CellReference == "A1").Text);
+                IReadOnlyList<ExcelVisualCommentBody> callouts = sheet.Range("A1:F20").CreateVisualSnapshot(
+                    new ExcelImageExportOptions { Content = ExcelImageExportContent.Default | ExcelImageExportContent.CommentBodies }).CommentBodies;
+                Assert.Equal(2, callouts.Count);
+                Assert.Contains("Lost question", callouts[0].Text);
+                Assert.Contains("Newer thread", callouts[0].Text);
+                Assert.Contains("Editorial note", callouts[1].Text);
+                Assert.Contains("Beside the note", callouts[1].Text);
+                Assert.Equal("Editorial note", sheet.GetComments().Single(note => note.CellReference == "A2").Text);
+                document.Save(saved);
+            }
+
+            using ExcelDocument cleaned = ExcelDocument.Load(new MemoryStream(saved.ToArray()));
+            cleaned.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.Comments });
+            using var result = new ZipArchive(new MemoryStream(cleaned.ToBytes()));
+            foreach (ZipArchiveEntry entry in result.Entries.Where(entry => entry.FullName.EndsWith(".xml", StringComparison.Ordinal))) {
+                using var reader = new StreamReader(entry.Open());
+                string text = reader.ReadToEnd();
+                foreach (string words in new[] { "Lost question", "Orphaned answer", "Editorial note", "Newer thread", "Beside the note" }) Assert.DoesNotContain(words, text);
+            }
+        }
+
+        /// <summary>Excel removes every note and thread of a sheet when one note has no shape.</summary>
+        [Theory]
+        [InlineData("NT", false)]
+        [InlineData("TN", false)]
+        [InlineData("TNT", false)]
+        [InlineData("TNT", true)]
+        [InlineData("NTN", false)]
+        [InlineData("NTN", true)]
+        public void EveryNoteHasItsShapeInAnyOrderOfNotesAndThreads(string order, bool loaded) {
+            void Add(ExcelSheet sheet, char kind, string cell) {
+                if (kind == 'T') sheet.AddThreadedComment(cell, kind + cell, "Robin Vale");
+                else sheet.AddComment(cell, kind + cell, "Kim Lund");
+            }
+            var expected = order.Select((kind, index) => (Cell: "A" + (index + 1), Thread: (string?)null, Ending: kind + "A" + (index + 1))).ToList();
+            using var created = new MemoryStream();
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Review");
+                foreach (var item in expected) Add(sheet, item.Ending[0], item.Cell);
+                document.Save(created);
+            }
+            AssertNotes(created, expected.ToArray());
+
+            using var edited = new MemoryStream();
+            created.Position = 0;
+            using (ExcelDocument document = ExcelDocument.Load(created)) {
+                ExcelSheet sheet = document["Review"];
+                if (loaded) sheet.Batch(_ => { });
+                foreach (char kind in "TNT") {
+                    string cell = "A" + (expected.Count + 1);
+                    Add(sheet, kind, cell);
+                    expected.Add((cell, null, kind + cell));
+                }
+                int note = expected.FindIndex(item => item.Ending[0] == 'N');
+                sheet.UpdateComments(new ExcelCommentFilter { A1Range = expected[note].Cell }, "Changed");
+                expected[note] = (expected[note].Cell, null, "Changed");
+                sheet.ClearComment(expected[order.Length + 1].Cell);
+                expected.RemoveAt(order.Length + 1);
+                document.Save(edited);
+            }
+            AssertNotes(edited, expected.ToArray());
+        }
+
+        [Theory]
+        [InlineData(false, false)]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        public void SavingAddsTheNoteShapesEarlierVersionsLeftOut(bool withoutDrawing, bool loaded) {
+            using var workbook = new MemoryStream();
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Review");
+                sheet.AddComment("A1", "First", "Kim Lund");
+                sheet.AddThreadedComment("B2", "Second", "Robin Vale");
+                document.Save(workbook);
+            }
+            using (var package = new ZipArchive(workbook, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry drawing = Assert.Single(package.Entries, item => item.FullName.EndsWith(".vml", StringComparison.OrdinalIgnoreCase));
+                if (withoutDrawing) {
+                    drawing.Delete();
+                    EditEntry(package, "xl/worksheets/sheet", xml => xml.Root!.Elements().Single(item => item.Name.LocalName == "legacyDrawing").Remove());
+                    EditEntry(package, "xl/worksheets/_rels/sheet", xml => xml.Root!.Elements().Single(item => ((string)item.Attribute("Type")!).EndsWith("/vmlDrawing", StringComparison.Ordinal)).Remove());
+                } else {
+                    EditEntry(package, drawing.FullName, xml => xml.Root!.Elements().First(item => item.Name.LocalName == "shape").Remove());
+                }
+            }
+
+            using var saved = new MemoryStream();
+            workbook.Position = 0;
+            using (ExcelDocument document = ExcelDocument.Load(workbook)) {
+                if (loaded) document["Review"].Batch(_ => { });
+                document.Save(saved);
+            }
+            AssertNotes(saved, ("A1", null, "First"), ("B2", null, "Second"));
+        }
+
+        private static void EditEntry(ZipArchive package, string start, Action<XDocument> edit) {
+            using Stream part = Assert.Single(package.Entries, item => item.FullName.StartsWith(start, StringComparison.OrdinalIgnoreCase)).Open();
+            XDocument xml = XDocument.Load(part);
+            edit(xml);
+            part.SetLength(0);
+            xml.Save(part);
         }
 
         private static string ReplaceNoteDrawing(MemoryStream workbook, string markup) {

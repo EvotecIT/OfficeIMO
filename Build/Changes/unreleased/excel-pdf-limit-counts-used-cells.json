@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "pr": 5149,
+  "packages": [
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "`ExcelPdfExportOptions.MaxMaterializedWorksheetCells` counts used cells instead of every position, so mostly empty sheets export without raising it. By default ranges can span 12,000,000 positions, or 2,000,000 in the `FlowTable` layout; with a limit you set, they can span eight times its value. A bounded worksheet read still counts every position."
+}

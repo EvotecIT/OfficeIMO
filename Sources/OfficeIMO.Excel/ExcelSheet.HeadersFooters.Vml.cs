@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel {
         private static XDocument LoadOrCreateHeaderFooterVmlDocument(Stream? stream) {
             try {
                 if (stream != null && (!stream.CanSeek || stream.Length > 0)) {
-                    XDocument existing = LoadVmlXDocument(stream);
+                    XDocument existing = LoadVmlXDocument(stream, MaxVmlXmlPartBytes);
                     if (existing.Root != null) {
                         EnsureHeaderFooterVmlNamespaces(existing.Root);
                         EnsureHeaderFooterVmlShapeType(existing.Root);

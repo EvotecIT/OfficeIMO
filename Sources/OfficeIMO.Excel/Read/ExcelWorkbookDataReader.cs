@@ -213,17 +213,8 @@ namespace OfficeIMO.Excel {
                 AccessMode = OfficeDocumentAccessMode.ReadOnly,
                 PersistenceMode = OfficeDocumentPersistenceMode.Explicit,
                 MaxInputBytes = options.MaxInputBytes,
-                XlsbImportOptions = new OfficeIMO.Excel.Xlsb.XlsbImportOptions {
-                    MaxPackageBytes = options.MaxInputBytes,
-                    MaxWorksheets = options.MaxWorksheets,
-                    MaxCells = options.MaxXlsbCells,
-                    MaxLogicalRows = options.MaxXlsbLogicalRows,
-                    MaxSharedStrings = options.MaxSharedStringItems,
-                    MaxSharedStringItemCharacters = options.MaxSharedStringItemCharacters,
-                    MaxSharedStringCharacters = options.MaxSharedStringCharacters,
-                    ReportPreservedRecords = false,
-                    CancellationToken = options.CancellationToken
-                }
+                PackageSecurity = OfficeIMO.Excel.Xlsb.XlsbImportOptions.CreateReaderSecurity(options),
+                XlsbImportOptions = OfficeIMO.Excel.Xlsb.XlsbImportOptions.ForReader(options, options.CancellationToken)
             };
 
         private static ExcelWorkbookDataReader WrapProjectedBinary(ExcelDocument document, ExcelReaderOptions options) {

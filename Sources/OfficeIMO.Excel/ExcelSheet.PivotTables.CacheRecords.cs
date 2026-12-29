@@ -5,21 +5,42 @@ using System.Text;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private const long MaximumPivotFieldScanCells = 1_000_000L;
+        private const long PivotFieldScanAllowance = 10_000_000L;
+        private const long PivotRecordScanAllowance = 1_000_000L;
 
-        private static void ValidatePivotFieldScanBudget(int firstDataRow, int lastDataRow, IReadOnlyList<bool> collectFieldValues, int generatedFieldCount) {
-            long rowCount = Math.Max(0L, (long)lastDataRow - firstDataRow + 1L);
-            int collectedFields = generatedFieldCount;
-            for (int field = 0; field < collectFieldValues.Count; field++) {
-                if (collectFieldValues[field]) {
-                    collectedFields++;
+        /// <summary>
+        /// Refuses a source range that is almost entirely empty: past a fixed allowance, the cells to read may be eight times
+        /// the cells the range stores, so real data of any size passes. Saved records read every column, which counts once
+        /// the fields to read alone are many.
+        /// </summary>
+        private void ValidatePivotFieldScan(int firstDataRow, int lastDataRow, IReadOnlyList<bool> collectFieldValues, int firstColumn, int lastColumn, int generatedFieldCount,
+            bool savesRecords, IExcelSheetTabularRowSource? deferredSource) {
+            long rows = Math.Max(0L, (long)lastDataRow - firstDataRow + 1L);
+            int fields = generatedFieldCount + collectFieldValues.Count(static collect => collect);
+            long scanCells = rows * fields;
+            if (savesRecords && scanCells > PivotRecordScanAllowance) scanCells = Math.Max(scanCells, rows * (lastColumn - firstColumn + 1L));
+            if (scanCells <= PivotFieldScanAllowance) return;
+
+            long allowed = Math.Max(PivotFieldScanAllowance, 8L * (deferredSource == null
+                ? CountStoredCells(firstDataRow, firstColumn, lastDataRow, lastColumn, CancellationToken.None)
+                : CountValues(deferredSource, firstDataRow - 2, lastDataRow - 2, firstColumn - 1, lastColumn - 1, (scanCells + 7) / 8)));
+            if (scanCells > allowed) {
+                throw new InvalidOperationException($"The pivot table would read {scanCells} cells, more than the {allowed} allowed for the values its source range holds. "
+                    + "Use a source range without the empty rows and columns" + (savesRecords ? ", or turn off SaveSourceData." : "."));
+            }
+        }
+
+        /// <summary>How many values part of a table holds that is not in the worksheet yet. Stops at the number that is
+        /// enough, or after reading 64 cells for each value that is needed.</summary>
+        private static long CountValues(IExcelSheetTabularRowSource source, int firstRow, int lastRow, int firstColumn, int lastColumn, long enough) {
+            long count = 0;
+            long rows = Math.Min((long)lastRow - firstRow + 1, enough * 64 / (lastColumn - firstColumn + 1) + 1);
+            for (int row = firstRow; row < firstRow + rows && count < enough; row++) {
+                for (int column = firstColumn; column <= lastColumn; column++) {
+                    if (source.GetValue(row, column) is not (null or DBNull)) count++;
                 }
             }
-
-            long scanCells = rowCount * collectedFields;
-            if (scanCells > MaximumPivotFieldScanCells) {
-                throw new InvalidOperationException($"Pivot shared-item discovery would inspect {scanCells} cells, exceeding the supported limit of {MaximumPivotFieldScanCells}.");
-            }
+            return count;
         }
 
         private List<PivotFieldValues> BuildPivotFieldValueMap(int fieldCount, int firstDataRow, int lastDataRow, int firstColumn,

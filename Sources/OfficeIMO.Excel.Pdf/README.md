@@ -75,7 +75,7 @@ using var stream = File.Create("statement.pdf");
 workbook.SaveAsPdf(stream);
 ```
 
-PDF export admits at most 5,000,000 dense worksheet positions across its selected ranges by default, including empty positions inside sparse used ranges. Set `ExcelPdfExportOptions.MaxMaterializedWorksheetCells` for a trusted workbook when the host has enough memory for a larger export. The converter rejects a range before reading it if the aggregate limit would be exceeded.
+PDF export admits at most 5,000,000 used cells across its selected ranges by default; a bounded read counts every position as used. The ranges can span up to 12,000,000 positions, used or empty, or 2,000,000 in the `FlowTable` layout. Set `ExcelPdfExportOptions.MaxMaterializedWorksheetCells` to change the used-cell limit; the ranges can then span eight times as many positions. Raise it only for a trusted workbook when the host has enough memory for a larger export. The converter rejects a range before reading it if the aggregate limit would be exceeded.
 
 ### Surface mapping warnings
 

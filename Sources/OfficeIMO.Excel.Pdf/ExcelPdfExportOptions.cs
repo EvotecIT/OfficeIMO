@@ -149,8 +149,11 @@ namespace OfficeIMO.Excel.Pdf {
         public int? MaxRowsPerSheet { get; set; }
 
         /// <summary>
-        /// Maximum dense worksheet positions retained across all export ranges, including empty cells.
-        /// Defaults to <see cref="DefaultMaxMaterializedWorksheetCells"/>; repeated print titles may then add 1,000,000 to a sheet. Raise this only for trusted workbooks with sufficient memory.
+        /// Maximum used worksheet cells across all export ranges. A bounded read counts every position as used.
+        /// Defaults to <see cref="DefaultMaxMaterializedWorksheetCells"/>. By default the ranges can span 12,000,000 positions, used or empty
+        /// (2,000,000 in the <see cref="ExcelPdfWorksheetLayoutMode.FlowTable"/> layout), and repeated print titles can add 1,000,000 cells to a sheet.
+        /// With a limit you set, the ranges can span eight times as many positions, and repeated titles can fill the limit or double a range.
+        /// Raise this only for trusted workbooks with sufficient memory.
         /// </summary>
         public long MaxMaterializedWorksheetCells {
             get => _maxMaterializedWorksheetCells ?? DefaultMaxMaterializedWorksheetCells;
@@ -160,11 +163,25 @@ namespace OfficeIMO.Excel.Pdf {
         private long? _maxMaterializedWorksheetCells;
 
         /// <summary>
-        /// The most cells laid out across the pages of one print area. Repeated print titles can multiply a small sheet, so unless
-        /// the caller set a limit they may add only <paramref name="repeatedCells"/> to the area's own.
+        /// The most positions, used or empty, that the ranges of one export may span. An empty position holds no value but
+        /// still takes room in the arrays of its range.
+        /// </summary>
+        internal long MaxWorksheetPositions => _maxMaterializedWorksheetCells is not { } limit
+            ? WorksheetLayout == ExcelPdfWorksheetLayoutMode.FlowTable ? DefaultMaxFlowTablePositions : DefaultMaxWorksheetPositions
+            : limit > long.MaxValue / PositionsPerUsedCell ? long.MaxValue : limit * PositionsPerUsedCell;
+
+        private const int PositionsPerUsedCell = 8;
+        // Each keeps a mostly empty range at about 2 GB of memory. A flow table lays out every empty cell.
+        private const long DefaultMaxWorksheetPositions = 12_000_000;
+        private const long DefaultMaxFlowTablePositions = 2_000_000;
+
+        /// <summary>
+        /// The most cells laid out across the pages of one print area. Repeated print titles can multiply a small sheet, so by
+        /// default they may add only <paramref name="repeatedCells"/> to the area's own. With a limit set by the caller they may
+        /// fill that limit or double the area.
         /// </summary>
         internal long GetMaxProjectedCells(long areaCells, long repeatedCells) =>
-            _maxMaterializedWorksheetCells ?? areaCells + repeatedCells;
+            _maxMaterializedWorksheetCells is { } limit ? Math.Max(limit, 2L * areaCells) : areaCells + repeatedCells;
 
         /// <summary>
         /// How much of each worksheet is read. Defaults to <see cref="ExcelPdfWorksheetRead.Full"/>;
