@@ -29,11 +29,8 @@ $parameters = @{
 if ($ReleaseVersion) { $parameters.ReleaseVersion = $ReleaseVersion }
 
 try {
-    Import-Module PSPublishModule -MinimumVersion 3.0.146 -Force -ErrorAction Stop
+    Import-Module PSPublishModule -MinimumVersion 3.0.214 -Force -ErrorAction Stop
     if ($Publish -and -not $Validate -and -not $Plan) {
-        if (-not (Get-Command Invoke-PowerForgeRelease).Parameters.ContainsKey('GitHubTokenFilePath')) {
-            throw 'Update PSPublishModule before drafting Studio. Standalone tool drafts are required.'
-        }
         # Reuse the repository release credential reference, never its contents.
         $project = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../project.build.json') -Raw | ConvertFrom-Json
         $parameters.GitHubTokenFilePath = $project.GitHubAccessTokenFilePath

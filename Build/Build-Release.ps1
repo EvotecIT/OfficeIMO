@@ -45,11 +45,7 @@ if ($RunMode -eq 'Publish') {
 }
 
 if ($publishing) {
-    Import-Module PSPublishModule -MinimumVersion 3.0.208 -ErrorAction Stop
-    if (-not ('PowerForge.GitHubReleaseNotes' -as [type]) -or
-        -not (Get-Command Invoke-PowerForgeRelease).Parameters.ContainsKey('GitHubTokenFilePath')) {
-        throw 'Update PSPublishModule before publishing. This release needs GitHub notes formatting and standalone tool drafts.'
-    }
+    $notesFormatter = & "$PSScriptRoot/Changes/Get-GitHubReleaseNotesFormatter.ps1"
     # Fail before anything is built when a change file is invalid or its upgrade notes belong to another version.
     try {
         $expectedVersion = (Get-Content -LiteralPath "$PSScriptRoot/project.build.json" -Raw | ConvertFrom-Json).ExpectedVersion
@@ -85,7 +81,7 @@ $releaseNotesPath = Join-Path $PSScriptRoot "../Artefacts/ReleaseNotes/$tag.md"
 & "$PSScriptRoot/Changes/Update-Changelog.ps1" -Release -Version $releaseVersion -Tag $tag -NotesPath $releaseNotesPath -ErrorAction Stop | Out-Null
 # Keep the complete generated Markdown for recovery and write a separate GitHub body.
 $fullNotes = [IO.File]::ReadAllText($releaseNotesPath)
-$gitHubNotes = [PowerForge.GitHubReleaseNotes]::Prepare($fullNotes, "https://officeimo.com/changelog/#$releaseVersion")
+$gitHubNotes = $notesFormatter::Prepare($fullNotes, "https://officeimo.com/changelog/#$releaseVersion")
 if ($gitHubNotes.Length -lt $fullNotes.Length) {
     $releaseNotesPath = [IO.Path]::ChangeExtension($releaseNotesPath, 'github.md')
     [IO.File]::WriteAllText($releaseNotesPath, $gitHubNotes, [Text.UTF8Encoding]::new($false))
