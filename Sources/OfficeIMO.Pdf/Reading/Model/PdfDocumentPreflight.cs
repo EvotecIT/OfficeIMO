@@ -33,6 +33,10 @@ public sealed partial class PdfDocumentPreflight {
     /// </summary>
     internal Lazy<string?>? CatalogPreservingExtractionGraphFailure { get; set; }
 
+    /// <summary>Whether a metadata revision can be appended with the existing XMP packet kept; evaluated once, only by a metadata edit.</summary>
+    internal Lazy<bool>? XmpMetadataAppendProof { get; set; }
+    internal bool CanPreserveXmpMetadataAppendOnly => XmpMetadataAppendProof?.Value == true;
+
     /// <summary>Redaction-only proof that retained navigation contains only local destinations and GoTo actions.</summary>
     internal Lazy<bool>? RedactionNavigationProof { get; set; }
     internal bool CanPreserveRedactionNavigation => RedactionNavigationProof?.Value == true;

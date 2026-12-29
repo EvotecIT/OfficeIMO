@@ -6293,6 +6293,9 @@ Naprawione defekty: {7:N0} · Tylko wykryte: {8:N0}</value>
   <data name="Errors.TooManyPages" xml:space="preserve">
     <value>Ten PDF ma więcej niż {0:N0} stron, czyli najwięcej, ile otwiera OfficeIMO Studio.</value>
   </data>
+  <data name="Errors.TooComplex" xml:space="preserve">
+    <value>Ten PDF jest zbyt złożony, aby OfficeIMO Studio mogło go bezpiecznie otworzyć. Plik może być uszkodzony.</value>
+  </data>
   <data name="Commands.Watermark.Title" xml:space="preserve">
     <value>Dodaj znak wodny</value>
   </data>

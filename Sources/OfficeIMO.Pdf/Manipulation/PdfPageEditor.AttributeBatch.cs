@@ -11,9 +11,9 @@ internal static partial class PdfPageEditor {
         Guard.NotNull(pdf, nameof(pdf));
         Guard.NotNull(edits, nameof(edits));
         if (edits.Count == 0) throw new ArgumentException("Supply at least one page-attribute edit.", nameof(edits));
-        PdfMutationPlan plan = PdfMutationPlanner.Require(pdf, GetAttributeOperation(edits),
-            readOptions, cancellationToken: cancellationToken);
-        PdfReadDocument document = PdfReadDocument.Open(pdf, readOptions, cancellationToken);
+        readOptions = PdfLoadOptions.Resolve(readOptions);
+        (PdfMutationPlan plan, PdfReadDocument document) = PdfMutationPlanner.RequireDocument(
+            pdf, GetAttributeOperation(edits), readOptions, cancellationToken);
         var overrides = new Dictionary<int, Dictionary<string, PdfObject>>();
         foreach (PdfPageAttributeEdit edit in edits) {
             cancellationToken.ThrowIfCancellationRequested();

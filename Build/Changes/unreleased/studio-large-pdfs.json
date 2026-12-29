@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO Studio"
+  ],
+  "description": "Studio opens PDFs with thousands of pages and millions of objects, and when it can't open a file safely it says so in your language."
+}

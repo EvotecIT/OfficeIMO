@@ -509,7 +509,7 @@ internal static partial class PdfSyntax {
         foreach (XrefSection section in sections) {
             cancellationToken.ThrowIfCancellationRequested();
             if (section.Stream is not null) {
-                UpdateActiveCompressedEntries(activeEntries, section.Stream, map, decodedStreamBudget, limits,
+                UpdateActiveCompressedEntries(activeEntries, section.Stream, map, text.Length, decodedStreamBudget, limits,
                     () => reportUnreadable(section.StreamObjectNumber), cancellationToken);
                 continue;
             }
@@ -518,7 +518,7 @@ internal static partial class PdfSyntax {
             if (section.HybridStreamOffset.HasValue) {
                 var xrefStream = xrefStreams.FirstOrDefault(item => item.Offset == section.HybridStreamOffset.Value);
                 if (xrefStream.Stream is not null)
-                    UpdateActiveCompressedEntries(activeEntries, xrefStream.Stream, map, decodedStreamBudget, limits,
+                    UpdateActiveCompressedEntries(activeEntries, xrefStream.Stream, map, text.Length, decodedStreamBudget, limits,
                         () => reportUnreadable(xrefStream.ObjectNumber), cancellationToken);
             }
             for (int i = 0; i < section.Entries.Length; i++) {
@@ -564,6 +564,7 @@ internal static partial class PdfSyntax {
         Dictionary<int, XrefStreamEntry> activeEntries,
         PdfStream xrefStream,
         Dictionary<int, PdfIndirectObject> map,
+        int sourceLength,
         PdfDecodedStreamBudget decodedStreamBudget,
         PdfReadLimits limits,
         Action reportIncompleteXref,
@@ -576,10 +577,14 @@ internal static partial class PdfSyntax {
         int capacity = GetXrefEntryCapacity(xrefStream.Dictionary, limits, rows);
         if (capacity > 0) activeEntries.EnsureCapacity(activeEntries.Count + capacity);
 #endif
+        // The object streams are not decoded yet, so the file size alone bounds the entries.
+        int maximumObjects = limits.GetMaxCompressedObjects(sourceLength, long.MaxValue);
         foreach (XrefStreamEntry entry in ReadXrefStreamEntries(xrefStream.Dictionary, data, reportIncompleteXref, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (entry.Type == 2) {
                 activeEntries[entry.ObjectNumber] = entry;
+                if (activeEntries.Count > maximumObjects)
+                    throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), maximumObjects, activeEntries.Count);
             } else {
                 activeEntries.Remove(entry.ObjectNumber);
             }
@@ -871,7 +876,7 @@ internal static partial class PdfSyntax {
 
             objectStream = stream;
             data = decodedStreamBudget.Decode(objectStream, map, int.MaxValue, cancellationToken);
-            if (!TryReadObjectStreamLayout(objectStream.Dictionary, data.Length, limits, out n, out first)
+            if (!TryReadObjectStreamLayout(objectStream.Dictionary, objectStream.DataLength, data.Length, limits, out n, out first)
                 || objectStreamIndex < 0 || objectStreamIndex >= n) {
                 return false;
             }

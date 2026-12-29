@@ -6293,6 +6293,9 @@ Defeitos recuperados: {7:N0} · Apenas detectados: {8:N0}</value>
   <data name="Errors.TooManyPages" xml:space="preserve">
     <value>Este PDF tem mais de {0:N0} páginas, o máximo que o OfficeIMO Studio abre.</value>
   </data>
+  <data name="Errors.TooComplex" xml:space="preserve">
+    <value>Este PDF é complexo demais para o OfficeIMO Studio abrir com segurança. Ele pode estar danificado.</value>
+  </data>
   <data name="Commands.Watermark.Title" xml:space="preserve">
     <value>Adicionar uma marca-d'água</value>
   </data>

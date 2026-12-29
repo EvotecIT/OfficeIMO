@@ -64,6 +64,8 @@ internal static partial class PdfTaggedPageOrganizer {
             foreach (int page in originalPages.Concat(importedPages)) MaterializePageInheritance(objects, (PdfDictionary)objects[page].Value, token);
             var ordered = originalPages.Take(insertBeforePage - 1).Concat(importedPages).Concat(originalPages.Skip(insertBeforePage - 1)).ToArray();
             MergeImportedStructure(objects, catalog, importedCatalog, map.Values, originalPages, insertBeforePage, token);
+            if (catalog.Items.TryGetValue("StructTreeRoot", out var structureValue) && PdfObjectLookup.Resolve(objects, structureValue) is PdfDictionary structure)
+                SplitStructureTrees(objects, structure, token);
             int pagesNumber = Allocate(); var pages = new PdfDictionary(); pages.Items["Type"] = new PdfName("Pages"); pages.Items["Count"] = new PdfNumber(ordered.Length);
             var kids = new PdfArray(); pages.Items["Kids"] = kids;
             foreach (int page in ordered) { kids.Items.Add(new PdfReference(page, objects[page].Generation)); ((PdfDictionary)objects[page].Value).Items["Parent"] = new PdfReference(pagesNumber, 0); }

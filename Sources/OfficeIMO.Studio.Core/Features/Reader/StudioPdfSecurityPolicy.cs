@@ -24,33 +24,46 @@ internal static class StudioPdfSecurityPolicy {
     internal const int DisplayCachedPages = 2;
     internal const long DisplayImageCacheBytes = 64L * 1024L * 1024L;
 
-    internal static PdfLoadOptions CreateLoadOptions(string? password = null) => new() {
+    // Object streams of a tagged document decode to several times their size, so the total they may take grows with the
+    // file: a small file stays at 64 MB however much it claims.
+    private const long MinimumTotalDecodedStreamBytes = 64L * 1024L * 1024L;
+    private const long MaximumTotalDecodedStreamBytes = 512L * 1024L * 1024L;
+    private const int DecodedBytesPerInputByte = 16;
+
+    private static readonly TimeSpan MinimumParsingTime = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan MaximumParsingTime = TimeSpan.FromSeconds(60);
+    private const int ParsedBytesPerExtraSecond = 4 * 1024 * 1024;
+
+    // A 37 MB file with 1.75 million objects parses in under 2 seconds on a desktop; a slow or busy device gets longer.
+    private static TimeSpan ParsingTime(long inputBytes) {
+        TimeSpan time = MinimumParsingTime + TimeSpan.FromSeconds(inputBytes / ParsedBytesPerExtraSecond);
+        return time < MaximumParsingTime ? time : MaximumParsingTime;
+    }
+
+    internal static PdfLoadOptions CreateLoadOptions(long inputBytes, string? password = null) => new() {
         Password = password,
         Limits = new PdfReadLimits {
             MaxInputBytes = MaxInputBytes,
-            MaxIndirectObjects = 500_000,
-            MaxRawStreamBytes = 16 * 1024 * 1024,
             // A 300 dpi colour A3 scan's page image decodes to 52 MB.
             MaxDecodedStreamBytes = 64 * 1024 * 1024,
-            MaxTotalDecodedStreamBytes = 64L * 1024L * 1024L,
+            MaxTotalDecodedStreamBytes = Math.Clamp(inputBytes * DecodedBytesPerInputByte,
+                MinimumTotalDecodedStreamBytes, MaximumTotalDecodedStreamBytes),
             MaxPageContentBytes = 16 * 1024 * 1024,
             MaxRetainedContentBytes = 64L * 1024L * 1024L,
             MaxPages = MaxPages,
-            MaxObjectParsingTime = TimeSpan.FromSeconds(10)
+            MaxTextSearchMatches = 1_000_000,
+            MaxObjectParsingTime = ParsingTime(inputBytes)
         }
     };
 
     /// <summary>
-    /// Restates a PDF that is larger, or longer, than Studio opens in the interface's terms; the engine's message
-    /// names the API setting, which Studio users can't change. Other read limits keep the engine's exception.
+    /// Restates a read limit met while opening a PDF in the interface's terms; the engine's message names the API
+    /// setting, which Studio users can't change.
     /// </summary>
-    internal static Exception DescribeOpenLimit(OfficeLimitExceededException exception) =>
+    internal static StudioDocumentLimitException DescribeOpenLimit(OfficeLimitExceededException exception) =>
         PdfReadLimit.IsInputTooLarge(exception) ? StudioDocumentLimitException.TooLarge(exception.Limit ?? 0L, exception)
         : IsPageLimit(exception) ? StudioDocumentLimitException.TooManyPages(exception.Limit ?? 0L, exception)
-        : exception;
-
-    internal static bool IsOpenLimit(OfficeLimitExceededException exception) =>
-        PdfReadLimit.IsInputTooLarge(exception) || IsPageLimit(exception);
+        : StudioDocumentLimitException.TooComplex(exception);
 
     private static bool IsPageLimit(OfficeLimitExceededException exception) =>
         exception.Owner == OfficeLimitOwners.Pdf && exception.LimitName == nameof(PdfReadLimits.MaxPages);

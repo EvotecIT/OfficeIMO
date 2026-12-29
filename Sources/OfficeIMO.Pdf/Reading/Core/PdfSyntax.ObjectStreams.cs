@@ -5,6 +5,7 @@ internal static partial class PdfSyntax {
         Dictionary<int, PdfIndirectObject> map,
         Dictionary<int, int> parsedOffsets,
         HashSet<int>? allowedObjectStreamNumbers,
+        int sourceLength,
         PdfReadLimits limits,
         PdfDecodedStreamBudget decodedStreamBudget,
         Action<int> reportUnreadable,
@@ -48,7 +49,7 @@ internal static partial class PdfSyntax {
 
             // Decode object stream bytes (flate only for now)
             var data = decodedStreamBudget.Decode(s, map, limits.MaxDecodedStreamBytes, cancellationToken);
-            if (!TryReadObjectStreamLayout(s.Dictionary, data.Length, limits, out int n, out int first)) {
+            if (!TryReadObjectStreamLayout(s.Dictionary, s.DataLength, data.Length, limits, out int n, out int first)) {
                 reportUnreadable(id);
                 continue;
             }
@@ -85,9 +86,17 @@ internal static partial class PdfSyntax {
                     effectiveOffsets[objNum] = objectStreamOffset;
                 } else reportUnreadable(objNum);
             }
+            ThrowIfTooManyObjects(map, sourceLength, limits, decodedStreamBudget);
         }
 
         int GetSourceOffset(int objectNumber) => parsedOffsets.TryGetValue(objectNumber, out int offset) ? offset : int.MaxValue;
+    }
+
+    // Compressed objects are bounded by the file and what its streams decode to.
+    private static void ThrowIfTooManyObjects(Dictionary<int, PdfIndirectObject> map, int sourceLength, PdfReadLimits limits,
+        PdfDecodedStreamBudget decodedStreamBudget) {
+        int maximumObjects = limits.GetMaxCompressedObjects(sourceLength, sourceLength + decodedStreamBudget.UsedBytes);
+        if (map.Count > maximumObjects) throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), maximumObjects, map.Count);
     }
 
     // The same test the expansion loop applies before it decodes anything.
@@ -107,6 +116,7 @@ internal static partial class PdfSyntax {
 
     private static bool TryReadObjectStreamLayout(
         PdfDictionary dictionary,
+        int storedLength,
         int decodedLength,
         PdfReadLimits limits,
         out int objectCount,
@@ -122,10 +132,11 @@ internal static partial class PdfSyntax {
             || rawObjectCount < 0D || rawObjectCount != Math.Truncate(rawObjectCount)) {
             return false;
         }
-        if (rawObjectCount > limits.MaxIndirectObjects) {
+        int maximumObjects = limits.GetMaxCompressedObjects(storedLength, decodedLength);
+        if (rawObjectCount > maximumObjects) {
             throw PdfReadLimit.Exceeded(
                 nameof(limits.MaxIndirectObjects),
-                limits.MaxIndirectObjects,
+                maximumObjects,
                 rawObjectCount > long.MaxValue ? long.MaxValue : (long)rawObjectCount);
         }
         if (double.IsNaN(rawFirstOffset) || double.IsInfinity(rawFirstOffset)

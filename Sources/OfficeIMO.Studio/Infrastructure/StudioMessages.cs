@@ -21,9 +21,11 @@ internal static class StudioMessages {
         return message.Trim();
     }
 
-    private static string DescribeLimit(StudioDocumentLimitException limit) => limit.Limit == StudioDocumentLimit.Size
-        ? Localization.StudioLocalization.Current.Format("Errors.DocumentTooLarge", limit.MaximumMegabytes)
-        : Localization.StudioLocalization.Current.Format("Errors.TooManyPages", limit.Maximum);
+    private static string DescribeLimit(StudioDocumentLimitException limit) => limit.Limit switch {
+        StudioDocumentLimit.Size => Localization.StudioLocalization.Current.Format("Errors.DocumentTooLarge", limit.MaximumMegabytes),
+        StudioDocumentLimit.Pages => Localization.StudioLocalization.Current.Format("Errors.TooManyPages", limit.Maximum),
+        _ => Localization.StudioLocalization.Current.Get("Errors.TooComplex")
+    };
 
     private static string? DescribeSystemFailure(Exception error) {
         // Providers and engines raise these types with specific, readable text; only the runtime's generic

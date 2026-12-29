@@ -343,7 +343,7 @@ internal static partial class PdfSyntax {
         if (readableChainObjects is not null) {
             HandleStructuralDefect(parsingMode, repairDiagnostics, "broken-xref-chain",
                 "An earlier cross-reference section named by /Prev could not be read; lenient parsing recovered its objects with a bounded scan.", null);
-            ExpandObjectStreams(map, parsedOffsets, null, limits, decodedStreamBudget, ReportUnreadableCompressedObject, cancellationToken, readableChainObjects);
+            ExpandObjectStreams(map, parsedOffsets, null, text.Length, limits, decodedStreamBudget, ReportUnreadableCompressedObject, cancellationToken, readableChainObjects);
         }
         if (appliedXrefStreamEntries) {
             // Xref streams are never encrypted, but the object streams they reference can be.
@@ -352,7 +352,7 @@ internal static partial class PdfSyntax {
             ApplyCompressedXrefStreamEntries(map, text, parsedOffsets, limits, xrefScanBudget, decodedStreamBudget, ReportUnreadableCompressedObject, ReportRelocatedCompressedObject, parsingMode == PdfParsingMode.Strict, cancellationToken);
         } else if (readableChainObjects is null) {
             // Compatibility fallback for simple parser-supported files whose compressed objects are only discoverable by scanning.
-            ExpandObjectStreams(map, parsedOffsets, appliedClassicEntries ? activeClassicObjectNumbers : null, limits, decodedStreamBudget, ReportUnreadableCompressedObject, cancellationToken);
+            ExpandObjectStreams(map, parsedOffsets, appliedClassicEntries ? activeClassicObjectNumbers : null, text.Length, limits, decodedStreamBudget, ReportUnreadableCompressedObject, cancellationToken);
         }
         void ReportUnreadableCompressedObject(int objectNumber) => HandleStructuralDefect(parsingMode, repairDiagnostics,
             "unreadable-indirect-object", "Compressed object content could not be read completely.", objectNumber);
@@ -380,9 +380,7 @@ internal static partial class PdfSyntax {
             ThrowIfEncryptedXrefStream(map, cancellationToken);
         }
 
-        if (map.Count > limits.MaxIndirectObjects) {
-            throw PdfReadLimit.Exceeded(nameof(limits.MaxIndirectObjects), limits.MaxIndirectObjects, map.Count);
-        }
+        ThrowIfTooManyObjects(map, text.Length, limits, decodedStreamBudget);
 
         ThrowIfParsingTimeExceeded(parseTimer, limits);
 

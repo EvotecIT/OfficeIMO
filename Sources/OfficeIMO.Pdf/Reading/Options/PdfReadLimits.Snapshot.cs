@@ -15,7 +15,8 @@ public sealed partial class PdfReadLimits {
     internal PdfReadLimits CloneWithMaximumInputBytes(long? maximumInputBytes) {
         var snapshot = new PdfReadLimits {
             MaxInputBytes = maximumInputBytes ?? MaxInputBytes,
-            MaxIndirectObjects = MaxIndirectObjects,
+            _maxIndirectObjects = _maxIndirectObjects,
+            _defaultMaxIndirectObjects = _defaultMaxIndirectObjects,
             MaxRawStreamBytes = MaxRawStreamBytes,
             MaxDecodedStreamBytes = MaxDecodedStreamBytes,
             MaxTotalDecodedStreamBytes = MaxTotalDecodedStreamBytes,

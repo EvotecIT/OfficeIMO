@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Editing pages, checking signatures and planning changes in large PDFs read the file once instead of several times, and the tag structure of a large document takes much less memory."
+}
