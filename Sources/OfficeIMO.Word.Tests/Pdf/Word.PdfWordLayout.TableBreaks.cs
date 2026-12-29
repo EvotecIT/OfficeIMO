@@ -47,4 +47,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.InRange(Enumerable.Range(0, first.Height).Last(step => Dark(first, step)) / 4D, 770D, 806.1D);
         Assert.InRange(Enumerable.Range(0, second.Height).First(step => Dark(second, step)) / 4D, 35.7D, 37D);
     }
+
+    // A dashed line between two rows keeps its three points above the shading of the row below it.
+    [Theory]
+    [InlineData("body")]
+    [InlineData("nested")]
+    [InlineData("header")]
+    [InlineData("box")]
+    public void SaveAsPdf_ShadingLeavesTheDashedLineAboveItWhole(string story) {
+        string table = Table(200D, Row(Cell(200D, Exact("", 20D))) + Row(Cell(200D, Exact("", 20D), Shade("FFFF00"))), Borders("tblBorders", "dashed", 24, "insideH"));
+        if (story == "nested") table = Table(300D, Row(Cell(300D, table + Exact("", 20D))));
+        if (story == "box") table = Paragraph(null, 240, AnchoredShape(7, 0, 100D, "FFFFFF", table + Exact("", 1D), "t"));
+        OfficeRasterImage page = DrawPage(story == "header" ? Exact("", 20D) : table, header: story == "header" ? table : null, exact: false);
+        double[][] lines = Enumerable.Range(0, 60).Select(step => Strokes(page, across: false, 211D + step / 4D, 0D, 260D)).Where(widths => widths.Length == 5).ToArray();
+        Assert.NotEmpty(lines);
+        Assert.All(lines, widths => Assert.Equal(3D, widths[2], .26D));
+    }
 }
