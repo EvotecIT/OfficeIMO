@@ -11,9 +11,7 @@ namespace OfficeIMO.Excel {
                 TransformColumnReference(reference, firstColumn, lastDeletedColumn, count, deleting);
 
             editedSheet.RemapWorksheetAutoFilterColumns(firstColumn, count, deleting);
-            editedSheet.StateRuleFormulasForFirstCell(deleting
-                ? ExcelReference.Parse(ExcelA1.CellReference(1, firstColumn) + ":" + ExcelA1.CellReference(ExcelA1.MaxRows, lastDeletedColumn))
-                : null);
+            editedSheet.StateRuleFormulasForFirstCell(deleting ? WholeColumns(firstColumn, lastDeletedColumn) : null);
             // The calculation chain is not rewritten: the column mutation removes it after every reference moves.
             RewriteMutationReferencesAcrossPackage(
                 editedSheet,
@@ -22,6 +20,9 @@ namespace OfficeIMO.Excel {
             editedSheet.StateRuleFormulasForOrigin();
             RewriteDrawingColumns(ExcelPartRef.Worksheet(editedSheet).Drawings, firstColumn, count, deleting);
         }
+
+        internal static ExcelReference WholeColumns(int first, int last) =>
+            ExcelReference.Parse(ExcelA1.CellReference(1, first) + ":" + ExcelA1.CellReference(ExcelA1.MaxRows, last));
 
         internal void RewriteMovedRangeReferences(
             ExcelSheet editedSheet,

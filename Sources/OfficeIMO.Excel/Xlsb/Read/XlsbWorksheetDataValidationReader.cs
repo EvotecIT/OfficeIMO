@@ -141,7 +141,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     int start = 0;
                     return exists ? _owner.ReadFormula(formulas[index], ref start, (origin.Row - 1, origin.Column - 1)) : string.Empty;
                 }
-                return Project(flags, references, texts, Read(first, 0), Read(second, first ? 1 : 0), listFormula);
+                return Project(flags, references!, texts, Read(first, 0), Read(second, first ? 1 : 0), listFormula);
             } catch (InvalidDataException) {
                 return default;
             }

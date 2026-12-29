@@ -101,6 +101,22 @@ public sealed class ExcelRuleOriginTests {
         Assert.Equal("J3|K3>0", sheet.GetDataValidations().Select(static rule => rule.Range + "|" + rule.Formula1).Single());
     }
 
+    [Fact]
+    public void Edits_are_checked_with_the_references_that_they_move() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        // Without B2 the rule starts at B3 and reads A2:B2, of which only B2 is deleted.
+        sheet.CreateDataValidationCustomFormula("B2:C3", "SUM(A1:B1)>0");
+        Assert.Throws<InvalidOperationException>(() => sheet.DeleteCells("B2:C2", ExcelCellShiftDirection.Up));
+        Assert.Equal("B2:C3|SUM(A1:B1)>0", sheet.GetDataValidations().Select(static rule => rule.Range + "|" + rule.Formula1).Single());
+
+        // The rule counts from D10, where none of its areas is. F10 reads B10, which seen from D10 is at the other end of the sheet.
+        ExcelSheet other = document.AddSheet("Other");
+        other.CreateDataValidationCustomFormula("F10 D12", "XFD10=1");
+        other.InsertColumns(1);
+        Assert.Equal("G10 E12|A10=1", other.GetDataValidations().Select(static rule => rule.Range + "|" + rule.Formula1).Single());
+    }
+
     private static string[] FilledCells(ExcelSheet sheet, string areas) {
         (int Row, int Column)[] cells = areas.Split(' ').Select(static area => ExcelA1.ParseCellRef(area)).Select(static cell => (cell.Row, cell.Col)).ToArray();
         return cells.Where(cell => {

@@ -79,7 +79,8 @@ namespace OfficeIMO.Excel {
                         reference,
                         affected,
                         direction,
-                        inserting));
+                        inserting),
+                    deletedCells: inserting ? null : affected);
                 PreflightCellShift(affected, direction, inserting, budget);
                 int count = InspectMutationPlanElements(EnumerateCellsWithEffectiveCoordinates(), budget).Count(item => {
                     int row = item.Row;

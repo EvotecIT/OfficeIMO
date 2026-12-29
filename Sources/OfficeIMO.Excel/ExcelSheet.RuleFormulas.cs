@@ -22,14 +22,28 @@ namespace OfficeIMO.Excel {
         /// this cell and the references alike. <see cref="StateRuleFormulasForOrigin"/> has to follow it.
         /// </summary>
         internal void StateRuleFormulasForFirstCell(ExcelReference? deleted = null) {
-            (int, int, int, int)? cells = null;
-            if (deleted != null) {
-                deleted.GetBounds(out int r1, out int c1, out int r2, out int c2);
-                cells = (r1, c1, r2, c2);
-            }
             foreach ((OfficeXmlNode owner, string references) in ReadRuleRanges()) {
-                if (TryGetRuleOrigin(references, out var origin) && TryGetFirstRuleCell(references, cells, out var first)) RebaseRuleFormulas(owner, origin, first);
+                if (TryGetRuleOrigin(references, out var origin) && TryGetFirstRuleCell(references, ReadBounds(deleted), out var first)) RebaseRuleFormulas(owner, origin, first);
             }
+        }
+
+        /// <summary>Reads what <see cref="StateRuleFormulasForFirstCell"/> would write, to check it before the edit.</summary>
+        internal List<string> ReadRuleFormulasForFirstCell(ExcelReference? deleted) {
+            var formulas = new List<string>();
+            foreach ((OfficeXmlNode owner, string references) in ReadRuleRanges()) {
+                bool stays = TryGetRuleOrigin(references, out var origin) & TryGetFirstRuleCell(references, ReadBounds(deleted), out var first);
+                RewriteRuleFormulas(owner, formula => {
+                    formulas.Add(stays ? RebaseRuleFormula(formula, origin, first) : formula);
+                    return formula;
+                });
+            }
+            return formulas;
+        }
+
+        private static (int, int, int, int)? ReadBounds(ExcelReference? cells) {
+            if (cells == null) return null;
+            cells.GetBounds(out int r1, out int c1, out int r2, out int c2);
+            return (r1, c1, r2, c2);
         }
 
         /// <summary>States the formulas of every rule for its origin again after an edit.</summary>
