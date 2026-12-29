@@ -117,7 +117,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 if (shape.ResolveExportColor(stop, placeholder) is not OfficeColor color) return false;
                 stops.Add(new LegacyPptWriterGradientStop(color, Math.Max(0D, Math.Min(1D, (OfficeDrawingColorTransforms.ParsePercentage(stop.Attribute("pos")) ?? 0) / 100000D))));
             }
-            if (stops.Count < 2 || !TryGetGradientOpacityRamp(stops, out byte firstAlpha, out byte lastAlpha)) return false;
+            if (stops.Count < 2 || stops.Count > ushort.MaxValue || !TryGetGradientOpacityRamp(stops, out byte firstAlpha, out byte lastAlpha)) return false;
             byte[] table = BuildGradientStopArray(stops);
             double angle = NormalizeBackgroundAngle(270D - (linear.Int("ang") ?? 0) / 60000D);
             properties = new[] {
@@ -172,17 +172,26 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// </summary>
         private static IReadOnlyList<LegacyPptWriterFoptProperty>? ReadResolvedShadow(PowerPointShape shape) {
             OfficeXmlNode shadow = shape.EffectsForExport(out OfficeXmlNode placeholder).Child(LegacyPptXml.A, "outerShdw");
+            OfficeXmlNode group = default;
             for (OfficeXmlNode parent = shape.XmlElement.Parent; shadow.IsNone && !parent.IsNone; parent = parent.Parent) {
-                if (parent.Is(LegacyPptXml.P, "grpSp")) shadow = parent.Path(LegacyPptXml.P, "grpSpPr").Child(LegacyPptXml.A, "effectLst").Child(LegacyPptXml.A, "outerShdw");
+                if (!parent.Is(LegacyPptXml.P, "grpSp")) continue;
+                group = parent.Child(LegacyPptXml.P, "grpSpPr");
+                shadow = group.Child(LegacyPptXml.A, "effectLst").Child(LegacyPptXml.A, "outerShdw");
             }
             if (shadow.IsNone || shape.ResolveExportColor(shadow, placeholder) is not { A: > 0 } color) return null;
             double Share(string name) => (OfficeDrawingColorTransforms.ParsePercentage(shadow.Attribute(name)) ?? 100000) / 100000D;
             double scaleX = Share("sx"), scaleY = Share("sy");
+            if (!group.IsNone && (scaleX != 1D || scaleY != 1D)) {
+                // It grows from a point of the group, so every shape in it would need its own offset.
+                OmitOrRefuse(Legacy.PptFeature.ShapeStyles, "ppt-write-shape-style", "The scaled shadow of a group has no classic OfficeArt equivalent.");
+                return null;
+            }
             if (Math.Abs(scaleX - 1D) > 0.25D || Math.Abs(scaleY - 1D) > 0.25D || (shadow.Int("kx") ?? 0) != 0 || (shadow.Int("ky") ?? 0) != 0) return null;
 
             double distance = shadow.Long("dist") ?? 0L, blur = Math.Max(0L, Math.Min(int.MaxValue, shadow.Long("blurRad") ?? 0L));
             double direction = (shadow.Int("dir") ?? 0) / 60000D * Math.PI / 180D;
-            double turn = (shadow.Bool("rotWithShape") == false ? 0D : shape.Rotation ?? 0D) * Math.PI / 180D;
+            double rotation = group.IsNone ? shape.Rotation ?? 0D : (group.Child(LegacyPptXml.A, "xfrm").Int("rot") ?? 0) / 60000D;
+            double turn = (shadow.Bool("rotWithShape") == false ? 0D : rotation) * Math.PI / 180D;
             // A scaled shadow grows from the aligned point of the frame, which moves its middle.
             OfficeRect bounds = shape.GetInheritedBounds();
             double width = bounds.Width.ToEmus(), height = bounds.Height.ToEmus();

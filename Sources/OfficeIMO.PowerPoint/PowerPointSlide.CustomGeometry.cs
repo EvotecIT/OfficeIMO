@@ -254,11 +254,23 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode custom = properties.CreateElement(CustomGeometryDrawing, "custGeom");
             AppendGeometryChild(custom, "avLst");
             if (textArea is { } area) {
+                // Guides keep the area in proportion when the shape is resized.
+                OfficeXmlNode guides = AppendGeometryChild(custom, "gdLst");
+                AddShare("textLeft", "w", area.Left);
+                AddShare("textTop", "h", area.Top);
+                AddShare("textRight", "w", area.Right);
+                AddShare("textBottom", "h", area.Bottom);
                 OfficeXmlNode rectangle = AppendGeometryChild(custom, "rect");
-                rectangle.SetAttribute("l", InEmus(area.Left, width));
-                rectangle.SetAttribute("t", InEmus(area.Top, height));
-                rectangle.SetAttribute("r", InEmus(area.Right, width));
-                rectangle.SetAttribute("b", InEmus(area.Bottom, height));
+                rectangle.SetAttribute("l", "textLeft");
+                rectangle.SetAttribute("t", "textTop");
+                rectangle.SetAttribute("r", "textRight");
+                rectangle.SetAttribute("b", "textBottom");
+
+                void AddShare(string name, string size, double share) {
+                    OfficeXmlNode guide = AppendGeometryChild(guides, "gd");
+                    guide.SetAttribute("name", name);
+                    guide.SetAttribute("fmla", "*/ " + size + " " + ((long)Math.Round(share * 1000000D)).ToString(CultureInfo.InvariantCulture) + " 1000000");
+                }
             }
             OfficeXmlNode list = AppendGeometryChild(custom, "pathLst");
             foreach ((IReadOnlyList<OfficePathCommand> commands, bool filled, bool stroked) in paths) {
@@ -269,9 +281,6 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode transform = properties.Child(CustomGeometryDrawing, "xfrm");
             properties.RemoveChildren(CustomGeometryDrawing, "prstGeom");
             properties.InsertBefore(custom, transform.NextNode());
-
-            static string InEmus(double share, double size) =>
-                OfficeLength.Points(share * size).ToEmus().ToString(CultureInfo.InvariantCulture);
         }
 
         private static OfficeXmlNode AppendGeometryPath(OfficeXmlNode list, OfficeShape geometry, IReadOnlyList<OfficePathCommand> commands) {

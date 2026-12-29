@@ -124,6 +124,13 @@ public sealed class PowerPointLegacyPptRenderingTests {
         Assert.True(Find(slide.CreateVisualSnapshot(), "Inside").X > 75D);
         using PowerPointDocument binary = SaveAsPpt(deck);
         AssertSameSpan(slide, binary.Slides[0], "Inside");
+
+        // The text area keeps its proportion when the opened freeform is resized.
+        PowerPointShape opened = Assert.Single(binary.Slides[0].Shapes);
+        Assert.True(opened.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(OfficeXmlNamespaces.DrawingML, "custGeom").Exists);
+        double before = Find(binary.Slides[0].CreateVisualSnapshot(), "Inside").X - 50D;
+        opened.Width = OfficeLength.Points(800D);
+        Assert.True(Find(binary.Slides[0].CreateVisualSnapshot(), "Inside").X - 50D > before * 1.5D);
     }
 
     [Fact]
@@ -175,7 +182,10 @@ public sealed class PowerPointLegacyPptRenderingTests {
     [Fact]
     public void GradientStopsWrittenAsPercentagesKeepTheirPlaceWhenSavedAsPpt() {
         using PowerPointDocument deck = PowerPointDocument.Create();
-        PowerPointShape box = AddBox(deck.AddSlide(PowerPointSlideLayoutType.Blank), 100D, 80D);
+        PowerPointShape box = AddBox(deck.AddSlide(PowerPointSlideLayoutType.Blank), 0D, 0D);
+        // Over the whole slide, so that the images compare the gradient.
+        box.Width = OfficeLength.Points(960D);
+        box.Height = OfficeLength.Points(540D);
         OfficeXmlNode properties = box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr");
         properties.RemoveChildren(OfficeXmlNamespaces.DrawingML, "solidFill");
         OfficeXmlNode gradient = properties.CreateElement(OfficeXmlNamespaces.DrawingML, "gradFill");
