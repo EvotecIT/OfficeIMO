@@ -140,7 +140,8 @@ internal static class WordAlternateContentResolver {
 
     /// <summary>
     /// Replaces the <c>mc:AlternateContent</c> blocks of <paramref name="story"/> that hold whole runs, paragraphs, rows or
-    /// tables as <see cref="FlattenSelectedBranches"/> does. Those inside a run, which offer a drawing in two forms, stay.
+    /// tables as <see cref="FlattenSelectedBranches"/> does. Those inside a run, which offer a drawing in two forms, stay,
+    /// as do those in extension lists.
     /// </summary>
     internal static void FlattenSelectedText(OfficeXmlNode story) {
         List<OfficeXmlNode> blocks = story.Descendants(Mc, "AlternateContent").Where(IsSelectableText).ToList();
@@ -156,6 +157,10 @@ internal static class WordAlternateContentResolver {
         OfficeXmlNode parent = block.Parent;
         // A block directly in a version of another one stands where that one does.
         while (parent.NamespaceId == Mc) parent = parent.Parent;
+        // Data in an extension list isn't read, so it stays as written.
+        for (OfficeXmlNode outer = parent; outer.Exists; outer = outer.Parent) {
+            if (string.Equals(outer.LocalName, "extLst", System.StringComparison.Ordinal)) return false;
+        }
         return parent.NamespaceId == WordXml.W && parent.LocalName is "body" or "hdr" or "ftr" or "footnote" or "endnote" or "comment" or
             "txbxContent" or "tbl" or "tr" or "tc" or "p" or "hyperlink" or "ins" or "del" or "moveFrom" or "moveTo" or "sdtContent" or "customXml" or "smartTag" or "fldSimple";
     }

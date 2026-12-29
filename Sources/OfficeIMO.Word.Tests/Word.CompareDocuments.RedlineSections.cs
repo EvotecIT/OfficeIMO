@@ -159,5 +159,20 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(kept.GetFirstChild<DocumentFormat.OpenXml.AlternateContentFallback>());
             Assert.Equal("http://schemas.microsoft.com/office/word/2010/wordprocessingShape", kept.GetFirstChild<DocumentFormat.OpenXml.AlternateContentChoice>()!.LookupNamespace("x1"));
         }
+
+        // Data other programs keep in an extension list isn't part of the text, so both of its versions stay.
+        [Fact]
+        public void CompareRedlineLeavesAlternateTextInExtensionListsAlone() {
+            const string drawing = "<w:p><w:r><w:drawing><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\"><wp:extent cx=\"900000\" cy=\"300000\"/><wp:docPr id=\"7\" name=\"Box\">" +
+                "<a:extLst xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:ext uri=\"{11111111-2222-3333-4444-555555555555}\"><w:p><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\">" +
+                "<mc:Choice Requires=\"w14\"><w:r><w:t>new data</w:t></w:r></mc:Choice><mc:Fallback><w:r><w:t>old data</w:t></w:r></mc:Fallback></mc:AlternateContent></w:p></a:ext></a:extLst></wp:docPr></wp:inline></w:drawing></w:r></w:p>";
+            string output = SectionRedline(WriteRedlineBody("extension_source", drawing + "<w:p><w:r><w:t>Golf</w:t></w:r></w:p>"),
+                WriteRedlineBody("extension_target", drawing + "<w:p><w:r><w:t>Papa</w:t></w:r></w:p>"));
+            using WordprocessingDocument redline = WordprocessingDocument.Open(output, false);
+            using var reader = new StreamReader(redline.MainDocumentPart!.GetStream());
+            string markup = reader.ReadToEnd();
+            Assert.Contains("new data", markup);
+            Assert.Contains("old data", markup);
+        }
     }
 }
