@@ -40,6 +40,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { "ALPHA", "ALPHA", "ALPHA", "BETA", "BETA" }, pdf.GetPages().Select(page => page.GetWords().OrderByDescending(word => word.BoundingBox.Bottom).First().Text));
     }
 
+    // The bar beside a changed line that moved below a floating object is as high as the line, without the room the object takes.
+    [Fact]
+    public void SaveAsPdf_ChangeBarOfALineBelowAFloatingObjectIsAsHighAsTheLine() {
+        string shape = "<w:r>" + AnchoredShape(5, 0, 100D, "FFFF00", null, "t").Replace("<wp:wrapNone/>", "<wp:wrapTopAndBottom/>") + "</w:r>";
+        using WordDocument document = Load("<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"2200\" w:lineRule=\"exact\"/></w:pPr>" + shape + "<w:r><w:t>FIRST</w:t></w:r></w:p>" +
+            "<w:p><w:pPr>" + Exact20 + "</w:pPr><w:ins w:id=\"7\" w:author=\"A\" w:date=\"2024-01-01T00:00:00Z\"><w:r><w:t>SECOND</w:t></w:r></w:ins></w:p>");
+        using PdfPigDocument pdf = Export(document, markup: WordPdfMarkupView.Inline);
+        var bar = Assert.Single(pdf.GetPage(1).Paths.Where(path => path.IsFilled).Select(path => path.GetBoundingRectangle()!.Value), box => box is { Width: < 1.5D, Height: > 5D });
+        // The shape ends 250 points below the top of the page.
+        Assert.Equal(PageHeight - 250D, bar.Top, 0.05D);
+        Assert.Equal(20D, bar.Height, 0.05D);
+    }
+
     // The result of a header field can end in the next paragraph. The text it stores there goes with the rest of it.
     [Fact]
     public void SaveAsPdf_HeaderFieldReplacesAStoredResultOfTwoParagraphs() {
