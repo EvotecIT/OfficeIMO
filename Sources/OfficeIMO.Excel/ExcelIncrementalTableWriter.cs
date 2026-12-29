@@ -26,6 +26,11 @@ public sealed class ExcelIncrementalTableWriter : IDisposable {
     }
 
     /// <summary>Copies one row immediately. Later rows may introduce columns; omitted columns become blank cells.</summary>
+    /// <remarks>
+    /// An <see cref="ExcelCellData"/> of the kind <see cref="ExcelCellDataKind.Formula"/> writes a formula, as
+    /// <see cref="ExcelDocument.ExcelTabularRowWriter.WriteFormula"/> does. Columns keep the order in which they first appeared,
+    /// so a formula can name the cells of columns that are already declared.
+    /// </remarks>
     public void WriteRow(IReadOnlyList<string> columnNames, IReadOnlyList<object?> values) {
         try {
             EnsureActive();
@@ -101,6 +106,12 @@ public sealed class ExcelIncrementalTableWriter : IDisposable {
     }
 
     private void WriteValue(object? value) {
+        if (value is ExcelCellData cell) {
+            if (!cell.HasFormula || cell.Formula == null) { WriteValue(cell.Value); return; }
+            _writer.Write((byte)36);
+            _writer.Write(cell.Formula);
+            return;
+        }
         if (value == null || value == DBNull.Value) { _writer.Write((byte)TypeCode.Empty); return; }
         if (value is DateTimeOffset offset) { _writer.Write((byte)32); _writer.Write(offset.Ticks); _writer.Write(offset.Offset.Ticks); return; }
         if (value is TimeSpan duration) { _writer.Write((byte)33); _writer.Write(duration.Ticks); return; }
@@ -150,6 +161,7 @@ public sealed class ExcelIncrementalTableWriter : IDisposable {
         34 => DateOnly.FromDayNumber(reader.ReadInt32()),
         35 => new TimeOnly(reader.ReadInt64()),
 #endif
+        36 => new ExcelCellData(ExcelCellDataKind.Formula, null, reader.ReadString()),
         _ => reader.ReadString()
     };
 
