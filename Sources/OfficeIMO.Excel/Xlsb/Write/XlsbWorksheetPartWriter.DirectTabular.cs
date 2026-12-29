@@ -25,6 +25,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             writer.WriteRecord(129); // BrtBeginSheet
             writer.WriteHeader(BrtWsDim, 16);
             WriteDirectDimension(writer, totalRows, rows.ColumnCount);
+            WriteDirectColumnWidths(writer, source.DateColumnWidths);
             writer.WriteRecord(BrtBeginSheetData);
 
             if (source.IncludeHeaderRow && rows.ColumnCount != 0) {
@@ -122,6 +123,22 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             writer.WriteUInt32(checked((uint)(lastRow - 1)));
             writer.WriteUInt32(0U);
             writer.WriteUInt32(checked((uint)(lastColumn - 1)));
+        }
+
+        private static void WriteDirectColumnWidths(XlsbDirectRecordWriter writer, double[]? widths) {
+            if (widths == null) return;
+            writer.WriteRecord(390); // BrtBeginColInfos
+            for (int column = 0; column < widths.Length; column++) {
+                if (widths[column] <= 0D) continue;
+                writer.WriteHeader(60, 18); // BrtColInfo
+                writer.WriteUInt32((uint)column);
+                writer.WriteUInt32((uint)column);
+                writer.WriteUInt32((uint)Math.Round(widths[column] * 256D, MidpointRounding.AwayFromZero));
+                writer.WriteUInt32(0U);
+                writer.WriteByte(0x02); // customWidth
+                writer.WriteByte(0);
+            }
+            writer.WriteRecord(391); // BrtEndColInfos
         }
 
         private static void WriteDirectRowHeader(

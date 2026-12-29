@@ -174,6 +174,26 @@ public class PowerPointSharedBubbleChartImportContractTests {
     }
 
     [Fact]
+    public void BubbleChart_SavingAFileFromEarlierVersionsRepairsIt() {
+        using PowerPointDocument created = CreateDocument(out _);
+        using var stream = new MemoryStream();
+        created.Save(stream);
+        using (PresentationDocument package = PresentationDocument.Open(stream, true)) {
+            ChartPart part = package.PresentationPart!.SlideParts.Single().ChartParts.Single();
+            part.ChartSpace!.Descendants<C.BubbleScale>().Single().InsertBeforeSelf(new C.Bubble3D { Val = false });
+        }
+
+        using PowerPointDocument loaded = PowerPointDocument.Load(new MemoryStream(stream.ToArray()));
+        using var saved = new MemoryStream();
+        loaded.Save(saved);
+
+        using PresentationDocument reopened = PresentationDocument.Open(saved, false);
+        C.BubbleChart repaired = reopened.PresentationPart!.SlideParts.Single().ChartParts.Single().ChartSpace!.Descendants<C.BubbleChart>().Single();
+        Assert.Null(repaired.GetFirstChild<C.Bubble3D>());
+        Assert.NotNull(repaired.GetFirstChild<C.BubbleChartSeries>()!.GetFirstChild<C.Bubble3D>());
+    }
+
+    [Fact]
     public void BubbleChart_UpdatedPointColorsPrecedePreservedTrendline() {
         using PowerPointDocument presentation = CreateDocument(out PowerPointChart chart);
         chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Linear));

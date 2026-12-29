@@ -4,7 +4,7 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Html.Pdf;
 
 internal static partial class HtmlPdfRenderedConverter {
-    private const int MaximumReusedTextMeasurements = 4096;
+    private const int MaximumReusedTextMeasurements = 131072;
     private const int MaximumReusedMeasurementTextLength = 256;
 
     /// <summary>Reuses short built-in measurements within one prepared conversion and font configuration.</summary>
@@ -19,7 +19,7 @@ internal static partial class HtmlPdfRenderedConverter {
         Func<string, OfficeFontInfo, OfficeFontFaceDescriptor, TValue?> measure) where TValue : struct {
         if (options.TextShapingProvider != null) return measure;
 
-        var results = new Dictionary<(string Text, OfficeFontInfo Font, OfficeFontFaceDescriptor Face), TValue?>();
+        var results = new OfficeIMO.Core.Internal.OfficeSegmentedDictionary<(string Text, OfficeFontInfo Font, OfficeFontFaceDescriptor Face), TValue?>();
         PdfCore.PdfCreateOptions? fontSnapshot = null;
         return (text, font, descriptor) => {
             if (text.Length > MaximumReusedMeasurementTextLength
@@ -34,8 +34,8 @@ internal static partial class HtmlPdfRenderedConverter {
             // Fallback planning may have registered a face while measuring. Never
             // keep earlier decisions across that change, even within one request.
             RefreshFontSnapshot();
-            // A long table measures more distinct strings than one bounded generation holds.
-            // Start a new generation rather than stop reusing, so later width passes still hit.
+            // Cell text is laid out only after the column widths of its whole table are known, so a generation
+            // holds the texts of a large table. Past that, start a new one rather than stop reusing.
             // Text that no registered face covers is remembered too: layout asks for it just as often.
             if (results.Count >= MaximumReusedTextMeasurements) results.Clear();
             results[key] = value;

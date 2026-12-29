@@ -256,7 +256,7 @@ internal sealed class LegacyXlsEditableChart {
             if (_type == OfficeChartType.Scatter || series.Type is OfficeChartType.Line or OfficeChartType.LineStacked or OfficeChartType.LineStacked100) {
                 if (series.Line is { Style: 5 }) chart.SetSeriesNoFill(index);
                 else if (series.Line is { Automatic: false } stroke && OfficeColor.TryParse(stroke.RgbHex, out OfficeColor lineColor))
-                    chart.SetSeriesLineColor(index, lineColor);
+                    chart.SetSeriesLineColor(index, lineColor, stroke.Width);
                 if (series.Marker is { MarkerType: 0 }) chart.SetSeriesMarker(index, OfficeChartMarkerShape.None);
                 else if (series.Marker is { Automatic: false } marker && MarkerShape(marker.MarkerType) is { } shape)
                     chart.SetSeriesMarker(index, shape);

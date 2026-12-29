@@ -6,7 +6,8 @@ using OfficeIMO.Excel.Utilities;
 namespace OfficeIMO.Excel.LegacyXls.Write {
     /// <summary>
     /// Rewrites what BIFF8 has no record for into forms it holds: tables become plain cells that keep the look of the table
-    /// style, references to tables become cell ranges, and dynamic arrays become array formulas with a fixed range. The work
+    /// style, references to tables become cell ranges, dynamic arrays become array formulas with a fixed range, and validation
+    /// formulas that refer to another sheet become names. The work
     /// happens on a copy, so the saved workbook keeps its tables and formulas.
     /// </summary>
     internal sealed class LegacyXlsSimplifiedWorkbook {
@@ -49,9 +50,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static bool NeedsSimplifying(ExcelDocument document) {
             ExcelSheet[] sheets = document.Sheets.ToArray();
             return document.HasCellMetadataPart
+                || sheets.Any(static sheet => ExcelSheet.EnumerateDataValidationRules(sheet.WorksheetMetadataRoot).Any(static entry => NeedsName(entry.Item1, entry.Item2)))
                 || sheets.Any(sheet => ExcelPartRef.Worksheet(sheet).FirstPartOfKind(ExcelPartKind.Table).Exists)
                 || LegacyXlsExternSheetTable.EnumerateFormulaTexts(document, sheets).Any(CallsArrayOperator);
         }
+
+        private static bool NeedsName(OfficeXmlNode rule, bool extended) =>
+            ExcelSheet.NeedsNameInXls(ExcelSheet.ReadDataValidationFormula(rule, extended, "formula1"))
+                || ExcelSheet.NeedsNameInXls(ExcelSheet.ReadDataValidationFormula(rule, extended, "formula2"));
 
         private static bool CallsArrayOperator(string formula) =>
             formula.IndexOf(SpillFunction, StringComparison.OrdinalIgnoreCase) >= 0
@@ -64,6 +70,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             foreach (ExcelSheet sheet in _sheets) FixDynamicArrays(sheet);
             foreach (ExcelSheet sheet in _sheets) RewriteFormulas(sheet);
             RewriteDefinedNames(document);
+            foreach (ExcelSheet sheet in _sheets) sheet.NameRuleFormulasForXls();
             foreach (ExcelSheet sheet in _sheets) RemoveTables(document, sheet);
         }
 

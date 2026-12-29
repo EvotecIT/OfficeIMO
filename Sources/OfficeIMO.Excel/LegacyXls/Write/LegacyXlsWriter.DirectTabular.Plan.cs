@@ -180,7 +180,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     source.PreserveMissingValues,
                     dateSystem,
                     hasDates,
-                    cancellationToken);
+                    cancellationToken) { DateColumnWidths = source.DateColumnWidths };
                 returnCellCache = false;
                 releaseSharedStrings = false;
                 return true;
@@ -345,6 +345,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             internal ExcelDateSystem DateSystem { get; }
             internal bool HasDates { get; }
             internal ushort DateStyleIndex { get; set; }
+            internal double[]? DateColumnWidths { get; init; }
             internal CancellationToken CancellationToken { get; }
 
             internal void ThrowIfCancellationRequested(int row) {

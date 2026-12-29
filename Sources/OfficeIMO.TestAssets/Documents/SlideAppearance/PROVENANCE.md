@@ -27,13 +27,16 @@ The export shows that:
 - The effects of a group follow everything in it, and its content is not cut at its frame.
 - The line of a picture lies around the picture, the line of a shape half over its edge.
 - Patterns have one pixel for each point and are aligned to the slide.
+- A gradient between two colours starts and ends slowly and mixes their light. One with more colours
+  changes evenly. A linear gradient runs from corner to corner, and a circular one from its focus to
+  the circle through all corners.
+- A bevel is lit the same wherever its surface leans the same way, whatever its size and shape.
 - Round and square line ends are part of the length of a dash.
 
-The exports of this library differ in these points: gradients between two colours change evenly,
-while PowerPoint eases them; circular gradients from a corner are not bent; and a repeated picture
-without a stored resolution counts 96 pixels for an inch, as elsewhere in the library, where
-PowerPoint for Mac counts 72. Reflections, bevels, compound lines, curved text and the gradients
-of letters are not drawn and are reported. The colours of recoloured pictures follow the
+The exports of this library differ in one point: a repeated picture without a stored resolution
+counts 96 pixels for an inch, as elsewhere in the library, where PowerPoint for Mac counts 72.
+Reflections, compound lines, curved text and the gradients of letters are not drawn and are
+reported, and so are bevels with another profile, light or material than those on slide 19. The colours of recoloured pictures follow the
 descriptions in ECMA-376, and the outlines, shadows and glows of letters follow the rules for
 shapes. Neither was measured in the export.
 

@@ -69,7 +69,7 @@ namespace OfficeIMO.Word {
                     ownedParagraph.Text = text;
                     return ownedParagraph;
                 }
-                return OfficeIMO.Word.OpenXml.WordOwnedParagraphs.AddParagraph(this, model, withRun: false).AddText(text);
+                return OfficeIMO.Word.OpenXml.WordOwnedParagraphs.AddParagraph(this, model, withRun: false).AddText(text).AsWholeParagraph();
             }
             if (text.IndexOfAny(WordParagraph.SimpleRunUnsupportedCharacters) < 0) {
                 var paragraph = new WordParagraph(this, newParagraph: true, newRun: true);
@@ -77,7 +77,7 @@ namespace OfficeIMO.Word {
                 return AddParagraph(paragraph);
             }
 
-            return AddParagraph().AddText(text);
+            return AddParagraph().AddText(text).AsWholeParagraph();
         }
 
         /// <summary>

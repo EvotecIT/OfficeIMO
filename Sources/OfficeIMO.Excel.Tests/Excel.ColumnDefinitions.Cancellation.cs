@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
             Assert.Single(reopened.GetTables());
             ExcelSheet sheet = reopened.Sheets[0];
             if (autoFit) Assert.True(Assert.Single(sheet.GetColumnDefinitions()).Width?.CharacterCount > 0D);
-            else Assert.Empty(sheet.GetColumnDefinitions());
+            else Assert.Equal(18D, Assert.Single(sheet.GetColumnDefinitions()).StoredWidth);
             for (int day = 0; day < 3; day++) {
                 Assert.Equal(Date(day).UtcDateTime.ToOADate(), sheet.Cell(day + 2, 1).GetValue<double>());
             }

@@ -487,7 +487,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(9, validations.Count);
             Assert.Contains(validations, validation => validation.Type!.Value == DataValidationValues.Decimal && validation.SequenceOfReferences!.InnerText == "B2:B6" && validation.GetFirstChild<Formula1>()!.Text == "1.5");
             Assert.Contains(validations, validation => validation.Type!.Value == DataValidationValues.Custom && validation.SequenceOfReferences!.InnerText == "I2:I6" && validation.GetFirstChild<Formula1>()!.Text == "LEN(I2)>0");
-            Assert.Contains(validations, validation => validation.Type!.Value == DataValidationValues.List && validation.SequenceOfReferences!.InnerText == "G2:G6" && validation.GetFirstChild<Formula1>()!.Text == "=K2:K4");
+            Assert.Contains(validations, validation => validation.Type!.Value == DataValidationValues.List && validation.SequenceOfReferences!.InnerText == "G2:G6" && validation.GetFirstChild<Formula1>()!.Text == "=$K$2:$K$4");
             Assert.Contains(validations, validation => validation.Type!.Value == DataValidationValues.List && validation.SequenceOfReferences!.InnerText == "H2:H6" && validation.GetFirstChild<Formula1>()!.Text == "=NamedOptions");
         }
 

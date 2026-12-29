@@ -91,8 +91,8 @@ public sealed class WordAllSeverityBatch16SecurityTests {
         Assert.Equal(hostile, section.Alias);
         Assert.Equal(hostile, section.Tag);
         Assert.Single(xml.Descendants(), element => element.Name.LocalName == "tag");
-        Assert.Equal(hostile, xml.Descendants().Single(element => element.Name.LocalName == "repeatingSection")
-            .Attributes().Single(attribute => attribute.Name.LocalName == "sectionTitle").Value);
+        Assert.Equal(hostile, xml.Descendants().Single(element => element.Name.LocalName == "sectionTitle")
+            .Attributes().Single(attribute => attribute.Name.LocalName == "val").Value);
     }
 
     [Fact]

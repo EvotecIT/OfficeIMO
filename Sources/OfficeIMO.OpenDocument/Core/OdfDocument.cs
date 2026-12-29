@@ -24,6 +24,8 @@ public abstract partial class OdfDocument {
 
     internal OdfPackage Package { get; }
 
+    internal OdfImageChecks ImageChecks { get; } = new();
+
     /// <summary>Loads an OpenDocument package or flat XML file and returns its native document type.</summary>
     /// <param name="path">An ODT, ODS, ODP or ODG package, a template, or a flat .fodt, .fods, .fodp or .fodg file. The content decides which.</param>
     /// <param name="options">Load limits and password, or null for the defaults.</param>

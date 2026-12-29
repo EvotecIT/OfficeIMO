@@ -78,7 +78,6 @@ public static partial class PowerPointOdpConverterExtensions {
             targetSlideNames[slideIndex] = targetSlideName;
         }
         var textState = new PowerPointToOdpTextConversionState { SlideNames = targetSlideNames };
-        var imageValidationBudget = new OdfImageValidationBudget();
         void Finish(PowerPointShape shape, OdpShape converted, bool hidden, bool formatted = true) {
             if (formatted) CopyShapeAppearance(shape, converted, effective);
             if (hidden || shape.Hidden) converted.Hidden = true;
@@ -151,11 +150,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     try {
                         byte[] imageBytes = picture.ToBytes();
                         string imageFileName = FileNameForContentType(picture.ContentType);
-                        if (!OdfImagePayloadValidator.TryResolvePreservedFileName(
-                            imageBytes,
-                            imageFileName,
-                            out string storedFileName,
-                            imageValidationBudget)) {
+                        if (!target.ImageChecks.TryResolveFileName(imageBytes, imageFileName, out string storedFileName)) {
                             unsupportedPictures++;
                             continue;
                         }
@@ -316,7 +311,7 @@ public static partial class PowerPointOdpConverterExtensions {
             "PowerPoint shape-level mouse-over hyperlinks and actions are not translated to ODP.");
         AddUnsupported(report, "run-interactions", textState.UnsupportedRunInteractions,
             "PowerPoint run actions, mouse-over interactions, and action sounds outside ordinary click hyperlinks are not represented in ODP.");
-        AddUnsupported(report, "images", unsupportedPictures, "Images disabled by options or unavailable from an embedded image part were skipped.");
+        AddUnsupported(report, "images", unsupportedPictures, "Images that are disabled by options, not embedded, damaged or in a format unsupported by OpenDocument were skipped.");
         AddUnsupported(report, "shape-appearance", unsupportedImageCrop,
             "PowerPoint image crop with malformed, negative, or collapsed source offsets, vector content, or unavailable intrinsic dimensions was omitted; image bytes and frame bounds were retained.");
         AddConverted(report, "shape-groups", groups);

@@ -93,16 +93,16 @@ namespace OfficeIMO.PowerPoint {
             return ResolveThemeEffectStyle().Child(D, "effectLst");
         }
 
-        /// <summary>Whether the shape has a raised edge or depth, of its own or from the theme.</summary>
-        internal bool HasBevelForExport() {
+        /// <summary>The raised edge or depth of the shape, of its own or from the theme, or none.</summary>
+        internal OfficeXmlNode DepthForExport() {
             foreach ((OfficeXmlNode properties, _) in PropertiesForExport()) {
                 OfficeXmlNode own = properties.Child(D, "sp3d");
-                if (!own.IsNone) return IsRaised(own);
-                if (!properties.Child(D, "effectLst").IsNone) return false;
+                if (!own.IsNone) return Raised(own);
+                if (!properties.Child(D, "effectLst").IsNone) return default;
             }
-            return IsRaised(ResolveThemeEffectStyle().Child(D, "sp3d"));
+            return Raised(ResolveThemeEffectStyle().Child(D, "sp3d"));
 
-            static bool IsRaised(OfficeXmlNode depth) => !depth.Child(D, "bevelT").IsNone || !depth.Child(D, "bevelB").IsNone || (depth.Int64Attribute("extrusionH") ?? 0L) > 0L;
+            static OfficeXmlNode Raised(OfficeXmlNode depth) => !depth.Child(D, "bevelT").IsNone || !depth.Child(D, "bevelB").IsNone || (depth.Int64Attribute("extrusionH") ?? 0L) > 0L ? depth : default;
         }
 
         // The effect style the shape's style reference picks from the theme's format scheme, or none.

@@ -432,6 +432,7 @@ internal sealed class WordPackageModel : IDisposable {
                 throw Malformed("The package can't be opened as a Word document: " + exception.Message, exception);
             }
             WordMarkupCompatibility.Apply(editable, main, settings);
+            if (!hasPackageSignatures) OfficeOpenXmlChartWriter.RemoveRefusedBubbleElements(editable);
             model = new WordPackageModel(bytes, source, editable, main) {
                 _encodedSourceBytes = encodedSourceBytes,
                 MaximumCharactersInPart = maximumCharactersInPart,

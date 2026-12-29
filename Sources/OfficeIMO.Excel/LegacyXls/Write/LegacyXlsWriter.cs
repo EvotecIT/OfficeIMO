@@ -13,7 +13,7 @@ using System.Text;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static partial class LegacyXlsWriter {
-        private const int BiffMaxRecordDataLength = 8224;
+        internal const int BiffMaxRecordDataLength = 8224;
         private static readonly byte[] WorkbookGlobalsBof = { 0x00, 0x06, 0x05, 0x00, 0xdb, 0x0b, 0xcc, 0x07, 0x41, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00 };
         private static readonly byte[] WorksheetBof = { 0x00, 0x06, 0x10, 0x00, 0xdb, 0x0b, 0xcc, 0x07, 0x41, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00 };
 
@@ -446,12 +446,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 WriteRecord(stream, hyperlinkRecord.RecordType, hyperlinkRecord.Payload);
             }
 
-            if (!Omits(sheet, LegacyXlsWritePreflight.Codes.DataValidation)
-                && LegacyXlsDataValidationWriter.TryCreateCollectionPayload(sheet, out byte[]? dataValidationCollectionPayload)) {
-                WriteRecord(stream, 0x01b2, dataValidationCollectionPayload!);
-                foreach (byte[] dataValidationPayload in LegacyXlsDataValidationWriter.CreateValidationPayloads(sheet, sheetIndex, formulaNameIndex)) {
-                    WriteRecord(stream, 0x01be, dataValidationPayload);
-                }
+            foreach ((ushort type, byte[] payload) in LegacyXlsDataValidationWriter.CreateRecords(sheet, sheetIndex, formulaNameIndex)) {
+                WriteRecord(stream, type, payload);
             }
 
             string? worksheetCodeName = ExcelPartRef.Worksheet(sheet).Root.Child(ViewNamespace, "sheetPr").Attribute("codeName");

@@ -82,18 +82,15 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode copy = ImportWordDiffElement(targetParagraph, marker.Is(W, "commentReference") ? child : marker);
                 OfficeXmlNode copiedMarker = copy.Is(W, "r") ? copy.Child(W, "commentReference") : copy;
                 if (!CarryCommentMarker(copiedMarker, targetPart)) continue;
-                // A range end with nothing before it in its paragraph stays first: Word shows a comment whose range ends
-                // there without a balloon, and its compare keeps the range where it was. A reference goes after the content,
-                // where it doesn't count as content before another comment's range end.
+                // A marker with nothing before it in its paragraph stays first: Word shows a comment whose range ends
+                // there without a balloon, and its compare keeps the range and the reference where they were.
                 bool start = copy.Is(W, "commentRangeStart");
                 if (offset > 0 && PlaceAtSourceText(copy, targetParagraph, offset, before: start, placed)) {
                     placed.Add(copy);
-                    afterContent |= copy.Is(W, "r");
                     continue;
                 }
-                if (start || copy.Is(W, "commentRangeEnd") && !afterContent) targetParagraph.InsertBefore(copy, firstContent);
+                if (start || !afterContent) targetParagraph.InsertBefore(copy, firstContent);
                 else ends.Add(copy);
-                afterContent |= copy.Is(W, "r");
             }
             foreach (OfficeXmlNode end in ends) targetParagraph.Append(end);
         }
@@ -137,8 +134,9 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Puts the end and the reference of a comment inside the insertion or deletion that holds all of its text, as Word
         /// does, so the comment goes with the text. A comment on text that stays, or one both documents have, isn't tracked.
+        /// What the other document has in its place isn't part of the comment's text.
         /// </summary>
-        private static void TrackCommentsWithTheirText(WordPackageView target, CarriedComments? carried) {
+        private static void TrackCommentsWithTheirText(WordPackageView target, CarriedComments? carried, WordComparisonOptions options) {
             if (target.Main is not { } main) return;
             var roots = new List<OfficeXmlNode> { main.Root };
             foreach (string type in new[] { WordPackageView.FootnotesRelationshipType, WordPackageView.EndnotesRelationshipType }) {
@@ -163,7 +161,10 @@ namespace OfficeIMO.Word {
                         }
                     } else if (open.Count > 0 && element.Is(W, "r") && !IsCommentReferenceRun(element) && element.Children().ToList().Any(HasVisibleContent)) {
                         string kind = RevisionKind(element);
-                        foreach (string id in open.Keys.ToList()) open[id] = open[id] is { } known && known != kind ? string.Empty : kind;
+                        foreach (string id in open.Keys.ToList()) {
+                            if (kind == (carried?.IsCarried(id) == true ? "ins" : "del")) continue;
+                            open[id] = open[id] is { } known && known != kind ? string.Empty : kind;
+                        }
                     }
                 }
 
@@ -174,8 +175,13 @@ namespace OfficeIMO.Word {
                         markers.Insert(0, previous);
                         previous = previous.PreviousSibling;
                     }
-                    // Without the change right before it, the reference isn't where the comment's text ends.
-                    if (!previous.Is(W, kind)) continue;
+                    if (!previous.Is(W, kind)) {
+                        // The text can end in the paragraph or table before. Anywhere else the reference isn't where it ends.
+                        while (previous.Exists && (previous.Is(W, "pPr") || previous.Is(W, "commentRangeStart") || previous.Is(W, "commentRangeEnd"))) previous = previous.PreviousSibling;
+                        if (previous.Exists || !run.Parent.Is(W, "p")) continue;
+                        previous = run.Parent.InsertBefore(run.CreateElement(W, kind), markers[0]);
+                        SetRevisionAttributes(previous, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
+                    }
                     foreach (OfficeXmlNode marker in markers) run.Tree!.MoveWithLeadingMarkup(marker.Node, previous.Node, OfficeXmlTree.NoNode);
                 }
             }
@@ -316,10 +322,10 @@ namespace OfficeIMO.Word {
         /// Drops what can't stand of the carried comments once every story is written: a carried comment no reference
         /// points at, and a range missing its other end.
         /// </summary>
-        private static void FinishCarryingComments(WordPackageView target) {
+        private static void FinishCarryingComments(WordPackageView target, WordComparisonOptions options) {
             if (target.Main?.Root.Tree is not { } tree) return;
             if (!CarriedCommentState.TryGetValue(tree, out CarriedComments? state)) {
-                TrackCommentsWithTheirText(target, carried: null);
+                TrackCommentsWithTheirText(target, carried: null, options);
                 return;
             }
             CarriedCommentState.Remove(tree);
@@ -329,7 +335,7 @@ namespace OfficeIMO.Word {
             }
             state.RemoveIncomplete(roots);
             state.CarryThreads();
-            TrackCommentsWithTheirText(target, state);
+            TrackCommentsWithTheirText(target, state, options);
         }
 
         private sealed class CarriedComments {
@@ -376,6 +382,9 @@ namespace OfficeIMO.Word {
             /// <summary>Whether the target's comment <paramref name="id"/> is one the source has too.</summary>
             internal bool IsInBothDocuments(string id) =>
                 _targetComments.TryGetValue(id, out string? signature) && _sourceComments.Values.Any(comment => Signature(comment) == signature);
+
+            /// <summary>Whether the redline's comment <paramref name="id"/> was copied from the source.</summary>
+            internal bool IsCarried(string id) => _copies.ContainsKey(id);
 
             /// <summary>The new id of a source comment the target doesn't have, copying it on first use; null otherwise.</summary>
             internal string? Resolve(string sourceId) {

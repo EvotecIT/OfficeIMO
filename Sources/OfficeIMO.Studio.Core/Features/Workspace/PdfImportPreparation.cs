@@ -18,7 +18,7 @@ internal sealed class PdfImportSource(string name, byte[] bytes, string? passwor
     internal PdfDocument Select(int[] pages) {
         if (pages.Length == 0 || pages.Any(page => page < 1 || page > PageCount))
             throw new ArgumentException("Select valid source pages to import.");
-        PdfDocument document = PdfDocument.Load(bytes, StudioPdfSecurityPolicy.CreateLoadOptions(password));
+        PdfDocument document = PdfDocument.Load(bytes, StudioPdfSecurityPolicy.CreateLoadOptions(bytes.LongLength, password));
         if (document.Inspect().PageCount != PageCount)
             throw new InvalidDataException("The captured import source page count changed after preparation.");
         return pages.SequenceEqual(Enumerable.Range(1, PageCount)) ? document : document.Pages.Extract(pages);

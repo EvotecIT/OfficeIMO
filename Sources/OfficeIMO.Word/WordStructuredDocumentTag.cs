@@ -324,9 +324,23 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>Whether a control stands around whole paragraphs instead of inside one.</summary>
+        internal static bool IsBlockNode(OfficeXmlNode control) {
+            for (OfficeXmlNode parent = control.Parent; parent.Exists; parent = parent.Parent) {
+                if (parent.IsW("p")) return false;
+                if (parent.IsW("tc") || parent.IsW("txbxContent")) return true;
+            }
+            return true;
+        }
+
         private static OfficeXmlNode GetRun(OfficeXmlNode node, bool block, bool create) {
             OfficeXmlNode content = Child(node, "sdtContent", create);
-            if (block) content = Child(content, "p", create);
+            if (block) {
+                // A repeating section holds only items, so its text is that of the first item.
+                OfficeXmlNode item = WordRepeatingSection.Items(content).FirstOrDefault(child => child.IsW("sdt"));
+                if (item.Exists) content = Child(item, "sdtContent", create);
+                content = Child(content, "p", create);
+            }
             return Child(content, "r", create);
         }
 

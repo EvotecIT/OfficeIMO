@@ -23,7 +23,7 @@ public sealed partial class ExcelLoadOptions {
     /// <summary>For XLSB sources, controls the maximum logical rows emitted across one workbook data-reader operation.</summary>
     public int MaxLogicalRows { get => XlsbImportOptions.MaxLogicalRows; set => XlsbImportOptions.MaxLogicalRows = value; }
 
-    /// <summary>For XLSB sources, controls the maximum number of row metadata definitions projected from one workbook.</summary>
+    /// <summary>For XLSB sources, controls the maximum number of row metadata definitions projected from one workbook. The default is 8,000,000.</summary>
     public int MaxRowDefinitions { get => XlsbImportOptions.MaxRowDefinitions; set => XlsbImportOptions.MaxRowDefinitions = value; }
 
     /// <summary>For XLSB sources, controls the maximum number of shared-string items accepted.</summary>

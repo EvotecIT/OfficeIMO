@@ -37,7 +37,7 @@ namespace OfficeIMO.Excel {
                         writer.Write("\"/>");
                     }
                     if (sheet.StreamingLayout != null) writer.Write(sheet.StreamingLayout.ViewsXml);
-                    WriteDeclaredColumns(writer, widths, declaredStyles, sheet.StreamingLayout?.FirstColumn ?? 1);
+                    WriteDeclaredColumns(writer, sheet, widths, declaredStyles, sheet.StreamingLayout?.FirstColumn ?? 1);
                     writer.Flush();
                     await spool.CopyToAsync(stream, 64 * 1024, ct).ConfigureAwait(false);
                     WriteAsyncWorksheetEnd(writer, sheet);

@@ -47,7 +47,7 @@ public partial class WordSection {
 
     private void AttachOwnedStory(bool header, string type, string? part) {
         if (header) {
-            var story = new WordHeader(_document, this, part);
+            var story = new WordHeader(_document, part);
             if (type == "first") _headers.First = story;
             else if (type == "even") _headers.Even = story;
             else _headers.Default = story;

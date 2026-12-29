@@ -150,7 +150,7 @@ public partial class Word {
     public void OwnedEdits_HeaderWatermarkRemainsReadableAfterDisposal() {
         using var fixture = WordDocument.Create();
         WordSection section = fixture.Sections[0];
-        _ = new WordWatermark(fixture, section, section.PageSetup.Header, new WordWatermarkOptions { Text = "Draft" });
+        section.PageSetup.Header.AddWatermark(new WordWatermarkOptions { Text = "Draft" });
         WordWatermark watermark;
         using (var reopened = WordDocument.Load(new MemoryStream(fixture.ToBytes()))) {
             watermark = Assert.Single(reopened.Sections[0].PageSetup.Header.Watermarks);

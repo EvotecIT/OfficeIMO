@@ -104,11 +104,7 @@ public static partial class WordRtfConverterExtensions {
 
                 OfficeXmlNode bullet = numbering.Append(numbering.CreateElement(WordXml.W, "numPicBullet"));
                 bullet.SetAttribute(WordXml.W, "numPicBulletId", FormatInt(index));
-                OfficeXmlNode shape = bullet.Append(bullet.CreateElement(WordXml.W, "pict"));
-                shape = shape.Append(shape.CreateElement(WordXml.V, "shape"));
-                shape.SetAttribute("style", "width:" + width.ToString("0.##", CultureInfo.InvariantCulture) + "pt;height:" + height.ToString("0.##", CultureInfo.InvariantCulture) + "pt");
-                OfficeXmlNode data = shape.Append(shape.CreateElement(WordXml.V, "imagedata"));
-                data.SetAttribute(WordXml.R, "id", relationship);
+                OfficeXmlNode data = WordEmbeddedObject.AppendPictureBulletShape(bullet, index, relationship, Math.Round(width, 2), Math.Round(height, 2));
                 SetCrop("cropleft", picture.CropLeftTwips, layout.WidthTwips!.Value);
                 SetCrop("croptop", picture.CropTopTwips, layout.HeightTwips!.Value);
                 SetCrop("cropright", picture.CropRightTwips, layout.WidthTwips.Value);

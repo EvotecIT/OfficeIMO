@@ -4,6 +4,31 @@ namespace OfficeIMO.Excel.Xlsb {
     /// </summary>
     internal sealed class XlsbImportOptions {
         internal XlsbImportOptions Snapshot() => (XlsbImportOptions)MemberwiseClone();
+
+        /// <summary>
+        /// Options for reading back a package this library has just written. The package is in memory and holds what the
+        /// open workbook holds, so its own size is the limit; one set for loading files must not stop the save.
+        /// </summary>
+        internal static XlsbImportOptions ForWrittenPackage(bool reportPreservedRecords = false, CancellationToken cancellationToken = default) => new() {
+            MaxPartBytes = int.MaxValue,
+            MaxPackageBytes = long.MaxValue,
+            MaxRecordBytes = int.MaxValue,
+            MaxRecordCount = int.MaxValue,
+            MaxWorksheets = int.MaxValue,
+            MaxCells = int.MaxValue,
+            MaxLogicalRows = int.MaxValue,
+            MaxRowDefinitions = int.MaxValue,
+            MaxSharedStrings = int.MaxValue,
+            MaxSharedStringItemCharacters = int.MaxValue,
+            MaxSharedStringCharacters = long.MaxValue,
+            MaxMergedRanges = int.MaxValue,
+            MaxHyperlinks = int.MaxValue,
+            MaxStringCharacters = int.MaxValue,
+            MaxRelatedParts = int.MaxValue,
+            ReportPreservedRecords = reportPreservedRecords,
+            CancellationToken = cancellationToken
+        };
+
         /// <summary>Gets or sets the largest accepted decompressed package part. The default is 128 MiB.</summary>
         public int MaxPartBytes { get; set; } = 128 * 1024 * 1024;
 
@@ -25,8 +50,8 @@ namespace OfficeIMO.Excel.Xlsb {
         /// <summary>Gets or sets the maximum logical rows emitted across one workbook data-reader operation.</summary>
         public int MaxLogicalRows { get; set; } = 1_048_576;
 
-        /// <summary>Gets or sets the maximum number of row metadata definitions projected from one workbook.</summary>
-        public int MaxRowDefinitions { get; set; } = 100_000;
+        /// <summary>Gets or sets the maximum number of row metadata definitions projected from one workbook. The default is 8,000,000, as for records.</summary>
+        public int MaxRowDefinitions { get; set; } = 8_000_000;
 
         /// <summary>Gets or sets the maximum number of shared-string items accepted.</summary>
         public int MaxSharedStrings { get; set; } = 1_000_000;

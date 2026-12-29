@@ -32,10 +32,10 @@ internal sealed partial class PdfWorkspace {
                 bool invalidPassword;
                 try {
                     int count = await RunCancellableCpuWorkAsync(() => PdfDocument.Load(snapshot.Bytes,
-                        StudioPdfSecurityPolicy.CreateLoadOptions(password)).Inspect().PageCount, token).ConfigureAwait(true);
+                        StudioPdfSecurityPolicy.CreateLoadOptions(snapshot.Bytes.LongLength, password)).Inspect().PageCount, token).ConfigureAwait(true);
                     captured.Add(new(name, snapshot.Bytes, password, count));
                     break;
-                } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf && StudioPdfSecurityPolicy.IsOpenLimit(exception)) {
+                } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf) {
                     throw StudioPdfSecurityPolicy.DescribeOpenLimit(exception);
                 } catch (OfficePasswordException exception) when (exception.IsPasswordFailure) {
                     invalidPassword = exception.Reason == OfficePasswordFailureReason.Incorrect;

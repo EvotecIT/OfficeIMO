@@ -18,7 +18,8 @@ internal static partial class PowerPointSlideImageRenderer {
         try {
             bytes = picture.GetImageBytes(imageBudget.Read);
         } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or InvalidDataException) {
-            AddUnsupportedShapeDiagnostic(diagnostics, frame, "Skipped a PowerPoint picture because its embedded image bytes could not be read.");
+            AddUnsupportedShapeDiagnostic(diagnostics, frame, "Skipped a PowerPoint picture because its embedded image bytes could not be read." +
+                (exception is OfficeLimitExceededException ? " " + exception.Message : string.Empty));
             return;
         }
 
@@ -56,13 +57,13 @@ internal static partial class PowerPointSlideImageRenderer {
 
     private static OfficeXmlNode PictureBlip(PowerPointImage picture) => picture.XmlElement.Child(Pml, "blipFill").Child(D, "blip");
 
-    /// <summary>Whether a picture shows more than its image in a rectangle: another outline, a fill, a line, an effect or transparency.</summary>
+    /// <summary>Whether a picture shows more than its image in a rectangle: another outline, a fill, a line, an effect, a bevel or transparency.</summary>
     internal static bool HasPictureAppearance(PowerPointImage picture) {
         if (!picture.XmlElement.Is(Pml, "pic")) return false;
         OfficeXmlNode geometry = picture.GeometryPropertiesForExport();
         OfficeXmlNode effects = picture.EffectsForExport(out _);
         return !geometry.Child(D, "custGeom").IsNone || geometry.Child(D, "prstGeom").Attribute("prst") is not (null or "rect")
-            || !effects.IsNone && !effects.FirstChild.IsNone || HasVisibleFrame(picture) || ResolvePictureOpacity(PictureBlip(picture)) < 1D;
+            || !effects.IsNone && !effects.FirstChild.IsNone || HasVisibleFrame(picture) || !picture.DepthForExport().IsNone || ResolvePictureOpacity(PictureBlip(picture)) < 1D;
     }
 
     /// <summary>Draws a picture, already recolored, inside its outline, with its line and effects.</summary>
@@ -70,8 +71,8 @@ internal static partial class PowerPointSlideImageRenderer {
         double width, double height, PowerPointShapePaintContext context, string? altText, out string? reason, PowerPointShape? frame = null,
         PowerPointDrawnPart drawn = PowerPointDrawnPart.All) {
         var image = new OfficeDrawing(placement.Width, placement.Height);
-        image.AddImage(bytes, contentType, new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, placement.Width, placement.Height), picture.GetCrop()),
-            new OfficeDrawingImageOptions { AltText = altText, Opacity = ResolvePictureOpacity(PictureBlip(picture)) });
+        image.AddImageShared(bytes, contentType, new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, placement.Width, placement.Height), picture.GetCrop()),
+            altText, ResolvePictureOpacity(PictureBlip(picture)));
         var content = new OfficeDrawing(width, height).AddDrawingForClippedRendering(image, placement.X, placement.Y, null);
         return CreateShapeDrawing(picture, width, height, context, out reason, picture: content, placed: frame, drawn: drawn);
     }
@@ -116,7 +117,7 @@ internal static partial class PowerPointSlideImageRenderer {
         List<OfficeDiagnostic> diagnostics,
         PowerPointShape? shape) {
         try {
-            drawing.AddImage(bytes, contentType, projection, new OfficeDrawingImageOptions { AltText = source });
+            drawing.AddImageShared(bytes, contentType, projection, source);
         } catch (ArgumentOutOfRangeException) {
             if (shape == null) {
                 AddDiagnostic(

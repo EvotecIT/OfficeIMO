@@ -55,7 +55,8 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Package resource limits and active-content policy. Null keeps the default package handling.
+        /// Package resource limits and active-content policy. Null accepts any content and refuses only a package that unpacks to
+        /// more than 1 GiB and more than 200 times its size; <see cref="FileBacked"/> loads have no such limit.
         /// </summary>
         public OfficePackageSecurityOptions? PackageSecurity { get; set; }
 

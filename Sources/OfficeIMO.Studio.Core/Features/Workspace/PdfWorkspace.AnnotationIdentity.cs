@@ -10,8 +10,8 @@ internal sealed partial class PdfWorkspace {
     private IReadOnlyDictionary<int, Guid> BuildAnnotationIdentities(byte[] bytes, PdfDocumentInfo? content,
         IReadOnlyDictionary<int, Guid>? previous = null, AnnotationMapping? mapping = null) {
         var annotations = content?.Annotations ??
-            (PdfDocument.Load(bytes, _readOptions).PlanMutation(PdfMutationOperation.ModifyAnnotations).CanExecute
-                ? PdfDocument.Load(bytes, _readOptions).Annotations.GetForEditing() : []);
+            (LoadDocument(bytes).PlanMutation(PdfMutationOperation.ModifyAnnotations).CanExecute
+                ? LoadDocument(bytes).Annotations.GetForEditing() : []);
         var identities = annotations.Where(annotation => annotation.ObjectNumber.HasValue)
             .Select(annotation => annotation.ObjectNumber!.Value).Distinct().ToDictionary(number => number, _ => Guid.NewGuid());
         if (previous is null || mapping is null) return identities;

@@ -39,6 +39,26 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Added header", ((HeaderPart)accepted.MainDocumentPart.GetPartById(Assert.Single(left.Elements<HeaderReference>()).Id!.Value!)).Header!.InnerText);
         }
 
+        // Page numbers from Word's gallery are a content control that is the whole footer.
+        [Fact]
+        public void CompareRedlineAddsNoLineAfterARemovedFooterInsideAContentControl() {
+            const string body = "<w:p><w:r><w:t>Text</w:t></w:r></w:p>";
+            string source = WriteRedlineBody("section_footer_source", body);
+            using (WordprocessingDocument package = WordprocessingDocument.Open(source, true)) {
+                MainDocumentPart main = package.MainDocumentPart!;
+                FooterPart footer = main.AddNewPart<FooterPart>();
+                footer.Footer = new Footer(new SdtBlock(new SdtProperties(new Tag { Val = "pages" }), new SdtContentBlock(new Paragraph(new Run(new Text("Page one"))))));
+                main.Document!.Body!.Elements<SectionProperties>().Last().PrependChild(new FooterReference { Type = HeaderFooterValues.Default, Id = main.GetIdOfPart(footer) });
+            }
+            string output = SectionRedline(source, WriteRedlineBody("section_footer_target", body));
+            foreach (bool? accept in new bool?[] { null, true, false }) {
+                using WordprocessingDocument document = WordprocessingDocument.Open(accept is bool choice ? ResolveRedline(output, output, choice) : output, false);
+                Footer footer = Assert.Single(document.MainDocumentPart!.FooterParts).Footer!;
+                Assert.Single(footer.Descendants<Paragraph>());
+                Assert.Equal(accept == true ? string.Empty : "Page one", footer.InnerText);
+            }
+        }
+
         // The mark that ends the document isn't left on a removed section break before other removed text.
         [Theory]
         [InlineData("<w:p><w:r><w:t>Seven five eleven</w:t></w:r></w:p><w:p/>")]

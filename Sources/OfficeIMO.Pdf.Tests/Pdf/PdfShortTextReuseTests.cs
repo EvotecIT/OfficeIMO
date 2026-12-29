@@ -31,6 +31,24 @@ public class PdfShortTextReuseTests {
     public void DefaultPdfRunPreservesPairKerning() =>
         Verify(ManagedTextShapingTestAssets.CreateFontWithKerning('A', 'V', -80, includeSpace: true), false, "AV VA A V");
 
+    [Theory]
+    [InlineData(PdfTextShapingMode.UnicodeScalar, false)]
+    [InlineData(PdfTextShapingMode.LatinLigatures, false)]
+    [InlineData(PdfTextShapingMode.OpenTypeLigatures, true)]
+    public void OnlyOpenTypeShapingKernsMeasuredAndWrittenText(PdfTextShapingMode mode, bool kerns) {
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithKerning('A', 'V', -80, includeSpace: true);
+        PdfCreateOptions options = new PdfCreateOptions { CompressContentStreams = false }
+            .EmbedStandardFont(PdfStandardFont.Helvetica, font, "Kerned").SetTextShapingMode(mode);
+        double Measure(string text) => PdfWriter.MeasurePositionedText(new PdfTextRun(text, standardFont: PdfStandardFont.Helvetica), options)!.Value;
+
+        PdfDocument document = PdfDocument.Create(options);
+        document.AddParagraph("AV");
+        byte[] pdf = document.ToBytes();
+
+        Assert.Equal(kerns, Measure("AV") < Measure("A") + Measure("V") - 0.001D);
+        Assert.Equal(kerns, System.Text.Encoding.ASCII.GetString(pdf).Contains("] TJ"));
+    }
+
     [Fact]
     public void DrawingTextKeepsPairKerningAfterItsCharactersWereMeasuredApart() {
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithKerning('T', 'h', -80, includeSpace: true);

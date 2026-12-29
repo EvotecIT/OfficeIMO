@@ -89,16 +89,19 @@ namespace OfficeIMO.Excel {
                 row++;
             }
 
+            var valueTypes = new Type?[headers.Count];
             foreach (var dict in flattenedItems) {
                 for (int c = 0; c < headers.Count; c++) {
                     object? value = dict.TryGetValue(headers[c], out var entry) ? entry : null;
                     cells[cellIndex++] = (row, c + 1, value!);
+                    UpdateObjectExportColumnType(valueTypes, c, value);
                 }
                 row++;
             }
 
             // Use the batch CellValues path with planner + execution policy
             CellValuesCore(cells, hasBlankDisplayHeader ? ExcelExecutionMode.Parallel : null, CancellationToken.None, preserveMissingValues: true);
+            WidenDateColumns(1, headers.Count, index => valueTypes[index], cellValueFormats: true);
         }
 
         /// <summary>
@@ -176,6 +179,7 @@ namespace OfficeIMO.Excel {
 
             if (!hasBlankDisplayHeader
                 && TryBufferFreshSheetTabularValues(includeHeaderRow ? headers : null, values, startRow, CancellationToken.None)) {
+                WidenDateColumns(1, headers.Length, index => inferredColumnTypes[index]);
                 return;
             }
 
@@ -201,6 +205,7 @@ namespace OfficeIMO.Excel {
             }
 
             CellValuesCore(cells, hasBlankDisplayHeader ? ExcelExecutionMode.Parallel : null, CancellationToken.None, preserveMissingValues: true);
+            WidenDateColumns(1, headers.Length, index => inferredColumnTypes[index], cellValueFormats: true);
         }
 
         private static IReadOnlyList<T> MaterializeObjectRowsBounded<T>(IEnumerable<T> items, bool includeHeaderRow, int startRow, CancellationToken cancellationToken = default, int rowLimit = int.MaxValue) {

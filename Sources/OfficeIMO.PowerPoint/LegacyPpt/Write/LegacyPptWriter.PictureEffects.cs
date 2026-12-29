@@ -7,7 +7,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
     internal static partial class LegacyPptWriter {
         // PowerPoint adds a note about the resolution at which it stores a picture to each picture it inserts.
         private static bool HasNoPictureEffect(OfficeXmlNode child) => child.Is(LegacyPptXml.A, "extLst")
-            && child.Children().ToList().All(extension => extension.Attribute("uri") == "{28A0092B-C50C-407E-A947-70E740481C1C}");
+            && child.Children().ToList().All(extension => string.Equals(extension.Attribute("uri"), "{28A0092B-C50C-407E-A947-70E740481C1C}", StringComparison.OrdinalIgnoreCase));
 
         internal static bool TryReadPictureEffects(OfficeXmlNode blip,
             out LegacyPptWriterPictureEffects effects,

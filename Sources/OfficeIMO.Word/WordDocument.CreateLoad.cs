@@ -78,6 +78,8 @@ namespace OfficeIMO.Word {
             OfficePackageSecurityOptions? securityOptions) {
             if (securityOptions != null) {
                 OfficePackageSecurityInspector.Validate(sourceBytes, securityOptions);
+            } else {
+                OfficePackageSecurityInspector.ValidateDefaultExpandedSize(sourceBytes);
             }
         }
 

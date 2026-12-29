@@ -59,6 +59,71 @@ public class PdfBookmarkEditorTests {
         Assert.Equal(1.5d, xyz.DestinationZoom);
     }
 
+    [Fact]
+    public void ARefusedMoveOrAddLeavesTheBookmarksAsTheyWere() {
+        PdfBookmarkEditResult edited = PdfBookmarkEditor.Edit(BuildDestinationModesPdf(), session => {
+            string first = session.Roots[0].Id;
+            Assert.Throws<KeyNotFoundException>(() => session.Move(first, "missing"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => session.Move(first, index: 2));
+            // The id the new bookmark would get is no parent yet.
+            Assert.Throws<KeyNotFoundException>(() => session.Add("New", 1, "bookmark-3"));
+            session.Move(session.Roots[1].Id, first);
+        });
+
+        PdfBookmarkItem root = Assert.Single(edited.Bookmarks);
+        Assert.Equal("Fit horizontal", root.Title);
+        Assert.Equal("XYZ", Assert.Single(root.Children).Title);
+    }
+
+    [Fact]
+    public void EditAndMerge_KeepThousandsOfBookmarksAndDeepLevels() {
+        // Each of the 5,000 top-level bookmarks has a child; the last child starts a chain 200 levels deep.
+        byte[] source = BuildLargeOutlinePdf(roots: 5_000, depth: 200);
+        Assert.Equal(10_198, Count(PdfReadDocument.Open(source).Bookmarks));
+
+        PdfBookmarkEditResult edited = PdfDocument.Load(source).Bookmarks.Edit(session => session.Rename(session.Roots[0].Id, "Renamed"));
+
+        Assert.Equal(10_198, Count(PdfReadDocument.Open(edited.ToBytes()).Bookmarks));
+        var merged = PdfMerger.MergeResult(
+            new PdfMergeOptions { Policy = new PdfMergePolicy { Outlines = PdfMergeStructureMode.Combine } }, source, source);
+        Assert.Equal(20_396, Count(PdfReadDocument.Open(merged.ToBytes()).Bookmarks));
+    }
+
+    [Fact]
+    public void EditAndMerge_RefuseAnOutlineThatWasNotReadCompletely() {
+        byte[] source = BuildLargeOutlinePdf(roots: 1, depth: 300);
+
+        Assert.Throws<InvalidOperationException>(() => PdfDocument.Load(source).Bookmarks.Edit(session => session.Rename(session.Roots[0].Id, "Renamed")));
+        Assert.Throws<PdfMutationBlockedException>(() => PdfMerger.MergeResult(
+            new PdfMergeOptions { Policy = new PdfMergePolicy { Outlines = PdfMergeStructureMode.Combine } }, source, source));
+    }
+
+    private static int Count(IReadOnlyList<PdfBookmarkItem> bookmarks) => bookmarks.Sum(static bookmark => 1 + Count(bookmark.Children));
+
+    private static byte[] BuildLargeOutlinePdf(int roots, int depth) {
+        var pdf = new StringBuilder("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R /Outlines 4 0 R >>\nendobj\n" +
+            "2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>\nendobj\n" +
+            "4 0 obj\n<< /Type /Outlines /First 5 0 R /Last " + (roots * 2 + 3) + " 0 R >>\nendobj\n");
+        int next = 5 + roots * 2;
+        for (int root = 0; root < roots; root++) {
+            int number = 5 + root * 2;
+            bool last = root == roots - 1;
+            Add(number, 4, number + 1, last ? 0 : number + 2);
+            Add(number + 1, number, last && depth > 2 ? next : 0, 0);
+        }
+        for (int level = 3; level <= depth; level++, next++) Add(next, next - 1, level < depth ? next + 1 : 0, 0);
+        pdf.Append("trailer\n<< /Root 1 0 R /Size ").Append(next).Append(" >>\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(pdf.ToString());
+
+        void Add(int number, int parent, int first, int sibling) {
+            pdf.Append(number).Append(" 0 obj\n<< /Title (Item ").Append(number).Append(") /Parent ").Append(parent).Append(" 0 R /Dest [3 0 R /Fit]");
+            if (first > 0) pdf.Append(" /First ").Append(first).Append(" 0 R /Last ").Append(first).Append(" 0 R");
+            if (sibling > 0) pdf.Append(" /Next ").Append(sibling).Append(" 0 R");
+            pdf.Append(" >>\nendobj\n");
+        }
+    }
+
     private static byte[] BuildDestinationModesPdf() {
         string pdf = string.Join("\n", new[] {
             "%PDF-1.7",

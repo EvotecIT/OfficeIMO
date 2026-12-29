@@ -508,6 +508,7 @@ namespace OfficeIMO.Word {
         }
 
         private void InsertRunsWithBreaks(XElement p, XNamespace a, string text, bool bold, bool italic) {
+            ClearPlaceholderMark(p, text);
             var lines = (text ?? string.Empty).Split('\n');
             XNamespace xml = XNamespace.Xml;
             for (int i = 0; i < lines.Length; i++) {
@@ -525,7 +526,14 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>Word shows the prompt, such as [Text], instead of the text of a node that is still marked as a placeholder.</summary>
+        private static void ClearPlaceholderMark(XElement paragraph, string? text) {
+            XElement? point = paragraph.Parent?.Parent;
+            if (point != null && !string.IsNullOrEmpty(text)) point.Element(point.Name.Namespace + "prSet")?.Attribute("phldr")?.Remove();
+        }
+
         private void InsertRunsWithBreaks(XElement p, XNamespace a, string text, bool bold, bool italic, bool underline, string? rgb, int? fontSize) {
+            ClearPlaceholderMark(p, text);
             var lines = (text ?? string.Empty).Split('\n');
             XNamespace xml = XNamespace.Xml;
             for (int i = 0; i < lines.Length; i++) {
@@ -560,7 +568,8 @@ namespace OfficeIMO.Word {
                 string? uid = GetDiagramOwner()?.GetDiagramPart(layoutId, WordDiagramPartKind.Layout)?.Root.Attribute("uniqueId");
                 if (uid == null) return null;
                 if (uid.EndsWith("/layout/cycle2")) return WordSmartArtType.Cycle;
-                if (uid.EndsWith("/layout/default")) return WordSmartArtType.BasicProcess;
+                // Versions up to 4.1 wrote a process with the identifier of a block list.
+                if (uid.EndsWith("/layout/process1") || uid.EndsWith("/layout/default")) return WordSmartArtType.BasicProcess;
                 if (uid.EndsWith("/layout/hierarchy1")) return WordSmartArtType.Hierarchy;
                 if (uid.EndsWith("/layout/pictureorgchart")) return WordSmartArtType.PictureOrgChart;
                 if (uid.EndsWith("/layout/process6") || uid.EndsWith("/layout/continuousblockprocess")) return WordSmartArtType.ContinuousBlockProcess;

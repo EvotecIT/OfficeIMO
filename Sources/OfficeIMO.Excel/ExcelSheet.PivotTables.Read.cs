@@ -29,6 +29,24 @@ namespace OfficeIMO.Excel {
             return list;
         }
 
+        /// <summary>Reads the pivot tables built on these caches, without looking at other caches or pivot tables.</summary>
+        internal static List<(ExcelPartRef Part, ExcelPivotTableInfo Pivot)> ReadPivotTablesOf(ExcelDocument document,
+            IReadOnlyList<ExcelSheet> sheets, ICollection<ExcelPartRef> caches) {
+            ExcelPartRef workbook = ExcelPartRef.Workbook(document);
+            var source = new PivotWorkbookSource(workbook.Root, () => ExcelDocument.ReadWorkbookStyles(workbook),
+                id => workbook.GetPartById(id) is var cache && caches.Contains(cache) ? cache.ReadPivotRoot() : default);
+            var list = new List<(ExcelPartRef, ExcelPivotTableInfo)>();
+            foreach (ExcelSheet sheet in sheets) {
+                foreach (ExcelPartRef part in ExcelPartRef.WorksheetForMetadata(sheet).PartsOfKind(ExcelPartKind.Pivot)) {
+                    if (!caches.Contains(part.FirstPartOfKind(ExcelPartKind.PivotCacheDefinition))) continue;
+                    var pivots = new List<ExcelPivotTableInfo>();
+                    ReadPivotTables(source, new[] { part.ReadPivotRoot() }, sheet.Name, pivots);
+                    list.AddRange(pivots.Select(pivot => (part, pivot)));
+                }
+            }
+            return list;
+        }
+
         private static IReadOnlyList<ExcelPivotTableInfo> ReadOwnedPivotTables(ExcelDocument document, OfficeOpcPackage package, IReadOnlyList<ExcelSheet> sheets) {
             var list = new List<ExcelPivotTableInfo>();
             var buffers = new List<OfficePooledBytes>();

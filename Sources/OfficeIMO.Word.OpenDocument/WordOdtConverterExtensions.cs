@@ -130,7 +130,7 @@ public static partial class WordOdtConverterExtensions {
         AddCount(report, "hyperlinks", hyperlinks);
         AddCount(report, "images", images);
         if (unsupportedImages > 0) report.Add("images", OdfConversionMappingStatus.Unsupported, unsupportedImages,
-            "Word image parts using formats unsupported by OpenDocument were skipped.");
+            "Word images that are damaged or use a format unsupported by OpenDocument were skipped.");
         if (context.Charts > 0) report.Add("charts", OdfConversionMappingStatus.Approximated, context.Charts,
             "Charts are written as pictures whose description lists the data.");
         if (context.SkippedCharts > 0) report.Add("charts", OdfConversionMappingStatus.Skipped, context.SkippedCharts,
@@ -362,13 +362,13 @@ public static partial class WordOdtConverterExtensions {
                     break;
                 case OdtInlineNodeKind.Bookmark:
                     if (!string.IsNullOrWhiteSpace(node.Name)) {
-                        target.AddBookmark(node.Name!);
+                        WordBookmark.AddPosition(target, node.Name!);
                         context.Bookmarks++;
                     }
                     break;
                 case OdtInlineNodeKind.BookmarkStart:
                     if (!string.IsNullOrWhiteSpace(node.Name)) {
-                        target.AddBookmark(node.Name!);
+                        WordBookmark.AddPosition(target, node.Name!);
                         context.Bookmarks++;
                         context.ApproximatedBookmarkRanges++;
                     }

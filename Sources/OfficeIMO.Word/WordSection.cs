@@ -142,7 +142,7 @@ namespace OfficeIMO.Word {
         /// Provides a list of paragraphs that contain repeating section controls
         /// </summary>
         public IReadOnlyList<WordParagraph> ParagraphsRepeatingSections {
-            get { return Paragraphs.Where(p => p.IsRepeatingSection).ToList(); }
+            get { return Paragraphs.Where(p => p.IsRepeatingSection).Concat(WordInlineCollections.BlockRepeatingSections(_document, WordInlineCollections.SectionBlocks(this, _document))).ToList(); }
         }
         /// <summary>
         /// Provides a list of paragraphs that contain Image

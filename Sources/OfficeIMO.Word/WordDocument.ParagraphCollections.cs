@@ -143,7 +143,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public IReadOnlyList<WordParagraph> ParagraphsRepeatingSections {
             get {
-                return Paragraphs.Where(p => p.IsRepeatingSection).ToList();
+                return Sections.SelectMany(section => section.ParagraphsRepeatingSections).ToList();
             }
         }
         /// <summary>
