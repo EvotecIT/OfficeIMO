@@ -248,6 +248,25 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
             parts.Where(part => part[0] is '0' or '4' or '5' or '9' || part == "7/0/0/0"));
     }
 
+    /// <summary>Excel uses the exact line and marker border only with an automatic fill and the checksums it stores itself.</summary>
+    [Fact]
+    public void XlsLineSeriesStoreTheirWidthsAsExcelDoes() {
+        using ExcelDocument document = CreateWorkbook(OfficeChartType.Line, out ExcelChart chart);
+        chart.SetSeriesLineColor(0, OfficeColor.FromRgb(0x00, 0x66, 0xcc), OfficeLength.Points(4.5D));
+        chart.SetSeriesMarker(0, OfficeChartMarkerShape.Circle);
+        Assert.True(OfficeCompoundFileReader.TryRead(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }), out OfficeCompoundFile? file, out string? error), error);
+        BiffRecord[] series = BiffRecordReader.ReadRecords(file!.Streams["Workbook"], new())
+            .SkipWhile(record => record.Type != 0x1006).TakeWhile(record => record.Type != 0x0853).ToArray();
+
+        // From a workbook saved by Excel with the same line.
+        Assert.Equal("0066CC00000002000000" + "1E00", Hex(series.First(record => record.Type == 0x1007).Payload));
+        Assert.Equal("00000000000000000000" + "01004D004D00", Hex(series.First(record => record.Type == 0x100a).Payload));
+        BiffRecord[] exact = series.Where(record => record.Type == 0x08a4).ToArray();
+        Assert.Equal(new[] { "00000000CA53763B", "0100000000000000" }, exact.Select(record => Hex(record.Payload.Skip(12).Take(8).ToArray())));
+
+        static string Hex(byte[] bytes) => BitConverter.ToString(bytes).Replace("-", string.Empty);
+    }
+
     [Fact]
     public void AddedMinorGridlinesStandWhereExcelReadsThem() {
         using ExcelDocument document = CreateWorkbook(OfficeChartType.ColumnClustered, out ExcelChart chart);

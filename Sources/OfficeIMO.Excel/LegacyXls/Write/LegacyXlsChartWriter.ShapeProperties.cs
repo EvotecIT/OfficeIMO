@@ -41,22 +41,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         /// <summary>Writes the exact form of a line when the record before it only comes close.</summary>
         private void WriteExactLine(int context, Line line, byte[] lineRecord, byte[]? areaRecord = null) {
             if (line.Color == null || !line.IsApproximate) return;
-            WriteShapeProperties(context, lineRecord, areaRecord == null ? null : ReadFillColors(areaRecord, areaRecord),
+            WriteShapeProperties(context, lineRecord, areaRecord == null ? null : ReadFillColors(areaRecord),
                 (areaRecord == null ? string.Empty : BuildFill(areaRecord[8] == 0 ? null : areaRecord)) + BuildLine(line));
         }
 
-        // A series drawn as a line has no fill of its own to describe.
-        private void WriteExactSeriesLine(Line line, byte[] lineRecord, byte[] areaRecord, bool hasFill) {
-            if (hasFill) WriteExactLine(0, line, lineRecord, areaRecord);
-            else if (line.Color != null && line.IsApproximate) WriteShapeProperties(0, lineRecord, ReadFillColors(areaRecord, areaRecord), BuildLine(line));
-        }
-
         /// <summary>Writes the fill and border of markers. Without them Excel draws the border as wide as the line of the series.</summary>
-        private void WriteExactMarker(OfficeXmlNode marker, byte[] markerRecord, byte[] areaRecord) {
+        private void WriteExactMarker(OfficeXmlNode marker, byte[] markerRecord) {
             bool hasFill = (markerRecord[10] & 0x10) == 0, hasBorder = (markerRecord[10] & 0x20) == 0;
             double width = marker.Child(C, "spPr").Child(A, "ln").Int64Attribute("w") / EmusPerPoint ?? 0.75d;
             string border = hasBorder ? $"<a:ln w=\"{ToEmus(width)}\">{BuildSolidFill(markerRecord, 0)}</a:ln>" : "<a:ln><a:noFill/></a:ln>";
-            WriteShapeProperties(1, null, ReadFillColors(markerRecord, areaRecord), (hasFill ? BuildSolidFill(markerRecord, 4) : "<a:noFill/>") + border);
+            // The fill of a line series is automatic, which leaves nothing for the checksum to cover.
+            WriteShapeProperties(1, null, null, (hasFill ? BuildSolidFill(markerRecord, 4) : "<a:noFill/>") + border);
         }
 
         private void WriteShapeProperties(int context, byte[]? lineRecord, byte[]? fillColors, string content) {
@@ -81,11 +76,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             WriteRecord(0x08a4, stream.ToArray());
         }
 
-        // Both colors of a fill or marker, and the pattern of the fill record.
-        private static byte[] ReadFillColors(byte[] colors, byte[] areaRecord) {
+        // Both colors of a fill and its pattern.
+        private static byte[] ReadFillColors(byte[] areaRecord) {
             var result = new byte[9];
-            Array.Copy(colors, result, 8);
-            result[8] = areaRecord[8];
+            Array.Copy(areaRecord, result, 9);
             return result;
         }
 
