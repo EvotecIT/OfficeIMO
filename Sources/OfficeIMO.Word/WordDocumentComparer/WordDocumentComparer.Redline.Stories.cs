@@ -1048,8 +1048,9 @@ namespace OfficeIMO.Word {
             }
 
             private static void EndStory(OfficeXmlNode root) {
-                OfficeXmlNode last = default;
-                foreach (OfficeXmlNode child in root.Children()) last = child;
+                OfficeXmlNode last = root.LastChild;
+                // A story can end inside a content control, as page numbers from Word's gallery do.
+                while (last.Is(W, "sdt") || last.Is(W, "customXml")) last = last.Is(W, "sdt") ? last.Child(W, "sdtContent").LastChild : last.LastChild;
                 if (!last.Is(W, "p")) {
                     root.Append(root.CreateElement(W, "p"));
                     return;

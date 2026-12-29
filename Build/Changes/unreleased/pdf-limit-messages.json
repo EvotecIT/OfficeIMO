@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "When a PDF stops at a read limit, the message names the option to raise. Work for damaged cross-reference data is bounded.",
+  "pr": 5154
+}

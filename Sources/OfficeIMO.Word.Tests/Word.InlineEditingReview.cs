@@ -39,7 +39,7 @@ public partial class Word {
         WordCheckBox checkBox = document.AddParagraph().AddCheckBox(tag: "approval");
         WordSection section = document.Sections[0];
         WordWatermark watermark = header
-            ? new WordWatermark(document, section, section.PageSetup.Header, new WordWatermarkOptions { Text = "Draft" })
+            ? section.PageSetup.Header.AddWatermark(new WordWatermarkOptions { Text = "Draft" })
             : section.AddWatermark(new WordWatermarkOptions { Text = "Draft" });
         WordShapeGroup group = document.AddParagraph().AddShapeGroup(new[] {
             new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(20), OfficeLength.Points(10)),
@@ -333,16 +333,18 @@ public partial class Word {
     public void InlineEditing_WatermarkGeometryKeepsColonsInOtherStyleValues() {
         using var fixture = WordDocument.Create();
         fixture.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "Draft" });
-        WordPartXml.EditDocument(fixture, root => {
-            var vml = root.Descendants<DocumentFormat.OpenXml.Vml.Shape>().Single();
+        using var stream = new MemoryStream();
+        fixture.Save(stream);
+        using (var package = WordprocessingDocument.Open(stream, true)) {
+            var vml = package.MainDocumentPart!.HeaderParts.SelectMany(part => part.Header!.Descendants<DocumentFormat.OpenXml.Vml.Shape>()).Single();
             vml.Style = vml.Style?.Value + ";vendor-setting:urn:officeimo:watermark";
-        });
-        using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
+        }
+        using var document = WordDocument.Load(new MemoryStream(stream.ToArray()));
 
         Assert.Single(document.Sections[0].Watermarks).Width = OfficeLength.Points(80);
 
         using var reopened = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
-        var shape = reopened.MainDocumentPart!.Document.Descendants<DocumentFormat.OpenXml.Vml.Shape>().Single();
+        var shape = reopened.MainDocumentPart!.HeaderParts.SelectMany(part => part.Header!.Descendants<DocumentFormat.OpenXml.Vml.Shape>()).Single();
         Assert.Contains("vendor-setting:urn:officeimo:watermark", shape.Style!.Value);
         Assert.Contains("width:80pt", shape.Style.Value);
     }

@@ -7,7 +7,7 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Adds a watermark to the current section or header.</summary>
-/// <para>Supports text or image watermarks using OfficeIMO.Word.</para>
+/// <para>Supports text or image watermarks using OfficeIMO.Word. A section watermark goes into the page headers of the section and shows on all its pages. Set up different first or even pages before adding it.</para>
 /// <example>
 ///   <summary>Add a confidentiality watermark while composing a document.</summary>
 ///   <code>New-OfficeWord -Path .\ProtectedReport.docx {

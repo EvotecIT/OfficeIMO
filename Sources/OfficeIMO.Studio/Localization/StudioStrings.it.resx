@@ -6293,6 +6293,12 @@ Difetti recuperati: {7:N0} · Solo rilevati: {8:N0}</value>
   <data name="Errors.TooManyPages" xml:space="preserve">
     <value>Questo PDF ha più di {0:N0} pagine, il massimo che OfficeIMO Studio apre.</value>
   </data>
+  <data name="Errors.TooComplex" xml:space="preserve">
+    <value>Questo PDF è troppo complesso perché OfficeIMO Studio possa aprirlo in modo sicuro. Potrebbe essere danneggiato.</value>
+  </data>
+  <data name="Errors.PartTooComplex" xml:space="preserve">
+    <value>Questa parte del PDF è troppo complessa perché OfficeIMO Studio possa elaborarla in modo sicuro.</value>
+  </data>
   <data name="Commands.Watermark.Title" xml:space="preserve">
     <value>Aggiungi una filigrana</value>
   </data>

@@ -49,7 +49,7 @@ namespace OfficeIMO.Word.Html {
                 id = element.GetAttribute("data-bookmark");
             }
             if (!string.IsNullOrEmpty(id)) {
-                WordBookmark.AddBookmark(paragraph, id!);
+                WordBookmark.AddPosition(paragraph, id!);
             }
         }
 
@@ -139,7 +139,7 @@ namespace OfficeIMO.Word.Html {
             }
 
             var firstParagraph = doc.ParagraphView(firstParagraphElement);
-            WordBookmark.AddBookmark(firstParagraph, "_top");
+            WordBookmark.AddPosition(firstParagraph, "_top");
             _pendingTopBookmark = false;
         }
 

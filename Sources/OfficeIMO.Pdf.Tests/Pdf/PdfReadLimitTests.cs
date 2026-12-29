@@ -600,6 +600,196 @@ public class PdfReadLimitTests {
     }
 
     [Fact]
+    public void AnUnsetObjectLimitGrowsWithTheFileWhileASetLimitHolds() {
+        byte[] pdf = BuildManyObjectPdf(520_000, index => "<< /Type /Metadata /Value " + index + " >>");
+
+        PdfDocument document = PdfDocument.Load(pdf);
+        Assert.Equal(1, document.Inspect().PageCount);
+        Assert.True(document.Preflight().CanRewrite);
+
+        var set = new PdfLoadOptions { Limits = new PdfReadLimits { MaxIndirectObjects = 500_000 } };
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(pdf, set));
+        Assert.Equal(nameof(PdfReadLimits.MaxIndirectObjects), exception.LimitName);
+        Assert.Equal(500_000, exception.Limit);
+    }
+
+    [Fact]
+    public void AFileOfNearlyEmptyObjectsStopsAtTheDefaultObjectLimit() {
+        byte[] pdf = BuildManyObjectPdf(520_000, _ => "1", separator: " ");
+
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(pdf));
+
+        Assert.Equal(nameof(PdfReadLimits.MaxIndirectObjects), exception.LimitName);
+        Assert.Equal(500_000, exception.Limit);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASmallFileWhoseCompressedObjectsClaimMillionsStopsAtTheDefaultObjectLimit(bool indexed) {
+        byte[] pdf = BuildCompressedObjectBomb(3_000_000, indexed);
+        Assert.InRange(pdf.Length, 1, 4_000_000);
+
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(pdf));
+
+        Assert.Equal(nameof(PdfReadLimits.MaxIndirectObjects), exception.LimitName);
+        Assert.Equal(500_000, exception.Limit);
+    }
+
+    [Fact]
+    public void ManyIndexEntriesOfAnUnreadableObjectStreamDoNotReadItsHeaderAgain() {
+        const int entries = 60_000;
+        var header = new StringBuilder();
+        for (int index = 0; index < 100_000; index++) header.Append(index + 100).Append(' ').Append(index * 2).Append(' ');
+        string content = header + "x " + string.Concat(Enumerable.Repeat("1 ", 100_000));
+        var rows = new StringBuilder(entries * 4);
+        for (int row = 0; row < entries; row++) rows.Append((char)2).Append((char)5).Append((char)(row >> 8)).Append((char)(row & 255));
+        var pdf = new StringBuilder("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n" +
+            "2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>\nendobj\n" +
+            "5 0 obj\n<< /Type /ObjStm /N 100000 /First " + (header.Length + 2) + " /Length " + content.Length + " >>\nstream\n" + content + "\nendstream\nendobj\n");
+        int index5 = pdf.Length;
+        pdf.Append("6 0 obj\n<< /Type /XRef /Root 1 0 R /Size 200000 /Index [100 " + entries + "] /W [1 1 2] /Length " + rows.Length + " >>\nstream\n")
+            .Append(rows).Append("\nendstream\nendobj\nstartxref\n" + index5 + "\n%%EOF");
+
+        // Reading the 100,000 pairs for each entry would take minutes and stop at the parsing time.
+        PdfDocument document = PdfDocument.Load(PdfEncoding.Latin1GetBytes(pdf.ToString()));
+
+        Assert.Equal(1, document.Inspect().PageCount);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ObjectStreamsOfDifferentDensityOpenInAnyOrder(bool denseFirst) {
+        // Two streams of many tiny objects pass the default limit; what a sparse third stream decodes to allows for them.
+        using var output = new MemoryStream();
+        Write("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>\nendobj\n");
+        if (!denseFirst) WriteObjectStream(4, 700_000, 1, new string(' ', 14_000_000));
+        WriteObjectStream(5, 10, 260_000, string.Empty);
+        WriteObjectStream(6, 300_010, 260_000, string.Empty);
+        if (denseFirst) WriteObjectStream(7, 700_000, 1, new string(' ', 14_000_000));
+        // The objects stay small next to the file, as they do beside pictures.
+        Write("8 0 obj\n<< /Length 4000000 >>\nstream\n" + new string('0', 4_000_000) + "\nendstream\nendobj\ntrailer\n<< /Root 1 0 R /Size 700001 >>\n%%EOF");
+
+        PdfReadDocument document = PdfReadDocument.Open(output.ToArray());
+
+        Assert.Single(document.Pages);
+        Assert.InRange(document.Objects.Count, 520_000, 521_000);
+
+        void Write(string text) {
+            byte[] bytes = PdfEncoding.Latin1GetBytes(text);
+            output.Write(bytes, 0, bytes.Length);
+        }
+
+        void WriteObjectStream(int number, int firstMember, int count, string padding) {
+            var header = new StringBuilder();
+            for (int index = 0; index < count; index++) header.Append(firstMember + index).Append(' ').Append(index * 2).Append(' ');
+            byte[] content = PdfEncoding.Latin1GetBytes(header + string.Concat(Enumerable.Repeat("1 ", count)) + padding);
+            using var encoded = new MemoryStream();
+            encoded.Write(new byte[] { 0x78, 0x9C }, 0, 2);
+            using (var compressor = new DeflateStream(encoded, CompressionLevel.Optimal, leaveOpen: true)) compressor.Write(content, 0, content.Length);
+            Write(number + " 0 obj\n<< /Type /ObjStm /N " + count + " /First " + header.Length + " /Filter /FlateDecode /Length " + encoded.Length + " >>\nstream\n");
+            encoded.WriteTo(output);
+            Write("\nendstream\nendobj\n");
+        }
+    }
+
+    [Fact]
+    public void ARevisionThatReplacesItsCompressedObjectsStaysWithinAnExactObjectLimit() {
+        // The first revision holds objects 20-35, more than the limit, in object stream 4; the second adds 10-17 in stream 6 and frees 20-35.
+        var pdf = new StringBuilder("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n" +
+            "2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>\nendobj\n");
+        AddObjectStream(4, 20, 16);
+        int first = AddIndex(5, "/Index [20 16]", string.Concat(Enumerable.Range(0, 16).Select(static row => "\u0002\u0004" + (char)row)));
+        AddObjectStream(6, 10, 8);
+        AddIndex(7, "/Index [10 8 20 16] /Prev " + first, string.Concat(Enumerable.Range(0, 8).Select(static row => "\u0002\u0006" + (char)row)) + new string('\0', 48));
+        var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxIndirectObjects = 15 } };
+
+        PdfReadDocument document = PdfReadDocument.Open(PdfEncoding.Latin1GetBytes(pdf.ToString()), options);
+
+        Assert.Single(document.Pages);
+        Assert.Equal(15, document.Objects.Count);
+
+        void AddObjectStream(int number, int firstMember, int count) {
+            string header = string.Concat(Enumerable.Range(0, count).Select(index => (firstMember + index) + " " + index * 2 + " "));
+            string content = header + string.Concat(Enumerable.Repeat("1 ", count));
+            pdf.Append(number + " 0 obj\n<< /Type /ObjStm /N " + count + " /First " + header.Length + " /Length " + content.Length + " >>\nstream\n" + content + "\nendstream\nendobj\n");
+        }
+
+        int AddIndex(int number, string entries, string rows) {
+            int offset = pdf.Length;
+            pdf.Append(number + " 0 obj\n<< /Type /XRef /Root 1 0 R /Size 36 /W [1 1 1] " + entries + " /Length " + rows.Length + " >>\nstream\n" + rows + "\nendstream\nendobj\nstartxref\n" + offset + "\n%%EOF\n");
+            return offset;
+        }
+    }
+
+    [Fact]
+    public void AReadLimitMessageNamesTheOptionToRaise() {
+        byte[] pdf = BuildManyObjectPdf(100, _ => "1");
+        var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxIndirectObjects = 10 } };
+
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(pdf, options));
+
+        Assert.Contains("PdfLoadOptions.Limits." + nameof(PdfReadLimits.MaxIndirectObjects), exception.Message, StringComparison.Ordinal);
+
+        // An operation with a page limit of its own names that one, not the read limit of the same name.
+        byte[] pages = PdfDocument.Create().Paragraph(static p => p.AddText("One")).PageBreak().Paragraph(static p => p.AddText("Two")).ToBytes();
+        exception = Assert.Throws<OfficeLimitExceededException>(() => PdfAssetExtractor.Extract(PdfReadDocument.Open(pages), static _ => new MemoryStream(),
+            new PdfAssetExtractionOptions { MaxPages = 1 }, default));
+        Assert.Contains("PdfAssetExtractionOptions.MaxPages", exception.Message, StringComparison.Ordinal);
+    }
+
+    private static byte[] BuildManyObjectPdf(int count, Func<int, string> body, string separator = "\n") {
+        var pdf = new StringBuilder("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n" +
+            "2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>\nendobj\n");
+        for (int index = 4; index < count + 4; index++) {
+            pdf.Append(index).Append(" 0 obj").Append(separator).Append(body(index)).Append(separator).Append("endobj\n");
+        }
+        pdf.Append("trailer\n<< /Root 1 0 R /Size ").Append(count + 4).Append(" >>\n%%EOF");
+        return PdfEncoding.Latin1GetBytes(pdf.ToString());
+    }
+
+    // One object stream of repeated spaces that declares more objects than the file could describe, or an index
+    // that places as many objects in it.
+    private static byte[] BuildCompressedObjectBomb(int count, bool indexed) {
+        using var output = new MemoryStream();
+        Write("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Count 0 /Kids [] >>\nendobj\n");
+        WriteStream("3 0 obj\n<< /Type /ObjStm /N " + (indexed ? 1 : count) + " /First 8", new string(' ', 100_000_000));
+        long index = output.Position;
+        if (indexed) {
+            var rows = new StringBuilder(count * 3);
+            for (int row = 0; row < count; row++) rows.Append((char)2).Append((char)3).Append((char)0);
+            WriteStream("4 0 obj\n<< /Type /XRef /Root 1 0 R /Size " + (count + 10) + " /Index [10 " + count + "] /W [1 1 1]", rows.ToString());
+            Write("startxref\n" + index + "\n%%EOF");
+        } else {
+            Write("trailer\n<< /Root 1 0 R /Size 4 >>\n%%EOF");
+        }
+        return output.ToArray();
+
+        void Write(string text) {
+            byte[] bytes = PdfEncoding.Latin1GetBytes(text);
+            output.Write(bytes, 0, bytes.Length);
+        }
+
+        void WriteStream(string dictionary, string content) {
+            using var encoded = new MemoryStream();
+            encoded.Write(new byte[] { 0x78, 0x9C }, 0, 2);
+            using (var compressor = new DeflateStream(encoded, CompressionLevel.Optimal, leaveOpen: true)) {
+                byte[] bytes = PdfEncoding.Latin1GetBytes(content);
+                compressor.Write(bytes, 0, bytes.Length);
+            }
+            byte[] stored = encoded.ToArray();
+            Write(dictionary + " /Filter /FlateDecode /Length " + stored.Length + " >>\nstream\n");
+            output.Write(stored, 0, stored.Length);
+            Write("\nendstream\nendobj\n");
+        }
+    }
+
+    [Fact]
     public void ObjectStreamDeclaredCountIsBoundedBeforePairAllocation() {
         byte[] pdf = BuildObjectPdf(
             "<< /Type /ObjStm /N 4294967296 /First 1 /Length 1 >>\n"
