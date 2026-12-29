@@ -147,6 +147,8 @@ namespace OfficeIMO.Word {
                 }
             } else {
                 RewriteTableWithTrackedText(deletedTable, trackInserted: false, options, targetDocument.Main);
+                // The rows are marked too, so accepting removes the table rather than leaving it empty.
+                foreach (OfficeXmlNode row in TableRows(deletedTable)) MarkRowRevision(row, "del", options);
             }
             RemoveEmptyWordColorAttributes(deletedTable);
             OfficeXmlNode placed;

@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, rejected.MainDocumentPart!.Document!.Body!.Descendants<SectionProperties>().Count());
         }
 
-        // A removed text box comes back in its own paragraph, with that paragraph's formatting and section break.
+        // A removed text box comes back in its own paragraph, with that paragraph's formatting, section break and header.
         [Fact]
         public void RejectingARedlineRestoresTheParagraphOfARemovedTextBox() {
             const string box = "<w:r><w:drawing><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\"><wp:extent cx=\"900000\" cy=\"300000\"/><wp:docPr id=\"7\" name=\"Box\"/>" +
@@ -64,12 +64,36 @@ namespace OfficeIMO.Tests {
                 "<wps:cNvSpPr/><wps:spPr><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></wps:spPr><wps:txbx><w:txbxContent><w:p><w:pPr><w:ind w:left=\"101\"/></w:pPr><w:r><w:t>Boxed words</w:t></w:r></w:p></w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>";
             const string before = "<w:p><w:r><w:t>Before</w:t></w:r></w:p>", after = "<w:p><w:r><w:t>After</w:t></w:r></w:p>";
             string source = WriteRedlineBody("section_box_source", before + "<w:p><w:pPr><w:jc w:val=\"right\"/><w:sectPr/></w:pPr>" + box + "</w:p>" + after);
-            string output = SectionRedline(source, WriteRedlineBody("section_box_target", before + after));
+            string target = WriteRedlineBody("section_box_target", before + after);
+            foreach (string path in new[] { source, target }) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                MainDocumentPart main = package.MainDocumentPart!;
+                HeaderPart header = main.AddNewPart<HeaderPart>();
+                header.Header = new Header(new Paragraph(new Run(new Text("Shared header"))));
+                foreach (SectionProperties section in main.Document!.Body!.Descendants<SectionProperties>()) {
+                    section.PrependChild(new HeaderReference { Type = HeaderFooterValues.Default, Id = main.GetIdOfPart(header) });
+                }
+            }
+            string output = SectionRedline(source, target);
             using WordprocessingDocument rejected = WordprocessingDocument.Open(ResolveRedline(output, output, accept: false), false);
             Paragraph holder = Assert.Single(rejected.MainDocumentPart!.Document!.Body!.Elements<Paragraph>(), paragraph => paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
             Assert.Null(holder.ParagraphProperties!.Indentation);
             Assert.Equal(JustificationValues.Right, holder.ParagraphProperties.Justification!.Val!.Value);
-            Assert.NotNull(holder.ParagraphProperties.SectionProperties);
+            string shown = Assert.Single(holder.ParagraphProperties.SectionProperties!.Elements<HeaderReference>()).Id!.Value!;
+            Assert.Equal("Shared header", ((HeaderPart)rejected.MainDocumentPart.GetPartById(shown)).Header!.InnerText);
+        }
+
+        // Cells holding custom markup aren't rebuilt block by block, but their rows are removed all the same.
+        [Theory]
+        [InlineData("")]
+        [InlineData("<w:r><w:t>Kilo lima</w:t></w:r>")]
+        public void AcceptingARedlineTakesARemovedTableWithCustomMarkupAway(string content) {
+            const string before = "<w:p><w:r><w:t>Before</w:t></w:r></w:p>", after = "<w:p><w:r><w:t>After</w:t></w:r></w:p>";
+            string source = WriteRedlineBody("custom_table_source", before + "<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:tcPr/><w:customXml w:element=\"note\"><w:p>" +
+                content + "</w:p></w:customXml></w:tc></w:tr></w:tbl>" + after);
+            string output = SectionRedline(source, WriteRedlineBody("custom_table_target", before + after));
+            Assert.Equal("Before|After", ReadBlocks(ResolveRedline(output, output, accept: true)));
+            Assert.Equal(content.Length == 0 ? "Before|[]|After" : "Before|[Kilo lima]|After", ReadBlocks(ResolveRedline(output, output, accept: false)));
         }
 
         // Each block is a paragraph, "_" a blank one, "[text]" a table with one cell and "§" ends a section.
@@ -119,6 +143,21 @@ namespace OfficeIMO.Tests {
             Assert.Equal(original, File.ReadAllBytes(source));
             Assert.Equal(inOriginal ? "Golf papa oscar|_" : "Alpha newer|_", ReadBlocks(ResolveRedline(output, output, accept: true)));
             Assert.Equal(inOriginal ? "Alpha newer|_" : "Golf papa oscar|_", ReadBlocks(ResolveRedline(output, output, accept: false)));
+        }
+
+        // A drawing inside the version that is read keeps both of its forms, and the prefixes they require.
+        [Fact]
+        public void CompareRedlineKeepsBothFormsOfADrawingInAlternateText() {
+            const string drawing = "<w:r><mc:AlternateContent><mc:Choice Requires=\"x1\"><w:t>new form</w:t></mc:Choice><mc:Fallback><w:t>old form</w:t></mc:Fallback></mc:AlternateContent></w:r>";
+            const string alternate = "<w:p><w:r><w:t>Alpha</w:t></w:r></w:p><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\">" +
+                "<mc:Choice Requires=\"w14\" xmlns:x1=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><w:p>" + drawing + "</w:p></mc:Choice><mc:Fallback><w:p/></mc:Fallback></mc:AlternateContent>";
+            string output = SectionRedline(WriteRedlineBody("alternate_drawing_source", alternate + "<w:p><w:r><w:t>Golf</w:t></w:r></w:p>"),
+                WriteRedlineBody("alternate_drawing_target", alternate + "<w:p><w:r><w:t>Papa</w:t></w:r></w:p>"));
+            using WordprocessingDocument redline = WordprocessingDocument.Open(output, false);
+            var kept = Assert.Single(redline.MainDocumentPart!.Document!.Body!.Descendants<DocumentFormat.OpenXml.AlternateContent>());
+            Assert.IsType<Run>(kept.Parent);
+            Assert.NotNull(kept.GetFirstChild<DocumentFormat.OpenXml.AlternateContentFallback>());
+            Assert.Equal("http://schemas.microsoft.com/office/word/2010/wordprocessingShape", kept.GetFirstChild<DocumentFormat.OpenXml.AlternateContentChoice>()!.LookupNamespace("x1"));
         }
     }
 }

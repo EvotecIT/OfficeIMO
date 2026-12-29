@@ -307,10 +307,12 @@ namespace OfficeIMO.Word {
             TrackLinksOnUnchangedText(sourceHyperlinks, targetHyperlinks, sourceParagraphs, TargetForSourceParagraph, result, options);
             HashSet<WordComparisonFinding> trackedHyperlinks = ApplyHyperlinkFindings(target, sourceHyperlinks, targetHyperlinks, result, options);
             stories.VerifyMixedCells();
+            // Before the stories, so a section break that comes back with a removed box gets its headers and footers.
+            TrackBodyShapes(source, target, options, targetOwnRemovals, deletedParagraphCopies, TargetForSourceParagraph);
             stories.Write(TargetForSourceParagraph);
             AddStoryTrackedHyperlinks(stories, sourceHyperlinks, targetHyperlinkRoots, result, options, trackedHyperlinks);
             WriteChangedLinksAsFields(target);
-            TrackShapes(source, target, options, targetOwnRemovals, deletedParagraphCopies, TargetForSourceParagraph, stories);
+            TrackStoryShapes(target, options, targetOwnRemovals, deletedParagraphCopies, TargetForSourceParagraph, stories);
             AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
             FinishCarryingComments(target);
             RemoveUnpairedCarriedBookmarks(target.Main, options, TargetForSourceParagraph);
@@ -1083,6 +1085,7 @@ namespace OfficeIMO.Word {
                 }
             } else {
                 RewriteRowWithTrackedText(deletedRow, trackInserted: false, options, targetPart);
+                MarkRowRevision(deletedRow, "del", options);
             }
 
             OfficeXmlNode placed = before.Exists
