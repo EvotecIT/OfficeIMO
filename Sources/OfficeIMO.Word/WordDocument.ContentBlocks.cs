@@ -20,10 +20,15 @@ public partial class WordDocument {
             ? theme.Palette.Text : theme.Palette.Background;
         var heading = AddParagraph();
         heading.ParagraphFillColor = color;
-        heading.AddFormattedText(title, bold: true).Color = textColor;
+        heading.AddText(title);
         var paragraph = AddParagraph(body);
         paragraph.ParagraphFillColor = color;
-        paragraph.Color = textColor;
+        // Text with line breaks is stored as several runs.
+        foreach (WordParagraph run in heading.GetRuns()) {
+            run.Bold = true;
+            run.Color = textColor;
+        }
+        foreach (WordParagraph run in paragraph.GetRuns()) run.Color = textColor;
         return heading;
     }
 

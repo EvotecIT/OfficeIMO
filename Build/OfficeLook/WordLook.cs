@@ -393,6 +393,8 @@ internal static class WordLook {
             document.AddParagraph("Line ").AddLine(Pt(0), Pt(0), Cm(5), Pt(0), Navy, Pt(3));
         });
         pages.Page("WD03", "Rotated shape and group", "An orange rectangle turned by 30 degrees, and below it a group of a blue rectangle, a green ellipse and an orange triangle side by side.", () => {
+            document.AddParagraph("");
+            document.AddParagraph("");
             document.AddParagraph("").AddShape(OfficePresetShapeType.Rectangle, Cm(5), Cm(2), new WordShapeOptions { FillColor = Orange }).Rotation = 30;
             document.AddParagraph("");
             document.AddParagraph("");
@@ -404,7 +406,9 @@ internal static class WordLook {
         });
         pages.Page("WD04", "Text boxes", "Two boxes with text. The first stands between two paragraphs, the second is yellow at the right and the paragraph flows around it.", () => {
             document.AddParagraph("Above the box.");
-            document.AddTextBox("Box in its own line", new WordTextBoxOptions { Wrapping = WordTextWrapping.TopAndBottom });
+            WordTextBox own = document.AddTextBox("Box in its own line", new WordTextBoxOptions { Wrapping = WordTextWrapping.TopAndBottom });
+            own.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
+            own.VerticalPositionOffset = Pt(0);
             document.AddParagraph("Below the box.");
             WordTextBox side = document.AddTextBox("Yellow box at the right", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
             side.FillColor = Gold;
@@ -505,6 +509,7 @@ internal static class WordLook {
             WordBorders border = section.Borders;
             border.TopStyle = border.BottomStyle = border.LeftStyle = border.RightStyle = WordBorderStyle.Apples;
             border.TopSize = border.BottomSize = border.LeftSize = border.RightSize = Pt(20);
+            border.TopSpace = border.BottomSpace = border.LeftSpace = border.RightSpace = Pt(12);
         });
         pages.Page("WP07", "Line numbers", "Every fifth line of the text has its number in the left margin. The page has no border.", () => Fill(6), () => {
             section = pages.NextSection();
@@ -631,7 +636,7 @@ internal static class WordLook {
         foreach (WordTableOfContentsStyle style in Enum.GetValues<WordTableOfContentsStyle>()) {
             number++;
             Document(book, $"word-contents-{number}.docx", (document, pages) => pages.Page($"WR{number:00}", $"Table of contents, {style}",
-                "A contents title and six entries (Arrivals, Cargo, Departures, each with \"in winter\" indented below), with dots to the page numbers 2, 3 and 4 at the right edge. No message that the table is empty, and no question when the file opens.", () => {
+                "A contents title and six entries (Arrivals, Cargo, Departures, each with \"in winter\" indented below), with dots to the page numbers 2, 3 and 4 at the right edge. No message that the table is empty. Word may ask on opening whether to update the fields.", () => {
                     WordTableOfContents contents = document.AddTableOfContents(style);
                     Chapters(document);
                     contents.Refresh();

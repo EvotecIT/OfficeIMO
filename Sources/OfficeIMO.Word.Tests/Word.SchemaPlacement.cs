@@ -132,6 +132,49 @@ public sealed class WordSchemaPlacementTests {
         Assert.Null(reopened.Rotation);
     }
 
+    [Fact]
+    public void RotatingALoadedShapeAlsoTurnsItsOlderCopy() {
+        using WordDocument created = WordDocument.Create();
+        created.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(40));
+        created.Paragraphs[0].Edit(paragraph => {
+            string run = paragraph.InnerXml;
+            string drawing = run.Substring(run.IndexOf("<w:drawing", StringComparison.Ordinal));
+            drawing = drawing.Substring(0, drawing.IndexOf("</w:drawing>", StringComparison.Ordinal) + "</w:drawing>".Length);
+            paragraph.InnerXml = run.Replace(drawing, "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\">" +
+                "<mc:Choice Requires=\"wps\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">" + drawing +
+                "</mc:Choice><mc:Fallback><w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:100pt;height:40pt;rotation:15\"/></w:pict></mc:Fallback></mc:AlternateContent>");
+        });
+        using WordDocument loaded = WordDocument.Load(new MemoryStream(created.ToBytes()));
+        WordShape shape = Assert.Single(loaded.Paragraphs, paragraph => paragraph.IsShape).Shape!;
+
+        shape.Rotation = 30;
+        Assert.Contains("style=\"width:100pt;height:40pt;rotation:30\"", SavedXml());
+        shape.Rotation = null;
+        Assert.Contains("style=\"width:100pt;height:40pt\"", SavedXml());
+
+        string SavedXml() {
+            using var saved = WordprocessingDocument.Open(new MemoryStream(loaded.ToBytes()), false);
+            return saved.MainDocumentPart!.Document!.OuterXml;
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PageBordersMadeOfPicturesAreMeasuredInWholePoints(bool styleFirst) {
+        using WordDocument document = WordDocument.Create();
+        WordBorders borders = document.Sections[0].Borders;
+        if (styleFirst) borders.TopStyle = WordBorderStyle.Apples;
+        borders.TopSize = OfficeLength.Points(20);
+        borders.TopStyle = WordBorderStyle.Apples;
+        Assert.Equal(20, borders.TopSize!.Value.ToPoints());
+        WithSaved(document, main => Assert.Equal(20U, Assert.Single(main.Document!.Descendants<TopBorder>()).Size!.Value));
+
+        borders.TopStyle = WordBorderStyle.Double;
+        Assert.Equal(20, borders.TopSize!.Value.ToPoints());
+        WithSaved(document, main => Assert.Equal(160U, Assert.Single(main.Document!.Descendants<TopBorder>()).Size!.Value));
+    }
+
     [Theory]
     [InlineData(OfficeCalloutKind.Info)]
     [InlineData(OfficeCalloutKind.Success)]
@@ -140,9 +183,10 @@ public sealed class WordSchemaPlacementTests {
     public void CalloutTextIsReadableOnItsFill(OfficeCalloutKind kind) {
         foreach (OfficeTheme theme in new[] { OfficeTheme.Default, OfficeTheme.Dark }) {
             using WordDocument document = WordDocument.Create();
-            document.AddCallout(kind, "Title", "Body", theme);
-            WordParagraph[] texts = document.Paragraphs.Where(paragraph => paragraph.Text.Length > 0).ToArray();
-            Assert.Equal(2, texts.Length);
+            document.AddCallout(kind, "Title\nMore title", "Body\nMore body", theme);
+            WordParagraph[] texts = document.Paragraphs.Where(paragraph => paragraph.Text.Trim().Length > 0).ToArray();
+            Assert.Equal(4, texts.Length);
+            Assert.Equal(new[] { true, true, false, false }, texts.Select(text => text.Bold));
             Assert.All(texts, text => {
                 double ratio = OfficeColorContrast.ContrastRatio(text.Color!.Value, text.ParagraphFillColor!.Value);
                 Assert.True(ratio >= 4.5, $"{kind}: {text.Color} on {text.ParagraphFillColor} has contrast {ratio:0.0}");

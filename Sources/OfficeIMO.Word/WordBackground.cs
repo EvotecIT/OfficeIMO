@@ -60,8 +60,8 @@ namespace OfficeIMO.Word {
         /// Sets the background image for the document.
         /// </summary>
         /// <param name="path">Path to the image file.</param>
-        /// <param name="width">Optional physical width of the image.</param>
-        /// <param name="height">Optional physical height of the image.</param>
+        /// <param name="width">Optional physical width of the image. Word repeats the picture at its own size whatever is stored here.</param>
+        /// <param name="height">Optional physical height of the image. Word repeats the picture at its own size whatever is stored here.</param>
         /// <returns>The current instance.</returns>
         [PowerForge.Fluent.FluentMutator]
         internal WordBackground SetImage(string path, OfficeLength? width = null, OfficeLength? height = null) {
@@ -73,8 +73,8 @@ namespace OfficeIMO.Word {
         /// Sets the background image for the document from image bytes; the format is read from the content.
         /// </summary>
         /// <param name="imageBytes">Image data.</param>
-        /// <param name="width">Optional physical width of the image.</param>
-        /// <param name="height">Optional physical height of the image.</param>
+        /// <param name="width">Optional physical width of the image. Word repeats the picture at its own size whatever is stored here.</param>
+        /// <param name="height">Optional physical height of the image. Word repeats the picture at its own size whatever is stored here.</param>
         /// <returns>The current instance.</returns>
         [PowerForge.Fluent.FluentMutator]
         internal WordBackground SetImage(byte[] imageBytes, OfficeLength? width = null, OfficeLength? height = null) {
@@ -87,8 +87,8 @@ namespace OfficeIMO.Word {
         /// Sets the background image for the document from a stream without disposing it; the format is read from the content.
         /// </summary>
         /// <param name="imageStream">Stream containing image data.</param>
-        /// <param name="width">Optional physical width of the image.</param>
-        /// <param name="height">Optional physical height of the image.</param>
+        /// <param name="width">Optional physical width of the image. Word repeats the picture at its own size whatever is stored here.</param>
+        /// <param name="height">Optional physical height of the image. Word repeats the picture at its own size whatever is stored here.</param>
         /// <returns>The current instance.</returns>
         [PowerForge.Fluent.FluentMutator]
         internal WordBackground SetImage(Stream imageStream, OfficeLength? width = null, OfficeLength? height = null) {
@@ -116,7 +116,8 @@ namespace OfficeIMO.Word {
             OfficeXmlNode background = WordSettingsXml.EnsureChild(document, "background", WDocumentView.Order);
             background.RemoveChildren(WordXml.W, "drawing");
             background.RemoveChildren(WordXml.V, "background");
-            background.SetAttribute(WordXml.W, "color", null);
+            // Word leaves the page white when the background has a picture but no color.
+            if (background.WAttr("color") is null or "auto") background.SetAttribute(WordXml.W, "color", "FFFFFF");
             // The page background is the one place where Word still reads only a VML fill.
             OfficeXmlNode shape = background.InsertBefore(background.CreateElement(WordXml.V, "background"), background.FirstChild);
             shape.SetAttribute("id", "_x0000_s1025");

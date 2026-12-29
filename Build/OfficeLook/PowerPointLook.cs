@@ -239,7 +239,7 @@ internal static class PowerPointLook {
                 workbook.Save(stream, new OfficeIMO.Excel.ExcelSaveOptions { Format = OfficeIMO.Excel.ExcelFileFormat.Xls });
             }
             stream.Position = 0;
-            slide.AddEmbeddedObject(stream, "Excel.Sheet.8", Cm(16), Cm(7), Cm(8), Cm(5));
+            slide.AddEmbeddedObject(stream, "Excel.Sheet.8", Cm(16), Cm(7), Cm(8), Cm(5)).PreviewImage(Picture(), OfficeImageFormat.Png);
         });
     });
 

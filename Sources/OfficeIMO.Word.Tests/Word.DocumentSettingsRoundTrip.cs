@@ -36,19 +36,19 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             background.Image(picture, OfficeLength.Pixels(60), OfficeLength.Pixels(80));
         }
 
-        Assert.Null(background.Color);
+        Assert.Equal("224466", background.Color!.Value.ToRgbHex());
         Assert.Equal("Pending edit", retained.Text);
         retained.Text = "Edited after replacing the background";
         byte[] saved = document.ToBytes();
         using var reopened = WordDocument.Load(new MemoryStream(saved));
         Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Edited after replacing the background");
-        Assert.Null(reopened.Background.Color);
+        Assert.Equal("224466", reopened.Background.Color!.Value.ToRgbHex());
 
         using var package = WordprocessingDocument.Open(new MemoryStream(saved), false);
         MainDocumentPart main = package.MainDocumentPart!;
         XElement root = XElement.Parse(main.Document.OuterXml);
         XElement savedBackground = Assert.Single(root.Elements(W + "background"));
-        Assert.Null(savedBackground.Attribute(W + "color"));
+        Assert.Equal("224466", (string?)savedBackground.Attribute(W + "color"));
         Assert.Equal("_x0000_s1025", (string?)savedBackground.Element(Vml + "background")?.Attribute("id"));
         Assert.Equal("kept", (string?)savedBackground.Element(Custom + "marker"));
         XElement savedAlternate = Assert.Single(savedBackground.Elements(Mc + "AlternateContent"));
