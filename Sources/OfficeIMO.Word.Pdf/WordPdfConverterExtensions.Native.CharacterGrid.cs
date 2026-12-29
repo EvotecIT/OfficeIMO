@@ -89,7 +89,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static NativeCharacterGrid? GetNativeCharacterGridPitch(WordParagraph paragraph, NativeDocumentDefaults nativeDefaults,
             NativeTableStyleDefaults? table) {
-            OfficeXmlNode grid = ResolveNativeFrameSourceParagraph(paragraph).GetBodySection()?.Node().WChild("docGrid") ?? default;
+            OfficeXmlNode grid = GetNativeSourceParagraph(paragraph).GetBodySection()?.Node().WChild("docGrid") ?? default;
             string? type = grid.WAttr("type");
             if (type is not ("linesAndChars" or "snapToChars")) return null;
             // snapToGrid comes from the paragraph, its style chain, the table style or the document defaults.

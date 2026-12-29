@@ -722,15 +722,15 @@ namespace OfficeIMO.Word.Pdf {
             IReadOnlyList<string> alternates = nativeFontMap.GetDeclaredFontAlternates(sourceFamily)
                 .Concat(nativeFontMap.GetFontTableSubstitutes(sourceFamily))
                 .Concat(nativeFontMap.GetLatinSubstitutes(sourceFamily, pdfOptions)).ToArray();
-            // A PostScript name stands for its family, even where the face it names is installed.
-            string? postScriptFamily = GetNativePostScriptFamily(sourceFamily);
-            IReadOnlyList<string> listedFamilies = postScriptFamily != null ? new[] { postScriptFamily, sourceFamily }
-                : OfficeFontFamilyParser.Parse(sourceFamily, allowSemicolonSeparators: true);
+            // A PostScript name stands for its family, even where the face it names is installed. So does one in a list.
+            List<string> names = OfficeFontFamilyParser.Parse(sourceFamily, allowSemicolonSeparators: true);
+            IReadOnlyList<string> listedFamilies = names.SelectMany(name => GetNativePostScriptFamily(name) is { } family ? new[] { family, name } : new[] { name }).ToArray();
+            string firstCandidate = names.Count == 1 ? listedFamilies[0] : sourceFamily;
             if (alternates.Count == 0 && listedFamilies.Count == 1 &&
                 string.Equals(listedFamilies[0], sourceFamily, StringComparison.Ordinal)) return false;
             // A registered family may itself contain delimiters. Only consider the legacy
             // list interpretation after the complete literal name has proved unavailable.
-            foreach (string candidate in new[] { postScriptFamily ?? sourceFamily }.Concat(listedFamilies).Concat(alternates)
+            foreach (string candidate in new[] { firstCandidate }.Concat(listedFamilies).Concat(alternates)
                          .Distinct(StringComparer.OrdinalIgnoreCase)) {
                 string quoted = OfficeFontFamilyParser.Quote(candidate);
                 // An explicitly listed source candidate retains the existing list diagnostics.

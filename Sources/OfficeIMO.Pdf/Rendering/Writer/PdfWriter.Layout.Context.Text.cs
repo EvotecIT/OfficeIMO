@@ -127,6 +127,11 @@ internal static partial class PdfWriter {
         }
 
         private void AddNamedDestination(BookmarkBlock bookmark, double topY) {
+            if (bookmark.IsLayoutAnchor) {
+                EnsurePage();
+                currentPage!.Annotations.Add(new LinkAnnotation { X1 = currentOpts.MarginLeft.ToPoints(), X2 = currentOpts.MarginLeft.ToPoints(), Y1 = topY, Y2 = topY, LayoutAnchor = bookmark.Name });
+                return;
+            }
             AddNamedDestinationName(bookmark.Name, topY);
         }
 

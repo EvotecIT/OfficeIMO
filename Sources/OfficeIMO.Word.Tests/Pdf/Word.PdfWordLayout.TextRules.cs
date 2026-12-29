@@ -40,6 +40,185 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { "ALPHA", "ALPHA", "ALPHA", "BETA", "BETA" }, pdf.GetPages().Select(page => page.GetWords().OrderByDescending(word => word.BoundingBox.Bottom).First().Text));
     }
 
+    // The pages of a heading that page breaks split all show it. The breaks it starts with only begin it: on their page it is the last
+    // heading, but not yet the first. A heading without text leaves the field empty.
+    [Theory]
+    [InlineData("{1}ALPHA</w:t>{0}<w:t>BETA</w:t>", "ALPHA BETA/ALPHA BETA", "ALPHA BETA/NEXT")]
+    [InlineData("{1}ALPHA </w:t></w:r><w:r>{0}</w:r><w:r>{1} BETA </w:t>", "ALPHA BETA/ALPHA BETA", "ALPHA BETA/NEXT")]
+    [InlineData("{1}A </w:t>{0}{1}B </w:t>{0}<w:t>C</w:t>", "A B C/A B C", "A B C/A B C", "A B C/NEXT")]
+    [InlineData("{0}<w:t>BETA</w:t>", "ONE/BETA", "BETA/NEXT")]
+    [InlineData("{0}{0}<w:t>BETA</w:t>", "ONE/BETA", "BETA/BETA", "BETA/NEXT")]
+    [InlineData("{1} </w:t>{0}<w:t>BETA</w:t>", "BETA/BETA", "BETA/NEXT")]
+    [InlineData("{0}", "/", "NEXT/NEXT")]
+    public void SaveAsPdf_HeaderFieldsShowAHeadingWithAPageBreak(string heading, params string[] expected) {
+        using PdfPigDocument pdf = Render(Line("<w:pStyle w:val=\"Heading1\"/>", "ONE") + Line("<w:pageBreakBefore/>", "TEXT") +
+            "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r>" + string.Format(heading, "<w:br w:type=\"page\"/>", "<w:t xml:space=\"preserve\">") + "</w:r></w:p>" +
+            Line("<w:pStyle w:val=\"Heading1\"/>", "NEXT") + Line("<w:pageBreakBefore/>", "TEXT"),
+            "<w:p>" + FieldRuns("STYLEREF 1", "STORED") + "<w:r><w:t>/</w:t></w:r>" + FieldRuns("STYLEREF 1 \\l", "STORED") + "</w:p>");
+        Assert.Equal(new[] { "ONE/ONE" }.Concat(expected).Append("NEXT/NEXT"), ReadHeaders(pdf));
+    }
+
+    // A heading that runs over the end of a page is on both pages, also where another one follows.
+    [Fact]
+    public void SaveAsPdf_HeaderFieldShowsAHeadingThatRunsOverThePageEnd() {
+        const double lineHeight = 200D;
+        string heading = "<w:pStyle w:val=\"Heading1\"/><w:keepLines w:val=\"0\"/><w:keepNext w:val=\"0\"/><w:widowControl w:val=\"0\"/><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"" + lineHeight * 20D + "\" w:lineRule=\"exact\"/>";
+        string text = string.Join("<w:br/>", Enumerable.Repeat("<w:t>A</w:t>", 4));
+        using PdfPigDocument pdf = Render("<w:p><w:pPr>" + heading + "</w:pPr><w:r>" + text + "</w:r></w:p>" + Line(heading, "NEXT"),
+            "<w:p>" + FieldRuns("STYLEREF 1", "STORED") + "<w:r><w:t>/</w:t></w:r>" + FieldRuns("STYLEREF 1 \\l", "STORED") + "</w:p>");
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Contains("A/NEXT", pdf.GetPage(2).GetWords().Select(word => word.Text));
+    }
+
+    // A heading at the end of a page can move on because it makes the header higher, and back once the header no longer shows it.
+    [Fact]
+    public void SaveAsPdf_HeadingThatItsHeaderMovesStillExports() {
+        const int lines = 32;
+        string heading = "<w:pStyle w:val=\"Heading1\"/><w:keepLines/>" + Exact20;
+        using PdfPigDocument pdf = Render(Line(heading, "ONE") + Line("<w:pageBreakBefore/>" + Exact20, "TEXT") + string.Concat(Enumerable.Repeat(Line(Exact20, "TEXT"), lines - 1)) +
+            "<w:p><w:pPr>" + heading + "</w:pPr><w:r>" + string.Join("<w:br/>", Enumerable.Repeat("<w:t>TWO</w:t>", 4)) + "</w:r></w:p>",
+            "<w:p><w:pPr>" + Exact20 + "</w:pPr>" + FieldRuns("STYLEREF 1", "STORED") + "</w:p>", "<w:p><w:pPr>" + Exact20 + "</w:pPr>" + FieldRuns("NUMPAGES", "9") + "</w:p>");
+        Assert.All(Enumerable.Range(1, pdf.NumberOfPages), page =>
+            Assert.Equal(pdf.NumberOfPages.ToString(System.Globalization.CultureInfo.InvariantCulture), pdf.GetPage(page).GetWords().OrderBy(word => word.BoundingBox.Bottom).First().Text));
+        Assert.Equal(lines, Enumerable.Range(1, pdf.NumberOfPages).Sum(page => pdf.GetPage(page).GetWords().Count(word => word.Text == "TEXT")));
+    }
+
+    // On the page after a break, the field shows what is there of a text with a character style, and with \l all of the text.
+    [Theory]
+    [InlineData("<w:t>A</w:t>{0}<w:t>B</w:t>{0}<w:t>C</w:t>", "A B C/A B C", "B C/A B C", "C/A B C")]
+    [InlineData("{0}<w:t>B</w:t>", "B/B", "B/B")]
+    [InlineData("<w:t>A</w:t>{0}", "A/A", "A/A")]
+    public void SaveAsPdf_HeaderFieldsShowMarkedTextWithAPageBreak(string text, params string[] expected) {
+        const string style = "<w:style w:type=\"character\" w:customStyle=\"1\" w:styleId=\"Mark\"><w:name w:val=\"Mark\"/></w:style>";
+        using WordDocument document = Load("<w:p><w:r><w:t xml:space=\"preserve\">START </w:t></w:r><w:r><w:rPr><w:rStyle w:val=\"Mark\"/></w:rPr>" + string.Format(text, "<w:br w:type=\"page\"/>") +
+            "</w:r><w:r><w:t xml:space=\"preserve\"> END</w:t></w:r></w:p>",
+            "<w:p>" + FieldRuns("STYLEREF Mark", "STORED") + "<w:r><w:t>/</w:t></w:r>" + FieldRuns("STYLEREF Mark \\l", "STORED") + "</w:p>", styles: style);
+        using PdfPigDocument pdf = Export(document);
+        Assert.Equal(expected, ReadHeaders(pdf));
+    }
+
+    // The line breaks and tabs of a heading are in the field too.
+    [Fact]
+    public void SaveAsPdf_HeaderFieldKeepsTheLineBreaksOfAHeading() {
+        using PdfPigDocument pdf = Render("<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>A</w:t><w:br/><w:t>B</w:t></w:r></w:p>", "<w:p>" + FieldRuns("STYLEREF 1", "STORED") + "</w:p>");
+        var words = pdf.GetPage(1).GetWords().Take(2).ToList();
+        Assert.Equal(new[] { "A", "B" }, words.Select(word => word.Text));
+        Assert.True(words[0].Letters[0].StartBaseLine.Y - words[1].Letters[0].StartBaseLine.Y > 5D);
+    }
+
+    private static string[] ReadHeaders(PdfPigDocument pdf) => pdf.GetPages().Select(page => string.Join(" ",
+        page.GetWords().Where(word => word.Letters[0].StartBaseLine.Y > PageHeight - Margin).Select(word => word.Text))).ToArray();
+
+    // Page references show the pages of the bookmarks around a page break, also where the reference stands behind one itself. A break is
+    // on the page it ends, and the mark of its paragraph with it.
+    [Fact]
+    public void SaveAsPdf_PageReferencesAroundAPageBreakShowTheirPages() {
+        const string pageBreak = "<w:r><w:br w:type=\"page\"/></w:r>";
+        static string Bookmark(int id) => $"<w:bookmarkStart w:id=\"{id}\" w:name=\"target{id}\"/><w:bookmarkEnd w:id=\"{id}\"/>";
+        static string Word(string text) => "<w:r><w:t>" + text + "</w:t></w:r>";
+        string references = string.Join("<w:r><w:t xml:space=\"preserve\"> </w:t></w:r>", Enumerable.Range(1, 8).Select(id => FieldRuns("PAGEREF target" + id, "99")));
+        using PdfPigDocument pdf = Render("<w:p>" + references + pageBreak + references + "</w:p>" +
+            "<w:p>" + Bookmark(1) + Word("FIRST") + Bookmark(2) + pageBreak + Bookmark(3) + Word("SECOND") + pageBreak + Bookmark(4) + Word("THIRD") + Bookmark(5) + "</w:p>" +
+            Line(string.Empty, "TEXT") + "<w:p>" + pageBreak + Word("LAST") + Bookmark(6) + "</w:p><w:p>" + Bookmark(7) + pageBreak + Bookmark(8) + "</w:p>" + Line(string.Empty, "END"));
+        string[] pages = { "2", "2", "3", "4", "4", "5", "5", "5" };
+        Assert.Equal(pages, pdf.GetPage(1).GetWords().Select(word => word.Text));
+        Assert.Equal(pages.Append("FIRST"), pdf.GetPage(2).GetWords().Select(word => word.Text));
+    }
+
+    // A bookmark around text is on the page of the text, although it starts with a page break or at the end of the paragraph before.
+    [Theory]
+    [InlineData("<w:p>{1}{0}</w:p><w:p><w:r><w:t>TARGET</w:t></w:r>{2}</w:p>", "2")]
+    [InlineData("<w:p>{1}{0}</w:p><w:p/><w:p>{0}<w:r><w:t>TARGET</w:t></w:r>{2}</w:p>", "3")]
+    [InlineData("<w:p><w:r><w:t>TEXT</w:t></w:r>{1}</w:p><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>TARGET</w:t></w:r>{2}</w:p>", "2")]
+    [InlineData("<w:p>{1}{0}</w:p>{2}<w:p><w:r><w:t>TEXT</w:t></w:r></w:p>", "1")]
+    [InlineData("<w:p>{1}<w:r><w:t xml:space=\"preserve\"> </w:t></w:r>{0}<w:r><w:t>TEXT</w:t></w:r>{2}</w:p>", "1")]
+    [InlineData("<w:p>{1}<w:r><w:br/></w:r>{0}<w:r><w:t>TEXT</w:t></w:r>{2}</w:p>", "1")]
+    [InlineData("<w:p>{0}</w:p><w:p>{1}<w:r><w:t xml:space=\"preserve\"> </w:t></w:r>{2}</w:p>", "2")]
+    [InlineData("<w:p>{0}<w:r><w:t>TEXT</w:t></w:r>{1}<w:r><w:t xml:space=\"preserve\"> </w:t></w:r>{2}</w:p>", "2")]
+    public void SaveAsPdf_PageReferenceToABookmarkThatStartsWithAPageBreak(string content, string expected) {
+        using PdfPigDocument pdf = Render("<w:p>" + FieldRuns("PAGEREF target", "99") + "</w:p>" +
+            string.Format(content, "<w:r><w:br w:type=\"page\"/></w:r>", "<w:bookmarkStart w:id=\"1\" w:name=\"target\"/>", "<w:bookmarkEnd w:id=\"1\"/>"));
+        Assert.Equal(expected, pdf.GetPage(1).GetWords().First().Text);
+    }
+
+    // The bar beside a changed line that moved below a floating object is as high as the line, without the room the object takes.
+    [Fact]
+    public void SaveAsPdf_ChangeBarOfALineBelowAFloatingObjectIsAsHighAsTheLine() {
+        string shape = "<w:r>" + AnchoredShape(5, 0, 100D, "FFFF00", null, "t").Replace("<wp:wrapNone/>", "<wp:wrapTopAndBottom/>") + "</w:r>";
+        using WordDocument document = Load("<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"2200\" w:lineRule=\"exact\"/></w:pPr>" + shape + "<w:r><w:t>FIRST</w:t></w:r></w:p>" +
+            "<w:p><w:pPr>" + Exact20 + "</w:pPr><w:ins w:id=\"7\" w:author=\"A\" w:date=\"2024-01-01T00:00:00Z\"><w:r><w:t>SECOND</w:t></w:r></w:ins></w:p>");
+        using PdfPigDocument pdf = Export(document, markup: WordPdfMarkupView.Inline);
+        var bar = Assert.Single(pdf.GetPage(1).Paths.Where(path => path.IsFilled).Select(path => path.GetBoundingRectangle()!.Value), box => box is { Width: < 1.5D, Height: > 5D });
+        // The shape ends 250 points below the top of the page.
+        Assert.Equal(PageHeight - 250D, bar.Top, 0.05D);
+        Assert.Equal(20D, bar.Height, 0.05D);
+    }
+
+    // A heading that shows a document property counts for its page like any other, with the value it shows.
+    [Theory]
+    [InlineData("")]
+    [InlineData("<w:r><w:t xml:space=\"preserve\">PART </w:t></w:r>")]
+    public void SaveAsPdf_HeaderFieldShowsThePropertyInAHeading(string text) {
+        using WordDocument document = Load(Line("<w:pStyle w:val=\"Heading1\"/>", "ONE") + "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/><w:pageBreakBefore/></w:pPr>" + text + BoundTitle("<w:r><w:t>STORED</w:t></w:r>") + "</w:p>",
+            "<w:p>" + FieldRuns("STYLEREF 1", "OLD") + "</w:p>");
+        document.Properties.Title = "TITLE";
+        using PdfPigDocument pdf = Export(document);
+        Assert.Equal(new[] { "ONE", text.Length > 0 ? "PART TITLE" : "TITLE" }, ReadHeaders(pdf));
+    }
+
+    // The entry that a drop-down field shows takes the place of all it stores, a document property and a line break included.
+    [Fact]
+    public void SaveAsPdf_FormFieldLeavesOutThePropertyInItsStoredResult() {
+        string field = FormField("FORMDROPDOWN", "<w:ddList><w:result w:val=\"1\"/><w:listEntry w:val=\"FIRST\"/><w:listEntry w:val=\"SECOND\"/></w:ddList>", "<w:t>STORED</w:t>");
+        field = field.Replace("<w:r><w:t>STORED</w:t></w:r>", BoundTitle("<w:r><w:t>STORED</w:t></w:r>") + "<w:br/>");
+        Assert.Contains("<w:sdt>", field);
+        using WordDocument document = Load("<w:p>" + field + "<w:r><w:t xml:space=\"preserve\"> END</w:t></w:r></w:p>");
+        document.Properties.Title = "TITLE";
+        using PdfPigDocument pdf = Export(document);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        Assert.Equal(new[] { "SECOND", "END" }, words.Select(word => word.Text));
+        Assert.Equal(words[0].Letters[0].StartBaseLine.Y, words[1].Letters[0].StartBaseLine.Y, 1D);
+    }
+
+    private static string BoundTitle(string content, string format = "") => "<w:sdt><w:sdtPr>" + format + "<w:alias w:val=\"Title\"/><w:dataBinding w:xpath=\"/ns1:coreProperties[1]/ns0:title[1]\" w:storeItemID=\"{6C3C8BC8-F283-45AE-878A-BAB7291924A1}\"/><w:text/></w:sdtPr><w:sdtContent>" +
+        content + "</w:sdtContent></w:sdt>";
+
+    // Word gives the value of a property the formatting of its control, whatever the stored text had: hidden, deleted or in another color.
+    [Theory]
+    [InlineData("<w:r><w:rPr><w:color w:val=\"00FF00\"/></w:rPr><w:t>OLD</w:t></w:r>")]
+    [InlineData("<w:r><w:rPr><w:vanish/></w:rPr><w:t>HIDDEN</w:t></w:r><w:r><w:rPr><w:color w:val=\"00FF00\"/></w:rPr><w:t>OLD</w:t></w:r>")]
+    [InlineData("<w:r><w:rPr><w:vanish/></w:rPr><w:t>HIDDEN</w:t></w:r>")]
+    [InlineData("<w:r><w:rPr><w:vanish/></w:rPr><w:t>TITLE</w:t></w:r>")]
+    [InlineData("<w:r><w:rPr><w:vanish/></w:rPr><w:t>HIDDEN</w:t></w:r><w:del w:id=\"9\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:rPr><w:color w:val=\"00FF00\"/></w:rPr><w:delText>OLD</w:delText></w:r></w:del>")]
+    public void SaveAsPdf_PropertyTakesTheFormattingOfItsControl(string stored) {
+        foreach (string format in new[] { "", "<w:rPr><w:color w:val=\"FF0000\"/></w:rPr>" })
+            foreach (bool block in new[] { false, true }) {
+                using WordDocument document = Load(Line(string.Empty, "PLAIN") + (block ? BoundTitle("<w:p>" + stored + "</w:p>", format) : "<w:p>" + BoundTitle(stored, format) + "</w:p>"));
+                document.Properties.Title = "TITLE";
+                using PdfPigDocument pdf = Export(document);
+                var words = pdf.GetPage(1).GetWords().ToList();
+                Assert.Equal(new[] { "PLAIN", "TITLE" }, words.Select(word => word.Text));
+                var color = words[1].Letters[0].Color.ToRGBValues();
+                Assert.Equal(format.Length > 0 ? (1D, 0D, 0D) : words[0].Letters[0].Color.ToRGBValues(), color);
+            }
+    }
+
+    // Text that already shows the property keeps its own formatting.
+    [Theory]
+    [InlineData("")]
+    [InlineData("<w:r><w:rPr><w:vanish/></w:rPr><w:t>HIDDEN</w:t></w:r>")]
+    public void SaveAsPdf_CurrentTextOfAPropertyKeepsItsFormatting(string before) {
+        foreach (bool block in new[] { false, true }) {
+            string stored = before + "<w:r><w:rPr><w:color w:val=\"FF0000\"/></w:rPr><w:t>TITLE</w:t></w:r>";
+            using WordDocument document = Load(block ? BoundTitle("<w:p>" + stored + "</w:p>") : "<w:p>" + BoundTitle(stored) + "</w:p>");
+            document.Properties.Title = "TITLE";
+            using PdfPigDocument pdf = Export(document);
+            var word = Assert.Single(pdf.GetPage(1).GetWords());
+            Assert.Equal("TITLE", word.Text);
+            Assert.Equal((1D, 0D, 0D), word.Letters[0].Color.ToRGBValues());
+        }
+    }
+
     // The result of a header field can end in the next paragraph. The text it stores there goes with the rest of it.
     [Fact]
     public void SaveAsPdf_HeaderFieldReplacesAStoredResultOfTwoParagraphs() {
@@ -320,6 +499,28 @@ public sealed partial class WordPdfWordLayoutTests {
         else Assert.InRange(rule - end, -1D, 1D);
     }
 
+    // In a right-to-left paragraph the spaces at the end of a line are left of its text, up to the margin.
+    [Theory]
+    [InlineData("", 5, true)]
+    [InlineData("", 5, false)]
+    [InlineData("<w:jc w:val=\"center\"/>", 5, true)]
+    [InlineData("", 100, true)]
+    public void SaveAsPdf_UnderlineCoversTheEndingSpacesOfRightToLeftText(string alignment, int spaces, bool option) {
+        const double advance = 10D;
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Hebrew Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, blankSpace: true, ' ', '\u05D0', '\u05D1')));
+        using WordDocument document = Load("<w:p><w:pPr><w:bidi/>" + alignment + "</w:pPr><w:r><w:rPr><w:rFonts w:ascii=\"Hebrew Face\" w:hAnsi=\"Hebrew Face\" w:cs=\"Hebrew Face\"/><w:szCs w:val=\"40\"/><w:u w:val=\"single\"/><w:rtl/></w:rPr><w:t xml:space=\"preserve\">\u05D0\u05D1 \u05D0\u05D1" +
+            new string(' ', spaces) + "</w:t></w:r></w:p>");
+        if (option) WordPartXml.EditSettings(document, settings => (settings.GetFirstChild<W.Compatibility>() ?? settings.AppendChild(new W.Compatibility())).PrependChild(new W.UnderlineTrailingSpaces()));
+        using PdfPigDocument pdf = Export(document, options);
+        var page = pdf.GetPage(1);
+        var letters = page.Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToList();
+        double left = letters.Min(letter => Math.Min(letter.StartBaseLine.X, letter.EndBaseLine.X)), right = letters.Max(letter => Math.Max(letter.StartBaseLine.X, letter.EndBaseLine.X));
+        var rules = page.Paths.Select(path => path.GetBoundingRectangle()).Where(box => box != null).Select(box => box!.Value).ToList();
+        Assert.Equal(right, rules.Max(rule => rule.Right), 0.5D);
+        Assert.Equal(option ? Math.Max(Margin, left - spaces * advance) : left, rules.Min(rule => rule.Left), 0.5D);
+    }
+
     // Only some of the spaces a line leaves behind are underlined. The rule stays under those.
     [Fact]
     public void SaveAsPdf_UnderlinedSpacesAtTheEndOfALineKeepTheirDistanceToTheText() {
@@ -536,6 +737,26 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(10D, letters.First(letter => letter.Value == "A").Width, 1);
         var links = pdf.GetPage(1).GetAnnotations().Where(annotation => annotation.Type == UglyToad.PdfPig.Annotations.AnnotationType.Link).ToList();
         Assert.Equal(linked ? letters.First(letter => letter.Value == "A").EndBaseLine.X - letters[0].StartBaseLine.X : 0D, links.Sum(link => link.Rectangle.Width), 1);
+    }
+
+    // The font of the first run holds for the whole emoji, wherever editing split it. Word draws the parts one by one where a run has
+    // another size, style or color.
+    [Theory]
+    [InlineData("", 1, "\U0001F9B8", "\u200D\u2642", "\u200D\u2640A")]
+    [InlineData("", 1, "\U0001F9B8", "\u200D", "\u2642", "\u200D\u2640A")]
+    [InlineData("", 1, "\U0001F9B8\u200D", "\u2642\u200D\u2640A")]
+    [InlineData("<w:b/>", 0, "\U0001F9B8", "\u200D\u2642\u200D\u2640A")]
+    [InlineData("<w:i/>", 0, "\U0001F9B8", "\u200D\u2642\u200D\u2640A")]
+    [InlineData("<w:color w:val=\"FF0000\"/>", 0, "\U0001F9B8", "\u200D\u2642\u200D\u2640A")]
+    public void SaveAsPdf_EmojiSplitIntoManyRunsKeepsOneFont(string format, int joined, params string[] parts) {
+        static string Letter(string font, string text, string format) => $"<w:r><w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\" w:eastAsia=\"{font}\" w:cs=\"{font}\"/>{format}<w:sz w:val=\"40\"/></w:rPr><w:t>{text}</w:t></w:r>";
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Emoji Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', 0x1F9B8, 0x200D, 0x2640, 0x2642)));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Text Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, blankSpace: true, ' ', 'A', 0x200D, 0x2640, 0x2642)));
+        using WordDocument document = Load("<w:p>" + string.Concat(parts.Select((part, index) => Letter(index == 0 ? "Emoji Face" : "Text Face", part, index == 0 ? "" : format))) + "</w:p>");
+        using PdfPigDocument pdf = Export(document, options);
+        Assert.All(new[] { '\u2640', '\u2642' }, part => Assert.Equal(joined == 1 ? 20D : 10D, pdf.GetPage(1).Letters.First(letter => letter.Value.Contains(part)).Width, 1));
+        Assert.Equal(10D, pdf.GetPage(1).Letters.Single(letter => letter.Value == "A").Width, 1);
     }
 
     // A joiner before anything but an emoji takes no letter to the font before it.

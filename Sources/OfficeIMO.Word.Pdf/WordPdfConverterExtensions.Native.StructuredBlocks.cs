@@ -199,25 +199,30 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         /// <summary>
-        /// The property value Word shows in place of a control's content. Content that already shows the value once its deleted text is
-        /// left out keeps its own paragraphs, formatting and review marks, and so does a control that is itself deleted.
+        /// The property value Word shows in place of a control's content. Content that already shows the value once its deleted and
+        /// hidden text is left out keeps its own paragraphs, formatting and review marks, and so does a control that is itself deleted.
         /// </summary>
         private static bool TryGetNativeReplacingPropertyValue(WordDocument document, OfficeXmlNode control, out string? value) {
             OfficeXmlNode content = control.WChild("sdtContent");
             return TryGetNativeBoundPropertyValue(document, control, out value) && !content.WChild("customXmlDelRangeEnd").Exists &&
-                !HasSameNativeText(value!, string.Concat(EnumerateNativeStoryContent(content, removed: false).Where(node => node.IsW("t")).Select(text => text.InnerText)));
+                !HasSameNativeText(value!, string.Concat(EnumerateNativeStoryContent(content, removed: false).Where(node => node.IsW("t") && !IsNativeHiddenRunContent(document, node)).Select(text => text.InnerText)));
         }
 
         /// <summary>
-        /// Writes the current value of a document property into the paragraph of each block bound to it, whose stored text can be
-        /// older, so the value is drawn with the paragraph's own formatting. The value itself is not a tracked change.
-        /// A date keeps the text it was picked with.
+        /// Writes the current value of a document property into each control in a line of text and into the paragraph of each block
+        /// bound to it, whose stored text can be older. All that reads the document afterwards finds the text that is drawn.
+        /// The value itself is not a tracked change. A date keeps the text it was picked with.
         /// </summary>
         private static void RefreshNativeBoundText(WordDocument snapshot, CancellationToken cancellationToken) {
-            foreach (OfficeXmlNode story in new[] { snapshot.BodyNode() }.Concat(snapshot.HeaderFooterRootNodes())) {
+            foreach (OfficeXmlNode story in new[] { snapshot.BodyNode(), snapshot.FootnotesNode(), snapshot.EndnotesNode() }.Concat(snapshot.HeaderFooterRootNodes())) {
                 if (story.IsNone) continue;
                 foreach (OfficeXmlNode block in story.DescendantElements().Where(node => node.IsW("sdt")).ToList()) {
                     cancellationToken.ThrowIfCancellationRequested();
+                    if (WordXml.IsRunContentControl(block)) {
+                        if (IsNativeSimpleTextContentControl(block) && !HasNativeFieldMark(block) && TryGetNativeReplacingPropertyValue(snapshot, block, out string? text))
+                            WriteNativeInlineBoundText(snapshot, block, text!);
+                        continue;
+                    }
                     OfficeXmlNode content = block.WChild("sdtContent");
                     // A control around a cell holds the paragraphs in that cell.
                     if (content.WElements("tc").Take(2).Count() == 1) content = content.WChild("tc");
@@ -228,19 +233,18 @@ namespace OfficeIMO.Word.Pdf {
                     List<OfficeXmlNode> nodes = EnumerateNativeStoryContent(content, removed: true).ToList();
                     if (nodes.Any(node => node.IsW("sdt") && TryGetNativeBoundPropertyValue(snapshot, node, out _))) continue;
                     List<OfficeXmlNode> texts = nodes.Where(node => node.IsW("t") && !node.Elements().Any()).ToList();
-                    // The value must be drawn, and takes the formatting of text without a tracked change if there is any. A field draws its own result.
-                    // Without such a run the value is drawn as plain text.
+                    // The value takes the place of drawn text, without a tracked change if there is any. A field draws its own result.
                     HashSet<OfficeXmlNode> results = FindNativeFieldResultTexts(content, nodes);
                     List<OfficeXmlNode> drawn = texts.Where(text => !results.Contains(text) && !IsNativeHiddenRunContent(snapshot, text) &&
                         !text.Ancestors().TakeWhile(ancestor => ancestor != content).Any(IsNativeRemovedContent)).ToList();
                     OfficeXmlNode target = drawn.OrderBy(text => text.Ancestors().TakeWhile(ancestor => ancestor != content).Any(ancestor => ancestor.IsTrackedChangeContainer())).FirstOrDefault();
-                    // Where all text is deleted, the value takes the place of the first deletion.
-                    OfficeXmlNode removed = target.Exists || results.Count > 0 ? default : nodes.FirstOrDefault(node =>
-                        IsNativeRemovedContent(node) && node.IsTrackedChangeContainer() && node.HasDescendant(WordXml.W, "delText"));
-                    if (removed.Exists) {
-                        OfficeXmlNode shown = CreateNativeResolvedSdtRun(removed.Parent, block, value!);
-                        removed.Parent.InsertBefore(shown, removed);
-                        target = shown.WChild("t");
+                    // Where all text is deleted or hidden, the value takes the place of the first deletion or of the first text.
+                    if (target.IsNone && results.Count == 0) {
+                        OfficeXmlNode place = nodes.FirstOrDefault(node => IsNativeRemovedContent(node) && node.IsTrackedChangeContainer() && node.HasDescendant(WordXml.W, "delText"));
+                        if (place.IsNone) place = texts.FirstOrDefault().Ancestor(WordXml.W, "r");
+                        if (place.Exists) target = place.Parent.InsertBefore(CreateNativeBoundTextRun(snapshot, place, block, value!), place).WChild("t");
+                    } else if (target.Exists) {
+                        FormatNativeBoundText(snapshot, target.Parent, block);
                     }
                     if (target.IsNone) continue;
                     foreach (OfficeXmlNode text in texts) text.SetInnerText(text == target ? value! : string.Empty);
@@ -249,14 +253,52 @@ namespace OfficeIMO.Word.Pdf {
                             foreach (OfficeXmlNode child in change.Elements().ToList()) { child.Remove(); change.Parent.InsertBefore(child, change); }
                         change.Remove();
                     }
-                    // A placeholder's grey belongs to the prompt it stood for.
-                    if (block.WChild("sdtPr").WChild("showingPlcHdr").Exists) target.Parent.WChild("rPr").RemoveChildren(WordXml.W, "rStyle");
                     // The value takes one paragraph, however many the stored text had.
                     foreach (OfficeXmlNode paragraph in content.WElements("p").ToList())
                         if (paragraph != target.Ancestor(WordXml.W, "p") && !paragraph.DescendantElements().Any(node =>
                                 node.LocalName is "drawing" or "pict" or "object" or "fldSimple" or "fldChar" or "sectPr")) paragraph.Remove();
                 }
             }
+        }
+
+        private static void WriteNativeInlineBoundText(WordDocument document, OfficeXmlNode control, string value) {
+            OfficeXmlNode content = control.WChild("sdtContent");
+            if (content.IsNone) content = control.Append(control.CreateElement(WordXml.W, "sdtContent"));
+            OfficeXmlNode[] stored = content.Elements().ToArray();
+            OfficeXmlNode shown = content.InsertBefore(CreateNativeBoundTextRun(document, content, control, value), stored.FirstOrDefault(child => !IsMarker(child)));
+            foreach (OfficeXmlNode child in stored)
+                if (child != shown && !IsMarker(child)) child.Remove();
+
+            // Bookmarks and comments around the text stay with it.
+            static bool IsMarker(OfficeXmlNode child) => child.LocalName is "bookmarkStart" or "bookmarkEnd" or "commentRangeStart" or "commentRangeEnd" ||
+                child.IsW("r") && child.WChild("commentReference").Exists;
+        }
+
+        private static OfficeXmlNode CreateNativeBoundTextRun(WordDocument document, OfficeXmlNode context, OfficeXmlNode control, string value) {
+            OfficeXmlNode run = context.CreateElement(WordXml.W, "r");
+            OfficeXmlNode text = run.Append(run.CreateElement(WordXml.W, "t"));
+            text.SetInnerText(value);
+            text.SetAttribute(WordXml.Xml, "space", "preserve");
+            FormatNativeBoundText(document, run, control);
+            return run;
+        }
+
+        /// <summary>
+        /// Gives a run the formatting of a value that is written into a control. Word uses that of a bound control, whatever its stored
+        /// text had. A control that only shows a prompt for a property has none of its own and keeps that of its visible text.
+        /// </summary>
+        private static void FormatNativeBoundText(WordDocument document, OfficeXmlNode run, OfficeXmlNode control) {
+            OfficeXmlNode properties = control.WChild("sdtPr");
+            OfficeXmlNode format = run.WChild("rPr");
+            bool bound = properties.WChild("dataBinding").Exists;
+            if (bound || run.Parent.IsNone) {
+                if (format.Exists) format.Remove();
+                format = bound ? properties.WChild("rPr") : EnumerateNativeStoryContent(control.WChild("sdtContent"), removed: true)
+                    .FirstOrDefault(node => node.IsW("r") && !IsNativeHiddenRunContent(document, node)).WChild("rPr");
+                if (format.Exists) format = run.InsertBefore(format.Clone(), run.FirstChild);
+            }
+            // A placeholder's grey belongs to the prompt it stood for.
+            if (properties.WChild("showingPlcHdr").Exists && format.Exists) format.RemoveChildren(WordXml.W, "rStyle");
         }
 
         private static HashSet<OfficeXmlNode> FindNativeFieldResultTexts(OfficeXmlNode content, IReadOnlyList<OfficeXmlNode> nodes) {

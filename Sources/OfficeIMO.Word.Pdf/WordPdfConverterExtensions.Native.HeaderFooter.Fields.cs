@@ -82,12 +82,6 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             if (element.IsW("sdt")) {
-                if (state.IsShown && IsNativeSimpleTextContentControl(element) &&
-                    !HasNativeFieldMark(element) && TryGetNativeReplacingPropertyValue(state.Paragraph._document, element, out string? value)) {
-                    OfficeXmlNode valueRun = CreateNativeResolvedSdtRun(state.Paragraph.Node(), element, value!);
-                    AppendNativeHeaderFooterRunText(valueRun, builder, state, ref pageNumberStyle, ref hasConflictingStyles, ref hasFieldToken);
-                    return;
-                }
                 foreach (OfficeXmlNode child in element.WChild("sdtContent").Elements()) {
                     AppendNativeHeaderFooterElementText(child, builder, state, ref pageNumberStyle, ref hasConflictingStyles, ref hasFieldToken);
                 }

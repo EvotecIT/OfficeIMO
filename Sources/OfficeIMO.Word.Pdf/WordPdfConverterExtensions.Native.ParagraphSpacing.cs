@@ -73,7 +73,7 @@ public static partial class WordPdfConverterExtensions {
     private const double NativeUnspacedLineGridPitch = 1D / 20D;
 
     private static double? GetNativeSectionLineGridPitch(WordParagraph paragraph, WordSection? sourceSection = null) {
-        OfficeXmlNode grid = (sourceSection ?? ResolveNativeFrameSourceParagraph(paragraph).GetBodySection())?.Node().WChild("docGrid") ?? default;
+        OfficeXmlNode grid = (sourceSection ?? GetNativeSourceParagraph(paragraph).GetBodySection())?.Node().WChild("docGrid") ?? default;
         return grid.WAttr("type") is { } type && type != "default"
             ? grid.WInt32("linePitch") is int pitch && pitch > 0 ? pitch / 20D : NativeUnspacedLineGridPitch : null;
     }

@@ -15,14 +15,25 @@ public static partial class WordPdfConverterExtensions {
         // before the first clone so one authored paragraph cannot amplify that work.
         const int maximumFlowBreaks = 256;
         int flowBreaks = 0;
-        foreach (WordParagraph run in GetNativeRuns(paragraph)) {
+        // What headers and page references find at the breaks, in order.
+        NativeStyleReferences? references = CurrentNativeStyleReferences;
+        var anchors = new List<(string? Before, string? After)>();
+        var markupRunSources = references == null ? null : new Dictionary<OfficeXmlNode, OfficeXmlNode>();
+        foreach (WordParagraph run in GetNativeRuns(paragraph, markupRunSources: markupRunSources)) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             if (IsNativeHiddenTextRun(run, paragraph)) continue;
+            int runBreaks = 0;
             foreach (OfficeXmlNode boundary in run.ProjectedRunChildNodes()) {
-                if (IsNativeFlowBreak(boundary) && ++flowBreaks > maximumFlowBreaks)
+                if (!IsNativeFlowBreak(boundary)) continue;
+                if (++flowBreaks > maximumFlowBreaks)
                     throw new NotSupportedException("A paragraph has more visible page or column breaks than PDF conversion supports.");
+                if (references == null) continue;
+                OfficeXmlNode node = markupRunSources!.TryGetValue(run.RunNode(), out OfficeXmlNode marked) ? marked : run.RunNode();
+                anchors.Add(references.GetBreakAnchors((GetNativeNodeSource(node).Node, runBreaks++)));
             }
         }
+        if (flowBreaks == 0) return false;
+        using var copies = new NativeCopiedNodes();
         if (!TrySplitNativeParagraphAtVisibleFlowBreak(paragraph, out string breakType, out WordParagraph? before, out WordParagraph? after)) return false;
 
         // Splitting can leave no renderable fragment. Diagnose the authored frame
@@ -38,6 +49,9 @@ public static partial class WordPdfConverterExtensions {
             headingDestinations.TryGetValue(source, out string? generatedDestination)) pdf.Bookmark(generatedDestination);
         bool continues = false;
         bool drewPart = false;
+        // Whether a line stands for the start of the paragraph.
+        bool started = false;
+        int passedBreaks = 0;
         WordParagraph part = paragraph;
         using var broken = new NativeBrokenParagraph(source);
         // The parts are copies the numbering does not know. The first one takes the list item's own indents.
@@ -49,6 +63,10 @@ public static partial class WordPdfConverterExtensions {
         using IDisposable listScope = WordDocumentTraversal.UseListParagraphAliases(paragraph._document, listParts);
         while (true) {
             options?.CancellationToken.ThrowIfCancellationRequested();
+            (string? breakAnchor, string? partAnchor) = passedBreaks < anchors.Count ? anchors[passedBreaks++] : default;
+            bool splitsMark = breakType == "page" && !UsesModernNativeWordLayout(paragraph._document) &&
+                paragraph._document.CompatibilitySettings.SplitPageBreakAndParagraphMark;
+            bool precedesPart = after != null && HasNativeRenderableOpenXmlContent(after.Node(), keepDeletedText: true, countBookmarks: false);
             if (before != null) {
                 OfficeXmlNode beforeNode = before.Node();
                 if (beforeNode.Exists) {
@@ -58,25 +76,26 @@ public static partial class WordPdfConverterExtensions {
                 before.PageBreakBeforeOverride = false;
                 before.KeepWithNextOverride = false;
                 before.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                broken.Draw(before, followsPart: drewPart, precedesPart: after != null && HasNativeRenderableOpenXmlContent(after.Node(), keepDeletedText: true, countBookmarks: false));
+                broken.Draw(before, followsPart: drewPart, precedesPart);
+                copies.Add(source, beforeNode, holdsStart: !started, holdsEnd: breakType == "page" && !splitsMark && !precedesPart);
+                started = true;
                 RenderNativeParagraph(pdf, before, marker, getMarker, System.Array.Empty<int>(), footnoteNumbersById,
                     options, headingDestinations, nativeDefaults, nativeFontMap, null);
                 marker = null;
             }
             // Bookmarks between a page break and the paragraph mark take no line on the next page; they only point there.
             IReadOnlyList<string> trailingBookmarks = Array.Empty<string>();
-            if (breakType == "page" && after != null && !HasNativeRenderableOpenXmlContent(after.Node(), keepDeletedText: true, countBookmarks: false)) {
+            if (breakType == "page" && after != null && !precedesPart) {
                 trailingBookmarks = GetNativeParagraphBookmarkNames(after).ToList();
                 after = null;
             }
-            bool splitsMark = breakType == "page" && !UsesModernNativeWordLayout(paragraph._document) &&
-                paragraph._document.CompatibilitySettings.SplitPageBreakAndParagraphMark;
             // A page break that ends its paragraph right before an empty paragraph holding a next-page section
             // break, or in a paragraph that holds one itself, adds no page of its own: Word lets the section
             // break start the next page.
             if (after == null && breakType == "page" && !splitsMark &&
                 (IsNativeEmptyNextPageSectionParagraph(paragraph._document, source.NextSibling, options) ||
                  source.WChild("pPr").WChild("sectPr").Exists && NextNativeSectionStartsOnNewPage(paragraph._document, source, options))) {
+                if (breakAnchor != null) pdf.LayoutAnchor(breakAnchor);
                 // The bookmarks point to the page the next section starts.
                 if (options != null) options.CarriedBookmarks.AddRange(trailingBookmarks);
                 else foreach (string bookmark in trailingBookmarks) pdf.Bookmark(bookmark);
@@ -94,6 +113,7 @@ public static partial class WordPdfConverterExtensions {
                 if (after != null || splitsMark || ShouldSuppressNativeContextualSpacingAfter(paragraph, nextParagraph))
                     breakStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
                 RenderNativeEmptyParagraph(pdf, paragraph, breakStyle, nativeDefaults, nativeFontMap, drawsPanel: false);
+                started = true;
             }
             // Between two breaks the borders and the fill of the paragraph go on around an empty line. Only its last part closes the box.
             if (breakType == "page" && before == null && continues && DrawsNativeEmptyParagraphPanel(part)) {
@@ -103,10 +123,12 @@ public static partial class WordPdfConverterExtensions {
                 broken.Draw(part, followsPart: true, precedesPart: after != null);
                 RenderNativeEmptyParagraph(pdf, part, partStyle, nativeDefaults, nativeFontMap);
             }
+            if (breakAnchor != null) pdf.LayoutAnchor(breakAnchor);
             if (breakType == "column") pdf.ColumnBreak();
             else pdf.PageBreak(preserveEmptyPage: true, after == null && !splitsMark && (before != null || continues)
                 ? MeasureNativePageBreakMark(paragraph, nextParagraph, nativeDefaults, nativeFontMap) : default);
             foreach (string bookmark in trailingBookmarks) pdf.Bookmark(bookmark);
+            if (partAnchor != null) pdf.LayoutAnchor(partAnchor);
             // Word moves the paragraph mark after a column break into the next column,
             // where it takes an empty line; after a page break it stays on the previous page.
             if (after == null && (breakType == "column" || splitsMark)) {
@@ -121,6 +143,7 @@ public static partial class WordPdfConverterExtensions {
             }
             if (after == null) return true;
             OfficeXmlNode afterNode = after.Node();
+            copies.Add(source, afterNode, holdsStart: !started);
             if (afterNode.Exists) {
                 options?.DiagnosedFrameParagraphs.Add(afterNode);
                 options?.DiagnosedBarTabElements.Add(afterNode);
@@ -297,9 +320,9 @@ public static partial class WordPdfConverterExtensions {
             }
 
             if (sawBreak) {
-                afterParagraph.Append(child.Clone());
+                afterParagraph.Append(CloneNativeNode(child));
             } else {
-                beforeParagraph.Append(child.Clone());
+                beforeParagraph.Append(CloneNativeNode(child));
             }
         }
 
@@ -367,14 +390,21 @@ public static partial class WordPdfConverterExtensions {
             }
 
             if (sawBreak) {
-                afterElement.Append(child.Clone());
+                afterElement.Append(CloneNativeNode(child));
             } else {
-                beforeElement.Append(child.Clone());
+                beforeElement.Append(CloneNativeNode(child));
             }
         }
 
         if (!containsBreak) {
             return false;
+        }
+
+        // A run that the break cuts starts and ends with the words it draws.
+        if (element.IsW("r") && CurrentNativeCopiedNodes.Value is { } copies) {
+            bool wordBefore = HasNativeWord(beforeElement), wordAfter = HasNativeWord(afterElement);
+            copies.Add(element, beforeElement, holdsStart: wordBefore || !wordAfter, holdsEnd: !wordAfter);
+            copies.Add(element, afterElement, holdsStart: wordAfter && !wordBefore, holdsEnd: wordAfter);
         }
 
         if (HasNativeRenderableOpenXmlContent(beforeElement, keepDeletedText)) {
@@ -387,6 +417,9 @@ public static partial class WordPdfConverterExtensions {
 
         return true;
     }
+
+    private static bool HasNativeWord(OfficeXmlNode run) =>
+        run.Elements().Any(child => child.IsW("sym") || (child.IsW("t") || child.IsW("delText")) && !string.IsNullOrWhiteSpace(child.InnerText));
 
     private static bool HasNativeRenderableOpenXmlContent(OfficeXmlNode element, bool keepDeletedText, bool countBookmarks = true) {
         foreach (OfficeXmlNode node in element.DescendantElements()) {

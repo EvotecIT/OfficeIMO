@@ -87,9 +87,8 @@ namespace OfficeIMO.Word.Pdf {
             NativeDocumentDefaults documentDefaults, NativeTableStyleDefaults table) {
             bool snap = ResolveNativeParagraphSpacing(paragraph, styleDefaults, documentDefaults, table).SnapToGrid ?? true;
             if (!snap || documentDefaults.IsNoteSeparator) return null;
-            // A projected frame copy keeps the line grid of the section its paragraph is in.
-            if (IsNativeFrameCopy(paragraph)) return GetNativeSectionLineGridPitch(ResolveNativeFrameSourceParagraph(paragraph), documentDefaults.NoteContentSection);
-            if (paragraph.Node().Ancestor(WordXml.W, "tc").Exists && ReadNativeOnOff(paragraph._document
+            // The copy of a paragraph in a frame is drawn in a cell, but keeps the line grid of the section its source is in.
+            if (GetNativeNodeSource(paragraph.Node()).Node.Ancestor(WordXml.W, "tc").Exists && ReadNativeOnOff(paragraph._document
                 .SettingsNode().WChild("compat").WChild("adjustLineHeightInTable")) != true) return null;
             return GetNativeSectionLineGridPitch(paragraph, documentDefaults.NoteContentSection);
         }

@@ -34,6 +34,9 @@ public sealed class WordPdfMissingFontSelectionTests {
     [InlineData(null, null, "Arial", "00", null, "Arial-BoldMT")]
     [InlineData(null, null, "Times New Roman", "00", null, "TimesNewRomanPS-BoldMT")]
     [InlineData(null, null, "Cambria", "00", null, "Times New Roman Negreta")]
+    // Each name of a list can be such a name, and is also a name as it stands.
+    [InlineData(null, null, "Arial", "00", null, "Missing,Arial-BoldMT")]
+    [InlineData(null, null, "Marker-Bold", "00", null, "Missing,Marker-Bold")]
     public void MissingFontTakesTheAvailableFaceItsDescriptionMatches(string? panose, string? family, string expected, string charset = "00", string? alternate = null, string name = Missing) {
         using WordDocument document = WordDocument.Create();
         if (panose != null) WordPartXml.EditFonts(document, fonts => fonts.Append(new W.Font(
@@ -44,7 +47,7 @@ public sealed class WordPdfMissingFontSelectionTests {
         document.AddParagraph("Sample").EditRun(run => run.RunProperties =
             new W.RunProperties(new W.RunFonts { Ascii = name, HighAnsi = name }));
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-        foreach (string available in new[] { "Arial", "Book Antiqua", "Calibri", "Cambria", "Segoe UI", "Times New Roman" })
+        foreach (string available in new[] { "Arial", "Book Antiqua", "Calibri", "Cambria", "Marker-Bold", "Segoe UI", "Times New Roman" })
             options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(available, ManagedTextShapingTestAssets.CreateFont('S', 'a', 'm', 'p', 'l', 'e')));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
