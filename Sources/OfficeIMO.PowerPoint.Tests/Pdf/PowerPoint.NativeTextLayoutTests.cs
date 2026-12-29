@@ -27,7 +27,10 @@ public sealed class PowerPointNativeTextLayoutTests {
         PowerPointTextBox wrapped = slide.AddTextBox("ALPHA",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(68),global::OfficeIMO.OfficeLength.Points(175),global::OfficeIMO.OfficeLength.Points(90));
         wrapped.FontFamily = "NativeFixture";
         wrapped.FontSize = global::OfficeIMO.OfficeLength.Points(13);
-        wrapped.Paragraphs[0].AddText(" beta gamma delta epsilon zeta eta theta").Italic = true;
+        PowerPointTextRun italic = wrapped.Paragraphs[0].AddText(" beta gamma delta epsilon zeta eta theta");
+        italic.Italic = true;
+        italic.FontSize = global::OfficeIMO.OfficeLength.Points(13);
+        italic.FontFamily = "NativeFixture";
 
         PowerPointTextBox linked = slide.AddTextBox("LINKONE LINKTWO LINKTHREE ",global::OfficeIMO.OfficeLength.Points(230),global::OfficeIMO.OfficeLength.Points(15),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(90));
         linked.FontFamily = "NativeFixture";
@@ -35,7 +38,9 @@ public sealed class PowerPointNativeTextLayoutTests {
         linked.Paragraphs[0].Runs[0].Hyperlink("https://officeimo.net/native-layout");
         linked.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
         linked.Paragraphs[0].Alignment = OfficeAlignment.Center;
-        linked.Paragraphs[0].AddText("TAIL").Bold = true;
+        PowerPointTextRun tail = linked.Paragraphs[0].AddText("TAIL");
+        tail.Bold = true;
+        tail.FontFamily = "NativeFixture";
 
         PowerPointTextBox spaced = slide.AddTextBox("FIRST",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(175),global::OfficeIMO.OfficeLength.Points(375),global::OfficeIMO.OfficeLength.Points(75));
         spaced.FontFamily = "NativeFixture";
@@ -44,6 +49,7 @@ public sealed class PowerPointNativeTextLayoutTests {
         spaced.Paragraphs[0].SpacingAfter(global::OfficeIMO.OfficeLength.Points(9));
         PowerPointParagraph second = spaced.AddParagraph("SECOND");
         second.Runs[0].Underline = true;
+        second.Runs[0].FontFamily = "NativeFixture";
         second.Alignment = OfficeAlignment.Right;
 
         var images = new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg };

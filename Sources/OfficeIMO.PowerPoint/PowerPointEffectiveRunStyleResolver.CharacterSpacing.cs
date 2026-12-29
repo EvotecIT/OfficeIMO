@@ -17,8 +17,7 @@ namespace OfficeIMO.PowerPoint {
             var sources = new List<OfficeXmlNode>();
             foreach (OfficeXmlNode inherited in EnumerateTextColorShapes(textBox).Skip(1))
                 AddPlaceholderDefaults(sources, inherited, level);
-            sources.AddRange(FindDefaultRunProperties(TextBoxMasterStyle(textBox), level));
-            sources.AddRange(FindDefaultRunProperties(PresentationTextDefaults(TextBoxSlide(textBox)), level));
+            sources.AddRange(FindInheritedRunProperties(TextBoxMasterStyle(textBox), TextBoxSlide(textBox), level));
             spacing = ResolveValue(sources, static source => source.Int32Attribute("spc"));
             if (inheritedSpacingByLevel != null) inheritedSpacingByLevel[level] = spacing;
             return spacing.HasValue ? spacing.Value / 100D : (double?)null;

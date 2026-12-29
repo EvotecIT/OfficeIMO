@@ -53,8 +53,6 @@ namespace OfficeIMO.PowerPoint {
             IReadOnlyList<PowerPointEffectiveTextSegment> parts = run != null ? ResolveTextSegments(run, paragraph, textBox)
                 : new[] { new PowerPointEffectiveTextSegment(text, PowerPointEffectiveRunStyleResolver.ResolveEquation(paragraph,
                     PowerPointEffectiveRunStyleResolver.TextBoxListStyle(textBox), PowerPointEffectiveRunStyleResolver.TextBoxMasterStyle(textBox))) };
-            // The text box falls back to its first run, which says nothing about an equation beside it.
-            PowerPointTextBox? defaults = equation ? null : textBox;
             TextPaint? paint = CreateTextPaint(run, paragraph, textBox);
             foreach (PowerPointEffectiveTextSegment part in parts) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -68,9 +66,9 @@ namespace OfficeIMO.PowerPoint {
                 var underline = MapUnderlineStyle(style.UnderlineStyle?.ToOfficeStyle());
                 if (link != null && underline == OfficeTextDecorationStyle.None) underline = OfficeTextDecorationStyle.Single;
                 yield return new OfficeRichTextRun(value,
-                    OfficeLength.Points(mapping.MapFontSize(style.FontSizePoints ?? defaults?.FontSize?.ToPoints() ?? PowerPointTextDefaults.DefaultFontSizePoints)),
-                    color, style.Bold ?? defaults?.Bold ?? false, style.Italic ?? defaults?.Italic ?? false,
-                    underline != OfficeTextDecorationStyle.None, style.FontName ?? defaults?.FontFamily ?? ResolveTextBoxFallbackFont(textBox, defaultFontFamily),
+                    OfficeLength.Points(mapping.MapFontSize(style.FontSizePoints ?? PowerPointTextDefaults.DefaultFontSizePoints)),
+                    color, style.Bold ?? false, style.Italic ?? false,
+                    underline != OfficeTextDecorationStyle.None, style.FontName ?? ResolveTextBoxFallbackFont(textBox, defaultFontFamily),
                     style.StrikeStyle is { } strike && strike != OfficeTextDecorationStyle.None,
                     ResolveTextRunBackgroundColor(run, textBox, colors, paragraph), underline, MapStrikeStyle(style.StrikeStyle),
                     MapBaseline(style.BaselinePercent)) { LinkUri = link, LinkDestinationName = destination, Paint = paint };

@@ -150,6 +150,16 @@ namespace OfficeIMO.PowerPoint {
             return found;
         }
 
+        /// <summary>The bounds of the shape. A placeholder that states none takes them from its layout or master.</summary>
+        internal OfficeRect GetInheritedBounds() {
+            var own = new OfficeRect(Left, Top, Width, Height);
+            OfficeXmlNode placeholder = ShapePlaceholderElement;
+            if (placeholder.IsNone || TransformPoint("ext", create: false).Exists) return own;
+            PowerPointPartRef layout = OwnerPartRef.Kind == PowerPointPartKind.SlideLayout ? OwnerPartRef
+                : OwnerPartRef.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType);
+            return layout.IsNone ? own : PowerPointSlide.GetExportPlaceholderBounds(layout, placeholder) ?? own;
+        }
+
         internal bool HasPlaceholderShape => !ShapePlaceholderElement.IsNone;
 
         /// <summary>Records that the shape's package tree changed, so the next save writes it.</summary>

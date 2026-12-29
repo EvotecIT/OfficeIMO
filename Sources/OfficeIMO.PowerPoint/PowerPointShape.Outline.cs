@@ -282,8 +282,8 @@ namespace OfficeIMO.PowerPoint {
         // The line the shape's style reference picks from the theme's format scheme, or none.
         private OfficeXmlNode ResolveThemeOutline() {
             uint? index = LineStyleReference().UInt32Attribute("idx");
-            if (OwnerSlide == null || !index.HasValue || index.Value < 1U) return default;
-            OfficeXmlNode lines = PowerPointThemeScope.For(OwnerSlide.PartRef).FormatScheme.Child(D, "lnStyleLst");
+            if (!index.HasValue || index.Value < 1U) return default;
+            OfficeXmlNode lines = PowerPointThemeScope.For(OwnerSlide?.PartRef ?? OwnerPartRef).FormatScheme.Child(D, "lnStyleLst");
             uint position = 0, zeroBased = index.Value - 1U;
             for (OfficeXmlNode line = lines.FirstChild; !line.IsNone; line = line.NextSibling, position++) {
                 if (position == zeroBased) return line.Is(D, "ln") ? line : line.Child(D, "ln");

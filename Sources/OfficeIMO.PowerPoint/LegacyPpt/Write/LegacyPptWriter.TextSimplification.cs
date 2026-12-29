@@ -3,6 +3,7 @@ using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using System.Globalization;
 using static OfficeIMO.PowerPoint.LegacyPpt.Internal.LegacyPptXml;
+using static OfficeIMO.PowerPoint.LegacyPpt.Write.LegacyPptWriterXml;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
     /// <summary>
@@ -14,14 +15,94 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         private static LegacyPptWriterTextBoxContent BuildTextBoxContentOmittingLoss(PowerPointTextBox textBox,
             LegacyPptWriterFontCatalog fonts, LegacyPptWriterPictureBulletCatalog pictureBullets) {
             if (IsLayoutPrompt(textBox)) return BuildEmptyTextBoxContent(textBox, fonts);
-            if (TryBuildTextBoxContent(textBox, fonts, pictureBullets,
-                    out LegacyPptWriterTextBoxContent? content, out string? reason)) return content!;
-            OmitOrRefuse(PptFeature.RichText, "ppt-write-rich-text", reason);
-            OfficeXmlNode shape = CopySimplifiedTextShape(textBox, fonts, ref pictureBullets);
-            if (!TryBuildTextBoxContent(shape, textBox, fonts, pictureBullets, out content, out reason)) {
-                throw new NotSupportedException(reason);
+            OfficeColor? styleColor = OmitsLoss ? textBox.ResolveStyleTextColorForExport() : null;
+            string? reason = "The text takes its color from the style of its shape.";
+            LegacyPptWriterTextBoxContent? content;
+            OfficeXmlNode inherited = CopyWithPlaceholderText(textBox, ref pictureBullets);
+            if (!styleColor.HasValue && inherited.Exists
+                && TryBuildTextBoxContent(inherited, textBox, fonts, pictureBullets, out content, out _)) return content!;
+            if (TryBuildTextBoxContent(textBox, fonts, pictureBullets, out content, out string? refusal)) {
+                if (inherited.Exists && OmitsLoss) return BuildSimplified(ref pictureBullets);
+                if (!styleColor.HasValue) return content!;
+            } else {
+                reason = refusal;
             }
-            return content!;
+            OmitOrRefuse(PptFeature.RichText, "ppt-write-rich-text", reason);
+            return BuildSimplified(ref pictureBullets);
+
+            LegacyPptWriterTextBoxContent BuildSimplified(ref LegacyPptWriterPictureBulletCatalog bullets) {
+                OfficeXmlNode shape = CopySimplifiedTextShape(textBox, fonts, ref bullets);
+                if (styleColor.HasValue) WriteStyleTextColor(shape.Child(P, "txBody"), styleColor.Value);
+                if (!TryBuildTextBoxContent(shape, textBox, fonts, bullets, out LegacyPptWriterTextBoxContent? simplified, out string? refused)) {
+                    throw new NotSupportedException(refused);
+                }
+                return simplified!;
+            }
+        }
+
+        // The layout and master placeholders a slide's placeholder follows. A binary slide takes text values only from its
+        // master's text styles, so the values of these shapes go to the slide's own text.
+        private static IReadOnlyList<OfficeXmlNode> InheritedPlaceholders(PowerPointTextBox textBox) =>
+            textBox.OwnerSlide == null || !textBox.HasPlaceholderShape ? Array.Empty<OfficeXmlNode>()
+                : PowerPointEffectiveRunStyleResolver.EnumerateInheritedPlaceholders(textBox.XmlElement,
+                    textBox.OwnerSlide.PartRef.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType)).Select(item => item.Shape).ToList();
+
+        // A copy of a placeholder whose text states what the layout and master placeholders say about it, or none when they
+        // say nothing or the shape has a list style of its own, which comes first.
+        private static OfficeXmlNode CopyWithPlaceholderText(PowerPointTextBox textBox,
+            ref LegacyPptWriterPictureBulletCatalog pictureBullets) {
+            List<OfficeXmlNode> styles = PlaceholderTextStyles(textBox);
+            OfficeXmlNode source = ResolveShapeForWrite(pictureBullets.View, textBox);
+            if (styles.Count == 0 || HasChildren(PlaceholderListStyle(source))) return default;
+            OfficeXmlNode copy = Copy(source);
+            pictureBullets = pictureBullets.WithCopy(source, copy);
+            MovePlaceholderDefaults(copy.Child(P, "txBody").Children(A, "p").ToList(), styles, ref pictureBullets);
+            return copy;
+        }
+
+        // The list styles of the inherited placeholders. A placeholder without a place in the layout, which has the highest
+        // index, is written as an ordinary shape and takes the text style of the master along.
+        private static List<OfficeXmlNode> PlaceholderTextStyles(PowerPointTextBox textBox) {
+            List<OfficeXmlNode> styles = InheritedPlaceholders(textBox).Select(PlaceholderListStyle).ToList();
+            if (OmitsLoss && textBox.OwnerSlide != null && textBox.XmlElement.Path(P, "nvSpPr", "nvPr", "ph").UInt("idx") > int.MaxValue) {
+                styles.Add(PowerPointEffectiveRunStyleResolver.TextBoxMasterStyle(textBox));
+            }
+            return styles.Where(HasChildren).ToList();
+        }
+
+        private static OfficeXmlNode PlaceholderListStyle(OfficeXmlNode shape) => shape.Child(P, "txBody").Child(A, "lstStyle");
+
+        private static void MovePlaceholderDefaults(IReadOnlyList<OfficeXmlNode> paragraphs, IEnumerable<OfficeXmlNode> styles,
+            ref LegacyPptWriterPictureBulletCatalog pictureBullets) {
+            foreach (OfficeXmlNode style in styles) {
+                OfficeXmlNode copy = Copy(style);
+                foreach (OfficeXmlNode level in copy.Children().ToList()) level.RemoveChildren(A, "buBlip");
+                foreach (OfficeXmlNode paragraph in paragraphs) MoveListDefaultsToParagraph(paragraph, copy, ref pictureBullets);
+            }
+        }
+
+        // Gives a copied shape the text frame attributes it takes from its layout and master placeholders.
+        private static void AddPlaceholderTextFrame(OfficeXmlNode copy, PowerPointTextBox textBox) {
+            OfficeXmlNode own = copy.Child(P, "txBody").Child(A, "bodyPr");
+            if (own.IsNone) return;
+            foreach (OfficeXmlNode inherited in InheritedPlaceholders(textBox)) {
+                foreach (OfficeXmlAttribute attribute in inherited.Child(P, "txBody").Child(A, "bodyPr").Attributes()) {
+                    if (attribute.NamespaceUri.Length == 0 && own.Attribute(attribute.LocalName) == null) {
+                        own.SetAttribute(attribute.LocalName, attribute.Value);
+                    }
+                }
+            }
+        }
+
+        // Gives runs without a color the one of the shape's style, which the format has no field for.
+        private static void WriteStyleTextColor(OfficeXmlNode body, OfficeColor color) {
+            foreach (OfficeXmlNode paragraph in body.Children(A, "p").ToList()) {
+                foreach (OfficeXmlNode run in paragraph.Children().ToList()) {
+                    if (!run.Is(A, "r") && !run.Is(A, "br") && !run.Is(A, "fld")) continue;
+                    OfficeXmlNode properties = run.GetOrPrependChild(A, "rPr");
+                    if (properties.Child(A, "solidFill").IsNone) AppendRgbFill(properties, color);
+                }
+            }
         }
 
         /// <summary>
@@ -64,6 +145,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             foreach (OfficeXmlNode paragraph in paragraphs) {
                 MoveListDefaultsToParagraph(paragraph, body.Child(A, "lstStyle"), ref pictureBullets);
             }
+            MovePlaceholderDefaults(paragraphs, PlaceholderTextStyles(textBox), ref pictureBullets);
             OfficeXmlNode listStyle = body.Child(A, "lstStyle");
             foreach (OfficeXmlNode level in listStyle.Children().ToList()) level.Remove();
             SimplifyBodyProperties(bodyProperties);
@@ -92,6 +174,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         /// <summary>A copy of the text frame properties the format can hold, or none when the shape has no text.</summary>
         private static IReadOnlyList<LegacyPptWriterFoptProperty> ReadTextFrameOmittingLoss(PowerPointTextBox textBox) {
             OfficeXmlNode shape = Copy(textBox.XmlElement);
+            AddPlaceholderTextFrame(shape, textBox);
             OfficeXmlNode bodyProperties = shape.Child(P, "txBody").Child(A, "bodyPr");
             if (bodyProperties.Exists) SimplifyBodyProperties(bodyProperties);
             return TryReadTextFrameForWrite(shape, out IReadOnlyList<LegacyPptWriterFoptProperty> frame, out _)
