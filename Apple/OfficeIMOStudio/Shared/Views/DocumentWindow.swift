@@ -84,6 +84,7 @@ struct DocumentWindow: View {
         guard let fileURL, let document = NSDocumentController.shared.document(for: fileURL) else { return dismiss() }
         Task { document.close() }
         #else
+        LaunchDocuments.endActivity(of: fileURL)
         dismiss()
         #endif
     }

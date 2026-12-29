@@ -37,10 +37,14 @@ final class StudioFlowTests: XCTestCase {
         start("open")
         pick("Quarterly Sales, xlsx")
         let edit = editAsPDF()
+        // The document opens where an earlier test left it.
+        for _ in 0..<2 { app.swipeDown(velocity: .fast) }
+        Thread.sleep(forTimeInterval: 1)
         edit.tap()
         XCTAssertTrue(app.descendants(matching: .any)[StudioAccessibilityID.pages].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
         // The PDF must stay open rather than give way to the viewed document again.
         XCTAssertFalse(edit.waitForExistence(timeout: 4), app.debugDescription)
+        XCTAssertTrue(pageInView.hasPrefix("Page 1 "), "The PDF opens at \(pageInView), not at the start as the document did.")
         snap("edited")
     }
 
@@ -108,7 +112,7 @@ final class StudioFlowTests: XCTestCase {
         pick("Sample Form, pdf", discardsRecovery: false)
         let discard = app.buttons["Discard Recovery Copy"].firstMatch
         XCTAssertTrue(discard.waitForExistence(timeout: 15), app.debugDescription)
-        discard.tap()
+        tapAway(discard)
         let field = app.buttons["Reviewer"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 20), app.debugDescription)
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
@@ -180,6 +184,36 @@ final class StudioFlowTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         XCTAssertEqual(pageInView, left)
         snap("opened-again")
+    }
+
+    /// A viewed document opens again where it was left, and its PDF starts there too.
+    func testPlaceInAViewedDocumentIsKept() {
+        start("open")
+        pick("Quarterly Sales, xlsx")
+        let pages = app.descendants(matching: .any)[StudioAccessibilityID.viewerPages].firstMatch
+        _ = editAsPDF()
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)), withVelocity: .slow, thenHoldForDuration: 0.5)
+        Thread.sleep(forTimeInterval: 1.5)
+        let left = pages.screenshot().pngRepresentation
+        snap("viewer-left")
+        for _ in 0..<2 {
+            app.navigationBars.buttons["Back"].firstMatch.tap()
+            start("open")
+            pick("Quarterly Sales, xlsx")
+            _ = editAsPDF()
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+        snap("viewer-again")
+        XCTAssertEqual(pages.screenshot().pngRepresentation, left, "The document is not where it was left.")
+
+        for _ in 0..<2 { app.swipeUp() }
+        Thread.sleep(forTimeInterval: 1.5)
+        editAsPDF().tap()
+        XCTAssertTrue(app.descendants(matching: .any)[StudioAccessibilityID.pages].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(pageInView.hasPrefix("Page 2 "), "The PDF opens at \(pageInView), not at the end as the document did.")
+        snap("viewer-edited")
     }
 
     /// Opens the reading menu and chooses one of its commands.
@@ -421,13 +455,7 @@ final class StudioFlowTests: XCTestCase {
                 if file.waitForNonExistence(timeout: 3) {
                     // A test that ended with unsaved changes leaves a recovery copy, and the tool opens after the choice.
                     let discard = app.buttons["Discard Recovery Copy"].firstMatch
-                    if discardsRecovery, discard.waitForExistence(timeout: 3) {
-                        // A tap is lost while the question is still moving in, too.
-                        for _ in 0..<3 where discard.exists {
-                            discard.tap()
-                            _ = discard.waitForNonExistence(timeout: 3)
-                        }
-                    }
+                    if discardsRecovery, discard.waitForExistence(timeout: 3) { tapAway(discard) }
                     return
                 }
                 continue
@@ -439,6 +467,14 @@ final class StudioFlowTests: XCTestCase {
             _ = folder.waitForExistence(timeout: 1.5)
         }
         XCTFail("The picker did not show \(name). \(app.debugDescription)")
+    }
+
+    /// Taps the button of a question until the question is gone, as a tap is lost while it is still moving in.
+    private func tapAway(_ button: XCUIElement) {
+        for _ in 0..<3 where button.exists {
+            button.tap()
+            _ = button.waitForNonExistence(timeout: 3)
+        }
     }
 
     private func snap(_ name: String) {

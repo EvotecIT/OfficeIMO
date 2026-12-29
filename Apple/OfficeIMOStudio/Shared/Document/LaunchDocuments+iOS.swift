@@ -66,9 +66,25 @@ enum LaunchDocuments {
 
     /// Called before a document closes. One that leads back to the document it was made from stays in sight until then.
     static func documentWillClose(_ url: URL?) {
+        endActivity(of: url)
         guard let url, let origin, case .document = origin.place,
               url.standardizedFileURL == origin.opened.standardizedFileURL else { return }
         DocumentHandover.begin()
+    }
+
+    /// Ends the activity iOS keeps for an open document, which must happen before the document closes. iOS otherwise ends
+    /// it from the document's controller and from the closing document at once, on two threads, and can crash.
+    static func endActivity(of url: URL?) {
+        guard let url = url?.standardizedFileURL else { return }
+        var pending = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).compactMap(\.rootViewController)
+        while let controller = pending.popLast() {
+            if let open = controller as? UIDocumentViewController, open.document?.fileURL.standardizedFileURL == url {
+                open.userActivity = nil
+                open.document?.userActivity = nil
+            }
+            pending += controller.children
+            if let presented = controller.presentedViewController { pending.append(presented) }
+        }
     }
 
     /// Leads back to where a closed document was opened from.
