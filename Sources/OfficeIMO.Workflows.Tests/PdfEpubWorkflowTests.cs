@@ -155,9 +155,9 @@ public sealed class PdfEpubWorkflowTests {
             for (int index = 0; index <= imageLimit; index++) {
                 byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2,
                     OfficeColor.FromRgb((byte)(index % 256), (byte)(index / 256), 128)));
-                canvas.Image(png, OfficeLength.Points(8 + (index % 20) * 10),
-                    OfficeLength.Points(44 + (index / 20) * 9), OfficeLength.Points(8),
-                    OfficeLength.Points(8), altText: "Color swatch " + index);
+                canvas.Image(png, OfficeLength.Points(8 + (index % 70) * 3),
+                    OfficeLength.Points(44 + (index / 70) * 4), OfficeLength.Points(2),
+                    OfficeLength.Points(2), altText: "Color swatch " + index);
             }
         });
         using var files = new ConversionFiles(source.ToBytes());

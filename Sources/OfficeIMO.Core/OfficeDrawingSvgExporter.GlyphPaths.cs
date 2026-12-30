@@ -4,9 +4,8 @@ using System.Xml.Linq;
 namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeDrawingSvgExporter {
-    // Painted runs need no reshaping. The explicit option additionally permits
-    // simple logical runs shaped by the shared managed/host shaping provider.
-    // Unsupported layouts retain text and their registered fonts.
+    // Runs whose glyphs are already chosen, or placed by a matrix, need no layout or reshaping.
+    // Other runs and unsupported layouts retain text and their registered fonts.
     internal static void AppendPreparedRichTextSegment(StringBuilder output, OfficeRichTextSegment segment,
         double x, double baseline, double rotationDegrees, double rotationCenterX, double rotationCenterY) {
         var text = new OfficeDrawingText(segment.Text, x, baseline - segment.FontSize,
@@ -15,13 +14,13 @@ internal static partial class OfficeDrawingSvgExporter {
             rotationDegrees: rotationDegrees, rotationCenterX: rotationCenterX, rotationCenterY: rotationCenterY) {
             PreparedShaping = segment.PreparedShaping
         };
-        if (!TryAppendGlyphPaths(output, text, null, false))
+        if (!TryAppendGlyphPaths(output, text, null))
             throw new InvalidOperationException("A prepared rich-text slice could not retain its SVG glyphs.");
     }
 
-    private static bool TryAppendGlyphPaths(StringBuilder output, OfficeDrawingText text, OfficeRasterCanvas? metrics, bool textAsPaths) {
+    private static bool TryAppendGlyphPaths(StringBuilder output, OfficeDrawingText text, OfficeRasterCanvas? metrics) {
         OfficePreparedTextShaping? prepared = text.PreparedShaping;
-        if ((prepared == null && !text.PreservesPaintedGlyphs && !textAsPaths) || text.WrapText || text.ShrinkToFit || text.StackedText || text.HasPadding ||
+        if ((prepared == null && !text.PreservesPaintedGlyphs && !text.GlyphTransform.HasValue) || text.WrapText || text.ShrinkToFit || text.StackedText || text.HasPadding ||
             text.VerticalAlignment != OfficeTextVerticalAlignment.Top || text.TextDirection == OfficeTextDirection.TopToBottom ||
             text.Font.IsUnderline || text.Font.IsStrikethrough || text.UnderlineStyle != OfficeTextDecorationStyle.None ||
             text.StrikethroughStyle != OfficeTextDecorationStyle.None || text.FontMetricScale != 1D ||
@@ -32,11 +31,6 @@ internal static partial class OfficeDrawingSvgExporter {
                 "Prepared SVG glyphs require one unwrapped horizontal monochrome slice without decorations or specialized text geometry.");
             return false;
         }
-        bool logical = prepared == null && !text.PreservesPaintedGlyphs && !text.GlyphTransform.HasValue;
-        // Bound the first opt-in logical-text slice to printable ASCII. Complex
-        // scripts, controls and bidi remain with the browser's shaping stack.
-        if (logical && (text.TextDirection == OfficeTextDirection.RightToLeft ||
-            text.RasterText.Any(character => character < ' ' || character > '~'))) return false;
         double sourceSize = text.Font.Size > 0D ? text.Font.Size : 10D;
         double size = sourceSize * text.BaselineScale;
         IOfficeBoundedFontProgram font;
@@ -56,20 +50,6 @@ internal static partial class OfficeDrawingSvgExporter {
         }
         var token = metrics?.CancellationToken ?? prepared!.CancellationToken;
         OfficeTextShapingResult? shaped = prepared?.Result;
-        if (logical) {
-            IOfficeTextShapingProvider provider = metrics!.TextShapingProvider ?? OfficeManagedTextShapingProvider.Instance;
-            token.ThrowIfCancellationRequested();
-            shaped = provider.ShapeText(new OfficeTextShapingRequest(text.RasterText,
-                font.DisplayName ?? string.Empty,
-                font is OfficeTrueTypeFont trueType ? trueType.FontDataForShaping : font.GetFontDataForShaping(),
-                font.IsOpenTypeCff, font.UnitsPerEm, OfficeTextDirection.LeftToRight,
-                metrics.TextShapingLanguage, token, font.CollectionIndex,
-                (font as IOfficeVariableFontProgram)?.VariationCoordinatesForShaping,
-                cloneFontData: false, fontProgramCacheKey: font, featureSettings: text.FeatureSettings,
-                applyDefaultLatinLigatures: true));
-            token.ThrowIfCancellationRequested();
-            if (shaped == null || shaped.Direction is OfficeTextDirection.RightToLeft or OfficeTextDirection.TopToBottom) return false;
-        }
         // Color glyphs need their layered/bitmap paint, rather than monochrome contours.
         if (font is IOfficeColorFontProgram colorFont) {
             if (shaped != null && shaped.Glyphs.Any(glyph => colorFont.HasColorGlyph(glyph.GlyphId))) return false;

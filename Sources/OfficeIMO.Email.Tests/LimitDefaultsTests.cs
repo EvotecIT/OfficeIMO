@@ -23,7 +23,7 @@ public sealed class LimitDefaultsTests {
         EmailArchiveAnalysisOptions.MaxItemsPerDuplicateGroup = 100
         EmailArchiveAnalysisOptions.MaxLargeAttachments = 50
         EmailAttachmentExtractionOptions.MaxAttachmentBytes = 67108864
-        EmailAttachmentExtractionOptions.MaxAttachments = 1000
+        EmailAttachmentExtractionOptions.MaxAttachments = 10000
         EmailAttachmentExtractionOptions.MaxNestedMessageDepth = 4
         EmailAttachmentExtractionOptions.MaxOutputBytes = 268435456
         EmailAuthenticationOptions.MaxHeaderFields = 2000
@@ -51,7 +51,7 @@ public sealed class LimitDefaultsTests {
         EmailExplanationOptions.MaxDeliveryHops = 100
         EmailExplanationOptions.MaxFindingsPerArea = 200
         EmailExplanationOptions.MaxLinks = 1000
-        EmailItemImportOptions.MaxItems = 1000
+        EmailItemImportOptions.MaxItems = 100000
         EmailItemImportOptions.MaxOutputBytes = 1073741824
         EmailLoadOptions.MaxAttachmentBytes = 134217728
         EmailLoadOptions.MaxAttachments = 10000
@@ -71,7 +71,7 @@ public sealed class LimitDefaultsTests {
         EmailMailboxLoadOptions.MaxItems = 100000
         EmailMailboxSaveOptions.MaxOutputBytes = 1073741824
         EmailPortableContentOptions.MaxInputBytes = 16777216
-        EmailPortableContentOptions.MaxItems = 1000
+        EmailPortableContentOptions.MaxItems = 100000
         EmailPortableContentOptions.MaxOutputBytes = 16777216
         EmailSaveOptions.MaxEmlxMetadataDepth = 32
         EmailSaveOptions.MaxEmlxMetadataProperties = 16384

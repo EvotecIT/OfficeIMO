@@ -149,6 +149,11 @@ internal sealed partial class OfficeRasterCanvas {
         run = null!;
         if (font != null && TryGetShapedTextRun(text, font, featureSettings, OfficeTextDirection.TopToBottom, out run) &&
             HasUsableVerticalPositioning(run)) return true;
+        if (_capturesTextPaint) {
+            // The letters are stacked upright instead, which is a layout and not a wrong glyph choice.
+            CapturedVerticalFallback = true;
+            return false;
+        }
         ReportTextShapingFallback(incomplete: true);
         return false;
     }
@@ -384,7 +389,10 @@ internal sealed partial class OfficeRasterCanvas {
         var key = new ShapedTextKey(text, font, direction: resolvedDirection);
         Dictionary<ShapedTextKey, OfficeManagedTextFallback> cache =
             _managedTextCache ??= new Dictionary<ShapedTextKey, OfficeManagedTextFallback>();
-        if (cache.TryGetValue(key, out OfficeManagedTextFallback cached)) return cached;
+        if (cache.TryGetValue(key, out OfficeManagedTextFallback cached)) {
+            if (_capturesTextPaint && (cached.Used || cached.Incomplete)) ReportTextShapingFallback(cached.Incomplete);
+            return cached;
+        }
 
         OfficeManagedTextFallback fallback = OfficeManagedTextShaper.Resolve(
             text,
@@ -403,34 +411,39 @@ internal sealed partial class OfficeRasterCanvas {
             : direction;
 
     private void ReportTextShapingFallback(bool incomplete) {
-        if (_diagnosticSink == null || HasTextShapingFallbackDiagnostic()) return;
+        if (_capturesTextPaint) {
+            _capturedShapingFallback = true;
+            _capturedIncompleteShaping |= incomplete;
+            return;
+        }
+        if (_diagnosticSink == null || HasTextShapingFallbackDiagnostic(_diagnosticSink, _diagnosticSource)) return;
         if (incomplete) {
             if (_reportedIncompleteTextShapingFallback) return;
             _reportedIncompleteTextShapingFallback = true;
-            _diagnosticSink.Add(OfficeImageExportDiagnostics.Create(
-                OfficeDiagnosticSeverity.Warning,
-                OfficeImageExportDiagnosticCodes.TextShapingFallback,
-                "Rendered complex text with a bounded fallback that cannot provide complete OpenType shaping or Unicode bidi behavior. Supply TextShapingProvider for premium script fidelity.",
-                _diagnosticSource,
-                OfficeConversionLossKind.Approximation));
-            return;
+        } else {
+            if (_reportedBoundedTextShapingFallback) return;
+            _reportedBoundedTextShapingFallback = true;
         }
+        ReportTextShapingFallback(_diagnosticSink, _diagnosticSource, incomplete);
+    }
 
-        if (_reportedBoundedTextShapingFallback) return;
-        _reportedBoundedTextShapingFallback = true;
-        _diagnosticSink.Add(OfficeImageExportDiagnostics.Create(
+    /// <summary>Warns once per source that a built-in fallback placed the text instead of an OpenType shaper.</summary>
+    internal static void ReportTextShapingFallback(ICollection<OfficeDiagnostic>? sink, string? source, bool incomplete) {
+        if (sink == null || HasTextShapingFallbackDiagnostic(sink, source)) return;
+        sink.Add(OfficeImageExportDiagnostics.Create(
             OfficeDiagnosticSeverity.Warning,
             OfficeImageExportDiagnosticCodes.TextShapingFallback,
-            "Rendered complex text with the dependency-free Arabic-script and bidirectional fallback. Supply TextShapingProvider for full OpenType shaping.",
-            _diagnosticSource,
+            incomplete
+                ? "Rendered complex text with a bounded fallback that cannot provide complete OpenType shaping or Unicode bidi behavior. Supply TextShapingProvider for premium script fidelity."
+                : "Rendered complex text with the dependency-free Arabic-script and bidirectional fallback. Supply TextShapingProvider for full OpenType shaping.",
+            source,
             OfficeConversionLossKind.Approximation));
     }
 
-    private bool HasTextShapingFallbackDiagnostic() {
-        if (_diagnosticSink == null) return false;
-        foreach (OfficeDiagnostic diagnostic in _diagnosticSink) {
+    private static bool HasTextShapingFallbackDiagnostic(ICollection<OfficeDiagnostic> sink, string? source) {
+        foreach (OfficeDiagnostic diagnostic in sink) {
             if (diagnostic.Code == OfficeImageExportDiagnosticCodes.TextShapingFallback &&
-                string.Equals(diagnostic.Location, _diagnosticSource, StringComparison.Ordinal)) {
+                string.Equals(diagnostic.Location, source, StringComparison.Ordinal)) {
                 return true;
             }
         }

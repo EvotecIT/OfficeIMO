@@ -210,14 +210,16 @@ internal static partial class DocumentReaderEngine {
     private static ReaderFolderOptions NormalizeFolderOptions(ReaderFolderOptions? options) {
         var clone = new ReaderFolderOptions {
             Recurse = options?.Recurse ?? true,
-            MaxFiles = Math.Max(1, options?.MaxFiles ?? ReaderFolderOptions.DefaultMaxFiles),
-            MaxTraversalEntries = Math.Max(1, options?.MaxTraversalEntries ?? 10_000),
+            MaxFiles = Math.Max(1, options?.MaxFiles ?? int.MaxValue),
+            MaxTraversalEntries = Math.Max(1, options?.MaxTraversalEntries ?? int.MaxValue),
             MaxTotalBytes = options?.MaxTotalBytes,
             Extensions = options?.Extensions == null ? null : options.Extensions.ToArray(),
             SkipReparsePoints = options?.SkipReparsePoints ?? true,
             DeterministicOrder = options?.DeterministicOrder ?? true
         };
         if (clone.MaxTotalBytes.HasValue && clone.MaxTotalBytes.Value < 1) clone.MaxTotalBytes = 1;
+        // Followed links can lead back into the same folder, so that search never runs without an end.
+        if (!clone.SkipReparsePoints) clone.MaxTraversalEntries = Math.Min(clone.MaxTraversalEntries, ReaderFolderOptions.MaxLinkedTraversalEntries);
         return clone;
     }
 

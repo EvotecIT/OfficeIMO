@@ -50,8 +50,8 @@ public sealed class PdfOcrMergeOptions {
     public double MinConfidence { get; set; } = 0.5D;
     /// <summary>Overlap ratio at which OCR words duplicating native text are removed.</summary>
     public double NativeTextOverlapThreshold { get; set; } = 0.5D;
-    /// <summary>Maximum pages sent to the provider.</summary>
-    public int MaxPages { get; set; } = 100;
+    /// <summary>Maximum pages sent to the provider, checked before the first one. Defaults to 10,000. Lower it to cap the bill of a paid service.</summary>
+    public int MaxPages { get; set; } = 10_000;
     /// <summary>Maximum total duration for one provider call, including exclusive-engine wait time. Defaults to two minutes.</summary>
     public TimeSpan ProviderTimeout { get; set; } = TimeSpan.FromMinutes(2);
     /// <summary>Maximum pixels rendered per page.</summary>

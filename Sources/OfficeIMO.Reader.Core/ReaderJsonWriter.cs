@@ -19,6 +19,18 @@ internal static class ReaderJsonWriter {
         }
     }
 
+    /// <summary>JSON has no infinity or NaN. A chart or shape can hold them, so they are written as null.</summary>
+    public static void WriteNumber(Utf8JsonWriter writer, string name, double value) {
+        writer.WritePropertyName(name);
+        WriteNumberValue(writer, value);
+    }
+
+    /// <inheritdoc cref="WriteNumber"/>
+    public static void WriteNumberValue(Utf8JsonWriter writer, double value) {
+        if (double.IsNaN(value) || double.IsInfinity(value)) writer.WriteNullValue();
+        else writer.WriteNumberValue(value);
+    }
+
     public static void WriteLocation(Utf8JsonWriter writer, ReaderLocation? location) {
         writer.WritePropertyName("location");
         if (location == null) {

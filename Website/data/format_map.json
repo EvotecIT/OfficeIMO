@@ -291,6 +291,10 @@
       "family": "other"
     },
     {
+      "name": "JSON5",
+      "family": "other"
+    },
+    {
       "name": "Jupyter Notebook",
       "family": "other"
     },
@@ -2465,6 +2469,18 @@
       "support": "Targeted",
       "fidelity": "Semantic",
       "api": "JsonNode.Parse(stream).SaveAsYaml(output, options)",
+      "surfaces": [
+        "dotnet"
+      ]
+    },
+    {
+      "id": "json5-json",
+      "source": "JSON5",
+      "target": "JSON",
+      "package": "OfficeIMO.Data.Conversions",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeConverter.Convert(inputPath, outputPath)",
       "surfaces": [
         "dotnet"
       ]

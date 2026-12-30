@@ -107,7 +107,8 @@ public sealed class ReaderPdfPolicyWorkflowTests {
                 } }).AddParameter("ErrorAction", "Stop");
             Exception? failure = Record.Exception(() => shell.Invoke());
             var errors = shell.Streams.Error.Select(error => error.Exception).ToList();
-            if (failure != null) errors.Add(failure);
+            // The file fails alone, so Stop keeps its exception in the error record.
+            if (failure != null) errors.Add(failure is ActionPreferenceStopException stopped ? stopped.ErrorRecord.Exception : failure);
             Assert.Contains(errors.SelectMany(ExceptionChain), error => error is OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf } limit &&
                 limit.LimitName == nameof(PdfLoadOptions.MaxInputBytes) && limit.Limit == 1);
         } finally { Directory.Delete(root, true); }

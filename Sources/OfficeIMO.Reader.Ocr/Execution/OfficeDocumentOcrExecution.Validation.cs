@@ -19,7 +19,8 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                 Severity = OfficeDiagnosticSeverity.Warning,
                 Category = OfficeDocumentDiagnosticCategory.Limit,
                 Code = "ocr-candidate-limit",
-                Message = "OCR candidates were limited to MaxCandidates (" + options.MaxCandidates + ").",
+                Message = "OCR candidates were limited to MaxCandidates (" + options.MaxCandidates + "). " + (candidates.Count - selectedCount) +
+                    " candidate(s) of this document were not recognized. Raise MaxCandidates in the OCR execution options to include them.",
                 Source = engineId,
                 IsRecoverable = true,
                 Location = document.Source == null ? null : new ReaderLocation { Path = document.Source.Path },
@@ -31,10 +32,14 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         }
 
         budget.SelectedCandidates += selectedCount;
+        var assetsById = new Dictionary<string, OfficeDocumentAsset>(StringComparer.Ordinal);
+        foreach (OfficeDocumentAsset asset in assets) {
+            if (asset.Id != null && !assetsById.ContainsKey(asset.Id)) assetsById.Add(asset.Id, asset);
+        }
         for (int index = 0; index < selectedCount; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             OfficeDocumentOcrCandidate candidate = candidates[index];
-            OfficeDocumentAsset? asset = ResolveAsset(candidate, assets, out string? resolutionCode);
+            OfficeDocumentAsset? asset = ResolveAsset(candidate, assets, assetsById, out string? resolutionCode);
             if (asset == null) {
                 diagnostics.Add(BuildDiagnostic(
                     candidate,
@@ -64,7 +69,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             }
             if (sourcePayload.LongLength > options.MaxTotalInputBytes - budget.ReservedInputBytes) {
                 diagnostics.Add(BuildDiagnostic(candidate, asset, engineId, OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Limit,
-                    "ocr-total-input-limit", "The OCR source asset was skipped because MaxTotalInputBytes was reached.", true,
+                    "ocr-total-input-limit", "The OCR source asset was skipped because MaxTotalInputBytes (" + options.MaxTotalInputBytes + ") was reached.", true,
                     BuildLimitAttributes(budget.ReservedInputBytes + sourcePayload.LongLength, options.MaxTotalInputBytes)));
                 continue;
             }
@@ -93,7 +98,8 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             } else if (asset.UsesRecordedOrientation) {
                 prepared = ReaderRecognitionImage.TryTurnUpright(sourcePayload, cancellationToken);
             }
-            byte[] payload = prepared?.Payload ?? sourcePayload.ToArray();
+            // An unchanged picture is copied only when its call starts, so a long scan is not held in memory twice.
+            byte[] payload = prepared?.Payload ?? sourcePayload;
             long limit = Math.Min(options.MaxInputBytesPerCandidate, options.MaxTotalInputBytes - budget.ReservedInputBytes);
             if (payload.LongLength > limit) {
                 bool single = payload.LongLength > options.MaxInputBytesPerCandidate;
@@ -121,10 +127,11 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
     private static OfficeDocumentAsset? ResolveAsset(
         OfficeDocumentOcrCandidate candidate,
         IReadOnlyList<OfficeDocumentAsset> assets,
+        Dictionary<string, OfficeDocumentAsset> assetsById,
         out string? resolutionCode) {
         resolutionCode = null;
         if (!string.IsNullOrWhiteSpace(candidate.AssetId)) {
-            OfficeDocumentAsset? exact = assets.FirstOrDefault(asset => string.Equals(asset.Id, candidate.AssetId, StringComparison.Ordinal));
+            assetsById.TryGetValue(candidate.AssetId!, out OfficeDocumentAsset? exact);
             if (exact == null) resolutionCode = "ocr-asset-missing";
             if (exact != null && IsAmbiguousMultiImagePage(candidate)) {
                 resolutionCode = "ocr-asset-ambiguous";

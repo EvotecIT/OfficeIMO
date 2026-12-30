@@ -21,7 +21,8 @@ public static class OfficeDocumentStructuredExtractionJson {
         var options = new JsonSerializerOptions {
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            WriteIndented = indented
+            WriteIndented = indented,
+            Converters = { ReaderJsonNumberConverter.Instance }
         };
         return options;
     }

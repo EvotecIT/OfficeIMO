@@ -8,6 +8,8 @@ public sealed class QueryCommandTests {
     private static readonly (string Extension, string Content)[] Equivalent = [
         (".yaml", "services:\n  - name: web\n    port: 8080\n    tags: [a, b]\n  - name: api\n    port: \"8080\"\n"),
         (".json", "{\"services\": [{\"name\": \"web\", \"port\": 8080, \"tags\": [\"a\", \"b\"]}, {\"name\": \"api\", \"port\": \"8080\"}]}"),
+        (".jsonc", "{\"services\": [ // two\n{\"name\": \"web\", \"port\": 8080, \"tags\": [\"a\", \"b\",]}, {\"name\": \"api\", \"port\": \"8080\"}]}"),
+        (".json5", "{services: [{name: 'web', port: 0x1F90, tags: ['a', 'b']}, {name: 'api', port: '8080'}]}"),
         (".toml", "[[services]]\nname = \"web\"\nport = 8080\ntags = [\"a\", \"b\"]\n\n[[services]]\nname = \"api\"\nport = \"8080\"\n")
     ];
 

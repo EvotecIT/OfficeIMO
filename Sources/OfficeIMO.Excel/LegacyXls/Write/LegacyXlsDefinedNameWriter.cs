@@ -8,19 +8,34 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static class LegacyXlsDefinedNameWriter {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
 
-        private static List<DefinedName> ReadDefinedNames(ExcelDocument document) => document.ReadWorkbookMarkup(workbook => {
+        private static List<DefinedName> ReadDefinedNames(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets) => document.ReadWorkbookMarkup(workbook => {
             var names = new List<DefinedName>();
             foreach (OfficeXmlNode node in workbook.Child(Spreadsheet, "definedNames").Children(Spreadsheet, "definedName")) {
                 string name = node.Attribute("name") ?? string.Empty;
                 // Excel writes the hidden AutoFilter range with the prefix of built-in names, and older OfficeIMO versions without it.
                 if (string.Equals(name, "_xlnm._FilterDatabase", StringComparison.OrdinalIgnoreCase)) name = "_FilterDatabase";
                 names.Add(new DefinedName(name, node.InnerText,
-                    node.Attribute("localSheetId"), node.Attribute("hidden")));
+                    WorksheetIndex(workbook, sheets, node), node.Attribute("hidden")));
             }
             return names;
         });
 
-        private readonly record struct DefinedName(string Name, string Text, string? LocalSheetId, string? Hidden);
+        private readonly record struct DefinedName(string Name, string Text, uint? LocalSheetId, string? Hidden);
+
+        /// <summary>
+        /// The worksheet a name belongs to, as an index into <paramref name="sheets"/>, or null for the workbook. localSheetId counts
+        /// chart sheets too; a name of a sheet that isn't a worksheet gets uint.MaxValue.
+        /// </summary>
+        internal static uint? WorksheetIndex(OfficeXmlNode workbook, IReadOnlyList<ExcelSheet> sheets, OfficeXmlNode definedName) {
+            if (definedName.UInt32Attribute("localSheetId") is not uint position) return null;
+            uint current = 0U;
+            foreach (OfficeXmlNode sheet in workbook.Child(Spreadsheet, "sheets").Children(Spreadsheet, "sheet")) {
+                if (current++ != position) continue;
+                int index = SheetNameLookup.IndexOf(sheets, sheet.Attribute("name") ?? string.Empty, static item => item.Name);
+                return index < 0 ? uint.MaxValue : (uint)index;
+            }
+            return uint.MaxValue;
+        }
 
         internal static bool HasWorkbookDefinedNames(ExcelDocument document) {
             return document.ReadWorkbookMarkup(workbook =>
@@ -32,7 +47,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ExcelDocument document,
             IReadOnlyList<ExcelSheet> sheets,
             LegacyXlsFormulaNameIndex formulaNameIndex) {
-            foreach (DefinedName definedName in ReadDefinedNames(document)) {
+            foreach (DefinedName definedName in ReadDefinedNames(document, sheets)) {
                 if (!TryCreateDefinedNamePayload(definedName, sheets, formulaNameIndex, out _, out string? reason)) {
                     yield return reason ?? "defined names, named ranges, print areas, or print titles";
                 }
@@ -47,7 +62,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ExcelDocument document,
             IReadOnlyList<ExcelSheet> sheets,
             LegacyXlsFormulaNameIndex formulaNameIndex) {
-            List<DefinedName> definedNames = ReadDefinedNames(document);
+            List<DefinedName> definedNames = ReadDefinedNames(document, sheets);
             if (definedNames.Count == 0) {
                 return Array.Empty<byte[]>();
             }
@@ -75,7 +90,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             ExcelDocument document,
             IReadOnlyList<ExcelSheet> sheets,
             LegacyXlsExternSheetTable externSheetTable) {
-            List<DefinedName> definedNames = ReadDefinedNames(document);
+            List<DefinedName> definedNames = ReadDefinedNames(document, sheets);
             var globalNames = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
             var localNames = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
             uint oneBasedNameIndex = checked((uint)LegacyXlsAutoFilterWriter.CreateDefinedNamePayloads(sheets).Count + 1U);
@@ -189,13 +204,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static bool TryGetLocalSheetIndex(DefinedName definedName, int sheetCount, out ushort localSheetIndex, out string? reason) {
             localSheetIndex = 0;
             reason = null;
-            if (definedName.LocalSheetId == null) {
+            if (definedName.LocalSheetId is not uint value) {
                 return true;
             }
 
-            uint value = XmlConvert.ToUInt32(definedName.LocalSheetId);
             if (value >= sheetCount || value > ushort.MaxValue - 1U) {
-                reason = "defined names scoped outside the workbook";
+                reason = "defined names of chart sheets or of sheets that aren't there";
                 return false;
             }
 

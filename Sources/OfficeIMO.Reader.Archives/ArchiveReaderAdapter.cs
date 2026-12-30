@@ -10,7 +10,7 @@ namespace OfficeIMO.Reader.Archives;
 /// </summary>
 internal static partial class ArchiveReaderAdapter {
     private static readonly HashSet<string> TextLikeExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-        ".txt", ".log", ".csv", ".tsv", ".json", ".xml", ".yml", ".yaml", ".md", ".markdown"
+        ".txt", ".log", ".csv", ".tsv", ".json", ".jsonc", ".json5", ".xml", ".yml", ".yaml", ".md", ".markdown"
     };
 
     private static readonly HashSet<string> ArchiveExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {

@@ -270,6 +270,8 @@ Corrections preserve the selected word's geometry and reading order. `WrittenWor
 
 CCITT Group 3 and Group 4 scans use the managed decoder. Packed 1-, 2-, and 4-bit DeviceGray samples pass through the existing decode-array, color, and mask handling. Fax decoding requires a declared row count or image height; uncompressed fax extension mode and damaged-row recovery are outside the supported contract.
 
+When some pages cannot be recognized, the others are still processed and `PdfOcrIncompleteException` is thrown at the end. Its `Result` holds the recognized pages, `FailedPages` says why each of the others is missing, and `SearchableReview` can still write a searchable PDF. Three failures in a row stop further calls to the engine. `MaxPages` is 10,000 by default and is checked before the first page.
+
 JPEG 2000 (`JPXDecode`) and JBIG2 scans use the managed decoders, so no codec runtime is needed. JPEG 2000 alpha is applied only when `SMaskInData` is 1 or 2, as PDF requires. `PdfOcrMergeOptions.ImageCodec` remains a fallback for raster formats the managed decoders reject. A malformed or over-limit scan causes rendering to fail before that page is sent to OCR.
 
 `Pages[i].Diagnostics` includes render warnings as well as provider and normalization diagnostics. Inspect these before treating a result as complete: font substitution and unsupported drawing features can affect recognition even when a page renders.

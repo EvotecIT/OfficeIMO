@@ -206,25 +206,6 @@ internal static partial class DocumentReaderEngine {
         return await ReadDocumentAsync(stream, sourceName, options, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Asynchronously reads a bounded set of files with deterministic result ordering.
-    /// </summary>
-    public static Task<IReadOnlyList<OfficeDocumentReadResult>> ReadDocumentsAsync(
-        IEnumerable<string> paths,
-        ReaderOptions? options = null,
-        ReaderBatchOptions? batchOptions = null,
-        CancellationToken cancellationToken = default) {
-        var policy = new ReaderBatchReadPolicy(options, batchOptions);
-        return ReaderBatchExecutor.ExecuteAsync(
-            paths,
-            policy.BatchOptions,
-            DefaultMaxConcurrentReads,
-            MaxConcurrentReads,
-            (index, path, token) => policy.ReadAsync(path, ReadDocumentAsync, token),
-            onCompleted: null,
-            cancellationToken);
-    }
-
     private static IReadOnlyList<ReaderChunk> EnrichChunks(
         IReadOnlyList<ReaderChunk>? chunks,
         ReaderSource source,

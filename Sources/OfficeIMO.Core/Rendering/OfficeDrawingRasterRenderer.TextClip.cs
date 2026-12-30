@@ -53,29 +53,13 @@ internal static partial class OfficeDrawingRasterRenderer {
                 if (!TryCollectTextOutlines(canvas, character, placement, commands)) return false;
             return true;
         }
-        bool positioned = text.TextAdvanceWidth.HasValue && !text.WrapText && !text.ShrinkToFit && !text.StackedText &&
-            !text.HasPadding && text.VerticalAlignment == OfficeTextVerticalAlignment.Top;
-        // Rotated positioned text is painted through an intermediate layer. Its outlines are
-        // read before that layer, so the frame transform is applied here instead.
-        bool appliesFrame = positioned && text.HasFrameTransform && !text.GlyphTransform.HasValue;
-        OfficeTransform outlinePlacement = appliesFrame
-            ? text.CreateFrameTransform().CreateDestinationTransform().Then(placement) : placement;
         bool complete = true;
         bool preserve = canvas.PreservePaintedGlyphOrder;
         canvas.PreservePaintedGlyphOrder = text.PreservesPaintedGlyphs;
         try {
-            canvas.CaptureTextOutlines(() => {
-                if (!positioned) {
-                    RenderText(canvas, text, TextClipScale, long.MaxValue);
-                    return;
-                }
-                using var metricScope = canvas.PushFontMetricScale(canvas.FontMetricScale * text.FontMetricScale);
-                using var faceScope = canvas.PushTextFace(text.Font.Face);
-                RenderPositionedTextLines(canvas, text, TextClipScale, text.X * TextClipScale, text.Y * TextClipScale,
-                    text.Width * TextClipScale, text.Height * TextClipScale);
-            }, contours => {
+            canvas.CaptureTextOutlines(() => RenderText(canvas, text, TextClipScale, long.MaxValue), contours => {
                 if (contours == null) complete = false;
-                else complete &= TryAppendContours(contours, outlinePlacement, commands);
+                else complete &= TryAppendContours(contours, placement, commands);
             });
         } finally {
             canvas.PreservePaintedGlyphOrder = preserve;

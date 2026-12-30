@@ -52,7 +52,7 @@ public sealed class PdfPageImageExportRequest {
     public int? MaxDimension { get; set; }
 
     /// <summary>Maximum selected page count.</summary>
-    public int MaxPages { get; set; } = 100;
+    public int MaxPages { get; set; } = 10_000;
 
     /// <summary>Optional source password.</summary>
     public string? PdfPassword { get; set; }
@@ -169,13 +169,13 @@ public sealed class PdfAssemblyOptions {
     public bool IgnoreDiscoveredUnsupportedFiles { get; set; } = true;
 
     /// <summary>Maximum normalized source count.</summary>
-    public int MaxSourceCount { get; set; } = 250;
+    public int MaxSourceCount { get; set; } = 10_000;
 
     /// <summary>Maximum aggregate folder files and archive entries inspected before filtering.</summary>
-    public int MaxDiscoveredEntries { get; set; } = 10_000;
+    public int MaxDiscoveredEntries { get; set; } = 100_000;
 
     /// <summary>Maximum number of entries inspected in one archive source.</summary>
-    public int MaxArchiveEntries { get; set; } = 1_000;
+    public int MaxArchiveEntries { get; set; } = 10_000;
 
     /// <summary>Maximum uncompressed byte count for one archive entry.</summary>
     public long MaxArchiveEntryBytes { get; set; } = 256L * 1024L * 1024L;

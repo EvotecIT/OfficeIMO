@@ -44,7 +44,6 @@ public sealed class ReaderResourceLimitTests {
     }
 
     [Theory]
-    [InlineData("ordered")]
     [InlineData("detailed")]
     [InlineData("completed")]
     public async Task BatchBudgetSpansWorkersAndCannotBecomeAFailedOutcome(string route) {
@@ -56,8 +55,7 @@ public sealed class ReaderResourceLimitTests {
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().Build();
             await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => {
                 var options = Limited(new ReaderResourceLimits { MaxChunks = 1 });
-                if (route == "ordered") await reader.ReadDocumentsAsync(paths, options);
-                else if (route == "detailed") await reader.ReadOutcomesAsync(paths, options);
+                if (route == "detailed") await reader.ReadOutcomesAsync(paths, options);
                 else await reader.ReadDocumentsAsCompletedAsync(paths, _ => { }, options);
             });
         } finally { Directory.Delete(folder, true); }
@@ -78,10 +76,8 @@ public sealed class ReaderResourceLimitTests {
         Assert.True(input.CanRead);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void FolderBudgetSpansFilesAndRemainsTerminal(bool detailed) {
+    [Fact]
+    public void FolderBudgetSpansFilesAndKeepsFinishedOnes() {
         string folder = Path.Combine(Path.GetTempPath(), "reader-budget-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try {
@@ -89,10 +85,11 @@ public sealed class ReaderResourceLimitTests {
             File.WriteAllText(Path.Combine(folder, "two.txt"), "two");
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().Build();
             var options = Limited(new ReaderResourceLimits { MaxChunks = 1 });
-            Assert.Throws<OfficeLimitExceededException>(() => {
-                if (detailed) reader.ReadFolderDetailed(folder, options: options);
-                else reader.EnumerateFolder(folder, options: options).ToArray();
-            });
+            Assert.Throws<OfficeLimitExceededException>(() => reader.EnumerateFolder(folder, options: options).ToArray());
+            ReaderIngestResult collected = reader.ReadFolderDetailed(folder, options: options);
+            Assert.Equal("one", collected.Chunks[0].Text);
+            Assert.Equal(new[] { true, false }, collected.Files.Select(file => file.Parsed));
+            Assert.Contains("MaxChunks (1)", Assert.Single(collected.Warnings!), StringComparison.Ordinal);
             Assert.Equal(2, reader.EnumerateFolder(folder, options: Limited(new ReaderResourceLimits { MaxChunks = 2 })).Count());
         } finally { Directory.Delete(folder, true); }
     }

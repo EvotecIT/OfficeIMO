@@ -46,12 +46,12 @@ public sealed class SearchOfficeDocumentCommand : OfficeInputCmdlet {
     /// <summary>Selected source extensions, with or without leading dots.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
     public string[]? Extension { get; set; }
-    /// <summary>Maximum selected files; zero means no limit.</summary>
+    /// <summary>Maximum selected files. Zero, the default, searches every file.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
-    [ValidateRange(0, int.MaxValue)] public int MaxFiles { get; set; } = 500;
-    /// <summary>Maximum items projected from each mail store; zero means all.</summary>
+    [ValidateRange(0, int.MaxValue)] public int MaxFiles { get; set; }
+    /// <summary>Maximum items searched in each mail store; zero means all. A warning names the store when items were left out.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
-    [ValidateRange(0, int.MaxValue)] public int MaxStoreItems { get; set; } = 1000;
+    [ValidateRange(0, int.MaxValue)] public int MaxStoreItems { get; set; } = 25000;
     /// <summary>Compute Word and RTF page locations when supported.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
     public SwitchParameter IncludePageLocations { get; set; }
@@ -94,7 +94,7 @@ public sealed class SearchOfficeDocumentCommand : OfficeInputCmdlet {
         readOptions.ComputeHashes = false;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Password))) readOptions.OpenPassword = Password.ToPlainText();
         var reader = Reader ?? ReaderCommandUtilities.CreateReader(configuration.HandlerOptions, ThrottleLimit);
-        int fileCeiling = MyInvocation.BoundParameters.ContainsKey(nameof(MaxFiles)) ? MaxFiles : Math.Max(1, readOptions.FolderOptions?.MaxFiles ?? MaxFiles);
+        int fileCeiling = MyInvocation.BoundParameters.ContainsKey(nameof(MaxFiles)) ? MaxFiles : readOptions.FolderOptions is { } policy ? Math.Max(1, policy.MaxFiles) : 0;
         long? byteCeiling = readOptions.FolderOptions?.MaxTotalBytes;
         var batch = new ReaderBatchOptions { MaxDocuments = fileCeiling == 0 ? int.MaxValue : fileCeiling,
             MaxDegreeOfParallelism = byteCeiling.HasValue ? 1 : ThrottleLimit, MaxTotalBytes = byteCeiling };
@@ -104,7 +104,7 @@ public sealed class SearchOfficeDocumentCommand : OfficeInputCmdlet {
             Extension, MyInvocation.BoundParameters.ContainsKey(nameof(Extension)));
         var paths = ReaderCommandUtilities.CollectDocumentPaths(reader.EnumerateDocumentPaths(_paths, folder, CancelToken),
             batch.MaxDocuments, folder.Extensions, out _documentLimitReached);
-        if (_documentLimitReached) WriteWarning($"Document selection reached MaxFiles ({fileCeiling}). Use zero for no limit.");
+        if (_documentLimitReached) WriteWarning(ReaderCommandUtilities.DescribeFileLimit(fileCeiling));
         int completed = 0;
         try {
             await reader.ReadDocumentsAsCompletedAsync(paths, outcome => {
@@ -145,6 +145,6 @@ public sealed class SearchOfficeDocumentCommand : OfficeInputCmdlet {
                 _documentLimitReached, sourceLimit, limited));
         }
         if (limited) WriteWarning($"Search reached MaxResults for: {path}");
-        if (sourceLimit) WriteWarning($"Document processing reached a source limit and may be partial: {path}");
+        if (sourceLimit) WriteWarning(ReaderCommandUtilities.DescribeSourceLimit(document, path));
     }
 }

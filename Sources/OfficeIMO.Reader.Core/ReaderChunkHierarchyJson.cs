@@ -16,7 +16,8 @@ public static class ReaderChunkHierarchyJson {
         var options = new JsonSerializerOptions {
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            WriteIndented = indented
+            WriteIndented = indented,
+            Converters = { ReaderJsonNumberConverter.Instance }
         };
         var context = new ReaderJsonSerializerContext(options);
         return JsonSerializer.Serialize(result, context.ReaderChunkHierarchyResult);

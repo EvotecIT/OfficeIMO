@@ -247,3 +247,7 @@ static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.SourceId(this OfficeIMO.Pdf.Oc
 static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.SourceName(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, string? value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
 static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.UseLineSpansWhenWordsUnavailable(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, bool value = true) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
 static OfficeIMO.Pdf.Ocr.PdfOcrRedactionExtensions.SearchRedactionCandidatesWithOcrAsync(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Ocr.IOcrEngine! engine, OfficeIMO.Pdf.PdfRedactionSearchOptions! search, OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.Ocr.PdfOcrRedactionSearchResult!>!
+OfficeIMO.Pdf.Ocr.PdfOcrIncompleteException
+OfficeIMO.Pdf.Ocr.PdfOcrIncompleteException.FailedPages.get -> System.Collections.Generic.IReadOnlyDictionary<int, System.Exception!>!
+OfficeIMO.Pdf.Ocr.PdfOcrIncompleteException.Result.get -> OfficeIMO.Pdf.Ocr.PdfOcrMergeResult!
+OfficeIMO.Pdf.Ocr.PdfOcrIncompleteException.SearchableReview.get -> OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview?

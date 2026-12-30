@@ -20,7 +20,7 @@ Add-OfficeWordWatermark [-ImagePath] <string> [-Left <OfficeLength>] [-Top <Offi
 ```
 
 ## DESCRIPTION
-Supports text or image watermarks using OfficeIMO.Word.
+Supports text or image watermarks using OfficeIMO.Word. A section watermark goes into the page headers of the section and shows on all its pages. Set up different first or even pages before adding it.
 
 ## EXAMPLES
 

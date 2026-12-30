@@ -91,7 +91,7 @@ namespace OfficeIMO.Excel {
                     ExcelFormatCapabilityStatus.Native,
                     ExcelFormatCapabilityStatus.PreserveOnly,
                     ExcelFormatCapabilityStatus.NativeSubset,
-                    "The XLSB writer stores worksheet charts and images of new workbooks as their DrawingML parts and keeps them when a loaded XLSB is edited; adding them to a loaded XLSB and generating chart sheets are not yet supported. The XLS writer does not create chart records."),
+                    "The XLSB writer stores charts on worksheets and chart sheets as their DrawingML parts, in new workbooks and in edits to a loaded XLSB. The XLS writer does not create chart records."),
                 new ExcelFormatCapabilityEntry(
                     "Histogram, Pareto, funnel, and waterfall recipes",
                     ExcelFormatCapabilityStatus.CompatibleRecipe,
@@ -102,8 +102,8 @@ namespace OfficeIMO.Excel {
                     "Native ChartEx authoring and mutation",
                     ExcelFormatCapabilityStatus.NativeSubset,
                     ExcelFormatCapabilityStatus.Unsupported,
-                    ExcelFormatCapabilityStatus.PreserveOnly,
-                    "XLSX supports funnel, waterfall, box-and-whisker, treemap, and sunburst authoring plus title, layout, placement, and authored-data mutation; unknown imported markup is preserved."),
+                    ExcelFormatCapabilityStatus.NativeSubset,
+                    "XLSX and XLSB support funnel, waterfall, box-and-whisker, treemap, and sunburst authoring plus title, layout, placement, and authored-data mutation; unknown imported markup is preserved."),
                 new ExcelFormatCapabilityEntry(
                     "Pivot table authoring",
                     ExcelFormatCapabilityStatus.NativeSubset,

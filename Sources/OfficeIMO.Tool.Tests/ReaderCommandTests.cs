@@ -139,7 +139,7 @@ public sealed class ReaderCommandTests {
         Assert.Equal(ReaderToolArguments.DefaultMaxInputBytes, defaults.MaxInputBytes);
         Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, exitCode);
         Assert.Contains("MaxInputBytes", error.ToString(), StringComparison.Ordinal);
-        Assert.False(Directory.Exists(outputRoot));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(outputRoot));
     }
 
     [Fact]
@@ -329,44 +329,55 @@ public sealed class ReaderCommandTests {
     }
 
     [Fact]
-    public void FolderDiscoveryStopsAtTheConfiguredSupportedFileBound() {
+    public async Task FolderSaysWhichLimitTheCallerSetLeftFilesOut() {
         using var temporary = new ReaderToolTemporaryDirectory();
-        for (int index = 99; index >= 0; index--) {
-            File.WriteAllText(Path.Combine(temporary.Path, index.ToString("D3") + ".md"), "# Document");
+        string inputRoot = Directory.CreateDirectory(Path.Combine(temporary.Path, "input")).FullName;
+        for (int index = 0; index < 5; index++) File.WriteAllText(Path.Combine(inputRoot, index + ".md"), "# Document");
+        File.WriteAllText(Path.Combine(inputRoot, "5.md"), new string('x', 128));
+
+        (int counted, string countWarning) = await RunAsync("--max-files", "3");
+        Assert.Equal((int)OfficeImoToolExitCode.Success, counted);
+        Assert.Contains("--max-files 3", countWarning, StringComparison.Ordinal);
+        Assert.Equal(3, Directory.GetFiles(Path.Combine(temporary.Path, "--max-files")).Length);
+
+        (int measured, string byteWarning) = await RunAsync("--max-total-bytes", "64");
+        Assert.Equal((int)OfficeImoToolExitCode.Success, measured);
+        Assert.Contains("5.md", byteWarning, StringComparison.Ordinal);
+        Assert.Contains("--max-total-bytes 64", byteWarning, StringComparison.Ordinal);
+        Assert.Equal(5, Directory.GetFiles(Path.Combine(temporary.Path, "--max-total-bytes")).Length);
+
+        async Task<(int, string)> RunAsync(string option, string value) {
+            using var error = new StringWriter();
+            int exitCode = await OfficeImoToolApp.RunAsync(["reader", "folder", inputRoot, "--output-directory",
+                Path.Combine(temporary.Path, option), option, value], Stream.Null, Stream.Null, error);
+            return (exitCode, error.ToString());
         }
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddMarkdownHandler().Build();
-
-        IReadOnlyList<string> paths = ReaderToolFileDiscovery.FindSupportedFiles(
-            temporary.Path,
-            reader,
-            recurse: true,
-            maxFiles: 3,
-            maxTotalBytes: null,
-            CancellationToken.None);
-
-        Assert.Equal(3, paths.Count);
-        Assert.All(paths, path => Assert.Equal(".md", Path.GetExtension(path)));
     }
 
     [Fact]
-    public void FolderDiscoveryStopsWhenTheNextSupportedFileExceedsTheByteBudget() {
+    public async Task FolderKeepsFinishedFilesWhenOneFailsAndARerunReadsOnlyTheRest() {
         using var temporary = new ReaderToolTemporaryDirectory();
-        File.WriteAllText(Path.Combine(temporary.Path, "oversized.md"),
-            new string('x', 128));
-        File.WriteAllText(Path.Combine(temporary.Path, "unvisited.md"),
-            new string('y', 128));
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddMarkdownHandler().Build();
+        string inputRoot = Directory.CreateDirectory(Path.Combine(temporary.Path, "input")).FullName;
+        string outputRoot = Path.Combine(temporary.Path, "output");
+        await File.WriteAllTextAsync(Path.Combine(inputRoot, "a.md"), "# First");
+        await File.WriteAllTextAsync(Path.Combine(inputRoot, "b.docx"), "not a Word file");
+        await File.WriteAllTextAsync(Path.Combine(inputRoot, "c.md"), "# Last");
+        string[] arguments = ["reader", "folder", inputRoot, "--output-directory", outputRoot];
 
-        IReadOnlyList<string> paths = ReaderToolFileDiscovery.FindSupportedFiles(
-            temporary.Path,
-            reader,
-            recurse: true,
-            maxFiles: 100,
-            maxTotalBytes: 64,
-            CancellationToken.None);
+        using var error = new StringWriter();
+        Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, await OfficeImoToolApp.RunAsync(arguments, Stream.Null, Stream.Null, error));
+        Assert.Contains("b.docx", error.ToString(), StringComparison.Ordinal);
+        Assert.Contains("# First", await File.ReadAllTextAsync(Path.Combine(outputRoot, "a.md.md")), StringComparison.Ordinal);
+        Assert.Contains("# Last", await File.ReadAllTextAsync(Path.Combine(outputRoot, "c.md.md")), StringComparison.Ordinal);
 
-        Assert.Empty(paths);
+        await File.WriteAllTextAsync(Path.Combine(outputRoot, "a.md.md"), "finished earlier");
+        File.Delete(Path.Combine(outputRoot, "c.md.md"));
+        File.Delete(Path.Combine(inputRoot, "b.docx"));
+        Assert.Equal((int)OfficeImoToolExitCode.OutputFailed, await OfficeImoToolApp.RunAsync(arguments, Stream.Null, Stream.Null, TextWriter.Null));
+        Assert.False(File.Exists(Path.Combine(outputRoot, "c.md.md")));
+        Assert.Equal((int)OfficeImoToolExitCode.Success, await OfficeImoToolApp.RunAsync([.. arguments, "--skip-existing"], Stream.Null, Stream.Null, TextWriter.Null));
+        Assert.Equal("finished earlier", await File.ReadAllTextAsync(Path.Combine(outputRoot, "a.md.md")));
+        Assert.Contains("# Last", await File.ReadAllTextAsync(Path.Combine(outputRoot, "c.md.md")), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -560,42 +571,21 @@ public sealed class ReaderCommandTests {
     }
 
     [Fact]
-    public async Task FolderOutputRejectsCrossDocumentAssetAndPrimaryCollisionsBeforeWriting() {
+    public async Task FolderRejectsCollidingAssetAndPrimaryDestinationsBeforeWriting() {
         using var temporary = new ReaderToolTemporaryDirectory();
         string sourceRoot = Path.Combine(temporary.Path, "source");
         string outputRoot = Path.Combine(temporary.Path, "output");
-        string firstInput = Path.Combine(sourceRoot, "mail.eml");
-        string secondInput = Path.Combine(sourceRoot, "mail.eml.assets", "payload.txt");
-        Directory.CreateDirectory(Path.GetDirectoryName(secondInput)!);
-        File.WriteAllText(firstInput, "mail");
-        File.WriteAllText(secondInput, "payload");
-        var documents = new[] {
-            new OfficeDocumentReadResult {
-                Markdown = "# Mail",
-                Assets = new[] {
-                    new OfficeDocumentAsset {
-                        Id = "payload",
-                        FileName = "payload.txt.md",
-                        PayloadBytes = Encoding.UTF8.GetBytes("asset")
-                    }
-                }
-            },
-            new OfficeDocumentReadResult { Markdown = "# Payload" }
-        };
+        Directory.CreateDirectory(Path.Combine(sourceRoot, "mail.txt.assets"));
+        File.WriteAllText(Path.Combine(sourceRoot, "mail.txt"), "mail");
+        File.WriteAllText(Path.Combine(sourceRoot, "mail.txt.assets", "payload.txt"), "payload");
 
-        ReaderToolOutputException exception = await Assert.ThrowsAsync<ReaderToolOutputException>(() =>
-            ReaderToolOutput.WriteFolderAsync(
-                sourceRoot,
-                outputRoot,
-                outputRoot,
-                new[] { firstInput, secondInput },
-                documents,
-                ReaderToolOutputFormat.Markdown,
-                overwrite: false,
-                CancellationToken.None));
+        using var error = new StringWriter();
+        int exitCode = await ReaderCommand.RunAsync(["folder", sourceRoot, "--output-directory", outputRoot, "--assets", outputRoot],
+            Stream.Null, TextWriter.Null, error);
 
-        Assert.Contains("conflicting file paths", exception.Message, StringComparison.Ordinal);
-        Assert.Empty(Directory.EnumerateFiles(outputRoot, "*", SearchOption.AllDirectories));
+        Assert.Equal((int)OfficeImoToolExitCode.OutputFailed, exitCode);
+        Assert.Contains("conflicting file paths", error.ToString(), StringComparison.Ordinal);
+        Assert.False(Directory.Exists(outputRoot));
     }
 
     [Fact]

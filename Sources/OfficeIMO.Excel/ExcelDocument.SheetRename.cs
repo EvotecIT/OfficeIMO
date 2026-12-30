@@ -37,6 +37,9 @@ namespace OfficeIMO.Excel {
                     changed |= RenamePivotSourceSheet(chart.Root, oldSheetName, newSheetName);
                     if (changed) chart.SaveRoot();
                 }
+                foreach (ExcelPartRef chart in drawing.PartsOfKind(ExcelPartKind.ExtendedChart)) {
+                    if (ExcelPackageReferenceNormalizer.RewriteFormulas(chart.Root, names)) chart.SaveRoot();
+                }
             }
 
             foreach (PivotXml.PivotCacheDefinition pivot in ReadBoundPivotCacheDefinitions()) {

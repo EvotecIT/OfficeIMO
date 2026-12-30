@@ -111,14 +111,18 @@ public sealed partial class OcrSessionViewModel : ObservableObject, IDisposable 
             var files = await _pickFiles(token).ConfigureAwait(true);
             if (IsBusy || _disposed) return;
             int unsupported = 0;
+            var selected = new HashSet<string>(Items.Select(item => InputIdentity(item.InputPath)), StringComparer.Ordinal);
+            var outputNames = new HashSet<string>(Items.Select(item => item.OutputName), StringComparer.OrdinalIgnoreCase);
             foreach (string file in files) {
                 if (Items.Count >= OfficeWorkflowRunner.MaxBatchRequestCount) throw new InvalidOperationException(T("Limit", "The OCR session is full. Remove finished items before adding more files."));
                 string source = OfficeStorageIdentity.Normalize(file);
                 string name = _storage?.Describe(source).Name ?? OfficeStorageIdentity.GetFileName(source);
                 string extension = Path.GetExtension(name).ToLowerInvariant();
                 if (extension is not (".pdf" or ".png" or ".jpg" or ".jpeg" or ".bmp" or ".tif" or ".tiff" or ".gif" or ".webp")) { unsupported++; continue; }
-                if (Items.Any(item => OfficeStorageIdentity.AreEquivalent(item.InputPath, source))) continue;
-                Items.Add(new(source, name, _localizer, Items.Select(item => item.OutputName)));
+                if (!selected.Add(InputIdentity(source))) continue;
+                var added = new OcrSessionItem(source, name, _localizer, outputNames);
+                outputNames.Add(added.OutputName);
+                Items.Add(added);
             }
             SelectedItem ??= Items.FirstOrDefault();
             Status = unsupported == 0 ? T("Ready", "Add PDFs or images. Each file is reviewed before its output is saved.")
@@ -126,6 +130,8 @@ public sealed partial class OcrSessionViewModel : ObservableObject, IDisposable 
         } catch (Exception error) { Status = error.Message; }
         NotifyCommands();
     }
+    private static string InputIdentity(string location) => OfficeStorageIdentity.GetLocalPath(location) is { } local
+        ? OfficePathIdentity.GetPathIdentityKey(local) : OfficeStorageIdentity.Normalize(location);
     [RelayCommand(CanExecute = nameof(CanRemoveSelected))]
     private void RemoveSelected() {
         if (IsBusy || SelectedItem is null) return;

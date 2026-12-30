@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "pr": 5201,
+  "packages": ["PSWriteOffice"],
+  "description": "`Read-OfficeDocument` and `Search-OfficeDocument` read every selected file and up to 25,000 items per mailbox by default. A warning names each limit that left something out and how to raise it."
+}

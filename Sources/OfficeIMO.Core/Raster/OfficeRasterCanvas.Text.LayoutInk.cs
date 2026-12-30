@@ -6,6 +6,26 @@ internal sealed partial class OfficeRasterCanvas {
     private Action<IReadOnlyList<List<OfficePoint>>?>? _textInkObserver;
     private Action<int>? _textInkLayoutWork;
     private bool _capturesPaintedDecorations;
+    private OfficeTransform? _textInkPlacement;
+
+    /// <summary>Whether text painters report outlines as they would be painted, instead of painting them.</summary>
+    internal bool CapturesTextOutlines => _textInkObserver != null && _capturesPaintedDecorations;
+
+    /// <summary>
+    /// Places the outlines reported by <paramref name="paint"/>. Used where painting goes through an intermediate layer, which
+    /// a capture doesn't need.
+    /// </summary>
+    internal void CapturePlacedTextOutlines(OfficeTransform placement, Action paint) {
+        var previous = _textInkPlacement;
+        _textInkPlacement = previous.HasValue ? placement.Then(previous.Value) : placement;
+        try { paint(); } finally { _textInkPlacement = previous; }
+    }
+
+    private void ReportTextInk(IReadOnlyList<List<OfficePoint>>? contours, OfficeColor color) {
+        if (contours != null && _textInkPlacement is { } placement) contours = PlaceTextContours(contours, placement);
+        _textInkColor = color;
+        _textInkObserver!(contours);
+    }
 
     /// <summary>
     /// Reports the glyph contours that <paramref name="paint"/> would fill, in canvas units, instead of painting them.
@@ -42,23 +62,25 @@ internal sealed partial class OfficeRasterCanvas {
     /// Reports the outline of a decoration line instead of painting it, when outlines are captured. The line has a width, and
     /// dashes of the given lengths when there are any; its ends reach half its thickness further, as painted.
     /// </summary>
-    private bool CaptureDecorationLine(OfficePoint start, OfficePoint end, double thickness, double dash = 0D, double gap = 0D) {
+    private bool CaptureDecorationLine(OfficePoint start, OfficePoint end, OfficeColor color, double thickness, double dash = 0D, double gap = 0D) {
         if (_textInkObserver == null || !_capturesPaintedDecorations) return false;
         double length = Math.Sqrt((end.X - start.X) * (end.X - start.X) + (end.Y - start.Y) * (end.Y - start.Y));
-        if (length <= 0D) return true;
+        if (length <= 0D || color.A == 0) return true;
         double alongX = (end.X - start.X) / length, alongY = (end.Y - start.Y) / length, half = thickness / 2D;
         double step = dash > 0D ? dash + gap : length;
+        var contours = new List<List<OfficePoint>>();
         for (int index = 0; index * step < length; index++) {
             _cancellationToken.ThrowIfCancellationRequested();
             double from = index * step - half, to = Math.Min(length, index * step + (dash > 0D ? dash : length)) + half;
             OfficePoint At(double along, double across) => new(start.X + alongX * along - alongY * across, start.Y + alongY * along + alongX * across);
-            _textInkObserver(new[] { new List<OfficePoint> { At(from, -half), At(to, -half), At(to, half), At(from, half) } });
+            contours.Add(new List<OfficePoint> { At(from, -half), At(to, -half), At(to, half), At(from, half) });
         }
+        ReportTextInk(contours, color);
         return true;
     }
 
     /// <summary>Reports the outline of a wavy decoration as one shape instead of painting it, when outlines are captured.</summary>
-    private bool CaptureDecorationWave(IReadOnlyList<OfficePoint> points, double thickness) {
+    private bool CaptureDecorationWave(IReadOnlyList<OfficePoint> points, OfficeColor color, double thickness) {
         if (_textInkObserver == null || !_capturesPaintedDecorations) return false;
         var contour = new List<OfficePoint>(points.Count * 2);
         for (int side = -1; side <= 1; side += 2)
@@ -70,7 +92,7 @@ internal sealed partial class OfficeRasterCanvas {
                 double offset = side * thickness / 2D / length;
                 contour.Add(new OfficePoint(points[index].X - y * offset, points[index].Y + x * offset));
             }
-        _textInkObserver(new[] { contour });
+        ReportTextInk(new[] { contour }, color);
         return true;
     }
 

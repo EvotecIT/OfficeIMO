@@ -26,8 +26,8 @@ public sealed class ReaderArchiveOptions {
     /// <summary>Maximum archive size in bytes. Defaults to 512 MiB.</summary>
     public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
 
-    /// <summary>Maximum members inventoried in one archive, before selection. Defaults to 10,000.</summary>
-    public int MaxEntryCount { get; set; } = 10_000;
+    /// <summary>Maximum members inventoried in one archive, before selection. Defaults to 200,000.</summary>
+    public int MaxEntryCount { get; set; } = 200_000;
 
     /// <summary>
     /// When true, archive members that are themselves archives (ZIP, 7z, CAB, TAR plain or compressed, single compressed

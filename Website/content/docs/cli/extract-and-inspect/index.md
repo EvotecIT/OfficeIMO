@@ -28,10 +28,10 @@ cat report.docx | officeimo read - --name report.docx --target markdown
 
 ```shell
 officeimo reader folder ./contracts --output-directory ./contracts-md --target markdown
-officeimo reader folder ./archive --output-directory ./archive-json --target json --concurrency 4 --max-files 5000
+officeimo reader folder ./archive --output-directory ./archive-json --target json --concurrency 4 --skip-existing
 ```
 
-Each source becomes `<file name>.md` or `<file name>.reader.json` in the output folder, for example `report.docx.md`. Existing files in the output folder are refused unless you add `--force`. Use `--no-recursive`, `--max-files`, `--max-total-bytes` and `--max-input-bytes` to bound the run. Apple `.pages`, `.numbers` and `.key` directory packages are read as single documents.
+Each source becomes `<file name>.md` or `<file name>.reader.json` in the output folder, for example `report.docx.md`. Files are written as they are finished, and a damaged source is reported without stopping the others. Existing files in the output folder are refused unless you add `--force` to replace them or `--skip-existing` to continue an interrupted run. Use `--no-recursive`, `--max-files`, `--max-total-bytes` and `--max-input-bytes` to bound the run. Apple `.pages`, `.numbers` and `.key` directory packages are read as single documents.
 
 ## Inspect and extract archives
 
@@ -210,18 +210,19 @@ officeimo query manifests.yaml '$[?(@.kind == "Service")].metadata.name' --forma
 
 One query grammar reads all three formats. A path such as `spec.replicas` or `package[0].name` selects one value; `*` and `[*]` select every value or item, `..name` finds a key at any depth, `[-1]` counts from the end, and `[?(...)]` keeps the items whose condition holds: `==`, `!=`, `<`, `<=`, `>`, `>=` between `@` paths and literals, a bare `@.key` to test that a key exists, and `&&`, `||`, `!` and parentheses. Numbers compare as numbers, so `@.port == 8080` matches `port: 8080` but not `port: "8080"`. In a multi-document YAML stream, `$[*]` or `$[?(...)]` picks documents.
 
-The text output has one line per match: the path, the `line:column` where the value starts, and the value, with collections as compact JSON. `--format json` writes an array of `path`, `line`, `column`, `kind` and `value`. Every path selects the same node again with `YamlDocument.Select` or `TomlDocument.Select`. The format follows the extension (`.yaml`, `.yml`, `.json`, `.toml`); `--input-format` overrides it.
+The text output has one line per match: the path, the `line:column` where the value starts, and the value, with collections as compact JSON. `--format json` writes an array of `path`, `line`, `column`, `kind` and `value`. Every path selects the same node again with `YamlDocument.Select` or `TomlDocument.Select`. The format follows the extension (`.yaml`, `.yml`, `.json`, `.jsonc`, `.json5`, `.toml`); `--input-format` overrides it. A `.json` file must be strict JSON, a `.jsonc` file can have comments and trailing commas, and a `.json5` file uses JSON5.
 
-## Validate and patch YAML and TOML
+## Validate and patch configuration
 
-Use a local JSON Schema to check a TOML file or every document in a YAML stream.
+Use a local JSON Schema to check a TOML or JSON file, or every document in a YAML stream. JSON files, schemas and patches can be `.json`, `.jsonc` or `.json5`.
 
 ```shell
 officeimo config validate values.yaml --schema values.schema.json --format json
 officeimo config validate settings.toml --schema settings.schema.json
+officeimo config validate settings.jsonc --schema settings.schema.json
 ```
 
-To change a value, put an RFC 6902 JSON Patch in a file. For example, `set-port.json` can contain `[{"op":"replace","path":"/server/port","value":8443}]` for a TOML file with an existing `port` under `[server]`.
+To change a value in a YAML or TOML file, put an RFC 6902 JSON Patch in a file. For example, `set-port.json` can contain `[{"op":"replace","path":"/server/port","value":8443}]` for a TOML file with an existing `port` under `[server]`.
 
 ```shell
 officeimo config patch settings.toml --patch set-port.json --schema settings.schema.json

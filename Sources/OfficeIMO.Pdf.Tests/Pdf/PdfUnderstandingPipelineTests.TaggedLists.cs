@@ -11,6 +11,17 @@ namespace OfficeIMO.Tests.Pdf;
 
 public partial class PdfUnderstandingPipelineTests {
     [Fact]
+    public void MoreThanAThousandPagesAreReadByDefault() {
+        var document = PdfDocument.Create();
+        for (int page = 1; page <= 1_001; page++) {
+            if (page > 1) document.PageBreak();
+            document.Paragraph(p => p.AddText("Page"));
+        }
+
+        Assert.Equal(1_001, document.Read().Pages.Count);
+    }
+
+    [Fact]
     public void StructuredRead_AssociatesNestedParagraphAndLinkWithTheirTaggedListItem() {
         PdfDocumentReadResult result = PdfDocument.Load(new System.IO.MemoryStream(CreateParagraphTaggedListPdf())).Read();
         PdfLogicalPage page = Assert.Single(result.Pages);

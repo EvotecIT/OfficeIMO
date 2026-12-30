@@ -6,7 +6,7 @@ internal sealed class ReaderReadScope : IDisposable {
     // inside an archive, can otherwise repeat until the process runs out of stack.
     private const int DefaultMaxNestedDepth = 64;
     // Applies when no document count is set, to documents at least this deep: each level can multiply the ones before it.
-    // The members of an archive and their attachments are not counted.
+    // The members of an archive and their attachments are not counted. Each file of a batch or folder has its own count.
     private const int CountedNestedDepth = 3;
     private const int DefaultMaxDeepDocuments = 100_000;
     private readonly int[] _deepDocuments;
@@ -25,7 +25,7 @@ internal sealed class ReaderReadScope : IDisposable {
         List<OfficeDocumentNestedResult>? nestedResults = null, ReaderProjection projection = ReaderProjection.Full,
         bool captureDiagnostics = false) {
         Budget = budget; Depth = depth; Projection = projection;
-        _deepDocuments = Active.Value?._deepDocuments ?? new int[1];
+        _deepDocuments = depth == 0 || Active.Value == null ? new int[1] : Active.Value._deepDocuments;
         _captureDiagnostics = captureDiagnostics;
         _nested = nestedResults ?? new List<OfficeDocumentNestedResult>();
         if (activate) { _previous = Active.Value; Active.Value = this; }

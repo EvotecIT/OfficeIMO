@@ -7,7 +7,8 @@ namespace OfficeIMO.Reader.Email;
 public sealed class ReaderEmailStoreOptions {
     /// <summary>Controls concealed HTML in derived item content. Selected bodies are inspected under either policy.</summary>
     public OfficeIMO.Email.EmailConcealedTextPolicy ConcealedTextPolicy { get; set; }
-    private int _maxItems = 1_000;
+    private const int DefaultMaxItems = 25_000;
+    private int? _maxItems;
 
     /// <summary>
     /// Gets or sets bounded store-reader options. Registrations capture a defensive copy.
@@ -40,13 +41,25 @@ public sealed class ReaderEmailStoreOptions {
     /// </remarks>
     public bool StreamAttachmentContent { get; set; } = true;
 
-    /// <summary>Maximum matching items fully projected into one Reader result. Default: 1,000.</summary>
+    /// <summary>
+    /// Maximum matching items read from one store. A Reader result holds all its items in memory, so it stops at 25,000 by
+    /// default and says so in a limit diagnostic. Enumerating the store's items one at a time has no default limit; set a
+    /// value to end that enumeration early.
+    /// </summary>
     public int MaxItems {
-        get => _maxItems;
+        get => _maxItems ?? DefaultMaxItems;
         set {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
             _maxItems = value;
         }
+    }
+
+    // Items handed over one at a time are not kept, so only a limit the caller chose ends that read.
+    internal int MaxStreamedItems => _maxItems ?? int.MaxValue;
+
+    internal ReaderEmailStoreOptions WithMaxItemsOf(ReaderEmailStoreOptions? source) {
+        _maxItems = source?._maxItems;
+        return this;
     }
 
     /// <summary>

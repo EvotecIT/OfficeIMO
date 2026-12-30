@@ -81,8 +81,7 @@ var documents = reader.EnumerateFolderDocuments(
     folderOptions: new ReaderFolderOptions
     {
         Recurse = true,
-        DeterministicOrder = true,
-        MaxFiles = 1_000
+        DeterministicOrder = true
     },
     options: new ReaderOptions
     {
@@ -130,7 +129,7 @@ using OfficeIMO.Reader;
 
 var result = reader.ReadFolderDetailed(
     folderPath: "/data/documents",
-    folderOptions: new ReaderFolderOptions { Recurse = true, MaxFiles = 2_000 },
+    folderOptions: new ReaderFolderOptions { Recurse = true },
     options: new ReaderOptions { ComputeHashes = true, MaxChars = 4_000 },
     includeChunks: true,
     onProgress: progress => Console.WriteLine($"{progress.Kind}: {progress.Path}")

@@ -380,7 +380,6 @@ internal sealed partial class LegacyXlsEditableChart {
         if (_all.Any(item => item.Parent == null && item.Group?.Type == null)) Lose("a series that no part of the chart draws");
         if (kept.Count == 0) return false;
         if (kept.Any(item => item.HasLegendEntryLook)) Lose("the own text of its legend entries");
-        if (kept.Any(item => item.HiddenEntries.Any(entry => entry == 0xffff || !IsSurface(item.Group!.Type!.Value)))) Lose("the choice of its legend entries");
         if (kept.Any(item => item.HasMorePoints)) Lose($"the own labels and looks of points after number {MaximumPoints}");
 
         Group first = kept.Select(item => item.Group!).OrderBy(group => group.Order).First();

@@ -405,6 +405,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
         }
 
+        private OfficeOpenXmlChartLegendEntries? _legendEntries;
+
         private void WriteSeries(Series series, int index) {
             int count = series.Values.Count, categories = series.Categories?.Count ?? count;
             WriteRecord(0x1003, series.Categories?.IsText == false ? 1 : 3, 1, categories, count, 1, series.Sizes?.Count ?? 0);
@@ -417,7 +419,9 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             EnterBlock(SeriesBlock, 0, index);
             WriteSeriesFormat(series, index);
             WriteRecord(0x1045, series.Group);
-            if (index == 0 && _groups[series.Group].Kind == "surfaceChart") WriteHiddenBands();
+            OfficeOpenXmlChartLegendEntries entries = _legendEntries ??= OfficeOpenXmlChartLegendEntries.Read(_chart);
+            if (index == 0 && (entries.ListsBands || entries.ListsPoints)) WriteHiddenPoints();
+            else if (entries.HidesSeries(series.Node.Child(C, "idx").UInt32Val() ?? 0U)) WriteRecord(0x1043, 0xffff, 1);
             LeaveBlock();
             End();
         }

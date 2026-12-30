@@ -374,7 +374,7 @@ Windows or macOS. Existing files are never overwritten either way. An attached m
 is saved as EML with its original bytes, so its signatures stay valid. One that was edited, has a Bcc field or comes from an
 Outlook file goes through the regular writer, with its conversion and signature policies. Linked attachment paths are
 never opened, hidden attachments are excluded by default, and inline attachments can be excluded explicitly.
-The defaults visit at most 1,000 entries, allow 64 MiB per file and 256 MiB per operation, and permit four
+The defaults visit at most 10,000 entries, allow 64 MiB per file and 256 MiB per operation, and permit four
 levels of nested attachment traversal when enabled. A rejected streaming payload may consume one sentinel
 byte beyond its limit. The aggregate budget counts decoded source reads, including failed attempts, and
 generated embedded EML bytes. Embedded source content is staged once through the shared writer staging

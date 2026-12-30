@@ -28,8 +28,9 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     // The scope counts every sheet of the workbook, chart sheets included.
                     int index = position < workbookSheets.Count ? SheetNameLookup.IndexOf(sheets, workbookSheets[(int)position], static sheet => sheet.Name) : -1;
                     if (index < 0) {
-                        // The filter range of a sheet that isn't there has nothing to describe.
-                        if (!IsFilterDatabaseName(name)) XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.DefinedName, null, $"Defined name '{name}' belongs to a sheet that native XLSB generation can't write.");
+                        // Excel removes every name of a workbook that has one for a chart sheet.
+                        // The filter range of such a sheet, or of one that isn't there, has nothing to describe.
+                        if (!IsFilterDatabaseName(name)) XlsbWriteLoss.OmitOrRefuse(XlsbWriteLoss.Codes.DefinedName, null, $"Defined name '{name}' belongs to a chart sheet or a sheet that isn't there, which Excel doesn't accept.");
                         continue;
                     }
                     scope = (uint)index;
@@ -61,7 +62,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal static byte[] CreateNamePayload(XlsbDefinedNameSource name, IReadOnlyList<ExcelSheet> sheets, IXlsbFormulaEncodingContext formulas,
             Func<int, ushort> sheetReference, uint scope) {
             XlsbDefinedNameRecord record = CreateRecord(name, sheets, formulas, sheetReference);
-            return CreateNamePayload(new XlsbDefinedNameRecord(record.Flags, scope, record.Name, record.FormulaTokens, record.FormulaExtra, record.Comment));
+            return CreateNamePayload(record.WithScope(scope));
         }
 
         internal static byte[] CreateFutureFunctionPayload(string name) => CreateNamePayload(XlsbDefinedNameRecord.FutureFunction(name));
@@ -76,7 +77,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal static int CountPlannedRecords(IReadOnlyList<XlsbDefinedNameSource> names, IReadOnlyList<ExcelSheet> sheets) =>
             names.Count + MissingFilterRanges(names, sheets).Count();
 
-        internal static void Write(Stream output, IReadOnlyList<ExcelSheet> sheets, XlsbNewWorkbookFormulaContext formulas) {
+        internal static void Write(Stream output, IReadOnlyList<ExcelSheet> sheets, XlsbNewWorkbookFormulaContext formulas, XlsbTabOrder tabs) {
             ArgumentNullException.ThrowIfNull(output);
             IReadOnlyList<XlsbDefinedNameRecord> records = CreateRecords(sheets, formulas);
             if (records.Count == 0 && !formulas.UsesExternalSheets && formulas.ExternalLinkIds.Count == 0) return;
@@ -88,10 +89,13 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 WriteWideString(link, id);
                 XlsbRecordWriter.Write(output, BrtSupBookSrc, link.ToArray());
             }
-            XlsbRecordWriter.Write(output, BrtExternSheet, CreateExternalSheetPayload(sheets.Count, formulas.SheetRanges));
+            XlsbRecordWriter.Write(output, BrtExternSheet, CreateExternalSheetPayload(
+                Enumerable.Range(0, sheets.Count).Select(sheet => (0, tabs.Position(sheet), tabs.Position(sheet)))
+                    .Concat(formulas.SheetRanges.Select(range => range.Link == 0 ? (0, tabs.Position(range.First), tabs.Position(range.Last)) : range)).ToArray()));
             XlsbRecordWriter.Write(output, BrtEndExternals);
             foreach (XlsbDefinedNameRecord record in records) {
-                XlsbRecordWriter.Write(output, BrtName, CreateNamePayload(record));
+                XlsbRecordWriter.Write(output, BrtName, CreateNamePayload(record.LocalSheetIndex == uint.MaxValue ? record
+                    : record.WithScope((uint)tabs.Position((int)record.LocalSheetIndex))));
             }
         }
 
@@ -101,7 +105,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbRecordWriter.Write(output, BrtBeginExternals);
             XlsbRecordWriter.Write(output, BrtSupSelf);
             // XLSB has the Analysis ToolPak functions built in, so every reference is to sheets.
-            XlsbRecordWriter.Write(output, BrtExternSheet, CreateExternalSheetPayload(0,
+            XlsbRecordWriter.Write(output, BrtExternSheet, CreateExternalSheetPayload(
                 references.Resolve(sheetNames).Select(static sheets => (0, sheets!.Value.First, sheets.Value.Last)).ToArray()));
             XlsbRecordWriter.Write(output, BrtEndExternals);
             foreach (string function in references.FutureFunctions) XlsbRecordWriter.Write(output, BrtName, CreateFutureFunctionPayload(function));
@@ -451,14 +455,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return output.ToArray();
         }
 
-        private static byte[] CreateExternalSheetPayload(int sheetCount, IReadOnlyList<(int Link, int First, int Last)> sheetRanges) {
-            using var output = new MemoryStream(28 + (sheetCount + sheetRanges.Count) * 12);
-            WriteUInt32(output, checked((uint)(sheetCount + sheetRanges.Count) + 2U));
+        private static byte[] CreateExternalSheetPayload(IReadOnlyList<(int Link, int First, int Last)> sheetRanges) {
+            using var output = new MemoryStream(28 + sheetRanges.Count * 12);
+            WriteUInt32(output, checked((uint)sheetRanges.Count + 2U));
             WriteExternalSheetReference(output, -2); // workbook-level reference
             WriteExternalSheetReference(output, -1); // #REF! reference
-            for (int sheetIndex = 0; sheetIndex < sheetCount; sheetIndex++) {
-                WriteExternalSheetReference(output, sheetIndex);
-            }
             foreach ((int link, int first, int last) in sheetRanges) {
                 WriteExternalSheetReference(output, first, last, link);
             }
@@ -555,6 +556,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             /// <summary>A future-function name (2.4.718), a name of LET and LAMBDA, or a function the workbook doesn't define: hidden XLM function name whose formula is a single #NAME? error.</summary>
             internal static XlsbDefinedNameRecord FutureFunction(string name) =>
                 new XlsbDefinedNameRecord(XlsbFutureFunctions.IsDeclaredName(name) ? XlsbFutureFunctions.DeclaredNameFlags : XlsbFutureFunctions.NameFlags, uint.MaxValue, name, new byte[] { 0x1C, 0x1D }, Array.Empty<byte>(), comment: null);
+
+            internal XlsbDefinedNameRecord WithScope(uint scope) => new XlsbDefinedNameRecord(Flags, scope, Name, FormulaTokens, FormulaExtra, Comment);
 
             internal uint Flags { get; }
             internal uint LocalSheetIndex { get; }

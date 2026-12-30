@@ -5,22 +5,18 @@ using OfficeIMO.Excel.Utilities;
 
 namespace OfficeIMO.Excel.Xlsb.Write;
 
-/// <summary>Protects retained chart sheet and custom XML graphs and detects direct worksheet DOM edits before unchanged-source copying.</summary>
+/// <summary>Protects retained custom XML graphs and detects direct sheet DOM edits before unchanged-source copying.</summary>
 internal sealed class XlsbProjectionPreservationGuard {
     private readonly Dictionary<string, string> _preservedParts;
     private readonly Dictionary<string, string> _worksheets;
     private readonly ExcelLegacySheetBindings _bindings;
-    private readonly Dictionary<string, string> _originalSheetNames;
     private readonly Dictionary<string, HashSet<string>> _owners;
     internal Dictionary<string, string> AllocatedCodeNames { get; } = new(StringComparer.Ordinal);
 
     private XlsbProjectionPreservationGuard(ExcelDocument document) {
         _bindings = new ExcelLegacySheetBindings(document);
         _owners = ExcelWorksheetPartOwnership.Capture(document);
-        // Reversing a rename can change formula quoting. Use the same spelling for the captured and current chart references.
-        _originalSheetNames = _bindings.Originals.Values.Select(sheet => sheet.Name)
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(name => name, name => name, StringComparer.OrdinalIgnoreCase);
-        _preservedParts = CaptureParts(document, worksheets: false, chartNames: _originalSheetNames);
+        _preservedParts = CaptureParts(document, worksheets: false);
         _worksheets = CaptureParts(document, worksheets: true);
     }
 
@@ -30,16 +26,13 @@ internal sealed class XlsbProjectionPreservationGuard {
         var bindings = ReadCurrent(document);
         var currentUris = new HashSet<string>(bindings.Select(binding => binding.Part.Name), StringComparer.Ordinal);
         var renames = _bindings.GetReverseRenames(document);
-        var chartNames = new Dictionary<string, string>(_originalSheetNames, StringComparer.OrdinalIgnoreCase);
-        foreach (var rename in renames) chartNames[rename.Key] = rename.Value;
-        var actual = CaptureParts(document, worksheets: false, renames, chartNames);
+        var actual = CaptureParts(document, worksheets: false, renames);
         string[] added = actual.Keys.Where(name => !_preservedParts.ContainsKey(name)).OrderBy(name => name, StringComparer.Ordinal).ToArray();
         if (added.Length > 0)
             throw new NotSupportedException($"Native XLSB rewriting does not yet support adding workbook part '{string.Join("', '", added)}'.");
-        bool valid = _bindings.Originals.Where(item => !item.Value.Worksheet).All(item => currentUris.Contains(item.Key))
-            && _preservedParts.All(item => actual.TryGetValue(item.Key, out string? value) ? value == item.Value
+        bool valid = _preservedParts.All(item => actual.TryGetValue(item.Key, out string? value) ? value == item.Value
                 : _owners.TryGetValue(item.Key, out var owners) && owners.All(owner => !currentUris.Contains(owner)));
-        if (!valid) throw new NotSupportedException("Native XLSB rewriting cannot modify chart sheet or custom XML parts.");
+        if (!valid) throw new NotSupportedException("Native XLSB rewriting cannot modify custom XML parts.");
     }
 
     internal IReadOnlyList<ExcelLegacySheetBindings.Binding> ReadCurrent(ExcelDocument document) => _bindings.ReadCurrent(document);
@@ -66,7 +59,7 @@ internal sealed class XlsbProjectionPreservationGuard {
         return true;
     }
 
-    // Drawings, header pictures, pictures and linked data in cells, threaded comments, pivot tables, links to other workbooks, the theme and the VBA project have writers for both formats, so the rewrite can write them again.
+    // Chart sheets, drawings, header pictures, pictures and linked data in cells, threaded comments, pivot tables, links to other workbooks, the theme and the VBA project have writers for both formats, so the rewrite can write them again.
     private static HashSet<ExcelPartRef> FindRewrittenGraphs(ExcelDocument document, RichValueParts richValues) {
         var result = new HashSet<ExcelPartRef>();
         var queue = new Queue<ExcelPartRef>(ExcelPartRef.WorksheetParts(document).SelectMany(worksheet => worksheet.Parts)
@@ -84,13 +77,13 @@ internal sealed class XlsbProjectionPreservationGuard {
     }
 
     private static bool IsRewrittenWorkbookPart(ExcelPartKind kind) => kind is ExcelPartKind.WorkbookPeople or ExcelPartKind.ExternalWorkbook
-        or ExcelPartKind.PivotCacheDefinition or ExcelPartKind.Theme or ExcelPartKind.VbaProject;
+        or ExcelPartKind.PivotCacheDefinition or ExcelPartKind.Chartsheet or ExcelPartKind.Theme or ExcelPartKind.VbaProject;
 
     private static bool Matches(Dictionary<string, string> expected, Dictionary<string, string> actual) =>
         expected.Count == actual.Count && expected.All(item => actual.TryGetValue(item.Key, out string? value) && value == item.Value);
 
     private static Dictionary<string, string> CaptureParts(ExcelDocument document, bool worksheets,
-        IReadOnlyDictionary<string, string>? renames = null, IReadOnlyDictionary<string, string>? chartNames = null) {
+        IReadOnlyDictionary<string, string>? renames = null) {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         const string relationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
         RichValueParts richValues = RichValueParts.Find(ExcelPartRef.Workbook(document));
@@ -114,17 +107,16 @@ internal sealed class XlsbProjectionPreservationGuard {
             bool sharedContent = type == relationship + "styles" || type == relationship + "sharedStrings";
             bool editablePart = worksheetOwned || part.Kind == ExcelPartKind.Workbook || sharedContent;
             if (worksheets ? !editablePart : worksheetOwned || sharedContent) continue;
-            bool normalizeChartNames = !worksheets && part.Kind == ExcelPartKind.Chart;
-            result.Add(part.Name, Fingerprint(part, worksheets, normalizeChartNames ? chartNames : renames, normalizeChartNames, richValues.Written));
+            result.Add(part.Name, Fingerprint(part, worksheets, renames, richValues.Written));
         }
         return result;
     }
 
     private static string Fingerprint(ExcelPartRef part, bool worksheets, IReadOnlyDictionary<string, string>? renames,
-        bool normalizeChartNames = false, HashSet<ExcelPartRef>? richValues = null) {
+        HashSet<ExcelPartRef>? richValues = null) {
         OfficeXmlNode root = renames?.Count > 0 ? part.Root : default;
         return ExcelPackagePartFingerprint.Compute(part, includeContent: worksheets || part.Kind != ExcelPartKind.Workbook,
-            writeContent: root.IsNone ? null : writer => ExcelPartRef.WriteMarkup(ExcelPackageReferenceNormalizer.Copy(root, renames, normalizeChartNames), writer),
+            writeContent: root.IsNone ? null : writer => ExcelPartRef.WriteMarkup(ExcelPackageReferenceNormalizer.Copy(root, renames), writer),
             includeChildPart: part.Kind == ExcelPartKind.Workbook ? child => richValues?.Contains(child) != true && child.Kind != ExcelPartKind.Worksheet && !IsRewrittenWorkbookPart(child.Kind) : null,
             includeContentType: part.Kind != ExcelPartKind.Workbook); // Macros give the workbook another type, except in an XLSB file.
     }

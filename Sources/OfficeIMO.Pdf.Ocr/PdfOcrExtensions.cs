@@ -18,6 +18,7 @@ public static partial class PdfOcrExtensions {
     /// Renders selected pages, invokes an engine-neutral OCR provider, and merges accepted spans into the
     /// same logical result contract returned by <see cref="PdfDocument.Read"/>.
     /// </summary>
+    /// <exception cref="PdfOcrIncompleteException">Some pages could not be recognized. The exception holds the others.</exception>
     public static Task<PdfOcrMergeResult> ReadWithOcrAsync(
         this PdfDocument document,
         IOcrEngine engine,
@@ -36,6 +37,7 @@ public static partial class PdfOcrExtensions {
     /// Returns a PDF with geometry-aligned invisible text for accepted OCR spans. Pages without accepted OCR
     /// content remain unchanged. Existing digital signatures may block the required full rewrite.
     /// </summary>
+    /// <exception cref="PdfOcrIncompleteException">Some pages could not be recognized. Its searchable review writes the others.</exception>
     public static async Task<PdfSearchableOcrResult> MakeSearchableAsync(
         this PdfDocument document,
         IOcrEngine engine,
@@ -61,7 +63,12 @@ public static partial class PdfOcrExtensions {
         if (effectiveOptions.ReadOptions.PageSelector != null)
             NormalizeReviewPageSelection(effectiveOptions, snapshot.Inspect(snapshot.ReadOptions, cancellationToken).PageCount);
 
-        PdfOcrMergeResult ocr = await snapshot.ReadWithOcrAsync(engine, effectiveOptions, cancellationToken).ConfigureAwait(false);
+        PdfOcrMergeResult ocr;
+        try {
+            ocr = await snapshot.ReadWithOcrAsync(engine, effectiveOptions, cancellationToken).ConfigureAwait(false);
+        } catch (PdfOcrIncompleteException incomplete) {
+            throw new PdfOcrIncompleteException(incomplete, new PdfSearchableOcrReview(snapshot, effectiveOptions, incomplete.Result));
+        }
         return new PdfSearchableOcrReview(snapshot, effectiveOptions, ocr);
     }
 

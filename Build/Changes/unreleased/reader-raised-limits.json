@@ -1,0 +1,7 @@
+{
+  "kind": "changed",
+  "pr": 5201,
+  "packages": ["OfficeIMO.Reader.Core", "OfficeIMO.Reader.Word", "OfficeIMO.Reader.Excel", "OfficeIMO.Reader.PowerPoint", "OfficeIMO.Reader.Archives", "OfficeIMO.Archives", "OfficeIMO.Reader.Email", "OfficeIMO.Reader.Ocr", "OfficeIMO.Reader.DjVu"],
+  "description": "Documents with thousands of pictures, large archives, mailboxes and long scans are read with the default limits. What a limit leaves out is reported with its name, and the text is kept.",
+  "breaking": ["reader/reader-raised-limits"]
+}

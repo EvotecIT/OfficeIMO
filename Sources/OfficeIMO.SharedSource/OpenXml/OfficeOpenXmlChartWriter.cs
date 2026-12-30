@@ -55,7 +55,10 @@ namespace OfficeIMO.OpenXml.Internal {
             plotArea.AppendNew(NsC, "layout");
             AppendSharedChartContent(plotArea, data, defaultKind);
             EnsureSharedView3D(chart, SharedPlotKind(data, defaultKind));
-            chart.Append(CreateSharedLegend(chart, data, defaultKind));
+            OfficeXmlNode legend = chart.AppendNew(NsC, "legend");
+            legend.AppendVal(NsC, "legendPos", "b");
+            legend.AppendNew(NsC, "layout");
+            legend.AppendVal(NsC, "overlay", Text(false));
             chart.AppendVal(NsC, "plotVisOnly", Text(true));
             chart.AppendVal(NsC, "dispBlanksAs", "gap");
             chart.AppendVal(NsC, "showDLblsOverMax", Text(false));
@@ -65,6 +68,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 externalData.AppendVal(NsC, "autoUpdate", Text(false));
             }
             ApplySharedChartSeriesStyle(chartPart, data, defaultKind, theme: theme);
+            UpdateSharedLegend(chart, data);
         }
 
         private static void DeclareIfMissing(OfficeXmlNode element, string prefix, string namespaceUri) {
@@ -83,10 +87,9 @@ namespace OfficeIMO.OpenXml.Internal {
             bool cacheOnlySource = chartSpace.Child(NsC, "externalData").IsNone;
             OfficeXmlNode plotArea = chart.Child(NsC, "plotArea");
             if (plotArea.IsNone) throw new InvalidOperationException("Chart plot area not found.");
-            OfficeXmlNode firstLayer = GetSharedNativeChartLayers(plotArea).FirstOrDefault();
             // A 2-D surface group is a contour, drawn through a top-down view the next kind may not want.
             bool previousContour = GetSharedNativeChartLayers(plotArea).Any(layer => layer.Is(NsC, "surfaceChart"));
-            bool previousLegendUsesCategories = firstLayer.Is(NsC, "pieChart") || firstLayer.Is(NsC, "pie3DChart") || firstLayer.Is(NsC, "ofPieChart") || firstLayer.Is(NsC, "doughnutChart");
+            var previousLegend = OfficeOpenXmlChartLegendEntries.Read(chart);
 
             int previousSeriesCount = EnumerateSharedSeriesElements(plotArea).Count();
             ISet<uint>? preservedSeriesIndexes = null;
@@ -122,8 +125,9 @@ namespace OfficeIMO.OpenXml.Internal {
                 }
             }
 
-            UpdateSharedLegend(chart, data, defaultKind, previousLegendUsesCategories);
             ApplySharedChartSeriesStyle(chartPart, data, defaultKind, preservedSeriesIndexes, theme, previousSeriesCount, scheme);
+            previousLegend.Renumber(chart);
+            UpdateSharedLegend(chart, data);
             chartPart.MarkEdited();
         }
 
@@ -488,17 +492,6 @@ namespace OfficeIMO.OpenXml.Internal {
             return axis;
         }
 
-        private static IEnumerable<uint> GetHiddenSharedLegendIndexes(OfficeChartData data, OfficeChartType kind) {
-            kind = FlatKind(SharedPlotKind(data, kind));
-            if (UsesCategoryLegend(kind)) {
-                if (data.Series.Any(series => !series.ShowInLegend))
-                    for (int point = 0; point < data.Categories.Count; point++) yield return (uint)point;
-            } else {
-                for (int index = 0; index < data.Series.Count; index++)
-                    if (!data.Series[index].ShowInLegend) yield return (uint)index;
-            }
-        }
-
         internal static IEnumerable<OfficeXmlNode> GetSharedNativeChartLayers(OfficeXmlNode plotArea) {
             for (OfficeXmlNode element = plotArea.FirstChild; !element.IsNone; element = element.NextSibling) {
                 if (element.LocalName.EndsWith("Chart", StringComparison.OrdinalIgnoreCase)) yield return element;
@@ -525,68 +518,18 @@ namespace OfficeIMO.OpenXml.Internal {
             return true;
         }
 
-        private static OfficeXmlNode CreateSharedLegend(OfficeXmlNode context, OfficeChartData data, OfficeChartType kind) {
-            OfficeXmlNode legend = context.CreateElement(NsC, "legend");
-            legend.AppendVal(NsC, "legendPos", "b");
-            foreach (uint index in GetHiddenSharedLegendIndexes(data, kind)) {
-                OfficeXmlNode entry = legend.AppendNew(NsC, "legendEntry");
-                entry.AppendVal(NsC, "idx", Text(index));
-                entry.AppendVal(NsC, "delete", Text(true));
-            }
-            legend.AppendNew(NsC, "layout");
-            legend.AppendVal(NsC, "overlay", Text(false));
-            return legend;
+        // The legend follows ShowInLegend. A series that is listed by its points hides or shows all of them.
+        private static void UpdateSharedLegend(OfficeXmlNode chart, OfficeChartData data) {
+            OfficeXmlNode legend = chart.Child(NsC, "legend");
+            if (legend.IsNone) return;
+            var entries = OfficeOpenXmlChartLegendEntries.Read(chart);
+            if (entries.ListsBands) return;
+            if (entries.ListsPoints)
+                OfficeOpenXmlChartLegendEntries.Write(legend, data.Series.Any(series => !series.ShowInLegend)
+                    ? Enumerable.Range(0, data.Categories.Count).Select(point => (uint)point) : Array.Empty<uint>());
+            else
+                OfficeOpenXmlChartLegendEntries.Hide(chart, index => index < data.Series.Count && !data.Series[(int)index].ShowInLegend);
         }
-
-        private static void UpdateSharedLegend(OfficeXmlNode chart, OfficeChartData data, OfficeChartType kind,
-            bool previousLegendUsesCategories) {
-            OfficeXmlNode current = chart.Child(NsC, "legend");
-            if (current.IsNone) {
-                return;
-            }
-
-            OfficeXmlNode replacement = current.Clone();
-            kind = FlatKind(SharedPlotKind(data, kind));
-            bool legendUsesCategories = UsesCategoryLegend(kind);
-            int entryCount = legendUsesCategories ? data.Categories.Count : data.Series.Count;
-            var retained = (previousLegendUsesCategories == legendUsesCategories
-                ? replacement.Children(NsC, "legendEntry").ToList() : new List<OfficeXmlNode>())
-                .Where(entry => entry.Child(NsC, "idx").UIntVal() < entryCount)
-                .Where(entry => HasOtherThanIndexAndDelete(entry))
-                .GroupBy(entry => entry.Child(NsC, "idx").UIntVal()!.Value)
-                .ToDictionary(group => group.Key, group => group.First().Clone());
-            var hidden = new HashSet<uint>(GetHiddenSharedLegendIndexes(data, kind));
-            replacement.RemoveChildren(NsC, "legendEntry");
-            OfficeXmlNode insertBefore = default;
-            foreach (OfficeXmlNode child in replacement.Children()) {
-                if (!child.Is(NsC, "legendPos") && !child.Is(NsC, "legendEntry")) {
-                    insertBefore = child;
-                    break;
-                }
-            }
-            foreach (uint index in retained.Keys.Concat(hidden).Distinct().OrderBy(value => value)) {
-                OfficeXmlNode entry;
-                if (!retained.TryGetValue(index, out entry)) {
-                    entry = replacement.CreateElement(NsC, "legendEntry");
-                    entry.AppendVal(NsC, "idx", Text(index));
-                }
-                OfficeXmlNode delete = entry.Child(NsC, "delete");
-                if (!delete.IsNone) delete.Remove();
-                if (hidden.Contains(index)) SetOrdered(entry, entry.CreateVal(NsC, "delete", Text(true)), CLegendEntryView.Order);
-                replacement.InsertBefore(entry, insertBefore);
-            }
-            current.ReplaceWith(replacement);
-        }
-
-        private static bool HasOtherThanIndexAndDelete(OfficeXmlNode entry) {
-            foreach (OfficeXmlNode child in entry.Children()) {
-                if (!child.Is(NsC, "idx") && !child.Is(NsC, "delete")) return true;
-            }
-            return false;
-        }
-
-        private static bool UsesCategoryLegend(OfficeChartType kind) =>
-            kind is OfficeChartType.Pie or OfficeChartType.Doughnut or OfficeChartType.PieOfPie or OfficeChartType.BarOfPie;
 
         private static IEnumerable<OfficeXmlNode> EnumerateSharedSeriesElements(OfficeXmlNode plotArea) {
             for (OfficeXmlNode chart = plotArea.FirstChild; !chart.IsNone; chart = chart.NextSibling) {

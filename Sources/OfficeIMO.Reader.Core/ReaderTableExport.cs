@@ -98,20 +98,20 @@ public static class ReaderTableExport {
 
         writer.WritePropertyName("diagnostics");
         writer.WriteStartObject();
-        writer.WriteNumber("confidence", diagnostics.Confidence);
-        writer.WriteNumber("schemaConfidence", diagnostics.SchemaConfidence);
-        writer.WriteNumber("cellCompleteness", diagnostics.CellCompleteness);
-        writer.WriteNumber("columnGeometryConfidence", diagnostics.ColumnGeometryConfidence);
+        ReaderJsonWriter.WriteNumber(writer, "confidence", diagnostics.Confidence);
+        ReaderJsonWriter.WriteNumber(writer, "schemaConfidence", diagnostics.SchemaConfidence);
+        ReaderJsonWriter.WriteNumber(writer, "cellCompleteness", diagnostics.CellCompleteness);
+        ReaderJsonWriter.WriteNumber(writer, "columnGeometryConfidence", diagnostics.ColumnGeometryConfidence);
         writer.WriteNumber("sourceRowCount", diagnostics.SourceRowCount);
         writer.WriteNumber("expectedCellCount", diagnostics.ExpectedCellCount);
         writer.WriteNumber("filledCellCount", diagnostics.FilledCellCount);
         writer.WriteNumber("missingCellCount", diagnostics.MissingCellCount);
-        writer.WriteNumber("xStart", diagnostics.XStart);
-        writer.WriteNumber("xEnd", diagnostics.XEnd);
-        writer.WriteNumber("yTop", diagnostics.YTop);
-        writer.WriteNumber("yBottom", diagnostics.YBottom);
-        writer.WriteNumber("width", diagnostics.Width);
-        writer.WriteNumber("height", diagnostics.Height);
+        ReaderJsonWriter.WriteNumber(writer, "xStart", diagnostics.XStart);
+        ReaderJsonWriter.WriteNumber(writer, "xEnd", diagnostics.XEnd);
+        ReaderJsonWriter.WriteNumber(writer, "yTop", diagnostics.YTop);
+        ReaderJsonWriter.WriteNumber(writer, "yBottom", diagnostics.YBottom);
+        ReaderJsonWriter.WriteNumber(writer, "width", diagnostics.Width);
+        ReaderJsonWriter.WriteNumber(writer, "height", diagnostics.Height);
         writer.WriteBoolean("hasGeometry", diagnostics.HasGeometry);
         writer.WriteEndObject();
     }
@@ -227,7 +227,7 @@ public static class ReaderTableExport {
             writer.WriteString("kind", profile.Kind.ToString());
             writer.WriteNumber("nonEmptyCellCount", profile.NonEmptyCellCount);
             writer.WriteNumber("numericCellCount", profile.NumericCellCount);
-            writer.WriteNumber("confidence", profile.Confidence);
+            ReaderJsonWriter.WriteNumber(writer, "confidence", profile.Confidence);
             writer.WriteEndObject();
         }
 

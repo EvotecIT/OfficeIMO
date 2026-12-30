@@ -196,14 +196,17 @@ namespace OfficeIMO.Spreadsheet {
             return false;
         }
 
+        // Digits that Excel does not show do not count, but a small value is not zero.
+        private static bool IsThreshold(double value, double threshold) => Math.Abs(value - threshold) <= Math.Abs(threshold) * 1E-14D;
+
         private static bool MatchesSectionCondition(double value, string op, double threshold) =>
             op switch {
                 ">=" => value >= threshold,
                 "<=" => value <= threshold,
-                "<>" => Math.Abs(value - threshold) > 0.0000000001D,
+                "<>" => !IsThreshold(value, threshold),
                 ">" => value > threshold,
                 "<" => value < threshold,
-                "=" => Math.Abs(value - threshold) <= 0.0000000001D,
+                "=" => IsThreshold(value, threshold),
                 _ => false
             };
 

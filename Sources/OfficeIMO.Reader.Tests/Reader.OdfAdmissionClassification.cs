@@ -15,9 +15,7 @@ public sealed class ReaderOdfAdmissionClassificationTests {
     [InlineData(true, "direct")]
     [InlineData(false, "batch")]
     [InlineData(true, "batch")]
-    [InlineData(false, "folder")]
-    [InlineData(true, "folder")]
-    public async Task InlineAnnotationAdmissionRemainsTerminalAcrossFullReaderRoutes(bool annotationFirst, string route) {
+    public async Task InlineAnnotationAdmissionIsReportedAcrossFullReaderRoutes(bool annotationFirst, string route) {
         const int maximum = 16 * 1024 * 1024;
         OdpDocument document = OdpDocument.Create();
         document.AddSlide("Slide").AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(10), OfficeLength.Centimeters(3))).AddParagraph("a");
@@ -39,8 +37,7 @@ public sealed class ReaderOdfAdmissionClassificationTests {
             string path = Path.Combine(directory, "source.odp"); File.WriteAllBytes(path, bytes);
             async Task Read() {
                 if (route == "direct") reader.ReadDocument(bytes, "source.odp", options);
-                else if (route == "batch") await reader.ReadOutcomesAsync(new[] { path }, options);
-                else reader.EnumerateFolder(directory, options: options).ToArray();
+                else await reader.ReadAndThrowAsync(path, options);
             }
             OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(Read);
             Assert.Equal("opendocument.MaximumDecodedCharacters", error.LimitName); Assert.Equal(maximum, error.Limit);
@@ -70,17 +67,15 @@ public sealed class ReaderOdfAdmissionClassificationTests {
     [InlineData("integer", "direct")]
     [InlineData("integer", "lazy")]
     [InlineData("integer", "batch")]
-    [InlineData("integer", "folder")]
     [InlineData("integer", "zip")]
     [InlineData("integer", "nested-zip")]
     [InlineData("ratio", "direct")]
     [InlineData("ratio", "lazy")]
     [InlineData("ratio", "batch")]
-    [InlineData("ratio", "folder")]
     [InlineData("ratio", "zip")]
     [InlineData("ratio", "nested-zip")]
     [InlineData("encryption", "direct")]
-    public async Task NativeAdmissionIsTerminalAcrossCanonicalReaderRoutes(string kind, string route) {
+    public async Task NativeAdmissionIsReportedAcrossCanonicalReaderRoutes(string kind, string route) {
         byte[] bytes = Fixture(kind);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().AddArchiveHandler().Build();
         var options = new ReaderOptions { OpenPassword = "fixture-password", Projection = route.Contains("zip") ? ReaderProjection.Full : ReaderProjection.TextAndMetadata };
@@ -93,8 +88,7 @@ public sealed class ReaderOdfAdmissionClassificationTests {
                 else if (route.Contains("zip")) reader.ReadDocument(route == "zip" ? Wrap(bytes, "source.odt") : Wrap(Wrap(bytes, "source.odt"), "nested.zip"), "source.zip", options);
                 else {
                     string path = Path.Combine(directory, "source.odt"); File.WriteAllBytes(path, bytes);
-                    if (route == "batch") await reader.ReadOutcomesAsync(new[] { path }, options);
-                    else reader.EnumerateFolder(directory, options: options).ToArray();
+                    await reader.ReadAndThrowAsync(path, options);
                 }
             }
             if (kind == "integer") {

@@ -356,7 +356,7 @@ Adds a text box to the current Visio page.
 Adds a QR code or barcode to a Word paragraph.
 
 ### [Add-OfficeWordBookmark](Add-OfficeWordBookmark.md)
-Adds a bookmark to the current paragraph.
+Adds a bookmark around the content of the current paragraph.
 
 ### [Add-OfficeWordBreak](Add-OfficeWordBreak.md)
 Adds a break to a Word paragraph.
