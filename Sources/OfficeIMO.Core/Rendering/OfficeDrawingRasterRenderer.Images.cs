@@ -30,6 +30,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                 canvas.ImageCache,
                 maximumRasterPixels,
                 drawingImage.Opacity < 1D,
+                drawingImage.Interpolate || canvas.PdfImageSampling,
                 cancellationToken,
                 out OfficeRasterImage? image,
                 out bool reduced) &&
@@ -75,6 +76,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                 canvas.ImageCache,
                 maximumRasterPixels,
                 drawingImage.Opacity < 1D,
+                drawingImage.Interpolate || canvas.PdfImageSampling,
                 cancellationToken,
                 out OfficeRasterImage? image,
                 out bool reduced) &&
@@ -112,6 +114,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         OfficeRasterImageCache? imageCache,
         long maximumRasterPixels,
         bool copied,
+        bool filtered,
         System.Threading.CancellationToken cancellationToken,
         out OfficeRasterImage? image,
         out bool reduced) {
@@ -147,7 +150,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                 transformedTextBudget.IntermediatePixels = pixelsBefore;
             }
         }
-        reduced = TryDecodeReducedImage(bytes, targetWidth, targetHeight, transformedTextBudget, maximumRasterPixels, copied,
+        reduced = TryDecodeReducedImage(bytes, targetWidth, targetHeight, transformedTextBudget, maximumRasterPixels, copied, filtered,
             diagnosticSink, diagnosticSource, cancellationToken, out image);
         if (reduced) return true;
         bool identifiedManagedRaster = OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo identified) &&
@@ -351,17 +354,18 @@ internal static partial class OfficeDrawingRasterRenderer {
     /// is not worked around: such an image is left out and reported.
     /// </summary>
     private static bool TryDecodeReducedImage(byte[] bytes, double targetWidth, double targetHeight,
-        OfficeRasterTransformedTextBudget transformedTextBudget, long maximumRasterPixels, bool copied,
+        OfficeRasterTransformedTextBudget transformedTextBudget, long maximumRasterPixels, bool copied, bool filtered,
         ICollection<OfficeDiagnostic>? diagnosticSink, string? diagnosticSource,
         System.Threading.CancellationToken cancellationToken, out OfficeRasterImage? image) {
         image = null;
         if (!OfficeRasterReducedDecoder.TryIdentify(bytes, out OfficeImageFormat format, out int width, out int height) ||
             maximumRasterPixels < OfficeRasterGuards.MaxPixels && (long)width * height > maximumRasterPixels) return false;
-        // Drawing the image may need a smoothed copy at output size and a copy with opacity applied. Keep room for both,
-        // so an image that does not fit is left out here instead of failing the export later.
+        // Drawing a filtered image below its own size needs a smoothed copy at output size, and opacity needs a copy too.
+        // Keep room for both, so an image that does not fit is left out here instead of failing the export later.
         int outputWidth = (int)Math.Min(width, Math.Ceiling(targetWidth) + 1D), outputHeight = (int)Math.Min(height, Math.Ceiling(targetHeight) + 1D);
+        bool smoothed = filtered && (Math.Ceiling(targetWidth) < width || Math.Ceiling(targetHeight) < height);
         long available = transformedTextBudget.GetRemainingIntermediateSurfacePixels(maximumRasterPixels) -
-            OfficeRasterResampler.GetStreamingAreaPixelCost(outputWidth, outputHeight);
+            (smoothed ? OfficeRasterResampler.GetStreamingAreaPixelCost(outputWidth, outputHeight) : 0L);
         bool fullDecodeFits = maximumRasterPixels < OfficeRasterGuards.MaxPixels ||
             (long)width * height * (copied ? 2L : 1L) <= available;
         if ((long)width * height <= OfficeRasterGuards.MaxPixels && bytes.Length <= OfficeRasterGuards.MaxEncodedBytes && fullDecodeFits) return false;

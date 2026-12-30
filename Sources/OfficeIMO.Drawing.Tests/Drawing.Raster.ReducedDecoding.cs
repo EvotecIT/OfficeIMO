@@ -117,6 +117,25 @@ public sealed class DrawingRasterReducedDecodingTests {
         Assert.Empty(diagnostics);
     }
 
+    // Neither needs a smoothed copy, so the whole picture fits.
+    [Theory]
+    [InlineData(5000, true)]
+    [InlineData(4998, false)]
+    public void PhotoDrawnWithoutSmoothing_KeepsItsDetail(int size, bool interpolate) {
+        const int side = 5000;
+        byte[] png = OfficePngWriter.EncodeStoredScanlines(side, side, 1, 3, new byte[] { 255, 0, 0 }, static (_, _) => { });
+        var drawing = new OfficeDrawing(size, size);
+        drawing.AddImage(png, "image/png", new OfficeImageProjection(new OfficeImagePlacement(0, 0, size, size)),
+            new OfficeDrawingImageOptions { Interpolate = interpolate });
+        var diagnostics = new List<OfficeDiagnostic>();
+
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
+            Background = OfficeColor.White, DiagnosticSink = diagnostics
+        });
+        Assert.Equal(OfficeColor.Red, raster.GetPixel(size / 2, size / 2));
+        Assert.Empty(diagnostics);
+    }
+
     [Fact]
     public void ImageOverALimitSetByTheCaller_IsLeftOutAndReported() {
         var drawing = new OfficeDrawing(16, 16);
