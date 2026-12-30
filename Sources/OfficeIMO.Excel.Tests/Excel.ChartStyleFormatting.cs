@@ -142,6 +142,95 @@ public sealed class ExcelChartStyleFormattingTests {
     }
 
     [Theory]
+    [InlineData(OfficeChartType.Pie, false)]
+    [InlineData(OfficeChartType.Doughnut, true)]
+    public void SlicesTakeOverTheFillOfTheirSeries(OfficeChartType type, bool appliedLater) {
+        C.DataPoint[] Slices(Action<ExcelChart> edit) => Save(chart => { edit(chart); if (appliedLater) chart.ApplyStylePreset(); }, type, preset: !appliedLater)
+            .Descendants<C.DataPoint>().ToArray();
+
+        Assert.All(Slices(chart => chart.SetSeriesNoFill(0)), slice => Assert.Single(slice.GetFirstChild<C.ChartShapeProperties>()!.Elements<A.NoFill>()));
+        Assert.All(Slices(chart => chart.SetSeriesLineColor(0, OfficeColor.FromRgb(192, 0, 0), OfficeLength.Points(2))), slice => {
+            A.Outline line = slice.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!;
+            Assert.Equal(25400, line.Width!.Value);
+            Assert.Equal("C00000", line.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
+        });
+
+        C.DataPoint[] slices = Slices(chart => chart.SetDataPointStyle(0, 1, new OfficeChartPointStyle(fillColor: OfficeColor.FromRgb(0, 128, 0)))
+            .SetSeriesFillColor("Series 1", OfficeColor.FromRgb(192, 0, 0)));
+        Assert.Equal(new[] { "C00000", "008000", "C00000" }, slices.OrderBy(slice => slice.Index!.Val!.Value)
+            .Select(slice => slice.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex?.Val?.Value));
+    }
+
+    [Fact]
+    public void ChartsOfCellsWithoutStoredValuesGetTheirSlicesAndMarkers() {
+        using var document = ExcelDocument.Create();
+        document.DefaultChartStylePreset = ExcelChartStylePreset.Default;
+        ExcelSheet sheet = document.AddSheet("Results");
+        sheet.Range("A1:C4").Values(new object?[,] { { "X", "Y", "Z" }, { 1, 2, 3 }, { 2, 4, 5 }, { 3, 6, 9 } });
+        sheet.AddChart(OfficeChartType.Pie, new ExcelChartDataRange("Results", 1, 1, 3, 1), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5 });
+        sheet.AddChart(OfficeChartType.Scatter, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Y", "A2:A4", "B2:B4") }),
+            new OfficeIMO.Excel.ExcelChartOptions { Row = 20, Column = 5 });
+        using var stream = new MemoryStream();
+        document.Save(stream);
+        using SpreadsheetDocument saved = SpreadsheetDocument.Open(stream, false);
+        C.ChartSpace[] charts = saved.WorkbookPart!.WorksheetParts.SelectMany(part => part.DrawingsPart?.ChartParts ?? Array.Empty<ChartPart>()).Select(part => part.ChartSpace!).ToArray();
+
+        C.PieChart pie = charts.SelectMany(chart => chart.Descendants<C.PieChart>()).Single();
+        Assert.Empty(pie.Descendants<C.Values>().Single().Descendants<C.PointCount>());
+        Assert.Equal(new[] { "accent1", "accent2", "accent3" }, pie.Descendants<C.DataPoint>().Select(slice => slice.Descendants<A.SchemeColor>().First().Val!.InnerText));
+        C.Marker marker = charts.SelectMany(chart => chart.Descendants<C.ScatterChartSeries>()).Single().GetFirstChild<C.Marker>()!;
+        Assert.Equal(C.MarkerStyleValues.Circle, marker.Symbol!.Val!.Value);
+        Assert.Single(marker.ChartShapeProperties!.Elements<A.SolidFill>());
+    }
+
+    [Fact]
+    public void ASeriesThatBecomesALineGetsTheLineOfTheStyle() {
+        OfficeChartData Mixed(OfficeChartType second) => new(new[] { "1", "2", "3" }, new[] {
+            new OfficeSeries("A", new[] { 1D, 2D, 3D }) { ChartType = OfficeChartType.ColumnClustered }, new OfficeSeries("B", new[] { 2D, 4D, 3D }) { ChartType = second },
+            new OfficeSeries("C", new[] { 5D, 4D, 3D }) { ChartType = OfficeChartType.Line } });
+        using var document = ExcelDocument.Create();
+        document.DefaultChartStylePreset = ExcelChartStylePreset.Default;
+        ExcelSheet sheet = document.AddSheet("Results");
+        sheet.AddChart(OfficeChartType.ColumnClustered, Mixed(OfficeChartType.ColumnClustered), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 }).UpdateData(Mixed(OfficeChartType.Line));
+        using var stream = new MemoryStream();
+        document.Save(stream);
+        using SpreadsheetDocument saved = SpreadsheetDocument.Open(stream, false);
+        C.LineChartSeries[] lines = saved.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!.Descendants<C.LineChartSeries>().OrderBy(line => line.Index!.Val!.Value).ToArray();
+
+        Assert.Equal(new[] { "accent2", "accent3" }, lines.Select(line => line.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!.GetFirstChild<A.SolidFill>()!.SchemeColor!.Val!.InnerText));
+        Assert.All(lines, line => Assert.Single(line.GetFirstChild<C.ChartShapeProperties>()!.Elements<A.EffectList>()));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TrendLinesAndPointLabelsAreFormattedInAnyOrder(bool appliedLater) {
+        C.ChartSpace space = Save(chart => {
+            chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Linear)).SetSeriesDataLabels(0, 0, new OfficeChartDataLabelTemplate { ShowValue = true });
+            if (appliedLater) chart.ApplyStylePreset();
+        }, OfficeChartType.Scatter, preset: !appliedLater);
+
+        Assert.Equal(A.SchemeColorValues.Accent1, space.Descendants<C.Trendline>().Single().GetFirstChild<C.ChartShapeProperties>()!.Descendants<A.SchemeColor>().Single().Val!.Value);
+        Assert.Equal(900, space.Descendants<C.DataLabel>().Single().Descendants<A.DefaultRunProperties>().Single().FontSize!.Value);
+    }
+
+    [Fact]
+    public void AnotherPresetReplacesTheLineWidthAndMarkerSizeOfTheFirst() {
+        const string names = "xmlns:cs=\"http://schemas.microsoft.com/office/drawing/2012/chartStyle\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"";
+        var other = new ExcelChartStylePreset("<cs:chartStyle " + names + " id=\"900\"><cs:dataPointLine><cs:lnRef idx=\"0\"/><cs:fillRef idx=\"1\"/><cs:effectRef idx=\"0\"/><cs:fontRef idx=\"minor\"/>" +
+            "<cs:spPr><a:ln w=\"50800\"><a:solidFill><a:schemeClr val=\"phClr\"/></a:solidFill><a:prstDash val=\"dash\"/></a:ln></cs:spPr></cs:dataPointLine><cs:dataPointMarkerLayout symbol=\"circle\" size=\"9\"/></cs:chartStyle>",
+            "<cs:colorStyle " + names + " meth=\"cycle\" id=\"11\"><a:schemeClr val=\"accent5\"/></cs:colorStyle>", 900, 11);
+
+        C.ChartSpace space = Save(chart => chart.SetSeriesLineColor(0, OfficeColor.FromRgb(192, 0, 0)).ApplyStylePreset(other), OfficeChartType.Scatter, preset: true);
+
+        A.Outline line = space.Descendants<C.ScatterChartSeries>().First().GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!;
+        Assert.Equal("C00000", line.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
+        Assert.Equal(50800, line.Width!.Value);
+        Assert.Equal(A.PresetLineDashValues.Dash, line.GetFirstChild<A.PresetDash>()!.Val!.Value);
+        Assert.All(space.Descendants<C.Marker>(), marker => Assert.Equal((byte)9, marker.Size!.Val!.Value));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void ALegendAddedAgainDoesNotCoverThePlot(bool preset) {

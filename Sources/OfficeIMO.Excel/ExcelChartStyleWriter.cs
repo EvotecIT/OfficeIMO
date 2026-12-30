@@ -34,6 +34,9 @@ namespace OfficeIMO.Excel {
                 .Concat(styled.Descendants(A, "defRPr")).Where(IsLook).ToList()) look.Remove();
             FormatChart(style, styled);
             RemoveSame(chartPart.Root, styled);
+            string? size = style.Entry("dataPointMarkerLayout").Attribute("size");
+            foreach (OfficeXmlNode marker in chartPart.Root.Descendants(C, "marker").ToList())
+                if (size != null && marker.Parent.Is(C, "ser") && marker.ChildVal(C, "size") == size) marker.RemoveChildren(C, "size");
 
             static bool IsLook(OfficeXmlNode node) => node.Is(C, "spPr") || node.Is(C, "txPr") ||
                 node.Is(A, "bodyPr") && node.Parent.Is(C, "rich") && IsTitle(node.Parent) ||
@@ -43,11 +46,27 @@ namespace OfficeIMO.Excel {
 
             static void RemoveSame(OfficeXmlNode stored, OfficeXmlNode styled) {
                 List<OfficeXmlNode> looks = styled.Children().ToList().Where(IsLook).ToList();
-                foreach (OfficeXmlNode child in stored.Children().ToList().Where(IsLook).ToList())
-                    if (looks.Any(look => look.LocalName == child.LocalName && look.OuterXmlText() == child.OuterXmlText())) child.Remove();
+                foreach (OfficeXmlNode child in stored.Children().ToList().Where(IsLook).ToList()) {
+                    OfficeXmlNode look = looks.FirstOrDefault(look => look.LocalName == child.LocalName);
+                    if (look.IsNone) continue;
+                    if (look.OuterXmlText() == child.OuterXmlText()) child.Remove();
+                    else RemoveShared(child, look);
+                }
                 foreach ((OfficeXmlNode child, OfficeXmlNode other) in stored.Children().ToList().Where(node => !IsLook(node))
                     .Zip(styled.Children().ToList().Where(node => !IsLook(node)), (child, other) => (child, other)).ToList())
                     RemoveSame(child, other);
+            }
+        }
+
+        // Takes away the attributes and elements that both have, so that only what someone changed is left.
+        private static void RemoveShared(OfficeXmlNode stored, OfficeXmlNode styled) {
+            foreach (OfficeXmlAttribute attribute in styled.Attributes())
+                if (attribute.NamespaceUri.Length == 0 && stored.Attribute(attribute.LocalName) == attribute.Value) stored.RemoveAttribute(attribute.LocalName);
+            foreach (OfficeXmlNode child in stored.Children().ToList()) {
+                OfficeXmlNode other = styled.Child(child.NamespaceId, child.LocalName);
+                if (other.IsNone) continue;
+                if (child.LocalName is "ln" or "bodyPr" or "p" or "pPr" or "defRPr") RemoveShared(child, other);
+                else if (child.LocalName is not ("lstStyle" or "endParaRPr") && child.OuterXmlText() == other.OuterXmlText()) child.Remove();
             }
         }
 
@@ -96,11 +115,56 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode series in chartPart.Root.Descendants(C, "ser").ToList()) FormatSeries(style, series);
         }
 
-        /// <summary>The <c>c:idx</c> values of the chart's series, or none for a chart without a style.</summary>
+        /// <summary>
+        /// Changes a series and formats the marker, trend lines and error bars it got. The slices of a pie store the look of
+        /// the style themselves, so they are formatted again and take over what the change gave the whole series.
+        /// </summary>
+        internal static void EditSeries(ExcelPartRef chartPart, OfficeXmlNode series, Action<OfficeXmlNode> edit) {
+            if (!TryGetStyle(chartPart, out ChartStyleParts style)) {
+                edit(series);
+                return;
+            }
+            if (!HasSlices(series.Parent) || !VariesByPoint(series)) {
+                edit(series);
+                FormatSeriesParts(style, series);
+                return;
+            }
+            string entry = SeriesEntry(series)!;
+            foreach (OfficeXmlNode slice in series.Children(C, "dPt").ToList()) {
+                OfficeXmlNode look = slice.Child(C, "spPr");
+                if (look.IsNone || slice.Child(C, "idx").Int32Val() is not { } point) continue;
+                OfficeXmlNode styled = slice.New(C, "spPr");
+                AddMissing(styled, series.Child(C, "spPr"), DmlShapePropertiesView.Order);
+                CompleteShape(style, styled, entry, point, IsSolid(series));
+                RemoveShared(look, styled);
+                if (look.Child(A, "ln") is { Exists: true } line && line.FirstChild.IsNone && !line.HasAttributes) line.Remove();
+                if (look.FirstChild.IsNone && !look.HasAttributes) look.Remove();
+            }
+            edit(series);
+            FormatSeries(style, series);
+        }
+
+        // Adds copies of the attributes and elements that the target has none of.
+        private static void AddMissing(OfficeXmlNode target, OfficeXmlNode source, OfficeXmlChildOrder order) {
+            foreach (OfficeXmlAttribute attribute in source.Attributes())
+                if (attribute.NamespaceUri.Length == 0 && !target.HasAttribute(attribute.LocalName)) target.SetAttribute(attribute.LocalName, attribute.Value);
+            foreach (OfficeXmlNode child in source.Children().ToList()) {
+                if (child.NamespaceId != A) continue;
+                bool join = child.LocalName is "round" or "bevel" or "miter";
+                OfficeXmlNode own = IsFill(child) ? Fill(target) : join ? Join(target) : target.Child(A, child.LocalName);
+                if (own.IsNone) target.AddOrdered(child.Clone(), order);
+                else if (child.LocalName == "ln") AddMissing(own, child, DmlLinePropertiesView.Order);
+            }
+        }
+
+        // A series that moves to another kind of chart is created again there, so its index alone does not identify it.
+        private static string Key(OfficeXmlNode series) => series.Parent.LocalName + " " + series.ChildVal(C, "idx");
+
+        /// <summary>The chart kinds and <c>c:idx</c> values of the chart's series, or none for a chart without a style.</summary>
         internal static HashSet<string> SeriesIndexes(ExcelPartRef chartPart) {
             var indexes = new HashSet<string>();
             if (TryGetStyle(chartPart, out _))
-                foreach (OfficeXmlNode series in chartPart.Root.Descendants(C, "ser")) indexes.Add(series.ChildVal(C, "idx") ?? string.Empty);
+                foreach (OfficeXmlNode series in chartPart.Root.Descendants(C, "ser")) indexes.Add(Key(series));
             return indexes;
         }
 
@@ -111,7 +175,7 @@ namespace OfficeIMO.Excel {
         internal static void FormatAddedSeries(ExcelPartRef chartPart, HashSet<string> existing) {
             if (existing.Count == 0 || !TryGetStyle(chartPart, out ChartStyleParts style)) return;
             foreach (OfficeXmlNode series in chartPart.Root.Descendants(C, "ser")) {
-                if (existing.Contains(series.ChildVal(C, "idx") ?? string.Empty)) {
+                if (existing.Contains(Key(series))) {
                     if (series.Child(C, "dPt").Exists && VariesByPoint(series)) FormatSeries(style, series);
                     continue;
                 }
@@ -120,7 +184,7 @@ namespace OfficeIMO.Excel {
                     if (look.IsNone) continue;
                     string? entry = owner == series ? SeriesEntry(series) : "dataPointMarker";
                     foreach (string index in existing) {
-                        if (entry == null || !int.TryParse(index, out int slot)) continue;
+                        if (entry == null || !int.TryParse(index.Substring(index.IndexOf(' ') + 1), out int slot)) continue;
                         OfficeXmlNode styled = owner.New(C, "spPr");
                         CompleteShape(style, styled, entry, slot, owner == series && IsSolid(series));
                         if (styled.OuterXmlText() != look.OuterXmlText()) continue;
@@ -207,7 +271,7 @@ namespace OfficeIMO.Excel {
             };
             if (VariesByPoint(series)) {
                 bool slices = HasSlices(series.Parent);
-                int points = slices ? Math.Min(series.Child(C, "val").Descendants(C, "ptCount").FirstOrDefault().Int32Val() ?? 0, 255) : 0;
+                int points = slices ? Math.Min(CountValues(series.Child(C, "val")), 255) : 0;
                 Dictionary<int, OfficeXmlNode> stored = series.Children(C, "dPt").ToList()
                     .GroupBy(point => point.Child(C, "idx").Int32Val() ?? -1).ToDictionary(group => group.Key, group => group.First());
                 for (int point = 0; point < points; point++) {
@@ -217,19 +281,41 @@ namespace OfficeIMO.Excel {
                         OfficeXmlNode next = series.Children(C, "dPt").ToList().FirstOrDefault(other => other.Child(C, "idx").Int32Val() > point);
                         slice = next.Exists ? series.InsertBefore(slice, next) : series.AddOrdered(slice, CPieSerView.Order);
                     }
+                    if (series.Child(C, "spPr") is { Exists: true } own) {
+                        OfficeXmlNode look = slice.Child(C, "spPr");
+                        if (look.IsNone) look = slice.AddOrdered(slice.New(C, "spPr"), CDPtView.Order);
+                        AddMissing(look, own, DmlShapePropertiesView.Order);
+                    }
                     FormatShape(style, slice, entry, CDPtView.Order, point, IsSolid(series));
                 }
             } else {
                 FormatShape(style, series, entry, order, index, IsSolid(series));
             }
 
+            // Scatter charts and radar charts with markers show them for series that store none.
+            bool automatic = series.Parent.ChildVal(C, "scatterStyle") is "marker" or "lineMarker" or "smoothMarker" || series.Parent.ChildVal(C, "radarStyle") == "marker";
+            if (automatic && series.Child(C, "marker").IsNone && style.Entry("dataPointMarkerLayout").Attribute("symbol") is { } shape) {
+                OfficeXmlNode added = series.New(C, "marker");
+                added.Append(added.NewVal(C, "symbol", shape));
+                series.AddOrdered(added, order);
+            }
+            FormatElement(style, series.Child(C, "dLbls"));
+            foreach (OfficeXmlNode label in series.Child(C, "dLbls").Children(C, "dLbl").ToList()) FormatElement(style, label);
+            FormatSeriesParts(style, series);
+        }
+
+        // The number of points, also for a chart that stores the reference to its cells only.
+        private static int CountValues(OfficeXmlNode values) =>
+            values.Descendants(C, "ptCount").FirstOrDefault().Int32Val() ?? ExcelChartUtils.CountCells(values.Descendants(C, "f").FirstOrDefault().InnerText);
+
+        private static void FormatSeriesParts(ChartStyleParts style, OfficeXmlNode series) {
+            int index = series.Child(C, "idx").Int32Val() ?? 0;
             OfficeXmlNode marker = series.Child(C, "marker");
             if (marker.Exists && marker.ChildVal(C, "symbol") is { } symbol and not "none") {
                 string? size = style.Entry("dataPointMarkerLayout").Attribute("size");
                 if (marker.Child(C, "size").IsNone && size != null) marker.SetOrdered(marker.NewVal(C, "size", size), CMarkerView.Order);
                 if (symbol != "picture") FormatShape(style, marker, "dataPointMarker", CMarkerView.Order, index);
             }
-            FormatElement(style, series.Child(C, "dLbls"));
             foreach (OfficeXmlNode line in series.Children(C, "trendline").ToList()) FormatShape(style, line, "trendline", CTrendlineView.Order, index);
             foreach (OfficeXmlNode bars in series.Children(C, "errBars").ToList()) FormatShape(style, bars, "errorBar", CErrBarsView.Order);
         }
@@ -264,7 +350,15 @@ namespace OfficeIMO.Excel {
                 if (line.IsNone) {
                     style.AddColored(properties, styled, slot);
                 } else {
-                    if (line.Attribute("w") == null) line.SetAttribute("w", styled.Attribute("w"));
+                    bool drawn = !Fill(line).Is(A, "noFill");
+                    foreach (string name in drawn ? new[] { "w", "cap" } : new[] { "w" })
+                        if (!line.HasAttribute(name) && styled.Attribute(name) is { } value) line.SetAttribute(name, value);
+                    foreach (OfficeXmlNode part in drawn ? styled.Children().ToList() : new List<OfficeXmlNode>()) {
+                        bool stored = part.LocalName is "round" or "bevel" or "miter" ? Join(line).Exists
+                            : part.LocalName is "prstDash" or "custDash" ? line.Child(A, "prstDash").Exists || line.Child(A, "custDash").Exists
+                            : IsFill(part) || part.NamespaceId != A || line.Child(A, part.LocalName).Exists;
+                        if (!stored) line.AddOrdered(part.Clone(), DmlLinePropertiesView.Order);
+                    }
                     if (Fill(line).IsNone && Fill(styled) is { IsNone: false } color) style.AddColored(line, color, slot);
                 }
             } else if (IsNoReference(Local(entry, "lnRef"))) {
@@ -284,7 +378,16 @@ namespace OfficeIMO.Excel {
 
         private static OfficeXmlNode Fill(OfficeXmlNode owner) {
             foreach (OfficeXmlNode child in owner.Children())
-                if (child.NamespaceId == A && child.LocalName is "noFill" or "solidFill" or "gradFill" or "blipFill" or "pattFill" or "grpFill") return child;
+                if (IsFill(child)) return child;
+            return OfficeXmlNode.None;
+        }
+
+        private static bool IsFill(OfficeXmlNode node) =>
+            node.NamespaceId == A && node.LocalName is "noFill" or "solidFill" or "gradFill" or "blipFill" or "pattFill" or "grpFill";
+
+        private static OfficeXmlNode Join(OfficeXmlNode line) {
+            foreach (OfficeXmlNode child in line.Children())
+                if (child.NamespaceId == A && child.LocalName is "round" or "bevel" or "miter") return child;
             return OfficeXmlNode.None;
         }
 
