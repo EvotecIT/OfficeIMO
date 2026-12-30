@@ -27,6 +27,7 @@ internal static class ReaderToolFolderExport {
         };
         var items = new List<ReaderToolFolderItem>();
         var ready = new List<ReaderToolFolderWork>();
+        var checkedFolders = new HashSet<string>(StringComparer.Ordinal);
         var plan = new ReaderToolOutputPlan("Multiple outputs target conflicting file paths: ");
         foreach (ReaderDocumentPathOutcome candidate in reader.EnumerateDocumentPathOutcomes(inputRoot, discoveryOptions, cancellationToken)) {
             string relative = Path.GetRelativePath(inputRoot, candidate.Path);
@@ -43,7 +44,13 @@ internal static class ReaderToolFolderExport {
             string outputPath = Path.Combine(outputRoot, ReaderToolOutput.OutputName(name, options.Format));
             string? assetsPath = assetsRoot == null ? null : Path.Combine(assetsRoot, name + ".assets");
             try {
-                ReaderToolPathSafety.EnsureOutsideInput(inputRoot, outputPath, assetsPath);
+                // Files in one folder share its place, so the folder is resolved once. Each file is checked again before it is written.
+                foreach (string planned in new[] { outputPath, assetsPath }.OfType<string>()) {
+                    string folder = Path.GetDirectoryName(planned)!;
+                    if (checkedFolders.Contains(folder) && !IsLink(planned)) continue;
+                    ReaderToolPathSafety.EnsureOutsideInput(inputRoot, planned);
+                    checkedFolders.Add(folder);
+                }
             } catch (ReaderToolOutputException error) {
                 RecordOutputFailure(item, error);
                 continue;
@@ -182,6 +189,11 @@ internal static class ReaderToolFolderExport {
             throw new ReaderToolOutputException(existing + " output file(s) already exist and nothing was read. " +
                 "Use --skip-existing to read only the files without output or --force to replace them. First: " + example);
         }
+    }
+
+    private static bool IsLink(string path) {
+        var entry = new FileInfo(path);
+        return (int)entry.Attributes != -1 && (entry.Attributes & FileAttributes.ReparsePoint) != 0;
     }
 
     // Only a cancellation of the whole run stops it. A reader that gives up on its own has failed one file.
