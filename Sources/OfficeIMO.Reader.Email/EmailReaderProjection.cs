@@ -141,7 +141,7 @@ internal static partial class EmailReaderProjection {
         bool includeAttachments = projection.Includes(EmailStoreItemReadParts.AttachmentMetadata);
         int diagnosticsBeforeSignature = projection.Diagnostics.Count;
         EmailDocument? signedContent = (includeBody || includeAttachments) && document.Body is { Text: null or "", Html: null or "", Rtf: null or "" }
-            ? ReadSignedContent(document, logicalPath, projection, cancellationToken) : null;
+            ? ReadSignedContent(document, logicalPath, projection, depth, cancellationToken) : null;
         // Callers that read only chunks must also see what is missing, and that the signature was not verified.
         var messageWarnings = projection.Diagnostics.Skip(diagnosticsBeforeSignature)
             .Where(static item => item.Severity != OfficeDiagnosticSeverity.Information || item.Code == UnverifiedSignatureCode)
@@ -224,11 +224,11 @@ internal static partial class EmailReaderProjection {
         }
     }
 
-    private static EmailDocument? ReadSignedContent(EmailDocument document, string logicalPath, Projection projection, CancellationToken cancellationToken) {
+    private static EmailDocument? ReadSignedContent(EmailDocument document, string logicalPath, Projection projection, int depth, CancellationToken cancellationToken) {
         EmailDocument? content = null;
         // Signed content can be signed again, for example by a mail gateway.
         for (int layer = 0; layer < MaximumSignatureLayers; layer++) {
-            EmailDocument? inner = MimeSmimeExtractor.TryReadUnverifiedSignedContent(content ?? document, projection.MessageOptions,
+            EmailDocument? inner = MimeSmimeExtractor.TryReadUnverifiedSignedContent(content ?? document, projection.MessageOptions, depth,
                 projection.Diagnostics, cancellationToken);
             if (inner == null) break;
             content = inner;

@@ -264,6 +264,21 @@ public sealed class ReaderSheetContentLossTests {
     }
 
     [Fact]
+    public void RowsCutAboveAWorkbookTableDoNotRepeatItInTheText() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        for (int row = 1; row <= 6; row++) sheet.Cell(row, 1).Value("Row " + row);
+        sheet.Cell(1100, 1).Value("Last value");
+        sheet.AddTable("A900:A1100", false, "Late");
+
+        OfficeDocumentReadResult result = ReaderTestReaders.Excel().ReadDocument(document.ToBytes(), "late.xlsx", new ReaderOptions { MaxTableRows = 3 });
+
+        string text = result.GetText();
+        Assert.Contains("Last value", text);
+        Assert.Equal(text.IndexOf("Last value", StringComparison.Ordinal), text.LastIndexOf("Last value", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void WorkbookTableWithoutRoomForItsBlankRowsIsTruncated() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");

@@ -119,7 +119,7 @@ internal static class ExcelRichMapping {
             ReaderChunk? first = null;
             int nextRow = range.StartRow;
             // Rows missing between two grids, or after the last one, are blank unless a row limit cut the grid before them.
-            bool cut = false;
+            int lastCutRow = 0;
             foreach (ReaderChunk chunk in chunks) {
                 if (chunk.Tables == null || string.IsNullOrEmpty(chunk.Text)) continue;
                 foreach (ReaderTable grid in chunk.Tables) {
@@ -128,19 +128,20 @@ internal static class ExcelRichMapping {
                         || ParseExcelRangeSelection(grid.Location?.A1Range) is not ExcelRangeSelection coverage
                         || coverage.StartColumn > range.StartColumn || coverage.EndColumn < range.EndColumn
                         || coverage.StartRow > range.EndRow) continue;
+                    int cutRow = grid.Truncated ? coverage.EndRow + Math.Max(1, grid.TotalRowCount - grid.Rows.Count) : 0;
                     if (coverage.EndRow < nextRow) {
-                        cut = grid.Truncated;
+                        lastCutRow = cutRow;
                         continue;
                     }
-                    if (cut && coverage.StartRow > nextRow) break;
+                    if (lastCutRow >= nextRow && coverage.StartRow > nextRow) break;
                     first ??= chunk;
                     nextRow = coverage.EndRow + 1;
-                    cut = grid.Truncated;
+                    lastCutRow = cutRow;
                     break;
                 }
                 if (nextRow > range.EndRow) break;
             }
-            if (first == null || cut && nextRow <= range.EndRow) continue;
+            if (first == null || lastCutRow >= nextRow && nextRow <= range.EndRow) continue;
             first.Tables = first.Tables!.Concat(new[] { owner }).ToArray();
         }
     }

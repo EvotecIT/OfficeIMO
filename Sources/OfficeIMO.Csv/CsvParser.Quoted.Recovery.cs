@@ -208,11 +208,12 @@ internal static partial class CsvParser
         {
             if (TryCloseQuotedField(text, quote, delimiters, out end))
             {
-                builder.Append(text, start, quote - start);
+                // The caller trims the whitespace after the quote when it is not wanted.
+                builder.Append(text, start, quote - start).Append(text, quote + 1, end - quote - 1);
                 return true;
             }
 
-            if (IsDelimiter(text[quote - 1], delimiters))
+            if (IsDelimiter(text[quote - 1], delimiters) || OpensPaddedField(text, innerQuote, quote, delimiters))
             {
                 break;
             }
@@ -226,5 +227,31 @@ internal static partial class CsvParser
 
         builder.Append(text, start, innerQuote - start).Append(text, innerQuote + 1, end - innerQuote - 1);
         return true;
+    }
+
+    /// <summary>
+    /// Whether a quote after a delimiter and whitespace encloses the next field. Text can hold the same characters,
+    /// so its own closing quote must end the field as well.
+    /// </summary>
+    private static bool OpensPaddedField(string text, int innerQuote, int quote, char[] delimiters)
+    {
+        var before = quote - 1;
+        while (before > innerQuote && !IsDelimiter(text[before], delimiters) && char.IsWhiteSpace(text[before]))
+        {
+            before--;
+        }
+
+        if (before == innerQuote || !IsDelimiter(text[before], delimiters))
+        {
+            return false;
+        }
+
+        var close = text.IndexOf('"', quote + 1);
+        while (close >= 0 && close + 1 < text.Length && text[close + 1] == '"')
+        {
+            close = text.IndexOf('"', close + 2);
+        }
+
+        return close >= 0 && TryCloseQuotedField(text, close, delimiters, out _);
     }
 }

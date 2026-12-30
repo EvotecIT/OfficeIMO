@@ -46,7 +46,7 @@ internal static class MimeSmimeExtractor {
     /// Reads the message inside an opaque signature. The signature is not verified, and encrypted or detached
     /// content returns null. The content is read into memory with the limits and policy of <paramref name="options"/>.
     /// </summary>
-    internal static EmailDocument? TryReadUnverifiedSignedContent(EmailDocument document, EmailLoadOptions options,
+    internal static EmailDocument? TryReadUnverifiedSignedContent(EmailDocument document, EmailLoadOptions options, int enclosingMessages,
         List<EmailDiagnostic> diagnostics, CancellationToken cancellationToken) {
         if (document.Protection.Kind != EmailProtectionKind.SmimeOpaque) return null;
         EmailLoadOptions inner = options.Clone();
@@ -54,6 +54,8 @@ internal static class MimeSmimeExtractor {
         inner.SourceStaysInStore = false;
         inner.ContentStorage = EmailReadContentStorage.Memory;
         inner.SourceName = null;
+        // The messages around this one count towards the limit too.
+        inner.MaxNestedMessageDepth = Math.Max(0, inner.MaxNestedMessageDepth - enclosingMessages);
         inner.OnReport = null;
         ExtractedSmimePayload? payload;
         try {

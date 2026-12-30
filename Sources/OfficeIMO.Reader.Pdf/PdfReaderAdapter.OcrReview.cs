@@ -74,7 +74,8 @@ internal static partial class PdfReaderAdapter {
     /// a scan is included, and only images too small to hold text are not.
     /// </summary>
     private static IReadOnlyList<(int ImageIndex, PdfVisibleScan Visible)> FindScanTiles(PdfLogicalPage page, CancellationToken cancellationToken) {
-        const double minimumTileSide = 36D, minimumTextHeight = 8D;
+        // In points; a page can use a larger unit.
+        double minimumTileSide = 36D / (page.UserUnit ?? 1D), minimumTextHeight = 8D / (page.UserUnit ?? 1D);
         // Parts are cut out and kept in memory, and overlapping ones could hold the pixels of an image many times.
         const int maximumParts = 64;
         const double maximumCoverage = 2D;

@@ -203,6 +203,9 @@ public sealed class ReaderPdfContentLossTests {
     [InlineData("q 0 0 m 612 792 l 612 0 l h W n 612 0 0 792 0 0 cm /A Do Q")]
     // Slightly turned, so its visible part is not a rectangle of the image.
     [InlineData("q 0 0 306 792 re W n 600 50 -50 780 20 0 cm /A Do Q")]
+    // A soft mask hides a part of the image.
+    [InlineData("q /G gs 612 0 0 792 0 0 cm /A Do Q")]
+    [InlineData("q /G gs 612 0 0 396 0 396 cm /A Do Q q 612 0 0 396 0 0 cm /B Do Q")]
     public async Task AClippedScanThatCannotBeCutIsLeftForReview(string content) {
         OfficeDocumentReadResult source = ReadScans(content);
         var engine = new DelegateOcrEngine("fixture", (_, _) => Task.FromResult(new OcrResult { Text = "Concealed" }));
@@ -248,6 +251,15 @@ public sealed class ReaderPdfContentLossTests {
         Assert.DoesNotContain(source.OcrCandidates, static candidate => candidate.Region is { } region &&
             region.X < 306D && region.X + region.Width > 306D && region.Y < 396D && region.Y + region.Height > 396D);
         Assert.DoesNotContain(source.OcrCandidates, candidate => candidate.AssetId == source.Assets[0].Id);
+    }
+
+    [Fact]
+    public void ScanTilesAreMeasuredInPointsOnPagesWithALargerUnit() {
+        byte[] pdf = BuildPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 61.2 79.2] /UserUnit 10 /Contents 4 0 R /Resources << /XObject << /A 5 0 R /B 6 0 R >> >> >>",
+            Stream("q 61.2 0 0 60 0 19.2 cm /A Do Q q 61.2 0 0 6 0 10 cm /B Do Q"), Image('A'), Image('z'));
+
+        Assert.Equal(new[] { 60D, 6D }, Read(pdf, ReaderProjection.Full).OcrCandidates.Select(static candidate => candidate.Region!.Height));
     }
 
     [Theory]
@@ -320,8 +332,9 @@ public sealed class ReaderPdfContentLossTests {
         }
         return Read(BuildPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Rotate " + rotation + " /Contents 4 0 R /Resources << /XObject << " +
-            (content.Contains("/B Do") ? "/A 5 0 R /B 6 0 R" : "/A 5 0 R") + " >> >> >>",
-            Stream(content), image, image.Replace("/Length", "/Intent /Perceptual /Length")), ReaderProjection.Full);
+            (content.Contains("/B Do") ? "/A 5 0 R /B 6 0 R" : "/A 5 0 R") + " >> /ExtGState << /G << /SMask << /S /Luminosity /G 7 0 R >> >> >> >> >>",
+            Stream(content), image, image.Replace("/Length", "/Intent /Perceptual /Length"),
+            "<< /Type /XObject /Subtype /Form /BBox [0 0 306 792] /Group << /S /Transparency /CS /DeviceGray >> /Length 21 >>\nstream\n1 g 0 0 306 792 re f \nendstream"), ReaderProjection.Full);
     }
 
     private static string MixedPage(int contents) =>

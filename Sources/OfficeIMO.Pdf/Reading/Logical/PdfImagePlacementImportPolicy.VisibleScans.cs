@@ -70,7 +70,7 @@ internal static partial class PdfImagePlacementImportPolicy {
                     sourceRight: 1D - part.Right / image.Width, sourceBottom: 1D - part.Bottom / image.Height);
                 int left = ToPixels(crop.SourceLeft, image.Width), top = ToPixels(crop.SourceTop, image.Height);
                 int right = ToPixels(crop.SourceRight, image.Width), bottom = ToPixels(crop.SourceBottom, image.Height);
-                if (left + top + right + bottom == 0 || IsNearlyWhole(placement, part.X1, part.Y1, part.X2, part.Y2)) {
+                if (left + top + right + bottom == 0 || IsNearlyWhole(page, placement, part.X1, part.Y1, part.X2, part.Y2)) {
                     whole.Add(imageIndex);
                     scans.Add((part.Order, imageIndex, new PdfVisibleScan(placement.X, placement.Y, placement.Width, placement.Height, canPrepare: true, crop: null)));
                     break;
@@ -151,8 +151,8 @@ internal static partial class PdfImagePlacementImportPolicy {
 
     private static double Tolerance(double extent) => Math.Min(JoinTolerance, extent * MaximumGapShare);
 
-    private static bool IsNearlyWhole(PdfImagePlacement placement, double left, double bottom, double right, double top) {
-        const double thinEdge = 2D;
+    private static bool IsNearlyWhole(PdfLogicalPage page, PdfImagePlacement placement, double left, double bottom, double right, double top) {
+        double thinEdge = 2D / (page.UserUnit ?? 1D);
         return left - placement.X < thinEdge && placement.X + placement.Width - right < thinEdge &&
             bottom - placement.Y < thinEdge && placement.Y + placement.Height - top < thinEdge;
     }
@@ -180,10 +180,11 @@ internal static partial class PdfImagePlacementImportPolicy {
             top = Math.Min(top, clipTop);
         }
         if (!(right > left && top > bottom)) return null;
-        if (clip != null && (!clip.IsExact || !clip.IsRectangle || clip.ContainsTextClipping)) {
+        // A soft mask can hide any part of the image, which its own pixels do not tell.
+        if (placement.HasSoftMask || clip != null && (!clip.IsExact || !clip.IsRectangle || clip.ContainsTextClipping)) {
             return new PdfVisibleScan(left, bottom, right - left, top - bottom, canPrepare: false, crop: null);
         }
-        if (IsNearlyWhole(placement, left, bottom, right, top)) {
+        if (IsNearlyWhole(page, placement, left, bottom, right, top)) {
             return new PdfVisibleScan(placement.X, placement.Y, placement.Width, placement.Height, canPrepare: true, crop: null);
         }
 

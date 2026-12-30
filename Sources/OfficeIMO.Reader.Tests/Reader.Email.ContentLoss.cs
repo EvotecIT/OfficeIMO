@@ -101,6 +101,23 @@ public sealed class ReaderEmailContentLossTests {
     }
 
     [Theory]
+    [InlineData("forwarded.eml")]
+    [InlineData("plain-forwarded.eml")]
+    public void SignedContentCountsTheMessagesAroundItTowardsTheNestingLimit(string name) {
+        // The forwarded message is one level deep, so the message attached to it is over the limit, with a signature or without.
+        // It is read as a file of its own then, within the depth that the Reader allows.
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddEmailHandlers(new ReaderEmailHandlersOptions {
+            Artifacts = new ReaderEmailOptions { MessageOptions = new EmailLoadOptions { MaxNestedMessageDepth = 1 } }
+        }).Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(SignedSource(name), name);
+
+        Assert.Contains("Signed body", result.GetText());
+        Assert.Contains("Inner body", result.GetText());
+        Assert.Contains(result.Diagnostics, item => item.Message.Contains("nested-message limit"));
+    }
+
+    [Theory]
     [InlineData("message.eml")]
     [InlineData("forwarded.eml")]
     [InlineData("archive.mbox")]
@@ -173,10 +190,10 @@ public sealed class ReaderEmailContentLossTests {
             "--Z\r\nContent-Type: text/plain\r\n\r\nInner body\r\n" +
             Attachment("Z", "text/csv", "nested.csv", Encoding.ASCII.GetBytes("name,amount\r\nEve,7\r\n")) + "--Z--\r\n--Y--\r\n");
         byte[] message = Message(SignedType, "base64", Base64(OfficeSecurityProvider.Default.SignCmsEncapsulated(content, certificate)));
-        if (name == "plain.emlx") {
+        if (name.StartsWith("plain", StringComparison.Ordinal)) {
             // The same content without a signature.
             message = Encoding.ASCII.GetBytes("Subject: Orders\r\nMIME-Version: 1.0\r\n" + Encoding.ASCII.GetString(content));
-            name = "message.emlx";
+            name = name == "plain.emlx" ? "message.emlx" : "forwarded.eml";
         }
         return name switch {
             "twice.eml" => Message(SignedType, "base64", Base64(OfficeSecurityProvider.Default.SignCmsEncapsulated(message, certificate))),

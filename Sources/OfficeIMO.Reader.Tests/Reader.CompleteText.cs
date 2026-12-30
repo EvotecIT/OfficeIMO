@@ -229,6 +229,9 @@ public sealed class ReaderCompleteTextTests {
     [InlineData("\"0,5\", x;y\n\"1,5\", a;b\n\"2,5\", bolt;d\n", "1,5", " a;b")]
     [InlineData("item,note,size\npipe, \"Be,ta\" ,7\nbolt, \"x\"y,3\n", "pipe", " Be,ta ", "7")]
     [InlineData("item,note\npipe, \"two\nlines, kept\"\nbolt,3\n", "pipe", " two\nlines, kept")]
+    [InlineData("a,b,c,d\npipe,\"one\"two, \"Be,ta\" ,7\nbolt,1,2,3\n", "pipe", "onetwo", " Be,ta ", "7")]
+    [InlineData("a,b,c\npipe,\"5\" pipe\" ,7\nbolt,1,2\n", "pipe", "5\" pipe ", "7")]
+    [InlineData("a,b\n\"say \"hi, \"there\" or\",7\nbolt,1\n", "say \"hi, \"there\" or", "7")]
     [InlineData("item,note\npipe,\"open quote\nbolt,3\n", "pipe", "\"open quote")]
     [InlineData("item,note\npipe,\"two\nlines, kept\"\nbolt,3\n", "pipe", "two\nlines, kept")]
     public void Csv_KeepsRowsAndValues(string csv, params string[] firstRow) {
