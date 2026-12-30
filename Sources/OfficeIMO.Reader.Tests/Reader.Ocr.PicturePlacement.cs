@@ -65,12 +65,20 @@ public sealed class ReaderOcrPicturePlacementTests {
         AssertOrder(Encoding.UTF8.GetBytes("<html><body><p><code>" + new string('`', length) + "</code></p><p>Before " + Picture + " After</p></body></html>"),
             "html", false, "Before Seen1 After", new ReaderOptions { MaxChars = 256 });
 
-    /// <summary>The Markdown leaves out a picture in preformatted text.</summary>
+    /// <summary>The Markdown leaves out a picture in preformatted text, so there it follows the chunk.</summary>
     [Fact]
-    public Task RecognizedTextDoesNotTakeThePlaceOfAnotherEmbeddedPicture() =>
-        AssertOrder(Encoding.UTF8.GetBytes("<html><body><pre>First " + Picture.Replace(Convert.ToBase64String(Png),
-            Convert.ToBase64String(new OfficeRasterImage(5, 3, OfficeColor.Black).ToBytes(OfficeImageExportFormat.Png))) + "</pre><p>Before " + Picture + " After</p></body></html>"),
-            "html", false, "First Seen1 Before Seen2 After");
+    public async Task RecognizedTextDoesNotTakeThePlaceOfAnotherEmbeddedPicture() {
+        string other = Picture.Replace(Convert.ToBase64String(Png), Convert.ToBase64String(new OfficeRasterImage(5, 3, OfficeColor.Black).ToBytes(OfficeImageExportFormat.Png)));
+        int calls = 0;
+        OfficeDocumentReadResult result = (await OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(
+            Encoding.UTF8.GetBytes("<html><body><pre>First " + other + "</pre><p>Before " + Picture + " After</p></body></html>"), "document.html")
+            .ApplyOcrAsync(new DelegateOcrEngine("fixture", (_, _) => Task.FromResult(new OcrResult { Text = "Seen" + ++calls })))).Document;
+
+        Assert.Equal("First Seen1 Before Seen2 After", Words(result.GetText()));
+        Assert.Equal("First Before Seen2 After Seen1", Words(result.Markdown!));
+
+        static string Words(string text) => string.Join(" ", Regex.Matches(text, "First|Before|Seen[0-9]|After").Cast<Match>().Select(static match => match.Value));
+    }
 
     /// <summary>A check box shows its state in place of the result, so nothing in the result has a place in the text.</summary>
     [Fact]
