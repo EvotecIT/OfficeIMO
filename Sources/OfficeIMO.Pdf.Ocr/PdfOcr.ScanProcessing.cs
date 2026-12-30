@@ -19,7 +19,7 @@ internal static partial class PdfOcr {
     }
 
     private static async Task<PreparedPage> PreparePageAsync(OcrRequest request, OcrEngineExecution? engine,
-        PdfOcrMergeOptions options, CancellationToken token) {
+        PdfOcrMergeOptions options, CancellationToken token, Action<Exception>? providerFailed = null) {
         var prepared = new PreparedPage(request.Region!.Width, request.Region.Height);
         PrepareRegionAndPerspective(request, options, prepared, token);
         EnsurePreparedMediaSupport(request, engine);
@@ -46,7 +46,13 @@ internal static partial class PdfOcr {
                     Language = request.Language,
                     ProviderOptions = request.ProviderOptions
                 };
-                OcrResult detection = await RecognizeWithLifetimeAsync(engine, orientationRequest, options, token).ConfigureAwait(false);
+                OcrResult detection;
+                try {
+                    detection = await RecognizeWithLifetimeAsync(engine, orientationRequest, options, token).ConfigureAwait(false);
+                } catch (Exception exception) {
+                    providerFailed?.Invoke(exception);
+                    throw;
+                }
                 // Use the same diagnostic count, length, metadata, and provider-result bounds as recognition.
                 ProjectedOcrResult projected = ProjectResult(detection, request, engine.Id, options, token);
                 prepared.Diagnostics.AddRange(projected.Diagnostics);

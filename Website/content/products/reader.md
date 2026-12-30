@@ -82,8 +82,7 @@ var documents = reader.EnumerateFolderDocuments(
     folderOptions: new ReaderFolderOptions
     {
         Recurse = true,
-        DeterministicOrder = true,
-        MaxFiles = 500
+        DeterministicOrder = true
     },
     options: new ReaderOptions
     {

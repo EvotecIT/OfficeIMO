@@ -163,7 +163,8 @@ internal static class OfficeImoToolCommands {
                 new("--assets", "Directory for extracted images."),
                 new("--name", "Source name used to choose a handler when reading standard input."),
                 new("--concurrency", "Number of documents extracted at once in folder mode."),
-                new("--max-files", "Stop folder extraction after this many files.")
+                new("--max-files", "Stop folder extraction after this many files. Without it every file is read."),
+                new("--skip-existing", "Finish an interrupted folder extraction: read only files without output.")
             ],
             InputFormats = ReaderCommand.SupportedExtensions,
             OutputFormats = static () => ["md", "json"],
@@ -411,7 +412,7 @@ internal static class OfficeImoToolCommands {
                 new("--evidence", "Path for the redaction evidence JSON."),
                 new("--ocr-provider", "OCR provider id."),
                 new("--ocr-provider-assembly", "Trusted assembly that contains an OCR provider."),
-                new("--max-pages", "Page limit. The default is 500 for asset extraction and 100 for other PDF operations.", "1..100000"),
+                new("--max-pages", "Page limit, checked before the work starts. The default is 10,000.", "1..100000"),
                 new("--force", "Replace an existing output.")
             ],
             InputFormats = static () => ["pdf"],

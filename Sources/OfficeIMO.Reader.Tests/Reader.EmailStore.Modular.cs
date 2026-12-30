@@ -197,7 +197,9 @@ public sealed class ReaderEmailStoreModularTests {
         Assert.Contains(result.Metadata,
             item => item.Name == "SelectionLimitReached" && item.Value == "True");
         Assert.Contains(result.Diagnostics,
-            diagnostic => diagnostic.Code == "EMAIL_STORE_READER_SELECTION_LIMIT");
+            diagnostic => diagnostic.Code == "EMAIL_STORE_READER_SELECTION_LIMIT" &&
+                diagnostic.Category == OfficeDocumentDiagnosticCategory.Limit &&
+                diagnostic.Message.Contains("MaxItems is 1.", StringComparison.Ordinal));
         Assert.Contains(result.Chunks, chunk => chunk.Text.Contains("First", StringComparison.Ordinal));
         Assert.DoesNotContain(result.Chunks, chunk => chunk.Text.Contains("Second", StringComparison.Ordinal));
     }

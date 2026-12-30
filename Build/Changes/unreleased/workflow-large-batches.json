@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "pr": 5201,
+  "packages": ["OfficeIMO.Workflows", "OfficeIMO.Tool", "OfficeIMO Studio"],
+  "description": "Workflow batches and PDF merges accept 10,000 files instead of 250, and page image export, asset extraction and PDF to EPUB accept 10,000 pages."
+}

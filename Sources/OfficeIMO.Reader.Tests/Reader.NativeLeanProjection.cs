@@ -37,8 +37,11 @@ public sealed class ReaderNativeLeanProjectionTests {
         Assert.Equal(ReaderProjection.TextAndMetadata, options.Projection);
         Assert.Equal(1, options.MaxOpenXmlImageAssetBytes);
         options.Projection = ReaderProjection.Full;
-        OfficeIMO.OfficeLimitExceededException limit = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => reader.ReadDocument(bytes, name, options));
-        Assert.Contains("MaxOpenXmlImageAssetBytes", limit.Message, StringComparison.Ordinal);
+        OfficeDocumentReadResult full = reader.ReadDocument(bytes, name, options);
+        Assert.Contains(full.Chunks, chunk => chunk.Text!.Contains("Body evidence", StringComparison.Ordinal));
+        Assert.Null(Assert.Single(full.Assets).PayloadBytes);
+        Assert.Contains(full.Diagnostics, diagnostic => diagnostic.Category == OfficeDocumentDiagnosticCategory.Limit &&
+            diagnostic.Message.Contains("MaxOpenXmlImageAssetBytes (1)", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -235,7 +238,7 @@ public sealed class ReaderNativeLeanProjectionTests {
     [InlineData("word", ".docx")]
     [InlineData("excel", ".xlsx")]
     [InlineData("powerpoint", ".pptx")]
-    public async Task NativeAdmissionRemainsTerminalInBatchAndFolderWhileMalformedInputIsPerFile(string format, string extension) {
+    public async Task NativeAdmissionStaysTypedInABatchUnlikeMalformedInput(string format, string extension) {
         string directory = Path.Combine(Path.GetTempPath(), "lean-admission-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         string path = Path.Combine(directory, "source" + extension);
@@ -243,8 +246,7 @@ public sealed class ReaderNativeLeanProjectionTests {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().AddExcelHandler().AddPowerPointHandler().Build();
         var options = new ReaderOptions { Projection = ReaderProjection.TextAndMetadata, OpenXmlMaxPartUncompressedBytes = 1 };
         try {
-            await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadOutcomesAsync(new[] { path }, options));
-            Assert.Throws<OfficeLimitExceededException>(() => reader.EnumerateFolder(directory, options: options).ToArray());
+            await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadAndThrowAsync(path, options));
             File.WriteAllBytes(path, new byte[] { 0, 1, 2, 3 });
             ReaderDocumentReadOutcome malformed = Assert.Single(await reader.ReadOutcomesAsync(new[] { path }, new ReaderOptions {
                 Projection = ReaderProjection.TextAndMetadata, OpenXmlMaxPartUncompressedBytes = 1024 * 1024

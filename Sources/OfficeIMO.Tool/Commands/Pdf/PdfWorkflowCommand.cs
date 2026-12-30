@@ -74,7 +74,7 @@ Each supplied --font family needs a regular face.
 An encrypted source needs its owner password. Supplied fonts are tried before installed fonts unless
 --font-substitution none; a face is embedded only when its glyph widths match the page and its licence allows it.
 Optional OCR provider assemblies and executable settings must be trusted by the invoking host.
-Resource options: --max-pages 1..100000 (default 100, or 500 for extract-assets; split bounds parts),
+Resource options: --max-pages 1..100000 (default 10000; split bounds parts),
   --max-input-bytes 1..2147483591 (default 268435456), --max-output-bytes 1..2147483591 (default 536870912),
   --max-pixels-per-page 1..100000000 (flatten/ocr; default25000000).
 JSON results contain bounded artifact metadata and diagnostic codes, never document or OCR text.

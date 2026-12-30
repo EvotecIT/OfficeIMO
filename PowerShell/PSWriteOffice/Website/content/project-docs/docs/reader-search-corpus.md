@@ -11,10 +11,10 @@ Use Reader search when the question spans formats: find a policy term across rep
 ```powershell
 $matches = Search-OfficeDocument -Path '.\Evidence' -Recurse `
     -Pattern 'Retention policy' -Extension docx,xlsx,pptx,pdf,md `
-    -MaxFiles 500 -MaxResults 200 -ThrottleLimit 4
+    -MaxResults 200 -ThrottleLimit 4
 ```
 
-Document, result, store-item, and concurrency limits are safety and predictability controls. Set `-MaxFiles`, `-MaxResults`, or `-MaxStoreItems` to `0` only when the input scope is already controlled. Extension filters are applied before files consume the document ceiling.
+Every selected file is searched unless you set `-MaxFiles`. A warning names each limit that left something out and how to raise it. Set `-MaxResults` or `-MaxStoreItems` to `0` for no limit. Extension filters are applied before files consume the document ceiling.
 
 The [search-folder recipe](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Examples/Reader/Recipe-Reader-SearchFolder.ps1) searches a mixed `.\Documents` folder with one command and selects the useful result fields.
 

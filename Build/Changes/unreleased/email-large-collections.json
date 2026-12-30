@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "pr": 5201,
+  "packages": ["OfficeIMO.Email", "OfficeIMO.Email.Html"],
+  "description": "Calendar and contact imports and exports accept 100,000 items, attachment extraction 10,000 attachments and message bodies 10,000 inline pictures by default. Email evidence accepts 1,000 messages and PDF pages."
+}

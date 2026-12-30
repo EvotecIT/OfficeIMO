@@ -189,7 +189,9 @@ public sealed class IWorkReaderDirectoryBundleTests {
         options.ResourceLimits.MaxChunks = chunksPerBundle;
         Assert.Equal(1, reader.ReadFolderDetailed(bundle.Root, options: options).FilesParsed);
         ZipFile.ExtractToDirectory(Fixture("nim-iwork/simple.pages"), System.IO.Path.Combine(bundle.Root, "second.pages"));
-        Assert.Throws<OfficeLimitExceededException>(() => reader.ReadFolderDetailed(bundle.Root, options: options));
+        ReaderIngestResult stopped = reader.ReadFolderDetailed(bundle.Root, options: options);
+        Assert.Equal(1, stopped.FilesParsed);
+        Assert.Contains(stopped.Warnings!, warning => warning.Contains("MaxChunks", StringComparison.Ordinal));
     }
 
     private static string Fixture(string name) => System.IO.Path.Combine(AppContext.BaseDirectory,

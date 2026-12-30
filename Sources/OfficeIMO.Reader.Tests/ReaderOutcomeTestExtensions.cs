@@ -23,4 +23,9 @@ internal static class ReaderOutcomeTestExtensions {
             cancellationToken).ConfigureAwait(false);
         return outcomes.OrderBy(outcome => outcome.Index).ToArray();
     }
+
+    // Lets a batch route share the assertions of routes that throw the failure of the one document they read.
+    internal static async Task ReadAndThrowAsync(this OfficeDocumentReader reader, string path, ReaderOptions? options = null) {
+        if ((await reader.ReadOutcomesAsync(new[] { path }, options).ConfigureAwait(false)).Single().Error is { } error) throw error;
+    }
 }

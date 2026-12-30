@@ -64,17 +64,18 @@ internal static partial class ExcelReaderAdapter {
         IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildDocumentWarnings(document, options));
         var unreadSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         ReaderChunk[] chunks = Extract(document, reader, path, readerOptions, options, warnings, cancellationToken, unreadSheets).ToArray();
-        IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
+        ReaderImageAssets? images = readerOptions.Projection == ReaderProjection.TextAndMetadata ? null : ExcelImageAssets.Collect(
             document, path, readerOptions, options.SheetName, options.A1Range, chunks, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
             chunks,
             ReaderInputKind.Excel,
             capabilities: new[] { OfficeDocumentReaderBuilderExcelExtensions.HandlerId },
-            assets: assets);
+            assets: images?.Results);
         AttachWarningsWhenEmpty(result, chunks, warnings, path);
         ExcelWorkbookInfo snapshot = document.Inspect(null, cancellationToken, includeCellPresentation: false, options.SheetName, annotatedCellsOnly: true);
         result = ExcelRichMapping.Apply(snapshot, readerOptions, options, result, display, unreadSheets);
-        return ExcelInspectionProjection.Apply(document, snapshot, readerOptions, options, result, cancellationToken);
+        result = ExcelInspectionProjection.Apply(document, snapshot, readerOptions, options, result, cancellationToken);
+        return images?.Report(result) ?? result;
     }
 
     internal static OfficeDocumentReadResult ReadDocument(
@@ -90,17 +91,18 @@ internal static partial class ExcelReaderAdapter {
         IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildDocumentWarnings(document, options));
         var unreadSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         ReaderChunk[] chunks = Extract(document, reader, logicalName, readerOptions, options, warnings, cancellationToken, unreadSheets).ToArray();
-        IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
+        ReaderImageAssets? images = readerOptions.Projection == ReaderProjection.TextAndMetadata ? null : ExcelImageAssets.Collect(
             document, logicalName, readerOptions, options.SheetName, options.A1Range, chunks, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
             chunks,
             ReaderInputKind.Excel,
             capabilities: new[] { OfficeDocumentReaderBuilderExcelExtensions.HandlerId },
-            assets: assets);
+            assets: images?.Results);
         AttachWarningsWhenEmpty(result, chunks, warnings, logicalName);
         ExcelWorkbookInfo snapshot = document.Inspect(null, cancellationToken, includeCellPresentation: false, options.SheetName, annotatedCellsOnly: true);
         result = ExcelRichMapping.Apply(snapshot, readerOptions, options, result, display, unreadSheets);
-        return ExcelInspectionProjection.Apply(document, snapshot, readerOptions, options, result, cancellationToken);
+        result = ExcelInspectionProjection.Apply(document, snapshot, readerOptions, options, result, cancellationToken);
+        return images?.Report(result) ?? result;
     }
 
     internal static OfficeDocumentReadResult Project(
@@ -117,17 +119,18 @@ internal static partial class ExcelReaderAdapter {
         var unreadSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         ReaderChunk[] chunks = Extract(document, reader, sourceName, readerOptions, options,
             warnings, cancellationToken, unreadSheets).ToArray();
-        IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
+        ReaderImageAssets? images = readerOptions.Projection == ReaderProjection.TextAndMetadata ? null : ExcelImageAssets.Collect(
             document, sourceName, readerOptions, options.SheetName, options.A1Range, chunks, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
             chunks,
             ReaderInputKind.Excel,
             capabilities: new[] { capabilityId },
-            assets: assets);
+            assets: images?.Results);
         AttachWarningsWhenEmpty(result, chunks, warnings, sourceName);
         ExcelWorkbookInfo snapshot = document.Inspect(null, cancellationToken, includeCellPresentation: false, options.SheetName, annotatedCellsOnly: true);
         result = ExcelRichMapping.Apply(snapshot, readerOptions, options, result, display, unreadSheets);
-        return ExcelInspectionProjection.Apply(document, snapshot, readerOptions, options, result, cancellationToken);
+        result = ExcelInspectionProjection.Apply(document, snapshot, readerOptions, options, result, cancellationToken);
+        return images?.Report(result) ?? result;
     }
 
     /// <summary>Opens the tabular reader with displayed-text conversion when formatted cell text is selected.</summary>

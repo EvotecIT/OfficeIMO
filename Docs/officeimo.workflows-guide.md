@@ -1981,7 +1981,7 @@ File.WriteAllBytes("message-evidence.zip", evidence.ToZipBytes());
 using var mailbox = OfficeIMO.Email.Store.EmailStore.Open("archive.pst");
 var selected = mailbox.EnumerateItems().First().Id;
 var dossier = EmailEvidenceWorkflow.CreateConversation(mailbox, selected,
-    new EmailEvidenceOptions { MaxItemsScanned = 10_000, MaxMessages = 100 });
+    new EmailEvidenceOptions { MaxItemsScanned = 10_000 });
 File.WriteAllBytes("conversation.zip", dossier.ToZipBytes());
 ```
 

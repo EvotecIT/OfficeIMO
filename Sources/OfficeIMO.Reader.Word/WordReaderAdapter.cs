@@ -132,7 +132,7 @@ internal static class WordReaderAdapter {
         IReadOnlyList<string>? legacyWarnings = Combine(sourceWarnings, BuildSourceWarnings(document));
         var chunks = new List<ReaderChunk>(snapshot.Sections.Sum(static section => section.Elements.Count));
         var places = new WordPicturePlaces();
-        IReadOnlyList<OfficeDocumentAsset> assets = lean ? Array.Empty<OfficeDocumentAsset>() : WordImageAssets.Collect(
+        ReaderImageAssets? images = lean ? null : WordImageAssets.Collect(
             document, sourceName, readerOptions, options.IncludeFootnotes, places, cancellationToken);
         List<PictureMark>? marks = places.HasPictures ? new() : null;
         string chunkIdPrefix = "word:" + Path.GetFileName(sourceName) + ":";
@@ -239,7 +239,7 @@ internal static class WordReaderAdapter {
             chunks.ToArray(),
             ReaderInputKind.Word,
             capabilities: new[] { capabilityId },
-            assets: assets);
+            assets: images?.Results);
         if (chunks.Count == 0 && legacyWarnings is { Count: > 0 }) {
             var warningLocation = new ReaderLocation { Path = sourceName };
             result.Diagnostics = result.Diagnostics
@@ -247,7 +247,8 @@ internal static class WordReaderAdapter {
                 .ToArray();
         }
         result = WordRichMapping.Apply(snapshot, pageSnapshots, readerOptions, options, result);
-        return WordInspectionProjection.Apply(document, readerOptions, result, cancellationToken);
+        result = WordInspectionProjection.Apply(document, readerOptions, result, cancellationToken);
+        return images?.Report(result) ?? result;
     }
 
     private static void BuildPlainParagraphRepresentations(WordParagraphInfo paragraph, int maxChars, List<ParagraphRepresentation> result) {

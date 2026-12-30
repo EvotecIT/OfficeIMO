@@ -55735,11 +55735,11 @@ table formatting, borders, and style choices are preserved.</maml:para>
       <command:verb>Add</command:verb>
       <command:noun>OfficeWordBookmark</command:noun>
       <maml:description>
-        <maml:para>Adds a bookmark to the current paragraph.</maml:para>
+        <maml:para>Adds a bookmark around the content of the current paragraph.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Adds a bookmark to the current paragraph.</maml:para>
+      <maml:para>Cross-references to the bookmark show the text that is in the paragraph when the bookmark is added. On an empty paragraph the bookmark marks the position only.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Default">
@@ -55844,7 +55844,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
         <maml:title>Add a bookmark in a paragraph.</maml:title>
         <dev:code>Add-OfficeWordParagraph { Add-OfficeWordText -Text 'Intro'; Add-OfficeWordBookmark -Name 'Intro' }</dev:code>
         <dev:remarks>
-          <maml:para>Creates a bookmark named Intro on the paragraph.</maml:para>
+          <maml:para>Creates a bookmark named Intro around the text of the paragraph.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
@@ -67039,7 +67039,7 @@ cells. This keeps existing-document editing simple without forcing callers back 
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Supports text or image watermarks using OfficeIMO.Word.</maml:para>
+      <maml:para>Supports text or image watermarks using OfficeIMO.Word. A section watermark goes into the page headers of the section and shows on all its pages. Set up different first or even pages before adding it.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Text">
@@ -189891,7 +189891,7 @@ object with its OperationBudget and Traversal limits set to -Options to raise th
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxFiles</maml:name>
           <maml:description>
-            <maml:para>Maximum selected files; zero means no limit.</maml:para>
+            <maml:para>Maximum selected files. Zero, the default, reads every file.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -189915,7 +189915,7 @@ object with its OperationBudget and Traversal limits set to -Options to raise th
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxStoreItems</maml:name>
           <maml:description>
-            <maml:para>Maximum items per mail store; zero means all.</maml:para>
+            <maml:para>Maximum items per mail store; zero means all. One result holds them all in memory, and a warning names the store when items were left out.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -190441,7 +190441,7 @@ object with its OperationBudget and Traversal limits set to -Options to raise th
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxFiles</maml:name>
           <maml:description>
-            <maml:para>Maximum selected files; zero means no limit.</maml:para>
+            <maml:para>Maximum selected files. Zero, the default, reads every file.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -190465,7 +190465,7 @@ object with its OperationBudget and Traversal limits set to -Options to raise th
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxStoreItems</maml:name>
           <maml:description>
-            <maml:para>Maximum items per mail store; zero means all.</maml:para>
+            <maml:para>Maximum items per mail store; zero means all. One result holds them all in memory, and a warning names the store when items were left out.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -190866,7 +190866,7 @@ object with its OperationBudget and Traversal limits set to -Options to raise th
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxFiles</maml:name>
         <maml:description>
-          <maml:para>Maximum selected files; zero means no limit.</maml:para>
+          <maml:para>Maximum selected files. Zero, the default, reads every file.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -190890,7 +190890,7 @@ object with its OperationBudget and Traversal limits set to -Options to raise th
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxStoreItems</maml:name>
         <maml:description>
-          <maml:para>Maximum items per mail store; zero means all.</maml:para>
+          <maml:para>Maximum items per mail store; zero means all. One result holds them all in memory, and a warning names the store when items were left out.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -207174,7 +207174,7 @@ content also stores its report, and a save that fails for another reason sets it
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxFiles</maml:name>
           <maml:description>
-            <maml:para>Maximum selected files; zero means no limit.</maml:para>
+            <maml:para>Maximum selected files. Zero, the default, searches every file.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -207198,7 +207198,7 @@ content also stores its report, and a save that fails for another reason sets it
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxStoreItems</maml:name>
           <maml:description>
-            <maml:para>Maximum items projected from each mail store; zero means all.</maml:para>
+            <maml:para>Maximum items searched in each mail store; zero means all. A warning names the store when items were left out.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -207432,7 +207432,7 @@ content also stores its report, and a save that fails for another reason sets it
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxFiles</maml:name>
           <maml:description>
-            <maml:para>Maximum selected files; zero means no limit.</maml:para>
+            <maml:para>Maximum selected files. Zero, the default, searches every file.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -207456,7 +207456,7 @@ content also stores its report, and a save that fails for another reason sets it
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaxStoreItems</maml:name>
           <maml:description>
-            <maml:para>Maximum items projected from each mail store; zero means all.</maml:para>
+            <maml:para>Maximum items searched in each mail store; zero means all. A warning names the store when items were left out.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -207615,7 +207615,7 @@ content also stores its report, and a save that fails for another reason sets it
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxFiles</maml:name>
         <maml:description>
-          <maml:para>Maximum selected files; zero means no limit.</maml:para>
+          <maml:para>Maximum selected files. Zero, the default, searches every file.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -207639,7 +207639,7 @@ content also stores its report, and a save that fails for another reason sets it
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxStoreItems</maml:name>
         <maml:description>
-          <maml:para>Maximum items projected from each mail store; zero means all.</maml:para>
+          <maml:para>Maximum items searched in each mail store; zero means all. A warning names the store when items were left out.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>

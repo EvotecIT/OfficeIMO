@@ -177,6 +177,12 @@ namespace OfficeIMO.Internal {
 #endif
         }
 
+        // Asks for the attributes only, which is much faster than opening every folder above a file.
+        private static bool IsOrdinaryWindowsEntry(string path) {
+            uint attributes = GetFileAttributes(WindowsApiPath(path));
+            return attributes != InvalidFileAttributes && (attributes & FileAttributeReparsePoint) == 0;
+        }
+
         private static bool HasWindowsReparsePoint(string path) {
             uint attributes = GetFileAttributes(WindowsApiPath(path));
             if (attributes != InvalidFileAttributes) return (attributes & FileAttributeReparsePoint) != 0;

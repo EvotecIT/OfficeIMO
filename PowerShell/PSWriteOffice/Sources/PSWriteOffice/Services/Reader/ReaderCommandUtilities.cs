@@ -167,6 +167,17 @@ internal static class ReaderCommandUtilities
                    diagnostic.Category == OfficeDocumentDiagnosticCategory.Limit);
     }
 
+    internal static string DescribeSourceLimit(OfficeDocumentReadResult document, string? path)
+    {
+        string[] limits = document.Diagnostics.Where(static diagnostic => diagnostic.Category == OfficeDocumentDiagnosticCategory.Limit)
+            .Select(static diagnostic => diagnostic.Message).Distinct(StringComparer.Ordinal).Take(4).ToArray();
+        return "Document processing reached a source limit and may be partial: " + path +
+            (limits.Length == 0 ? string.Empty : ". " + string.Join(" ", limits.Take(3)) + (limits.Length > 3 ? " See Diagnostics for more." : string.Empty));
+    }
+
+    internal static string DescribeFileLimit(int maximum) =>
+        $"Document selection reached MaxFiles ({maximum}). Further files are left out. Raise MaxFiles, or use zero for no limit.";
+
     internal static IReadOnlyList<string> CollectDocumentPaths(
         IEnumerable<string> paths,
         int maxDocuments,

@@ -28,23 +28,17 @@ public sealed class ReaderInspectionResourceLimitEvidenceTests {
         Assert.Equal("Inspection.MaxRecords", error.LimitName);
     }
 
-    [Theory]
-    [InlineData("detailed")]
-    [InlineData("ordered")]
-    [InlineData("completed")]
-    [InlineData("folder")]
-    public async Task NativeSafetyFindingLimitRemainsTerminalAcrossAggregateReadRoutes(string route) {
+    [Fact]
+    public async Task NativeSafetyFindingLimitFailsOnlyItsDocument() {
         string folder = Path.Combine(Path.GetTempPath(), "reader-native-safety-limit-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(folder);
         try {
             string path = Path.Combine(folder, "hidden.docx"); File.WriteAllBytes(path, HiddenWord());
+            string clean = Path.Combine(folder, "clean.docx");
+            using (WordDocument document = WordDocument.Create(clean)) { document.AddParagraph("Clean"); document.Save(); }
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
-            OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => {
-                if (route == "detailed") await reader.ReadOutcomesAsync(new[] { path }, Bounded());
-                else if (route == "ordered") await reader.ReadDocumentsAsync(new[] { path }, Bounded());
-                else if (route == "completed") await reader.ReadDocumentsAsCompletedAsync(new[] { path }, _ => { }, Bounded());
-                else reader.ReadFolderDetailed(folder, options: Bounded());
-            });
-            Assert.Equal("Inspection.MaxRecords", error.LimitName);
+            var outcomes = await reader.ReadOutcomesAsync(new[] { path, clean }, Bounded());
+            Assert.Equal("Inspection.MaxRecords", Assert.IsType<OfficeLimitExceededException>(outcomes[0].Error).LimitName);
+            Assert.True(outcomes[1].Succeeded, outcomes[1].Error?.Message);
         } finally { Directory.Delete(folder, true); }
     }
 

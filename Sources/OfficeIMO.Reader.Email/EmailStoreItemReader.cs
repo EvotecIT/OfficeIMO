@@ -80,13 +80,13 @@ public static class EmailStoreItemReader {
                 .ToArray();
             // Taken before the selection starts so warnings it records reach the next projected item.
             int diagnosticCursor = session.Diagnostics.Count;
-            int probeLimit = adapterOptions.MaxItems == int.MaxValue
+            int probeLimit = adapterOptions.MaxStreamedItems == int.MaxValue
                 ? int.MaxValue
-                : adapterOptions.MaxItems + 1;
+                : adapterOptions.MaxStreamedItems + 1;
             EmailStoreQuery? query = adapterOptions.Query == null
                 ? null
                 : EmailStoreReaderProjection.CopyQuery(adapterOptions.Query,
-                    Math.Min(adapterOptions.Query.MaxResults, adapterOptions.MaxItems));
+                    Math.Min(adapterOptions.Query.MaxResults, adapterOptions.MaxStreamedItems));
             IEnumerable<EmailStoreSearchCandidate> candidates = query == null
                 ? session.EnumerateItems(new EmailStoreEnumerationOptions {
                     IncludeAssociatedItems = EmailStoreReaderProjection.GetStoreOptions(adapterOptions).IncludeAssociatedItems,
@@ -109,7 +109,7 @@ public static class EmailStoreItemReader {
                         itemIndex++ == 0 ? openingDiagnostics : null, ref diagnosticCursor);
                     continue;
                 }
-                if (attempted >= adapterOptions.MaxItems) yield break;
+                if (attempted >= adapterOptions.MaxStreamedItems) yield break;
                 attempted++;
                 yield return ProjectReference(
                     session,
