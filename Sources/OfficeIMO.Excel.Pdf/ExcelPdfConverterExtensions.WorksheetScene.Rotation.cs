@@ -1,28 +1,13 @@
+using OfficeIMO.Excel.Utilities;
 using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
-        private const int StackedTextRotation = 255;
+        private const int StackedTextRotation = ExcelCellTextMeasurer.StackedRotation;
 
         /// <summary>The stored rotation of a cell's text, or null for text that reads across.</summary>
         private static int? GetTextRotation(ExcelCellStyleInfo? style) =>
             style?.TextRotation is int rotation && (rotation is > 0 and <= 180 || rotation == StackedTextRotation) ? rotation : null;
-
-        /// <summary>Degrees counterclockwise. Excel stores 1 to 90 for text that rises and 91 to 180 for text that falls.</summary>
-        private static double GetRotationDegrees(int rotation) => rotation <= 90 ? rotation : 90D - rotation;
-
-        /// <summary>The row height that shows rotated or stacked text whole.</summary>
-        private static double GetRotatedTextHeight(IReadOnlyList<CellTextPart> parts, ExcelCellStyleInfo style, WorksheetTextMeasurer measurer,
-            (double Left, double Top, double Right, double Bottom)? insets) {
-            double vertical = insets is { } padding ? padding.Top + padding.Bottom : 0D;
-            if (GetTextRotation(style) is not int rotation) return measurer.GetLineHeight(parts) + vertical;
-            if (rotation == StackedTextRotation) return measurer.GetWrappedHeight(StackCellText(parts), double.MaxValue) + vertical;
-            double angle = Math.Abs(GetRotationDegrees(rotation)) * Math.PI / 180D;
-            (double width, double height) = measurer.MeasureLines(parts);
-            // Upright text that has its own insets keeps those instead of the usual space at each end of the line.
-            double ends = insets != null && rotation is 90 or 180 ? 0D : 2D * WorksheetCellPaddingX;
-            return (width + ends) * Math.Sin(angle) + height * Math.Cos(angle) + vertical;
-        }
 
         // General alignment puts text at the left and numbers at the right, and stacked text in the middle.
         private static OfficeAlignment GetRotatedAlignment(ExcelCellStyleInfo style, object? value, bool stacked) =>
@@ -33,17 +18,17 @@ namespace OfficeIMO.Excel.Pdf {
                 _ => OfficeAlignment.Center
             };
 
-        private static (double Width, double Height) MeasureSlantedText(IReadOnlyList<CellTextPart> parts, WorksheetTextMeasurer measurer) {
+        private static (double Width, double Height) MeasureSlantedText(IReadOnlyList<ExcelCellTextPart> parts, ExcelCellTextMeasurer measurer) {
             (double width, double height) = measurer.MeasureLines(parts);
             return (width + 2D * WorksheetCellPaddingX + 1D, height);
         }
 
         /// <summary>Where slanted text ends at the right, or the right edge of its cell when it ends inside it.</summary>
-        private static double GetSlantedTextRight(IReadOnlyList<CellTextPart> parts, object? value, ExcelCellStyleInfo style,
-            WorksheetTextMeasurer measurer, double left, double right) {
+        private static double GetSlantedTextRight(IReadOnlyList<ExcelCellTextPart> parts, object? value, ExcelCellStyleInfo style,
+            ExcelCellTextMeasurer measurer, double left, double right) {
             int rotation = GetTextRotation(style)!.Value;
             if (rotation is 90 or 180 or StackedTextRotation) return right;
-            double angle = Math.Abs(GetRotationDegrees(rotation)) * Math.PI / 180D;
+            double angle = Math.Abs(ExcelCellTextMeasurer.GetRotationDegrees(rotation)) * Math.PI / 180D;
             (double width, double height) = MeasureSlantedText(parts, measurer);
             double bounds = width * Math.Cos(angle) + height * Math.Sin(angle);
             return GetRotatedAlignment(style, value, stacked: false) switch {
@@ -97,10 +82,10 @@ namespace OfficeIMO.Excel.Pdf {
                 }
                 if (cellWidth <= 0D || cellHeight <= 0D || text.Length == 0) continue;
 
-                IReadOnlyList<CellTextPart> parts = GetAllCellTextParts(data, row, column, text, cellStyle);
+                IReadOnlyList<ExcelCellTextPart> parts = GetAllCellTextParts(data, row, column, text, cellStyle);
                 bool stacked = rotation == StackedTextRotation;
-                if (stacked) parts = StackCellText(parts);
-                double degrees = stacked ? 0D : GetRotationDegrees(rotation);
+                if (stacked) parts = ExcelCellTextPart.Stack(parts);
+                double degrees = stacked ? 0D : ExcelCellTextMeasurer.GetRotationDegrees(rotation);
                 OfficeAlignment horizontal = GetRotatedAlignment(cellStyle, value, stacked);
                 OfficeTextVerticalAlignment vertical = cellStyle.VerticalAlignmentToken?.Trim().ToLowerInvariant() switch {
                     "top" => OfficeTextVerticalAlignment.Top,

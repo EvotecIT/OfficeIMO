@@ -22,7 +22,7 @@ internal sealed class ExcelSpreadsheetXmlOptions {
     /// <summary>Maximum XML nesting depth. Default: 64.</summary>
     public int MaxXmlDepth { get; set; } = 64;
     /// <summary>Optional measured maximum digit width of the workbook default font at 96 DPI.
-    /// When omitted, installed font metrics are used, with a reported seven-pixel approximation if unavailable.</summary>
+    /// When omitted, installed font metrics are used, with a reported approximation if unavailable.</summary>
     public OfficeLength? DefaultFontMaximumDigitWidth { get; set; }
     /// <summary>On export, the digit width the workbook was read with from XML Spreadsheet 2003, reused so point widths round-trip.</summary>
     internal double? RoundTripDigitWidth { get; set; }

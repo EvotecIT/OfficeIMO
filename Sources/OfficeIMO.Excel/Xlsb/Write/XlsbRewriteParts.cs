@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Package;
@@ -12,6 +13,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
     internal sealed class XlsbRewriteParts {
         private static readonly XNamespace Relationships = "http://schemas.openxmlformats.org/package/2006/relationships";
         private static readonly XNamespace ContentTypes = "http://schemas.openxmlformats.org/package/2006/content-types";
+        private static readonly HashSet<string> ThemeChildTypes = new(StringComparer.Ordinal) { OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image" };
         private const string ContentTypesPart = "[Content_Types].xml";
 
         private readonly Func<string, byte[]?> _readSource;
@@ -74,6 +76,26 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             string[] removed = _source.PersonParts.Select(static part => part.Id).ToArray();
             XlsbWorksheetPackageParts parts = Open(workbookPart, removed);
             foreach (ExcelPartRef part in people) XlsbThreadedCommentParts.AppendPeople(parts, part, relationshipId: null);
+            Commit(parts, removed);
+        }
+
+        /// <summary>Writes the theme and the VBA project when they were edited, added or removed.</summary>
+        internal void RewriteThemeAndMacros(ExcelDocument document, string workbookPart, byte[]? vbaProject) {
+            RewriteSingle(document, workbookPart, ExcelPartKind.Theme, _source.ThemePartName, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "theme",
+                static parts => new XlsbPartGraphCopier(parts, ThemeChildTypes, new HashSet<string>(), "theme", string.Empty));
+            RewriteSingle(document, workbookPart, ExcelPartKind.VbaProject, _source.VbaProjectPartName, XlsbWorkbookRelatedPartWriter.VbaProjectRelationshipType,
+                parts => new XlsbPartGraphCopier(parts, XlsbWorkbookRelatedPartWriter.ChildTypes, new HashSet<string>(), "VBA project", string.Empty, asStored: true) { RootContent = vbaProject });
+        }
+
+        private void RewriteSingle(ExcelDocument document, string workbookPart, ExcelPartKind kind, string? sourceName, string relationshipType,
+            Func<XlsbWorksheetPackageParts, XlsbPartGraphCopier> createCopier) {
+            ExcelPartRef part = ExcelPartRef.Workbook(document).FirstPartOfKind(kind);
+            // Without a theme in the file, the document has the default one, which is written once it was edited.
+            if (part.IsNone ? sourceName == null : _guard.MatchesCapturedGraph(part)) return;
+            string[] removed = sourceName == null ? Array.Empty<string>() : Targets(workbookPart, Current(XlsbWorksheetPackageParts.RelationshipPartName(workbookPart)))
+                .Where(item => string.Equals(item.Target, sourceName, StringComparison.OrdinalIgnoreCase)).Select(static item => item.Id).ToArray();
+            XlsbWorksheetPackageParts parts = Open(workbookPart, removed);
+            if (part.Exists) parts.AddRelationship(relationshipType, createCopier(parts).Copy(part), removed.FirstOrDefault());
             Commit(parts, removed);
         }
 

@@ -5,6 +5,12 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 namespace OfficeIMO.Excel {
     // Represents a chart on a worksheet.
     public sealed partial class ExcelChart {
+        // Labels take what the template leaves open from the chart style, when the chart has one.
+        private void ApplyLabels(OfficeXmlNode labels, OfficeChartDataLabelTemplate template) {
+            OfficeOpenXmlChartDataLabels.Apply(labels, template);
+            ExcelChartStyleWriter.Format(ChartPartRef(), labels);
+        }
+
         /// <summary>
         /// Applies data label settings to every chart group. Template members left null keep the current setting.
         /// </summary>
@@ -13,7 +19,7 @@ namespace OfficeIMO.Excel {
         internal ExcelChart SetDataLabels(OfficeChartDataLabelTemplate template) {
             ArgumentNullException.ThrowIfNull(template);
             OfficeOpenXmlChartDataLabels.Validate(template, singlePoint: false);
-            if (!ForEachDataLabelChartGroup(chartGroup => OfficeOpenXmlChartDataLabels.ApplyToGroup(chartGroup, labels => OfficeOpenXmlChartDataLabels.Apply(labels, template)))) {
+            if (!ForEachDataLabelChartGroup(chartGroup => OfficeOpenXmlChartDataLabels.ApplyToGroup(chartGroup, labels => ApplyLabels(labels, template)))) {
                 return this;
             }
 
@@ -30,7 +36,7 @@ namespace OfficeIMO.Excel {
             ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
             ArgumentNullException.ThrowIfNull(template);
             OfficeOpenXmlChartDataLabels.Validate(template, singlePoint: false);
-            if (!ApplySeriesByIndex(seriesIndex, series => OfficeOpenXmlChartDataLabels.Apply(OfficeOpenXmlChartDataLabels.EnsureLabels(series), template))) {
+            if (!ApplySeriesByIndex(seriesIndex, series => ApplyLabels(OfficeOpenXmlChartDataLabels.EnsureLabels(series), template))) {
                 throw new InvalidOperationException($"Series index {seriesIndex} was not found.");
             }
 
@@ -48,7 +54,7 @@ namespace OfficeIMO.Excel {
             ArgumentNullException.ThrowIfNull(seriesName);
             ArgumentNullException.ThrowIfNull(template);
             OfficeOpenXmlChartDataLabels.Validate(template, singlePoint: false);
-            if (!ApplySeriesByName(seriesName, ignoreCase, series => OfficeOpenXmlChartDataLabels.Apply(OfficeOpenXmlChartDataLabels.EnsureLabels(series), template))) {
+            if (!ApplySeriesByName(seriesName, ignoreCase, series => ApplyLabels(OfficeOpenXmlChartDataLabels.EnsureLabels(series), template))) {
                 throw new InvalidOperationException($"Series '{seriesName}' was not found.");
             }
 
@@ -68,7 +74,7 @@ namespace OfficeIMO.Excel {
             ArgumentOutOfRangeException.ThrowIfNegative(pointIndex);
             ArgumentNullException.ThrowIfNull(template);
             OfficeOpenXmlChartDataLabels.Validate(template, singlePoint: true);
-            if (!ApplySeriesByIndex(seriesIndex, series => OfficeOpenXmlChartDataLabels.Apply(OfficeOpenXmlChartDataLabels.EnsureLabel(series, pointIndex), template))) {
+            if (!ApplySeriesByIndex(seriesIndex, series => ApplyLabels(OfficeOpenXmlChartDataLabels.EnsureLabel(series, pointIndex), template))) {
                 throw new InvalidOperationException($"Series index {seriesIndex} was not found.");
             }
 
@@ -89,7 +95,7 @@ namespace OfficeIMO.Excel {
             ArgumentOutOfRangeException.ThrowIfNegative(pointIndex);
             ArgumentNullException.ThrowIfNull(template);
             OfficeOpenXmlChartDataLabels.Validate(template, singlePoint: true);
-            if (!ApplySeriesByName(seriesName, ignoreCase, series => OfficeOpenXmlChartDataLabels.Apply(OfficeOpenXmlChartDataLabels.EnsureLabel(series, pointIndex), template))) {
+            if (!ApplySeriesByName(seriesName, ignoreCase, series => ApplyLabels(OfficeOpenXmlChartDataLabels.EnsureLabel(series, pointIndex), template))) {
                 throw new InvalidOperationException($"Series '{seriesName}' was not found.");
             }
 
@@ -118,6 +124,7 @@ namespace OfficeIMO.Excel {
                     OfficeXmlNode label = OfficeOpenXmlChartDataLabels.EnsureLabel(series, pointIndex);
                     ApplyDataLabelOverrides(label, showLegendKey, showValue, showCategoryName, showSeriesName,
                         showPercent, showBubbleSize, position, numberFormat, numberFormat != null ? sourceLinked : (bool?)null);
+                    ExcelChartStyleWriter.Format(ChartPartRef(), label);
                 }
             });
 

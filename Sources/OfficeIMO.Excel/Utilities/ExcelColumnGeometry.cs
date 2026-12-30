@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.Utilities {
     internal static class ExcelColumnGeometry {
         /// <summary>
         /// Uses the workbook's font-zero digit advances from supplied export faces, or an installed face when no collection is supplied.
-        /// Grid dimensions use whole-pixel digit widths; missing faces retain the seven-pixel fallback.
+        /// Grid dimensions use whole-pixel digit widths; missing faces have the width read from Excel, or seven pixels.
         /// </summary>
         internal static double GetMaximumDigitWidth(ExcelPartRef worksheetPart, OfficeFontFaceCollection? fonts = null) => GetMaximumDigitWidth(worksheetPart, out _, fonts);
 
@@ -26,6 +26,7 @@ namespace OfficeIMO.Excel.Utilities {
             resolved = false;
             if (fonts?.Faces.Count == 0) fonts = null;
             if (ExcelDocument.ReadDefaultFont(stylesheet) is not { } font) return 7D;
+            double unknown = ExcelDefaultCellSizes.GetDigitWidthPixels(font) ?? 7D;
 
             string family = font.FamilyName;
             OfficeFontStyle style = font.Style & (OfficeFontStyle.Bold | OfficeFontStyle.Italic);
@@ -34,19 +35,21 @@ namespace OfficeIMO.Excel.Utilities {
             OfficeTrueTypeFont? program = null;
             if (fonts == null) {
                 program = OfficeTrueTypeFont.LoadFontFamilyForTextOrNull(family, style, "0123456789", out _);
-                if (program == null || !program.MatchesFamilyName(family!)) return 7D;
+                if (program == null || !program.MatchesFamilyName(family!)) return unknown;
             }
             double maximum = 0D;
             for (char digit = '0'; digit <= '9'; digit++) {
                 double width;
                 if (fonts != null) {
-                    if (!fonts.TryMeasureText(digit.ToString(), size * 96D / 72D, family, style, out width)) return 7D;
+                    if (!fonts.TryMeasureText(digit.ToString(), size * 96D / 72D, family, style, out width)) return unknown;
                 } else width = program!.Measure(digit.ToString(), size * 96D / 72D);
                 maximum = Math.Max(maximum, width);
             }
             resolved = maximum > 0D && !double.IsNaN(maximum) && !double.IsInfinity(maximum);
-            return maximum > 0D && !double.IsNaN(maximum) && !double.IsInfinity(maximum)
-                ? Math.Max(1D, Math.Round(maximum, MidpointRounding.AwayFromZero)) : 7D;
+            if (!resolved) return unknown;
+            // Excel reads the digits of the screen font, which can be a pixel wider than the outline of a digit. Fonts supplied for an export are
+            // measured themselves.
+            return (fonts == null ? ExcelDefaultCellSizes.GetDigitWidthPixels(font) : null) ?? Math.Max(1D, Math.Round(maximum, MidpointRounding.AwayFromZero));
         }
 
         /// <summary>

@@ -44,7 +44,7 @@ public sealed partial class ExcelLoadOptions {
     /// <summary>
     /// For XML Spreadsheet 2003 sources, the measured maximum digit width of the workbook's default font at 96 DPI, which
     /// turns column widths into character units. When null (the default), installed font metrics are used, with a reported
-    /// seven-pixel approximation when they are unavailable.
+    /// approximation when they are unavailable.
     /// </summary>
     public OfficeLength? DefaultFontMaximumDigitWidth { get; set; }
     /// <summary>Maximum aggregate decoded legacy picture bytes. Default: 512 MiB.</summary>

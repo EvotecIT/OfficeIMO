@@ -138,6 +138,11 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
+        /// <summary>The number of cells a reference to one range covers, or 0 for any other formula.</summary>
+        internal static int CountCells(string? formula) =>
+            TryParseSheetQualifiedRange(formula, out _, out string range) && TryParseRange(range, out int r1, out int c1, out int r2, out int c2)
+                ? (int)Math.Min((r2 - r1 + 1L) * (c2 - c1 + 1L), int.MaxValue) : 0;
+
         private static bool TryParseRange(string a1Range, out int r1, out int c1, out int r2, out int c2) {
             r1 = c1 = r2 = c2 = 0;
             if (string.IsNullOrWhiteSpace(a1Range)) return false;

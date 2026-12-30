@@ -7,7 +7,7 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 /// <summary>Layout, protection, print, filter and structure edits to a loaded .xlsb workbook.</summary>
-public sealed class ExcelXlsbLoadedEditsTests {
+public sealed partial class ExcelXlsbLoadedEditsTests {
     private const string Workbook = "xl/workbook.bin";
     private const string Worksheet = "xl/worksheets/sheet1.bin";
 

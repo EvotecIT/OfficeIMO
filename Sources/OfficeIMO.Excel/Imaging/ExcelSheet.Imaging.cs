@@ -370,9 +370,10 @@ namespace OfficeIMO.Excel {
                 ? value
                 : read(WorksheetMetadataRoot);
 
-        internal ExcelWorksheetGeometryIndex ReadImagingGeometry(ExcelImageExportOptions options) {
+        internal ExcelWorksheetGeometryIndex ReadImagingGeometry(ExcelImageExportOptions options, Func<int, double>? automaticRowHeight = null) {
             OfficeXmlNode stylesheet = _excelDocument.ReadDisplayStyles(CancellationToken.None);
             double digitWidth = ExcelColumnGeometry.GetMaximumDigitWidth(stylesheet, out _, options.Fonts);
+            OfficeFontInfo? font = ExcelDocument.ReadDefaultFont(stylesheet);
             if (!_excelDocument.TryReadOwnedWorksheet(DeferredEntry,
                 worksheet => ExcelWorksheetGeometryIndex.Create(worksheet, digitWidth, snapshotRows: true),
                 out ExcelWorksheetGeometryIndex geometry)) {
@@ -380,7 +381,27 @@ namespace OfficeIMO.Excel {
                 geometry = ExcelWorksheetGeometryIndex.Create(grid.Metadata, grid.Root, digitWidth, snapshotRows: true);
             }
             geometry.UseExportSizes(options.ColumnWidthOverride, options.RowHeightOverride);
+            // A height chosen for the export is the height of every row without one.
+            if (options.RowHeightOverride == null) {
+                var fitter = new Lazy<ExcelRowHeightFitter>(() => CreateImagingRowHeightFitter(options, geometry, font));
+                geometry.AutomaticRowHeight = automaticRowHeight ?? (row => fitter.Value.GetHeight(row));
+            }
             return geometry;
+        }
+
+        /// <summary>Sizes rows for text painted with the fonts of an image.</summary>
+        private ExcelRowHeightFitter CreateImagingRowHeightFitter(ExcelImageExportOptions options, ExcelWorksheetGeometryIndex geometry, OfficeFontInfo? font) {
+            var canvas = new OfficeRasterCanvas(new OfficeRasterImage(1, 1), null, options.Fonts, options.TextShapingProvider, options.TextShapingLanguage);
+            // Text is measured in the pixels it is painted in.
+            var measurer = new ExcelCellTextMeasurer(
+                (text, size, family, style) => canvas.MeasureText(text, size * 96D / 72D, ExcelRangeImageRenderer.ResolveFontFamily(family), style) * 72D / 96D,
+                null, 11D, GetWorkbookFontRowHeight(), font?.Size ?? 11D, (size, _) => size * 0.65D);
+            return new ExcelRowHeightFitter(this, measurer, geometry.DefaultRowHeightPoints,
+                // Text wraps in the width a hidden column is shown with, when the image shows it.
+                column => (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) ? geometry.GetShownLength(column, horizontal: true) : geometry.GetColumnLength(column)).ToPoints(),
+                options.Culture ?? System.Globalization.CultureInfo.InvariantCulture) {
+                IndentWidth = style => ExcelRangeImageRenderer.GetIndentWidth(style, measurer.GetFontSize(style))
+            };
         }
 
         internal IReadOnlyList<ExcelWorksheetSparklineInfo> ReadImagingSparklines() =>
@@ -628,7 +649,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (options.Includes(ExcelImageExportContent.DrawingObjects) || options.Includes(ExcelImageExportContent.Images)) {
-                foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this, leavesOutHidden: hiddenCells != null, drawsSmartArt: options.Includes(ExcelImageExportContent.DrawingObjects), image: options)) {
+                foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this, leavesOutHidden: hiddenCells != null, drawsSmartArt: options.Includes(ExcelImageExportContent.DrawingObjects), image: options, automaticRowHeight: geometry.AutomaticRowHeight)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (!drawing.IncludedIn(options) || !drawing.IsRenderable || drawing.HiddenAt.HasValue) continue;
                     if (drawing.Absolute is { } origin) {
@@ -761,7 +782,7 @@ namespace OfficeIMO.Excel {
             int maximumRow = Math.Min(1048576, ExcelImageExportLimits.MaximumAnchorSpanCells);
             for (int row = 1; row <= maximumRow; row++) {
                 rows.TryGetValue(row, out ExcelRowInfo? definition);
-                double height = ResolveRowHeight(geometry, definition);
+                double height = ResolveRowHeight(geometry, row, definition);
                 if (definition?.Hidden == true && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns)) {
                     height = 0D;
                 }
@@ -826,16 +847,16 @@ namespace OfficeIMO.Excel {
                 return 0D;
             }
 
-            return ResolveRowHeight(geometry, definition);
+            return ResolveRowHeight(geometry, rowIndex, definition);
         }
 
         private static double ResolveColumnWidth(ExcelWorksheetGeometryIndex geometry, ExcelColumnInfo? definition) {
             return geometry.GetShownLength(definition?.StartIndex ?? 0, horizontal: true).ToPixels();
         }
 
-        private static double ResolveRowHeight(ExcelWorksheetGeometryIndex geometry, ExcelRowInfo? definition) {
-            if (definition?.StoredHeight== null) {
-                return geometry.DefaultRowHeightPixels;
+        private static double ResolveRowHeight(ExcelWorksheetGeometryIndex geometry, int rowIndex, ExcelRowInfo? definition) {
+            if (definition?.StoredHeight == null) {
+                return geometry.GetUnstoredRowHeightPoints(rowIndex) * 96D / 72D;
             }
 
             return Math.Max(1D, OfficeRounding.Round(definition.StoredHeight.Value * 96D / 72D, 2));

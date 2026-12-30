@@ -4,8 +4,9 @@ namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
         private static RangeExportData ReadRangeWithPrintTitleColumns(
             ExcelSheetReader reader, ExcelSheet? metadataSheet, ExcelSheet? styleSheet,
-            string range, ExcelPdfExportOptions options, PdfCore.PdfStandardFont defaultFont, bool boundedRead) {
-            RangeExportData body = ReadRangeExportData(reader, metadataSheet, styleSheet, range, options, defaultFont, boundedRead);
+            string range, ExcelPdfExportOptions options, PdfCore.PdfStandardFont defaultFont, bool boundedRead,
+            IReadOnlyDictionary<(int Row, int Column), object?>? formulaValues) {
+            RangeExportData body = ReadRangeExportData(reader, metadataSheet, styleSheet, range, options, defaultFont, boundedRead, formulaValues);
             ExcelPrintTitles? titles = metadataSheet?.PageSetup.PrintTitles;
             if (!options.Uses(ExcelPdfWorksheetFeatures.PrintTitleColumns) || titles?.HasColumns != true ||
                 !ExcelA1.TryParseRange(range, out int firstRow, out int firstColumn, out int lastRow, out _)
@@ -13,7 +14,7 @@ namespace OfficeIMO.Excel.Pdf {
 
             string titleRange = ToA1Range(firstRow, titles.FirstColumn!.Value, lastRow,
                 Math.Min(titles.LastColumn!.Value, firstColumn - 1));
-            RangeExportData left = ReadRangeExportData(reader, metadataSheet, styleSheet, titleRange, options, defaultFont, boundedRead);
+            RangeExportData left = ReadRangeExportData(reader, metadataSheet, styleSheet, titleRange, options, defaultFont, boundedRead, formulaValues);
             int rows = body.Values.GetLength(0);
             int leftColumns = left.Values.GetLength(1);
             int bodyColumns = body.Values.GetLength(1);

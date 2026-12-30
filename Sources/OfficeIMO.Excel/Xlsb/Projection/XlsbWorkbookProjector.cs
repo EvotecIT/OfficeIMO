@@ -17,6 +17,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 if (workbook.Uses1904DateSystem) {
                     document.DateSystem = ExcelDateSystem.NineteenFour;
                 }
+                XlsbWriteReservation.Apply(XlsbWorkbookMarkup.Root(document), workbook.WriteReservation);
                 XlsbWorkbookProperties.Apply(XlsbWorkbookMarkup.Root(document), workbook);
                 XlsbCompatibilityVersionCodec.Apply(XlsbWorkbookMarkup.Root(document), workbook);
                 if (workbook.Stylesheet != null) {

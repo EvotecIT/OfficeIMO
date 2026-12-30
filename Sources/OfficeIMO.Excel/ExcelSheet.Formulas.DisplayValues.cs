@@ -8,10 +8,14 @@ namespace OfficeIMO.Excel {
         /// <returns>Calculated display values keyed by one-based row and column, plus the
         /// references of formulas the lightweight engine could not evaluate.</returns>
         internal (IReadOnlyDictionary<(int Row, int Column), object?> Values, IReadOnlyList<string> Unsupported) EvaluateUncachedFormulaDisplayValues(
-            int firstRow, int firstColumn, int lastRow, int lastColumn) {
+            int firstRow, int firstColumn, int lastRow, int lastColumn) => EvaluateUncachedFormulaDisplayValues(new[] { (firstRow, firstColumn, lastRow, lastColumn) });
+
+        /// <summary>Evaluates the formula cells without a cached result in any of the ranges, each once.</summary>
+        internal (IReadOnlyDictionary<(int Row, int Column), object?> Values, IReadOnlyList<string> Unsupported) EvaluateUncachedFormulaDisplayValues(
+            IReadOnlyList<(int FirstRow, int FirstColumn, int LastRow, int LastColumn)> ranges) {
             var values = new Dictionary<(int Row, int Column), object?>();
             var unsupported = new List<string>();
-            EvaluateUncachedFormulaCells(firstRow, firstColumn, lastRow, lastColumn, writeCache: false, (row, column, reference, cell, result) => {
+            EvaluateUncachedFormulaCells(ranges, writeCache: false, (row, column, reference, cell, result) => {
                 if (result == null) {
                     values[(row, column)] = null;
                     unsupported.Add(reference);
@@ -39,13 +43,10 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Calculates uncached formulas in a range and stores their results as cached values.</summary>
         private void CacheUncachedFormulaResults(int firstRow, int firstColumn, int lastRow, int lastColumn) =>
-            EvaluateUncachedFormulaCells(firstRow, firstColumn, lastRow, lastColumn, writeCache: true, (_, _, _, _, _) => { });
+            EvaluateUncachedFormulaCells(new[] { (firstRow, firstColumn, lastRow, lastColumn) }, writeCache: true, (_, _, _, _, _) => { });
 
         private void EvaluateUncachedFormulaCells(
-            int firstRow,
-            int firstColumn,
-            int lastRow,
-            int lastColumn,
+            IReadOnlyList<(int FirstRow, int FirstColumn, int LastRow, int LastColumn)> ranges,
             bool writeCache,
             Action<int, int, string, ExcelFormulaCell, FormulaArgumentValue?> visit) {
             MaterializePendingDirectCellValues();
@@ -58,7 +59,7 @@ namespace OfficeIMO.Excel {
                         || cell.ValueType is ExcelCellValueType.String or ExcelCellValueType.SharedString)) continue;
                     string? reference = cell.Reference;
                     if (reference == null || !TryParseCellReference(reference, out int row, out int column) ||
-                        row < firstRow || row > lastRow || column < firstColumn || column > lastColumn) {
+                        !ranges.Any(range => row >= range.FirstRow && row <= range.LastRow && column >= range.FirstColumn && column <= range.LastColumn)) {
                         continue;
                     }
 

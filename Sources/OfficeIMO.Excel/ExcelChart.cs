@@ -443,7 +443,9 @@ namespace OfficeIMO.Excel {
                 targetSheet.WriteChartData(data, resolved.StartRow, resolved.StartColumn, includeHeaderRow: resolved.HasHeaderRow, numericCategories: numericCategories, orientation: resolved.Orientation);
             }
 
+            HashSet<string> formatted = ExcelChartStyleWriter.SeriesIndexes(chartPart);
             ExcelChartUtils.UpdateChartData(chartPart, data, resolved);
+            ExcelChartStyleWriter.FormatAddedSeries(chartPart, formatted);
             _dataRange = resolved;
             Save();
             return this;
@@ -472,10 +474,9 @@ namespace OfficeIMO.Excel {
             chartTitle.RemoveChildren(C, "overlay");
             chartTitle.AddOrdered(chartTitle.NewVal(C, "overlay", false), CTitleView.Order);
 
-            if (existingTitle.IsNone) {
-                OfficeOpenXmlChartThemeWriter.ApplyTitle(chartTitle, OfficeTheme.Default, fixedColors: true);
-                chart.InsertBefore(chartTitle, chart.FirstChild);
-            }
+            if (existingTitle.IsNone) chart.InsertBefore(chartTitle, chart.FirstChild);
+            if (!ExcelChartStyleWriter.Format(ChartPartRef(), chart.Child(C, "title")) && existingTitle.IsNone)
+                OfficeOpenXmlChartThemeWriter.ApplyTitle(chart.Child(C, "title"), OfficeTheme.Default, fixedColors: true);
 
             Save();
             return this;
@@ -540,6 +541,9 @@ namespace OfficeIMO.Excel {
             if (overlay.HasValue) {
                 legend.RemoveChildren(C, "overlay");
                 legend.AddOrdered(legend.NewVal(C, "overlay", overlay.Value), CLegendView.Order);
+            } else if (legend.Child(C, "overlay").IsNone) {
+                // Without it Excel draws the legend over the plot.
+                legend.AddOrdered(legend.NewVal(C, "overlay", false), CLegendView.Order);
             }
 
             if (existingLegend.IsNone) {
@@ -549,6 +553,7 @@ namespace OfficeIMO.Excel {
                 } else {
                     chart.Append(legend);
                 }
+                ExcelChartStyleWriter.Format(ChartPartRef(), chart.Child(C, "legend"));
             }
 
             Save();
@@ -656,6 +661,19 @@ namespace OfficeIMO.Excel {
             if (anchor.IsHidden) return false;
             if (anchor.IsAdjusted) snapshot = snapshot.At(anchor);
             return true;
+        }
+
+        /// <summary>The same chart over cells with the sizes of an output, which are known after the chart was read.</summary>
+        internal ExcelChartInfo PlaceOver(ExcelWorksheetGeometryIndex cellSizes, bool leavesOutHidden, bool defaultRowsHidden, ExcelChartInfo snapshot) {
+            if (IsGrouped) {
+                return TryGetGroupedPlace(cellSizes, leavesOutHidden, defaultRowsHidden, out ExcelGroupedFramePlace place) && !place.IsHidden ? snapshot.At(place) : snapshot;
+            }
+            OfficeXmlNode marker = GetFromMarker();
+            if (marker.IsNone) return snapshot;
+            (OfficeLength width, OfficeLength height) = GetAnchorSize(cellSizes);
+            ExcelVisibleDrawingAnchor anchor = ExcelVisibleDrawingAnchor.Read(marker.Parent, FrameNode.Child(Xdr, "xfrm"), DrawingsPartRef,
+                width, height, leavesOutHidden ? cellSizes : null, defaultRowsHidden);
+            return anchor.IsHidden ? snapshot : snapshot.At(anchor);
         }
 
         private (OfficeLength Width, OfficeLength Height) GetAnchorSize(ExcelWorksheetGeometryIndex? geometry) {

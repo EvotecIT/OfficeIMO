@@ -101,6 +101,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbRecordWriter.Write(output, BrtEndSheetData);
             WriteFeature(output, XlsbWriteLoss.Codes.SheetProtection, sheet,
                 buffer => XlsbWorksheetProtectionWriter.Write(buffer, XlsbWorksheetMarkup.Child(worksheetRoot, XlsbWorksheetProtectionProjector.ElementName)));
+            WriteFeature(output, XlsbWriteLoss.Codes.AllowedEditRange, sheet,
+                buffer => WriteRecords(buffer, XlsbProtectedRangeCodec.CreateRecords(worksheetRoot, sheet.Name)));
             WriteFeature(output, XlsbWriteLoss.Codes.AutoFilter, sheet,
                 buffer => XlsbWorksheetAutoFilterWriter.Write(buffer, XlsbWorksheetMarkup.Child(worksheetRoot, "autoFilter"), sheet));
             WriteFeature(output, XlsbWriteLoss.Codes.SortState, sheet,

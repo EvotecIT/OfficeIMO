@@ -78,7 +78,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Height of the rows without a stored height, in place of the default row height of the worksheet. Until it is set, the image
-        /// uses that default, or 20 pixels when the worksheet has none.
+        /// uses that default, or the height Excel gives the workbook font, and makes rows with larger or wrapped text as tall as the text.
         /// </summary>
         public OfficeLength DefaultRowHeight {
             get => RowHeightOverride ?? OfficeLength.Pixels(20);
