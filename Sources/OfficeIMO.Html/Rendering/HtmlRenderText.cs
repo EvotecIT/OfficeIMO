@@ -450,4 +450,44 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
         WrappedLines = source.WrappedLines;
         PreparedShaping = source.PreparedShaping;
     }
+
+    internal override bool TryPack(HtmlRenderPackedVisuals.Writer writer) {
+        PackCommon(writer);
+        HtmlRenderRectangle? link = LinkBounds;
+        writer.Structure(NullableFlag(_values.SemanticNodeId, 1) | NullableFlag(_values.SemanticFragmentOrder, 2)
+            | NullableFlag(_values.LogicalTextOrder, 4) | NullableFlag(_values.TextAdvanceWidth, 8)
+            | NullableFlag(_values.TextPaintWidth, 16) | (link.HasValue ? 32 : 0)
+            | (EstimatedFontMetrics.HasValue ? 64 : 0) | (EstimatedFontMetrics == true ? 128 : 0));
+        if (_values.SemanticNodeId is int node) writer.Id(node);
+        if (_values.SemanticFragmentOrder is int fragment) writer.Id(fragment);
+        if (_values.LogicalTextOrder is int order) writer.Id(order);
+        if (_values.TextAdvanceWidth is double advance) writer.Number(advance);
+        if (_values.TextPaintWidth is double paint) writer.Number(paint);
+        if (link is HtmlRenderRectangle bounds) {
+            writer.Number(bounds.X);
+            writer.Number(bounds.Y);
+            writer.Number(bounds.Width);
+            writer.Number(bounds.Height);
+        }
+        writer.Object(_values.Text);
+        writer.Object(writer.Shared(_style));
+        writer.Object(WrappedLines);
+        writer.Object(PreparedShaping);
+        return true;
+    }
+
+    internal HtmlRenderText(HtmlRenderPackedVisuals.Reader reader) : base(HtmlRenderVisualKind.Text, reader) {
+        int state = reader.Structure();
+        int? node = (state & 1) != 0 ? reader.Id() : null;
+        int? fragment = (state & 2) != 0 ? reader.Id() : null;
+        int? order = (state & 4) != 0 ? reader.Id() : null;
+        double? advance = (state & 8) != 0 ? reader.Number() : null;
+        double? paint = (state & 16) != 0 ? reader.Number() : null;
+        if ((state & 32) != 0) _linkBounds = new HtmlRenderRectangle(reader.Number(), reader.Number(), reader.Number(), reader.Number());
+        if ((state & 64) != 0) EstimatedFontMetrics = (state & 128) != 0;
+        _values = new ResolvedValues((string)reader.Object()!, node, fragment, order, advance, paint);
+        _style = (TextStyle)reader.Object()!;
+        WrappedLines = (IReadOnlyList<OfficeTextLine>?)reader.Object();
+        PreparedShaping = (OfficePreparedTextShaping?)reader.Object();
+    }
 }

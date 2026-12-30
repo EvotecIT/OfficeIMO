@@ -137,7 +137,9 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
         HtmlMathMlSource? MathMlSource,
         int? LogicalOrder,
         string? ListStyleType,
-        HtmlRenderTableRowGroup? TableRowGroup);
+        HtmlRenderTableRowGroup? TableRowGroup,
+        // Stands for the key of an element without holding its text.
+        int? ElementId = null);
 
     /// <summary>Semantic role of this group.</summary>
     public HtmlRenderSemanticGroupRole Role => _semantics.Role;
@@ -151,7 +153,13 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
     /// <summary>Recoverable formula source retained across paint transforms and page fragments, or null for other content.</summary>
     public HtmlMathMlSource? MathMlSource => _semantics.MathMlSource;
 
-    internal string? StructureElementKey => _semantics.StructureElementKey;
+    internal string? StructureElementKey => _semantics.ElementId is int element ? ElementKey(element) : _semantics.StructureElementKey;
+
+    private const string ElementKeyPrefix = "html-element:";
+
+    /// <summary>The structure key of a source element.</summary>
+    internal static string ElementKey(int elementId) =>
+        ElementKeyPrefix + elementId.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Sibling source order, independent of fragment arrival and CSS paint order.</summary>
     internal int? LogicalOrder => _semantics.LogicalOrder;
@@ -177,7 +185,7 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
     /// <summary>Ordered child visuals.</summary>
     public IReadOnlyList<HtmlRenderVisual> Visuals => Volatile.Read(ref _visuals) ?? MaterializeVisuals();
 
-    internal bool HasPendingTranslation => Volatile.Read(ref _pending) != null;
+    internal bool HasPendingTranslation => Volatile.Read(ref _pending) is { Offsets.Length: > 0 };
 
     /// <summary>
     /// Children for queries about translation-invariant state such as paint phase, stacking
@@ -185,12 +193,15 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
     /// translation, so positions and paint order of the returned visuals may be stale.
     /// </summary>
     internal IReadOnlyList<HtmlRenderVisual> InvariantVisuals =>
-        Volatile.Read(ref _pending)?.Source ?? Volatile.Read(ref _visuals) ?? Visuals;
+        Volatile.Read(ref _pending) is { } pending
+            ? (pending.Source as HtmlRenderPackedVisuals)?.ToArray() ?? pending.Source
+            : Volatile.Read(ref _visuals) ?? Visuals;
 
     /// <summary>Reads the untranslated children and the steps a read of <see cref="Visuals"/> would apply.</summary>
     internal bool TryGetPendingTranslation(out IReadOnlyList<HtmlRenderVisual> source, out HtmlRenderOffset[] offsets) {
         PendingVisuals? pending = Volatile.Read(ref _pending);
-        source = pending?.Source!;
+        // A packed row is built once here instead of once for every child the caller reads.
+        source = (pending?.Source as HtmlRenderPackedVisuals)?.ToArray() ?? pending?.Source!;
         offsets = pending?.Offsets!;
         return pending != null;
     }
@@ -228,17 +239,112 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
     private ReadOnlyCollection<HtmlRenderVisual> MaterializeVisuals() {
         PendingVisuals? pending = Volatile.Read(ref _pending);
         if (pending == null) return Volatile.Read(ref _visuals)!;
+        ReadOnlyCollection<HtmlRenderVisual> result = new(BuildVisuals(pending));
+        // A packed row stays packed: keeping what one reader built would undo the packing.
+        if (pending.Source is HtmlRenderPackedVisuals) return result;
+        return Publish(result);
+    }
+
+    private ReadOnlyCollection<HtmlRenderVisual> Publish(ReadOnlyCollection<HtmlRenderVisual> built) {
+        ReadOnlyCollection<HtmlRenderVisual> published = Interlocked.CompareExchange(ref _visuals, built, null) ?? built;
+        Volatile.Write(ref _pending, null);
+        return published;
+    }
+
+    private static HtmlRenderVisual[] BuildVisuals(PendingVisuals pending) {
+        HtmlRenderVisual[]? packed = (pending.Source as HtmlRenderPackedVisuals)?.ToArray();
+        if (packed != null && (pending.Offsets.Length == 0 || ReferenceEquals(pending.Offsets, NoMove))) return packed;
         var translated = new HtmlRenderVisual[pending.Source.Count];
         for (int index = 0; index < translated.Length; index++) {
-            HtmlRenderVisual source = pending.Source[index];
+            HtmlRenderVisual source = packed?[index] ?? pending.Source[index];
             translated[index] = pending.Offsets.Length == 1
                 ? pending.Offsets[0].Apply(source, index)
                 : source.TranslateThrough(pending.Offsets, index);
         }
-        ReadOnlyCollection<HtmlRenderVisual> result = new(translated);
-        ReadOnlyCollection<HtmlRenderVisual> published = Interlocked.CompareExchange(ref _visuals, result, null) ?? result;
-        Volatile.Write(ref _pending, null);
-        return published;
+        return translated;
+    }
+
+    /// <summary>Whether the children are packed, so that every read builds them again and nothing recorded on them would last.</summary>
+    internal bool HoldsPackedVisuals => Volatile.Read(ref _pending)?.Source is HtmlRenderPackedVisuals;
+
+    // A pending translation numbers the children by position. Packed children that are numbered so already take this
+    // step, which changes nothing; others have no step at all until the group moves.
+    private static readonly HtmlRenderOffset[] NoMove = { new HtmlRenderOffset(0D, 0D, paintOnly: false) };
+
+    /// <summary>This group with its children packed, or this group itself when they have to stay as they are.</summary>
+    internal HtmlRenderSemanticGroup Pack(HtmlRenderPackedVisuals.Writer writer) =>
+        HoldsPackedVisuals || writer.TryPack(Visuals) is not { } packed ? this
+            : CopyStackingContextTo(new HtmlRenderSemanticGroup(this, X, Y, LayoutY, PaintOrder,
+                new PendingVisuals(packed, HasIndexedPaintOrder(this) ? NoMove : Array.Empty<HtmlRenderOffset>()), visuals: null));
+
+    /// <summary>A copy of a packed group with built children, and the writer that packs groups made from it.</summary>
+    internal HtmlRenderSemanticGroup Unpack(out HtmlRenderPackedVisuals.Writer writer) {
+        PendingVisuals pending = Volatile.Read(ref _pending)!;
+        writer = ((HtmlRenderPackedVisuals)pending.Source).Packer;
+        return CopyStackingContextTo(new HtmlRenderSemanticGroup(this, X, Y, LayoutY, PaintOrder, pending: null, new(BuildVisuals(pending))));
+    }
+
+    /// <summary>Keeps the children that a packed group builds until they are released again.</summary>
+    internal void HoldVisuals(bool hold) =>
+        Volatile.Write(ref _visuals, hold && Volatile.Read(ref _pending) is { } pending ? new(BuildVisuals(pending)) : null);
+
+    /// <summary>Puts single lines in the place of a table's grid until they are released again.</summary>
+    internal void HoldBorderLines(bool hold) {
+        IReadOnlyList<HtmlRenderVisual> visuals = Visuals;
+        if (!hold) {
+            if (visuals is ExpandedVisuals held) Volatile.Write(ref _visuals, held.Original);
+        } else if (HtmlRenderBorderLines.Expand(visuals) is var expanded && !ReferenceEquals(expanded, visuals)) {
+            Volatile.Write(ref _visuals, new ExpandedVisuals(expanded.ToArray(), (ReadOnlyCollection<HtmlRenderVisual>)visuals));
+        }
+    }
+
+    private sealed class ExpandedVisuals : ReadOnlyCollection<HtmlRenderVisual> {
+        internal ExpandedVisuals(HtmlRenderVisual[] expanded, ReadOnlyCollection<HtmlRenderVisual> original) : base(expanded) => Original = original;
+        internal ReadOnlyCollection<HtmlRenderVisual> Original { get; }
+    }
+
+    /// <summary>Keeps the children for a caller that is about to record something on them.</summary>
+    internal void KeepVisuals() {
+        if (Volatile.Read(ref _pending) is { Source: HtmlRenderPackedVisuals } pending) Publish(new(BuildVisuals(pending)));
+    }
+
+    internal override bool TryPack(HtmlRenderPackedVisuals.Writer writer) {
+        PackCommon(writer);
+        Semantics semantics = _semantics;
+        int? element = semantics.ElementId ?? ReadElementId(semantics.StructureElementKey);
+        if (element.HasValue || semantics.LogicalOrder.HasValue)
+            semantics = semantics with { StructureElementKey = element.HasValue ? null : semantics.StructureElementKey, ElementId = null, LogicalOrder = null };
+        writer.Structure(NullableFlag(element, 1) | NullableFlag(_semantics.LogicalOrder, 2));
+        if (element is int elementId) writer.Id(elementId);
+        if (_semantics.LogicalOrder is int order) writer.Id(order);
+        writer.Object(writer.Shared(semantics));
+        IReadOnlyList<HtmlRenderVisual> children = Visuals;
+        writer.Structure(children.Count);
+        for (int index = 0; index < children.Count; index++) if (!children[index].TryPack(writer)) return false;
+        return true;
+    }
+
+    internal HtmlRenderSemanticGroup(HtmlRenderPackedVisuals.Reader reader) : base(HtmlRenderVisualKind.SemanticGroup, reader) {
+        int state = reader.Structure();
+        int? element = (state & 1) != 0 ? reader.Id() : null;
+        int? order = (state & 2) != 0 ? reader.Id() : null;
+        var semantics = (Semantics)reader.Object()!;
+        _semantics = state == 0 ? semantics : semantics with { ElementId = element, LogicalOrder = order };
+        var children = new HtmlRenderVisual[reader.Structure()];
+        for (int index = 0; index < children.Length; index++) children[index] = UnpackNext(reader);
+        _visuals = new(children);
+    }
+
+    /// <summary>The element id of a key that <see cref="ElementKey"/> writes the same way again.</summary>
+    private static int? ReadElementId(string? key) {
+        if (key == null || !key.StartsWith(ElementKeyPrefix, StringComparison.Ordinal)
+            || key.Length == ElementKeyPrefix.Length || key.Length > ElementKeyPrefix.Length + 9 || key[ElementKeyPrefix.Length] == '0') return null;
+        int element = 0;
+        for (int index = ElementKeyPrefix.Length; index < key.Length; index++) {
+            if (key[index] is < '0' or > '9') return null;
+            element = element * 10 + (key[index] - '0');
+        }
+        return element;
     }
 
     private sealed class PendingVisuals {
@@ -257,26 +363,29 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
             && Volatile.Read(ref _visuals) is { } ownVisuals
             && ReferenceEquals(visuals, ownVisuals)) {
             // Membership is private and immutable; internal paint-order changes still require the ordinary sort.
-            bool ordered = true;
-            for (int index = 1; index < ownVisuals.Count; index++) {
-                if (ownVisuals[index - 1].PaintOrder <= ownVisuals[index].PaintOrder) continue;
-                ordered = false;
-                break;
-            }
-            if (ordered) return new HtmlRenderSemanticGroup(this, X, Y, LayoutY, paintOrder, pending: null, ownVisuals);
+            if (IsInPaintOrder(ownVisuals)) return new HtmlRenderSemanticGroup(this, X, Y, LayoutY, paintOrder, pending: null, ownVisuals);
         }
         return new HtmlRenderSemanticGroup(this, X + offsetX, Y + offsetY, LayoutY, paintOrder, pending: null, OrderVisuals(visuals));
+    }
+
+    /// <summary>This group with another place among its siblings. Packed children that are in paint order stay packed.</summary>
+    internal HtmlRenderVisual WithPaintOrder(int paintOrder) {
+        PendingVisuals? pending = Volatile.Read(ref _pending);
+        // Reading a pending step numbers the children by position.
+        bool staysPacked = pending is { Source: HtmlRenderPackedVisuals } && (pending.Offsets.Length > 0 || IsInPaintOrder(Visuals));
+        return CopyStackingContextTo(staysPacked
+            ? new HtmlRenderSemanticGroup(this, X, Y, LayoutY, paintOrder, pending, visuals: null)
+            : ProjectPaint(Visuals, 0D, 0D, paintOrder));
+    }
+
+    private static bool IsInPaintOrder(IReadOnlyList<HtmlRenderVisual> visuals) {
+        for (int index = 1; index < visuals.Count; index++) if (visuals[index - 1].PaintOrder > visuals[index].PaintOrder) return false;
+        return true;
     }
 
     private static ReadOnlyCollection<HtmlRenderVisual> OrderVisuals(IEnumerable<HtmlRenderVisual> visuals) {
         ArgumentNullException.ThrowIfNull(visuals);
         HtmlRenderVisual[] materialized = visuals.ToArray();
-        bool ordered = true;
-        for (int index = 1; index < materialized.Length; index++) {
-            if (materialized[index - 1].PaintOrder <= materialized[index].PaintOrder) continue;
-            ordered = false;
-            break;
-        }
-        return new(ordered ? materialized : materialized.OrderBy(item => item.PaintOrder).ToArray());
+        return new(IsInPaintOrder(materialized) ? materialized : materialized.OrderBy(item => item.PaintOrder).ToArray());
     }
 }

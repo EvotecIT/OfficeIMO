@@ -252,24 +252,25 @@ internal static partial class OfficeWebpCodec {
         bool alphaPlane = false) {
         try {
             int pixelCount = rgba.Length / 4;
-            if (pixelCount > Vp8lCompressionMaximumPixels) return null;
             cancellationToken.ThrowIfCancellationRequested();
             Vp8lEncoderSettings settings = alphaPlane && effort == OfficeImageEncodingEffort.Balanced
                 ? Vp8lEncoderSettings.ForAlphaPlane() : Vp8lEncoderSettings.For(effort);
             // A stream no smaller than the literal one is useless, so that size bounds the writer.
             int maximumBytes = checked(rgba.Length + 1024);
             bool small = pixelCount <= 1 << 16;
-            if (!FitsWorkingSet(settings)) {
-                // Smallest charges for more entropy tiles; when only that does not fit, Balanced may.
-                if (effort != OfficeImageEncodingEffort.Smallest) return null;
-                effort = OfficeImageEncodingEffort.Balanced;
-                settings = Vp8lEncoderSettings.For(effort);
-                if (!FitsWorkingSet(settings)) return null;
+            if (pixelCount > Vp8lCompressionMaximumPixels || !FitsWorkingSet(settings)) {
+                // Larger than one parse may be, or little memory left.
+                long available = OfficeRasterGuards.MaxDecodedBytes - 4096L -
+                    checked(rgba.LongLength + metadataBytes + additionalRetainedManagedBytes);
+                // Smallest keeps more tile histograms; when only those do not fit, Balanced may.
+                if (effort == OfficeImageEncodingEffort.Smallest && LayOutVp8lBands(width, height, settings.EntropyTiles, available / 2) == null)
+                    settings = Vp8lEncoderSettings.For(OfficeImageEncodingEffort.Balanced);
+                return EncodeVp8lBands(rgba, width, height, hasAlpha, settings, available, maximumBytes, cancellationToken, checkpointObserver);
             }
 
             using var workspace = new Vp8lWorkspace(pixelCount);
             var pixels = new uint[pixelCount];
-            FillVp8lSourcePixels(rgba, pixels, cancellationToken, checkpointObserver);
+            FillVp8lSourcePixels(rgba, 0, pixels, 0, pixelCount, cancellationToken, checkpointObserver);
             byte[]? best = EncodeVp8lEffort(pixels, width, height, hasAlpha, settings,
                 effort == OfficeImageEncodingEffort.Balanced && small, maximumBytes, workspace, cancellationToken, out Vp8lLayout layout);
             if (effort == OfficeImageEncodingEffort.Smallest) {
@@ -291,20 +292,21 @@ internal static partial class OfficeWebpCodec {
             }
 
             bool FitsWorkingSet(Vp8lEncoderSettings candidate) {
-                // Peak, during the cost-based parse: source and residual pixels (8 bytes a pixel), per-pixel
-                // matches (6), path costs and steps (10), the parse (8) and a finished candidate (4), with
-                // margin; the stream writer later needs less. Tile histograms and their clusters, the hash
-                // chain heads and the distance-code table come on top.
-                long entropyTiles = candidate.EntropyTiles <= 1 ? 1 :
-                    Math.Min(candidate.EntropyTiles, (long)DivideRoundUp(width, 4) * DivideRoundUp(height, 4));
-                long compressionBytes = checked(40L * pixelCount + entropyTiles * 18_500L +
-                    (4L << GetVp8lMatchHashBits(pixelCount)) + 32L * width + 256L * 1024L);
-                return IsEncodingWorkingSetWithinLimit(rgba.LongLength, literalFileLength, compressionBytes,
+                return IsEncodingWorkingSetWithinLimit(rgba.LongLength, literalFileLength, GetVp8lWorkingBytes(width, height, candidate.EntropyTiles),
                     metadataBytes, additionalRetainedManagedBytes);
             }
         } catch (OverflowException) {
             return null;
         }
+    }
+
+    // Peak, during the cost-based parse: source and residual pixels (8 bytes a pixel), per-pixel matches (6), path costs and
+    // steps (10), the parse (8) and a finished candidate (4), with margin; the stream writer later needs less. Tile histograms
+    // and their clusters, the hash chain heads and the distance-code table come on top.
+    private static long GetVp8lWorkingBytes(int width, int height, int entropyTiles) {
+        int pixels = checked(width * height);
+        long tiles = entropyTiles <= 1 ? 1 : Math.Min(entropyTiles, (long)DivideRoundUp(width, 4) * DivideRoundUp(height, 4));
+        return checked(40L * pixels + tiles * 18_500L + (4L << GetVp8lMatchHashBits(pixels)) + 32L * width + 256L * 1024L);
     }
 
     /// <summary>
@@ -348,18 +350,7 @@ internal static partial class OfficeWebpCodec {
                 cancellationToken);
         }
 
-        // Without tokens every pixel is a literal.
-        Vp8lTokens? tokens;
-        int cacheBits;
-        if (settings.ParsePasses > 0) {
-            tokens = CreateVp8lCostedTokens(residuals, width, settings, prediction.LiteralsPay, workspace, cancellationToken, out cacheBits);
-        } else {
-            tokens = prediction.LiteralsPay ? null
-                : CreateVp8lTokens(residuals, width, settings.MatchAttempts, workspace, cancellationToken);
-            cacheBits = SelectVp8lCacheBits(tokens, residuals, settings.MaximumCacheBits, workspace, cancellationToken, out _,
-                settings.QuickCacheChoice);
-        }
-
+        Vp8lTokens? tokens = ParseVp8lResiduals(residuals, width, settings, prediction.LiteralsPay, null, workspace, cancellationToken, out int cacheBits);
         Vp8lEntropyPlan plan = settings.EntropyTiles > 1
             ? CreateVp8lEntropyPlan(tokens, residuals, width, height, cacheBits, settings.EntropyTiles,
                 settings.ExactClusters, cancellationToken)
@@ -380,28 +371,11 @@ internal static partial class OfficeWebpCodec {
         byte[]? WriteStream(Vp8lEntropyPlan streamPlan, int limit) {
             try {
                 var writer = new Vp8lBitWriter(Math.Min(limit, Math.Max(4096, (tokens?.Count ?? residuals.Length) * 2)), limit);
-                writer.WriteBits(0x2F, 8);
-                writer.WriteBits((uint)(width - 1), 14);
-                writer.WriteBits((uint)(height - 1), 14);
-                writer.WriteBits(hasAlpha ? 1U : 0U, 1);
-                writer.WriteBits(0, 3);
-                if (transformed) {
-                    // Transforms are listed in encoding order; the decoder undoes them in reverse.
-                    writer.WriteBits(1, 1);
-                    writer.WriteBits(0, 2);
-                    writer.WriteBits((uint)(predictorBits - 2), 3);
-                    WriteVp8lSubImage(writer, predictors, DivideRoundUp(width, 1 << predictorBits), cancellationToken);
-                }
-                if (subtractGreen) {
-                    writer.WriteBits(1, 1);
-                    writer.WriteBits(2, 2);
-                }
-                if (colors.Length != 0) {
-                    writer.WriteBits(1, 1);
-                    writer.WriteBits(1, 2);
-                    writer.WriteBits((uint)(colorBits - 2), 3);
-                    WriteVp8lSubImage(writer, colors, DivideRoundUp(width, 1 << colorBits), cancellationToken);
-                }
+                WriteVp8lHeader(writer, width, height, hasAlpha);
+                // Transforms are listed in encoding order; the decoder undoes them in reverse.
+                if (transformed) WriteVp8lMapTransform(writer, 0, predictors, width, predictorBits, cancellationToken);
+                if (subtractGreen) WriteVp8lTransform(writer, 2);
+                if (colors.Length != 0) WriteVp8lMapTransform(writer, 1, colors, width, colorBits, cancellationToken);
                 writer.WriteBits(0, 1);
                 WriteVp8lImage(writer, residuals, width, tokens, cacheBits, streamPlan, mainImage: true, cancellationToken);
                 return writer.ToArray();
@@ -409,6 +383,38 @@ internal static partial class OfficeWebpCodec {
                 return null;
             }
         }
+    }
+
+    /// <summary>Copies and literals for the residuals; null stands for one literal per pixel.</summary>
+    private static Vp8lTokens? ParseVp8lResiduals(uint[] residuals, int width, Vp8lEncoderSettings settings, bool literalsPay, int? fixedCacheBits,
+        Vp8lWorkspace workspace, CancellationToken cancellationToken, out int cacheBits) {
+        if (settings.ParsePasses > 0) {
+            return CreateVp8lCostedTokens(residuals, width, settings, literalsPay, workspace, cancellationToken, out cacheBits, fixedCacheBits);
+        }
+        Vp8lTokens? tokens = literalsPay ? null : CreateVp8lTokens(residuals, width, settings.MatchAttempts, workspace, cancellationToken);
+        cacheBits = fixedCacheBits ?? SelectVp8lCacheBits(tokens, residuals, settings.MaximumCacheBits, workspace, cancellationToken, out _,
+            settings.QuickCacheChoice);
+        return tokens;
+    }
+
+    private static void WriteVp8lHeader(ILsbBitWriter writer, int width, int height, bool hasAlpha) {
+        writer.WriteBits(0x2F, 8);
+        writer.WriteBits((uint)(width - 1), 14);
+        writer.WriteBits((uint)(height - 1), 14);
+        writer.WriteBits(hasAlpha ? 1U : 0U, 1);
+        writer.WriteBits(0, 3);
+    }
+
+    private static void WriteVp8lTransform(ILsbBitWriter writer, uint type) {
+        writer.WriteBits(1, 1);
+        writer.WriteBits(type, 2);
+    }
+
+    /// <summary>Writes a predictor (0) or color (1) transform with its map of one pixel per tile.</summary>
+    private static void WriteVp8lMapTransform(ILsbBitWriter writer, uint type, uint[] map, int width, int bits, CancellationToken cancellationToken) {
+        WriteVp8lTransform(writer, type);
+        writer.WriteBits((uint)(bits - 2), 3);
+        WriteVp8lSubImage(writer, map, DivideRoundUp(width, 1 << bits), cancellationToken);
     }
 
     private static bool ShouldSubtractVp8lGreenFromPixels(uint[] pixels, CancellationToken cancellationToken) {
@@ -438,35 +444,45 @@ internal static partial class OfficeWebpCodec {
 
     private static void WriteVp8lImage(ILsbBitWriter writer, uint[] pixels, int width, Vp8lTokens? tokens, int cacheBits,
         Vp8lEntropyPlan plan, bool mainImage, CancellationToken cancellationToken) {
+        WriteVp8lCacheBits(writer, cacheBits);
+        if (mainImage) WriteVp8lTileGroups(writer, plan.TileGroups, plan.Bits, plan.Columns, cancellationToken);
+        Vp8lCodebook[] codes = WriteVp8lCodes(writer, plan.Groups, cancellationToken);
+        var visitor = new Vp8lTokenWriter(writer, plan, width, codes);
+        ReplayVp8lTokens(tokens, pixels, cacheBits, ref visitor, cancellationToken);
+    }
+
+    private static void WriteVp8lCacheBits(ILsbBitWriter writer, int cacheBits) {
         writer.WriteBits(cacheBits == 0 ? 0U : 1U, 1);
         if (cacheBits != 0) writer.WriteBits((uint)cacheBits, 4);
-        if (mainImage) {
-            if (plan.TileGroups == null) {
-                writer.WriteBits(0, 1);
-            } else {
-                writer.WriteBits(1, 1);
-                writer.WriteBits((uint)(plan.Bits - 2), 3);
-                var groupImage = new uint[plan.TileGroups.Length];
-                for (int index = 0; index < groupImage.Length; index++) {
-                    int group = plan.TileGroups[index];
-                    groupImage[index] = 0xFF000000U | (uint)(group >> 8) << 16 | (uint)(group & 255) << 8;
-                }
-                WriteVp8lSubImage(writer, groupImage, plan.Columns, cancellationToken);
-            }
-        }
+    }
 
-        var codes = new Vp8lCodebook[plan.Groups.Length * 5];
-        for (int group = 0; group < plan.Groups.Length; group++) {
+    /// <summary>Writes the image that names the prefix-code group of each tile, or that there is only one group.</summary>
+    private static void WriteVp8lTileGroups(ILsbBitWriter writer, int[]? tileGroups, int bits, int columns, CancellationToken cancellationToken) {
+        if (tileGroups == null) {
+            writer.WriteBits(0, 1);
+            return;
+        }
+        writer.WriteBits(1, 1);
+        writer.WriteBits((uint)(bits - 2), 3);
+        var groupImage = new uint[tileGroups.Length];
+        for (int index = 0; index < groupImage.Length; index++) {
+            int group = tileGroups[index];
+            groupImage[index] = 0xFF000000U | (uint)(group >> 8) << 16 | (uint)(group & 255) << 8;
+        }
+        WriteVp8lSubImage(writer, groupImage, columns, cancellationToken);
+    }
+
+    private static Vp8lCodebook[] WriteVp8lCodes(ILsbBitWriter writer, Vp8lHistogram[] groups, CancellationToken cancellationToken) {
+        var codes = new Vp8lCodebook[groups.Length * 5];
+        for (int group = 0; group < groups.Length; group++) {
             cancellationToken.ThrowIfCancellationRequested();
             for (int alphabet = 0; alphabet < 5; alphabet++) {
-                byte[] lengths = OfficeHuffmanCodeLengths.Create(plan.Groups[group].Alphabet(alphabet), 15);
+                byte[] lengths = OfficeHuffmanCodeLengths.Create(groups[group].Alphabet(alphabet), 15);
                 WriteVp8lHuffmanTree(writer, lengths);
                 codes[group * 5 + alphabet] = new Vp8lCodebook(lengths);
             }
         }
-
-        var visitor = new Vp8lTokenWriter(writer, plan, width, codes);
-        ReplayVp8lTokens(tokens, pixels, cacheBits, ref visitor, cancellationToken);
+        return codes;
     }
 
     private struct Vp8lTokenWriter : IVp8lTokenVisitor {
@@ -582,6 +598,11 @@ internal static partial class OfficeWebpCodec {
             AddByte((byte)_buffer);
             _buffer = 0;
             _bitCount = 0;
+        }
+
+        internal Vp8lBits ToBits() {
+            long bits = _count * 8L + _bitCount;
+            return new Vp8lBits(ToArray(), bits);
         }
 
         internal byte[] ToArray() {

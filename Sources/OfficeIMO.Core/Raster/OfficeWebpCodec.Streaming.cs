@@ -7,13 +7,13 @@ namespace OfficeIMO.Drawing;
 internal static partial class OfficeWebpCodec {
     private const int LiteralStreamBufferSize = 16 * 1024;
     /// <summary>Encodes an RGBA image directly to a caller-owned writable stream.</summary>
-    /// <remarks>The destination remains open. Uses bounded VP8L compression, with literal fallback when its pixel or memory ceiling is exceeded.</remarks>
+    /// <remarks>The destination remains open. Uses bounded VP8L compression, in bands of rows for large images, with literal fallback when memory does not suffice.</remarks>
     public static void EncodeTo(OfficeRasterImage image, Stream destination) {
         EncodeStreaming(image, destination, includeResolutionMetadata: false, 96D, 96D, CancellationToken.None);
     }
 
     /// <summary>Encodes an RGBA image with Exif resolution metadata directly to a writable stream.</summary>
-    /// <remarks>The destination remains open. Uses bounded VP8L compression, with literal fallback when its pixel or memory ceiling is exceeded.</remarks>
+    /// <remarks>The destination remains open. Uses bounded VP8L compression, in bands of rows for large images, with literal fallback when memory does not suffice.</remarks>
     public static void EncodeTo(
         OfficeRasterImage image,
         Stream destination,
