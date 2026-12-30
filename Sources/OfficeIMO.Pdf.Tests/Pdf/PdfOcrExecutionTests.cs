@@ -69,6 +69,24 @@ public class PdfOcrExecutionTests {
         Assert.Equal(7, failure.FailedPages.Count);
     }
 
+    [Fact]
+    public async Task Ocr_KeepsCallingAWorkingEngineAfterPagesThatAreTooLarge() {
+        var engine = new DelegateOcrEngine("working", (_, _) => Task.FromResult(new OcrResult()),
+            new OcrEngineCapabilities { SupportedMediaTypes = new[] { "image/png" } });
+        var document = PdfDocument.Create();
+        for (int page = 1; page <= 6; page++) {
+            if (page > 1) document.PageBreak();
+            document.Paragraph(p => p.AddText("Page"));
+            if (page is > 1 and < 6) document.Paragraph(p => p.AddText("Second block"));
+        }
+
+        var failure = await Assert.ThrowsAsync<PdfOcrIncompleteException>(() => document.ReadWithOcrAsync(engine,
+            new PdfOcrMergeOptions { Dpi = 36, MaxNativeTextBlocksPerPage = 1 }));
+
+        Assert.Equal(new[] { 1, 6 }, failure.Result.Pages.Select(page => page.PageNumber));
+        Assert.Equal(new[] { 2, 3, 4, 5 }, failure.FailedPages.Keys.OrderBy(page => page));
+    }
+
     private static PdfDocument Pages(int count) {
         var document = PdfDocument.Create();
         for (int page = 1; page <= count; page++) {

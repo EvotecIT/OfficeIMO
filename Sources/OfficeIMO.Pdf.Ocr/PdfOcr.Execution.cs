@@ -101,7 +101,6 @@ internal static partial class PdfOcr {
         void RecordFailure(int pageNumber, Exception exception) {
             Interlocked.CompareExchange(ref firstFailure, ExceptionDispatchInfo.Capture(exception), null);
             failures.TryAdd(pageNumber, exception);
-            Interlocked.Increment(ref consecutiveFailures);
         }
 
         async Task RecognizePageAsync(int index, OcrRequest request, IReadOnlyList<string> renderDiagnostics,
@@ -111,7 +110,15 @@ internal static partial class PdfOcr {
                 if (prepared.HasGeometryTransform) {
                     prepared.RecognitionWidth = request.Region!.Width; prepared.RecognitionHeight = request.Region.Height;
                 }
-                OcrResult recognized = await RecognizeWithLifetimeAsync(engine, request, options, workCancellation.Token).ConfigureAwait(false);
+                OcrResult recognized;
+                try {
+                    recognized = await RecognizeWithLifetimeAsync(engine, request, options, workCancellation.Token).ConfigureAwait(false);
+                    Interlocked.Exchange(ref consecutiveFailures, 0);
+                } catch (Exception exception) when (IsPageFailure(exception)) {
+                    // Only the provider's own failures count. A page that is too large says nothing about the provider.
+                    Interlocked.Increment(ref consecutiveFailures);
+                    throw;
+                }
                 ProjectedOcrResult projected = ProjectResult(recognized, request, engine.Id, options, workCancellation.Token, prepared);
                 if (renderDiagnostics.Count > 0 || prepared.Diagnostics.Count > 0) {
                     var diagnostics = new List<string>(renderDiagnostics);
@@ -126,7 +133,6 @@ internal static partial class PdfOcr {
                         Array.AsReadOnly(prepared.ProviderDiagnostics.Concat(projected.ProviderDiagnostics).ToArray()));
                 }
                 results[index] = MergePage(nativePage, nativeBounds, projected, options, workCancellation.Token, prepared);
-                Interlocked.Exchange(ref consecutiveFailures, 0);
             } catch (Exception exception) when (IsPageFailure(exception)) {
                 RecordFailure(request.PageNumber!.Value, exception);
             }

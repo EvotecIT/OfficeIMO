@@ -55,6 +55,21 @@ Describe 'Inputs that share an output name' {
         (Get-FileHash -LiteralPath $other).Hash | Should -Be $before
     }
 
+    It 'does not let a split part replace a document selected through a link' {
+        $folder = Join-Path $TestDrive 'split-links'
+        New-Item -ItemType Directory -Path $folder | Out-Null
+        $target = Join-Path $folder 'report-1.pdf'
+        Copy-Item -LiteralPath $pdfs[0] -Destination $target
+        $link = Join-Path $folder 'report.pdf'
+        try { New-Item -ItemType SymbolicLink -Path $link -Target $target -ErrorAction Stop | Out-Null }
+        catch { Set-ItResult -Skipped -Because 'this account cannot create symbolic links'; return }
+        $before = (Get-FileHash -LiteralPath $target).Hash
+
+        Split-OfficeDocument -Path $link -OutputDirectory $folder -ErrorAction SilentlyContinue -ErrorVariable failure | Out-Null
+        "$failure" | Should -BeLike '*would overwrite an input document*report-1.pdf*'
+        (Get-FileHash -LiteralPath $target).Hash | Should -Be $before
+    }
+
     It 'gives a conversion plan and its run the same answer' {
         $out = Join-Path $TestDrive 'converted'
         $plan = Convert-OfficeDocument -Path $notes -To Pdf -OutputDirectory $out -Plan -ErrorAction SilentlyContinue
