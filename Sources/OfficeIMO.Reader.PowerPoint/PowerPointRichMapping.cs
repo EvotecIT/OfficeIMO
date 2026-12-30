@@ -371,7 +371,7 @@ internal static partial class PowerPointRichMapping {
     private static void WritePowerPointChartValues(Utf8JsonWriter writer, string propertyName, IReadOnlyList<double> values) {
         writer.WritePropertyName(propertyName);
         writer.WriteStartArray();
-        foreach (double value in values) writer.WriteNumberValue(value);
+        foreach (double value in values) ReaderJsonWriter.WriteNumberValue(writer, value);
         writer.WriteEndArray();
     }
 

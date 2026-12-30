@@ -48,7 +48,7 @@ public sealed class PowerPointCompatibilityRoundTripTests {
         PowerPointPartRef part = reopened.Slides[0].PartRef;
         Assert.Single(part.Root.Descendants(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent"));
         var (owner, id, _) = Assert.Single(PowerPointImageAssets.Enumerate(part, includeNotes: false, CancellationToken.None));
-        var (alt, title, hidden, _) = Assert.Single(PowerPointImageAssets.Placements(owner, id));
+        var (alt, title, hidden, _) = Assert.Single(PowerPointImageAssets.Placements(owner)[id]);
         Assert.Equal(expectedLabel + " description", alt);
         Assert.Equal(expectedLabel + " title", title);
         Assert.True(hidden);

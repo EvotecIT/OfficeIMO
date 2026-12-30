@@ -39,7 +39,10 @@ public sealed class ReaderDefaultOptionsTests {
                     case "async-bytes": await reader.ReadDocumentAsync(bytes, "source.txt", options); break;
                     case "incremental-path": reader.Enumerate(path, options).ToArray(); break;
                     case "incremental-stream": reader.Enumerate(stream, "source.txt", options).ToArray(); break;
-                    case "ordered-batch": await reader.ReadDocumentsAsync(new[] { path }, options); break;
+                    case "ordered-batch":
+                        try { await reader.ReadDocumentsAsync(new[] { path }, options); }
+                        catch (ReaderBatchReadException exception) { throw exception.InnerException!; }
+                        break;
                     case "detailed-batch":
                         var detailed = await reader.ReadOutcomesAsync(new[] { path }, options);
                         var detailedError = detailed[0].Error;

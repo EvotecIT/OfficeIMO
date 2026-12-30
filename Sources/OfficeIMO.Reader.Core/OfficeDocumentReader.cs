@@ -159,27 +159,6 @@ public sealed partial class OfficeDocumentReader {
     }
 
     /// <summary>
-    /// Asynchronously reads a bounded set of files. Results retain the input path order.
-    /// </summary>
-    public async Task<IReadOnlyList<OfficeDocumentReadResult>> ReadDocumentsAsync(
-        IEnumerable<string> paths,
-        ReaderOptions? options = null,
-        ReaderBatchOptions? batchOptions = null,
-        CancellationToken cancellationToken = default) {
-        options = NormalizeReadOptions(options);
-        using var readScope = ReaderReadScope.Enter(options);
-        var policy = new ReaderBatchReadPolicy(options, batchOptions);
-        return await ReaderBatchExecutor.ExecuteAsync(
-            paths,
-            policy.BatchOptions,
-            MaxConcurrentReads,
-            MaxConcurrentReads,
-            (index, path, token) => policy.ReadAsync(path, ReadDocumentAsync, token),
-            onCompleted: null,
-            cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>
     /// Enumerates a folder using this reader's registered extensions and handlers.
     /// </summary>
     public IEnumerable<ReaderChunk> EnumerateFolder(

@@ -123,7 +123,8 @@ public static partial class OfficeDocumentReadResultJson {
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
             PropertyNameCaseInsensitive = propertyNameCaseInsensitive,
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            WriteIndented = indented
+            WriteIndented = indented,
+            Converters = { ReaderJsonNumberConverter.Instance }
         });
     }
 

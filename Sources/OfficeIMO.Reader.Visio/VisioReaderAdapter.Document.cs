@@ -151,8 +151,8 @@ internal static partial class VisioReaderAdapter {
             writer.WriteStartObject();
             writer.WriteNumber("id", page.Id);
             writer.WriteString("name", page.Name);
-            writer.WriteNumber("width", page.WidthInches);
-            writer.WriteNumber("height", page.HeightInches);
+            ReaderJsonWriter.WriteNumber(writer, "width", page.WidthInches);
+            ReaderJsonWriter.WriteNumber(writer, "height", page.HeightInches);
             WriteVisioStringArray(writer, "layers", page.Layers);
             writer.WriteEndObject();
 
@@ -166,11 +166,11 @@ internal static partial class VisioReaderAdapter {
                 writer.WriteString("type", shape.Type);
                 writer.WriteString("master", shape.MasterNameU);
                 writer.WriteString("parentId", shape.ParentId);
-                writer.WriteNumber("x", shape.PinXInches);
-                writer.WriteNumber("y", shape.PinYInches);
-                writer.WriteNumber("width", shape.WidthInches);
-                writer.WriteNumber("height", shape.HeightInches);
-                writer.WriteNumber("angle", shape.Angle);
+                ReaderJsonWriter.WriteNumber(writer, "x", shape.PinXInches);
+                ReaderJsonWriter.WriteNumber(writer, "y", shape.PinYInches);
+                ReaderJsonWriter.WriteNumber(writer, "width", shape.WidthInches);
+                ReaderJsonWriter.WriteNumber(writer, "height", shape.HeightInches);
+                ReaderJsonWriter.WriteNumber(writer, "angle", shape.Angle);
                 WriteVisioStringArray(writer, "layers", shape.Layers);
                 WriteVisioShapeData(writer, shape.ShapeData);
                 writer.WriteEndObject();
@@ -184,16 +184,16 @@ internal static partial class VisioReaderAdapter {
                 writer.WriteString("id", connector.Id);
                 writer.WriteString("source", connector.FromId);
                 writer.WriteString("target", connector.ToId);
-                writer.WriteNumber("startX", connector.StartPoint.X); writer.WriteNumber("startY", connector.StartPoint.Y);
-                writer.WriteNumber("endX", connector.EndPoint.X); writer.WriteNumber("endY", connector.EndPoint.Y);
+                ReaderJsonWriter.WriteNumber(writer, "startX", connector.StartPoint.X); ReaderJsonWriter.WriteNumber(writer, "startY", connector.StartPoint.Y);
+                ReaderJsonWriter.WriteNumber(writer, "endX", connector.EndPoint.X); ReaderJsonWriter.WriteNumber(writer, "endY", connector.EndPoint.Y);
                 writer.WriteString("kind", connector.Kind);
                 writer.WriteString("label", connector.Label);
                 writer.WritePropertyName("waypoints");
                 writer.WriteStartArray();
                 foreach (VisioInspectionWaypointSnapshot point in connector.Waypoints) {
                     writer.WriteStartObject();
-                    writer.WriteNumber("x", point.XInches);
-                    writer.WriteNumber("y", point.YInches);
+                    ReaderJsonWriter.WriteNumber(writer, "x", point.XInches);
+                    ReaderJsonWriter.WriteNumber(writer, "y", point.YInches);
                     writer.WriteEndObject();
                 }
                 writer.WriteEndArray();

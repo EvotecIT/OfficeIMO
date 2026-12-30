@@ -24,7 +24,8 @@ public sealed class ReaderOptions {
 
     /// <summary>
     /// Creates explicit bounded ingestion defaults: 64 MiB input, 50,000 chunks, 32 Mi characters,
-    /// 100,000 blocks, 512 assets/128 MiB asset payload, and 2,000 nested inputs/256 MiB at depth 8.
+    /// 100,000 blocks, 512 assets/128 MiB asset payload, 2,000 nested inputs/256 MiB at depth 8, and 10,000 files or
+    /// entries of one folder.
     /// Format-specific security limits continue to apply. Tune these budgets to the host workload.
     /// </summary>
     public static ReaderOptions CreateSafeIngestion() => new ReaderOptions {
@@ -33,6 +34,11 @@ public sealed class ReaderOptions {
         OpenXmlMaxCharactersInPart = SafeXmlCharacters,
         OpenXmlMaxPartUncompressedBytes = 32L * 1024 * 1024,
         OpenXmlMaxTotalUncompressedBytes = 128L * 1024 * 1024,
+        MaxOpenXmlImageAssets = 512,
+        MaxOpenXmlImagePlacementsPerRelationship = 256,
+        MaxOpenXmlImageAssetBytes = 32L * 1024 * 1024,
+        MaxOpenXmlImageTotalAssetBytes = 128L * 1024 * 1024,
+        FolderOptions = new ReaderFolderOptions { MaxFiles = 10_000, MaxTraversalEntries = 10_000 },
         ResourceLimits = new ReaderResourceLimits {
             MaxChunks = 50_000, MaxChunkCharacters = 32L * 1024 * 1024, MaxBlocks = 100_000,
             MaxAssets = 512, MaxAssetBytes = 128L * 1024 * 1024,
@@ -46,10 +52,10 @@ public sealed class ReaderOptions {
     internal const int DefaultDetectionMaxContainerEntries = 512;
     internal const int MaxDetectionProbeBytes = 4 * 1024 * 1024;
     internal const int MaxDetectionContainerEntries = 4096;
-    internal const int DefaultMaxOpenXmlImageAssets = 512;
-    internal const int DefaultMaxOpenXmlImagePlacementsPerRelationship = 256;
-    internal const long DefaultMaxOpenXmlImageAssetBytes = 32L * 1024L * 1024L;
-    internal const long DefaultMaxOpenXmlImageTotalAssetBytes = 128L * 1024L * 1024L;
+    internal const int DefaultMaxOpenXmlImageAssets = 100_000;
+    internal const int DefaultMaxOpenXmlImagePlacementsPerRelationship = 10_000;
+    internal const long DefaultMaxOpenXmlImageAssetBytes = 64L * 1024L * 1024L;
+    internal const long DefaultMaxOpenXmlImageTotalAssetBytes = 512L * 1024L * 1024L;
 
     /// <summary>
     /// Optional maximum input size in bytes enforced by <see cref="OfficeDocumentReader"/> when reading from a file or seekable stream.
@@ -92,8 +98,9 @@ public sealed class ReaderOptions {
     public long? OpenXmlMaxTotalUncompressedBytes { get; set; }
 
     /// <summary>
-    /// OpenXML security: maximum image asset entries emitted from an Office package.
-    /// When null, no image asset entry limit is enforced.
+    /// OpenXML security: maximum image asset entries emitted from an Office package. Default: 100,000.
+    /// When null, no image asset entry limit is enforced. Pictures beyond the limit are left out with a
+    /// <see cref="OfficeDocumentDiagnosticCategory.Limit"/> warning; the text and the other pictures are kept.
     /// </summary>
     public int? MaxOpenXmlImageAssets { get; set; } = DefaultMaxOpenXmlImageAssets;
 
@@ -103,21 +110,21 @@ public sealed class ReaderOptions {
     public string? OpenPassword { get; set; }
 
     /// <summary>
-    /// OpenXML security: maximum placements emitted for one image relationship.
-    /// When null, no per-relationship placement limit is enforced.
+    /// OpenXML security: maximum placements emitted for one image relationship. Default: 10,000.
+    /// When null, no per-relationship placement limit is enforced. Further placements are left out with a warning.
     /// </summary>
     public int? MaxOpenXmlImagePlacementsPerRelationship { get; set; } = DefaultMaxOpenXmlImagePlacementsPerRelationship;
 
     /// <summary>
-    /// OpenXML security: maximum bytes read from a single image part.
-    /// When null, no individual image payload limit is enforced.
+    /// OpenXML security: maximum bytes read from a single image part. Default: 64 MiB.
+    /// When null, no individual image payload limit is enforced. A larger picture is listed without its content, with a warning.
     /// </summary>
     public long? MaxOpenXmlImageAssetBytes { get; set; } = DefaultMaxOpenXmlImageAssetBytes;
 
     /// <summary>
-    /// OpenXML security: maximum unique image payload bytes retained while extracting assets.
+    /// OpenXML security: maximum unique image payload bytes retained while extracting assets. Default: 512 MiB per document.
     /// Repeated placements of the same image part count once toward this limit.
-    /// When null, no total image payload limit is enforced.
+    /// When null, no total image payload limit is enforced. Pictures beyond the limit are listed without their content, with a warning.
     /// </summary>
     public long? MaxOpenXmlImageTotalAssetBytes { get; set; } = DefaultMaxOpenXmlImageTotalAssetBytes;
 
@@ -191,7 +198,7 @@ public sealed class ReaderOptions {
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class ReaderFolderOptions {
-    internal const int DefaultMaxFiles = 10_000;
+    internal const int MaxLinkedTraversalEntries = 1_000_000;
 
     /// <summary>
     /// When true, enumerates all subdirectories. Default: true.
@@ -199,15 +206,18 @@ public sealed class ReaderFolderOptions {
     public bool Recurse { get; set; } = true;
 
     /// <summary>
-    /// Maximum number of supported files read. Default: 10,000. A folder read that leaves files out adds a warning to the
-    /// last document and chunk it returns.
+    /// Maximum number of supported files read. There is no limit by default. A folder read that leaves files out adds a
+    /// warning to the last document and chunk it returns. <see cref="OfficeDocumentReader.EnumerateDocumentPathOutcomes"/>
+    /// reports the limit when only paths are listed.
     /// </summary>
-    public int MaxFiles { get; set; } = DefaultMaxFiles;
+    public int MaxFiles { get; set; } = int.MaxValue;
 
     /// <summary>
-    /// Maximum raw file-system entries inspected before filtering and deterministic sorting. Default: 10,000.
+    /// Maximum raw file-system entries inspected before filtering and deterministic sorting. There is no limit by default,
+    /// except 1,000,000 entries when <see cref="SkipReparsePoints"/> is false, because links can form a loop. A folder with
+    /// more entries is refused before its first file is read.
     /// </summary>
-    public int MaxTraversalEntries { get; set; } = 10_000;
+    public int MaxTraversalEntries { get; set; } = int.MaxValue;
 
     /// <summary>
     /// Optional maximum total bytes accepted for parsing across the folder operation.
