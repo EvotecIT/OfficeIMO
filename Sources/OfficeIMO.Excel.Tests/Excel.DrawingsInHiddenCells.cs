@@ -370,6 +370,7 @@ public class ExcelDrawingsInHiddenCellsTests {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Report");
             sheet.Cell(1, 1).Value("Cell");
+            const double sideMargin = 50.4D; // The 0.7 inch that a sheet without margins has.
             sheet.PageSetup.Header.Left.Text = text;
             sheet.PageSetup.Footer.Center.Text = text;
             using var output = new MemoryStream();
@@ -380,7 +381,7 @@ public class ExcelDrawingsInHiddenCellsTests {
                 .GroupBy(word => Math.Round(word.Letters[0].StartBaseLine.Y, 1)).OrderByDescending(line => line.Key)
                 .Select(line => (string.Join(" ", line.OrderBy(word => word.BoundingBox.Left).Select(word => word.Text)), line.Key,
                     line.Min(word => word.BoundingBox.Left), line.Max(word => word.BoundingBox.Right))).ToArray();
-            return (lines.Where(line => line.Key > page.Height / 2D).ToArray(), lines.Where(line => line.Key < page.Height / 2D).ToArray(), sheet.PageSetup.Margins.Left.ToPoints(), page.Width - sheet.PageSetup.Margins.Right.ToPoints());
+            return (lines.Where(line => line.Key > page.Height / 2D).ToArray(), lines.Where(line => line.Key < page.Height / 2D).ToArray(), sideMargin, page.Width - sideMargin);
         }
     }
 
