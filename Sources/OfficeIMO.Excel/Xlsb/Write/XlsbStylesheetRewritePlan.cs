@@ -103,7 +103,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 new Collection(626, 627, source.CellStyleFormats.Count, Entries("style formats", styleFormats, Items(expected, "cellStyleXfs", "xf"),
                     format => XlsbStylesheetPartWriter.CreateCellFormatRecord(format, isStyleFormat: true))),
                 new Collection(BrtBeginCellXfs, BrtEndCellXfs, source.CellFormats.Count, Entries("cell formats", cellFormats, Items(expected, "cellXfs", "xf"),
-                    format => XlsbStylesheetPartWriter.CreateCellFormatRecord(format))),
+                    format => XlsbStylesheetPartWriter.CreateCellFormatRecord(format, parent: XlsbStylesheetPartWriter.ParentFormat(format, styleFormats)))),
                 new Collection(BrtBeginDxfs, BrtEndDxfs, source.DifferentialFormats.Count, Entries("differential formats", differentialFormats, Items(expected, "dxfs", "dxf"),
                     Styles.XlsbDifferentialFormatCodec.CreateRecord, source.PartialDifferentialFormats))
             };

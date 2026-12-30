@@ -103,6 +103,50 @@ public sealed partial class ExcelXlsbLoadedEditsTests {
         }
     }
 
+    [Theory]
+    [InlineData(ExcelFileFormat.Xlsb, false)]
+    [InlineData(ExcelFileFormat.Xlsx, false)]
+    [InlineData(ExcelFileFormat.Xlsb, true)]
+    public void Imported_cells_keep_named_styles_and_store_only_real_differences_as_their_own(ExcelFileFormat format, bool otherFont) {
+        XNamespace main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        using ExcelDocument created = ExcelDocument.Create();
+        created.AddSheet("Origin");
+        using ExcelDocument other = Load(PackageEntries.RewriteXml(created.ToBytes(), "xl/styles.xml", root => {
+            if (otherFont) root.Descendants(main + "name").First().SetAttributeValue("val", "Courier New");
+        }));
+        ExcelSheet origin = other["Origin"];
+        origin.Cell(1, 1).Value("Plain");
+        origin.Cell(2, 1).Value("Styled");
+        origin.Cell(3, 1).Value("Direct").Bold(true).FillColor(OfficeColor.Yellow);
+        other.DefineNamedStyle("Theirs", new ExcelStyleDefinition { Italic = true, BackgroundColor = OfficeColor.Orange });
+        origin.ApplyNamedStyle("Theirs", "A2:A2");
+        byte[] source = Asset("XlsbCorpus", "excel-generated", "tables.xlsb");
+        using ExcelDocument document = Load(format == ExcelFileFormat.Xlsb ? source : ToXlsx(Load(source)));
+        var options = new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package };
+
+        document.ImportSheet(origin, "Imported", options: options);
+        document.ImportSheet(origin, "Again", options: options);
+        byte[] stored = format == ExcelFileFormat.Xlsb ? Save(document) : document.ToBytes();
+        using ExcelDocument saved = Load(stored);
+        XElement styles = PackageEntries.ReadXml(ToXlsx(saved), "xl/styles.xml").Root!;
+
+        string[] names = styles.Descendants(main + "cellStyle").Select(static style => (string)style.Attribute("name")!).ToArray();
+        Assert.Equal(new[] { "Normal", "Theirs" }, names);
+        Assert.Equal(2, styles.Element(main + "cellStyleXfs")!.Elements().Count());
+        // A source with another default font keeps it, and nothing else, as the plain cell's own.
+        Assert.Equal(new[] { otherFont ? "Normal: Font" : "Normal: ", "Theirs: Fill Font", "Normal: Fill Font" }, new[] { 1, 2, 3 }.Select(Stored));
+
+        string Stored(int row) {
+            XElement cell = PackageEntries.ReadXml(ToXlsx(saved), "xl/worksheets/sheet2.xml").Descendants(main + "c")
+                .Single(item => (string?)item.Attribute("r") == "A" + row);
+            XElement xf = styles.Element(main + "cellXfs")!.Elements().ElementAt((int?)cell.Attribute("s") ?? 0);
+            var own = xf.Attributes().Where(static item => item.Name.LocalName.StartsWith("apply", StringComparison.Ordinal) && item.Value is ("1" or "true"))
+                .Select(static item => item.Name.LocalName.Substring(5)).OrderBy(static item => item, StringComparer.Ordinal);
+            string parent = (string)styles.Descendants(main + "cellStyle").Single(style => (string?)style.Attribute("xfId") == (string?)xf.Attribute("xfId")).Attribute("name")!;
+            return parent + ": " + string.Join(" ", own);
+        }
+    }
+
     [Fact]
     public void A_dynamic_array_is_added_beside_pictures_in_cells() {
         byte[] source = Asset("XlsbCorpus", "excel-generated", "pictures-in-cells.xlsb");

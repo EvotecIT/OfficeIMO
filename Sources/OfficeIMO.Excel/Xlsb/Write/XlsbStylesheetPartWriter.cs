@@ -80,7 +80,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteCollection(output, BrtBeginCellStyleXfs, BrtEndCellStyleXfs, styleFormats,
                 (stream, format) => WriteCellFormat(stream, format, isStyleFormat: true));
             WriteCollection(output, BrtBeginCellXfs, BrtEndCellXfs, cellFormats,
-                (stream, format) => WriteCellFormat(stream, format, isStyleFormat: false));
+                (stream, format) => WriteCellFormat(stream, format, isStyleFormat: false, ParentFormat(format, styleFormats)));
             WriteCellStyles(output, Child(stylesheet, "cellStyles"), styleFormats.Count);
             List<OfficeXmlNode> differentialFormats = DifferentialFormats(stylesheet).ToList();
             WriteCollection(output, BrtBeginDxfs, BrtEndDxfs, differentialFormats, (stream, format) => {
@@ -351,12 +351,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteColor(output, Child(side, "color"));
         }
 
-        private static void WriteCellFormat(Stream output, OfficeXmlNode format, bool isStyleFormat) {
-            XlsbGeneratedRecord record = CreateCellFormatRecord(format, isStyleFormat);
+        internal static OfficeXmlNode ParentFormat(OfficeXmlNode format, IReadOnlyList<OfficeXmlNode> styleFormats) =>
+            (XlsbWorkbookMarkup.ReadUInt32(format, "xfId") ?? 0U) is uint id && id < styleFormats.Count ? styleFormats[(int)id] : default;
+
+        private static void WriteCellFormat(Stream output, OfficeXmlNode format, bool isStyleFormat, OfficeXmlNode parent = default) {
+            XlsbGeneratedRecord record = CreateCellFormatRecord(format, isStyleFormat, parent);
             XlsbRecordWriter.Write(output, record.Type, record.Payload);
         }
 
-        internal static XlsbGeneratedRecord CreateCellFormatRecord(OfficeXmlNode format, bool isStyleFormat = false) {
+        internal static XlsbGeneratedRecord CreateCellFormatRecord(OfficeXmlNode format, bool isStyleFormat = false, OfficeXmlNode parent = default) {
             using var payload = new MemoryStream(16);
             WriteUInt16(payload, isStyleFormat ? ushort.MaxValue : ToUInt16(XlsbWorkbookMarkup.ReadUInt32(format, "xfId") ?? 0U, "parent style"));
             ushort numberFormatId = ToUInt16(XlsbWorkbookMarkup.ReadUInt32(format, "numFmtId") ?? 0U, "number format");
@@ -390,15 +393,23 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             payload.WriteByte(protectionFlags);
 
             // In a cell format a set bit means the format has its own property; in a style format it means the style leaves that property out.
+            // A cell format that doesn't say so has its own property when it differs from its style.
             ushort applyFlags = 0;
-            SetApplyFlag(0, "applyNumberFormat", numberFormatId != 0);
-            SetApplyFlag(1, "applyFont", fontId != 0);
-            SetApplyFlag(2, "applyAlignment", alignment.Exists);
-            SetApplyFlag(3, "applyBorder", borderId != 0);
-            SetApplyFlag(4, "applyFill", fillId != 0);
-            SetApplyFlag(5, "applyProtection", protection.Exists);
+            SetApplyFlag(0, "applyNumberFormat", Differs("numFmtId", numberFormatId));
+            SetApplyFlag(1, "applyFont", Differs("fontId", fontId));
+            SetApplyFlag(2, "applyAlignment", PartDiffers("alignment", alignment));
+            SetApplyFlag(3, "applyBorder", Differs("borderId", borderId));
+            SetApplyFlag(4, "applyFill", Differs("fillId", fillId));
+            SetApplyFlag(5, "applyProtection", PartDiffers("protection", protection));
             WriteUInt16(payload, applyFlags);
             return new XlsbGeneratedRecord(BrtXf, payload.ToArray());
+
+            bool Differs(string attribute, ushort value) => value != (XlsbWorkbookMarkup.ReadUInt32(parent, attribute) ?? 0U);
+
+            bool PartDiffers(string name, OfficeXmlNode part) {
+                OfficeXmlNode inherited = Child(parent, name);
+                return part.Exists && !(inherited.Exists && Projection.XlsbProjectionXmlComparer.SameContent(part, inherited));
+            }
 
             void SetApplyFlag(int bit, string attribute, bool cellDefault) {
                 bool? applies = XlsbWorkbookMarkup.ReadBoolean(format, attribute);
