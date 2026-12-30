@@ -15,7 +15,9 @@ namespace OfficeIMO.Excel.Utilities {
         /// <param name="sheet">The worksheet.</param>
         /// <param name="leavesOutHidden">Whether the output leaves out hidden rows and columns.</param>
         /// <param name="drawsSmartArt">Whether SmartArt with a current stored drawing is listed as a drawable diagram.</param>
-        internal static IReadOnlyList<ExcelWorksheetDrawingObjectInfo> FindDrawingObjects(ExcelSheet sheet, bool leavesOutHidden = false, bool drawsSmartArt = false) {
+        /// <param name="image">The image the drawings are for, which measures cells with its own fonts and default sizes.</param>
+        internal static IReadOnlyList<ExcelWorksheetDrawingObjectInfo> FindDrawingObjects(ExcelSheet sheet, bool leavesOutHidden = false, bool drawsSmartArt = false,
+            ExcelImageExportOptions? image = null) {
             ArgumentNullException.ThrowIfNull(sheet);
             ExcelPartRef worksheetPart = ExcelPartRef.Worksheet(sheet);
 
@@ -26,7 +28,7 @@ namespace OfficeIMO.Excel.Utilities {
             }
 
             ExcelPartRef workbookPart = worksheetPart.ParentParts().FirstOrDefault(parent => parent.Kind == ExcelPartKind.Workbook);
-            ExcelWorksheetGeometryIndex geometry = CreateGeometry(sheet);
+            ExcelWorksheetGeometryIndex geometry = image != null ? sheet.ReadImagingGeometry(image) : CreateGeometry(sheet);
             var objects = new List<ExcelWorksheetDrawingObjectInfo>();
             bool defaultRowsHidden = leavesOutHidden && sheet.DefaultRowsHidden;
             // Groups are laid out over the rows that the output shows.

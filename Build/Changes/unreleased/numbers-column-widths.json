@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5180,
+  "packages": [
+    "OfficeIMO.Excel.IWork"
+  ],
+  "description": "Columns of Numbers tables keep their width in Excel workbooks instead of losing five pixels for the cell padding."
+}

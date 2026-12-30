@@ -17,17 +17,40 @@ internal static class ExcelDrawingMarkup {
     /// mc:AlternateContent that is not selected, such as a newer chart with a fallback, has the place of the selected one.
     /// </summary>
     internal static int AnchorOrder(OfficeXmlNode worksheetDrawing, OfficeXmlNode anchor) {
-        if (worksheetDrawing.IsNone || anchor.IsNone) return 0;
-        OfficeXmlNode outer = anchor;
-        while (outer.Parent.Exists && outer.Parent != worksheetDrawing) outer = outer.Parent;
+        if (worksheetDrawing.Tree is not { } tree) return 0;
+        AnchorOrderCache cache = AnchorOrders.GetValue(tree, static _ => new AnchorOrderCache());
+        if (cache.Current is not { } current || current.Version != tree.Version)
+            cache.Current = current = new AnchorOrderIndex(tree.Version, IndexAnchors(worksheetDrawing));
+        for (OfficeXmlNode node = anchor; node.Exists; node = node.Parent)
+            if (current.Orders.TryGetValue(node.Node, out int order)) return order;
+        return 0;
+    }
+
+    private static Dictionary<int, int> IndexAnchors(OfficeXmlNode worksheetDrawing) {
+        var orders = new Dictionary<int, int>();
         int index = 0;
         for (OfficeXmlNode child = worksheetDrawing.FirstChild; child.Exists; child = child.NextSibling) {
-            bool alternate = child.Is(Mc, "AlternateContent");
-            List<OfficeXmlNode> versions = alternate ? Children(SelectedBranch(child)).ToList() : new List<OfficeXmlNode> { child };
-            if (child == outer) return index + Math.Max(0, versions.IndexOf(anchor));
-            index += versions.Count;
+            orders[child.Node] = index;
+            if (!child.Is(Mc, "AlternateContent")) index++;
+            else foreach (OfficeXmlNode version in Children(SelectedBranch(child))) orders[version.Node] = index++;
         }
-        return 0;
+        return orders;
+    }
+
+    // One index per drawing, built again after an edit, because every picture and chart of a sheet asks for its place.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<OfficeXmlTree, AnchorOrderCache> AnchorOrders = new();
+
+    private sealed class AnchorOrderCache {
+        internal volatile AnchorOrderIndex? Current;
+    }
+
+    private sealed class AnchorOrderIndex {
+        internal AnchorOrderIndex(int version, Dictionary<int, int> orders) {
+            Version = version;
+            Orders = orders;
+        }
+        internal int Version { get; }
+        internal Dictionary<int, int> Orders { get; }
     }
 
     internal static bool IsWorksheetPicture(OfficeXmlNode node) =>
