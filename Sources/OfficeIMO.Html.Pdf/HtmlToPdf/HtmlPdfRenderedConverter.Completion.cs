@@ -12,7 +12,7 @@ internal static partial class HtmlPdfRenderedConverter {
         PreparedPdfRequest prepared = PrepareRequest(request, options);
         HtmlRenderOptions resolved = HtmlRenderEngine.PrepareOptions(document, prepared.Request);
         return HtmlRenderEngine.ExecuteWithDeadline(resolved, cancellationToken, token =>
-            complete(ConvertCore(document, prepared, resolved, token), token), savesOutput);
+            complete(ConvertCore(document, prepared, resolved, token, savesOutput), token), savesOutput);
     }
 
     internal static async Task<T> CompleteAsync<T>(HtmlConversionDocument document, HtmlPdfExportOptions options,
@@ -25,7 +25,7 @@ internal static partial class HtmlPdfRenderedConverter {
         PreparedPdfRequest prepared = PrepareRequest(request, options);
         HtmlRenderOptions resolved = HtmlRenderEngine.PrepareOptions(document, prepared.Request);
         return await HtmlRenderEngine.ExecuteWithDeadlineAsync(resolved, cancellationToken, async token => {
-            HtmlPdfRenderResult rendered = await ConvertCoreAsync(document, prepared, resolved, token).ConfigureAwait(false);
+            HtmlPdfRenderResult rendered = await ConvertCoreAsync(document, prepared, resolved, token, savesOutput).ConfigureAwait(false);
             return await complete(rendered, token).ConfigureAwait(false);
         }, savesOutput).ConfigureAwait(false);
     }

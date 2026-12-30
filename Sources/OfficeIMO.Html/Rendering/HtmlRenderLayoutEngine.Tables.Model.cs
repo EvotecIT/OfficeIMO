@@ -79,5 +79,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal bool Anonymous { get; }
         internal string? StructureKey { get; }
         internal double ContentOffsetY { get; set; }
+
+        /// <summary>Drops the content once the row is painted, so a long table does not hold its cells twice.</summary>
+        internal void ReleaseContent() => Inline = Released;
+
+        private static readonly HtmlInlineLayout Released = new(Array.Empty<HtmlRenderVisual>(), 0D);
     }
 }
