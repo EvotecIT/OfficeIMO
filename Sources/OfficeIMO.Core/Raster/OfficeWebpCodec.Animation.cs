@@ -127,17 +127,20 @@ internal static partial class OfficeWebpCodec {
         long callerRetained = options.RetainedManagedBytes;
         using var output = new OfficeImageExportEncodingMemoryStream(budget, cancellationToken, checked(callerRetained + first.PixelBuffer.LongLength + 24L));
         try {
-            var header = new byte[44];
+            var header = new byte[30];
             WriteAscii(header, 0, "RIFF");
             WriteAscii(header, 8, "WEBP");
             WriteAscii(header, 12, "VP8X");
             WriteUInt32(header, 16, 10);
             WriteUInt24(header, 24, first.Width - 1);
             WriteUInt24(header, 27, first.Height - 1);
-            WriteAscii(header, 30, "ANIM");
-            WriteUInt32(header, 34, 6);
-            WriteUInt16(header, 42, frames.PlayCount);
             output.Write(header, 0, header.Length);
+            if (options.ColorProfile is { } profile) WriteLossyWebpChunk(output, "ICCP", profile, cancellationToken);
+            var animation = new byte[14];
+            WriteAscii(animation, 0, "ANIM");
+            WriteUInt32(animation, 4, 6);
+            WriteUInt16(animation, 12, frames.PlayCount);
+            output.Write(animation, 0, animation.Length);
 
             bool hasAlpha = false;
             for (int index = 0; index < frames.Count; index++) {
@@ -177,7 +180,7 @@ internal static partial class OfficeWebpCodec {
             }
             byte[] file = output.ToBoundedArray();
             WriteUInt32(file, 4, file.Length - 8);
-            file[20] = (byte)(0x02 | (hasAlpha ? 0x10 : 0) | (exif != null ? 0x08 : 0));
+            file[20] = (byte)(0x02 | (hasAlpha ? 0x10 : 0) | (exif != null ? 0x08 : 0) | (options.ColorProfile != null ? 0x20 : 0));
             return file;
         } catch {
             output.ReleaseReservation();

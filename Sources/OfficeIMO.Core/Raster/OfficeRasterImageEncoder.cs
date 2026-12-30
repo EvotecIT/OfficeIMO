@@ -96,7 +96,7 @@ internal static partial class OfficeRasterImageEncoder {
         cancellationToken.ThrowIfCancellationRequested();
         OfficeRasterEncodingOptions effective = (options ?? new OfficeRasterEncodingOptions()).Snapshot();
         if (effective.Metadata != null) return EncodeWithMetadata(image, format, effective, cancellationToken);
-        return Encode(image, format, effective, effective.MaxEncodedBytes, cancellationToken);
+        return Encode(FitColors(image, format, effective, cancellationToken), format, effective, effective.MaxEncodedBytes, cancellationToken);
     }
 
     // Engines pass the ceiling of the export they belong to.

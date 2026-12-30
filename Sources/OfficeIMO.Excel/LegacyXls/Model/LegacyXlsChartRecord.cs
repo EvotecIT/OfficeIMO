@@ -370,6 +370,15 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// <summary>Gets whether a Radar or RadarArea record shows the category labels.</summary>
         public bool? RadarLabels { get; init; }
 
+        /// <summary>Gets whether a Surf record fills the surface, which is drawn as a net otherwise.</summary>
+        public bool? FillsSurface { get; init; }
+
+        /// <summary>Gets the legend entry that a LegendException record leaves out or gives a look of its own; 0xFFFF for that of the series it stands in.</summary>
+        public ushort? LegendEntry { get; init; }
+
+        /// <summary>Gets whether a LegendException record leaves its entry out.</summary>
+        public bool HidesLegendEntry { get; init; }
+
         /// <summary>Gets the trendline of a SerAuxTrend record.</summary>
         public LegacyXlsChartTrendline? Trendline { get; init; }
 

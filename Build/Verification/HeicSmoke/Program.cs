@@ -5,8 +5,8 @@ using OfficeIMO.Drawing.ImageIO.Tests;
 using OfficeIMO.Pdf;
 
 if (args.Length == 3 && args[0] == "--compare") {
-    OfficeRasterImage expected = OfficeRasterImage.Load(args[1]);
-    OfficeRasterImage actual = OfficeRasterImage.Load(args[2]);
+    OfficeRasterImage expected = LoadSrgb(args[1]);
+    OfficeRasterImage actual = LoadSrgb(args[2]);
     if (actual.Width != expected.Width || actual.Height != expected.Height)
         throw new InvalidOperationException($"Dimensions differ: {actual.Width}x{actual.Height}, expected {expected.Width}x{expected.Height}.");
     byte[] a = actual.GetPixels(), b = expected.GetPixels();
@@ -39,3 +39,6 @@ foreach (string name in new[] { "basic-8bit-srgb.heic", "orientation-6.heic", "d
     }
     Console.WriteLine($"{name}: {image.Width}x{image.Height}, PDF {bytes.Length} bytes");
 }
+
+// A loaded picture has the colors of its profile. TGA has no place for one, so saving converts them.
+static OfficeRasterImage LoadSrgb(string path) => OfficeRasterImage.Load(OfficeRasterImage.Load(path).ToBytes(OfficeImageExportFormat.Tga));

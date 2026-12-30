@@ -68,6 +68,7 @@ public static partial class OfficeScanProcessor {
             "The image is probably blank. It has been retained for caller review." : "Foreground was detected. The page has been retained."));
         var report = new OfficeScanProcessingReport(source.Width, source.Height, width, height, transform,
             skew.Degrees, correction, skew.Confidence, foreground, blank, workingBytes, steps);
+        if (effective.ColorMode != OfficeScanColorMode.Bilevel) source.WithColorProfile(output);
         return new OfficeScanProcessingResult(output, report);
     }
 

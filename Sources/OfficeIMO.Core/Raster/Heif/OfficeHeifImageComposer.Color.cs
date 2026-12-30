@@ -2,11 +2,12 @@ namespace OfficeIMO.Drawing;
 
 internal sealed partial class OfficeHeifImageComposer {
     /// <returns>What to report when the colors are only approximated, otherwise null.</returns>
-    private string? ApplyColor(OfficeRasterImage image, OfficeHeifItemInfo item) {
+    private string? ApplyColor(OfficeRasterImage image, OfficeHeifItemInfo item, out byte[]? keptProfile) {
+        keptProfile = null;
         var properties = item.PropertyAssociations.Where(p => p.PropertyType == "colr").ToArray();
         if (properties.Length == 0 && item.ItemType is "grid" or "iden") {
             uint[] children = Targets(item.ItemId, "dimg");
-            if (children.Length > 0) return ApplyColor(image, FindItem(children[0]));
+            if (children.Length > 0) return ApplyColor(image, FindItem(children[0]), out keptProfile);
         }
         OfficeHeifItemPropertyAssociationInfo? icc = null, nclx = null;
         foreach (var property in properties) {
@@ -29,7 +30,8 @@ internal sealed partial class OfficeHeifImageComposer {
                 profile = new byte[length];
                 Buffer.BlockCopy(_bytes, icc.PayloadOffset + 4, profile, 0, length);
             }
-            note = OfficeIccPixelConverter.Apply(image, null, profile, _retained, _options.CancellationToken);
+            if (_options.KeepSourceColors && OfficeIccPixelConverter.CanApply(image, profile, _retained, _options.CancellationToken)) keptProfile = profile;
+            else note = OfficeIccPixelConverter.Apply(image, null, profile, _retained, _options.CancellationToken);
         }
         // A profile that cannot be applied leaves the choice to the code points.
         if (nclx != null && (icc == null || note != null)) {

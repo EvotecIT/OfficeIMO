@@ -160,6 +160,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 GroupLine = record.Type == 0x101c && record.Payload.Length >= 2 ? BiffRecordReader.ReadUInt16(record.Payload, 0) : null,
                 UpDownBarGap = record.Type == 0x103d && record.Payload.Length >= 2 ? BiffRecordReader.ReadInt16(record.Payload, 0) : null,
                 RadarLabels = record.Type is 0x103e or 0x1040 && record.Payload.Length >= 2 ? (record.Payload[0] & 1) != 0 : null,
+                FillsSurface = record.Type == 0x103f && record.Payload.Length >= 2 ? (record.Payload[0] & 1) != 0 : null,
+                LegendEntry = record.Type == 0x1043 && record.Payload.Length >= 4 ? BiffRecordReader.ReadUInt16(record.Payload, 0) : null,
+                HidesLegendEntry = record.Type == 0x1043 && record.Payload.Length >= 4 && (record.Payload[2] & 1) != 0,
                 Trendline = ReadTrendline(record),
                 LogarithmBase = ReadLogarithmBase(record),
                 AutomaticDateUnits = ReadAutomaticDateUnits(record)
@@ -1112,8 +1115,34 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             uint declaredByteCount = BiffRecordReader.ReadUInt32(record.Payload, 12);
             int firstSegmentByteCount = Math.Max(0, record.Payload.Length - 20);
             uint trailingUnusedValue = BiffRecordReader.ReadUInt32(record.Payload, record.Payload.Length - 4);
-            chain = new LegacyXlsChartXmlTokenChain(declaredByteCount, firstSegmentByteCount, trailingUnusedValue);
+            chain = new LegacyXlsChartXmlTokenChain(declaredByteCount, firstSegmentByteCount, trailingUnusedValue) { View = ReadViewTokens(record.Payload) };
             return true;
+        }
+
+        private static IReadOnlyDictionary<ushort, int>? ReadViewTokens(byte[] payload) {
+            const ushort view = 0x37;
+            if (BiffRecordReader.ReadUInt16(payload, 18) != view) return null;
+            var values = new Dictionary<ushort, int>();
+            for (int offset = 20; offset + 6 <= payload.Length;) {
+                ushort tag = BiffRecordReader.ReadUInt16(payload, offset + 2);
+                switch (payload[offset]) {
+                    case 0x02:
+                        values[tag] = payload[offset + 4];
+                        offset += 6;
+                        break;
+                    case 0x03 when offset + 16 <= payload.Length:
+                        if (BitConverter.ToDouble(payload, offset + 8) is >= 0d and <= short.MaxValue and var number) values[tag] = (int)Math.Round(number);
+                        offset += 16;
+                        break;
+                    case 0x04 when offset + 8 <= payload.Length:
+                        values[tag] = unchecked((int)BiffRecordReader.ReadUInt32(payload, offset + 4));
+                        offset += 8;
+                        break;
+                    default:
+                        return values;
+                }
+            }
+            return values;
         }
 
         private static bool TryReadPlotAreaLayout12(BiffRecord record, out LegacyXlsChartPlotAreaLayout12? layout) {
@@ -1479,6 +1508,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     return "ThreeDimensional";
                 case 0x103E:
                     return "Radar";
+                case 0x103F:
+                    return "Surface";
                 case 0x1040:
                     return "FilledRadar";
                 case 0x105F:
@@ -1559,6 +1590,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x089E: // CrtMlFrt
                     return XlsChartRecordKind.Extension;
                 case 0x1015: // Legend
+                case 0x1043: // LegendException
                 case 0x1017: // Bar
                 case 0x1018: // Line
                 case 0x1019: // Pie
@@ -1566,6 +1598,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 case 0x101B: // Scatter
                 case 0x103A: // Chart3d
                 case 0x103E: // Radar
+                case 0x103F: // Surf
                 case 0x1040: // RadarArea
                 case 0x105F: // Chart3DBarShape
                 case 0x1061: // BopPop

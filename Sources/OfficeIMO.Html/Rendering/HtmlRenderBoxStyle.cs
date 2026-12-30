@@ -229,6 +229,8 @@ internal sealed class HtmlRenderBoxStyle {
     }
     internal HtmlFontSizeContext? FontSizeContext { get => _text.FontSizeContext; set { if (!(SameValue(_text.FontSizeContext, value))) MutableText().FontSizeContext = value; } }
     internal OfficeTextDecorationStyle UnderlineStyle { get => _text.UnderlineStyle; set { if (!(_text.UnderlineStyle == value)) MutableText().UnderlineStyle = value; } }
+    internal HtmlTextDecorationGeometry? DecorationGeometry { get => _text.DecorationGeometry; set { if (!ReferenceEquals(_text.DecorationGeometry, value)) MutableText().DecorationGeometry = value; } }
+    internal HtmlDecorationInkSkipping DecorationInkSkipping { get => _text.DecorationInkSkipping; set { if (_text.DecorationInkSkipping != value) MutableText().DecorationInkSkipping = value; } }
     internal OfficeTextDecorationStyle StrikethroughStyle { get => _text.StrikethroughStyle; set { if (!(_text.StrikethroughStyle == value)) MutableText().StrikethroughStyle = value; } }
     internal OfficeTextBaseline Baseline { get => _text.Baseline; set { if (!(_text.Baseline == value)) MutableText().Baseline = value; } }
     internal int BaselineLevel { get => _text.BaselineLevel; set { if (!(_text.BaselineLevel == value)) MutableText().BaselineLevel = value; } }
@@ -413,9 +415,6 @@ internal sealed class HtmlRenderBoxStyle {
     internal int GradientStopLimitExceededCount { get => _effects.GradientStopLimitExceededCount; set { if (!(_effects.GradientStopLimitExceededCount == value)) MutableEffects().GradientStopLimitExceededCount = value; } }
     internal IReadOnlyList<HtmlRenderBackgroundLayer> BackgroundImageLayers { get => _effects.BackgroundImageLayers; set { if (!(ReferenceEquals(_effects.BackgroundImageLayers, value))) MutableEffects().BackgroundImageLayers = value; } }
     internal OfficeTextDecorationStyle OverlineStyle { get => _effects.OverlineStyle; set { if (!(_effects.OverlineStyle == value)) MutableEffects().OverlineStyle = value; } }
-    internal double? DecorationThickness { get => _effects.DecorationThickness; set { if (!(SameValue(_effects.DecorationThickness, value))) MutableEffects().DecorationThickness = value; } }
-    internal double? UnderlineOffset { get => _effects.UnderlineOffset; set { if (!(SameValue(_effects.UnderlineOffset, value))) MutableEffects().UnderlineOffset = value; } }
-    internal bool VectorTextDecoration { get => _effects.VectorTextDecoration; set { if (!(_effects.VectorTextDecoration == value)) MutableEffects().VectorTextDecoration = value; } }
     internal string ObjectFit { get => _effects.ObjectFit; set { if (!(string.Equals(_effects.ObjectFit, value, StringComparison.Ordinal))) MutableEffects().ObjectFit = value; } }
     internal string ObjectPosition { get => _effects.ObjectPosition; set { if (!(string.Equals(_effects.ObjectPosition, value, StringComparison.Ordinal))) MutableEffects().ObjectPosition = value; } }
     internal bool ApplyEmbeddedImageOrientation { get => _effects.ApplyEmbeddedImageOrientation; set { if (!(_effects.ApplyEmbeddedImageOrientation == value)) MutableEffects().ApplyEmbeddedImageOrientation = value; } }
@@ -533,6 +532,8 @@ internal sealed class HtmlRenderBoxStyle {
         internal static readonly TextValues Default = new TextValues();
         internal HtmlFontSizeContext? FontSizeContext;
         internal OfficeTextDecorationStyle UnderlineStyle;
+        internal HtmlTextDecorationGeometry? DecorationGeometry;
+        internal HtmlDecorationInkSkipping DecorationInkSkipping;
         internal OfficeTextDecorationStyle StrikethroughStyle;
         internal OfficeTextBaseline Baseline;
         internal int BaselineLevel;
@@ -705,9 +706,6 @@ internal sealed class HtmlRenderBoxStyle {
         internal int GradientStopLimitExceededCount;
         internal IReadOnlyList<HtmlRenderBackgroundLayer> BackgroundImageLayers = Array.Empty<HtmlRenderBackgroundLayer>();
         internal OfficeTextDecorationStyle OverlineStyle;
-        internal double? DecorationThickness;
-        internal double? UnderlineOffset;
-        internal bool VectorTextDecoration;
         internal string ObjectFit = "fill";
         internal string ObjectPosition = "50% 50%";
         internal bool ApplyEmbeddedImageOrientation = true;

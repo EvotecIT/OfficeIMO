@@ -54,13 +54,7 @@ internal static class OfficeRasterText {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(options);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeRasterTextOptions settings = options.Clone();
-        settings.Validate();
-        if (width <= 0 || height <= 0 || !Finite(x) || !Finite(y) || !Finite(width) || !Finite(height)) { throw new ArgumentOutOfRangeException(nameof(width)); }
-        long bufferBytes = checked((long)target.Width * target.Height * 4);
-        if (bufferBytes + CalculateAdditionalWorkingBytes(target.Width, target.Height, settings) > OfficeRasterGuards.MaxDecodedBytes) {
-            throw new ArgumentException("Text effects exceed the managed working-set limit.", nameof(target));
-        }
+        OfficeRasterTextOptions settings = Validate(target, x, y, width, height, options);
         cancellationToken.ThrowIfCancellationRequested();
         var mask = new OfficeRasterImage(target.Width, target.Height);
         var canvas = CreateCanvas(mask, settings, cancellationToken);
@@ -79,6 +73,18 @@ internal static class OfficeRasterText {
             CompositeMask(target, outline, settings.OutlineColor.Value, 0, 0, settings.Clip, x, y, width, height, cancellationToken);
         }
         CompositeMask(target, mask, color, 0, 0, settings.Clip, x, y, width, height, cancellationToken);
+    }
+
+    /// <summary>Checks the arguments of a drawing call without changing the target, and returns a copy of the options.</summary>
+    internal static OfficeRasterTextOptions Validate(OfficeRasterImage target, double x, double y, double width, double height, OfficeRasterTextOptions options) {
+        OfficeRasterTextOptions settings = options.Clone();
+        settings.Validate();
+        if (width <= 0 || height <= 0 || !Finite(x) || !Finite(y) || !Finite(width) || !Finite(height)) { throw new ArgumentOutOfRangeException(nameof(width)); }
+        long bufferBytes = checked((long)target.Width * target.Height * 4);
+        if (bufferBytes + CalculateAdditionalWorkingBytes(target.Width, target.Height, settings) > OfficeRasterGuards.MaxDecodedBytes) {
+            throw new ArgumentException("Text effects exceed the managed working-set limit.", nameof(target));
+        }
+        return settings;
     }
 
     /// <summary>Measures complete authored or wrapped lines with the captured canvas and fractional raster line height.</summary>

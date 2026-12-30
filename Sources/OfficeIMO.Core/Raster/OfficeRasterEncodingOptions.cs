@@ -8,6 +8,9 @@ public sealed class OfficeRasterEncodingOptions {
     internal double ResolvedDpiX { get; private set; } = 96D;
     internal double ResolvedDpiY { get; private set; } = 96D;
 
+    /// <summary>RGB profile of the picture being saved, written although <see cref="Metadata"/> is not set.</summary>
+    internal byte[]? ColorProfile { get; set; }
+
     private long _maxEncodedBytes = OfficeRasterGuards.MaxEncodedBytes;
 
     /// <summary>
@@ -24,13 +27,13 @@ public sealed class OfficeRasterEncodingOptions {
     }
 
     /// <summary>
-    /// Primary-image metadata written by <see cref="OfficeRasterImageEncoder"/>, or null to write only density.
+    /// Primary-image metadata written by <see cref="OfficeRasterImageEncoder"/>, or null to write only density and the color profile of the picture.
     /// </summary>
     /// <remarks>
     /// JPEG, PNG, WebP, TIFF, BMP, and GIF carry the supported profile families; AVIF carries Exif, XMP and ICC; portable maps, TGA, and icons omit them.
     /// A nullable <see cref="Resolution"/> takes precedence over the metadata density; otherwise the metadata supplies it, including
     /// a unitless aspect ratio. TIFF page sets apply the metadata to the primary page only; animations carry it once for the file. No ICC color transform is applied to
-    /// pixels. Image exports write their own metadata and reject a value here.
+    /// pixels when this is set, and only the profile given here is written. Image exports write their own metadata and reject a value here.
     /// </remarks>
     public OfficeImageMetadata? Metadata { get; set; }
 
@@ -89,6 +92,7 @@ public sealed class OfficeRasterEncodingOptions {
                 Metadata = jpeg.Metadata,
                 WriteJfifHeader = jpeg.WriteJfifHeader,
                 Background = jpeg.Background,
+                KeepColorComponents = jpeg.KeepColorComponents,
                 DpiX = jpeg.DpiX,
                 DpiY = jpeg.DpiY,
                 RetainedManagedBytes = jpeg.RetainedManagedBytes
@@ -128,6 +132,7 @@ public sealed class OfficeRasterEncodingOptions {
         clone._maxEncodedBytes = _maxEncodedBytes;
         clone.Metadata = Metadata?.Clone();
         clone.RequireMetadataPreservation = RequireMetadataPreservation;
+        clone.ColorProfile = ColorProfile;
         clone.ResolvedDpiX = ResolvedDpiX;
         clone.ResolvedDpiY = ResolvedDpiY;
         return clone;
@@ -218,6 +223,12 @@ public sealed class OfficeRasterEncodingOptions {
         resolved.ResolvedDpiX = dpiX * scaleRatio;
         resolved.ResolvedDpiY = dpiY * scaleRatio;
         if (resolution != null) resolved.Resolution = new OfficeImageResolution(resolution.Horizontal * scaleRatio, resolution.Vertical * scaleRatio, resolution.Unit);
+        if (resolved.ColorProfile is { } profile) {
+            resolved.Png.ColorProfile = resolved.Tiff.ColorProfile = resolved.Webp.ColorProfile = resolved.Avif.ColorProfile = profile;
+            // Gray pixels need all three components, or the profile would not fit the file.
+            resolved.Png.RequireRgbColorSpace = resolved.Jpeg.KeepColorComponents = true;
+            resolved.Jpeg.Metadata = OfficeJpegMetadata.FromOwned(null, null, profile);
+        }
         // Preserve native units through nested export/streaming resolution.
         return resolved;
     }

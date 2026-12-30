@@ -63,7 +63,14 @@ public sealed partial class OfficeImageMetadata {
     // Borrowed by container writers for validation and copying; never modified by them.
     internal byte[]? XmpProfileData => _xmp;
     /// <summary>ICC profile bytes. Profile arrays are copied.</summary>
-    public byte[]? IccProfile { get => Copy(_icc); set => _icc = BoundedCopy(value); }
+    public byte[]? IccProfile { get => Copy(_icc); set { _icc = BoundedCopy(value); IccProfileIsUnrelated = false; } }
+    /// <summary>The ICC profile without copying it. Callers must not change it.</summary>
+    internal byte[]? IccProfileData => _icc;
+    /// <summary>Set when a loaded picture has a profile of another color model than its samples, such as an RGB profile in a gray file, which no reader applies.</summary>
+    internal bool IccProfileIsUnrelated { get; set; }
+
+    /// <summary>Metadata that holds only a color profile and takes the array over.</summary>
+    internal static OfficeImageMetadata FromColorProfile(byte[] profile) => new OfficeImageMetadata { _icc = profile };
     /// <summary>IPTC IIM data, excluding Photoshop resource framing. Profile arrays are copied.</summary>
     public byte[]? IptcProfile { get => Copy(_iptc); set => _iptc = BoundedCopy(value); }
 
@@ -148,7 +155,8 @@ public sealed partial class OfficeImageMetadata {
 
     /// <summary>Creates an independent copy of profiles, typed fields, pending edits, and TIFF preservation constraints.</summary>
     public OfficeImageMetadata Clone() {
-        var clone = new OfficeImageMetadata { _exif = _exif, _xmp = Copy(_xmp), _icc = Copy(_icc), _iptc = Copy(_iptc), _resolution = _resolution };
+        // The profile bytes are never changed in place, so copies share them.
+        var clone = new OfficeImageMetadata { _exif = _exif, _xmp = _xmp, _icc = _icc, _iptc = _iptc, _resolution = _resolution, IccProfileIsUnrelated = IccProfileIsUnrelated };
         foreach (KeyValuePair<OfficeExifTag, OfficeExifValue> change in _changes) clone._changes.Add(change.Key, change.Value);
         foreach (OfficeExifTag removed in _removed) clone._removed.Add(removed);
         foreach (OfficeExifTag opaque in _tiffOpaqueOffsets) clone._tiffOpaqueOffsets.Add(opaque);
