@@ -2,6 +2,8 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>Creates backend-neutral horizontal text-decoration paint at an explicit thickness.</summary>
 internal static class OfficeTextDecorationGeometry {
+    private const int MaximumSegments = 65536;
+
     /// <summary>
     /// Creates a local vector band with the supplied advance, thickness, pattern and color.
     /// The caller owns baseline positioning and clipping. Pattern work is bounded to 65,536 segments.
@@ -69,8 +71,19 @@ internal static class OfficeTextDecorationGeometry {
         if (style == OfficeTextDecorationStyle.Single) return 5;
         if (style == OfficeTextDecorationStyle.Double) return 10;
         double count = Math.Ceiling(width / PatternPeriod(thickness, style));
-        if (count > 65536D) throw new ArgumentOutOfRangeException(nameof(width), "Decoration pattern exceeds its segment budget.");
+        if (count > MaximumSegments) throw new ArgumentOutOfRangeException(nameof(width), "Decoration pattern exceeds its segment budget.");
         return (int)count * (style == OfficeTextDecorationStyle.Wavy ? 7 : 5);
+    }
+
+    /// <summary>
+    /// The width at which an owner can cut a longer band into several, each within the segment budget.
+    /// It is a whole number of patterns, so the pattern goes on across the cuts.
+    /// </summary>
+    internal static double GetMaximumBandWidth(double thickness, OfficeTextDecorationStyle style) {
+        OfficeTextDecorationStyle pattern = OfficeTextDecorationStyles.Pattern(style);
+        // One pattern less than the budget, as dividing the width again can round up.
+        return pattern is OfficeTextDecorationStyle.Single or OfficeTextDecorationStyle.Double ? double.PositiveInfinity
+            : (MaximumSegments - 1) * PatternPeriod(thickness * OfficeTextDecorationStyles.ThicknessScale(style), pattern);
     }
 
     private static double PatternPeriod(double thickness, OfficeTextDecorationStyle style) =>

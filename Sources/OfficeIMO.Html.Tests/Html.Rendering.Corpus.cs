@@ -44,6 +44,8 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlRenderText decoratedLink = Assert.Single(text, item => item.Text == "Decorated link");
         Assert.True(Underlined(decoratedLink, OfficeColor.Red));
+        // Every dot is a square of its own.
+        Assert.All(Underlines(decoratedLink), line => Assert.Equal(line.Height, line.Shape.PathCommands[1].Point.X - line.Shape.PathCommands[0].Point.X, 6));
 
         HtmlRenderText nestedLink = Assert.Single(text, item => item.Text == "Nested link");
         Assert.Equal(OfficeColor.FromRgb(0, 0, 238), nestedLink.Color);

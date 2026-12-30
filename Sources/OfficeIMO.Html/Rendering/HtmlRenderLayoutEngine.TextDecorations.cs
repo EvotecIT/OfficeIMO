@@ -32,10 +32,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         /// <summary>Whether a background was painted since the line began, which would hide the part of the line above it.</summary>
         internal bool IsCoveredBefore(InlineTextDecoration next) {
             for (int index = Math.Max(Index, _checked); index < next.Index; index++)
-                if (Target[index] is not (HtmlRenderText or HtmlRenderLogicalTextGroup)) return true;
+                if (!IsText(Target[index])) return true;
             _checked = next.Index;
             return false;
         }
+
+        private static bool IsText(HtmlRenderVisual visual) => visual is HtmlRenderText or HtmlRenderLogicalTextGroup
+            || visual is HtmlRenderSemanticGroup group && group.Visuals.All(IsText);
     }
 
     private void AddInlineTextDecorations(List<InlineTextDecoration> decorations, List<HtmlRenderVisual> visuals,
@@ -99,14 +102,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (decorations.Count == 0) return;
         // From the last position to the first, so that the earlier positions stay valid.
         foreach (InlineTextDecoration line in Enumerable.Reverse(decorations.OrderBy(static item => item.Index))) {
-            double width = line.Right - line.Left;
-            ChargeLayoutOperations(OfficeTextDecorationGeometry.GetCommandCount(width, line.Thickness, line.Pattern) + line.Gaps.Count * 5L, line.Source);
-            OfficeShape? shape = OfficeTextDecorationGeometry.CreateHorizontalBand(width, line.Thickness, line.Pattern, line.Color,
-                MergeDecorationGaps(line.Gaps, line.Left));
-            if (shape == null) continue;
-            line.Target.Insert(line.Index, new HtmlRenderShape(shape, line.Left, line.Top, line.PaintOrder,
-                    source: line.Source, layoutY: line.LayoutY, layoutHeight: line.LayoutHeight)
-                .TranslateRelativePaint(line.PaintOffsetX, line.PaintOffsetY, line.PaintOrder));
+            ChargeLayoutOperations(line.Gaps.Count * 5L, line.Source);
+            // A patterned line can be longer than one shape may be, and then goes on in the next shape.
+            double step = OfficeTextDecorationGeometry.GetMaximumBandWidth(line.Thickness, line.Pattern);
+            int index = line.Index;
+            for (double left = line.Left; left < line.Right; left += step) {
+                double width = Math.Min(step, line.Right - left);
+                ChargeLayoutOperations(OfficeTextDecorationGeometry.GetCommandCount(width, line.Thickness, line.Pattern), line.Source);
+                OfficeShape? shape = OfficeTextDecorationGeometry.CreateHorizontalBand(width, line.Thickness, line.Pattern, line.Color,
+                    MergeDecorationGaps(line.Gaps, left));
+                if (shape == null) continue;
+                line.Target.Insert(index++, new HtmlRenderShape(shape, left, line.Top, line.PaintOrder,
+                        source: line.Source, layoutY: line.LayoutY, layoutHeight: line.LayoutHeight)
+                    .TranslateRelativePaint(line.PaintOffsetX, line.PaintOffsetY, line.PaintOrder));
+            }
         }
         decorations.Clear();
     }

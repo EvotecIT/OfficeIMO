@@ -178,6 +178,29 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(Array.IndexOf(order, underline) > Array.IndexOf(order, background));
     }
 
+    [Fact]
+    public void WavyUnderlineGoesOnThroughPartsWithAPdfTag() {
+        HtmlRenderDocument scene = RenderUnderlineFixture("<p><a href='https://example.test'"
+            + " style='text-decoration-style:wavy;-officeimo-pdf-tag-type:section'>nn <span>nn</span></a></p>");
+
+        Assert.Single(DecorationLines(scene));
+    }
+
+    [Fact]
+    public void VeryLongDottedUnderlineIsKeptInSeveralShapes() {
+        // Each half fits the limit of one shape, about 131,000 pixels; the whole line doesn't.
+        string half = new string('n', 1000);
+        HtmlRenderShape[] line = DecorationLines(RenderUnderlineFixture("<p style='white-space:nowrap;letter-spacing:100px;overflow:hidden'>"
+            + "<a href='https://example.test' style='text-decoration:underline dotted 1px'>" + half + "<span>" + half + "</span></a></p>"))
+            .OrderBy(shape => shape.X).ToArray();
+
+        Assert.Equal(2, line.Length);
+        Assert.Equal(line[0].X + line[0].Width, line[1].X, 3);
+        Assert.True(line[0].Width + line[1].Width > 200000D);
+        // The first shape ends after a whole dot and space.
+        Assert.Equal(0D, Math.IEEERemainder(line[0].Width, 2D), 6);
+    }
+
     [Theory]
     [InlineData("auto", 5)]
     [InlineData("all", 10)]
