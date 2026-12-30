@@ -615,7 +615,8 @@ public sealed class ExcelLegacyXlsNativeWriteChartTests {
         string Limit(string kind, string? at) {
             using ExcelDocument source = CreateWorkbook(OfficeChartType.PieOfPie, out _);
             using ExcelDocument limited = EditPart(source, "charts/chart", chart => {
-                foreach ((XElement value, string share) in chart.Descendants(C + "ser").Single().Element(C + "val")!.Descendants(C + "v").Zip(new[] { "70", "12.25", "12.75", "5" })) value.Value = share;
+                XElement[] amounts = chart.Descendants(C + "ser").Single().Element(C + "val")!.Descendants(C + "v").ToArray();
+                for (int index = 0; index < amounts.Length; index++) amounts[index].Value = new[] { "70", "12.25", "12.75", "5" }[index];
                 chart.Descendants(C + "splitPos").Remove();
                 chart.Descendants(C + "splitType").Single().SetAttributeValue("val", kind);
                 if (at != null) chart.Descendants(C + "splitType").Single().AddAfterSelf(new XElement(C + "splitPos", new XAttribute("val", at)));
