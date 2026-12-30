@@ -159,13 +159,20 @@ namespace OfficeIMO.Excel {
         public bool HasAbsoluteAnchor => AnchorNode.Is(Xdr, "absoluteAnchor");
 
         /// <summary>The cells the picture covers. With <paramref name="hiddenCells"/> hidden rows and columns take no space.</summary>
-        internal ExcelVisibleDrawingAnchor ReadCellAnchor(Utilities.ExcelWorksheetGeometryIndex? hiddenCells, bool defaultRowsHidden = false) =>
+        internal ExcelVisibleDrawingAnchor ReadCellAnchor(Utilities.ExcelWorksheetGeometryIndex? hiddenCells, bool defaultRowsHidden = false,
+            Utilities.ExcelWorksheetGeometryIndex? cellSizes = null) =>
             ExcelVisibleDrawingAnchor.Read(AnchorNode, Transform, DrawingsPartRef,
-                OutlineLength(horizontal: true), OutlineLength(horizontal: false), hiddenCells, defaultRowsHidden);
+                OutlineLength(horizontal: true, cellSizes), OutlineLength(horizontal: false, cellSizes), hiddenCells, defaultRowsHidden);
+
+        /// <summary>The size of the picture before it is turned, over cells with the sizes of an output.</summary>
+        internal (OfficeLength Width, OfficeLength Height) GetFrameSize(Utilities.ExcelWorksheetGeometryIndex? cellSizes) {
+            (long width, long height) = ExcelDrawingAnchorGeometry.GetFrameSizeEmu(AnchorNode, Transform, DrawingsPartRef, cellSizes);
+            return (OfficeLength.Emus(width), OfficeLength.Emus(height));
+        }
 
         // The extent of the cell anchor, which surrounds the turned outline after a quarter turn.
-        private OfficeLength OutlineLength(bool horizontal) {
-            try { return horizontal != IsQuarterTurned ? Width : Height; }
+        private OfficeLength OutlineLength(bool horizontal, Utilities.ExcelWorksheetGeometryIndex? cellSizes) {
+            try { return horizontal != IsQuarterTurned ? GetFrameSize(cellSizes).Width : GetFrameSize(cellSizes).Height; }
             catch (OverflowException) { return OfficeLength.Pixels(ExcelImageExportLimits.MaximumAnchorExtentPixels); }
         }
 

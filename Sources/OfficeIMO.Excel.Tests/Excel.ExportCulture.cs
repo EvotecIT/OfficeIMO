@@ -93,7 +93,9 @@ public sealed class ExcelExportCultureTests {
         }
         source.Position = 0;
         using ExcelDocument document = ExcelDocument.Load(source);
-        Assert.Contains("1900-01-00", PdfText(document, CultureInfo.InvariantCulture));
+        string text = PdfText(document, CultureInfo.InvariantCulture);
+        Assert.Contains("1900-01-00", text);
+        Assert.Contains("12:00", text);
     }
 
     [Fact]

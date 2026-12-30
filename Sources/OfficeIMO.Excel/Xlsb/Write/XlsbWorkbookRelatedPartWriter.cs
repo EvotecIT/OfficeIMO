@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal const string CustomXmlRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "customXml";
         internal const string VbaProjectRelationshipType = "http://schemas.microsoft.com/office/2006/relationships/vbaProject";
 
-        private static readonly HashSet<string> ChildTypes = new HashSet<string>(StringComparer.Ordinal) {
+        internal static readonly HashSet<string> ChildTypes = new HashSet<string>(StringComparer.Ordinal) {
             OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "customXmlProps",
             "http://schemas.microsoft.com/office/2006/relationships/vbaProjectSignature",
             "http://schemas.microsoft.com/office/2014/relationships/vbaProjectSignatureAgile",

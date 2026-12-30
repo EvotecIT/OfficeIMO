@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5193,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Sheets imported with ExcelWorksheetCopyMode.Package keep the named cell styles of their cells. Bold text, fills and table colors no longer disappear in Excel, because only real differences from the cell style are stored on the cells."
+}

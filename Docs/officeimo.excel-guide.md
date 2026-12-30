@@ -681,7 +681,7 @@ pixel-fidelity or complete XML Spreadsheet feature claim.
 
 Column dimensions in XML are points; Open XML stores font-dependent character
 widths. Installed default-font metrics drive the conversion. If that font is
-unavailable, the report identifies the seven-pixel approximation. Set
+unavailable, the report states the digit width used instead. Set
 `DefaultFontMaximumDigitWidth` on `ExcelLoadOptions` or `ExcelSaveOptions` when the target
 font's measured maximum digit width at 96 DPI is known. The native fixture
 cohort uses its observed eight-pixel width; that observation is not a universal
@@ -826,8 +826,11 @@ addition to the existing decompressed-part and package budgets.
 
 New native XLSB workbooks retain their standalone DrawingML theme, including its
 color and font schemes. Themes with related payloads are rejected rather than
-discarded. Imported theme graphs are retained during supported native edits;
-changing those graphs requires Open XML output.
+discarded. In a workbook loaded from XLSB the theme can be changed or reset, and
+the VBA project can be added, replaced or removed. Named cell styles, dynamic
+arrays, the password to modify and the ranges that stay editable on a protected
+sheet can be added and changed as well. An editable range for named Windows users
+is kept, and saving is refused when the ranges of its sheet were changed.
 
 A workbook loaded from XLSX and saved as XLSB also keeps its pivot tables,
 links to other workbooks, sparklines, threaded comments, pictures in cells,
@@ -2914,7 +2917,7 @@ chart.SaveAsImage("revenue-chart.svg", new OfficeChartImageExportOptions {
 
 `ChartRendering.Fidelity = OfficeChartFidelity.BestEffort` on `ExcelImageExportOptions` or `ExcelPdfExportOptions` also draws chart formatting that strict export rejects, such as differing pie label layouts or slice explosions it cannot reproduce, and reports each approximation as a `chart-approximation` warning.
 
-`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. `OnReport` on the options receives the fidelity diagnostics; `ToImageAsync(options)` uses it too. Single-image and batch saves return `OfficeConversionReport`, preserve caller-owned streams and support cancellation. `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing, and `FileConflict` controls existing files. One `ExcelImageExportOptions` type holds range, sheet, print-area, content, font and encoding settings. Columns and rows without a stored size get the size Excel gives them, from the default font of the workbook and the default row height of the worksheet. `DefaultRowHeight` sets another height for such rows. `DefaultColumnWidth` sets another width, unless the worksheet stores a default or base column width, which comes first. Both are `OfficeLength` values.
+`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. `OnReport` on the options receives the fidelity diagnostics; `ToImageAsync(options)` uses it too. Single-image and batch saves return `OfficeConversionReport`, preserve caller-owned streams and support cancellation. `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing, and `FileConflict` controls existing files. One `ExcelImageExportOptions` type holds range, sheet, print-area, content, font and encoding settings. Columns and rows without a stored size get the size Excel gives them, from the default font of the workbook and the default row height of the worksheet, and rows with larger, wrapped or rotated text grow to fit it. PDF files use the same heights. `DefaultRowHeight` sets one fixed height for such rows instead. `DefaultColumnWidth` sets another width, unless the worksheet stores a default or base column width, which comes first. Both are `OfficeLength` values.
 
 ## Content provenance
 

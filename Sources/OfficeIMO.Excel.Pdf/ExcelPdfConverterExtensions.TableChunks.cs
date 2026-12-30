@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Drawing;
 using System.Globalization;
 using PdfCore = OfficeIMO.Pdf;
@@ -305,7 +306,7 @@ namespace OfficeIMO.Excel.Pdf {
                         : null;
                     IReadOnlyList<WorksheetImageExportData>? cellImages = GetCellImages(imagesByCellReference, cellReferences, row, column, span?.ImageAnchorReference);
                     string? formatColor = GetNumericFormatColor(values[row, column], style);
-                    IReadOnlyList<CellTextPart>? parts = GetCellTextParts(richText, span?.ImageAnchorReference ?? cellReferences?[row, column], text, style);
+                    IReadOnlyList<ExcelCellTextPart>? parts = GetCellTextParts(richText, span?.ImageAnchorReference ?? cellReferences?[row, column], text, style);
                     // A cell that is only text and formatting is the same object wherever it repeats.
                     bool plainCell = repeatedCells != null && hyperlink == null && span == null && cellDestinationName == null && cellImages == null && parts == null;
                     if (plainCell && repeatedCells!.TryGet(text, style, tableVisual, formatColor, fontScale, out PdfCore.PdfTableCell? repeated)) {
@@ -336,7 +337,7 @@ namespace OfficeIMO.Excel.Pdf {
                 : null;
         }
 
-        private static PdfCore.PdfTableCell CreatePdfCell(string text, ExcelCellStyleInfo? style, ExcelTableCellVisual? tableVisual, ExcelHyperlinkInfo? hyperlink, MergeSpan? span, IReadOnlyDictionary<string, string> sheetDestinations, IReadOnlyDictionary<string, string> cellDestinations, string sheetName, string? cellDestinationName, IReadOnlyList<WorksheetImageExportData>? cellImages, PdfCore.PdfStandardFont defaultFontFamily, double fontScale, bool preserveWorksheetNoWrap, string? formatColor, IReadOnlyList<CellTextPart>? parts = null) {
+        private static PdfCore.PdfTableCell CreatePdfCell(string text, ExcelCellStyleInfo? style, ExcelTableCellVisual? tableVisual, ExcelHyperlinkInfo? hyperlink, MergeSpan? span, IReadOnlyDictionary<string, string> sheetDestinations, IReadOnlyDictionary<string, string> cellDestinations, string sheetName, string? cellDestinationName, IReadOnlyList<WorksheetImageExportData>? cellImages, PdfCore.PdfStandardFont defaultFontFamily, double fontScale, bool preserveWorksheetNoWrap, string? formatColor, IReadOnlyList<ExcelCellTextPart>? parts = null) {
             int rowSpan = span?.RowSpan ?? 1;
             int columnSpan = span?.ColumnSpan ?? 1;
             string? linkUri = hyperlink?.IsExternal == true ? hyperlink.Target : null;

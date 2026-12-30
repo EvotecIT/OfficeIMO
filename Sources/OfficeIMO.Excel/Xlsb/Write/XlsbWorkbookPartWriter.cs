@@ -14,6 +14,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal static byte[] Create(
             IReadOnlyList<ExcelSheet> sheets,
             bool uses1904DateSystem,
+            XlsbWriteReservation? reservation,
             OfficeXmlNode workbookProperties,
             OfficeXmlNode workbookViews,
             OfficeXmlNode workbookProtection,
@@ -26,6 +27,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
             using var output = new MemoryStream(Math.Max(256, sheets.Count * 64));
             XlsbRecordWriter.Write(output, BrtBeginBook);
+            reservation?.Write(output);
             XlsbRecordWriter.Write(output, BrtWbProp, XlsbWorkbookProperties.CreatePayload(workbookProperties, uses1904DateSystem));
             XlsbWorkbookProtectionWriter.Write(output, workbookProtection);
             XlsbWorkbookViewWriter.Write(output, workbookViews, sheets.Count);

@@ -18,6 +18,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         private readonly XlsbWorksheetDataValidationReader _dataValidations;
         private readonly XlsbWorksheetTableReader _tables;
         private readonly XlsbWorksheetDrawingReader _drawing;
+        private readonly XlsbProtectedRangeCodec _protectedRanges;
         private readonly XlsbImportOptions _options;
         private OfficeXmlNode _featureMarkup;
         private OfficeXmlNode _extensions;
@@ -38,6 +39,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             _dataValidations = new XlsbWorksheetDataValidationReader(this);
             _tables = new XlsbWorksheetTableReader(this);
             _drawing = new XlsbWorksheetDrawingReader(this);
+            _protectedRanges = new XlsbProtectedRangeCodec(this);
         }
 
         internal XlsbSheet Sheet { get; }
@@ -84,7 +86,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
 
         /// <summary>Consumes <paramref name="record"/> when it belongs to a decoded feature collection.</summary>
         internal bool TryRead(XlsbRecord record) =>
-            _conditionalFormatting.TryRead(record)
+            _protectedRanges.TryRead(record)
+            || _conditionalFormatting.TryRead(record)
             || _extendedConditionalFormatting.TryRead(record)
             || _sparklines.TryRead(record)
             || _dataValidations.TryRead(record)
@@ -161,6 +164,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
 
         /// <summary>Called after the last worksheet record; throws when a collection is still open.</summary>
         internal void Complete() {
+            _protectedRanges.Complete();
             _conditionalFormatting.Complete();
             _extendedConditionalFormatting.Complete();
             _sparklines.Complete();

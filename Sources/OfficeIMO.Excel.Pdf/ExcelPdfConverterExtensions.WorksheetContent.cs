@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 
@@ -42,9 +43,21 @@ namespace OfficeIMO.Excel.Pdf {
                    && (workbookSheet?.Hidden == true || workbookSheet?.Document.SourceLayout?.UnprintedSheets.Contains(workbookSheet.Name) == true);
         }
 
+        /// <summary>The cells of a picture, its size before it is turned and the offset of that frame from its first cell in points.</summary>
+        private static (ExcelVisibleDrawingAnchor Cells, OfficeLength Width, OfficeLength Height, double X, double Y) MeasureImage(ExcelImage image,
+            ExcelWorksheetGeometryIndex? hiddenCells, bool defaultRowsHidden, ExcelWorksheetGeometryIndex cellSizes) {
+            ExcelVisibleDrawingAnchor cells = image.ReadCellAnchor(hiddenCells, defaultRowsHidden, cellSizes);
+            if (cells.IsHidden) return (cells, default, default, 0D, 0D);
+            (OfficeLength width, OfficeLength height) = image.GetFrameSize(cellSizes);
+            if (cells.IsAdjusted) (width, height) = image.IsQuarterTurned ? (cells.Height, cells.Width) : (cells.Width, cells.Height);
+            // The cell anchor surrounds the turned outline; the PDF writer turns the image's own frame.
+            double shift = image.IsQuarterTurned && !image.HasAbsoluteAnchor ? (height.ToPoints() - width.ToPoints()) / 2D : 0D;
+            return (cells, width, height, cells.OffsetX.ToPoints() + shift, cells.OffsetY.ToPoints() - shift);
+        }
+
         private static IReadOnlyList<WorksheetImageExportData> ReadWorksheetImages(ExcelSheet? workbookSheet,
             ExcelPdfExportOptions options, string sheetName, WorksheetDrawingFilter filter,
-            ExcelSourceImageBudget budget, WorksheetGeometryData geometry) {
+            ExcelSourceImageBudget budget, WorksheetGeometryData geometry, Lazy<ExcelWorksheetGeometryIndex> cellSizes) {
             if (!options.Uses(ExcelPdfWorksheetFeatures.Images) || workbookSheet == null) {
                 return Array.Empty<WorksheetImageExportData>();
             }
@@ -53,26 +66,18 @@ namespace OfficeIMO.Excel.Pdf {
             foreach (ExcelImage image in workbookSheet.Images.OrderBy(image => image.RowIndex).ThenBy(image => image.ColumnIndex)) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 bool isAbsolute = image.HasAbsoluteAnchor;
-                ExcelVisibleDrawingAnchor cells = image.ReadCellAnchor(isAbsolute ? null : filter.HiddenCells, filter.DefaultRowsHidden);
+                (ExcelVisibleDrawingAnchor cells, OfficeLength width, OfficeLength height, double x, double y) =
+                    MeasureImage(image, isAbsolute ? null : filter.HiddenCells, filter.DefaultRowsHidden, cellSizes.Value);
                 if (cells.IsHidden) {
                     filter.HiddenDrawings++;
                     continue;
                 }
                 int row = cells.Row, column = cells.Column;
-                double x = cells.OffsetX.ToPoints(), y = cells.OffsetY.ToPoints();
-                OfficeLength width = image.Width, height = image.Height;
-                if (cells.IsAdjusted) (width, height) = image.IsQuarterTurned ? (cells.Height, cells.Width) : (cells.Width, cells.Height);
                 (double X, double Y)? absolute = null;
                 if (image.TryGetAbsoluteAnchorBounds(out var left, out var top, out _, out _)) {
                     double limit = PixelsToPoints(ExcelImageExportLimits.MaximumAnchorOffsetPixels);
                     absolute = (Math.Max(-limit, Math.Min(limit, left.ToPoints())), Math.Max(-limit, Math.Min(limit, top.ToPoints())));
                     (row, column, x, y) = geometry.AbsoluteOrigin(absolute.Value.X, absolute.Value.Y);
-                }
-                if (absolute == null && image.IsQuarterTurned) {
-                    // The cell anchor surrounds the turned outline; the PDF writer turns the image's own frame.
-                    double shift = (height.ToPoints() - width.ToPoints()) / 2D;
-                    x += shift;
-                    y -= shift;
                 }
                 if (!filter.Exports(row, column)) continue;
                 string cell = ExcelA1.CellReference(row, column);
@@ -152,7 +157,7 @@ namespace OfficeIMO.Excel.Pdf {
                     image.VerticalFlip,
                     alternativeText,
                     ReadWorksheetImageCrop(image, options, sheetName),
-                    ReadWorksheetImageLink(image, options, sheetName)) { Absolute = absolute, Order = image.DrawingOrder });
+                    ReadWorksheetImageLink(image, options, sheetName)) { Absolute = absolute, Order = image.DrawingOrder, Source = image });
             }
 
             foreach (ExcelObjectPreview preview in workbookSheet.GetObjectPreviews()) {
@@ -215,7 +220,8 @@ namespace OfficeIMO.Excel.Pdf {
             return null;
         }
 
-        private static IReadOnlyList<WorksheetChartExportData> ReadWorksheetCharts(ExcelSheet? workbookSheet, ExcelPdfExportOptions options, string sheetName) {
+        private static IReadOnlyList<WorksheetChartExportData> ReadWorksheetCharts(ExcelSheet? workbookSheet, ExcelPdfExportOptions options, string sheetName,
+            Lazy<ExcelWorksheetGeometryIndex>? cellSizes) {
             if (!options.Uses(ExcelPdfWorksheetFeatures.Charts) || workbookSheet == null) {
                 return Array.Empty<WorksheetChartExportData>();
             }
@@ -223,7 +229,7 @@ namespace OfficeIMO.Excel.Pdf {
             AddWorksheetSmartArtWarnings(workbookSheet, options, sheetName);
             var charts = new List<WorksheetChartExportData>();
             foreach (ExcelChart chart in workbookSheet.DrawnCharts) {
-                if (!chart.TryGetSnapshot(options.ChartRendering.Fidelity, out ExcelChartInfo snapshot)) {
+                if (!chart.TryGetSnapshot(cellSizes!.Value, options.ChartRendering.Fidelity, out ExcelChartInfo snapshot)) {
                     AddWarning(
                         options,
                         sheetName,

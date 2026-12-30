@@ -16,8 +16,9 @@ namespace OfficeIMO.Excel.Utilities {
         /// <param name="leavesOutHidden">Whether the output leaves out hidden rows and columns.</param>
         /// <param name="drawsSmartArt">Whether SmartArt with a current stored drawing is listed as a drawable diagram.</param>
         /// <param name="image">The image the drawings are for, which measures cells with its own fonts and default sizes.</param>
+        /// <param name="automaticRowHeight">The heights that the output gives rows without a stored height, as <see cref="ExcelWorksheetGeometryIndex.AutomaticRowHeight"/>.</param>
         internal static IReadOnlyList<ExcelWorksheetDrawingObjectInfo> FindDrawingObjects(ExcelSheet sheet, bool leavesOutHidden = false, bool drawsSmartArt = false,
-            ExcelImageExportOptions? image = null) {
+            ExcelImageExportOptions? image = null, Func<int, double>? automaticRowHeight = null) {
             ArgumentNullException.ThrowIfNull(sheet);
             ExcelPartRef worksheetPart = ExcelPartRef.Worksheet(sheet);
 
@@ -28,7 +29,8 @@ namespace OfficeIMO.Excel.Utilities {
             }
 
             ExcelPartRef workbookPart = worksheetPart.ParentParts().FirstOrDefault(parent => parent.Kind == ExcelPartKind.Workbook);
-            ExcelWorksheetGeometryIndex geometry = image != null ? sheet.ReadImagingGeometry(image) : CreateGeometry(sheet);
+            ExcelWorksheetGeometryIndex geometry = image != null ? sheet.ReadImagingGeometry(image, automaticRowHeight) : CreateGeometry(sheet);
+            if (image == null) geometry.AutomaticRowHeight = automaticRowHeight;
             var objects = new List<ExcelWorksheetDrawingObjectInfo>();
             bool defaultRowsHidden = leavesOutHidden && sheet.DefaultRowsHidden;
             // Groups are laid out over the rows that the output shows.
@@ -1219,21 +1221,29 @@ namespace OfficeIMO.Excel.Utilities {
 
         internal int Column { get; set; }
 
-        internal int OffsetXPixels { get; }
+        internal int OffsetXPixels { get; private set; }
 
-        internal int OffsetYPixels { get; }
+        internal int OffsetYPixels { get; private set; }
 
-        internal int WidthPixels { get; }
+        internal int WidthPixels { get; private set; }
 
-        internal int HeightPixels { get; }
+        internal int HeightPixels { get; private set; }
 
-        internal int? ToColumn { get; }
+        internal int? ToColumn { get; private set; }
 
-        internal int? ToRow { get; }
+        internal int? ToRow { get; private set; }
 
-        internal int ToOffsetXPixels { get; }
+        internal int ToOffsetXPixels { get; private set; }
 
-        internal int ToOffsetYPixels { get; }
+        internal int ToOffsetYPixels { get; private set; }
+
+        /// <summary>Takes the place of the same drawing read over other row heights.</summary>
+        internal void MoveTo(ExcelWorksheetDrawingObjectInfo place) {
+            (Row, Column, OffsetXPixels, OffsetYPixels, WidthPixels, HeightPixels) =
+                (place.Row, place.Column, place.OffsetXPixels, place.OffsetYPixels, place.WidthPixels, place.HeightPixels);
+            (ToRow, ToColumn, ToOffsetXPixels, ToOffsetYPixels) = (place.ToRow, place.ToColumn, place.ToOffsetXPixels, place.ToOffsetYPixels);
+            (CellOutline, GroupFrame) = (place.CellOutline, place.GroupFrame);
+        }
 
         /// <summary>The frame of a grouped drawing on the sheet before it is turned, in pixels and not rounded.</summary>
         internal (double X, double Y, double Width, double Height)? GroupFrame { get; set; }

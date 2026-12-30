@@ -888,8 +888,15 @@ namespace OfficeIMO.Excel {
             return fontSize * scale;
         }
 
-        private static string ResolveCellFontFamily(ExcelCellStyleInfo style) =>
-            string.IsNullOrWhiteSpace(style.FontFamily) ? "Arial, sans-serif" : style.FontFamily! + ", Arial, sans-serif";
+        private static string ResolveCellFontFamily(ExcelCellStyleInfo style) => ResolveFontFamily(style.FontFamily);
+
+        /// <summary>The font of a cell with the fonts that stand in for it.</summary>
+        internal static string ResolveFontFamily(string? family) =>
+            string.IsNullOrWhiteSpace(family) ? "Arial, sans-serif" : family! + ", Arial, sans-serif";
+
+        /// <summary>The width the indent of a cell takes from text of a size, in the unit of the size.</summary>
+        internal static double GetIndentWidth(ExcelCellStyleInfo style, double fontSize) =>
+            string.Equals(style.HorizontalAlignmentToken, "center", StringComparison.OrdinalIgnoreCase) ? 0D : style.Indent.GetValueOrDefault() * fontSize;
 
         private static void AddRichTextFontFamilyFallbackDiagnostics(
             ExcelRangeVisualInfo snapshot,

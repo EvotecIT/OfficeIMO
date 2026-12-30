@@ -58,19 +58,17 @@ namespace OfficeIMO.Excel {
         /// <summary>Reads the error bars of a chart series by index, as the chart stores them; empty when it has none.</summary>
         public IReadOnlyList<OfficeChartErrorBars> GetSeriesErrorBars(int seriesIndex) {
             ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
-            IReadOnlyList<OfficeChartErrorBars>? result = null;
-            bool found = ApplySeriesByIndex(seriesIndex, series => result = ReadStoredErrorBars(series));
-            if (!found) throw new InvalidOperationException($"Series index {seriesIndex} was not found.");
-            return result ?? Array.Empty<OfficeChartErrorBars>();
+            OfficeXmlNode series = FindSeriesByPlotOrder(seriesIndex);
+            if (series.IsNone) throw new InvalidOperationException($"Series index {seriesIndex} was not found.");
+            return ReadStoredErrorBars(series) ?? Array.Empty<OfficeChartErrorBars>();
         }
 
         /// <summary>Reads the error bars of a chart series by name, as the chart stores them; empty when it has none.</summary>
         public IReadOnlyList<OfficeChartErrorBars> GetSeriesErrorBars(string seriesName, bool ignoreCase = true) {
             ArgumentNullException.ThrowIfNull(seriesName);
-            IReadOnlyList<OfficeChartErrorBars>? result = null;
-            bool found = ApplySeriesByName(seriesName, ignoreCase, series => result = ReadStoredErrorBars(series));
-            if (!found) throw new InvalidOperationException($"Series '{seriesName}' was not found.");
-            return result ?? Array.Empty<OfficeChartErrorBars>();
+            OfficeXmlNode series = FindSeriesByName(seriesName, ignoreCase);
+            if (series.IsNone) throw new InvalidOperationException($"Series '{seriesName}' was not found.");
+            return ReadStoredErrorBars(series) ?? Array.Empty<OfficeChartErrorBars>();
         }
 
         // The image export's reader, keeping the bars and their unset properties as stored.

@@ -1,3 +1,4 @@
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel.Utilities;
 using PdfCore = OfficeIMO.Pdf;
@@ -6,11 +7,13 @@ namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
         private static IReadOnlyList<ExcelWorksheetDrawingObjectInfo> ReadWorksheetDrawingObjects(
             ExcelSheet? sheet, ExcelPdfExportOptions options, string sheetName,
-            WorksheetDrawingFilter filter, ExcelSourceImageBudget budget, WorksheetGeometryData geometry) {
+            WorksheetDrawingFilter filter, ExcelSourceImageBudget budget, WorksheetGeometryData geometry,
+            Lazy<ExcelWorksheetGeometryIndex>? cellSizes) {
             if (sheet == null || !options.Uses(ExcelPdfWorksheetFeatures.Images)) return Array.Empty<ExcelWorksheetDrawingObjectInfo>();
             var result = new List<ExcelWorksheetDrawingObjectInfo>();
             foreach (var drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet, leavesOutHidden: filter.HiddenCells != null,
-                drawsSmartArt: DrawsWorksheetSmartArt(options))) {
+                drawsSmartArt: DrawsWorksheetSmartArt(options),
+                automaticRowHeight: row => cellSizes?.Value.AutomaticRowHeight?.Invoke(row) ?? 0D)) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 if (drawing.HiddenAt.HasValue) {
                     filter.HiddenDrawings++;
@@ -52,6 +55,41 @@ namespace OfficeIMO.Excel.Pdf {
                 result.Add(drawing);
             }
             return result;
+        }
+
+        /// <summary>
+        /// Drawings are read before the fonts of the PDF are known, over rows fitted with the installed fonts. Places them over
+        /// the rows of the PDF, which can be higher or lower.
+        /// </summary>
+        private static void PlaceDrawingsOverFittedRows(IReadOnlyList<WorksheetPdfExportPlan> plans, ExcelPdfExportOptions options) {
+            if (!FitsRowsToText(options)) return;
+            foreach (WorksheetPdfExportPlan plan in plans) {
+                if (plan.Sheet is not { } sheet || plan.DrawingFilter is not { } filter || plan.Images.Count + plan.Charts.Count + plan.DrawingObjects.Count == 0) continue;
+                options.CancellationToken.ThrowIfCancellationRequested();
+                ExcelWorksheetGeometryIndex cellSizes = ExcelPartRef.Worksheet(sheet).CreateWorksheetGeometry();
+                cellSizes.AutomaticRowHeight = plan.Geometry.AutomaticRowHeight;
+                bool leavesOutHidden = filter.HiddenCells != null;
+                foreach (WorksheetImageExportData image in plan.Images) {
+                    if (image.Source is not { HasAbsoluteAnchor: false } source) continue;
+                    var place = MeasureImage(source, leavesOutHidden ? cellSizes : null, filter.DefaultRowsHidden, cellSizes);
+                    if (place.Cells.IsHidden) continue;
+                    (image.WidthPoints, image.HeightPoints, image.OffsetXPoints, image.OffsetYPoints) = (place.Width.ToPoints(), place.Height.ToPoints(), place.X, place.Y);
+                }
+                foreach (WorksheetChartExportData chart in plan.Charts) {
+                    if (chart.Source != null && chart.Snapshot.Absolute == null)
+                        chart.Snapshot = chart.Source.PlaceOver(cellSizes, leavesOutHidden, filter.DefaultRowsHidden, chart.Snapshot);
+                }
+                // The others end in a cell, which their size follows when they are drawn.
+                if (!plan.DrawingObjects.Any(static drawing => drawing.Absolute == null && (drawing.GroupMember > 0 || drawing.CellOutline.HasValue))) continue;
+                var places = new Dictionary<(int Order, int GroupMember), ExcelWorksheetDrawingObjectInfo>();
+                foreach (ExcelWorksheetDrawingObjectInfo place in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet, leavesOutHidden,
+                    DrawsWorksheetSmartArt(options), automaticRowHeight: plan.Geometry.AutomaticRowHeight)) {
+                    if (place.GroupMember > 0 || place.CellOutline.HasValue) places[(place.Order, place.GroupMember)] = place;
+                }
+                foreach (ExcelWorksheetDrawingObjectInfo drawing in plan.DrawingObjects) {
+                    if (drawing.Absolute == null && places.TryGetValue((drawing.Order, drawing.GroupMember), out ExcelWorksheetDrawingObjectInfo? place)) drawing.MoveTo(place);
+                }
+            }
         }
 
         private static void MeasureObjectPictures(IReadOnlyList<WorksheetPdfExportPlan> plans) {

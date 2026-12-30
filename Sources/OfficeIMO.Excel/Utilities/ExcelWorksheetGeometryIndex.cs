@@ -87,7 +87,7 @@ namespace OfficeIMO.Excel.Utilities {
             }
 
             var geometry = new ExcelWorksheetGeometryIndex(columnIndexes, columns, rows, sheetData, rowIndexMayBeTruncated,
-                format, maximumDigitWidth, defaultRowHeight > 0D ? defaultRowHeight.Value : 15D);
+                format, maximumDigitWidth, defaultRowHeight > 0D ? defaultRowHeight.Value : ExcelDefaultCellSizes.EmptyRowPoints);
             if (snapshotRows) {
                 if (rowIndexMayBeTruncated) geometry.EnsureOverflowRowsIndexed();
                 geometry._sheetData = default;
@@ -120,7 +120,17 @@ namespace OfficeIMO.Excel.Utilities {
             if (rowHeight is OfficeLength height) _defaultRowHeightPoints = height.ToPoints();
         }
 
-        internal double DefaultRowHeightPixels => _defaultRowHeightPoints * 96D / 72D;
+        internal double DefaultRowHeightPoints => _defaultRowHeightPoints;
+
+        /// <summary>
+        /// The height in points that the content of a row without a height gives it, or zero for the default height. Without
+        /// it such rows have the default height. Set it before measuring.
+        /// </summary>
+        internal Func<int, double>? AutomaticRowHeight { get; set; }
+
+        /// <summary>The height in points of a row that stores none.</summary>
+        internal double GetUnstoredRowHeightPoints(int rowIndex) =>
+            AutomaticRowHeight?.Invoke(rowIndex) is double height && height > 0D ? height : _defaultRowHeightPoints;
 
         private (double? Width, bool Hidden) GetColumn(int columnIndex) =>
             columnIndex > 0 && columnIndex < _columnIndexes.Length ? _columns[_columnIndexes[columnIndex]] : default;
@@ -162,10 +172,8 @@ namespace OfficeIMO.Excel.Utilities {
         internal OfficeLength GetShownLength(int index, bool horizontal) {
             if (horizontal) return OfficeLength.Pixels(ShownWidthPixels(GetColumn(index).Width, _maximumDigitWidth));
             double height = _rows.TryGetValue(index, out double indexed) ? indexed : GetOverflowRowHeight(index);
-            return height < 0D && !double.IsNegativeInfinity(height) ? OfficeLength.Points(-height) : GetRowLengthOrDefault(height);
+            return height < 0D && !double.IsNegativeInfinity(height) ? OfficeLength.Points(-height) : OfficeLength.Points(height > 0D ? height : GetUnstoredRowHeightPoints(index));
         }
-
-        private OfficeLength GetRowLengthOrDefault(double height) => OfficeLength.Points(height > 0D ? height : _defaultRowHeightPoints);
 
         internal int GetRowHeightPixels(int rowIndex) {
             double points = GetRowHeightPoints(rowIndex);
@@ -174,7 +182,7 @@ namespace OfficeIMO.Excel.Utilities {
 
         private double GetRowHeightPoints(int rowIndex) {
             double height = _rows.TryGetValue(rowIndex, out double indexed) ? indexed : GetOverflowRowHeight(rowIndex);
-            return height < 0D || HidesUndefinedRows && double.IsNaN(height) ? 0D : height > 0D ? height : _defaultRowHeightPoints;
+            return height < 0D || HidesUndefinedRows && double.IsNaN(height) ? 0D : height > 0D ? height : GetUnstoredRowHeightPoints(rowIndex);
         }
 
         private static double ReadRowHeight(OfficeXmlNode row) {
