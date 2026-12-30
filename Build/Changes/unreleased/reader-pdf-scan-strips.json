@@ -6,5 +6,5 @@
     "OfficeIMO.Tool",
     "PSWriteOffice"
   ],
-  "description": "Text recognition reads PDF pages whose scan is stored as many thin strips, as some scanners and fax drivers write them. The strips are joined into one picture first; before, such pages were only marked for review."
+  "description": "Text recognition reads PDF pages whose scan is stored as several strips, as some scanners and fax drivers write them. The strips are joined into one picture first, so a line of text on their boundary is read too."
 }

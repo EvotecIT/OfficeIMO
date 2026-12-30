@@ -73,11 +73,11 @@ public sealed class ReaderPdfContentLossTests {
     [InlineData(false)]
     [InlineData(true)]
     public async Task ScanTilesAreRecognizedInOrderAndPlacedAtTheirPage(bool attached) {
-        // The first page is one scan stored as an upper and a lower half; the second page has its own text.
+        // The first page shows two scans, one above the other; the second page has its own text.
         byte[] pdf = BuildPdf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 6 0 R /Resources << /XObject << /Lower 8 0 R /Upper 9 0 R >> >> >>",
             Helvetica, Page(7),
-            Stream("q 612 0 0 396 0 0 cm /Lower Do Q q 612 0 0 396 0 396 cm /Upper Do Q"),
+            Stream("q 612 0 0 396 0 0 cm /Lower Do Q q 612 0 0 200 0 592 cm /Upper Do Q"),
             Stream(Line("Second page", 700)), Image('A'), Image('z'));
         OfficeDocumentReadResult source = attached ? ReadAttached(pdf) : Read(pdf, ReaderProjection.Full);
         var engine = new DelegateOcrEngine("fixture", (request, _) => Task.FromResult(new OcrResult {
@@ -332,21 +332,23 @@ public sealed class ReaderPdfContentLossTests {
 
     /// <summary>Paints one page-size scan in clipped pieces, each showing the given share of its cell in both directions.</summary>
     /// <summary>
-    /// A scan stored as 24 strips of three rows, whose first row tells their number. The matrix takes the bottom, height and
+    /// A scan stored as 24 thin or 4 tall strips of three rows, whose first row tells their number. The matrix takes the bottom, height and
     /// top of a strip.
     /// </summary>
     [Theory]
     // Upright, painted from the bottom to the top, and with positions rounded to whole points.
     [InlineData("612 0 0 {1} 0 {0}", 30D, true)]
     [InlineData("612 0 0 {1} 0 {0}", 30.4D, true)]
+    // A line of text can lie across the edge of tall strips as well.
+    [InlineData("612 0 0 {1} 0 {0}", 198D, true)]
     // Mirrored so that the first row is at the bottom.
     [InlineData("612 0 0 -{1} 0 {2}", 30D, true)]
     // Gaps show that these are separate pictures.
     [InlineData("612 0 0 20 0 {0}", 30D, false)]
     // The page hides a part of every strip.
     [InlineData("612 0 0 {1} 306 {0}", 30D, false)]
-    public void AScanStoredInThinStripsIsRecognizedAsOnePicture(string matrix, double pitch, bool joined) {
-        const int count = 24;
+    public void AScanStoredInStripsIsRecognizedAsOnePicture(string matrix, double pitch, bool joined) {
+        int count = pitch > 36 ? 4 : 24;
         var content = new StringBuilder();
         for (int strip = count - 1; strip >= 0; strip--) {
             double bottom = Math.Round(792 - pitch * (strip + 1)), top = Math.Round(792 - pitch * strip);

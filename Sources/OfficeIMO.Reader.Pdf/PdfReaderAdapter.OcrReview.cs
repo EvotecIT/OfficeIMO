@@ -84,8 +84,8 @@ internal static partial class PdfReaderAdapter {
     }
 
     /// <summary>
-    /// Finds the images of a page that was scanned as one or several of them, in reading order. Strips too thin to be
-    /// recognized on their own are joined with their neighbours. A page made mostly of thin images that do not belong
+    /// Finds the images of a page that was scanned as one or several of them, in reading order. A scan
+    /// stored in strips is joined, because a line of text can lie across their edge. A page made mostly of thin images that do not belong
     /// together is left to page recognition. Otherwise the thin remainder of a scan is included, and only images too small
     /// to hold text are not.
     /// </summary>
@@ -104,8 +104,8 @@ internal static partial class PdfReaderAdapter {
                 .Select(item => (item.SourceIndex, page.Images[item.SourceIndex].Placements[item.PlacementIndex]))).ToList();
         List<ScanTile> scans = PdfImagePlacementImportPolicy.ResolveVisibleScans(page, placements, cancellationToken)
             .ConvertAll(static scan => new ScanTile(scan.ImageIndex, scan.Visible));
-        if (!single && joinStrips && scans.Exists(scan => Math.Min(scan.Visible.Width, scan.Visible.Height) < minimumTileSide)) {
-            scans = JoinStrips(scans, PdfImagePlacementImportPolicy.FindScanStrips(page, placements, cancellationToken), minimumTileSide);
+        if (scans.Count > 1 && !single && joinStrips) {
+            scans = JoinStrips(scans, PdfImagePlacementImportPolicy.FindScanStrips(page, placements, cancellationToken));
         }
         // The pieces of one image can be painted in any order.
         if (single) scans = OrderAsShown(page, scans);
@@ -139,15 +139,10 @@ internal static partial class PdfReaderAdapter {
         return new[] { new ScanTile(0, new PdfVisibleScan(left, bottom, right - left, top - bottom, canPrepare: false, crop: null)) };
     }
 
-    /// <summary>
-    /// Puts scans that have a strip too thin to be recognized alone in place of their strips. Larger images that touch are
-    /// recognized one by one, which keeps less of them in memory.
-    /// </summary>
-    private static List<ScanTile> JoinStrips(List<ScanTile> scans, List<PdfScanStrips> joined, double minimumTileSide) {
-        Dictionary<int, PdfVisibleScan> visible = scans.GroupBy(static scan => scan.ImageIndex).ToDictionary(static scan => scan.Key, static scan => scan.First().Visible);
+    /// <summary>Puts scans in place of the strips that they are stored in.</summary>
+    private static List<ScanTile> JoinStrips(List<ScanTile> scans, List<PdfScanStrips> joined) {
         var owners = new Dictionary<int, PdfScanStrips>();
         foreach (PdfScanStrips strips in joined) {
-            if (!strips.ImageIndexes.Any(index => visible.TryGetValue(index, out PdfVisibleScan strip) && Math.Min(strip.Width, strip.Height) < minimumTileSide)) continue;
             foreach (int index in strips.ImageIndexes) {
                 if (!owners.ContainsKey(index)) owners.Add(index, strips);
             }
@@ -199,17 +194,17 @@ internal static partial class PdfReaderAdapter {
         }
         for (int index = 0; index < tiles.Count; index++) {
             if (tiles[index].Strips is not PdfScanStrips strips) continue;
-            if (PdfImagePlacementImportPolicy.TryJoinStrips(page, strips, cancellationToken) is not byte[] payload) return null;
-            parts[index] = BuildPart(assetIds[index] += "-joined", payload, strips.Width, strips.Height, page.Images[tiles[index].ImageIndex], strips.Visible);
+            if (PdfImagePlacementImportPolicy.TryJoinStrips(page, strips, out bool isJpeg, cancellationToken) is not byte[] payload) return null;
+            parts[index] = BuildPart(assetIds[index] += "-joined", payload, strips.Width, strips.Height, page.Images[tiles[index].ImageIndex], strips.Visible, isJpeg);
         }
         return parts.OfType<OfficeDocumentAsset>().ToArray();
 
-        OfficeDocumentAsset BuildPart(string id, byte[]? payload, int width, int height, PdfLogicalImage image, PdfVisibleScan visible) => new() {
+        OfficeDocumentAsset BuildPart(string id, byte[]? payload, int width, int height, PdfLogicalImage image, PdfVisibleScan visible, bool isJpeg = false) => new() {
             Id = id,
             Kind = "image",
-            MediaType = "image/png",
-            Extension = ".png",
-            FileName = OfficeDocumentAssetNaming.BuildFileName(id, ".png"),
+            MediaType = isJpeg ? "image/jpeg" : "image/png",
+            Extension = isJpeg ? ".jpg" : ".png",
+            FileName = OfficeDocumentAssetNaming.BuildFileName(id, isJpeg ? ".jpg" : ".png"),
             Width = payload is null ? null : width,
             Height = payload is null ? null : height,
             Length = payload?.LongLength,

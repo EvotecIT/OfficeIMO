@@ -64,10 +64,14 @@ internal static partial class PdfImagePlacementImportPolicy {
         return scans.FindAll(static scan => scan.Strips.Exists(strip => strip.ImageIndex != scan.Strips[0].ImageIndex)).ConvertAll(static scan => scan.ToResult());
     }
 
-    /// <summary>Decodes the images of a scan one after the other and writes them as one PNG, or returns null when one cannot be decoded.</summary>
-    internal static byte[]? TryJoinStrips(PdfLogicalPage page, PdfScanStrips scan, CancellationToken cancellationToken) {
+    /// <summary>
+    /// Decodes the images of a scan one after the other and writes them as one picture, or returns null when one cannot be
+    /// decoded. A scan stored in JPEG stays JPEG, because PNG would take many times the space.
+    /// </summary>
+    internal static byte[]? TryJoinStrips(PdfLogicalPage page, PdfScanStrips scan, out bool isJpeg, CancellationToken cancellationToken) {
         Guard.NotNull(page, nameof(page));
         Guard.NotNull(scan, nameof(scan));
+        isJpeg = scan.ImageIndexes.All(index => page.Images[index].SourceImage.ContentType == "image/jpeg");
         OfficeRasterImage? joined = null;
         int offset = 0;
         foreach (int imageIndex in scan.ImageIndexes) {
@@ -78,7 +82,7 @@ internal static partial class PdfImagePlacementImportPolicy {
             Buffer.BlockCopy(strip.PixelBuffer, 0, joined.PixelBuffer, offset, strip.PixelBuffer.Length);
             offset += strip.PixelBuffer.Length;
         }
-        return joined is null ? null : OfficePngWriter.Encode(joined, cancellationToken: cancellationToken);
+        return joined?.ToBytes(isJpeg ? OfficeImageExportFormat.Jpeg : OfficeImageExportFormat.Png, cancellationToken: cancellationToken);
     }
 
     private static double Length(double x, double y) => Math.Sqrt(x * x + y * y);
