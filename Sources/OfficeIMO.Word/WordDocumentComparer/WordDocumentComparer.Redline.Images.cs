@@ -285,14 +285,15 @@ namespace OfficeIMO.Word {
         /// Without it, rejecting or accepting takes the content out and leaves an empty control, which Word fills with its
         /// prompt text.
         /// </summary>
-        private static void TrackChangedControls(OfficeXmlNode container, HashSet<OfficeXmlNode> targetOwnControls, WordComparisonOptions options) {
+        private static void TrackChangedControls(OfficeXmlNode container, HashSet<OfficeXmlNode> targetOwnControls,
+            HashSet<OfficeXmlNode> filledControls, WordComparisonOptions options) {
             foreach (OfficeXmlNode control in container.DescendantElements(W, "sdt").ToList()) {
                 // A control around rows or cells goes with its rows.
                 if (control.Parent.Is(W, "tbl") || control.Parent.Is(W, "tr") ||
                     control.PreviousSibling.Is(W, "customXmlInsRangeStart") || control.PreviousSibling.Is(W, "customXmlDelRangeStart")) continue;
                 List<OfficeXmlNode> runs = control.DescendantElements(W, "r").ToList();
                 if (targetOwnControls.Contains(control)) {
-                    if (runs.Count != 0 && runs.All(run => HasAncestorW(run, "ins") && !HasAncestorW(run, "del"))) TrackMarkup(control, "customXmlInsRange", options);
+                    if (!filledControls.Contains(control) && runs.Count != 0 && runs.All(run => HasAncestorW(run, "ins") && !HasAncestorW(run, "del"))) TrackMarkup(control, "customXmlInsRange", options);
                     continue;
                 }
                 List<OfficeXmlNode> marks = control.DescendantElements(W, "p").ToList();
@@ -490,9 +491,21 @@ namespace OfficeIMO.Word {
             SetRevisionAttributes(inserted, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
             OfficeXmlNode insertedRun = CloneImageOnlyRun(inserted, entry);
             inserted.Append(insertedRun);
+            SplitRunBefore(imageRun, entry.ImageElement);
             parent.InsertBefore(inserted, imageRun);
             RemoveImageElementFromRun(entry);
             return true;
+        }
+
+        /// <summary>Gives the content before a picture a run of its own, so what is written before the picture's run keeps its order.</summary>
+        private static void SplitRunBefore(OfficeXmlNode run, OfficeXmlNode picture) {
+            OfficeXmlNode held = picture;
+            while (held.Exists && held.Parent != run) held = held.Parent;
+            List<OfficeXmlNode> earlier = run.Children().ToList().TakeWhile(child => child != held).Where(child => !child.Is(W, "rPr")).ToList();
+            if (held.IsNone || earlier.Count == 0) return;
+            OfficeXmlNode first = run.Parent.InsertBefore(run.CreateElement(W, "r"), run), properties = run.Child(W, "rPr");
+            if (properties.Exists) first.Append(properties.Clone(preserveMarkup: true));
+            foreach (OfficeXmlNode child in earlier) run.Tree!.MoveWithLeadingMarkup(child.Node, first.Node, OfficeXmlTree.NoNode);
         }
 
         private static bool WrapImageRunAsChanged(RedlineImageEntry sourceEntry, RedlineImageEntry targetEntry, WordPackageView targetDocument, WordComparisonOptions options) {
@@ -507,6 +520,7 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
+            SplitRunBefore(targetRun, targetEntry.ImageElement);
             // Like Word's compare, the new picture comes before the one it replaces.
             parent.InsertBefore(WrapRunAsInserted(parent, CloneImageOnlyRun(parent, targetEntry), options), targetRun);
             parent.InsertBefore(WrapRunAsDeleted(parent, deletedRun, options), targetRun);
@@ -913,7 +927,8 @@ namespace OfficeIMO.Word {
         }
 
         private static string GetRedlineImageIdentity(RedlineImageEntry entry) {
-            OfficeXmlNode drawing = FirstDescendant(entry.Run, W, "drawing");
+            // The entry's own picture: its run can hold several.
+            OfficeXmlNode drawing = entry.ImageElement.Is(W, "drawing") ? entry.ImageElement : FirstDescendant(entry.ImageElement, W, "drawing");
             if (!drawing.IsNone) {
                 OfficeXmlNode blip = FirstDescendant(drawing, Dml, "blip");
                 if (blip.Attribute(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Relationships, "embed") is string embeddedRelationshipId) {
@@ -925,7 +940,7 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            OfficeXmlNode imageData = FirstDescendant(entry.Run, Vml, "imagedata");
+            OfficeXmlNode imageData = entry.ImageElement.Is(Vml, "imagedata") ? entry.ImageElement : FirstDescendant(entry.ImageElement, Vml, "imagedata");
             if (imageData.Attribute(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Relationships, "id") is string relationshipId) {
                 string relationshipIdentity = entry.Part.HasExternalRelationship(relationshipId)
                     ? "external|" + GetRelationshipTarget(entry.Part, relationshipId)
@@ -1149,7 +1164,7 @@ namespace OfficeIMO.Word {
                 ContainerImageIndex = containerImageIndex;
                 Part = part;
                 Container = container;
-                Run = run;
+                _run = run;
                 ImageElement = imageElement;
             }
 
@@ -1165,7 +1180,10 @@ namespace OfficeIMO.Word {
 
             internal OfficeXmlNode Container { get; }
 
-            internal OfficeXmlNode Run { get; }
+            private readonly OfficeXmlNode _run;
+
+            /// <summary>The run that holds the picture now: tracking a picture splits a run it shares with others.</summary>
+            internal OfficeXmlNode Run => ImageElement.IsAttached && AncestorW(ImageElement, "r") is { Exists: true } run ? run : _run;
 
             internal OfficeXmlNode ImageElement { get; }
 

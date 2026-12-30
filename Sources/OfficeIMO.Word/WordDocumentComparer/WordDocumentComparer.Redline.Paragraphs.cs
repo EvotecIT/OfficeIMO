@@ -1523,9 +1523,10 @@ namespace OfficeIMO.Word {
             return fallbackIndex;
         }
 
+        // Numbered as the comparison read them, without the runs put around bare breaks and tabs since.
         private static List<OfficeXmlNode> GetDirectParagraphRuns(OfficeXmlNode paragraph) {
             return DescendantsW(paragraph, "r")
-                .Where(run => AncestorW(run, "p") == paragraph)
+                .Where(run => AncestorW(run, "p") == paragraph && RedlineStories.Active?.WrappedRuns.Contains(run) != true)
                 .ToList();
         }
 

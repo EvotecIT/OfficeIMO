@@ -616,9 +616,135 @@ namespace OfficeIMO.Tests {
             WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
 
             Assert.Equal(BlocksOf(source), BlocksOf(ResolveRedline(output, prefix, accept: false)));
+            // Accepting leaves a removed cell empty, as in Word's compare.
+            if (name != "cells") Assert.Equal(BlocksOf(target), BlocksOf(ResolveRedline(output, prefix, accept: true)));
             // Word shows a break outside a run, but no change can be tracked on it.
             using WordprocessingDocument redline = WordprocessingDocument.Open(output, false);
             Assert.All(redline.MainDocumentPart!.Document.Body!.Descendants().Where(element => element.LocalName == "br"), content => Assert.IsType<Run>(content.Parent));
+        }
+
+        [Fact]
+        public void CompareRedlineTracksTheFormattingOfTextBesideABareBreak() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_bare_break_format");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach ((string path, string bold) in new[] { (source, ""), (target, "<w:rPr><w:b/></w:rPr>") }) {
+                using (WordDocument document = WordDocument.Create(path)) document.Save();
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                package.MainDocumentPart!.Document.Body = new Body("<w:body xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'><w:p><w:br/><w:r>" + bold +
+                    "<w:t>Made to order</w:t></w:r></w:p><w:p><w:r><w:t>End</w:t></w:r></w:p></w:body>");
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            using WordprocessingDocument rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, accept: false), false);
+            Assert.Empty(rejected.MainDocumentPart!.Document.Body!.Descendants<Bold>());
+        }
+
+        [Fact]
+        public void CompareRedlineRestoresTheSecondPictureOfARun() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_second_picture");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach ((string path, string second) in new[] { (source, "EvotecLogo.png"), (target, "Kulek.jpg") }) {
+                using (WordDocument document = WordDocument.Create(path)) {
+                    WordParagraph paragraph = document.AddParagraph("Both pictures ");
+                    paragraph.AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"));
+                    paragraph.AddImage(Path.Combine(_directoryWithImages, second));
+                    document.Save();
+                }
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                List<Run> runs = package.MainDocumentPart!.Document.Body!.Descendants<Run>().Where(run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any()).ToList();
+                foreach (Run run in runs.Skip(1)) {
+                    foreach (var drawing in run.Elements<DocumentFormat.OpenXml.Wordprocessing.Drawing>().ToList()) { drawing.Remove(); runs[0].Append(drawing); }
+                }
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            Assert.Equal(PictureTypes(source), PictureTypes(ResolveRedline(output, prefix, accept: false)));
+            Assert.Equal(PictureTypes(target), PictureTypes(ResolveRedline(output, prefix, accept: true)));
+
+            static string[] PictureTypes(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Drawing.Blip>()
+                    .Select(blip => package.MainDocumentPart.GetPartById(blip.Embed!.Value!).ContentType).ToArray();
+            }
+        }
+
+        [Fact]
+        public void CompareRedlineKeepsAnEmptyContentControlThatWasFilledIn() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_filled_control");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach ((string path, string content) in new[] { (source, ""), (target, "<w:r><w:t>Anna</w:t></w:r>") }) {
+                using (WordDocument document = WordDocument.Create(path)) document.Save();
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                package.MainDocumentPart!.Document.Body = new Body("<w:body xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'><w:p><w:r><w:t xml:space='preserve'>Name: </w:t></w:r>" +
+                    "<w:sdt><w:sdtPr><w:tag w:val='name'/><w:id w:val='77'/></w:sdtPr><w:sdtContent>" + content + "</w:sdtContent></w:sdt></w:p><w:p><w:r><w:t>End</w:t></w:r></w:p></w:body>");
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            using WordprocessingDocument rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, accept: false), false);
+            Assert.Equal("", Assert.Single(rejected.MainDocumentPart!.Document.Body!.Descendants<SdtElement>()).InnerText);
+        }
+
+        [Fact]
+        public void CompareRedlineGivesAMergedCellItsMergeBack() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_merged_cell");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            static string Cell(string text, string merge = "") => "<w:tc><w:tcPr>" + merge + "</w:tcPr><w:p><w:r><w:t>" + text + "</w:t></w:r></w:p></w:tc>";
+            foreach ((string path, string rows) in new[] {
+                (source, "<w:tr>" + Cell("Monday") + Cell("Walking", "<w:vMerge w:val='restart'/>") + "</w:tr><w:tr>" + Cell("Tuesday") + Cell("Swimming", "<w:vMerge/>") + "</w:tr>"),
+                (target, "<w:tr>" + Cell("Monday") + Cell("Walking") + "</w:tr><w:tr>" + Cell("Tuesday") + "</w:tr>") }) {
+                using (WordDocument document = WordDocument.Create(path)) document.Save();
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                package.MainDocumentPart!.Document.Body = new Body("<w:body xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'><w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w='2000'/><w:gridCol w:w='2000'/></w:tblGrid>" +
+                    rows + "</w:tbl><w:p><w:r><w:t>End</w:t></w:r></w:p></w:body>");
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            Assert.Equal(Merges(source), Merges(ResolveRedline(output, prefix, accept: false)));
+
+            static string[] Merges(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Select(cell => cell.InnerText + ":" +
+                    (cell.TableCellProperties?.VerticalMerge is { } merge ? merge.Val?.InnerText ?? "continue" : "none")).ToArray();
+            }
+        }
+
+        [Fact]
+        public void CompareRedlineTakesTheTableOfAReplacedFootnoteAway() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_footnote_table");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach ((string path, string text, string note, bool first) in new[] {
+                (source, "Human values are part of the early design phases", "Friedman and Hendry, 2019", false), (target, "Municipal waste collection starts on Monday", "Council decision 12", true) }) {
+                using (WordDocument document = WordDocument.Create(path)) {
+                    if (first) document.AddParagraph(text).AddFootnote(note);
+                    document.AddParagraph("Shared closing paragraph of both documents");
+                    if (!first) document.AddParagraph(text).AddFootnote(note);
+                    document.AddParagraph("End");
+                    document.Save();
+                }
+                if (first) continue;
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, true);
+                Footnote holder = package.MainDocumentPart!.FootnotesPart!.Footnotes!.Elements<Footnote>().Single(item => item.InnerText.Contains(note));
+                holder.PrependChild(new Table("<w:tbl xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'><w:tblPr/><w:tblGrid><w:gridCol w:w='2000'/></w:tblGrid>" +
+                    "<w:tr><w:tc><w:tcPr/><w:p><w:r><w:t>Sources</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"));
+            }
+
+            WordDocumentComparer.Compare(source, target, output, StoryRedlineOptions);
+
+            using (WordprocessingDocument accepted = WordprocessingDocument.Open(ResolveRedline(output, prefix, accept: true), false)) {
+                Assert.Empty(ShownNote(accepted).Descendants<Table>());
+            }
+            using WordprocessingDocument rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, accept: false), false);
+            Assert.Equal("Sources", Assert.Single(ShownNote(rejected).Descendants<Table>()).InnerText);
+
+            static Footnote ShownNote(WordprocessingDocument package) {
+                MainDocumentPart main = package.MainDocumentPart!;
+                long id = main.Document.Body!.Descendants<FootnoteReference>().Single().Id!.Value;
+                return main.FootnotesPart!.Footnotes!.Elements<Footnote>().Single(item => item.Id!.Value == id);
+            }
         }
 
         [Fact]
@@ -672,9 +798,9 @@ namespace OfficeIMO.Tests {
             using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
             return package.MainDocumentPart!.Document.Body!.Descendants<Paragraph>().Select(paragraph =>
                 (paragraph.Parent is TableCell cell ? "cell " + cell.ElementsBefore().OfType<TableCell>().Count() + ": " : "") +
-                string.Concat(paragraph.Descendants<Run>().SelectMany(run => run.ChildElements).Select(content => content switch {
+                string.Concat(paragraph.Descendants().Where(content => content.Parent is Run or Paragraph).Select(content => content switch {
                     Text text => text.Text,
-                    Break => "<break>",
+                    { LocalName: "br" } => "<break>",
                     SymbolChar symbol => "<" + symbol.Char!.Value + ">",
                     DocumentFormat.OpenXml.Wordprocessing.Drawing => "<picture>",
                     _ => ""

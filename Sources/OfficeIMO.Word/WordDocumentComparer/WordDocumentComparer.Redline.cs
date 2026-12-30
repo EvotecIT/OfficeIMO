@@ -163,22 +163,25 @@ namespace OfficeIMO.Word {
             // The caller's original isn't changed: a copy is, when it holds such text.
             using WordDocument? readSource = GetRedlineImageContainers(source).Any(container => WordAlternateContentResolver.HasSelectableText(container.Container) || BareRunContent(container.Container).Any())
                 ? sourceDocument.CreateWritableSnapshot(preserveGeneratedToc: true) : null;
+            var wrappedRuns = new HashSet<OfficeXmlNode>();
             if (readSource != null) {
                 source = WordPackageView.For(readSource);
                 foreach (RedlineImageContainer container in GetRedlineImageContainers(source)) PrepareText(container.Container);
             }
             foreach (RedlineImageContainer container in GetRedlineImageContainers(target)) PrepareText(container.Container);
 
-            static void PrepareText(OfficeXmlNode container) {
+            void PrepareText(OfficeXmlNode container) {
                 WordAlternateContentResolver.FlattenSelectedText(container);
                 foreach (OfficeXmlNode content in BareRunContent(container).ToList()) {
                     OfficeXmlNode run = content.Parent.InsertBefore(content.CreateElement(W, "r"), content);
                     content.Remove();
                     run.Append(content);
+                    wrappedRuns.Add(run);
                 }
             }
             // Read before any rewrite: which stories the comparison paired, and what the target's headers and footers held.
             using RedlineStories stories = RedlineStories.Begin(source, target, result, options);
+            stories.WrappedRuns = wrappedRuns;
             List<RedlineTableEntry>? sourceTables = null, targetTables = null;
             stories.PrepareMixedCells(result, ref sourceTables, ref targetTables);
             // Read before any rewrite, so hyperlinks are numbered as the comparison numbered them.
@@ -186,7 +189,12 @@ namespace OfficeIMO.Word {
             List<OfficeXmlNode> targetHyperlinks = GetRedlineHyperlinks(target);
             List<OfficeXmlNode> targetHyperlinkRoots = targetHyperlinks.Select(RootElement).ToList();
             HashSet<OfficeXmlNode> targetOwnRemovals = GetRedlineOwnRemovals(target);
-            HashSet<OfficeXmlNode> targetOwnControls = new(GetRedlineContentControlEntries(target).Select(entry => entry.ContentControl));
+            List<OfficeXmlNode> sourceControls = GetRedlineContentControlEntries(source).Select(entry => entry.ContentControl).ToList();
+            List<OfficeXmlNode> targetControls = GetRedlineContentControlEntries(target).Select(entry => entry.ContentControl).ToList();
+            HashSet<OfficeXmlNode> targetOwnControls = new(targetControls);
+            // Empty controls that were filled in: their whole content is new, the controls themselves aren't.
+            HashSet<OfficeXmlNode> filledControls = new(RedlinePairs(result, WordComparisonScope.ContentControl, sourceControls.Count, targetControls.Count)
+                .Where(pair => !sourceControls[pair.SourceIndex].DescendantElements(W, "r").Any(run => run.Children().ToList().Any(child => !child.Is(W, "rPr")))).Select(pair => targetControls[pair.TargetIndex]));
             BeginCarryingComments(source, target, document);
             BeginCarryingNumbering(source, target, document);
             HashSet<int> rewrittenParagraphs = ApplyParagraphFindings(
@@ -367,7 +375,7 @@ namespace OfficeIMO.Word {
                 TrackAddedStoryEnd(container, sourceParagraphs.LastOrDefault(entry => entry.PartKey == partKey)?.Paragraph ?? default, options);
                 OrderReplacedParagraphs(container, options);
                 KeepRemovedMarkProperties(container);
-                TrackChangedControls(container, targetOwnControls, options);
+                TrackChangedControls(container, targetOwnControls, filledControls, options);
             }
             ReturnBorrowedMarks(sourceParagraphs, placedParagraphs, TargetForSourceParagraph);
             // Once it is settled which marks stay.
@@ -572,7 +580,7 @@ namespace OfficeIMO.Word {
                         break;
                 }
             }
-            ReleaseRestoredMerges(restoredCells);
+            ReleaseRestoredMerges(restoredCells, options);
         }
 
         // A cell reduced to one paragraph keeps its final mark. The preceding marks belong
@@ -1110,30 +1118,38 @@ namespace OfficeIMO.Word {
             var placed = cellIndex >= 0 && cellIndex < existingCells.Count
                 ? existingCells[cellIndex].Parent.InsertBefore(deletedCell, existingCells[cellIndex])
                 : row.Append(deletedCell);
-            if (RestoreCellControls(sourceCell, placed, options)) {
-                // Removing the control alone would leave an extra empty cell.
-                var cellProperties = placed.Child(W, "tcPr");
-                if (cellProperties.IsNone) cellProperties = placed.InsertBefore(placed.CreateElement(W, "tcPr"), placed.FirstChild);
-                foreach (string name in new[] { "cellIns", "cellDel", "tcPrChange" }) cellProperties.RemoveChildren(W, name);
-                var deletion = cellProperties.Append(placed.CreateElement(W, "cellDel"));
-                SetRevisionAttributes(deletion, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
-            } else if (RedlineStories.Active is { } stories && sourceCell.Exists && sourceCell.Child(W, "p").Exists && !HoldsObjects(sourceCell) &&
-                sourceCell.Children().ToList().All(child => child.Is(W, "tcPr") || child.Is(W, "p") || IsParagraphNeighbor(child))) {
-                // The removed cell shows the original's paragraphs, with their formatting. Its last mark ends the cell.
-                foreach (OfficeXmlNode paragraph in ChildrenW(sourceCell, "p")) stories.RestoreCellParagraph(placed, paragraph);
-                placed.Children(W, "p").Last().Child(W, "pPr").Child(W, "rPr").RemoveChildren(W, "del");
-            } else {
-                AppendCellTrackedParagraphs(placed, sourceText, null, options);
-                EnsureCellHasParagraph(placed);
+            if (!RestoreCellControls(sourceCell, placed, options)) {
+                // As in Word's compare, only the text is tracked and accepting leaves an empty cell. With the cell itself marked
+                // as removed, Word shows a balloon for it and shrinks every page of the redline to make room.
+                RestoreCellText();
+                return placed;
             }
+            // Removing the control alone would leave an extra empty cell.
+            var cellProperties = placed.Child(W, "tcPr");
+            if (cellProperties.IsNone) cellProperties = placed.InsertBefore(placed.CreateElement(W, "tcPr"), placed.FirstChild);
+            foreach (string name in new[] { "cellIns", "cellDel", "tcPrChange" }) cellProperties.RemoveChildren(W, name);
+            var deletion = cellProperties.Append(placed.CreateElement(W, "cellDel"));
+            SetRevisionAttributes(deletion, options.RevisionAuthor, options.RevisionDate ?? DateTimeOffset.UtcNow);
             return placed;
+
+            void RestoreCellText() {
+                if (RedlineStories.Active is { } stories && sourceCell.Exists && sourceCell.Child(W, "p").Exists && !HoldsObjects(sourceCell) &&
+                    sourceCell.Children().ToList().All(child => child.Is(W, "tcPr") || child.Is(W, "p") || IsParagraphNeighbor(child))) {
+                    // The removed cell shows the original's paragraphs, with their formatting. Its last mark ends the cell.
+                    foreach (OfficeXmlNode paragraph in ChildrenW(sourceCell, "p")) stories.RestoreCellParagraph(placed, paragraph);
+                    placed.Children(W, "p").Last().Child(W, "pPr").Child(W, "rPr").RemoveChildren(W, "del");
+                } else {
+                    AppendCellTrackedParagraphs(placed, sourceText, null, options);
+                    EnsureCellHasParagraph(placed);
+                }
+            }
         }
 
         /// <summary>
         /// A restored cell the original merged with the one above can stand below a cell that isn't merged, which no table can
         /// show: it becomes a cell of its own.
         /// </summary>
-        private static void ReleaseRestoredMerges(HashSet<OfficeXmlNode> restoredCells) {
+        private static void ReleaseRestoredMerges(HashSet<OfficeXmlNode> restoredCells, WordComparisonOptions options) {
             foreach (OfficeXmlNode table in restoredCells.Select(cell => AncestorW(cell, "tbl")).Distinct().ToList()) {
                 var above = new HashSet<int>();
                 foreach (OfficeXmlNode row in TableRows(table)) {
@@ -1141,8 +1157,17 @@ namespace OfficeIMO.Word {
                     int column = GridCount(row.Child(W, "trPr").Child(W, "gridBefore"), 0);
                     foreach (OfficeXmlNode cell in RowCells(row)) {
                         OfficeXmlNode properties = cell.Child(W, "tcPr"), merge = properties.Child(W, "vMerge");
-                        if (merge.Exists && WVal(merge) != "restart" && !above.Contains(column) && restoredCells.Contains(cell)) merge.Remove();
-                        else if (merge.Exists) merged.Add(column);
+                        if (merge.Exists && WVal(merge) != "restart" && !above.Contains(column) && restoredCells.Contains(cell)) {
+                            OfficeXmlNode previous = properties.Clone();
+                            merge.Remove();
+                            // The cell above gets its merge back when its formatting is rejected, and this one has to follow.
+                            if (options.TrackFormattingFindings) {
+                                foreach (string name in new[] { "cellIns", "cellDel", "tcPrChange" }) previous.RemoveChildren(W, name);
+                                properties.Append(CreatePropertiesChange(properties, "tcPrChange", previous, options));
+                            }
+                        } else if (merge.Exists) {
+                            merged.Add(column);
+                        }
                         column += GridCount(properties.Child(W, "gridSpan"), 1);
                     }
                     above = merged;
