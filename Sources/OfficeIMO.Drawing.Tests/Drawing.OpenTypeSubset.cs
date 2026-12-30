@@ -98,6 +98,44 @@ public sealed class DrawingOpenTypeSubsetTests {
         Assert.Same(font, Subset(font, "Office"));
     }
 
+    // A language system can require a feature that is optional by its tag, here in the second script only.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SubsetKeepsTheGlyphsOfARequiredFeature(bool required) {
+        byte[] font = ManagedTextShapingTestAssets.CreateEmojiSequenceFont();
+        int gsub = TableOffset(font, "GSUB");
+        int latin = gsub + 10 + 14 + 12;
+        int feature = latin + 12 + 2;
+        Assert.Equal("ccmp", System.Text.Encoding.ASCII.GetString(font, feature, 4));
+        Assert.Equal((byte)0xFF, font[latin + 6]);
+        System.Text.Encoding.ASCII.GetBytes("smcp").CopyTo(font, feature);
+        if (required) font[latin + 6] = font[latin + 7] = 0;
+        (string text, int ligature) = ManagedTextShapingTestAssets.EmojiSequenceLigatures[0];
+
+        var subset = new Outlines(Subset(font, text));
+
+        Assert.NotEmpty(new Outlines(font).Read(ligature));
+        Assert.Equal(required, subset.Read(ligature).Length > 0);
+    }
+
+    // Image format 8 places the bitmaps of other glyphs.
+    [Fact]
+    public void FontWithCompositeBitmapsStaysWhole() {
+        byte[] font = WithSignature(ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false));
+        Assert.True(Subset(font, "\U0001F600").Length < font.Length);
+        int imageFormat = TableOffset(font, "CBLC") + 66;
+        Assert.Equal(17, font[imageFormat + 1]);
+        font[imageFormat + 1] = 8;
+
+        Assert.Same(font, Subset(font, "\U0001F600"));
+    }
+
+    private static int TableOffset(byte[] font, string tag) {
+        Assert.True(OfficeOpenTypeReader.TryCreate(font)!.TryGetTable(tag, out int offset, out _));
+        return offset;
+    }
+
     private static byte[] Asset(string name) =>
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", name.Replace('/', Path.DirectorySeparatorChar)));
 

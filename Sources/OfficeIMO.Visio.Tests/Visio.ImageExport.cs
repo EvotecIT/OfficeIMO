@@ -1,4 +1,5 @@
 using System.Text;
+using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
 using Xunit;
@@ -860,7 +861,7 @@ public class VisioImageExport {
         restrictedOptions.Fonts.Add("Scoped Visio", restricted);
         string named = Encoding.UTF8.GetString(page.ToImage(restrictedOptions.WithFormat(OfficeImageExportFormat.Svg)).Bytes);
         Assert.DoesNotContain("@font-face", named, StringComparison.Ordinal);
-        Assert.Contains("Scoped Visio", named, StringComparison.Ordinal);
+        Assert.Contains(XElement.Parse(named).Descendants().Attributes("font-family"), family => family.Value.IndexOf("Scoped Visio", StringComparison.Ordinal) >= 0);
     }
 
     [Fact]

@@ -29,7 +29,7 @@ internal sealed partial class OfficeOpenTypeSubsetter {
 
     /// <summary>
     /// Returns the font reduced to <paramref name="text"/>. The font comes back whole when its licence forbids
-    /// subsetting, when it is a collection, or when it selects glyphs in a way that cannot be followed.
+    /// subsetting, when it is a collection, or when it cannot be reduced for any other reason.
     /// </summary>
     internal static byte[] Subset(byte[] font, OfficeFontSubsetText text, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(font);
@@ -43,8 +43,8 @@ internal sealed partial class OfficeOpenTypeSubsetter {
                 OfficeOpenTypeReader.TryCreate(data) is not { } reader) return font;
             byte[]? subset = new OfficeOpenTypeSubsetter(reader, cancellationToken).Build(text);
             return subset != null && subset.Length < font.Length ? subset : font;
-        } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or OverflowException
-            or ArgumentException or IndexOutOfRangeException) {
+        } catch (Exception exception) when (exception is not (OperationCanceledException or OutOfMemoryException)) {
+            // The whole font is always right, so a font that cannot be reduced never stops an export.
             return font;
         }
     }

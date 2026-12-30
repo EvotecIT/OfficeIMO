@@ -55,9 +55,10 @@ internal sealed partial class OfficeOpenTypeSubsetter {
     private IEnumerable<int> FindFeatureLookups(byte[] gsub, bool optionalFeatures, bool fractions) {
         int featureList = UInt16(gsub, 6);
         int featureCount = UInt16(gsub, featureList);
+        HashSet<int> required = ReadRequiredFeatures(gsub);
         bool Applies(int feature) {
+            if (optionalFeatures || required.Contains(feature)) return true;
             string tag = System.Text.Encoding.ASCII.GetString(gsub, featureList + 2 + feature * 6, 4);
-            if (optionalFeatures) return true;
             if (tag is "frac" or "numr" or "dnom") return fractions;
             // Stylistic sets and character variants are numbered.
             return !OptionalFeatures.Contains(tag) &&
@@ -88,6 +89,26 @@ internal sealed partial class OfficeOpenTypeSubsetter {
                 Work();
                 yield return UInt16(gsub, feature + 4 + index * 2);
             }
+        }
+    }
+
+    // The features that a script or language always applies, whatever their tag.
+    private HashSet<int> ReadRequiredFeatures(byte[] gsub) {
+        var required = new HashSet<int>();
+        int scriptList = UInt16(gsub, 4);
+        if (scriptList == 0) return required;
+        for (int index = 0, scripts = UInt16(gsub, scriptList); index < scripts; index++) {
+            int script = scriptList + UInt16(gsub, scriptList + 2 + index * 6 + 4);
+            AddRequired(script, UInt16(gsub, script));
+            for (int language = 0, languages = UInt16(gsub, script + 2); language < languages; language++)
+                AddRequired(script, UInt16(gsub, script + 4 + language * 6 + 4));
+        }
+        return required;
+
+        void AddRequired(int script, int language) {
+            Work();
+            // 0xFFFF means that the language has no required feature, and no feature has that index.
+            if (language != 0) required.Add(UInt16(gsub, script + language + 2));
         }
     }
 

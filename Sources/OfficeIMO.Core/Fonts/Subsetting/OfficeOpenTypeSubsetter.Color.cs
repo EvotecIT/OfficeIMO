@@ -44,6 +44,8 @@ internal sealed partial class OfficeOpenTypeSubsetter {
             }
         }
         if (variable) return colr;
+        // Glyphs that shared layers each get their own copy.
+        if (layerCount > ushort.MaxValue) throw new NotSupportedException("The color glyphs have too many layers.");
 
         int header = paints ? 34 : 14;
         var result = new byte[header + records.Count * 6 + layerCount * 4];
@@ -383,6 +385,8 @@ internal sealed partial class OfficeOpenTypeSubsetter {
         BitmapRun? run = null;
         void Add(int glyph, int start, int end) {
             if (end <= start) return;
+            // These formats are drawn from the bitmaps of other glyphs.
+            if (imageFormat is 8 or 9) throw new NotSupportedException("The font has composite bitmaps.");
             int position = (int)images.Length;
             images.Write(cbdt, checked(data + start), end - start);
             EnsureNotLarger(images.Length, cbdt);
