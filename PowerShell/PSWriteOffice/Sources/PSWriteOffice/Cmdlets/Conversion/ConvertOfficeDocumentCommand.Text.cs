@@ -128,6 +128,6 @@ public sealed partial class ConvertOfficeDocumentCommand {
     }
 
     private static bool IsTextExtension(string extension) => extension.ToLowerInvariant() is
-        ".txt" or ".md" or ".markdown" or ".html" or ".htm" or ".rtf" or ".csv" or ".tsv" or ".json" or ".xml" or
+        ".txt" or ".md" or ".markdown" or ".html" or ".htm" or ".rtf" or ".csv" or ".tsv" or ".json" or ".jsonc" or ".json5" or ".xml" or
         ".adoc" or ".asciidoc" or ".tex" or ".latex" or ".confluence";
 }

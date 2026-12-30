@@ -123,7 +123,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
     [InlineData("content", false, false)]
     [InlineData("content", true, false)]
     [InlineData("content", false, true)]
-    public async Task NativePdfQuotasStayTerminalAcrossDocumentAndAggregateRoutes(string quota, bool inspection, bool ingestionProfile) {
+    public async Task NativePdfQuotasAreReportedByDocumentAndBatchReads(string quota, bool inspection, bool ingestionProfile) {
         byte[] bytes = BuildMixedPdf();
         var limits = quota == "input" ? new PdfReadLimits { MaxInputBytes = bytes.Length - 1 }
             : quota == "pages" ? new PdfReadLimits { MaxPages = 1 }
@@ -139,8 +139,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
         Directory.CreateDirectory(folder);
         try {
             string path = Path.Combine(folder, "bounded.pdf"); File.WriteAllBytes(path, bytes);
-            Assert.Throws<OfficeLimitExceededException>(() => reader.ReadFolderDetailed(folder, options: options));
-            OfficeLimitExceededException batch = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadOutcomesAsync(new[] { path }, options));
+            OfficeLimitExceededException batch = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => reader.ReadAndThrowAsync(path, options));
             Assert.Equal(direct.LimitName, batch.LimitName);
             Assert.IsType<OfficeLimitExceededException>(batch.InnerException);
         } finally { Directory.Delete(folder, true); }

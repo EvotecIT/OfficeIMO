@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 5200,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Labels and axes of classic waterfall charts and labels of funnel charts show whole numbers without a trailing decimal separator, such as +40 instead of +40. in Excel. Other values get as many decimals as the data has."
+}

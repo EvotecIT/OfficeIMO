@@ -12,9 +12,7 @@ public sealed class ReaderImageMetadataAdmissionTests {
     [InlineData(ReaderProjection.TextAndMetadata, "lazy")]
     [InlineData(ReaderProjection.Full, "batch")]
     [InlineData(ReaderProjection.TextAndMetadata, "batch")]
-    [InlineData(ReaderProjection.Full, "folder")]
-    [InlineData(ReaderProjection.TextAndMetadata, "folder")]
-    public async Task MetadataInputLimitRemainsTerminalAcrossReaderRoutes(ReaderProjection projection, string route) {
+    public async Task MetadataInputLimitIsReportedAcrossReaderRoutes(ReaderProjection projection, string route) {
         byte[] bytes = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(1, 1, OfficeColor.Blue), OfficeImageExportFormat.Png);
         var native = new ReaderImageOptions { MetadataInspection = new OfficeImageMetadataInspectionOptions { MaxInputBytes = bytes.Length - 1 } };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddImageHandler(native).Build();
@@ -26,8 +24,7 @@ public sealed class ReaderImageMetadataAdmissionTests {
             async Task Read() {
                 if (route == "direct") reader.ReadDocument(bytes, "source.png", options);
                 else if (route == "lazy") reader.Enumerate(bytes, "source.png", options).ToArray();
-                else if (route == "batch") await reader.ReadOutcomesAsync(new[] { path }, options);
-                else reader.EnumerateFolder(directory, options: options).ToArray();
+                else await reader.ReadAndThrowAsync(path, options);
             }
             OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(Read);
             Assert.Equal("image-metadata.MaxInputBytes", error.LimitName);

@@ -60,7 +60,8 @@ namespace OfficeIMO.Excel {
                 CreateCommentBodyStyle(body.Threaded),
                 (text, size, family) => MeasureSvgText(textMeasurer, text, size, family),
                 options.Scale,
-                "xl-comment-" + body.Row.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-" + body.Column.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                "xl-comment-" + body.Row.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-" + body.Column.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                options.SvgTextAsPaths ? textMeasurer : null);
         }
 
         private static double ResolveCommentIndicatorSize(ExcelVisualCommentIndicator indicator, double scale) {

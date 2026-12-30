@@ -22,6 +22,9 @@ internal sealed class XlsbSheetStructure {
     internal Dictionary<string, string> NewCodeNames { get; } = new(StringComparer.Ordinal);
     internal bool Changed { get; }
     internal XlsbKeptContent Kept { get; }
+    /// <summary>The parts of the loaded sheets that the document no longer has.</summary>
+    internal IEnumerable<string> RemovedParts => _source.Sheets.Where((_, index) => Map(index) < 0).Select(static sheet => sheet.PartName).OfType<string>();
+
     /// <summary>A VBA project set after loading, with the modules of added and removed worksheets, or null when it needs no change.</summary>
     internal byte[]? ReplacedVbaProject { get; private set; }
     internal XlsbDefinedNameRewrite Names { get; }
@@ -74,15 +77,16 @@ internal sealed class XlsbSheetStructure {
             if (binding.Original != null) {
                 var original = _source.Sheets[binding.Original.NativeIndex]; relationshipId = original.RelationshipId; nativeId = original.TabId;
             } else {
+                bool chartSheet = binding.Part.Kind == ExcelPartKind.Chartsheet;
                 int index = 1; string path;
-                do { path = directory + "worksheets/sheet" + index++ + ".bin"; } while (!paths.Add(path));
+                do { path = directory + (chartSheet ? "chartsheets/sheet" : "worksheets/sheet") + index++ + ".bin"; } while (!paths.Add(path));
                 PartNames.Add(binding.Part.Name, path);
                 index = 1; do { relationshipId = "rId" + index++; } while (!ids.Add(relationshipId));
                 nativeId = checked(++tabId);
                 relationships.Root!.Add(new XElement(Relationships + "Relationship", new XAttribute("Id", relationshipId),
-                    new XAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet"),
+                    new XAttribute("Type", chartSheet ? XlsbChartSheetWriter.RelationshipType : "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet"),
                     new XAttribute("Target", path.Substring(directory.Length))));
-                types.Root!.Add(new XElement(ContentTypes + "Override", new XAttribute("PartName", "/" + path), new XAttribute("ContentType", WorksheetType)));
+                types.Root!.Add(new XElement(ContentTypes + "Override", new XAttribute("PartName", "/" + path), new XAttribute("ContentType", chartSheet ? XlsbChartSheetWriter.ContentType : WorksheetType)));
             }
             using var payload = new MemoryStream();
             Put(payload, binding.State); Put(payload, nativeId); Wide(payload, relationshipId); Wide(payload, binding.Name);
@@ -91,7 +95,6 @@ internal sealed class XlsbSheetStructure {
         foreach (var old in _source.Sheets.Select((sheet, index) => (sheet, index)).Where(item => Map(item.index) < 0)) {
             relationships.Root!.Elements().Where(element => (string?)element.Attribute("Id") == old.sheet.RelationshipId).Remove();
             if (old.sheet.PartName != null) {
-                // Unreferenced related parts remain valid package carriers; never delete a shared chart/image graph.
                 deletions.Add(old.sheet.PartName); deletions.Add(RelationshipPartName(old.sheet.PartName));
                 types.Root!.Elements().Where(element => (string?)element.Attribute("PartName") == "/" + old.sheet.PartName).Remove();
             }
@@ -103,7 +106,8 @@ internal sealed class XlsbSheetStructure {
             bool isReplaced = _source.VbaProjectPartName == null || !document.NativeXlsbPreservation.MatchesCapturedGraph(macros);
             byte[] bytes = isReplaced ? macros.ReadAllBytes() : _source.RelatedParts[_source.VbaProjectPartName!].Bytes;
             byte[] edited = ExcelLegacyVbaHostEditor.Reconcile(bytes, Bindings,
-                _source.Worksheets.ToDictionary(sheet => sheet.Name, sheet => (string?)sheet.Properties?.CodeName, StringComparer.Ordinal),
+                _source.Sheets.ToDictionary(sheet => sheet.Name, sheet => sheet.IsChartSheet ? sheet.ChartSheet.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetPr").Attribute("codeName")
+                    : sheet.Properties?.CodeName, StringComparer.Ordinal),
                 document.NativeXlsbPreservation.AllocatedCodeNames, NewCodeNames, isReplaced);
             if (!ReferenceEquals(bytes, edited)) {
                 IEnumerable<string?> related = isReplaced ? macros.Parts.Select(static pair => pair.Part.RelationshipType)

@@ -231,7 +231,8 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
         });
 
         OfficeImageExportResult image = edited["Results"].Range("A1:J20").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
-        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartAxisUnitUnsupported);
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code is ExcelImageExportDiagnosticCodes.ChartAxisUnitUnsupported or OfficeDiagnosticCodes.UnsupportedChart);
+        Assert.Matches("<text[^>]*>(<tspan[^>]*>)?Count<", System.Text.Encoding.UTF8.GetString(image.Bytes));
     }
 
     [Fact]

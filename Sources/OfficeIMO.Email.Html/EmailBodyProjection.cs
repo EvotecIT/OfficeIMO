@@ -58,7 +58,7 @@ public sealed class EmailBodyProjectionOptions {
     /// <summary>Maximum bytes read from one inline resource.</summary>
     public long MaxResourceBytes { get; set; } = 128L * 1024 * 1024;
     /// <summary>Maximum inline resources indexed by one projection.</summary>
-    public int MaxResourceCount { get; set; } = 128;
+    public int MaxResourceCount { get; set; } = 10_000;
     /// <summary>Maximum bytes read across all inline resources in one projection.</summary>
     public long MaxTotalResourceBytes { get; set; } = 256L * 1024 * 1024;
     /// <summary>Optional base URI used for content-location resolution.</summary>

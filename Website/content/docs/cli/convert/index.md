@@ -79,6 +79,8 @@ officeimo convert orders.jsonl orders.xlsx
 officeimo convert people.csv people.json
 ```
 
+JSON input can also be a `.jsonc` file, with comments and trailing commas, or a `.json5` file. Comments are dropped, and neither can be the output, because replacing such a file would lose its comments.
+
 The [batch data conversion table](/docs/cli/batch-and-jobs/#structured-data) lists every source and target pair; `officeimo convert --help` lists the same routes. Each conversion reports what the target format could not hold on standard error. TOML has no null, for example, so null values are omitted and reported:
 
 ```text

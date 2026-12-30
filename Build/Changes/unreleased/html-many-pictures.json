@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "pr": 5201,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf", "OfficeIMO.Epub", "OfficeIMO"],
+  "description": "HTML rendering and EPUB import accept 2,000 pictures and other resources by default instead of 256."
+}

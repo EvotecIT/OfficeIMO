@@ -2,7 +2,7 @@ using OfficeIMO.Excel.Xlsb.Biff12;
 
 namespace OfficeIMO.Excel.Xlsb.Write {
     /// <summary>
-    /// Replaces one kind of worksheet record collection outside the cell table, such as COLINFOS or DVALS, when a loaded XLSB
+    /// Replaces one kind of worksheet or chart sheet record collection outside the cell table, such as COLINFOS or DVALS, when a loaded XLSB
     /// worksheet is rewritten. Every existing collection of that kind is removed; the replacement records are written where
     /// the first one was, or at the collection's place in the MS-XLSB WORKSHEET grammar (section 2.1.7.62) when there was none.
     /// </summary>
@@ -11,17 +11,22 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         private const int BrtEndSheet = 130;
         private const int BrtBeginListParts = 660;
 
-        // Record types that open each collection of the WORKSHEET rule, in grammar order.
+        // Record types that open each collection of the WORKSHEET rule, in grammar order. Chart sheets have the same order;
+        // the records that only they have (BrtCs...) stand beside their counterparts.
         private static readonly int[] GrammarOrder = {
+            651, // BrtCsProp
             147, // BrtWsProp
             148, // BrtWsDim
             133, // BrtBeginWsViews
+            139, // BrtBeginCsViews
             BrtWsFmtInfo,
             390, // BrtBeginColInfos
             145, // BrtBeginSheetData
             663, // BrtSheetCalcProp
             678, // BrtSheetProtectionIso
             535, // BrtSheetProtection
+            679, // BrtCsProtectionIso
+            669, // BrtCsProtection
             680, // BrtRangeProtectionIso
             536, // BrtRangeProtection
             500, // BrtBeginScenMan
@@ -29,6 +34,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             530, // BrtBeginSortState
             495, // BrtBeginDCon
             422, // BrtBeginUserShViews
+            653, // BrtBeginUserCsViews
             177, // BrtBeginMergeCells
             537, // BrtPhoneticInfo
             461, // BrtBeginConditionalFormatting
@@ -37,6 +43,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             477, // BrtPrintOptions
             476, // BrtMargins
             478, // BrtPageSetup
+            652, // BrtCsPageSetup
             479, // BrtBeginHeaderFooter
             392, // BrtBeginRwBrk
             394, // BrtBeginColBrk
@@ -61,7 +68,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         // Closing records of the collections above that span more than one record.
         private static readonly Dictionary<int, int> CollectionEnds = new Dictionary<int, int> {
-            [133] = 134, [390] = 391, [145] = 146, [500] = 501, [161] = 162, [530] = 531, [495] = 496, [422] = 425, [177] = 178, [461] = 462, [573] = 574,
+            [133] = 134, [139] = 140, [653] = 654, [390] = 391, [145] = 146, [500] = 501, [161] = 162, [530] = 531, [495] = 496, [422] = 425, [177] = 178, [461] = 462, [573] = 574,
             [479] = 480, [392] = 393, [394] = 395, [605] = 606, [648] = 650, [594] = 595, [638] = 640, [643] = 645,
             [554] = 555, [660] = 662, [1135] = BrtFRTEnd, [1054] = BrtFRTEnd, [1058] = BrtFRTEnd, [BrtFRTBegin] = BrtFRTEnd, [BrtACBegin] = BrtACEnd,
         };

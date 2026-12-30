@@ -3,6 +3,7 @@ using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Biff12;
 using OfficeIMO.Excel.Xlsb.Model;
 using OfficeIMO.Excel.Xlsb.Package;
+using OfficeIMO.Excel.Xlsb.Read;
 
 namespace OfficeIMO.Excel.Xlsb;
 
@@ -12,29 +13,17 @@ internal static partial class XlsbWorkbookReader {
         var records = ReadRecords(parts.ReadPart(partName, options.CancellationToken), options, recordBudget);
         if (records.Count < 2 || records[0].Type != BrtBeginSheet || records[records.Count - 1].Type != BrtEndSheet)
             throw new InvalidDataException($"Chart sheet '{sheet.Name}' lacks its BIFF12 sheet boundaries.");
-        foreach (var record in records) {
-            options.CancellationToken.ThrowIfCancellationRequested();
-            if (record.Type == 651) { // BrtCsProp: flags, tab color, CodeName
-                if (sheet.ChartCodeName != null) throw new InvalidDataException("Duplicate chart-sheet properties record.");
-                var cursor = new XlsbBinaryCursor(record.Data);
-                for (int i = 0; i < 10; i++) cursor.ReadByte();
-                sheet.ChartCodeName = cursor.ReadWideString(options);
-                if (cursor.Remaining != 0) throw new InvalidDataException("Unexpected chart properties payload.");
-                // The host identity is projected; remaining properties stay in the native source.
-                PreserveRecord(options, workbook, partName, record);
-            } else if (record.Type == 550) { // BrtDrawing
-                if (sheet.DrawingRelationshipId != null) throw new InvalidDataException("Duplicate chart-sheet drawing record.");
-                var cursor = new XlsbBinaryCursor(record.Data);
-                sheet.DrawingRelationshipId = cursor.ReadWideString(options);
-                if (cursor.Remaining != 0) throw new InvalidDataException("Unexpected chart drawing payload.");
-            } else if (record.Type is not BrtBeginSheet and not BrtEndSheet) {
-                PreserveRecord(options, workbook, partName, record);
-            }
-        }
+        XlsbChartSheetReader.Read(records, sheet, options, record => PreserveRecord(options, workbook, partName, record));
         if (sheet.DrawingRelationshipId == null || !sheet.Relationships.TryGetValue(sheet.DrawingRelationshipId, out var drawing)
             || drawing.IsExternal || drawing.Type != "http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing")
             throw new InvalidDataException($"Chart sheet '{sheet.Name}' lacks its internal drawing relationship.");
-        ReadRelatedGraph(parts, XlsbPackagePartReader.ResolveTarget(partName, drawing.Target), options, workbook, 0);
+        sheet.DrawingPartName = XlsbPackagePartReader.ResolveTarget(partName, drawing.Target);
+        ReadRelatedGraph(parts, sheet.DrawingPartName, options, workbook, 0);
+        ReadHeaderPictures(parts, partName, sheet, options, workbook);
+        string? printer = sheet.ChartSheet.Child(OfficeXmlNamespaces.SpreadsheetML, "pageSetup").Attribute(OfficeXmlNamespaces.Relationships, "id");
+        if (printer == null) return;
+        sheet.PrinterSettingsPartName = XlsbPackagePartReader.ResolveTarget(partName, sheet.Relationships[printer].Target);
+        ReadRelatedGraph(parts, sheet.PrinterSettingsPartName, options, workbook, 0);
     }
 
     // A worksheet's BrtDrawing names a relationship to an ordinary DrawingML drawing part; its graph is read like a chart sheet's.

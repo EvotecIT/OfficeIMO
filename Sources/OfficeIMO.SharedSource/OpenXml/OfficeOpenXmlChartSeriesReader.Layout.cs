@@ -32,10 +32,7 @@ namespace OfficeIMO.OpenXml.Internal {
             // Pie and doughnut legends, and those of a single series with points of their own colour, list categories.
             bool radial = kind == OfficeChartType.Pie || kind == OfficeChartType.Doughnut;
             bool categoryLegend = radial || OfficeOpenXmlChartPlotSemantics.ListsPointsInLegend(plot);
-            var hidden = categoryLegend && !legend.IsNone ? legend.Children(NsC, "legendEntry").ToList()
-                .Where(entry => entry.Child(NsC, "delete") is { IsNone: false } delete && delete.BoolVal() != false)
-                .Select(entry => entry.Child(NsC, "idx").UIntVal()).Where(value => value.HasValue && value.Value <= int.MaxValue)
-                .Select(value => (int)value!.Value).ToArray() : null;
+            var hidden = categoryLegend && !legend.IsNone ? OfficeOpenXmlChartLegendEntries.ReadHiddenPoints(chart) : null;
             // A date axis takes the stored label step, and Office ignores its mark step.
             if ((!plot.FirstDescendant(NsC, "tickLblSkip").IsNone || !plot.FirstDescendant(NsC, "tickMarkSkip").IsNone) &&
                 !OfficeOpenXmlChartCategoryDetails.HasDateAxis(plot, source?.VisibleFormats))

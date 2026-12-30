@@ -21,7 +21,7 @@ namespace OfficeIMO.Workflows;
 /// </summary>
 public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
     /// <summary>Maximum number of requests accepted by one sequential batch.</summary>
-    public static int MaxBatchRequestCount => 250;
+    public static int MaxBatchRequestCount => 10_000;
 
     /// <summary>Runs one workflow request.</summary>
     public Task<OfficeWorkflowResult> RunAsync(

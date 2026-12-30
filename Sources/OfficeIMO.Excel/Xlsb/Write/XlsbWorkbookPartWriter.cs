@@ -13,6 +13,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         internal static byte[] Create(
             IReadOnlyList<ExcelSheet> sheets,
+            XlsbTabOrder tabs,
             bool uses1904DateSystem,
             XlsbWriteReservation? reservation,
             OfficeXmlNode workbookProperties,
@@ -30,13 +31,14 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             reservation?.Write(output);
             XlsbRecordWriter.Write(output, BrtWbProp, XlsbWorkbookProperties.CreatePayload(workbookProperties, uses1904DateSystem));
             XlsbWorkbookProtectionWriter.Write(output, workbookProtection);
-            XlsbWorkbookViewWriter.Write(output, workbookViews, sheets.Count);
+            XlsbWorkbookViewWriter.Write(output, workbookViews, tabs.Tabs.Count);
             XlsbRecordWriter.Write(output, BrtBeginBundleShs);
-            for (int index = 0; index < sheets.Count; index++) {
-                XlsbRecordWriter.Write(output, BrtBundleSh, CreateBundleSheetPayload(sheets[index], index));
+            for (int index = 0; index < tabs.Tabs.Count; index++) {
+                XlsbTabOrder.Tab tab = tabs.Tabs[index];
+                XlsbRecordWriter.Write(output, BrtBundleSh, CreateBundleSheetPayload(tab.Name, index, tab.RelationshipId, tab.State));
             }
             XlsbRecordWriter.Write(output, BrtEndBundleShs);
-            XlsbDefinedNameWriter.Write(output, sheets, formulas);
+            XlsbDefinedNameWriter.Write(output, sheets, formulas, tabs);
             XlsbCalculationPropertiesWriter.Write(output, calculationProperties);
             foreach (XlsbGeneratedRecord record in pivotCaches) XlsbRecordWriter.Write(output, record.Type, record.Payload);
             XlsbCompatibilityVersionCodec.Write(output, compatibilityVersion);
@@ -57,7 +59,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             XlsbRecordWriter.Write(output, BrtBeginBundleShs);
             for (int index = 0; index < names.Count; index++) {
                 if (string.IsNullOrEmpty(names[index])) throw new ArgumentException("Worksheet names are required.", nameof(names));
-                XlsbRecordWriter.Write(output, BrtBundleSh, CreateBundleSheetPayload(names[index], index));
+                XlsbRecordWriter.Write(output, BrtBundleSh, CreateBundleSheetPayload(names[index], index,
+                    "rId" + (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)));
             }
             XlsbRecordWriter.Write(output, BrtEndBundleShs);
             if (references != null) XlsbDefinedNameWriter.WriteStreaming(output, names, references);
@@ -65,13 +68,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return output.ToArray();
         }
 
-        private static byte[] CreateBundleSheetPayload(ExcelSheet sheet, int index) {
-            uint state = sheet.VeryHidden ? 2U : sheet.Hidden ? 1U : 0U;
-            return CreateBundleSheetPayload(sheet.Name, index, state);
-        }
-
-        private static byte[] CreateBundleSheetPayload(string sheetName, int index, uint state = 0U) {
-            string relationshipId = "rId" + (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        private static byte[] CreateBundleSheetPayload(string sheetName, int index, string relationshipId, uint state = 0U) {
             using var payload = new MemoryStream(32 + (relationshipId.Length + sheetName.Length) * 2);
             WriteUInt32(payload, state);
             WriteUInt32(payload, checked((uint)(index + 1)));

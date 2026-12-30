@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Json;
 
 namespace OfficeIMO.Data.Conversions;
 
@@ -205,6 +206,7 @@ internal static class DataConversionEngine {
     }
 
     internal static DataEventReader OpenReader(Stream input, DataFormat format, DataConversionContext context) => format switch {
+        DataFormat.Json when context.Options.InputSyntax == JsonSyntax.Json5 => new Json5EventReader(Json5EventReader.Load(input, context), context),
         DataFormat.Json => new JsonEventReader(input, jsonLines: false, context),
         DataFormat.JsonLines => new JsonEventReader(input, jsonLines: true, context),
         DataFormat.Yaml => new YamlEventReader(input, context),
@@ -229,6 +231,15 @@ internal static class DataConversionEngine {
 
     /// <summary>Writes through a temporary file next to the target and publishes it only when the conversion succeeds.</summary>
     internal static OfficeConversionReport SaveToPath(string path, DataConversionOptions? options, Func<Stream, OfficeConversionReport> write,
-        CancellationToken cancellationToken = default) =>
-        OfficeConversionOutput.SaveStreamed(path, DataConversionOptions.CreateEffective(options), write, cancellationToken);
+        CancellationToken cancellationToken = default) {
+        DataConversionOptions effective = DataConversionOptions.CreateEffective(options);
+        // A new file is fine, because JSON is valid in both relaxed syntaxes; an existing one would lose its comments.
+        if (effective.FileConflict == OfficeFileConflictPolicy.Replace && OfficeRelaxedJson.WhyNotWritten(path) is { } reason) {
+            if (File.Exists(path)) throw new NotSupportedException(reason);
+            // Nor may the save replace a file that appears while the data is written.
+            effective.FileConflict = OfficeFileConflictPolicy.Fail;
+        }
+
+        return OfficeConversionOutput.SaveStreamed(path, effective, write, cancellationToken);
+    }
 }

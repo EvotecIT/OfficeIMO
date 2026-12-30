@@ -49,19 +49,31 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
 
         internal static void WriteChartSheet(OfficeXmlNode chartsheet, XlsbSheet source, bool tabSelected,
             string partName, XlsbOwnedRelatedParts related) {
-            string drawingId = source.DrawingRelationshipId!;
-            XlsbPackageRelationship drawing = source.Relationships[drawingId];
-            related.Link(partName, XlsbPackagePartReader.ResolveTarget(source.PartName!, drawing.Target), drawing.Type, drawingId);
-            WriteChartSheetMarkup(chartsheet, source.ChartCodeName, tabSelected, drawingId);
+            foreach ((string id, string target, string type) in ChartSheetParts(source)) related.Link(partName, target, type, id);
+            WriteChartSheetMarkup(chartsheet, source, tabSelected);
         }
 
-        internal static void WriteChartSheetMarkup(OfficeXmlNode chartsheet, string? codeName, bool tabSelected, string drawingId) {
-            if (!string.IsNullOrEmpty(codeName))
-                XlsbWorksheetMarkup.Append(chartsheet, "sheetPr").SetAttribute("codeName", codeName);
-            OfficeXmlNode view = XlsbWorksheetMarkup.Append(XlsbWorksheetMarkup.Append(chartsheet, "sheetViews"), "sheetView");
-            view.SetUInt32Attribute("workbookViewId", 0U);
+        /// <summary>The parts that the settings of a chart sheet name by relationship.</summary>
+        internal static IEnumerable<(string Id, string PartName, string Type)> ChartSheetParts(XlsbSheet source) {
+            yield return (source.DrawingRelationshipId!, source.DrawingPartName!, Write.XlsbWorksheetDrawingWriter.DrawingRelationshipType);
+            if (source.HeaderPicturesPartName != null) yield return (source.HeaderPicturesRelationshipId!, source.HeaderPicturesPartName, Read.XlsbCommentRelationships.VmlDrawing);
+            if (source.PrinterSettingsPartName != null) {
+                yield return (XlsbWorksheetMarkup.Child(source.ChartSheet, XlsbWorksheetPrintSettingsProjector.Setup).Attribute(Relationships, "id")!,
+                    source.PrinterSettingsPartName, Write.XlsbWorksheetPrinterSettings.RelationshipType);
+            }
+        }
+
+        internal static void WriteChartSheetMarkup(OfficeXmlNode chartsheet, XlsbSheet source, bool tabSelected) {
+            foreach (OfficeXmlNode element in source.ChartSheet.Children()) chartsheet.Append(element);
+            OfficeXmlNode views = XlsbWorksheetMarkup.Child(chartsheet, Read.XlsbChartSheetReader.Views);
+            if (views.IsNone) {
+                OfficeXmlNode properties = XlsbWorksheetMarkup.Child(chartsheet, Read.XlsbChartSheetReader.Properties);
+                views = chartsheet.InsertBefore(XlsbWorksheetMarkup.Create(chartsheet, Read.XlsbChartSheetReader.Views), properties.Exists ? properties.NextSibling : chartsheet.FirstChild);
+                XlsbWorksheetMarkup.Append(views, "sheetView").SetUInt32Attribute("workbookViewId", 0U);
+            }
+            OfficeXmlNode view = XlsbWorksheetMarkup.Child(views, "sheetView");
             if (tabSelected) view.SetBooleanAttribute("tabSelected", true);
-            XlsbWorksheetMarkup.Append(chartsheet, "drawing").SetAttribute(Relationships, "id", drawingId);
+            else if (view.HasAttribute("tabSelected")) view.SetBooleanAttribute("tabSelected", false);
         }
 
         // Binary feature readers already supply their SpreadsheetML fragments. Match only recognised direct children

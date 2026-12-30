@@ -7,7 +7,7 @@ namespace PSWriteOffice.Cmdlets.Reader;
 public sealed partial class ReadOfficeDocumentCommand {
     private void WriteProjection(OfficeDocumentReadResult document) {
         CancelToken.ThrowIfCancellationRequested();
-        if (ReaderCommandUtilities.HasSourceLimit(document)) WriteWarning("Document processing reached a source limit and may be partial: " + document.Source?.Path);
+        if (ReaderCommandUtilities.HasSourceLimit(document)) WriteWarning(ReaderCommandUtilities.DescribeSourceLimit(document, document.Source?.Path));
         switch (As) {
             case OfficeReadView.Document: WriteObject(document); break;
             case OfficeReadView.Text:

@@ -125,7 +125,7 @@ internal sealed class ReaderOperationBudget {
 
     private static void Add(ref long current, long amount, long? maximum, string name) {
         if (amount > 0 && maximum.HasValue && amount > maximum.Value - current)
-            throw ReaderLimit.Exceeded(name, maximum.Value);
+            throw ReaderLimit.Operation(name, maximum.Value);
         current = checked(current + amount);
     }
     private sealed class Entry { internal long Characters; internal bool ReservedInput; internal bool AssetPayload; internal bool AssetRecord; internal long KnownAssetBytes; internal long MaterializedAssetBytes; }

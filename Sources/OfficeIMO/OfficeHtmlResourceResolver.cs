@@ -6,7 +6,7 @@ namespace OfficeIMO;
 
 internal static class OfficeHtmlResourceResolver {
     private const int BufferSize = 81920;
-    internal const int MaximumReferencedResourceCount = 256;
+    internal const int MaximumReferencedResourceCount = 2_000;
     internal const int MaximumStylesheetImportDepth = 16;
     private static readonly HashSet<string> SupportedDependencyExtensions = new(StringComparer.OrdinalIgnoreCase) {
         ".css", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".tif", ".tiff", ".heic", ".heif", ".hif",
@@ -46,7 +46,7 @@ internal static class OfficeHtmlResourceResolver {
         options.MaxResourceBytes = Math.Min(options.MaxResourceBytes, rendererResourceBudget);
         options.MaxTotalResourceBytes = Math.Min(options.MaxTotalResourceBytes, rendererResourceBudget);
         options.MaxResourceCount = Math.Min(options.MaxResourceCount, MaximumReferencedResourceCount);
-        options.MaxResourceRequests = Math.Min(options.MaxResourceRequests, MaximumReferencedResourceCount * 2);
+        options.MaxResourceRequests = Math.Min(options.MaxResourceRequests, MaximumReferencedResourceCount);
         options.MaxStylesheetImportDepth = Math.Min(options.MaxStylesheetImportDepth, MaximumStylesheetImportDepth);
         options.ResourcePolicy.AllowLocalFileAccess = renderingOptions == null || renderingOptions.ResourcePolicy.AllowLocalFileAccess;
         options.ResourceResolver = (request, cancellationToken) =>

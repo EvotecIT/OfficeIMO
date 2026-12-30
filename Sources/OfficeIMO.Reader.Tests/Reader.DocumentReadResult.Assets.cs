@@ -393,7 +393,7 @@ public sealed class ReaderDocumentReadResultAssetTests {
     }
 
     [Fact]
-    public void DocumentReader_ReadDocument_RejectsDuplicateExcelRelationshipPlacementsAboveLimit() {
+    public void DocumentReader_ReadDocument_ReportsExcelRelationshipPlacementsAboveLimit() {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
         byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=");
         try {
@@ -417,11 +417,12 @@ public sealed class ReaderDocumentReadResultAssetTests {
             }
             PointSecondExcelPictureAtFirstImageRelationship(path);
 
-            OfficeIMO.OfficeLimitExceededException exception = Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(
+            OfficeDocumentReadResult result = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(
                 path,
-                new ReaderOptions { MaxOpenXmlImagePlacementsPerRelationship = 1 }));
+                new ReaderOptions { MaxOpenXmlImagePlacementsPerRelationship = 1 });
 
-            Assert.Contains("MaxOpenXmlImagePlacementsPerRelationship", exception.Message, StringComparison.Ordinal);
+            Assert.Equal(new[] { "First" }, result.Assets.Select(asset => asset.AltText).Where(text => text == "First" || text == "Second"));
+            Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Message.Contains("MaxOpenXmlImagePlacementsPerRelationship (1)", StringComparison.Ordinal));
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }

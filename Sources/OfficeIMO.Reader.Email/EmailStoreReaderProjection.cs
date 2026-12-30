@@ -4,6 +4,8 @@ using OfficeIMO.Email.Store;
 namespace OfficeIMO.Reader.Email;
 
 internal static class EmailStoreReaderProjection {
+    internal const string SelectionLimitCode = "EMAIL_STORE_READER_SELECTION_LIMIT";
+
     internal static EmailStoreProjection Create(
         EmailStoreReadResult readResult,
         string sourceName,
@@ -110,8 +112,11 @@ internal static class EmailStoreReaderProjection {
         if (query != null && attempted >= query.MaxResults) selectionLimitReached = true;
         if (selectionLimitReached) {
             itemDiagnostics.Add(new EmailDiagnostic(
-                "EMAIL_STORE_READER_SELECTION_LIMIT",
-                "Reader stopped at the configured email-store item or query result bound.",
+                SelectionLimitCode,
+                query != null && attempted >= query.MaxResults && attempted < maximumItems
+                    ? $"Only the first {attempted} matching items were read because the query's MaxResults is {query.MaxResults}. Raise it to read more."
+                    : $"Only the first {attempted} items were read because MaxItems is {maximumItems}. Raise MaxItems in the email-store options " +
+                      "to read more, or enumerate the store's items one at a time.",
                 OfficeDiagnosticSeverity.Warning,
                 sourceName));
         }

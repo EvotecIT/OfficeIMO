@@ -117,11 +117,7 @@ internal static class OfficeOpenXmlChartThreeD {
             if (OfficeOpenXmlChartPointStyles.ReadStyle(properties, scheme) is { } style) (bands ??= new Dictionary<int, OfficeChartPointStyle>())[(int)index] = style;
         }
         OfficeXmlNode wireframe = group.Child(NsC, "wireframe");
-        HashSet<int>? hidden = null;
-        foreach (OfficeXmlNode entry in chartSpace.Child(NsC, "chart").Child(NsC, "legend").Children(NsC, "legendEntry")) {
-            if (entry.Child(NsC, "delete") is { IsNone: false } delete && delete.BoolVal() != false && entry.Child(NsC, "idx").UIntVal() is uint index && index < 1000U)
-                (hidden ??= new HashSet<int>()).Add((int)index);
-        }
+        int[] hidden = OfficeOpenXmlChartLegendEntries.ReadHiddenPoints(chartSpace.Child(NsC, "chart"));
         return new OfficeChartSurface(wireframe.Exists && wireframe.BoolVal() != false, colors, bands, hidden);
     }
 }

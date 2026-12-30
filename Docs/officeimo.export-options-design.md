@@ -297,8 +297,8 @@ them.
   properties), `RtfMarkdownExportOptions.InlineReaderOptions`,
   `VisioImageExportOptions.SvgTextAsPaths` and Excel image `SvgTextAsPaths`.
   The first two are removed (`MarkdownDocument.TocAtTop` is the TOC entry
-  point). Excel range SVG now draws chart text as paths; cell text and Visio
-  keep SVG text, and the image family change moves `SvgTextAsPaths` to the
+  point). Excel range SVG now draws all of its text as paths; Visio
+  keeps SVG text, and the image family change moves `SvgTextAsPaths` to the
   formats that can honour it.
   `PdfPageRenderOptions` also ignores about ten inherited options, including
   `PageSelector`, `FailOnLoss`, `Progress` and the output limits; the image

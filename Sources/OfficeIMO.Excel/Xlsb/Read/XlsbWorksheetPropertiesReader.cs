@@ -14,20 +14,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 throw new InvalidDataException($"The BrtWsProp record at offset {record.Offset} contains reserved flags or identifies a dialog sheet.");
             }
 
-            byte colorFlags = cursor.ReadByte();
-            byte colorType = (byte)(colorFlags >> 1);
-            byte colorIndex = cursor.ReadByte();
-            short tint = cursor.ReadInt16();
-            byte red = cursor.ReadByte();
-            byte green = cursor.ReadByte();
-            byte blue = cursor.ReadByte();
-            byte alpha = cursor.ReadByte();
-            if (colorType > 3
-                || (colorType == 2 && (colorFlags & 0x01) == 0)
-                || (colorType == 3 && colorIndex > 11)) {
-                throw new InvalidDataException($"The BrtWsProp record at offset {record.Offset} contains an invalid tab color.");
-            }
-
+            XlsbColor tabColor = ReadTabColor(cursor, record);
             uint synchronizedRow = cursor.ReadUInt32();
             uint synchronizedColumn = cursor.ReadUInt32();
             bool synchronizeHorizontal = (flags & 0x001000U) != 0;
@@ -58,11 +45,28 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 TransitionEntry = (flags & 0x008000U) != 0,
                 FilterMode = (flags & 0x010000U) != 0,
                 CalculateConditionalFormatting = (flags & 0x020000U) != 0,
-                TabColor = new XlsbColor(colorType, colorIndex, tint, red, green, blue, alpha),
+                TabColor = tabColor,
                 SynchronizedRow = synchronizedRow,
                 SynchronizedColumn = synchronizedColumn,
                 CodeName = codeName
             };
+        }
+
+        internal static XlsbColor ReadTabColor(XlsbBinaryCursor cursor, XlsbRecord record) {
+            byte colorFlags = cursor.ReadByte();
+            byte colorType = (byte)(colorFlags >> 1);
+            byte colorIndex = cursor.ReadByte();
+            short tint = cursor.ReadInt16();
+            byte red = cursor.ReadByte();
+            byte green = cursor.ReadByte();
+            byte blue = cursor.ReadByte();
+            byte alpha = cursor.ReadByte();
+            if (colorType > 3
+                || (colorType == 2 && (colorFlags & 0x01) == 0)
+                || (colorType == 3 && colorIndex > 11)) {
+                throw new InvalidDataException($"The sheet properties record at offset {record.Offset} contains an invalid tab color.");
+            }
+            return new XlsbColor(colorType, colorIndex, tint, red, green, blue, alpha);
         }
     }
 }

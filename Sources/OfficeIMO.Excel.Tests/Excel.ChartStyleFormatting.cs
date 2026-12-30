@@ -234,6 +234,62 @@ public sealed class ExcelChartStyleFormattingTests {
             .Select(point => point.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.SolidFill>()!.SchemeColor!.Val!.InnerText));
     }
 
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered)]
+    [InlineData(OfficeChartType.BarClustered)]
+    [InlineData(OfficeChartType.Column3DClustered)]
+    public void ASecondSeriesEndsTheVaryingColors(OfficeChartType type) {
+        using var document = ExcelDocument.Create();
+        document.AddSheet("Results").AddChart(type, Data(1), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
+        using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+            C.ChartSpace space = package.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!;
+            space.Descendants<C.VaryColors>().Single().Val = true;
+            ((OpenXmlCompositeElement)space.Descendants().Single(element => element.LocalName == "ser")).AddChild(new C.DataPoint(new C.Index { Val = 1 },
+                new C.ChartShapeProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "C00000" }))), true);
+        });
+        ExcelChart chart = edited["Results"].Charts.Single();
+        chart.ApplyStylePreset();
+        chart.UpdateData(Data(2));
+
+        using var stream = new MemoryStream();
+        edited.Save(stream);
+        using SpreadsheetDocument saved = SpreadsheetDocument.Open(stream, false);
+        OpenXmlElement[] series = saved.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!
+            .Descendants().Where(element => element.LocalName == "ser").ToArray();
+        Assert.Equal(new[] { "accent1", "accent2" }, series.Select(item => item.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.SolidFill>()!.SchemeColor!.Val!.InnerText));
+        C.DataPoint own = Assert.Single(series[0].Elements<C.DataPoint>());
+        Assert.Equal(1U, own.Index!.Val!.Value);
+        Assert.Equal("C00000", own.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
+        Assert.Empty(series[1].Descendants<A.SchemeColor>().Where(color => color.Val!.InnerText is "accent1" or "accent3"));
+    }
+
+    // A shape has either a list or a graph of effects, and a line either a preset or a custom dash.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PointsKeepTheirKindOfEffectsAndDashes(bool pointHasList) {
+        using var document = ExcelDocument.Create();
+        document.AddSheet("Results").AddChart(OfficeChartType.ColumnClustered, Data(1), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
+        using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+            C.ChartSpace space = package.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!;
+            space.Descendants<C.VaryColors>().Single().Val = true;
+            space.Descendants<C.BarChartSeries>().Single().AddChild(new C.DataPoint(new C.Index { Val = 1 }, new C.ChartShapeProperties(
+                new A.Outline(new A.CustomDash(new A.DashStop { DashLength = 300000, SpaceLength = 100000 })), pointHasList ? new A.EffectList() : new A.EffectDag())), true);
+            space.Descendants<C.BarChartSeries>().Single().AddChild(new C.ChartShapeProperties(
+                new A.Outline(new A.PresetDash { Val = A.PresetLineDashValues.Dash }), pointHasList ? new A.EffectDag() : new A.EffectList()), true);
+        });
+        edited.Sheets[0].Charts.Single().ApplyStylePreset().UpdateData(Data(2));
+        using SpreadsheetDocument saved = SpreadsheetDocument.Open(new MemoryStream(edited.ToBytes()), false);
+        C.BarChartSeries first = saved.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!
+            .Descendants<C.BarChartSeries>().First();
+        C.ChartShapeProperties look = first.Elements<C.DataPoint>().Single(point => point.Index!.Val!.Value == 1).GetFirstChild<C.ChartShapeProperties>()!;
+
+        Assert.Equal(pointHasList ? 0 : 1, look.Elements<A.EffectDag>().Count());
+        Assert.Equal(pointHasList ? 1 : 0, look.Elements<A.EffectList>().Count());
+        Assert.Single(look.Descendants<A.CustomDash>());
+        Assert.Empty(look.Descendants<A.PresetDash>());
+    }
+
     [Fact]
     public void OwnFontsOfOtherScriptsStay() {
         C.ChartSpace space = SaveEdited(native => native.Descendants<C.Legend>().Single().AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),

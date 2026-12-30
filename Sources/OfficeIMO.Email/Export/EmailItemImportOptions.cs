@@ -7,8 +7,8 @@ namespace OfficeIMO.Email;
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class EmailItemImportOptions : OfficeOutputOptions {
-    /// <summary>Maximum items to create. Defaults to 1,000 and goes up to 10,000.</summary>
-    public int MaxItems { get; set; } = 1000;
+    /// <summary>Maximum items to create. Defaults to 100,000.</summary>
+    public int MaxItems { get; set; } = 100_000;
 
     /// <summary>Creates an independent copy.</summary>
     public EmailItemImportOptions Clone() => (EmailItemImportOptions)CloneCore();
@@ -25,7 +25,7 @@ public sealed class EmailItemImportOptions : OfficeOutputOptions {
         RejectCulture("Calendar and contact");
         if (FileConflict != OfficeFileConflictPolicy.Replace || HasMaxOutputBytes)
             throw new ArgumentException("This import writes no output, so FileConflict and MaxOutputBytes must keep their defaults.");
-        if (MaxItems <= 0 || MaxItems > 10_000) throw new ArgumentOutOfRangeException(nameof(MaxItems));
+        if (MaxItems <= 0) throw new ArgumentOutOfRangeException(nameof(MaxItems));
     }
 
     /// <summary>Runs one import with a validated copy of the options, applies the loss policy and delivers the report.</summary>

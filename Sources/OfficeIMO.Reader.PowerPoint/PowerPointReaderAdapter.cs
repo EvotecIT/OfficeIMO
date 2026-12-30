@@ -127,7 +127,7 @@ internal static class PowerPointReaderAdapter {
 
 internal static OfficeDocumentReadResult Project(PowerPointDocument presentation, string sourceName, ReaderOptions readerOptions, ReaderPowerPointOptions options, CancellationToken cancellationToken) {
         IReadOnlyList<string>? legacyWarnings = BuildLegacyWarnings(presentation);
-        IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : PowerPointReaderImageAssets.Collect(
+        ReaderImageAssets? images = readerOptions.Projection == ReaderProjection.TextAndMetadata ? null : PowerPointReaderImageAssets.Collect(
             presentation, sourceName, readerOptions, options, cancellationToken);
         var chunks = presentation.ExtractMarkdownChunks(
                 new PowerPointExtractionExtensions.PowerPointExtractOptions {
@@ -147,9 +147,10 @@ internal static OfficeDocumentReadResult Project(PowerPointDocument presentation
             chunks,
             ReaderInputKind.PowerPoint,
             capabilities: new[] { OfficeDocumentReaderBuilderPowerPointExtensions.HandlerId },
-            assets: assets);
+            assets: images?.Results);
         result = PowerPointRichMapping.Apply(presentation, readerOptions, options, result, cancellationToken);
-        return PowerPointInspectionProjection.Apply(presentation, readerOptions, result, cancellationToken);
+        result = PowerPointInspectionProjection.Apply(presentation, readerOptions, result, cancellationToken);
+        return images?.Report(result) ?? result;
     }
 
     internal static ReaderChunk ToReaderChunk(PowerPointExtractChunk chunk, int index, string sourceName,

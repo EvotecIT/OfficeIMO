@@ -39,6 +39,7 @@ Usage:
 
 Workbooks: XLSX, XLSB, XLS and ODS; XLSM, XLTX, XLTM and XLAM are read but not written.
 Data: CSV, TSV, JSON, JSON Lines, YAML, TOML and XML. The extension picks the format.
+JSON with comments (JSONC) and JSON5 are read but not written.
 Conversion runs through OfficeIMO.Data.Conversions; CSV and TSV stream through OfficeIMO.Csv.
 A workbook converted to CSV or TSV gives one sheet; to JSON, YAML, TOML or XML, every sheet unless one is chosen.
 --delimiter controls delimited input; --output-delimiter controls delimited output.
@@ -169,7 +170,7 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
 
         string outputExtension = Path.GetExtension(outputPath);
         if (!DataConversion.SupportedExtensions(Providers, output: true).Contains(outputExtension, StringComparer.OrdinalIgnoreCase)) {
-            throw new NotSupportedException("Output must use one of: "
+            throw new NotSupportedException(OfficeIMO.Core.Internal.OfficeRelaxedJson.WhyNotWritten(outputPath) ?? "Output must use one of: "
                 + string.Join(", ", OutputExtensions().Select(static extension => extension.ToUpperInvariant())) + ".");
         }
         string temporaryPath = Path.Combine(
@@ -268,6 +269,7 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
         DataFormat format = Format(options.InputPath) is DataFormat.Json or DataFormat.JsonLines or DataFormat.Yaml or DataFormat.Toml
             ? Format(options.InputPath)
             : DataFormat.Xml;
+        if (format == DataFormat.Json) return StructuredDataReader.Open(options.InputPath, new DataConversionOptions { InferTypes = true }, cancellationToken);
         return StructuredDataReader.Open(input, format, new DataConversionOptions { InferTypes = true }, cancellationToken);
     }
 

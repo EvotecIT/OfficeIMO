@@ -47,7 +47,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
             return properties;
         }
 
-        private static void ApplyColor(OfficeXmlNode target, XlsbColor source) {
+        internal static void ApplyColor(OfficeXmlNode target, XlsbColor source) {
             if (source.Type == 1) target.SetUInt32Attribute("indexed", source.Index);
             else if (source.Type == 2) target.SetAttribute("rgb", $"{source.Alpha:X2}{source.Red:X2}{source.Green:X2}{source.Blue:X2}");
             else if (source.Type == 3) target.SetUInt32Attribute("theme", source.Index);

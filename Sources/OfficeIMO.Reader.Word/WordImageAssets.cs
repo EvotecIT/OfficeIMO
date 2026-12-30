@@ -8,7 +8,7 @@ namespace OfficeIMO.Reader.Word;
 internal static class WordImageAssets {
     private const string Svg = "http://schemas.microsoft.com/office/drawing/2016/SVG/main";
 
-    internal static IReadOnlyList<OfficeDocumentAsset> Collect(WordDocument document, string sourceName,
+    internal static ReaderImageAssets Collect(WordDocument document, string sourceName,
         ReaderOptions options, bool includeNotes, WordPicturePlaces places, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         var images = new ReaderImageAssets(sourceName, ReaderInputKind.Word, options);
@@ -16,42 +16,50 @@ internal static class WordImageAssets {
             var visited = new HashSet<WordPartView>();
             CollectParts(main, images, visited, includeNotes, places, cancellationToken);
         }
-        return images.Results;
+        return images;
     }
 
     private static void CollectParts(WordPartView container, ReaderImageAssets images, HashSet<WordPartView> visited,
         bool includeNotes, WordPicturePlaces places, CancellationToken cancellationToken) {
         if (!visited.Add(container)) return;
+        // One pass over the part serves all its images.
+        Dictionary<string, List<OfficeXmlNode>>? shown = null;
+        HashSet<string>? referenced = null;
         foreach (WordPartRelationship relationship in container.Relationships) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!includeNotes && relationship.Type is WordPackageView.FootnotesRelationshipType or WordPackageView.EndnotesRelationshipType) continue;
             WordPartView? part = container.GetPartById(relationship.Id);
             if (part == null) continue;
             if (relationship.Type == WordPackageView.ImageRelationshipType) {
-                ReadPlacements(container.Root, part, relationship.Id, images, places, cancellationToken);
+                shown ??= ReadShownReferences(container.Root, cancellationToken);
+                if (shown.TryGetValue(relationship.Id, out List<OfficeXmlNode>? nodes)) {
+                    ReadPlacements(nodes, part, relationship.Id, images, places, cancellationToken);
+                } else if (!(referenced ??= ReadAllReferences(container.Root, cancellationToken)).Contains(relationship.Id)) {
+                    // Retain relationship-only assets. An image referenced
+                    // only by ignored markup is neither a visible placement nor an orphan.
+                    ReadPlacements(new List<OfficeXmlNode>(), part, relationship.Id, images, places, cancellationToken);
+                }
             } else {
                 CollectParts(part, images, visited, includeNotes, places, cancellationToken);
             }
         }
     }
 
-    private static void ReadPlacements(OfficeXmlNode root, WordPartView image, string relationship, ReaderImageAssets images,
+    private static void ReadPlacements(List<OfficeXmlNode> references, WordPartView image, string relationship, ReaderImageAssets images,
         WordPicturePlaces places, CancellationToken cancellationToken) {
         if (image.ContentType is not string contentType) return;
         var uri = new Uri(image.PartName, UriKind.Relative);
         var placements = new List<(string? AltText, string? Title, OfficeImageSourceCrop Crop, OfficeXmlNode Node)>();
         var vmlPlacements = new List<(OfficeImageSourceCrop Crop, OfficeXmlNode Node)>();
         var crops = new HashSet<(double, double, double, double)>();
-        foreach (OfficeXmlNode node in WordMarkupSelection.Descendants(root)) {
+        foreach (OfficeXmlNode node in references) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (IsVmlImageReference(node, relationship)) {
+            if (node.NamespaceId == V) {
                 // References that show the same part share one asset.
                 OfficeImageSourceCrop part = ReadVmlCrop(node);
                 if (crops.Add(part.ToTuple())) vmlPlacements.Add((part, node));
-                images.CheckPlacementCount(vmlPlacements.Count, relationship);
+                continue;
             }
-            if (!IsDrawingImageReference(node, relationship)) continue;
-            images.CheckPlacementCount(placements.Count + 1, relationship);
             OfficeXmlNode position = node.AncestorOrSelf(Wp, "inline");
             if (position.IsNone) position = node.AncestorOrSelf(Wp, "anchor");
             OfficeXmlNode drawing = WordMarkupSelection.Child(position, Wp, "docPr");
@@ -66,16 +74,11 @@ internal static class WordImageAssets {
         foreach ((OfficeImageSourceCrop crop, OfficeXmlNode node) in vmlPlacements) {
             if (!crops.Contains(crop.ToTuple())) placements.Add((null, null, crop, node));
         }
-        if (placements.Count == 0) {
-            // Retain relationship-only assets. An image referenced
-            // only by ignored markup is neither a visible placement nor an orphan.
-            if (HasImageReference(root, relationship, cancellationToken)) return;
-            placements.Add((null, null, default, default));
-        }
-        images.CheckPlacementCount(placements.Count, relationship);
+        if (placements.Count == 0) placements.Add((null, null, default, default));
+        images.TrimPlacements(placements);
         foreach ((string? altText, string? title, OfficeImageSourceCrop crop, OfficeXmlNode node) in placements) {
-            OfficeDocumentAsset asset = images.Add(uri, contentType, relationship, () => image.Package.OpenPartContent(image, cancellationToken), altText, title, crop);
-            if (node.Exists) places.AddPicture(node, asset.Location);
+            OfficeDocumentAsset? asset = images.Add(uri, contentType, relationship, () => image.Package.OpenPartContent(image, cancellationToken), altText, title, crop);
+            if (asset?.Location != null && node.Exists) places.AddPicture(node, asset.Location);
         }
     }
 
@@ -85,18 +88,36 @@ internal static class WordImageAssets {
         double Read(string name) => image.Attribute(name) is string text && WordVmlImageGeometry.TryReadFraction(text, out double value) ? value : 0D;
     }
 
-    private static bool HasImageReference(OfficeXmlNode root, string relationship, CancellationToken cancellationToken) {
-        foreach (OfficeXmlNode node in root.DescendantElements()) {
+    private static Dictionary<string, List<OfficeXmlNode>> ReadShownReferences(OfficeXmlNode root, CancellationToken cancellationToken) {
+        var shown = new Dictionary<string, List<OfficeXmlNode>>(StringComparer.Ordinal);
+        foreach (OfficeXmlNode node in WordMarkupSelection.Descendants(root)) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (IsDrawingImageReference(node, relationship) || IsVmlImageReference(node, relationship) ||
-                node.Is(Svg, "svgBlip") && node.Attribute(R, "embed") == relationship) return true;
+            var (first, second) = ImageReferences(node);
+            Add(first);
+            if (second != first) Add(second);
+
+            void Add(string? id) {
+                if (id == null) return;
+                if (!shown.TryGetValue(id, out List<OfficeXmlNode>? nodes)) shown.Add(id, nodes = new());
+                nodes.Add(node);
+            }
         }
-        return false;
+        return shown;
     }
 
-    private static bool IsDrawingImageReference(OfficeXmlNode node, string relationship) =>
-        node.Is(A, "blip") && (node.Attribute(R, "embed") == relationship || node.Attribute(R, "link") == relationship);
+    private static HashSet<string> ReadAllReferences(OfficeXmlNode root, CancellationToken cancellationToken) {
+        var references = new HashSet<string>(StringComparer.Ordinal);
+        foreach (OfficeXmlNode node in root.DescendantElements()) {
+            cancellationToken.ThrowIfCancellationRequested();
+            var (first, second) = ImageReferences(node);
+            if (node.Is(Svg, "svgBlip")) first = node.Attribute(R, "embed");
+            if (first != null) references.Add(first);
+            if (second != null) references.Add(second);
+        }
+        return references;
+    }
 
-    private static bool IsVmlImageReference(OfficeXmlNode node, string relationship) =>
-        node.NamespaceId == V && (node.Attribute(R, "id") == relationship || node.Attribute(O, "relid") == relationship);
+    private static (string? First, string? Second) ImageReferences(OfficeXmlNode node) =>
+        node.Is(A, "blip") ? (node.Attribute(R, "embed"), node.Attribute(R, "link"))
+        : node.NamespaceId == V ? (node.Attribute(R, "id"), node.Attribute(O, "relid")) : default;
 }

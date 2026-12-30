@@ -30,8 +30,8 @@ public sealed class PdfEpubOptions {
     public string? Author { get; set; }
     /// <summary>Publication language, overriding the PDF catalog language.</summary>
     public string? Language { get; set; }
-    /// <summary>Maximum number of selected page occurrences processed in one conversion, including pages sent to OCR. Defaults to 500.</summary>
-    public int MaxPages { get; set; } = 500;
+    /// <summary>Maximum number of selected page occurrences processed in one conversion, including pages sent to OCR. Defaults to 10,000.</summary>
+    public int MaxPages { get; set; } = 10_000;
     /// <summary>Rasterization resolution for fixed-layout output.</summary>
     public double RenderDpi { get; set; } = 144;
     /// <summary>Optional caller-owned OCR engine used only for pages with no detected body text.</summary>

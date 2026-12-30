@@ -157,6 +157,8 @@ Convert-OfficeDocument -Path .\checks.jsonl -OutputPath .\checks.xlsx
 Convert-OfficeDocument -Path .\Cargo.lock -OutputPath .\packages.csv -Options @{ Select = 'package' }
 ```
 
+JSON input can also be `.jsonc`, with comments and trailing commas, or `.json5`. Comments are dropped, and neither can be the output.
+
 `Select` picks the rows from a nested document. Other `-Options` keys include `RootName` for XML, `Columns` to fix the CSV column order, and `SampleRows` to control how many rows decide the CSV columns.
 
 ### See what the target could not hold

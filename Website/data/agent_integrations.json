@@ -26,7 +26,7 @@
       "name": "Codex",
       "kind": "Plugin with skills and MCP server",
       "state": "ready",
-      "detail": "The Codex CLI and app read the same plugin from the repository's plugin marketplace. Name the folders the server may use in config.toml, as the plugin's README shows; Codex doesn't pass them from your environment.",
+      "detail": "The Codex CLI and app read the same plugin from the repository's plugin marketplace. Set OFFICEIMO_MCP_ALLOWED_ROOTS to the folders the server may use before you start Codex.",
       "commands": [
         "codex plugin marketplace add EvotecIT/OfficeIMO --ref master --sparse .agents/plugins",
         "codex plugin add officeimo-document-tools@officeimo"

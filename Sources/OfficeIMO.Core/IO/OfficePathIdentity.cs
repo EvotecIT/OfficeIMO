@@ -532,6 +532,7 @@ namespace OfficeIMO.Internal {
                 StringSplitOptions.RemoveEmptyEntries);
             for (int index = 0; index < segments.Length; index++) {
                 current = Path.Combine(current, segments[index]);
+                if (IsOrdinaryWindowsEntry(current)) continue;
                 if (TryReadLinkTarget(current, out string? target)) {
                     current = Path.GetFullPath(Path.IsPathRooted(target!)
                         ? target!
