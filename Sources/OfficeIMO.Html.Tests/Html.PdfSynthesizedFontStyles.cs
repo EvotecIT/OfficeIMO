@@ -97,6 +97,18 @@ public sealed class HtmlPdfSynthesizedFontStylesTests {
         Assert.Equal(italic, Regex.IsMatch(pdf, @"\b1 0 0?\.\d+ 1 \S+ \S+ Tm\b"));
     }
 
+    [Fact]
+    public void AFontProgramOfTheHostWithoutBoundedOutlinesKeepsItsRegularFace() {
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 600D };
+        options.Fonts.FontProgramProvider = new PlainProgramProvider();
+        options.Fonts.Add("Fixture", FaceData("Regular"));
+
+        string pdf = Write("<b><i>sample</i></b>", options, out string text);
+
+        Assert.Contains("sample", text);
+        AssertStyle(pdf, bold: false, italic: false);
+    }
+
     private static void AssertStyle(string pdf, bool bold, bool italic) {
         // 32 pixels are 24 points, thickened by a 32nd of that and slanted by a quarter of the height.
         Assert.Equal(bold, Regex.IsMatch(pdf, @"\b2 Tr\s+0?\.75 w\b"));
@@ -104,8 +116,10 @@ public sealed class HtmlPdfSynthesizedFontStylesTests {
         Assert.Equal(italic, Regex.IsMatch(pdf, @"\b1 0 0?\.25 1 \S+ \S+ Tm\b"));
     }
 
-    private static string Write(string html, out string text, params string[] faces) {
-        var options = new HtmlPdfExportOptions(Options(faces)) { PdfOptions = new PdfCreateOptions { CompressContentStreams = false } };
+    private static string Write(string html, out string text, params string[] faces) => Write(html, Options(faces), out text);
+
+    private static string Write(string html, HtmlRenderOptions renderOptions, out string text) {
+        var options = new HtmlPdfExportOptions(renderOptions) { PdfOptions = new PdfCreateOptions { CompressContentStreams = false } };
         byte[] pdf = HtmlConversionDocument.Parse("<style>body{font:32px Fixture}</style>" + html).ToPdf(options).ToBytes();
         text = string.Concat(PdfReadDocument.Open(pdf).Pages.Select(page => page.ExtractText()));
         return PdfSyntaxText.Read(pdf);
@@ -122,4 +136,38 @@ public sealed class HtmlPdfSynthesizedFontStylesTests {
 
     private static byte[] FaceData(string face) => File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
         "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-" + face + ".ttf"));
+
+    private sealed class PlainProgramProvider : IOfficeFontProgramProvider {
+        public bool TryLoad(OfficeFontProgramLoadRequest request,
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out OfficeFontProgramLoadResult? result) {
+            var fonts = new OfficeFontFaceCollection();
+            fonts.Add("Source", request.Bytes);
+            result = new OfficeFontProgramLoadResult(new PlainProgram(fonts.Faces[0].Program), request.Bytes.Length, request.Bytes);
+            return true;
+        }
+    }
+
+    // Everything a font program must have, without the optional contract for bounded outlines.
+    private sealed class PlainProgram(IOfficeFontProgram source) : IOfficeFontProgram {
+        public string Fingerprint => source.Fingerprint;
+        public string? DisplayName => source.DisplayName;
+        public int? CollectionIndex => source.CollectionIndex;
+        public int UnitsPerEm => source.UnitsPerEm;
+        public bool IsOpenTypeCff => source.IsOpenTypeCff;
+        public bool ProvidesComplexTextLayout => source.ProvidesComplexTextLayout;
+        public double LineSpacingRatio => source.LineSpacingRatio;
+        public byte[] GetFontDataForShaping() => source.GetFontDataForShaping();
+        public bool HasGlyphs(string text) => source.HasGlyphs(text);
+        public double Measure(string text, double fontSize) => source.Measure(text, fontSize);
+        public IReadOnlyList<double> MeasureTextElements(IReadOnlyList<string> elements, double fontSize) => source.MeasureTextElements(elements, fontSize);
+        public double LineHeight(double fontSize) => source.LineHeight(fontSize);
+        public IReadOnlyList<IReadOnlyList<OfficePoint>> GetTextContours(string text, double x, double y, double fontSize) => source.GetTextContours(text, x, y, fontSize);
+        public bool TryGetGlyphMetrics(int scalar, out int glyphId, out int advanceWidth) => source.TryGetGlyphMetrics(scalar, out glyphId, out advanceWidth);
+        public double MeasureShapedText(string text, OfficeTextShapingResult result, double fontSize) => source.MeasureShapedText(text, result, fontSize);
+        public IReadOnlyList<IReadOnlyList<OfficePoint>> GetShapedTextContours(string text, OfficeTextShapingResult result, double x, double y, double fontSize)
+            => source.GetShapedTextContours(text, result, x, y, fontSize);
+    }
 }

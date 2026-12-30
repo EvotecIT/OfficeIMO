@@ -36,6 +36,7 @@ internal static partial class HtmlPdfRenderedConverter {
         // replacement with the complete paint rather than lose path-only slices
         // inside a mixed glyph/text scope.
         bool requiresOutlines = logicalTextOwned && visual.BidiVisualOrderResolved || visual.Outline != null;
+        bool synthesizesStyle = false;
         foreach (OfficeFontFallbackRun run in planned) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!webFonts.Faces.TryResolveFaceForText(
@@ -53,7 +54,7 @@ internal static partial class HtmlPdfRenderedConverter {
             resolvedRuns.Add(new OutlinedFontRun(run.Text, face, simulateBold, simulateItalic));
             // Placed glyphs are written as text that is thickened or slanted. The writer picks among the faces of an
             // installed family itself, and a line too long for this path keeps the regular face.
-            requiresOutlines |= simulated != OfficeFontStyle.Regular && !string.IsNullOrWhiteSpace(run.Text)
+            synthesizesStyle |= simulated != OfficeFontStyle.Regular && !string.IsNullOrWhiteSpace(run.Text)
                 && visual.Text.Length <= webFonts.OutlineBudget.MaximumCharactersPerRun
                 && !webFonts.InstalledFamilies.Contains(run.FamilyName);
             // The managed PDF shaper can retain features in static embedded fonts. Keep
@@ -70,6 +71,8 @@ internal static partial class HtmlPdfRenderedConverter {
                     && OfficeTextElements.ContainsJoinerOrEmojiSequence(run.Text);
             ReportApproximatedColorGlyphs(webFonts, visual, face.Program, run.Text, cancellationToken);
         }
+        // A font program of the host without bounded outlines keeps its regular face too.
+        requiresOutlines |= synthesizesStyle && resolvedRuns.All(run => run.Program is IOfficeBoundedFontProgram);
         if (!requiresOutlines) {
             foreach (OutlinedFontRun run in resolvedRuns) {
                 cancellationToken.ThrowIfCancellationRequested();
