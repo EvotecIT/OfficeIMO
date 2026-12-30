@@ -568,11 +568,12 @@ namespace OfficeIMO.Word.Pdf {
             return true;
         }
 
-        // A chart is laid out for the size the group gives it, and only one too small for the chart renderer is scaled down.
+        // A chart is laid out for the size the group gives it, and one outside the sizes of the chart renderer is scaled evenly.
         private static void AddNativeGroupChart(OfficeDrawing scene, OfficeXmlNode frame, WordParagraph run,
             double x, double y, double width, double height, WordPdfExportOptions? options) {
             double scale = Math.Max(1D, Math.Max(MinNativeWordChartWidthPoints / width, MinNativeWordChartHeightPoints / height));
-            var size = (Math.Min(MaxNativeWordChartWidthPoints, width * scale), Math.Min(MaxNativeWordChartWidthPoints, height * scale));
+            scale = Math.Min(scale, MaxNativeWordChartWidthPoints / Math.Max(width, height));
+            var size = (width * scale, height * scale);
             if (PrepareNativeChart(new WordChart(run._document, run, frame), options, "shape group chart", size) is not { Width: > 0D, Height: > 0D } drawing) return;
             scene.AddEffectDrawing(drawing, OfficeTransform.Scale(width / drawing.Width, height / drawing.Height).Then(OfficeTransform.Translate(x, y)));
         }

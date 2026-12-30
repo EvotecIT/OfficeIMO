@@ -603,6 +603,25 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CalloutsForTheWholeChartKeepTheOutlineOfASeries() {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            presentation.AddSlide().AddChart(new PowerPointChartData(new[] { "Q1", "Q2" }, new[] {
+                    new PowerPointChartSeries("North", new[] { 4d, 6d }), new PowerPointChartSeries("South", new[] { 5d, 3d }) }))
+                .DataLabels(showValue: true)
+                .SetSeriesDataLabels(0, showValue: true)
+                .SetSeriesDataLabelTemplate(1, new OfficeChartDataLabelTemplate { ShowValue = true, LineColor = OfficeColor.Parse("0000FF") })
+                .DataLabelCallouts(lineColor: OfficeColor.Parse("C00000"))
+                .DataLabelCallouts(lineColor: OfficeColor.Parse("00B050"));
+
+            using PresentationDocument document = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+            C.DataLabels[] labels = document.PresentationPart!.SlideParts.Single().ChartParts.Single().ChartSpace!
+                .Descendants<C.BarChartSeries>().Select(series => series.GetFirstChild<C.DataLabels>()!).ToArray();
+            Assert.All(labels, label => Assert.Contains("wedgeRectCallout", label.OuterXml));
+            Assert.Equal(new[] { "00B050", "0000FF" }, labels.Select(label => label.GetFirstChild<C.ChartShapeProperties>()!
+                .GetFirstChild<A.Outline>()!.Descendants<A.RgbColorModelHex>().Single().Val!.Value));
+        }
+
+        [Fact]
         public void CanApplySeriesDataLabelTemplate() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
 

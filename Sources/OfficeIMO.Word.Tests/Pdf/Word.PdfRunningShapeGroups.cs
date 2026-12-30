@@ -85,12 +85,17 @@ public partial class Word {
     // A chart in a group is laid out for the size the group gives it, over the shapes that come before it.
     [Fact]
     public void SaveAsPdf_ChartInAShapeGroupIsDrawnWhereTheGroupShowsIt() {
+        // The narrow chart is smaller than the usual chart canvas and is not squeezed for it.
+        Assert.InRange(TitleProportion(150) / TitleProportion(100), 0.98D, 1.02D);
+    }
+
+    private static double TitleProportion(int width) {
         using WordDocument document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeSeries("North", new[] { 4d, 6d }) }), new OfficeChartOptions { Title = "GROUPED" });
         const int point = 12700;
-        string Frame(string graphic) => $"<wpg:grpSp><wpg:cNvPr id=\"8\" name=\"Inner\"/><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x=\"{100 * point}\" y=\"0\"/><a:ext cx=\"{300 * point}\" cy=\"{200 * point}\"/>" +
-            $"<a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"{150 * point}\" cy=\"{100 * point}\"/></a:xfrm></wpg:grpSpPr><wpg:graphicFrame><wpg:cNvPr id=\"9\" name=\"Chart\"/><wpg:cNvFrPr/><wpg:xfrm><a:off x=\"0\" y=\"0\"/>" +
-            $"<a:ext cx=\"{150 * point}\" cy=\"{100 * point}\"/></wpg:xfrm>{graphic}</wpg:graphicFrame></wpg:grpSp>";
+        string Frame(string graphic) => $"<wpg:grpSp><wpg:cNvPr id=\"8\" name=\"Inner\"/><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x=\"{100 * point}\" y=\"0\"/><a:ext cx=\"{2 * width * point}\" cy=\"{200 * point}\"/>" +
+            $"<a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"{width * point}\" cy=\"{100 * point}\"/></a:xfrm></wpg:grpSpPr><wpg:graphicFrame><wpg:cNvPr id=\"9\" name=\"Chart\"/><wpg:cNvFrPr/><wpg:xfrm><a:off x=\"0\" y=\"0\"/>" +
+            $"<a:ext cx=\"{width * point}\" cy=\"{100 * point}\"/></wpg:xfrm>{graphic}</wpg:graphicFrame></wpg:grpSp>";
         document.Paragraphs[0].Edit(p => {
             W.Drawing inline = p.Descendants<W.Drawing>().Single();
             inline.Parent!.ReplaceChild(RunningGroupDrawing(100, 300, 400, 200, "<wp:wrapNone/>", Frame(inline.Descendants<DocumentFormat.OpenXml.Drawing.Graphic>().Single().OuterXml)), inline);
@@ -103,10 +108,11 @@ public partial class Word {
         var letters = pdf.GetPage(1).Letters;
         string text = string.Concat(letters.Select(letter => letter.Value));
         var first = letters[text.IndexOf("GROUPED", StringComparison.Ordinal)].StartBaseLine;
-        var last = letters[text.IndexOf("GROUPED", StringComparison.Ordinal) + 6].EndBaseLine;
-        // The title is centred over the chart, which reaches from 200 to 500 points across and starts 300 points down.
-        Assert.InRange((first.X + last.X) / 2D, 345D, 355D);
+        var end = letters[text.IndexOf("GROUPED", StringComparison.Ordinal) + 6];
+        // The title is centred over the chart, which starts 200 points across and 300 points down and shows at twice its width.
+        Assert.InRange((first.X + end.EndBaseLine.X) / 2D, 195D + width, 205D + width);
         Assert.InRange(first.Y, 792D - 340D, 792D - 300D);
+        return (end.EndBaseLine.X - first.X) / end.GlyphRectangle.Height;
     }
 
     private static Dictionary<string, double> RunningGroupWords(WordDocument document, out double[] bars) {

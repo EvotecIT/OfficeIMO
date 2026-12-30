@@ -77,7 +77,13 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             var renderDiagnostics = new List<OfficeDiagnostic>();
-            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot!, options?.ChartRendering, renderDiagnostics);
+            OfficeChartRenderOptions? rendering = options?.ChartRendering;
+            if (groupSize != null) {
+                // A larger canvas of other proportions would squeeze the chart into its place in the group.
+                rendering = rendering?.Clone() ?? new OfficeChartRenderOptions();
+                rendering.ExpandToMinimumCanvas = false;
+            }
+            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot!, rendering, renderDiagnostics);
             if (options != null) {
                 foreach (OfficeDiagnostic diagnostic in renderDiagnostics)
                     AddNativeExportWarning(options, diagnostic.Code, source, diagnostic.Message);

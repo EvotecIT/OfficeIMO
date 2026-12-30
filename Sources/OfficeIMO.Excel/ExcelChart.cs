@@ -727,20 +727,7 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode anchor = FrameNode.Ancestor(Xdr, "oneCellAnchor");
             if (anchor.IsNone) anchor = FrameNode.Ancestor(Xdr, "twoCellAnchor");
             if (anchor.IsNone) anchor = FrameNode.Ancestor(Xdr, "absoluteAnchor");
-            OfficeXmlNode worksheetDrawing = DrawingsPartRef.Root;
-            if (anchor.IsNone || worksheetDrawing.IsNone) {
-                return 0;
-            }
-
-            int index = 0;
-            for (OfficeXmlNode child = worksheetDrawing.FirstChild; !child.IsNone; child = child.NextSibling) {
-                if (child == anchor) {
-                    return index;
-                }
-                index++;
-            }
-
-            return 0;
+            return ExcelDrawingMarkup.AnchorOrder(DrawingsPartRef.Root, anchor);
         }
 
         private static bool TryGetTwoCellAnchorSizePixels(OfficeXmlNode anchor, ExcelPartRef worksheetPart, ExcelWorksheetGeometryIndex geometry, bool horizontal, out int pixels) {

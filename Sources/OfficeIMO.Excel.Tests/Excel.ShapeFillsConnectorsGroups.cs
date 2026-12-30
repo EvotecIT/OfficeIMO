@@ -631,6 +631,41 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         Assert.Single(pdf.GetPage(1).GetImages());
     }
 
+    // Excel can keep an anchor in mc:AlternateContent. It has the same place in the drawing order as any other anchor.
+    [Theory]
+    [InlineData("http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing")]
+    [InlineData("http://schemas.microsoft.com/office/drawing/2015/9/8/chartex")]
+    public void ChartInAlternateContent_KeepsItsPlaceBetweenPictures(string required) {
+        byte[] picture = OfficePngWriter.Encode(new OfficeRasterImage(4, 4, Gold));
+        using var source = new MemoryStream();
+        using (var created = ExcelDocument.Create()) {
+            ExcelSheet sheet = created.AddSheet("Data");
+            sheet.AddImage(1, 1, picture);
+            sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeSeries("North", new[] { 4d, 6d }) }), new ExcelChartOptions());
+            sheet.AddImage(3, 3, picture);
+            created.Save(source);
+        }
+        using (var package = new System.IO.Compression.ZipArchive(source, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            var entry = package.Entries.Single(item => item.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal));
+            XElement root;
+            using (Stream input = entry.Open()) root = XElement.Load(input);
+            XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+            XElement anchor = root.Elements().Single(item => item.Elements().Any(child => child.Name.LocalName == "graphicFrame"));
+            anchor.ReplaceWith(new XElement(mc + "AlternateContent", new XElement(mc + "Choice", new XAttribute("Requires", "v"), new XAttribute(XNamespace.Xmlns + "v", required), anchor),
+                new XElement(mc + "Fallback", new XElement(root.Elements().First()))));
+            string part = entry.FullName;
+            entry.Delete();
+            using Stream output = package.CreateEntry(part).Open();
+            root.Save(output);
+        }
+
+        source.Position = 0;
+        using ExcelDocument document = ExcelDocument.Load(source);
+        ExcelSheet loaded = document.Sheets[0];
+        Assert.Equal(1, Assert.Single(loaded.Charts).DrawingOrder);
+        Assert.Equal((0, 2), (loaded.Images.First().DrawingOrder, loaded.Images.Last().DrawingOrder));
+    }
+
     // The outer group doubles its members and the inner one keeps them, so the chart of 200 by 100 pixels at (40, 20) in the
     // inner group, which stands at (100, 50) in the outer one, shows as 400 by 200 pixels at (280, 140).
     [Theory]

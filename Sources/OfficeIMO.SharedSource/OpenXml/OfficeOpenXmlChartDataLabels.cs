@@ -127,7 +127,9 @@ internal static class OfficeOpenXmlChartDataLabels {
     private static bool ShowsCells(OfficeXmlNode labels) => labels.Child(NsC, "extLst").Children(NsC, "ext").ToList()
         .Any(extension => extension.Children().ToList().Any(child => child.LocalName == "showDataLabelsRange" && child.NamespaceUri == C15Uri && child.BoolVal() != false));
 
-    private static string? Markup(OfficeXmlNode labels, string name) => labels.Child(NsC, name) is { IsNone: false } setting ? setting.OuterXmlText() : null;
+    private static string? Markup(OfficeXmlNode labels, string name) => Markup(labels, NsC, name);
+
+    private static string? Markup(OfficeXmlNode parent, int ns, string name) => parent.Child(ns, name) is { IsNone: false } setting ? setting.OuterXmlText() : null;
 
     /// <summary>The <c>c:dLbl</c> override for one point of a series, added after the existing overrides when missing.</summary>
     internal static OfficeXmlNode EnsureLabel(OfficeXmlNode series, int pointIndex) {
@@ -174,6 +176,12 @@ internal static class OfficeOpenXmlChartDataLabels {
             }
             return;
         }
+        // A series with an outline of its own keeps it.
+        var following = new List<(OfficeXmlNode Labels, bool SameLine)>();
+        if (!labels.Is(NsC, "dLbl") && !labels.Parent.Is(NsC, "ser")) {
+            string? groupLine = LineMarkup(labels);
+            following.AddRange(FollowingSeries(labels.Parent).Select(series => (series, LineMarkup(series) == groupLine)));
+        }
         OfficeXmlChildOrder order = labels.Is(NsC, "dLbl") ? CDLblView.Order : CDLblsView.Order;
         bool styled = labels.Child(NsC, "spPr").Exists;
         OfficeXmlNode properties = ChildOrAdd(labels, NsC, "spPr", order);
@@ -196,9 +204,11 @@ internal static class OfficeOpenXmlChartDataLabels {
         if (labels.Is(NsC, "dLbl")) return;
         foreach (OfficeXmlNode label in labels.Children(NsC, "dLbl"))
             if (label.Child(NsC, "delete").IsNone) ApplyCallout(label, true, lineColor, lineWidth, theme);
-        if (labels.Parent.Is(NsC, "ser")) return;
-        foreach (OfficeXmlNode following in FollowingSeries(labels.Parent)) ApplyCallout(following, true, lineColor, lineWidth, theme);
+        foreach ((OfficeXmlNode series, bool sameLine) in following)
+            ApplyCallout(series, true, sameLine ? lineColor : null, sameLine ? lineWidth : null, theme);
     }
+
+    private static string? LineMarkup(OfficeXmlNode labels) => Markup(labels.Child(NsC, "spPr"), NsA, "ln");
 
     private static bool RemoveCallout(OfficeXmlNode labels) {
         OfficeXmlNode callout = FindShape(labels);

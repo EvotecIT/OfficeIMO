@@ -98,6 +98,8 @@ namespace OfficeIMO.Excel.Utilities {
             OfficeTransform map = MapGroup(frame, box, parent);
             if (!IsInCoordinateRange(map)) {
                 objects.Add(CreateUnsupportedInfo(group, position, order, "group scaling exceeds the coordinate range"));
+                // The drawings after this group keep the numbers that GetGroupMember gives them.
+                member += CountMembers(group);
                 return;
             }
             foreach (OfficeXmlNode child in GroupMembers(group)) {
@@ -140,6 +142,9 @@ namespace OfficeIMO.Excel.Utilities {
         private static IEnumerable<OfficeXmlNode> GroupMembers(OfficeXmlNode group) =>
             ExcelDrawingMarkup.Children(group).Where(static child => child.NamespaceId == Xdr && !IsHiddenDrawing(child) &&
                 child.LocalName is "sp" or "cxnSp" or "pic" or "grpSp" or "graphicFrame");
+
+        private static int CountMembers(OfficeXmlNode group) =>
+            GroupMembers(group).Sum(static child => child.Is(Xdr, "grpSp") ? CountMembers(child) : 1);
 
         private static (long X, long Y, long Width, long Height) FrameBox(OfficeXmlNode transform) {
             OfficeXmlNode offset = transform.Child(A, "off"), extents = transform.Child(A, "ext");
