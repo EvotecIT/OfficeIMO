@@ -552,22 +552,48 @@ namespace OfficeIMO.Tests {
                 owner.GetFirstChild<C.ShowSeriesName>(), owner.GetFirstChild<C.ShowPercent>(), owner.GetFirstChild<C.ShowBubbleSize>() };
         }
 
-        [Fact]
-        public void LabelsForTheWholeChartReachASeriesWithOneLabelledPoint() {
+        // North has a label for one point and follows the chart. South shows its name, whatever the chart shows.
+        [Theory]
+        [InlineData("point,values", "showVal")]
+        [InlineData("values,point", "showVal")]
+        [InlineData("point,values,categories", "showCatName")]
+        [InlineData("values,point,categories", "showCatName")]
+        [InlineData("point,values,off", "")]
+        [InlineData("point,values,off,categories", "showCatName")]
+        [InlineData("point,values,clear", "")]
+        [InlineData("values,point,clear,values", "showVal")]
+        [InlineData("point,callouts", "showVal", true)]
+        [InlineData("callouts,point", "showVal", true)]
+        [InlineData("point,callouts,no callouts", "")]
+        public void LabelsForTheWholeChartReachTheSeriesThatFollowIt(string calls, string shown, bool callouts = false) {
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            presentation.AddSlide().AddChart(new PowerPointChartData(new[] { "Q1", "Q2" }, new[] {
+            PowerPointChart chart = presentation.AddSlide().AddChart(new PowerPointChartData(new[] { "Q1", "Q2" }, new[] {
                     new PowerPointChartSeries("North", new[] { 4d, 6d }), new PowerPointChartSeries("South", new[] { 5d, 3d }) }))
-                .SetSeriesDataLabelForPoint(0, 1, showCategoryName: true)
-                .SetSeriesDataLabels(1, showValue: false, showSeriesName: true)
-                .DataLabels(showValue: true);
+                .SetSeriesDataLabels(1, showValue: false, showSeriesName: true);
+            foreach (string call in calls.Split(',')) {
+                _ = call switch {
+                    "point" => chart.SetSeriesDataLabelForPoint(0, 1, showValue: false, showLegendKey: true),
+                    "values" => chart.DataLabels(showValue: true),
+                    "categories" => chart.DataLabels(showValue: false, showCategoryName: true),
+                    "off" => chart.DataLabels(showValue: false),
+                    "clear" => chart.ClearDataLabels(),
+                    _ => chart.DataLabelCallouts(call == "callouts")
+                };
+            }
 
             using PresentationDocument document = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
             Assert.Empty(new OpenXmlValidator().Validate(document));
             C.DataLabels[] labels = document.PresentationPart!.SlideParts.Single().ChartParts.Single().ChartSpace!
                 .Descendants<C.BarChartSeries>().Select(series => series.GetFirstChild<C.DataLabels>()!).ToArray();
-            Assert.True(labels[0].GetFirstChild<C.ShowValue>()!.Val!.Value);
-            Assert.False(labels[0].Elements<C.DataLabel>().Single().GetFirstChild<C.ShowValue>()!.Val!.Value);
-            Assert.False(labels[1].GetFirstChild<C.ShowValue>()!.Val!.Value);
+            static string Shown(DocumentFormat.OpenXml.OpenXmlElement owner) => string.Join(",", owner.ChildElements
+                .Where(child => child.LocalName is "showLegendKey" or "showVal" or "showCatName" or "showSerName" or "showPercent" && child.GetAttribute("val", "").Value is "1" or "true")
+                .Select(child => child.LocalName));
+            C.DataLabel point = Assert.Single(labels[0].Elements<C.DataLabel>());
+            Assert.Equal(shown, Shown(labels[0]));
+            Assert.Contains("showLegendKey", Shown(point));
+            Assert.Equal("showSerName", Shown(labels[1]));
+            Assert.All(new DocumentFormat.OpenXml.OpenXmlElement[] { point, labels[0] }, owner =>
+                Assert.Equal(callouts, owner.ChildElements.Where(child => child.LocalName == "extLst").Any(list => list.InnerXml.Contains("wedgeRectCallout"))));
         }
 
         [Fact]

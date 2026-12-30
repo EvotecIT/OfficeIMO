@@ -82,6 +82,33 @@ public partial class Word {
         Assert.True(words["CLOSING"] > 52.5D, $"The footer line runs under the group at {words["CLOSING"]}.");
     }
 
+    // A chart in a group is laid out for the size the group gives it, over the shapes that come before it.
+    [Fact]
+    public void SaveAsPdf_ChartInAShapeGroupIsDrawnWhereTheGroupShowsIt() {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeSeries("North", new[] { 4d, 6d }) }), new OfficeChartOptions { Title = "GROUPED" });
+        const int point = 12700;
+        string Frame(string graphic) => $"<wpg:grpSp><wpg:cNvPr id=\"8\" name=\"Inner\"/><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x=\"{100 * point}\" y=\"0\"/><a:ext cx=\"{300 * point}\" cy=\"{200 * point}\"/>" +
+            $"<a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"{150 * point}\" cy=\"{100 * point}\"/></a:xfrm></wpg:grpSpPr><wpg:graphicFrame><wpg:cNvPr id=\"9\" name=\"Chart\"/><wpg:cNvFrPr/><wpg:xfrm><a:off x=\"0\" y=\"0\"/>" +
+            $"<a:ext cx=\"{150 * point}\" cy=\"{100 * point}\"/></wpg:xfrm>{graphic}</wpg:graphicFrame></wpg:grpSp>";
+        document.Paragraphs[0].Edit(p => {
+            W.Drawing inline = p.Descendants<W.Drawing>().Single();
+            inline.Parent!.ReplaceChild(RunningGroupDrawing(100, 300, 400, 200, "<wp:wrapNone/>", Frame(inline.Descendants<DocumentFormat.OpenXml.Drawing.Graphic>().Single().OuterXml)), inline);
+        });
+        document.AddParagraph("BODY");
+        using var saved = new MemoryStream();
+        OfficeConversionReport report = document.SaveAsPdf(saved, new WordPdfExportOptions { IncludePageNumbers = false });
+        Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code is "unsupported-chart" or "native-shape-group-unsupported");
+        using PdfPigDocument pdf = PdfPigDocument.Open(saved.ToArray());
+        var letters = pdf.GetPage(1).Letters;
+        string text = string.Concat(letters.Select(letter => letter.Value));
+        var first = letters[text.IndexOf("GROUPED", StringComparison.Ordinal)].StartBaseLine;
+        var last = letters[text.IndexOf("GROUPED", StringComparison.Ordinal) + 6].EndBaseLine;
+        // The title is centred over the chart, which reaches from 200 to 500 points across and starts 300 points down.
+        Assert.InRange((first.X + last.X) / 2D, 345D, 355D);
+        Assert.InRange(first.Y, 792D - 340D, 792D - 300D);
+    }
+
     private static Dictionary<string, double> RunningGroupWords(WordDocument document, out double[] bars) {
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
         var letters = pdf.GetPage(1).Letters;

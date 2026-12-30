@@ -75,22 +75,55 @@ internal static class OfficeOpenXmlChartDataLabels {
     }
 
     /// <summary>
-    /// Passes labels that were switched on for a chart group to its series whose own labels show nothing, as they do after
-    /// a label for one point. Office would leave those series without labels. Series that show something keep their choice.
+    /// Changes the labels of a chart group and of the series that follow it: those whose own labels show the same content
+    /// as the group before the change. Such a series has labels of its own after a label for one point, or because Office
+    /// wrote them, and Office reads nothing from the group for it. Settings in which it differs from the group stay.
     /// </summary>
-    internal static void ShowInSeries(OfficeXmlNode groupLabels) {
-        if (groupLabels.Parent.Is(NsC, "ser") || groupLabels.Is(NsC, "dLbl")) return;
-        foreach (OfficeXmlNode series in groupLabels.Parent.Children(NsC, "ser")) {
-            OfficeXmlNode labels = series.Child(NsC, "dLbls");
-            if (labels.IsNone || !ContentFlags.All(flag => labels.Child(NsC, flag).BoolVal() == false)) continue;
-            foreach (string name in CopiedSettings) {
+    internal static void ApplyToGroup(OfficeXmlNode group, Action<OfficeXmlNode> change) {
+        OfficeXmlNode existing = group.Child(NsC, "dLbls");
+        var before = FollowedSettings.ToDictionary(name => name, name => Markup(existing, name));
+        List<OfficeXmlNode> following = FollowingSeries(group);
+        OfficeXmlNode groupLabels = EnsureLabels(group);
+        change(groupLabels);
+        foreach (OfficeXmlNode labels in following) {
+            foreach (string name in FollowedSettings) {
+                string? own = Markup(labels, name);
+                if (Markup(groupLabels, name) == before[name] || own != null && own != before[name]) continue;
                 OfficeXmlNode setting = groupLabels.Child(NsC, name);
-                if (setting.Exists && labels.Child(NsC, name).IsNone) SetOrdered(labels, setting.Clone(), CDLblsView.Order);
+                if (setting.Exists) SetOrdered(labels, setting.Clone(), CDLblsView.Order);
+                else labels.RemoveChildren(NsC, name);
             }
-            foreach (string flag in ContentFlags)
-                SetFlag(labels, flag, groupLabels.Child(NsC, flag).BoolVal() == true, CDLblsView.Order);
+            foreach (string flag in ContentFlags) SetFlag(labels, flag, Shows(groupLabels, flag), CDLblsView.Order);
         }
     }
+
+    /// <summary>Removes the labels of a chart group and of the series that follow it. The labels of single points stay.</summary>
+    internal static void ClearGroup(OfficeXmlNode group) {
+        OfficeXmlNode groupLabels = group.Child(NsC, "dLbls");
+        foreach (OfficeXmlNode labels in FollowingSeries(group)) {
+            if (!ContentFlags.Any(flag => Shows(labels, flag))) continue;
+            if (labels.Child(NsC, "dLbl").IsNone) {
+                labels.Remove();
+                continue;
+            }
+            foreach (string name in FollowedSettings)
+                if (Markup(labels, name) == Markup(groupLabels, name)) labels.RemoveChildren(NsC, name);
+            RemoveCallout(labels);
+            foreach (string flag in ContentFlags) SetFlag(labels, flag, false, CDLblsView.Order);
+        }
+        group.RemoveChildren(NsC, "dLbls");
+    }
+
+    // The c:dLbls of the series whose content is the same as the content of the group's labels.
+    private static List<OfficeXmlNode> FollowingSeries(OfficeXmlNode group) {
+        OfficeXmlNode groupLabels = group.Child(NsC, "dLbls");
+        return group.Children(NsC, "ser").ToList().Select(series => series.Child(NsC, "dLbls")).Where(labels =>
+            labels.Exists && ContentFlags.All(flag => labels.Child(NsC, flag).Exists && Shows(labels, flag) == Shows(groupLabels, flag))).ToList();
+    }
+
+    private static bool Shows(OfficeXmlNode labels, string flag) => labels.Child(NsC, flag) is { IsNone: false } value && value.BoolVal() != false;
+
+    private static string? Markup(OfficeXmlNode labels, string name) => labels.Child(NsC, name) is { IsNone: false } setting ? setting.OuterXmlText() : null;
 
     /// <summary>The <c>c:dLbl</c> override for one point of a series, added after the existing overrides when missing.</summary>
     internal static OfficeXmlNode EnsureLabel(OfficeXmlNode series, int pointIndex) {
@@ -122,23 +155,19 @@ internal static class OfficeOpenXmlChartDataLabels {
 
     private static readonly string[] CopiedSettings = { "numFmt", "spPr", "txPr", "dLblPos", "separator" };
 
+    private static readonly string[] FollowedSettings = CopiedSettings.Concat(new[] { "showLeaderLines", "leaderLines" }).ToArray();
+
     private const string LayoutExtensionUri = "{CE6537A1-D6FC-4f65-9D91-7224C49458BB}";
 
     /// <summary>Draws the labels as speech bubbles that point at their data, or turns them back into plain labels.</summary>
     internal static void ApplyCallout(OfficeXmlNode labels, bool enabled, OfficeColor? lineColor, OfficeLength? lineWidth, OfficeTheme? theme = null) {
         if (!enabled) {
-            OfficeXmlNode callout = FindShape(labels);
-            if (!IsCallout(callout)) return;
+            if (!RemoveCallout(labels)) return;
             // The labels of the series and points below started with a copy of this shape.
             foreach (OfficeXmlNode label in labels.Children(NsC, "dLbl")) ApplyCallout(label, false, null, null);
             if (!labels.Parent.Is(NsC, "ser")) {
                 foreach (OfficeXmlNode series in labels.Parent.Children(NsC, "ser")) ApplyCallout(series.Child(NsC, "dLbls"), false, null, null);
             }
-            // The extension can hold other settings of the label, such as its text from cells.
-            OfficeXmlNode extension = callout.Parent, extensions = extension.Parent;
-            callout.Remove();
-            if (!extension.FirstChild.Exists) extension.Remove();
-            if (!extensions.FirstChild.Exists) extensions.Remove();
             return;
         }
         OfficeXmlChildOrder order = labels.Is(NsC, "dLbl") ? CDLblView.Order : CDLblsView.Order;
@@ -159,6 +188,23 @@ internal static class OfficeOpenXmlChartDataLabels {
         if (lineColor != null || lineWidth != null)
             ApplyLine(ChildOrAdd(properties, NsA, "ln", DmlShapePropertiesView.Order), lineColor, lineWidth, theme);
         SetCalloutShape(labels);
+        // Office takes no shape from the labels above, so the series that follow a chart group and the points of a series get it too.
+        if (labels.Is(NsC, "dLbl")) return;
+        foreach (OfficeXmlNode label in labels.Children(NsC, "dLbl"))
+            if (label.Child(NsC, "delete").IsNone) ApplyCallout(label, true, lineColor, lineWidth, theme);
+        if (labels.Parent.Is(NsC, "ser")) return;
+        foreach (OfficeXmlNode following in FollowingSeries(labels.Parent)) ApplyCallout(following, true, lineColor, lineWidth, theme);
+    }
+
+    private static bool RemoveCallout(OfficeXmlNode labels) {
+        OfficeXmlNode callout = FindShape(labels);
+        if (!IsCallout(callout)) return false;
+        // The extension can hold other settings of the label, such as its text from cells.
+        OfficeXmlNode extension = callout.Parent, extensions = extension.Parent;
+        callout.Remove();
+        if (!extension.FirstChild.Exists) extension.Remove();
+        if (!extensions.FirstChild.Exists) extensions.Remove();
+        return true;
     }
 
     private static bool IsCallout(OfficeXmlNode shape) =>
@@ -248,8 +294,6 @@ internal static class OfficeOpenXmlChartDataLabels {
         SetFlag(labels, "showSerName", template.ShowSeriesName, order);
         SetFlag(labels, "showPercent", template.ShowPercent, order);
         SetFlag(labels, "showBubbleSize", template.ShowBubbleSize, order);
-        if (template.ShowLegendKey == true || template.ShowValue == true || template.ShowCategoryName == true ||
-            template.ShowSeriesName == true || template.ShowPercent == true || template.ShowBubbleSize == true) ShowInSeries(labels);
 
         if (template.Separator != null) {
             OfficeXmlNode separator = labels.CreateElement(NsC, "separator");
