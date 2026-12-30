@@ -489,8 +489,7 @@ namespace OfficeIMO.Excel.Pdf {
 
             foreach (WorksheetChartExportData chart in plan.Charts) {
                 ExcelChartInfo snapshot = chart.Snapshot;
-                if (!TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, snapshot.RowIndex, snapshot.ColumnIndex, out double x, out double y,
-                        (snapshot.OffsetX.ToPoints() + snapshot.Width.ToPoints()), (snapshot.OffsetY.ToPoints() + snapshot.Height.ToPoints()))) {
+                if (!TryGetWorksheetChartOffset(plan, chunk, columnWidths, rowHeights, snapshot, out double x, out double y)) {
                     continue;
                 }
 
@@ -581,8 +580,7 @@ namespace OfficeIMO.Excel.Pdf {
             Func<double, double, double, double, bool>? visible = null) {
             double tableWidth = Math.Max(1D, columnWidths.Sum());
             ExcelChartInfo snapshot = chart.Snapshot;
-            if (!TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, snapshot.RowIndex, snapshot.ColumnIndex, out double x, out double y,
-                    (snapshot.OffsetX.ToPoints() + snapshot.Width.ToPoints()), (snapshot.OffsetY.ToPoints() + snapshot.Height.ToPoints()))) {
+            if (!TryGetWorksheetChartOffset(plan, chunk, columnWidths, rowHeights, snapshot, out double x, out double y)) {
                 return;
             }
 
@@ -609,6 +607,17 @@ namespace OfficeIMO.Excel.Pdf {
                 new PdfCore.PdfDrawingStyle {
                     AltText = string.IsNullOrWhiteSpace(chartName) ? "Worksheet chart" : chartName
                 });
+        }
+
+        private static bool TryGetWorksheetChartOffset(WorksheetPdfExportPlan plan, TableChunk chunk,
+            IReadOnlyList<double> columnWidths, IReadOnlyList<double> rowHeights, ExcelChartInfo snapshot, out double x, out double y) {
+            double left = snapshot.OffsetX.ToPoints(), top = snapshot.OffsetY.ToPoints();
+            if (snapshot.Absolute is not { } place)
+                return TryGetWorksheetObjectOffset(plan, chunk, columnWidths, rowHeights, snapshot.RowIndex, snapshot.ColumnIndex, out x, out y,
+                    left + snapshot.Width.ToPoints(), top + snapshot.Height.ToPoints());
+            return TryGetWorksheetMediaOffset(plan, chunk, columnWidths, rowHeights, snapshot.RowIndex, snapshot.ColumnIndex,
+                (PixelsToPoints(place.X), PixelsToPoints(place.Y)), left, top,
+                (left, top, left + snapshot.Width.ToPoints(), top + snapshot.Height.ToPoints()), out x, out y);
         }
 
         // Print-area filtering chose the cell of an absolute picture before fonts were measured. Keep that cell, so

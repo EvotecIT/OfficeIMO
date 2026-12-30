@@ -101,14 +101,14 @@ internal static class OfficeOpenXmlChartDataLabels {
     internal static void ClearGroup(OfficeXmlNode group) {
         OfficeXmlNode groupLabels = group.Child(NsC, "dLbls");
         foreach (OfficeXmlNode labels in FollowingSeries(group)) {
-            if (!ContentFlags.Any(flag => Shows(labels, flag))) continue;
-            if (labels.Child(NsC, "dLbl").IsNone) {
+            // Labels that show nothing stay, without the settings that came from the chart.
+            if (labels.Child(NsC, "dLbl").IsNone && ContentFlags.Any(flag => Shows(labels, flag))) {
                 labels.Remove();
                 continue;
             }
             foreach (string name in FollowedSettings)
                 if (Markup(labels, name) == Markup(groupLabels, name)) labels.RemoveChildren(NsC, name);
-            RemoveCallout(labels);
+            if (IsCallout(FindShape(groupLabels))) RemoveCallout(labels);
             foreach (string flag in ContentFlags) SetFlag(labels, flag, false, CDLblsView.Order);
         }
         group.RemoveChildren(NsC, "dLbls");

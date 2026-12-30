@@ -593,13 +593,30 @@ namespace OfficeIMO.Tests {
                 .Select(child => child.LocalName));
             C.DataLabel point = Assert.Single(labels[0].Elements<C.DataLabel>());
             Assert.Equal(shown, Shown(labels[0]));
-            Assert.Contains("showLegendKey", Shown(point));
+            Assert.Equal("showLegendKey", Shown(point));
+            Assert.False(point.GetFirstChild<C.ShowValue>()!.Val!.Value);
             Assert.Equal("showSerName", Shown(labels[1]));
             C.DataLabels? group = labels[0].Ancestors<C.BarChart>().Single().GetFirstChild<C.DataLabels>();
             Assert.Equal(group?.GetFirstChild<C.Separator>()?.Text, labels[0].GetFirstChild<C.Separator>()?.Text);
             Assert.Equal(group?.GetFirstChild<C.DataLabelPosition>()?.Val?.InnerText, labels[0].GetFirstChild<C.DataLabelPosition>()?.Val?.InnerText);
             Assert.All(new DocumentFormat.OpenXml.OpenXmlElement[] { point, labels[0] }, owner =>
                 Assert.Equal(callouts, owner.ChildElements.Where(child => child.LocalName == "extLst").Any(list => list.InnerXml.Contains("wedgeRectCallout"))));
+        }
+
+        [Fact]
+        public void ClearingTheLabelsOfTheChartRemovesItsSettingsFromTheSeries() {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            presentation.AddSlide().AddChart(new PowerPointChartData(new[] { "Q1", "Q2" }, new[] { new PowerPointChartSeries("North", new[] { 4d, 6d }) }))
+                .SetSeriesDataLabelForPoint(0, 1, showValue: false, showLegendKey: true)
+                .DataLabelNumberFormat("0.0").ClearDataLabels()
+                .DataLabelNumberFormat("0.00").DataLabels(showValue: true);
+
+            using PresentationDocument document = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
+            C.DataLabels labels = document.PresentationPart!.SlideParts.Single().ChartParts.Single().ChartSpace!
+                .Descendants<C.BarChartSeries>().Single().GetFirstChild<C.DataLabels>()!;
+            Assert.Equal("0.00", labels.GetFirstChild<C.NumberingFormat>()!.FormatCode!.Value);
+            Assert.True(labels.GetFirstChild<C.ShowValue>()!.Val!.Value);
+            Assert.Single(labels.Elements<C.DataLabel>());
         }
 
         [Fact]

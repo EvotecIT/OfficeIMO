@@ -113,12 +113,15 @@ namespace OfficeIMO.Word.Pdf {
         /// </summary>
         private static OfficeDrawing CreateNativeChartPlaceholder(WordChart chart, (double Width, double Height)? groupSize) {
             (double width, double height) = groupSize ?? GetNativeWordChartSizePoints(chart);
+            (width, height) = (Math.Max(2D, width), Math.Max(2D, height));
             var drawing = new OfficeDrawing(width, height);
             OfficeShape frame = OfficeShape.RoundedRectangle(width - 1D, height - 1D, 4D);
             frame.FillColor = OfficeColor.FromRgb(0xF6, 0xF8, 0xFB);
             frame.StrokeColor = OfficeColor.FromRgb(0xC9, 0xD2, 0xDE);
             frame.StrokeWidth = 0.75D;
             drawing.AddShape(frame, 0.5D, 0.5D);
+            // A group can show the chart too thin for the words.
+            if (width <= 24D || height < 40D) return drawing;
             string? title = GetNativeWordChartElement(chart.ChartSpaceNode()) is { IsNone: false } openXmlChart
                 ? GetNativeWordChartTitle(openXmlChart)
                 : null;

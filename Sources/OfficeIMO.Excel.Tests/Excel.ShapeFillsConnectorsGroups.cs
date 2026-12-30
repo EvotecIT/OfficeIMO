@@ -678,6 +678,8 @@ public sealed class ExcelShapeFillConnectorGroupTests {
             ExcelSheet sheet = created.AddSheet("Data");
             sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
             sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(9));
+            // Heights between whole pixels do not move a drawing that is not anchored to cells.
+            for (int row = 1; absolute && row <= 25; row++) sheet.SetExactRowHeight(row, OfficeLength.Points(15.3));
             sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeSeries("North", new[] { 4d, 6d }) { Color = Gold } }),
                 new ExcelChartOptions { Title = "NESTED" });
             created.Save(source);
@@ -737,5 +739,10 @@ public sealed class ExcelShapeFillConnectorGroupTests {
             .Select(path => (int)Math.Round((double)path.FillColor!.ToRGBValues().g * 255D)).Where(green => green is 0x38 or 0xC0 or 0xB0).Distinct()
             .Select(green => green switch { 0x38 => "panel", 0xC0 => "bars", _ => "note" }).ToArray();
         Assert.Equal(new[] { "panel", "bars", "note" }, painted);
+        // The chart has a white background of two thirds of the panel's height and starts 40 of the panel's 300 pixels down.
+        var boxes = page.Paths.Where(path => path.IsFilled && path.FillColor != null).Select(path => (Green: (int)Math.Round((double)path.FillColor!.ToRGBValues().g * 255D), Box: path.GetBoundingRectangle()!.Value)).ToArray();
+        var panel = boxes.First(box => box.Green == 0x38).Box;
+        var background = boxes.First(box => box.Green == 0xFF && Math.Abs(box.Box.Height / panel.Height - 2D / 3D) < 0.02D).Box;
+        Assert.Equal(40D / 300D, (panel.Top - background.Top) / panel.Height, 2);
     }
 }
