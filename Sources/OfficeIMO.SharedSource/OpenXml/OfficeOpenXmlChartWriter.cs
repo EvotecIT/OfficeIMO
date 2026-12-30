@@ -8,7 +8,7 @@ namespace OfficeIMO.OpenXml.Internal {
         private const int SpreadsheetMaximumColumns = 16_384;
         private const int SpreadsheetMaximumRows = 1_048_576;
         private const int BubbleWorkbookColumnsPerSeries = 3;
-        internal const int MaximumSharedChartPoints = 100_000;
+        internal const int MaximumSharedChartPoints = OfficeOpenXmlChartCacheReader.MaximumSharedPoints;
 
         private sealed class SharedSeriesDescriptor {
             internal SharedSeriesDescriptor(int index, OfficeSeries series, OfficeChartType kind) {

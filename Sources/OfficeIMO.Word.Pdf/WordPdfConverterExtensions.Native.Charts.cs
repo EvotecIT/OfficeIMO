@@ -8,6 +8,7 @@ namespace OfficeIMO.Word.Pdf {
         private const double NativeEmusPerPoint = 12700D;
         private const int MaxNativeWordChartSeries = 256;
         private const int MaxNativeWordChartPoints = 1_000_000;
+        private const int MaxNativeWordChartSparsePoints = 10_000;
         // The renderer keeps every category for every series, also where a series has no point.
         private const long MaxNativeWordChartTotalPoints = 4_000_000L;
         // The chart fills its wp:extent frame. The bounds only reject degenerate or runaway
@@ -551,6 +552,7 @@ namespace OfficeIMO.Word.Pdf {
                 return Array.Empty<string>();
             }
 
+            EnsureNativeWordChartStoredPoints(maxIndex + 1L, fallbackIndex);
             var result = new List<string>();
             for (uint index = 0; index <= maxIndex; index++) {
                 result.Add(values.TryGetValue(index, out string? value)
@@ -596,6 +598,7 @@ namespace OfficeIMO.Word.Pdf {
                 return Array.Empty<double>();
             }
 
+            EnsureNativeWordChartStoredPoints(maxIndex + 1L, fallbackIndex);
             var result = new List<double>();
             for (uint index = 0; index <= maxIndex; index++) {
                 result.Add(values.TryGetValue(index, out double value) ? value : double.NaN);
@@ -1655,6 +1658,13 @@ namespace OfficeIMO.Word.Pdf {
         private static void EnsureNativeWordChartDeclaredCount(OfficeXmlNode container) {
             if (container.FirstDescendant(C, "ptCount").UIntVal() > MaxNativeWordChartPoints) {
                 throw new NativeWordChartLimitException("Word chart cache exceeds the maximum supported point count.");
+            }
+        }
+
+        // A few stored points must not make a small file draw a million positions.
+        private static void EnsureNativeWordChartStoredPoints(long length, long storedPoints) {
+            if (length > MaxNativeWordChartSparsePoints && storedPoints * 100L < length) {
+                throw new NativeWordChartLimitException("Word chart cache stores too few points for the maximum supported point count.");
             }
         }
 

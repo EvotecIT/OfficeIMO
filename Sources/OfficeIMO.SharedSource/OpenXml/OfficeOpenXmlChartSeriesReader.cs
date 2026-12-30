@@ -161,20 +161,23 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         internal static void ValidatePlotBudget(OfficeXmlNode plot, int maximumPoints) {
-            long total = 0;
+            long total = 0, stored = 0;
             foreach (OfficeXmlNode layer in plot.Children()) {
                 foreach (OfficeXmlNode item in layer.Children()) {
                     if (item.LocalName != "ser") continue;
-                    int length = 0;
+                    int length = 0, storedLength = 0;
                     foreach (OfficeXmlNode cache in item.Children()) {
                         if (cache.NamespaceId != NsC || cache.LocalName is not ("val" or "xVal" or "yVal" or "bubbleSize" or "cat")) continue;
                         var points = OfficeOpenXmlChartCacheReader.GetBoundedCachedPoints(CachePoints(cache, numeric: true), maximumPoints);
+                        if (points.Count == 0) points = OfficeOpenXmlChartCacheReader.GetBoundedCachedPoints(CachePoints(cache, numeric: false), maximumPoints);
                         length = Math.Max(length, OfficeOpenXmlChartCacheReader.GetCachedPointLength(cache, points, point => point.UIntAttr("idx"), maximumPoints));
-                        var strings = OfficeOpenXmlChartCacheReader.GetBoundedCachedPoints(CachePoints(cache, numeric: false), maximumPoints);
-                        length = Math.Max(length, OfficeOpenXmlChartCacheReader.GetCachedPointLength(cache, strings, point => point.UIntAttr("idx"), maximumPoints));
+                        storedLength = Math.Max(storedLength, points.Count);
                     }
                     total += length;
+                    stored += storedLength;
                     ValidateTotalPoints(total, maximumPoints);
+                    if (total > OfficeOpenXmlChartWriter.MaximumSharedChartPoints && OfficeOpenXmlChartCacheReader.IsMostlyEmpty(total, stored))
+                        throw new InvalidDataException("The chart series declare far more points than they store.");
                 }
             }
         }

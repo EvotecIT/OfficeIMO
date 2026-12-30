@@ -160,10 +160,18 @@ public class PdfDocumentChartDrawingTests {
     }
 
     [Fact]
+    public void WordChartNumberExtraction_RejectsALongCacheWithFewStoredPoints() {
+        var values = new Values(new NumberReference(new NumberingCache(new NumericPoint(new NumericValue("1")) { Index = 999_999U })));
+        MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("ExtractNativeWordChartNumberValues", BindingFlags.NonPublic | BindingFlags.Static)!;
+
+        Assert.Throws<TargetInvocationException>(() => method.Invoke(null, new object?[] { Node(values) }));
+    }
+
+    [Fact]
     public void WordChartSeriesExtraction_LimitsCategoriesTimesSeries() {
         var chartElement = new BarChart(new BarDirection { Val = BarDirectionValues.Column });
-        for (uint index = 0; index < 5; index++) chartElement.Append(CreateBarSeries(index, new[] { "Q1" }, new[] { 1D }));
-        chartElement.Descendants<NumericPoint>().First().Index = 999_999U;
+        for (uint index = 0; index < 5; index++) chartElement.Append(CreateBarSeries(index, new[] { "Q1" }, index == 0 ? new double[10_000] : new[] { 1D }));
+        chartElement.Elements<BarChartSeries>().First().Descendants<NumericPoint>().Last().Index = 999_999U;
         var chart = new Chart(new PlotArea(chartElement));
         MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("ExtractNativeWordChartSeries", BindingFlags.NonPublic | BindingFlags.Static)!;
 

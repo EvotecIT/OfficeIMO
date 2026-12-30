@@ -271,6 +271,9 @@ claim conformance without passing external validator evidence.
 
     private static MhtmlLoadOptions CreateMhtmlOptions(HtmlArguments arguments) {
         var options = new MhtmlLoadOptions { MimeOptions = new() { MaxInputBytes = arguments.MaxInputBytes } };
+        // The parts of an archive cannot be larger than the archive.
+        options.MimeOptions.MaxAttachmentBytes = Math.Max(options.MimeOptions.MaxAttachmentBytes, arguments.MaxInputBytes);
+        options.MimeOptions.MaxTotalAttachmentBytes = Math.Max(options.MimeOptions.MaxTotalAttachmentBytes, arguments.MaxInputBytes);
         options.HtmlOptions.Limits.MaxInputCharacters = (int)Math.Min(arguments.MaxInputBytes, int.MaxValue);
         return options;
     }
