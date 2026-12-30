@@ -384,6 +384,6 @@ internal static partial class TableDetector {
                bodyHasRegularSpan;
     }
 
-    private static bool IsTabularValue(string value) => HasManyDigits(value);
+    internal static bool IsTabularValue(string value) => HasManyDigits(value);
 
 }

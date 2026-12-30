@@ -135,7 +135,8 @@ internal static partial class ResourceResolver {
 
     /// <summary>
     /// Decodes a composite run code by code: ToUnicode, then the CID's collection or font-program text. A code no
-    /// source maps refuses the run, except that an Identity encoding under the fallback policy keeps raw text: the
+    /// source maps refuses the run, except that the fallback policy reads the one-byte codes of a rewritten simple font
+    /// as WinAnsi, and that an Identity encoding under the fallback policy keeps raw text: the
     /// ToUnicode map's partial match within the code, or otherwise the code's own value as one UTF-16 character.
     /// </summary>
     private static string DecodeCompositeWithTextSources(PdfFontResource font, byte[] bytes, int maximum,
@@ -159,8 +160,13 @@ internal static partial class ResourceResolver {
                 break;
             }
             if (TryAppendCompositeCode(font, bytes, index, length, named, codeMap, toUnicode, useToUnicode, text) == null) {
-                if (!keepRawText) throw new PdfUnsupportedTextMappingException(font);
-                AppendRawCompositeText(toUnicode, bytes, index, length, text, maximum);
+                // Subset maps can leave out the text of a tab or a line end they still draw as a blank glyph. The
+                // code stays counted as unmapped.
+                if (keepRawText) AppendRawCompositeText(toUnicode, bytes, index, length, text, maximum);
+                else if (toUnicode != null && length == 1 && bytes[index] is (>= 0x09 and <= 0x0D) or 0x20) text.Append(' ');
+                else if (useWinAnsiFallback && IsSimpleFontCode(font, codeMap, toUnicode, bytes, index, length)) {
+                    text.Append(PdfWinAnsiEncoding.Decode(SliceCode(bytes, index, length), Math.Max(1, maximum - text.Length)));
+                } else throw new PdfUnsupportedTextMappingException(font);
             }
             if (text.Length > maximum) throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxDecodedTextCharacters), maximum, text.Length);
             index += length;
@@ -184,6 +190,12 @@ internal static partial class ResourceResolver {
         }
         return font.CidTextFallback?.TryAppend(cid, text);
     }
+
+    // Some producers rewrite a simple font as a composite one and keep its one-byte codes as the CIDs. Such a code
+    // is read like the code of a simple font that declares no encoding.
+    private static bool IsSimpleFontCode(PdfFontResource font, PdfPredefinedCMap? codeMap, ToUnicodeCMap? toUnicode, byte[] bytes, int index, int length) =>
+        length == 1 && toUnicode == null && bytes[index] >= 0x20 && !font.HasSymbolName && codeMap != null &&
+        codeMap.TryGetPaintedCid(bytes, index, length, out int cid) && cid == bytes[index];
 
     // ToUnicode /Identity-H names no map: each code is read as the UTF-16 or scalar value of its text.
     private static bool TryAppendIdentityUnicode(byte[] bytes, int index, int length, StringBuilder text) {
@@ -231,6 +243,7 @@ internal static partial class ResourceResolver {
         PdfPredefinedCMap? codeMap = named ? font.PredefinedCMap?.Value : null;
         bool usedToUnicode = false;
         bool usedProgram = false;
+        bool usedSimpleCodes = false;
         var scratch = new StringBuilder();
         for (int index = 0; index < bytes.Length;) {
             cancellationCheck?.Invoke();
@@ -240,11 +253,13 @@ internal static partial class ResourceResolver {
             PdfTextDecodingSource? source = complete
                 ? TryAppendCompositeCode(font, bytes, index, length, named, codeMap, toUnicode, useToUnicode, scratch.Clear())
                 : null;
-            if (source == null) unmappedBytes += length;
+            if (source == null && complete && IsSimpleFontCode(font, codeMap, toUnicode, bytes, index, length)) usedSimpleCodes = true;
+            else if (source == null) unmappedBytes += length;
             else if (source == PdfTextDecodingSource.ToUnicode) usedToUnicode = true;
             else if (source == PdfTextDecodingSource.FontProgram) usedProgram = true;
             index += length;
         }
+        if (unmappedBytes == 0 && usedSimpleCodes) return PdfTextDecodingSource.WinAnsiFallback;
         if (unmappedBytes == 0 && !usedToUnicode) return usedProgram ? PdfTextDecodingSource.FontProgram : PdfTextDecodingSource.PredefinedCMap;
         if (usedToUnicode || toUnicode != null) return PdfTextDecodingSource.ToUnicode;
         // The source already says that no mapping supplied the run.

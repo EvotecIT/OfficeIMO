@@ -19,10 +19,13 @@ internal static partial class TableDetector {
             consumeWork?.Invoke(1);
             PdfStructuredTable upper = tables[index];
             PdfStructuredTable lower = tables[index + 1];
-            if (!CanMergeStackedPieces(upper, lower, pageLines)) {
+            if (!CanMergeStackedPieces(upper, lower, pageLines, out List<TextLayoutEngine.TextLine> between, consumeWork)) {
                 index++;
                 continue;
             }
+            // Each piece is measured against its own columns, so before their lines are joined.
+            double[]? boundaries = FindSharedBoundaries(upper, lower);
+            if (between.Count > 0) AddRowsBetween(upper, between);
             upper.MutableRows.AddRange(lower.Rows);
             upper.SourceLines = upper.SourceLines.Concat(lower.SourceLines).ToList();
             upper.SourceRuns = upper.SourceRuns.Concat(lower.SourceRuns).Distinct().ToArray();
@@ -32,6 +35,8 @@ internal static partial class TableDetector {
                 upper.Columns[column].To = Math.Max(upper.Columns[column].To, lower.Columns[column].To);
                 upper.Columns[column].VisualBounds = null;
             }
+            for (int column = 0; boundaries is not null && column < boundaries.Length; column++)
+                upper.Columns[column].To = upper.Columns[column + 1].From = boundaries[column];
             upper.VisualBounds = null;
             tables.RemoveAt(index + 1);
         }
@@ -59,14 +64,26 @@ internal static partial class TableDetector {
             double left = table.Columns[0].From - slack;
             double right = table.Columns[table.Columns.Count - 1].To + slack;
             double firstRowY = table.SourceLines.Max(static line => line.Y);
+            // The subscripts of a label such as "q" with an "x" below it reach further down than its line.
             TextLayoutEngine.TextLine[] candidates = pageLines
-                .Where(line => !owned.Contains(line) && line.Y > firstRowY + 0.5D && line.Y - firstRowY <= pitch * 2D &&
+                .Where(line => !owned.Contains(line) && line.Y > firstRowY + 0.5D && line.Y - firstRowY <= pitch * 3D &&
+                    line.Spans.Min(static span => span.Y) - firstRowY <= pitch * 2D + (table.Columns.Count >= 3 ? 0.5D : 0D) &&
                     line.XStart >= left && line.XEnd <= right && !string.IsNullOrWhiteSpace(line.Text))
                 .ToArray();
             consumeWork?.Invoke(candidates.Length + 1);
             if (candidates.Length == 0) continue;
             double headerY = candidates.Min(static line => line.Y);
             TextLayoutEngine.TextLine[] row = candidates.Where(line => Math.Abs(line.Y - headerY) <= 1.5D).ToArray();
+            // The heading of the first section can stand on a line of its own between the labels and the rows. A label whose
+            // baseline is only a little off belongs to theirs.
+            TextLayoutEngine.TextLine? section = null;
+            if (row.Length < candidates.Length && row.Length == 1 && table.Columns.Count >= 3 && row[0].XEnd <= table.Columns[0].To &&
+                candidates.All(line => ReferenceEquals(line, row[0]) || line.Y - row[0].Y >= pitch * 0.6D)) {
+                section = row[0];
+                candidates = candidates.Where(line => !ReferenceEquals(line, section)).ToArray();
+                headerY = candidates.Min(static line => line.Y);
+                row = candidates.Where(line => Math.Abs(line.Y - headerY) <= 1.5D).ToArray();
+            }
             if (row.Length != candidates.Length) continue;
             TextLayoutEngine.TextLine? header = row.Length == 1 ? row[0] : TryCombineSameBaselineLines(row.ToList());
             if (header is null) continue;
@@ -79,8 +96,16 @@ internal static partial class TableDetector {
             // labels. Require actual cell gaps using the existing compact geometry.
             PositionedRow? positioned = TryCreatePositionedRow(header, useCompactGapThreshold: true);
             if (positioned == null || positioned.Cells.Count < filled) continue;
+            var sourceLines = new List<TextLayoutEngine.TextLine>(table.SourceLines.Count + 2) { header };
+            if (section is not null) {
+                var label = new string[cells.Length];
+                for (int column = 0; column < label.Length; column++) label[column] = column == 0 ? section.Text.Trim() : string.Empty;
+                table.MutableRows.Insert(0, label);
+                sourceLines.Add(section);
+                table.SourceRuns = section.Spans.Concat(table.SourceRuns).Distinct().ToArray();
+                owned.Add(section);
+            }
             table.MutableRows.Insert(0, cells);
-            var sourceLines = new List<TextLayoutEngine.TextLine>(table.SourceLines.Count + 1) { header };
             sourceLines.AddRange(table.SourceLines);
             table.SourceLines = sourceLines;
             table.SourceRuns = header.Spans.Concat(table.SourceRuns).Distinct().ToArray();
@@ -142,7 +167,8 @@ internal static partial class TableDetector {
             double left = table.Columns[0].From - 4D;
             double right = table.Columns[table.Columns.Count - 1].To + Math.Max(24D, fontSize * 2D);
             // A wrapped cell line sits clearly closer to the line above than the table's row pitch.
-            double lineGap = Math.Min(fontSize * 1.6D, EstimateRowPitch(table, table) * 0.75D);
+            double tablePitch = EstimateRowPitch(table, table);
+            double lineGap = Math.Min(fontSize * 1.6D, tablePitch * 0.75D);
             // Wrapped cell text the band detector already folded into a row is owned through its runs.
             var tableRuns = new HashSet<PdfTextSpan>(table.SourceRuns);
             double cursor = Math.Min(table.SourceLines.Min(static line => line.Y),
@@ -165,10 +191,11 @@ internal static partial class TableDetector {
                     line.Y < cursor - 0.5D && line.Y > rowY + 1.5D && !string.IsNullOrWhiteSpace(line.Text));
                 if (interrupted) break;
                 TextLayoutEngine.TextLine[] baseline = below.Where(line => Math.Abs(line.Y - rowY) <= 1.5D).ToArray();
-                // Text outside the table's horizontal span ends the table.
-                if (baseline.Any(line => line.XStart < left || line.XEnd > right)) break;
+                // Text left of the table ends it. Text can run past its right edge only as a longer last cell of a row.
+                if (baseline.Any(line => line.XStart < left)) break;
                 TextLayoutEngine.TextLine? row = baseline.Length == 1 ? baseline[0] : TryCombineSameBaselineLines(baseline.ToList());
                 if (row is null) break;
+                if (row.XEnd > right && !StartsWithTableColumns(table, lines, row)) break;
                 // A list or a heading under the table is the next block, not a row.
                 if (ContentStructureExtractor.IsListItemText(row.Text.Trim())) break;
                 if (row.Spans.Any(span => span.FontSize > fontSize * 1.15D)) break;
@@ -179,7 +206,10 @@ internal static partial class TableDetector {
                 int filled = cells.Count(static cell => !string.IsNullOrWhiteSpace(cell));
                 if (!AlignsWithTableColumns(table, lines, row, fontSize)) break;
                 if (table.Rows.Count > 0 && cells.SequenceEqual(table.Rows[0], StringComparer.Ordinal)) break;
-                bool continuation = cursor - rowY <= lineGap;
+                // A line that leaves the first column empty continues a longer cell, unless it ends in a figure or is a full row pitch down.
+                bool continuation = cursor - rowY <= lineGap ||
+                    string.IsNullOrWhiteSpace(cells[0]) && cursor - rowY <= Math.Min(fontSize * 1.6D, tablePitch * 0.9D) &&
+                    !IsSparseFigureRow(cells, cursor - rowY, pitch);
                 if (continuation) {
                     string[] previous = table.Rows[table.Rows.Count - 1];
                     for (int column = 0; column < cells.Length && column < previous.Length; column++) {
@@ -191,6 +221,11 @@ internal static partial class TableDetector {
                     // unless it is a figure in a later column one row pitch down, such as a total.
                     if (filled < 2 && !IsSparseFigureRow(cells, cursor - rowY, pitch)) break;
                     table.MutableRows.Add(cells);
+                }
+                if (row.XEnd > right) {
+                    table.Columns[table.Columns.Count - 1].To = row.XEnd;
+                    table.Columns[table.Columns.Count - 1].VisualBounds = null;
+                    right = row.XEnd + Math.Max(24D, fontSize * 2D);
                 }
                 foreach (TextLayoutEngine.TextLine line in baseline) {
                     owned.Add(line);
@@ -257,9 +292,34 @@ internal static partial class TableDetector {
             if (starts.Count == 0) continue;
             bool leftAligned = starts.Any(value => Math.Abs(value - start) <= tolerance);
             bool rightAligned = ends.Any(value => Math.Abs(value - end) <= tolerance);
-            if (!leftAligned && !rightAligned) return false;
+            bool centered = starts.Where((value, index) => Math.Abs(value + ends[index] - start - end) <= tolerance).Any();
+            if (!leftAligned && !rightAligned && !centered) return false;
         }
         return true;
+    }
+
+    /// <summary>Whether a line fills every column of the table with text that starts where most rows start theirs.</summary>
+    private static bool StartsWithTableColumns(PdfStructuredTable table, List<TextLayoutEngine.TextLine> rows,
+        TextLayoutEngine.TextLine candidate) {
+        for (int column = 0; column < table.Columns.Count; column++) {
+            double from = column == 0 ? double.MinValue : table.Columns[column].From;
+            double to = column + 1 == table.Columns.Count ? double.MaxValue : table.Columns[column].To;
+            double? start = FirstStart(candidate, from, to);
+            if (!start.HasValue) return false;
+            // Only the last column has to begin at one position; labels before it can be centred.
+            if (column + 1 < table.Columns.Count) continue;
+            int aligned = rows.Count(row => FirstStart(row, from, to) is double other && Math.Abs(other - start.Value) <= 1D);
+            if (aligned * 2 < rows.Count) return false;
+        }
+        return true;
+
+        static double? FirstStart(TextLayoutEngine.TextLine line, double from, double to) {
+            double start = double.PositiveInfinity;
+            foreach (PdfTextSpan span in line.Spans) {
+                if (span.X >= from && span.X < to && !string.IsNullOrWhiteSpace(span.Text)) start = Math.Min(start, span.X);
+            }
+            return double.IsPositiveInfinity(start) ? null : start;
+        }
     }
 
     /// <summary>Splits a line at the table's column boundaries, or returns null when a span straddles one.</summary>
@@ -396,42 +456,152 @@ internal static partial class TableDetector {
     private static bool CanMergeStackedPieces(
         PdfStructuredTable upper,
         PdfStructuredTable lower,
-        IReadOnlyList<TextLayoutEngine.TextLine> pageLines) {
+        IReadOnlyList<TextLayoutEngine.TextLine> pageLines,
+        out List<TextLayoutEngine.TextLine> between,
+        Action<long>? consumeWork) {
+        between = new List<TextLayoutEngine.TextLine>();
         if (string.Equals(upper.Kind, "leaders", StringComparison.Ordinal) ||
             string.Equals(lower.Kind, "leaders", StringComparison.Ordinal)) return false;
         if (upper.Columns.Count < 2 || upper.Columns.Count != lower.Columns.Count) return false;
         if (upper.SourceLines.Count == 0 || lower.SourceLines.Count == 0) return false;
         if (lower.YTop > upper.YBottom) return false;
 
+        bool agree = true;
         // Internal column boundaries agree within a fraction of the narrower neighbouring column.
         for (int column = 0; column + 1 < upper.Columns.Count; column++) {
             double width = Math.Min(
                 Math.Min(upper.Columns[column].To - upper.Columns[column].From, upper.Columns[column + 1].To - upper.Columns[column + 1].From),
                 Math.Min(lower.Columns[column].To - lower.Columns[column].From, lower.Columns[column + 1].To - lower.Columns[column + 1].From));
             double tolerance = Math.Max(6D, Math.Max(0D, width) * 0.35D);
-            if (Math.Abs(upper.Columns[column].To - lower.Columns[column].To) > tolerance) return false;
+            agree &= Math.Abs(upper.Columns[column].To - lower.Columns[column].To) <= tolerance;
         }
+        // Labels of other lengths move the boundary beside them; the space the columns share tells they are the same.
+        if (!agree && (upper.Columns.Count < 4 || FindSharedBoundaries(upper, lower) is null)) return false;
 
         double pitch = EstimateRowPitch(upper, lower);
         double gap = upper.YBottom - lower.YTop;
-        if (gap > pitch * 3.5D) return false;
+        if (gap > pitch * MaximumLinesBetweenPieces * 1.8D) return false;
 
-        // Any other text between the pieces (a heading, a label, a margin note) separates two tables, and a piece that
-        // starts by repeating the upper piece's first row is a new table with its own header.
+        // Text between the pieces (a heading, a margin note) separates two tables unless it is the label of a section or
+        // a row of the same columns, and a piece that starts by repeating the upper piece's first row is a new table with
+        // its own header.
         var owned = new HashSet<TextLayoutEngine.TextLine>(upper.SourceLines.Concat(lower.SourceLines));
         for (int index = 0; index < pageLines.Count; index++) {
             TextLayoutEngine.TextLine line = pageLines[index];
             if (owned.Contains(line)) continue;
             if (line.Y >= upper.YBottom - 0.5D || line.Y <= lower.YTop + 0.5D) continue;
             if (string.IsNullOrWhiteSpace(line.Text)) continue;
-            return false;
+            between.Add(line);
         }
+        if (between.Count == 0 ? gap > pitch * 3.5D : !FitsBetweenPieces(upper, lower, between, pitch, consumeWork)) return false;
         if (upper.Rows.Count > 0 && lower.Rows.Count > 0 && upper.Rows[0].SequenceEqual(lower.Rows[0], StringComparer.Ordinal)) return false;
         // An emphasized first row under plain rows is the header of the next table.
         TextLayoutEngine.TextLine lowerFirst = lower.SourceLines.OrderByDescending(static line => line.Y).First();
         TextLayoutEngine.TextLine upperLast = upper.SourceLines.OrderBy(static line => line.Y).First();
         if (HasEmphasizedText(lowerFirst) && !HasEmphasizedText(upperLast)) return false;
         return true;
+    }
+
+    private const int MaximumLinesBetweenPieces = 60;
+    private const int MaximumLabelsBetweenRows = 3;
+
+    /// <summary>
+    /// The middle of the space that parts each two neighbouring columns in both pieces, or null when text of one piece
+    /// stands where the other parts its columns.
+    /// </summary>
+    private static double[]? FindSharedBoundaries(PdfStructuredTable upper, PdfStructuredTable lower) {
+        int count = upper.Columns.Count;
+        var starts = new double[count];
+        var ends = new double[count];
+        for (int column = 0; column < count; column++) { starts[column] = double.MaxValue; ends[column] = double.MinValue; }
+        if (!Measure(upper) || !Measure(lower)) return null;
+        var boundaries = new double[count - 1];
+        for (int column = 0; column + 1 < count; column++) {
+            if (ends[column] == double.MinValue || starts[column + 1] == double.MaxValue || ends[column] >= starts[column + 1]) return null;
+            boundaries[column] = (ends[column] + starts[column + 1]) / 2D;
+        }
+        return boundaries;
+
+        bool Measure(PdfStructuredTable table) {
+            foreach (TextLayoutEngine.TextLine line in table.SourceLines) {
+                foreach (PdfTextSpan span in line.Spans) {
+                    if (string.IsNullOrWhiteSpace(span.Text)) continue;
+                    double end = span.X + Math.Max(0D, span.Advance);
+                    int column = 0;
+                    while (column + 1 < count && span.X >= table.Columns[column].To) column++;
+                    if (column + 1 < count && end > table.Columns[column].To + 0.5D) return false;
+                    starts[column] = Math.Min(starts[column], span.X);
+                    ends[column] = Math.Max(ends[column], end);
+                }
+            }
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Whether the lines between two pieces of the same columns belong to one table with them: each stands a row below
+    /// the last and is either a label that keeps to the first column or a row whose cells line up with those above.
+    /// Sorts the lines from the top down and joins the parts of one baseline.
+    /// </summary>
+    private static bool FitsBetweenPieces(PdfStructuredTable upper, PdfStructuredTable lower, List<TextLayoutEngine.TextLine> between,
+        double pitch, Action<long>? consumeWork) {
+        if (upper.Columns.Count < 3) return false;
+        consumeWork?.Invoke(between.Count);
+        PdfStableSort.Sort(between, static (first, second) => second.Y.CompareTo(first.Y));
+        for (int index = 0; index < between.Count; index++) {
+            int end = index + 1;
+            while (end < between.Count && between[index].Y - between[end].Y <= 1.5D) end++;
+            if (end == index + 1) continue;
+            if (TryCombineSameBaselineLines(between.GetRange(index, end - index)) is not { } joined) return false;
+            between[index] = joined;
+            between.RemoveRange(index + 1, end - index - 1);
+        }
+        if (between.Count > MaximumLinesBetweenPieces) return false;
+        double fontSize = upper.SourceLines.SelectMany(static line => line.Spans).Select(static span => span.FontSize).DefaultIfEmpty(10D).Max();
+        double maximumGap = Math.Max(pitch, fontSize * 1.2D) * 1.8D, y = upper.YBottom;
+        var rows = upper.SourceLines.Concat(lower.SourceLines).ToList();
+        int labels = 0;
+        foreach (TextLayoutEngine.TextLine line in between) {
+            consumeWork?.Invoke(rows.Count);
+            if (y - line.Y > maximumGap || line.XStart < Math.Min(upper.Columns[0].From, lower.Columns[0].From) - fontSize ||
+                line.Spans.Any(span => span.FontSize > fontSize * 1.15D)) return false;
+            y = line.Y;
+            if (line.XEnd <= upper.Columns[0].To && line.XEnd <= lower.Columns[0].To) {
+                if (++labels > MaximumLabelsBetweenRows) return false;
+                continue;
+            }
+            labels = 0;
+            if (SplitIntoTableColumns(upper, line) is not { } cells || cells.Count(static cell => !string.IsNullOrWhiteSpace(cell)) < 2 ||
+                !AlignsWithTableColumns(upper, rows, line, fontSize)) return false;
+        }
+        return y - lower.YTop <= maximumGap;
+    }
+
+    private static void AddRowsBetween(PdfStructuredTable table, List<TextLayoutEngine.TextLine> between) {
+        double lineGap = EstimateRowPitch(table, table) * 0.9D;
+        foreach (TextLayoutEngine.TextLine line in between) {
+            string[]? cells = SplitIntoTableColumns(table, line);
+            if (cells is null) {
+                cells = new string[table.Columns.Count];
+                for (int column = 0; column < cells.Length; column++) cells[column] = column == 0 ? line.Text.Trim() : string.Empty;
+            }
+            TextLayoutEngine.TextLine previous = table.SourceLines[table.SourceLines.Count - 1];
+            string[] above = table.Rows[table.Rows.Count - 1];
+            // The second line of a long label stands closer to it than the next row does.
+            bool continues = previous.Y - line.Y < lineGap && cells.Skip(1).All(string.IsNullOrWhiteSpace) &&
+                above.Skip(1).Any(static cell => !string.IsNullOrWhiteSpace(cell)) && HasEmphasizedText(line) == HasEmphasizedText(previous);
+            if (continues) {
+                above[0] = above[0].Length == 0 ? cells[0] : above[0] + " " + cells[0];
+                table.SourceLines = table.SourceLines.Take(table.SourceLines.Count - 1).Append(new TextLayoutEngine.TextLine(previous.Y,
+                    Math.Min(previous.XStart, line.XStart), Math.Max(previous.XEnd, line.XEnd), previous.Text + " " + line.Text,
+                    previous.Spans.Concat(line.Spans).ToList(), previous.ReadingDirection)).ToList();
+            } else {
+                table.MutableRows.Add(cells);
+                table.SourceLines = table.SourceLines.Append(line).ToList();
+            }
+            table.SourceRuns = table.SourceRuns.Concat(line.Spans).Distinct().ToArray();
+            table.YBottom = line.Y;
+        }
     }
 
     private static double EstimateRowPitch(PdfStructuredTable upper, PdfStructuredTable lower) {

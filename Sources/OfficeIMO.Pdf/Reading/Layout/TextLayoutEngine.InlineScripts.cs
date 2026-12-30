@@ -237,12 +237,18 @@ internal static partial class TextLayoutEngine {
     // Project the transformed em across the baseline so anisotropic scaling and shear stay consistent.
     private static bool TryGetInlineScriptEm(PdfTextSpan span, out double alongEm, out double normalEm) {
         span.GetTextToPageScales(out double alongScale, out double normalScale);
-        alongEm = span.FontSize * alongScale;
-        normalEm = span.FontSize * normalScale;
+        // The scales apply to the size in text space. Layout can already hold the size on the page, as for a font set at
+        // one point under a matrix that enlarges it, and a copy for layout has no scales at all.
+        double size = span.FontSize > 0D && span.TextToPageTransform is not null ? Math.Abs(span.TextSpaceFontSize) : span.FontSize;
+        alongEm = size * alongScale;
+        normalEm = size * normalScale;
         return alongEm > 0D && normalEm > 0D &&
             !double.IsNaN(alongEm) && !double.IsNaN(normalEm) &&
             !double.IsInfinity(alongEm) && !double.IsInfinity(normalEm);
     }
+
+    /// <summary>The size of a span's text on the page, along its line.</summary>
+    private static double GetPageEm(PdfTextSpan span) => TryGetInlineScriptEm(span, out double alongEm, out _) ? alongEm : span.FontSize;
 
     // A break belongs to the following logical fragment, which may be the visually left one.
     private static bool InlineScriptBoundaryHasBreak(PdfTextSpan left, PdfTextSpan right,

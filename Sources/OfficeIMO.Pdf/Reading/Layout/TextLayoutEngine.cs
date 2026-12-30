@@ -680,6 +680,8 @@ internal static partial class TextLayoutEngine {
             return Math.Abs(previousAlong - currentAlong) <= 0.8;
         }
 
+        // A shadow lies a hair beside its text. A letter further along is the next one, in a font whose stated widths are too large.
+        if (Math.Abs(previousAlong - currentAlong) > Math.Max(GetPageEm(previous), GetPageEm(current)) * 0.2D) return false;
         double previousEnd = previousAlong + previousWidth;
         double currentEnd = currentAlong + currentWidth;
         double overlap = Math.Min(previousEnd, currentEnd) - Math.Max(previousAlong, currentAlong);

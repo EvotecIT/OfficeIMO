@@ -9,7 +9,8 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>Bounded normalization and edit-distance evidence shared by semantic reconstruction stages.</summary>
 internal static class PdfTextSimilarity {
-    private const int MaximumSignatureLength = 256;
+    /// <summary>Longer texts are compared by their start only.</summary>
+    internal const int MaximumSignatureLength = 256;
     private static readonly Regex PageNumberPattern = new Regex(
         @"^(?:[\(\[\-\u2013\u2014]?\s*\d{1,5}\s*(?:(?:/|\||\p{L}{1,4})\s*\d{1,5})?\s*[\)\]\-\u2013\u2014]?|\p{L}{1,8}\.?\s*\d{1,5}\s*(?:/|\||\p{L}{1,4})\s*\d{1,5})$",
         RegexOptions.CultureInvariant,
