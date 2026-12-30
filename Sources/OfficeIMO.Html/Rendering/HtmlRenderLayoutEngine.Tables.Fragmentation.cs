@@ -24,6 +24,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var spanOwnersDelta = new int[rows.Count + 1];
         int spanOwners = 0;
         int contentOwners = 0;
+        int lastRowOfTallSpans = -1;
         var allowed = new List<HtmlRenderBreakRange>();
         var forbidden = new List<HtmlRenderBreakRange>();
         for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++)
@@ -46,6 +47,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             TableRowLayout row = rows[rowIndex];
             active.RemoveAll(span => span.LastRow <= rowIndex);
             if (needsCellCutSafety) row.ReadyVisuals();
+            foreach (TableCellLayout cell in row.Cells) if (IsTallSpan(cell, rowIndex)) lastRowOfTallSpans = Math.Max(lastRowOfTallSpans, rowIndex + cell.RowSpan - 1);
+            // Beside a cell that no page can hold, the content of a kept row stays together. Its empty box can be cut there,
+            // because the lines of the tall cell seldom end where the row does.
+            bool keepsContentOnly = row.Style.AvoidBreakInside && rowIndex <= lastRowOfTallSpans;
             foreach (TableCellLayout cell in row.Cells) {
                 ChargeLayoutOperation("table rowspan break ownership");
                 if (!needsCellCutSafety) continue;
@@ -53,7 +58,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 TableCellCutSafety safety = CreateTableCellCutSafety(cell,
                     lastRow, rowY + cell.ContentOffsetY,
                     !row.IsHeader && !row.IsFooter && !IsTransformedTableBox(row.Style) && !IsTransformedTableBox(row.GroupStyle)
-                        && avoidedRows[rowIndex + cell.RowSpan] == avoidedRows[rowIndex]);
+                        && (avoidedRows[rowIndex + cell.RowSpan] == avoidedRows[rowIndex]
+                            // Rows that are kept whole do not keep a cell whole that no page can hold.
+                            || IsTallSpan(cell, rowIndex) || keepsContentOnly && cell.RowSpan == 1));
+                if (keepsContentOnly && cell.RowSpan == 1) forbidden.Add(new HtmlRenderBreakRange(safety.ContentY, safety.ContentY + safety.ContentHeight));
                 if (cell.RowSpan > 1) {
                     active.Add(safety);
                     spanOwnersDelta[rowIndex]++;
@@ -96,7 +104,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // and oversized rows need source-interior progress instead.
             if (contentOwners > 0 && (spanOwners > 0 || row.Height + spacing > freshRowCapacity + 0.0001D)
                 && !row.IsHeader && !row.IsFooter
-                && !row.Style.AvoidBreakInside && row.GroupStyle?.AvoidBreakInside != true)
+                && (!row.Style.AvoidBreakInside || keepsContentOnly) && row.GroupStyle?.AvoidBreakInside != true)
                 allowed.Add(new HtmlRenderBreakRange(rowY, rowY + row.Height + spacing));
 
             rowY += row.Height + spacing;
@@ -129,6 +137,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             .Select(range => range.Translate(rowStart)).ToArray();
         hasSpanningCellsAfterRows = spanning;
         return result;
+
+        bool IsTallSpan(TableCellLayout cell, int row) => cell.RowSpan > 1
+            && rowStarts[row + cell.RowSpan] - rowStarts[row] - spacing > freshRowCapacity + 0.0001D;
     }
 
     private static bool IsTransformedTableBox(HtmlRenderBoxStyle? style) => style != null && style.UsedTransform != "none";
@@ -175,6 +186,62 @@ internal sealed partial class HtmlRenderLayoutEngine {
             plain.TransformAppliesToBox = false;
             return plain;
         }
+    }
+
+    /// <summary>
+    /// A cell, row or row group that asks not to be divided but is taller than a page is divided like any other.
+    /// Returns the rows that these boxes cover, because browsers put them at the top of a page first.
+    /// </summary>
+    private IReadOnlyList<(int Start, int End)> DivideKeepsOfTallTableBoxes(IReadOnlyList<TableRowLayout> rows, double spacing, double capacity) {
+        var boxes = new List<(int Start, int End)>();
+        for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
+            CheckCancellation();
+            TableRowLayout row = rows[rowIndex];
+            if (row.IsHeader || row.IsFooter) continue;
+            int boxEnd = rowIndex;
+            if (row.GroupStyle?.AvoidBreakInside == true && (rowIndex == 0 || !ReferenceEquals(rows[rowIndex - 1].GroupElement, row.GroupElement))) {
+                int end = rowIndex;
+                double height = -spacing;
+                while (end < rows.Count && ReferenceEquals(rows[end].GroupElement, row.GroupElement)) height += rows[end++].Height + spacing;
+                if (height > capacity + 0.0001D) {
+                    HtmlRenderBoxStyle divided = Divide(row.GroupStyle);
+                    for (int index = rowIndex; index < end; index++) rows[index].GroupStyle = divided;
+                    boxEnd = end;
+                }
+            }
+            if (row.Style.AvoidBreakInside && row.Height > capacity + 0.0001D) {
+                row.Style = Divide(row.Style);
+                boxEnd = Math.Max(boxEnd, rowIndex + 1);
+            }
+            foreach (TableCellLayout cell in row.Cells) {
+                if (!cell.Style.AvoidBreakInside || GetSpanningHeight(rows, rowIndex, cell.RowSpan, spacing) <= capacity + 0.0001D) continue;
+                cell.Style = Divide(cell.Style);
+                boxEnd = Math.Max(boxEnd, rowIndex + cell.RowSpan);
+            }
+            if (boxEnd > rowIndex) boxes.Add((rowIndex, boxEnd));
+        }
+        return boxes;
+
+        static HtmlRenderBoxStyle Divide(HtmlRenderBoxStyle style) {
+            HtmlRenderBoxStyle divided = style.Clone();
+            divided.AvoidBreakInside = false;
+            divided.AvoidBreakInsideScope = HtmlFragmentationScope.None;
+            return divided;
+        }
+    }
+
+    /// <summary>Lets a page end within a tall box only when the box is at the top of that page.</summary>
+    private static IReadOnlyList<HtmlRenderAvoidBreakRange> ResolveTallTableKeepRanges(IReadOnlyList<(int Start, int End)> boxes,
+        IReadOnlyList<TableRowLayout> rows, double spacing, double rowStart, IReadOnlyList<bool> canBreakAfterRows,
+        IReadOnlyList<bool> hasSpanningCellsAfterRows) {
+        if (boxes.Count == 0) return Array.Empty<HtmlRenderAvoidBreakRange>();
+        var tops = new double[rows.Count + 1];
+        tops[0] = rowStart;
+        for (int index = 0; index < rows.Count; index++) tops[index + 1] = tops[index] + rows[index].Height + spacing;
+        // A header alone on a page would not bring the box to the top of the next one.
+        return boxes.Where(box => box.Start > 0 && !rows[box.Start - 1].IsHeader && canBreakAfterRows[box.Start - 1] && !hasSpanningCellsAfterRows[box.Start - 1])
+            .Select(box => new HtmlRenderAvoidBreakRange(tops[box.Start], tops[box.End], Scope: HtmlFragmentationScope.Page) { StartsPage = true })
+            .ToArray();
     }
 
     private TableCellCutSafety CreateTableCellCutSafety(

@@ -121,6 +121,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             semanticGroup.StructureElementKey, altText: semanticGroup.AltText, mathMlSource: semanticGroup.MathMlSource, logicalOrder: semanticGroup.LogicalOrder, listStyleType: semanticGroup.ListStyleType,
                             tableRowGroup: semanticGroup.TableRowGroup));
                     }
+                    if (_repeatedGroupPlacement is { } placement && IsTableFormattingGroup(semanticGroup))
+                        PlaceRepeatedTableGroups(placement, semanticGroup, end - start, fragment);
                     continue;
                 }
 
@@ -186,15 +188,21 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     double relativeOffset = effectGroup.RelativePaintOffsetY;
                     HtmlRenderTransformedBox? transformedBox = effectGroup.TransformedBox?.Slice(
                         start + relativeOffset, Math.Min(end, visualBottom) + relativeOffset);
-                    bool translated = TryGetVerticalPaintTranslation(effectGroup.Transform, out double verticalTranslation);
+                    bool dividesBeforeMoving = transformedBox?.DividesBeforeMoving == true;
+                    bool translated = TryGetVerticalPaintTranslation(effectGroup.Transform, out double verticalTranslation) && !dividesBeforeMoving;
                     if (!translated) verticalTranslation = 0D;
                     double childStart = translated ? start - verticalTranslation : start;
                     double childEnd = translated ? end - verticalTranslation : end;
                     // No other page can show what a moved box had before its first or after its last part.
                     if (verticalTranslation < 0D && start <= visualTop + 0.0001D) childStart = start;
                     if (verticalTranslation > 0D && includeEndAnchor) childEnd = Math.Max(childEnd, visualBottom);
-                    IReadOnlyList<HtmlRenderVisual> children = SliceVisuals(effectGroup.Visuals, childStart, childEnd, includeEndAnchor, owner: effectGroup);
+                    (double above, double below) = (_repeatedGroupPlacement?.Above ?? 0D, _repeatedGroupPlacement?.Below ?? 0D);
+                    IReadOnlyList<HtmlRenderVisual> children = SliceVisuals(effectGroup.Visuals, childStart, childEnd, includeEndAnchor,
+                        _repeatedGroupPlacement != null && childStart == start ? backgroundWindow : null, effectGroup);
                     if (children.Count > 0) {
+                        // Repeated table groups that were painted among the children belong to this part of the box.
+                        above = (_repeatedGroupPlacement?.Above ?? 0D) - above;
+                        below = (_repeatedGroupPlacement?.Below ?? 0D) - below;
                         if (Math.Abs(childStart - start) > 0.0001D) {
                             // Child fragments are rebased to their pre-transform window;
                             // move them back to this page before applying the effect.
@@ -207,8 +215,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             .Then(effectGroup.Transform)
                             .Then(OfficeTransform.Translate(0D, translatedY));
                         if (transformedBox != null) {
-                            _dividesTransformedBox = true;
-                            transformedBox = transformedBox.Translate(0D, -start);
+                            _dividesTransformedBox |= !dividesBeforeMoving;
+                            transformedBox = transformedBox.Translate(0D, -start).Extend(above, below);
                             (transform, HtmlRenderGroup3D? plane) = transformedBox.Resolve(transformedBox.X, transformedBox.Y, transformedBox.Height);
                             // The children were chosen for the move of the whole box, which a percentage makes differ from that of its part.
                             if (translated) {
@@ -222,15 +230,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         }
                         fragment.Add(new HtmlRenderEffectGroup(
                             effectGroup.X,
-                            transformedBox == null ? effectGroup.Y - start : intersectionTop - start + relativeOffset,
+                            (transformedBox == null ? effectGroup.Y - start : intersectionTop - start + relativeOffset) - above,
                             effectGroup.Width,
-                            Math.Max(0.01D, intersectionBottom - intersectionTop),
+                            Math.Max(0.01D, intersectionBottom - intersectionTop + above + below),
                             transform,
                             effectGroup.Opacity,
                             children,
                             fragment.Count,
                             effectGroup.Source,
-                            Math.Max(start, effectGroup.LayoutY) - start,
+                            Math.Max(start, effectGroup.LayoutY) - start - above,
                             effects).WithTransformedBox(transformedBox));
                     }
                     continue;
@@ -248,13 +256,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (visual is HtmlRenderPathClipGroup pathClip) {
                     // Keep one source occurrence of text and flow anchors while
                     // retaining the authored path in its original coordinates.
-                    IReadOnlyList<HtmlRenderVisual> children = SliceVisuals(pathClip.Visuals, start, end, includeEndAnchor, owner: pathClip);
+                    (double above, double below) = (_repeatedGroupPlacement?.Above ?? 0D, _repeatedGroupPlacement?.Below ?? 0D);
+                    IReadOnlyList<HtmlRenderVisual> children = SliceVisuals(pathClip.Visuals, start, end, includeEndAnchor,
+                        _repeatedGroupPlacement != null ? backgroundWindow : null, pathClip);
                     if (children.Count > 0) {
                         var slicedPath = new HtmlRenderPathClipGroup(pathClip.ClipX, pathClip.ClipY - start,
                             pathClip.ClipPath, children, 0, pathClip.Source, pathClip.LayoutY - start);
-                        double clipY = intersectionTop - start;
+                        above = (_repeatedGroupPlacement?.Above ?? 0D) - above;
+                        below = (_repeatedGroupPlacement?.Below ?? 0D) - below;
+                        double clipY = intersectionTop - start - above;
                         fragment.Add(new HtmlRenderClipGroup(pathClip.X, clipY, pathClip.Width,
-                            Math.Max(0.01D, intersectionBottom - intersectionTop),
+                            Math.Max(0.01D, intersectionBottom - intersectionTop + above + below),
                             clipHorizontal: false, clipVertical: true, new[] { slicedPath },
                             fragment.Count, pathClip.Source, clipY));
                     }

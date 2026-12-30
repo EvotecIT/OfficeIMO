@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "HTML tables get the row heights that browsers give them: percentage and fixed heights of row groups, extra table height, cells that span rows and `height:100%` content inside those cells. Headers and footers repeat on every page when the table or its container has opacity, a transform or clipping, and cells, rows and groups that are taller than a page continue below the repeated header."
+}

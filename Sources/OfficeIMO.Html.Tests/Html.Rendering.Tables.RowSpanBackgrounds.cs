@@ -108,38 +108,44 @@ public sealed partial class HtmlRenderingTests {
     [Theory]
     [InlineData("collapse", "opacity:.5")]
     [InlineData("separate", "opacity:.5")]
-    [InlineData("collapse", "opacity:0")]
     [InlineData("collapse", "transform:translateX(4px)")]
+    [InlineData("collapse", "transform:translateY(8px)")]
+    [InlineData("separate", "transform:rotate(2deg)")]
     [InlineData("collapse", "width:200px;overflow:hidden")]
-    public void HtmlTables_PagedEffectsRetainSourceGroupsAndReportUnsharedRepetition(string borderModel, string ancestorStyle) {
+    [InlineData("collapse", "clip-path:inset(0)")]
+    public void HtmlTables_RepeatedGroupsShareTheEffectsAroundTheirTable(string borderModel, string ancestorStyle) {
         HtmlRenderDocument rendered = RenderRowSpanBackgrounds(borderModel, repeated: true, ancestorStyle: ancestorStyle);
-        Assert.True(rendered.Pages.Count > 1);
+        Assert.Equal(2, rendered.Pages.Count);
+        Assert.DoesNotContain(rendered.NativeDiagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TableHeaderRepeatSuppressed
+            || diagnostic.Code == HtmlRenderDiagnosticCodes.TableFooterRepeatSuppressed);
+        for (int index = 0; index < 2; index++) {
+            HtmlRenderText[] texts = EnumerateRenderVisuals(rendered.Pages[index].Scene).OfType<HtmlRenderText>().ToArray();
+            string pair = "-" + (index + 1);
+            Assert.Equal(new[] { "FIRST" + pair, "FOOTER", "HEADER", "SECOND" + pair, "SPAN" + pair },
+                texts.Select(text => text.Text).OrderBy(text => text, StringComparer.Ordinal));
+            // Repeated groups do not escape the opacity, transform or clip. Overflow clips may hold them separately.
+            IEnumerable<HtmlRenderVisual> container = EnumerateRenderVisuals(rendered.Pages[index].Scene);
+            if (ancestorStyle.Contains("overflow")) {
+                Assert.Equal(texts.Length, container.OfType<HtmlRenderClipGroup>().Where(clip => clip.ClipHorizontal && clip.ClipWidth <= 200D)
+                    .SelectMany(clip => EnumerateRenderVisuals(clip.Visuals)).OfType<HtmlRenderText>().Distinct().Count());
+            } else {
+                Assert.Contains(container, visual => (visual is HtmlRenderEffectGroup effect ? effect.Visuals : (visual as HtmlRenderPathClipGroup)?.Visuals) is { } children
+                    && EnumerateRenderVisuals(children).OfType<HtmlRenderText>().Count() == texts.Length);
+            }
+            double Y(string label) => texts.Single(text => text.Text == label).Y;
+            Assert.True(Y("HEADER") < Y("FIRST" + pair) && Y("SECOND" + pair) < Y("FOOTER"));
+        }
+    }
+
+    [Fact]
+    public void HtmlTables_AMoveBeyondThePageMarginKeepsTheOriginalGroupsAndReportsIt() {
+        HtmlRenderDocument rendered = RenderRowSpanBackgrounds("collapse", repeated: true, ancestorStyle: "transform:translateY(60px)");
         AssertRowSpanBackgroundLabels(rendered, "HEADER", "FOOTER", "SPAN-1", "FIRST-1", "SECOND-1", "SPAN-2", "FIRST-2", "SECOND-2");
         foreach (string code in new[] { HtmlRenderDiagnosticCodes.TableHeaderRepeatSuppressed, HtmlRenderDiagnosticCodes.TableFooterRepeatSuppressed }) {
             Assert.Contains(rendered.NativeDiagnostics, diagnostic => diagnostic.Code == code
                 && diagnostic.Detail?.StartsWith("effect-table-repetition;", StringComparison.Ordinal) == true
                 && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
         }
-        Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
-        if (ancestorStyle.StartsWith("opacity", StringComparison.Ordinal)) {
-            OfficeRasterImage first = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing(), 1D, OfficeColor.White);
-            Assert.True(first.GetPixel(250, 30).R > 120); // No opaque navy repeated header can escape the owner.
-        }
-        HtmlRenderDocument unfragmented = RenderRowSpanBackgrounds(borderModel, repeated: true,
-            ancestorStyle: ancestorStyle, pageHeight: 1000);
-        Assert.Single(unfragmented.Pages);
-        Assert.DoesNotContain(unfragmented.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TableHeaderRepeatSuppressed
-            || diagnostic.Code == HtmlRenderDiagnosticCodes.TableFooterRepeatSuppressed);
-    }
-
-    [Fact]
-    public void HtmlTables_PathClipRetainsSourceTextOnceAndReportsUnsharedRepetition() {
-        HtmlRenderDocument rendered = RenderRowSpanBackgrounds("collapse", repeated: true, ancestorStyle: "clip-path:inset(0)");
-        Assert.True(rendered.Pages.Count > 1);
-        Assert.Contains(rendered.NativeDiagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TableHeaderRepeatSuppressed
-            && diagnostic.Detail?.StartsWith("effect-table-repetition;", StringComparison.Ordinal) == true);
-        AssertRowSpanBackgroundLabels(rendered, "HEADER", "FOOTER", "SPAN-1", "FIRST-1", "SECOND-1", "SPAN-2", "FIRST-2", "SECOND-2");
-        Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
     }
 
     private static HtmlRenderSemanticGroup RowSpanBackgroundCell(HtmlRenderDocument rendered, string source) =>
