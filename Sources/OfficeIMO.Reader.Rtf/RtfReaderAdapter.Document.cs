@@ -239,7 +239,8 @@ internal static partial class RtfReaderAdapter {
                 RtfHyperlinkField? hyperlink = field.HyperlinkField;
                 if (hyperlink != null && !field.IsDeleted && (hyperlink.Target != null || !string.IsNullOrWhiteSpace(hyperlink.SubAddress))) projection.Links.Add(BuildRtfLink(hyperlink.Target?.ToString(), hyperlink.SubAddress, RtfCurrentText.Read(field), location, linkIndex++));
                 if (HasCurrentForm(field)) projection.Forms.Add(BuildRtfForm(field, location, formIndex++));
-                ProjectRtfParagraphContent(field.Result, location, projection, ref linkIndex, ref assetIndex, ref formIndex, offset, length);
+                // The state of a check box is shown in place of the result, so the result has no place in the text.
+                ProjectRtfParagraphContent(field.Result, location, projection, ref linkIndex, ref assetIndex, ref formIndex, field.FormFieldData?.IsChecked == null ? offset : -1, length);
             } else if (inline is RtfImage image) AddRtfImage(image, location, projection, ref assetIndex, offset, length);
             else if (inline is RtfObject rtfObject) AddRtfObject(rtfObject, location, projection, ref assetIndex, offset, length);
         }

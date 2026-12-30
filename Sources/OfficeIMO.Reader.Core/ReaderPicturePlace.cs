@@ -20,6 +20,28 @@ internal sealed class ReaderPicturePlace {
     internal int MarkdownOffset { get; private set; }
     internal int MarkdownLength { get; private set; }
 
+    /// <summary>The chunk and the block, when others from the same source block can have the same length.</summary>
+    internal string? ChunkId { get; private set; }
+    internal string? BlockId { get; private set; }
+
+    internal ReaderPicturePlace Copy() => (ReaderPicturePlace)MemberwiseClone();
+
+    /// <summary>Moves the place into a part of its chunk.</summary>
+    internal void MoveTo(ReaderChunk part, int textOffset, int markdownOffset) {
+        ChunkId = part.Id;
+        TextOffset = textOffset;
+        TextLength = part.Text.Length;
+        MarkdownOffset = markdownOffset;
+        MarkdownLength = part.Markdown?.Length ?? 0;
+    }
+
+    /// <summary>Moves the place into a part of its source block.</summary>
+    internal void MoveTo(OfficeDocumentBlock part, int offset) {
+        BlockId = part.Id;
+        BlockOffset = offset;
+        BlockLength = part.Text.Length;
+    }
+
     /// <summary>States that the picture stands in or directly after a chunk, at the given offsets when these are known.</summary>
     internal static void SetChunk(ReaderLocation picture, ReaderChunk chunk, int textOffset = -1, int markdownOffset = -1) {
         picture.BlockIndex = chunk.Location.BlockIndex;

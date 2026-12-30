@@ -22,9 +22,10 @@ internal static partial class HtmlReaderAdapter {
         long searchable = 8L * text.Length;
         foreach (OfficeDocumentAsset picture in pictures) {
             string? source = picture.PayloadBytes != null ? null : resolve == null ? picture.SourceObjectId : resolve(picture.SourceObjectId ?? string.Empty);
+            string? payload = null;
             int end = -1;
             for (int index = next; index < Math.Min(targets.Count, next + MaximumSkippedPictures) && end < 0; index++) {
-                if (!IsTarget(text, targets[index].Address, source, picture)) continue;
+                if (!IsTarget(text, targets[index].Address, source, picture, ref payload)) continue;
                 end = targets[index].End;
                 next = index + 1;
             }
@@ -58,15 +59,37 @@ internal static partial class HtmlReaderAdapter {
     }
 
     /// <summary>Whether an address is that of a picture.</summary>
-    private static bool IsTarget(string text, int offset, string? source, OfficeDocumentAsset picture) {
+    private static bool IsTarget(string text, int offset, string? source, OfficeDocumentAsset picture, ref string? payload) {
         if (offset < text.Length && text[offset] == '<') offset++;
         if (source == null) {
             // The payload was read from the address itself.
             string scheme = "data:" + picture.MediaType;
-            return string.Compare(text, offset, scheme, 0, scheme.Length, StringComparison.OrdinalIgnoreCase) == 0;
+            return string.Compare(text, offset, scheme, 0, scheme.Length, StringComparison.OrdinalIgnoreCase) == 0
+                && IsPayload(text, offset + scheme.Length, payload ??= Convert.ToBase64String(picture.PayloadBytes!).TrimEnd('='));
         }
         source = source.Trim();
         return IsAddress(text, offset, source, isEscaped: true) || source.IndexOf('\\') >= 0 && IsAddress(text, offset, source, isEscaped: false);
+    }
+
+    /// <summary>Whether the data of an address is that of a picture. Data that is not in Base64 is not compared.</summary>
+    private static bool IsPayload(string text, int offset, string payload) {
+        const string encoding = ";base64,";
+        while (offset < text.Length && text[offset] is not (',' or ')' or '>') && string.Compare(text, offset, encoding, 0, encoding.Length, StringComparison.OrdinalIgnoreCase) != 0) offset++;
+        if (offset >= text.Length || text[offset] != ';') return true;
+        offset += encoding.Length;
+        foreach (char character in payload) {
+            char actual;
+            do {
+                if (offset >= text.Length) return false;
+                actual = text[offset++];
+                if (actual == '%' && offset + 2 <= text.Length && byte.TryParse(text.Substring(offset, 2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out byte code)) {
+                    actual = (char)code;
+                    offset += 2;
+                }
+            } while (char.IsWhiteSpace(actual) || actual == '\\');
+            if (actual != character) return false;
+        }
+        return true;
     }
 
     private static bool IsAddress(string text, int offset, string source, bool isEscaped) {

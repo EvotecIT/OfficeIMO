@@ -133,7 +133,8 @@ internal static partial class PdfReaderAdapter {
         }
         if (tiles.Count > 0 && tileArea * 2D >= visibleArea &&
             tiles.Count(static tile => !tile.Visible.CanPrepare || tile.Visible.Crop is not null) <= maximumParts &&
-            tiles.GroupBy(static tile => tile.ImageIndex, static tile => tile.Visible.Crop).All(static crops => crops.Sum(static crop =>
+            tiles.SelectMany(static tile => tile.Strips?.ImageIndexes.Distinct().Select(static index => (Index: index, Crop: (PdfImagePlacementCrop?)null))
+                ?? new[] { (Index: tile.ImageIndex, Crop: tile.Visible.Crop) }).GroupBy(static part => part.Index, static part => part.Crop).All(static crops => crops.Sum(static crop =>
                 crop is null ? 0D : (1D - crop.SourceLeft - crop.SourceRight) * (1D - crop.SourceTop - crop.SourceBottom)) <= maximumCoverage)) return tiles;
         if (!single) return Array.Empty<ScanTile>();
 
@@ -148,19 +149,23 @@ internal static partial class PdfReaderAdapter {
         return new[] { new ScanTile(0, new PdfVisibleScan(left, bottom, right - left, top - bottom, canPrepare: false, crop: null)) };
     }
 
-    /// <summary>Puts scans in place of the strips that they are stored in.</summary>
+    /// <summary>Puts scans in place of the strips that they are stored in. An image can be a strip of several scans.</summary>
     private static List<ScanTile> JoinStrips(List<ScanTile> scans, List<PdfScanStrips> joined) {
-        var owners = new Dictionary<int, PdfScanStrips>();
+        var owners = new Dictionary<int, List<PdfScanStrips>>();
+        var found = new HashSet<string>(StringComparer.Ordinal);
         foreach (PdfScanStrips strips in joined) {
-            foreach (int index in strips.ImageIndexes) {
-                if (!owners.ContainsKey(index)) owners.Add(index, strips);
+            // The page can show the same scan again.
+            if (!found.Add(string.Join(",", strips.ImageIndexes))) continue;
+            foreach (int index in strips.ImageIndexes.Distinct()) {
+                if (!owners.TryGetValue(index, out List<PdfScanStrips>? owned)) owners.Add(index, owned = new List<PdfScanStrips>());
+                owned.Add(strips);
             }
         }
         var added = new HashSet<PdfScanStrips>();
         var result = new List<ScanTile>();
         foreach (ScanTile scan in scans) {
-            if (!owners.TryGetValue(scan.ImageIndex, out PdfScanStrips? strips)) result.Add(scan);
-            else if (added.Add(strips)) result.Add(new ScanTile(strips.ImageIndexes[0], strips.Visible, strips));
+            if (!owners.TryGetValue(scan.ImageIndex, out List<PdfScanStrips>? owned)) result.Add(scan);
+            else result.AddRange(owned.Where(added.Add).Select(static strips => new ScanTile(strips.ImageIndexes[0], strips.Visible, strips)));
         }
         return result;
     }

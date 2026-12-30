@@ -9,6 +9,7 @@ internal static class ReaderMarkdownSyntax {
     private const int MaximumNesting = 32;
 
     private static readonly char[] InlineMarks = { '\n', '\\', '`', '!', '[', ']' };
+    private static readonly char[] AttributeEnds = { '}', '\n' };
 
     /// <summary>
     /// Finds the address of each picture and the end of the picture with its attributes, in document order. Code and escaped
@@ -62,8 +63,8 @@ internal static class ReaderMarkdownSyntax {
                     if (end < 0) break;
                     if (isPicture) {
                         int address = SkipWhiteSpace(text, index + 1, end);
-                        int attributes = end < text.Length && text[end] == '{' ? text.IndexOf('}', end, EndOfLine(text, end) - end) : -1;
-                        if (attributes >= 0) end = attributes + 1;
+                        int attributes = end < text.Length && text[end] == '{' ? text.IndexOfAny(AttributeEnds, end) : -1;
+                        if (attributes >= 0 && text[attributes] == '}') end = attributes + 1;
                         pictures.Add((address, end));
                     }
                     index = end;
@@ -122,7 +123,7 @@ internal static class ReaderMarkdownSyntax {
     }
 
     /// <summary>Returns the offset behind code between backticks, or behind the backticks when nothing closes it in the paragraph.</summary>
-    private static int SkipCodeSpan(string text, int start) {
+    internal static int SkipCodeSpan(string text, int start) {
         int length = RunLength(text, start), index = start + length;
         if (length > MaximumNesting) return index;
         for (int next = index; next < text.Length;) {
@@ -140,10 +141,10 @@ internal static class ReaderMarkdownSyntax {
     /// Finds the block that holds an offset. The mark is that of a table (<c>|</c>), quotation (<c>&gt;</c>), heading (<c>#</c>),
     /// list item (<c>-</c>) or fenced code (<c>`</c>), or none for a paragraph. A list item goes on up to the next block in it.
     /// </summary>
-    internal static char FindBlock(string text, int offset, out int end) {
+    internal static char FindBlock(string text, int offset, out int first, out int end) {
         char block = '\0';
         bool open = false, blank = true, inList = false;
-        end = 0;
+        first = end = 0;
         for (int start = 0, next; start < text.Length; start = next) {
             next = NextLine(text, start, null);
             if (IsBlank(text, start, next)) {
@@ -151,7 +152,7 @@ internal static class ReaderMarkdownSyntax {
                 if (offset >= next && next < text.Length || offset < start && block == '-') continue;
                 if (offset < start) break;
                 // The offset stands between blocks.
-                end = offset;
+                first = end = offset;
                 return '\0';
             }
             char mark = BlockMark(text, start);
@@ -172,6 +173,7 @@ internal static class ReaderMarkdownSyntax {
                 if (offset < start) break;
                 inList = mark == '-' || inList && indented;
                 block = mark == '\0' && inList ? '-' : mark;
+                first = start;
             }
             open = true;
             blank = false;
@@ -180,7 +182,7 @@ internal static class ReaderMarkdownSyntax {
         }
         // The offset stands on an empty line behind the last block.
         if (offset <= end || text[text.Length - 1] != '\n') return block;
-        end = offset;
+        first = end = offset;
         return '\0';
     }
 
@@ -221,13 +223,15 @@ internal static class ReaderMarkdownSyntax {
             index = SkipListMark(text, index);
         }
         if (index >= text.Length || text[index] is not ('`' or '~')) return start;
-        int length = RunLength(text, index), line = NextLine(text, index, parts);
+        // The marks can go on in the next part.
+        int length = RunLength(text, index), line = NextLine(text, index + length - 1, parts);
         // Code in the text of a paragraph can start a line too.
         if (length < 3 || text[index] == '`' && text.IndexOf('`', index + length, line - index - length) >= 0) return start;
         while (line < text.Length) {
             int next = NextLine(text, line, parts), fence = SkipQuoteMarks(text, line);
             if (fence < next && text[fence] == text[index]) {
                 int closing = RunLength(text, fence);
+                next = NextLine(text, fence + closing - 1, parts);
                 if (closing >= length && IsBlank(text, fence + closing, next)) return next;
             }
             line = next;
@@ -267,10 +271,14 @@ internal static class ReaderMarkdownSyntax {
     }
 
     private static int NextLine(string text, int index, List<int>? parts) {
-        int end = Math.Min(EndOfLine(text, index) + 1, text.Length);
-        if (parts == null) return end;
-        int part = parts.BinarySearch(index + 1);
-        if (part < 0) part = ~part;
-        return part < parts.Count && parts[part] < end ? parts[part] : end;
+        int limit = text.Length;
+        if (parts != null) {
+            int part = parts.BinarySearch(index + 1);
+            if (part < 0) part = ~part;
+            if (part < parts.Count && parts[part] < limit) limit = parts[part];
+        }
+        // A line can go on over many parts, so the search stops where the part does.
+        int end = text.IndexOf('\n', index, limit - index);
+        return end < 0 ? limit : end + 1;
     }
 }
