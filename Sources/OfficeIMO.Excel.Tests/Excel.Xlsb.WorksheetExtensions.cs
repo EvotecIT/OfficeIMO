@@ -467,9 +467,15 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
     [InlineData("rule")]
     [InlineData("styles")]
     [InlineData("styles only")]
+    [InlineData("styles of an ordinary rule")]
     public void A_rule_format_that_could_not_be_read_completely_is_not_written_again(string place) {
         using ExcelDocument source = Load(CreateWorkbook(string.Empty));
-        source["Data"].AddConditionalFormattingRule(Rule("E1:E5", 8));
+        ExcelConditionalFormat first = Rule("E1:E5", 8);
+        if (place == "styles of an ordinary rule") {
+            first.Source = ExcelConditionalFormattingSource.Standard;
+            first.Formulas = new[] { "E1>1" };
+        }
+        source["Data"].AddConditionalFormattingRule(first);
         byte[] workbook = source.ToBytes(ExcelFileFormat.Xlsb);
         const string sheetPart = "xl/worksheets/sheet1.bin", stylesPart = "xl/styles.bin";
         if (place == "styles only") workbook = PackageEntries.Replace(workbook, sheetPart, Change(sheetPart, static record => record.Type is >= 505 and <= 507 ? null : record.Data));
@@ -485,7 +491,13 @@ public sealed class ExcelXlsbWorksheetExtensionTests {
 
         using ExcelDocument document = Load(workbook);
         // Writing the rules of the sheet again would lose the unread property.
-        document["Data"].AddConditionalFormattingRule(Rule("F1:F5", 9));
+        if (place == "styles of an ordinary rule") {
+            ExcelConditionalFormat loaded = document["Data"].GetConditionalFormattingRules().Single(static rule => rule.Range == "E1:E5");
+            loaded.Formulas = new[] { "Limits!$A$1>1" };
+            document["Data"].UpdateConditionalFormattingRule(loaded);
+        } else {
+            document["Data"].AddConditionalFormattingRule(Rule("F1:F5", 9));
+        }
         if (place == "styles") {
             // The rules know their own format, but in Excel they must not get the one with more in it.
             workbook = document.ToBytes(ExcelFileFormat.Xlsb);
