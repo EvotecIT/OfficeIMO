@@ -30,14 +30,15 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>How many values part of a table holds that is not in the worksheet yet. Stops at the number that is
-        /// enough, or after reading 64 cells for each value that is needed.</summary>
-        private static long CountValues(IExcelSheetTabularRowSource source, int firstRow, int lastRow, int firstColumn, int lastColumn, long enough) {
+        /// <summary>How many values part of a table holds that is not in the worksheet yet. Stops at the number that is enough.
+        /// Past 64 cells for each value that is needed, it reads rows spread evenly over the table and scales their count.</summary>
+        internal static long CountValues(IExcelSheetTabularRowSource source, int firstRow, int lastRow, int firstColumn, int lastColumn, long enough) {
             long count = 0;
-            long rows = Math.Min((long)lastRow - firstRow + 1, enough * 64 / (lastColumn - firstColumn + 1) + 1);
-            for (int row = firstRow; row < firstRow + rows && count < enough; row++) {
+            long rows = (long)lastRow - firstRow + 1, readable = enough * 64 / (lastColumn - firstColumn + 1) + 1;
+            long step = (rows + readable - 1) / readable;
+            for (long row = firstRow; row <= lastRow && count < enough; row += step) {
                 for (int column = firstColumn; column <= lastColumn; column++) {
-                    if (source.GetValue(row, column) is not (null or DBNull)) count++;
+                    if (source.GetValue((int)row, column) is not (null or DBNull)) count += step;
                 }
             }
             return count;

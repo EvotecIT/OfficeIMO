@@ -15,8 +15,7 @@ public partial class Excel {
     public void SaveAsPdf_ReportsCellsWithNotesAndThreadedCommentsAsOmittedOnce() {
         using var document = CreateOmissionProbeWorkbook(sheet => {
             sheet.AddComment(1, 1, "Legacy note");
-            sheet.AddThreadedComment("B1", "Thread");
-            sheet.AddThreadedComment("B1", "Second thread on the same cell");
+            sheet.ReplyToThreadedComment(sheet.AddThreadedComment("B1", "Thread").Id, "Second message on the same cell");
         });
 
         OfficeConversionReport report = ConvertOmissionProbe(document);

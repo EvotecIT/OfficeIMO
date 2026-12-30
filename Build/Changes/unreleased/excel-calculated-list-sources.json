@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5148,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.OpenDocument"
+  ],
+  "description": "Drop-down lists whose choices come from a formula such as OFFSET on another sheet are kept in XLSB, and typed lists may now have 4,095 characters, also when they come from ODS. Lists that Excel refuses are no longer written: INDEX ranges become defined names that also resolve the names of their own sheet, longer typed lists raise an error, and a conversion that meets one leaves out that rule and reports it."
+}

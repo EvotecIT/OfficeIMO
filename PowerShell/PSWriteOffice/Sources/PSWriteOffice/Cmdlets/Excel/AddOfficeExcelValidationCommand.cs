@@ -11,6 +11,7 @@ using PSWriteOffice.Services.Excel;
 namespace PSWriteOffice.Cmdlets.Excel;
 
 /// <summary>Adds a data validation rule to a range or a header column.</summary>
+/// <remarks>Excel rejects values outside the rule. <c>Set-OfficeExcelValidation -ShowErrorMessage:$false</c> lets it accept them.</remarks>
 /// <example>
 /// <summary>Restrict a column to a list</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
@@ -165,7 +166,6 @@ public sealed class AddOfficeExcelValidationCommand : PSCmdlet {
                 options.PromptTitle = PromptTitle; options.Prompt = Prompt;
                 options.ErrorTitle = ErrorTitle; options.Error = ErrorMessage;
                 options.ShowInputMessage = PromptTitle != null || Prompt != null;
-                options.ShowErrorMessage = ErrorTitle != null || ErrorMessage != null;
             });
         if (PassThru) foreach (var rule in sheet.GetDataValidations(target)) WriteObject(rule);
     }

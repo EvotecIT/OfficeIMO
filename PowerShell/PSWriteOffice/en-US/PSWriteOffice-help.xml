@@ -3646,7 +3646,7 @@
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Adds a note or a threaded comment (or reply) to a cell.</maml:para>
+      <maml:para>As in Excel, a cell takes either a note or one thread. The command fails when the cell already has the other kind, or a thread that the message does not reply to with -ParentId.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Note">
@@ -3813,7 +3813,7 @@
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ParentId</maml:name>
           <maml:description>
-            <maml:para>Optional parent threaded-comment id when adding a reply.</maml:para>
+            <maml:para>Id of the threaded comment to reply to. Required when the cell already has a thread.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -3861,7 +3861,7 @@
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Threaded</maml:name>
           <maml:description>
-            <maml:para>Creates a threaded comment instead of a note.</maml:para>
+            <maml:para>Creates a threaded comment instead of a note. The cell must not have a note.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -3960,7 +3960,7 @@
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ParentId</maml:name>
         <maml:description>
-          <maml:para>Optional parent threaded-comment id when adding a reply.</maml:para>
+          <maml:para>Id of the threaded comment to reply to. Required when the cell already has a thread.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -4008,7 +4008,7 @@
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Threaded</maml:name>
         <maml:description>
-          <maml:para>Creates a threaded comment instead of a note.</maml:para>
+          <maml:para>Creates a threaded comment instead of a note. The cell must not have a note.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -17605,7 +17605,7 @@ column; a header missing from the input is added as a new column.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Adds a data validation rule to a range or a header column.</maml:para>
+      <maml:para>Excel rejects values outside the rule. Set-OfficeExcelValidation -ShowErrorMessage:$false lets it accept them.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="ListRange">
@@ -55850,7 +55850,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
       <command:example>
         <maml:title>Link a summary to bookmarked sections.</maml:title>
         <dev:code>$services = 'Email', 'VPN', 'File shares'
-            
+
              New-OfficeWord -Path .\Reports\Service-Review.docx {
                  WordHeading 'Service review'
                  WordList {
@@ -57648,7 +57648,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
                  [pscustomobject]@{ Tag = 'CertsRenewed'; Task = 'Certificates renewed'; Done = $true }
                  [pscustomobject]@{ Tag = 'MonitoringOn'; Task = 'Monitoring enabled'; Done = $false }
              )
-            
+
              New-OfficeWord -Path .\Projects\Go-Live-Checklist.docx {
                  WordHeading 'Go-live checklist'
                  foreach ($task in $tasks) {
@@ -61314,7 +61314,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
       <command:example>
         <maml:title>Write numbered steps from data.</maml:title>
         <dev:code>$steps = Import-Csv -Path .\Data\Failover-Steps.csv
-            
+
              New-OfficeWord -Path .\Runbooks\SQL-Failover.docx {
                  WordHeading 'SQL failover runbook'
                  WordList -Numbered {
@@ -65125,7 +65125,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
                  [pscustomobject]@{ Region = 'East'; Target = 110000; Actual = 82300 }
                  [pscustomobject]@{ Region = 'West'; Target = 105000; Actual = 106200 }
              )
-            
+
              New-OfficeWord -Path .\Reports\Q3-Sales.docx {
                  WordHeading 'Q3 sales by region'
                  WordTable -InputObject $sales {
@@ -65277,7 +65277,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
       <command:example>
         <maml:title>Open a handbook with a cover page and contents.</maml:title>
         <dev:code>$chapters = 'Accounts and access', 'Devices', 'Working remotely', 'Getting help'
-            
+
              New-OfficeWord -Path .\Guides\IT-Handbook.docx {
                  WordCoverPage -Template Element -Abstract 'Everything a new starter needs from IT.'
                  WordTableOfContents
@@ -65673,7 +65673,7 @@ cells. This keeps existing-document editing simple without forcing callers back 
                  [pscustomobject]@{ Session = 'Platform roadmap'; Time = '09:30' }
                  [pscustomobject]@{ Session = 'Security review'; Time = '11:00' }
              )
-            
+
              New-OfficeWord -Path .\Events\Planning-Day.docx {
                  WordHeading 'Planning day agenda'
                  foreach ($item in $agenda) {
@@ -145806,7 +145806,7 @@ and require an explicit save. The result reports the actual copied rows and colu
                      Revenue = ($_.Group | Measure-Object Amount -Sum).Sum
                  }
              }
-            
+
              $properties = @{ Title = 'Q3 sales'; Company = 'Northwind Traders' }
              New-OfficeExcel -Path .\Reports\Q3-Sales.xlsx -Theme Boardroom -DocumentProperty $properties -Force -Show {
                  ExcelSheet 'Summary' {
@@ -223215,7 +223215,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ShowErrorMessage</maml:name>
           <maml:description>
-            <maml:para>Forces Excel to show the validation error.</maml:para>
+            <maml:para>Turns on the error alert for values outside the rule. Excel rejects them with the Stop style and lets the user keep them with the others; -ShowErrorMessage:$false lets it accept any value. Omit it to keep the rule's setting, unless a first error text switches it on.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -223454,7 +223454,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ShowErrorMessage</maml:name>
           <maml:description>
-            <maml:para>Forces Excel to show the validation error.</maml:para>
+            <maml:para>Turns on the error alert for values outside the rule. Excel rejects them with the Stop style and lets the user keep them with the others; -ShowErrorMessage:$false lets it accept any value. Omit it to keep the rule's setting, unless a first error text switches it on.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -223717,7 +223717,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ShowErrorMessage</maml:name>
         <maml:description>
-          <maml:para>Forces Excel to show the validation error.</maml:para>
+          <maml:para>Turns on the error alert for values outside the rule. Excel rejects them with the Stop style and lets the user keep them with the others; -ShowErrorMessage:$false lets it accept any value. Omit it to keep the rule's setting, unless a first error text switches it on.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -223847,6 +223847,17 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
             }</dev:code>
         <dev:remarks>
           <maml:para>Accepts amounts from 0 to 25,000 and no longer allows empty cells.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Let people type values that are not in the list</maml:title>
+        <dev:code>Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
+                ExcelSheet 'Tickets' {
+                    Set-OfficeExcelValidation -Range C2:C500 -ShowErrorMessage:$false
+                }
+            }</dev:code>
+        <dev:remarks>
+          <maml:para>Keeps the drop-down as a suggestion. Excel no longer rejects other values.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>

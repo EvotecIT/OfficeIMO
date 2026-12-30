@@ -11,6 +11,9 @@ using PSWriteOffice.Services.Excel;
 namespace PSWriteOffice.Cmdlets.Excel;
 
 /// <summary>Adds a note or a threaded comment (or reply) to a cell.</summary>
+/// <remarks>
+/// <para>As in Excel, a cell takes either a note or one thread. The command fails when the cell already has the other kind, or a thread that the message does not reply to with -ParentId.</para>
+/// </remarks>
 /// <example>
 /// <summary>Add a note to a cell</summary>
 /// <code>Open-OfficeExcel -Path .\Finance\Budget-2027.xlsx {
@@ -62,11 +65,11 @@ public sealed class AddOfficeExcelCommentCommand : PSCmdlet {
     [Parameter(ParameterSetName = "Note")]
     public string? Initials { get; set; }
 
-    /// <summary>Creates a threaded comment instead of a note.</summary>
+    /// <summary>Creates a threaded comment instead of a note. The cell must not have a note.</summary>
     [Parameter(ParameterSetName = "Threaded", Mandatory = true)]
     public SwitchParameter Threaded { get; set; }
 
-    /// <summary>Optional parent threaded-comment id when adding a reply.</summary>
+    /// <summary>Id of the threaded comment to reply to. Required when the cell already has a thread.</summary>
     [Parameter(ParameterSetName = "Threaded")]
     public string? ParentId { get; set; }
 

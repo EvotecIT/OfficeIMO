@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Excel no longer removes every note and thread of a sheet when a note was added after a thread in a new workbook. Saving a file with this fault adds the missing note shapes."
+  "description": "Excel no longer removes every note and thread of a sheet when a note was added after a thread in a new workbook. Saving a file from 4.0 or 4.1 adds the note shapes that are missing, and the notes without which Excel hides a thread."
 }

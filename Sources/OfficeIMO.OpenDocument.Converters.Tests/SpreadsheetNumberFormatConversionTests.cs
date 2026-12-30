@@ -58,6 +58,26 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             && mapping.Status == OdfConversionMappingStatus.Unsupported);
     }
 
+    [Theory]
+    [InlineData(300, "Choice ")]
+    [InlineData(43, "\"\"x")] // over 255 characters only with its quotation marks doubled
+    public void LongValidationListsKeepEveryChoice(int count, string prefix) {
+        string[] items = Enumerable.Range(1, count).Select(index => prefix + index).ToArray();
+        OdsDocument source = OdsDocument.Create();
+        source.AddSheet("Data").Cell(0, 0).ValidationName = source.AddValidation("Long", OdsValidationConditionSyntax.CreateList(items)).Name;
+
+        OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
+        using ExcelDocument target = conversion.Value;
+
+        Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "validations" && mapping.Status == OdfConversionMappingStatus.Unsupported);
+        // The ODS rule has no error message, so it accepts other values.
+        Assert.False(Assert.Single(target["Data"].GetDataValidations()).ShowErrorMessage);
+        foreach (ExcelFileFormat format in new[] { ExcelFileFormat.Xlsx, ExcelFileFormat.Xlsb }) {
+            using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(target.ToBytes(format)));
+            Assert.Equal(items, saved.ConvertToOdsWithEvidence().Value.Validations.Single().ParsedCondition!.ListValues);
+        }
+    }
+
     [Fact]
     public void ScalarAndListValidationsRoundTripThroughTypedOdfConditions() {
         using ExcelDocument source = ExcelDocument.Create();
@@ -250,18 +270,39 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             && mapping.Count == 2);
     }
 
+    // Files from other applications and earlier versions can hold both, which the API refuses to write.
+    private static ExcelDocument MoveThreadFromH9ToA1(ExcelDocument source) {
+        using var workbook = new MemoryStream();
+        source.Save(workbook);
+        using (var package = new System.IO.Compression.ZipArchive(workbook, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            foreach (System.IO.Compression.ZipArchiveEntry entry in package.Entries.Where(item => item.FullName.EndsWith(".xml", StringComparison.Ordinal)
+                && item.FullName.IndexOf("comments", StringComparison.OrdinalIgnoreCase) >= 0).ToArray()) {
+                using Stream part = entry.Open();
+                System.Xml.Linq.XDocument xml = System.Xml.Linq.XDocument.Load(part);
+                foreach (System.Xml.Linq.XElement comment in xml.Descendants().Where(item => (string?)item.Attribute("ref") == "H9").ToArray()) {
+                    if (comment.Name.LocalName == "threadedComment") comment.SetAttributeValue("ref", "A1");
+                    else comment.Remove();
+                }
+                part.SetLength(0);
+                xml.Save(part);
+            }
+        }
+        return ExcelDocument.Load(new MemoryStream(workbook.ToArray()));
+    }
+
     [Fact]
     public void ThreadedRootMergedWithLegacyCommentRetainsItsMetadataTranscript() {
-        using ExcelDocument source = ExcelDocument.Create();
-        ExcelSheet sheet = source.AddSheet("Data");
+        using ExcelDocument created = ExcelDocument.Create();
+        ExcelSheet sheet = created.AddSheet("Data");
         sheet.AddComment("A1", "Legacy note", "Legacy Author");
         DateTime timestamp = new DateTime(2026, 8, 9, 9, 15, 0, DateTimeKind.Utc);
         ExcelThreadedCommentResult root = sheet.AddThreadedComment(new ExcelThreadedCommentOptions {
-            Address = "A1",
+            Address = "H9",
             Text = "Modern discussion",
             Author = "Thread Author",
             Created = timestamp
         });
+        using ExcelDocument source = MoveThreadFromH9ToA1(created);
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         OdsAnnotation annotation = Assert.Single(conversion.Value.GetSheet("Data")!.Cell(0, 0).Annotations);

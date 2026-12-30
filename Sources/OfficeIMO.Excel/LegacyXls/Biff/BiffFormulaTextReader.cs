@@ -1005,16 +1005,15 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             ushort lastRow = BiffRecordReader.ReadUInt16(bytes, offset + 2);
             ushort firstColumnBits = BiffRecordReader.ReadUInt16(bytes, offset + 4);
             ushort lastColumnBits = BiffRecordReader.ReadUInt16(bytes, offset + 6);
-            string firstReference = FormatResolvedCellReference(
-                ResolveRelativeRow(firstRow, firstColumnBits, formulaRow),
-                ResolveRelativeColumn(firstColumnBits, formulaColumn),
-                firstColumnBits);
-            string lastReference = FormatResolvedCellReference(
-                ResolveRelativeRow(lastRow, lastColumnBits, formulaRow),
-                ResolveRelativeColumn(lastColumnBits, formulaColumn),
-                lastColumnBits);
-            return firstReference + ":" + lastReference;
+            return BiffFormulaReferenceFormatter.FormatAreaReference(
+                (ushort)ResolveRelativeRow(firstRow, firstColumnBits, formulaRow),
+                (ushort)ResolveRelativeRow(lastRow, lastColumnBits, formulaRow),
+                ResolveColumnBits(firstColumnBits, formulaColumn),
+                ResolveColumnBits(lastColumnBits, formulaColumn));
         }
+
+        private static ushort ResolveColumnBits(ushort columnBits, int formulaColumn) =>
+            (ushort)((columnBits & 0xc000) | ResolveRelativeColumn(columnBits, formulaColumn));
 
         private static int ResolveRelativeRow(ushort rowValue, ushort columnBits, int formulaRow) {
             bool rowRelative = (columnBits & 0x8000) != 0;

@@ -45,7 +45,7 @@ namespace OfficeIMO.Excel.Xlsb.NameRecords {
             if (reason != null) return false;
 
             int sheetIndex = definedName.LocalSheetIndex == uint.MaxValue ? -1 : checked((int)definedName.LocalSheetIndex);
-            if (XlsbFormulaTextReader.TryRead(definedName.FormulaTokens, out formulaText, workbook, sheetIndex, definedName.FormulaExtraBytes)) {
+            if (XlsbFormulaTextReader.TryRead(definedName.FormulaTokens, out formulaText, workbook, sheetIndex, definedName.FormulaExtraBytes, definesName: true)) {
                 return true;
             }
 
