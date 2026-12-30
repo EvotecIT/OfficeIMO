@@ -12,10 +12,7 @@ Reading, editing, drawing and saving raster and SVG images in `OfficeIMO.Core`. 
 - **Clear HEIC codec errors**: Report the `image-codec-unavailable` diagnostic and its `NoPlatformCodec` reason through the shared document conversion API, as direct image decoding does.
 - **Remaining metafile records**: Draw XOR gradient fills, EMF+ line caps and path gradients, and device-dependent bitmaps in EMF and WMF pictures. Leave PCX and other uncommon formats to a codec supplied by the caller.
 
-## Size and memory
-
-- **Less memory for layered pages**: Size blend and soft-mask layers to their content instead of the whole page, so pages with many layers fit the default pixel budget. Check for unchanged pixels and lower peak memory on real multi-layer files.
-
 ## SVG text
 
-- **Matching text placement in SVG and raster images**: Compare text position and logical text in SVG and raster output drawn with the same registered fonts, and fix the differences.
+- **Same shortened labels in SVG and raster images**: Raster output shortens an unwrapped single line that is wider than its frame, while SVG writes it whole. Give both the same text, and size chart category labels from the measured font so they are not shortened.
+- **Vertical text without a vertical shaper**: Raster output stacks upright letters where a browser turns Latin text sideways. Turn it in the managed layout too.

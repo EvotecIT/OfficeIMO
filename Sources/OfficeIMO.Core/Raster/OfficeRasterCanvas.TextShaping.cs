@@ -42,7 +42,7 @@ internal sealed partial class OfficeRasterCanvas {
         }
         OfficeTextFeatureSettings resolvedFeatures = featureSettings ?? OfficeTextFeatureSettings.Default;
         IOfficeTextShapingProvider? provider = _textShapingProvider;
-        if (provider == null && !resolvedFeatures.IsDefault) provider = OfficeManagedTextShapingProvider.Instance;
+        if (provider == null && (!resolvedFeatures.IsDefault || OfficeManagedTextShaper.RequiresComplexLayout(text))) provider = OfficeManagedTextShapingProvider.Instance;
         if (provider == null) {
             shapedRun = null!;
             return false;
@@ -111,7 +111,7 @@ internal sealed partial class OfficeRasterCanvas {
             double inkBottom = double.NegativeInfinity;
             foreach (OfficeColorGlyphContours layer in colorLayers) {
                 inkBottom = Math.Max(inkBottom, FindMaximumContourY(layer.Contours));
-                if ((simulatedStyle & OfficeFontStyle.Italic) == OfficeFontStyle.Italic) SlantContours(layer.Contours, originY, size);
+                if ((simulatedStyle & OfficeFontStyle.Italic) == OfficeFontStyle.Italic) SlantContours(layer.Contours, originY + size);
                 PaintColorGlyphLayer(layer, (simulatedStyle & OfficeFontStyle.Bold) != 0 ? OfficeSyntheticTextStyle.BoldOffset(size) : 0D);
             }
             DrawVerticalTextDecorations(originX, y, height, inkBottom, size, style,
@@ -130,7 +130,7 @@ internal sealed partial class OfficeRasterCanvas {
         }
         AlignVerticalContoursToTop(contours, y);
         double contourBottom = FindMaximumContourY(contours);
-        if ((simulatedStyle & OfficeFontStyle.Italic) == OfficeFontStyle.Italic) SlantContours(contours, originY, size);
+        if ((simulatedStyle & OfficeFontStyle.Italic) == OfficeFontStyle.Italic) SlantContours(contours, originY + size);
         PaintTextContours(contours, color, (simulatedStyle & OfficeFontStyle.Bold) != 0 ? OfficeSyntheticTextStyle.BoldOffset(size) : 0D);
         DrawVerticalTextDecorations(originX, y, height, contourBottom, size, style,
             underlineStyle, strikethroughStyle, decorationColor ?? color);

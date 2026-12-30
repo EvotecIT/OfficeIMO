@@ -105,7 +105,7 @@ internal sealed partial class OfficeRasterCanvas {
 
         void Include(List<List<OfficePoint>> contours) {
             if (Math.Abs(scaleX - 1D) > .0001D) ScaleContoursX(contours, textX, scaleX);
-            if ((simulated & OfficeFontStyle.Italic) != 0) SlantContours(contours, textTop, size);
+            if ((simulated & OfficeFontStyle.Italic) != 0) SlantContours(contours, textTop + ResolveRasterBaseline(font!, size));
             double boldOffset = (simulated & OfficeFontStyle.Bold) != 0 ? OfficeSyntheticTextStyle.BoldOffset(size) : 0D;
             if (inkOnly) {
                 IncludeFilledContours(contours, 0D);
