@@ -68,6 +68,20 @@ public sealed class HtmlPdfSynthesizedFontStylesTests {
     }
 
     [Theory]
+    [InlineData("")]
+    [InlineData("font-synthesis:none")]
+    public void AnSvgKeepsTheGlyphsOfTextWithoutItsOwnBoldFace(string style) {
+        HtmlRenderOptions options = Options("Regular");
+        string svg = OfficeDrawingSvgExporter.ToSvg(HtmlRenderTestDriver.Render(
+            "<b style='font:italic bold 32px Fixture;" + style + "'>sample</b>", options).Pages[0].CreateDrawing());
+
+        Match embedded = Assert.Single(Regex.Matches(svg, @"url\(['""]?data:[^,]+;base64,([^)'""]+)").Cast<Match>());
+        var fonts = new OfficeFontFaceCollection();
+        fonts.Add("Embedded", Convert.FromBase64String(embedded.Groups[1].Value));
+        Assert.True(Assert.Single(fonts.Faces).Covers("sample"));
+    }
+
+    [Theory]
     [InlineData("", true, true)]
     [InlineData("font-synthesis:none", false, false)]
     [InlineData("font-synthesis-weight:none", false, true)]
