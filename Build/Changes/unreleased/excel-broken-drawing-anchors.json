@@ -5,5 +5,5 @@
     "OfficeIMO.Excel",
     "OfficeIMO.Excel.Pdf"
   ],
-  "description": "One picture, shape, chart or embedded object placed outside the worksheet, or with an impossible offset or size, no longer stops the export to PDF or images: only that object is left out, with a warning. The same applies to header and footer pictures, and an XLS file with a chart beside the sheet opens."
+  "description": "One picture, shape, chart or embedded object placed outside the worksheet, or with an impossible offset or size, no longer stops the export to PDF or images: only that object is left out, with a warning. The same applies to header and footer pictures, which are also made smaller when the text beside them needs the room, and an XLS file with a chart beside the sheet opens."
 }

@@ -302,6 +302,30 @@ public class ExcelDrawingsInHiddenCellsTests {
         Assert.Equal(code != "header-image", image.Diagnostics.Any(item => item.Code == ExcelImageExportDiagnosticCodes.HeaderFooterUnsupported));
     }
 
+    [Theory]
+    [InlineData("&G Quarterly report")]
+    [InlineData("Quarterly report &P of &N &G")]
+    public void AWideHeaderOrFooterPictureLeavesRoomForItsText(string text) {
+        using ExcelDocument document = CreateGrid();
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.SetHeaderImageCore(ExcelHeaderFooterPosition.Left, Png, "image/png", OfficeLength.Points(500), OfficeLength.Points(20));
+        sheet.SetFooterImageCore(ExcelHeaderFooterPosition.Right, Png, "image/png", OfficeLength.Points(560), OfficeLength.Points(20));
+        sheet.PageSetup.Header.Left.Text = text;
+        sheet.PageSetup.Footer.Right.Text = text;
+
+        using OfficeIMO.Pdf.PdfDocument pdf = document.ToPdf(null, out OfficeConversionReport report);
+        using PdfPigDocument pages = PdfPigDocument.Open(pdf.ToBytes());
+        UglyToad.PdfPig.Content.Page page = pages.GetPage(1);
+        var words = page.GetWords().Where(word => word.Text == "Quarterly" || word.Text == "report").Select(word => word.BoundingBox).ToArray();
+        var images = page.GetImages().Select(image => image.BoundingBox).ToArray();
+        Assert.Equal(4, words.Length);
+        Assert.Equal(2, images.Length);
+        Assert.All(images, image => Assert.InRange(image.Left, 0D, page.Width - image.Width));
+        Assert.All(words, word => Assert.DoesNotContain(images, image =>
+            word.Left < image.Right - 0.5D && word.Right > image.Left + 0.5D && word.Bottom < image.Top && word.Top > image.Bottom));
+        Assert.Contains(report.Diagnostics, item => item.Code == "header-image");
+    }
+
     private static ExcelDocument WithDrawingMarkup(ExcelDocument document, Func<string, string> change) {
         using var stream = new MemoryStream();
         document.Save(stream);
